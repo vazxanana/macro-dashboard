@@ -1563,3 +1563,147 @@ Owner: "it must have all the keys of TradingView". Besides Shift for aligned dra
 - **Alerts idle when none is set.** The 1.5 s alert check does no market work while no drawing has an alert; the price memory is cleared so an alert set later does not fire on an old price.
 - **Fewer repaints of unchanged text.** The countdown on each chart and the page title are written only when their text changes.
 - Not in this batch (recorded in a suggestions list of 200 in the study): sharing one poll per market between cells, the single keyboard dispatcher, indicator caching, and the CSS reduction.
+
+## Strategy tester page, saved on the account (16 Dec 2026, owner: "the strategy tester will be outside the chARTS pro ... macro and me"; "account server store")
+- **A page of its own**: `/tester` (`tester.html`, `vercel.json` rewrite, built by `scripts/build.sh`). It reads `/api/me` and shows its
+  content only to the owner's account and the `macro` account; anyone else reads one line saying so.
+- **Saved on the account**: `api/tester.js` keeps each account's strategies in the Blob store (`tester/<account>.json`), at most 50.
+  A save keeps only numbers and short words in the spec (the rule, its parameters, the sides, the stop, target, costs, slippage,
+  the unseen part, risk and starting account); the engine (`assets/cp-strategy.js`) cleans it again when it runs. A write from
+  another site is refused. Registered in `cloudflare/src/worker.mjs`. Tests: `tests/tester-api.test.mjs`, `tests/tester-page.test.mjs`.
+- **The page** uses the same engine as Charts Pro: pick a market and timeframe, the rule and its inputs, and run on 1,000, 2,000
+  or 5,000 candles from `/md/bars`. The result says the same things: the verdict, the account against buying and holding, long,
+  short and all, every trade with the reading the rule gave on its signal candle, and what the numbers cannot say.
+- **Python in the browser** (16 Dec 2026, owner: "Python in the browser first"): the tester's "My Python code" rule runs a script that
+  defines `signals(bars)` (one value per candle: 1 buy, -1 sell, 0 nothing). It runs in `assets/py-worker.js`, a module Web Worker that
+  imports Pyodide 314.0.8 from jsDelivr (published 13 Nov 2026, pinned). The page asks for it only when a Python rule runs, so a visit
+  that does not use Python loads nothing. `assets/py-run.js` (`window.CPPY.run`) checks the count of values and stops a run after 15 s
+  (the worker is stopped too). The code is saved on the account with the strategy (20 KB at most). The script runs only in the
+  visitor's own browser, with no access to the page or the account.
+- **The policy**: the tester's script tag carries `data-py-runtime`; `cloudflare/build-page-scripts.mjs` then allows jsDelivr and
+  `'wasm-unsafe-eval'` for that page only (no JavaScript `unsafe-eval`). Test: `tests/py-runtime.test.mjs`.
+- **Checked**: the harness in Pyodide (Node, the same package): a missing `signals`, a Python error and a wrong count are each said in
+  words. In a browser with the real policy and worker (Pyodide answered from the package), the tester ran the example script and drew
+  its trades at 1366 and 390 px. Not yet checked: the live jsDelivr path from a real visitor's browser, and C#.
+- **Not yet**: Charts Pro does not run a saved strategy or a Python indicator (the picker comes next). The market and timeframe a
+  strategy was run on are not saved with it yet.
+- **Layout**: the setup and the saved list sit beside the result on a laptop and stack on a phone; tables scroll inside their own
+  box, so a phone shows no sideways scroll (checked at 1366 and 390 px).
+
+## Fill model, round 1 of the match to TradingView and cTrader (21 Dec 2026, owner: "start with the fill model")
+- **What the engine does now**: a stop and a target are checked inside each candle (the stop first when one candle holds both, a gap
+  fills at the open); commission and slippage come off each trade in R; the **spread** is now paid once per round trip, in price
+  (`spreadPts`, R falls by spread / risk); the **size** is in units: the risk share of the account over the stop distance (`units`,
+  `money` on each trade); a **margin check** at the leverage (`leverage`, default 30): a signal whose margin does not fit the account is
+  skipped and counted (`skippedMargin`) and the result line says so.
+- **Not yet**: a spread that varies with the time of day, partial fills, contract sizes per market, the broker's own margin rules.
+- **Checked**: 29 engine tests (spread, units, margin); the tester page at 1366 and 390 px (no sideways scroll).
+
+## Optimisation, round 2 of the match (21 Dec 2026, owner: "go ahead with optimisation")
+- **What it does**: the tester's Optimise panel varies up to two settings (the stop, the target, or a parameter of the rule) over a range
+  with a step, runs every combination, and ranks them by average R, total R, profit factor or the smallest worst fall. The table shows
+  each setting's trades, average R, total R, profit factor, worst fall and its **unseen** average R. A click loads a row's settings and
+  runs the test on them.
+- **Limits**: at most 200 combinations (`MAX_RUNS`); a bigger grid is refused and the message says so. The words say that the best of
+  many looks good partly by chance; the unseen column is the honest reading.
+- **Engine**: `optimise(B, spec, axes, rank)` in `assets/cp-strategy.js`; the page calls it with the candles in use.
+- **Not yet**: saving an optimisation's results on the account; optimisation on Charts Pro; a correction for the number of settings tried.
+- **Checked**: 32 engine tests (every combination, the ranking, the limit, the parameter of a rule); the page at 1366 and 390 px: five
+  rows from a range of three values, a click sets the target to the best row, the verdict shows, no sideways scroll, no page errors.
+
+## Reports, round 3 of the match (21 Dec 2026, owner: "go ahead with reports")
+- **What it does**: `report(run)` in `assets/cp-strategy.js` builds the summary a platform report gives: trades, won and lost, win
+  rate, gross profit and loss in R, costs in R (commission, slippage, spread), net R, average trade, profit factor, average win and
+  loss, largest win and loss, average candles held, the starting and ending account, the return, the worst fall in % and money,
+  buying and holding over the same candles, and the signals skipped for margin. Each trade row carries the running money equity.
+- **The download**: `reportHtml()` writes a standalone HTML page (no script, no link out, every name escaped). The tester page offers
+  "Download the report (HTML)" under each result.
+- **Costs per trade**: each trade now records `costR` (commission + slippage + spread in R), so the summary's costs are exact.
+- **Not yet**: a PDF, the broker's own report layout, per-period breakdowns (by month or by session), and the equity curve in the file.
+- **Checked**: 34 engine tests (the summary against the trades, the running equity against the account, the costs, and the HTML
+  escaping); the page's test suite.
+
+## Closing the gaps to TradingView and cTrader (21 Dec 2026, owner: "do the Missing, in rough priority")
+The gap list given to the owner, item by item. Each item: what changed, how it was checked, what is still missing.
+- **1. Longer history**: the tester page pages backwards through the candle service (at most 5,000 candles a call): 1,000 to 20,000
+  candles, or **Since 2020** (rule 4's start, 1 Jan 2020 UTC). `olderWindow` / `mergeBars` / `TF_SEC` / `SINCE_2020` in
+  `assets/cp-strategy.js`; the run button counts the candles read. At most 40 older windows. Checked in a browser with a mocked feed
+  holding H1 from mid-2019: "Since 2020" gave 61,101 candles from 2020-01-01 00:00 in 13 calls, "20,000" exactly 20,000; no sideways
+  scroll at 390 px. **Still missing**: tick data (the feed has none; a tick source is the owner's decision), and history before the
+  broker's own start for a market.
+- **2-3. Order types and stop management**: the entry is at the next open, or a **limit** (a pullback of `entryK` x ATR from the
+  signal's close) or a **stop** (the same distance in the trade's direction) that waits at most `entryWait` candles; it fills at its
+  price or at a better open after a gap; an order never filled is counted (`unfilled`) and the result line says so. The stop and target
+  are set from the fill. **Break-even** (`beR`): the stop moves to the entry once the best price reaches that R. **Trailing stop**
+  (`trailK` x ATR behind the best price). Both are worked out at a candle's close and **only ever move the stop toward the price**
+  (rule 1); the stop is still checked first in a candle. **Partial close** (`partialPct` % at `partialR` R); the rest goes to the exit.
+  Exits are named stop, breakeven, trail, target, time, end. Tests: limit and stop fills and an unfilled order, break-even at 0 R, the
+  trail tightening, the partial's arithmetic, and a sweep over all settings that every trade keeps a stop that never moved away.
+  Checked in a browser at 1366 and 390 px. **Still missing**: the path inside a candle (we assume the worst case), partial fills,
+  pyramiding (more than one position), a spread that changes by the hour, and slippage that depends on volume.
+- **9. Broker costs**: **financing** at a yearly rate for buys (`swapLong`) and sells (`swapShort`), on the position's value for each
+  UTC midnight held (a negative rate is a credit); it comes off R (`finR`, `nights` on each trade) and the report shows it apart.
+  **Stop-out** (`stopOutPct`): the margin level at which the broker closes a position; it decides only when its price is nearer than
+  the stop (a large risk share on low leverage), and it is then the first stop, so rule 1 holds. Tests: 0.1 % a night at 36.5 % a year,
+  a credit, no charge on a same-day trade, a stop-out before the stop and the stop when the margin is roomy. **Still missing**: the
+  triple charge on Wednesdays, rates that change over time, and the broker's own rate table per market.
+- **5. Optimisation**: up to **three** settings at once, chosen from the stop, target, trail, break-even, entry offset, partial close
+  (R and %), time limit and the rule's own inputs. Each row says whether it **clears the bar**: t above the Bonferroni value for the
+  number tried (`tNeeded(m)`: 1.96 for one, 3.02 for 20, 3.66 for 200; `zq` is Acklam's normal quantile), at least 30 trades and a
+  positive unseen part. **Saved results** on the account (`api/tester.js` actions `saveOpt` / `deleteOpt`, at most 20, numbers and
+  setting names only); View redraws a saved table. Fixed on the way: the server's list of saved settings predated the fill model, so a
+  saved strategy dropped its spread, leverage, entry type, trail, break-even, partial, financing and stop-out; it keeps them all now,
+  and saving one list never drops the other. Checked in a browser at both widths (12 combinations: bar t > 2.87; save, view, delete).
+  **Still missing**: a genetic or random search for large grids (cTrader has one), walk-forward optimisation, and more than 200 runs.
+- **6. Reports**: the report adds a **by month** table (by the exit's month) and a **by session** table (the entry's UTC hour: Asia
+  0-7, London 7-13, New York 13-21, late 21-24), and draws the **account, trade by trade** as an inline SVG line (no script) in the
+  downloaded file. **Download as CSV** (`reportCsv`): the summary as measure / value, the months, then every trade, with commas and
+  quotes in a reading kept whole. Tests: the months and sessions add up to the whole; the file has the curve and no script; the CSV's
+  quoting and trade count. Both downloads checked in a browser at both widths. **Still missing**: a PDF, and the broker's own layout.
+- **7. Several markets**: the tester's market list grows to 17 (metals, indices, oil, majors and two yen crosses), and a **Several
+  markets** panel runs the same settings on each ticked market, then puts every trade in **one book** in the order they closed
+  (`portfolio()`): a row a market (trades, average R, total R, profit factor, t, unseen average R), a market that fails to load listed
+  with its reason, a row for the whole book, and the book as one account at the risk share. The words say how many markets made money
+  with the same settings. Checked in a browser at both widths with one market failing. **Still missing**: shared margin across
+  positions open at once (overlapping trades are counted one after another), currency conversion for an account not in dollars, and a
+  strategy that trades several markets from one script.
+- **8. Charts Pro**: **Python indicators**: the indicator editor has a Python language; a script defines `indicator(bars)` and returns
+  `{"plots": [{"title", "values", "hist", "color"}], "overlay": bool}`. `CPS.calc` asks the Python worker in the background and answers
+  from a cache per candle set (a Python line moves to a new candle, not on each tick); when the answer comes the charts redraw (event
+  `cps-ready`). The editor's Check and Save run it in the worker first. Charts Pro loads `assets/py-run.js` with `data-py-runtime`, so
+  /pro's script policy allows jsDelivr and `'wasm-unsafe-eval'`. The tester's "My indicator" choice runs a Python script's
+  `signals(bars)`. **Saved strategies on the chart**: for the owner and the macro account the tester's "What to test" row has
+  **Saved**: a GET of `/api/tester` lists the strategies saved on the tester page, and Run runs the chosen one (a Python one too) on the
+  chart's candles, its trades drawn as for any test. The page-guard test allows that one read (no order, no broker). Checked: the
+  harness in Pyodide (Node) in both modes; in a browser, `CPS.calc` returned the Python line about 4 s after the first call. A full browser run
+  (21 Dec 2026, after the fix below) drew the Python line on the chart at 1366 and 390 px with no page error. **Not yet verified**: the
+  Saved choice in a browser. **Still missing**: a Python line that updates on each tick, inputs for a Python script, and drawing a saved strategy without
+  opening the tester.
+- **10. A side-by-side check against TradingView or cTrader**: not done here. It needs the same rule run on their platforms on the
+  same candles and the two trade lists compared; this session cannot reach either platform's tester.
+- **Language coverage (4)**: unchanged; the Pine Script and MetaTrader readers are subsets, and a function they do not know stops with an
+  error rather than a wrong result. C# is the owner's open decision.
+- **Fix, Python lines on the chart** (21 Dec 2026): a full browser run showed the page failing with "reading setData of undefined" once a
+  Python answer landed: Charts Pro makes an indicator's line series once per setting, and the Python indicator had drawn with no line
+  before its answer. The indicator signature now counts the Python answers (`CPS.pyStamp`), so the lines are made again when one lands,
+  and a line with no series is skipped instead of failing.
+
+## The owner's Quant Lab brief: the split leak and the draft schema (21 Dec 2026, owner: the "AureumDesk AI Quant Lab" brief)
+The brief (kept outside the repository, as it asks) is a programme in milestones A-F: AI-drafted strategies with a strict schema, a rule
+language with a visual editor, a leakage-safe research engine, persistent jobs and tick data. Done in this round, in its order:
+- **The split leak (section 8), fixed in `finish`**: a trade was placed in the earlier or the unseen part by its entry alone, so one opened
+  just before the cut and closed after it put an unseen price into the earlier figures (the brief's fixture: cut 70, entry 69, exit 70,
+  +1.95 R counted as earlier). Now a trade is earlier only if it opened AND closed before the cut, unseen if it opened at or after it;
+  one that straddles the cut is in neither and is counted (`straddle`). **Optimisation ranks on the earlier candles only**: each setting
+  runs on `B.slice(0, cut)` (a trade still open at the end of that part is left out of its score, `openAtCut`), and the unseen column comes
+  from a full run. Test: changing every candle after the cut leaves the rows, their order and their earlier figures unchanged; only the
+  unseen column moves. The tester's table says "(earlier)" on those columns.
+- **The draft schema (section 4)**: `assets/cp-quant-schema.js` (`window.CPQUANT`, also a Node module): version 1, three branches (ready
+  with a native spec, clarify with questions, unsupported with what is missing). `validateDraft` rejects rather than rewrites: extra or
+  prototype keys at any depth, numeric strings, non-finite numbers, nulls, missing inputs, out-of-range or fractional values, fast not
+  below slow, script signals; a valid spec must read the same through the engine's `cleanSpec`. `parseRaw` refuses a key given twice in
+  raw model text (JSON.parse keeps the last silently) and oversize text. `describe` builds the plain words from the checked spec. Its rule
+  list is tested against `CPSTRAT.RULES` (no drift). The brief's EMA 9/21 fixture passes. Tests: `tests/cp-quant-schema.test.mjs`.
+- **Not started, and why**: the AI drafting endpoint (milestone B) needs the owner's budget settings and a check of the language-model
+  binding; it will ship switched off (QUANT_AI_ENABLED off) until then. The rule language, the walk-forward research runner, persistent
+  jobs and tick data (C-E) are later milestones; each needs its own gate in the brief.

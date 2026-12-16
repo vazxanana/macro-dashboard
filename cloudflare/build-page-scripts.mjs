@@ -23,7 +23,10 @@ export function scriptPolicy(name, html) {
   const attr = action && html.includes('onclick="' + action + '"') ? "'unsafe-hashes' " + hash(action) : "'none'";
   const fallback = html.includes('https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js')
     ? ' https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js' : '';
-  return "script-src 'self'" + fallback + [...hashes].map(h => ' ' + h).join('') + '; script-src-attr ' + attr;
+  // the Python runtime (16 Dec 2026): a page whose script tag marks data-py-runtime loads Pyodide from jsDelivr, a pinned version,
+  // and WebAssembly needs 'wasm-unsafe-eval' (not 'unsafe-eval': no JavaScript eval is allowed)
+  const py = /\sdata-py-runtime\b/i.test(html) ? " https://cdn.jsdelivr.net 'wasm-unsafe-eval'" : '';
+  return "script-src 'self'" + fallback + py + [...hashes].map(h => ' ' + h).join('') + '; script-src-attr ' + attr;
 }
 
 export function build(dir = new URL('../out/', import.meta.url)) {

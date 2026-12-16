@@ -39,6 +39,7 @@ import notify from '../../api/notify.js';
 import contact from '../../api/contact.js';
 import passkey from '../../api/passkey.js';
 import profile from '../../api/profile.js';
+import tester from '../../api/tester.js';
 import signup from '../../api/signup.js';
 import sounds from '../../api/sounds.js';
 import status from '../../api/status.js';
@@ -54,7 +55,7 @@ import './bundled.mjs';   // the files the bridge downloads read from disk on No
 export const HANDLERS = {
   bars, battle, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
   'demo-settings': demoSettings, 'live-settings': liveSettings, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey,
-  profile, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'trade-review': tradeReview, users,
+  profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'trade-review': tradeReview, users,
 };
 
 // Cron expression (wrangler.jsonc triggers) -> the path Vercel's cron called.

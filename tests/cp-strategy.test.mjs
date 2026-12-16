@@ -231,3 +231,196 @@ test('a signal on the candle a trade ended on can start the next trade, at the o
   assert.equal(r.trades[0].dir, 1); assert.equal(r.trades[0].why, 'stop'); assert.equal(r.trades[0].j, 61);
   assert.equal(r.trades[1] && r.trades[1].dir, -1, 'the sell signal of the exit candle is taken'); assert.equal(r.trades[1].i, 62); assert.equal(r.trades[1].entry, B[62].open);
 });
+
+// fill model (21 Dec 2026): the spread is paid once per round trip, in price, so R is net of it; the size is in units from the risk
+// share of the account and the stop distance; a trade whose margin at the leverage does not fit the account is skipped and counted
+test('the spread is paid once per round trip, in price: R falls by spread / risk', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const base = S.run(B, spec()).trades[0], wide = S.run(B, spec({ spreadPts: 0.5 })).trades[0];
+  assert.ok(Math.abs((base.R - wide.R) - 0.5 / (base.entry - base.stop)) < 1e-9, 'the spread costs spread / risk in R');
+});
+test('units come from the risk share of the account and the stop distance; the money is R times that share', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const t = S.run(B, spec({ startBal: 10000, riskPct: 1 })).trades[0], risk = t.entry - t.stop;
+  assert.ok(Math.abs(t.units - 100 / risk) < 1e-9, 'units = 1 % of 10000 over the stop distance');
+  assert.ok(Math.abs(t.money - t.R * 100) < 1e-9, 'money = R x 1 % of the account');
+});
+test('a trade whose margin at the leverage does not fit the account is skipped and counted, never opened', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec({ startBal: 100, leverage: 1, riskPct: 5 }));
+  assert.equal(r.trades.length, 0); assert.equal(r.skippedMargin, 2, 'both breakout candles signal and both are skipped');
+  const ok = S.run(B, spec({ startBal: 10000, leverage: 30 })); assert.equal(ok.skippedMargin, 0); assert.ok(ok.trades.length >= 1, 'with room for the margin the trades are taken');
+});
+
+// optimisation (21 Dec 2026, round 2): every combination is run and ranked; a grid above the limit is refused; each row carries its
+// unseen part, and the words say the best of many looks good partly by chance
+test('optimise: runs every combination, ranks by the chosen measure, and carries each row’s unseen part', () => {
+  const B = quiet(80).concat(Array.from({ length: 400 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));   // long enough for an earlier part of 60+ candles
+  const r = S.optimise(B, spec({ rule: 'cross', p: { fast: 5, slow: 12 } }), [{ key: 'targetR', values: [1, 2, 3] }, { key: 'stopK', values: [1, 1.5] }], 'mean');
+  assert.equal(r.tried, 6); assert.equal(r.ran, 6); assert.equal(r.rows.length, 6);
+  for (let k = 1; k < r.rows.length; k++) assert.ok(r.rows[k - 1].mean >= r.rows[k].mean, 'sorted by the mean, best first');
+  assert.ok('oosN' in r.rows[0] && 'oosMean' in r.rows[0]); assert.match(r.words[0], /by chance/);
+});
+test('optimise: a grid over the limit is refused, and an empty choice is said in words', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const big = Array.from({ length: 20 }, (_, i) => i + 1);
+  const r = S.optimise(B, spec(), [{ key: 'targetR', values: big }, { key: 'stopK', values: big }]);
+  assert.match(r.error, /more than 200/); assert.equal(r.rows.length, 0);
+  assert.match(S.optimise(B, spec(), []).error, /Choose at least one setting/);
+});
+test('optimise: the rank changes the order, and a parameter of the rule can be varied', () => {
+  const B = quiet(80).concat(Array.from({ length: 400 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));   // long enough for an earlier part of 60+ candles
+  const a = S.optimise(B, spec(), [{ key: 'p.n', values: [3, 5, 8] }], 'dd'), b = S.optimise(B, spec(), [{ key: 'p.n', values: [3, 5, 8] }], 'pf');
+  assert.equal(a.rows.length, 3); assert.equal(b.rows.length, 3); assert.ok(a.rows[0].over['p.n'] != null);
+  assert.ok(a.rows.every((x, k, all) => k === 0 || -(all[k - 1].maxDD ?? Infinity) >= -(x.maxDD ?? Infinity)), 'the smallest fall first');
+});
+
+// reports (21 Dec 2026, round 3): the summary agrees with the trades, the running equity ends where the account says, the cost is what came off
+// each trade, and the HTML report escapes every name and carries no script
+test('report: the summary agrees with the trades; the running equity ends at the account’s end; costs are what came off each trade', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec({ startBal: 10000, riskPct: 1, slipPct: 1, spreadPts: 0.2 }));
+  const rep = S.report(r, { name: 'Test' }); const T = r.trades;
+  assert.equal(rep.summary.trades, T.length); assert.equal(rep.rows.length, T.length);
+  assert.ok(Math.abs(rep.summary.netR - T.reduce((a, t) => a + t.R, 0)) < 1e-9);
+  assert.ok(Math.abs(rep.summary.grossR - T.reduce((a, t) => a + t.gross, 0)) < 1e-9);
+  assert.ok(Math.abs(rep.summary.costR - T.reduce((a, t) => a + t.costR, 0)) < 1e-9 && rep.summary.costR > 0, 'the costs are summed and positive');
+  assert.ok(Math.abs(rep.summary.endEquity - (10000 + T.reduce((a, t) => a + t.money, 0))) < 1e-6, 'the running equity ends where the trades put it');
+  assert.equal(S.report({ error: 'x' }).error, 'x');
+});
+test('reportHtml: a standalone page; names and notes are escaped; no script and no network', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec({ startBal: 10000 }));
+  const html = S.reportHtml(S.report(r, { name: '<img src=x onerror=alert(1)>' }), 'Report <script>x</script>');
+  assert.match(html, /^<!doctype html>/); assert.doesNotMatch(html, /<script|<img/i); assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(html, /https?:\/\//, 'no link out'); assert.match(html, /Summary/); assert.match(html, /Trades/);
+});
+
+// longer history (21 Dec 2026, item 1): the page asks for older windows of at most 5,000 candles and merges them
+test('olderWindow: the window ends just before the oldest candle held and spans 5,000 candles of the timeframe', () => {
+  const w = S.olderWindow(1_700_000_000, 3600);
+  assert.equal(w.to, 1_700_000_000 - 1); assert.equal(w.to - w.from, 4999 * 3600);
+  assert.ok(S.olderWindow(100, 3600).from >= 1, 'never before the epoch');
+  assert.equal(S.SINCE_2020, Date.UTC(2020, 0, 1) / 1000); assert.equal(S.TF_SEC['1h'], 3600);
+});
+test('mergeBars: pages become one oldest-first list with no candle twice and no broken candle', () => {
+  const b = (t) => ({ time: t, open: 1, high: 1, low: 1, close: 1 });
+  const m = S.mergeBars([[b(5), b(6), b(7)], [b(1), b(2), b(5)], [{ time: 3, open: NaN, close: 1 }]]);
+  assert.deepEqual(m.map((x) => x.time), [1, 2, 5, 6, 7]);
+});
+
+// order types and stop management (21 Dec 2026, item 3): limit and stop entries fill at their price or a better open, an unfilled order is
+// counted; break-even and the trail only ever move the stop toward the price; a partial close books its share at its R
+const up = () => quiet().concat([bar(60, 100, 103, 100, 102.5)]);   // the breakout signal closes at 102.5 (ATR about 1)
+test('a limit entry fills at its price below the signal close; one never reached is counted, not traded', () => {
+  const B = up().concat([bar(61, 102.4, 102.6, 101.8, 102.2), bar(62, 102.2, 110, 102.1, 109), bar(63, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec({ entryType: 'limit', entryK: 0.5, entryWait: 3 })); const t = r.trades[0];
+  assert.ok(t, 'filled'); assert.equal(t.entryType, 'limit'); assert.ok(t.entry < 102.5, 'below the signal close');
+  assert.ok(t.stop < t.entry, 'the stop is set from the fill');
+  const miss = S.run(up().concat([bar(61, 103, 106, 102.9, 105), bar(62, 105, 107, 104.9, 106), bar(63, 106, 108, 105.9, 107)]), spec({ entryType: 'limit', entryK: 0.5, entryWait: 3 }));
+  assert.equal(miss.trades.length, 0); assert.ok(miss.unfilled >= 1);
+});
+test('a stop entry fills on the way through its price, at the price or the open beyond it', () => {
+  const B = up().concat([bar(61, 102.5, 103.5, 102.4, 103.4), bar(62, 103.4, 110, 103.3, 109), bar(63, 109, 109.5, 108.5, 109)]);
+  const t = S.run(B, spec({ entryType: 'stop', entryK: 0.5, entryWait: 3 })).trades[0];
+  assert.ok(t && t.entry > 102.5, 'above the signal close');
+});
+test('break-even: after the price reaches the set R the stop sits at the entry, and a return there ends the trade at about 0 R', () => {
+  const B = up().concat([bar(61, 102.5, 104.3, 102.4, 104), bar(62, 104, 104.1, 102.0, 102.2), bar(63, 102.2, 102.5, 101.5, 102)]);
+  const t = S.run(B, spec({ beR: 1, targetR: 5 })).trades[0];
+  assert.equal(t.why, 'breakeven'); assert.ok(Math.abs(t.gross) < 1e-9, 'out at the entry'); assert.equal(t.finalStop, t.entry);
+});
+test('the trail only tightens: the final stop is never further from the price than the first stop', () => {
+  const B = up().concat([bar(61, 102.5, 104, 102.4, 103.8), bar(62, 103.8, 106, 103.7, 105.8), bar(63, 105.8, 105.9, 103, 103.2), bar(64, 103.2, 103.3, 100, 100.5)]);
+  const t = S.run(B, spec({ trailK: 1, targetR: 10 })).trades[0];
+  assert.equal(t.why, 'trail'); assert.ok(t.finalStop > t.stop, 'tightened'); assert.ok(t.gross > 0, 'the trail kept part of the move');
+});
+test('a partial close books its share at its R; the rest goes to the exit', () => {
+  const B = up().concat([bar(61, 102.5, 104.5, 102.4, 104), bar(62, 104, 104.1, 100, 100.2), bar(63, 100.2, 100.5, 99.5, 100)]);
+  const t = S.run(B, spec({ partialR: 1, partialPct: 50, targetR: 5 })).trades[0];
+  assert.equal(t.partial, true); assert.equal(t.why, 'stop'); assert.ok(Math.abs(t.gross - (0.5 * 1 + 0.5 * -1)) < 1e-9, 'half at +1 R, half at the stop');
+});
+test('every trade still has a stop and a stop never moves away from the price, whatever the settings', () => {
+  const B = quiet(80).concat(Array.from({ length: 200 }, (_, i) => { const c = 100 + Math.sin(i / 5) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  for (const o of [{}, { trailK: 0.8 }, { beR: 0.5 }, { partialR: 1, partialPct: 30 }, { entryType: 'limit' }, { entryType: 'stop' }]) {
+    const r = S.run(B, spec({ rule: 'cross', p: { fast: 5, slow: 12 }, ...o }));
+    for (const t of r.trades) { assert.ok(t.stop != null && Number.isFinite(t.stop)); assert.ok(t.dir > 0 ? t.finalStop >= t.stop : t.finalStop <= t.stop, JSON.stringify(o)); }
+  }
+});
+
+// broker costs (21 Dec 2026, item 9): financing per night held, and the broker's stop-out
+test('financing: a yearly rate on the position value for each night held; a negative rate is a credit; none on a same-day trade', () => {
+  const day = (t, o, h, l, c) => ({ time: t * 86400, open: o, high: h, low: l, close: c });
+  const B = Array.from({ length: 60 }, (_, i) => day(i, 100, 100.5, 99.5, 100)).concat([day(60, 100, 103, 100, 102.5), day(61, 102.5, 103, 102, 102.8), day(62, 102.8, 103, 102.5, 102.9), day(63, 102.9, 110, 102.8, 109)]);
+  const base = S.run(B, spec()).trades[0], fin = S.run(B, spec({ swapLong: 36.5 })).trades[0], cr = S.run(B, spec({ swapLong: -36.5 })).trades[0];
+  assert.ok(fin.nights >= 1); const risk = base.entry - base.stop;
+  assert.ok(Math.abs((base.R - fin.R) - 0.001 * fin.nights * fin.entry / risk) < 1e-9, '36.5 % a year is 0.1 % a night');
+  assert.ok(cr.R > base.R, 'a credit adds');
+  const hourly = S.run(quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]), spec({ swapLong: 50 })).trades[0];
+  assert.equal(hourly.nights, 0); assert.equal(hourly.finR, 0);
+});
+test('stop-out: with a big risk share and low leverage the broker closes the trade before the stop; otherwise the stop decides', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 102.6, 90, 91), bar(62, 91, 92, 90, 91)]);
+  const so = S.run(B, spec({ riskPct: 5, leverage: 3, startBal: 300, stopOutPct: 100 })).trades[0];   // the margin is 299 of 300
+  const plain = S.run(B, spec({ riskPct: 1, leverage: 30, stopOutPct: 50 })).trades[0];
+  assert.equal(plain.why, 'stop');
+  if (so) { assert.equal(so.why, 'stopout'); assert.ok(so.exit > so.stop, 'closed before the stop, nearer the price'); }
+  else assert.fail('the stop-out case should still open (its margin fits)');
+});
+
+// optimisation, item 5: more settings, three at once, and the t a result needs once many were tried (Bonferroni)
+test('the t needed grows with the number tried: 1.96 for one, about 3.02 for 20, about 3.66 for 200', () => {
+  assert.ok(Math.abs(S.tNeeded(1) - 1.96) < 0.01); assert.ok(Math.abs(S.tNeeded(20) - 3.023) < 0.01); assert.ok(Math.abs(S.tNeeded(200) - 3.662) < 0.01);
+  assert.ok(Math.abs(S.zq(0.975) - 1.95996) < 1e-4) ;
+});
+test('optimise takes the new settings and at most three of them; each row says whether it clears the corrected bar', () => {
+  const B = quiet(80).concat(Array.from({ length: 400 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  const r = S.optimise(B, spec({ rule: 'cross', p: { fast: 5, slow: 12 } }), [{ key: 'trailK', values: [0, 1] }, { key: 'beR', values: [0, 1] }, { key: 'entryK', values: [0.2, 0.5] }, { key: 'partialPct', values: [0, 50] }]);
+  assert.equal(r.tried, 8, 'only the first three settings'); assert.ok(r.tCrit > 2.4);
+  assert.ok(r.rows.every((x) => typeof x.clears === 'boolean')); assert.equal(r.words.length, 2); assert.match(r.words[1], /t above/);
+});
+
+// reports, item 6: by month and by session, the equity curve in the file, and a CSV of it all
+test('report: the months and the sessions add up to the whole, and the file draws the account curve with no script', () => {
+  const B = quiet(80).concat(Array.from({ length: 600 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  const r = S.run(B, spec({ rule: 'cross', p: { fast: 5, slow: 12 } })), rep = S.report(r);
+  const sumN = (L) => L.reduce((a, g) => a + g.n, 0), sumR = (L) => L.reduce((a, g) => a + g.netR, 0);
+  assert.ok(r.trades.length > 3); assert.equal(sumN(rep.months), r.trades.length); assert.equal(sumN(rep.sessions), r.trades.length);
+  assert.ok(Math.abs(sumR(rep.months) - rep.summary.netR) < 1e-9); assert.deepEqual(rep.sessions.map((g) => g.key), ['Asia', 'London', 'New York', 'Late']);
+  const html = S.reportHtml(rep, 'x'); assert.match(html, /<polyline/); assert.match(html, /By month/); assert.match(html, /By session/); assert.doesNotMatch(html, /<script/i);
+});
+test('reportCsv: the summary, the months and the trades, with commas and quotes in a reading kept whole', () => {
+  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const r = S.run(B, spec()); r.trades[0].read = 'a, "b"'; const csv = S.reportCsv(S.report(r));
+  assert.match(csv, /^measure,value\n/); assert.match(csv, /\nmonth,trades,won,net R,money\n/); assert.match(csv, /"a, ""b"""/);
+  assert.equal(csv.split('\n').filter((l) => /^\d+,(Buy|Sell),/.test(l)).length, r.trades.length);
+});
+
+// several markets, item 7: the book is every market's trades in the order they closed, and a failed market is listed, not dropped silently
+test('portfolio: every market’s trades in one book, its stats over all of them, and a market without a result listed with its reason', () => {
+  const mk = (amp) => quiet(80).concat(Array.from({ length: 300 }, (_, i) => { const c = 100 + Math.sin(i / 9) * amp; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  const sp = spec({ rule: 'cross', p: { fast: 5, slow: 12 } }), a = S.run(mk(6), sp), b = S.run(mk(3), sp);
+  const pf = S.portfolio([{ market: 'A', run: a }, { market: 'B', run: b }, { market: 'C', run: S.run([], sp) }], sp);
+  assert.equal(pf.all.n, a.trades.length + b.trades.length); assert.equal(pf.per.length, 3); assert.ok(pf.per[2].error);
+  assert.ok(pf.trades.every((t, k, L) => k === 0 || L[k - 1].t1 <= t.t1), 'in the order they closed');
+  assert.ok(Math.abs(pf.all.total - (a.stats.total + b.stats.total)) < 1e-9); assert.match(pf.words[0], /of 2 markets/);
+});
+
+// the split leak (21 Dec 2026, the owner's Quant Lab brief, section 8): a trade opened before the cut and closed after it must not count
+// in the earlier part, and optimisation must rank on the earlier candles only, so changing every later candle cannot move the ranking
+test('a trade that straddles the cut is in neither part, and is counted', () => {
+  const B = Array.from({ length: 100 }, (_, i) => ({ time: i * 60, open: 100, high: 100.5, low: 99.5, close: 100 }));
+  const g = B.map((_, i) => Number(i === 68)); B[70].high = 104;
+  const r = S.run(B, { rule: 'signals', riskPct: 0.25 }, g);
+  assert.equal(r.cut, 70); assert.equal(r.trades[0].i, 69); assert.equal(r.trades[0].j, 70);
+  assert.equal(r.inSample.n, 0, 'the 1.95 R closed on a later candle is not an earlier-part result'); assert.equal(r.inSample.total, 0);
+  assert.equal(r.outSample.n, 0); assert.equal(r.straddle, 1);
+});
+test('optimisation ranks on the earlier candles only: changing every later candle leaves the ranking and its figures unchanged', () => {
+  const mk = (later) => quiet(80).concat(Array.from({ length: 400 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6 + (i >= 256 ? later(i) : 0); return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  const ax = [{ key: 'targetR', values: [1, 2, 3] }, { key: 'stopK', values: [1, 1.5, 2] }], sp = spec({ rule: 'cross', p: { fast: 5, slow: 12 }, oos: 30 });
+  const a = S.optimise(mk(() => 0), sp, ax), b = S.optimise(mk((i) => (i % 3) * 7 - 5), sp, ax);   // 480 candles, cut at 336: candles from 336 on differ
+  const key = (r) => r.rows.map((x) => JSON.stringify([x.over, x.n, x.mean, x.total])).join('|');
+  assert.equal(key(a), key(b), 'same rows, same order, same earlier-part figures');
+  assert.ok(a.rows.some((x, k) => x.oosMean !== b.rows[k].oosMean), 'only the unseen column changed');
+});

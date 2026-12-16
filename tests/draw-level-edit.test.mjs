@@ -82,7 +82,7 @@ test('indicator settings like TradingView: source, line style, timeframes, copy,
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8');
   assert.match(core, /SRC_LIST = \['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'\], SRC_OK = new Set\(\['sma', 'ema', 'wma', 'bb', 'hma', 'rsi', 'macd'\]\)/);
   assert.match(pro, /d\.out\(srcBars\(T, x\.src\), x\.p, x\)/); assert.match(pro, /x\.ls \? \{ lineStyle: x\.ls === 'dot' \? 1 : 2 \}/);
-  assert.match(pro, /tfOf\(c\)\.sec;\n|'\|' \+ tfOf\(c\)\.sec;/, 'a timeframe change redraws the indicators');
+  assert.match(pro, /tfOf\(c\)\.sec;\n|'\|' \+ tfOf\(c\)\.sec( \+ '\|' \+ \(window\.CPS && window\.CPS\.pyStamp \? window\.CPS\.pyStamp\(\) : 0\))?;/, 'a timeframe change redraws the indicators (21 Dec 2026: and a Python answer landing)');
   assert.match(pro, /data-icopy/); assert.match(pro, /data-ireset/); assert.match(pro, /\.cp-il', el\)\.addEventListener\('click', openLg\)/); assert.match(pro, /\.cp-ol', el\)\.addEventListener\('click', openLg\)/);   // one click or tap (15 Dec 2026): a double-click was the only way before, and a touch screen has none
   const C = await import('../assets/cp-core.js').then((m) => m.default || m).catch(() => null);
   if (C && C.cleanInd) {

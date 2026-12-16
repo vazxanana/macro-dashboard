@@ -7,7 +7,7 @@ cp -r market-structure.html manifest.json app.webmanifest pro.webmanifest sw.js 
 cp market-structure.html out/index.html
 node scripts/hoist-styles.mjs out/market-structure.html out/index.html
 cp edge-lab.html backtest.html macro-desk.html out/
-cp live.html out/
+cp live.html tester.html out/
 cp markets.html out/
 cp security.txt out/   # RFC 9116, also at /.well-known/security.txt (rewrite in vercel.json)
 node scripts/charts-pro-page.mjs out   # charts-pro.html (/pro) + the Desk's drawing-tool styles (1 Dec 2026)

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<title>Strategy tester</title>
+<meta name="description" content="The strategy tester: test an indicator rule on candles, after costs and slippage, and save it to your account.">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=3ca586dd42">
+<link rel="stylesheet" href="/assets/mx-page.css?v=ffbf3f5e1c">
+<style>.hdr-sw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}.hdr-sw a{display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:999px;text-decoration:none;color:var(--ink-dim);font:600 13px/1 var(--sans)}.hdr-sw a.on{color:var(--ink);background:var(--panel-raised)}</style>
+<link rel="stylesheet" href="/assets/aureum-mark.css?v=a4c4a6bc44">
+<style>
+  .tt { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
+  .tt h1 { font: 700 22px/1.2 var(--sans); margin: 6px 0 4px; }
+  .tt .sub { color: var(--ink-dim); font: 400 14px/1.5 var(--sans); margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .card h2 { font: 700 14px/1.3 var(--sans); margin: 0 0 10px; color: var(--ink); }
+  .fl { display: grid; gap: 4px; margin-bottom: 10px; }
+  .fl > span { font: 600 12px/1.3 var(--sans); color: var(--ink-dim); }
+  .fl input, .fl select { font: 500 14px/1.2 var(--sans); color: var(--ink); background: var(--bg, transparent); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; min-height: 40px; width: 100%; box-sizing: border-box; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { font: 600 14px/1 var(--sans); min-height: 42px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-raised); color: var(--ink); cursor: pointer; }
+  .btn.go { background: var(--accent, #2962ff); color: #fff; border-color: transparent; width: 100%; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.small { min-height: 34px; padding: 0 10px; font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
+  .tile { background: var(--panel-raised); border-radius: 10px; padding: 10px; }
+  .tile span { display: block; font: 600 11px/1.2 var(--sans); color: var(--ink-dim); }
+  .tile b { display: block; font: 700 18px/1.3 var(--sans); color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile small { color: var(--ink-dim); font: 500 11px/1.3 var(--sans); }
+  .up { color: #26a69a; } .dn { color: #ef5350; }
+  .verdict { font: 600 15px/1.4 var(--sans); margin: 0 0 4px; }
+  .meta, .words li { color: var(--ink-dim); font: 400 13px/1.5 var(--sans); }
+  .words { padding-left: 18px; margin: 6px 0 0; }
+  table { display: block; max-width: 100%; overflow-x: auto; width: 100%; border-collapse: collapse; font: 500 13px/1.4 var(--sans); }
+  th, td { text-align: right; padding: 6px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  .tl button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px 4px; color: var(--ink); font: 500 13px/1.4 var(--sans); cursor: pointer; }
+  .tl small { display: block; color: var(--ink-dim); font-size: 12px; }
+  .eq { width: 100%; height: 110px; display: block; }
+  .eq polyline { fill: none; stroke: var(--accent, #2962ff); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .eq .bh { stroke-dasharray: 4 3; opacity: .7; }
+  .eq line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .saved { display: grid; gap: 6px; }
+  .saved div { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .msg { min-height: 1.4em; color: var(--ink-dim); font: 500 13px/1.4 var(--sans); }
+  .gate { text-align: center; padding: 40px 16px; }
+</style>
+<!-- app tags: scripts/pwa.mjs -->
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#121315">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aureum Desk">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="/assets/pwa.js?v=9cf723945c" defer></script>
+<script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
+<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
+<script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
+</head>
+<body>
+<header class="mx-top" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;flex-wrap:wrap">
+  <a href="/" style="font:700 15px/1 var(--sans);color:var(--ink);text-decoration:none">Aureum Desk</a>
+  <nav class="hdr-sw" aria-label="Places">
+    <a href="/">Desk</a><a href="/macro-desk">Macro</a><a href="/pro">Charts</a><a href="/tester" class="on" aria-current="page">Tester</a>
+  </nav>
+</header>
+<main class="tt" id="tt">
+  <div class="gate" id="gate">Checking your sign-in…</div>
+  <div id="app" hidden>
+    <h1>Strategy tester</h1>
+    <p class="sub">Test an entry rule on real candles. Every trade has a stop, pays its commission and slippage, and the result says how far to trust it. Saved strategies stay on your account.</p>
+    <div class="grid">
+      <section class="card" aria-label="Setup">
+        <h2>Setup</h2>
+        <div class="row2">
+          <label class="fl"><span>Market</span><select id="mkt"></select></label>
+          <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
+        </div>
+        <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
+        <p class="meta" id="what"></p>
+        <div class="row2" id="params"></div>
+        <div id="pybox" hidden>
+          <label class="fl"><span>Python code (define signals(bars): one value per candle, 1 buy, -1 sell, 0 nothing)</span>
+          <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
+          <p class="meta">Runs in your browser only, in a separate worker that stops after 15 seconds. The first run loads the Python runtime (about 10 MB).</p>
+        </div>
+        <div class="row2">
+          <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
+          <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="since2020">Since 2020</option></select></label>
+        </div>
+        <div class="row2">
+          <label class="fl"><span>Stop (ATR ×)</span><input id="stopK" type="number" step="0.1" min="0.3" max="10"></label>
+          <label class="fl"><span>Target (R)</span><input id="targetR" type="number" step="0.1" min="0.3" max="20"></label>
+          <label class="fl"><span>Leave after (candles)</span><input id="maxBars" type="number" step="1" min="1" max="1000"></label>
+          <label class="fl"><span>Commission (% of stop)</span><input id="costPct" type="number" step="1" min="0" max="100"></label>
+          <label class="fl"><span>Slippage (% of stop, each fill)</span><input id="slipPct" type="number" step="1" min="0" max="100"></label>
+          <label class="fl"><span>Last part unseen (%)</span><input id="oos" type="number" step="5" min="10" max="60"></label>
+          <label class="fl"><span>Risk a trade (% of account)</span><input id="riskPct" type="number" step="0.1" min="0.1" max="5"></label>
+          <label class="fl"><span>Starting account</span><input id="startBal" type="number" step="500" min="100"></label>
+          <label class="fl"><span>Entry</span><select id="entryType"><option value="market">At the next open</option><option value="limit">Limit (on a pullback)</option><option value="stop">Stop (on the way through)</option></select></label>
+          <label class="fl"><span>Entry offset (ATR ×)</span><input id="entryK" type="number" step="0.05" min="0.05" max="5"></label>
+          <label class="fl"><span>Order waits (candles)</span><input id="entryWait" type="number" step="1" min="1" max="100"></label>
+          <label class="fl"><span>Trailing stop (ATR ×, 0 off)</span><input id="trailK" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Stop to entry at (R, 0 off)</span><input id="beR" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Take part at (R, 0 off)</span><input id="partialR" type="number" step="0.1" min="0" max="20"></label>
+          <label class="fl"><span>Part taken (%)</span><input id="partialPct" type="number" step="5" min="0" max="90"></label>
+          <label class="fl"><span>Financing, buys (% a year)</span><input id="swapLong" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Financing, sells (% a year)</span><input id="swapShort" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Stop-out (margin level %, 0 off)</span><input id="stopOutPct" type="number" step="5" min="0" max="100"></label>
+          <label class="fl"><span>Spread (price units, per trade)</span><input id="spreadPts" type="number" step="0.01" min="0" max="1000000"></label>
+          <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
+        </div>
+        <button class="btn go" id="run" type="button">Run the test</button>
+        <div class="card" style="margin-top:14px;background:transparent" id="optbox">
+          <h2>Optimise</h2>
+          <p class="meta">Try every combination of up to two settings over a range, and rank them. The unseen column is the honest reading.</p>
+          <div class="row2">
+            <label class="fl"><span>Setting A</span><select id="axA"></select></label>
+            <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="aFrom" type="number" step="any" aria-label="Setting A from"><input id="aTo" type="number" step="any" aria-label="Setting A to"><input id="aStep" type="number" step="any" aria-label="Setting A step"></div></label>
+          </div>
+          <div class="row2">
+            <label class="fl"><span>Setting B (optional)</span><select id="axB"></select></label>
+            <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="bFrom" type="number" step="any" aria-label="Setting B from"><input id="bTo" type="number" step="any" aria-label="Setting B to"><input id="bStep" type="number" step="any" aria-label="Setting B step"></div></label>
+          </div>
+          <div class="row2">
+            <label class="fl"><span>Setting C (optional)</span><select id="axC"></select></label>
+            <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="cFrom" type="number" step="any" aria-label="Setting C from"><input id="cTo" type="number" step="any" aria-label="Setting C to"><input id="cStep" type="number" step="any" aria-label="Setting C step"></div></label>
+          </div>
+          <label class="fl"><span>Rank by</span><select id="rankBy"><option value="mean">Average R a trade</option><option value="total">Total R</option><option value="pf">Profit factor</option><option value="dd">Smallest worst fall</option></select></label>
+          <button class="btn" id="optRun" type="button" style="width:100%">Run the optimisation</button>
+          <p class="msg" id="optMsg" role="status"></p>
+          <div id="optOut"></div>
+          <div class="row2" id="optSaveRow" hidden><label class="fl"><span>Name these results</span><input id="optName" maxlength="60" placeholder="e.g. Cross, stop and target sweep"></label><div style="align-self:end"><button class="btn" id="optSave" type="button">Save results</button></div></div>
+          <h2 style="margin-top:12px">Saved results</h2><div class="saved" id="optSaved"></div>
+        </div>
+        <div class="card" style="margin-top:14px;background:transparent" id="pfbox">
+          <h2>Several markets</h2>
+          <p class="meta">The same settings on each ticked market, then all the trades as one book.</p>
+          <div id="pfList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px;margin-bottom:10px"></div>
+          <button class="btn" id="pfRun" type="button" style="width:100%">Run on the ticked markets</button>
+          <p class="msg" id="pfMsg" role="status"></p>
+          <div id="pfOut"></div>
+        </div>
+        <div class="card" style="margin-top:14px;background:transparent">
+          <h2>Saved strategies</h2>
+          <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save</button></div></div>
+          <div class="saved" id="saved"></div>
+          <p class="msg" id="msg" role="status"></p>
+        </div>
+      </section>
+      <section class="card" aria-label="Result" aria-live="polite" id="out"><p class="meta">Set it up, then run the test.</p></section>
+    </div>
+  </div>
+</main>
+<script src="/assets/cp-strategy.js?v=a4696d64a4"></script>
+<script src="/assets/py-run.js?v=ebeb94845a" data-py-runtime></script>
+<script src="/assets/mx-nav.js?v=678fb49374" defer></script>
+<script>
+(function () {
+  'use strict';
+  var ST = window.CPSTRAT, $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var MARKETS = [['xau', 'Gold (XAU/USD)'], ['xag', 'Silver (XAG/USD)'], ['nas100', 'Nasdaq 100'], ['spx500', 'S&P 500'], ['us30', 'Dow 30'], ['de40', 'DAX 40'], ['uk100', 'FTSE 100'], ['wtico', 'WTI crude'], ['eurusd', 'EUR/USD'], ['gbpusd', 'GBP/USD'], ['usdjpy', 'USD/JPY'], ['audusd', 'AUD/USD'], ['usdcad', 'USD/CAD'], ['usdchf', 'USD/CHF'], ['nzdusd', 'NZD/USD'], ['eurjpy', 'EUR/JPY'], ['gbpjpy', 'GBP/JPY']];
+  var TFS = [['15m', '15 minutes'], ['1h', '1 hour'], ['4h', '4 hours'], ['1d', 'Daily']];
+  var RULES = Object.keys(ST.RULES).filter(function (k) { return k !== 'signals'; });
+  var PY_EXAMPLE = [
+    '# bars: list of dicts with time, open, high, low, close (oldest first).',
+    '# Return one value per candle: 1 = buy on this candle\'s close, -1 = sell, 0 = nothing.',
+    '# The trade enters at the next candle\'s open, with a stop.',
+    'def signals(bars):',
+    '    closes = [b["close"] for b in bars]',
+    '    out = []',
+    '    for i, c in enumerate(closes):',
+    '        if i < 20:',
+    '            out.append(0)',
+    '            continue',
+    '        avg = sum(closes[i - 20:i]) / 20',
+    '        prev = closes[i - 1]',
+    '        if c > avg and prev <= avg:',
+    '            out.append(1)',
+    '        elif c < avg and prev >= avg:',
+    '            out.append(-1)',
+    '        else:',
+    '            out.append(0)',
+    '    return out'
+  ].join('\n');
+  var PY = '__py__';
+  var S = ST.cleanSpec({}), saved = [], last = null, ME = null, PYCODE = PY_EXAMPLE;
+  var isPy = function () { return $('#rule').value === PY; };
+  var fx = function (v, d) { d = d === undefined ? 2 : d; return v == null || !Number.isFinite(v) ? '–' : v.toFixed(d); };
+  var sgn = function (v, d) { d = d === undefined ? 2 : d; return v == null || !Number.isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d); };
+  var mon = function (v) { return v == null || !Number.isFinite(v) ? '–' : Math.round(v).toLocaleString('en-GB'); };
+  var day = function (t) { return new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' '); };
+  var msg = function (t) { $('#msg').textContent = t || ''; };
+
+  function fill() {
+    $('#mkt').innerHTML = MARKETS.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('');
+    $('#tf').innerHTML = TFS.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('');
+    $('#rule').innerHTML = RULES.map(function (k) { return '<option value="' + k + '">' + esc(ST.RULES[k].name) + '</option>'; }).join('') + '<option value="' + PY + '">My Python code</option>';
+    $('#rule').value = S.rule; $('#side').value = S.side; $('#entryType').value = S.entryType || 'market'; $('#n').value = '1000'; $('#tf').value = '1h';
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
+    paramsFill();
+  }
+  function paramsFill() {
+    var py = isPy();
+    $('#pybox').hidden = !py; $('#params').hidden = py;
+    $('#pycode').value = PYCODE;
+    if (py) { $('#what').textContent = 'Your Python code decides each candle. Trades use the stop, the target and the costs below.'; $('#params').innerHTML = ''; return; }
+    var R = ST.RULES[S.rule];
+    $('#what').textContent = R.what;
+    $('#params').innerHTML = R.p.map(function (x) { return '<label class="fl"><span>' + esc(x[1]) + '</span><input data-p="' + x[0] + '" type="number" step="any" min="' + x[3] + '" max="' + x[4] + '" value="' + S.p[x[0]] + '"></label>'; }).join('');
+  }
+  function readForm() {
+    var o = { rule: isPy() ? 'signals' : $('#rule').value, side: $('#side').value, entryType: $('#entryType').value, p: {} };
+    document.querySelectorAll('[data-p]').forEach(function (i) { o.p[i.dataset.p] = i.value; });
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
+    return ST.cleanSpec(o);
+  }
+  // one call of the candle service; then, for more than 5,000 candles or "Since 2020", windows further back, one at a time (21 Dec 2026)
+  function fetchBars(q) {
+    return fetch('/md/bars?' + q, { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error('The candles could not be read (' + r.status + '). Try again in a moment.');
+      return r.json();
+    }).then(function (j) {
+      return (j.bars || []).map(function (b) { return { time: b.time > 1e12 ? Math.floor(b.time / 1000) : b.time, open: +b.open, high: +b.high, low: +b.low, close: +b.close }; })
+        .filter(function (b) { return Number.isFinite(b.open) && Number.isFinite(b.close); });
+    });
+  }
+  function candles(sym, tf, n, onPage) {
+    var base = 'sym=' + encodeURIComponent(sym) + '&tf=' + encodeURIComponent(tf), sec = ST.TF_SEC[tf] || 3600;
+    var since = n === 'since2020', want = since ? Infinity : Math.max(1, +n || 1000), stopAt = since ? ST.SINCE_2020 : 0, MAXP = 40;
+    return fetchBars(base + '&n=' + Math.min(5000, want)).then(function (first) {
+      var pages = [first], have = ST.mergeBars(pages), k = 0;
+      function more() {
+        if (!have.length || k >= MAXP || (!since && have.length >= want) || (since && have[0].time <= stopAt)) return Promise.resolve();
+        var w = ST.olderWindow(have[0].time, sec); if (since && w.to <= stopAt) return Promise.resolve();
+        k++; if (onPage) onPage(have.length);
+        return fetchBars(base + '&from=' + Math.max(w.from, stopAt || 1) + '&to=' + w.to).then(function (pg) {
+          if (!pg.length) return; pages.push(pg); have = ST.mergeBars(pages); return more();
+        });
+      }
+      return more().then(function () { var out = ST.mergeBars(pages); if (since) out = out.filter(function (b) { return b.time >= stopAt; }); else if (out.length > want) out = out.slice(out.length - want); return out; });
+    });
+  }
+  function chart(q, W, H) {
+    if (!q || q.length < 2) return '';
+    var n = q[q.length - 1].x || 1, all = [], i;
+    q.forEach(function (p) { all.push(p.acc, p.bh); });
+    var lo = Math.min.apply(null, [0].concat(all)), hi = Math.max.apply(null, [0].concat(all)), rg = hi - lo || 1, PD = 6;
+    var X = function (x) { return ((x / n) * W).toFixed(1); }, Y = function (v) { return (PD + (H - 2 * PD) - ((v - lo) / rg) * (H - 2 * PD)).toFixed(1); };
+    return '<svg class="eq" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Your account against buying and holding"><line x1="0" x2="' + W + '" y1="' + Y(0) + '" y2="' + Y(0) + '"/>' +
+      '<polyline class="bh" points="' + q.map(function (p) { return X(p.x) + ',' + Y(p.bh); }).join(' ') + '"/><polyline points="' + q.map(function (p) { return X(p.x) + ',' + Y(p.acc); }).join(' ') + '"/></svg>';
+  }
+  function render(r) {
+    var a = r.stats, A = r.account, d = ST.detail(r.trades), tone = a.n < 30 ? ['', 'Too few trades to say anything'] : a.t == null || Math.abs(a.t) < 2 ? ['', 'Cannot be told from luck'] : a.t >= 2 ? ['up', 'Promising, on candles already seen'] : ['dn', 'Loses after costs'];
+    var row = function (n, x) { return '<tr><th>' + n + '</th><td>' + x.n + '</td><td>' + (x.winRate == null ? '–' : Math.round(x.winRate * 100) + '%') + '</td><td class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.mean) + '</td><td>' + sgn(x.total, 1) + '</td><td>' + fx(x.pf) + '</td><td>' + fx(x.maxDD, 1) + '</td><td>' + fx(x.t) + '</td></tr>'; };
+    $('#out').innerHTML =
+      '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
+      '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '</b></div><div class="tile"><span>Won</span><b>' + (a.winRate == null ? '–' : Math.round(a.winRate * 100) + '%') + '</b></div>' +
+      '<div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + sgn(a.mean) + ' R</b></div><div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '</b></div>' +
+      '<div class="tile"><span>t of the avg</span><b>' + fx(a.t) + '</b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + ' R</b><small>' + (A ? (A.maxDD * 100).toFixed(1) + '% · ' + mon(A.money) : '') + '</small></div></div>' +
+      '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.unfilled ? ' · ' + r.unfilled + ' order' + (r.unfilled === 1 ? '' : 's') + ' never filled' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + '</p>' +
+      (A ? '<h2 style="margin-top:14px">Your account against buying and holding</h2>' + chart(A.curve, 640, 120) + '<p class="meta">Your account ' + sgn(A.ret * 100, 1) + '% · buying and holding ' + sgn(A.bh * 100, 1) + '% over the same candles.</p>' : '') +
+      '<h2 style="margin-top:14px">Long, short and all</h2><table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table>' +
+      '<h2 style="margin-top:14px">Trades (' + r.trades.length + ')</h2><div class="tl">' + r.trades.slice(-150).reverse().map(function (t) {
+        return '<button type="button"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
+      }).join('') + '</div>' +
+      '<p><button class="btn small" id="dlRep" type="button">Download the report (HTML)</button> <button class="btn small" id="dlCsv" type="button">Download as CSV</button></p>' +
+      '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
+  }
+  function run() {
+    S = readForm(); var b = $('#run'); b.disabled = true; b.textContent = 'Reading the candles…';
+    if (isPy()) PYCODE = $('#pycode').value;
+    candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); }).then(function (B) {
+      if (!isPy()) return { B: B, r: ST.run(B, S) };
+      b.textContent = 'Running your Python…';
+      return window.CPPY.run(PYCODE, B).then(function (sigs) { return { B: B, r: ST.run(B, S, sigs) }; });
+    }).then(function (o) {
+      var B = o.B, r = o.r;
+      if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; render(r);
+    }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
+      .then(function () { b.disabled = false; b.textContent = 'Run the test'; });
+  }
+  function listSaved() {
+    $('#saved').innerHTML = saved.length ? saved.map(function (s) {
+      return '<div><span>' + esc(s.name) + '</span><span><button class="btn small" type="button" data-load="' + esc(s.id) + '">Load</button> <button class="btn small" type="button" data-del="' + esc(s.id) + '">Delete</button></span></div>';
+    }).join('') : '<p class="meta">Nothing saved yet.</p>';
+  }
+  function api(body) {
+    return fetch('/api/tester', { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not reach the saved list.'); return j; }); });
+  }
+  function loadSpec(id) {
+    var s = saved.find(function (x) { return x.id === id; }); if (!s) return;
+    var py = s.spec && s.spec.rule === PY; S = ST.cleanSpec(py ? Object.assign({}, s.spec, { rule: 'signals' }) : s.spec);
+    if (py) { PYCODE = String(s.spec.py || PY_EXAMPLE); }
+    fill(); if (py) $('#rule').value = PY; paramsFill(); msg('Loaded “' + s.name + '”. Run the test to see it.');
+  }
+
+  document.addEventListener('click', function (e) {
+    var l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]');
+    if (l) { loadSpec(l.dataset.load); return; }
+    if (d) { var id = d.dataset.del; msg('Deleting…'); api({ action: 'delete', id: id }).then(function (j) { saved = j.strategies; listSaved(); msg('Deleted.'); }).catch(function (x) { msg(x.message); }); }
+  });
+  $('#run').addEventListener('click', run);
+  $('#out').addEventListener('click', function (e) {
+    var csv = e.target.closest('#dlCsv');
+    if (csv && last) { var rp = ST.report(last, {}); if (rp.error) return; var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([ST.reportCsv(rp)], { type: 'text/csv' })); a2.download = 'strategy-report.csv'; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(function () { URL.revokeObjectURL(a2.href); }, 4000); return; }
+    if (!e.target.closest('#dlRep') || !last) return;
+    var rep = ST.report(last, { name: last.name || '', market: $('#mkt').value + ' · ' + $('#tf').value });
+    if (rep.error) return;
+    var html = ST.reportHtml(rep, 'Strategy report · ' + (last.name || 'test'));
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'strategy-report.html';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  });
+  $('#rule').addEventListener('change', function () { if (!isPy()) S = ST.cleanSpec(Object.assign(readForm(), { rule: $('#rule').value, p: ST.defaults($('#rule').value) })); paramsFill(); });
+  $('#pycode').addEventListener('input', function () { PYCODE = $('#pycode').value; });
+  $('#save').addEventListener('click', function () {
+    var name = $('#name').value.trim(); if (!name) { msg('Give it a name first.'); return; }
+    S = readForm(); msg('Saving…');
+    if (isPy()) PYCODE = $('#pycode').value;
+    var spec = isPy() ? Object.assign({}, S, { rule: PY, py: PYCODE }) : S;
+    api({ action: 'save', name: name, spec: spec }).then(function (j) { saved = j.strategies; listSaved(); $('#name').value = ''; msg('Saved “' + name + '” to your account.'); }).catch(function (x) { msg(x.message); });
+  });
+
+  // optimisation (21 Dec 2026): the settings to vary, the ranges from the boxes, and the table of the best; a click on a row loads its settings
+  var OPT_ROWS = [];
+  function axisChoices() {
+    var R = ST.RULES[S.rule] || { p: [] }, opts = [['stopK', 'Stop (ATR ×)'], ['targetR', 'Target (R)'], ['trailK', 'Trailing stop (ATR ×)'], ['beR', 'Stop to entry at (R)'], ['entryK', 'Entry offset (ATR ×)'], ['partialR', 'Take part at (R)'], ['partialPct', 'Part taken (%)'], ['maxBars', 'Leave after (candles)']].concat(R.p.map(function (x) { return ['p.' + x[0], x[1]]; }));
+    var none = '<option value="">None</option>';
+    $('#axA').innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
+    $('#axB').innerHTML = none + opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
+    $('#axC').innerHTML = $('#axB').innerHTML; $('#axB').value = ''; $('#axC').value = ''; var d = { stopK: [1, 2, 0.5], targetR: [1, 3, 1] };
+    var a = $('#axA').value; $('#aFrom').value = (d[a] || [1, 3, 0.5])[0]; $('#aTo').value = (d[a] || [1, 3, 0.5])[1]; $('#aStep').value = (d[a] || [1, 3, 0.5])[2];
+  }
+  function rangeVals(from, to, step) { var out = [], f = +from, t = +to, st = +step; if (!(st > 0) || !(t >= f) || !Number.isFinite(f) || !Number.isFinite(t)) return null; for (var v = f, k = 0; v <= t + st / 1e6 && k < 200; v += st, k++) out.push(+v.toFixed(6)); return out; }
+  function runOpt() {
+    var msgEl = $('#optMsg'); msgEl.textContent = '';
+    var A = $('#axA').value, B2 = $('#axB').value, axes = [];
+    var va = rangeVals($('#aFrom').value, $('#aTo').value, $('#aStep').value); if (!va) { msgEl.textContent = 'Give setting A a range: from, to (not below from) and a step above 0.'; return; }
+    axes.push({ key: A, values: va });
+    if (B2) { var vb = rangeVals($('#bFrom').value, $('#bTo').value, $('#bStep').value); if (!vb) { msgEl.textContent = 'Give setting B a range, or choose None.'; return; } axes.push({ key: B2, values: vb }); }
+    var C2 = $('#axC').value; if (C2) { var vc = rangeVals($('#cFrom').value, $('#cTo').value, $('#cStep').value); if (!vc) { msgEl.textContent = 'Give setting C a range, or choose None.'; return; } axes.push({ key: C2, values: vc }); }
+    if (new Set(axes.map(function (a) { return a.key; })).size !== axes.length) { msgEl.textContent = 'Choose a different setting for each of A, B and C.'; return; }
+    var total = axes.reduce(function (n, a) { return n * a.values.length; }, 1);
+    if (total > ST.MAX_RUNS) { msgEl.textContent = total + ' combinations is more than ' + ST.MAX_RUNS + ': narrow the range or take one setting.'; return; }
+    var b = $('#optRun'); b.disabled = true; b.textContent = 'Reading the candles…';
+    S = readForm();
+    candles($('#mkt').value, $('#tf').value, $('#n').value).then(function (B) {
+      if (isPy()) throw new Error('Optimise a built-in rule or a setting of it; a Python script has no settings to vary.');
+      var res = ST.optimise(B, S, axes, $('#rankBy').value);
+      if (res.error) throw new Error(res.error);
+      OPT_ROWS = res.rows.slice(0, 20); LAST_OPT = { axes: axes, rank: res.rank, tried: res.tried, tCrit: res.tCrit, rows: OPT_ROWS, spec: S, market: $('#mkt').value + ' · ' + $('#tf').value }; $('#optSaveRow').hidden = false;
+      var NAMES = { stopK: 'Stop', targetR: 'Target', trailK: 'Trail', beR: 'Break-even', entryK: 'Entry offset', partialR: 'Part at', partialPct: 'Part %', maxBars: 'Leave after' }, lab = function (k) { return NAMES[k] || k.slice(2); };
+      $('#optOut').innerHTML = optTable(res.words, lab);
+    }).catch(function (e) { msgEl.textContent = e.message || String(e); })
+      .then(function () { b.disabled = false; b.textContent = 'Run the optimisation'; });
+  }
+  var LAST_OPT = null;
+  function optTable(words, lab) {
+    return '<p class="meta">' + words.map(esc).join(' ') + '</p><table><thead><tr><th>Settings</th><th>Trades (earlier)</th><th>Avg R (earlier)</th><th>Total R (earlier)</th><th>PF (earlier)</th><th>Worst fall R (earlier)</th><th>Unseen avg R</th><th>Clears the bar</th></tr></thead><tbody>' +
+        OPT_ROWS.map(function (r, i) {
+          var name = Object.keys(r.over).map(function (k) { return lab(k) + ' ' + r.over[k]; }).join(', ');
+          return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + fx(r.maxDD, 1) + '</td><td class="' + (r.oosMean > 0 ? 'up' : 'dn') + '">' + (r.oosN ? sgn(r.oosMean) : '–') + '</td><td>' + (r.clears ? 'Yes' : 'No') + '</td></tr>';
+        }).join('') + '</tbody></table><p class="meta">Click a row to load its settings and run the test on them.</p>';
+  }
+  var OPTS = [];
+  function listOpts() {
+    $('#optSaved').innerHTML = OPTS.length ? OPTS.map(function (o) { return '<div><span>' + esc(o.name) + ' <small class="meta">' + esc(o.market || '') + ', ' + (o.tried || 0) + ' tried</small></span><span><button class="btn small" type="button" data-oview="' + esc(o.id) + '">View</button> <button class="btn small" type="button" data-odel="' + esc(o.id) + '">Delete</button></span></div>'; }).join('') : '<p class="meta">No saved results yet.</p>';
+  }
+  $('#optSave').addEventListener('click', function () {
+    var name = $('#optName').value.trim(), m = $('#optMsg'); if (!LAST_OPT) return; if (!name) { m.textContent = 'Give the results a name first.'; return; }
+    api({ action: 'saveOpt', name: name, opt: LAST_OPT }).then(function (j) { OPTS = j.opts || []; listOpts(); $('#optName').value = ''; m.textContent = 'Saved “' + name + '” to your account.'; }).catch(function (x) { m.textContent = x.message; });
+  });
+  $('#optSaved').addEventListener('click', function (e) {
+    var v = e.target.closest('[data-oview]'), d = e.target.closest('[data-odel]');
+    if (v) { var o = OPTS.find(function (x) { return x.id === v.dataset.oview; }); if (!o) return; OPT_ROWS = o.rows || [];
+      var NAMES = { stopK: 'Stop', targetR: 'Target', trailK: 'Trail', beR: 'Break-even', entryK: 'Entry offset', partialR: 'Part at', partialPct: 'Part %', maxBars: 'Leave after' };
+      $('#optOut').innerHTML = optTable(['Saved “' + o.name + '”, ' + (o.tried || 0) + ' tried on ' + (o.market || 'a market') + '; a result needed t above ' + (o.tCrit != null ? o.tCrit.toFixed(2) : '–') + '.'], function (k) { return NAMES[k] || k.slice(2); }); }
+    if (d) api({ action: 'deleteOpt', id: d.dataset.odel }).then(function (j) { OPTS = j.opts || []; listOpts(); });
+  });
+  function applyRow(i) {
+    var r = OPT_ROWS[i]; if (!r) return;
+    Object.keys(r.over).forEach(function (k) {
+      if (k.indexOf('p.') !== 0) { var f = document.getElementById(k); if (f) f.value = r.over[k]; }
+      else { var inp = document.querySelector('[data-p="' + k.slice(2) + '"]'); if (inp) inp.value = r.over[k]; }
+    });
+    run();
+  }
+  $('#optRun').addEventListener('click', runOpt);
+  $('#optOut').addEventListener('click', function (e) { var tr = e.target.closest('[data-row]'); if (tr) applyRow(+tr.dataset.row); });
+  $('#optOut').addEventListener('keydown', function (e) { var tr = e.target.closest('[data-row]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); applyRow(+tr.dataset.row); } });
+  $('#axA').addEventListener('change', function () { var d = { stopK: [1, 2, 0.5], targetR: [1, 3, 1] }, a = $('#axA').value, v = d[a] || [1, 3, 0.5]; $('#aFrom').value = v[0]; $('#aTo').value = v[1]; $('#aStep').value = v[2]; });
+  $('#rule').addEventListener('change', function () { setTimeout(axisChoices, 0); });
+
+  // several markets (21 Dec 2026, item 7): one market after another with the same settings, then the book of all their trades
+  function pfFill() { $('#pfList').innerHTML = MARKETS.map(function (m, i) { return '<label style="display:flex;gap:6px;align-items:center;font:500 13px/1.3 var(--sans)"><input type="checkbox" value="' + m[0] + '"' + (i < 4 ? ' checked' : '') + '> ' + esc(m[1]) + '</label>'; }).join(''); }
+  function runPf() {
+    var m = $('#pfMsg'), picks = [].slice.call(document.querySelectorAll('#pfList input:checked')).map(function (x) { return x.value; });
+    if (isPy()) { m.textContent = 'Several markets run the built-in rules; a Python script runs one market at a time.'; return; }
+    if (picks.length < 2) { m.textContent = 'Tick at least two markets.'; return; }
+    S = readForm(); var b = $('#pfRun'), runs = [], k = 0; b.disabled = true;
+    function next() {
+      if (k >= picks.length) return Promise.resolve();
+      var key = picks[k++]; b.textContent = 'Testing ' + k + ' of ' + picks.length + '…';
+      return candles(key, $('#tf').value, $('#n').value).then(function (B) { runs.push({ market: key, run: ST.run(B, S) }); }, function (e) { runs.push({ market: key, run: { error: e.message } }); }).then(next);
+    }
+    next().then(function () {
+      var pf = ST.portfolio(runs, S), nm = function (k2) { var f = MARKETS.find(function (x) { return x[0] === k2; }); return f ? f[1] : k2; };
+      var row = function (name, x) { return '<tr><th>' + esc(name) + '</th><td>' + x.n + '</td><td class="' + (x.mean > 0 ? 'up' : 'dn') + '">' + sgn(x.mean) + '</td><td>' + sgn(x.total, 1) + '</td><td>' + fx(x.pf) + '</td><td>' + fx(x.t) + '</td><td>' + (x.oosN ? sgn(x.oosMean) : '–') + '</td></tr>'; };
+      $('#pfOut').innerHTML = '<p class="meta">' + esc(pf.words[0]) + '</p><table><thead><tr><th>Market</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>t</th><th>Unseen avg R</th></tr></thead><tbody>' +
+        pf.per.map(function (p) { return p.error ? '<tr><th>' + esc(nm(p.market)) + '</th><td colspan="6">' + esc(p.error) + '</td></tr>' : row(nm(p.market), p); }).join('') +
+        row('All, as one book', Object.assign({ oosN: 0 }, pf.all)) + '</tbody></table><p class="meta">As one account at ' + S.riskPct + '% a trade: ' + sgn(pf.account.ret * 100, 1) + '%, worst fall ' + (pf.account.maxDD * 100).toFixed(1) + '% (' + mon(pf.account.money) + '). Trades that overlap are counted one after another.</p>';
+      m.textContent = '';
+    }).catch(function (e) { m.textContent = e.message || String(e); }).then(function () { b.disabled = false; b.textContent = 'Run on the ticked markets'; });
+  }
+  $('#pfRun').addEventListener('click', runPf);
+
+  function gate(me) {
+    var u = me && me.account && me.account.u;
+    if (u !== 'owner' && u !== 'macro') { $('#gate').textContent = 'This page is for the owner and the macro account. Sign in with one of them to use the tester.'; return false; }
+    $('#gate').hidden = true; $('#app').hidden = false; return true;
+  }
+  if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
+  fill(); axisChoices(); pfFill();
+  fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
+    ME = me; if (!gate(me)) return;
+    return api().then(function (j) { saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
+  }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
+})();
+</script>
+</body>
+</html>
