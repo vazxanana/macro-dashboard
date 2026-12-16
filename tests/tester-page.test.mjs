@@ -29,3 +29,12 @@ test('every trade is shown with its reading and every number is said in words', 
   assert.match(page, /What the numbers can and cannot say/);
   assert.match(page, /Long, short and all/);
 });
+
+test('the lab’s look (21 Dec 2026, the owner’s reference): tokens for light and dark, icon places with names, a gauge, no sticky shared header', () => {
+  assert.match(page, /<style id="lab-css">/); assert.match(page, /:root\[data-theme="dark"\] \{ --lab-bg:/); assert.match(page, /<body class="lab">/);
+  for (const n of ['Desk', 'Macro desk', 'Charts']) assert.match(page, new RegExp('aria-label="' + n + '"'), n);
+  assert.match(page, /<a href="\/tester" class="on" aria-current="page" title="Lab">/);
+  assert.match(page, /<header class="lab-top">/); assert.doesNotMatch(page, /<header class="mx-top"/);
+  assert.match(page, /function gauge\(p, label\)/); assert.match(page, /id="dlRep" type="button" title="Download the report \(HTML\)" aria-label="Download the report \(HTML\)"/);
+  assert.match(page, /var tx = function \(v\) \{/, 'a huge t reads "over 999"');
+});

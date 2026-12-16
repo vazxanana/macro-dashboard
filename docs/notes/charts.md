@@ -1718,3 +1718,13 @@ soft pill chips, one accent, all on the page's own theme tokens (same surface, l
 - Watchlist change chips are soft pills; the range buttons (1D to All) are a segmented track with a raised active chip. `C.spark` (`cp-core.js`) is the pure path builder.
 - Test: `tests/cp-dashboard.test.mjs`. No text under 12 px (the page test).
 - **The handoff design on all of Charts Pro** (same day, owner: "the design of all chart should be as the zip"): in the light theme the root tokens are the handoff's (canvas `#F0F0F0`, white panels, `#DEDEDF` lines, ink `#161516`, green `#217242`, red `#C3232A`, teal `#547C81`), so the toolbar, rail, watchlist, status bar, panels and the candles all follow; 12 px panels, 7 px controls, a near-flat shadow, no blur, a teal focus ring. The dark theme keeps its colours and takes the flat shape. Last block of `charts-pro.css`.
+## The lab's look (21 Dec 2026, owner: "the design for the lab", with a reference image)
+The tester page (`/tester`) in the reference's look, all in its own `<style id="lab-css">` (tokens for light and, under the media query and
+`data-theme="dark"`, dark; the site is light by default, so dark shows when the member chooses it): a soft grey frame with a large radius;
+the places as round icon buttons (Desk, Macro desk, Charts, Lab), only the current one with its name; a large "Lab" title; cards with a
+round icon chip in the heading and, on the result, a dark square button that downloads the report. The result: the share won as a
+270-degree gauge with numbers every ten, four tiles in two columns, buys / sells / all as bars (the share won filled, the rest hatched),
+the account against buying and holding as a solid and a dashed line with dot legends, tables with a rounded header and dotted rows. A t
+above 999 (trades with almost no spread) reads "over 999". The header has its own classes (`lab-top`, `lab-brand`): the shared page
+styles give `.top` and `.brand` a sticky header and capitals. Checked at 1366 px (light and dark) and 390 px: no sideways scroll, no page
+error. Test: `tests/tester-page.test.mjs`.
