@@ -443,3 +443,56 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
 module.exports._t = { tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+
+// Called only by the authenticated, allowlisted tester endpoint. No order messages.
+async function testerTicks(env,u,symbol,from,WS=globalThis.WebSocket){
+  const end=from+90*60000;
+  if(typeof symbol!=='string'||!/^[A-Za-z0-9_.-]{1,32}$/.test(symbol)||!Number.isSafeInteger(from)||from%60000||from<1577836800000||end>Date.now())throw Error('window');
+  const rec=await freshTokens(env,{store:store(env),fetch},u);
+  if(!rec)return {error:'Connect a read-only cTrader account first.'};
+  const accounts=await readAccounts(WS,rec.accessToken,env);
+  const acc=accounts.find(a=>a.live)||accounts[0];
+  if(!acc)return {error:'No linked account is available.'};
+  const s=session(WS,acc.live?HOSTS.live:HOSTS.demo),ctidTraderAccountId=Number(acc.id);
+  try{
+    await s.send(PT.APP_AUTH_REQ,{clientId:env.CTRADER_CLIENT_ID,clientSecret:env.CTRADER_CLIENT_SECRET});
+    await s.send(PT.ACCOUNT_AUTH_REQ,{ctidTraderAccountId,accessToken:rec.accessToken});
+    const list=await s.send(PT.SYMBOLS_LIST_REQ,{ctidTraderAccountId});
+    const item=(list.symbol||[]).find(v=>String(v.symbolName).toUpperCase()===symbol.toUpperCase());
+    if(!item)return {error:'Use the exact symbol name from your first linked live account, or demo if no live account is linked.'};
+    const events=[];
+    let count=0;
+    async function page(type,a,b){
+      if(++count>48)throw Error('limit');
+      if(count>1)await new Promise(resolve=>setTimeout(resolve,260));
+      const r=await s.send(PT.GET_TICKDATA_REQ,{ctidTraderAccountId,symbolId:Number(item.symbolId),type,fromTimestamp:a,toTimestamp:b});
+      if(r.hasMore){
+        if(a>=b)throw Error('truncated');
+        const mid=Math.floor((a+b)/2);
+        await page(type,a,mid);await page(type,mid+1,b);return;
+      }
+      let time=0,price=0;
+      for(const d of r.tickData||[]){
+        time+=Number(d.timestamp);price+=Number(d.tick);
+        if(!Number.isSafeInteger(time)||time<a||time>b||!Number.isSafeInteger(price)||price<=0||events.length>=200000)throw Error('bad tick');
+        events.push([time,type,price]);
+      }
+    }
+    for(const type of [1,2])await page(type,from-60000,end-1);
+    const csv=pairTicks(events,from);
+    return {csv,symbol:item.symbolName,source:acc.live?'Live':'Demo'};
+  }finally{s.close();}
+}
+function pairTicks(events,from){
+  events.sort((a,b)=>a[0]-b[0]);
+  const rows=['time_ms,bid,ask'],sides=[];
+  for(let i=0;i<events.length;i++){
+    const [time,type,price]=events[i];sides[type]=price;
+    if(events[i+1]?.[0]===time||time<from||!sides[1]||!sides[2])continue;
+    if(sides[1]>sides[2])throw Error('crossed quote');
+    rows.push([time,sides[1]/100000,sides[2]/100000].join(','));
+  }
+  return rows.join('\n');
+}
+module.exports.testerTicks=testerTicks;
+module.exports.pairTicks=pairTicks;
