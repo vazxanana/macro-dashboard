@@ -35,7 +35,10 @@
   function look() {
     const cs = getComputedStyle(document.documentElement), raw = (n, d) => (cs.getPropertyValue(n) || '').trim() || d;
     const page = raw('--au-bg', '#121315'), bg = hexOfRgb(auSolid(raw('--au-surface', page), page)), t = (n, d) => auSolid(raw(n, d), bg);   // the chart sits on the panel's own surface (crystal look), solid
-    const L = { bg, ink: t('--au-ink-2', '#b8bcc4'), faint: t('--au-ink-3', '#8e939b'), line: raw('--au-line', 'rgba(255,255,255,.08)'), up: t('--buy', '#26a69a'), dn: t('--sell', '#ef5350'), accent: t('--au-accent', '#9db4d3') };
+    // the indicator lines' own palette from the theme (21 Dec 2026, the design packs: a restrained set, no rainbow); none set = the old list
+    const ind = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => raw('--cp-ind-' + k, '')); 
+    const L = { ind: ind.every(Boolean) ? ind : null, bg, ink: t('--au-ink-2', '#b8bcc4'), faint: t('--au-ink-3', '#8e939b'), line: raw('--au-line', 'rgba(255,255,255,.08)'), up: t('--au-gain', raw('--buy', '#26a69a')), dn: t('--au-loss', raw('--sell', '#ef5350')),   // the candles keep the theme's own gain / loss colours (21 Dec 2026, owner: "not the candles but the rest"): the design packs' green and red are for the page, not the candles
+      accent: t('--au-accent', '#9db4d3') };
     // the member's own colours on top of the theme (1 Dec 2026): body, border and wick a side, the chart's background, the grid
     try { document.documentElement.style.setProperty('--cp-panel', bg); } catch (e) {}
     const K = S.col || {}; L.themeUp = L.up; L.themeDn = L.dn; L.themeBg = bg;
@@ -66,7 +69,8 @@
   }
   const mkAll = () => CELLS.forEach((c) => { if (c.bars.length) mku(c); });
   if (MK) MK.init({ bars: (k, tf, q) => bars(k, tf, q), light: isLight, bg: () => LK.bg, ink: () => LK.ink, redraw: (k) => CELLS.forEach((c) => { if (c.i < S.n && (k == null || S.cells[c.i].k === k) && c.bars.length) mku(c); }) });
-  const IND_COL = ['#e0a84a', '#6aa5ff', '#c78bff', '#4fd1b5', '#ff8fa3', '#9ad36a', '#f2c94c', '#8fa3ff'];
+  const IND_COL0 = ['#e0a84a', '#6aa5ff', '#c78bff', '#4fd1b5', '#ff8fa3', '#9ad36a', '#f2c94c', '#8fa3ff'];
+  const IND_COL = new Proxy(IND_COL0, { get: (t, k) => ((LK && LK.ind) || t)[k] });   // the theme's palette when it has one
   const alpha = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return hex; const n = parseInt(m[1], 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
   const hexOf = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
 

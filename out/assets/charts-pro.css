@@ -1114,3 +1114,32 @@ html:root[data-theme="light"] {
   html:root body.cp .cp-b, html:root body.cp .cp-lay button, html:root body.cp .cp-st button { border-radius: 7px; }
   html:root body.cp :focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
 }
+
+/* The design packs on the rest of Charts Pro (21 Dec 2026, owner: "make sure charts pro matches this theme design and effects", the two
+   financial-dashboard packs): the dark theme takes a neutral dark built from the same palette (near-black canvas, graphite panels, light
+   ink, a lighter teal accent, green and red raised for contrast) instead of the old navy; the watchlist badges are neutral, not a hue a
+   market; indicator lines take a restrained palette (teal, ink, greys, one blue, one amber); and no part keeps a glass blur on a phone.
+   The candles are not part of it (owner: "not the candles but the rest"): look() reads them from --au-gain / --au-loss, which no block here sets. */
+html:root[data-theme="light"] { --cp-ind-1: #547C81; --cp-ind-2: #161516; --cp-ind-3: #315F78; --cp-ind-4: #9A6700; --cp-ind-5: #616363; --cp-ind-6: #2F5257; --cp-ind-7: #8A8A8E; --cp-ind-8: #6E8F93; }
+html:root[data-theme="dark"] {
+  --au-bg: #121213 !important; --au-surface: #1B1B1D !important; --au-surface-solid: #1B1B1D !important; --au-line: #2E2E31 !important;
+  --au-ink-1: #EDEDEE !important; --au-ink-2: #BDBDC1 !important; --au-ink-3: #8E8E93 !important; --au-ink: #EDEDEE !important;
+  --buy: #3FA36A !important; --sell: #E2575D !important; --au-accent: #86AAAF !important; --lm-tint: #86AAAF !important; --lm-tint-2: #232829 !important; --lm-tint-3: #2B3233 !important;
+  --cp-ind-1: #86AAAF; --cp-ind-2: #EDEDEE; --cp-ind-3: #7FA3BD; --cp-ind-4: #D4A548; --cp-ind-5: #AEAEB1; --cp-ind-6: #A9C4C7; --cp-ind-7: #77777C; --cp-ind-8: #5F8C92;
+}
+@media (prefers-color-scheme: dark) {
+  html:root:not([data-theme="light"]) {
+    --au-bg: #121213 !important; --au-surface: #1B1B1D !important; --au-surface-solid: #1B1B1D !important; --au-line: #2E2E31 !important;
+    --au-ink-1: #EDEDEE !important; --au-ink-2: #BDBDC1 !important; --au-ink-3: #8E8E93 !important; --au-ink: #EDEDEE !important;
+    --buy: #3FA36A !important; --sell: #E2575D !important; --au-accent: #86AAAF !important; --lm-tint: #86AAAF !important; --lm-tint-2: #232829 !important; --lm-tint-3: #2B3233 !important;
+    --cp-ind-1: #86AAAF; --cp-ind-2: #EDEDEE; --cp-ind-3: #7FA3BD; --cp-ind-4: #D4A548; --cp-ind-5: #AEAEB1; --cp-ind-6: #A9C4C7; --cp-ind-7: #77777C; --cp-ind-8: #5F8C92;
+  }
+}
+html:root body.cp .cp-wl .bdg { color: var(--au-ink-1); background: var(--lm-tint-2); }
+html:root[data-theme="dark"] body.cp .cp-wl .bdg { color: var(--au-ink-1); background: var(--lm-tint-2); }
+html:root body.cp :focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+html:root body.cp :is(.cp-bar, .cp-tfs, .cp-lg, .cp-tabs, .cp-st, .cp-cycle, .cp-kc) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (max-width: 700px) {
+  html:root body.cp :is(.cp-bar, .cp-tfs, .cp-tabs) { background: var(--au-surface-solid); }
+  html:root body.cp { --au-r: 8px; --au-shadow: 0 1px 2px rgb(22 21 22 / 4%); }
+}

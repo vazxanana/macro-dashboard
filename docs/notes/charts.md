@@ -1718,6 +1718,16 @@ soft pill chips, one accent, all on the page's own theme tokens (same surface, l
 - Watchlist change chips are soft pills; the range buttons (1D to All) are a segmented track with a raised active chip. `C.spark` (`cp-core.js`) is the pure path builder.
 - Test: `tests/cp-dashboard.test.mjs`. No text under 12 px (the page test).
 - **The handoff design on all of Charts Pro** (same day, owner: "the design of all chart should be as the zip"): in the light theme the root tokens are the handoff's (canvas `#F0F0F0`, white panels, `#DEDEDF` lines, ink `#161516`, green `#217242`, red `#C3232A`, teal `#547C81`), so the toolbar, rail, watchlist, status bar, panels and the candles all follow; 12 px panels, 7 px controls, a near-flat shadow, no blur, a teal focus ring. The dark theme keeps its colours and takes the flat shape. Last block of `charts-pro.css`.
+- **The packs on the rest, not the candles** (21 Dec 2026, owner: "make sure charts pro matches this theme design and effects", with the
+  two financial-dashboard packs, then "not the candles but the rest"): a browser audit (light and dark at 1440 px, a phone at 390 px)
+  found three gaps, now closed in a second block at the end of `charts-pro.css`: the **dark theme** was the old navy with a blue ring,
+  now a neutral dark from the same palette (canvas `#121213`, panels `#1B1B1D`, lines `#2E2E31`, ink `#EDEDEE`, teal `#86AAAF`); the
+  **watchlist badges** had a hue per market, now neutral; the **indicator lines** defaulted to orange and blue, now a restrained palette
+  from the theme (`--cp-ind-1..8`: teal, ink, greys, one blue, one amber; `IND_COL` reads it through `LK.ind`, a member's own line colour
+  still wins); and a **phone** kept a glass blur on the top bar, timeframes, legend and tabs, now solid. **The candles keep the theme's own
+  colours**: `look()` reads them from `--au-gain` / `--au-loss`, which no design block sets; the packs' green and red are for the price
+  chips, the stat cards and the rest of the page. The audit after: canvas, ink, Inter, a teal 2 px focus ring, no blur, no radius above
+  14 px on a panel, no heavy shadow, no page error, in all three views. Test: `tests/cp-dashboard.test.mjs`.
 ## The lab's look (21 Dec 2026, owner: "the design for the lab", with a reference image)
 The tester page (`/tester`) in the reference's look, all in its own `<style id="lab-css">` (tokens for light and, under the media query and
 `data-theme="dark"`, dark; the site is light by default, so dark shows when the member chooses it): a soft grey frame with a large radius;
