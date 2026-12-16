@@ -548,7 +548,7 @@
   // an alert you cannot miss (16 Dec 2026, "critical stuff that changes the user experience"): besides the toast and the system notice, a soft two-note chime
   // (off with the switch in the Alerts panel) and, when the tab is in the background, the tab's title flashes the message until you come back
   function alertCue(msg) {
-    let on = true; try { on = localStorage.getItem('ms-al-snd') !== 'off'; } catch (e) {}
+    const on = window.msAlertSnd !== false;   // Charts Pro keeps the switch in its own saved state and sets this
     if (on) try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const ctx = (alertCue.c = alertCue.c || new A()); if (ctx.state === 'suspended') ctx.resume(); const t0 = ctx.currentTime;
       [[880, 0], [1175, 0.16]].forEach(([f, dt]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.22, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.32); o.connect(g); g.connect(ctx.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.34); }); } } catch (e) {}
     if (document.hidden) { clearInterval(alertCue.t); const base = document.title.replace(/^🔔 /, ''); window.msAlertFlash = '🔔 ' + msg; let flip = true; document.title = window.msAlertFlash;
