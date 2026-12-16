@@ -264,7 +264,7 @@
         </div>
         <div class="card" style="margin-top:14px;background:transparent">
           <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
-          <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save</button></div></div>
+          <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save as new</button> <button class="btn" id="updateSaved" type="button" disabled>Update loaded</button></div></div>
           <div class="saved" id="saved"></div>
           <p class="msg" id="msg" role="status"></p>
         </div>
@@ -589,9 +589,13 @@
     if(!file || file.size>12000000){$('#out').textContent='Choose a CSV up to 12 MB.';return;}
     run(file);
   };
+  var loadedId = null;
   function listSaved() {
+    if (!saved.some(function(s){return s.id===loadedId;})) loadedId=null;
+    $("#updateSaved").disabled=!loadedId;
     $('#saved').innerHTML = saved.length ? saved.map(function (s) {
-      return '<div><span>' + esc(s.name) + '</span><span><button class="btn small" type="button" data-load="' + esc(s.id) + '">Load</button> <button class="btn small" type="button" data-del="' + esc(s.id) + '">Delete</button></span></div>';
+      var history=Array.isArray(s.history)?s.history:[];
+      return '<section><div><span>' + esc(s.name) + (s.id===loadedId?' (loaded)':'') + '</span><span><button class="btn small" type="button" data-load="' + esc(s.id) + '">Load</button> <button class="btn small" type="button" data-del="' + esc(s.id) + '">Delete</button></span></div>' + (history.length ? '<details><summary>Version history ('+history.length+')</summary>'+history.map(function(v){return '<div><span>'+esc(v.name)+' · '+esc(v.at)+'</span><button class="btn small" type="button" data-restore="'+esc(s.id)+'" data-revision="'+esc(v.revision)+'">Restore</button></div>';}).join('')+'</details>':'')+'</section>';
     }).join('') : '<p class="meta">Nothing saved yet.</p>';
   }
   function api(body) {
@@ -663,6 +667,7 @@
   function loadSpec(id) {
     resetDraft();
     var s = saved.find(function (x) { return x.id === id; }); if (!s) return;
+    loadedId=s.id; $('#name').value=s.name; listSaved();
     var py = s.spec && s.spec.rule === PY; S = ST.cleanSpec(py ? Object.assign({}, s.spec, { rule: 'signals' }) : s.spec);
     if (py) { PYCODE = String(s.spec.py || PY_EXAMPLE); }
     fill();
@@ -674,7 +679,9 @@
   document.addEventListener('click', function (e) {
     var l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]');
     if (l) { loadSpec(l.dataset.load); return; }
-    if (d) { var id = d.dataset.del; msg('Deleting…'); api({ action: 'delete', id: id }).then(function (j) { saved = j.strategies; listSaved(); msg('Deleted.'); }).catch(function (x) { msg(x.message); }); }
+    var restore=e.target.closest('[data-restore]');
+    if(restore){if(!confirm('Restore this version? The current strategy will be kept in history.'))return; api({action:'restore',id:restore.dataset.restore,revision:restore.dataset.revision}).then(function(j){saved=j.strategies;loadSpec(restore.dataset.restore);msg('Version restored.');}).catch(function(x){msg(x.message);});return;}
+    if (d) { if(!confirm('Delete this strategy and its version history?'))return; var id = d.dataset.del; msg('Deleting…'); api({ action: 'delete', id: id }).then(function (j) { saved = j.strategies; listSaved(); msg('Deleted.'); }).catch(function (x) { msg(x.message); }); }
   });
   $('#run').addEventListener('click', run);
   $('#out').addEventListener('click', function (e) {
@@ -746,13 +753,18 @@
   $('#rule').addEventListener('change', function () { if (!isPy()) S = ST.cleanSpec(Object.assign(readForm(), { rule: $('#rule').value, p: ST.defaults($('#rule').value) })); paramsFill(); axisChoices(); });
   $('#pycode').addEventListener('input', function () { PYCODE = $('#pycode').value; });
   $('#pycode').addEventListener('change',axisChoices);
-  $('#save').addEventListener('click', function () {
+  function saveStrategy(update) {
     var name = $('#name').value.trim(); if (!name) { msg('Give it a name first.'); return; }
     S = readForm(); msg('Saving…');
     if (isPy()) PYCODE = $('#pycode').value;
     var spec = Object.assign({}, S, {market:$('#mkt').value,frame:$('#tf').value}, isPy() ? { rule: PY, py: PYCODE } : {});
-    api({ action: 'save', name: name, spec: spec }).then(function (j) { saved = j.strategies; listSaved(); $('#name').value = ''; msg('Saved “' + name + '” to your account.'); }).catch(function (x) { msg(x.message); });
-  });
+    if(update && !loadedId)return;
+    var payload={action:'save',name:name,spec:spec}; if(update)payload.id=loadedId;
+    $('#save').disabled=true; $('#updateSaved').disabled=true;
+    api(payload).then(function (j) { saved = j.strategies; if(!update)loadedId=null; msg('Saved “' + name + '” to your account.'); }).catch(function (x) { msg(x.message); }).finally(function(){$('#save').disabled=false;listSaved();});
+  }
+  $('#save').addEventListener('click',function(){saveStrategy(false);});
+  $('#updateSaved').addEventListener('click',function(){saveStrategy(true);});
 
   // optimisation (21 Dec 2026): the settings to vary, the ranges from the boxes, and the table of the best; a click on a row loads its settings
   var OPT_ROWS = [];
