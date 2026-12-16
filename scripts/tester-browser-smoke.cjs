@@ -5,6 +5,9 @@ const values=new Map(),store={get:async k=>values.get(k),put:async(k,v)=>values.
 const env={TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
 const idea={rule:'cross',p:{fast:9,slow:21},side:'long',stopK:1.5,targetR:3,riskPct:.25,maxBars:50};
 async function main(){
+const root=process.env.TEST_BUILT==='1'?'out/':'';
+const html=fs.readFileSync(root+'tester.html','utf8');
+const {scriptPolicy}=await import('../cloudflare/build-page-scripts.mjs');
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try {
 for(const width of [1366,390]){
@@ -24,8 +27,8 @@ for(const width of [1366,390]){
     const bars=Array.from({length:5000},(_,i)=>{const c=100+Math.sin(i/12)*8;return {time:1609459200+i*step,open:c-.1,close:c,high:c+.2,low:c-.2}});
     return route.fulfill({json:{bars}});
   }
-  if(p==='/tester')return route.fulfill({path:'tester.html',contentType:'text/html; charset=utf-8'});
-  if(/^\/assets\/[\w.-]+$/.test(p)&&fs.existsSync('.'+p))return route.fulfill({path:'.'+p});
+  if(p==='/tester')return route.fulfill({body:html,headers:{'Content-Security-Policy':scriptPolicy('tester.html',html)},contentType:'text/html; charset=utf-8'});
+  if(/^\/assets\/[\w.-]+$/.test(p)&&fs.existsSync(root+'.'+p))return route.fulfill({path:root+'.'+p});
   return route.fulfill({status:204});
  });
  await page.goto('https://aureumdesk.co.uk/tester');
