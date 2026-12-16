@@ -239,19 +239,19 @@
   },
   "day": {
    "date": "2026-12-16",
-   "startBalance": 9553.78,
-   "lastBalance": 9612.16,
+   "startBalance": 2315.1,
+   "reset": "2026-12-16T15:58:44.000Z",
+   "lastBalance": 2315.1,
    "ids": [
-    "54695527",
     "54699323"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 9612.16 · 0 open",
-  "balance": 9612.16,
-  "lastRun": "2026-12-16T15:54:41.000Z",
+  "status": "ok · demo Fusion Markets · balance 2315.1 · 0 open",
+  "balance": 2315.1,
+  "lastRun": "2026-12-16T15:58:44.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -275,11 +275,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T11:16:47.000Z",
-   "msg": "not mirrored yet usdchf-swing-1793762425: USDCHF market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
-   "trade": "usdchf-swing-1793762425"
-  },
   {
    "at": "2026-11-08T11:16:47.000Z",
    "msg": "not mirrored yet xau-position-1793783465: XAUUSD market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
@@ -1702,6 +1697,10 @@
    "msg": "error: CANT_ROUTE_REQUEST: Cannot route request",
    "n": 157,
    "lastAt": "2026-12-13T00:54:28.000Z"
+  },
+  {
+   "at": "2026-12-16T15:58:44.000Z",
+   "msg": "balance 2315.1 against a day start of 9553.78: read as an account reset, the day starts again"
   }
  ],
  "limits": {
