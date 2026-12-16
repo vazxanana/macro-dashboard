@@ -1057,3 +1057,9 @@ body.cp .cp-bar { box-shadow: 0 1px 0 color-mix(in srgb, var(--au-ink-1, #111) 5
 .cp-pop.alp:not(#cpk) .snd input[type="checkbox"]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
 .cp-pop.alp:not(#cpk) .snd input[type="checkbox"]:checked { background: var(--au-accent, #2962ff); } .cp-pop.alp:not(#cpk) .snd input[type="checkbox"]:checked::before { transform: translateX(14px); } .cp-pop.alp:not(#cpk) .snd input[type="checkbox"]::after { content: none; }
 @media (prefers-reduced-motion: reduce) { .cp-pop.alp .snd input, .cp-pop.alp .snd input::before { transition: none !important; } }
+/* "Latest" on the chart, and a watchlist row being dragged (16 Dec 2026) */
+.cp-now { position: absolute; right: 74px; bottom: 34px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px 0 8px; border: 1px solid var(--au-line); border-radius: 999px; background: var(--au-solid, var(--au-surface)); color: var(--au-ink-1); font: 600 12px var(--cp-font); box-shadow: 0 8px 22px -8px rgba(10, 16, 30, .4); cursor: pointer; }
+.cp-now[hidden] { display: none; } .cp-now:hover { border-color: var(--au-accent, #2962ff); color: var(--au-accent, #2962ff); } .cp-now svg { flex: none; }
+@media (pointer: coarse) { .cp-now { height: 44px; padding: 0 16px 0 12px; right: 70px; bottom: 40px; } }
+.cp-wl li.drag { opacity: .45; } .cp-wl li.over-t { box-shadow: inset 0 2px 0 var(--au-accent, #2962ff); } .cp-wl li.over-b { box-shadow: inset 0 -2px 0 var(--au-accent, #2962ff); }
+.cp-wl li[draggable="true"] { cursor: grab; } .cp-wl li.drag { cursor: grabbing; }

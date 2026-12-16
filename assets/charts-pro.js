@@ -100,12 +100,14 @@
     return { upColor: hide ? X : hollow ? X : LK.up, downColor: hide ? X : LK.dn, borderUpColor: hide ? X : LK.bUp, borderDownColor: hide ? X : LK.bDn, wickUpColor: hide ? X : LK.wUp, wickDownColor: hide ? X : LK.wDn,
       priceLineVisible: !hide, lastValueVisible: !hide };
   }
+  // "Latest" (16 Dec 2026, "critical stuff missing"): scrolled back in history, a button on the chart brings you to the newest candle (as End does)
+  function nowBtn(c, r) { const b = $('.cp-now', c.el); if (!b) return; const n = shown(c).length; b.hidden = !(r && n > 0 && r.to < n - 3); }
   function mkCell(i) {
     const el = document.createElement('section'); el.className = 'cp-cell'; el.dataset.i = i; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Chart ' + (i + 1)); el.tabIndex = 0;
     el.addEventListener('focus', () => { if (S.act !== i && i < S.n) setAct(i); ariaCell(CELLS[i]); });
     el.innerHTML = `<header class="cp-ch"><button type="button" class="cp-sym" title="Change the market (or just type its name)"></button><button type="button" class="cp-tf" title="Change the timeframe (or type 15, 4h, d)"></button><span class="cp-favs" role="group" aria-label="Favourite timeframes" hidden></span><span class="cp-cy" hidden></span>
       <span class="cp-cd" title="Time until this candle closes"></span><button type="button" class="cp-solo" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg><span>Only this chart</span></button><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
-      <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-lvt" aria-hidden="true"></div><div class="cp-msg" role="status"></div>
+      <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-lvt" aria-hidden="true"></div><div class="cp-msg" role="status"></div><button type="button" class="cp-now" hidden aria-label="Jump to the latest candle" title="Jump to the latest candle (End)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l5 5-5 5M11 5l5 5-5 5"/></svg><span>Latest</span></button>
       <div class="cp-rp" hidden><button type="button" class="rpi" data-rp="back" title="One candle back (←)" aria-label="One candle back">${RP_IC.back}</button><button type="button" class="rpi rpp" data-rp="play" title="Play / pause (Space)" aria-label="Play">${RP_IC.play}</button><button type="button" class="rpi" data-rp="fwd" title="One candle forward (→)" aria-label="One candle forward">${RP_IC.fwd}</button>
       <button type="button" data-rp="speed" title="Speed">1×</button><span class="cp-rpt"></span><button type="button" data-rp="exit" aria-label="Exit replay"><i aria-hidden="true">✕</i><span>Exit replay</span></button></div>`;
     $('#cp-grid').appendChild(el);
@@ -130,9 +132,10 @@
       el.addEventListener('pointermove', (e) => { if (x0 != null && e.buttons && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { x0 = null; rngOff(i); } }, true); }
     chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.sync && lead === i && !syncing) crossSync(c, p); });
     chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return; const y = q && q.point ? Math.round(q.point.y) : null; if (y !== c.chY) { c.chY = y; tagPaint(c); } });   // the page's scale numbers step aside for the crosshair's price
-    chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); if (r && r.from < 30) older(c); if (S.sync && lead === i && !syncing) rangeSync(c); });
+    chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); nowBtn(c, r); if (r && r.from < 30) older(c); if (S.sync && lead === i && !syncing) rangeSync(c); });
     chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const ix = c.bars.findIndex((b) => b.time + TZ === p.time); c.pick = false; c.el.removeAttribute('data-pick'); if (ix > 20) startReplay(c, ix); } });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
+    $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
     window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
@@ -640,9 +643,18 @@
   function wl() {
     const cur = act() ? S.cells[S.act].k : '';
     const hueOf = (k) => { let h = 0; for (const ch of String(k)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };   // a market's badge colour: one hue a market, the same every time
-    $('#cp-wl-list').innerHTML = S.watch.map((k) => { const m = C.BY[k]; return `<li data-k="${k}" class="${k === cur ? 'cur' : ''}"><button type="button" class="go"><i class="bdg" style="--h:${hueOf(k)}" aria-hidden="true">${esc(String(m.label).replace(/[^A-Za-z0-9]/g, '').slice(0, 2))}</i><span class="tx"><b>${esc(m.label)}</b><span>${esc(m.name)}</span></span></button><span class="px" data-px="${k}">—</span><span class="chg" data-chg="${k}"></span><button type="button" class="rm" aria-label="Remove ${esc(m.label)} from the watchlist">×</button></li>`; }).join('');
-    S.watch.forEach(wlPrice);
+    $('#cp-wl-list').innerHTML = S.watch.map((k) => { const m = C.BY[k]; return `<li data-k="${k}" draggable="true" class="${k === cur ? 'cur' : ''}"><button type="button" class="go"><i class="bdg" style="--h:${hueOf(k)}" aria-hidden="true">${esc(String(m.label).replace(/[^A-Za-z0-9]/g, '').slice(0, 2))}</i><span class="tx"><b>${esc(m.label)}</b><span>${esc(m.name)}</span></span></button><span class="px" data-px="${k}">—</span><span class="chg" data-chg="${k}"></span><button type="button" class="rm" aria-label="Remove ${esc(m.label)} from the watchlist">×</button></li>`; }).join('');
+    S.watch.forEach(wlPrice); wlDrag();
   }
+  // the watchlist reorders by drag (16 Dec 2026): pick a row up, drop it where it should stand; the order is kept
+  let WLD = null;
+  function wlDrag() { const ul = $('#cp-wl-list'); if (!ul || ul.dataset.dnd) return; ul.dataset.dnd = '1';
+    ul.addEventListener('dragstart', (e) => { const li = e.target.closest && e.target.closest('li[data-k]'); if (!li) return; WLD = li.dataset.k; li.classList.add('drag'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', WLD); } catch (x) {} });
+    ul.addEventListener('dragend', () => { WLD = null; ul.querySelectorAll('.drag, .over-t, .over-b').forEach((n) => n.classList.remove('drag', 'over-t', 'over-b')); });
+    ul.addEventListener('dragover', (e) => { if (!WLD) return; const li = e.target.closest('li[data-k]'); if (!li || li.dataset.k === WLD) return; e.preventDefault(); const r = li.getBoundingClientRect(), top = e.clientY < r.top + r.height / 2;
+      ul.querySelectorAll('.over-t, .over-b').forEach((n) => n.classList.remove('over-t', 'over-b')); li.classList.add(top ? 'over-t' : 'over-b'); });
+    ul.addEventListener('drop', (e) => { if (!WLD) return; const li = e.target.closest('li[data-k]'); if (!li || li.dataset.k === WLD) return; e.preventDefault(); const r = li.getBoundingClientRect(), top = e.clientY < r.top + r.height / 2, from = WLD;
+      const a = S.watch.filter((k) => k !== from), at = a.indexOf(li.dataset.k) + (top ? 0 : 1); a.splice(at, 0, from); S.watch = a; WLD = null; save(); wl(); }); }
   function wlPrice(k) {
     const q = Q[k], a = document.querySelector(`[data-px="${k}"]`), b = document.querySelector(`[data-chg="${k}"]`); if (!q || !a) return;
     a.textContent = C.fmtPx(q.px, C.BY[k].dec); if (q.prev) { const ch = (q.px - q.prev) / q.prev * 100; b.textContent = (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(2) + '%'; b.className = 'chg ' + (ch >= 0 ? 'up' : 'dn'); }

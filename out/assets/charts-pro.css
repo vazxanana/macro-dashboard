@@ -1041,9 +1041,25 @@ body.cp .cp-bar { box-shadow: 0 1px 0 color-mix(in srgb, var(--au-ink-1, #111) 5
 .cp-wl .chg { min-width: 54px; padding: 3px 5px; font-size: 12px; } .cp-wl .go .tx span { font-size: 12px; }
 .cp-wl-c, .cp-wl li { column-gap: 4px; }
 
+/* the replay dock as an app control (15 Dec 2026, "keep improving the charts pro"): drawn icons, the play button in the accent, speed and exit as pills */
+.cp-rp { gap: 2px; padding: 5px; border-radius: 16px; box-shadow: 0 10px 30px -8px rgba(10, 16, 30, .4); }
+.cp-rp button.rpi { display: grid; place-items: center; width: 36px; min-width: 36px; height: 36px; padding: 0; border-radius: 11px; color: var(--au-ink-1); transition: background-color .15s ease, transform .1s ease; }
+.cp-rp button.rpi:active { transform: scale(.94); }
+.cp-rp button.rpp { width: 40px; min-width: 40px; background: var(--au-accent, #2962ff); color: #fff; } .cp-rp button.rpp:hover { background: color-mix(in srgb, var(--au-accent, #2962ff) 86%, #000); }
+:root[data-theme="dark"] .cp-rp button.rpp { color: #0b1226; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cp-rp button.rpp { color: #0b1226; } }
+.cp-rp button[data-rp="speed"] { min-width: 44px; height: 30px; margin-left: 4px; border-radius: 999px; background: color-mix(in srgb, var(--au-ink-1, #111) 8%, transparent); font: 650 12px/1 var(--cp-font); font-variant-numeric: tabular-nums; }
+.cp-rp button[data-rp="exit"] { height: 30px; margin-left: 4px; border-radius: 999px; color: var(--au-loss, var(--sell, #c0392b)); background: color-mix(in srgb, var(--sell, #c0392b) 10%, transparent); font-weight: 600; } .cp-rp button[data-rp="exit"]:hover { background: color-mix(in srgb, var(--sell, #c0392b) 18%, transparent); }
+.cp-rpt { padding: 0 8px; font: 600 12px/1 var(--cp-font); font-variant-numeric: tabular-nums; color: var(--au-ink-2); }
+@media (pointer: coarse) { .cp-rp button.rpi { width: 44px; min-width: 44px; height: 44px; } .cp-rp button.rpp { width: 48px; min-width: 48px; } .cp-rp button[data-rp="speed"], .cp-rp button[data-rp="exit"] { height: 40px; } }
 /* the Alerts panel's sound switch (16 Dec 2026) */
 .cp-pop.alp:not(#cpk) .snd { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; margin: 6px 0 2px; padding: 0 12px; border: 1px solid var(--au-line); border-radius: 12px; font-size: 13px; }
 .cp-pop.alp:not(#cpk) .snd input[type="checkbox"] { flex: none; width: 34px; height: 20px; border-radius: 999px; border: 0; background: color-mix(in srgb, var(--au-ink-1, #111) 22%, transparent); position: relative; transition: background-color .18s ease; }
 .cp-pop.alp:not(#cpk) .snd input[type="checkbox"]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
 .cp-pop.alp:not(#cpk) .snd input[type="checkbox"]:checked { background: var(--au-accent, #2962ff); } .cp-pop.alp:not(#cpk) .snd input[type="checkbox"]:checked::before { transform: translateX(14px); } .cp-pop.alp:not(#cpk) .snd input[type="checkbox"]::after { content: none; }
 @media (prefers-reduced-motion: reduce) { .cp-pop.alp .snd input, .cp-pop.alp .snd input::before { transition: none !important; } }
+/* "Latest" on the chart, and a watchlist row being dragged (16 Dec 2026) */
+.cp-now { position: absolute; right: 74px; bottom: 34px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px 0 8px; border: 1px solid var(--au-line); border-radius: 999px; background: var(--au-solid, var(--au-surface)); color: var(--au-ink-1); font: 600 12px var(--cp-font); box-shadow: 0 8px 22px -8px rgba(10, 16, 30, .4); cursor: pointer; }
+.cp-now[hidden] { display: none; } .cp-now:hover { border-color: var(--au-accent, #2962ff); color: var(--au-accent, #2962ff); } .cp-now svg { flex: none; }
+@media (pointer: coarse) { .cp-now { height: 44px; padding: 0 16px 0 12px; right: 70px; bottom: 40px; } }
+.cp-wl li.drag { opacity: .45; } .cp-wl li.over-t { box-shadow: inset 0 2px 0 var(--au-accent, #2962ff); } .cp-wl li.over-b { box-shadow: inset 0 -2px 0 var(--au-accent, #2962ff); }
+.cp-wl li[draggable="true"] { cursor: grab; } .cp-wl li.drag { cursor: grabbing; }
