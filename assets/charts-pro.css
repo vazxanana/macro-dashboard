@@ -1097,13 +1097,13 @@ body[data-focus] .cp-kpi { display: none !important; }
    white panels, 1 px quiet borders, 12 px panels and 7 px controls, a near-flat shadow, ink text, restrained green and red, teal focus.
    Tokens on the root so the charts (which read them in look()) follow too; the dark theme keeps its colours and takes the flat shape. */
 html:root[data-theme="light"] {
-  --au-bg: #F0F0F0 !important; --au-surface: #FFFFFF !important; --au-surface-solid: #FFFFFF !important; --au-line: #E2E2E3 !important;
+  --au-bg: #F0F0F0 !important; --au-surface: #FFFFFF !important; --au-surface-solid: #FFFFFF !important; --au-line: #DEDEDF !important;
   --au-ink-1: #161516 !important; --au-ink-2: #616363 !important; --au-ink-3: #858589 !important;
   --buy: #217242 !important; --sell: #C3232A !important; --au-accent: #547C81 !important; --lm-tint: #547C81 !important; --lm-tint-2: #E7EDED !important; --lm-tint-3: #DCE5E6 !important; --au-ink: #161516 !important;
 }
 @media (prefers-color-scheme: light) {
   html:root:not([data-theme]) {
-    --au-bg: #F0F0F0 !important; --au-surface: #FFFFFF !important; --au-surface-solid: #FFFFFF !important; --au-line: #E2E2E3 !important;
+    --au-bg: #F0F0F0 !important; --au-surface: #FFFFFF !important; --au-surface-solid: #FFFFFF !important; --au-line: #DEDEDF !important;
     --au-ink-1: #161516 !important; --au-ink-2: #616363 !important; --au-ink-3: #858589 !important;
     --buy: #217242 !important; --sell: #C3232A !important; --au-accent: #547C81 !important; --lm-tint: #547C81 !important; --lm-tint-2: #E7EDED !important; --lm-tint-3: #DCE5E6 !important; --au-ink: #161516 !important;
   }
