@@ -21,13 +21,30 @@
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
   function res(B, id, over) {
-    const sc = get(id); if (!sc || !window.MS_SCRIPT || !B || !B.length) return null;
+    const sc = get(id); if (!sc || sc.lang === 'python' || !window.MS_SCRIPT || !B || !B.length) return null;
     const last = B[B.length - 1], iv = over && Object.keys(over).length ? over : null, k = [id, sc.at, B.length, B[0].time, last.time, last.close, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
     if (!r) { try { r = window.MS_SCRIPT.run(sc.lang, sc.code, B, iv ? { inputs: iv } : undefined); } catch (e) { r = { plots: [], hlines: [], inputs: [] }; } if (cache.size > 40) cache.clear(); cache.set(k, r); }
     return r;
   }
-  const inputs = (B, id) => { const r = res(B, id); return r && r.inputs ? r.inputs : []; };
+  const inputs = (B, id) => { const q = get(id); if (q && q.lang === 'python') return []; const r = res(B, id); return r && r.inputs ? r.inputs : []; };
+  // Python (21 Dec 2026, owner: "Python on Charts Pro"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
+  // run loads the runtime. calc answers from a cache per candle set (not per tick: a Python line moves on to a new candle, not inside one)
+  // and asks the worker in the background; when the answer comes the charts redraw (event "cps-ready"). An error is kept for the editor.
+  const PY_EX = ['# bars: list of dicts with time, open, high, low, close (oldest first).', '# Return {"plots": [{"title": ..., "values": [one per candle, None for a gap]}]}.', '# "overlay": False draws in a pane of its own.',
+    'def indicator(bars):', '    closes = [b["close"] for b in bars]', '    def sma(n):', '        return [None if i < n - 1 else sum(closes[i - n + 1:i + 1]) / n for i in range(len(closes))]', '    return {"plots": [{"title": "SMA 20", "values": sma(20)}, {"title": "SMA 50", "values": sma(50)}]}'].join('\n');
+  const pyCache = new Map(), pyPend = new Set(), pyErr = new Map(), okCol = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : null);
+  function pyCalc(B, sc) {
+    const k = [sc.id, sc.at, B.length, B[0].time, B[B.length - 1].time].join('|'), got = pyCache.get(k); if (got) return got;
+    if (!pyPend.has(k) && window.CPPY) { pyPend.add(k);
+      const bars = B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
+      window.CPPY.run(sc.code, bars, 'indicator').then((r) => { pyErr.delete(sc.id); if (pyCache.size > 40) pyCache.clear();
+        pyCache.set(k, r.plots.map((p, i) => ({ t: String(p.title || sc.name).slice(0, 40), v: p.values, hist: p.hist ? 1 : 0, dots: 0, dash: 0, col: okCol(p.color) || (i ? COLS[(i + 3) % COLS.length] : null) }))); })
+        .catch((e) => { pyErr.set(sc.id, String((e && e.message) || e)); pyCache.set(k, []); })
+        .then(() => { pyPend.delete(k); try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
+    return [];
+  }
   function calc(B, id, over) {
+    { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0) : []; }
     const r = res(B, id, over); if (!r) return [];
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
     const sc = get(id), out = r.plots.map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
@@ -40,7 +57,7 @@
     dlg = document.createElement('dialog'); dlg.className = 'cp-sc'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
     dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><h3 id="cp-sc-h">My indicator</h3><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
       <label class="nm">Name<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
-      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button></span></div>
+      <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button></span></div>
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Kept on this device, shared with the Desk's charts.</p>
@@ -65,8 +82,15 @@
       try { ta.focus(); ta.setSelectionRange(a0, a0 + ls[ln - 1].length); const lh = parseFloat(getComputedStyle(ta).lineHeight) || 19; ta.scrollTop = Math.max(0, (ln - 1) * lh - ta.clientHeight / 3); ta.scrollLeft = 0; } catch (e2) {} gut(); };
     $('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);
     $('.gut').addEventListener('click', (ev) => { const sp = ev.target.closest('span'); if (sp) toLine(+sp.textContent); });
-    const setLang = (l) => { ED.lang = l === 'mql' ? 'mql' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); };
+    const setLang = (l) => { ED.lang = l === 'mql' ? 'mql' : l === 'python' ? 'python' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); };
+    const pyCheck = () => { if (!window.CPPY) { msg('The Python runner did not load. Reload the page.', true); return Promise.resolve(null); }
+      if (!ED.bars || ED.bars.length < 60) { msg('Open a chart with candles first, then check again.', true); return Promise.resolve(null); }
+      msg('Running it in Python… the first run loads the runtime (about 10 MB).');
+      const bars = ED.bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
+      return window.CPPY.run($('#cp-sc-code').value, bars, 'indicator').then((r) => { msg(`It runs: ${r.plots.length} line${r.plots.length === 1 ? '' : 's'}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}. It runs in your browser only.`); return r; },
+        (e) => { msg(String((e && e.message) || e), true); return null; }); };
     const check = () => {
+      if (ED.lang === 'python') { pyCheck(); return null; }
       if (!window.MS_SCRIPT) { msg('The indicator engine is still loading. Try again in a moment.', true); return null; }
       if (!ED.bars || ED.bars.length < 60) { msg('Open a chart with candles first, then check again.', true); return null; }
       try { const r = window.MS_SCRIPT.run(ED.lang, $('#cp-sc-code').value, ED.bars), nl = r.plots.length, nh = r.hlines.length;
@@ -79,20 +103,25 @@
       const a = t.dataset.sc; if (a === 'x') { dlg.close(); return; } if (a === 'go') { toLine(+t.dataset.ln); return; }
       if (a === 'ex') { const ta = $('#cp-sc-code'), ex = (window.MS_SCRIPT && window.MS_SCRIPT.EXAMPLES) || {}, cur = ta.value.trim();
         // round 19: the example replaced the code at once, and code typed for an hour was gone; it now asks when there is code of one's own
-        const put = () => { ta.value = ex[ED.lang] || ''; ta.scrollTop = 0; msg(''); };
-        if (!cur || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }
+        const put = () => { ta.value = ED.lang === 'python' ? PY_EX : ex[ED.lang] || ''; ta.scrollTop = 0; msg(''); };
+        if (!cur || cur === PY_EX.trim() || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }
         (window.msConfirm ? window.msConfirm('Replace your code with the example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); });
         return; }
       if (a === 'exs') { const ta = $('#cp-sc-code'), E = (window.MS_SCRIPT && window.MS_SCRIPT.STRATEGY_EXAMPLE) || {}, cur = ta.value.trim();
         const put = () => { ta.value = E[ED.lang] || E.pine || ''; ta.scrollTop = 0; if (!$('#cp-sc-name').value.trim()) $('#cp-sc-name').value = 'EMA cross strategy'; msg('A strategy: it places no order. Run it from Tools, Strategy tester.'); gut(); };
         if (!cur) { put(); return; } (window.msConfirm ? window.msConfirm('Replace your code with the strategy example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); }); return; }
       if (a === 'run') { check(); return; }
+      if (a === 'save' && ED.lang === 'python') { const code = $('#cp-sc-code').value; if (code.length > LEN) { msg('A script is at most 20,000 characters.', true); return; }
+        pyCheck().then((r) => { if (!r) return; const L = list().slice(), id = ED.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), k = L.findIndex((x) => x.id === id);
+          if (k < 0 && L.length >= MAX) { msg(`You can keep ${MAX} indicators. Delete one first.`, true); return; }
+          const rec = { id, name: ($('#cp-sc-name').value.trim() || 'My Python indicator').slice(0, 40), lang: 'python', code, osc: !r.overlay, at: Date.now() };
+          if (k >= 0) L[k] = rec; else L.push(rec); save(L); dlg.close(); if (ED.done) ED.done(rec); }); return; }
       if (a === 'save') { const r = check(); if (!r) return; const code = $('#cp-sc-code').value; if (code.length > LEN) { msg('A script is at most 20,000 characters.', true); return; }
         const L = list().slice(), id = ED.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { id, name: ($('#cp-sc-name').value.trim() || r.name || 'My indicator').slice(0, 40), lang: ED.lang, code, osc: !r.overlay, at: Date.now() }, k = L.findIndex((x) => x.id === id);
         if (k < 0 && L.length >= MAX) { msg(`You can keep ${MAX} indicators. Delete one first.`, true); return; }
         if (k >= 0) L[k] = rec; else L.push(rec); save(L); dlg.close(); if (ED.done) ED.done(rec); } });
     dlg.addEventListener('keydown', (ev) => { const ta = ev.target; if (!ta || ta.id !== 'cp-sc-code' || ev.key !== 'Tab' || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return; ev.preventDefault(); const a0 = ta.selectionStart, b0 = ta.selectionEnd; ta.value = ta.value.slice(0, a0) + '    ' + ta.value.slice(b0); ta.selectionStart = ta.selectionEnd = a0 + 4; gut(); });
-    dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
+    dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ED.lang !== 'python' && !/^\s*def\s+\w+\s*\(/m.test(ta.value) && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
     dlg._setLang = setLang; dlg._msg = msg; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
   function edit(id, bars, done) {
@@ -105,5 +134,6 @@
     if (dlg.showModal && !dlg.open) dlg.showModal(); dlg._fit(); dlg._gut.k = ''; dlg._gut(); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);
   }
   function del(id) { save(list().filter((x) => x.id !== id)); }
-  window.CPS = { setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, edit, del, esc };
+  const pyError = (id) => pyErr.get(id) || '';
+  window.CPS = { pyError, setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, edit, del, esc };
 })();

@@ -191,19 +191,24 @@
     if (!ax.length) return { error: 'Choose at least one setting to vary, with its values.', rows: [] };
     const total = ax.reduce((n, a) => n * a.values.length, 1);
     if (total > MAX_RUNS) return { error: `${total} combinations is more than ${MAX_RUNS}: narrow the range or take fewer settings.`, rows: [], tried: total };
+    // Never let a grid read the final period, even to close a position.
+    const train = B.slice(0, Math.floor(B.length * (1 - base.oos / 100)));
+    if (train.length < 60) return { error: 'Load more candles: the training period needs at least 60.', rows: [] };
     const rows = []; let combos = [[]];
     for (const a of ax) combos = combos.flatMap((c) => a.values.map((v) => c.concat([v])));
     for (const vals of combos) {
       const sp = JSON.parse(JSON.stringify(base)), over = {};
       ax.forEach((a, k) => { const v = +vals[k]; if (!Number.isFinite(v)) return; over[a.key] = v; if (a.key.startsWith('p.')) sp.p[a.key.slice(2)] = v; else sp[a.key] = v; });
-      const r = run(B, sp); if (r.error || !r.stats) continue;
-      rows.push({ over, n: r.stats.n, mean: r.stats.mean, total: r.stats.total, pf: r.stats.pf, maxDD: r.stats.maxDD, t: r.stats.t, oosN: r.outSample.n, oosMean: r.outSample.mean, oosTotal: r.outSample.total });
+      const r = run(train, sp); if (r.error || !r.stats) continue;
+      const completed = r.trades.filter((t) => t.why !== 'end');
+      const a = stats(completed.map((t) => t.R));
+      rows.push({ over, n: a.n, mean: a.mean, total: a.total, pf: a.pf, maxDD: a.maxDD, t: a.t, excluded: r.trades.length - completed.length });
     }
     const key = { mean: (r) => (r.mean == null ? -Infinity : r.mean), total: (r) => (r.total == null ? -Infinity : r.total), pf: (r) => (r.pf == null ? -Infinity : Math.min(r.pf, 1e6)), dd: (r) => -(r.maxDD == null ? Infinity : r.maxDD) }[rank] || ((r) => r.mean);
-    rows.sort((x, y) => key(y) - key(x));
-    const tCrit = tNeeded(total); rows.forEach((r) => { r.clears = r.t != null && r.t >= tCrit && r.n >= 30 && r.oosN > 0 && r.oosMean > 0; });
+    rows.sort((x, y) => Number(y.n > 0) - Number(x.n > 0) || key(y) - key(x));
+    const tCrit = tNeeded(total); rows.forEach((r) => { r.clears = r.t != null && r.t >= tCrit && r.n >= 30; });
     const nClear = rows.filter((r) => r.clears).length;
-    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: the unseen column is the honest reading, and it is for the same settings.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 trades and a positive unseen part to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
+    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: only completed training trades count. The last ${base.oos}% was left out.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 completed training trades to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
   }
 
   // reports (21 Dec 2026, round 3 of the match): the summary a platform report gives (profit and loss gross and net, costs, the account's
@@ -271,6 +276,122 @@
     return { per, all: st, trades: all, account: { ret: eq - 1, maxDD: dd, money: s.startBal * dd }, words: [`${pos} of ${ok.length} markets made money with the same settings. A rule that works on one market only is more likely luck than one that works on most.`] };
   }
 
-  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  // Export validated numeric parameters into fixed Python templates. The tester
+  // still controls direction, stops, exits, costs and sizing for both paths.
+  function pythonSource(spec) {
+    const {rule, p} = spec;
+    if (!['cross','macd','rsi','bb','donch'].includes(rule) || !p) throw Error('Choose a built-in rule.');
+    const args = RULES[rule].p.map(([key,,,min,max]) => {
+      const v = p[key];
+      if (!Number.isFinite(v) || v < min || v > max || (key !== 'k' && !Number.isInteger(v)))
+        throw Error('Check the value of ' + key);
+      return key + ' = ' + v;
+    });
+    if (p.fast >= p.slow) throw Error('Fast must be less than slow.');
+    let body;
+    if (rule === 'cross' || rule === 'macd') body = `
+    def ema(xs, period):
+        out = [None] * len(xs)
+        weight = 2 / (period + 1)
+        value = 0.0
+        for i, price in enumerate(xs):
+            if i < period:
+                value += price
+                if i + 1 < period:
+                    continue
+                value /= period
+            else:
+                value = price * weight + value * (1 - weight)
+            out[i] = value
+        return out
+
+    a, b = ema(c, fast), ema(c, slow)` + (rule === 'macd' ? `
+    start = min(slow - 1, len(c))
+    diffs = [a[i] - b[i] for i in range(start, len(c))]
+    a = [None] * start + diffs
+    b = [None] * start + ema(diffs, sig)` : '') + `
+    for i in range(1, len(c)):
+        if b[i-1] is not None:
+            if a[i-1] <= b[i-1] and a[i] > b[i]:
+                events[i] = 1
+            elif a[i-1] >= b[i-1] and a[i] < b[i]:
+                events[i] = -1
+    return events, [('${rule === 'macd' ? 'MACD' : 'Fast EMA'}', a), ('${rule === 'macd' ? 'Signal' : 'Slow EMA'}', b)]`;
+    if (rule === 'rsi') body = `
+    gain = loss = 0.0
+    r = [None] * len(c)
+    for i in range(1, len(c)):
+        delta = c[i] - c[i-1]
+        up, down = max(delta, 0), max(-delta, 0)
+        if i <= n:
+            gain += up
+            loss += down
+            if i < n:
+                continue
+            gain /= n
+            loss /= n
+        else:
+            gain = (gain * (n-1) + up) / n
+            loss = (loss * (n-1) + down) / n
+        r[i] = 100 if loss == 0 else 100 - 100 / (1 + gain/loss)
+        if i > n:
+            if r[i-1] < lo <= r[i]:
+                events[i] = 1
+            elif r[i-1] > hi >= r[i]:
+                events[i] = -1
+    return events, [('RSI', r), ('Oversold', [lo]*len(c)), ('Overbought', [hi]*len(c))]`;
+    if (rule === 'bb') body = `
+    import math
+    upper, lower = [None]*len(c), [None]*len(c)
+    total = 0.0
+    for i, price in enumerate(c):
+        total += price
+        if i >= n:
+            total -= c[i-n]
+        if i + 1 < n:
+            continue
+        mean = total / n
+        variance = 0.0
+        for j in range(i-n+1, i+1):
+            variance += (c[j] - mean)**2
+        width = k * math.sqrt(variance/n)
+        upper[i], lower[i] = mean + width, mean - width
+        if i >= n:
+            if c[i-1] < lower[i-1] and price >= lower[i]:
+                events[i] = 1
+            elif c[i-1] > upper[i-1] and price <= upper[i]:
+                events[i] = -1
+    return events, [('Upper', upper), ('Lower', lower)]`;
+    if (rule === 'donch') body = `
+    high, low = [None]*len(c), [None]*len(c)
+    for i in range(n, len(c)):
+        window = bars[i-n:i]
+        high[i] = max(b['high'] for b in window)
+        low[i] = min(b['low'] for b in window)
+        if c[i] > high[i]:
+            events[i] = 1
+        elif c[i] < low[i]:
+            events[i] = -1
+    return events, [('Prior high', high), ('Prior low', low)]`;
+    return `# AureumDesk: raw entry signals and chart plots.
+# Set direction, risk, exits and costs separately in the tester.
+def calculate(bars):
+    ${args.join('\n    ')}
+    c = [float(b['close']) for b in bars]
+    events = [0] * len(c)
+${body}
+
+def signals(bars):
+    return calculate(bars)[0]
+
+def indicator(bars):
+    lines = calculate(bars)[1]
+    return {'overlay': ${['rsi','macd'].includes(rule) ? 'False' : 'True'}, 'plots': [
+        {'title': title, 'values': values} for title, values in lines
+    ]}
+`;
+  }
+
+  const api = { pythonSource, RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

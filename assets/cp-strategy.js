@@ -276,6 +276,122 @@
     return { per, all: st, trades: all, account: { ret: eq - 1, maxDD: dd, money: s.startBal * dd }, words: [`${pos} of ${ok.length} markets made money with the same settings. A rule that works on one market only is more likely luck than one that works on most.`] };
   }
 
-  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  // Export validated numeric parameters into fixed Python templates. The tester
+  // still controls direction, stops, exits, costs and sizing for both paths.
+  function pythonSource(spec) {
+    const {rule, p} = spec;
+    if (!['cross','macd','rsi','bb','donch'].includes(rule) || !p) throw Error('Choose a built-in rule.');
+    const args = RULES[rule].p.map(([key,,,min,max]) => {
+      const v = p[key];
+      if (!Number.isFinite(v) || v < min || v > max || (key !== 'k' && !Number.isInteger(v)))
+        throw Error('Check the value of ' + key);
+      return key + ' = ' + v;
+    });
+    if (p.fast >= p.slow) throw Error('Fast must be less than slow.');
+    let body;
+    if (rule === 'cross' || rule === 'macd') body = `
+    def ema(xs, period):
+        out = [None] * len(xs)
+        weight = 2 / (period + 1)
+        value = 0.0
+        for i, price in enumerate(xs):
+            if i < period:
+                value += price
+                if i + 1 < period:
+                    continue
+                value /= period
+            else:
+                value = price * weight + value * (1 - weight)
+            out[i] = value
+        return out
+
+    a, b = ema(c, fast), ema(c, slow)` + (rule === 'macd' ? `
+    start = min(slow - 1, len(c))
+    diffs = [a[i] - b[i] for i in range(start, len(c))]
+    a = [None] * start + diffs
+    b = [None] * start + ema(diffs, sig)` : '') + `
+    for i in range(1, len(c)):
+        if b[i-1] is not None:
+            if a[i-1] <= b[i-1] and a[i] > b[i]:
+                events[i] = 1
+            elif a[i-1] >= b[i-1] and a[i] < b[i]:
+                events[i] = -1
+    return events, [('${rule === 'macd' ? 'MACD' : 'Fast EMA'}', a), ('${rule === 'macd' ? 'Signal' : 'Slow EMA'}', b)]`;
+    if (rule === 'rsi') body = `
+    gain = loss = 0.0
+    r = [None] * len(c)
+    for i in range(1, len(c)):
+        delta = c[i] - c[i-1]
+        up, down = max(delta, 0), max(-delta, 0)
+        if i <= n:
+            gain += up
+            loss += down
+            if i < n:
+                continue
+            gain /= n
+            loss /= n
+        else:
+            gain = (gain * (n-1) + up) / n
+            loss = (loss * (n-1) + down) / n
+        r[i] = 100 if loss == 0 else 100 - 100 / (1 + gain/loss)
+        if i > n:
+            if r[i-1] < lo <= r[i]:
+                events[i] = 1
+            elif r[i-1] > hi >= r[i]:
+                events[i] = -1
+    return events, [('RSI', r), ('Oversold', [lo]*len(c)), ('Overbought', [hi]*len(c))]`;
+    if (rule === 'bb') body = `
+    import math
+    upper, lower = [None]*len(c), [None]*len(c)
+    total = 0.0
+    for i, price in enumerate(c):
+        total += price
+        if i >= n:
+            total -= c[i-n]
+        if i + 1 < n:
+            continue
+        mean = total / n
+        variance = 0.0
+        for j in range(i-n+1, i+1):
+            variance += (c[j] - mean)**2
+        width = k * math.sqrt(variance/n)
+        upper[i], lower[i] = mean + width, mean - width
+        if i >= n:
+            if c[i-1] < lower[i-1] and price >= lower[i]:
+                events[i] = 1
+            elif c[i-1] > upper[i-1] and price <= upper[i]:
+                events[i] = -1
+    return events, [('Upper', upper), ('Lower', lower)]`;
+    if (rule === 'donch') body = `
+    high, low = [None]*len(c), [None]*len(c)
+    for i in range(n, len(c)):
+        window = bars[i-n:i]
+        high[i] = max(b['high'] for b in window)
+        low[i] = min(b['low'] for b in window)
+        if c[i] > high[i]:
+            events[i] = 1
+        elif c[i] < low[i]:
+            events[i] = -1
+    return events, [('Prior high', high), ('Prior low', low)]`;
+    return `# AureumDesk: raw entry signals and chart plots.
+# Set direction, risk, exits and costs separately in the tester.
+def calculate(bars):
+    ${args.join('\n    ')}
+    c = [float(b['close']) for b in bars]
+    events = [0] * len(c)
+${body}
+
+def signals(bars):
+    return calculate(bars)[0]
+
+def indicator(bars):
+    lines = calculate(bars)[1]
+    return {'overlay': ${['rsi','macd'].includes(rule) ? 'False' : 'True'}, 'plots': [
+        {'title': title, 'values': values} for title, values in lines
+    ]}
+`;
+  }
+
+  const api = { pythonSource, RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

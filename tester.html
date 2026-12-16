@@ -82,6 +82,11 @@
         <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
         <p class="meta" id="what"></p>
         <div class="row2" id="params"></div>
+        <div id="exportBox">
+          <button type="button" class="btn" id="openPython">Edit as Python</button>
+          <button type="button" class="btn" id="downloadPython">Download .py</button>
+          <p class="meta">Includes entry signals and Charts Pro indicator plots. Direction, costs, stops and targets stay in the tester.</p>
+        </div>
         <div id="pybox" hidden>
           <label class="fl"><span>Python code (define signals(bars): one value per candle, 1 buy, -1 sell, 0 nothing)</span>
           <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
@@ -206,6 +211,7 @@
   }
   function paramsFill() {
     var py = isPy();
+    $('#exportBox').hidden = py;
     $('#pybox').hidden = !py; $('#params').hidden = py;
     $('#pycode').value = PYCODE;
     if (py) { $('#what').textContent = 'Your Python code decides each candle. Trades use the stop, the target and the costs below.'; $('#params').innerHTML = ''; return; }
@@ -356,6 +362,37 @@
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'strategy-report.html';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   });
+  function exportRule(edit) {
+    if (isPy() || $('#run').disabled || $('#optRun').disabled) return;
+    var rule = $('#rule').value, p = {};
+    document.querySelectorAll('[data-p]').forEach(function (i) {
+      p[i.dataset.p] = i.value.trim() ? Number(i.value) : NaN;
+    });
+    var source;
+    try { source = ST.pythonSource({rule:rule, p:p}); }
+    catch (e) { msg(e.message); return; }
+    if (!edit) {
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([source], {type:'text/plain;charset=utf-8'}));
+      link.download = 'aureum-' + rule + '.py';
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 30000);
+      return;
+    }
+    if (PYCODE !== PY_EXAMPLE && PYCODE !== source &&
+        !window.confirm('Replace the Python editor contents? Unsaved Python edits will be lost.')) return;
+    resetDraft();
+    PYCODE = source;
+    $('#rule').value = PY;
+    S = readForm();
+    paramsFill();
+    last = null; LAST_OPT = null; OPT_ROWS = [];
+    $('#optOut').textContent = '';
+    $('#out').textContent = 'Python ready. Check the code, then run the test.';
+    $('#pycode').focus();
+  }
+  $('#openPython').onclick = function () { exportRule(true); };
+  $('#downloadPython').onclick = function () { exportRule(false); };
   $('#rule').addEventListener('change', function () { if (!isPy()) S = ST.cleanSpec(Object.assign(readForm(), { rule: $('#rule').value, p: ST.defaults($('#rule').value) })); paramsFill(); });
   $('#pycode').addEventListener('input', function () { PYCODE = $('#pycode').value; });
   $('#save').addEventListener('click', function () {

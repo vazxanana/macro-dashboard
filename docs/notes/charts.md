@@ -1667,3 +1667,19 @@ The gap list given to the owner, item by item. Each item: what changed, how it w
   with the same settings. Checked in a browser at both widths with one market failing. **Still missing**: shared margin across
   positions open at once (overlapping trades are counted one after another), currency conversion for an account not in dollars, and a
   strategy that trades several markets from one script.
+- **8. Charts Pro**: **Python indicators**: the indicator editor has a Python language; a script defines `indicator(bars)` and returns
+  `{"plots": [{"title", "values", "hist", "color"}], "overlay": bool}`. `CPS.calc` asks the Python worker in the background and answers
+  from a cache per candle set (a Python line moves to a new candle, not on each tick); when the answer comes the charts redraw (event
+  `cps-ready`). The editor's Check and Save run it in the worker first. Charts Pro loads `assets/py-run.js` with `data-py-runtime`, so
+  /pro's script policy allows jsDelivr and `'wasm-unsafe-eval'`. The tester's "My indicator" choice runs a Python script's
+  `signals(bars)`. **Saved strategies on the chart**: for the owner and the macro account the tester's "What to test" row has
+  **Saved**: a GET of `/api/tester` lists the strategies saved on the tester page, and Run runs the chosen one (a Python one too) on the
+  chart's candles, its trades drawn as for any test. The page-guard test allows that one read (no order, no broker). Checked: the
+  harness in Pyodide (Node) in both modes; in a browser, `CPS.calc` returned the Python line about 4 s after the first call. **Not yet
+  verified**: the line drawn on the chart in a full browser run (the run timed out before it reported), and the Saved choice in a
+  browser. **Still missing**: a Python line that updates on each tick, inputs for a Python script, and drawing a saved strategy without
+  opening the tester.
+- **10. A side-by-side check against TradingView or cTrader**: not done here. It needs the same rule run on their platforms on the
+  same candles and the two trade lists compared; this session cannot reach either platform's tester.
+- **Language coverage (4)**: unchanged; the Pine Script and MetaTrader readers are subsets, and a function they do not know stops with an
+  error rather than a wrong result. C# is the owner's open decision.
