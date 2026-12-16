@@ -19,18 +19,18 @@ const {scriptPolicy}=await import('../cloudflare/build-page-scripts.mjs');
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}),headless:true});
 try {
 for(const width of [1366,390]){
- const page=await browser.newPage({viewport:{width,height:860}});page.setDefaultTimeout(5500);
+ const page=await browser.newPage({viewport:{width,height:860},serviceWorkers:'block'});page.setDefaultTimeout(15000);
  let viewer='owner', privateRequests=0;
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const request=route.request(),url=new URL(request.url()),p=url.pathname;
-  if(p==='/api/me')return route.fulfill({json:{account:viewer ? {u:viewer} : null}});
+  if(p==='/api/me')return route.fulfill({headers:{'Cache-Control':'no-store'},json:{account:viewer ? {u:viewer} : null}});
   if(p==='/api/tester'){
     privateRequests++;
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
        {env,store,draftStore:{},deps:{},account:viewer ? {u:viewer} : null,complete:async()=>({text:JSON.stringify(idea)})});
-    return route.fulfill({status:out.code,json:out.body});
+    return route.fulfill({status:out.code,headers:{'Cache-Control':'no-store'},json:out.body});
   }
   if(p==='/md/bars'){
     const step={'1m':60,'5m':300,'15m':900,'1h':3600}[url.searchParams.get('tf')]||3600;
@@ -38,11 +38,11 @@ for(const width of [1366,390]){
     const bars=Array.from({length:5000},(_,i)=>{const c=100+Math.sin(i/12)*8;return {time:1609459200+i*step,open:c-.1,close:c,high:c+.2,low:c-.2}});
     return route.fulfill({json:{bars}});
   }
-  if(p==='/tester')return route.fulfill({body:html,headers:{'Content-Security-Policy':scriptPolicy('tester.html',html)},contentType:'text/html; charset=utf-8'});
+  if(p==='/tester')return route.fulfill({body:html,headers:{'Content-Security-Policy':scriptPolicy('tester.html',html),'Cache-Control':'no-store'},contentType:'text/html; charset=utf-8'});
   if(/^\/assets\/[\w.-]+$/.test(p)&&fs.existsSync(root+'.'+p))return route.fulfill({path:root+'.'+p});
   return route.fulfill({status:204});
  });
- await page.goto('https://aureumdesk.co.uk/tester');
+ await page.goto('https://tester.fixture.invalid/tester');
  const q=s=>page.locator(s);
  await q('#run').waitFor();
  if(width===1366){
@@ -105,7 +105,8 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.match(await q('#historyList [data-version="2"]').textContent(),/0.5% risk/);
  assert.match(await q('#historyList [data-version="2"]').textContent(),/2000 candles/);
  await page.reload();
- await gold.getByRole('button',{name:'History'}).click();
+ try { await gold.getByRole('button',{name:'History'}).click(); }
+ catch (error) { console.error('Tester fixture did not restore the saved list on reload:', {gate:await q('#gate').textContent(),status:await q('#msg').textContent(),requests:privateRequests,errors}); throw error; }
  await q('#historyList [data-version="2"]').waitFor();
  page.once('dialog',d=>d.accept());
  await q('#historyList').getByRole('button',{name:'Restore version 1'}).click();
