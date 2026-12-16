@@ -1708,6 +1708,16 @@ language with a visual editor, a leakage-safe research engine, persistent jobs a
   binding; it will ship switched off (QUANT_AI_ENABLED off) until then. The rule language, the walk-forward research runner, persistent
   jobs and tick data (C-E) are later milestones; each needs its own gate in the brief.
 
+## Charts Pro: a dashboard look, stat cards above the chart (16 Dec 2026, owner: "improve the charts pro with this style" and a Dribbble analytics-dashboard link)
+The reference page could not be opened from here (it answers a bot check), so the look follows the genre: calm cards, big tabular numbers,
+soft pill chips, one accent, all on the page's own theme tokens (same surface, line, radius, shadow, buy / sell colours and accent as the other panels, in every tint and in dark). Desktop only (701 px and up).
+- **Four stat cards** (`#cp-kpi`, a new `kpi` grid row above the chart, between the drawing rail and the watchlist): the price with its day
+  change and a sparkline of the last 60 closes; the day's range with a marker for where price sits; a normal day (today's range against
+  the average, a progress bar); the previous close and the open's gap from it. They read the chart in use, redraw from `clock()` and
+  `stat()` only when their text changes (`kpi()` in `charts-pro.js`), and follow replay. Hidden on a phone, in focus mode and below 720 px height.
+- Watchlist change chips are soft pills; the range buttons (1D to All) are a segmented track with a raised active chip. `C.spark` (`cp-core.js`) is the pure path builder.
+- Test: `tests/cp-dashboard.test.mjs`. No text under 12 px (the page test).
+- **The handoff design on all of Charts Pro** (same day, owner: "the design of all chart should be as the zip"): in the light theme the root tokens are the handoff's (canvas `#F0F0F0`, white panels, `#DEDEDF` lines, ink `#161516`, green `#217242`, red `#C3232A`, teal `#547C81`), so the toolbar, rail, watchlist, status bar, panels and the candles all follow; 12 px panels, 7 px controls, a near-flat shadow, no blur, a teal focus ring. The dark theme keeps its colours and takes the flat shape. Last block of `charts-pro.css`.
 ## The lab's look (21 Dec 2026, owner: "the design for the lab", with a reference image)
 The tester page (`/tester`) in the reference's look, all in its own `<style id="lab-css">` (tokens for light and, under the media query and
 `data-theme="dark"`, dark; the site is light by default, so dark shows when the member chooses it): a soft grey frame with a large radius;
