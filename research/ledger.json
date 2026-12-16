@@ -1,12 +1,69 @@
 {
- "at": "2026-12-16T14:49:44.000Z",
- "count": 807,
+ "at": "2026-12-16T17:11:57.000Z",
+ "count": 810,
  "byVerdict": {
   "pass": 66,
   "inc": 75,
-  "fail": 666
+  "fail": 669
  },
  "rows": [
+  {
+   "topic": "book-vix-median",
+   "name": "Book vix median",
+   "title": "Two claims from trading books: stand aside when the VIX is high, and price reaches the median line (10 Dec 2026)",
+   "built": "2026-12-10",
+   "verdict": "fail",
+   "headline": "FAIL on both claims. The VIX filter helps none of 8 books and the median line is reached 45-49 % of the time on 2024 onwards, as often as the same shape at a random time.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#book-vix-median",
+   "first": "2026-12-10T18:44:59.000Z",
+   "looked": true
+  },
+  {
+   "topic": "book-big-shadow",
+   "name": "Book big shadow",
+   "title": "Result: the book's \"Big Shadow\" on D1 and H4, six markets (10 Dec 2026)",
+   "built": "2026-12-10",
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 24: the Big Shadow does not pay after costs on gold, silver, USD/JPY, AUD/USD, US30 or SPX500, on daily or 4-hour candles (book's case, D1 plain with the swing target: OOS −0.078R a trade, n 74, t −0.97;…",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#book-big-shadow",
+   "first": "2026-12-10T18:38:05.000Z",
+   "looked": true
+  },
+  {
+   "topic": "book-ema-fib",
+   "name": "Book ema fib",
+   "title": "Result: two rules from trading books on gold and the NAS100, 2020 onwards (10 Dec 2026)",
+   "built": "2026-12-10",
+   "verdict": "fail",
+   "headline": "FAIL, 0 of 6: neither the 200 EMA break-and-retest (after Damir) nor the Fibonacci price cluster (after Boroden) makes money after costs on gold or the NAS100; every test loses out of sample and none beats random…",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": false,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#book-ema-fib",
+   "first": "2026-12-10T18:32:16.000Z",
+   "looked": true
+  },
   {
    "topic": "auto7-results-holdout",
    "name": "Auto7 results holdout",
