@@ -1660,3 +1660,10 @@ The gap list given to the owner, item by item. Each item: what changed, how it w
   downloaded file. **Download as CSV** (`reportCsv`): the summary as measure / value, the months, then every trade, with commas and
   quotes in a reading kept whole. Tests: the months and sessions add up to the whole; the file has the curve and no script; the CSV's
   quoting and trade count. Both downloads checked in a browser at both widths. **Still missing**: a PDF, and the broker's own layout.
+- **7. Several markets**: the tester's market list grows to 17 (metals, indices, oil, majors and two yen crosses), and a **Several
+  markets** panel runs the same settings on each ticked market, then puts every trade in **one book** in the order they closed
+  (`portfolio()`): a row a market (trades, average R, total R, profit factor, t, unseen average R), a market that fails to load listed
+  with its reason, a row for the whole book, and the book as one account at the risk share. The words say how many markets made money
+  with the same settings. Checked in a browser at both widths with one market failing. **Still missing**: shared margin across
+  positions open at once (overlapping trades are counted one after another), currency conversion for an account not in dollars, and a
+  strategy that trades several markets from one script.

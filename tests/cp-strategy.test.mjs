@@ -395,3 +395,13 @@ test('reportCsv: the summary, the months and the trades, with commas and quotes 
   assert.match(csv, /^measure,value\n/); assert.match(csv, /\nmonth,trades,won,net R,money\n/); assert.match(csv, /"a, ""b"""/);
   assert.equal(csv.split('\n').filter((l) => /^\d+,(Buy|Sell),/.test(l)).length, r.trades.length);
 });
+
+// several markets, item 7: the book is every market's trades in the order they closed, and a failed market is listed, not dropped silently
+test('portfolio: every market’s trades in one book, its stats over all of them, and a market without a result listed with its reason', () => {
+  const mk = (amp) => quiet(80).concat(Array.from({ length: 300 }, (_, i) => { const c = 100 + Math.sin(i / 9) * amp; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  const sp = spec({ rule: 'cross', p: { fast: 5, slow: 12 } }), a = S.run(mk(6), sp), b = S.run(mk(3), sp);
+  const pf = S.portfolio([{ market: 'A', run: a }, { market: 'B', run: b }, { market: 'C', run: S.run([], sp) }], sp);
+  assert.equal(pf.all.n, a.trades.length + b.trades.length); assert.equal(pf.per.length, 3); assert.ok(pf.per[2].error);
+  assert.ok(pf.trades.every((t, k, L) => k === 0 || L[k - 1].t1 <= t.t1), 'in the order they closed');
+  assert.ok(Math.abs(pf.all.total - (a.stats.total + b.stats.total)) < 1e-9); assert.match(pf.words[0], /of 2 markets/);
+});

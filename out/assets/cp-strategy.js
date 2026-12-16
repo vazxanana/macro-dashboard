@@ -258,6 +258,19 @@
   function olderWindow(oldest, sec) { const to = Math.floor(oldest) - 1, from = to - 4999 * sec; return { from: Math.max(1, from), to }; }
   function mergeBars(pages) { const m = new Map(); for (const pg of pages || []) for (const b of pg || []) if (b && Number.isFinite(b.time) && Number.isFinite(b.open) && Number.isFinite(b.close)) m.set(b.time, b); return [...m.values()].sort((a, b) => a.time - b.time); }
 
-  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  // several markets in one run (21 Dec 2026, item 7): each market's run, then all their trades as one book in the order they closed, on one
+  // account risking riskPct on each. Trades that overlap in time are counted one after another (an approximation: margin is not shared).
+  function portfolio(runs, spec) {
+    const s = cleanSpec(spec), per = [], all = [];
+    for (const x of runs || []) { if (!x || !x.run || x.run.error || !x.run.stats) { per.push({ market: x && x.market, error: (x && x.run && x.run.error) || 'no result' }); continue; }
+      const r = x.run; per.push({ market: x.market, n: r.stats.n, mean: r.stats.mean, total: r.stats.total, pf: r.stats.pf, t: r.stats.t, maxDD: r.stats.maxDD, oosN: r.outSample.n, oosMean: r.outSample.mean });
+      for (const t of r.trades) all.push({ market: x.market, R: t.R, t1: t.t1, t0: t.t0 }); }
+    all.sort((a, b) => a.t1 - b.t1);
+    const st = stats(all.map((t) => t.R)); let eq = 1, pk = 1, dd = 0; for (const t of all) { eq *= Math.max(0, 1 + s.riskPct / 100 * t.R); if (eq > pk) pk = eq; if (1 - eq / pk > dd) dd = 1 - eq / pk; }
+    const ok = per.filter((p) => !p.error), pos = ok.filter((p) => p.mean > 0).length;
+    return { per, all: st, trades: all, account: { ret: eq - 1, maxDD: dd, money: s.startBal * dd }, words: [`${pos} of ${ok.length} markets made money with the same settings. A rule that works on one market only is more likely luck than one that works on most.`] };
+  }
+
+  const api = { RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
