@@ -27,6 +27,10 @@ function blobStore(env, io = {}) {
 function cleanSpec(s) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
   const rule = typeof s.rule === 'string' && /^[a-z]{2,12}$/.test(s.rule) ? s.rule : 'cross', o = { rule, side: ['both', 'long', 'short'].includes(s.side) ? s.side : 'both', entryType: ['market', 'limit', 'stop'].includes(s.entryType) ? s.entryType : 'market', p: {} };
+  if (rule === 'sequence' && s.targetMode === 'm15-extreme') {
+    if (o.entryType !== 'market') return null;
+    o.targetMode = 'm15-extreme';
+  }
   if (typeof s.market==='string' && /^[a-z0-9]{2,14}$/.test(s.market)) o.market=s.market;
   if (['1m','5m','15m','1h','4h','1d'].includes(s.frame)) o.frame=s.frame;
   if (s.trendSec) {

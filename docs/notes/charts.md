@@ -1753,3 +1753,7 @@ The movable bar of starred drawing tools now wears the page's panel look on Char
 ## Charts Pro: effects on the dashboard look (16 Dec 2026, owner: "dont miss the effects")
 Quiet and short, as the handoff asks, and all of them behind `prefers-reduced-motion: no-preference`: the stat cards rise in once (staggered), the sparkline draws and the markers settle; a card lifts a little under the pointer; the price flashes green or red when it ticks (a short background wash, the numbers never animate); the range buttons, the favourites bar, its buttons and the watchlist pills ease their colours; a favourites button presses in. Nothing loops. Last block of `charts-pro.css`; `kpi()` marks the first draw with the class `in` and a tick with `fl-up` / `fl-dn`.
 
+
+## Charts Pro: compact floating favourites (16 December 2026)
+
+Charts Pro's floating drawing favourites stay as a small cursor capsule until hovered or opened with the cursor button (tap, Enter or Space). The expanded pills retain favourite order and the existing drag grip, including keyboard movement and double-click reset. The current tool and hovered or keyboard-focused item share one circular marker. Escape or an outside tap closes the tray, and dragging keeps the tray open until the grip is released. Reduced-motion preferences bypass the glide and width transitions. The Desk drawing bar is unchanged.

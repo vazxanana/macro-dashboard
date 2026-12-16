@@ -435,3 +435,61 @@ test('optimisation ranks on the earlier candles only: changing every later candl
   assert.equal(key(a), key(b), 'same rows, same order, same earlier-part figures');
   assert.deepEqual(a.rows,b.rows,'the grid never exposes the final candles');
 });
+
+// A completed, deliberately wide M15 engulf supplies the target; the later
+// M5 and M1 candles only confirm the entry. Mirror prices to exercise shorts.
+function sequenceCandles(dir=1) {
+  const B=Array.from({length:100},(_,i)=>({time:i*60,open:100,high:100.5,low:99.5,close:100}));
+  const candles=[
+    [14,100,101,97,98], [15,97,98,96,98], [16,100,110,99,100], [29,102,104,101,103],
+    [30,103,104,99,100], [34,100,101,98,99], [35,98,100,97,99], [39,103,105,102,104],
+    [40,102,105,101,104], [41,105,106,100,101], [42,103,108,102,107], [43,107,110.2,106.9,110],
+  ];
+  for (const [i,open,high,low,close] of candles) Object.assign(B[i],{open,high,low,close});
+  return dir===1 ? B : B.map(b=>({...b,open:200-b.open,close:200-b.close,high:200-b.low,low:200-b.high}));
+}
+const m15Spec={rule:'sequence',targetMode:'m15-extreme',riskPct:0.25,costPct:0};
+test('optional original M15 high and low targets are mirrored; the ATR stop and 0.25% sizing are retained',()=>{
+  for (const dir of [1,-1]) {
+    const B=sequenceCandles(dir), r=S.run(B,{...m15Spec,partialR:0.75,partialPct:50}), [t]=r.trades;
+    assert.equal(r.spec.targetMode,'m15-extreme'); assert.equal(r.skippedTarget,0);
+    assert.deepEqual([t.i,t.dir,t.stop<t.entry,t.exit,t.target,t.why,t.partial],[43,dir,dir===1,100+10*dir,100+10*dir,'target',false]);
+    assert.ok(Math.abs(t.units*Math.abs(t.entry-t.stop)-25)<1e-9);
+    const plain=S.run(B,{...m15Spec,targetMode:undefined});
+    assert.notEqual(plain.trades[0].target,t.target);
+  }
+  assert.equal(S.cleanSpec({...m15Spec,rule:'donch'}).targetMode,undefined);
+  assert.match(S.run(sequenceCandles(),{...m15Spec,entryType:'limit'}).error,/market entry/);
+});
+test('M15 extreme target skips when the next entry gaps through it, opens exactly at it, or is missing',()=>{
+  for (const open of [110,111]) {
+    const B=sequenceCandles(); Object.assign(B[43],{open,high:111,low:106,close:110});
+    const r=S.run(B,m15Spec); assert.equal(r.trades.length,0); assert.equal(r.skippedTarget,1);
+  }
+  const missing=sequenceCandles(); missing.splice(43,1);
+  const r=S.run(missing,m15Spec); assert.equal(r.trades.length,0); assert.equal(r.skippedTarget,1);
+});
+test('M15 extreme M1 optimisation does not read the reserved period or vary an unused fixed R target',()=>{
+  const B=sequenceCandles(), axes=[{key:'stopK',values:[1,1.5]}];
+  const base=S.optimise(B,m15Spec,axes);
+  assert.equal(base.tried,2); assert.equal(base.rows[0].n,1);
+  const altered=B.map((b,i)=>i<70 ? b : {...b,open:200,close:200,high:201,low:199});
+  assert.deepEqual(S.optimise(altered,m15Spec,axes),base);
+  assert.match(S.optimise(B,m15Spec,[{key:'targetR',values:[1,2]}]).error,/does not vary/);
+});
+
+test('quote replay judges target against the actual fill, not the bid-candle open',()=>{
+  const B=sequenceCandles();
+  const quotes=B.map(b=>[{time:b.time,bid:b.open,ask:b.open+3}]);
+  const r=S.run(B,m15Spec,undefined,quotes);
+  assert.equal(r.quoteMode,true); assert.equal(r.trades.length,0); assert.equal(r.skippedTarget,1);
+});
+test('M15 extreme walk-forward keeps the same selected settings when the reserved tail changes',()=>{
+  const B=Array.from({length:72},(_,i)=>sequenceCandles().slice(0,90).map(b=>({...b,time:b.time+5400*i}))).flat();
+  const options={...m15Spec,targetR:7};
+  const base=S.walkForward(B,options);
+  assert.equal(base.folds.length,3);
+  assert.ok(base.folds.every(f=>f.pick?.targetR===7),'the unused fixed-R value is not swept');
+  const altered=B.map((b,i)=>i<base.cut ? b : {...b,open:200,close:200,high:201,low:199});
+  assert.deepEqual(S.walkForward(altered,options),base);
+});

@@ -33,3 +33,9 @@ git diff --check
 ~~~
 
 Review all output changes including out/sw.js. Do not deploy an incomplete build. Roll back by disabling TESTER_AI and reverting the feature branch in the release pipeline. Preserve private records. The browser comparison worker ends with the page. It is not a persistent cloud scheduler.
+
+## Sequence target and reviewed Python
+
+The M15/M5/M1 rule has an opt-in target at the original completed M15 engulfing candle's high (long) or low (short). Fixed-R remains the default. The M15 target uses next-open market entries and the existing ATR stop. If the actual quote or chart open has reached or passed the target, the setup is skipped; it is not counted as a win. The fixed level is derived from bid candles in quote replay. Walk-forward varies only the stop for that mode. The setting and fractional account risk are saved per allowed account. Entry-signal exports do not include this price-level exit; switch to a fixed-R setup to export. The built-in setup does not certify any particular trading outcome or imply that a user's unconfirmed stop, expiry or feed filter is implemented.
+
+The tester requires explicit review and trust before running edited or saved Python. Editing, loading or applying a variant clears that acknowledgement. Startup and execution have separate time limits; cancelling a test or grid stops its worker. This is not true isolation for untrusted scripts. No model output is sent to the Python runtime automatically.

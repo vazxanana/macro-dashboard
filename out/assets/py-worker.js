@@ -1,7 +1,7 @@
 /* Python indicators and strategies, run in the browser (16 Dec 2026, owner: "Python in the browser first"). A Web Worker, so a loop that
    never ends stops the worker and not the page. Pyodide (CPython for WebAssembly) is loaded from jsDelivr at a pinned version the first
-   time a Python script runs; it is not loaded on any other page visit. The script's own code runs in this worker only, with no
-   access to the page, the cookies or the account. Contract: the script defines signals(bars); bars is a list of dicts with time,
+   time a Python script runs; it is not loaded on any other page visit. The script's own code runs in a same-origin worker.
+   This keeps the page responsive; it is not isolation for untrusted Python. Contract: the script defines signals(bars); bars is a list of dicts with time,
    open, high, low, close (oldest first); signals returns one value per candle: 1 buy, -1 sell, 0 nothing (read on the candle's close). */
 import { loadPyodide } from 'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.mjs';
 const INDEX = 'https://cdn.jsdelivr.net/npm/pyodide@314.0.8/';
@@ -34,12 +34,14 @@ const HARNESS = [
   '_result',
 ].join('\n');
 let runtime = null;
-self.onmessage = async (e) => {
-  const d = e.data || {};
+let queue = Promise.resolve();
+self.onmessage = (e) => { const d = e.data || {}; queue = queue.then(() => run(d)); };
+async function run(d) {
   let py = null;
   try {
     if (!runtime) runtime = loadPyodide({ indexURL: INDEX }).catch((err) => { runtime = null; throw err; });
     py = await runtime;
+    self.postMessage({ id: d.id, ready: true });
     py.globals.set('_USER_CODE', String(d.code || ''));
     py.globals.set('_BARS_JSON', JSON.stringify(Array.isArray(d.bars) ? d.bars : []));
     py.globals.set('_MODE', d.mode === 'indicator' ? 'indicator' : 'signals');
@@ -50,4 +52,4 @@ self.onmessage = async (e) => {
     const lines = String((err && err.message) || err || 'The script failed.').split('\n').map((x) => x.trim()).filter(Boolean);
     self.postMessage({ id: d.id, ok: false, error: lines.slice(-2).join(' ').slice(0, 400) });
   }
-};
+}
