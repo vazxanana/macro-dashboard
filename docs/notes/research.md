@@ -1366,3 +1366,45 @@ to council-data `research/auto/auto-7/` before its first auto-8 save. `engine.mj
   run's `engine.mjs` with main's (git blob ids, the contents API by curl); when they differ the run stops and its next-run step
   starts one on main. A failed lookup changes nothing. Runs started before this change still run their old workflow.
 Tests: `tests/auto-researcher.test.mjs` ("auto-8").
+
+## Two rules from trading books: the 200 EMA break-and-retest and the Fibonacci cluster, gold and the Nasdaq 100, 2020 onwards: none (10 Dec 2026)
+`research/edge/book-ema-fib/` (pre-registration pushed alone first). **Verdict: FAIL, 0 of 6.** Paper research only; nothing live changes.
+- **Rule A** (after Damir, *Day Trading Forex with S&R Zones*): H1 and H4 closes on one side of their EMA(200); the last H4 swing
+  (3 a side) breaks on an H4 close; the first H1 candle within 48 that tests the level (low within 0.25 ATR) and closes back on
+  the break side is the entry signal; stop beyond the retest swing; 2R (judged) or out after a close through the H1 EMA(20) (reported).
+- **Rule B** (after Boroden, *Fibonacci Trading*): retracements (0.382-0.786) of the last H1 swing against the three swings before
+  it and 1.272 / 1.618 extensions of the last two legs; a cluster = levels of two or more swings within 0.25 x the H1 ATR; a bullish
+  (bearish) H1 close back out of it, with the H4 close on that side of its EMA(50); stop 0.25 ATR beyond the cluster; 1R and 2R.
+- Gold and the NAS100 CFD, H1 from the site's proxy; IS 2020-2023, OOS 2024 to 9 Dec 2026; net of $0.60 (gold) / 5.4e-5 x price
+  (NAS100) a round trip and financing on buys; Holm over six tests; a same-side random-entry baseline of 40 seeds.
+- OOS net R a trade (n, month t): A gold −0.234 (113, −1.75), A NAS100 −0.090 (147, −1.02), B 1R gold −0.130 (814, −4.20),
+  B 1R NAS100 −0.057 (674, −1.36), B 2R gold −0.067 (659, −1.33), B 2R NAS100 −0.004 (568, −0.07). In sample all lose but B 2R
+  NAS100 (+0.013, t 0.28). Before costs every rule is about zero; none beats random same-side entries in more than 26 of 40 seeds.
+- Rule A's EMA(20) exit: gold OOS +0.52R (t 1.29) from three long holds, negative in sample; NAS100 −0.32R (t −2.29). Not judged, not a lead.
+Tests: `tests/book-ema-fib.test.mjs`.
+
+## The book's Big Shadow on D1 and H4, six markets: no edge (10 Dec 2026)
+`research/edge/book-big-shadow/` (pre-registration committed and pushed alone first). The "Big Shadow" from a trading book
+(*Naked Forex*): an outside candle closing in its outer quarter with room to the left (its rejected extreme beyond the prior
+seven candles), with and without "widest of the last ten" and a support / resistance zone (an older confirmed swing within half
+an ATR); a stop order past the candle on the next candle, the stop 0.1 ATR past the other extreme; out at the nearest swing
+beyond the entry (the book's "nearest zone"), or 1R / 2R, or after 20 candles. Gold, silver, USD/JPY, AUD/USD, US30, SPX500;
+D1 (the book's case) and H4; OANDA H1 candles, in sample 2020-23, out of sample 2024 to 9 Dec 2026; net of spread, commission,
+slippage and financing; Holm over 24 pooled configurations. **FAIL, 0 of 24.** The plain D1 rule is about zero out of sample
+(−0.003 to −0.078R a trade, n 64-74, t ≥ −0.97); the D1 widest-of-ten rows that looked good in sample (+0.37 to +0.82R, t up to
+3.0 on 24-46 trades) lose 0.12-0.23R out of sample; the best OOS row (H4, widest of ten, at a zone, 1R) is +0.094R, t 0.85. The
+"nearest zone" target sits a median 0.1-0.4R away, so it wins often and small and loses every row. EUR/USD, GBP/USD and NAS100
+(the owner's own earlier no-edge finding) were run beside as a replication only: no edge there either. Nothing live changes.
+
+## Two book claims, tested: stand aside when the VIX is high, and price reaches the median line (10 Dec 2026)
+`research/edge/book-vix-median` (pre-registered alone first; test `tests/book-vix-median.test.mjs`) **FAIL on both**. Gold and the
+NAS100 CFD, IS 2020-2023, OOS 2024 to 10 Dec 2026, costs inside, Holm over 16 tests.
+- **A, Chiente Hsu's "stand aside when the VIX is above its 90th percentile"** (FRED `VIXCLS`, the previous session's close against
+  the 252 closes before it; 14 % of OOS days high): on the six system lists of `systems-book-sizing` and a daily long of each market,
+  no book's high-VIX trades are reliably worse (nearest: the Obsidian gold book, OOS -0.09R a trade, t -1.47, Holm 0.86, the other
+  sign on IS); the sign flips between IS and OOS in six of eight books, and the daily longs show nothing (t -0.44 gold, +0.54 Nasdaq).
+  Skipping high days cut the OOS drawdown in seven books but cut total R in all eight.
+- **B, Andrews' median line "reached about 80 % of the time"** (5-bar fractal forks, D1 and H4, 20 candles): reached 44-58 %, never
+  near 80 %. It beats a line through a random point of the P2-P3 box on H4 (+7.6 / +9.8 points, t 8.5 / 7.1) but not the same fork
+  shape moved to a random time (OOS -3.4 to +1.1 points, best t 0.89): the construction's geometry, not the pivots. A trade toward
+  the line fails in every cell (Nasdaq H4 OOS -0.12R a trade, t -2.58). No proposal; nothing live changed.
