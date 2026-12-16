@@ -44,3 +44,13 @@ test('the policy: a marked page may load Pyodide from jsDelivr and compile WebAs
   const plain = mod.scriptPolicy('plain.html', '<script>1</script>');
   assert.doesNotMatch(plain, /jsdelivr|wasm-unsafe-eval/);
 });
+
+// a Python indicator draws no line until its worker answers; the chart's indicator signature counts the answers, so the lines are made
+// again when one lands (21 Dec 2026: before, the answer's line had no series and the draw failed on setData / update of undefined)
+test('Charts Pro remakes indicator lines when a Python answer lands, and skips a line with no series rather than failing', () => {
+  const cp = rd('assets/charts-pro.js'), sc = rd('assets/cp-scripts.js');
+  assert.match(cp, /tfOf\(c\)\.sec \+ '\|' \+ \(window\.CPS && window\.CPS\.pyStamp \? window\.CPS\.pyStamp\(\) : 0\);/);
+  assert.match(cp, /if \(!m\) \{ n\+\+; continue; \}/);
+  assert.match(sc, /pyPend\.delete\(k\); pyGen\+\+;/); assert.match(sc, /pyStamp: \(\) => pyGen/);
+  assert.match(cp, /window\.addEventListener\('cps-ready', \(\) => redrawAll\(\)\);/);
+});

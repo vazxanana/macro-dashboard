@@ -1675,11 +1675,35 @@ The gap list given to the owner, item by item. Each item: what changed, how it w
   `signals(bars)`. **Saved strategies on the chart**: for the owner and the macro account the tester's "What to test" row has
   **Saved**: a GET of `/api/tester` lists the strategies saved on the tester page, and Run runs the chosen one (a Python one too) on the
   chart's candles, its trades drawn as for any test. The page-guard test allows that one read (no order, no broker). Checked: the
-  harness in Pyodide (Node) in both modes; in a browser, `CPS.calc` returned the Python line about 4 s after the first call. **Not yet
-  verified**: the line drawn on the chart in a full browser run (the run timed out before it reported), and the Saved choice in a
-  browser. **Still missing**: a Python line that updates on each tick, inputs for a Python script, and drawing a saved strategy without
+  harness in Pyodide (Node) in both modes; in a browser, `CPS.calc` returned the Python line about 4 s after the first call. A full browser run
+  (21 Dec 2026, after the fix below) drew the Python line on the chart at 1366 and 390 px with no page error. **Not yet verified**: the
+  Saved choice in a browser. **Still missing**: a Python line that updates on each tick, inputs for a Python script, and drawing a saved strategy without
   opening the tester.
 - **10. A side-by-side check against TradingView or cTrader**: not done here. It needs the same rule run on their platforms on the
   same candles and the two trade lists compared; this session cannot reach either platform's tester.
 - **Language coverage (4)**: unchanged; the Pine Script and MetaTrader readers are subsets, and a function they do not know stops with an
   error rather than a wrong result. C# is the owner's open decision.
+- **Fix, Python lines on the chart** (21 Dec 2026): a full browser run showed the page failing with "reading setData of undefined" once a
+  Python answer landed: Charts Pro makes an indicator's line series once per setting, and the Python indicator had drawn with no line
+  before its answer. The indicator signature now counts the Python answers (`CPS.pyStamp`), so the lines are made again when one lands,
+  and a line with no series is skipped instead of failing.
+
+## The owner's Quant Lab brief: the split leak and the draft schema (21 Dec 2026, owner: the "AureumDesk AI Quant Lab" brief)
+The brief (kept outside the repository, as it asks) is a programme in milestones A-F: AI-drafted strategies with a strict schema, a rule
+language with a visual editor, a leakage-safe research engine, persistent jobs and tick data. Done in this round, in its order:
+- **The split leak (section 8), fixed in `finish`**: a trade was placed in the earlier or the unseen part by its entry alone, so one opened
+  just before the cut and closed after it put an unseen price into the earlier figures (the brief's fixture: cut 70, entry 69, exit 70,
+  +1.95 R counted as earlier). Now a trade is earlier only if it opened AND closed before the cut, unseen if it opened at or after it;
+  one that straddles the cut is in neither and is counted (`straddle`). **Optimisation ranks on the earlier candles only**: each setting
+  runs on `B.slice(0, cut)` (a trade still open at the end of that part is left out of its score, `openAtCut`), and the unseen column comes
+  from a full run. Test: changing every candle after the cut leaves the rows, their order and their earlier figures unchanged; only the
+  unseen column moves. The tester's table says "(earlier)" on those columns.
+- **The draft schema (section 4)**: `assets/cp-quant-schema.js` (`window.CPQUANT`, also a Node module): version 1, three branches (ready
+  with a native spec, clarify with questions, unsupported with what is missing). `validateDraft` rejects rather than rewrites: extra or
+  prototype keys at any depth, numeric strings, non-finite numbers, nulls, missing inputs, out-of-range or fractional values, fast not
+  below slow, script signals; a valid spec must read the same through the engine's `cleanSpec`. `parseRaw` refuses a key given twice in
+  raw model text (JSON.parse keeps the last silently) and oversize text. `describe` builds the plain words from the checked spec. Its rule
+  list is tested against `CPSTRAT.RULES` (no drift). The brief's EMA 9/21 fixture passes. Tests: `tests/cp-quant-schema.test.mjs`.
+- **Not started, and why**: the AI drafting endpoint (milestone B) needs the owner's budget settings and a check of the language-model
+  binding; it will ship switched off (QUANT_AI_ENABLED off) until then. The rule language, the walk-forward research runner, persistent
+  jobs and tick data (C-E) are later milestones; each needs its own gate in the brief.

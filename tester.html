@@ -353,7 +353,7 @@
   }
   var LAST_OPT = null;
   function optTable(words, lab) {
-    return '<p class="meta">' + words.map(esc).join(' ') + '</p><table><thead><tr><th>Settings</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>Unseen avg R</th><th>Clears the bar</th></tr></thead><tbody>' +
+    return '<p class="meta">' + words.map(esc).join(' ') + '</p><table><thead><tr><th>Settings</th><th>Trades (earlier)</th><th>Avg R (earlier)</th><th>Total R (earlier)</th><th>PF (earlier)</th><th>Worst fall R (earlier)</th><th>Unseen avg R</th><th>Clears the bar</th></tr></thead><tbody>' +
         OPT_ROWS.map(function (r, i) {
           var name = Object.keys(r.over).map(function (k) { return lab(k) + ' ' + r.over[k]; }).join(', ');
           return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + fx(r.maxDD, 1) + '</td><td class="' + (r.oosMean > 0 ? 'up' : 'dn') + '">' + (r.oosN ? sgn(r.oosMean) : '–') + '</td><td>' + (r.clears ? 'Yes' : 'No') + '</td></tr>';

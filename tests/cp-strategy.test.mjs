@@ -255,8 +255,8 @@ test('a trade whose margin at the leverage does not fit the account is skipped a
 // optimisation (21 Dec 2026, round 2): every combination is run and ranked; a grid above the limit is refused; each row carries its
 // unseen part, and the words say the best of many looks good partly by chance
 test('optimise: runs every combination, ranks by the chosen measure, and carries each row’s unseen part', () => {
-  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
-  const r = S.optimise(B, spec(), [{ key: 'targetR', values: [1, 2, 3] }, { key: 'stopK', values: [1, 1.5] }], 'mean');
+  const B = quiet(80).concat(Array.from({ length: 400 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));   // long enough for an earlier part of 60+ candles
+  const r = S.optimise(B, spec({ rule: 'cross', p: { fast: 5, slow: 12 } }), [{ key: 'targetR', values: [1, 2, 3] }, { key: 'stopK', values: [1, 1.5] }], 'mean');
   assert.equal(r.tried, 6); assert.equal(r.ran, 6); assert.equal(r.rows.length, 6);
   for (let k = 1; k < r.rows.length; k++) assert.ok(r.rows[k - 1].mean >= r.rows[k].mean, 'sorted by the mean, best first');
   assert.ok('oosN' in r.rows[0] && 'oosMean' in r.rows[0]); assert.match(r.words[0], /by chance/);
@@ -269,7 +269,7 @@ test('optimise: a grid over the limit is refused, and an empty choice is said in
   assert.match(S.optimise(B, spec(), []).error, /Choose at least one setting/);
 });
 test('optimise: the rank changes the order, and a parameter of the rule can be varied', () => {
-  const B = quiet().concat([bar(60, 100, 103, 100, 102.5), bar(61, 102.5, 110, 102, 109), bar(62, 109, 109.5, 108.5, 109)]);
+  const B = quiet(80).concat(Array.from({ length: 400 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6; return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));   // long enough for an earlier part of 60+ candles
   const a = S.optimise(B, spec(), [{ key: 'p.n', values: [3, 5, 8] }], 'dd'), b = S.optimise(B, spec(), [{ key: 'p.n', values: [3, 5, 8] }], 'pf');
   assert.equal(a.rows.length, 3); assert.equal(b.rows.length, 3); assert.ok(a.rows[0].over['p.n'] != null);
   assert.ok(a.rows.every((x, k, all) => k === 0 || -(all[k - 1].maxDD ?? Infinity) >= -(x.maxDD ?? Infinity)), 'the smallest fall first');
@@ -404,4 +404,23 @@ test('portfolio: every market’s trades in one book, its stats over all of them
   assert.equal(pf.all.n, a.trades.length + b.trades.length); assert.equal(pf.per.length, 3); assert.ok(pf.per[2].error);
   assert.ok(pf.trades.every((t, k, L) => k === 0 || L[k - 1].t1 <= t.t1), 'in the order they closed');
   assert.ok(Math.abs(pf.all.total - (a.stats.total + b.stats.total)) < 1e-9); assert.match(pf.words[0], /of 2 markets/);
+});
+
+// the split leak (21 Dec 2026, the owner's Quant Lab brief, section 8): a trade opened before the cut and closed after it must not count
+// in the earlier part, and optimisation must rank on the earlier candles only, so changing every later candle cannot move the ranking
+test('a trade that straddles the cut is in neither part, and is counted', () => {
+  const B = Array.from({ length: 100 }, (_, i) => ({ time: i * 60, open: 100, high: 100.5, low: 99.5, close: 100 }));
+  const g = B.map((_, i) => Number(i === 68)); B[70].high = 104;
+  const r = S.run(B, { rule: 'signals', riskPct: 0.25 }, g);
+  assert.equal(r.cut, 70); assert.equal(r.trades[0].i, 69); assert.equal(r.trades[0].j, 70);
+  assert.equal(r.inSample.n, 0, 'the 1.95 R closed on a later candle is not an earlier-part result'); assert.equal(r.inSample.total, 0);
+  assert.equal(r.outSample.n, 0); assert.equal(r.straddle, 1);
+});
+test('optimisation ranks on the earlier candles only: changing every later candle leaves the ranking and its figures unchanged', () => {
+  const mk = (later) => quiet(80).concat(Array.from({ length: 400 }, (_, i) => { const c = 100 + Math.sin(i / 9) * 6 + (i >= 256 ? later(i) : 0); return bar(80 + i, c, c + 1.5, c - 1.5, c + Math.cos(i) * 0.5); }));
+  const ax = [{ key: 'targetR', values: [1, 2, 3] }, { key: 'stopK', values: [1, 1.5, 2] }], sp = spec({ rule: 'cross', p: { fast: 5, slow: 12 }, oos: 30 });
+  const a = S.optimise(mk(() => 0), sp, ax), b = S.optimise(mk((i) => (i % 3) * 7 - 5), sp, ax);   // 480 candles, cut at 336: candles from 336 on differ
+  const key = (r) => r.rows.map((x) => JSON.stringify([x.over, x.n, x.mean, x.total])).join('|');
+  assert.equal(key(a), key(b), 'same rows, same order, same earlier-part figures');
+  assert.ok(a.rows.some((x, k) => x.oosMean !== b.rows[k].oosMean), 'only the unseen column changed');
 });

@@ -110,7 +110,11 @@
   function finish(B, out) { const s = out.spec;
     out.stats = stats(out.trades.map((t) => t.R));
     const cut = Math.floor(B.length * (1 - s.oos / 100)); out.cut = cut; out.cutTime = B[cut] ? B[cut].time : null;
-    out.inSample = stats(out.trades.filter((t) => t.i < cut).map((t) => t.R)); out.outSample = stats(out.trades.filter((t) => t.i >= cut).map((t) => t.R));
+    // the split by completion (21 Dec 2026, the owner's Quant Lab brief, section 8): a trade belongs to the earlier part only when it
+    // opened AND closed before the cut, to the unseen part when it opened at or after it. One that straddles the cut is in neither (it
+    // would carry an unseen price into the earlier figures) and is counted. Before, a trade was placed by its entry alone.
+    out.inSample = stats(out.trades.filter((t) => t.j < cut).map((t) => t.R)); out.outSample = stats(out.trades.filter((t) => t.i >= cut).map((t) => t.R));
+    out.straddle = out.trades.filter((t) => t.i < cut && t.j >= cut).length;
     out.equity = []; let q = 0; for (const t of out.trades) { q += t.R; out.equity.push(q); }
     // the same trades as an account: a fixed share of it risked on every trade (riskPct), compounding, the worst fall from a peak
     // (21 Dec 2026) the same account in money and against buying and holding the market over the same candles: the worst fall in % and in
@@ -191,19 +195,22 @@
     if (!ax.length) return { error: 'Choose at least one setting to vary, with its values.', rows: [] };
     const total = ax.reduce((n, a) => n * a.values.length, 1);
     if (total > MAX_RUNS) return { error: `${total} combinations is more than ${MAX_RUNS}: narrow the range or take fewer settings.`, rows: [], tried: total };
-    const rows = []; let combos = [[]];
+    const rows = [], cut = Math.floor(B.length * (1 - base.oos / 100)); let combos = [[]];
     for (const a of ax) combos = combos.flatMap((c) => a.values.map((v) => c.concat([v])));
     for (const vals of combos) {
       const sp = JSON.parse(JSON.stringify(base)), over = {};
       ax.forEach((a, k) => { const v = +vals[k]; if (!Number.isFinite(v)) return; over[a.key] = v; if (a.key.startsWith('p.')) sp.p[a.key.slice(2)] = v; else sp[a.key] = v; });
+      // ranked on the earlier part ONLY: the setting is run on the candles before the cut, so no later candle can move the ranking
+      // (a trade still open at the end of that part, "end", is left out of its score); the unseen figures come from a full run
+      const tr = run(B.slice(0, cut), sp); if (tr.error) continue; const fin = tr.trades.filter((t) => t.why !== 'end'), ts = stats(fin.map((t) => t.R));
       const r = run(B, sp); if (r.error || !r.stats) continue;
-      rows.push({ over, n: r.stats.n, mean: r.stats.mean, total: r.stats.total, pf: r.stats.pf, maxDD: r.stats.maxDD, t: r.stats.t, oosN: r.outSample.n, oosMean: r.outSample.mean, oosTotal: r.outSample.total });
+      rows.push({ over, n: ts.n, mean: ts.mean, total: ts.total, pf: ts.pf, maxDD: ts.maxDD, t: ts.t, openAtCut: tr.trades.length - fin.length, oosN: r.outSample.n, oosMean: r.outSample.mean, oosTotal: r.outSample.total });
     }
     const key = { mean: (r) => (r.mean == null ? -Infinity : r.mean), total: (r) => (r.total == null ? -Infinity : r.total), pf: (r) => (r.pf == null ? -Infinity : Math.min(r.pf, 1e6)), dd: (r) => -(r.maxDD == null ? Infinity : r.maxDD) }[rank] || ((r) => r.mean);
     rows.sort((x, y) => key(y) - key(x));
     const tCrit = tNeeded(total); rows.forEach((r) => { r.clears = r.t != null && r.t >= tCrit && r.n >= 30 && r.oosN > 0 && r.oosMean > 0; });
     const nClear = rows.filter((r) => r.clears).length;
-    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: the unseen column is the honest reading, and it is for the same settings.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 trades and a positive unseen part to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
+    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran, ranked on the earlier part of the candles only (the unseen part cannot move the ranking). The best of ${total} looks good partly by chance: the unseen column is the honest reading, and it is for the same settings.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 trades and a positive unseen part to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
   }
 
   // reports (21 Dec 2026, round 3 of the match): the summary a platform report gives (profit and loss gross and net, costs, the account's
