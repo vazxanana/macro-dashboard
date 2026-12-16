@@ -1710,7 +1710,7 @@ language with a visual editor, a leakage-safe research engine, persistent jobs a
 
 ## Charts Pro: a dashboard look, stat cards above the chart (16 Dec 2026, owner: "improve the charts pro with this style" and a Dribbble analytics-dashboard link)
 The reference page could not be opened from here (it answers a bot check), so the look follows the genre: calm cards, big tabular numbers,
-soft pill chips, one accent. Desktop only (701 px and up).
+soft pill chips, one accent, all on the page's own theme tokens (same surface, line, radius, shadow, buy / sell colours and accent as the other panels, in every tint and in dark). Desktop only (701 px and up).
 - **Four stat cards** (`#cp-kpi`, a new `kpi` grid row above the chart, between the drawing rail and the watchlist): the price with its day
   change and a sparkline of the last 60 closes; the day's range with a marker for where price sits; a normal day (today's range against
   the average, a progress bar); the previous close and the open's gap from it. They read the chart in use, redraw from `clock()` and
