@@ -1114,3 +1114,26 @@ html:root[data-theme="light"] {
   html:root body.cp .cp-b, html:root body.cp .cp-lay button, html:root body.cp .cp-st button { border-radius: 7px; }
   html:root body.cp :focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
 }
+
+/* The sidebar (16 Dec 2026, owner: "Add sidebar layout", from the handoff's layout spec): the main places of the site down the left, the top bar and the
+   charts to its right. Full width from 1280 px, an icon rail from 1024 px, none below (the toolbar's own brand link stays). Not in chart-only mode. */
+.cp-side { display: none; }
+@media (min-width: 1024px) {
+  html:root body.cp:not([data-focus]) .cp-app { --sb-w: 60px; grid-template: "side bar bar bar" auto "side cy cy cy" auto "side rail kpi wl" auto "side rail grid wl" minmax(0, 1fr) "side pp pp pp" auto "side st st st" auto / var(--sb-w) auto minmax(0, 1fr) auto; }
+  html:root body.cp:not([data-focus]) .cp-side { grid-area: side; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 8px; background: var(--au-surface); border: 1px solid var(--au-line); border-radius: var(--au-r, 12px); box-shadow: var(--au-shadow); overflow: hidden; }
+  html:root body.cp:not([data-focus]) .cp-bar .cp-brand { display: none; }
+  .cp-side-brand { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 6px; margin-bottom: 8px; color: var(--au-ink-1, inherit); text-decoration: none; font-weight: 650; font-size: 15px; white-space: nowrap; }
+  .cp-side-brand .ms-coin { flex: none; width: 26px; height: 26px; }
+  .cp-side-brand span, .cp-side-l a span { display: none; }
+  .cp-side-l { display: flex; flex-direction: column; gap: 2px; }
+  .cp-side-2 { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--au-line); }
+  .cp-side-l a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 8px; color: var(--au-ink-2); text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .cp-side-l a svg { flex: none; }
+  .cp-side-l a:hover { background: color-mix(in srgb, var(--au-ink-1) 5%, transparent); color: var(--au-ink-1); }
+  .cp-side-l a[aria-current="page"] { background: var(--lm-tint-2, color-mix(in srgb, var(--au-accent) 12%, transparent)); color: var(--au-ink-1); font-weight: 600; box-shadow: inset 3px 0 0 var(--au-accent); }
+}
+@media (min-width: 1280px) {
+  html:root body.cp:not([data-focus]) .cp-app { --sb-w: 232px; }
+  .cp-side-brand span, .cp-side-l a span { display: inline; }
+  .cp-side-l a { justify-content: flex-start; }
+}

@@ -28,3 +28,13 @@ test('the cards are redrawn from the clock and from the day stat, only when some
   assert.match(js, /kpi\(\); if \(!d \|\| !d\.share\)/);
   assert.match(js, /el\.dataset\.sig === sig\) return/);
 });
+
+test('the sidebar links the site\'s main places, marks Charts as the page, and is absent from chart-only mode and phones', () => {
+  const html = rd('charts-pro.html'), css = rd('assets/charts-pro.css');
+  const nav = html.match(/<nav class="cp-side"[\s\S]*?<\/nav>/)[0];
+  for (const h of ['/#home', '/pro', '/markets', '/macro-desk', '/backtest', '/#profile']) assert.ok(nav.includes(`href="${h}"`), h);
+  assert.equal((nav.match(/aria-current="page"/g) || []).length, 1);
+  assert.match(css, /\.cp-side \{ display: none; \}/);
+  assert.match(css, /body\.cp:not\(\[data-focus\]\) \.cp-app \{ --sb-w: 60px; grid-template: "side bar bar bar"/);
+  assert.match(css, /@media \(min-width: 1280px\) \{\s*html:root body\.cp:not\(\[data-focus\]\) \.cp-app \{ --sb-w: 232px; \}/);
+});

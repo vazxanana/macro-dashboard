@@ -1728,3 +1728,8 @@ the account against buying and holding as a solid and a dashed line with dot leg
 above 999 (trades with almost no spread) reads "over 999". The header has its own classes (`lab-top`, `lab-brand`): the shared page
 styles give `.top` and `.brand` a sticky header and capitals. Checked at 1366 px (light and dark) and 390 px: no sideways scroll, no page
 error. Test: `tests/tester-page.test.mjs`.
+
+## Charts Pro: a sidebar (16 Dec 2026, owner: "Add sidebar layout", from the design handoff's layout spec)
+- A left sidebar (`nav#cp-side`, grid area `side`, spanning every row) carries the product mark and the site's main places: Desk, Charts (the page, marked with `aria-current` and an accent edge), Markets, Macro, ChronosTrade, and Profile at the foot. The top bar, the stat cards and the charts sit to its right.
+- 232 px with names from 1280 px, a 60 px icon rail from 1024 px, none below (the toolbar's own brand link stays; it is hidden while the sidebar shows). Not in chart-only mode, not on a phone. The Live page is left out (owner only).
+- Last block of `charts-pro.css`; test in `tests/cp-dashboard.test.mjs`.
