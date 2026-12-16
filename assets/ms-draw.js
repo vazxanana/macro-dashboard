@@ -446,7 +446,7 @@
     const last = [...L.keys()].reverse().find((i) => !L[i].lock);
     m.innerHTML = `<button type="button" role="menuitem" data-m="reset">Reset chart view</button>` + (h ? `<button type="button" role="menuitem" data-m="del">Delete this drawing</button>` : '')
       + `<button type="button" role="menuitem" data-m="last"${last == null ? ' disabled' : ''}>Remove the last drawing</button><button type="button" role="menuitem" data-m="all"${L.length ? '' : ' disabled'}>Delete all drawings</button>`
-      + `<button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">Drawings list <kbd>Alt+L</kbd></button><button type="button" role="menuitem" data-m="tpl">Templates and sets…</button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
+      + `<button type="button" role="menuitem" data-m="dup"${SEL ? '' : ' disabled'}>Duplicate the selected drawing</button><button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">Drawings list <kbd>Alt+L</kbd></button><button type="button" role="menuitem" data-m="tpl">Templates and sets…</button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0)) return ''; menu.lv = p; const t = cx.fmt ? cx.fmt(p) : p.toFixed(2);   // a level from the menu (27 Nov 2026)
         return `<hr class="cm-sep"><button type="button" role="menuitem" data-m="hl">Horizontal line at ${t}</button><button type="button" role="menuitem" data-m="al">Alert at ${t}</button>`; })()
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0) || !window.msPaperDraftAt || !window.msPaperMarket || window.msPaperMarket() !== mk) return '';   // paper orders from the chart (19 Nov 2026)
@@ -459,7 +459,7 @@
       if (k === 'last' && last != null) remove(mk, last);
       if ((k === 'hl' || k === 'al') && menu.lv > 0) { LASTCX = cx; const d = { type: 'h', price: menu.lv }; if (k === 'al') d.alert = true; commit(mk, d);
         if (k === 'al') { note('Alert on: you are told when price crosses this line while this page is open.'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } }
-      if (k === 'list') openList(cx); if (k === 'tpl') { LASTCX = cx; openTpl(null); } if (k === 'hide') setHide(!HIDE);
+      if (k === 'dup') dupSel(); if (k === 'list') openList(cx); if (k === 'tpl') { LASTCX = cx; openTpl(null); } if (k === 'hide') setHide(!HIDE);
       if (k === 'undo') back(UNDO, REDO); if (k === 'redo') back(REDO, UNDO);
       if (k === 'all') { const ok = window.msConfirm ? await window.msConfirm(`Delete all ${L.filter((d) => !d.lock).length} drawings on this market? Locked ones stay.`, { title: 'Delete all drawings', ok: 'Delete all', danger: true }) : confirm('Delete all drawings?');
         if (ok) { ST[mk] = L.filter((d) => d.lock); save(mk); SEL = null; bar(); paintAll(); } } };
@@ -472,7 +472,7 @@
     if (e.key === 'Escape' && (TOOL || SEL || GES)) { if (GES) { if (SEL && GES.d0) load(SEL.mk)[SEL.i] = GES.d0; GES.cx && lock(GES.cx, false); GES = null; } setTool(null); SEL = null; bar(); paintAll(); }
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && SEL && !TOOL && !e.ctrlKey && !e.metaKey && !e.altKey) { const L = load(SEL.mk), d = L[SEL.i]; if (d && !d.lock && PRICEF(d).length) { e.preventDefault(); const st = Math.pow(10, -decOf()) * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
       for (const [k] of PRICEF(d)) if (fin(d[k]) && d[k] + st > 0) d[k] = +(d[k] + st).toFixed(decOf() + 2); d.editedAt = Math.floor(Date.now() / 1000); delete d.fired; save(SEL.mk); bar(); paintAll(); return; } }   // arrow keys nudge a level by one tick, Shift by ten (15 Dec 2026)
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyD' && SEL) { e.preventDefault(); const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (d) { const c = { ...d }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; save(mk); bar(); paintAll(); note('Drawing duplicated.'); } return; }   // Ctrl+D duplicates the selected drawing (15 Dec 2026)
+    // (Ctrl+D is the browser's bookmark key: duplicating is in the right-click menu, 16 Dec 2026)
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyC' && SEL) { const d = load(SEL.mk)[SEL.i]; if (d) { CLIP = { ...d }; note('Drawing copied: Ctrl+V pastes it.'); } return; }   // copy and paste, as on TradingView (15 Dec 2026)
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyV' && CLIP) { e.preventDefault(); const cx = LASTCX || CX.find((c) => c.visible()); if (!cx) return; const mk = mkOf(cx), L = load(mk), c = { ...CLIP }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); delete c.editedAt; L.push(c); SEL = { mk, i: L.length - 1 }; SELC = cx; save(mk); bar(); paintAll(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && SEL && !e.ctrlKey && !e.metaKey) { e.preventDefault(); remove(SEL.mk, SEL.i); }
@@ -543,7 +543,9 @@
   const LASTPX = {};
   function levelNow(d, t) { if (d.type === 'h') return d.price; if (d.type === 'hr') return t >= d.t1 ? d.p1 : null;
     if (d.type === 't') { const a = Math.min(d.t1, d.t2), b = Math.max(d.t1, d.t2); if (t < a || (t > b && !d.ext) || d.t1 === d.t2) return null; return BT().lineAt(d, t); } return null; }
-  function alertCheck() { if (!BT()) return; const t = Math.floor(Date.now() / 1000), done = new Set();
+  // duplicate the selected drawing (one place for the menu and any future key): no lock, no alert, a little further along
+  function dupSel() { if (!SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return; const c = { ...d }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; save(mk); bar(); paintAll(); note('Drawing duplicated.'); }
+  function alertCheck() { if (!BT()) return; if (!Object.values(ST).some((L) => L && L.some((d) => d.alert))) { for (const k of Object.keys(LASTPX)) delete LASTPX[k]; return; } const t = Math.floor(Date.now() / 1000), done = new Set();
     for (const cx of CX) { const mk = mkOf(cx); if (done.has(mk)) continue; const B = cx.bars() || []; if (!B.length) continue; done.add(mk);
       const px = B[B.length - 1].close, prev = LASTPX[mk]; LASTPX[mk] = px; if (!fin(prev) || !fin(px) || prev === px) continue; let ch = false;
       for (const d of load(mk)) { if (!d.alert) continue; const lv = levelNow(d, t); if (!fin(lv) || (prev - lv) * (px - lv) > 0) continue;
