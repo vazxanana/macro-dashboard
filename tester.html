@@ -83,6 +83,38 @@
   .lab .tl button { border-bottom: 1px dotted var(--lab-line); color: var(--lab-ink); }
   .lab .gate { color: var(--lab-dim); }
   .lab #optbox .row2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .lab .lab-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+  .lab .lab-jumps a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 13px; border-radius: 12px; border: 1px solid var(--lab-line); background: var(--lab-tile); color: var(--lab-ink); font: 600 13px var(--sans); text-decoration: none; }
+  .lab .lab-jumps a:hover { border-color: var(--lab-acc); }
+  .lab .lab-jumps a:focus-visible, .lab .work-section summary:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: 2px; }
+  .lab .lab-stack { display: grid; gap: 14px; min-width: 0; }
+  .lab #setup { grid-area: setup; }
+  .lab .lab-results { grid-area: results; }
+  .lab #strategies { grid-area: saved; }
+  .lab .grid { grid-template-areas: "setup results" "saved results"; grid-template-rows: auto 1fr; }
+  .lab #setup, .lab #out, .lab #trades, .lab #advanced, .lab #strategies { scroll-margin-top: 20px; min-width: 0; }
+  .lab .work-section { border-top: 1px solid var(--lab-line); margin-top: 12px; }
+  .lab .work-section summary { min-height: 44px; line-height: 1.35; padding: 12px 0; box-sizing: border-box; cursor: pointer; color: var(--lab-ink); font-weight: 650; }
+  .lab .work-section summary::marker { color: var(--lab-dim); }
+  .lab .work-section .sub-section { border-top: 1px solid var(--lab-line); }
+  .lab .work-section > :last-child { margin-bottom: 10px; }
+  .lab .run-main { margin-top: 8px; }
+  .lab .run-main .meta { margin: 8px 0 0; }
+  .lab .setup-group { margin: 14px 0 0; padding: 0; min-width: 0; border: 0; }
+  .lab .setup-group legend { color: var(--lab-ink); padding: 0 0 8px; font: 650 14px var(--sans); }
+  .lab .row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab .saved > div { flex-wrap: wrap; }
+  .lab .saved > div > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .lab .res .card { min-width: 0; }
+  @media (max-width: 960px) { .lab .grid { grid-template-areas: "setup" "results" "saved"; grid-template-rows: auto; } }
+  @media (max-width: 400px) {
+    .lab .places { gap: 4px; }
+    .lab .places a { padding: 0 9px; }
+    .lab .places a.on { padding: 0 10px; }
+    .lab .lab-jumps a { padding-inline: 9px; }
+    .lab .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lab h1 b { display: block; font-size: 38px; margin-bottom: 4px; }
+  }
   @media (prefers-reduced-motion: no-preference) { .lab .gauge .val { transition: stroke-dasharray .6s cubic-bezier(.22,1,.36,1); } }
 </style>
 <style>
@@ -137,30 +169,45 @@
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden>
     <h1><b>Edge Lab</b>Strategy tester</h1>
-    <p class="sub"><a href="/edge-lab.html">Research studies</a> · Strategy tester</p>
-    <p class="sub">Test an entry rule on real candles. Every trade has a stop, pays its commission and slippage, and the result says how far to trust it. Saved strategies stay on your account.</p>
+    <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
+    <nav class="lab-jumps" aria-label="Tester sections">
+      <a href="#setup">Setup</a><a href="#out">Results</a><a href="#strategies">Saved strategies</a><a href="#advanced">Advanced</a><a href="/edge-lab.html">Research studies</a>
+    </nav>
     <div class="grid">
-      <section class="card" aria-label="Setup">
+      <section class="card" id="setup" aria-label="Setup">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
         <div class="row2">
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
           <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
         </div>
-        <label class="fl"><span>Higher timeframe trend · EMA 20</span>
-          <select id="trend"><option value="0">Off</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select>
-        </label>
-        <p class="meta">Use a timeframe above the entry chart. Buy above the EMA and sell below it, using the latest complete UTC candle. This filter stays in the tester when exporting Python.</p>
-        <details id="research">
-          <summary>Discover strategies</summary>
-          <p class="meta">Compare five built-in rules at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. Requires 30 completed trades, at least five and positive average R in each block. The reserved period stays hidden.</p>
-          <button class="btn" type="button" id="searchRules">Compare 15 setups</button>
-          <button class="btn" type="button" id="walk">Walk forward</button>
-          <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. Needs 1,200 training candles. The final reserve stays separate.</p>
-          <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
-          <p id="researchStatus" class="meta" role="status"></p>
-          <div id="candidates"></div>
-        </details>
-        <details id="ideaPanel">
+        <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
+        <p class="meta" id="what"></p>
+        <div class="row2" id="params"></div>
+        <div id="pybox" hidden>
+          <button class="btn" type="button" id="savePyFile">Download editor .py</button>
+          <label class="fl"><span>Python code (define signals(bars): one value per candle, 1 buy, -1 sell, 0 nothing)</span>
+          <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
+          <p class="meta">Use only code you have reviewed. It runs in the browser with a 15-second timeout, not in an isolated sandbox. The first run loads the Python runtime (about 10 MB).</p>
+        </div>
+        <div class="row2">
+          <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
+          <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="since2020">Since 2020</option></select></label>
+        </div>
+        <div class="row2">
+          <label class="fl"><span>Stop (ATR ×)</span><input id="stopK" type="number" step="0.1" min="0.3" max="10"></label>
+          <label class="fl"><span>Target (R)</span><input id="targetR" type="number" step="0.1" min="0.3" max="20"></label>
+          <label class="fl"><span>Leave after (candles)</span><input id="maxBars" type="number" step="1" min="1" max="1000"></label>
+          <label class="fl"><span>Commission (% of stop)</span><input id="costPct" type="number" step="1" min="0" max="100"></label>
+          <label class="fl"><span>Slippage (% of stop, each fill)</span><input id="slipPct" type="number" step="1" min="0" max="100"></label>
+          <label class="fl"><span>Reserved candles (%)</span><input id="oos" type="number" step="5" min="10" max="60"></label>
+          <label class="fl"><span>Risk a trade (% of account)</span><input id="riskPct" type="number" step="0.1" min="0.1" max="5"></label>
+          <label class="fl"><span>Starting account</span><input id="startBal" type="number" step="500" min="100"></label>
+        </div>
+        <div class="run-main">
+        <button class="btn go" id="run" type="button">Run the test</button>
+          <p class="meta">Your settings will stay here while you review <a href="#out">Results</a>.</p>
+        </div>
+        <details class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
           <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
           <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
@@ -171,10 +218,30 @@
           <p class="meta" id="preview" role="status"></p>
           <button class="btn go" id="applyDraft" type="button" hidden>Apply to setup</button>
         </details>
-        <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
-        <p class="meta" id="what"></p>
-        <div class="row2" id="params"></div>
-        <div id="exportBox">
+        <details class="work-section" id="advanced">
+          <summary>Advanced tools</summary>
+          <fieldset class="setup-group"><legend>Execution settings</legend>
+        <label class="fl"><span>Higher timeframe trend · EMA 20</span>
+          <select id="trend"><option value="0">Off</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select>
+        </label>
+        <p class="meta">Use a timeframe above the entry chart. Buy above the EMA and sell below it, using the latest complete UTC candle. This filter stays in the tester when exporting Python.</p>
+            <div class="row2">
+          <label class="fl"><span>Entry</span><select id="entryType"><option value="market">At the next open</option><option value="limit">Limit (on a pullback)</option><option value="stop">Stop (on the way through)</option></select></label>
+          <label class="fl"><span>Entry offset (ATR ×)</span><input id="entryK" type="number" step="0.05" min="0.05" max="5"></label>
+          <label class="fl"><span>Order waits (candles)</span><input id="entryWait" type="number" step="1" min="1" max="100"></label>
+          <label class="fl"><span>Trailing stop (ATR ×, 0 off)</span><input id="trailK" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Stop to entry at (R, 0 off)</span><input id="beR" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Take part at (R, 0 off)</span><input id="partialR" type="number" step="0.1" min="0" max="20"></label>
+          <label class="fl"><span>Part taken (%)</span><input id="partialPct" type="number" step="5" min="0" max="90"></label>
+          <label class="fl"><span>Financing, buys (% a year)</span><input id="swapLong" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Financing, sells (% a year)</span><input id="swapShort" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Stop-out (margin level %, 0 off)</span><input id="stopOutPct" type="number" step="5" min="0" max="100"></label>
+          <label class="fl"><span>Spread (price units, per trade)</span><input id="spreadPts" type="number" step="0.01" min="0" max="1000000"></label>
+          <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
+        </div>
+          </fieldset>
+          <details class="work-section sub-section"><summary>Python, combined rules and exports</summary>
+        <div id="exportBox" class="export-tools">
           <details>
             <summary>Combine two entry rules</summary>
             <p class="meta">Start with the rule above. Select the second rule and review its default inputs before opening the combined Python code. Both run on the entry chart.</p>
@@ -190,40 +257,18 @@
           <p class="meta">cTrader exports a closed-bar cBot that logs entry signals for this timeframe. It places no orders. Turn off the additional trend filter to export.</p>
           <p class="meta">Includes entry signals and Charts Pro indicator plots. Direction, costs, stops and targets stay in the tester.</p>
         </div>
-        <div id="pybox" hidden>
-          <button class="btn" type="button" id="savePyFile">Download editor .py</button>
-          <label class="fl"><span>Python code (define signals(bars): one value per candle, 1 buy, -1 sell, 0 nothing)</span>
-          <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
-          <p class="meta">Runs in your browser only, in a separate worker that stops after 15 seconds. The first run loads the Python runtime (about 10 MB).</p>
-        </div>
-        <div class="row2">
-          <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
-          <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="since2020">Since 2020</option></select></label>
-        </div>
-        <div class="row2">
-          <label class="fl"><span>Stop (ATR ×)</span><input id="stopK" type="number" step="0.1" min="0.3" max="10"></label>
-          <label class="fl"><span>Target (R)</span><input id="targetR" type="number" step="0.1" min="0.3" max="20"></label>
-          <label class="fl"><span>Leave after (candles)</span><input id="maxBars" type="number" step="1" min="1" max="1000"></label>
-          <label class="fl"><span>Commission (% of stop)</span><input id="costPct" type="number" step="1" min="0" max="100"></label>
-          <label class="fl"><span>Slippage (% of stop, each fill)</span><input id="slipPct" type="number" step="1" min="0" max="100"></label>
-          <label class="fl"><span>Reserved candles (%)</span><input id="oos" type="number" step="5" min="10" max="60"></label>
-          <label class="fl"><span>Risk a trade (% of account)</span><input id="riskPct" type="number" step="0.1" min="0.1" max="5"></label>
-          <label class="fl"><span>Starting account</span><input id="startBal" type="number" step="500" min="100"></label>
-          <label class="fl"><span>Entry</span><select id="entryType"><option value="market">At the next open</option><option value="limit">Limit (on a pullback)</option><option value="stop">Stop (on the way through)</option></select></label>
-          <label class="fl"><span>Entry offset (ATR ×)</span><input id="entryK" type="number" step="0.05" min="0.05" max="5"></label>
-          <label class="fl"><span>Order waits (candles)</span><input id="entryWait" type="number" step="1" min="1" max="100"></label>
-          <label class="fl"><span>Trailing stop (ATR ×, 0 off)</span><input id="trailK" type="number" step="0.1" min="0" max="10"></label>
-          <label class="fl"><span>Stop to entry at (R, 0 off)</span><input id="beR" type="number" step="0.1" min="0" max="10"></label>
-          <label class="fl"><span>Take part at (R, 0 off)</span><input id="partialR" type="number" step="0.1" min="0" max="20"></label>
-          <label class="fl"><span>Part taken (%)</span><input id="partialPct" type="number" step="5" min="0" max="90"></label>
-          <label class="fl"><span>Financing, buys (% a year)</span><input id="swapLong" type="number" step="0.1" min="-100" max="100"></label>
-          <label class="fl"><span>Financing, sells (% a year)</span><input id="swapShort" type="number" step="0.1" min="-100" max="100"></label>
-          <label class="fl"><span>Stop-out (margin level %, 0 off)</span><input id="stopOutPct" type="number" step="5" min="0" max="100"></label>
-          <label class="fl"><span>Spread (price units, per trade)</span><input id="spreadPts" type="number" step="0.01" min="0" max="1000000"></label>
-          <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
-        </div>
-        <button class="btn go" id="run" type="button">Run the test</button>
-        <details style="margin-top:12px">
+          </details>
+        <details class="work-section sub-section" id="research">
+          <summary>Discover strategies</summary>
+          <p class="meta">Compare five built-in rules at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. Requires 30 completed trades, at least five and positive average R in each block. The reserved period stays hidden.</p>
+          <button class="btn" type="button" id="searchRules">Compare 15 setups</button>
+          <button class="btn" type="button" id="walk">Walk forward</button>
+          <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. Needs 1,200 training candles. The final reserve stays separate.</p>
+          <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
+          <p id="researchStatus" class="meta" role="status"></p>
+          <div id="candidates"></div>
+        </details>
+        <details class="work-section sub-section">
           <summary>Replay bid and ask CSV</summary>
           <p class="meta">Local file only. Header <code>time_ms,bid,ask</code> with UTC epoch milliseconds in ascending order. Use at least 62 consecutive intervals for the selected timeframe. The first and last intervals are discarded. Up to 250,000 quotes or 12 MB.</p>
           <p class="meta">Signals use bid candles. Longs buy at ask and sell at bid. Shorts do the reverse. Use market entries, fixed stops and targets, and set extra spread to zero. Search, grid and portfolio still use chart data.</p>
@@ -262,14 +307,11 @@
           <p class="msg" id="pfMsg" role="status"></p>
           <div id="pfOut"></div>
         </div>
-        <div class="card" style="margin-top:14px;background:transparent">
-          <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
-          <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save</button></div></div>
-          <div class="saved" id="saved"></div>
-          <p class="msg" id="msg" role="status"></p>
-        </div>
+        </details>
       </section>
-      <div style="min-width:0"><details class="card" style="margin-bottom:12px" id="limits">
+      <div class="lab-stack lab-results">
+      <section class="card" aria-label="Results" aria-live="polite" id="out"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Results</h2><p class="meta">Run a test to see the summary. The trade list and exports appear here when the run finishes.</p></section>
+      <details class="card work-section" id="limits">
         <summary>Challenge simulator · closed balance</summary>
         <p class="meta">Illustrative rules only. Limits are percentages of starting capital. Daily loss resets at local midnight. The overall floor can follow peak closed balance. Counts entry days on completed trades. Skips forced end exits. Floating losses and firm-specific rules are outside this check.</p>
         <div class="row2">
@@ -283,7 +325,13 @@
         <button class="btn" id="challenge" type="button">Check last result</button>
         <p class="meta" id="challengeStatus" role="status"></p>
       </details>
-      <section class="card" aria-label="Result" aria-live="polite" id="out"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Result</h2><p class="meta">Set it up on the left, then run the test. The result shows the share of trades won, the average and the worst fall, buys against sells, and your account against buying and holding.</p></section></div>
+      </div>
+      <section class="card" id="strategies" aria-labelledby="strategies-title">
+          <h2 class="ch" id="strategies-title"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
+          <div class="row2"><label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label><div style="align-self:end"><button class="btn" id="save" type="button">Save</button></div></div>
+          <div class="saved" id="saved"></div>
+          <p class="msg" id="msg" role="status"></p>
+      </section>
     </div>
   </div>
 </main>
@@ -546,8 +594,8 @@
     var arrow = function (v) { return v > 0 ? '↑ ' : v < 0 ? '↓ ' : ''; };
     var bar = function (n, x) { var w = x.winRate == null ? 0 : Math.round(x.winRate * 100); return '<div class="bar"><div class="r"><span>' + n + '<em>' + x.n + ' trade' + (x.n === 1 ? '' : 's') + '</em></span><b class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.total, 1) + '<em>R</em></b></div><div class="tr" title="' + w + '% won"><i style="width:' + w + '%"></i></div></div>'; };
     $('#out').innerHTML =
-      head(IC.res, 'Result', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
-      '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+'</p>'+
+      head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
+      '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
       '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
       '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '<em>' + a.wins + ' won</em></b></div><div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + arrow(a.mean) + sgn(a.mean) + '<em>R</em></b></div>' +
@@ -559,9 +607,9 @@
       '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
       (r.spec.rule==='signals' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
-      '<div class="card" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
+      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
         return '<button type="button" data-replay="'+(r.trades.length-1-i)+'"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
-      }).join('') + '</div></div>' +
+      }).join('') + '</div></section>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
   function run(file) {

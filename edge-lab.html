@@ -208,7 +208,22 @@
   .flt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 4px; padding: 12px 0; }
   .flt[hidden] { display: none; }
   @media (min-width: 900px) { .flt { position: sticky; top: 60px; z-index: calc(var(--z-sticky) - 1); background: var(--bg); border-bottom: 1px solid var(--line); } }
-  .flt-q { position: relative; flex: 1 1 260px; max-width: 380px; }
+  .study-heading { margin: 26px 2px 2px; }
+  .study-heading h2 { margin: 0 0 4px; font: 650 21px/1.2 var(--sans); }
+  .study-heading p { margin: 0; font-size: 13px; color: var(--ink-dim); }
+  .study-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .study-nav a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 10px; text-decoration: none; }
+  #study-results, #fwc { scroll-margin-top: 76px; }
+  .flt-q { position: relative; flex: 1 1 260px; max-width: 440px; }
+  .flt-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 10px; flex: 1 1 auto; }
+  .flt-controls label { display: flex; flex-direction: column; gap: 3px; flex: 1 0 auto; min-width: 0; margin: 0; }
+  .flt-controls select { width: 100%; }
+  .flt-v { flex-basis: 100%; }
+  @media (max-width: 600px) {
+    .flt-controls { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .flt-controls label:last-child { grid-column: 1 / -1; }
+  }
+
   .flt-q input { width: 100%; min-height: var(--tap); padding: 6px 10px 6px 32px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--au-well); color: var(--ink); font: 500 14px var(--sans); }
   .flt-q input::placeholder { color: var(--ink-faint); }
   .flt-q svg { position: absolute; left: 10px; top: 50%; width: 14px; height: 14px; transform: translateY(-50%); color: var(--ink-faint); pointer-events: none; }
@@ -322,13 +337,36 @@
   <section class="head">
     <div>
       <h1>Edge Lab</h1>
-      <p class="how"><a class="btn" href="/tester">Open strategy tester</a> · Build, backtest and optimise your own strategies (owner and macro accounts only).</p>
-      <p class="lede">Every rule change we test, and whether it held up on data it never saw. Each row is one study: the rule it tried, its verdict and its numbers.</p>
+      <p class="lede">Browse the rules we tested and see which held up on unseen data.</p>
+      <nav class="study-nav" aria-label="Edge Lab sections">
+        <a class="btn" href="#study-results">Browse studies</a><a class="btn" href="#fwc">Forward records</a><a class="btn" href="/tester">Open strategy tester</a>
+      </nav>
+      <p class="lede">The tester is available to the owner and macro accounts.</p>
       <dl class="vkey" aria-label="What the verdicts mean"><div><dt>Pass</dt><dd>held up out of sample: a lead to follow, judged by its n and t</dd></div><div><dt>Fail</dt><dd>did not hold up on the unseen data</dd></div><div><dt>Inconclusive</dt><dd>too few trades, or a mixed result, to say yet</dd></div></dl>
       <details class="how"><summary>How to read the numbers</summary><p>Expectancy is in <b>R per trade</b> (R = the amount risked). Each rule is fitted in sample (IS) and then checked out of sample (OOS); only the OOS number counts. "Best candidate" is the strongest rule a study tried, "vs baseline" its gain over the current system, n the number of OOS trades, max DD the deepest OOS drawdown, the bars the expectancy year by year, and the small IS / OOS bars the best candidate's expectancy in and out of sample (the dark tick is the baseline's OOS). t is the OOS t-statistic: below 2 the result could be noise, and many variants tried raise the bar. Where a study lists its trades, a line shows its cumulative R.</p></details>
     </div>
     <div class="prog" id="prog" aria-live="polite"></div>
   </section>
+
+  <div class="study-heading" id="study-results">
+    <h2>Research studies</h2>
+    <p>Find a setup by name or narrow the list by market, strategy family and verdict.</p>
+  </div>
+  <div class="flt" id="flt" role="search" aria-label="Find a study" hidden>
+    <div class="flt-q"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><label class="sr" for="flt-q">Find a study</label><input id="flt-q" type="search" placeholder="Search by name or entry rule" autocomplete="off" spellcheck="false"></div>
+    <div class="flt-controls">
+      <label class="flt-s"><span>Market</span><select id="flt-m"><option value="">Any market</option><option value="gold">Gold</option><option value="silver">Silver</option><option value="nasdaq">Nasdaq</option><option value="sp500">S&amp;P 500</option><option value="dow">Dow</option><option value="fx">Currencies</option><option value="oil">Oil</option><option value="crypto">Crypto</option></select></label>
+      <label class="flt-s"><span>Strategy family</span><select id="flt-g"><option value="">All families</option><option value="meridian">Meridian</option><option value="ict">ICT</option></select></label>
+    <label class="flt-s"><span>Order</span><select id="flt-s"><option value="">Main studies first</option><option value="new">Newest first</option><option value="az">A to Z</option></select></label>
+    </div>
+    <div class="flt-v" id="flt-v" role="group" aria-label="Show studies by verdict">
+      <button type="button" class="mx-chip" data-v="" aria-pressed="true">All</button><button type="button" class="mx-chip" data-v="pass" aria-pressed="false" title="Held up out of sample">Pass</button><button type="button" class="mx-chip" data-v="fail" aria-pressed="false" title="Did not hold up on the unseen data">Fail</button><button type="button" class="mx-chip" data-v="inc" aria-pressed="false" title="Too few trades, or a mixed result, to say yet">Inconclusive</button><button type="button" class="mx-chip" data-v="run" aria-pressed="false" hidden>Running</button>
+    </div>
+    <p class="flt-n" id="flt-n" role="status" aria-live="polite"></p>
+  </div>
+  <p class="flt-none" id="flt-none" hidden>No study matches. <button type="button" class="linkbtn" id="flt-x">Show every study</button></p>
+  <div id="banner"></div>
+  <div id="groups" tabindex="-1"><p class="loading" role="status">Loading the studies…</p></div>
 
   <section class="fwc mx-card" id="fwc" aria-labelledby="fwc-h">
     <div class="fwc-h"><h2 id="fwc-h">Forward records</h2></div>
@@ -343,18 +381,6 @@
       <li class="fwc-i" data-fwc="eurjpy-egr-forward"><a href="#eurjpy-egr-forward">EUR/JPY engulf-retest sell</a><p class="fwc-m">Loading…</p></li>
     </ul>
   </section>
-
-  <div class="flt" id="flt" role="search" aria-label="Find a study" hidden>
-    <div class="flt-q"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><label class="sr" for="flt-q">Find a study</label><input id="flt-q" type="search" placeholder="Find a study: name, market, verdict" autocomplete="off" spellcheck="false"></div>
-    <div class="flt-v" id="flt-v" role="group" aria-label="Show studies by verdict">
-      <button type="button" class="mx-chip" data-v="" aria-pressed="true">All</button><button type="button" class="mx-chip" data-v="pass" aria-pressed="false" title="Held up out of sample">Pass</button><button type="button" class="mx-chip" data-v="fail" aria-pressed="false" title="Did not hold up on the unseen data">Fail</button><button type="button" class="mx-chip" data-v="inc" aria-pressed="false" title="Too few trades, or a mixed result, to say yet">Inconclusive</button><button type="button" class="mx-chip" data-v="run" aria-pressed="false" hidden>Running</button>
-    </div>
-    <label class="flt-s"><span>Order</span><select id="flt-s"><option value="">Main studies first</option><option value="new">Newest first</option><option value="az">A to Z</option></select></label>
-    <p class="flt-n" id="flt-n" role="status" aria-live="polite"></p>
-  </div>
-  <p class="flt-none" id="flt-none" hidden>No study matches. <button type="button" class="linkbtn" id="flt-x">Show every study</button></p>
-  <div id="banner"></div>
-  <div id="groups" tabindex="-1"><p class="loading" role="status">Loading the studies…</p></div>
 
   <footer class="foot">
     <p>Each study's results are the ones it published with its report. Studies land as they finish; this page checks again every two minutes. Bars and lines use each row's own scale; hover or tap any chart for its values. Colour is never the only signal: every verdict and value is also written out.</p>
@@ -841,7 +867,25 @@
 
   // filter, search and order (17 Nov 2026). Display only: rowHTML builds every row from the same data; a filter hides rows and an
   // order moves them, nothing is recomputed. The state lives in this page view only.
-  var F = { q: '', v: '', sort: '' };
+  var F = { q: '', v: '', sort: '', market: '', group: '' };
+  // Classify mentions, not performance: multi-market studies can match several filters.
+  var MARKET_FILTER = {
+    gold: /\b(?:gold|xau(?:[ /_-]?usd)?)\b/i,
+    silver: /\b(?:silver|xag(?:[ /_-]?usd)?)\b/i,
+    nasdaq: /\b(?:nasdaq(?:[ -]?100)?|nas100|nsxusd|us100|nq)\b/i,
+    sp500: /\b(?:s&p[ -]?500|spx(?:500|usd)?|us500)\b/i,
+    dow: /\b(?:dow(?: jones)?|us30|djiusd|djia)\b/i,
+    fx: /\b(?:forex|currencies|fx|(?:eur|gbp|usd|aud|nzd|cad|chf|jpy)[ /_-]?(?:eur|gbp|usd|aud|nzd|cad|chf|jpy))\b/i,
+    oil: /\b(?:crude|wti(?:co)?|brent|usoil|ukoil)\b/i,
+    crypto: /\b(?:crypto|bitcoin|ether(?:eum)?|(?:btc|eth)[ /_-]?usd)\b/i
+  };
+  function marketTags(topic, rec, displayText) {
+    var d = rec && rec.data || {};
+    var marketFields = [].concat(d.market || [], d.markets || [], d.symbol || [], d.symbols || []);
+    var ruleNames = Array.isArray(d.candidates) ? d.candidates.map(function (c) { return c && c.rule; }) : [];
+    var input = [topic, displayText].concat(marketFields, ruleNames).filter(function (v) { return typeof v === 'string'; }).join(' ');
+    return Object.keys(MARKET_FILTER).filter(function (tag) { return MARKET_FILTER[tag].test(input); }).join(' ');
+  }
   function rowVerdict(rec) {
     if (!rec || rec.status === 'missing') return 'run';
     if (rec.status === 'report') return /^(pass|fail)$/.test(rec.verdict) ? rec.verdict : 'inc';
@@ -853,6 +897,8 @@
       var t = r.dataset.topic, rec = state.studies[t], st = r.querySelector('.c-study');
       r.dataset.v = rowVerdict(rec); r.dataset.i = i; r.dataset.built = (rec && rec.built) || '';
       r.dataset.name = nameOf(t).toLowerCase();
+      r.dataset.group = groupOf(t, rec && rec.data);
+      r.dataset.market = marketTags(t, rec, st && st.textContent);
       r.dataset.q = (t + ' ' + (st ? st.textContent : '') + ' ' + r.dataset.v + ' ' + ({ pass: 'pass', fail: 'fail', inc: 'inconclusive', run: 'running' })[r.dataset.v]).toLowerCase();
     });
     $('flt').hidden = false;
@@ -872,16 +918,23 @@
     var words = F.q.trim().toLowerCase().split(/\s+/).filter(Boolean), shown = 0, total = 0, run = 0;
     document.querySelectorAll('#groups .row[data-topic]').forEach(function (r) {
       total++; if (r.dataset.v === 'run') run++;
-      var on = words.every(function (w) { return r.dataset.q.indexOf(w) >= 0; }) && (!F.v || r.dataset.v === F.v);
+      var on = words.every(function (w) { return r.dataset.q.indexOf(w) >= 0; }) &&
+        (!F.v || r.dataset.v === F.v) && (!F.group || r.dataset.group === F.group) &&
+        (!F.market || r.dataset.market.split(' ').indexOf(F.market) >= 0);
       r.hidden = !on; if (on) shown++;
     });
     document.querySelectorAll('#flt-v [data-v]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === F.v)); if (b.dataset.v === 'run') b.hidden = !run; });
-    var on = !!(words.length || F.v);
+    var on = !!(words.length || F.v || F.market || F.group);
     document.querySelectorAll('#groups .group').forEach(function (g) { var n = g.querySelectorAll('.row[data-topic]:not([hidden])').length; g.hidden = !n; var c = g.querySelector('.g-shown'); if (c) c.textContent = on ? ' · ' + n + ' shown' : ''; });
-    $('flt-n').textContent = on ? 'Showing ' + shown + ' of ' + total + ' studies' : '';
+    $('flt-n').textContent = on ? 'Showing ' + shown + ' of ' + total + ' studies' : total + ' studies';
     $('flt-none').hidden = !(on && !shown && total);
   }
-  function clearFilter() { F.q = ''; F.v = ''; $('flt-q').value = ''; applyFilter(); }
+  function clearFilter() {
+    F.q = ''; F.v = ''; F.market = ''; F.group = '';
+    $('flt-q').value = ''; $('flt-m').value = ''; $('flt-g').value = ''; applyFilter();
+  }
+  $('flt-m').addEventListener('change', function () { F.market = this.value; applyFilter(); });
+  $('flt-g').addEventListener('change', function () { F.group = this.value; applyFilter(); });
   $('flt-q').addEventListener('input', function () { F.q = this.value; applyFilter(); });
   $('flt-v').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-v]'); if (!b) return; F.v = b.dataset.v; applyFilter(); });
   $('flt-s').addEventListener('change', function () { F.sort = this.value; applySort(); });
