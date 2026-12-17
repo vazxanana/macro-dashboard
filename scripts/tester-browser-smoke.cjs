@@ -1,6 +1,8 @@
 // Run from repo root with Playwright and Chrome. All requests use local fixtures.
 const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const api=require('../api/tester.js');
+const LLM=require('../api/_academy-llm.js');
+const draftStore=require('../api/_academy-store.js').memoryStore();
 const values=new Map(),store={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v)};
 const legacySpec={rule:'cross',p:{fast:9,slow:21}};
 values.set('owner',{strategies:[{id:'legacy',name:'Legacy strategy',spec:legacySpec,at:'2026-12-01T12:00:00Z'}],opts:[]});
@@ -29,7 +31,7 @@ for(const width of [1366,390]){
     privateRequests++;
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
-       {env,store,draftStore:{},deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
+       {env,store,draftStore,deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
  const ai=q.system.includes('offline backtesting code assistant');let result=idea;
  if(ai){const req=JSON.parse(q.prompt);result={code:req.language==='pine'?(req.operation==='debug'?'//@version=5\nindicator("Fixture")\nplot(close)':'//@version=5\nindicator("Broken")\nplot(not_defined)'):'def signals(bars): return [0]*len(bars)',explanation:'Fixture draft'};}
  return {text:JSON.stringify(result)};
@@ -51,6 +53,22 @@ for(const width of [1366,390]){
  const tool=async n=>{await q('#tab-tools').click();await q('#toolsGrid [data-open="'+n+'"]').click();assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);};
  const T=n=>q('#tab-'+n).click(), V=n=>width===390?q('#sub-test [data-sub="'+n+'"]').click():Promise.resolve(), TS=async()=>{await T('test');await V('setup')};
  await q('#run').waitFor();
+ await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
+ await q('#aiAllowance > summary').click();
+ await q('#aiDayLeft').filter({hasText:'$0.100 / $0.100'}).waitFor();
+ assert.match(await q('#aiDayReset').textContent(),/00:00 UTC/);
+ assert.match(await q('#aiCallsLeft').textContent(),/5 \/ 5/);
+ const now=new Date(),day=now.toISOString().slice(0,10),month=day.slice(0,7);
+ const ledger=LLM.emptyLedger();ledger.days[day]={usd:0.06,requests:2};ledger.months[month]={usd:0.06,requests:2};ledger.total.usd=0.06;
+ await draftStore.put(LLM.COST_KEY,ledger);
+ await q('#aiUsageRefresh').click();
+ await q('#aiAllowanceLabel').filter({hasText:'40% left'}).waitFor();
+ assert.match(await q('#aiCallsLeft').textContent(),/3 \/ 5/);
+ await draftStore.put(LLM.COST_KEY,LLM.emptyLedger());
+ await q('#aiUsageRefresh').click();
+ await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
+ await q('#aiAllowance > summary').click();
+
  // Workspace navigation, grouped tools, and accessible live search preserve the form.
  const initialMarket=await q('#mkt').inputValue();
  await T('tools');
