@@ -18,7 +18,28 @@
       if (i <= n) { g += up; l += dn; if (i === n) { g /= n; l /= n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } return o; }
   function atr(B, n) { const o = new Array(B.length).fill(null); let a = null; for (let i = 1; i < B.length; i++) { const b = B[i], tr = Math.max(b.high - b.low, Math.abs(b.high - B[i - 1].close), Math.abs(b.low - B[i - 1].close));
       if (i <= n) { a = (a || 0) + tr; if (i === n) { a /= n; o[i] = a; } } else { a = (a * (n - 1) + tr) / n; o[i] = a; } } return o; }
-  function bands(c, n, k) { const m = sma(c, n), up = new Array(c.length).fill(null), dn = up.slice(); for (let i = n - 1; i < c.length; i++) { let s = 0; for (let j = i - n + 1; j <= i; j++) s += (c[j] - m[i]) ** 2; const sd = Math.sqrt(s / n); up[i] = m[i] + k * sd; dn[i] = m[i] - k * sd; } return { m, up, dn }; }
+  // Rolling centred moments: O(N) normally, with periodic rebasing and a
+  // direct variance calculation whenever subtraction risks losing precision.
+  function bands(c,n,k) {
+    const m=sma(c,n),up=new Array(c.length).fill(null),dn=up.slice();
+    let origin=0,sum=0,sq=0;
+    for(let i=n-1;i<c.length;i++){
+      if(i===n-1||(i-n+1)%n===0){
+        origin=c[i-n+1];sum=0;sq=0;
+        for(let j=i-n+1;j<=i;j++){const d=c[j]-origin;sum+=d;sq+=d*d;}
+      }else{
+        const old=c[i-n]-origin,next=c[i]-origin;
+        sum+=next-old;sq+=next*next-old*old;
+      }
+      const offset=m[i]-origin;
+      let variance=sq-2*offset*sum+n*offset*offset;
+      if(variance<0 || (sq>0&&variance<sq*1e-10)){
+        variance=0;for(let j=i-n+1;j<=i;j++)variance+=(c[j]-m[i])**2;
+      }
+      const sd=Math.sqrt(variance/n);up[i]=m[i]+k*sd;dn[i]=m[i]-k*sd;
+    }
+    return {m,up,dn};
+  }
 
   // ---- the entry rules: each returns, for every candle, 1 (a buy signal on its close), -1 (a sell) or 0 ----
   const RULES = {
@@ -298,6 +319,30 @@
     dds.sort((x, y) => x - y); const pc = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(p * arr.length))];
     return { runs, ddMid: pc(dds, 0.5), ddBad: pc(dds, 0.95), total: R.reduce((a, v) => a + v, 0) }; }
   // the settings next to the chosen ones (half, three quarters, a quarter more, half more of each number): a result that only exists at exactly one setting is luck
+  // Circular block bootstrap: unlike permutation, sampling with replacement
+  // varies total return and retains short-range dependence within each block.
+  // These are historical resampling scenarios, not forecasts.
+  function bootstrapRisk(R,runs=500,block=5,seed=12345){
+    if(!Array.isArray(R)||R.length<20||R.some(v=>!Number.isFinite(v)))return null;
+    const n=R.length;
+    if(!Number.isInteger(runs)||runs<1||runs>2000||!Number.isInteger(block)||block<1||block>n||n*runs>2000000)throw Error('Bootstrap workload out of bounds.');
+    let state=seed>>>0;
+    const rnd=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+    const totals=[],dds=[];let losses=0;
+    for(let r=0;r<runs;r++){
+      let q=0,peak=0,dd=0,j=0;
+      while(j<n){
+        const start=Math.floor(rnd()*n);
+        for(let k=0;k<block&&j<n;k++,j++){
+          q+=R[(start+k)%n];peak=Math.max(peak,q);dd=Math.max(dd,peak-q);
+        }
+      }
+      totals.push(q);dds.push(dd);if(q<0)losses++;
+    }
+    totals.sort((a,b)=>a-b);dds.sort((a,b)=>a-b);
+    const pct=(arr,p)=>arr[Math.min(arr.length-1,Math.floor(p*arr.length))];
+    return {runs,block,n,lossFraction:losses/runs,totalP05:pct(totals,.05),totalMedian:pct(totals,.5),totalP95:pct(totals,.95),ddP95:pct(dds,.95)};
+  }
   function neighbours(B, spec, sigs) {
     const s = cleanSpec(spec), rows = [], R = RULES[s.rule], seen = new Set(), add = (label, sp) => { const k = JSON.stringify(sp); if (seen.has(k)) return; seen.add(k); const r = run(B, sp, sigs); if (r.error || !r.stats) return; rows.push({ label, n: r.stats.n, mean: r.stats.mean, t: r.stats.t, total: r.stats.total }); };
     seen.add(JSON.stringify(s));
@@ -920,6 +965,6 @@ def indicator(bars):
     return {status,at,balance,maxDay,draw,days:active.size};
   }
 
-  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
