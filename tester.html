@@ -805,6 +805,11 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #multiChartGrid .comparison-plot,#multiChartGrid #priceDesk .replay-canvas{min-width:0}
 #multiChartGrid .replay-canvas{display:block;width:100%;height:auto;aspect-ratio:auto;cursor:crosshair}
 #multiChartGrid .replay-canvas text{font-family:var(--lab-mono)}
+
+#multiChartGrid .replay-main-controls{display:flex;align-items:center;gap:5px;padding:8px 10px 4px;min-height:34px;color:#d3d3d3;font:500 11px var(--sans);box-sizing:border-box}
+#multiChartGrid .replay-main-status{padding:0 10px 7px;font:500 10px var(--lab-mono);color:#a9a9ad}
+#multiChartGrid .comparison-controls{min-height:34px;box-sizing:border-box}
+#multiChartGrid[data-count="1"] .replay-main-controls,#multiChartGrid[data-count="1"] .replay-main-status{display:none}
 </style>
 </head>
 <body class="lab" data-astraea-native>
@@ -2156,7 +2161,7 @@ async function auditSignals(run,bars,options={}){
         if(t.i>=start&&t.i<=end)svg+='<text text-anchor="middle" x="'+X(t.i)+'" y="'+(Y(B[t.i].low)+14)+'" fill="'+(t.dir>0?'#21C81D':'#FF5A4A')+'">'+(t.dir>0?'▲':'▼')+'</text>';
         if(t.j>=start&&t.j<=end)svg+='<text text-anchor="middle" x="'+X(t.j)+'" y="'+(Y(B[t.j].high)-4)+'" fill="#FCFCFC">×</text>';
       });
-      $('#priceDesk').innerHTML='<div class="replay-pane-head"><span class="replay-pane-number">01</span><strong>'+esc(r.market)+' · '+esc(r.frame)+'</strong><span class="replay-pane-tag">BACKTEST</span></div>'+svg+replayLast(B[end],W,Y)+'<g class="main-crosshair" visibility="hidden"><path stroke="#aab1bf" stroke-dasharray="3 3"/><text x="6" y="310" fill="#d9dde5" font-size="10"></text></g></svg>';redrawComparisons();
+      $('#priceDesk').innerHTML='<div class="replay-pane-head"><span class="replay-pane-number">01</span><strong>'+esc(r.market)+' · '+esc(r.frame)+'</strong><span class="replay-pane-tag">BACKTEST</span></div><div class="replay-main-controls"><span>Historical execution</span><span> · '+B.length+' candles</span></div><div class="replay-main-status">Simulated fills · closed candles only</div>'+svg+replayLast(B[end],W,Y)+'<g class="main-crosshair" visibility="hidden"><path stroke="#aab1bf" stroke-dasharray="3 3"/><text x="6" y="310" fill="#d9dde5" font-size="10"></text></g></svg>';redrawComparisons();
       var bar=B[end];
       $('#deskInfo').textContent=day(bar.time)+' UTC · O '+bar.open+' H '+bar.high+' L '+bar.low+' C '+bar.close+' · ▲ Buy  ▼ Sell  × Exit';
     };
@@ -2201,7 +2206,7 @@ async function auditSignals(run,bars,options={}){
     };
     p.plot.addEventListener('pointermove',function(e){var svg=p.plot.querySelector('svg');if(!svg||!p.visibleBars)return;var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*p.geometry.W/r.width,i=Math.floor(x/p.geometry.dx);if(i<0||i>=p.visibleBars.length){showCompareCursor(null);return;}showCompareCursor(p.visibleBars[i].time);});
     p.plot.addEventListener('pointerleave',function(){showCompareCursor(null);});
-    $('#comparisonCharts').append(root);if(typeof ResizeObserver==='function'){p.resize=new ResizeObserver(()=>{if(p.bars)drawComparison(p);});p.resize.observe(p.plot);}return p;
+    $('#comparisonCharts').append(root);if(typeof ResizeObserver==='function'){p.resize=new ResizeObserver(entries=>{var w=Math.round(entries[0].contentRect.width);if(w!==p.lastWidth){p.lastWidth=w;if(p.bars)drawComparison(p);}});p.resize.observe(p.plot);}return p;
   }
   $('#multiChartSplit').oninput=function(){$('#multiChartGrid').style.setProperty('--compare-split','calc('+this.value+'% - 4px)');};$('#multiChartSplit').onchange=saveComparisons;
   $('#multiChartLayout').onchange=function(){var n=Number(this.value);if(![1,2,3,4].includes(n))return;$('#multiChartGrid').dataset.count=String(n);$('#comparisonCharts').hidden=n===1;$('#multiChartSplit').hidden=n===1;
