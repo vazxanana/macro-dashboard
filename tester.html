@@ -3165,16 +3165,16 @@ async function auditSignals(run,bars,options={}){
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript');
     if(atassa&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);
     var moods=window.AureumCompanionAvatar?.attach(root,pet,panel);
-    var dialogHistory=[],dialogKey='aureum-companion-dialog-v1:'+ME.account.u;
-    function message(role,body,remember=true){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
+    var dialogHistory=[],vault=null,dialogKey='aureum-companion-dialog-v1:'+ME.account.u;
+    function message(role,body,remember=true){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
     try{var stored=JSON.parse(sessionStorage.getItem(dialogKey)||'[]');if(Array.isArray(stored)){dialogHistory=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));dialogHistory.forEach(x=>message(x.role,x.text,false));}}catch(e){}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
-    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').onclick=function(){transcript.replaceChildren();dialogHistory=[];try{sessionStorage.removeItem(dialogKey);}catch(e){}$('#hyperionNotes').replaceChildren();};
+    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').textContent='New chat';$('#hyperionClearChat').onclick=function(){if(busy)return;if(vault)vault.newChat();else{transcript.replaceChildren();dialogHistory=[];$('#hyperionNotes').replaceChildren();}};
     root.querySelectorAll('[data-prompt]').forEach(function(b){b.onclick=function(){if(busy)return;$('#hyperionPrompt').value=b.dataset.prompt;form.requestSubmit();};});
     root.querySelector('[data-tool]').onclick=function(){if(busy)return;openTool('aiCodePanel',true);pet.click();$('#aiInstructions').focus();};
     $('#hyperionPrompt').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit();}});
     var cancelled=false,lastTask=null,stop=document.createElement('button');stop.type='button';stop.className='btn small';stop.textContent='Cancel remaining actions';stop.hidden=true;undo.before(stop);stop.onclick=function(){cancelled=true;stop.disabled=true;status.textContent='Cancelling remaining actions; already dispatched tasks may continue.';};
-    function working(on){busy=on;if(on)moods?.start();else moods?.finish();stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);pet.title=name+(on?' · Working…':' · Workspace assistant');root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
+    function working(on){busy=on;if(on)moods?.start();else moods?.finish();stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);pet.title=name+(on?' · Working…':' · Workspace assistant');root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;vault?.setBusy(on);undo.disabled=on||!state.history.length;}
     function render(){
       var p=Object.assign({},baseline),focus=baseFocus,notes=[];
       state.actions.forEach(function(a){if(a.type==='chart')Object.assign(p,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note'||a.type==='riskWidget')notes.push(a);});
@@ -3216,7 +3216,7 @@ async function auditSignals(run,bars,options={}){
       p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.'+bootstrapText;
       report.append(h,p);$('#hyperionNotes').append(report);
     }
-    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();$('#hyperionPrompt').focus();}};
+    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();vault?.ensure().catch(e=>{status.textContent=e.message;});$('#hyperionPrompt').focus();}};
     // Diagnostics never send source until the user explicitly requests sharing.
     // Generated Python is never executed by this repair flow.
     var repair=$('#hyperionRepair'),repairTarget=$('#petRepairTarget'),repairStatus=$('#petRepairStatus'),repairEpoch=0,repairProposal=null,repairSnapshot=null,repairLock=false;
@@ -3357,7 +3357,7 @@ async function auditSignals(run,bars,options={}){
       return JSON.stringify({market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value,rule:$('#rule').value,parameters:current.p,riskPct:current.riskPct,targetR:current.targetR,stopK:current.stopK,side:current.side,entryType:current.entryType,view:tabNow,tool:selectedTool,pine:selectedTool==='pineLab'||selectedTool==='pineHistory'?pineSummary():null,chartSettings:chartPrefs,chartLayout:$('#multiChartLayout').value,lastResult:r,optimisation:LAST_OPT?{tried:LAST_OPT.tried,market:LAST_OPT.market}:null,lastTask:lastTask?.message||null});
     }
     form.onsubmit=async function(e){
-      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
+      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
       var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text).join('\n');
       message('user',request);$('#hyperionPrompt').value='';
       if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
@@ -3416,9 +3416,9 @@ async function auditSignals(run,bars,options={}){
             else state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,[a])});
             render();if(a.type==='chart')try{localStorage.setItem(chartPrefKey,JSON.stringify(chartPrefs));}catch(e){}continue;
           }
-          if(atassa&&a.type==='ictDesk'){location.assign('/#ict');return;}
+          if(atassa&&a.type==='ictDesk'){await vault?.flush();location.assign('/#ict');return;}
           if(atassa&&a.type==='ictTool'){if(!window.AureumAtassaICT)throw Error('ICT workspace unavailable');lastTask={message:await window.AureumAtassaICT.execute(a,api)};message('assistant',lastTask.message);continue;}
-          if(a.type==='page'){location.assign(a.route);return;}
+          if(a.type==='page'){await vault?.flush();location.assign(a.route);return;}
           if(a.type==='configure'){var applied=configureWorkspace(a);message('assistant','Setup updated: '+applied+'.');continue;}
           if(a.type==='navigate'){if(['tools','saved'].includes(a.view))athosGo(a.view,null,true);else if(a.view==='trades'){athosGo('test','results',true);$('#trades').hidden=false;$('#trades').scrollIntoView({block:'nearest'});}else athosGo('test',a.view,true);continue;}
           if(a.type==='openTool'){openTool(a.tool,true);continue;}
@@ -3454,6 +3454,7 @@ async function auditSignals(run,bars,options={}){
       }catch(e){status.textContent=e.message||'Request failed.';lastTask={message:'Request failed: '+status.textContent};message('error',status.textContent);}finally{working(false);}
     };
     undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';moods?.outcome('success');}catch(e){status.textContent=e.message;moods?.outcome('error');}finally{working(false);}};
+    vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:ME.account.u,isBusy:()=>busy,onLoad:rows=>{dialogHistory=[];transcript.replaceChildren();lastTask=null;$('#hyperionNotes').replaceChildren();for(const row of rows){message(row.role,row.text,false);dialogHistory.push({role:row.role,text:row.text.slice(0,600)});}dialogHistory=dialogHistory.slice(-8);}});
     render();
   }
   function gate(me) {
