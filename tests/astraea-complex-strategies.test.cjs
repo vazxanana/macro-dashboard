@@ -136,3 +136,14 @@ test('deterministic math and string built-ins',()=>{
  const source='indicator("Builtins")\nplot(math.todegrees(math.pi))\nplot(str.tonumber(str.substring("AB123",2)))\nplot(str.length(str.replace_all("aba","a","xy")))\nplot(math.round_to_mintick(10.13))';
  const q=P.run('pine',source,bars.slice(0,30),{mintick:.25});assert.deepEqual(q.plots.map(p=>p.v[0]),[180,123,5,10.25]);
 });
+
+test('process_orders_on_close fills at signal close, never earlier intrabar extremes',()=>{
+ const B=executionFixture({20:{open:100,high:105,low:97,close:101},21:{open:103,high:104,low:102,close:103}});
+ const source='strategy("Close fills",process_orders_on_close=true)\nif bar_index == 20\n    strategy.entry("L",strategy.long,qty=2)\n    strategy.exit("X","L",stop=98,limit=104)\nplot(strategy.position_size)';
+ const q=P.run('pine',source,B,{scriptFirst:true,pointValue:1});assert.equal(q.strategy.trades[0].i,20);assert.equal(q.strategy.trades[0].entry,101);assert.equal(q.strategy.trades[0].j,21);assert.equal(q.strategy.trades[0].exit,104);
+});
+test('immediate close fills current close, ordinary close fills next open',()=>{
+ const B=executionFixture({23:{open:100,high:103,low:99,close:102},24:{open:103,high:104,low:102,close:103}});
+ const source=flag=>'strategy("Immediate")\nif bar_index == 20\n    strategy.entry("L",strategy.long,qty=2)\n    strategy.exit("X","L",stop=98)\nif bar_index == 23\n    strategy.close("L",qty=1,immediately='+flag+')';
+ for(const [flag,j,exit] of [['true',23,102],['false',24,103]]){const q=P.run('pine',source(flag),B,{scriptFirst:true,pointValue:1});const t=q.strategy.trades.find(t=>t.why==='script');assert.equal(t.j,j);assert.equal(t.exit,exit);assert.equal(t.qty,1);}
+});
