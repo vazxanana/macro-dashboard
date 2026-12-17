@@ -1225,3 +1225,17 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
   html:root body.cp .ms-favbar { --fav-size:44px; }
   html:root body.cp .ms-favbar.fav-open .fav-tray { overflow-x:auto; }
 }
+
+
+/* Fibonacci editor: compact, keyboard-accessible, scrollable on small viewports. */
+body.cp #ms-dset:has(.fib-settings){width:min(670px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box}
+body.cp #ms-dset .fib-settings{display:grid;gap:8px;padding:10px;border-top:1px solid var(--line);min-width:0}
+body.cp #ms-dset .fib-settings h4{margin:0;font-size:13px}
+body.cp #ms-dset .fib-settings .ds{flex-wrap:wrap;gap:8px}
+body.cp #ms-dset .fib-level-row{display:grid;grid-template-columns:22px minmax(64px,1fr) 38px minmax(76px,1fr) 76px 50px 30px;align-items:center;gap:5px}
+body.cp #ms-dset .fib-level-row input,body.cp #ms-dset .fib-level-row select{width:100%;min-width:0;box-sizing:border-box;font-size:12px}
+body.cp #ms-dset .fib-level-row input[type=checkbox]{width:16px}
+body.cp #ms-dset .fib-level-row input[type=color]{padding:2px;height:30px}
+body.cp #ms-dset .fib-level-head{font-size:11px;opacity:.7}
+body.cp #ms-dset .fib-level-row button{min-width:26px}
+@media(max-width:560px){body.cp #ms-dset .fib-settings{overflow-x:auto}body.cp #ms-dset .fib-level-row{min-width:485px}}
