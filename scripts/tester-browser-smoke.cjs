@@ -216,6 +216,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#multiChartLayout').selectOption('4');
  assert.equal(await q('#comparisonCharts .comparison-pane').count(),3);
  await q('#comparisonCharts .comparison-pane svg').first().waitFor();
+ const pane=q('#comparisonCharts .comparison-pane').first();await pane.locator('input[type=checkbox]').first().check();await pane.getByLabel('Moving average type').selectOption('sma');await pane.getByLabel('Moving average period').fill('12');await pane.getByLabel('Moving average period').press('Tab');await pane.getByLabel('Fibonacci').check();await pane.getByLabel('Visible candles').selectOption('40');assert.ok(await pane.locator('svg polyline').count()>0);assert.match(await pane.locator('.comparison-status').textContent(),/40 visible closed candles/);
  await q('#multiChartLayout').selectOption('3');assert.equal(await q('#comparisonCharts .comparison-pane').count(),2);
  await q('#multiChartLayout').selectOption('2');assert.equal(await q('#comparisonCharts .comparison-pane').count(),1);
  await q('#multiChartLayout').selectOption('1');assert.equal(await q('#comparisonCharts .comparison-pane').count(),0);
