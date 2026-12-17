@@ -59,6 +59,16 @@ for(const width of [1366,390]){
  assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
  assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
 
+ await q('#hyperionPet').waitFor();
+ assert.equal(await q('#hyperionPanel').getAttribute('data-companion'),'saturn');
+ await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
+ assert.equal(await q('#hyperionConsole [data-prompt]').count(),3);
+ await q('#hyperionPrompt').fill('how are you?');
+ await q('#hyperionForm button[type=submit]').click();
+ await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'ready to help'}).waitFor();
+ assert.equal(await q('#hyperionTranscript [data-role=user]').count(),1);
+ await q('#hyperionClearChat').click();assert.equal(await q('#hyperionTranscript .pet-message').count(),0);
+ await q('#hyperionClose').click();assert.equal(await q('#hyperionConsole').isVisible(),false);
  assert.equal(await q('#aiAllowance').isVisible(),true);
  await q('#commandOpen').click();await q('#commandSearch').fill('Pine editor');assert.equal(await q('#commandResults button').count(),1);await q('#commandClose').click();
  assert.equal(await q('#commandDialog').isVisible(),false);
