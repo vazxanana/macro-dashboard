@@ -2951,6 +2951,8 @@ async function auditSignals(run,bars,options={}){
       try{
         var plan=await api({action:'hyperionPlan',prompt:$('#hyperionPrompt').value}); refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
+        if(plan.reply){var bubble=document.createElement('article');bubble.textContent=plan.reply;$('#hyperionNotes').append(bubble);}
+        if(!plan.actions.length){status.textContent='Ready';$('#hyperionPrompt').value='';return;}
         status.textContent='Executing validated plan…';
         var changes=plan.actions.filter(function(a){return ['chart','focus','note','riskWidget'].includes(a.type);});
         if(changes.length){state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,changes)});render();}
