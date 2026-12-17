@@ -14,85 +14,93 @@ body.lab {
  --lab-acc-soft:#39251e;--lab-shadow:none;--lab-hatch:#363636;--lab-bar:#999;
  --k-fld:#222; color-scheme:dark;
 }
-html:root body.lab {background:var(--au-bg);background-image:none;}
-html:root body.lab .frame {gap:0;background:var(--au-bg);padding:0}
-html:root body.lab .frame>header.top {margin:0;width:100%;border-bottom:1px solid var(--au-line);box-shadow:none;background:#171717;backdrop-filter:none}
-html:root body.lab .frame>header.top .wrap{max-width:none;padding-inline:20px}
-html:root body.lab main.tt {padding:0;scrollbar-gutter:auto}
-html:root body.lab #app:not([hidden]) {max-width:none;padding:20px;gap:14px;align-items:start}
+/* The application shell and workspaces, not another stack of dashboard cards. */
+html:root body.lab {background:var(--au-bg)!important;background-image:none!important}
+html:root body.lab .frame{width:100%!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;gap:0;background:var(--au-bg);padding:0!important}
+html:root body.lab .frame>header.top{margin:0;width:100%;min-height:48px;border-bottom:1px solid var(--au-line);box-shadow:none;background:#171717;backdrop-filter:none}
+html:root body.lab .frame>header.top .wrap{max-width:none;padding-inline:16px}
+html:root body.lab main.tt{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;scrollbar-gutter:auto}
+html:root body.lab #app:not([hidden]){max-width:none!important;width:100%;box-sizing:border-box;padding:0 18px 18px;gap:12px;align-items:start}
 html:root body.lab #app>.sub,html:root body.lab #app>.lab-steps{display:none}
-html:root body.lab .astraea-pagehead{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;padding:0 0 4px}
-html:root body.lab .terminal-heading{min-width:0}
-html:root body.lab .terminal-kicker{font:600 10px/1.5 var(--sans);letter-spacing:.12em;color:var(--au-ink-3)}
-html:root body.lab .terminal-heading h1{display:flex;align-items:center;gap:10px;font:650 29px/1.2 var(--sans);letter-spacing:-.045em;margin:5px 0}
-html:root body.lab .terminal-version{font:600 9px/1.4 var(--lab-mono);color:var(--au-ink-3);letter-spacing:.07em;border:1px solid var(--au-line-strong);padding:3px 5px;border-radius:4px}
-html:root body.lab #workspaceView{border:0;padding:0;margin:0;color:var(--au-ink-2);font:500 13px/1.4 var(--sans);letter-spacing:0}
-html:root body.lab .terminal-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+html:root body.lab .astraea-pagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0;min-height:58px;padding:8px 0 0}
+html:root body.lab .terminal-heading{display:flex;align-items:baseline;gap:12px;min-width:0;flex-wrap:wrap}
+html:root body.lab #app .terminal-heading h1{font:650 21px/1.2 var(--sans)!important;letter-spacing:-.035em;margin:0!important}
+html:root body.lab #workspaceView{border:0;padding:0;margin:0;color:var(--au-ink-2);font:500 12px/1.4 var(--sans);letter-spacing:0}
+html:root body.lab .terminal-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 html:root body.lab .terminal-actions .ai-allowance{margin:0}
-html:root body.lab .terminal-actions .workspace-mode{border:0;color:var(--au-ink-2);font:600 10px var(--sans);padding:0;display:flex;align-items:center;gap:5px}
-html:root body.lab .workspace-mode i,.terminal-dot{width:7px;height:7px;border-radius:50%;background:var(--au-gain);flex:none}
-html:root body.lab .terminal-actions #terminalRun{display:flex;align-items:center;gap:8px;white-space:nowrap;box-shadow:none;background:var(--au-primary);color:white}
-html:root body.lab .terminal-brand{display:flex;align-items:center;gap:10px;margin:4px 6px 24px}
-html:root body.lab .terminal-brand b{font:650 13px var(--sans);letter-spacing:.09em;display:block}
-html:root body.lab .terminal-brand small{font:400 11px var(--sans);color:var(--au-ink-3);display:block;margin-top:4px}
-html:root body.lab .terminal-nav-foot{margin:24px 6px 0;padding-top:16px;border-top:1px solid var(--au-line);display:flex;align-items:start;gap:8px;font:500 11px/1.5 var(--sans);color:var(--au-ink-2)}
+html:root body.lab .terminal-actions .workspace-mode{border:0;color:var(--au-ink-2);font:500 10px var(--sans);padding:0;display:flex;align-items:center;gap:5px}
+html:root body.lab .workspace-mode i,.terminal-dot{width:6px;height:6px;border-radius:50%;background:var(--au-gain);flex:none}
+html:root body.lab .terminal-actions #terminalRun{display:flex;align-items:center;gap:7px;white-space:nowrap;box-shadow:none;background:var(--au-primary);color:white;min-height:34px}
+html:root body.lab .terminal-brand{display:flex;align-items:center;gap:8px;margin:4px 4px 20px}
+html:root body.lab .terminal-brand img{width:24px;height:24px}
+html:root body.lab .terminal-brand b{font:650 11px var(--sans);letter-spacing:.06em;display:block}
+html:root body.lab .terminal-brand small{font:400 10px var(--sans);color:var(--au-ink-3);display:block;margin-top:3px}
+html:root body.lab .terminal-nav-foot{margin:20px 4px 0;padding-top:12px;border-top:1px solid var(--au-line);display:flex;align-items:start;gap:6px;font:500 10px/1.5 var(--sans);color:var(--au-ink-2)}
 html:root body.lab .terminal-nav-foot small{color:var(--au-ink-3);font-size:10px}
 html:root body.lab .terminal-nav-foot .terminal-dot{margin-top:4px}
-html:root body.lab #app>.at{background:var(--au-surface);border:1px solid var(--au-line);border-radius:12px;padding:16px 10px;box-shadow:none}
-html:root body.lab .at-label{color:var(--au-ink-3);font:600 10px var(--sans);letter-spacing:.1em;margin:0 10px 8px}
-html:root body.lab .at-main button,html:root body.lab .at-main a{font:500 13px var(--sans);min-height:42px;gap:11px;padding-inline:11px;border-radius:8px;color:var(--au-ink-2);box-shadow:none}
-html:root body.lab .at-main button[aria-selected=true]{color:var(--au-ink);background:#303030;box-shadow:none}
-html:root body.lab .at-main button[aria-selected=true] .at-ic{color:var(--au-primary)}
-html:root body.lab .at-sub button{border-radius:7px;min-height:34px}
-html:root body.lab .at-sub button[aria-pressed=true]{background:#2b2b2b;color:var(--au-ink);box-shadow:inset 2px 0 var(--au-primary)}
-html:root body.lab .workspace-context{margin:0;padding:12px 14px;background:var(--au-surface);border:1px solid var(--au-line);border-radius:10px}
-html:root body.lab .context-info>b{font:600 13px var(--sans)}
-html:root body.lab .context-chip{font:500 11px var(--lab-mono)}
-html:root body.lab .context-actions .btn{background:transparent;min-height:32px;font-weight:500}
-html:root body.lab #app .kpis{background:transparent;border:0;border-radius:0;gap:12px;margin:0;overflow:visible}
-html:root body.lab #app .kpi{background:var(--au-surface);border:1px solid var(--au-line);border-radius:12px;min-width:0;padding:13px 14px;box-shadow:none}
-html:root body.lab .kpi .kt{display:flex;position:static;justify-content:space-between;min-height:27px;align-items:center;gap:6px}
-html:root body.lab .metric-icon{display:grid;place-items:center;background:#2b2b2b;border-radius:6px;width:27px;height:27px;color:var(--au-accent)}
-html:root body.lab .metric-icon svg{width:16px;height:16px}
+html:root body.lab #app>.at{background:transparent!important;border:0!important;border-right:1px solid var(--au-line)!important;border-radius:0!important;padding:16px 10px 16px 0;box-shadow:none!important}
+html:root body.lab .at-label{color:var(--au-ink-3);font:600 10px var(--sans);letter-spacing:.08em;margin:0 6px 6px}
+html:root body.lab #app .at-main button,html:root body.lab #app .at-main a{font:500 12px var(--sans);min-height:36px;gap:8px;padding-inline:7px;border-radius:6px!important;color:var(--au-ink-2);box-shadow:none!important}
+html:root body.lab #app .at-main button[aria-selected=true]{color:var(--au-ink)!important;background:#282828!important;box-shadow:inset 2px 0 var(--au-primary)!important}
+html:root body.lab #app .at-main button[aria-selected=true] .at-ic{color:var(--au-primary)}
+html:root body.lab #app .at-main .at-ic{width:16px;height:16px;flex:none}
+html:root body.lab .workspace-context{margin:0;padding:8px 0;background:transparent!important;border:0!important;border-top:1px solid var(--au-line)!important;border-bottom:1px solid var(--au-line)!important;border-radius:0!important;box-shadow:none!important;gap:8px}
+html:root body.lab .context-info{gap:6px}
+html:root body.lab .context-info>b{font:600 12px var(--sans)}
+html:root body.lab .context-info .context-chip{font:500 10px var(--lab-mono);min-height:20px;padding:2px 7px}
+html:root body.lab .context-actions .btn{background:transparent;min-height:30px;font-weight:500;font-size:11px}
+html:root body.lab #sub-test:not([hidden]){display:flex;flex-direction:row;gap:3px;margin:0;padding:0;border:0}
+html:root body.lab #sub-test::before{display:none}
+html:root body.lab #sub-test button{background:transparent!important;border:0!important;border-radius:4px!important;color:var(--au-ink-2)!important;font:500 12px var(--sans);min-height:30px;padding:0 10px}
+html:root body.lab #sub-test button[aria-pressed=true]{background:#272727!important;color:var(--au-ink)!important;box-shadow:inset 0 -2px var(--au-primary)}
+html:root body.lab #app .kpis{background:var(--au-surface)!important;border:1px solid var(--au-line)!important;border-radius:7px!important;gap:0!important;margin:0;overflow:hidden}
+html:root body.lab #app .kpi{background:transparent!important;border:0!important;border-right:1px solid var(--au-line)!important;border-radius:0!important;min-width:0;padding:10px 14px;box-shadow:none!important}
+html:root body.lab #app .kpi:last-child{border-right:0!important}
+html:root body.lab #app .kpi .kt{display:flex;position:absolute;top:8px;right:10px;align-items:center;gap:4px;min-height:0}
+html:root body.lab .metric-icon{display:grid;place-items:center;width:16px;height:16px;color:var(--au-ink-3)}
+html:root body.lab .metric-icon svg{width:14px;height:14px}
 html:root body.lab .kpi .dl{font-size:10px;white-space:normal;text-align:right}
-html:root body.lab .kpi .lb{margin:10px 0 0;font:500 11.5px var(--sans);color:var(--au-ink-2)}
-html:root body.lab .kpi .v{font:650 clamp(20px,1.9vw,29px)/1.2 var(--sans);letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:3px 0 0}
-html:root body.lab .kpi .pv{font:400 10.5px/1.4 var(--sans);margin:5px 0 0;min-height:14px;color:var(--au-ink-3)}
+html:root body.lab #app .kpi .lb{margin:0 16px 0 0;font:500 11px var(--sans);color:var(--au-ink-2)}
+html:root body.lab #app .kpi .v{font:600 23px/1.2 var(--lab-mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:5px 0 0}
+html:root body.lab .kpi .pv{font:400 10px/1.4 var(--sans);margin:3px 0 0;min-height:0;color:var(--au-ink-3)}
 html:root body.lab #app .lead{margin:0;font-size:12px}
 html:root body.lab #app .asof{margin:0;font:500 10px var(--lab-mono)}
 html:root body.lab #app .asof:empty{display:none}
-html:root body.lab #app .runs{margin:0;gap:9px}
+html:root body.lab #app .runs{margin:0;gap:7px}
 html:root body.lab #app .runs:not(.has){display:none}
-html:root body.lab #app .card{background:var(--au-surface);border:1px solid var(--au-line);border-radius:12px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-html:root body.lab #app .card .card{background:var(--au-surface);border:1px solid var(--au-line);box-shadow:none}
-html:root body.lab #app .ch{font:600 14px/1.4 var(--sans);gap:9px}
-html:root body.lab #app .ch .chip{width:29px;height:29px;background:#2a2a2a;border:0;border-radius:6px;color:var(--au-accent)}
+html:root body.lab #app .card{background:var(--au-surface)!important;border:1px solid var(--au-line)!important;border-radius:7px!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:root body.lab #app .card .card{background:var(--au-surface)!important;border:1px solid var(--au-line)!important;box-shadow:none!important}
+html:root body.lab #app .ch{font:600 13px/1.4 var(--sans);gap:8px;margin-bottom:12px}
+html:root body.lab #app .ch .chip{width:24px;height:24px;background:transparent!important;border:0;border-radius:4px;color:var(--au-ink-2)}
 html:root body.lab #app .ch .chip svg{width:15px;height:15px}
-html:root body.lab #app .btn{box-shadow:none;font-weight:550;border-radius:7px!important}
-html:root body.lab #app .btn.pri,html:root body.lab #app .btn.go.pri{background:var(--au-primary);color:white;box-shadow:none;border-color:transparent}
-html:root body.lab #app :is(.fl input,.fl select,textarea,input[type=text],input[type=number],input[type=search]):not([type=checkbox]):not([type=range]):not([type=file]){border-radius:7px!important;background:#222!important;border-color:var(--au-line-strong)!important;box-shadow:none;color:var(--au-ink)!important}
-html:root body.lab #app .fl select:not([type=range]){background:#222 var(--k-chev) no-repeat right 11px center/12px!important}
-html:root body.lab #app .fl>span{font:500 11.5px var(--sans);letter-spacing:0}
+html:root body.lab #app .btn{box-shadow:none!important;font-weight:500;border-radius:5px!important}
+html:root body.lab #app .btn.pri,html:root body.lab #app .btn.go.pri{background:var(--au-primary)!important;color:white!important;box-shadow:none;border-color:transparent}
+html:root body.lab #app :is(.fl input,.fl select,textarea,input[type=text],input[type=number],input[type=search]):not([type=checkbox]):not([type=range]):not([type=file]){border-radius:5px!important;background:#202020!important;border-color:var(--au-line-strong)!important;box-shadow:none;color:var(--au-ink)!important;min-height:34px!important;font-size:12px!important;padding-inline:9px!important}
+html:root body.lab #app .fl select:not([type=range]){background:#202020 var(--k-chev) no-repeat right 9px center/12px!important;padding-right:23px!important}
+html:root body.lab #app .fl>span{font:500 11px var(--sans);letter-spacing:0}
 html:root body.lab #app .meta{font-size:12px;line-height:1.55;color:var(--au-ink-2)}
-html:root body.lab #app #setup{padding:16px}
-html:root body.lab #setup .setup-group{border:0;border-top:1px solid var(--au-line);margin:14px 0;padding:12px 0 0;border-radius:0}
-html:root body.lab #setup .setup-group legend{font:600 12px var(--sans);color:var(--au-ink);padding:0 8px 0 0}
+html:root body.lab #app #setup{padding:12px;min-width:0}
+html:root body.lab #setup .inspector-section{margin:0;border:0;border-top:1px solid var(--au-line);padding:0;background:transparent}
+html:root body.lab #setup .inspector-section summary{padding:11px 2px;cursor:pointer;font:600 12px var(--sans);color:var(--au-ink)}
+html:root body.lab #setup .setup-group{border:0;margin:0;padding:0 0 12px;border-radius:0;min-width:0}
 html:root body.lab #setup .row2{gap:9px}
+html:root body.lab #setup .fl{min-width:0}
 html:root body.lab #setup #what{font-size:11px;border:0;padding:0}
-html:root body.lab #setup .run-main{background:var(--au-surface);backdrop-filter:none}
-html:root body.lab #studio .deskTitle{margin:0 0 14px;align-items:start}
-html:root body.lab #studio .chart-heading{gap:5px}
-html:root body.lab #studio .chart-heading strong{font:600 15px var(--sans)}
+html:root body.lab #setup .run-main{position:static;margin:0;padding:12px 0 0;background:transparent;backdrop-filter:none;border-top:1px solid var(--au-line)}
+html:root body.lab #setup .run-main .meta{font-size:10px}
+html:root body.lab #studio .deskTitle{margin:0 0 10px;align-items:start}
+html:root body.lab #studio .chart-heading{gap:4px}
+html:root body.lab #studio .chart-heading strong{font:600 14px var(--sans)}
 html:root body.lab #studio .chart-kicker{font:500 10px var(--lab-mono);letter-spacing:.03em}
 html:root body.lab #studio .deskMetrics{display:none}
-html:root body.lab #priceDesk{border:1px solid var(--au-line);background:#151515;border-radius:8px;min-height:0}
-html:root body.lab #priceDesk .start{max-width:620px;padding:24px 20px;text-align:center}
-html:root body.lab #priceDesk .start .terminal-empty-chart{max-width:245px;margin:0 auto 12px;color:#aaa}
+html:root body.lab #priceDesk{border:0!important;background:#151515;border-radius:4px;min-height:0}
+html:root body.lab #priceDesk .start{max-width:640px;padding:26px 20px;text-align:center}
+html:root body.lab #priceDesk .start .terminal-empty-chart{max-width:200px;margin:0 auto 10px;color:#aaa}
 html:root body.lab #priceDesk .start .terminal-empty-chart svg{display:block;width:100%}
-html:root body.lab #priceDesk .start h3{font:600 19px var(--sans);margin:6px 0 8px;color:var(--au-ink)}
-html:root body.lab #priceDesk .start p{font:400 12px/1.55 var(--sans);max-width:42ch;margin:0 auto 18px}
-html:root body.lab #priceDesk .st-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-html:root body.lab #priceDesk .st-b{background:#202020;border:1px solid var(--au-line-strong);border-radius:7px;text-align:left;padding:10px 12px;min-height:60px}
+html:root body.lab #priceDesk .start h3{font:600 18px var(--sans);margin:5px 0 7px;color:var(--au-ink)}
+html:root body.lab #priceDesk .start p{font:400 12px/1.55 var(--sans);max-width:48ch;margin:0 auto 16px}
+html:root body.lab #priceDesk .st-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html:root body.lab #priceDesk .st-b{background:#1d1d1d;border:1px solid var(--au-line-strong);border-radius:5px;text-align:left;padding:9px 12px;min-height:54px}
 html:root body.lab #priceDesk .st-b:hover{border-color:var(--au-primary);background:#2a201b}
 html:root body.lab #priceDesk .st-b b{font:600 12px/1.3 var(--sans)}
 html:root body.lab #priceDesk .st-b small{font:400 10.5px/1.4 var(--sans)}
@@ -100,70 +108,75 @@ html:root body.lab #studio #deskInfo{font:500 11px/1.5 var(--lab-mono)}
 html:root body.lab #app #whatif .wi-g{gap:10px 14px}
 html:root body.lab #app #out .rj{background:var(--au-surface);border:0;border-bottom:1px solid var(--au-line);border-radius:0;box-shadow:none;padding:8px 0}
 html:root body.lab #app #out .rj button{font-size:11.5px;min-height:30px}
-html:root body.lab #app #out .tile,html:root body.lab #app #out .validation-stat{background:#232323;border-color:var(--au-line);border-radius:8px}
+html:root body.lab #app #out .tile,html:root body.lab #app #out .validation-stat{background:#202020;border-color:var(--au-line);border-radius:5px}
 html:root body.lab #app #out .research-validation{background:var(--au-surface);border-color:var(--au-line)}
 html:root body.lab #app #out .res{gap:12px}
-html:root body.lab #app #out .res>div:first-child{min-width:0}
-html:root body.lab #app #out .res>div:nth-child(2){min-width:0}
-html:root body.lab #app #tools .research-directory{border-color:var(--au-line)}
+html:root body.lab #app #out .res>div{min-width:0}
+html:root body.lab #app #tools{padding:0!important;background:transparent!important;border:0!important}
+html:root body.lab #app #tools>.ch{display:none}
+html:root body.lab #app #tools .research-workbench{grid-template-columns:205px minmax(0,1fr);gap:0}
+html:root body.lab #app #tools .research-directory{padding:8px 12px 8px 0;border-color:var(--au-line)}
+html:root body.lab #app #tools .research-content{padding:8px 0 12px 20px}
 html:root body.lab #app #tools .tool-group{border:0;background:none;padding:0}
-html:root body.lab #app #tools .tt-tile[aria-pressed=true]{background:#30251f;box-shadow:inset 2px 0 var(--au-primary)}
+html:root body.lab #app #tools .tt-tile{min-height:34px;padding:5px 7px}
+html:root body.lab #app #tools .tt-tile b{font:500 12px var(--sans)}
+html:root body.lab #app #tools .tt-tile[aria-pressed=true]{background:#30251f!important;box-shadow:inset 2px 0 var(--au-primary)}
 html:root body.lab #app .research-welcome{background:var(--au-surface);border-color:var(--au-line)}
-html:root body.lab #app .research-shortcuts button{background:#222;border-color:var(--au-line-strong);border-radius:8px}
-html:root body.lab #app #toolWorkArea>[data-tool-pane]{background:transparent;border:0;box-shadow:none}
-html:root body.lab #app #toolWorkArea .editor-shell{background:#151515;border-color:var(--au-line-strong);border-radius:8px}
+html:root body.lab #app .research-shortcuts button{background:#222;border-color:var(--au-line-strong);border-radius:5px}
+html:root body.lab #app #toolWorkArea>[data-tool-pane]{background:transparent!important;border:0!important;box-shadow:none!important}
+html:root body.lab #app #toolWorkArea .editor-shell{background:#151515;border-color:var(--au-line-strong);border-radius:5px}
 html:root body.lab #app #toolWorkArea .editor-shell textarea{background:#151515!important;border:0!important;border-radius:0!important}
-html:root body.lab #app #saved>div{background:#202020;border-color:var(--au-line);border-radius:8px}
-html:root body.lab #app .ai-allowance>summary{border-color:var(--au-line-strong);background:#222}
+html:root body.lab #app #saved>div{background:#202020;border-color:var(--au-line);border-radius:5px}
+html:root body.lab #app .ai-allowance>summary{border-color:var(--au-line-strong);background:#202020;padding:5px 8px}
 html:root body.lab #app .ai-allowance-pop{background:#202020;border-color:var(--au-line-strong);box-shadow:0 12px 40px #0008}
-html:root body.lab .sbar{background:#1b1b1b;border:0;border-top:1px solid var(--au-line);border-radius:0;box-shadow:none}
+html:root body.lab .sbar{background:#1b1b1b;border:0;border-top:1px solid var(--au-line);border-radius:0;box-shadow:none;min-height:28px}
 @media(min-width:1100px){
- html:root body.lab #app:not([hidden]){grid-template-columns:218px minmax(0,1fr);column-gap:20px}
- html:root body.lab #app>.at{grid-row:1/span 11;top:20px;max-height:calc(100dvh - 100px)}
- html:root body.lab #app>#athosGrid{grid-template-columns:minmax(0,1fr) minmax(270px,310px);grid-template-areas:"results setup";grid-template-rows:auto;gap:14px;align-items:start}
+ html:root body.lab #app:not([hidden]){grid-template-columns:154px minmax(0,1fr);column-gap:18px}
+ html:root body.lab #app>.at{grid-row:1/span 11;top:0;max-height:calc(100dvh - 100px)}
+ html:root body.lab #app>#athosGrid{max-width:none!important;grid-template-columns:minmax(0,1fr) minmax(285px,325px);grid-template-areas:"results setup";grid-template-rows:auto;gap:12px;align-items:start}
  html:root body.lab #app:not([data-view=test])>#athosGrid{grid-template-columns:minmax(0,1fr);grid-template-areas:none}
- html:root body.lab #app #setup{grid-area:setup;min-width:0}
+ html:root body.lab #app #setup{grid-area:setup;min-width:0;position:static}
  html:root body.lab #app .lab-results{grid-area:results;min-width:0}
-   html:root body.lab #app[data-view=test] #athosGrid[data-sub=results]{grid-template-columns:minmax(0,1fr);grid-template-areas:"results"}
- html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] :is(#setup,#studio,#whatif){display:none}
+ html:root body.lab #app[data-view=test][data-inspector=closed] #athosGrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"results"}
+ html:root body.lab #app[data-view=test][data-inspector=closed] #setup{display:none!important}
+ html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] :is(#studio,#whatif){display:none}
  html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] #out{display:block}
- html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] #out .res{grid-template-columns:minmax(0,1fr)}
- html:root body.lab #setup{position:sticky;top:20px}
+ html:root body.lab #app[data-view=test] #out .res{grid-template-columns:minmax(0,1fr)}
+ html:root body.lab #app[data-view=test][data-inspector=closed] #out .res{grid-template-columns:minmax(220px,.65fr) minmax(0,1.5fr)}
 }
 @media(max-width:1099px){
- html:root body.lab #app:not([hidden]){padding:16px;gap:12px}
+ html:root body.lab #app:not([hidden]){padding:12px 16px;gap:10px}
  html:root body.lab .terminal-brand,html:root body.lab .terminal-nav-foot{display:none}
- html:root body.lab #app>.at{padding:9px;border-radius:10px;margin:0}
+ html:root body.lab #app>.at{padding:6px 0;border:0!important;border-bottom:1px solid var(--au-line)!important;margin:0}
  html:root body.lab .at-main{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
- html:root body.lab .at-main button{padding:0 6px;font-size:12px;justify-content:center}
- html:root body.lab .at-main a{display:flex;grid-column:1/-1;min-height:33px;margin:0;justify-content:center;font-size:11px}
- html:root body.lab .at-sub{gap:6px}
- html:root body.lab .at-sub button{flex:1}
+ html:root body.lab #app .at-main button{padding:0 6px;font-size:12px;justify-content:center}
+ html:root body.lab #app .at-main a{display:flex;grid-column:1/-1;min-height:30px;margin:0;justify-content:center;font-size:11px}
  html:root body.lab .terminal-actions .workspace-mode{display:none}
- }
+}
 @media(min-width:961px) and (max-width:1099px){
  html:root body.lab #app[data-view=test] #athosGrid{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"results setup";grid-template-rows:auto}
- html:root body.lab #app[data-view=test] #athosGrid[data-sub=results]{grid-template-columns:minmax(0,1fr);grid-template-areas:"results"}
- html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] :is(#setup,#studio,#whatif){display:none}
- html:root body.lab #app[data-view=test] #athosGrid[data-sub=chart] #out{display:none}
+ html:root body.lab #app[data-view=test][data-inspector=closed] #athosGrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"results"}
+ html:root body.lab #app[data-view=test][data-inspector=closed] #setup{display:none!important}
+ html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] :is(#studio,#whatif){display:none}
+}
+@media(max-width:960px){html:root body.lab #app[data-view=test] #athosGrid[data-sub=setup] .lab-results{display:none}html:root body.lab #inspectorToggle{display:none}}
+@media(max-width:820px){
+ html:root body.lab #app #tools .research-workbench{grid-template-columns:minmax(0,1fr)}
+ html:root body.lab #app #tools .research-directory{border-right:0;padding:8px 0}
+ html:root body.lab #app #tools .research-content{padding:12px 0}
 }
 @media(max-width:640px){
- html:root body.lab #app:not([hidden]){padding:12px;gap:10px}
- html:root body.lab .astraea-pagehead{display:block}
- html:root body.lab .terminal-heading h1{font-size:25px}
+ html:root body.lab #app:not([hidden]){padding:8px 12px 12px;gap:10px}
+ html:root body.lab .astraea-pagehead{display:block;min-height:0}
  html:root body.lab .terminal-actions{justify-content:space-between;margin-top:10px}
- html:root body.lab .terminal-actions .ai-allowance{margin:0}
- html:root body.lab #app .kpis{gap:8px}
- html:root body.lab #app .kpi{padding:10px}
+ html:root body.lab #app .kpi{padding:10px;border-bottom:1px solid var(--au-line)!important}
  html:root body.lab #app .kpi:last-child{grid-column:1/-1}
- html:root body.lab .kpi .v{font-size:21px}
+ html:root body.lab #app .kpi .v{font-size:21px}
  html:root body.lab #app .at-main button{font-size:11px;min-height:42px}
+ html:root body.lab #sub-test:not([hidden]){width:100%}
+ html:root body.lab #sub-test button{flex:1;min-height:40px}
  html:root body.lab #priceDesk .start{padding:18px 10px}
  html:root body.lab #priceDesk .st-g{grid-template-columns:repeat(2,minmax(0,1fr))}
  html:root body.lab #app .context-actions .btn{min-height:40px}
+ html:root body.lab #app :is(.fl input,.fl select):not([type=checkbox]):not([type=range]):not([type=file]){min-height:44px!important;font-size:16px!important}
 }
-
-@media(max-width:960px){html:root body.lab #app[data-view=test] #athosGrid[data-sub=setup] .lab-results{display:none}}
-@media(min-width:1100px){html:root body.lab #app>#athosGrid #setup{position:static}html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] #setup{display:block}html:root body.lab #app[data-view=test] #athosGrid[data-sub=results]{grid-template-columns:minmax(0,1fr) minmax(270px,310px);grid-template-areas:"results setup"}}
-
-@media(min-width:961px) and (max-width:1099px){html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] #setup{display:block}html:root body.lab #app[data-view=test] #athosGrid[data-sub=results]{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:'results setup'}}
