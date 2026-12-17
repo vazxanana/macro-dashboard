@@ -46,3 +46,17 @@ test('tester key uses only OpenAI and respects the global stop',async()=>{
   assert.equal(local.ACADEMY_LLM_HEADERS,undefined);
   assert.equal(local.ACADEMY_LLM_MONTHLY_USD,'1');
 });
+
+import pine from '../assets/ms-script.js';
+test('Pine strategy, standalone indicator and unsupported data',()=>{
+  const run=extract('pineBacktest');
+  const bars=Array.from({length:500},(_,i)=>({time:1704067200+i*60,open:100+Math.sin((i-1)/20)*4,high:105,low:95,close:100+Math.sin(i/20)*4}));
+  const {result}=run(pine.STRATEGY_EXAMPLE.pine,bars,{},pine);
+  assert.equal(result.trades.length,8);
+  assert.ok(result.trades.every(t=>Number.isFinite(t.money)&&Number.isFinite(t.costR)&&t.i<=t.j));
+  const indicator=run('indicator("RSI")\nplot(ta.rsi(close,14))',bars,{},pine);
+  assert.equal(indicator.result,undefined);
+  assert.equal(indicator.data.plots[0].v.length,500);
+  assert.throws(()=>run('plot(request.security("ABC","D",close))',bars,{},pine));
+  assert.throws(()=>run('plot(volume)',bars,{},pine));
+});
