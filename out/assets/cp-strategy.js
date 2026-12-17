@@ -18,7 +18,28 @@
       if (i <= n) { g += up; l += dn; if (i === n) { g /= n; l /= n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } return o; }
   function atr(B, n) { const o = new Array(B.length).fill(null); let a = null; for (let i = 1; i < B.length; i++) { const b = B[i], tr = Math.max(b.high - b.low, Math.abs(b.high - B[i - 1].close), Math.abs(b.low - B[i - 1].close));
       if (i <= n) { a = (a || 0) + tr; if (i === n) { a /= n; o[i] = a; } } else { a = (a * (n - 1) + tr) / n; o[i] = a; } } return o; }
-  function bands(c, n, k) { const m = sma(c, n), up = new Array(c.length).fill(null), dn = up.slice(); for (let i = n - 1; i < c.length; i++) { let s = 0; for (let j = i - n + 1; j <= i; j++) s += (c[j] - m[i]) ** 2; const sd = Math.sqrt(s / n); up[i] = m[i] + k * sd; dn[i] = m[i] - k * sd; } return { m, up, dn }; }
+  // Rolling centred moments: O(N) normally, with periodic rebasing and a
+  // direct variance calculation whenever subtraction risks losing precision.
+  function bands(c,n,k) {
+    const m=sma(c,n),up=new Array(c.length).fill(null),dn=up.slice();
+    let origin=0,sum=0,sq=0;
+    for(let i=n-1;i<c.length;i++){
+      if(i===n-1||(i-n+1)%n===0){
+        origin=c[i-n+1];sum=0;sq=0;
+        for(let j=i-n+1;j<=i;j++){const d=c[j]-origin;sum+=d;sq+=d*d;}
+      }else{
+        const old=c[i-n]-origin,next=c[i]-origin;
+        sum+=next-old;sq+=next*next-old*old;
+      }
+      const offset=m[i]-origin;
+      let variance=sq-2*offset*sum+n*offset*offset;
+      if(variance<0 || (sq>0&&variance<sq*1e-10)){
+        variance=0;for(let j=i-n+1;j<=i;j++)variance+=(c[j]-m[i])**2;
+      }
+      const sd=Math.sqrt(variance/n);up[i]=m[i]+k*sd;dn[i]=m[i]-k*sd;
+    }
+    return {m,up,dn};
+  }
 
   // ---- the entry rules: each returns, for every candle, 1 (a buy signal on its close), -1 (a sell) or 0 ----
   const RULES = {
@@ -298,6 +319,30 @@
     dds.sort((x, y) => x - y); const pc = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(p * arr.length))];
     return { runs, ddMid: pc(dds, 0.5), ddBad: pc(dds, 0.95), total: R.reduce((a, v) => a + v, 0) }; }
   // the settings next to the chosen ones (half, three quarters, a quarter more, half more of each number): a result that only exists at exactly one setting is luck
+  // Circular block bootstrap: unlike permutation, sampling with replacement
+  // varies total return and retains short-range dependence within each block.
+  // These are historical resampling scenarios, not forecasts.
+  function bootstrapRisk(R,runs=500,block=5,seed=12345){
+    if(!Array.isArray(R)||R.length<20||R.some(v=>!Number.isFinite(v)))return null;
+    const n=R.length;
+    if(!Number.isInteger(runs)||runs<1||runs>2000||!Number.isInteger(block)||block<1||block>n||n*runs>2000000)throw Error('Bootstrap workload out of bounds.');
+    let state=seed>>>0;
+    const rnd=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+    const totals=[],dds=[];let losses=0;
+    for(let r=0;r<runs;r++){
+      let q=0,peak=0,dd=0,j=0;
+      while(j<n){
+        const start=Math.floor(rnd()*n);
+        for(let k=0;k<block&&j<n;k++,j++){
+          q+=R[(start+k)%n];peak=Math.max(peak,q);dd=Math.max(dd,peak-q);
+        }
+      }
+      totals.push(q);dds.push(dd);if(q<0)losses++;
+    }
+    totals.sort((a,b)=>a-b);dds.sort((a,b)=>a-b);
+    const pct=(arr,p)=>arr[Math.min(arr.length-1,Math.floor(p*arr.length))];
+    return {runs,block,n,lossFraction:losses/runs,totalP05:pct(totals,.05),totalMedian:pct(totals,.5),totalP95:pct(totals,.95),ddP95:pct(dds,.95)};
+  }
   function neighbours(B, spec, sigs) {
     const s = cleanSpec(spec), rows = [], R = RULES[s.rule], seen = new Set(), add = (label, sp) => { const k = JSON.stringify(sp); if (seen.has(k)) return; seen.add(k); const r = run(B, sp, sigs); if (r.error || !r.stats) return; rows.push({ label, n: r.stats.n, mean: r.stats.mean, t: r.stats.t, total: r.stats.total }); };
     seen.add(JSON.stringify(s));
@@ -351,7 +396,7 @@
     for(const [name,v] of Object.entries(values)) if(!Object.hasOwn(fields,name) || !Number.isFinite(v)) throw Error('Python settings changed. Run the grid again.');
     return code.replace(pyInputPattern,(line,indent,name,eq,old,tag)=>Object.hasOwn(values,name)?indent+name+eq+String(values[name])+tag:line);
   }
-  async function optimisePython(B, spec, axes, rank, code, evaluate, active=()=>true) {
+  async function optimisePython(B, spec, axes, rank, code, evaluate, active=()=>true,parallelism=1) {
     const inputs=axes.filter(x=>x.key.startsWith('p.'));
     const count=axes.reduce((n,a)=>n*a.values.length,1);
     if(!axes.length || axes.length>3 || !count || count>MAX_RUNS) throw Error('Choose 1 to 200 combinations.');
@@ -361,12 +406,21 @@
     for(const a of inputs) variants=variants.flatMap(p=>a.values.map(v=>({...p,[a.key.slice(2)]:v})));
     if(variants.length*train.length>2000000) throw Error('Reduce candles or Python inputs to stay under two million signal values.');
     const cache=new Map();
-    for(const values of variants){
-      if(!active()) throw Error('Settings changed. Run the grid again.');
-      const signals=await evaluate(pythonVariant(code,values),train);
-      if(!Array.isArray(signals)||signals.length!==train.length||signals.some(v=>![-1,0,1].includes(v))) throw Error('Python must return one -1, 0 or 1 per training candle.');
-      cache.set(JSON.stringify(values),signals);
+    let cursor=0,failure=null;
+    async function lane(){
+      while(!failure&&cursor<variants.length){
+        const values=variants[cursor++];
+        try{
+          if(!active())throw Error('Settings changed. Run the grid again.');
+          const signals=await evaluate(pythonVariant(code,values),train);
+          if(!active())throw Error('Settings changed. Run the grid again.');
+          if(!Array.isArray(signals)||signals.length!==train.length||signals.some(v=>![-1,0,1].includes(v)))throw Error('Python must return one -1, 0 or 1 per training candle.');
+          cache.set(JSON.stringify(values),signals);
+        }catch(e){failure=failure||e;}
+      }
     }
+    await Promise.all(Array.from({length:Math.max(1,Math.min(2,parallelism|0,variants.length))},lane));
+    if(failure)throw failure;
     if(!active()) throw Error('Settings changed. Run the grid again.');
     return optimise(B,{...spec,rule:'signals'},axes,rank,cache);
   }
@@ -389,11 +443,30 @@
       const a = stats(completed.map((t) => t.R));
       rows.push({ over, n: a.n, mean: a.mean, total: a.total, pf: a.pf, maxDD: a.maxDD, t: a.t, excluded: r.trades.length - completed.length });
     }
+    return rankGrid(rows,total,rank,base.oos);
+  }
+  function rankGrid(rows,total,rank,oos) {
     const key = { mean: (r) => (r.mean == null ? -Infinity : r.mean), total: (r) => (r.total == null ? -Infinity : r.total), pf: (r) => (r.pf == null ? -Infinity : Math.min(r.pf, 1e6)), dd: (r) => -(r.maxDD == null ? Infinity : r.maxDD) }[rank] || ((r) => r.mean);
     rows.sort((x, y) => Number(y.n > 0) - Number(x.n > 0) || key(y) - key(x));
     const tCrit = tNeeded(total); rows.forEach((r) => { r.clears = r.t != null && r.t >= tCrit && r.n >= 30; });
     const nClear = rows.filter((r) => r.clears).length;
-    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: only completed training trades count. The last ${base.oos}% was left out.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 completed training trades to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
+    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: only completed training trades count. The last ${oos}% was left out.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 completed training trades to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
+  }
+
+  // Split only the leading axis, preserving original combination order for stable ties.
+  function splitGrid(axes,workers=4){
+    if(!Array.isArray(axes)||!axes.length||axes.some(a=>!Array.isArray(a.values)||!a.values.length))throw Error('Invalid grid axes.');
+    const count=axes.reduce((n,a)=>n*a.values.length,1);
+    if(count>MAX_RUNS||axes.length>3)throw Error('Grid exceeds the combination limit.');
+    const first=axes[0],size=Math.ceil(first.values.length/Math.max(1,Math.min(4,Math.floor(workers)||1)));
+    const jobs=[];for(let i=0;i<first.values.length;i+=size)jobs.push([{...first,values:first.values.slice(i,i+size)},...axes.slice(1)]);
+    return jobs;
+  }
+  function mergeGrid(parts,spec,rank){
+    const bad=parts.find(p=>!p||p.error||!Array.isArray(p.rows));if(bad)return {error:bad.error||'Grid worker failed.',rows:[]};
+    const tried=parts.reduce((n,p)=>n+p.tried,0);
+    if(!tried||tried>MAX_RUNS)return {error:'Invalid combined grid size.',rows:[]};
+    return rankGrid(parts.flatMap(p=>p.rows),tried,rank,cleanSpec(spec).oos);
   }
 
   // reports (21 Dec 2026, round 3 of the match): the summary a platform report gives (profit and loss gross and net, costs, the account's
@@ -719,7 +792,7 @@ def indicator(bars):
   if (typeof DedicatedWorkerGlobalScope !== 'undefined' && root instanceof DedicatedWorkerGlobalScope &&
       root.location.search.includes('discovery=1')) {
     root.onmessage = ({data}) => {
-      try { root.postMessage((data.mode==='walk'?walkForward:discover)(data.bars,data.spec)); }
+      try { root.postMessage(data.mode==='grid'?optimise(data.bars,data.spec,data.axes,data.rank):data.mode==='suite'?{discovery:discover(data.bars,data.spec),validation:walkForward(data.bars,data.spec)}:(data.mode==='walk'?walkForward:discover)(data.bars,data.spec)); }
       catch { root.postMessage({error:'Unable to evaluate these candles.'}); }
     };
   }
@@ -920,6 +993,6 @@ def indicator(bars):
     return {status,at,balance,maxDay,draw,days:active.size};
   }
 
-  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, splitGrid, mergeGrid, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
