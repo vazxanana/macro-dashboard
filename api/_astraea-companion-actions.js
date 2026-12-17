@@ -3,7 +3,7 @@
 const ST=require('../assets/cp-strategy');
 const MARKETS=['xau','xag','nas100','spx500','us30','de40','uk100','wtico','eurusd','gbpusd','usdjpy','audusd','usdcad','usdchf','nzdusd','eurjpy','gbpjpy'];
 const FRAMES=['1m','5m','15m','1h','4h','1d'];
-const TOOLS=['ideaPanel','aiCodePanel','openPython','pineLab','pythonIndicator','indicatorEditor','pineHistory','research','optbox','pfbox','advanced','brokerTicks','tradeReplay'];
+const TOOLS=['ideaPanel','aiCodePanel','openPython','pineLab','pythonIndicator','indicatorEditor','pineHistory','research','optbox','pfbox','advanced','quotePanel','brokerLab'];
 const VIEWS=['setup','chart','results','trades','tools','saved'];
 const RULES=Object.keys(ST.RULES).filter(k=>k!=='signals');
 const NUM={stopK:[.3,10],targetR:[.3,20],maxBars:[1,1000],costPct:[0,100],slipPct:[0,100],spreadPts:[0,1e6],leverage:[1,1000],entryK:[.05,5],entryWait:[1,100],trailK:[0,10],beR:[0,10],partialR:[0,20],partialPct:[0,90],swapLong:[-100,100],swapShort:[-100,100],stopOutPct:[0,100],oos:[10,60],riskPct:[.1,5],startBal:[100,1e9]};
@@ -38,11 +38,11 @@ function action(a){
  if(a.type==='openTool'){exact(a,['type','tool']);return {type:a.type,tool:pick(a.tool,TOOLS)};}
  if(a.type==='layout'){exact(a,['type','count']);return {type:a.type,count:number(a.count,1,4,true)};}
  if(a.type==='generateCode'){exact(a,['type','language','kind','prompt']);if(typeof a.prompt!=='string'||!a.prompt.trim()||a.prompt.length>4000)throw Error('Invalid code request');return {type:a.type,language:pick(a.language,['pine','python']),kind:pick(a.kind,['strategy','indicator']),prompt:a.prompt.trim()};}
- if(a.type==='diagnose'){exact(a,['type','editor','suggest']);return {type:a.type,editor:pick(a.editor,['pineSource','pycode','pyIndSource']),suggest:typeof a.suggest==='boolean'?a.suggest:false};}
+ if(a.type==='diagnose'){exact(a,['type','editor','suggest']);return {type:a.type,editor:pick(a.editor,['pineSource','pycode','pyIndSource']),suggest:a.suggest===true};}
  if(a.type==='replay'){exact(a,['type','trade']);return {type:a.type,trade:number(a.trade,1,100000,true)};}
  return null;
 }
-function local(prompt){
+function localSingle(prompt){
  const p=prompt.trim().toLowerCase().replace(/[.!?]+$/,'');let m;
  const aliases={gold:'xau',xauusd:'xau',silver:'xag',xagusd:'xag',nasdaq:'nas100','nasdaq 100':'nas100',nq:'nas100','s&p 500':'spx500',sp500:'spx500','eur/usd':'eurusd','gbp/usd':'gbpusd','usd/jpy':'usdjpy'};
  if((m=/^(?:switch|change|set) (?:the )?(?:market|symbol) to (.+)$/.exec(p))){const v=aliases[m[1]]||m[1];if(MARKETS.includes(v))return [{type:'configure',settings:{market:v}}];}
@@ -58,6 +58,11 @@ function local(prompt){
  // Source drafting is inert and never replaces an editor or executes automatically.
  if(/^(?:make|create|generate|write|build)\b/.test(p)&&/\b(?:pine|python|pinescript)\b/.test(p)&&/\b(?:indicator|strategy|script|code)\b/.test(p))return [action({type:'generateCode',language:/\bpython\b/.test(p)?'python':'pine',kind:/\bindicator\b/.test(p)?'indicator':'strategy',prompt:prompt.trim()})];
  return null;
+}
+function local(prompt){
+ const direct=localSingle(prompt);if(direct)return direct;
+ const p=String(prompt||'').trim().split(/\s*;\s*|\s+and then\s+/i);if(p.length<2||p.length>8)return null;
+ const out=[];for(const part of p){const simple=localSingle(part)||(/^run (?:the )?(?:backtest|test)$/i.test(part.trim())?[{type:'backtest'}]:/^analyse results$|^analyze results$/i.test(part.trim())?[{type:'analyseResults'}]:null);if(!simple||simple.some(a=>a.type==='generateCode'))return null;out.push(...simple);}return out;
 }
 const manifest='Additional typed actions: {"type":"configure","settings":{market: one of '+MARKETS.join(', ')+', frame: '+FRAMES.join(', ')+', rule: '+RULES.join(', ')+', p: rule-specific numeric parameters (requires explicit rule), side:"both"|"long"|"short", candles:"1000"|"2000"|"5000"|"10000"|"20000"|"since2020", entryType:"market"|"limit"|"stop", riskPct:0.1–5, targetR:0.3–20, stopK:0.3–10, maxBars:1–1000, startBal:100–1e9, costs and execution fields '+Object.keys(NUM).join(', ')+'}}. Include only requested changes. Rule parameter definitions: '+JSON.stringify(Object.fromEntries(RULES.map(k=>[k,ST.RULES[k].p])))+'. Sequence requires 1m. Use configure then backtest for native strategies; never replace user strategy with a similar rule silently. {"type":"navigate","view":'+JSON.stringify(VIEWS)+'}; {"type":"openTool","tool":'+JSON.stringify(TOOLS)+'}; {"type":"layout","count":1–4}; {"type":"replay","trade":positive 1-based trade number}; {"type":"generateCode","language":"pine"|"python","kind":"indicator"|"strategy","prompt":"full user requirements"} creates a review-only code proposal, not an applied or executed script. {"type":"diagnose","editor":"pineSource"|"pycode"|"pyIndSource","suggest":boolean} opens diagnostics; sharing source requires consent. Never claim generated code has run. Actions execute in order. No arbitrary browser/DOM/network access, no live trade or account changes.';
 module.exports={action,local,manifest,MARKETS,FRAMES,RULES,NUM};
