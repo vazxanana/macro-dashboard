@@ -52,6 +52,7 @@ async function plan(prompt,env,deps={},context){
  const failure=/^(?:backtest |test )?(1|5|15)\s*(?:m(?:in(?:ute)?s?)?)\s+engulfing\s+fail(?:ure)?\s+(?:trade it and |trade it |with )?(?:target|rr|risk.reward)\s*1\s*:\s*(\d+(?:\.\d+)?)$/i.exec(prompt.trim());
  if(failure){const targetR=Number(failure[2]);return {actions:validatePlan([{type:'setup',rule:'engulffail',frame:failure[1]+'m',targetR,expiry:5},{type:'backtest'}]),reply:'I’ll test a defined engulfing failure: reverse after a later close beyond the opposite wick within five candles, enter at the next open, use the existing ATR stop and a '+targetR+'R target. The selected market, risk and costs stay unchanged.',source:'local'};}
  const local=parseLocal(prompt);if(local)return {actions:local,source:'local'};
+ const help=require('./_astraea-knowledge').localHelp(prompt);if(help)return {actions:[],reply:help.body,source:'knowledge-local',knowledge:[{id:help.id,source:help.source,reference:help.reference||null}]};
  const routes=require('./_tester-providers').configurations(env);
  const LLM=require('./_academy-llm');
  if(!routes.length||LLM.config(routes[0]).stop)throw Object.assign(Error('No AI provider is configured. Local commands remain available.'),{status:503});
