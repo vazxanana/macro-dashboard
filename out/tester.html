@@ -812,6 +812,18 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #multiChartGrid[data-count="1"] .replay-main-controls,#multiChartGrid[data-count="1"] .replay-main-status{display:none}
 
 #hyperionTranscript .pet-knowledge{display:block;color:#9ca8bc;font:500 10px/1.5 var(--sans);padding:0 8px;overflow-wrap:anywhere}
+
+#hyperionConsole .pet-repair{border:1px solid #454a56;border-radius:10px;background:#20232a;padding:10px;display:grid;gap:8px}
+#hyperionConsole .pet-repair[hidden],#hyperionConsole #petRepairOutput[hidden]{display:none!important}
+#hyperionConsole .pet-repair-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hyperionConsole .pet-repair label{display:grid;gap:5px;font-size:11px;color:#c6cbd6}
+#hyperionConsole .pet-repair select{max-width:100%;padding:6px;background:#15171b;color:#e4e7ed;border:1px solid #454a56;border-radius:6px}
+#hyperionConsole .pet-repair p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.5}
+#hyperionConsole .pet-repair-actions{display:flex;flex-wrap:wrap;gap:6px}
+#hyperionConsole #petRepairOutput{display:grid;gap:8px;min-width:0}
+#hyperionConsole #petRepairCode,#hyperionConsole #petRepairOriginal{box-sizing:border-box;width:100%;max-height:180px;overflow:auto;background:#111215;color:#dbe5ff;border:1px solid #363b47;border-radius:6px;padding:8px;font:500 11px/1.5 ui-monospace,monospace;white-space:pre}
+#hyperionConsole #petRepairCode{min-height:140px}
+#hyperionConsole .pet-debug-open{align-self:flex-start;color:var(--pet-accent);font-size:11px}
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -1756,7 +1768,7 @@ async function auditSignals(run,bars,options={}){
   $('#pineRun').onclick=async function(){
     if($('#run').disabled||$('#optRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return;}
     var market=$('#mkt').value,tf=$('#tf').value,n=Math.min(5000,Number($('#n').value)||5000),key=fingerprint(),code=pineText.value,settings=readForm();
-    this.disabled=$('#run').disabled=$('#runQuotes').disabled=true;
+    clearScriptFailure('pineSource');this.disabled=$('#run').disabled=$('#runQuotes').disabled=true;
     pineInfo.textContent='Loading candles…';$('#pinePlots').replaceChildren();
     try{
       var B=(await candles(market,tf,String(n))).slice(-5000);
@@ -1770,7 +1782,7 @@ async function auditSignals(run,bars,options={}){
         $('#challengeStatus').textContent='';$('#plotStatus').textContent='';
       }
       pineInfo.textContent=market+' · '+tf+' · '+B.length+' candles · '+(r?r.trades.length+' simulated trades · '+(r.skipped||0)+' skipped':data.plots.length+' plots · strategy results unchanged')+' · '+(data.notes||[]).join(' ');
-    }catch(e){pineInfo.textContent=e.message;}
+    }catch(e){pineInfo.textContent=e.message;recordScriptFailure('pineSource',code,e.message);}
     finally{this.disabled=$('#run').disabled=$('#runQuotes').disabled=false;}
   };
   $('#pyIndSource').addEventListener('input',function(){$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();});
@@ -1780,7 +1792,7 @@ async function auditSignals(run,bars,options={}){
     if(!$('#pyIndTrust').checked){status.textContent='Review the code and check the trust box first.';return;}
     var buttons=['run','optRun','pineRun','runQuotes','pyIndRun'].map(function(id){return $('#'+id);});
     if(buttons.some(function(b){return b.disabled;})){status.textContent='Wait for the current test.';return;}
-    buttons.forEach(function(b){b.disabled=true;});$('#pyIndCancel').hidden=false;$('#pyIndPlots').replaceChildren();
+    clearScriptFailure('pyIndSource');buttons.forEach(function(b){b.disabled=true;});$('#pyIndCancel').hidden=false;$('#pyIndPlots').replaceChildren();
     status.textContent='Loading candles…';
     try{
       var B=(await candles(market,tf,String(Math.min(20000,Number($('#n').value)||20000)))).slice(-20000);
@@ -1790,7 +1802,7 @@ async function auditSignals(run,bars,options={}){
       if(stamp!==fingerprint()||source!==$('#pyIndSource').value||!$('#pyIndTrust').checked)throw Error('Settings or source changed. Run again.');
       pinePlots({plots:d.plots.map(function(p){return {title:p.title,v:p.values};})},$('#pyIndPlots'));
       status.textContent=d.plots.length+' plots · '+B.length+' candles · strategy results unchanged';
-    }catch(e){status.textContent=e.message;}
+    }catch(e){status.textContent=e.message;recordScriptFailure('pyIndSource',source,e.message);}
     finally{buttons.forEach(function(b){b.disabled=false;});$('#pyIndCancel').hidden=true;}
   };
   (function(){
@@ -2049,6 +2061,15 @@ async function auditSignals(run,bars,options={}){
     bar.hidden=!stale; $('#kpis').classList.toggle('stale',stale); $('#out').classList.toggle('stale',stale);
   }
   function hideRunErr(){ var e=$('#runErr'); if(e)e.hidden=true; }
+  // Last actual interpreter failure, scoped to the exact source and editor.
+  var scriptFailures=Object.create(null);
+  function recordScriptFailure(id,source,error){
+    if($('#'+id).value!==source)return;
+    scriptFailures[id]={source:source,error:String(error||'Unknown error').slice(0,700)};
+    var event=new CustomEvent('astraea-script-failure',{detail:{id:id,error:scriptFailures[id].error}});
+    document.dispatchEvent(event);
+  }
+  function clearScriptFailure(id){delete scriptFailures[id];}
   function runFail(msg){
     if(last){ $('#runErrMsg').textContent=msg; $('#runErr').hidden=false; }
     else { $('#out').innerHTML='<div class="err-card" role="alert"><b>The test could not run.</b><p class="meta">'+esc(msg)+'</p><button type="button" class="btn" id="errRetry">Try again</button></div>'; $('#errRetry').onclick=function(){ $('#run').click(); }; }
@@ -2437,7 +2458,7 @@ async function auditSignals(run,bars,options={}){
     if (py && !$('#pyTrust').checked) { $('#out').textContent = 'Review the Python code, then check the trust box before running it.'; $('#pyTrust').focus(); return; }
     if ($('#optRun').disabled) { $('#out').textContent = 'Wait for the optimisation to finish or cancel it first.'; return; }
     var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…'; $('#kpis').classList.add('busy'); $('#kpis').setAttribute('aria-busy','true'); hideRunErr(); window.__t0=performance.now(); paintStatus(null,true);
-    if (isPy()) PYCODE = $('#pycode').value;
+    if (isPy()){PYCODE = $('#pycode').value;clearScriptFailure('pycode');}
     var groups=null;
     var input=file ? file.text().then(function(text){var parsed=ST.readQuotes(text,ST.TF_SEC[tf]);groups=parsed.groups;return parsed.bars;}) : candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); });
     return input.then(function (B) {
@@ -2450,7 +2471,7 @@ async function auditSignals(run,bars,options={}){
       r.bars=B; r.tickSource=!!file; r.quoteGroups=groups; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { runFail(r.error); return; }
       r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
-    }).catch(function (e) { runFail(e.message || String(e)); })
+    }).catch(function (e) { if(py)recordScriptFailure('pycode',code,e.message||String(e));runFail(e.message || String(e)); })
       .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }
   $('#cancelPythonRun').onclick=function(){ window.CPPY.cancel(); };
@@ -3019,7 +3040,7 @@ async function auditSignals(run,bars,options={}){
     var saturn=root.dataset.companion==='saturn',name=saturn?'Saturn':'Hyperion';
     var avatar='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="petAura"><stop stop-color="'+(saturn?'#819ecf':'#9257e8')+'" stop-opacity=".3"/><stop offset="1" stop-color="#17191f" stop-opacity="0"/></radialGradient><radialGradient id="petSphere" cx=".32" cy=".24" r=".76"><stop stop-color="'+(saturn?'#667084':'#48345f')+'"/><stop offset=".38" stop-color="#191d27"/><stop offset="1" stop-color="#030405"/></radialGradient><linearGradient id="petMetal"><stop stop-color="#4b566b"/><stop offset=".45" stop-color="'+(saturn?'#e1eaff':'#d6bcff')+'"/><stop offset="1" stop-color="#737c94"/></linearGradient></defs><circle class="pet-halo" cx="50" cy="50" r="49" fill="url(#petAura)"/><g class="pet-orbit"><circle cx="50" cy="50" r="43" fill="none" stroke="var(--pet-soft)" stroke-opacity=".42" stroke-width=".65" stroke-dasharray="3 8"/><circle cx="50" cy="7" r="2.5" fill="var(--pet-accent)"/><circle cx="50" cy="93" r="1.4" fill="var(--pet-accent)"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><ellipse cx="50" cy="50" rx="44" ry="'+(saturn?'17':'25')+'" stroke-width="3" opacity=".65"/><ellipse cx="50" cy="50" rx="48" ry="'+(saturn?'20':'28')+'" stroke-width="1" opacity=".42"/></g><circle cx="50" cy="50" r="30" fill="url(#petSphere)" stroke="var(--pet-soft)" stroke-width="1"/><path d="M25 36Q50 22 75 36" fill="none" stroke="#dce5ff" stroke-opacity=".18"/><g class="pet-face" fill="var(--pet-accent)"><rect x="36" y="43" width="5" height="10" rx="2.5"/><rect x="59" y="43" width="5" height="10" rx="2.5"/><path d="M46 60Q50 63 54 60" fill="none" stroke="var(--pet-accent)" stroke-width="1.4" stroke-linecap="round"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><path d="M6 50A44 '+(saturn?'17':'25')+' 0 0 0 94 50" stroke-width="3"/><path d="M2 50A48 '+(saturn?'20':'28')+' 0 0 0 98 50" stroke-width="1" opacity=".8"/></g></svg><span class="pet-signal"></span>';
     root.setAttribute('aria-label',name+' workspace assistant');
-    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask about a strategy, chart, or completed test.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
+    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask about a strategy, chart, or completed test.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><section id="hyperionRepair" class="pet-repair" hidden aria-label="Code diagnostics"><div class="pet-repair-top"><strong>Code diagnostics</strong><button type="button" id="petRepairClose" aria-label="Close code diagnostics">×</button></div><label>Source <select id="petRepairTarget"><option value="pineSource">Pine editor</option><option value="pycode">Python strategy</option><option value="pyIndSource">Python indicator</option></select></label><p id="petRepairStatus" role="status"></p><div class="pet-repair-actions"><button type="button" id="petInspect">Check code</button><button type="button" id="petSuggest">Suggest a fix</button></div><div id="petRepairOutput" hidden><p id="petRepairExplanation"></p><details><summary>Original source</summary><pre id="petRepairOriginal"></pre></details><label for="petRepairCode">Suggested replacement</label><textarea id="petRepairCode" readonly spellcheck="false"></textarea><div class="pet-repair-actions"><button type="button" id="petCopyFix">Copy suggestion</button><button type="button" id="petApplyFix">Apply to editor</button></div></div></section><button type="button" id="petDebugOpen" class="pet-debug-open">Inspect / repair code ↗</button><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
     document.body.append(root);
     $('#hyperionPet').setAttribute('aria-label','Open '+name+' assistant');$('#hyperionPet').title=name+' · Workspace assistant';
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript');
@@ -3072,6 +3093,53 @@ async function auditSignals(run,bars,options={}){
       report.append(h,p);$('#hyperionNotes').append(report);
     }
     pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();$('#hyperionPrompt').focus();}};
+    // Diagnostics never send source until the user explicitly requests sharing.
+    // Generated Python is never executed by this repair flow.
+    var repair=$('#hyperionRepair'),repairTarget=$('#petRepairTarget'),repairStatus=$('#petRepairStatus'),repairEpoch=0,repairProposal=null,repairSnapshot=null,repairLock=false;
+    function editorId(){return selectedTool==='pineLab'?'pineSource':selectedTool==='pythonIndicator'?'pyIndSource':isPy()?'pycode':null;}
+    function kindFor(id,source){return id==='pineSource'?(/^\s*strategy\s*\(/m.test(source)?'strategy':'indicator'):id==='pycode'?'strategy':'indicator';}
+    function readRepair(){var id=repairTarget.value,source=$('#'+id).value;return {id:id,source:source,language:id==='pineSource'?'pine':'python',kind:kindFor(id,source)};}
+    function resetRepair(){repairEpoch++;repairProposal=null;repairSnapshot=null;$('#petRepairOutput').hidden=true;$('#petRepairCode').value='';$('#petApplyFix').disabled=true;}
+    function openRepair(id){resetRepair();repair.hidden=false;if(id)repairTarget.value=id;var d=readRepair(),f=scriptFailures[d.id];repairStatus.textContent=f&&f.source===d.source?'Last execution error: '+f.error:'Check the current editor or request a review-only suggestion.';repair.scrollIntoView({block:'nearest'});}
+    function inspectSource(d){
+      var f=scriptFailures[d.id],actual=f&&f.source===d.source?f.error:null;
+      if(!d.source.trim())return {error:'Editor is empty.',actual:actual,check:'No source'};
+      if(d.language==='python')return {error:actual,actual:actual,check:actual?'Recorded runtime error.':'No recorded runtime error for this exact source. Python requires review and explicit trust before execution; it has not been run.'};
+      try{
+        if(window.AstraeaHTF.requirements(d.source).length)return {error:actual,actual:actual,check:'External market series need historical comparison data. Local synthetic test skipped.'};
+        checkPineDraft({code:d.source,kind:d.kind});
+        return {error:actual,actual:actual,check:'Synthetic Pine check passed. Real-market behavior and intended strategy still require review.'};
+      }catch(e){return {error:String(e.message||e),actual:actual,check:'Synthetic Pine check failed: '+String(e.message||e)};}
+    }
+    $('#petDebugOpen').onclick=function(){openRepair(editorId());};$('#petRepairClose').onclick=function(){resetRepair();repair.hidden=true;};repairTarget.onchange=function(){openRepair(repairTarget.value);};
+    document.addEventListener('astraea-script-failure',function(e){if(!repairLock){openRepair(e.detail.id);if(!panel.hidden)message('assistant','The editor reported an error. Open Code diagnostics to inspect it and request a suggested fix.');}});
+    $('#petInspect').onclick=function(){if(repairLock)return;resetRepair();var d=readRepair(),result=inspectSource(d);repairStatus.textContent=(result.actual?'Actual error: '+result.actual+' · ':'')+result.check;};
+    $('#petSuggest').onclick=async function(){
+      if(repairLock)return;var d=readRepair();if(!d.source.trim()){repairStatus.textContent='Paste code into the selected editor first.';return;}
+      if(d.source.length>20000){repairStatus.textContent='The AI request currently accepts 20,000 characters. Your full source is preserved; inspect locally or select a smaller section in the code lab.';return;}
+      var result=inspectSource(d);
+      if(!window.confirm('Share this exact source and diagnostic with the configured AI provider for a proposed fix? No market data or account details are sent. This uses AI allowance.'))return;
+      resetRepair();var epoch=repairEpoch;repairLock=true;$('#petSuggest').disabled=$('#petInspect').disabled=true;repairStatus.textContent='Generating a review-only code suggestion…';
+      try{
+        var reply=await api({action:'aiCode',operation:'debug',language:d.language,kind:d.kind,source:d.source,shareSource:true,prompt:'Diagnose and propose a minimal complete repair. Preserve intended trading logic; explain the cause and any behavior changes. Do not invent missing market data or claim tests were run. '+(result.actual?'Actual error: '+result.actual+'; ':'')+result.check});
+        if(epoch!==repairEpoch||$('#'+d.id).value!==d.source){repairStatus.textContent='Source changed. Request a fresh suggestion.';return;}
+        if(reply.requiresReview!==true||reply.operation!=='debug'||reply.language!==d.language||reply.kind!==d.kind||typeof reply.code!=='string'||!reply.code.trim())throw Error('Invalid repair response.');
+        repairSnapshot=d;repairProposal=reply;
+        $('#petRepairOriginal').textContent=d.source;$('#petRepairCode').value=reply.code;$('#petRepairExplanation').textContent=reply.explanation||'Review proposed changes.';
+        $('#petRepairOutput').hidden=false;var canApply=true,check='Python suggestion not executed. Review and trust it before running.';
+        if(d.language==='pine'){try{if(window.AstraeaHTF.requirements(reply.code).length){check='External data required; synthetic validation skipped.';}else{checkPineDraft({code:reply.code,kind:d.kind});check='Suggested code passed the synthetic Pine check.';}}catch(e){canApply=false;check='Suggested code still fails the synthetic check: '+e.message;}}
+        $('#petApplyFix').disabled=!canApply;repairStatus.textContent=check+' Original source unchanged.';message('assistant','Code suggestion ready. '+check);
+      }catch(e){if(epoch===repairEpoch)repairStatus.textContent=e.message||'Repair unavailable.';}finally{repairLock=false;$('#petSuggest').disabled=$('#petInspect').disabled=false;}
+    };
+    $('#petCopyFix').onclick=async function(){if(!repairProposal)return;try{await navigator.clipboard.writeText(repairProposal.code);repairStatus.textContent='Suggestion copied.';}catch(e){$('#petRepairCode').focus();$('#petRepairCode').select();repairStatus.textContent='Select and copy the suggested source.';}};
+    $('#petApplyFix').onclick=function(){
+      var d=repairSnapshot,r=repairProposal;if(!d||!r||$('#petApplyFix').disabled)return;
+      if($('#'+d.id).value!==d.source){repairStatus.textContent='Original source changed. Request a new suggestion.';return;}
+      if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled){repairStatus.textContent='Wait for the current test.';return;}
+      if(!window.confirm('Replace the selected editor with the proposed source? The original remains in this review. No code will run automatically.'))return;
+      if(d.id==='pineSource'){setPine(r.code);}else if(d.id==='pyIndSource'){$('#pyIndSource').value=r.code;$('#pyIndSource').dispatchEvent(new Event('input',{bubbles:true}));$('#pyIndTrust').checked=false;}else{PYCODE=r.code;$('#pycode').value=r.code;$('#pyTrust').checked=false;$('#pycode').dispatchEvent(new Event('input',{bubbles:true}));}
+      clearScriptFailure(d.id);$('#petApplyFix').disabled=true;repairStatus.textContent='Suggestion applied. Review the code before executing it.';message('assistant','Applied the suggested code to the editor. No test has been started.');
+    };
     function resultText(r){var st=r.stats||{};return (r.market||'Selected market')+' · '+r.frame+' · '+r.n+' candles · '+r.trades.length+' simulated trades'+(Number.isFinite(st.winRate)?' · Win rate '+(100*st.winRate).toFixed(1)+'%':'')+(r.account?' · Return '+(100*r.account.ret).toFixed(2)+'%':'')+'.';}
     function applySetup(a){
       if(a.rule!=='engulffail'||!ST.RULES[a.rule]||!TFS.some(t=>t[0]===a.frame)||!Number.isFinite(a.targetR)||a.targetR<.3||a.targetR>20||!Number.isInteger(a.expiry)||a.expiry<1||a.expiry>50)throw Error('Unsupported setup. Nothing was changed.');
@@ -3087,6 +3155,7 @@ async function auditSignals(run,bars,options={}){
       if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
         message('assistant',lastTask?lastTask.message:$('#run').disabled||$('#optRun').disabled?'A workspace task is currently running.':chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.');return;
       }
+      if(/^(?:check|inspect|debug|repair|fix|find errors in) (?:the |my )?(?:pine|python|indicator|strategy|code|script)(?: (?:code|script|strategy|indicator|errors?))?[?!. ]*$/i.test(request)){var lower=request.toLowerCase();openRepair(lower.includes('pine')?'pineSource':lower.includes('python')&&lower.includes('indicator')?'pyIndSource':lower.includes('python')?'pycode':editorId());message('assistant','I can inspect the selected source and propose a repair. Click Check code or Suggest a fix in Code diagnostics.');return;}
       working(true);status.textContent='Planning…';
       try{
         var ctx='Market: '+$('#mkt').value+'; timeframe: '+$('#tf').value+'; rule: '+$('#rule').value+'; target R: '+$('#targetR').value+'; last task: '+(lastTask?.message||'none')+'\n'+recent;
