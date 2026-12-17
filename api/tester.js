@@ -149,9 +149,8 @@ async function handle(req, res, d = {}) {
       if (b.action === 'hyperionRead') return res.status(200).json((await read()).hyperion || empty());
       if (b.action === 'hyperionPlan') {
         try {
-          const actions = H.parseLocal(b.prompt);
-          return res.status(actions ? 200 : 422).json(actions ? {actions} : {error:'This command is not supported by the local engine yet.'});
-        } catch (e) { return res.status(400).json({error:e.message}); }
+          return res.status(200).json(await H.plan(b.prompt,env,d));
+        } catch (e) { return res.status([400,422,429,503].includes(e.status)?e.status:400).json({error:e.message}); }
       }
       if (!['hyperionSave','hyperionUndo'].includes(b.action)) return res.status(400).json({error:'Unsupported Hyperion action'});
       if (!Number.isSafeInteger(b.expectedRevision) || b.expectedRevision < 0) return res.status(400).json({error:'Invalid revision'});
