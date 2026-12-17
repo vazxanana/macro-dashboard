@@ -6,6 +6,12 @@ const {configurations}=require('./_tester-providers.js');
 const operations=new Set(['generate','modify','debug','convert','review','verify']);
 const languages=new Set(['python','pine']);
 const kinds=new Set(['strategy','indicator']);
+function parseCodeReply(text){
+ if(typeof text!=='string')return {ok:false};
+ const trimmed=text.trim();
+ const fenced=/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(trimmed);
+ try{return schema.parseRaw(fenced?fenced[1].trim():trimmed);}catch{return {ok:false};}
+}
 async function code(body,env,res,deps={}){
  const fail=(status,error)=>res.status(status).json({error});
  const {operation,language,kind,prompt,source}=body;
@@ -33,11 +39,12 @@ async function code(body,env,res,deps={}){
   a=await require('./_tester-routing.js').completeRouted(routes,{system,prompt:input,maxTokens:4000,cap:'feature',long:true},{store,complete:deps.complete||LLM.complete},limits);
  }catch{return fail(503,'AI code assistant unavailable.');}
  if(a?.skipped==='budget')return fail(429,'AI allowance reached.');
- if(!a||a.error||a.fake||a.available===false||a.stop==='length')return fail(503,'No complete AI response.');
- const parsed=schema.parseRaw(a.text);
+ if(a?.stop==='length')return fail(503,'AI output was truncated. Request a smaller script or increase the configured output allowance.');
+ if(!a||a.error||a.fake||a.available===false)return fail(503,'AI provider did not return a usable response. Check the AI provider and allowance settings.');
+ const parsed=parseCodeReply(a.text);
  const x=parsed.value;
- if(!parsed.ok||!x||Object.keys(x).sort().join(',')!=='code,explanation'||typeof x.code!=='string'||!x.code.trim()||x.code.length>20000||typeof x.explanation!=='string'||x.explanation.length>4000)return fail(422,'Invalid code draft.');
+ if(!parsed.ok||!x||Object.keys(x).sort().join(',')!=='code,explanation'||typeof x.code!=='string'||!x.code.trim()||x.code.length>20000||typeof x.explanation!=='string'||x.explanation.length>4000)return fail(422,'The AI returned an invalid code draft. No code was applied. Try a shorter, more specific request.');
  if(['review','verify'].includes(operation)&&x.code!==source)return fail(422,'Reviewer attempted to change the source. No changes applied.');
  return res.status(200).json({code:x.code,explanation:x.explanation,language,kind,operation,provider:a.routedProvider||null,requiresReview:true,independent:operation==='verify'});
 }
-module.exports={code};
+module.exports={code,parseCodeReply};

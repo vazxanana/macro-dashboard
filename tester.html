@@ -728,6 +728,15 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 @media(prefers-reduced-motion:reduce){.hyperion-hole b,#hyperionPanel[data-working="true"] .hyperion-hole b{animation:none}}
 #hyperionConsole{box-sizing:border-box;width:min(380px,calc(100vw - 48px));max-height:min(65vh,calc(100dvh - 150px));overflow:auto;background:#1b1b20;border:1px solid #494354;border-radius:14px;padding:16px;box-shadow:0 8px 30px #0008}
 #hyperionConsole[hidden]{display:none!important}#hyperionPanel button{cursor:pointer}#hyperionPanel input{color:#fff;background:#121218}#hyperionPanel .hyperion-name{color:#f1f2f7!important} @media(max-width:600px){#hyperionPanel{right:12px;bottom:76px}#hyperionConsole{width:min(380px,calc(100vw - 24px))}}#hyperionConsole header{display:flex;justify-content:space-between;align-items:center}#hyperionConsole small{color:#a59bbd}#hyperionForm{display:grid;gap:8px;margin:12px 0}#hyperionPrompt{background:#121218;color:#fff;border:1px solid #494354;border-radius:8px;padding:10px;width:100%;box-sizing:border-box}#hyperionNotes article{border:1px solid #494354;border-radius:8px;padding:8px;margin:6px 0;overflow-wrap:anywhere}
+
+#hyperionPanel[data-companion=saturn] .hyperion-hole{perspective:160px;animation:saturnFloat 4s ease-in-out infinite;}
+#hyperionPanel[data-companion=saturn] .hyperion-hole i{background:radial-gradient(ellipse at 30% 24%,#858995 0%,#343741 22%,#14161c 45%,#030405 75%);box-shadow:inset -5px -4px 9px #000,0 0 8px #b2b6c52b;}
+#hyperionPanel[data-companion=saturn] .hyperion-hole b{inset:12px -4px;border:4px double #b2b7c5;border-left-color:#565c69;border-right-color:#f0f2fa;transform:rotate(-26deg) scaleY(.78);animation:saturnPrecess 7s ease-in-out infinite;}
+#hyperionPanel[data-companion=saturn] .hyperion-hole::after{content:"";position:absolute;inset:17px 0;border-radius:50%;border-bottom:1px solid #e6eaf4;transform:rotate(-26deg);opacity:.65;pointer-events:none;}
+#hyperionPanel[data-working=true][data-companion=saturn] .hyperion-hole{animation-duration:1.6s}#hyperionPanel[data-working=true][data-companion=saturn] .hyperion-hole b{animation-duration:2s}
+@keyframes saturnFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes saturnPrecess{0%,100%{transform:rotate(-26deg) scaleY(.78)}50%{transform:rotate(-14deg) scaleY(1.03)}}
+@media(prefers-reduced-motion:reduce){#hyperionPanel[data-companion=saturn] .hyperion-hole,#hyperionPanel[data-companion=saturn] .hyperion-hole b{animation:none!important}}
 </style>
 </head>
 <body class="lab" data-astraea-native>
@@ -2951,6 +2960,8 @@ async function auditSignals(run,bars,options={}){
       try{
         var plan=await api({action:'hyperionPlan',prompt:$('#hyperionPrompt').value}); refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
+        if(plan.reply){var bubble=document.createElement('article');bubble.textContent=plan.reply;$('#hyperionNotes').append(bubble);}
+        if(!plan.actions.length){status.textContent='Ready';$('#hyperionPrompt').value='';return;}
         status.textContent='Executing validated plan…';
         var changes=plan.actions.filter(function(a){return ['chart','focus','note','riskWidget'].includes(a.type);});
         if(changes.length){state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,changes)});render();}
