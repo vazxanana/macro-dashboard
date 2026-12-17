@@ -69,9 +69,10 @@ test('limit order cannot claim a same-bar TP that may have occurred before its e
  const B=executionFixture({21:{open:100,high:104,low:98.5,close:100},22:{open:100,high:104,low:99.5,close:100}});
  const r=execute(bracket('long',98,102,',limit=99'),B);assert.equal(r.trades.length,1);assert.equal(r.trades[0].entry,99);assert.equal(r.trades[0].j,22);
 });
-test('unsupported stop-limit and incomplete trailing configuration fail explicitly',()=>{
+test('stop-limit activation waits for a later candle; incomplete trailing configuration fails explicitly',()=>{
  const B=executionFixture();
- assert.throws(()=>execute(bracket('long',98,102,',limit=99,stop=101'),B),/Stop-limit/);
+ assert.equal(execute(bracket('long',98,102,',limit=99,stop=101'),B).trades.length,0);
+ const activated=execute(bracket('long',98,102,',limit=99,stop=101'),executionFixture({21:{high:101.5,low:98.5},22:{low:98.5},23:{high:103}}));assert.equal(activated.trades[0].i,22);assert.equal(activated.trades[0].entry,99);
  assert.throws(()=>execute('if bar_index == 20\n    strategy.entry("L",strategy.long)\n    strategy.exit("X","L",stop=98,trail_offset=10)',B),/Trailing exit requires/);
 });
 test('partial bracket reservations fill half at target and remaining half at stop',()=>{
@@ -114,4 +115,10 @@ test('version-pinned Pine libraries expose only exported functions with isolated
  const q=P.run('pine',source,B,opts);assert.deepEqual(q.plots[0].v,B.map(b=>b.close*2));
  assert.throws(()=>P.run('pine',source.replace('lib.double','lib.helper'),B,opts),/export not found/);
  assert.throws(()=>P.run('pine',source.replace('/2 as','/3 as'),B,opts),/requires its exact version source/);
+});
+
+test('Pine pyramiding retains separate fills, average price and partial close quantity',()=>{
+ const B=executionFixture({22:{open:101,high:101.5,low:100.5,close:101}});
+ const code='strategy("Pyramid",pyramiding=2)\nif bar_index == 20 or bar_index == 21 or bar_index == 22\n    strategy.entry("L",strategy.long,qty=2)\n    strategy.exit("X","L",stop=98)\nif bar_index == 23\n    strategy.close("L",qty=1)\nplot(strategy.position_size)\nplot(strategy.position_avg_price)';
+ const q=P.run('pine',code,B,{scriptFirst:true,pointValue:1});assert.equal(q.plots[0].v[22],4);assert.equal(q.plots[1].v[22],100.5);assert.equal(q.plots[0].v[23],4);assert.equal(q.plots[0].v[24],3);assert.equal(q.strategy.trades.filter(t=>t.why==='script').reduce((n,t)=>n+t.qty,0),1);assert.equal(q.strategy.trades.reduce((n,t)=>n+t.qty,0),4);
 });
