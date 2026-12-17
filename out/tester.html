@@ -745,6 +745,16 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #hyperionConsole .pet-footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px}#hyperionConsole .pet-footer button,#hyperionClose{background:#242832;color:#c6cedc;border:1px solid #404653;border-radius:8px;padding:6px 9px;font-size:11px}#hyperionConsole button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){#hyperionPanel{right:12px;bottom:76px}#hyperionConsole{width:min(420px,calc(100vw - 24px))}.hyperion-hole{width:53px;height:53px}#hyperionPanel #hyperionPet{padding:5px 10px 5px 5px}}
 @media(prefers-reduced-motion:reduce){#hyperionPanel *,#hyperionPanel *::before{animation:none!important;transition:none!important}}
+
+#replay{background:#191b20;border:1px solid #393e48;border-radius:12px;padding:14px;margin:12px 0;color:#e5e7ed}
+.trade-replay-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.trade-replay-head h2{font-size:17px;margin:5px 0}.trade-replay-head>strong{font-size:21px}
+.trade-field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:10px 0}.trade-field{display:grid;gap:4px;padding:9px;background:#23262d;border:1px solid #353943;border-radius:7px;min-width:0}.trade-field span{font-size:10px;color:#a6afbd}.trade-field strong{font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.trade-replay-controls{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}#candles svg{display:block;width:100%;height:auto}
+#hyperionPanel{position:static;display:inline-flex;flex-direction:row;align-items:center;z-index:auto;flex:none}
+#hyperionPanel #hyperionPet{padding:3px 8px 3px 4px;border-radius:12px;gap:6px;box-shadow:none}
+#hyperionPanel .hyperion-hole{width:37px;height:37px}#hyperionPanel .pet-caption{display:none}#hyperionPanel .hyperion-name{font-size:11px}
+#hyperionConsole{position:fixed;right:24px;bottom:64px;z-index:2147483000}
+@media(max-width:600px){#hyperionPanel #hyperionPet{padding:3px 5px;gap:3px}#hyperionPanel .hyperion-hole{width:30px;height:30px}#hyperionPanel .pet-open{display:none}#hyperionConsole{right:12px;bottom:76px}}
 #multiChartGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 #multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{grid-template-columns:minmax(0,var(--compare-split,50%)) minmax(0,1fr);align-items:start}
 #multiChartGrid[data-count="3"] #priceDesk{grid-row:span 2;align-self:stretch}
@@ -1463,39 +1473,39 @@ async function auditSignals(run,bars,options={}){
     tr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14M5 12h14M5 18h9"/></svg>' };
   var head = function (icon, title, extra) { return '<h2 class="ch"><i class="chip" aria-hidden="true">' + icon + '</i>' + title + '<span class="sp"></span>' + (extra || '') + '</h2>'; };
   function replayTrade(index) {
-    if (!last || !last.bars || !last.trades[index]) return;
-    var t=last.trades[index], B=last.bars, box=$('#replay');
+    if(!last||!last.bars||!last.trades[index])return;
+    var t=last.trades[index],B=last.bars,box=$('#replay'),price=function(v){return Number.isFinite(v)?String(v):'Not defined';},stamp=function(v){return Number.isFinite(v)?new Date(v*1000).toISOString().replace('T',' ').replace('.000Z',' UTC').replace('Z',' UTC'):'Not recorded';};
+    if(!B[t.i]||!B[t.j])return;
+    var initialRisk=Number.isFinite(t.stop)?Math.abs(t.entry-t.stop):null,plannedR=initialRisk>0&&Number.isFinite(t.target)?t.dir*(t.target-t.entry)/initialRisk:null;
+    var field=function(label,value){return '<div class="trade-field"><span>'+esc(label)+'</span><strong>'+esc(String(value))+'</strong></div>';};
     box.hidden=false;
-    box.innerHTML='<h2>Trade replay · '+(t.dir>0?'Long':'Short')+'</h2><p id="tradeWhy" class="meta"></p><div id="candles"></div>'+
-      '<label class="fl"><span id="barLabel"></span><input id="cursor" type="range" min="'+t.i+'" max="'+t.j+'" value="'+t.i+'"></label>'+
-      '<button class="btn" type="button" id="backBar">Previous</button> <button class="btn" type="button" id="nextBar">Next candle</button> <button class="btn" type="button" id="exitBar">Show exit</button><p id="replayStats" role="status" class="meta"></p>';
-    $('#tradeWhy').textContent=t.read || 'Signal from the selected entry rule.';
-    var slider=$('#cursor'), price=function(v){return Number(v.toPrecision(7));};
-    function draw() {
-      var end=+slider.value, start=Math.max(0,end-47), visible=B.slice(start,end+1);
-      var lo=Math.min(t.stop,t.target,...visible.map(function(b){return b.low;})),hi=Math.max(t.stop,t.target,...visible.map(function(b){return b.high;}));
-      var y=function(p){return (190-175*(p-lo)/(hi-lo||1)).toFixed(2);};
-      var svg='<svg viewBox="0 0 620 210" width="100%" role="img" aria-label="Candles through the selected time, entry, initial stop and target">';
-      [35,70,105,140,175].forEach(function(h){svg+='<path stroke="#2A2A2A" d="M0 '+h+'H490"/>';});
-      visible.forEach(function(b,k){
-        var x=8+10*k, color=b.close>=b.open?'#21C81D':'#FF5A4A';
-        svg+='<path stroke="'+color+'" d="M'+x+' '+y(b.high)+'V'+y(b.low)+'"/><rect x="'+(x-3)+'" width="6" y="'+y(Math.max(b.open,b.close))+'" height="'+Math.max(1,Math.abs(y(b.open)-y(b.close)))+'" fill="'+color+'"/>';
-      });
-      [['Entry',t.entry,'currentColor'],['Stop',t.stop,'#FF5A4A'],['Target',t.target,'#21C81D']].forEach(function(line){
-        var h=y(line[1]);
-        svg+='<path stroke="'+line[2]+'" stroke-dasharray="4 3" d="M0 '+h+'H490"/><text x="495" y="'+(+h+4)+'" font-size="12" fill="'+line[2]+'">'+line[0]+' '+price(line[1])+'</text>';
-      });
+    box.innerHTML='<div class="trade-replay-head"><div><span class="meta">TRADE #'+(index+1)+' · '+esc(last.market)+' · '+esc(last.frame)+'</span><h2>'+(t.dir>0?'Long':'Short')+' execution review</h2></div><strong class="'+(t.R>0?'up':'dn')+'">'+sgn(t.R,3)+' R</strong></div><p id="tradeWhy" class="meta"></p><div class="trade-field-grid">'+field('Entry fill',price(t.entry))+field('Initial stop loss',price(t.stop))+field('Take profit',price(t.target))+field('Actual exit',price(t.exit))+field('Final active stop',price(t.finalStop??t.stop))+field('Planned reward / risk',Number.isFinite(plannedR)?plannedR.toFixed(3)+' R':'Not defined')+field('Entry timestamp',stamp(t.t0))+field('Exit timestamp',stamp(t.t1))+field('Candles held',t.j-t.i+1)+field('Exit reason',t.why)+field('Gross return',Number.isFinite(t.gross)?sgn(t.gross,3)+' R':'Not recorded')+field('Net costs',Number.isFinite(t.costR)?fx(t.costR,3)+' R':'Not recorded')+field('P/L (account currency)',price(t.money))+field('Position units',price(t.units))+'</div><p class="meta">Simulation fills, not broker executions. Candle-mode timestamps identify the recorded bar, not an exact intrabar fill time. If both stop and target are touched, the native candle engine assumes stop first.</p><div id="candles"></div><div class="trade-replay-controls"><button class="btn small" id="entryBar" type="button">Entry candle</button><button class="btn small" id="backBar" type="button">Previous</button><button class="btn small" id="nextBar" type="button">Next candle</button><button class="btn small" id="exitBar" type="button">Exit candle</button></div><label class="fl"><span id="barLabel"></span><input id="cursor" type="range" min="'+t.i+'" max="'+t.j+'" value="'+t.i+'"></label><div class="trade-field-grid" id="tradeOHLC"></div><p id="replayStats" role="status" class="meta"></p>';
+    $('#tradeWhy').textContent=t.read||'Signal from the selected entry rule.';
+    var slider=$('#cursor');
+    function draw(){
+      var end=+slider.value,start=Math.max(0,Math.min(t.i-12,end-47)),visible=B.slice(start,end+1);
+      if(visible.length>160){start=end-159;visible=B.slice(start,end+1);}
+      var levels=[['Entry',t.entry,'#a5c9ff'],['SL',t.stop,'#ff687a'],['TP',t.target,'#4fd3a3']].filter(x=>Number.isFinite(x[1]));
+      if(end===t.j&&Number.isFinite(t.exit))levels.push(['Exit',t.exit,'#f6d38d']);
+      if(end===t.j&&Number.isFinite(t.finalStop)&&t.finalStop!==t.stop)levels.push(['Final SL',t.finalStop,'#f5a4c7']);
+      var prices=visible.flatMap(b=>[b.low,b.high]).concat(levels.map(x=>x[1])),lo=Math.min(...prices),hi=Math.max(...prices),pad=(hi-lo)*.08||.01;lo-=pad;hi+=pad;
+      var W=760,H=300,plot=540,dx=plot/visible.length,X=k=>(k-start+.5)*dx,Y=p=>18+254*(hi-p)/(hi-lo);
+      var svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Trade candles with entry, stop loss, take profit and exit"><rect width="100%" height="100%" fill="#14161a" rx="10"/>';
+      for(var q=0;q<5;q++){var v=hi-(hi-lo)*q/4;svg+='<path stroke="#30343c" stroke-dasharray="3 5" d="M0 '+Y(v)+'H'+plot+'"/><text x="'+(plot+8)+'" y="'+(Y(v)+3)+'" font-size="10" fill="#777f8c">'+v.toPrecision(6)+'</text>';}
+      if(t.i>=start&&t.i<=end)svg+='<rect data-entry-candle="true" x="'+(X(t.i)-dx/2)+'" y="8" width="'+dx+'" height="270" fill="#6ca7fa" opacity=".17"/>';
+      if(t.j>=start&&t.j<=end)svg+='<rect data-exit-candle="true" x="'+(X(t.j)-dx/2)+'" y="8" width="'+dx+'" height="270" fill="#ffd38e" opacity=".16"/>';
+      visible.forEach(function(b,k){var x=X(start+k),color=b.close>=b.open?'#38bba4':'#e65c6e';svg+='<path stroke="'+color+'" d="M'+x+' '+Y(b.high)+'V'+Y(b.low)+'"/><rect x="'+(x-dx*.31)+'" width="'+(dx*.62)+'" y="'+Y(Math.max(b.open,b.close))+'" height="'+Math.max(1,Math.abs(Y(b.open)-Y(b.close)))+'" fill="'+color+'"/>';});
+      var labels=levels.map(l=>({name:l[0],value:l[1],color:l[2],y:Y(l[1])})).sort((a,b)=>a.y-b.y);
+      var prev=0;labels.forEach(function(l){l.ly=Math.max(l.y,prev+17);prev=l.ly;});var shift=Math.max(0,prev-286);labels.forEach(function(l){var y=l.y,ly=l.ly-shift;svg+='<path data-trade-level="'+esc(l.name)+'" stroke="'+l.color+'" stroke-dasharray="5 4" d="M0 '+y+'H'+plot+'L'+(plot+10)+' '+ly+'"/><rect x="'+(plot+12)+'" y="'+(ly-10)+'" width="200" height="17" rx="3" fill="#20242c"/><text x="'+(plot+17)+'" y="'+(ly+2)+'" font-size="10" fill="'+l.color+'">'+esc(l.name+' '+price(l.value))+'</text>';});
+      if(t.i>=start&&t.i<=end)svg+='<circle cx="'+X(t.i)+'" cy="'+Y(t.entry)+'" r="5" fill="#a5c9ff" stroke="#101218" stroke-width="2"/>';
+      if(t.j>=start&&t.j<=end)svg+='<circle cx="'+X(t.j)+'" cy="'+Y(t.exit)+'" r="5" fill="#f6d38d" stroke="#101218" stroke-width="2"/>';
       $('#candles').innerHTML=svg+'</svg>';
-      $('#barLabel').textContent=day(B[end].time)+' UTC · Candle '+(end-t.i+1)+' of '+(t.j-t.i+1)+' · O '+price(B[end].open)+' H '+price(B[end].high)+' L '+price(B[end].low)+' C '+price(B[end].close);
-      $('#backBar').disabled=end===t.i; $('#nextBar').disabled=end===t.j;
-      $('#replayStats').textContent='Entry '+price(t.entry)+' · Initial stop '+price(t.stop)+' · Target '+price(t.target)+
-         (end===t.j?' · Exit '+price(t.exit)+' ('+t.why+') · Net '+sgn(t.R,2)+'R · Costs '+fx(t.costR,3)+'R':' · Close '+price(B[end].close));
+      var bar=B[end];$('#barLabel').textContent=stamp(bar.time)+' · Candle '+(end-t.i+1)+' / '+(t.j-t.i+1);
+      $('#tradeOHLC').innerHTML=field('Open',price(bar.open))+field('High',price(bar.high))+field('Low',price(bar.low))+field('Close',price(bar.close));
+      $('#backBar').disabled=end===t.i;$('#nextBar').disabled=end===t.j;
+      $('#replayStats').textContent=end===t.j?'Exit recorded: '+price(t.exit)+' · '+t.why+' · Net '+sgn(t.R,3)+' R':'Replay through selected closed candle. Initial SL and TP shown.';
     }
-    slider.oninput=draw;
-    $('#backBar').onclick=function(){slider.value=+slider.value-1;draw();};
-    $('#nextBar').onclick=function(){slider.value=+slider.value+1;draw();};
-    $('#exitBar').onclick=function(){slider.value=t.j;draw();};
-    draw(); box.scrollIntoView({block:'nearest'});
+    slider.oninput=draw;$('#entryBar').onclick=function(){slider.value=t.i;draw();};$('#backBar').onclick=function(){slider.value=+slider.value-1;draw();};$('#nextBar').onclick=function(){slider.value=+slider.value+1;draw();};$('#exitBar').onclick=function(){slider.value=t.j;draw();};draw();box.scrollIntoView({block:'nearest'});
   }
   function suggestChange() {
     if (!last || last.spec.rule==='signals') return;
@@ -1632,7 +1642,7 @@ async function auditSignals(run,bars,options={}){
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
       (r.spec.rule==='signals' || r.spec.targetMode==='m15-extreme' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
       '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="th" aria-hidden="true"><span>Side</span><span>Entry → exit</span><span>Result</span><span>Exit</span><span>Date (UTC) and reason</span></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
-        return '<button type="button" data-replay="'+(r.trades.length-1-i)+'" data-dir="'+(t.dir>0?'buy':'sell')+'" data-res="'+(t.R>0?'win':'loss')+'"><b class="side ' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b><span class="px">' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + '</span><span class="rr ' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span><i class="why chip-' + (t.R > 0 ? 'win' : 'loss') + '">' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
+        return '<button type="button" data-replay="'+(r.trades.length-1-i)+'" data-dir="'+(t.dir>0?'buy':'sell')+'" data-res="'+(t.R>0?'win':'loss')+'"><b class="side ' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b><span class="px">' + esc(String(t.entry)) + ' → ' + esc(String(t.exit)) + '</span><span class="rr ' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span><i class="why chip-' + (t.R > 0 ? 'win' : 'loss') + '">' + esc(t.why) + '</i><small>' + day(t.t0) + ' · SL ' + (Number.isFinite(t.stop)?esc(String(t.stop)):'—') + ' · TP ' + (Number.isFinite(t.target)?esc(String(t.target)):'—') + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
       }).join('') + '</div></section>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
@@ -2995,7 +3005,7 @@ async function auditSignals(run,bars,options={}){
     var avatar='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="petAura"><stop stop-color="'+(saturn?'#819ecf':'#9257e8')+'" stop-opacity=".3"/><stop offset="1" stop-color="#17191f" stop-opacity="0"/></radialGradient><radialGradient id="petSphere" cx=".32" cy=".24" r=".76"><stop stop-color="'+(saturn?'#667084':'#48345f')+'"/><stop offset=".38" stop-color="#191d27"/><stop offset="1" stop-color="#030405"/></radialGradient><linearGradient id="petMetal"><stop stop-color="#4b566b"/><stop offset=".45" stop-color="'+(saturn?'#e1eaff':'#d6bcff')+'"/><stop offset="1" stop-color="#737c94"/></linearGradient></defs><circle class="pet-halo" cx="50" cy="50" r="49" fill="url(#petAura)"/><g class="pet-orbit"><circle cx="50" cy="50" r="43" fill="none" stroke="var(--pet-soft)" stroke-opacity=".42" stroke-width=".65" stroke-dasharray="3 8"/><circle cx="50" cy="7" r="2.5" fill="var(--pet-accent)"/><circle cx="50" cy="93" r="1.4" fill="var(--pet-accent)"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><ellipse cx="50" cy="50" rx="44" ry="'+(saturn?'17':'25')+'" stroke-width="3" opacity=".65"/><ellipse cx="50" cy="50" rx="48" ry="'+(saturn?'20':'28')+'" stroke-width="1" opacity=".42"/></g><circle cx="50" cy="50" r="30" fill="url(#petSphere)" stroke="var(--pet-soft)" stroke-width="1"/><path d="M25 36Q50 22 75 36" fill="none" stroke="#dce5ff" stroke-opacity=".18"/><g class="pet-face" fill="var(--pet-accent)"><rect x="36" y="43" width="5" height="10" rx="2.5"/><rect x="59" y="43" width="5" height="10" rx="2.5"/><path d="M46 60Q50 63 54 60" fill="none" stroke="var(--pet-accent)" stroke-width="1.4" stroke-linecap="round"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><path d="M6 50A44 '+(saturn?'17':'25')+' 0 0 0 94 50" stroke-width="3"/><path d="M2 50A48 '+(saturn?'20':'28')+' 0 0 0 98 50" stroke-width="1" opacity=".8"/></g></svg><span class="pet-signal"></span>';
     root.setAttribute('aria-label',name+' workspace assistant');
     root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Private AI research companion · Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">What are we working on? Ask a question, explore a strategy, or give me a workspace command.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send request ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
-    document.body.append(root);
+    $('.terminal-actions').insertBefore(root,$('#terminalRun'));
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript');
     function message(role,body){var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
