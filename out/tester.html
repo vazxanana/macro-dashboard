@@ -1150,8 +1150,9 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
 <link rel="stylesheet" href="/assets/astraea-terminal.css?v=9401199e36">
-<script src="/assets/ms-script.js?v=0840a593e2"></script>
-<script src="/assets/cp-strategy.js?v=04b392a6cc"></script>
+<script src="/assets/ms-script.js?v=de0f6a50cb"></script>
+<script src="/assets/astraea-htf.js?v=e52ef0d3cf"></script>
+<script src="/assets/cp-strategy.js?v=1c4d4e028f"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/cp-quant-schema.js?v=d7774d1d73"></script>
 <script src="/assets/py-run.js?v=5953ce76e9" data-py-runtime></script>
@@ -1479,7 +1480,7 @@ async function auditSignals(run,bars,options={}){
     var initialRisk=Number.isFinite(t.stop)?Math.abs(t.entry-t.stop):null,plannedR=initialRisk>0&&Number.isFinite(t.target)?t.dir*(t.target-t.entry)/initialRisk:null;
     var field=function(label,value){return '<div class="trade-field"><span>'+esc(label)+'</span><strong>'+esc(String(value))+'</strong></div>';};
     box.hidden=false;
-    box.innerHTML='<div class="trade-replay-head"><div><span class="meta">TRADE #'+(index+1)+' · '+esc(last.market)+' · '+esc(last.frame)+'</span><h2>'+(t.dir>0?'Long':'Short')+' execution review</h2></div><strong class="'+(t.R>0?'up':'dn')+'">'+sgn(t.R,3)+' R</strong></div><p id="tradeWhy" class="meta"></p><div class="trade-field-grid">'+field('Entry fill',price(t.entry))+field('Initial stop loss',price(t.stop))+field('Take profit',price(t.target))+field('Actual exit',price(t.exit))+field('Final active stop',price(t.finalStop??t.stop))+field('Planned reward / risk',Number.isFinite(plannedR)?plannedR.toFixed(3)+' R':'Not defined')+field('Entry timestamp',stamp(t.t0))+field('Exit timestamp',stamp(t.t1))+field('Candles held',t.j-t.i+1)+field('Exit reason',t.why)+field('Gross return',Number.isFinite(t.gross)?sgn(t.gross,3)+' R':'Not recorded')+field('Net costs',Number.isFinite(t.costR)?fx(t.costR,3)+' R':'Not recorded')+field('P/L (account currency)',price(t.money))+field('Position units',price(t.units))+'</div><p class="meta">Simulation fills, not broker executions. Candle-mode timestamps identify the recorded bar, not an exact intrabar fill time. If both stop and target are touched, the native candle engine assumes stop first.</p><div id="candles"></div><div class="trade-replay-controls"><button class="btn small" id="entryBar" type="button">Entry candle</button><button class="btn small" id="backBar" type="button">Previous</button><button class="btn small" id="nextBar" type="button">Next candle</button><button class="btn small" id="exitBar" type="button">Exit candle</button></div><label class="fl"><span id="barLabel"></span><input id="cursor" type="range" min="'+t.i+'" max="'+t.j+'" value="'+t.i+'"></label><div class="trade-field-grid" id="tradeOHLC"></div><p id="replayStats" role="status" class="meta"></p>';
+    box.innerHTML='<div class="trade-replay-head"><div><span class="meta">TRADE #'+(index+1)+' · '+esc(last.market)+' · '+esc(last.frame)+'</span><h2>'+(t.dir>0?'Long':'Short')+' execution review</h2></div><strong class="'+(t.R>0?'up':'dn')+'">'+sgn(t.R,3)+' R</strong></div><p id="tradeWhy" class="meta"></p><div class="trade-field-grid">'+field('Entry fill',price(t.entry))+field('Initial stop loss',price(t.stop))+field('Take profit',price(t.target))+field('Final take profit',price(t.finalTarget??t.target))+field('Actual exit',price(t.exit))+field('Final active stop',price(t.finalStop??t.stop))+field('Planned reward / risk',Number.isFinite(plannedR)?plannedR.toFixed(3)+' R':'Not defined')+field('Entry timestamp',stamp(t.t0))+field('Exit timestamp',stamp(t.t1))+field('Candles held',t.j-t.i+1)+field('Exit reason',t.why)+field('Gross return',Number.isFinite(t.gross)?sgn(t.gross,3)+' R':'Not recorded')+field('Net costs',Number.isFinite(t.costR)?fx(t.costR,3)+' R':'Not recorded')+field('P/L (account currency)',price(t.money))+field('Position units',price(t.units))+'</div><p class="meta">Simulation fills, not broker executions. Candle-mode timestamps identify the recorded bar, not an exact intrabar fill time. If both stop and target are touched, the native candle engine assumes stop first.</p><div id="candles"></div><div class="trade-replay-controls"><button class="btn small" id="entryBar" type="button">Entry candle</button><button class="btn small" id="backBar" type="button">Previous</button><button class="btn small" id="nextBar" type="button">Next candle</button><button class="btn small" id="exitBar" type="button">Exit candle</button></div><label class="fl"><span id="barLabel"></span><input id="cursor" type="range" min="'+t.i+'" max="'+t.j+'" value="'+t.i+'"></label><div class="trade-field-grid" id="tradeOHLC"></div><p id="replayStats" role="status" class="meta"></p>';
     $('#tradeWhy').textContent=t.read||'Signal from the selected entry rule.';
     var slider=$('#cursor');
     function draw(){
@@ -1647,62 +1648,14 @@ async function auditSignals(run,bars,options={}){
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
   function pineBacktest(source,bars,settings,parser,baseSec){
-    function prepareSecurity(source,bars,parser,baseSec){
-      // This adapter only runs in Edge Lab, whose input bars have no volume.
-      // Reserve a missing-value marker because the interpreter maps null volume to zero.
-      var mask=source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,function(x){return ' '.repeat(x.length);});
-      if(/\b(?:volume|vwma|vwap|obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
-      if(!/\b(?:security|request)\b/.test(mask))return {source:source,bars:bars};
-      var calls=[],expr,sec;
-      var names=/\b(?:request|security)\b/g,match;
-      var supported=/^request\.security\s*\(\s*syminfo\.tickerid\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\1\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*(?:,\s*lookahead\s*=\s*barmerge\.lookahead_off\s*)?\)/;
-      while((match=names.exec(mask))){
-        var hit=supported.exec(source.slice(match.index));
-        if(!hit)throw Error('Use request.security(syminfo.tickerid, "60", close) without lookahead or other symbols.');
-        var frame=/D$/.test(hit[2])?86400:Number(hit[2])*60,formula=hit[3].replace(/\s+/g,'');
-        if(expr&&(expr!==formula||sec!==frame))throw Error('Only one distinct higher timeframe series is supported per script.');
-        expr=formula;sec=frame;
-        names.lastIndex=match.index+hit[0].length;
-        calls.push([match.index,names.lastIndex]);
-      }
-      if(!baseSec)baseSec=bars.reduce(function(a,b,i){return i?Math.min(a,b.time-bars[i-1].time):a;},Infinity);
-      if(!(baseSec>0)||sec<=baseSec||sec%baseSec||86400%sec)throw Error('Choose a higher UTC timeframe dividing one day and divisible by the test interval.');
-      var higher=[],ends=[],head=null,count=0;
-      bars.forEach(function(b,i){
-        if(!Number.isSafeInteger(b.time)||b.time%baseSec||(i&&b.time<=bars[i-1].time))throw Error('Unaligned candle times.');
-        if(b.time%sec===0){
-          head={time:b.time,open:b.open,high:b.high,low:b.low,close:b.close};count=1;
-        }else if(head&&b.time-bars[i-1].time===baseSec){
-          head.high=Math.max(head.high,b.high);head.low=Math.min(head.low,b.low);head.close=b.close;count++;
-        }else head=null;
-        if(head&&count===sec/baseSec){higher.push(head);ends.push(i);head=null;}
-      });
-      if(higher.length<5)throw Error('Need at least five complete higher timeframe candles.');
-      var values=parser.run('pine','indicator("Closed higher timeframe")\nplot('+expr+')',higher).plots[0].v;
-      if(!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');
-      var sentinel=-Number.MAX_SAFE_INTEGER,index=-1;
-      var mapped=bars.map(function(b,i){
-        if(ends[index+1]===i)index++;
-        var v=values[index];
-        if(v===sentinel)throw Error('Unsupported higher timeframe value.');
-        return Object.assign({},b,{volume:Number.isFinite(v)?v:sentinel});
-      });
-      calls.reverse().forEach(function(pair){
-        source=source.slice(0,pair[0])+'(volume == -9007199254740991 ? na : volume)'+source.slice(pair[1]);
-      });
-      return {source:source,bars:mapped};
-    }
-
-
-
     if(!parser)throw Error('Pine engine unavailable. Reload the page.');
     if(!source.trim()||source.length>20000)throw Error('Use 1–20,000 characters.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
     if(/\b(?:volume\b|strategy\.(?:risk\.|order\s*\()|pyramiding\s*=|process_orders_on_close\s*=)/.test(code))throw Error('External series, volume, pyramiding and advanced order settings are unsupported.');
     var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
-    var prepared=prepareSecurity(source,bars,parser,baseSec);
-    var data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0});
+    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec);
+    var data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,externalSeries:prepared.externalSeries});
     if(!data.strategy)return {data:data};
     var r=ST.fromScript(bars,spec,data);
     if(r.error)throw Error(r.error);
