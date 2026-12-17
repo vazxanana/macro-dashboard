@@ -1,5 +1,5 @@
 {
- "at": "2026-12-17T22:08:03.769Z",
+ "at": "2026-12-17T22:19:11.938Z",
  "source": "council/ctrader-symbols.mjs",
  "broker": "Fusion Markets",
  "account": {
@@ -132,11 +132,11 @@
    "bid": 3694.7,
    "ask": 3694.9,
    "quoteAt": "2026-12-17T21:58:59.767Z",
-   "quoteSpread": 0.2,
-   "quoteSpreadAt": "2026-12-17T21:58:59.767Z",
+   "quoteSpread": null,
+   "quoteSpreadAt": null,
    "spread": 0.2,
    "spreadAt": "2026-12-17T21:58:59.767Z",
-   "spreadSrc": "measured",
+   "spreadSrc": "kept",
    "spreadLog": [
     [
      1797300356,
@@ -1349,7 +1349,7 @@
    },
    "commissionRT": 0.000024,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
+   "rateAt": "2026-12-17T22:19:11.938Z",
    "marginPerLot": 738.98,
    "valuePerPoint": 100,
    "pipValue": 10,
@@ -1457,19 +1457,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 1.0724,
-   "ask": 1.07246,
-   "quoteAt": "2026-12-17T22:07:01.764Z",
+   "bid": 1.07259,
+   "ask": 1.07265,
+   "quoteAt": "2026-12-17T22:18:56.395Z",
    "quoteSpread": 0.00006,
-   "quoteSpreadAt": "2026-12-17T22:07:01.764Z",
+   "quoteSpreadAt": "2026-12-17T22:18:56.395Z",
    "spread": 0.00006,
-   "spreadAt": "2026-12-17T22:07:01.764Z",
+   "spreadAt": "2026-12-17T22:18:56.395Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307412,
-     0
-    ],
     [
      1797308101,
      0
@@ -2665,30 +2661,34 @@
     [
      1797545221,
      0.00006
+    ],
+    [
+     1797545936,
+     0.00006
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0,
-    "mean": 1.45455e-7,
+    "mean": 1.45985e-7,
     "zeroShare": 0.996,
-    "from": "2026-12-15T04:03:32.000Z",
-    "to": "2026-12-17T22:07:01.000Z"
+    "from": "2026-12-15T04:15:01.000Z",
+    "to": "2026-12-17T22:18:56.000Z"
    },
    "commissionRT": 0.000045,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
-   "marginPerLot": 214.49,
+   "rateAt": "2026-12-17T22:19:11.938Z",
+   "marginPerLot": 214.53,
    "valuePerPoint": 100000,
    "pipValue": 10,
-   "notionalPerLot": 107243,
+   "notionalPerLot": 107262,
    "impliedLeverage": 500,
    "observed": {
     "n": 2,
     "perPointPerLot": 100000,
     "matches": true
    },
-   "impliedPrice": 1.07245,
+   "impliedPrice": 1.07265,
    "sample": {
     "stop": 0.002,
     "lots": 0.5,
@@ -2785,19 +2785,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 1.27559,
-   "ask": 1.27746,
-   "quoteAt": "2026-12-17T22:08:01.356Z",
-   "quoteSpread": 0.00187,
-   "quoteSpreadAt": "2026-12-17T22:08:01.356Z",
-   "spread": 0.00187,
-   "spreadAt": "2026-12-17T22:08:01.356Z",
+   "bid": 1.27861,
+   "ask": 1.27871,
+   "quoteAt": "2026-12-17T22:18:57.047Z",
+   "quoteSpread": 0.0001,
+   "quoteSpreadAt": "2026-12-17T22:18:57.047Z",
+   "spread": 0.0001,
+   "spreadAt": "2026-12-17T22:18:57.047Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307419,
-     0
-    ],
     [
      1797308107,
      0
@@ -3993,30 +3989,34 @@
     [
      1797545281,
      0.00187
+    ],
+    [
+     1797545937,
+     0.0001
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0,
-    "mean": 4.72727e-7,
+    "mean": 4.74453e-7,
     "zeroShare": 0.993,
-    "from": "2026-12-15T04:03:39.000Z",
-    "to": "2026-12-17T22:08:01.000Z"
+    "from": "2026-12-15T04:15:07.000Z",
+    "to": "2026-12-17T22:18:57.000Z"
    },
    "commissionRT": 0.000045,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
-   "marginPerLot": 255.49,
+   "rateAt": "2026-12-17T22:19:11.938Z",
+   "marginPerLot": 255.76,
    "valuePerPoint": 100000,
    "pipValue": 10,
-   "notionalPerLot": 127652.5,
-   "impliedLeverage": 499.6,
+   "notionalPerLot": 127866,
+   "impliedLeverage": 499.9,
    "observed": {
     "n": 1,
     "perPointPerLot": 100000,
     "matches": true
    },
-   "impliedPrice": 1.27745,
+   "impliedPrice": 1.2788,
    "sample": {
     "stop": 0.002,
     "lots": 0.5,
@@ -4113,19 +4113,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 0.64428,
-   "ask": 0.64434,
-   "quoteAt": "2026-12-17T22:07:54.930Z",
+   "bid": 0.6445,
+   "ask": 0.64456,
+   "quoteAt": "2026-12-17T22:19:05.231Z",
    "quoteSpread": 0.00006,
-   "quoteSpreadAt": "2026-12-17T22:07:54.930Z",
+   "quoteSpreadAt": "2026-12-17T22:19:05.231Z",
    "spread": 0.00006,
-   "spreadAt": "2026-12-17T22:07:54.930Z",
+   "spreadAt": "2026-12-17T22:19:05.231Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307420,
-     0
-    ],
     [
      1797308105,
      0
@@ -5321,30 +5317,34 @@
     [
      1797545274,
      0.00006
+    ],
+    [
+     1797545945,
+     0.00006
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0,
-    "mean": 1.45455e-7,
+    "mean": 1.45985e-7,
     "zeroShare": 0.996,
-    "from": "2026-12-15T04:03:40.000Z",
-    "to": "2026-12-17T22:07:54.000Z"
+    "from": "2026-12-15T04:15:05.000Z",
+    "to": "2026-12-17T22:19:05.000Z"
    },
    "commissionRT": 0.000045,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
-   "marginPerLot": 128.89,
+   "rateAt": "2026-12-17T22:19:11.938Z",
+   "marginPerLot": 128.91,
    "valuePerPoint": 100000,
    "pipValue": 10,
-   "notionalPerLot": 64431,
-   "impliedLeverage": 499.9,
+   "notionalPerLot": 64453,
+   "impliedLeverage": 500,
    "observed": {
     "n": 5,
     "perPointPerLot": 100000,
     "matches": true
    },
-   "impliedPrice": 0.64445,
+   "impliedPrice": 0.64455,
    "sample": {
     "stop": 0.002,
     "lots": 0.5,
@@ -5441,19 +5441,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 1.44352,
-   "ask": 1.44485,
-   "quoteAt": "2026-12-17T22:08:01.356Z",
-   "quoteSpread": 0.00133,
-   "quoteSpreadAt": "2026-12-17T22:08:01.356Z",
-   "spread": 0.00133,
-   "spreadAt": "2026-12-17T22:08:01.356Z",
+   "bid": 1.4433,
+   "ask": 1.44419,
+   "quoteAt": "2026-12-17T22:18:19.952Z",
+   "quoteSpread": 0.00089,
+   "quoteSpreadAt": "2026-12-17T22:18:19.952Z",
+   "spread": 0.00089,
+   "spreadAt": "2026-12-17T22:18:19.952Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307422,
-     0
-    ],
     [
      1797308107,
      0
@@ -6649,22 +6645,26 @@
     [
      1797545281,
      0.00133
+    ],
+    [
+     1797545899,
+     0.00089
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0,
     "mean": 0,
     "zeroShare": 1,
-    "from": "2026-12-15T04:03:42.000Z",
-    "to": "2026-12-17T22:08:01.000Z"
+    "from": "2026-12-15T04:15:07.000Z",
+    "to": "2026-12-17T22:18:19.000Z"
    },
    "commissionRT": 0.000045,
-   "quoteToDeposit": 0.69243206,
-   "rateAt": "2026-12-17T22:08:03.769Z",
+   "quoteToDeposit": 0.69264309,
+   "rateAt": "2026-12-17T22:19:11.938Z",
    "marginPerLot": 200,
-   "valuePerPoint": 69243.206,
-   "pipValue": 6.9243206,
+   "valuePerPoint": 69264.309,
+   "pipValue": 6.9264309,
    "notionalPerLot": 100000,
    "impliedLeverage": 500,
    "observed": {
@@ -6672,14 +6672,14 @@
     "perPointPerLot": 69764.5,
     "matches": true
    },
-   "impliedPrice": 1.44419,
+   "impliedPrice": 1.44375,
    "sample": {
     "stop": 0.002,
     "lots": 0.72,
     "volume": 7200000,
     "riskCash": 100,
-    "perLot": 138.4864,
-    "risked": 99.71
+    "perLot": 138.5286,
+    "risked": 99.74
    }
   },
   "USDCHF": {
@@ -6769,19 +6769,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 0.86721,
-   "ask": 0.86741,
-   "quoteAt": "2026-12-17T22:07:23.640Z",
+   "bid": 0.86723,
+   "ask": 0.86743,
+   "quoteAt": "2026-12-17T22:18:32.833Z",
    "quoteSpread": 0.0002,
-   "quoteSpreadAt": "2026-12-17T22:07:23.640Z",
+   "quoteSpreadAt": "2026-12-17T22:18:32.833Z",
    "spread": 0.0002,
-   "spreadAt": "2026-12-17T22:07:23.640Z",
+   "spreadAt": "2026-12-17T22:18:32.833Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307412,
-     0
-    ],
     [
      1797308103,
      0
@@ -7977,22 +7973,26 @@
     [
      1797545243,
      0.0002
+    ],
+    [
+     1797545912,
+     0.0002
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0,
-    "mean": 0.00000301818,
+    "mean": 0.0000030292,
     "zeroShare": 0.996,
-    "from": "2026-12-15T04:03:32.000Z",
-    "to": "2026-12-17T22:07:23.000Z"
+    "from": "2026-12-15T04:15:03.000Z",
+    "to": "2026-12-17T22:18:32.000Z"
    },
    "commissionRT": 0.000045,
-   "quoteToDeposit": 1.1529903,
-   "rateAt": "2026-12-17T22:08:03.769Z",
+   "quoteToDeposit": 1.1529637,
+   "rateAt": "2026-12-17T22:19:11.938Z",
    "marginPerLot": 200,
-   "valuePerPoint": 115299.03,
-   "pipValue": 11.529903,
+   "valuePerPoint": 115296.37,
+   "pipValue": 11.529637,
    "notionalPerLot": 100000,
    "impliedLeverage": 500,
    "observed": {
@@ -8000,14 +8000,14 @@
     "perPointPerLot": 118549,
     "matches": true
    },
-   "impliedPrice": 0.86731,
+   "impliedPrice": 0.86733,
    "sample": {
     "stop": 0.002,
     "lots": 0.43,
     "volume": 4300000,
     "riskCash": 100,
-    "perLot": 230.5981,
-    "risked": 99.16
+    "perLot": 230.5927,
+    "risked": 99.15
    }
   },
   "BTCUSD": {
@@ -8094,19 +8094,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 45798.9,
-   "ask": 45812.2,
-   "quoteAt": "2026-12-17T22:08:03.688Z",
-   "quoteSpread": 13.3,
-   "quoteSpreadAt": "2026-12-17T22:08:03.688Z",
-   "spread": 13.3,
-   "spreadAt": "2026-12-17T22:08:03.688Z",
+   "bid": 45775.5,
+   "ask": 45789,
+   "quoteAt": "2026-12-17T22:19:11.859Z",
+   "quoteSpread": 13.5,
+   "quoteSpreadAt": "2026-12-17T22:19:11.859Z",
+   "spread": 13.5,
+   "spreadAt": "2026-12-17T22:19:11.859Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307423,
-     13.54
-    ],
     [
      1797308109,
      14.04
@@ -9302,26 +9298,30 @@
     [
      1797545283,
      13.3
+    ],
+    [
+     1797545951,
+     13.5
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 13.54,
-    "mean": 13.8953,
+    "mean": 13.8966,
     "zeroShare": 0,
-    "from": "2026-12-15T04:03:43.000Z",
-    "to": "2026-12-17T22:08:03.000Z"
+    "from": "2026-12-15T04:15:09.000Z",
+    "to": "2026-12-17T22:19:11.000Z"
    },
    "commissionRT": 0,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
-   "marginPerLot": 4573.45,
+   "rateAt": "2026-12-17T22:19:11.938Z",
+   "marginPerLot": 4578.79,
    "valuePerPoint": 1,
    "pipValue": 0.1,
-   "notionalPerLot": 45805.55,
+   "notionalPerLot": 45782.25,
    "impliedLeverage": 10,
    "observed": null,
-   "impliedPrice": 45734.5
+   "impliedPrice": 45787.9
   },
   "ETHUSD": {
    "markets": [
@@ -9407,19 +9407,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 1486.49,
-   "ask": 1489.31,
-   "quoteAt": "2026-12-17T22:08:03.710Z",
-   "quoteSpread": 2.82,
-   "quoteSpreadAt": "2026-12-17T22:08:03.710Z",
-   "spread": 2.82,
-   "spreadAt": "2026-12-17T22:08:03.710Z",
+   "bid": 1481.59,
+   "ask": 1484.31,
+   "quoteAt": "2026-12-17T22:19:11.544Z",
+   "quoteSpread": 2.72,
+   "quoteSpreadAt": "2026-12-17T22:19:11.544Z",
+   "spread": 2.72,
+   "spreadAt": "2026-12-17T22:19:11.544Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307423,
-     2.94
-    ],
     [
      1797308109,
      2.84
@@ -10615,26 +10611,30 @@
     [
      1797545283,
      2.82
+    ],
+    [
+     1797545951,
+     2.72
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 2.84,
-    "mean": 3.09207,
+    "mean": 3.09263,
     "zeroShare": 0,
-    "from": "2026-12-15T04:03:43.000Z",
-    "to": "2026-12-17T22:08:03.000Z"
+    "from": "2026-12-15T04:15:09.000Z",
+    "to": "2026-12-17T22:19:11.000Z"
    },
    "commissionRT": 0,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
-   "marginPerLot": 148.81,
+   "rateAt": "2026-12-17T22:19:11.938Z",
+   "marginPerLot": 148.42,
    "valuePerPoint": 1,
    "pipValue": 0.1,
-   "notionalPerLot": 1487.9,
+   "notionalPerLot": 1482.95,
    "impliedLeverage": 10,
    "observed": null,
-   "impliedPrice": 1488.1
+   "impliedPrice": 1484.2
   },
   "SOLUSD": {
    "markets": [
@@ -10720,19 +10720,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 57.615,
-   "ask": 57.795,
-   "quoteAt": "2026-12-17T22:07:48.349Z",
-   "quoteSpread": 0.18,
-   "quoteSpreadAt": "2026-12-17T22:07:48.349Z",
-   "spread": 0.18,
-   "spreadAt": "2026-12-17T22:07:48.349Z",
+   "bid": 57.425,
+   "ask": 57.675,
+   "quoteAt": "2026-12-17T22:19:09.686Z",
+   "quoteSpread": 0.25,
+   "quoteSpreadAt": "2026-12-17T22:19:09.686Z",
+   "spread": 0.25,
+   "spreadAt": "2026-12-17T22:19:09.686Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307420,
-     0.192
-    ],
     [
      1797308107,
      0.172
@@ -11928,26 +11924,30 @@
     [
      1797545268,
      0.18
+    ],
+    [
+     1797545949,
+     0.25
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0.212,
-    "mean": 0.218116,
+    "mean": 0.218212,
     "zeroShare": 0,
-    "from": "2026-12-15T04:03:40.000Z",
-    "to": "2026-12-17T22:07:48.000Z"
+    "from": "2026-12-15T04:15:07.000Z",
+    "to": "2026-12-17T22:19:09.000Z"
    },
    "commissionRT": 0,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
-   "marginPerLot": 5775.5,
+   "rateAt": "2026-12-17T22:19:11.938Z",
+   "marginPerLot": 5762.5,
    "valuePerPoint": 1000,
    "pipValue": 10,
-   "notionalPerLot": 57705,
+   "notionalPerLot": 57550,
    "impliedLeverage": 10,
    "observed": null,
-   "impliedPrice": 57.755
+   "impliedPrice": 57.625
   },
   "NAS100": {
    "markets": [
@@ -12047,11 +12047,11 @@
    "bid": 27256.11,
    "ask": 27256.91,
    "quoteAt": "2026-12-17T21:58:59.902Z",
-   "quoteSpread": 0.8,
-   "quoteSpreadAt": "2026-12-17T21:58:59.902Z",
+   "quoteSpread": null,
+   "quoteSpreadAt": null,
    "spread": 0.8,
    "spreadAt": "2026-12-17T21:58:59.902Z",
-   "spreadSrc": "measured",
+   "spreadSrc": "kept",
    "spreadLog": [
     [
      1797300356,
@@ -13264,7 +13264,7 @@
    },
    "commissionRT": 0,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
+   "rateAt": "2026-12-17T22:19:11.938Z",
    "marginPerLot": 272.57,
    "valuePerPoint": 1,
    "pipValue": 0.1,
@@ -13382,11 +13382,11 @@
    "bid": 7182.97,
    "ask": 7183.33,
    "quoteAt": "2026-12-17T21:58:58.637Z",
-   "quoteSpread": 0.36,
-   "quoteSpreadAt": "2026-12-17T21:58:58.637Z",
+   "quoteSpread": null,
+   "quoteSpreadAt": null,
    "spread": 0.36,
    "spreadAt": "2026-12-17T21:58:58.637Z",
-   "spreadSrc": "measured",
+   "spreadSrc": "kept",
    "spreadLog": [
     [
      1797300356,
@@ -14599,7 +14599,7 @@
    },
    "commissionRT": 0,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
+   "rateAt": "2026-12-17T22:19:11.938Z",
    "marginPerLot": 71.83,
    "valuePerPoint": 1,
    "pipValue": 0.1,
@@ -14717,11 +14717,11 @@
    "bid": 49012.12,
    "ask": 49014.92,
    "quoteAt": "2026-12-17T21:58:59.563Z",
-   "quoteSpread": 2.8,
-   "quoteSpreadAt": "2026-12-17T21:58:59.563Z",
+   "quoteSpread": null,
+   "quoteSpreadAt": null,
    "spread": 2.8,
    "spreadAt": "2026-12-17T21:58:59.563Z",
-   "spreadSrc": "measured",
+   "spreadSrc": "kept",
    "spreadLog": [
     [
      1797300356,
@@ -15934,7 +15934,7 @@
    },
    "commissionRT": 0,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
+   "rateAt": "2026-12-17T22:19:11.938Z",
    "marginPerLot": 490.15,
    "valuePerPoint": 1,
    "pipValue": 0.1,
@@ -16048,11 +16048,11 @@
    "bid": 2668.1,
    "ask": 2668.4,
    "quoteAt": "2026-12-17T21:58:58.527Z",
-   "quoteSpread": 0.3,
-   "quoteSpreadAt": "2026-12-17T21:58:58.527Z",
+   "quoteSpread": null,
+   "quoteSpreadAt": null,
    "spread": 0.3,
    "spreadAt": "2026-12-17T21:58:58.527Z",
-   "spreadSrc": "measured",
+   "spreadSrc": "kept",
    "spreadLog": [
     [
      1797300355,
@@ -17265,7 +17265,7 @@
    },
    "commissionRT": 0,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
+   "rateAt": "2026-12-17T22:19:11.938Z",
    "marginPerLot": 26.68,
    "valuePerPoint": 1,
    "pipValue": 0.1,
@@ -17369,19 +17369,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 0.53411,
-   "ask": 0.53462,
-   "quoteAt": "2026-12-17T22:08:02.921Z",
-   "quoteSpread": 0.00051,
-   "quoteSpreadAt": "2026-12-17T22:08:02.921Z",
-   "spread": 0.00051,
-   "spreadAt": "2026-12-17T22:08:02.921Z",
+   "bid": 0.53424,
+   "ask": 0.53441,
+   "quoteAt": "2026-12-17T22:16:08.089Z",
+   "quoteSpread": 0.00017,
+   "quoteSpreadAt": "2026-12-17T22:16:08.089Z",
+   "spread": 0.00017,
+   "spreadAt": "2026-12-17T22:16:08.089Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307419,
-     0
-    ],
     [
      1797308100,
      0
@@ -18577,26 +18573,30 @@
     [
      1797545282,
      0.00051
+    ],
+    [
+     1797545768,
+     0.00017
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0,
-    "mean": 5.81818e-7,
+    "mean": 5.83942e-7,
     "zeroShare": 0.971,
-    "from": "2026-12-15T04:03:39.000Z",
-    "to": "2026-12-17T22:08:02.000Z"
+    "from": "2026-12-15T04:15:00.000Z",
+    "to": "2026-12-17T22:16:08.000Z"
    },
    "commissionRT": 0.000045,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
-   "marginPerLot": 106.86,
+   "rateAt": "2026-12-17T22:19:11.938Z",
+   "marginPerLot": 106.88,
    "valuePerPoint": 100000,
    "pipValue": 10,
-   "notionalPerLot": 53436.5,
-   "impliedLeverage": 500.1,
+   "notionalPerLot": 53432.5,
+   "impliedLeverage": 499.9,
    "observed": null,
-   "impliedPrice": 0.5343
+   "impliedPrice": 0.5344
   },
   "USDJPY": {
    "markets": [
@@ -18685,19 +18685,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 161.564,
-   "ask": 161.574,
-   "quoteAt": "2026-12-17T22:05:30.260Z",
+   "bid": 161.559,
+   "ask": 161.569,
+   "quoteAt": "2026-12-17T22:18:18.758Z",
    "quoteSpread": 0.01,
-   "quoteSpreadAt": "2026-12-17T22:05:30.260Z",
+   "quoteSpreadAt": "2026-12-17T22:18:18.758Z",
    "spread": 0.01,
-   "spreadAt": "2026-12-17T22:05:30.260Z",
+   "spreadAt": "2026-12-17T22:18:18.758Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307418,
-     0
-    ],
     [
      1797308108,
      0
@@ -19893,22 +19889,26 @@
     [
      1797545130,
      0.01
+    ],
+    [
+     1797545898,
+     0.01
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0,
-    "mean": 0.0000581818,
+    "mean": 0.0000583942,
     "zeroShare": 0.982,
-    "from": "2026-12-15T04:03:38.000Z",
-    "to": "2026-12-17T22:05:30.000Z"
+    "from": "2026-12-15T04:15:08.000Z",
+    "to": "2026-12-17T22:18:18.000Z"
    },
    "commissionRT": 0.000045,
-   "quoteToDeposit": 0.0061893061,
-   "rateAt": "2026-12-17T22:08:03.769Z",
+   "quoteToDeposit": 0.0061894977,
+   "rateAt": "2026-12-17T22:19:11.938Z",
    "marginPerLot": 200,
-   "valuePerPoint": 618.93061,
-   "pipValue": 6.1893061,
+   "valuePerPoint": 618.94977,
+   "pipValue": 6.1894977,
    "notionalPerLot": 100000,
    "impliedLeverage": 500,
    "observed": {
@@ -19916,7 +19916,7 @@
     "perPointPerLot": 627.994,
     "matches": true
    },
-   "impliedPrice": 161.569
+   "impliedPrice": 161.564
   },
   "EURJPY": {
    "markets": [
@@ -20005,19 +20005,15 @@
    },
    "pnlConversionFeeRate": 0,
    "enableShortSelling": true,
-   "bid": 173.2,
-   "ask": 173.324,
-   "quoteAt": "2026-12-17T22:07:11.630Z",
-   "quoteSpread": 0.124,
-   "quoteSpreadAt": "2026-12-17T22:07:11.630Z",
-   "spread": 0.124,
-   "spreadAt": "2026-12-17T22:07:11.630Z",
+   "bid": 173.204,
+   "ask": 173.388,
+   "quoteAt": "2026-12-17T22:19:05.757Z",
+   "quoteSpread": 0.184,
+   "quoteSpreadAt": "2026-12-17T22:19:05.757Z",
+   "spread": 0.184,
+   "spreadAt": "2026-12-17T22:19:05.757Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307420,
-     0.003
-    ],
     [
      1797308109,
      0.001
@@ -21213,30 +21209,34 @@
     [
      1797545231,
      0.124
+    ],
+    [
+     1797545945,
+     0.184
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0.001,
-    "mean": 0.00172727,
-    "zeroShare": 0.444,
-    "from": "2026-12-15T04:03:40.000Z",
-    "to": "2026-12-17T22:07:11.000Z"
+    "mean": 0.00172263,
+    "zeroShare": 0.445,
+    "from": "2026-12-15T04:15:09.000Z",
+    "to": "2026-12-17T22:19:05.000Z"
    },
    "commissionRT": 0.000045,
-   "quoteToDeposit": 0.0061893061,
-   "rateAt": "2026-12-17T22:08:03.769Z",
-   "marginPerLot": 214.49,
-   "valuePerPoint": 618.93061,
-   "pipValue": 6.1893061,
-   "notionalPerLot": 107237.16,
+   "quoteToDeposit": 0.0061894977,
+   "rateAt": "2026-12-17T22:19:11.938Z",
+   "marginPerLot": 214.53,
+   "valuePerPoint": 618.94977,
+   "pipValue": 6.1894977,
+   "notionalPerLot": 107261.52,
    "impliedLeverage": 500,
    "observed": {
     "n": 2,
     "perPointPerLot": 627.741,
     "matches": true
    },
-   "impliedPrice": 173.275
+   "impliedPrice": 173.302
   },
   "XAGUSD": {
    "markets": [
@@ -21335,11 +21335,11 @@
    "bid": 43.403,
    "ask": 43.423,
    "quoteAt": "2026-12-17T21:58:59.958Z",
-   "quoteSpread": 0.02,
-   "quoteSpreadAt": "2026-12-17T21:58:59.958Z",
+   "quoteSpread": null,
+   "quoteSpreadAt": null,
    "spread": 0.02,
    "spreadAt": "2026-12-17T21:58:59.958Z",
-   "spreadSrc": "measured",
+   "spreadSrc": "kept",
    "spreadLog": [
     [
      1797300356,
@@ -22552,7 +22552,7 @@
    },
    "commissionRT": 0.000024,
    "quoteToDeposit": 1,
-   "rateAt": "2026-12-17T22:08:03.769Z",
+   "rateAt": "2026-12-17T22:19:11.938Z",
    "marginPerLot": 434.23,
    "valuePerPoint": 5000,
    "pipValue": 50,
@@ -22578,19 +22578,15 @@
     "type": 1,
     "preciseRate": 2250000000
    },
-   "bid": 161.564,
-   "ask": 161.574,
-   "quoteAt": "2026-12-17T22:05:30.260Z",
+   "bid": 161.559,
+   "ask": 161.569,
+   "quoteAt": "2026-12-17T22:18:18.758Z",
    "quoteSpread": 0.01,
-   "quoteSpreadAt": "2026-12-17T22:05:30.260Z",
+   "quoteSpreadAt": "2026-12-17T22:18:18.758Z",
    "spread": 0.01,
-   "spreadAt": "2026-12-17T22:05:30.260Z",
+   "spreadAt": "2026-12-17T22:18:18.758Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307418,
-     0
-    ],
     [
      1797308108,
      0
@@ -23786,15 +23782,19 @@
     [
      1797545130,
      0.01
+    ],
+    [
+     1797545898,
+     0.01
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0,
-    "mean": 0.0000581818,
+    "mean": 0.0000583942,
     "zeroShare": 0.982,
-    "from": "2026-12-15T04:03:38.000Z",
-    "to": "2026-12-17T22:05:30.000Z"
+    "from": "2026-12-15T04:15:08.000Z",
+    "to": "2026-12-17T22:18:18.000Z"
    },
    "commissionRT": 0.000045,
    "windows": [
@@ -24243,19 +24243,15 @@
     "type": 1,
     "preciseRate": 2250000000
    },
-   "bid": 206.58,
-   "ask": 206.616,
-   "quoteAt": "2026-12-17T21:58:59.900Z",
-   "quoteSpread": 0.036,
-   "quoteSpreadAt": "2026-12-17T21:58:59.900Z",
-   "spread": 0.036,
-   "spreadAt": "2026-12-17T21:58:59.900Z",
+   "bid": 206.393,
+   "ask": 206.556,
+   "quoteAt": "2026-12-17T22:16:24.748Z",
+   "quoteSpread": 0.163,
+   "quoteSpreadAt": "2026-12-17T22:16:24.748Z",
+   "spread": 0.163,
+   "spreadAt": "2026-12-17T22:16:24.748Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307420,
-     0.004
-    ],
     [
      1797308108,
      0.006
@@ -25451,15 +25447,19 @@
     [
      1797544739,
      0.036
+    ],
+    [
+     1797545784,
+     0.163
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0.005,
-    "mean": 0.00546545,
+    "mean": 0.0054708,
     "zeroShare": 0,
-    "from": "2026-12-15T04:03:40.000Z",
-    "to": "2026-12-17T21:58:59.000Z"
+    "from": "2026-12-15T04:15:08.000Z",
+    "to": "2026-12-17T22:16:24.000Z"
    },
    "commissionRT": 0.000045,
    "windows": [
@@ -25908,19 +25908,15 @@
     "type": 1,
     "preciseRate": 2250000000
    },
-   "bid": 104.152,
-   "ask": 104.171,
-   "quoteAt": "2026-12-17T22:07:28.959Z",
-   "quoteSpread": 0.019,
-   "quoteSpreadAt": "2026-12-17T22:07:28.959Z",
-   "spread": 0.019,
-   "spreadAt": "2026-12-17T22:07:28.959Z",
+   "bid": 104.134,
+   "ask": 104.157,
+   "quoteAt": "2026-12-17T22:19:11.458Z",
+   "quoteSpread": 0.023,
+   "quoteSpreadAt": "2026-12-17T22:19:11.458Z",
+   "spread": 0.023,
+   "spreadAt": "2026-12-17T22:19:11.458Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307420,
-     0
-    ],
     [
      1797308108,
      0.001
@@ -27116,15 +27112,19 @@
     [
      1797545248,
      0.019
+    ],
+    [
+     1797545951,
+     0.023
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0.001,
-    "mean": 0.00136364,
-    "zeroShare": 0.305,
-    "from": "2026-12-15T04:03:40.000Z",
-    "to": "2026-12-17T22:07:28.000Z"
+    "mean": 0.00136861,
+    "zeroShare": 0.303,
+    "from": "2026-12-15T04:15:08.000Z",
+    "to": "2026-12-17T22:19:11.000Z"
    },
    "commissionRT": 0.000045,
    "windows": [
@@ -27573,19 +27573,15 @@
     "type": 1,
     "preciseRate": 2250000000
    },
-   "bid": 111.867,
-   "ask": 111.972,
-   "quoteAt": "2026-12-17T22:08:03.000Z",
-   "quoteSpread": 0.105,
-   "quoteSpreadAt": "2026-12-17T22:08:03.000Z",
-   "spread": 0.105,
-   "spreadAt": "2026-12-17T22:08:03.000Z",
+   "bid": 111.865,
+   "ask": 111.891,
+   "quoteAt": "2026-12-17T22:16:49.003Z",
+   "quoteSpread": 0.026,
+   "quoteSpreadAt": "2026-12-17T22:16:49.003Z",
+   "spread": 0.026,
+   "spreadAt": "2026-12-17T22:16:49.003Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307422,
-     0
-    ],
     [
      1797308108,
      0
@@ -28781,15 +28777,19 @@
     [
      1797545283,
      0.105
+    ],
+    [
+     1797545809,
+     0.026
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0.001,
-    "mean": 0.000778182,
-    "zeroShare": 0.465,
-    "from": "2026-12-15T04:03:42.000Z",
-    "to": "2026-12-17T22:08:03.000Z"
+    "mean": 0.000781022,
+    "zeroShare": 0.464,
+    "from": "2026-12-15T04:15:08.000Z",
+    "to": "2026-12-17T22:16:49.000Z"
    },
    "commissionRT": 0.000045,
    "windows": [
@@ -29238,19 +29238,15 @@
     "type": 1,
     "preciseRate": 2250000000
    },
-   "bid": 186.219,
-   "ask": 186.333,
-   "quoteAt": "2026-12-17T22:07:53.881Z",
-   "quoteSpread": 0.114,
-   "quoteSpreadAt": "2026-12-17T22:07:53.881Z",
-   "spread": 0.114,
-   "spreadAt": "2026-12-17T22:07:53.881Z",
+   "bid": 186.216,
+   "ask": 186.317,
+   "quoteAt": "2026-12-17T22:19:11.331Z",
+   "quoteSpread": 0.101,
+   "quoteSpreadAt": "2026-12-17T22:19:11.331Z",
+   "spread": 0.101,
+   "spreadAt": "2026-12-17T22:19:11.331Z",
    "spreadSrc": "measured",
    "spreadLog": [
-    [
-     1797307414,
-     0.004
-    ],
     [
      1797308109,
      0.004
@@ -30446,15 +30442,19 @@
     [
      1797545273,
      0.114
+    ],
+    [
+     1797545951,
+     0.101
     ]
    ],
    "spreadTypical": {
-    "n": 275,
+    "n": 274,
     "median": 0.004,
-    "mean": 0.00380364,
-    "zeroShare": 0.025,
-    "from": "2026-12-15T04:03:34.000Z",
-    "to": "2026-12-17T22:07:53.000Z"
+    "mean": 0.00380292,
+    "zeroShare": 0.026,
+    "from": "2026-12-15T04:15:09.000Z",
+    "to": "2026-12-17T22:19:11.000Z"
    },
    "commissionRT": 0.000045,
    "windows": [
