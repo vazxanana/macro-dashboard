@@ -30,6 +30,9 @@ for(const width of [1366,390]){
   if(p==='/api/tester'){
     if(viewer==='macro'&&request.method()==='POST'&&JSON.parse(request.postData()||'{}').action==='hyperionPlan')await new Promise(resolve=>setTimeout(resolve,1000));
     privateRequests++;
+    const body=JSON.parse(request.postData()||'{}');
+    if(viewer==='fred'&&body.action==='atassaTools')return route.fulfill({json:{tools:[{name:'ict_status',title:'ICT tracker status',inputSchema:{type:'object',properties:{},required:[]},requiresConfirmation:false}],apply:true}});
+    if(viewer==='fred'&&body.action==='atassaTool')return route.fulfill({json:{tool:body.tool,result:{verdict:'Fixture ICT research'}}});
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
        {env,store,draftStore,deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
@@ -477,6 +480,14 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
 
    await q('#saved').getByText('Nothing saved yet.').waitFor();
    assert.equal(await q('#saved').getByText('Gold sequence '+width,{exact:true}).count(),0);
+   viewer='fred';await page.reload();await q('#hyperionPanel[data-companion=atassa]').waitFor();
+   assert.equal(await q('#hyperionPet .ac-moon').count(),1);await q('#hyperionPet').click();
+   await q('#hyperionConsole .atassa-ict > summary').click();await q('#hyperionConsole .atassa-ict select option').waitFor({state:'attached'});
+   await q('#hyperionConsole .atassa-ict').getByRole('button',{name:'Execute ICT operation'}).click();
+   await q('#hyperionConsole .atassa-ict pre').filter({hasText:'Fixture ICT research'}).waitFor();
+   await q('#hyperionPrompt').fill('ict status');await q('#hyperionForm button[type=submit]').click();
+   await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Fixture ICT research'}).waitFor();
+   await q('#hyperionClose').click();
    for (const identity of ['member',null]) {
      viewer=identity;
      const before=privateRequests;
