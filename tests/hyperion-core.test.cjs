@@ -38,3 +38,5 @@ test('global navigation uses fixed internal routes only',async()=>{
  assert.throws(()=>H.validateAction({type:'page',route:'https://evil.example'}));
  assert.throws(()=>H.validateAction({type:'page',route:'/api/tester'}));
 });
+
+test('research suite is a deterministic bounded local command',async()=>{const p=await H.plan('run full research',{});assert.deepEqual(p.actions,[{type:'researchSuite'}]);assert.equal(p.source,'local');assert.throws(()=>H.validateAction({type:'researchSuite',code:'arbitrary'}));});
