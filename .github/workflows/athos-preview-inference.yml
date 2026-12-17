@@ -70,7 +70,7 @@ jobs:
           trap cleanup EXIT
           latest=$(api 'versions?per_page=1' | jq -er '.result.items[0].id')
           # Permit only the known earlier failed preview upload or the active version.
-          case "$latest" in "$before"|4a8817ee-1a4a-48ef-bce3-85ba92446b93) ;; *) echo "::error::Another unpublished version exists; refusing to interfere"; exit 1;; esac
+          case "$latest" in "$before"|4a8817ee-1a4a-48ef-bce3-85ba92446b93|4460136c-87d8-4575-9c8f-b615ca49bbcb) ;; *) echo "::error::Another unpublished version exists; refusing to interfere"; exit 1;; esac
           tag="Athos zero-percent validation $GITHUB_SHA $GITHUB_RUN_ID"
           npx --no-install wrangler versions upload --config wrangler.jsonc --keep-vars --secrets-file "$file" --message "$tag"
           candidate=$(api 'versions?per_page=1' | jq -er --arg tag "$tag" '.result.items[0] | select(.annotations["workers/message"]==$tag) | .id')
@@ -93,6 +93,9 @@ jobs:
           # retry ambiguous requests, print raw provider bodies or log credentials.
           status=$(curl -sS --max-time 150 -o "$result" -w '%{http_code}' -X POST -H "$override" -H "Authorization: Bearer $PROBE_AUTH" "$endpoint")
           echo "Authenticated override HTTP $status"
-          jq -e 'if has("providers") then {passed, reason, providers:[.providers[] | {provider,id,ok,status,budgetBlocked,result}],fallback} else {passed:false} end' "$result"
-          [ "$status" = 200 ] && jq -e '.passed==true' "$result" >/dev/null
+          jq -e 'if has("providers") then {passed, allProvidersVerified, notTested, reason, providers:[.providers[] | {provider,id,ok,status,budgetBlocked,result}],fallback} else {passed:false} end' "$result"
+          if [ "$status" != 200 ] || ! jq -e '.passed==true' "$result" >/dev/null; then
+            echo "::error::Live primary-pair verification did not pass"
+            exit 1
+          fi
           [ "$(versions)" = "$split" ] || exit 1
