@@ -7,8 +7,8 @@ const L=require('../api/_academy-llm.js');
 const env={TESTER_GEMINI_API_KEY:'fixture-g',TESTER_GEMINI_MODEL:'fixture-g-model',testernvidia:'fixture-n',TESTER_NVIDIA_MODEL:'fixture-n-model',testeropenrouter:'fixture-o',TESTER_OPENROUTER_MODEL:'fixture-o-model',testerrequesty:'fixture-r',TESTER_REQUESTY_MODEL:'fixture-r-model',ACADEMY_LLM_KEY:'unrelated',ACADEMY_LLM_URL:'https://untrusted.invalid',ACADEMY_LLM_HEADERS:'{"X-Unrelated":"secret"}'};
 test('four provider secrets are routed to fixed corresponding hosts',()=>{
  const cs=configurations(env).map(L.config);
- assert.deepEqual(cs.map(c=>c.key),['fixture-g','fixture-n','fixture-o','fixture-r']);
- assert.deepEqual(cs.map(c=>new URL(c.url).hostname),['generativelanguage.googleapis.com','integrate.api.nvidia.com','openrouter.ai','router.requesty.ai']);
+ assert.deepEqual(cs.map(c=>c.key),['fixture-g','fixture-r','fixture-n','fixture-o']);
+ assert.deepEqual(cs.map(c=>new URL(c.url).hostname),['generativelanguage.googleapis.com','router.requesty.ai','integrate.api.nvidia.com','openrouter.ai']);
  for(const c of cs){assert.deepEqual(c.extra,{});assert.equal(c.retries,0);const r=L._t.request(c,{system:'test',prompt:'test',maxOut:1200});assert.equal(r.headers.Authorization,'Bearer '+c.key);assert.equal(JSON.parse(r.body).model,c.model);}
 });
 test('routing is disabled without explicit model and respects provider selector and kill switch',()=>{
