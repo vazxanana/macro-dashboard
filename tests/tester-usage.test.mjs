@@ -37,3 +37,11 @@ test('usage endpoint remains private and same-origin',async()=>{
   assert.equal(res.code,code);assert.equal(res.cache,'private, no-store');
  }
 });
+
+test('free-first battery represents local request capacity rather than paid dollar reservation',async()=>{
+ const e={...env,TESTER_AI_MAX_CALLS_DAY:'250',testerrequesty:'fixture-r',TESTER_REQUESTY_MODEL:'google/gemma-4-31b-it'};
+ const r=await usage(e,deps(.04836,9));
+ assert.equal(r.batteryBasis,'local-requests');assert.equal(r.percent,96);assert.equal(r.calls.remaining,241);
+ const atLimit=await usage(e,deps(.1,10));assert.equal(atLimit.state,'ready');assert.equal(atLimit.percent,96);
+ const over=await usage(e,deps(.11,10));assert.equal(over.state,'exhausted');assert.equal(over.percent,0);
+});
