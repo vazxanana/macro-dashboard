@@ -77,8 +77,20 @@ for(const width of [1366,390]){
  assert.equal(await q('#rule').inputValue(),'engulffail');assert.equal(await q('#tf').inputValue(),'1m');assert.equal(await q('#targetR').inputValue(),'1');
  await q('#hyperionPrompt').fill('done?');await q('#hyperionForm button[type=submit]').click();
  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Backtest completed.'}).nth(1).waitFor();
+ await q('#hyperionPrompt').fill('switch market to gold; set timeframe to 5m; set risk to 0.25%; set target to 1:3; run backtest');
+ await q('#hyperionForm button[type=submit]').click();
+ await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Backtest completed.'}).nth(2).waitFor({timeout:30000});
+ assert.equal(await q('#mkt').inputValue(),'xau');assert.equal(await q('#tf').inputValue(),'5m');assert.equal(await q('#riskPct').inputValue(),'0.25');assert.equal(await q('#targetR').inputValue(),'3');
+ await q('#hyperionPrompt').fill('make a indicator that mark up break of structure on pine');
+ await q('#hyperionForm button[type=submit]').click();
+ await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Review-only pine indicator draft is ready'}).waitFor({timeout:30000});
+ assert.match(await q('#aiCodePreview').inputValue(),/Confirmed break of structure/);
+ assert.equal(await q('#rule').inputValue(),'engulffail','generated source cannot change strategy without review');
+ await q('#hyperionPrompt').fill('open setup');await q('#hyperionForm button[type=submit]').click();
+ await q('#app[data-view=test]').waitFor();await q('#hyperionForm button[type=submit]:enabled').waitFor();
+
  await q('#hyperionClearChat').click();
- await page.evaluate(()=>{document.querySelector('#rule').value='cross';document.querySelector('#rule').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#tf').value='1h';document.querySelector('#tf').dispatchEvent(new Event('change',{bubbles:true}));});
+ await page.evaluate(()=>{document.querySelector('#rule').value='cross';document.querySelector('#rule').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#tf').value='1h';document.querySelector('#tf').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#riskPct').value='1';document.querySelector('#targetR').value='2';});
  for(const id of ['pineSource','pyIndSource','pycode','plotSource','aiExisting'])assert.equal(await q('#'+id).getAttribute('maxlength'),null,'unrestricted source editor '+id);
  const large='// '+ 'x'.repeat(50000)+'\\nplot(close)';await q('#pineSource').evaluate((el,code)=>{el.value=code;el.dispatchEvent(new Event('input',{bubbles:true}));},large);assert.equal(await q('#pineSource').inputValue(),large);
 
