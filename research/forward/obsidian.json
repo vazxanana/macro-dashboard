@@ -1,7 +1,7 @@
 {
  "study": "obsidian-forward",
  "start": "2026-12-03",
- "dataEnd": "2026-12-16T15:35:19.000Z",
+ "dataEnd": "2026-12-17T11:18:58.000Z",
  "rules": [
   "g1",
   "g2",
@@ -12,44 +12,44 @@
   "l8",
   "l9"
  ],
- "n": 69,
- "wins": 27,
- "net": 0.084,
- "total": 5.77,
- "gross": 6.69,
- "dayT": 0.56,
+ "n": 73,
+ "wins": 30,
+ "net": 0.133,
+ "total": 9.73,
+ "gross": 10.7,
+ "dayT": 0.89,
  "byRule": {
   "g1": {
-   "n": 18,
-   "wins": 7,
-   "net": 0.023,
-   "total": 0.42,
-   "gross": 0.54,
-   "dayT": 0.06
+   "n": 19,
+   "wins": 8,
+   "net": 0.079,
+   "total": 1.51,
+   "gross": 1.63,
+   "dayT": 0.22
   },
   "g2": {
-   "n": 14,
-   "wins": 6,
-   "net": 0.418,
-   "total": 5.85,
-   "gross": 6,
-   "dayT": 0.92
-  },
-  "g3": {
    "n": 15,
    "wins": 7,
-   "net": 0.044,
-   "total": 0.65,
-   "gross": 0.74,
-   "dayT": 0.24
+   "net": 0.417,
+   "total": 6.25,
+   "gross": 6.41,
+   "dayT": 0.99
+  },
+  "g3": {
+   "n": 16,
+   "wins": 7,
+   "net": 0.009,
+   "total": 0.15,
+   "gross": 0.25,
+   "dayT": 0.05
   },
   "f1": {
-   "n": 9,
-   "wins": 1,
-   "net": -0.58,
-   "total": -5.22,
-   "gross": -5,
-   "dayT": -1.15
+   "n": 10,
+   "wins": 2,
+   "net": -0.224,
+   "total": -2.24,
+   "gross": -2,
+   "dayT": -0.38
   },
   "l8": {
    "n": 5,
@@ -70,7 +70,7 @@
  },
  "reading": "counting (first checkpoint at 150 trades)",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-12-03: counting (first checkpoint at 150 trades), n 69, +0.084R a trade after the pre-set cost, total +5.77R)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-12-03: counting (first checkpoint at 150 trades), n 73, +0.133R a trade after the pre-set cost, total +9.73R)",
  "trades": [
   {
    "id": "obsidian-g2-b1796260200",
@@ -761,6 +761,46 @@
    "gross": 2,
    "cost": 0.0089,
    "net": 1.9911
+  },
+  {
+   "id": "obsidian-g3-s1797435000",
+   "rule": "g3",
+   "market": "xau",
+   "t": 1797435000,
+   "day": "2026-12-16",
+   "gross": -0.496,
+   "cost": 0.0077,
+   "net": -0.5037
+  },
+  {
+   "id": "obsidian-g1-b1797453000",
+   "rule": "g1",
+   "market": "xau",
+   "t": 1797453000,
+   "day": "2026-12-17",
+   "gross": 1.093,
+   "cost": 0.008,
+   "net": 1.085
+  },
+  {
+   "id": "obsidian-g2-b1797469800",
+   "rule": "g2",
+   "market": "xau",
+   "t": 1797469800,
+   "day": "2026-12-17",
+   "gross": 0.417,
+   "cost": 0.0138,
+   "net": 0.4032
+  },
+  {
+   "id": "nas100:obsidian-f1-b1797480000",
+   "rule": "f1",
+   "market": "nas100",
+   "t": 1797480000,
+   "day": "2026-12-17",
+   "gross": 3,
+   "cost": 0.0238,
+   "net": 2.9762
   }
  ]
 }
