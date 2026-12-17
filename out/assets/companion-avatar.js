@@ -48,6 +48,9 @@ function make(saturn){
  '<circle cx="50" cy="50" r="13.8" fill="url(#'+id+'h)" stroke="'+b+'" stroke-width=".62"/>'+
  '<circle class="ac-photon" cx="50" cy="50" r="13.9" fill="none" stroke="'+a+'" stroke-width="1.4" stroke-dasharray="20 67.34" transform="rotate(-22 50 50)"/>'+
  '<circle cx="50" cy="50" r="11.4" fill="#010103"/>'+
+ // The eyes remain upright while the accretion disk rotates around them.
+ '<g class="ac-eyes" stroke-linecap="round" stroke-linejoin="round"><g class="ac-eye-left"><path d="M41.6 46.5Q45.2 44.7 47.8 47.6L47.2 51Q44.7 53.8 42.3 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M41.9 46.6Q45.1 45.3 47.6 47.6L47 50.8Q44.7 53 42.5 50.7Z" fill="'+a+'"/><path d="M44.7 47.6L44.9 50.4" stroke="'+c+'" stroke-width=".95"/></g><g class="ac-eye-right"><path d="M52.2 47.6Q54.8 44.7 58.4 46.5L57.7 51Q55.3 53.8 52.8 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M52.4 47.6Q54.9 45.3 58.1 46.6L57.5 50.7Q55.3 53 53 50.8Z" fill="'+a+'"/><path d="M55.1 47.6L55.3 50.4" stroke="'+c+'" stroke-width=".95"/></g></g>'+
+
  '<path class="ac-front-lens" d="M19 63Q50 70 81 37" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".37"/>'+
  '<path d="M24 62Q31 62 36 60M64 42Q73 38 78 34" fill="none" stroke="'+hot+'" stroke-width=".8" stroke-linecap="round" opacity=".8"/>'+
  '<g class="ac-flare" stroke="'+a+'" fill="none" stroke-linecap="round"><path d="M10 69L38 56M62 44L90 31" stroke-width=".65" opacity=".68"/><path d="M15 67L38 56M62 44L85 33" stroke-width=".23"/></g>'+
