@@ -18,3 +18,9 @@ test('routing is disabled without explicit model and respects provider selector 
  assert.deepEqual(configurations({...env,TESTER_AI_PROVIDER:'unknown'}),[]);
  assert.equal(L.config(configurations({...env,ACADEMY_LLM_STOP:'1'})[0]).stop,true);
 });
+
+test('explicit free-first price configuration is stable and opt-in',()=>{
+ const e={...env,TESTER_NVIDIA_USD_PER_MTOK_IN:'0',TESTER_NVIDIA_USD_PER_MTOK_OUT:'0'};
+ assert.equal(configurations(e)[0].ACADEMY_LLM_PROVIDER,'Google Gemini');
+ assert.equal(configurations({...e,TESTER_AI_FREE_FIRST:'on'})[0].ACADEMY_LLM_PROVIDER,'NVIDIA');
+});

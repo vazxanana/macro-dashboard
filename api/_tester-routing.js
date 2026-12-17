@@ -10,6 +10,7 @@ async function completeRouted(routes,request,deps,limits){
  for(const route of routes.slice(0,2)){
   const env={...route,...limits};
   a=await deps.complete(request,{store:deps.store,env});
+  if(a)a={...a,routedProvider:route.ACADEMY_LLM_PROVIDER||null};
   if(!mayFallback(a))break;
  }
  return a;

@@ -12,7 +12,7 @@ const retained=new Set(['ACADEMY_LLM_STOP','ACADEMY_LLM_DAILY_USD','ACADEMY_LLM_
 function configurations(env){
  if(env.TESTER_AI==='off')return [];
  const requested=String(env.TESTER_AI_PROVIDER||'auto').toLowerCase();
- return providers.filter(([id])=>requested==='auto'||requested===id).flatMap(([id,label,key,model,url])=>{
+ const routes=providers.filter(([id])=>requested==='auto'||requested===id).flatMap(([id,label,key,model,url])=>{
   if(!String(env[key]||'').trim()||!String(env[model]||'').trim())return [];
   const e={...env};
   for(const k of Object.keys(e))if(k.startsWith('ACADEMY_LLM_')&&!retained.has(k))delete e[k];
@@ -26,5 +26,9 @@ function configurations(env){
    ACADEMY_LLM_MAX_TOKENS_FIELD:id==='openai'?'max_completion_tokens':'max_tokens',ACADEMY_LLM_BODY:id==='openai'?'{"reasoning_effort":"minimal","store":false}':'{}',
    ACADEMY_LLM_USD_PER_MTOK_IN:String(inPrice),ACADEMY_LLM_USD_PER_MTOK_OUT:String(outPrice),ACADEMY_LLM_RETRIES:'0'})];
  });
+ // Free-first only when the operator explicitly configures both token prices to zero.
+ // This is not a guarantee that the upstream account will never incur charges.
+ if(env.TESTER_AI_FREE_FIRST==='on')routes.sort((a,b)=>Number(!(Number(a.ACADEMY_LLM_USD_PER_MTOK_IN)===0&&Number(a.ACADEMY_LLM_USD_PER_MTOK_OUT)===0))-Number(!(Number(b.ACADEMY_LLM_USD_PER_MTOK_IN)===0&&Number(b.ACADEMY_LLM_USD_PER_MTOK_OUT)===0)));
+ return routes;
 }
 module.exports={configurations};
