@@ -3264,7 +3264,20 @@ async function auditSignals(run,bars,options={}){
             if(failure&&failure.source===$('#pineSource').value){openRepair('pineSource');throw Error(failure.error);}
             lastTask={message:$('#pineInfo').textContent};message('assistant',lastTask.message);
           }else{
-            openRepair('pineSource');$('#petInspect').click();lastTask={message:repairStatus.textContent};message('assistant',lastTask.message+' Original source preserved. For semantic AI review, approve source sharing in Code diagnostics.');
+            openRepair('pineSource');$('#petInspect').click();lastTask={message:repairStatus.textContent};message('assistant',lastTask.message+' Original source preserved.');
+            if(/^(?:please\s+)?(?:analyse|analyze|review|understand)\b/i.test(request)){
+              var source=$('#pineSource').value;
+              if(source.length>20000)throw Error('AI review supports up to 20,000 characters. Your original remains intact.');
+              if(!window.confirm('Share this exact Pine source and local diagnostics with your configured AI provider for a read-only strategy review? This uses AI allowance.')){message('assistant','AI review skipped. The local diagnostics remain available.');return;}
+              status.textContent='Reviewing strategy logic and execution semantics…';
+              lastTask={message:status.textContent};
+              var review=await api({action:'aiCode',operation:'review',language:'pine',kind:kindFor('pineSource',source),source:source,shareSource:true,prompt:'Explain this original Pine strategy in detail: entries and exits, timeframe, indicator state, risk sizing, sessions, fees, lookahead, data dependencies, and unsupported simulator features. Separate confirmed source behavior, local diagnostic failures, and untested assumptions. Do not change the source or invent backtest results. Local diagnostics: '+lastTask.message+' '+JSON.stringify(summary)+' '+repairStatus.textContent});
+              refreshAIUsage();
+              if(cancelled)throw Error('Remaining actions cancelled; source unchanged.');
+              if($('#pineSource').value!==source)throw Error('Source changed during review; request a new review.');
+              if(review.operation!=='review'||review.code!==source||review.requiresReview!==true||typeof review.explanation!=='string')throw Error('Invalid read-only review response.');
+              message('assistant',review.explanation);lastTask={message:'Read-only Pine strategy review complete. Original source unchanged; execution parity remains unverified.'};
+            }else message('assistant','For deeper semantic analysis, ask me to review the Pine strategy.');
           }
           status.textContent='Ready';
         }catch(e){lastTask={message:'Pine task failed: '+e.message};status.textContent=e.message;message('error',lastTask.message);}
