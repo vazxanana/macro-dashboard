@@ -303,7 +303,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.equal(await q('#pineSource').inputValue(),brokenSource);assert.match(await q('#petRepairCode').inputValue(),/plot\(close\)/);
  page.once('dialog',d=>d.accept());await q('#petApplyFix').click();
  assert.match(await q('#pineSource').inputValue(),/plot\(close\)/);assert.match(await q('#petRepairStatus').textContent(),/Review the code before executing/);
- const unsupportedSource='//@version=6\nstrategy("Partial")\nstrategy.exit("X", "L", qty_percent=50, stop=close-1)';
+ const unsupportedSource='//@version=6\nimport example/library/1 as lib\nindicator("External library")\nplot(close)';
  await q('#pineSource').fill(unsupportedSource);await q('#petRepairTarget').selectOption('pineSource');
  await q('#hyperionPrompt').fill('Fix my Pine strategy');await q('#hyperionForm button[type=submit]').click();
  await q('#petRepairStatus').filter({hasText:'compatibility blocker'}).waitFor();
