@@ -32,3 +32,37 @@
 #aureumCompanion .ac-status{font-size:11px;color:#b7bdca;overflow-wrap:anywhere}
 @media(max-width:640px){#aureumCompanion{left:10px;bottom:70px}#aureumCompanion .ac-pet{width:145px;height:145px}#aureumCompanion .ac-console{width:min(410px,calc(100vw - 20px));max-height:calc(100dvh - 240px)}}
 @media(prefers-reduced-motion:reduce){.ac-swirl,.ac-stream,.ac-infall{animation:none!important}}
+
+/* Cinematic vortex: independent accretion layers, smoothly accelerated during work. */
+.ac-vortex{--ac-dust-duration:4.9s;--ac-plasma-duration:3.7s;--ac-ripple-duration:5.4s;isolation:isolate}
+.ac-vortex *{pointer-events:none}
+.ac-corona,.ac-inner-halo{transform-origin:50px 50px;animation:acBreathe 5.2s ease-in-out infinite}
+.ac-inner-halo{animation-delay:-1.4s}
+.ac-tides{transform-origin:50px 50px;animation:acRotate 37s linear infinite reverse}
+.ac-ripple{transform-origin:50px 50px;animation:acCollapse var(--ac-ripple-duration) ease-in infinite}
+.ac-ripple-late{animation-delay:calc(var(--ac-ripple-duration) / -2)}
+.ac-filament{animation:acFlow var(--ac-plasma-duration) linear infinite}
+.ac-disk-current{animation:acFlow 3.2s linear infinite}
+.ac-eddies{transform-origin:50px 50px;animation:acRotate 12s linear infinite}
+.ac-dust-field{transform-origin:50px 50px;animation:acRotate 31s linear infinite}
+.ac-dust{transform-origin:50px 50px;animation:acDust var(--ac-dust-duration) linear infinite}
+.ac-photon{animation:acPhoton 4.5s linear infinite}
+.ac-flare{transform-origin:50px 50px;animation:acFlare 6.5s ease-in-out infinite}
+.ac-lens,.ac-front-lens{animation:acLens 4.8s ease-in-out infinite}
+.ac-sparks{animation:acSparks 5.8s ease-in-out infinite}
+#hyperionPanel[data-working=true] .ac-vortex,#aureumCompanion[data-working=true] .ac-vortex{--ac-dust-duration:1.7s;--ac-plasma-duration:1s;--ac-ripple-duration:1.6s}
+#hyperionPanel[data-working=true] .ac-eddies,#aureumCompanion[data-working=true] .ac-eddies{animation-duration:2.5s}
+#hyperionPanel[data-working=true] .ac-corona,#aureumCompanion[data-working=true] .ac-corona{animation-duration:1.5s}
+#hyperionPanel[data-working=true] .ac-disk-current,#aureumCompanion[data-working=true] .ac-disk-current{animation-duration:.9s}
+#hyperionPanel[data-working=true] .ac-photon,#aureumCompanion[data-working=true] .ac-photon{animation-duration:1.3s}
+#hyperionPanel[data-working=true] .ac-flare,#aureumCompanion[data-working=true] .ac-flare{animation-duration:2.8s}
+@keyframes acBreathe{0%,100%{opacity:.65;transform:scale(.96)}50%{opacity:1;transform:scale(1.02)}}
+@keyframes acCollapse{0%{transform:scale(1);opacity:0}15%{opacity:.28}70%{opacity:.4}100%{transform:scale(.29);opacity:0}}
+@keyframes acDust{0%{transform:rotate(0deg) scale(1);opacity:0}15%{opacity:.75}70%{opacity:.9}100%{transform:rotate(220deg) scale(.23);opacity:0}}
+@keyframes acPhoton{to{stroke-dashoffset:-87.34}}
+@keyframes acFlare{0%,100%{opacity:.32;transform:scaleX(.9)}50%{opacity:.78;transform:scaleX(1.04)}}
+@keyframes acLens{0%,100%{opacity:.35}50%{opacity:.65}}
+@keyframes acSparks{0%,32%,68%,100%{opacity:.18}44%,82%{opacity:.72}}
+/* Fine dust is decorative; retain the main motion at small viewport sizes. */
+@media(max-width:640px){.ac-dust:nth-child(even){display:none}.ac-tides{display:none}}
+@media(prefers-reduced-motion:reduce){.ac-vortex,.ac-vortex *{animation:none!important}.ac-ripple{opacity:.12}.ac-flare{opacity:.45}}
