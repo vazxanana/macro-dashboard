@@ -425,7 +425,7 @@ test('round 15 (6 Dec 2026): the drawing rail says it has more, the selected tim
   assert.ok(js.includes(`list.querySelector('[data-dt][aria-pressed="true"]:not([data-dt=""])')`), 'the tool in use is kept in view');
   assert.ok(css.includes('.cp-rs { position: sticky;') && css.includes('height: 40px;') && css.includes('.cp-rs.up { top: -6px; margin: -6px 0 -34px;') && css.includes('.cp-rs.dn { bottom: -6px; margin: -34px 0 -6px;'), '40 px arrows that take no room in the list');
   assert.ok(css.includes('html:root:root:root:root:root:root:root:root:root:root:root body #cp-tfs > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {'), 'the timeframe row outranks the white pill');
-  const soft = rd('assets/soft.css'), haze = soft.slice(soft.indexOf('html:root:root:root:root:root:root:root:root:root:root body :is([role="tablist"]'));
+  const soft = rd('assets/soft.css'), haze = soft.slice(soft.indexOf('html:root:root:root:root:root:root:root:root:root:root body:not([data-astraea-native]) :is([role="tablist"]'));
   assert.ok(haze.length > 0 && haze.includes('[role="group"] > button[aria-pressed="true"]'), 'the site-wide pill it outranks is still there for the other groups');
   const tf = css.slice(css.indexOf('body #cp-tfs > button[aria-pressed="true"]'));
   assert.ok(tf.includes('color: var(--au-accent) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important;'), 'an accent ring and ink');
@@ -543,7 +543,7 @@ test('round 20 (6 Dec 2026): the Keys card for a screen reader, replay and the w
   // 4. line numbers beside the code, scrolled with it; "Go to line N" and a tap on a number select the line
   assert.ok(sc.includes('<div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off"'), 'a gutter, hidden from a reader');
   assert.ok(sc.includes("$('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);") && sc.includes('g.scrollTop = ta.scrollTop;'), 'scrolls with the code');
-  assert.ok(sc.includes("b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line;") && sc.includes("if (a === 'go') { toLine(+t.dataset.ln); return; }") && sc.includes('msg(String((e && e.message) || e), true, e && e.line); if (e && e.line) toLine(e.line);'), 'an error line is one tap away');
+  assert.ok(sc.includes("b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line;") && sc.includes("if (a === 'go') { toLine(+t.dataset.ln); return; }") && sc.includes('true, e && e.line); if (e && e.line) toLine(e.line);'), 'an error line is one tap away');
   assert.ok(sc.includes('g.style.fontSize = cs.fontSize; g.style.lineHeight = cs.lineHeight;'), 'numbers in step with the code\'s own type');
   assert.ok(r20.includes('.cp-sc .code textarea { display: block;') && r20.includes('white-space: pre;') && r20.includes('dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; }'), 'no wrapped lines; the phone layout keeps its room');
   for (const m of r20.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+m[1] >= 12, 'no text under 12 px: ' + m[0]);

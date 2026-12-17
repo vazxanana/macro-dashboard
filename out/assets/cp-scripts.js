@@ -8,7 +8,7 @@
   'use strict';
   if (typeof window === 'undefined') return;
   const MAX = 20, LEN = 20000, COLS = ['#e0a84a', '#6aa5ff', '#c78bff', '#4fd1b5', '#ff8fa3', '#9ad36a'];
-  let who = 'guest', mem = null; const cache = new Map();
+  let who = 'guest', account='', mem = null; const cache = new Map();
   const key = () => 'ms-scripts-' + who;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function list() {
@@ -62,7 +62,7 @@
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Kept on this device, shared with the Desk's charts.</p>
-      <div class="acts"><button type="button" data-sc="run">Check</button><button type="button" class="pri" data-sc="save">Save and show</button></div></form>`;
+      <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri" data-sc="save">Save and show</button></div></form>`;
     document.body.appendChild(dlg);
     // while the keyboard is up for the code (the visible height under 80 % of the window), the name and the language step aside
     // (class "kb") so the code keeps its room; they come back with the keyboard down or the focus elsewhere
@@ -97,7 +97,7 @@
       try { const r = window.MS_SCRIPT.run(ED.lang, $('#cp-sc-code').value, ED.bars), nl = r.plots.length, nh = r.hlines.length;
         if (r.strategy) { msg(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); return r; }
         msg(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
-      catch (e) { msg(String((e && e.message) || e), true, e && e.line); if (e && e.line) toLine(e.line);
+      catch (e) { msg('AureumDesk compatibility check: '+String((e && e.message) || e)+'. TradingView may support syntax this engine does not. Save source only preserves your original code.', true, e && e.line); if (e && e.line) toLine(e.line);
         return null; } };
     dlg.addEventListener('click', (ev) => { const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.lang) { setLang(t.dataset.lang); msg(''); return; }
@@ -112,6 +112,30 @@
         const put = () => { ta.value = E[ED.lang] || E.pine || ''; ta.scrollTop = 0; if (!$('#cp-sc-name').value.trim()) $('#cp-sc-name').value = 'EMA cross strategy'; msg('A strategy: it places no order. Run it from Tools, Strategy tester.'); gut(); };
         if (!cur) { put(); return; } (window.msConfirm ? window.msConfirm('Replace your code with the strategy example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); }); return; }
       if (a === 'run') { check(); return; }
+      if(a==='account'){
+        if(!['macro','owner','fred'].includes(account)||ED.lang!=='pine')return;
+        const code=$('#cp-sc-code').value;
+        if(!code.trim()||code.length>LEN||!/^\s*(?:strategy|indicator|study)\s*\(/m.test(code)){msg('Enter a complete Pine script (up to 20,000 characters).',true);return;}
+        const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
+        const name=($('#cp-sc-name').value.trim()||title?.[1]||'Pine strategy').slice(0,60);
+        if(!confirm('Save a new private account script named '+name+'? This preserves the source without executing it.'))return;
+        t.disabled=true;msg('Saving to your private account…');
+        fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pineSave',name,source:code})})
+        .then(async response=>{const data=await response.json();if(!response.ok)throw Error(data.error||'Account save failed.');msg('Saved '+data.revisions[0].name+' v'+data.revisions[0].revision+'. Open Astraea Pine history or refresh Charts Pro strategy library. Compatibility not checked.');})
+        .catch(e=>msg(e.message,true)).finally(()=>{t.disabled=false;});
+        return;
+      }
+      if(a==='source'){
+        const code=$('#cp-sc-code').value;
+        if(ED.lang!=='pine'||!code.trim()||code.length>LEN){msg('Enter 1–20,000 characters of Pine source. This saves the original without running it.',true);return;}
+        const L=list().slice(),id=ED.id||'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k=L.findIndex(x=>x.id===id);
+        if(k<0&&L.length>=MAX){msg('Script library full. Delete one first.',true);return;}
+        const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
+        const rec={id,name:($('#cp-sc-name').value.trim()||title?.[1]||'Pine source').slice(0,40),lang:'pine',code,osc:false,at:Date.now(),sourceOnly:true};
+        if(k>=0)L[k]=rec;else L.push(rec);save(L);ED.id=id;
+        msg('Original source saved on this device. Not compatibility-tested. It will not be added to the chart automatically.');
+        return;
+      }
       if (a === 'save' && ED.lang === 'python') { const code = $('#cp-sc-code').value; if (code.length > LEN) { msg('A script is at most 20,000 characters.', true); return; }
         pyCheck().then((r) => { if (!r) return; const L = list().slice(), id = ED.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), k = L.findIndex((x) => x.id === id);
           if (k < 0 && L.length >= MAX) { msg(`You can keep ${MAX} indicators. Delete one first.`, true); return; }
@@ -129,12 +153,12 @@
     if (!dlg) build(); const q = id ? get(id) : null;
     ED = { id: q ? q.id : null, lang: q ? q.lang : 'pine', bars: bars || [], done };
     dlg.querySelector('#cp-sc-name').value = q ? q.name : ''; dlg.querySelector('#cp-sc-code').value = q ? q.code : ''; dlg.querySelector('#cp-sc-code').scrollTop = 0; dlg._setLang(ED.lang); dlg._msg('');
-    dlg.querySelector('#cp-sc-h').textContent = q ? 'Edit ' + q.name : 'Write an indicator';
+    dlg.querySelector('#cp-sc-h').textContent = q ? 'Edit ' + q.name : 'Write an indicator';dlg.querySelector('[data-sc=account]').hidden=!['macro','owner','fred'].includes(account);
     // a phone (6 Dec 2026, round 18): the editor fills the screen above the on-screen keyboard and the code waits for a tap (a
     // focused field would raise the keyboard over half of it at once); Check and Save stay at its foot, in reach
     if (dlg.showModal && !dlg.open) dlg.showModal(); dlg._fit(); dlg._gut.k = ''; dlg._gut(); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);
   }
   function del(id) { save(list().filter((x) => x.id !== id)); }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, edit, del, esc };
+  window.CPS = { setAccount(u){account=String(u||'');}, pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, edit, del, esc };
 })();

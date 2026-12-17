@@ -270,3 +270,18 @@ test('AI status is authenticated, configuration-only and never returns secrets',
  assert.ok(!JSON.stringify(r.body).includes('DO-NOT-EXPOSE'));assert.ok(!JSON.stringify(r.body).includes('PRIVATE-NVIDIA'));
  const denied=res();await T.handle(req('POST',{action:'aiStatus'}),denied,{...d,account:{u:'member'}});assert.equal(denied.code,404);
 });
+
+
+test('GET shares only the signed-in account current Pine source with Charts Pro and never writes', async () => {
+  const st=memStore(), source='//@version=5\nstrategy("Shared")\nplot(close)';
+  const saved=await run({u:'macro'},'POST',{action:'pineSave',name:'Shared',source},st);
+  assert.equal(saved.code,200);
+  assert.equal(saved.body.scripts[0].kind,'strategy');
+  const read=await run({u:'macro'},'GET',undefined,st);
+  assert.equal(read.headers['Cache-Control'],'private, no-store');
+  assert.equal(read.body.pine[0].spec.source,source);
+  assert.equal(read.body.pine[0].revision,1);
+  assert.equal(read.body.pine[0]._history,undefined);
+  assert.deepEqual((await run({u:'owner'},'GET',undefined,st)).body.pine,[]);
+  assert.equal((await run(null,'GET',undefined,st)).code,401);
+});
