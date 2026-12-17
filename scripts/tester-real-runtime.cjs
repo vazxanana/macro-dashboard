@@ -22,7 +22,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
    const plots=await CPPY.run('def indicator(bars):\n    return {"overlay": False,"plots":[{"title":"Close","values":[b["close"] for b in bars]}]}',b,'indicator');
    let invalid=false;try{await CPPY.run('def signals(bars):\n    return [2]*len(bars)',b)}catch(e){invalid=/Signals must/.test(e.message)}
    const pine=MS_SCRIPT.run('pine','//@version=5\nindicator("SMA")\nplot(ta.sma(close,3),"SMA")',b);
-   return {signals,plots,invalid,pine:pine.plots[0]};
+   const large=Array.from({length:50000},(_,i)=>({time:1700000000+i*60,open:100,high:101,low:99,close:100}));
+   const started=performance.now();
+   const bulk=await CPPY.run('def signals(bars):\n    return [0 for b in bars]',large);
+   const bulkMs=performance.now()-started;
+   let timedOut=false;
+   try{await CPPY.run('def signals(bars):\n    while True:\n        pass',b)}catch(e){timedOut=/past 15 seconds/.test(e.message)}
+   const recovered=await CPPY.run('def signals(bars):\n    return [1]*len(bars)',b);
+   const running=CPPY.run('def signals(bars):\n    while True:\n        pass',b).then(()=>false,e=>/cancelled/.test(e.message));
+   await new Promise(r=>setTimeout(r,300)); CPPY.cancel();
+   const cancelled=await running;
+   const afterCancel=await CPPY.run('def signals(bars):\n    return [0]*len(bars)',b);
+   let networkReachable=false;
+   try {
+     const probe=await CPPY.run('from pyodide.http import pyfetch\nimport asyncio\n# Probe the test server only, never production.\ndef signals(bars):\n    import js\n    return [1 if hasattr(js, "fetch") else 0]*len(bars)',b);
+     networkReachable=probe.every(x=>x===1);
+   } catch(e){console.log('JS bridge probe:',e.message)}
+   return {signals,plots,invalid,pine:pine.plots[0],bulkCount:bulk.length,bulkAllZero:bulk.every(x=>x===0),bulkMs,timedOut,recovered,cancelled,afterCancel,networkReachable};
   });
   assert.deepEqual(r.signals,[0,0,0,1,1,1]);
   assert.deepEqual(r.plots.plots[0].values,[1,2,3,4,5,6]);assert.equal(r.plots.overlay,false);assert.equal(r.invalid,true);
@@ -30,5 +46,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   const values=r.pine.values||r.pine.data||r.pine.v;
   assert.ok(Array.isArray(values),'Pine plot values must be accessible');
   assert.deepEqual(values.slice(-4),[2,3,4,5]);
+  assert.equal(r.bulkCount,50000);assert.equal(r.bulkAllZero,true);
+  assert.equal(r.timedOut,true);assert.deepEqual(r.recovered,[1,1,1,1,1,1]);
+  assert.equal(r.cancelled,true);assert.deepEqual(r.afterCancel,[0,0,0,0,0,0]);
+  console.log('Runtime stress:',JSON.stringify({candles:r.bulkCount,elapsedMs:r.bulkMs,timeoutRecovery:r.timedOut,cancelRecovery:r.cancelled,jsFetchExposed:r.networkReachable}));
+  // Exposed JS bridge is a known security gap, not a claim of network isolation.
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1});
