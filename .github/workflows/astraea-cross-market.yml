@@ -45,6 +45,8 @@ jobs:
           TEST_BUILT: '1'
           ASTRAEA_SCREENSHOTS: /tmp/astraea-visual-review
         run: node scripts/tester-browser-smoke.cjs
+      - name: Real Python WASM execution stress test
+        run: node scripts/astraea-python-stress.cjs
       - name: Publish actual browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,3 +71,5 @@ jobs:
 # Execute complex strategy and indicator stress scenarios.
 
 # Re-run stress tests with deterministic breakout fixture.
+
+# Run advanced Pine tests and non-mocked Python WASM stress tests.
