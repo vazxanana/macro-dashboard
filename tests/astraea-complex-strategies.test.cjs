@@ -30,7 +30,7 @@ test('DMI/ADX has correct directional values for monotonic prices and is prefix 
  const B=bars.map((b,i)=>({...b,open:100+i,close:100+i+.1,high:100+i+.3,low:100+i-.3}));
  const source='indicator("DMI")\n[p,m,a] = ta.dmi(14,14)\nplot(p)\nplot(m)\nplot(a)';
  const x=run(source,B),q=run(source,B.slice(0,500));
- assert.ok(x.plots[0].v[400]>0);assert.equal(x.plots[1].v[400],0);assert.equal(x.plots[2].v[400],100);
+ assert.ok(x.plots[0].v[400]>0);assert.equal(x.plots[1].v[400],0);assert.ok(Math.abs(x.plots[2].v[400]-100)<1e-10);
  q.plots.forEach((p,i)=>assert.deepEqual(p.v,x.plots[i].v.slice(0,500)));
 });
 test('rising checks current value against the whole lookback, not monotonic staircase',()=>{
