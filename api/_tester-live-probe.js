@@ -20,24 +20,27 @@ async function probe(env,deps={}){
  const store=testerStore(env,deps),complete=deps.complete||LLM.complete;
  const request=tag=>({system:'Reply with only OK.',prompt:'Synthetic connectivity check '+tag,maxTokens:128,cap:'feature',fresh:true});
  const good=a=>!!a&&!a.error&&!a.skipped&&!a.fake&&!a.cached&&a.available!==false&&a.stop!=='length'&&typeof a.text==='string'&&a.text.trim()==='OK';
- const results=[],healthy=[];
- for(const [i,route] of routes.entries()){
+ const pair=routes.slice(0,2),results=[],healthy=[];
+ // The release gate is the actual automatic primary/secondary pair. Optional
+ // providers can be tested separately and must not be labelled verified.
+ const selected=env.ATHOS_PROBE_ALL==='yes'?routes:pair;
+ for(const [i,route] of selected.entries()){
   let a;try{a=await completeRouted([route],request('provider-'+i),{store,complete},limits)}catch{}
   const ok=good(a);
   if(ok)healthy.push(route);
   results.push({provider:route.ACADEMY_LLM_PROVIDER,ok,status:Number.isInteger(a?.status)?a.status:null,budgetBlocked:a?.skipped==='budget',result:ok?'verified':a?.skipped==='budget'?'budget-blocked':a?.stop==='length'?'output-limit':'unverified'});
  }
  let calls=0,fallbackOK=false;
- if(healthy.length>=2){
+ if(pair.length===2&&pair.every(route=>healthy.includes(route))){
   try{
-   const a=await completeRouted(healthy.slice(0,2),request('fallback'),{store,complete:async(q,d)=>{
+   const a=await completeRouted(pair,request('fallback'),{store,complete:async(q,d)=>{
     if(++calls===1)return {status:429,error:'synthetic rejection'};
     return complete(q,d);
    }},limits);
-   fallbackOK=calls===2&&good(a)&&a.routedProvider===healthy[1].ACADEMY_LLM_PROVIDER;
+   fallbackOK=calls===2&&good(a)&&a.routedProvider===pair[1].ACADEMY_LLM_PROVIDER;
   }catch{}
  }
- return {passed:results.length>=2&&results.every(x=>x.ok)&&fallbackOK,providers:results,fallback:{passed:fallbackOK,primaryFailure:'synthetic-429',secondaryRequest:'real',calls}};
+ return {passed:pair.length===2&&results.slice(0,2).every(x=>x.ok)&&fallbackOK,allProvidersVerified:selected.length===routes.length&&results.every(x=>x.ok),providers:results,notTested:routes.filter(r=>!selected.includes(r)).map(r=>r.ACADEMY_LLM_PROVIDER),fallback:{passed:fallbackOK,primaryFailure:'synthetic-429',secondaryRequest:'real',calls}};
 }
 async function handle(req,res,env,deps={}){
  res.setHeader('Cache-Control','private, no-store');
