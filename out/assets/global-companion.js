@@ -20,7 +20,7 @@ async function start(){
  const status=element('div','ac-status','Ready');status.setAttribute('role','status');
  const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑');
  input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';form.append(input,submit);
- let busy=false,history=[],lastTask='';
+ let busy=false,history=[],lastTask='',moods=null;
  // Per-tab, account-scoped continuity. No code or account records are stored here.
  const key='aureum-companion-dialog-v1:'+who.u;
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
@@ -29,7 +29,7 @@ async function start(){
  history.forEach(x=>message(x.role,x.text,false));
  function context(){let data={page:pages[route]||'Aureum workspace',route,capabilities:['page navigation','conversation']};try{const adapter=window.AureumPageCompanion;if(adapter)data={...data,...adapter.context(),route};}catch{}ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');return data;}
  function toggle(on){panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));if(on){context();input.focus({preventScroll:true});}}
- function working(on){busy=on;root.dataset.working=String(on);submit.disabled=on;shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
+ function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  for(const [label,cmd] of [['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  const clear=element('button','','Clear chat');clear.type='button';clear.onclick=()=>{history=[];log.replaceChildren();lastTask='';try{sessionStorage.removeItem(key);}catch{}};shortcuts.append(clear);
  async function ask(q){
@@ -56,15 +56,15 @@ async function start(){
    }
    if(unsupported.length){lastTask='Not executed: '+unsupported.join(', ')+'. These controls are not connected on this page. Open Astraea for its full strategy and code tools.';message('assistant',lastTask);}
    if(!p.actions.length&&!p.reply)message('assistant','Ready for your next request.');
-   status.textContent='Ready';
-  }catch(e){lastTask='Request failed: '+String(e.message||e);message('assistant',lastTask);status.textContent='Request failed';}
+   status.textContent='Ready';moods?.outcome(unsupported.length?'error':'success');
+  }catch(e){lastTask='Request failed: '+String(e.message||e);message('assistant',lastTask);status.textContent='Request failed';moods?.outcome('error');}
   finally{working(false);}
  }
  pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();ask(input.value);};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){toggle(false);pet.focus();}});
- panel.append(head,ctx,shortcuts,log,status,form);if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);root.append(pet,panel);document.body.append(root);context();
+ panel.append(head,ctx,shortcuts,log,status,form);if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel);context();
  // Revalidate the identity if the page is restored from the back-forward cache.
- window.addEventListener('pageshow',async e=>{if(!e.persisted)return;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok||(await r.json()).account?.u!==who.u)root.remove();}catch{root.remove();}});
+ window.addEventListener('pageshow',async e=>{if(!e.persisted)return;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok||(await r.json()).account?.u!==who.u){moods?.dispose();root.remove();}}catch{moods?.dispose();root.remove();}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

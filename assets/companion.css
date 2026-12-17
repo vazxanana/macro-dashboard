@@ -115,3 +115,44 @@
 @keyframes aqCore{0%,100%{transform:scale(.94);opacity:.88}50%{transform:scale(1.11);opacity:1}}
 @keyframes aqSpark{0%,100%{opacity:.22}50%{opacity:.9}}
 @media(prefers-reduced-motion:reduce){[data-companion=atassa] .ac-quasar *{animation:none!important;transition:none!important}}
+
+/* Companion personalities. Effects follow local interaction and verified task state. */
+[data-companion]{--ac-gaze-x:0;--ac-gaze-y:0;--ac-personality:#b58cff}
+[data-companion=saturn]{--ac-personality:#e9cb88}
+[data-companion=atassa]{--ac-personality:#9ee5ff}
+.ac-mood-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #3b3d47}
+.ac-mood-label{display:flex;align-items:center;gap:6px;flex:1 1 100%;font:500 11px/1.5 system-ui,sans-serif;color:var(--ac-personality);overflow-wrap:anywhere}
+.ac-mood-label i{width:6px;height:6px;flex:none;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor}
+.ac-mood-controls button{font:500 11px system-ui,sans-serif;color:#e5e7ed;background:#282a31;border:1px solid #42454f;border-radius:6px;padding:6px 10px;cursor:pointer}
+.ac-mood-controls button:focus-visible{outline:2px solid var(--ac-personality)}
+[data-mood=error]{--ac-personality:#ff918b}
+[data-mood=sleeping] .ac-mood-label{opacity:.65}
+.ac-reactive-fx{color:var(--ac-personality);stroke:currentColor;opacity:0;transition:opacity .35s;pointer-events:none}
+[data-companion][data-mood=curious] .ac-eyes{translate:calc(var(--ac-gaze-x)*2px) calc(var(--ac-gaze-y)*1.3px);transition:translate .12s ease-out}
+[data-companion=saturn][data-mood=curious] .ac-disk{rotate:calc(var(--ac-gaze-x)*6deg);transform-origin:50px 50px}
+[data-companion=atassa][data-mood=curious] .aq-jets{rotate:calc(var(--ac-gaze-x)*7deg);transform-origin:50px 50px}
+[data-mood=happy] .ac-reactive-fx,[data-mood=success] .ac-reactive-fx,[data-mood=greeting] .ac-reactive-fx,[data-mood=error] .ac-reactive-fx{opacity:1}
+[data-companion=hyperion]:is([data-mood=happy],[data-mood=success],[data-mood=greeting]) .ac-react-ring{transform-origin:50px 50px;animation:acGravityBurst 1.25s ease-out infinite}
+[data-companion=hyperion]:is([data-mood=happy],[data-mood=success],[data-mood=greeting]) .ac-react-ray{animation:acPulseRay .85s ease-in-out infinite}
+[data-companion=saturn]:is([data-mood=happy],[data-mood=success],[data-mood=greeting]) .ac-react-ring{animation:acCelestial 1.7s ease-in-out infinite}
+[data-companion=saturn]:is([data-mood=happy],[data-mood=success],[data-mood=greeting]) .ac-react-ray{animation:acConstellation 1.35s ease-in-out infinite;transform-origin:50px 50px}
+[data-companion=atassa]:is([data-mood=happy],[data-mood=success],[data-mood=greeting]) .ac-react-ray{animation:acPlasmaBurst .9s ease-in-out infinite;transform-origin:50px 50px}
+[data-companion=atassa]:is([data-mood=happy],[data-mood=success],[data-mood=greeting]) .ac-react-ring{animation:acCelestial .8s ease-in-out infinite}
+.ac-react-ring:nth-child(2){animation-delay:-.35s!important}.ac-react-ring:nth-child(3){animation-delay:-.7s!important}
+[data-companion=saturn][data-mood=thinking] .ac-disk{filter:drop-shadow(0 0 2px #e6c17b);animation:acOrbitalFocus 2.4s ease-in-out infinite}
+[data-companion=saturn][data-mood=thinking] .ac-reactive-fx{opacity:.75}
+[data-companion=saturn][data-mood=thinking] .ac-react-ray{animation:acConstellation 2s ease-in-out infinite;transform-origin:50px 50px}
+[data-mood=error] .ac-reactive-fx{animation:acDisturbance .95s ease-in-out infinite}
+[data-companion=hyperion][data-mood=error] .ac-core,[data-companion=saturn][data-mood=error] .ac-disk,[data-companion=atassa][data-mood=error] .aq-core{filter:drop-shadow(0 0 3px #ff665e)}
+[data-mood=sleeping] .ac-vortex{opacity:.48;transition:opacity .6s}
+[data-mood=sleeping] .ac-vortex *{animation-play-state:paused!important}
+[data-mood=sleeping] .ac-eyes{scale:1 .12;transform-origin:50px 49px}
+[data-pet-visible=false] .ac-vortex *{animation-play-state:paused!important}
+@keyframes acGravityBurst{0%{scale:.65;opacity:.9}100%{scale:1.16;opacity:0}}
+@keyframes acPulseRay{0%,100%{opacity:.15}50%{opacity:.9}}
+@keyframes acCelestial{0%,100%{opacity:.2;stroke-dasharray:2 6}50%{opacity:1;stroke-dasharray:18 3}}
+@keyframes acConstellation{0%,100%{opacity:.25;scale:.92}50%{opacity:1;scale:1.08}}
+@keyframes acPlasmaBurst{0%,100%{opacity:.2;scale:.8 1}50%{opacity:1;scale:1.14 1}}
+@keyframes acOrbitalFocus{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes acDisturbance{0%,100%{opacity:.2}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){[data-companion] .ac-reactive-fx,[data-companion] .ac-reactive-fx *,[data-companion] .ac-eyes,[data-companion] .ac-disk,[data-companion] .aq-jets{animation:none!important;transition:none!important;translate:none!important;rotate:none!important}}
