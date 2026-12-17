@@ -108,7 +108,20 @@
       var T = L.toks, ln = L.ln, first = T[0];
       if (first.t === 'id' && first.v === 'if') return { k: 'if', c: P(T.slice(1)).expr(), body: [], els: null, ln: ln };
       if (first.t === 'id' && first.v === 'else') { if (T[1] && T[1].t === 'id' && T[1].v === 'if') return { k: 'elif', c: P(T.slice(2)).expr(), body: [], ln: ln }; return { k: 'else', body: [], ln: ln }; }
-      if (first.t === 'id' && first.v === 'for') { var eq = topAssign(T), to = T.findIndex(function (t) { return t.t === 'id' && t.v === 'to'; }), by = T.findIndex(function (t) { return t.t === 'id' && t.v === 'by'; }); if (eq < 0 || to < 0) throw fail('for needs "for i = a to b"', ln); return { k: 'for', v: T[1].v, a: P(T.slice(eq + 1, to)).expr(), b: P(T.slice(to + 1, by < 0 ? T.length : by)).expr(), s: by < 0 ? null : P(T.slice(by + 1)).expr(), body: [], ln: ln }; }
+      if(first.t==='id'&&['break','continue'].includes(first.v)&&T.length===1)return {k:first.v,ln:ln};
+      if (first.t === 'id' && first.v === 'for') {
+        var eq=topAssign(T), inAt=T.findIndex(t=>t.t==='id'&&t.v==='in');
+        if(inAt>1&&(eq<0||inAt<eq)){
+          var lhs=T.slice(1,inAt),vars;
+          if(lhs.length===1&&lhs[0].t==='id')vars=[lhs[0].v];
+          else if(lhs.length===5&&lhs[0].v==='['&&lhs[1].t==='id'&&lhs[2].v===','&&lhs[3].t==='id'&&lhs[4].v===']')vars=[lhs[1].v,lhs[3].v];
+          else throw fail('Expected for value in collection or for [index,value] in collection',ln);
+          return {k:'forin',vars:vars,source:P(T.slice(inAt+1)).expr(),body:[],ln:ln};
+        }
+        var to=T.findIndex(t=>t.t==='id'&&t.v==='to'),by=T.findIndex(t=>t.t==='id'&&t.v==='by');
+        if(eq!==2||T[1].t!=='id'||to<=eq+1)throw fail('for needs "for i = a to b"',ln);
+        return {k:'for',v:T[1].v,a:P(T.slice(eq+1,to)).expr(),b:P(T.slice(to+1,by<0?T.length:by)).expr(),s:by<0?null:P(T.slice(by+1)).expr(),body:[],ln:ln};
+      }
       if (first.t === 'id' && first.v === 'while') return { k: 'while', c: P(T.slice(1)).expr(), body: [], ln: ln };
       if (first.t === 'id' && first.v === 'switch') return {k:'switch',selector:T.length>1?P(T.slice(1)).expr():null,arms:[],ln:ln};
       if(first.t==='id'&&first.v==='type'){if(T.length!==2||T[1].t!=='id')throw fail('Expected type name',ln);return {k:'type',name:T[1].v,fields:[],ln:ln};}
@@ -117,7 +130,7 @@
       if (q > 0) {
         var op = T[q].v, L0 = T.slice(0, q), R = T.slice(q + 1);
         if (op === '=>') { if (L0.length < 3 || L0[1].v !== '(') throw fail('A function is written name(a, b) => expression', ln); var ps = L0.slice(2, -1).filter(function (t) { return t.t === 'id' && !PINE_TYPES[t.v]; }).map(function (t) { return t.v; }); return { k: 'fn', name: L0[0].v, params: ps, e: R.length ? P(R).expr() : null, body: [], ln: ln }; }
-        if (R.length && R[0].t === 'id' && (R[0].v==='switch'||R[0].v==='if')){
+        if (R.length && R[0].t === 'id' && (['switch','if','for','while'].includes(R[0].v))){
           var target;
           if(L0[0].v==='['){
             if(op!=='='||L0[L0.length-1].v!==']'||L0.length<3||!L0.slice(1,-1).every((t,i)=>i%2===0?t.t==='id':t.v===','))throw fail('Invalid conditional tuple declaration',ln);
@@ -126,9 +139,8 @@
             if(L0.some(t=>t.t!=='id')||!['=',':='].includes(op))throw fail('Invalid conditional assignment',ln);
             target={name:L0[L0.length-1].v,op:op,isVar:L0.some(t=>t.v==='var'||t.v==='varip'),isBool:L0.some(t=>t.v==='bool')};
           }
-          return R[0].v==='if'?{k:'if',c:P(R.slice(1)).expr(),body:[],els:null,target:target,ln:ln}:{k:'switch',selector:R.length>1?P(R.slice(1)).expr():null,arms:[],target:target,ln:ln};
+          var structure=stmt({toks:R,ln:ln});structure.target=target;return structure;
         }
-        if (R.length && R[0].t === 'id' && R[0].v === 'for') throw fail('"x = for …" is not supported: write the for on its own lines', ln);
         if (L0[0].t === 'op' && L0[0].v === '[') { if (op !== '=') throw fail('A tuple is declared with "="', ln); return { k: 'tup', names: L0.filter(function (t) { return t.t === 'id'; }).map(function (t) { return t.v; }), e: P(R).expr(), ln: ln }; }
         var ids = L0.filter(function (t) { return t.t === 'id'; }), name = ids[ids.length - 1];
         if(L0.length>=3&&L0.length%2===1&&L0.every((t,i)=>i%2===0?t.t==='id':t.v==='.')&&op!== '=')return {k:'set',name:L0.map(t=>t.v).join(''),op,e:P(R).expr(),ln};
@@ -160,7 +172,9 @@
       }
       return out;
     }
-    return block(0);
+    var program=block(0);
+    function validateFlow(body,depth){for(var st of body){if((st.k==='break'||st.k==='continue')&&!depth)throw fail(st.k+' is only valid inside a loop',st.ln);var inner=st.k==='fn'?0:depth+(['for','forin','while'].includes(st.k)?1:0);if(st.body)validateFlow(st.body,inner);if(st.els)validateFlow([st.els],inner);if(st.arms)st.arms.forEach(a=>{if(a.body)validateFlow(a.body,inner);});}}
+    validateFlow(program,0);return program;
   }
 
   var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, atr: 1, stdev: 1, highest: 1, lowest: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
@@ -258,6 +272,7 @@
   }
   function pineRun(code, B, opts) {
     opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
+    var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),dynamicFor=!!(versionMatch&&+versionMatch[1]>=6),loopBreak={},loopContinue={};
     var baseSec=opts.baseSec||B.slice(1).reduce(function(m,b,i){var delta=b.time-B[i].time;return delta>0?Math.min(m,delta):m;},Infinity);
     var timeFormats=Object.create(null);
     function localParts(t,z){
@@ -514,8 +529,33 @@
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = tv[q]; else { (G[nm] || (G[nm] = { v: null, hist: [] })).v = tv[q] === undefined ? null : tv[q]; } }); break; }
           case 'if': { if(initializedConditional(s.target,env)){last=G[s.target.name].v;break;}var node = s, done = false, result=null; while (node && !done) { if (node.k === 'block') { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else if (ev(node.c, env)) { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else node = node.els; } last=conditionalAssign(s.target,result,env,s.ln);break; }
-          case 'for': { var a = ev(s.a, env), b = ev(s.b, env), st = s.s ? ev(s.s, env) : (a <= b ? 1 : -1); if (!isNum(a) || !isNum(b) || !st) break; st = Math.abs(st) * (a <= b ? 1 : -1); var loc = { v: {}, up: env }; for (var q = a; st > 0 ? q <= b : q >= b; q += st) { loc.v[s.v] = q; last = run(s.body, loc); } break; }
-          case 'while': { var loc2 = { v: {}, up: env }; while (ev(s.c, env)) last = run(s.body, loc2); break; }
+          case 'break': throw loopBreak;
+          case 'continue': throw loopContinue;
+          case 'for': case 'forin': case 'while': {
+            if(initializedConditional(s.target,env)){last=G[s.target.name].v;break;}
+            var result=null,stopLoop=false;
+            function iterate(loc){if(++steps>BUDGET)throw fail('The script takes too long to run',s.ln);try{result=run(s.body,loc);}catch(e){if(e===loopBreak)stopLoop=true;else if(e!==loopContinue)throw e;}if(s.target&&s.target.isVar)stopLoop=true;}
+            if(s.k==='for'){
+              var a=ev(s.a,env),b=ev(s.b,env),step=s.s?ev(s.s,env):1;
+              if(isNum(a)&&isNum(b)&&isNum(step)&&step>0){
+                var direction=a<=b?1:-1,delta=step*direction;
+                for(var q=a;isNum(b)&&(direction>0?q<=b:q>=b)&&!stopLoop;q+=delta){
+                  var loc={v:Object.create(null),up:env};loc.v[s.v]=q;iterate(loc);
+                  if(dynamicFor&&!stopLoop)b=ev(s.b,env);
+                }
+              }
+            }else if(s.k==='forin'){
+              var col=ev(s.source,env);
+              if(!col||!['array','map'].includes(col.collection))throw fail('for…in requires an array or map here',s.ln);
+              if(col.collection==='map'){
+                if(s.vars.length!==2)throw fail('Map iteration requires [key,value]',s.ln);
+                for(var pair of col.v){var loc={v:Object.create(null),up:env};loc.v[s.vars[0]]=pair[0];loc.v[s.vars[1]]=pair[1];iterate(loc);if(stopLoop)break;}
+              }else{
+                for(var j=0;j<col.v.length&&!stopLoop;j++){var loc={v:Object.create(null),up:env};if(s.vars.length===2)loc.v[s.vars[0]]=j;loc.v[s.vars[s.vars.length-1]]=col.v[j];iterate(loc);}
+              }
+            }else while(!stopLoop&&ev(s.c,env))iterate({v:Object.create(null),up:env});
+            last=conditionalAssign(s.target,result,env,s.ln);break;
+          }
           case 'expr': last = ev(s.e, env); break;
         }
       }
