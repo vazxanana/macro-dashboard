@@ -6,7 +6,7 @@ function inspect(source){
 
       var calls=[],cache=new Map();
       var names=/\b(?:request|security)\b/g,match;
-      var supported=/^request\.security\s*\(\s*(syminfo\.tickerid|"[a-z0-9]{2,12}"|'[a-z0-9]{2,12}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\1\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*(?:,\s*lookahead\s*=\s*barmerge\.lookahead_off\s*)?\)/;
+      var supported=/^request\.security\s*\(\s*(syminfo\.tickerid|"[a-z0-9]{2,12}"|'[a-z0-9]{2,12}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*(?:,\s*lookahead\s*=\s*barmerge\.lookahead_off\s*)?\)/;
       while((match=names.exec(mask))){
         var hit=supported.exec(source.slice(match.index));
         if(!hit)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
