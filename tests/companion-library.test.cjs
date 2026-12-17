@@ -16,3 +16,28 @@ test('real PNG container bytes go to image extraction, and evidence stays accoun
  assert.equal((await call(st,'macro',{action:'companionEvidence',prompt:'resistance breakout'})).references.length,0);
  assert.equal((await call(st,'owner',{action:'companionFileRead',id:x.file.id})).data,png);
 });
+
+test('one snapshot restores only the authenticated companion chat',async()=>{
+ const st=store(),a=await call(st,'owner',{action:'companionChatNew'});
+ const b=await call(st,'owner',{action:'companionChatAppend',id:a.chat.id,revision:0,messages:[{role:'user',text:'My setup'},{role:'assistant',text:'Gold'}]});
+ const request={action:'companionList',resume:b.chat.id};
+ assert.deepEqual((await call(st,'owner',request)).resumed,b.chat);
+ assert.equal((await call(st,'macro',request)).resumed,null);
+ assert.equal((await call(st,'fred',request)).resumed,null);
+});
+test('short symbols and phrases retrieve relevant passages without substring matches',()=>{
+ const files=[{name:'a.txt',text:'Unique questions about that session.'},{name:'b.txt',text:'NQ sweep then reclaim'},{name:'c.txt',text:'NQ sweep then reclaim'}];
+ assert.deepEqual(C.selectEvidence(files,'show my NQ sweep').map(x=>x.file),['b.txt']);
+ assert.deepEqual(C.selectEvidence(files,'ES'),[]);
+ assert.deepEqual(C.selectEvidence(files,'what are my files'),[]);
+});
+test('local pet answers are read-only and scoped to exact requests',()=>{
+ const window={};
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../assets/companion-library.js'),'utf8'),{window});
+ const ask=window.AureumCompanionLibrary.quickAnswer;
+ assert.match(ask('What can you see?',{page:'Markets',market:'Gold',quote:'Displayed 100'}),/Gold.*Displayed 100/);
+ assert.equal(ask('last backtest',{tester:true,result:'Settings changed since this run.'}),'Settings changed since this run.');
+ assert.equal(ask('my setup',{tester:true,setup:'Risk 0.25%'}),'Risk 0.25%');
+ assert.equal(ask('last backtest',{page:'Markets'}),null);
+ assert.equal(ask('show my setup and run it',{tester:true}),null);
+});

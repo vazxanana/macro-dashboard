@@ -10,7 +10,7 @@ function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.clas
 async function api(body){const r=await fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'Assistant unavailable.');return j;}
 async function start(){
  if(document.getElementById('aureumCompanion')||document.getElementById('hyperionPanel'))return;
- let who;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}catch{return;}
+ let who;try{if(window.MX_ME)who=await window.MX_ME;else{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}}catch{return;}
  if(!who||!['owner','macro','fred'].includes(who.u)||!window.AureumCompanionAvatar)return;
  const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
  const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
@@ -27,7 +27,21 @@ async function start(){
  function message(role,value,remember=true){const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault)vault.record(role,text).catch(()=>{});else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false));
- function context(){let data={page:pages[route]||'Aureum workspace',route,capabilities:['page navigation','conversation']};try{const adapter=window.AureumPageCompanion;if(adapter)data={...data,...adapter.context(),route};}catch{}ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');return data;}
+ function visibleText(selector){
+  const n=document.querySelector(selector);
+  return n&&n.getClientRects().length&&!n.closest('[hidden]')?n.textContent.trim().slice(0,100):'';
+ }
+ function context(){let data={page:pages[route]||'Aureum workspace',route,capabilities:['page navigation','conversation']};try{const adapter=window.AureumPageCompanion;if(adapter)data={...data,...adapter.context(),route};}catch{}
+  // Only collect approved display fields. Never read arbitrary page text, accounts or source.
+  if(data.page==='Markets'){
+   const market=visibleText('#m-name'),price=visibleText('#m-px');
+   if(market&&!/loading/i.test(market))data.market=market;
+   data.section=visibleText('#mk-grid [role=tab][aria-selected=true]');
+   if(data.market&&/\d/.test(price))data.quote=['Displayed '+price,visibleText('#m-chg'),visibleText('#m-time')].filter(Boolean).join(' · ');
+  }
+  if(data.page==='Equinox')data.section=visibleText('header.top .hdr-sw [data-hz][aria-current=page]')||visibleText('.view:not([hidden]) > .desk-sw [aria-current=page]');
+  if(data.page==='Macro Desk')data.section=visibleText('nav.toc [aria-current=true]');
+  ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');return data;}
  function toggle(on){panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));if(on){context();vault?.ensure().catch(e=>{status.textContent=e.message;});input.focus({preventScroll:true});}}
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  for(const [label,cmd] of [['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
@@ -35,9 +49,16 @@ async function start(){
  async function ask(q){
   if(busy||!q.trim())return;q=q.trim();working(true);try{await vault?.begin();}catch(e){status.textContent=e.message;working(false);return;}const recent=history.slice(-6);message('user',q);input.value='';
   if(/^(?:done|status|finished)[?!. ]*$/i.test(q)){message('assistant',lastTask||'No verified task has completed on this page.');await vault?.flush();working(false);return;}
+  const current=context();
+  const reply=window.AureumCompanionLibrary?.quickAnswer?.(q,current);
+  if(reply){message('assistant',reply);status.textContent='Ready';working(false);return;}
+  const nav=/^(?:please +)?(?:open|go to|switch to|take me to) (?:the )?(astraea|charts pro|charts|macro desk|macro|markets|chronostrade|home)[.!]?$/i.exec(q);
+  const target=nav&&({'astraea':'/tester','charts pro':'/pro','charts':'/pro','macro desk':'/macro-desk','macro':'/macro-desk','markets':'/markets','chronostrade':'/backtest','home':'/'})[nav[1].toLowerCase()];
+  const permitted=target&&Array.from(document.querySelectorAll('header.top nav.hdr-sw a[href],.mx-context-nav a[href]')).some(a=>a.origin===location.origin&&a.pathname===target&&a.getClientRects().length&&!a.closest('[hidden]'));
   status.textContent='Planning…';
   try{
-   const p=await api({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:context(),recent,lastTask}).slice(0,3500)});
+   const p=permitted?{actions:[{type:'page',route:target}]}:
+    await api({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
    // Actual action outcomes, not the model's claimed results, are authoritative.
    if(p.reply)message('assistant',p.reply);
@@ -58,8 +79,9 @@ async function start(){
    if(!p.actions.length&&!p.reply)message('assistant','Ready for your next request.');
    status.textContent='Ready';moods?.outcome(unsupported.length?'error':'success');
   }catch(e){lastTask='Request failed: '+String(e.message||e);message('assistant',lastTask);status.textContent='Request failed';moods?.outcome('error');}
-  finally{await vault?.flush();working(false);}
+  finally{working(false);}
  }
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
  pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();ask(input.value);};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){toggle(false);pet.focus();}});
  panel.append(head,ctx,shortcuts,log,status,form);if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel);vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,onLoad:rows=>{history=[];log.replaceChildren();lastTask='';for(const row of rows){message(row.role,row.text,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);}});context();

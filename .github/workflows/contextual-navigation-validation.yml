@@ -40,6 +40,7 @@ jobs:
           ASTRAEA_SCREENSHOTS: /tmp/astraea-visual-review
         run: |
           node scripts/contextual-navigation-smoke.cjs
+          node scripts/workspace-navigation-smoke.cjs
           node scripts/tester-browser-smoke.cjs
       - name: Publish browser screenshots
         if: always()

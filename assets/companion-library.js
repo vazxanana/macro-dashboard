@@ -20,11 +20,45 @@ function mount({panel,api,name,account,onLoad,isBusy}){
  function apply(j){if(Array.isArray(j.files))files=j.files;if(Array.isArray(j.chats))chats=j.chats;draw();}
  async function refresh(){apply(await api({action:'companionList'}));}
  async function openChat(id){await writing;const j=await api({action:'companionChatRead',id});setActive(j.chat);draw();}
- async function ensure(){if(loaded)return;if(loading)return loading;loading=(async()=>{await refresh();let id;try{id=sessionStorage.getItem(key);}catch{}if(id&&chats.some(c=>c.id===id))await openChat(id);else setActive(null);loaded=true;say('Private · '+files.length+' documents · '+chats.length+' conversations');})();try{await loading;}finally{loading=null;}}
- async function create(){await writing;const j=await api({action:'companionChatNew'});apply(j);setActive(j.chat);say('New conversation');}
+ async function ensure(){
+  if(loaded)return;
+  if(loading)return loading;
+  loading=(async()=>{
+   let resume;try{resume=sessionStorage.getItem(key);}catch{}
+   const j=await api({action:'companionList',resume});
+   apply(j);
+   if(resume&&j.resumed?.id===resume)setActive(j.resumed);
+   else if(resume&&chats.some(c=>c.id===resume))await openChat(resume);
+   else setActive(null);
+   loaded=true;say('Private · '+files.length+' documents · '+chats.length+' conversations');
+  })();
+  try{await loading;}finally{loading=null;}
+ }
+ async function create(){await ensure();await writing;const j=await api({action:'companionChatNew'});apply(j);setActive(j.chat);say('New conversation');}
  // First user message creates a session before planning; subsequent messages are serialized.
  async function begin(){if(busy)throw Error('Wait for the current library operation to finish');await ensure();if(!active)await create();}
- function record(role,text){if(!active)return Promise.resolve();const id=active;const value=String(text||'').slice(0,6000);if(!value.trim())return Promise.resolve();const task=writing.then(async()=>{if(active!==id)throw Error('Conversation changed');const j=await api({action:'companionChatAppend',id,revision,messages:[{role,text:value}]});revision=j.chat.revision;label.textContent=j.chat.title;const m={id,title:j.chat.title,updatedAt:j.chat.updatedAt,count:j.chat.messages.length};chats=[m,...chats.filter(c=>c.id!==id)];draw();});writing=task.catch(e=>say('Message not saved: '+e.message));return task;}
+ // Coalesce synchronous messages. Serialise batches with the revision from the previous write.
+ let pending=null;
+ function record(role,text){
+  const value=String(text||'').slice(0,6000);
+  if(!active||!value.trim())return Promise.resolve();
+  if(!pending||pending.id!==active||pending.messages.length>=16){
+   const batch={id:active,messages:[]};
+   pending=batch;
+   batch.task=writing.then(async()=>{
+    if(pending===batch)pending=null;
+    if(active!==batch.id)throw Error('Conversation changed');
+    const {chat}=await api({action:'companionChatAppend',id:batch.id,revision,messages:batch.messages});
+    revision=chat.revision;label.textContent=chat.title;
+    const m={id:chat.id,title:chat.title,updatedAt:chat.updatedAt,count:chat.messages.length};
+    chats=[m,...chats.filter(c=>c.id!==chat.id)];
+    if(!list.hidden)draw();
+   });
+   writing=batch.task.catch(e=>say('Message not saved: '+e.message));
+  }
+  pending.messages.push({role,text:value});
+  return pending.task;
+ }
  async function flush(){await writing;}
  async function upload(f){if(!f)return;if(f.size>4*1024*1024)throw Error('Maximum 4 MB per document');say('Uploading '+f.name+'…');const bytes=new Uint8Array(await f.arrayBuffer());const j=await api({action:'companionUpload',name:f.name,data:encode(bytes),index:!(/\.(png|jpe?g|webp)$/i.test(f.name))||confirm('Index this image with Cloudflare AI? Image conversion may use AI allowance. Cancel stores the original without indexing.')});apply(j);say(j.file.indexed?'Indexed '+f.name:'Saved '+f.name+' · extraction unavailable; add notes to make searchable');}
  const picker=el('input');picker.type='file';picker.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{for(const f of picker.files)await upload(f);picker.value='';}));
@@ -45,5 +79,22 @@ function mount({panel,api,name,account,onLoad,isBusy}){
  const header=panel.querySelector('header');if(header)header.after(shell);else panel.prepend(shell);
  return {ensure,begin,record,flush,newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files')};
 }
-window.AureumCompanionLibrary={mount};
+// These exact questions only read displayed data. No model request or tool execution.
+function quickAnswer(question,info){
+ const q=question.trim().toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
+ const where=/^(where am i|what (page|screen) am i on|what (can you|do you) see|summari[sz]e (this|my|the) (screen|page|workspace)|what(?:'s| is) on (my |this |the )?screen)$/.test(q);
+ const result=/^(?:(?:show|summari[sz]e|recap|what (?:was|were|are)) )?(?:(?:the|my) )?(?:last (?:run|test|backtest|results?)|backtest results?)(?: results?)?$/.test(q);
+ const setup=/^(?:(?:show|summari[sz]e|what(?:'s| is)) )?(?:(?:my|the|this) )?(?:current )?(?:setup|settings|timeframe|market|risk per trade|risk settings)$/.test(q);
+ if(where||setup||result){
+  if(result&&!info.tester)return null;
+  if(setup&&!info.tester&&!info.market)return null;
+  if(result)return info.result||'No completed backtest in this session.';
+  return [info.page,info.section,info.market,info.frame,info.setup,where&&info.quote,where&&info.result].filter(Boolean).join(' · ');
+ }
+ if(/^(?:what can you do|help|commands)$/.test(q))return info.tester?
+  'Ask for “my setup”, “last backtest” or “inspect Pine”. I can also run a backtest or help review a script.':
+  'Ask “what can you see?”, “open Markets” or “open Astraea”. Use Library to add private research.';
+ return null;
+}
+window.AureumCompanionLibrary={mount,quickAnswer};
 })();
