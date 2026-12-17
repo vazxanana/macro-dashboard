@@ -21,7 +21,7 @@ jobs:
         run: |
           set -eu
           sh scripts/build.sh
-          node --test tests/hyperion-core.test.cjs tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs
+          node --test tests/hyperion-core.test.cjs tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs tests/astraea-complex-strategies.test.cjs
           git add out/
           git diff --cached --check
           git config user.name "Aureum workspace build"
@@ -65,3 +65,5 @@ jobs:
 # Validate saved layouts, synchronized comparison cursors and adjustable columns.
 
 # Revalidate detailed trade replay and non-overlapping assistant dock.
+
+# Execute complex strategy and indicator stress scenarios.
