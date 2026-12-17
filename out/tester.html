@@ -845,7 +845,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #aiAllowance .ai-allowance-text b{font-variant-numeric:tabular-nums;letter-spacing:.015em}
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
-<link rel="stylesheet" href="/assets/companion.css?v=852d59f391"><script src="/assets/companion-avatar.js?v=c5ed84b790" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=fb475c62f7"><script src="/assets/companion-avatar.js?v=c5fd11db3d" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -857,7 +857,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<script src="/assets/global-companion.js?v=56a594760b" defer></script>
+<script src="/assets/global-companion.js?v=3df2637e8a" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -1228,7 +1228,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
-<link rel="stylesheet" href="/assets/astraea-terminal.css?v=6409613d06">
+<link rel="stylesheet" href="/assets/astraea-terminal.css?v=eb223eaefd">
 <link rel="stylesheet" href="/assets/astraea-mission-control.css?v=50665aa6f7">
 <script src="/assets/astraea-mission-control.js?v=e17d2c32e7" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
@@ -3157,8 +3157,9 @@ async function auditSignals(run,bars,options={}){
     $('#hyperionPet').setAttribute('aria-label','Open '+name+' assistant');$('#hyperionPet').title=name+' · Workspace assistant';
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript');
     if(atassa&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);
+    var moods=window.AureumCompanionAvatar?.attach(root,pet,panel);
     var dialogHistory=[],dialogKey='aureum-companion-dialog-v1:'+ME.account.u;
-    function message(role,body,remember=true){if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
+    function message(role,body,remember=true){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
     try{var stored=JSON.parse(sessionStorage.getItem(dialogKey)||'[]');if(Array.isArray(stored)){dialogHistory=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));dialogHistory.forEach(x=>message(x.role,x.text,false));}}catch(e){}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
     $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').onclick=function(){transcript.replaceChildren();dialogHistory=[];try{sessionStorage.removeItem(dialogKey);}catch(e){}$('#hyperionNotes').replaceChildren();};
@@ -3166,7 +3167,7 @@ async function auditSignals(run,bars,options={}){
     root.querySelector('[data-tool]').onclick=function(){if(busy)return;openTool('aiCodePanel',true);pet.click();$('#aiInstructions').focus();};
     $('#hyperionPrompt').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit();}});
     var cancelled=false,lastTask=null,stop=document.createElement('button');stop.type='button';stop.className='btn small';stop.textContent='Cancel remaining actions';stop.hidden=true;undo.before(stop);stop.onclick=function(){cancelled=true;stop.disabled=true;status.textContent='Cancelling remaining actions; already dispatched tasks may continue.';};
-    function working(on){busy=on;stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);pet.title=name+(on?' · Working…':' · Workspace assistant');root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
+    function working(on){busy=on;if(on)moods?.start();else moods?.finish();stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);pet.title=name+(on?' · Working…':' · Workspace assistant');root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
     function render(){
       var p=Object.assign({},baseline),focus=baseFocus,notes=[];
       state.actions.forEach(function(a){if(a.type==='chart')Object.assign(p,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note'||a.type==='riskWidget')notes.push(a);});
@@ -3289,7 +3290,7 @@ async function auditSignals(run,bars,options={}){
         repairSnapshot=d;repairProposal=reply;
         $('#petRepairOriginal').textContent=d.source;$('#petRepairCode').value=reply.code;$('#petRepairExplanation').textContent=reply.explanation||'Review proposed changes.';
         $('#petRepairOutput').hidden=false;$('#petApplyFix').disabled=!canApply;
-        repairStatus.textContent=check+' Original source unchanged.';status.textContent=canApply?'Repair ready for review':'Repair blocked';lastTask={message:repairStatus.textContent};message('assistant',lastTask.message);
+        repairStatus.textContent=check+' Original source unchanged.';status.textContent=canApply?'Repair ready for review':'Repair blocked';moods?.outcome(canApply?'success':'error');lastTask={message:repairStatus.textContent};message('assistant',lastTask.message);
       }catch(e){if(epoch===repairEpoch){repairStatus.textContent=e.message||'Repair unavailable.';status.textContent=repairStatus.textContent;lastTask={message:repairStatus.textContent};message('error',lastTask.message);}}
       finally{repairLock=false;$('#petSuggest').disabled=$('#petInspect').disabled=false;working(false);}
     }
@@ -3442,10 +3443,10 @@ async function auditSignals(run,bars,options={}){
             var previousOpt=LAST_OPT;lastTask={message:'Optimisation running on '+$('#mkt').value+' · '+$('#tf').value+'.'};status.textContent=lastTask.message;await runOpt();if(!LAST_OPT||LAST_OPT===previousOpt)throw Error($('#optMsg').textContent||'Optimisation did not complete.');lastTask={message:'Optimisation completed: '+LAST_OPT.tried+' parameter combinations · '+LAST_OPT.rows.length+' displayed results. Training rankings are not out-of-sample proof.'};message('assistant',lastTask.message);
           }
         }
-        status.textContent='Ready';if(!plan.reply&&!plan.actions.some(a=>['backtest','optimise'].includes(a.type)))message('assistant',plan.actions.length?'Workspace updated.':'Ready for your next request.');context();
+        status.textContent='Ready';if(!cancelled)moods?.outcome('success');if(!plan.reply&&!plan.actions.some(a=>['backtest','optimise'].includes(a.type)))message('assistant',plan.actions.length?'Workspace updated.':'Ready for your next request.');context();
       }catch(e){status.textContent=e.message||'Request failed.';lastTask={message:'Request failed: '+status.textContent};message('error',status.textContent);}finally{working(false);}
     };
-    undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';}catch(e){status.textContent=e.message;}finally{working(false);}};
+    undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';moods?.outcome('success');}catch(e){status.textContent=e.message;moods?.outcome('error');}finally{working(false);}};
     render();
   }
   function gate(me) {

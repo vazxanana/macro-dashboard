@@ -116,7 +116,66 @@ function make(saturn){
  '<g class="ac-flare" stroke="'+a+'" fill="none" stroke-linecap="round"><path d="M10 69L38 56M62 44L90 31" stroke-width=".65" opacity=".68"/><path d="M15 67L38 56M62 44L85 33" stroke-width=".23"/></g>'+
  '<g class="ac-sparks" stroke="'+hot+'" stroke-width=".5" stroke-linecap="round"><path d="M33 27l-1.3 -2.4 1.5 .6 -1.2 -2.8M74 57l3.3 .8 -1 .8 3.1 .7M39 77l-.4 3.7 -1.3 -1.1 -.6 3.4"/></g></g></svg>';
 }
-window.AureumCompanionAvatar=Object.freeze({make});
+// A shared, local-only mood controller. Cosmetic reactions never execute a workspace command.
+const personalities={
+ hyperion:{idle:'Watching the void',curious:'Tracking you',happy:'Gravity ripple',thinking:'Accreting information',success:'Gravity surge',error:'Unstable field',sleeping:'Dormant singularity',greeting:'The void awakens',greet:'Hyperion online. Ready to explore the unknown.'},
+ saturn:{idle:'Stable orbit',curious:'Adjusting orbit',happy:'Celestial harmony',thinking:'Mapping the orbital field',success:'Constellation aligned',error:'Orbit disrupted',sleeping:'Resting in orbit',greeting:'Rings illuminated',greet:'Saturn online. Let us bring order to your research.'},
+ atassa:{idle:'Steady plasma',curious:'Tracking your signal',happy:'Plasma flare',thinking:'Energising the jets',success:'Quasar burst',error:'Energy fluctuation',sleeping:'Low-energy pulse',greeting:'Quasar awakening',greet:'Atassa online. Ready to explore the ICT desk.'}
+};
+function attach(root,pet,panel){
+ if(!root||!pet||!panel||root.dataset.moodBound)return null;
+ root.dataset.moodBound='true';
+ const p=personalities[root.dataset.companion]||personalities.hyperion;
+ let transient=0,sleep=0,raf=0,lastMove=null,current='idle',working=false,result='',sleeping=false,visible=!document.hidden;
+ const badge=document.createElement('div');badge.className='ac-mood-controls';
+ const label=document.createElement('span');label.className='ac-mood-label';label.setAttribute('role','status');
+ const dot=document.createElement('i');dot.setAttribute('aria-hidden','true');
+ const text=document.createElement('span');label.append(dot,text);
+ const greet=document.createElement('button');greet.type='button';greet.className='ac-mood-greet';greet.textContent='Greet';
+ const play=document.createElement('button');play.type='button';play.className='ac-mood-play';play.textContent='Play';
+ const rest=document.createElement('button');rest.type='button';rest.className='ac-mood-rest';rest.textContent='Rest';
+ badge.append(label,greet,play,rest);(panel.querySelector('.pet-body')||panel).prepend(badge);
+ const effects=pet.querySelector('svg');
+ if(effects){
+  const ns='http://www.w3.org/2000/svg',fx=document.createElementNS(ns,'g');fx.setAttribute('class','ac-reactive-fx');fx.setAttribute('fill','none');fx.setAttribute('aria-hidden','true');
+  const add=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));fx.append(e);};
+  if(root.dataset.companion==='hyperion'){
+   for(let i=0;i<3;i++)add('circle',{class:'ac-react-ring',cx:50,cy:50,r:18+i*9,'stroke-width':.8+i*.15});
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;add('path',{class:'ac-react-ray',d:'M'+(50+17*Math.cos(a))+' '+(50+17*Math.sin(a))+'L'+(50+43*Math.cos(a))+' '+(50+43*Math.sin(a)),'stroke-width':.6});}
+  }else if(root.dataset.companion==='saturn'){
+   for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:26+i*7,ry:9+i*4,transform:'rotate('+(-30+i*30)+' 50 50)','stroke-width':.9});
+   for(let i=0;i<6;i++){const a=i*Math.PI/3;add('circle',{class:'ac-react-ray',cx:50+39*Math.cos(a),cy:50+39*Math.sin(a),r:1.5,fill:'currentColor',stroke:'none'});}
+  }else{
+   for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:17+i*11,ry:6+i*4,transform:'rotate(-17 50 50)','stroke-width':.8});
+   for(let i=0;i<6;i++)add('path',{class:'ac-react-ray',d:'M50 50 Q'+(38+i*4)+' 28 '+(47+i)+' 2 M50 50 Q'+(62-i*4)+' 72 '+(53-i)+' 98','stroke-width':.6});
+  }
+  effects.append(fx);
+ }
+ function set(m){if(current===m&&root.dataset.mood===m)return;current=m;root.dataset.mood=m;text.textContent=p[m];rest.textContent=m==='sleeping'?'Wake':'Rest';pet.title=(root.getAttribute('aria-label')||'Companion')+' · '+p[m];}
+ function clear(){clearTimeout(transient);transient=0;}
+ function arm(){clearTimeout(sleep);if(!working&&!sleeping&&visible&&panel.hidden)sleep=setTimeout(()=>{if(!working&&panel.hidden){sleeping=true;set('sleeping');}},90000);}
+ function wake(){sleeping=false;clearTimeout(sleep);if(!working){set('idle');arm();}}
+ function react(m,ms=1800){if(working)return;clear();sleeping=false;set(m);transient=setTimeout(()=>{set('idle');arm();},ms);}
+ function start(){clear();clearTimeout(sleep);working=true;result='';sleeping=false;set('thinking');}
+ function finish(outcome){if(!working)return;working=false;react(outcome||result||'idle',outcome==='error'||result==='error'?4200:2500);}
+ function outcome(m){if(working){if(m==='error'||result!=='error')result=m;}else react(m,m==='error'?4200:2500);}
+ function input(){if(sleeping)wake();else arm();}
+ greet.onclick=()=>{if(working)return;react('greeting',2600);text.textContent=p.greet;};
+ play.onclick=()=>react('happy',2200);
+ rest.onclick=()=>{if(working)return;clear();if(sleeping){wake();return;}sleeping=true;clearTimeout(sleep);set('sleeping');};
+ pet.addEventListener('pointerenter',()=>{if(sleeping)wake();if(!working&&current==='idle')react('curious',1600);});
+ pet.addEventListener('pointermove',e=>{if(working||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;lastMove=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const b=pet.getBoundingClientRect();if(!b.width||!b.height||!lastMove)return;root.style.setProperty('--ac-gaze-x',Math.max(-1,Math.min(1,(lastMove.clientX-b.left)/b.width*2-1)).toFixed(2));root.style.setProperty('--ac-gaze-y',Math.max(-1,Math.min(1,(lastMove.clientY-b.top)/b.height*2-1)).toFixed(2));});},{passive:true});
+ pet.addEventListener('pointerleave',()=>{if(raf)cancelAnimationFrame(raf);raf=0;root.style.setProperty('--ac-gaze-x','0');root.style.setProperty('--ac-gaze-y','0');});
+ pet.addEventListener('click',()=>{if(!working){if(sleeping)wake();react('greeting',1600);}});
+ panel.addEventListener('input',input,{passive:true});
+ const observer=new MutationObserver(()=>{if(root.dataset.working==='true'&&!working)start();else if(root.dataset.working!=='true'&&working)finish();});
+ observer.observe(root,{attributes:true,attributeFilter:['data-working']});
+ const panelObserver=new MutationObserver(()=>{if(!panel.hidden&&!working&&sleeping)wake();arm();});panelObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
+ function visibility(){visible=!document.hidden;root.dataset.petVisible=String(visible);if(!visible){clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);raf=0;}else arm();}
+ document.addEventListener('visibilitychange',visibility);visibility();set('idle');arm();
+ return {start,finish,outcome,react,dispose(){clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
+}
+window.AureumCompanionAvatar=Object.freeze({make,attach});
 })();
 
 /* Atassa's ICT console shares the existing companion assets on every page. */
