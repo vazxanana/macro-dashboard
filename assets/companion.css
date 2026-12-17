@@ -66,3 +66,14 @@
 /* Fine dust is decorative; retain the main motion at small viewport sizes. */
 @media(max-width:640px){.ac-dust:nth-child(even){display:none}.ac-tides{display:none}}
 @media(prefers-reduced-motion:reduce){.ac-vortex,.ac-vortex *{animation:none!important}.ac-ripple{opacity:.12}.ac-flare{opacity:.45}}
+
+/* A sentient event horizon: slow blinks and heightened focus while thinking. */
+.ac-eyes{transform-origin:50px 49px;animation:acEyeBlink 6.4s ease-in-out infinite;filter:drop-shadow(0 0 1.5px var(--pet-accent,#c6a9ff))}
+.ac-eye-light{animation:acEyeGlow 4.8s ease-in-out infinite}
+[data-companion=saturn] .ac-eyes{filter:drop-shadow(0 0 1.5px #a3d5ff)}
+#hyperionPanel[data-working=true] .ac-eyes,#aureumCompanion[data-working=true] .ac-eyes{animation:acEyeFocus 3.2s ease-in-out infinite}
+#hyperionPanel[data-working=true] .ac-eye-light,#aureumCompanion[data-working=true] .ac-eye-light{animation-duration:1.8s}
+@keyframes acEyeBlink{0%,42%,48%,91%,96%,100%{transform:scaleY(1)}45%,94%{transform:scaleY(.08)}}
+@keyframes acEyeFocus{0%,100%{transform:scaleY(.76)}50%{transform:scaleY(.94)}}
+@keyframes acEyeGlow{0%,100%{opacity:.82}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ac-eyes,.ac-eye-light{animation:none!important}}
