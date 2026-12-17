@@ -1,11 +1,13 @@
 'use strict';
 // Fixed destinations: credentials never travel to a caller-supplied URL.
 // Model identifiers are deployment configuration, not arbitrary client inputs.
+// Gemini and Requesty completed live inference and fallback on 17 Dec 2026.
+// Prefer that pair; other providers remain available for explicit selection.
 const providers=[
  ['gemini','Google Gemini','TESTER_GEMINI_API_KEY','TESTER_GEMINI_MODEL','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'],
+ ['requesty','Requesty','testerrequesty','TESTER_REQUESTY_MODEL','https://router.requesty.ai/v1/chat/completions'],
  ['nvidia','NVIDIA','testernvidia','TESTER_NVIDIA_MODEL','https://integrate.api.nvidia.com/v1/chat/completions'],
  ['openrouter','OpenRouter','testeropenrouter','TESTER_OPENROUTER_MODEL','https://openrouter.ai/api/v1/chat/completions'],
- ['requesty','Requesty','testerrequesty','TESTER_REQUESTY_MODEL','https://router.requesty.ai/v1/chat/completions'],
  ['openai','OpenAI','TESTER_OPENAI_KEY','TESTER_OPENAI_MODEL','https://api.openai.com/v1/chat/completions']
 ];
 const retained=new Set(['ACADEMY_LLM_STOP','ACADEMY_LLM_DAILY_USD','ACADEMY_LLM_MONTHLY_USD','ACADEMY_LLM_MAX_CALLS_DAY','ACADEMY_LLM_HARD_USD']);
