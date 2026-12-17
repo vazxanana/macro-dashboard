@@ -1,4 +1,4 @@
-// The Desk's Zenyth links (17 Dec 2026, owner: "I dont see Zenyth button on main page"): the strategy tester (/tester) is for the owner and the
+// The Desk's Astraea links (17 Dec 2026, owner: "I dont see Astraea button on main page"): the strategy tester (/tester) is for the owner and the
 // "macro" account only, so its links in the header switch and Home's places row start hidden and show for those two. The page itself
 // checks again (tester.html), and the server too (api/tester.js): this only decides whether a button is drawn.
 (function () {

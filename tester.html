@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
-<title>Zenyth</title>
+<title>Astraea</title>
 <meta name="description" content="The strategy tester: test an indicator rule on candles, after costs and slippage, and save it to your account.">
 <link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg">
 <link rel="stylesheet" href="/assets/mx-page.css">
@@ -17,7 +17,7 @@
      hatched remainders, dashed comparison lines. Tokens first; dark under the media query and data-theme. */
   /* The graphite look (17 Dec 2026, owner: "the /tester", the mix from the Edge Lab design images): one dark palette in both modes,
      neutral panels, a teal accent, green and red for the results. Tokens only; the layout is unchanged. */
-  /* The dashboard look (17 Dec 2026, owner: improve Zenyth with the Dribbble dashboard zip): near-black ground, one orange accent, white
+  /* The dashboard look (17 Dec 2026, owner: improve Astraea with the Dribbble dashboard zip): near-black ground, one orange accent, white
      ink, green and red deltas, 12-14 px cards. The accent is a fill (buttons, gauge, curve); --lab-acc-hi is its lighter twin for text
      on a dark card (contrast over 5 : 1), and --lab-dn is the red for words. Tokens only; the layout is unchanged. */
   :root, :root[data-theme="light"], :root[data-theme="dark"] { --lab-bg: #121212; --lab-frame: #1B1B1B; --lab-card: #1B1B1B; --lab-tile: #222222; --lab-ink: #FCFCFC; --lab-dim: #919191;
@@ -216,7 +216,7 @@
 .deskLinks button:is(:hover,:focus-visible){border-color:var(--lab-acc);color:var(--lab-acc-hi)}
 @media(max-width:680px){.deskMetrics{grid-template-columns:1fr 1fr}.lab #studio{padding:12px}}
 
-  /* Zenyth tabs (17 Dec 2026, owner: "separate organised tab or sub menus to navigate"): Test, Tools, Challenge, Saved. The panels keep their ids;
+  /* Astraea tabs (17 Dec 2026, owner: "separate organised tab or sub menus to navigate"): Test, Tools, Challenge, Saved. The panels keep their ids;
      a tab only hides the cards of the other tabs. Under 960 px the Test tab shows one of Setup / Chart / Results at a time. */
   .lab .at { margin: 0 0 18px; }
   .lab .at-main { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; border: 1px solid var(--lab-line); border-radius: 14px; background: var(--lab-card); width: fit-content; max-width: 100%; }
@@ -239,7 +239,7 @@
     .lab .at-main { width: 100%; } .lab .at-main button { flex: 1 1 0; padding: 0 8px; justify-content: center; } .lab .at-main a { flex: 1 1 100%; margin: 4px 0 0; border-left: 0; justify-content: center; }
   }
 
-  /* Zenyth layout (17 Dec 2026, owner: "very ugly": layout and tabs, setup form, results and charts): a left menu from 1100 px, five stat cards above
+  /* Astraea layout (17 Dec 2026, owner: "very ugly": layout and tabs, setup form, results and charts): a left menu from 1100 px, five stat cards above
      the chart, the setup form in four short groups, one large chart card. The tabs and their ids are unchanged. */
   .lab .at-ic { width: 18px; height: 18px; flex: none; }
   .lab .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
@@ -317,7 +317,7 @@
   .lab :is(a, button, select, input, textarea, summary):focus-visible { outline: 2px solid var(--lab-acc-hi); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .lab { scroll-behavior: auto; } }
   .lab .lab-brand { min-height: 44px; }
-  /* Zenyth is dark in both system modes: the shared sheet turns its generic ink tokens dark in a light system, which made every rule that uses them
+  /* Astraea is dark in both system modes: the shared sheet turns its generic ink tokens dark in a light system, which made every rule that uses them
      (--ink, --ink-dim, --line, --panel) dark on dark. Pin them to the lab palette. */
   body.lab { --ink: var(--lab-ink); --ink-dim: var(--lab-dim); --ink-faint: var(--lab-dim); --line: var(--lab-line); --panel: var(--lab-card); --panel-raised: var(--lab-tile); --bg: var(--lab-bg); --compare: var(--lab-dim); }
 
@@ -485,7 +485,7 @@
     .lab .ibtn { width: 44px; height: 44px; } .lab .tf button, .lab .rn, .lab .at-sub button, .lab .btn.small, .lab #dlCsv { min-height: 44px; }
     .lab input[type="file"] { min-height: 44px; padding: 10px 0; } .lab .fl input, .lab .fl select, .lab .btn { min-height: 44px; }
   }
-  /* Aureum look (17 Dec 2026, owner: "improve the design and layout of Zenyth, he must follow the same design as the Aureum"): the page
+  /* Aureum look (17 Dec 2026, owner: "improve the design and layout of Astraea, he must follow the same design as the Aureum"): the page
      takes the site's tokens (assets/soft.css loads after this block): the Desk's light-by-default haze ground, translucent cards with
      hairlines, the indigo accent, Inter. Every lab token is mapped to an --au-* token, so the theme and the contrast rules come from
      the site and not from this page. */
@@ -590,7 +590,7 @@
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden>
-    <h1><b>Zenyth</b></h1>
+    <h1><b>Astraea</b></h1>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -599,7 +599,7 @@
       <li><i>4</i><b>Read the verdict</b><small>Trades, n and t before you trust a number</small></li>
     </ol>
     <div class="at" id="athosTabs">
-      <div class="at-main" role="tablist" aria-label="Zenyth sections">
+      <div class="at-main" role="tablist" aria-label="Astraea sections">
         <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Test</button>
         <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Tools</button>
         <button type="button" role="tab" id="tab-challenge" data-tab="challenge" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0zM9 20h6M12 14v6M4 5h2M18 5h2"/></svg>Challenge</button>
