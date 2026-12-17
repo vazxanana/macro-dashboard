@@ -19,7 +19,7 @@ async function main(){
    limits[key]=String(Math.min(Number(value),configured));
  }
  const store=memoryStore();
- const request=(tag)=>({system:'Reply with only OK.',prompt:'Synthetic connectivity check '+tag,maxTokens:256,cap:'feature'});
+ const request=(tag)=>({system:'Reply with only OK.',prompt:'Synthetic connectivity check '+tag,maxTokens:64,cap:'feature'});
  const good=a=>!!a&&!a.error&&!a.skipped&&!a.fake&&a.available!==false&&a.stop!=='length'&&typeof a.text==='string'&&a.text.trim()==='OK';
  let failed=false;
  for(const [i,route] of routes.entries()){
