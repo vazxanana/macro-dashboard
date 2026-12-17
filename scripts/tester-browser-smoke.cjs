@@ -72,7 +72,7 @@ for(const width of [1366,390]){
 assert.equal(await q('#aureumCompanion').count(),0);
  assert.equal(await q('#hyperionPanel').getAttribute('data-companion'),'saturn');
  await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
- assert.equal(await q('#hyperionConsole [data-prompt]').count(),3);
+ assert.equal(await q('#hyperionConsole [data-prompt]').count(),4);
  await q('#hyperionPrompt').fill('how are you?');
  await q('#hyperionForm button[type=submit]').click();
  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'ready to help'}).waitFor();
@@ -88,6 +88,14 @@ assert.equal(await q('#aureumCompanion').count(),0);
  await q('#hyperionForm button[type=submit]').click();
  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Backtest completed.'}).nth(2).waitFor({timeout:30000});
  assert.equal(await q('#mkt').inputValue(),'xau');assert.equal(await q('#tf').inputValue(),'5m');assert.equal(await q('#riskPct').inputValue(),'0.25');assert.equal(await q('#targetR').inputValue(),'3');
+
+ await q('#hyperionPrompt').fill('research current setup');await q('#hyperionForm button[type=submit]').click();
+ await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Research completed.'}).waitFor({timeout:30000});
+ assert.equal(await q('#hyperionPlanSteps li[data-state=done]').count(),1);
+ assert.equal(await q('#hyperionPlanCount').textContent(),'1 / 1');
+ assert.equal(await q('#hyperionNotes .pet-research-report tbody tr').count(),9);
+ assert.equal(await q('#targetR').inputValue(),'3','research does not change selected target');
+ assert.equal(await q('#rule').inputValue(),'engulffail','research does not change selected strategy');
  await q('#hyperionPrompt').fill('make a indicator that mark up break of structure on pine');
  await q('#hyperionForm button[type=submit]').click();
  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Review-only pine indicator draft is ready'}).waitFor({timeout:30000});
