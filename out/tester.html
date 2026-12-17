@@ -234,7 +234,7 @@
     <nav class="lab-jumps" aria-label="Tester sections">
       <a href="#setup">Setup</a><a href="#out">Results</a><a href="#strategies">Saved strategies</a><a href="#advanced">Advanced</a><a href="/edge-lab.html">Research studies</a>
     </nav>
-    <nav class="deskLinks" aria-label="Lab tools"><button type="button" data-panel="setup">Builder</button><button type="button" data-panel="studio">Chart</button><button type="button" data-panel="indicatorEditor">Indicators</button><button type="button" data-panel="ideaPanel">AI</button><button type="button" data-panel="openPython">Python</button><button type="button" data-panel="optbox">Optimise</button><button type="button" data-panel="brokerLab">cTrader</button><button type="button" data-panel="limits">Challenge</button><button type="button" data-panel="strategies">Saved</button></nav>
+    <nav class="deskLinks" aria-label="Lab tools"><button type="button" data-panel="setup">Builder</button><button type="button" data-panel="studio">Chart</button><button type="button" data-panel="pineLab">Pine</button><button type="button" data-panel="indicatorEditor">Crossovers</button><button type="button" data-panel="ideaPanel">AI</button><button type="button" data-panel="openPython">Python</button><button type="button" data-panel="optbox">Optimise</button><button type="button" data-panel="brokerLab">cTrader</button><button type="button" data-panel="limits">Challenge</button><button type="button" data-panel="strategies">Saved</button></nav>
     <div class="grid">
       <section class="card" id="setup" aria-label="Setup">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
@@ -382,6 +382,16 @@
   <div id="priceDesk">Run a test to inspect candles, entries and exits.</div>
   <div id="deskInfo" class="meta"></div>
   <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
+  <details class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
+    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
+    <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
+    <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
+    <textarea aria-label="Pine source" id="pineSource" spellcheck="false" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea>
+    <button type="button" id="pineRun" class="btn">Run Pine</button>
+    <p id="pineInfo" role="status" class="meta"></p>
+    <div id="pinePlots"></div>
+    <small>Plots show the last 180 candles. Indicator runs leave strategy results unchanged. Save versions applies to Setup. Download your Pine source separately.</small>
+  </details>
   <details class="work-section" id="indicatorEditor"><summary>Indicator editor · Pine subset</summary>
     <p class="meta">Two plots using ta.ema or ta.sma on close. The first crossing above the second signals long, crossing below signals short. Uses Edge Lab averages and the current risk settings. Only complete UTC intervals count. Unsupported statements are rejected.</p>
     <textarea id="plotSource" rows="4" maxlength="1500" aria-label="Indicator source">//@version=6
@@ -435,6 +445,7 @@ plot(ta.sma(close, 21))</textarea>
   </div>
 </main>
 </div>
+<script src="/assets/ms-script.js?v=be34a07b67"></script>
 <script src="/assets/cp-strategy.js?v=04b392a6cc"></script>
 <script src="/assets/cp-quant-schema.js?v=8807396c9a"></script>
 <script src="/assets/py-run.js?v=f27698730c" data-py-runtime></script>
@@ -801,6 +812,73 @@ plot(ta.sma(close, 21))</textarea>
       }).join('') + '</div></section>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
+  function pineBacktest(source,bars,settings,parser){
+    if(!parser)throw Error('Pine engine unavailable. Reload the page.');
+    if(!source.trim()||source.length>20000)throw Error('Use 1–20,000 characters.');
+    if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
+    var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
+    if(/\b(?:request\.|security\s*\(|volume\b|barmerge\.|strategy\.(?:risk\.|order\s*\()|pyramiding\s*=|process_orders_on_close\s*=)/.test(code))throw Error('External series, volume, pyramiding and advanced order settings are unsupported.');
+    var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
+    var data=parser.run('pine',source,bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0});
+    if(!data.strategy)return {data:data};
+    var r=ST.fromScript(bars,spec,data);
+    if(r.error)throw Error(r.error);
+    var bal=spec.startBal;
+    r.trades.forEach(function(t){
+      t.finR=0;t.costR=t.gross-t.R;t.money=bal*spec.riskPct/100*t.R;
+      bal+=t.money;
+    });
+    return {data:data,result:r};
+  }
+  function pinePlots(data){
+    var host=$('#pinePlots');host.replaceChildren();
+    (data.plots||[]).slice(0,8).forEach(function(p,i){
+      var values=p.v.slice(-180),valid=values.filter(Number.isFinite);
+      if(!valid.length)return;
+      var low=Math.min(...valid),high=Math.max(...valid),path='',drawing=false;
+      values.forEach(function(v,k){
+        if(!Number.isFinite(v)){drawing=false;return;}
+        path+=(drawing?'L':'M')+(k*600/Math.max(1,values.length-1))+' '+(high===low?40:75-70*(v-low)/(high-low));
+        drawing=true;
+      });
+      var title=document.createElement('div'),panel=document.createElement('div');
+      title.textContent=(p.title||'Plot '+(i+1))+' · Last valid '+valid[valid.length-1].toPrecision(6)+' · Range '+low.toPrecision(5)+' – '+high.toPrecision(5);
+      panel.innerHTML='<svg aria-hidden="true" width="100%" viewBox="0 0 600 80"><path d="'+path+'" stroke="'+(i%2?'#9a6700':'#315f78')+'" stroke-width="2" fill="none"/></svg>';
+      host.append(title,panel);
+    });
+  }
+  var pineText=$('#pineSource'),pineInfo=$('#pineInfo');
+  function setPine(code){pineText.value=code;pineInfo.textContent='';$('#pinePlots').replaceChildren();}
+  if(window.MS_SCRIPT)setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);
+  $('#pineStrategy').onclick=function(){setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);};
+  $('#pineRSI').onclick=function(){setPine('//@version=5\nindicator("Relative strength", overlay=false)\nperiod = input.int(14, "Period")\nplot(ta.rsi(close, period), "RSI")');};
+  $('#pineFile').onchange=async function(){
+    var f=this.files[0];this.value='';if(!f)return;
+    if(f.size>80000){pineInfo.textContent='File too large.';return;}
+    try{var source=await f.text();if(source.length>20000)throw Error('Maximum 20,000 characters.');setPine(source);}catch(e){pineInfo.textContent=e.message;}
+  };
+  $('#pineDownload').onclick=function(){
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pineText.value],{type:'text/plain'}));a.download='edge-lab.pine';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  };
+  $('#pineRun').onclick=async function(){
+    if($('#run').disabled||$('#optRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return;}
+    var market=$('#mkt').value,tf=$('#tf').value,n=Math.min(5000,Number($('#n').value)||5000),key=fingerprint(),code=pineText.value,settings=readForm();
+    this.disabled=$('#run').disabled=$('#runQuotes').disabled=true;
+    pineInfo.textContent='Loading candles…';$('#pinePlots').replaceChildren();
+    try{
+      var B=(await candles(market,tf,String(n))).slice(-5000);
+      if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
+      var runData=pineBacktest(code,B,settings,window.MS_SCRIPT),data=runData.data,r=runData.result;
+      pinePlots(data);
+      if(r){
+        Object.assign(r,{bars:B,market:'Pine · '+market,frame:tf,t0:B[0].time,t1:B[B.length-1].time,overlays:data.overlay?data.plots.slice(0,2).map(function(p){return p.v.map(function(v){return Number.isFinite(v)?v:null;});}):[]});
+        last=r;render(r);paintDesk(r);if(r.account)bindReturns(r.account.curve,B);
+        $('#challengeStatus').textContent='';$('#plotStatus').textContent='';
+      }
+      pineInfo.textContent=market+' · '+tf+' · '+B.length+' candles · '+(r?r.trades.length+' simulated trades · '+(r.skipped||0)+' skipped':data.plots.length+' plots · strategy results unchanged')+' · '+(data.notes||[]).join(' ');
+    }catch(e){pineInfo.textContent=e.message;}
+    finally{this.disabled=$('#run').disabled=$('#runQuotes').disabled=false;}
+  };
   function study(source,B,base,sec){
     if(!base||sec<base||sec%base)throw Error('Choose a multiple of the test timeframe.');
     var defs=[];
