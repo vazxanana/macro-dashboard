@@ -31,3 +31,10 @@ test('review-only generation and navigation use deterministic supported actions'
  assert.throws(()=>H.validateAction({type:'openTool',tool:'arbitrary'}));assert.throws(()=>H.validateAction({type:'chart',settings:{fibColor:'url(x)'}}));
  assert.equal(H.validateAction({type:'chart',settings:{fibColor:'#abcdef',fibWidth:3}}).settings.fibWidth,3);
 });
+
+test('global navigation uses fixed internal routes only',async()=>{
+ assert.deepEqual((await H.plan('open Charts Pro',{})).actions,[{type:'page',route:'/pro'}]);
+ assert.deepEqual((await H.plan('open Astraea',{})).actions,[{type:'page',route:'/tester'}]);
+ assert.throws(()=>H.validateAction({type:'page',route:'https://evil.example'}));
+ assert.throws(()=>H.validateAction({type:'page',route:'/api/tester'}));
+});
