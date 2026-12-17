@@ -1782,3 +1782,10 @@ shows recent activity. Ids and behaviour of every control are unchanged.
   **Recent runs** (`#runs`, the last six; a click brings that run back). The older small tiles and the Market replay numbers are hidden (still written).
 - **Setup** is four groups: Market, Entry rule, Exits, Costs and risk.
 - `scripts/tester-browser-smoke.cjs` opens the tab each step needs (`T`, `TS`, `V`); it passes at 1366 and 390 px.
+- **Guideline pass (17 Dec 2026, web interface guidelines, ui-ux-pro-max, impeccable audit)**: found with a script over the live DOM and a computed-contrast
+  scan of every visible text in all four tabs, run under a light system setting. **Root cause of dark-on-dark text**: `assets/mx-page.css` turns its generic
+  tokens (`--ink`, `--ink-dim`, `--line`, `--panel`) dark in a light system, and Athos is always dark, so every rule using them (some headings,
+  the second line of each trade) was unreadable. `body.lab` now pins those tokens to the lab palette. Also: `color-scheme: dark`; `scroll-padding-bottom`
+  so the sticky Run bar never covers a focused field; 44 px targets (folds, the CSV button, the brand link); `touch-action: manipulation`; tabular
+  figures in tables and trade rows; `text-wrap: balance / pretty`; the card grid is a `role="tabpanel"` labelled by the active tab; reduced motion.
+  Result: no text under 4.5 : 1, no unnamed control, no unlabelled field.
