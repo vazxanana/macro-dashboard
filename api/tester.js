@@ -136,9 +136,12 @@ async function handle(req, res, d = {}) {
     if (!ALLOWED.has(acct.u)) return res.status(404).json({ error: 'not found' });
     const u = acct.u;
     const read = async () => (await store.get(u)) || { strategies: [] };
-    if (req.method === 'GET') return res.status(200).json({
-      ...writeResponse(await read()), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-providers.js').configurations(env).length>0 && require('./_tester-draft.js').enabled(env),
+    if (req.method === 'GET') {
+      const cur=await read();
+      return res.status(200).json({
+      ...writeResponse(cur), pine:(cur.pine||[]).map(publicStrategy), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-providers.js').configurations(env).length>0 && require('./_tester-draft.js').enabled(env),
     });
+    }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
     // The companion is exclusive to authenticated owner and macro accounts. Never trust a client account field.
