@@ -217,10 +217,13 @@
     function pineOrders(c){return Array.from(BR.pineExitOrders.values()).filter(x=>x.from===c.id||x.from==='*').map(x=>{if(!x.states)x.states=new Map();var state=x.states.get(c.ticket);if(!state){state={ticket:c.ticket,filled:0,active:false,best:null};x.states.set(c.ticket,state);}Object.assign(state,{id:x.id,from:x.from,qty:x.qty,percent:x.percent,profit:x.profit,limit:x.limit,loss:x.loss,stop:x.stop,offset:x.offset,trailPrice:x.trailPrice,trailPoints:x.trailPoints});return state;});}
     function levels(c,x){return {stop:x.stop!=null?x.stop:x.loss!=null?c.entry-c.dir*x.loss*BR.MT:null,limit:x.limit!=null?x.limit:x.profit!=null?c.entry+c.dir*x.profit*BR.MT:null};}
     function reservations(c){var remaining=c.qty,out=[];for(var x of pineOrders(c)){if(x.ticket!==c.ticket){x.ticket=c.ticket;x.filled=0;x.active=false;x.best=null;}var requested=x.qty!=null?x.qty:x.percent!=null?c.initialQty*x.percent/100:Infinity;var amount=Math.min(remaining,Math.max(0,requested-x.filled));if(amount>0){out.push({x,amount});remaining-=amount;}}return out;}
+    // Optional documented historical OHLC path, not a reconstruction of live ticks.
+    function targetFirst(b,c,first){return opts.executionModel==='tradingview-ohlc'&&!first&&!BR.magnifier&&(c.dir>0?b.high-b.open<b.open-b.low:b.open-b.low<b.high-b.open);}
     function checkPineExits(b,c){
       var list=reservations(c),d=c.dir,first=BR.activeCandle?c.fillTime===BR.activeCandle.time:c.i===BR.bar;
       // Resolve opening gaps first; then stops before targets on an ambiguous OHLC candle.
-      for(var phase=0;phase<3;phase++)for(var q of list){
+      var phases=targetFirst(b,c,first&&c.pendingIntrabar)?[0,2,1]:[0,1,2];
+      for(var phase of phases)for(var q of list){
         if(!BR.cur||BR.cur.ticket!==c.ticket||q.done)continue;
         var x=q.x,l=levels(c,x),st=l.stop,lim=l.limit,px=null,why='';
         if(x.active&&x.best!=null){var ts=x.best-d*x.offset*BR.MT;st=st==null?ts:d>0?Math.max(st,ts):Math.min(st,ts);}
@@ -256,6 +259,7 @@
       // The open precedes the candle's range. Only use stop-first for ambiguous intrabar touches.
       if (!first && st != null && (d > 0 ? b.open <= st : b.open >= st)) { px=b.open; why='stop'; }
       else if (!first && lm != null && (d > 0 ? b.open >= lm : b.open <= lm)) { px=b.open; why='target'; }
+      else if (targetFirst(b,c,first&&c.pendingIntrabar)&&lm!=null&&(d>0?b.high>=lm:b.low<=lm)) { px=lm; why='target'; }
       else if (st != null && (d > 0 ? b.low <= st : b.high >= st)) { px=st; why='stop'; }
       else if (lm != null && (!first || !c.pendingIntrabar) && (d > 0 ? b.high >= lm : b.low <= lm)) { px=lm; why='target'; }
       if (px == null && !opts.scriptFirst && opts.maxBars > 0 && BR.bar - c.i + 1 >= opts.maxBars) { px = b.close; why = 'time'; }
