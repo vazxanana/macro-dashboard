@@ -260,3 +260,13 @@ test('storage uses the authenticated response ETag and rejects another writer in
   });
   assert.equal(first.code,409);
 });
+
+test('AI status is authenticated, configuration-only and never returns secrets',async()=>{
+ const d={env:{TESTER_GEMINI_API_KEY:'DO-NOT-EXPOSE',TESTER_GEMINI_MODEL:'fixture',testernvidia:'PRIVATE-NVIDIA'},store:memStore(),deps:{},account:{u:'owner'},complete:async()=>{throw Error('must not call a provider');}};
+ const r=res();await T.handle(req('POST',{action:'aiStatus'}),r,d);
+ assert.equal(r.code,200);assert.equal(r.body.networkChecked,false);
+ const g=r.body.providers.find(x=>x.id==='gemini'),n=r.body.providers.find(x=>x.id==='nvidia');
+ assert.equal(g.configured,true);assert.equal(g.liveVerified,false);assert.equal(n.state,'missing-model');
+ assert.ok(!JSON.stringify(r.body).includes('DO-NOT-EXPOSE'));assert.ok(!JSON.stringify(r.body).includes('PRIVATE-NVIDIA'));
+ const denied=res();await T.handle(req('POST',{action:'aiStatus'}),denied,{...d,account:{u:'member'}});assert.equal(denied.code,404);
+});

@@ -24,3 +24,21 @@ test('prefix audit detects non-reproducible outputs',async()=>{
 test('prefix audit rejects malformed outputs',async()=>{
  await assert.rejects(auditSignals(b=>[1],bars),/one finite value/);
 });
+
+test('indicator warm-up nulls are compared rather than coerced to zero',async()=>{
+ const b=Array.from({length:80},(_,i)=>({time:i,close:i}));
+ const r=await auditSignals(x=>x.map((v,i)=>i<5?null:v.close),b,{allowNull:true});
+ assert.equal(r.passed,true);
+ const bias=await auditSignals(x=>x.map((v,i)=>i===x.length-1?null:v.close),b,{allowNull:true});
+ assert.equal(bias.passed,false);
+ await assert.rejects(()=>auditSignals(x=>x.map(()=>null),b),/finite/);
+});
+test('prefix audits respect cancellation and snapshot reused outputs',async()=>{
+ const b=Array.from({length:80},(_,i)=>({time:i,close:i})),c=new AbortController();
+ let calls=0;
+ await assert.rejects(()=>auditSignals(x=>{calls++;c.abort();return x.map(()=>0);},b,{signal:c.signal}),/cancelled/);
+ assert.equal(calls,1);
+ const shared=[];
+ const r=await auditSignals(x=>{shared.length=x.length;shared.fill(x.length);return shared;},b);
+ assert.equal(r.passed,false);
+});

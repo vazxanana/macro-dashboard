@@ -29,7 +29,11 @@ for(const width of [1366,390]){
     privateRequests++;
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
-       {env,store,draftStore:{},deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>({text:JSON.stringify(q.system.includes('offline backtesting code assistant')?{code:'def signals(bars): return [0]*len(bars)',explanation:'Fixture draft'}:idea)})});
+       {env,store,draftStore:{},deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
+ const ai=q.system.includes('offline backtesting code assistant');let result=idea;
+ if(ai){const req=JSON.parse(q.prompt);result={code:req.language==='pine'?(req.operation==='debug'?'//@version=5\nindicator("Fixture")\nplot(close)':'//@version=5\nindicator("Broken")\nplot(not_defined)'):'def signals(bars): return [0]*len(bars)',explanation:'Fixture draft'};}
+ return {text:JSON.stringify(result)};
+}});
     return route.fulfill({status:out.code,headers:{'Cache-Control':'no-store'},json:out.body});
   }
   if(p==='/md/bars'){
@@ -71,6 +75,15 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.equal(await q('#rule').inputValue(),'cross','preview cannot change strategy');
  page.once('dialog',d=>d.accept());await q('#aiApply').click();
  assert.equal(await q('#rule').inputValue(),'py');assert.equal(await q('#pyTrust').isChecked(),false);
+ await q('#aiTarget').selectOption('pine:indicator');await q('#aiInstructions').fill('Draft an indicator');
+ await q('#aiGenerate').click();await q('#aiPineCheck').click();
+ await q('#aiPineCheckStatus').filter({hasText:'Synthetic test failed'}).waitFor();
+ assert.equal(await q('#aiApply').isVisible(),false);
+ page.once('dialog',d=>d.accept());await q('#aiPineRepair').click();
+ await q('#aiPineCheckStatus').filter({hasText:'Synthetic Pine smoke test passed'}).waitFor();
+ assert.match(await q('#aiCodePreview').inputValue(),/plot\(close\)/);
+ assert.equal(await q('#rule').inputValue(),'py','repair must not change applied strategy');
+ await q('#aiTarget').selectOption('python:strategy');
  await q('#aiOperation').selectOption('debug');await q('#aiReadPython').click();
  await q('#aiGenerate').click();assert.match(await q('#aiCodeStatus').textContent(),/confirm sharing/);
  await TS();await q('#rule').selectOption('cross');await T('tools');await q('#aiCodePanel > summary').click();
@@ -90,6 +103,9 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.match(await q('#replayStats').textContent(),/Exit/);
  await q('#improve').click();assert.match(await q('#idea').inputValue(),/training/);
  await T('tools');await q('#advanced > summary').click();await q('#research summary').click();await q('#walk').click();await page.waitForFunction(()=>document.querySelector('#researchStatus').textContent.includes('Walk-forward'));
+ await q('#prefixAudit').click();
+ await q('#prefixStatus').filter({hasText:'No differences detected'}).waitFor();
+ assert.match(await q('#prefixStatus').textContent(),/training candles.*comparisons/);
  await q('#searchRules').click();await page.waitForFunction(()=>!document.querySelector('#searchRules').disabled);
  console.log(width,await q('#researchStatus').textContent());
  assert.ok(/15/.test(await q('#researchStatus').textContent()));
