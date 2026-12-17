@@ -1001,7 +1001,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
 
     <div id="pinePlots"></div>
-    <small>Plots show the last 180 candles. Indicator runs leave strategy results unchanged. Pine history saves source separately from Setup.</small>
+    <small>Cross-market confirmation: request.security("eurusd", "60", close) uses historical data for supported Astraea market IDs. Optimisation and synthetic checks do not yet load external markets. Plots show the last 180 candles. Indicator runs leave strategy results unchanged. Pine history saves source separately from Setup.</small>
   </details>
 <details hidden data-tool-pane class="work-section" id="pythonIndicator"><summary>Python indicator editor</summary>
       <p class="meta">Use only independently reviewed code. The worker is not a security sandbox. Indicator results do not change strategy results.</p>
@@ -1151,7 +1151,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
 <link rel="stylesheet" href="/assets/astraea-terminal.css?v=9401199e36">
 <script src="/assets/ms-script.js?v=de0f6a50cb"></script>
-<script src="/assets/astraea-htf.js?v=e52ef0d3cf"></script>
+<script src="/assets/astraea-htf.js?v=a79f966d01"></script>
 <script src="/assets/cp-strategy.js?v=1c4d4e028f"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/cp-quant-schema.js?v=d7774d1d73"></script>
@@ -1647,14 +1647,14 @@ async function auditSignals(run,bars,options={}){
       }).join('') + '</div></section>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
-  function pineBacktest(source,bars,settings,parser,baseSec){
+  function pineBacktest(source,bars,settings,parser,baseSec,external){
     if(!parser)throw Error('Pine engine unavailable. Reload the page.');
     if(!source.trim()||source.length>20000)throw Error('Use 1–20,000 characters.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
     if(/\b(?:volume\b|strategy\.(?:risk\.|order\s*\()|pyramiding\s*=|process_orders_on_close\s*=)/.test(code))throw Error('External series, volume, pyramiding and advanced order settings are unsupported.');
     var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
-    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec);
+    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external);
     var data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,externalSeries:prepared.externalSeries});
     if(!data.strategy)return {data:data};
     var r=ST.fromScript(bars,spec,data);
@@ -1696,6 +1696,18 @@ async function auditSignals(run,bars,options={}){
   $('#pineDownload').onclick=function(){
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pineText.value],{type:'text/plain'}));a.download='edge-lab.pine';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
   };
+  async function loadPineComparisons(code,B,tf){
+    var base=ST.TF_SEC[tf],req=window.AstraeaHTF.requirements(code),data=Object.create(null);
+    await Promise.all(req.map(async function(q){
+      var frame=Object.keys(ST.TF_SEC).find(k=>ST.TF_SEC[k]===q.sec);
+      if(!frame||q.sec<base||q.sec%base)throw Error('Choose a supported comparison timeframe at or above the test timeframe.');
+      var from=B[0].time,to=B[B.length-1].time+base;
+      // Page by timestamp to cover the full requested historical window without latest-data substitution.
+      var rows=[];for(var start=from;start<to;start+=q.sec*1000){var end=Math.min(to,start+q.sec*1000);rows.push(await fetchBars('sym='+encodeURIComponent(q.symbol)+'&tf='+encodeURIComponent(frame)+'&from='+start+'&to='+end));}
+      data[q.symbol+':'+q.sec]=ST.mergeBars(rows).filter(b=>b.time+q.sec<=to);
+      if(data[q.symbol+':'+q.sec].length<5)throw Error('Insufficient comparison data for '+q.symbol+' '+frame);
+    }));return data;
+  }
   $('#pineRun').onclick=async function(){
     if($('#run').disabled||$('#optRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return;}
     var market=$('#mkt').value,tf=$('#tf').value,n=Math.min(5000,Number($('#n').value)||5000),key=fingerprint(),code=pineText.value,settings=readForm();
@@ -1704,7 +1716,8 @@ async function auditSignals(run,bars,options={}){
     try{
       var B=(await candles(market,tf,String(n))).slice(-5000);
       if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
-      var runData=pineBacktest(code,B,settings,window.MS_SCRIPT,ST.TF_SEC[tf]),data=runData.data,r=runData.result;
+      var external=await loadPineComparisons(code,B,tf);if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
+      var runData=pineBacktest(code,B,settings,window.MS_SCRIPT,ST.TF_SEC[tf],external),data=runData.data,r=runData.result;
       pinePlots(data);
       if(r){
         Object.assign(r,{bars:B,market:'Pine · '+market,frame:tf,t0:B[0].time,t1:B[B.length-1].time,overlays:data.overlay?data.plots.slice(0,2).map(function(p){return p.v.map(function(v){return Number.isFinite(v)?v:null;});}):[]});
