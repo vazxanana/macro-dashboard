@@ -1757,3 +1757,14 @@ Quiet and short, as the handoff asks, and all of them behind `prefers-reduced-mo
 ## Charts Pro: compact floating favourites (16 December 2026)
 
 Charts Pro's floating drawing favourites stay as a small cursor capsule until hovered or opened with the cursor button (tap, Enter or Space). The expanded pills retain favourite order and the existing drag grip, including keyboard movement and double-click reset. The current tool and hovered or keyboard-focused item share one circular marker. Escape or an outside tap closes the tray, and dragging keeps the tray open until the grip is released. Reduced-motion preferences bypass the glide and width transitions. The Desk drawing bar is unchanged.
+
+## Athos in the dashboard look (17 Dec 2026, owner: "improve the design of Athos using the skill and the zip")
+The owner's reference was a Dribbble analytics dashboard (a dark ground, one orange accent, white ink, green and red deltas, 12-14 px cards).
+Athos (`tester.html`, `/tester`) took its palette and shapes; the layout, ids and behaviour are unchanged.
+- **Tokens** (`#lab-css`): ground `#121212`, cards `#1B1B1B`, tiles `#222`, lines `#2A2A2A`, ink `#FCFCFC`, dim `#919191`, accent `#EC4E1C`
+  (a fill: buttons, gauge, curve; its ink is `#050404`, 5.5 : 1), `--lab-acc-hi` `#FF6A3D` for accent text on a dark card, green `#21C81D`,
+  red `#FF5A4A` for words. Radii: frame 18, cards 14, tiles and chips 10-12.
+- **Faults of the older light look found and fixed**: the Market replay numbers (`.deskMetrics b`), the tile numbers (`.lab .tile b`) and the
+  Pine / indicator headings (`#studio summary`) were near-black on a dark card; the candle plate was a white box. The two candle charts, the
+  equity curve, the trade replay and the saved-strategy sparklines now use the same colours as the tokens.
+- Checked at 1366 px and 390 px with live candles: no sideways scroll; the tester tests and `scripts/tester-browser-smoke.cjs` pass.
