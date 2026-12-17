@@ -1231,6 +1231,23 @@
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }
+  // Explicit display-only bridge for the global companion. No arbitrary selectors or trading actions.
+  window.AureumPageCompanion=Object.freeze({
+    context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout']};},
+    async execute(a){
+      if(!CELLS[S.act])throw Error('Charts Pro has not finished loading.');
+      if(a.type==='configure'){
+        const v=a.settings;if(!v||Object.keys(v).some(k=>!['market','frame'].includes(k)))throw Error('This page supports market and timeframe changes only.');
+        const market=v.market||S.cells[S.act].k,frame=v.frame||S.cells[S.act].tf;
+        if(!C.BY[market]||!C.TF[frame]||!C.tfOk(market,frame))throw Error('Unsupported chart market/timeframe.');
+        if(v.market&&v.market!==S.cells[S.act].k)setMarket(S.act,v.market);
+        if(v.frame&&v.frame!==S.cells[S.act].tf)setTf(S.act,v.frame);
+        return 'Chart selection updated: '+C.labelOf(S.cells[S.act].k)+' · '+S.cells[S.act].tf+'. Historical candles are loading.';
+      }
+      if(a.type==='layout'&&[1,2,3,4].includes(a.count)){layout(a.count);return 'Chart layout updated to '+S.n+' charts.';}
+      return null;
+    }
+  });
   window.cpState = () => ({ n: S.n, act: S.act, type: S.type, sync: S.sync, cells: CELLS.map((c) => ({ k: S.cells[c.i].k, tf: S.cells[c.i].tf, bars: c.bars.length, shown: shown(c).length, replay: !!c.replay, inds: c.inds.length, last: c.bars.length ? c.bars[c.bars.length - 1].close : null, hidden: c.el.hidden })), phone: PHONE.matches, standalone: standalone(), pop: POP, theme: S.theme || '', panes: CELLS.map((c) => { try { return c.chart.panes().length; } catch (e) { return 0; } }), streams: Object.keys(ES), watch: S.watch.slice(), ind: S.ind.map((x) => x.t) });
   // the account menu (5 Dec 2026, owner: "when i sign in from a normal account and go to charts pro im unable to log off or go to main
   // dashboard"): every signed-in visitor gets the desk, their profile and sign out at the right of the bar, on a phone too. Signing
