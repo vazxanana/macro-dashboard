@@ -155,12 +155,12 @@
     function exOf(c) { return BR.exits[c.id] || BR.exits['*'] || null; }
     function effStop(c) { if (c.sl != null) return c.sl; var ex = exOf(c); if (ex) { if (ex.stop != null) return ex.stop; if (ex.loss != null) return c.entry - c.dir * ex.loss * BR.MT; } return c.safe; }
     function effLimit(c) { if (c.tp != null) return c.tp; var ex = exOf(c); if (ex) { if (ex.limit != null) return ex.limit; if (ex.profit != null) return c.entry + c.dir * ex.profit * BR.MT; } return null; }
-    function closeAt(px, why) { var c = BR.cur; if (!c) return; BR.trades.push({ id: c.id, dir: c.dir, qty: c.qty, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, risk: c.risk, why: why, t0: B[c.i].time, t1: B[BR.bar].time }); BR.cur = null; }
+    function closeAt(px, why) { var c = BR.cur; if (!c) return; BR.trades.push({ id: c.id, dir: c.dir, qty: c.qty, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: effStop(c), target: c.target0, finalTarget: effLimit(c), risk: c.risk, why: why, t0: B[c.i].time, t1: B[BR.bar].time }); BR.cur = null; }
     function openAt(o, px) {
       if (BR.cur) { if (BR.cur.dir === o.dir) return 0; closeAt(px, 'reverse'); }
       var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
       var st = effStop(c); if (st == null || !(Math.abs(px - st) > 0)) { BR.skipped++; return 0; }   // no stop, no trade
-      c.stop0 = st; c.risk = Math.abs(px - st); BR.cur = c; return c.ticket; }
+      c.stop0 = st; c.target0 = effLimit(c); c.risk = Math.abs(px - st); BR.cur = c; return c.ticket; }
     function fillAt(o, b) { var d = o.dir;
       if (o.stop != null) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
       if (d > 0 ? b.open <= o.limit : b.open >= o.limit) return b.open; return (d > 0 ? b.low <= o.limit : b.high >= o.limit) ? o.limit : null; }
@@ -183,8 +183,9 @@
     var S = function (node, key) { var id = path + '/' + node.id + (key || ''); return sites[id] || (sites[id] = {}); };
     var num = function (v) { return isNum(v) ? v : null; };
     var arg = function (c, i, name, env, def) { if (c.args[i] !== undefined) return ev(c.args[i], env); if (name && c.named[name] !== undefined) return ev(c.named[name], env); return def; };
-    var src0 = function (name) { var b = B[bar]; switch (name) { case 'open': return b.open; case 'high': return b.high; case 'low': return b.low; case 'close': return b.close; case 'volume': return b.volume || 0; case 'hl2': return (b.high + b.low) / 2; case 'hlc3': return (b.high + b.low + b.close) / 3; case 'ohlc4': return (b.open + b.high + b.low + b.close) / 4; case 'hlcc4': return (b.high + b.low + 2 * b.close) / 4; case 'time': return b.time * 1000; case 'bar_index': case 'n': return bar; } return undefined; };
+    var src0 = function (name) { if(opts.externalSeries&&Object.prototype.hasOwnProperty.call(opts.externalSeries,name))return opts.externalSeries[name][bar]; var b = B[bar]; switch (name) { case 'open': return b.open; case 'high': return b.high; case 'low': return b.low; case 'close': return b.close; case 'volume': return b.volume || 0; case 'hl2': return (b.high + b.low) / 2; case 'hlc3': return (b.high + b.low + b.close) / 3; case 'ohlc4': return (b.open + b.high + b.low + b.close) / 4; case 'hlcc4': return (b.high + b.low + 2 * b.close) / 4; case 'time': return b.time * 1000; case 'bar_index': case 'n': return bar; } return undefined; };
     var SERIES = { open: 1, high: 1, low: 1, close: 1, volume: 1, hl2: 1, hlc3: 1, ohlc4: 1, hlcc4: 1, time: 1, bar_index: 1 };
+    if(opts.externalSeries)Object.keys(opts.externalSeries).forEach(function(k){if(!/^astraea_htf_[0-7]$/.test(k)||!Array.isArray(opts.externalSeries[k])||opts.externalSeries[k].length!==n||opts.externalSeries[k].some(function(v){return v!==null&&!isNum(v);}))throw fail('Invalid closed higher timeframe series');SERIES[k]=1;});
     // incremental studies, one state per call site
     var T = {
       win: function (st, v, len) { var q = st.q || (st.q = []); q.push(v); if (q.length > len) q.shift(); return q; },
