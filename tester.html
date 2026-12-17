@@ -737,6 +737,19 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 @keyframes saturnFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes saturnPrecess{0%,100%{transform:rotate(-26deg) scaleY(.78)}50%{transform:rotate(-14deg) scaleY(1.03)}}
 @media(prefers-reduced-motion:reduce){#hyperionPanel[data-companion=saturn] .hyperion-hole,#hyperionPanel[data-companion=saturn] .hyperion-hole b{animation:none!important}}
+
+#multiChartGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+#multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#multiChartGrid[data-count="3"] #priceDesk{grid-row:span 2;align-self:stretch}
+#comparisonCharts{display:contents}#comparisonCharts[hidden]{display:none!important}
+#multiChartGrid .comparison-pane{min-width:0;border:1px solid #353535;border-radius:8px;background:#141415;padding:8px;overflow:hidden}
+#multiChartGrid .comparison-controls{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:6px}
+#multiChartGrid .comparison-controls select{min-width:0;max-width:100%;width:auto;font-size:11px;padding:5px}
+#multiChartGrid .comparison-controls button{white-space:nowrap}#multiChartGrid .comparison-pane svg{display:block;width:100%;height:auto}
+#multiChartGrid .comparison-status{font-size:11px;color:#a9a9ad;margin:5px 0}
+.chart-layout-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap}
+.chart-layout-label select{width:auto;max-width:100%}
+@media(max-width:850px){#multiChartGrid[data-count]{grid-template-columns:minmax(0,1fr)}#multiChartGrid[data-count="3"] #priceDesk{grid-row:auto}}
 </style>
 </head>
 <body class="lab" data-astraea-native>
@@ -833,7 +846,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
       </section>
       <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
-  <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><div class="chart-actions"><span class="chart-kicker">OHLC / SIMULATED FILLS</span><button class="btn small" id="chartSettings" type="button" aria-haspopup="dialog" title="Indicator and drawing settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg> Indicators &amp; tools</button><button class="btn small" id="chartFocus" type="button" aria-pressed="false">Focus chart</button></div></div>
+  <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><div class="chart-actions"><span class="chart-kicker">OHLC / SIMULATED FILLS</span><button class="btn small" id="chartSettings" type="button" aria-haspopup="dialog" title="Indicator and drawing settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg> Indicators &amp; tools</button><label class="chart-layout-label">Layout <select id="multiChartLayout" aria-label="Chart layout"><option value="1">1 chart</option><option value="2">2 charts</option><option value="3">3 charts</option><option value="4">4 charts</option></select></label><button class="btn small" id="chartFocus" type="button" aria-pressed="false">Focus chart</button></div></div>
   <div class="chart-tool-strip" id="chartToolStrip" aria-label="Active chart tools"><span id="activeChartTools">Candles</span><div><button class="btn small" id="fibDraw" type="button" disabled>Draw Fibonacci</button><button class="btn small" id="fibClear" type="button" hidden>Clear anchors</button></div></div><p id="chartToolStatus" role="status" class="meta" hidden></p>
   <dialog id="chartToolDialog" aria-labelledby="chartToolTitle">
     <form id="chartToolForm">
@@ -861,7 +874,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     </form>
   </dialog>
   <div class="deskMetrics" id="deskMetrics"><span>Trades <b>—</b></span><span>Return <b>—</b></span><span>Win rate <b>—</b></span><span>Drawdown <b>—</b></span></div>
-  <div id="priceDesk"><div class="start"><div class="terminal-empty-chart" aria-hidden="true"><svg viewBox="0 0 320 86" fill="none"><path d="M0 12H320M0 36H320M0 60H320M0 84H320M40 0V86M100 0V86M160 0V86M220 0V86M280 0V86" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 5"/><path d="M25 53V72M58 37V65M91 45V75M124 28V56M157 24V49M190 35V61M223 11V39M256 5V34M289 12V41" stroke="currentColor" stroke-opacity=".35"/><path d="M25 58V67M58 42V58M91 49V68M124 33V49M157 29V43M190 41V55M223 17V33M256 10V27M289 18V34" stroke="currentColor" stroke-width="9" stroke-opacity=".35"/></svg></div><span class="chart-empty-tag">READY FOR A BACKTEST</span><h3>Launch an experiment</h3><p>Configure your market and strategy, or select a starting template.</p><div class="st-g"><button type="button" class="st-b" data-preset="0"><b>Gold · 1 hour</b><small>Two averages cross</small></button><button type="button" class="st-b" data-preset="1"><b>Nasdaq 100 · 15 min</b><small>RSI back from an extreme</small></button><button type="button" class="st-b" data-preset="2"><b>EUR/USD · 1 hour</b><small>Breakout of the last N highs and lows</small></button><button type="button" class="st-b" data-preset="3"><b>Gold · 15 min</b><small>Liquidity sweep and reclaim</small></button></div></div></div>
+  <div id="multiChartGrid" data-count="1"><div id="priceDesk"><div class="start"><div class="terminal-empty-chart" aria-hidden="true"><svg viewBox="0 0 320 86" fill="none"><path d="M0 12H320M0 36H320M0 60H320M0 84H320M40 0V86M100 0V86M160 0V86M220 0V86M280 0V86" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 5"/><path d="M25 53V72M58 37V65M91 45V75M124 28V56M157 24V49M190 35V61M223 11V39M256 5V34M289 12V41" stroke="currentColor" stroke-opacity=".35"/><path d="M25 58V67M58 42V58M91 49V68M124 33V49M157 29V43M190 41V55M223 17V33M256 10V27M289 18V34" stroke="currentColor" stroke-width="9" stroke-opacity=".35"/></svg></div><span class="chart-empty-tag">READY FOR A BACKTEST</span><h3>Launch an experiment</h3><p>Configure your market and strategy, or select a starting template.</p><div class="st-g"><button type="button" class="st-b" data-preset="0"><b>Gold · 1 hour</b><small>Two averages cross</small></button><button type="button" class="st-b" data-preset="1"><b>Nasdaq 100 · 15 min</b><small>RSI back from an extreme</small></button><button type="button" class="st-b" data-preset="2"><b>EUR/USD · 1 hour</b><small>Breakout of the last N highs and lows</small></button><button type="button" class="st-b" data-preset="3"><b>Gold · 15 min</b><small>Liquidity sweep and reclaim</small></button></div></div></div>
+  <div id="comparisonCharts" hidden></div></div>
   <div id="deskInfo" class="meta"></div>
   <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
 </section>
@@ -2117,12 +2131,50 @@ async function auditSignals(run,bars,options={}){
         if(t.i>=start&&t.i<=end)svg+='<text text-anchor="middle" x="'+X(t.i)+'" y="'+(Y(B[t.i].low)+14)+'" fill="'+(t.dir>0?'#21C81D':'#FF5A4A')+'">'+(t.dir>0?'▲':'▼')+'</text>';
         if(t.j>=start&&t.j<=end)svg+='<text text-anchor="middle" x="'+X(t.j)+'" y="'+(Y(B[t.j].high)-4)+'" fill="#FCFCFC">×</text>';
       });
-      $('#priceDesk').innerHTML=svg+'</svg>';
+      $('#priceDesk').innerHTML=svg+'</svg>';redrawComparisons();
       var bar=B[end];
       $('#deskInfo').textContent=day(bar.time)+' UTC · O '+bar.open+' H '+bar.high+' L '+bar.low+' C '+bar.close+' · ▲ Buy  ▼ Sell  × Exit';
     };
     slider.oninput();
   }
+
+  // Independent comparison panes use real closed candles; no change to the tested strategy.
+  var comparePanes=[];
+  function compareCutoff(){var c=$('#deskCursor');return chartData&&chartData.bars&&chartData.bars[+c.value]?chartData.bars[+c.value].time+(ST.TF_SEC[chartData.frame]||3600):Math.floor(Date.now()/1000);}
+  function drawComparison(p){
+    if(!p.bars)return;
+    var cutoff=compareCutoff(),sec=ST.TF_SEC[p.tf.value]||3600;
+    var B=p.bars.filter(function(b){return b.time+sec<=cutoff;}).slice(-80);
+    if(!B.length){p.plot.replaceChildren();p.status.textContent='No loaded candles at this replay point. Load again.';return;}
+    var W=480,H=240,lo=Math.min(...B.map(b=>b.low)),hi=Math.max(...B.map(b=>b.high)),range=hi-lo||1,dx=(W-64)/B.length;
+    var Y=v=>12+(H-38)*(hi-v)/range;
+    var svg='<svg role="img" aria-label="Comparison price candles" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#141415"/>';
+    for(var i=0;i<5;i++){var v=hi-(hi-lo)*i/4;svg+='<path d="M0 '+Y(v)+'H'+(W-64)+'" stroke="#292929" stroke-dasharray="3 5"/><text x="'+(W-60)+'" y="'+(Y(v)+4)+'" fill="#aaa" font-size="10">'+v.toPrecision(5)+'</text>';}
+    B.forEach(function(b,i){var x=(i+.5)*dx,c=b.close>=b.open?'#2bb5a0':'#e15b65',y=Math.min(Y(b.open),Y(b.close));svg+='<path d="M'+x+' '+Y(b.high)+'V'+Y(b.low)+'" stroke="'+c+'"/><rect x="'+(x-dx*.31)+'" y="'+y+'" width="'+(dx*.62)+'" height="'+Math.max(1,Math.abs(Y(b.open)-Y(b.close)))+'" fill="'+c+'"/>';});
+    if(p.ma.checked){var full=p.bars.filter(b=>b.time+sec<=cutoff),avg=CT.average(full,'ema',20).slice(-B.length),points=avg.map((v,i)=>Number.isFinite(v)?((i+.5)*dx)+','+Y(v):null).filter(Boolean);if(points.length>1)svg+='<polyline fill="none" stroke="#d7b45d" stroke-width="1.4" points="'+points.join(' ')+'"/>';}
+    p.plot.innerHTML=svg+'</svg>';p.status.textContent=B.length+' visible closed candles · '+new Date(B[B.length-1].time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  }
+  function redrawComparisons(){comparePanes.forEach(drawComparison);}
+  function makeComparison(index){
+    var root=document.createElement('section');root.className='comparison-pane';root.setAttribute('aria-label','Comparison chart '+index);
+    root.innerHTML='<div class="comparison-controls"><strong>Chart '+index+'</strong><select aria-label="Comparison market"></select><select aria-label="Comparison timeframe"></select><label><input type="checkbox"> EMA 20</label><button type="button" class="btn small">Load</button></div><div class="comparison-status" role="status">Choose a market and timeframe.</div><div class="comparison-plot"></div>';
+    var selects=root.querySelectorAll('select'),p={root:root,market:selects[0],tf:selects[1],ma:root.querySelector('input'),button:root.querySelector('button'),status:root.querySelector('.comparison-status'),plot:root.querySelector('.comparison-plot'),bars:null,epoch:0};
+    p.market.innerHTML=$('#mkt').innerHTML;p.tf.innerHTML=$('#tf').innerHTML;p.market.value=$('#mkt').value;p.tf.value=['15m','1h','4h'][index-2];if(!p.tf.value)p.tf.value=$('#tf').value;
+    p.market.onchange=p.tf.onchange=function(){p.epoch++;p.bars=null;p.plot.replaceChildren();p.button.disabled=false;p.status.textContent='Selection changed. Press Load.';};
+    p.ma.onchange=function(){drawComparison(p);};
+    p.button.onclick=async function(){var epoch=++p.epoch,cut=compareCutoff(),sec=ST.TF_SEC[p.tf.value]||3600;p.button.disabled=true;p.status.textContent='Loading closed candles…';
+      try{var rows=await fetchBars('sym='+encodeURIComponent(p.market.value)+'&tf='+encodeURIComponent(p.tf.value)+'&from='+Math.max(1,cut-400*sec)+'&to='+cut);
+        if(epoch!==p.epoch)return;p.bars=ST.mergeBars([rows]).filter(b=>Number.isFinite(b.high)&&Number.isFinite(b.low)&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&b.time+sec<=cut);drawComparison(p);
+      }catch(e){if(epoch===p.epoch)p.status.textContent=e.message;}finally{if(epoch===p.epoch)p.button.disabled=false;}
+    };
+    $('#comparisonCharts').append(root);return p;
+  }
+  $('#multiChartLayout').onchange=function(){var n=Number(this.value);if(![1,2,3,4].includes(n))return;$('#multiChartGrid').dataset.count=String(n);$('#comparisonCharts').hidden=n===1;
+    while(comparePanes.length>n-1){var p=comparePanes.pop();p.epoch++;p.root.remove();}
+    while(comparePanes.length<n-1){var p=makeComparison(comparePanes.length+2);comparePanes.push(p);p.button.click();}
+    redrawChart();
+  };
+
   var chartWidth=0,chartFrame=0;
   if(typeof ResizeObserver==='function')new ResizeObserver(function(entries){var w=Math.round(entries[0].contentRect.width);if(w<260||w===chartWidth)return;chartWidth=w;cancelAnimationFrame(chartFrame);chartFrame=requestAnimationFrame(function(){var slider=$('#deskCursor');if(!slider.hidden&&typeof slider.oninput==='function')slider.oninput();});}).observe($('#priceDesk'));
   $('#plotTest').onclick=function(){
