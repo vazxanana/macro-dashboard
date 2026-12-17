@@ -1,0 +1,27 @@
+/* Mission Control: a compact, actual-state monitor in the research navigation. */
+html:root body[data-astraea-native] #astraeaMissionControl{margin:12px 0 0;border-top:1px solid var(--au-line);padding:10px 0 0;min-width:0}
+#astraeaMissionControl summary{display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer;font-size:11px;color:var(--au-ink-2);flex-wrap:wrap}
+#astraeaMissionControl summary::-webkit-details-marker{display:none}
+#astraeaMissionControl summary strong{font-size:10px;margin-left:auto;color:var(--au-ink);overflow-wrap:anywhere}
+#astraeaMissionControl .mc-beacon{width:7px;height:7px;flex:none;border:1px solid var(--au-ink-2);border-radius:50%}
+#astraeaMissionControl[data-active=true] .mc-beacon{background:#a6b8ff;border-color:#c7d1ff;box-shadow:0 0 8px #9d9bff;animation:mcPulse 1.9s ease-in-out infinite}
+#astraeaMissionControl[data-active=true] summary strong{color:#c7d1ff}
+#astraeaMissionControl:not([open]) .mc-body{display:none}
+#astraeaMissionControl .mc-body{margin-top:9px;border:1px solid var(--au-line);padding:8px;border-radius:7px;background:var(--au-surface);display:grid;gap:8px}
+#astraeaMissionControl .mc-head{display:flex;align-items:start;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#astraeaMissionControl .mc-head small{font-size:8px;letter-spacing:.07em;display:block;color:var(--au-ink-2)}
+#astraeaMissionControl .mc-head strong{font-size:10px;display:block;margin-top:3px;overflow-wrap:anywhere}
+#astraeaMissionControl #mcElapsed{font:600 11px var(--lab-mono,monospace);color:var(--au-ink)}
+#astraeaMissionControl .mc-grid{display:grid;gap:5px}
+#astraeaMissionControl .mc-lane{display:grid;gap:3px;padding:6px;border:1px solid var(--au-line);border-radius:4px;min-width:0}
+#astraeaMissionControl .mc-lane b{font-size:10px;font-weight:650}
+#astraeaMissionControl .mc-lane span{font-size:10px;color:var(--au-ink-2);overflow-wrap:anywhere;max-height:65px;overflow:auto}
+#astraeaMissionControl .mc-note{font-size:9px;line-height:1.4;color:var(--au-ink-2);margin:0}
+#astraeaMissionControl #mcEvents{display:grid;gap:4px;margin:0;padding:0;list-style:none;max-height:120px;overflow:auto}
+#astraeaMissionControl #mcEvents li{display:grid;gap:2px;padding:4px 0;border-top:1px solid var(--au-line);font-size:10px;overflow-wrap:anywhere}
+#astraeaMissionControl #mcEvents time{font:9px var(--lab-mono,monospace);color:var(--au-ink-2)}
+#app[data-sidebar=collapsed] #astraeaMissionControl{display:none}
+@media(max-width:900px){#astraeaMissionControl .mc-grid{grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}}
+@keyframes mcPulse{50%{box-shadow:0 0 2px #9d9bff;opacity:.65}}
+@media(prefers-reduced-motion:reduce){#astraeaMissionControl .mc-beacon{animation:none!important}}
+body[data-astraea-effects=minimal] #astraeaMissionControl .mc-beacon{animation:none!important}
