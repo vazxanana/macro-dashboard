@@ -9,6 +9,7 @@ module.exports = async (req, res) => {
   const now = new Date(), { readFile } = require('./data.js');   // straight from council-data (/cdata needs a session since 9 Nov)
   const atOf = async (p) => { try { const r = await readFile(p); if (!r.ok) return null; const at = JSON.parse(r.buf.toString('utf8')).at; return typeof at === 'string' ? at : null; } catch { return null; } };
   const q = (req && req.query) || {};
+  if (q.job === 'athos-provider-probe') return require('./_tester-live-probe.js').handle(req,res,process.env);
   if (q.job === 'watchdog') {
     const G = require('./_guard.js'), K = require('./_watchdog-kick.js'), env = process.env;
     res.setHeader('Cache-Control', 'private, no-store');
