@@ -1866,11 +1866,31 @@ async function auditSignals(run,bars,options={}){
   }
   var RUNS=[];
   function wireJumps(){
-    var out=$('#out'); if(!out)return; var h=function(re){return [].slice.call(out.querySelectorAll('h2.ch')).filter(function(x){return re.test(x.textContent);})[0];};
-    out.querySelectorAll('.rj button').forEach(function(b){b.onclick=function(){
-      var t=b.dataset.go==='top'?out:b.dataset.go==='acc'?(h(/account against/)||{}).closest&&h(/account against/).closest('.card'):b.dataset.go==='sides'?(h(/Long, short/)||{}).closest&&h(/Long, short/).closest('.card'):b.dataset.go==='stats'?$('#stats'):b.dataset.go==='validation'?$('#validationResults'):$('#trades');
-      out.querySelectorAll('.rj button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});
-      if(t)t.scrollIntoView({block:'start',behavior:'smooth'}); };});
+    var out=$('#out');if(!out)return;
+    var h=function(re){return [].slice.call(out.querySelectorAll('h2.ch')).find(function(x){return re.test(x.textContent);});};
+    var equity=h(/account against/), sides=h(/Long, short/);
+    var groups={acc:equity&&equity.closest('.card'),sides:sides&&sides.closest('.card'),stats:$('#stats'),validation:$('#validationResults'),trades:$('#trades')};
+    var nav=out.querySelector('.rj');if(!nav)return;
+    // Keep the full report available in Summary; a focused tab isolates one section
+    // without destroying its nodes, event handlers, export controls or replay state.
+    var focus=null;
+    function choose(key){
+      var target=groups[key];
+      if(key!=='top'&&!target)return;
+      if(focus){focus.removeAttribute('data-focused-result');focus=null;}
+      out.querySelectorAll('[data-result-muted]').forEach(function(el){el.removeAttribute('data-result-muted');});
+      nav.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.go===key));});
+      if(!target)return;
+      focus=target;target.setAttribute('data-focused-result','');
+      for(var node=target;node&&node!==out;node=node.parentElement){
+        [].slice.call(node.parentElement.children).forEach(function(sibling){
+          if(sibling!==node&&sibling!==nav&&!(sibling.parentElement===out&&sibling===out.firstElementChild))sibling.setAttribute('data-result-muted','');
+        });
+      }
+      target.scrollIntoView({block:'nearest'});
+    }
+    nav.querySelectorAll('button').forEach(function(b){b.disabled=b.dataset.go!=='top'&&!groups[b.dataset.go];b.onclick=function(){choose(b.dataset.go);};});
+    var jump=out.querySelector('a[href="#trades"]');if(jump)jump.onclick=function(e){e.preventDefault();choose('trades');};
   }
   function wireTradeFilters(){ wireJumps();
     var box=$('#trades'); if(!box)return; var rows=box.querySelectorAll('.tl button'), cnt=$('#tfCount');
