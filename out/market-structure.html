@@ -4039,6 +4039,14 @@ html[data-role="public"] .hdr-sw { display: none; }
 @media (max-width: 560px) { .ct-b { padding: 12px; } .ct-stats b { font-size: 17px; } .ct-t .hide-s { display: none; } }
 </style>
 <style id="ms-profile-css">
+.pf-password-form{display:grid;gap:12px;max-width:480px}
+.pf-password-form[hidden],#ms-pf-security[hidden]{display:none!important}
+.pf-password-form label{display:grid;gap:5px;font-size:13px;font-weight:550}
+.pf-password-form input{width:100%;min-height:42px;box-sizing:border-box;border:1px solid var(--bd,#8886);border-radius:7px;padding:9px 12px;background:var(--card,#fff);color:var(--tx,#202126);font:inherit}
+.pf-password-form small{font-size:12px;opacity:.78;line-height:1.5}
+.pf-password-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#ms-pf-password-status{font-size:12px;overflow-wrap:anywhere}
+
 /* ── Profile page (8 Nov 2026): identity on the left, the council's demo accounts on the right ── */
 #v-profile .pf-snd-b { display: grid; gap: 8px; padding: 4px 16px 16px; } #v-profile .pf-snd-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #v-profile .pf-snd-r b { min-width: 90px; } #v-profile .pf-snd-n { flex: 1 1 140px; color: var(--ink-dim); font-size: 13px; overflow-wrap: anywhere; }
 #v-profile .pf-nt-f { display: grid; gap: 12px; padding: 16px 16px 0; } #v-profile .pf-nt-f label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-dim); }
@@ -7915,6 +7923,16 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <button class="pf-row" type="button" id="ms-pf-photo"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></i><span class="pf-tx"><b>Change photo</b><small>Your portrait on the desk</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" id="ms-pf-rename"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></i><span class="pf-tx"><b>Display name</b><small>How the desk greets you</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
+      </section>
+      <section class="card pf-ct" id="ms-pf-security" aria-labelledby="ms-pf-security-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-security-t">Security</h2><div class="ct-sub">Change your Aureum Desk password. Your other devices may need to sign in again.</div></div></div>
+        <div class="ct-b pf-ct-b"><form id="ms-pf-password-form" class="pf-password-form" autocomplete="on">
+          <label>Current password<input type="password" id="ms-pf-password-current" autocomplete="current-password" required maxlength="200"></label>
+          <label>New password<input type="password" id="ms-pf-password-new" autocomplete="new-password" required minlength="10" maxlength="200"></label>
+          <label>Confirm new password<input type="password" id="ms-pf-password-confirm" autocomplete="new-password" required minlength="10" maxlength="200"></label>
+          <small>Use at least 10 characters. Passkeys may need re-enrolment after a password change.</small>
+          <div class="pf-password-actions"><button class="ms-tbtn pri" type="submit" id="ms-pf-password-submit">Change password</button><span id="ms-pf-password-status" role="status" aria-live="polite"></span></div>
+        </form><p class="ms-note" id="ms-pf-owner-security" hidden>The owner password is managed separately by the deployment administrator.</p></div>
       </section>
       <section class="card pf-ct pf-pk" id="ms-pf-pk" aria-labelledby="ms-pf-pk-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-pk-t">Face ID / fingerprint</h2><div class="ct-sub">Sign in with your face or fingerprint instead of typing the password. Your password still works everywhere; removing a device here turns it off.</div></div></div>
@@ -15248,6 +15266,8 @@ function msNextSetup(bars, A) {
     { const pu = document.getElementById('ms-pf-user'), A0 = window.MS_ACCT; if (pu) { const un = A0 && A0.u ? (A0.u === 'owner' ? 'owner' : A0.u) : ''; pu.textContent = un ? 'Username: ' + un + ' · you sign in with it or your email' : ''; pu.hidden = !un; } }   // 18 Nov 2026: usernames sign in
     ['photo', 'rename'].forEach((k) => { const b = $('ms-pf-' + k); if (b) b.hidden = !$('ms-me-' + k); });
     if ($('ms-pf-edit')) $('ms-pf-edit').hidden = !$('ms-me-rename');
+    { const security=$('ms-pf-security'),form=$('ms-pf-password-form'),ownerNote=$('ms-pf-owner-security'),who=window.MS_ACCT; if(security&&form&&ownerNote){security.hidden=!who;form.hidden=!who||who.u==='owner';ownerNote.hidden=!who||who.u!=='owner';} }
+
     pfSync();
     load(true);
     mcpCard();
@@ -17357,5 +17377,24 @@ function msNextSetup(bars, A) {
 })();
 </script>
 <script src="/assets/ms-struct-assistant.js?v=47ff45c30f" defer></script>
+<script>
+(function(){
+ const f=document.getElementById('ms-pf-password-form');if(!f)return;
+ const current=document.getElementById('ms-pf-password-current'),next=document.getElementById('ms-pf-password-new'),confirm=document.getElementById('ms-pf-password-confirm'),submit=document.getElementById('ms-pf-password-submit'),status=document.getElementById('ms-pf-password-status');
+ function clear(){current.value=next.value=confirm.value='';}
+ f.addEventListener('submit',async e=>{
+  e.preventDefault();if(submit.disabled)return;
+  if(next.value!==confirm.value){status.textContent='The new passwords do not match.';confirm.focus();return;}
+  if(!current.value||next.value.length<10||next.value.length>200){status.textContent='Enter your current password and a new password of 10–200 characters.';return;}
+  const body={action:'changePassword',currentPassword:current.value,newPassword:next.value,confirmPassword:confirm.value};submit.disabled=true;status.textContent='Changing password securely…';
+  try{
+   const r=await fetch('/api/profile',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   const j=await r.json();status.textContent=j.message||j.error||'Password change failed.';if(r.ok&&j.ok)clear();
+  }catch{status.textContent='Could not reach the server. No password change is confirmed.';}
+  finally{submit.disabled=false;body.currentPassword=body.newPassword=body.confirmPassword='';}
+ });
+ window.addEventListener('pagehide',clear);
+})();
+</script>
 </body>
 </html>
