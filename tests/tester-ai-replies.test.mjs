@@ -1,6 +1,6 @@
 // What the AI strategy maker, the AI code assistant and the Pine engine do with realistic model replies (17 Dec 2026).
-// These record TODAY'S behaviour, case by case, with no network and no provider. A case marked KNOWN GAP is refused today
-// although a reader would expect it to be accepted: a later change that fixes it must flip that one expectation here.
+// Case by case, with no network and no provider. A case marked KNOWN GAP is still refused although a reader would expect it to be
+// accepted: a later change that fixes it must flip that one expectation here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -23,34 +23,56 @@ async function code(text, body = {}) {
   await C.code({ operation: 'generate', language: 'pine', kind: 'strategy', prompt: 'EMA 90 200 cross strategy', ...body }, env, res, { complete: async () => ({ text, available: true }), draftStore: {}, store: {} });
   return out;
 }
-const PARSE = 'No valid draft returned. Try one simpler rule.', RULE = 'Unsupported or invalid rule. Your setup is unchanged.';
+const R = require('../api/_tester-reply.js');
+const RULE = 'Unsupported or invalid rule. Your setup is unchanged.';
 
 test('draft maker: replies that are bare JSON are accepted', async () => {
   for (const text of [J(spec()), JSON.stringify(spec(), null, 2), J({ rule: 'rsi', p: { n: 14, lo: 30, hi: 70 }, side: 'both', stopK: 1.5, targetR: 2, riskPct: 0.25, maxBars: 50 })]) assert.equal((await draft(text)).status, 200);
 });
-test('draft maker: KNOWN GAP, a reply that is not bare JSON is refused with the parse message', async () => {
-  const wrapped = { 'code fence': '```json\n' + J(spec()) + '\n```', 'fence without a language': '```\n' + J(spec()) + '\n```', 'sentence before': 'Here is the draft:\n' + J(spec()), 'sentence after': J(spec()) + '\nLet me know.', 'trailing comma': J(spec()).replace(/\}$/, ',}'), 'single quotes': J(spec()).replace(/"/g, "'"), empty: '', 'two objects': J(spec()) + J(spec()) };
-  for (const [k, text] of Object.entries(wrapped)) { const r = await draft(text); assert.equal(r.status, 422, k); assert.equal(r.body.error, PARSE, k); }
+test('draft maker: a reply wrapped in a code fence or a sentence is accepted', async () => {
+  const wrapped = { 'code fence': '```json\n' + J(spec()) + '\n```', 'fence without a language': '```\n' + J(spec()) + '\n```', 'sentence before': 'Here is the draft:\n' + J(spec()), 'sentence after': J(spec()) + '\nLet me know.', 'sentence and fence': 'Sure!\n```json\n' + J(spec()) + '\n```\nDone.' };
+  for (const [k, text] of Object.entries(wrapped)) { const r = await draft(text); assert.equal(r.status, 200, k); assert.deepEqual(r.body.draft.p, { fast: 90, slow: 200 }, k); }
+});
+test('draft maker: nothing is repaired, and each unreadable reply says why', async () => {
+  const unreadable = { 'trailing comma': [J(spec()).replace(/\}$/, ',}'), R.WHY.not_json], 'single quotes': [J(spec()).replace(/"/g, "'"), R.WHY.not_json], 'no JSON at all': ['I could not make that rule.', R.WHY.not_json], empty: ['', R.WHY.empty], 'two objects': [J(spec()) + J(spec()), R.WHY.several] };
+  for (const [k, [text, why]] of Object.entries(unreadable)) { const r = await draft(text); assert.equal(r.status, 422, k); assert.equal(r.body.error, why, k); }
 });
 test('draft maker: a reply that parses but breaks the rules is refused with the rule message', async () => {
-  const bad = { 'extra key': J({ ...spec(), note: 'ok' }), 'missing key': J((({ maxBars, ...r }) => r)(spec())), 'number as text': J(spec({ stopK: '1.5' })), 'fast above slow': J(spec({ p: { fast: 200, slow: 90 } })), 'out of range': J(spec({ p: { fast: 500, slow: 900 } })), 'unsupported rule': J(spec({ rule: 'bollinger' })) };
+  const bad = { 'extra key': J({ ...spec(), note: 'ok' }), 'missing key': J((({ maxBars, ...r }) => r)(spec())), 'number as text': J(spec({ stopK: '1.5' })), 'out of range': J(spec({ p: { fast: 500, slow: 900 } })), 'unsupported rule': J(spec({ rule: 'bollinger' })) };
   for (const [k, text] of Object.entries(bad)) { const r = await draft(text); assert.equal(r.status, 422, k); assert.equal(r.body.error, RULE, k); }
 });
-test('draft maker: KNOWN GAP, a clarifying question from the model comes back as an error', async () => {
-  const r = await draft(J({ question: 'Which market?' })); assert.equal(r.status, 422); assert.equal(r.body.error, 'Which market?');
+test('draft maker: two averages written the wrong way round are put in order, and the draft says so', async () => {
+  const r = await draft(J(spec({ p: { fast: 200, slow: 90 } })));
+  assert.equal(r.status, 200); assert.deepEqual(r.body.draft.p, { fast: 90, slow: 200 }); assert.match(r.body.note, /put in order/);
+  const same = await draft(J(spec())); assert.equal(same.body.note, undefined);
 });
-test('draft maker: with prices left at the defaults a small daily cap stops the request before the model is called', async () => {
+test('draft maker: a clarifying question is marked as a question, not as a failure of the reply', async () => {
+  const r = await draft(J({ question: 'Which market?' })); assert.equal(r.status, 422); assert.equal(r.body.error, 'Which market?'); assert.equal(r.body.kind, 'question');
+});
+test('draft maker: a small daily cap at the default prices says what to change; free prices still work', async () => {
   const small = { ...env, TESTER_AI_DAILY_USD: '0.01' };
-  const a = await draft(J(spec()), small); assert.equal(a.status, 429); assert.equal(a.body.error, 'Draft allowance reached.'); assert.equal(a.called, false);
+  const a = await draft(J(spec()), small); assert.equal(a.status, 429); assert.equal(a.body.error, R.CEILING); assert.equal(a.called, false);
   const free = { ...small, TESTER_GEMINI_USD_PER_MTOK_IN: '0', TESTER_GEMINI_USD_PER_MTOK_OUT: '0' };
   const b = await draft(J(spec()), free); assert.equal(b.status, 200); assert.equal(b.called, true);
 });
 
-test('code assistant: only bare JSON with exactly code and explanation is accepted', async () => {
+test('code assistant: a fenced or sentence-wrapped reply is accepted', async () => {
   const ok = J({ code: '//@version=5\nstrategy("x")\n', explanation: 'EMA cross' });
-  assert.equal((await code(ok)).status, 200);
-  const refused = { 'code fence': '```json\n' + ok + '\n```', 'sentence before': 'Sure:\n' + ok, 'extra field': J({ code: 'a', explanation: 'b', language: 'pine' }), 'missing explanation': J({ code: 'a' }), 'code not text': J({ code: ['a'], explanation: 'b' }), 'explanation over 4000': J({ code: 'a', explanation: 'x'.repeat(4001) }), 'code over 20000': J({ code: 'x'.repeat(20001), explanation: 'b' }), 'plain Pine without JSON': '//@version=5\nstrategy("x")\nplot(close)', empty: '' };
-  for (const [k, text] of Object.entries(refused)) { const r = await code(text); assert.equal(r.status, 422, k); assert.equal(r.body.error, 'Invalid code draft.', k); }
+  for (const text of [ok, '```json\n' + ok + '\n```', 'Sure:\n' + ok]) assert.equal((await code(text)).status, 200);
+});
+test('code assistant: each refusal names the check that failed', async () => {
+  const refused = {
+    'extra field': [J({ code: 'a', explanation: 'b', language: 'pine' }), /exactly a code field and an explanation field/], 'missing explanation': [J({ code: 'a' }), /exactly a code field and an explanation field/],
+    'code not text': [J({ code: ['a'], explanation: 'b' }), /had no code/], 'explanation over 4000': [J({ code: 'a', explanation: 'x'.repeat(4001) }), /explanation was too long/],
+    'code over 20000': [J({ code: 'x'.repeat(20001), explanation: 'b' }), /code was too long/], 'plain Pine without JSON': ['//@version=5\nstrategy("x")\nplot(close)', new RegExp(R.WHY.not_json)], empty: ['', new RegExp(R.WHY.empty)],
+  };
+  for (const [k, [text, re]] of Object.entries(refused)) { const r = await code(text); assert.equal(r.status, 422, k); assert.match(r.body.error, re, k); }
+});
+test('code assistant: a fence or curly quotes inside the code field are removed; review keeps the source exactly', async () => {
+  const fenced = J({ code: '```pine\n//@version=5\nindicator(\u201Cx\u201D)\nplot(close)\n```', explanation: 'ok' });
+  const r = await code(fenced); assert.equal(r.status, 200); assert.equal(r.body.code, '//@version=5\nindicator("x")\nplot(close)');
+  const src = '```odd\nkeep```';
+  const v = await code(J({ code: src, explanation: 'unchanged' }), { operation: 'review', source: src, shareSource: true }); assert.equal(v.status, 200); assert.equal(v.body.code, src);
 });
 
 const bars = Array.from({ length: 600 }, (_, i) => { const c = 100 + Math.sin(i / 15) * 8 + i * 0.01; return { time: 1700000000 + i * 3600, open: c - 0.2, high: c + 0.6, low: c - 0.6, close: c, volume: 1000 }; });
@@ -66,7 +88,7 @@ test('Pine engine: the usual strategy and indicator shapes run', () => {
   };
   for (const [k, c] of Object.entries(ok)) assert.doesNotThrow(() => PINE.run('pine', c, bars, {}), k);
 });
-test('Pine engine: KNOWN GAPS, features models often use are refused with a plain message', () => {
+test('Pine engine: KNOWN GAPS, features models often use are refused with a plain message (the code assistant is now told to avoid them)', () => {
   const refused = {
     array: [V5 + 'indicator("x")\na = array.new_float(0)\narray.push(a, close)\nplot(array.size(a))', /array\.new_float is not supported/],
     'request.security': [V5 + 'indicator("x", overlay=true)\nh = request.security(syminfo.tickerid, "D", close)\nplot(h)', /request\.security is not supported/],

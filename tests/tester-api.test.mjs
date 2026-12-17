@@ -100,9 +100,11 @@ test('draft is validated, preview only and access controlled', async () => {
   assert.equal((await generate(idea,{complete:async()=>({skipped:'budget'})})).code,429);
 });
 test('no invalid model response falls back to a trade', async () => {
-  for (const patch of [{p:{fast:22,slow:10}},{rule:'py'},{p:{fast:9.5,slow:21}},{riskPct:'1'},{targetR:100},{stopK:0},{code:'invalid'}])
+  for (const patch of [{rule:'py'},{p:{fast:9.5,slow:21}},{riskPct:'1'},{targetR:100},{stopK:0},{code:'invalid'}])
     assert.equal((await generate({...idea,...patch})).code,422);
   assert.equal((await generate({question:'Which stop?'})).body.error,'Which stop?');
+  // 17 Dec 2026 (owner: "2 ema cross 200 and 90" must work): a pair written the wrong way round is the same rule; the draft says it put them in order
+  const swapped=await generate({...idea,p:{fast:22,slow:10}}); assert.equal(swapped.code,200); assert.deepEqual(swapped.body.draft.p,{fast:10,slow:22}); assert.match(swapped.body.note,/put in order/);
 });
 
 test('saved entry context and duplicate-key rejection', async () => {
