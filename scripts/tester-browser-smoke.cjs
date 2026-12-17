@@ -83,6 +83,7 @@ for(const width of [1366,390]){
  const large='// '+ 'x'.repeat(50000)+'\\nplot(close)';await q('#pineSource').evaluate((el,code)=>{el.value=code;el.dispatchEvent(new Event('input',{bubbles:true}));},large);assert.equal(await q('#pineSource').inputValue(),large);
 
  await q('#hyperionClose').click();assert.equal(await q('#hyperionConsole').isVisible(),false);
+ await q('#sub-test [data-sub=setup]').click();
  assert.equal(await q('#aiAllowance').isVisible(),true);
  await q('#commandOpen').click();await q('#commandSearch').fill('Pine editor');assert.equal(await q('#commandResults button').count(),1);await q('#commandClose').click();
  assert.equal(await q('#commandDialog').isVisible(),false);
