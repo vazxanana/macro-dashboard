@@ -164,7 +164,7 @@
   // neither is not opened (counted in .skipped). Display only: nothing here reaches an order.
   function makeBroker(B, opts) {
     opts = opts || {};
-    var BR = { on: false, bar: 0, pend: [], cur: null, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
+    var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
     function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
     function exOf(c) { return pineOrders(c)[0] || BR.exits[c.id] || BR.exits['*'] || null; }
     function effStop(c) { if (c.sl != null) return c.sl; var ex = exOf(c); if (ex) { if (ex.stop != null) return ex.stop; if (ex.loss != null) return c.entry - c.dir * ex.loss * BR.MT; } return c.safe; }
@@ -173,9 +173,9 @@
     function closeAt(px, why, amount, ex, stop, target) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
       if(why!=='target'&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;BR.net+=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
       BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, exitId:ex?ex.id:null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: B[c.i].time, t1: B[BR.bar].time });
-      c.qty-=qty;if(c.qty<=1e-10){BR.cur=null;for(var [id,x] of BR.pineExitOrders)if(x.from===c.id||x.from==='*')BR.pineExitOrders.delete(id);}
+      c.qty-=qty;if(c.qty<=1e-10){BR.lots=BR.lots.filter(l=>l!==c);BR.cur=null;for(var [id,x] of BR.pineExitOrders){if(x.states)x.states.delete(c.ticket);if((x.from===c.id||x.from==='*')&&!BR.lots.some(l=>x.from===l.id||x.from==='*'))BR.pineExitOrders.delete(id);}}
     }
-    function pineOrders(c){return Array.from(BR.pineExitOrders.values()).filter(x=>x.from===c.id||x.from==='*');}
+    function pineOrders(c){return Array.from(BR.pineExitOrders.values()).filter(x=>x.from===c.id||x.from==='*').map(x=>{if(!x.states)x.states=new Map();var state=x.states.get(c.ticket);if(!state){state={ticket:c.ticket,filled:0,active:false,best:null};x.states.set(c.ticket,state);}Object.assign(state,{id:x.id,from:x.from,qty:x.qty,percent:x.percent,profit:x.profit,limit:x.limit,loss:x.loss,stop:x.stop,offset:x.offset,trailPrice:x.trailPrice,trailPoints:x.trailPoints});return state;});}
     function levels(c,x){return {stop:x.stop!=null?x.stop:x.loss!=null?c.entry-c.dir*x.loss*BR.MT:null,limit:x.limit!=null?x.limit:x.profit!=null?c.entry+c.dir*x.profit*BR.MT:null};}
     function reservations(c){var remaining=c.qty,out=[];for(var x of pineOrders(c)){if(x.ticket!==c.ticket){x.ticket=c.ticket;x.filled=0;x.active=false;x.best=null;}var requested=x.qty!=null?x.qty:x.percent!=null?c.initialQty*x.percent/100:Infinity;var amount=Math.min(remaining,Math.max(0,requested-x.filled));if(amount>0){out.push({x,amount});remaining-=amount;}}return out;}
     function checkPineExits(b,c){
@@ -195,13 +195,15 @@
       if(BR.cur&&BR.cur.ticket===c.ticket&&!opts.scriptFirst&&opts.maxBars>0&&BR.bar-c.i+1>=opts.maxBars)closeAt(b.close,'time');
     }
     function openAt(o, px) {
-      if (BR.cur && BR.cur.dir === o.dir) return 0;
+      if (BR.cur && BR.cur.dir === o.dir && BR.lots.length>=BR.pyramiding) return 0;
+      var rawPx=px;
       if(o.limit==null&&BR.slipTicks)px+=o.dir*BR.slipTicks*BR.MT;
       var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: !opts.scriptFirst && a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
       c.initialQty=c.qty;c.entryFee=feeFor(px,c.qty);var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst)throw fail('No valid initial script stop: R-based analysis requires a defined initial risk. Define the stop in Pine or explicitly enable manual ATR fallback.'); BR.skipped++; return 0; }   // no stop, no trade
-      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = Math.abs(px - st); if(BR.cur)closeAt(px,'reverse'); BR.cur = c; return c.ticket; }
+      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){for(var lot of BR.lots.slice()){BR.cur=lot;closeAt(rawPx,'reverse');}} BR.lots.push(c);BR.cur = c; return c.ticket; }
     function fillAt(o, b) { var d = o.dir;
-      if (o.stop != null) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
+      if(o.stop!=null&&o.limit!=null&&!o.activated){if(d>0?b.high>=o.stop:b.low<=o.stop)o.activated=true;return null;} // conservative: no same-bar stop-limit fill without known tick order
+      if (o.stop != null&&!o.activated) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
       if (d > 0 ? b.open <= o.limit : b.open >= o.limit) return b.open; return (d > 0 ? b.low <= o.limit : b.high >= o.limit) ? o.limit : null; }
     function checkExits(b) { var c = BR.cur; if (!c) return; if(pineOrders(c).length){checkPineExits(b,c);return;} var st = effStop(c), lm = effLimit(c), d = c.dir, first = c.i === BR.bar, px = null, why = '';
       // The open precedes the candle's range. Only use stop-first for ambiguous intrabar touches.
@@ -213,10 +215,10 @@
       if (px != null) closeAt(px, why); }
     function pending() { var b = B[BR.bar], P = BR.pend; BR.pend = [];
       P.forEach(function (o) {
-        if (o.t === 'close') { if (BR.cur && (o.all || BR.cur.id === o.id)) closeAt(b.open, 'script'); return; }
+        if (o.t === 'close') { var matched=BR.lots.filter(l=>o.all||l.id===o.id),total=matched.reduce((n,l)=>n+l.qty,0),left=o.qty!=null?o.qty:o.percent!=null?total*o.percent/100:total;for(var lot of matched){if(left<=0)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(b.open,'script',amount);left-=amount;}BR.cur=BR.lots[0]||null;return; }
         var px = o.limit == null && o.stop == null ? b.open : fillAt(o, b); if (px == null) { BR.pend.push(o); return; } o.pendingIntrabar=(o.limit!=null||o.stop!=null)&&px!==b.open; openAt(o, px); }); }
     BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;
-    BR.brokerBar = function () { pending(); checkExits(B[BR.bar]); };
+    BR.brokerBar = function () { pending();for(var lot of BR.lots.slice()){BR.cur=lot;checkExits(B[BR.bar]);}BR.cur=BR.lots[0]||null; };
     return BR; }
   // Version-pinned source linking: never fetch or execute remote JavaScript, never invent missing library functions.
   function linkLibraries(code, librarySources){
@@ -297,23 +299,23 @@
     function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
       switch (name) {
         case 'entry': case 'order': { if (!w) return null; var d = dirOf(a(1, 'direction')); if (!d) throw fail('strategy.' + name + ' needs strategy.long or strategy.short', c.ln);
-          if(num(a(3,'limit'))!=null&&num(a(4,'stop'))!=null)throw fail('Stop-limit entry orders are not supported by this simulator',c.ln); var id = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === id); }); BR.pend.push({ t: 'entry', id: id, dir: d, qty: num(a(2, 'qty')) || null, limit: num(a(3, 'limit')), stop: num(a(4, 'stop')) }); return null; }
+          if(name==='order')throw fail('strategy.order netting is not supported yet; use strategy.entry for entry orders',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));BR.pend.push({t:'entry',id,dir:d,qty,limit,stop,activated:!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
         case 'exit': { if (!w) return null; var from=a(1,'from_entry'),id=String(a(0,'id')),key=JSON.stringify([from||'*',id]),old=BR.pineExitOrders.get(key),qty=num(a(2,'qty')),percent=num(a(3,'qty_percent')),offset=num(a(10,'trail_offset')),trailPrice=num(a(8,'trail_price')),trailPoints=num(a(9,'trail_points'));
           if(offset!=null&&(!(offset>0)||(trailPrice==null&&trailPoints==null)))throw fail('Trailing exit requires a positive offset and an activation price or points',c.ln);
           if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid exit quantity',c.ln);
-          var ex={id,from:from||'*',qty,percent,profit:num(a(4,'profit')),limit:num(a(5,'limit')),loss:num(a(6,'loss')),stop:num(a(7,'stop')),offset,trailPrice,trailPoints,ticket:old&&old.ticket,filled:old&&old.filled||0,active:!!(old&&old.active),best:old&&old.best!=null?old.best:null};
+          var ex={id,from:from||'*',qty,percent,profit:num(a(4,'profit')),limit:num(a(5,'limit')),loss:num(a(6,'loss')),stop:num(a(7,'stop')),offset,trailPrice,trailPoints,ticket:old&&old.ticket,filled:old&&old.filled||0,active:!!(old&&old.active),best:old&&old.best!=null?old.best:null,states:old&&old.states||new Map()};
           if(ex.stop==null&&ex.loss==null&&ex.limit==null&&ex.profit==null&&offset==null){if(!['stop','loss','limit','profit','trail_offset'].some(k=>c.named[k]!==undefined)&&c.args.length<5)throw fail('strategy.exit needs a stop, target or trailing order',c.ln);return null;}
           if(BR.pineExitOrders.size>=128&&!old)throw fail('Too many active exit orders',c.ln);
           BR.pineExitOrders.set(key,ex);return null; }
-        case 'close': if (w) BR.pend.push({ t: 'close', id: String(a(0, 'id')) }); return null;
+        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);if(a(-1,'immediately',false))throw fail('Immediate close is not supported yet',c.ln);BR.pend.push({t:'close',id:String(a(0,'id')),qty,percent});}return null;
         case 'close_all': if (w) BR.pend.push({ t: 'close', all: true }); return null;
         case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === cid); });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
         case 'cancel_all': BR.pend = BR.pend.filter(function (o) { return o.t !== 'entry'; });BR.pineExitOrders.clear(); return null;
       }
       return null; }
-    function stratVar(name) { var c = BR.cur, net = BR.net;
-      switch (name) { case 'strategy.position_size': return c ? c.dir * c.qty : 0; case 'strategy.position_avg_price': return c ? c.entry : null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.cap + net+(c?(B[bar].close-c.entry)*c.dir*c.qty*(opts.pointValue||1)-(c.entryFee||0)*c.qty/(c.initialQty||c.qty):0);
-        case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return c ? 1 : 0; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
+    function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),net=BR.net;
+      switch (name) { case 'strategy.position_size': return lots.length?lots[0].dir*qty:0; case 'strategy.position_avg_price': return qty?lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty:null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.cap+net+lots.reduce((n,l)=>n+(B[bar].close-l.entry)*l.dir*l.qty*(opts.pointValue||1)-(l.entryFee||0)*l.qty/l.initialQty,0);
+        case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
     function ta(name, c, env, node) {
       var st = S(node), a = function (i, nm, d) { return arg(c, i, nm, env, d); }, b = B[bar], v, len, x, y;
@@ -420,7 +422,7 @@
         throw fail(f + ' is not supported', c.ln); }
       if (f.indexOf('color.') === 0) return color(f, c, env, c);
       switch (f) {
-        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if (f === 'strategy') { BR.on = true; if(opts.scriptFirst&&bar===0){for(var key of ['pyramiding','process_orders_on_close','calc_on_order_fills','calc_on_every_tick','margin_long','margin_short']){if(c.named[key]!==undefined){var val=ev(c.named[key],env);if(val!==0&&val!==false)throw fail('Script-first execution does not yet support strategy setting '+key+'; it will not silently override it.',c.ln);}} var fee=a(-1,'commission_value',0),ft=a(-1,'commission_type','strategy.commission.percent'),slip=a(-1,'slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;if(c.named.default_qty_type!==undefined&&ev(c.named.default_qty_type,env)!=='strategy.fixed')throw fail('Script-first execution currently requires fixed or explicit order quantity.',c.ln);} var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if (isNum(dq) && dq > 0 && c.named.default_qty_type && ev(c.named.default_qty_type, env) === 'strategy.fixed') BR.qty = dq; } return null; }
+        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if (f === 'strategy') { BR.on = true; if(opts.scriptFirst&&bar===0){var py=a(-1,'pyramiding',1);if(!Number.isInteger(py)||py<0||py>100)throw fail('Pyramiding must be 0–100',c.ln);BR.pyramiding=Math.max(1,py);for(var key of ['process_orders_on_close','calc_on_order_fills','calc_on_every_tick','margin_long','margin_short']){if(c.named[key]!==undefined){var val=ev(c.named[key],env);if(val!==0&&val!==false)throw fail('Script-first execution does not yet support strategy setting '+key+'; it will not silently override it.',c.ln);}} var fee=a(-1,'commission_value',0),ft=a(-1,'commission_type','strategy.commission.percent'),slip=a(-1,'slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;if(c.named.default_qty_type!==undefined&&ev(c.named.default_qty_type,env)!=='strategy.fixed')throw fail('Script-first execution currently requires fixed or explicit order quantity.',c.ln);} var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if (isNum(dq) && dq > 0 && c.named.default_qty_type && ev(c.named.default_qty_type, env) === 'strategy.fixed') BR.qty = dq; } return null; }
         case 'input': case 'input.int': case 'input.float': case 'input.bool': case 'input.string': case 'input.source': case 'input.color': case 'input.price': case 'input.time': case 'input.timeframe': case 'input.session': case 'input.symbol': return pineInput(f, c, a);
         case 'nz': { var v1 = a(0); return v1 == null || (typeof v1 === 'number' && !isFinite(v1)) ? a(1, 'replacement', 0) : v1; }
         case 'na': { var v2 = a(0); return v2 == null || (typeof v2 === 'number' && isNaN(v2)); }
@@ -497,7 +499,7 @@
       return isFn ? last : last;
     }
     for (bar = 0; bar < n; bar++) { path = ''; if (BR.on) { BR.bar = bar; BR.brokerBar(); } run(prog, null); for (var nm in G) G[nm].hist[bar] = G[nm].v; }
-    if (BR.on) { bar = n - 1; BR.bar = n - 1; if (BR.cur) BR.closeAt(B[n - 1].close, 'end'); out.strategy = { trades: BR.trades, skipped: BR.skipped, ...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null}: {}) }; }
+    if (BR.on) { bar = n - 1; BR.bar = n - 1; for(var lot of BR.lots.slice()){BR.cur=lot;BR.closeAt(B[n-1].close,'end');} out.strategy = { trades: BR.trades, skipped: BR.skipped, ...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null}: {}) }; }
     out.plots.forEach(function (p, i) { if (!p.title) p.title = out.name + (out.plots.length > 1 ? ' ' + (i + 1) : ''); });
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');
     if (!out.plots.length && !out.hlines.length && !BR.on) throw fail('The script draws nothing: add a plot(…) line');
