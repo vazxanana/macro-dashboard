@@ -21,7 +21,7 @@ jobs:
         run: |
           set -eu
           sh scripts/build.sh
-          node --test tests/hyperion-core.test.cjs tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs tests/astraea-complex-strategies.test.cjs
+          node --test tests/hyperion-core.test.cjs tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs tests/astraea-complex-strategies.test.cjs tests/astraea-knowledge.test.cjs
           git add out/
           git diff --cached --check
           git config user.name "Aureum workspace build"
@@ -83,3 +83,5 @@ jobs:
 # Validate Observatory terminal redesign against all execution and runtime regressions.
 
 # Validate unrestricted paste, large scripts, companion setup and contextual completion.
+
+# Validate engine knowledge retrieval, chart consistency and full runtime regression.
