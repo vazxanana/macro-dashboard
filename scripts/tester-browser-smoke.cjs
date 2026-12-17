@@ -55,6 +55,10 @@ for(const width of [1366,390]){
  await q('#run').waitFor();
  assert.equal(await q('body').evaluate(e=>getComputedStyle(e).getPropertyValue('--au-bg').trim()),'#121212');
  assert.equal(await q('#terminalRun').isVisible(),true);
+ assert.ok(await q('.terminal-heading h1').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))<=24,'native compact title survives shared stylesheet');
+ assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
+ assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
+
  assert.equal(await q('#aiAllowance').isVisible(),true);
  if(width===1366){
    const chart=await q('#studio').boundingBox(),setup=await q('#setup').boundingBox(),nav=await q('#athosTabs').boundingBox();
@@ -126,6 +130,17 @@ for(const width of [1366,390]){
  const url=page.url();assert.ok(url.endsWith('#tool-pineLab'));
  await page.reload();
  await q('#pineSource').waitFor();
+ const sourceBefore=await q('#pineSource').inputValue();
+ await q('#pineSource').fill('first\nsecond\nthird');
+ assert.equal(await q('#pineLineCount').textContent(),'3 lines');
+ assert.equal(await q('#pineLineGutter').textContent(),'1\n2\n3');
+ await q('#pineSource').fill(sourceBefore);
+ await q('#researchFocus').click();
+ assert.equal(await q('#researchDirectory').isVisible(),false);
+ assert.equal(await q('#pineSource').isVisible(),true);
+ await q('#researchFocus').click();
+ assert.equal(await q('#researchDirectory').isVisible(),true);
+
  assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);
  if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/pine-'+width+'.png',animations:'disabled'});
  await q('#toolOverview').click();
