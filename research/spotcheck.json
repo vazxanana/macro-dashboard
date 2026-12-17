@@ -1,11 +1,11 @@
 {
- "at": "2026-12-16T14:43:35.390Z",
+ "at": "2026-12-17T10:06:46.213Z",
  "source": "OANDA spot 5m (aureumdesk.co.uk/md) vs the live Trader's Kraken-era trades (feed kraken or untagged; trades managed on OANDA since 7 Nov 16:01 UTC are counted as sameFeed, not judged)",
  "note": "Same entry/stop/target walked through spot candles, stop first inside a candle; break-even moves ignored. 5m candles cannot order a stop and target inside one candle.",
  "markets": {
   "xau": {
    "n": 0,
-   "sameFeed": 4,
+   "sameFeed": 0,
    "same": 0,
    "liveWinSpotLoss": 0,
    "liveWinSpotNever": 0,
@@ -19,7 +19,25 @@
     "spotR": 0
    },
    "examples": [],
-   "from": "2026-12-03T13:35:00.000Z"
+   "from": "2026-12-04T09:00:00.000Z"
+  },
+  "eurusd": {
+   "n": 0,
+   "sameFeed": 0,
+   "same": 0,
+   "liveWinSpotLoss": 0,
+   "liveWinSpotNever": 0,
+   "liveLossSpotWin": 0,
+   "liveLossSpotNever": 0,
+   "liveR": 0,
+   "spotR": 0,
+   "liveOnly": {
+    "n": 0,
+    "liveR": 0,
+    "spotR": 0
+   },
+   "examples": [],
+   "from": "2026-12-04T18:00:00.000Z"
   },
   "gbpusd": {
    "n": 0,
@@ -37,7 +55,7 @@
     "spotR": 0
    },
    "examples": [],
-   "from": "2026-12-03T22:10:00.000Z"
+   "from": "2026-12-04T17:35:00.000Z"
   },
   "audusd": {
    "n": 0,
@@ -55,7 +73,7 @@
     "spotR": 0
    },
    "examples": [],
-   "from": "2026-12-03T22:35:00.000Z"
+   "from": "2026-12-04T18:00:00.000Z"
   },
   "usdcad": {
    "n": 0,
@@ -73,7 +91,25 @@
     "spotR": 0
    },
    "examples": [],
-   "from": "2026-12-03T22:15:00.000Z"
+   "from": "2026-12-04T17:40:00.000Z"
+  },
+  "usdchf": {
+   "n": 0,
+   "sameFeed": 0,
+   "same": 0,
+   "liveWinSpotLoss": 0,
+   "liveWinSpotNever": 0,
+   "liveLossSpotWin": 0,
+   "liveLossSpotNever": 0,
+   "liveR": 0,
+   "spotR": 0,
+   "liveOnly": {
+    "n": 0,
+    "liveR": 0,
+    "spotR": 0
+   },
+   "examples": [],
+   "from": "2026-12-04T17:40:00.000Z"
   }
  },
  "forex": {
@@ -81,8 +117,5 @@
   "liveR": 0,
   "spotR": 0
  },
- "errors": {
-  "eurusd": "HTTP 502",
-  "usdchf": "HTTP 502"
- }
+ "errors": {}
 }
