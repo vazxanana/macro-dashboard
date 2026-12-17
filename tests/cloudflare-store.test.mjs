@@ -138,6 +138,22 @@ test('tester conditional writes across two stores reject stale updates without d
 });
 
 
+test('private companion indexes use atomic conditional writes for each authorized account', async () => {
+  const env = await freshEnv(), a = blobApi({env}), b = blobApi({env});
+  for (const user of ['owner','macro','fred']) {
+    const path = 'companion/'+user+'/index.json';
+    const first = await a.put(path, '{}', T);
+    const options = {...T,allowOverwrite:true,ifMatch:first.etag};
+    const writes = await Promise.allSettled([a.put(path,'{"v":1}',options),b.put(path,'{"v":2}',options)]);
+    assert.equal(writes.filter(w=>w.status==='fulfilled').length,1);
+    assert.equal(writes.find(w=>w.status==='rejected').reason.status,412);
+    const latest = await a.head(path,T);
+    assert.notEqual(latest.etag,first.etag);
+    await assert.rejects(a.put(path,'{}',{...options,access:'public'}),/not available on the Cloudflare store/);
+  }
+  await assert.rejects(a.put('companion/guest/index.json','{}',{...T,allowOverwrite:true,ifMatch:'"unknown"'}),/not available on the Cloudflare store/);
+});
+
 test('list pages with limit and cursor, prefix matching is literal (no % or _ wildcards)', async () => {
   const env = await freshEnv(), a = blobApi({ real: V.real, env });
   for (const p of ['push/a/d.json', 'push/b/d.json', 'push/c/d.json', 'push/d/d.json', 'push/e/d.json', 'pusher.json', 'p%sh/x.json', 'p_sh/y.json']) await a.put(p, '{}', T);
