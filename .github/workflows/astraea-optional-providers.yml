@@ -72,25 +72,42 @@ jobs:
           latest=$(api 'versions?per_page=1' | jq -er '.result.items[0].id')
           # Permit only the known earlier failed preview upload or the active version.
           [ "$latest" = "$before" ] || { echo "::error::Another unpublished version exists; refusing to interfere"; exit 1; }
+          echo "Current active version: $before"
           for asset in assets/py-run.js assets/charts-pro.js tester.html; do
-            curl -fsS --max-time 20 "https://aureumdesk.co.uk/$asset?verify=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/optional-asset"
+            # Verify the exact active Worker source without custom-domain edge injection.
+            curl -fsS --max-time 20 "https://aureum.meridianx-cloudflare.workers.dev/$asset?verify=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/origin-asset"
+            cmp "$RUNNER_TEMP/origin-asset" "../out/$asset" || { echo "::error::Worker-origin source mismatch: $asset"; exit 1; }
+            echo "Worker-origin source verified: $asset"
+            curl -fsS --max-time 20 "https://aureumdesk.co.uk/$asset?verify=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/public-asset"
             if [ "$asset" = tester.html ]; then
-              # Cloudflare may inject its own analytics beacon at the end of HTML.
-              # Compare all remaining bytes, not just the title or a marker.
-              python3 - "$RUNNER_TEMP/optional-asset" "../out/$asset" <<'PY'
-          import re,sys,pathlib
+              python3 - "$RUNNER_TEMP/public-asset" "../out/$asset" <<'PY'
+          import sys,pathlib,os
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit
           actual,expected=(pathlib.Path(p).read_bytes() for p in sys.argv[1:])
-          pattern=rb'<script\b(?=[^>]*\bsrc=["\x27]https://static\.cloudflareinsights\.com/beacon\.min\.js[^"\x27]*["\x27])(?=[^>]*\bdata-cf-beacon=)[^>]*>\s*</script>'
-          clean,count=re.subn(pattern,b'',actual)
-          if clean.strip()!=expected.strip() or count>1:
-              print("HTML mismatch remains after removing known Cloudflare beacon; lengths:",len(actual),len(expected),"beacons:",count)
-              sys.exit(1)
-          print("Live tester HTML matches validated release; Cloudflare beacons removed:",count)
+          if actual==expected:
+              print("Public tester HTML matches exactly")
+          else:
+              i=next((i for i,(a,b) in enumerate(zip(actual,expected)) if a!=b),min(len(actual),len(expected)))
+              print("Public HTML differs; first byte:",i,"lengths:",len(actual),len(expected))
+              class Scripts(HTMLParser):
+                  def __init__(self): super().__init__(); self.src=[]
+                  def handle_starttag(self,tag,attrs):
+                      if tag=="script":
+                          d=dict(attrs); u=urlsplit(d.get("src") or "")
+                          self.src.append((u.hostname or "same-origin",u.path[:180]))
+              a,b=Scripts(),Scripts()
+              a.feed(actual.decode("utf8",errors="replace")); b.feed(expected.decode("utf8",errors="replace"))
+              print("Additional script sources (host/path only):",[s for s in a.src if s not in b.src])
+              if i < expected.rfind(b"</body>"):
+                  sys.exit("Public mismatch before final body boundary")
+              print("Public end-of-document mismatch remains; Worker-origin HTML independently verified")
           PY
             else
-              cmp "$RUNNER_TEMP/optional-asset" "../out/$asset"
+              cmp "$RUNNER_TEMP/public-asset" "../out/$asset"
             fi
           done
+          [ "$(versions)" = "$baseline" ] || exit 1
           tag="Athos zero-percent validation $GITHUB_SHA $GITHUB_RUN_ID"
           npx --no-install wrangler versions upload --config wrangler.jsonc --keep-vars --secrets-file "$file" --message "$tag"
           candidate=$(api 'versions?per_page=1' | jq -er --arg tag "$tag" '.result.items[0] | select(.annotations["workers/message"]==$tag) | .id')
