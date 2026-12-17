@@ -434,11 +434,30 @@
       const a = stats(completed.map((t) => t.R));
       rows.push({ over, n: a.n, mean: a.mean, total: a.total, pf: a.pf, maxDD: a.maxDD, t: a.t, excluded: r.trades.length - completed.length });
     }
+    return rankGrid(rows,total,rank,base.oos);
+  }
+  function rankGrid(rows,total,rank,oos) {
     const key = { mean: (r) => (r.mean == null ? -Infinity : r.mean), total: (r) => (r.total == null ? -Infinity : r.total), pf: (r) => (r.pf == null ? -Infinity : Math.min(r.pf, 1e6)), dd: (r) => -(r.maxDD == null ? Infinity : r.maxDD) }[rank] || ((r) => r.mean);
     rows.sort((x, y) => Number(y.n > 0) - Number(x.n > 0) || key(y) - key(x));
     const tCrit = tNeeded(total); rows.forEach((r) => { r.clears = r.t != null && r.t >= tCrit && r.n >= 30; });
     const nClear = rows.filter((r) => r.clears).length;
-    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: only completed training trades count. The last ${base.oos}% was left out.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 completed training trades to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
+    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: only completed training trades count. The last ${oos}% was left out.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 completed training trades to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
+  }
+
+  // Split only the leading axis, preserving original combination order for stable ties.
+  function splitGrid(axes,workers=4){
+    if(!Array.isArray(axes)||!axes.length||axes.some(a=>!Array.isArray(a.values)||!a.values.length))throw Error('Invalid grid axes.');
+    const count=axes.reduce((n,a)=>n*a.values.length,1);
+    if(count>MAX_RUNS||axes.length>3)throw Error('Grid exceeds the combination limit.');
+    const first=axes[0],size=Math.ceil(first.values.length/Math.max(1,Math.min(4,Math.floor(workers)||1)));
+    const jobs=[];for(let i=0;i<first.values.length;i+=size)jobs.push([{...first,values:first.values.slice(i,i+size)},...axes.slice(1)]);
+    return jobs;
+  }
+  function mergeGrid(parts,spec,rank){
+    const bad=parts.find(p=>!p||p.error||!Array.isArray(p.rows));if(bad)return {error:bad.error||'Grid worker failed.',rows:[]};
+    const tried=parts.reduce((n,p)=>n+p.tried,0);
+    if(!tried||tried>MAX_RUNS)return {error:'Invalid combined grid size.',rows:[]};
+    return rankGrid(parts.flatMap(p=>p.rows),tried,rank,cleanSpec(spec).oos);
   }
 
   // reports (21 Dec 2026, round 3 of the match): the summary a platform report gives (profit and loss gross and net, costs, the account's
@@ -764,7 +783,7 @@ def indicator(bars):
   if (typeof DedicatedWorkerGlobalScope !== 'undefined' && root instanceof DedicatedWorkerGlobalScope &&
       root.location.search.includes('discovery=1')) {
     root.onmessage = ({data}) => {
-      try { root.postMessage((data.mode==='walk'?walkForward:discover)(data.bars,data.spec)); }
+      try { root.postMessage(data.mode==='grid'?optimise(data.bars,data.spec,data.axes,data.rank):(data.mode==='walk'?walkForward:discover)(data.bars,data.spec)); }
       catch { root.postMessage({error:'Unable to evaluate these candles.'}); }
     };
   }
@@ -965,6 +984,6 @@ def indicator(bars):
     return {status,at,balance,maxDay,draw,days:active.size};
   }
 
-  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, splitGrid, mergeGrid, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
