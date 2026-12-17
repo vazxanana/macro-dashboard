@@ -1,0 +1,176 @@
+name: Production stability audit (read only)
+on:
+  push:
+    branches: [codex/atlas-production-stability-1217]
+permissions:
+  contents: read
+env:
+  PW_VERSION: 1.63.0
+  PORT: 8766
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build
+        run: sh scripts/build.sh
+
+      - name: out/ matches the commit
+        run: |
+          if [ -n "$(git status --porcelain -- out/)" ]; then
+            git status --short -- out/
+            git --no-pager diff --stat -- out/
+            echo "::error::out/ is stale: run 'sh scripts/build.sh' and commit out/ with your change."
+            exit 1
+          fi
+
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # only Playwright, outside the repo (package.json's Vercel dependencies are not needed here)
+      - name: Install Playwright
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-package-lock --no-audit --no-fund "playwright@$PW_VERSION"
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/pw/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Cache Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ env.PW_VERSION }}-chromium-shell
+
+      - name: Install Chromium (headless shell)
+        run: |
+          playwright install --only-shell chromium
+          # The runner image already carries what the headless shell needs. System packages are installed
+          # only when the browser really does not start (the dry-run check was never true, so every run
+          # fetched font packages, and a package-mirror outage then failed the job before any test ran).
+          try() { node -e "require('playwright').chromium.launch().then((b) => b.close()).catch((e) => { console.error(String(e)); process.exit(1); })"; }
+          if ! try; then
+            for i in 1 2 3; do
+              sudo apt-get update -qq && playwright install-deps chromium-headless-shell && break
+              echo "::warning::browser system packages: try $i failed"; sleep 20
+            done
+            try
+          fi
+
+      - name: Build and serve out/
+        run: |
+          sh scripts/build.sh
+          (python3 -m http.server "$PORT" --bind 127.0.0.1 --directory out >/dev/null 2>&1 &)
+          for i in $(seq 1 20); do curl -fsS -o /dev/null "http://127.0.0.1:$PORT/backtest.html" && exit 0; sleep 0.5; done
+          echo "::error::local server did not start"; exit 1
+
+      - name: Page smoke test (every page, 390 px and desktop)
+        run: node scripts/audit/smoke.cjs
+
+      - name: Tester version history and execution browser checks (fixture data)
+        env:
+          TEST_BUILT: '1'
+        run: node scripts/tester-browser-smoke.cjs
+
+      # live candles: each candle request is tried three times inside the audit (scripts/audit/shared.cjs); one retry of the whole
+      # audit stays for a longer outage. A retry is never silent: the checks that failed the first time are named as warnings.
+      - name: ChronosTrade audit
+        env:
+          AUDIT_OUT: ${{ runner.temp }}/audit/
+        run: |
+          mkdir -p "$AUDIT_OUT"
+          if node scripts/audit/chronostrade.cjs > "$AUDIT_OUT/chronostrade-1.log" 2>&1; then cat "$AUDIT_OUT/chronostrade-1.log"; exit 0; fi
+          cat "$AUDIT_OUT/chronostrade-1.log"
+          grep -E '^(FAIL|ABORTED)' "$AUDIT_OUT/chronostrade-1.log" | head -8 | while IFS= read -r l; do echo "::warning::ChronosTrade audit, first run: $l"; done
+          echo "::warning::ChronosTrade audit failed once; retrying (live candles)"
+          node scripts/audit/chronostrade.cjs
+
+      # offline too: the audit serves out/ itself (vercel.json's rewrites and cache rules) with service workers ON, which the
+      # other audits block: first visit, offline, a deploy under open pages, the kill switch, ?sw-reset, manifest, fonts.
+      # No network and no colour readings, so nothing of scripts/audit/shared.cjs applies; one retry, the first run's failures named.
+      - name: Installable app audit (service worker on)
+        env:
+          AUDIT_OUT: ${{ runner.temp }}/audit/
+          PORT: 8771
+        run: |
+          mkdir -p "$AUDIT_OUT"
+          if node scripts/audit/pwa.cjs > "$AUDIT_OUT/pwa-1.log" 2>&1; then cat "$AUDIT_OUT/pwa-1.log"; exit 0; fi
+          cat "$AUDIT_OUT/pwa-1.log"
+          grep -E '^(FAIL|ABORTED)' "$AUDIT_OUT/pwa-1.log" | head -8 | while IFS= read -r l; do echo "::warning::Installable app audit, first run: $l"; done
+          echo "::warning::Installable app audit failed once; retrying (a worker hand-over can miss its wait on a busy runner; a real failure fails twice)"
+          node scripts/audit/pwa.cjs
+
+      - name: Audit screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-screenshots
+          path: ${{ runner.temp }}/audit/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax check (council, ICT desk, Vercel functions)
+        run: for f in council/*.mjs ict/*.mjs api/*.js research/edge/*.mjs; do node --check "$f" || exit 1; done
+
+      - name: Unit tests (tests/)
+        run: node --test tests/*.test.mjs tests/*.test.js
+
+      - name: ICT desk audit (pinned council-data ict/ copy)
+        run: node ict/audit-test.mjs
+
+      - name: Phone alerts on real trades (pinned council-data copy)
+        run: node council/alerts-test.mjs > alerts-test.log && tail -1 alerts-test.log || { cat alerts-test.log; exit 1; }
+
+      - name: Coach data-source proposal
+        run: node council/proposals-test.mjs
+
+  extended:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: CommonJS test suites omitted by older unit workflow
+        run: node --test tests/*.test.cjs
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Production health and exact asset parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          for route in / /tester /api/status; do
+            code=$(curl --retry 2 --max-time 20 -LsS -o /dev/null -w '%{http_code}' "https://aureumdesk.co.uk$route")
+            printf '%s %s\n' "$code" "$route"
+            case "$code" in 2??) ;; *) exit 1;; esac
+          done
+          for asset in global-companion.js companion-avatar.js companion.css astraea-terminal.css; do
+            curl --retry 2 --max-time 20 -fsSL -H 'Cache-Control: no-cache' "https://aureumdesk.co.uk/assets/$asset?stability=$GITHUB_SHA" -o "$RUNNER_TEMP/live"
+            cmp "out/assets/$asset" "$RUNNER_TEMP/live"
+            echo "Verified production asset $asset"
+          done
