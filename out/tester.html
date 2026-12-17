@@ -1235,10 +1235,10 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
 <script src="/assets/ms-script.js?v=fcf0c98c22"></script>
 <script src="/assets/astraea-htf.js?v=ec16db604a"></script>
-<script src="/assets/cp-strategy.js?v=0b600e1437"></script>
+<script src="/assets/cp-strategy.js?v=74a6eefc7d"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/cp-quant-schema.js?v=d7774d1d73"></script>
-<script src="/assets/py-run.js?v=b28dc87ee7" data-py-runtime></script>
+<script src="/assets/py-run.js?v=3b7b9dbd09" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=3657002144" defer></script>
 <script>
 (function () {
@@ -1349,9 +1349,9 @@ plot(ta.sma(close, 21))</textarea>
     });
   }
   var job = null;
-  function stopResearch(message) {
+  function stopResearch(message,result) {
     if (job && job.worker) job.worker.terminate();
-    if (job) clearTimeout(job.timer);
+    if (job) {clearTimeout(job.timer);if(job.done)job.done(result||{error:message||'Research stopped.'});}
     job = null;
     $('#walk').disabled = $('#searchRules').disabled = false; $('#stopSearch').hidden = true;
     $('#candidates').textContent = ''; $('#researchStatus').textContent = message || '';
@@ -1436,10 +1436,11 @@ async function auditSignals(run,bars,options={}){
   $('#walk').onclick = function () { return startResearch('walk'); };
   async function startResearch(mode) {
     stopResearch();
-    if (isPy()) { stopResearch('Choose a built-in rule to compare the five native families.'); return; }
+    if (isPy()||$('#executionEngine').value==='pine') { stopResearch('Choose a built-in rule for native research.'); return {error:'Choose a built-in rule for native research.'}; }
     if ($('#n').value === 'since2020') { stopResearch('Choose at most 20,000 candles.'); return; }
-    if (mode==='compare' && readForm().targetMode==='m15-extreme') { stopResearch('Compare 15 setups uses fixed-R targets. Use Walk forward for the M15 extreme.'); return; }
+    if ((mode==='compare'||mode==='suite') && readForm().targetMode==='m15-extreme') { stopResearch('Compare 15 setups uses fixed-R targets. Use Walk forward for the M15 extreme.'); return; }
     var task = {key:fingerprint()}, spec = readForm();
+    var completion=new Promise(function(resolve){task.done=resolve;});
     job = task; $('#walk').disabled = $('#searchRules').disabled = true; $('#stopSearch').hidden = false;
     $('#researchStatus').textContent = 'Loading closed candles…';
     task.timer = setTimeout(function () { if (job === task) stopResearch('Timed out. Try fewer candles.'); }, 60000);
@@ -1449,13 +1450,22 @@ async function auditSignals(run,bars,options={}){
       var url = new URL(document.querySelector('script[src*="cp-strategy.js"]').src);
       url.searchParams.set('discovery','1');
       var worker = task.worker = new Worker(url);
-      $('#researchStatus').textContent = mode==='walk' ? 'Validating three forward blocks…' : 'Testing 15 setups in three blocks…';
+      $('#researchStatus').textContent = mode==='suite'?'Running discovery and walk-forward research…':mode==='walk' ? 'Validating three forward blocks…' : 'Testing 15 setups in three blocks…';
       worker.onerror = function () { if (job === task) stopResearch('The search worker could not run.'); };
       worker.onmessage = function (event) {
         if (job !== task) return;
         if (task.key !== fingerprint()) return stopResearch('Settings changed. Search again.');
         var r = event.data;
         if (r.error) return stopResearch(r.error);
+        if(mode==='suite'){
+          if(r.discovery.error||r.validation.error)return stopResearch(r.discovery.error||r.validation.error);
+          stopResearch('Research complete · final reserve excluded.',r);
+          var p=document.createElement('p');p.className='meta';
+          p.textContent=r.discovery.rows.length+' / '+r.discovery.tried+' discovery candidates passed. Current rule walk-forward: '+r.validation.stats.n+' completed trades · '+r.validation.stats.total.toFixed(2)+' R. No candidate applied.';
+          $('#candidates').appendChild(p);
+          r.discovery.rows.slice(0,10).forEach(function(row){var el=document.createElement('p');el.className='meta';el.textContent=ST.RULES[row.rule].name+' · '+row.targetR+'R · '+row.n+' trades · '+row.score.toFixed(3)+'R median';$('#candidates').appendChild(el);});
+          return;
+        }
         if (mode==='walk') {
           stopResearch('Walk-forward validation · ' + r.stats.n + ' completed trades · ' + (r.stats.n ? r.stats.total.toFixed(2)+'R net' : 'Insufficient evidence') + ' · Final reserve excluded.');
           r.folds.forEach(function(f){
@@ -1486,6 +1496,7 @@ async function auditSignals(run,bars,options={}){
       };
       worker.postMessage({bars:bars,spec:spec,mode:mode});
     } catch (e) { if (job === task) stopResearch(e.message); }
+    return completion;
   };
   function chart(q) {
     if (!q || q.length < 2) return '';
@@ -3017,8 +3028,25 @@ async function auditSignals(run,bars,options={}){
     var a = $('#axA').value; $('#aFrom').value = (d[a] || [1, 3, 0.5])[0]; $('#aTo').value = (d[a] || [1, 3, 0.5])[1]; $('#aStep').value = (d[a] || [1, 3, 0.5])[2];
   }
   function rangeVals(from, to, step) { var out = [], f = +from, t = +to, st = +step; if (!(st > 0) || !(t >= f) || !Number.isFinite(f) || !Number.isFinite(t)) return null; for (var v = f, k = 0; v <= t + st / 1e6 && k < 200; v += st, k++) out.push(+v.toFixed(6)); return out; }
-  var gridId=0;
-  $('#cancelGrid').onclick=function(){gridId++;window.CPPY.cancel();$('#optMsg').textContent='Cancelling the grid…';};
+  var gridId=0, gridCancel=null;
+  $('#cancelGrid').onclick=function(){gridId++;if(gridCancel)gridCancel();else if(isPy())window.CPPY.cancel();$('#optMsg').textContent='Cancelling the grid…';};
+  function nativeGrid(B,spec,axes,rank,valid){
+    const jobs=ST.splitGrid(axes,Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1,Math.floor(80000/B.length)||1)));
+    const url=new URL(document.querySelector('script[src*="cp-strategy.js"]').src);url.searchParams.set('discovery','1');
+    return new Promise(function(resolve,reject){
+      let finished=false,timer,poll;const workers=[],results=new Array(jobs.length);let remaining=jobs.length;
+      function finish(error,value){if(finished)return;finished=true;clearTimeout(timer);clearInterval(poll);workers.forEach(w=>w.terminate());gridCancel=null;if(error)reject(Error(error));else resolve(value);}
+      gridCancel=()=>finish('Grid cancelled.');
+      timer=setTimeout(()=>finish('Optimisation timed out. Try fewer candles or combinations.'),90000);
+      poll=setInterval(()=>{if(!valid())finish('Grid cancelled or setup changed.');},250);
+      try{jobs.forEach(function(axis,i){
+        const w=new Worker(url);workers.push(w);
+        w.onerror=()=>finish('Optimisation worker failed.');
+        w.onmessage=function(e){if(finished)return;const result=e.data;if(!result||result.error)return finish(result&&result.error||'Invalid optimisation result.');results[i]=result;w.terminate();remaining--;$('#optRun').textContent='Optimising · '+(jobs.length-remaining)+'/'+jobs.length+' batches';if(!remaining)finish(null,ST.mergeGrid(results,spec,rank));};
+        w.postMessage({mode:'grid',bars:B,spec:spec,axes:axis,rank:rank});
+      });}catch(e){finish(e.message||'Unable to start optimisation workers.');}
+    });
+  }
   function runOpt() {
     var msgEl = $('#optMsg'); msgEl.textContent = '';
     if ($('#run').disabled) { msgEl.textContent = 'Wait for the test to finish or cancel it first.'; return; }
@@ -3034,11 +3062,11 @@ async function auditSignals(run,bars,options={}){
     var b = $('#optRun'); b.disabled = true; b.textContent = 'Reading the candles…';
     var snapshot=readForm(), py=isPy(), code=$('#pycode').value, stamp=fingerprint(), id=++gridId, rank=$('#rankBy').value;
     function valid(){return id===gridId && stamp===fingerprint() && (!py || code===$('#pycode').value);}
-    $('#cancelGrid').hidden=!py; $('#optOut').textContent=''; LAST_OPT=null; OPT_ROWS=[]; $('#optSaveRow').hidden=true;
+    $('#cancelGrid').hidden=false; $('#optOut').textContent=''; LAST_OPT=null; OPT_ROWS=[]; $('#optSaveRow').hidden=true;
     return candles($('#mkt').value, $('#tf').value, $('#n').value).then(async function (B) {
       if(!valid())throw Error('Grid cancelled or setup changed.');
       if(py)b.textContent='Testing Python on training candles…';
-      var res=py ? await ST.optimisePython(B,snapshot,axes,rank,code,function(src,bars){return window.CPPY.run(src,bars);},valid) : ST.optimise(B,snapshot,axes,rank);
+      var res=py ? await ST.optimisePython(B,snapshot,axes,rank,code,function(src,bars){return window.CPPY.run(src,bars);},valid,window.CPPY.parallelism) : await nativeGrid(B,snapshot,axes,rank,valid);
       if(!valid())throw Error('Grid cancelled or setup changed.');
       if (res.error) throw new Error(res.error);
       OPT_ROWS = res.rows.slice(0, 20); LAST_OPT = { axes: axes, rank: res.rank, tried: res.tried, tCrit: res.tCrit, rows: OPT_ROWS, spec: snapshot, market: $('#mkt').value + ' · ' + $('#tf').value }; $('#optSaveRow').hidden = false;
@@ -3168,10 +3196,12 @@ async function auditSignals(run,bars,options={}){
       var R=chartData.trades.filter(function(t){return t.why!=='end'&&Number.isFinite(t.R);}).map(function(t){return t.R;});
       if(!R.length)throw Error('No completed trades to analyse.');
       var n=R.length,total=R.reduce(function(a,b){return a+b;},0),wins=R.filter(function(x){return x>0;}).length;
-      var mc=ST.monte(R,Math.max(20,Math.min(500,Math.floor(1000000/n))),12345);
+      var runs=Math.max(1,Math.min(500,Math.floor(1000000/n))),mc=ST.monte(R,runs,12345);
+      var boot=n>=20&&n*runs<=2000000?ST.bootstrapRisk(R,runs,Math.min(5,n),12345):null;
+      var bootstrapText=boot?' Block bootstrap ('+boot.runs+' historical resamples, '+boot.block+'-trade blocks): terminal R 5th/50th/95th percentiles '+boot.totalP05.toFixed(2)+' / '+boot.totalMedian.toFixed(2)+' / '+boot.totalP95.toFixed(2)+'; loss frequency '+(100*boot.lossFraction).toFixed(1)+'%; 95th-percentile drawdown '+boot.ddP95.toFixed(2)+' R.':' Block bootstrap requires at least 20 completed trades and a bounded workload.';
       var report=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p');
       h.textContent='Quantitative analysis · '+(chartData.market||'Current market');
-      p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.';
+      p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.'+bootstrapText;
       report.append(h,p);$('#hyperionNotes').append(report);
     }
     pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();$('#hyperionPrompt').focus();}};
@@ -3224,7 +3254,11 @@ async function auditSignals(run,bars,options={}){
           reply=await api({action:'aiCode',operation:'debug',language:d.language,kind:d.kind,source:source,shareSource:true,prompt:('Diagnose the exact error and return a minimal complete repair. Preserve entry, exit, session, position sizing, higher timeframe, trailing stop and risk semantics. If the runtime lacks support, explain that limitation rather than removing behavior. Never invent completed tests. '+diagnostic).slice(0,3900)});
           refreshAIUsage();if(!stillCurrent())throw Error('Repair cancelled or source changed. Original preserved.');
           if(reply.requiresReview!==true||reply.operation!=='debug'||reply.language!==d.language||reply.kind!==d.kind||typeof reply.code!=='string'||!reply.code.trim())throw Error('Invalid repair response.');
-          if(d.language!=='pine'){canApply=true;check='Python suggestion not executed. Review and trust it before running.';break;}
+          if(d.language!=='pine'){
+            stage('Checking Python syntax and entry point · attempt '+attempt+' of 2');
+            try{await window.CPPY.check(reply.code,d.kind);canApply=true;check='Python syntax and entry point passed. Candidate code was not executed; review and trust it before a runtime test.';break;}
+            catch(e){check='Python syntax check failed: '+e.message;if(!stillCurrent()||attempt===2||reply.code===source||/runtime|worker|connection|cancelled/i.test(e.message))break;source=reply.code;diagnostic='Previous candidate failed syntax or entry point check: '+String(e.message).slice(0,1000);continue;}
+          }
           stage('Validating proposed Pine source · attempt '+attempt+' of 2');
           var removed=criticalPineFeatures(d.source).filter(function(k){return !criticalPineFeatures(reply.code).includes(k);});
           if(removed.length){check='Potential strategy behavior loss: '+removed.join(', ')+'. Suggestion blocked.';break;}
@@ -3388,6 +3422,7 @@ async function auditSignals(run,bars,options={}){
           }
           if(a.type==='setup'){applySetup(a);continue;}
           if(a.type==='analyseResults'){analyseCompleted();continue;}
+          if(a.type==='researchSuite'){openTool('research',true);lastTask={message:'Running native discovery and walk-forward validation on the selected market.'};status.textContent=lastTask.message;var rr=await startResearch('suite');if(!rr||rr.error)throw Error(rr?.error||$('#researchStatus').textContent||'Research incomplete.');lastTask={message:'Research complete: '+rr.discovery.rows.length+' of '+rr.discovery.tried+' discovery candidates passed; current rule walk-forward '+rr.validation.stats.n+' completed trades, '+rr.validation.stats.total.toFixed(2)+' R. Final reserve excluded; no candidate applied.'};message('assistant',lastTask.message);continue;}
           if(a.type==='backtest'){
             if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)throw Error('Tester unavailable or busy.');if($('#executionEngine').value==='pine')throw Error('Use “Run my Pine strategy” for the active source. Native backtest was not substituted.');
             if(isPy()&&!$('#pyTrust').checked)throw Error('Review and trust the Python source before running.');
