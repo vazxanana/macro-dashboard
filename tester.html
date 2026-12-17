@@ -564,6 +564,61 @@
   @media (pointer: coarse) { html:root body.lab :is(.fl input, .fl select, textarea):not([type="range"]), html:root body.lab .btn { min-height: 44px !important; } }
   @media (prefers-reduced-motion: reduce) { html:root body.lab :is(.btn, .ibtn, .fl input, .fl select, .tf button) { transition: none; } html:root body.lab .btn:active:not(:disabled) { transform: none; } }
 </style>
+<style id="astraea-workspace-layout">
+/* Workspace organisation: reuse Aureum's active theme and keep all existing engines and form IDs. */
+html:root body.lab #app { row-gap: 0; }
+html:root body.lab #app > h1 { display:flex; align-items:baseline; flex-wrap:wrap; gap:10px; margin:4px 0 10px; }
+html:root body.lab #workspaceView { font:600 13px/1.3 var(--sans); color:var(--au-ink-2); border-left:1px solid var(--au-line-strong); padding-left:12px; }
+html:root body.lab .at { padding:12px; border:1px solid var(--au-line-strong); border-radius:14px; background:var(--au-surface); box-shadow:var(--au-shadow); }
+html:root body.lab .at-label { margin:0 8px 8px; font:600 11px/1.3 var(--sans); color:var(--au-ink-2); letter-spacing:.07em; text-transform:uppercase; }
+html:root body.lab .at-main { width:100%; border:0; padding:0; background:none; }
+html:root body.lab .at-main button, html:root body.lab .at-main a { min-width:0; box-sizing:border-box; }
+html:root body.lab .at-main button[aria-selected="true"] { background:color-mix(in srgb,var(--au-primary) 12%,var(--au-surface)); color:var(--au-ink); box-shadow:inset 3px 0 var(--au-primary); }
+html:root body.lab #athosGrid { gap:14px; }
+html:root body.lab #setup .setup-group legend { font-weight:650; }
+html:root body.lab #tools { max-width:none; }
+html:root body.lab #tools .tool-intro { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
+html:root body.lab #tools .tool-intro .meta { max-width:58ch; margin:0; }
+html:root body.lab .tool-search { display:grid; gap:5px; flex:1 1 250px; max-width:340px; min-width:0; }
+html:root body.lab .tool-search > span { font:600 12px var(--sans); color:var(--au-ink-2); }
+html:root body.lab #toolSearch { width:100%; box-sizing:border-box; min-height:44px; border:1px solid var(--au-line-strong); border-radius:10px; background:var(--au-surface-2); color:var(--au-ink); padding:8px 12px; font:500 14px var(--sans); }
+html:root body.lab #toolSearch:focus-visible { outline:2px solid var(--au-primary); outline-offset:2px; }
+html:root body.lab #toolsGrid { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; margin-bottom:18px; }
+html:root body.lab .tool-group { min-width:0; }
+html:root body.lab .tool-group > h3 { font:650 13px/1.4 var(--sans); color:var(--au-ink); margin:0 0 8px; }
+html:root body.lab .tool-group > h3 small { color:var(--au-ink-2); font:400 12px var(--sans); margin-left:8px; }
+html:root body.lab .tool-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:9px; }
+html:root body.lab .tt-tile { border-radius:12px; min-width:0; min-height:80px; background:var(--au-surface-2); border-color:var(--au-line-strong); transition:background .15s,border-color .15s; }
+html:root body.lab .tt-tile:hover, html:root body.lab .tt-tile[aria-pressed="true"] { border-color:var(--au-primary); background:color-mix(in srgb,var(--au-primary) 8%,var(--au-surface)); }
+html:root body.lab .tt-tile b, html:root body.lab .tt-tile small { overflow-wrap:anywhere; }
+html:root body.lab #toolSearchStatus { font:500 12px var(--sans); color:var(--au-ink-2); margin:-6px 0 14px; min-height:1.3em; }
+html:root body.lab #tools > details { border:1px solid var(--au-line-strong); border-radius:12px; margin:10px 0 0; padding:0 14px; background:var(--au-surface); }
+html:root body.lab #tools > details[open] { border-color:color-mix(in srgb,var(--au-primary) 45%,var(--au-line-strong)); }
+html:root body.lab #tools > details > summary { padding:12px 0; }
+html:root body.lab #studio { color-scheme:normal; }
+@media(min-width:1100px) {
+ html:root body.lab #app:not([hidden]) { grid-template-columns:208px minmax(0,1fr); column-gap:18px; }
+ html:root body.lab #app > .at { top:6px; max-height:calc(100dvh - 145px); overflow-y:auto; scrollbar-width:thin; }
+ html:root body.lab #app:not([data-view="test"]) .grid { max-width:none; }
+ html:root body.lab #setup { min-width:0; }
+ html:root body.lab #athosGrid { grid-template-columns:minmax(270px,340px) minmax(0,1fr); }
+ html:root body.lab #app:not([data-view="test"]) #athosGrid { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:1099px) {
+ html:root body.lab .at-main { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+ html:root body.lab .at-main button { justify-content:center; min-height:44px; }
+ html:root body.lab .at-main a { grid-column:1/-1; justify-content:center; border:0; margin:0; min-height:40px; }
+ html:root body.lab .at-sub { margin-top:8px; padding-top:8px; border-top:1px solid var(--au-line-strong); }
+}
+@media(max-width:600px) {
+ html:root body.lab .tool-search { max-width:none; }
+ html:root body.lab .tool-group > h3 small { display:block; margin:3px 0 0; }
+ html:root body.lab #tools .tool-intro { gap:12px; }
+ html:root body.lab #tools > details { padding:0 10px; }
+ html:root body.lab .tt-tile { min-height:68px; }
+}
+@media(prefers-reduced-motion:reduce) { html:root body.lab .tt-tile { transition:none; } }
+</style>
 </head>
 <body class="lab">
 <div class="frame">
@@ -577,7 +632,7 @@
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden>
-    <h1><b>Astraea</b></h1>
+    <h1><b>Astraea</b><span id="workspaceView">Backtest workspace</span></h1>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -586,6 +641,7 @@
       <li><i>4</i><b>Read the verdict</b><small>Trades, n and t before you trust a number</small></li>
     </ol>
     <div class="at" id="athosTabs">
+      <p class="at-label">Workspace</p>
       <div class="at-main" role="tablist" aria-label="Astraea sections">
         <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Test</button>
         <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Tools</button>
@@ -679,8 +735,8 @@
       </div>
       <section class="card" id="tools" data-tab="tools" hidden aria-label="Tools">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></i>Tools</h2>
-        <p class="meta">Extra ways to build and check a rule. Everything here feeds the same Setup and Results. Opening one tool closes the others.</p>
-        <div class="tt-grid" id="toolsGrid" role="group" aria-label="Choose a tool"><button type="button" class="tt-tile" data-open="ideaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><b>Generate with AI</b><small>Describe a rule in words and get a draft to review.</small></button><button type="button" class="tt-tile" data-open="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Execution settings</b><small>Entry type, trend filter, spreads and swaps.</small></button><button type="button" class="tt-tile" data-open="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><b>Discover strategies</b><small>Compare built-in rules and walk forward.</small></button><button type="button" class="tt-tile" data-open="openPython"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg><b>Python and combined rules</b><small>Write signals, combine rules, export code.</small></button><button type="button" class="tt-tile" data-open="optbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg><b>Optimise</b><small>Sweep two settings and rank the results.</small></button><button type="button" class="tt-tile" data-open="pineLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><b>Pine editor</b><small>Indicators and strategies in the Pine subset.</small></button><button type="button" class="tt-tile" data-open="indicatorEditor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M4 8l5 4 4-2 7 6"/></svg><b>Crossovers</b><small>Test an indicator crossover on the last candles.</small></button><button type="button" class="tt-tile" data-open="brokerLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>cTrader ticks</b><small>Historical ticks and a comparison.</small></button></div>
+        <div class="tool-intro"><p class="meta">Choose a research workflow. Each tool uses the same strategy setup and results; your existing work stays in place.</p><label class="tool-search"><span>Find a tool</span><input id="toolSearch" type="search" autocomplete="off" placeholder="Search Python, optimisation, AI…" aria-controls="toolsGrid"></label></div>
+        <div class="tt-grid" id="toolsGrid" role="group" aria-label="Choose a tool"><section class="tool-group"><h3>Build strategies<small>Write and review a rule</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="ideaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><b>Generate with AI</b><small>Describe a rule in words and get a draft to review.</small></button><button type="button" class="tt-tile" data-open="openPython"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg><b>Python and combined rules</b><small>Write signals, combine rules, export code.</small></button><button type="button" class="tt-tile" data-open="pineLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><b>Pine editor</b><small>Indicators and strategies in the Pine subset.</small></button></div></section><section class="tool-group"><h3>Research and optimise<small>Compare, validate and refine</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><b>Discover strategies</b><small>Compare built-in rules and walk forward.</small></button><button type="button" class="tt-tile" data-open="optbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg><b>Optimise</b><small>Sweep two settings and rank the results.</small></button><button type="button" class="tt-tile" data-open="indicatorEditor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M4 8l5 4 4-2 7 6"/></svg><b>Crossovers</b><small>Test an indicator crossover on the last candles.</small></button></div></section><section class="tool-group"><h3>Execution and data<small>Control fills and compare data</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Execution settings</b><small>Entry type, trend filter, spreads and swaps.</small></button><button type="button" class="tt-tile" data-open="brokerLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>cTrader ticks</b><small>Historical ticks and a comparison.</small></button></div></section></div><p id="toolSearchStatus" role="status" aria-live="polite">8 tools available</p>
         <details class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
           <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
@@ -1870,6 +1926,7 @@ async function auditSignals(run,bars,options={}){
   function athosGo(tab, sub, noScroll){
     if(TABS.indexOf(tab)<0)tab='test';
     tabNow=tab; if(tab==='test')subNow=sub||subNow;
+    $('#workspaceView').textContent={test:'Backtest workspace',tools:'Research and development',challenge:'Challenge',saved:'Strategy library'}[tab];
     if(tab!==prevTab){G.classList.remove('swap'); void G.offsetWidth; G.classList.add('swap');} prevTab=tab;
     $('#app').dataset.view=tab; G.dataset.sub=subNow;
     document.querySelectorAll('[data-tab]').forEach(function(el){if(el.getAttribute('role')==='tab')return; el.hidden=el.dataset.tab!==tab;});
@@ -1900,6 +1957,21 @@ async function auditSignals(run,bars,options={}){
     el.scrollIntoView({block:'start',behavior:'smooth'}); var sm=el.querySelector('summary'); if(sm)sm.focus({preventScroll:true});
   }
   document.querySelectorAll('[data-open]').forEach(function(btn){btn.onclick=function(){openTool(btn.dataset.open);};});
+  // Filter only the tool launcher, not form values or the current test.
+  $('#toolSearch').addEventListener('input',function(e){
+    e.stopPropagation();
+    var query=this.value.trim().toLowerCase(), visible=0;
+    document.querySelectorAll('#toolsGrid .tool-group').forEach(function(group){
+      var count=0;
+      group.querySelectorAll('.tt-tile').forEach(function(tile){
+        var match=!query||(tile.textContent+' '+group.querySelector('h3').textContent).toLowerCase().includes(query);
+        tile.hidden=!match; if(match){count++;visible++;}
+      });
+      group.hidden=count===0;
+    });
+    $('#toolSearchStatus').textContent=visible?visible+' tool'+(visible===1?'':'s')+' available':'No matching tools. Try another search.';
+  });
+  $('#toolSearch').addEventListener('search',function(){this.dispatchEvent(new Event('input'));});
   var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test','results'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved']};
   function fromHash(){var h=(location.hash||'').slice(1), m=HASH[h]; if(m){athosGo(m[0],m[1],true);var el=document.getElementById(h); if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true; el.scrollIntoView({block:'start'});}}}
   window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
