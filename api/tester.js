@@ -158,7 +158,7 @@ async function handle(req, res, d = {}) {
       if (b.action === 'hyperionSave') {
         try {
           actions = H.validatePlan(b.actions);
-          if (actions.some(a => !['chart','focus','note'].includes(a.type))) throw Error('Only reversible workspace settings can be saved');
+          if (actions.some(a => !['chart','focus','note','riskWidget'].includes(a.type))) throw Error('Only reversible workspace settings can be saved');
         } catch (e) { return res.status(400).json({error:e.message}); }
       }
       return await serialWrite(u, async () => {
