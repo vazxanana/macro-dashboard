@@ -3003,8 +3003,25 @@ async function auditSignals(run,bars,options={}){
     var a = $('#axA').value; $('#aFrom').value = (d[a] || [1, 3, 0.5])[0]; $('#aTo').value = (d[a] || [1, 3, 0.5])[1]; $('#aStep').value = (d[a] || [1, 3, 0.5])[2];
   }
   function rangeVals(from, to, step) { var out = [], f = +from, t = +to, st = +step; if (!(st > 0) || !(t >= f) || !Number.isFinite(f) || !Number.isFinite(t)) return null; for (var v = f, k = 0; v <= t + st / 1e6 && k < 200; v += st, k++) out.push(+v.toFixed(6)); return out; }
-  var gridId=0;
-  $('#cancelGrid').onclick=function(){gridId++;window.CPPY.cancel();$('#optMsg').textContent='Cancelling the grid…';};
+  var gridId=0, gridCancel=null;
+  $('#cancelGrid').onclick=function(){gridId++;if(gridCancel)gridCancel();else if(isPy())window.CPPY.cancel();$('#optMsg').textContent='Cancelling the grid…';};
+  function nativeGrid(B,spec,axes,rank,valid){
+    const jobs=ST.splitGrid(axes,Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1,Math.floor(80000/B.length)||1)));
+    const url=new URL(document.querySelector('script[src*="cp-strategy.js"]').src);url.searchParams.set('discovery','1');
+    return new Promise(function(resolve,reject){
+      let finished=false,timer,poll;const workers=[],results=new Array(jobs.length);let remaining=jobs.length;
+      function finish(error,value){if(finished)return;finished=true;clearTimeout(timer);clearInterval(poll);workers.forEach(w=>w.terminate());gridCancel=null;if(error)reject(Error(error));else resolve(value);}
+      gridCancel=()=>finish('Grid cancelled.');
+      timer=setTimeout(()=>finish('Optimisation timed out. Try fewer candles or combinations.'),90000);
+      poll=setInterval(()=>{if(!valid())finish('Grid cancelled or setup changed.');},250);
+      try{jobs.forEach(function(axis,i){
+        const w=new Worker(url);workers.push(w);
+        w.onerror=()=>finish('Optimisation worker failed.');
+        w.onmessage=function(e){if(finished)return;const result=e.data;if(!result||result.error)return finish(result&&result.error||'Invalid optimisation result.');results[i]=result;w.terminate();remaining--;$('#optRun').textContent='Optimising · '+(jobs.length-remaining)+'/'+jobs.length+' batches';if(!remaining)finish(null,ST.mergeGrid(results,spec,rank));};
+        w.postMessage({mode:'grid',bars:B,spec:spec,axes:axis,rank:rank});
+      });}catch(e){finish(e.message||'Unable to start optimisation workers.');}
+    });
+  }
   function runOpt() {
     var msgEl = $('#optMsg'); msgEl.textContent = '';
     if ($('#run').disabled) { msgEl.textContent = 'Wait for the test to finish or cancel it first.'; return; }
@@ -3020,11 +3037,11 @@ async function auditSignals(run,bars,options={}){
     var b = $('#optRun'); b.disabled = true; b.textContent = 'Reading the candles…';
     var snapshot=readForm(), py=isPy(), code=$('#pycode').value, stamp=fingerprint(), id=++gridId, rank=$('#rankBy').value;
     function valid(){return id===gridId && stamp===fingerprint() && (!py || code===$('#pycode').value);}
-    $('#cancelGrid').hidden=!py; $('#optOut').textContent=''; LAST_OPT=null; OPT_ROWS=[]; $('#optSaveRow').hidden=true;
+    $('#cancelGrid').hidden=false; $('#optOut').textContent=''; LAST_OPT=null; OPT_ROWS=[]; $('#optSaveRow').hidden=true;
     return candles($('#mkt').value, $('#tf').value, $('#n').value).then(async function (B) {
       if(!valid())throw Error('Grid cancelled or setup changed.');
       if(py)b.textContent='Testing Python on training candles…';
-      var res=py ? await ST.optimisePython(B,snapshot,axes,rank,code,function(src,bars){return window.CPPY.run(src,bars);},valid) : ST.optimise(B,snapshot,axes,rank);
+      var res=py ? await ST.optimisePython(B,snapshot,axes,rank,code,function(src,bars){return window.CPPY.run(src,bars);},valid) : await nativeGrid(B,snapshot,axes,rank,valid);
       if(!valid())throw Error('Grid cancelled or setup changed.');
       if (res.error) throw new Error(res.error);
       OPT_ROWS = res.rows.slice(0, 20); LAST_OPT = { axes: axes, rank: res.rank, tried: res.tried, tCrit: res.tCrit, rows: OPT_ROWS, spec: snapshot, market: $('#mkt').value + ' · ' + $('#tf').value }; $('#optSaveRow').hidden = false;
