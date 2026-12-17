@@ -185,9 +185,9 @@ test('markets: the site\'s look (owner: "use the normal theme of the other pages
   assert.match(h, /<header class="top">/);
   const nav = /<nav class="hdr-sw" aria-label="Site sections">([\s\S]*?)<\/nav>/.exec(h)[1];
   // Markets is for every visitor (15 Dec 2026): the switch shows to a guest with Desk, Charts and Markets; the member's places stay hidden for them
-  for (const k of ['Macro', 'ChronosTrade', 'Profile']) assert.match(nav, new RegExp('<a data-mx-members hidden [^>]*>(?:<i[^>]*></i>)?<span>' + k + '</span>'), k + ' is for members');
+  for (const k of ['Macro', 'ChronosTrade']) assert.match(nav, new RegExp('<a data-mx-members hidden [^>]*>(?:<i[^>]*></i>)?<span>' + k + '</span>'), k + ' is for members');
   for (const k of ['Desk', 'Charts', 'Markets']) assert.doesNotMatch(nav, new RegExp('data-mx-members hidden [^>]*><i aria-hidden="true"></i><span>' + k + '</span>'), k + ' is for everyone');
-  assert.deepEqual([...nav.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]), ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Live', 'Profile']);
+  assert.deepEqual([...nav.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]), ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Live']);
   assert.match(nav, /<a href="\/markets" class="hdr-mk on" aria-current="page"/, 'Markets is the current place');
   assert.match(nav, /<a href="\/pro" id="lk-chart"/, 'Charts opens the chosen market');
   assert.doesNotMatch(h, /#d4f24a|class="backdrop"|class="blob|backdrop-filter: blur\(var\(--blur\)\)/, 'no Liquid Glass leftovers');
