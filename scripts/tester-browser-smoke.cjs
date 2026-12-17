@@ -212,6 +212,13 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await TS();await q('#terminalRun').click();await q('#dlCsv').waitFor();
  assert.equal(await q('#validationResults .validation-stat').count(),2);
  // Indicator styling is display-only: the recorded trade result must not change.
+ await V('chart');
+ await q('#multiChartLayout').selectOption('4');
+ assert.equal(await q('#comparisonCharts .comparison-pane').count(),3);
+ await q('#comparisonCharts .comparison-pane svg').first().waitFor();
+ await q('#multiChartLayout').selectOption('3');assert.equal(await q('#comparisonCharts .comparison-pane').count(),2);
+ await q('#multiChartLayout').selectOption('2');assert.equal(await q('#comparisonCharts .comparison-pane').count(),1);
+ await q('#multiChartLayout').selectOption('1');assert.equal(await q('#comparisonCharts .comparison-pane').count(),0);
  const resultsBefore=await q('#out').textContent();
  await V('chart');
  await q('#chartSettings').click();
