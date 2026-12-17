@@ -211,6 +211,34 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#pyIndSource').fill('changed');assert.equal(await q('#pyIndTrust').isChecked(),false);
  await TS();await q('#terminalRun').click();await q('#dlCsv').waitFor();
  assert.equal(await q('#validationResults .validation-stat').count(),2);
+ // Indicator styling is display-only: the recorded trade result must not change.
+ const resultsBefore=await q('#out').textContent();
+ await V('chart');
+ await q('#chartSettings').click();
+ await q('#ctMa').check();await q('#ctMaType').selectOption('sma');await q('#ctPeriod').fill('9');
+ await q('#ctFib').check();await q('#ctLevels').fill('0, 0.5, 0.618, 1, 1.618');await q('#ctFibFill').check();
+ await q('#chartToolForm button[type=submit]').click();
+ assert.equal(await q('#priceDesk [data-fib-level]').count(),5);
+ assert.equal(await q('#priceDesk [data-fib-label]').count(),5);
+ assert.equal(await q('#priceDesk [data-fib-zone]').count(),4);
+ assert.ok(await q('#priceDesk [data-ma-line]').count()>0);
+ assert.match(await q('#activeChartTools').textContent(),/SMA 9/);
+ await q('#chartSettings').click();await q('#ctLevels').fill('bad');await q('#chartToolForm button[type=submit]').click();
+ assert.equal(await q('#chartSettingsError').isVisible(),true);
+ await q('#ctFibClassic').click();await q('#ctFibMode').selectOption('manual');await q('#ctReverse').check();
+ await q('#chartToolForm button[type=submit]').click();assert.equal(await q('#priceDesk [data-fib-level]').count(),0);
+ await q('#fibDraw').click();const chartSvg=q('#priceDesk svg'),bb=await chartSvg.boundingBox();
+ assert.ok(bb&&bb.width>200);await chartSvg.click({position:{x:bb.width*.25,y:bb.height*.35}});await chartSvg.click({position:{x:bb.width*.55,y:bb.height*.65}});
+ assert.equal(await q('#priceDesk [data-fib-level]').count(),7);
+ assert.equal(await q('#priceDesk [data-fib-anchor]').count(),2);
+ assert.match(await q('#chartToolStatus').textContent(),/anchors placed/);
+ if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/chart-tools-'+width+'.png',animations:'disabled'});
+ await q('#fibClear').click();assert.equal(await q('#priceDesk [data-fib-level]').count(),0);
+ await q('#chartSettings').click();await q('#chartToolReset').click();await q('#chartToolForm button[type=submit]').click();
+ assert.equal(await q('#priceDesk [data-ma-line]').count(),0);
+ assert.equal(await q('#out').textContent(),resultsBefore);
+ await V('results');
+
  await q('#out [data-go=trades]').click();assert.equal(await q('#trades').isVisible(),true);assert.equal(await q('#validationResults').isVisible(),false);await q('#out [data-go=top]').click();assert.equal(await q('#validationResults').isVisible(),true);
  if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/result-'+width+'.png',animations:'disabled'});
 
