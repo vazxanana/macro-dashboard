@@ -4,7 +4,7 @@ on:
     branches: [codex/astraea-research-ai-performance-1217]
     paths-ignore: ['out/**']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: astraea-research-ai-performance
   cancel-in-progress: true
@@ -47,3 +47,14 @@ jobs:
           path: /tmp/astraea-visual-review/*.png
           retention-days: 7
           if-no-files-found: warn
+      - name: Synchronise validated generated assets on this feature branch
+        run: |
+          set -eu
+          git add out/
+          git diff --cached --check
+          if ! git diff --cached --quiet; then
+            git config user.name "Aureum workspace build"
+            git config user.email "actions@users.noreply.github.com"
+            git commit -m "Synchronise validated Astraea build assets"
+            git push origin HEAD:refs/heads/codex/astraea-research-ai-performance-1217
+          fi
