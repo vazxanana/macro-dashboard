@@ -1732,7 +1732,7 @@ async function auditSignals(run,bars,options={}){
     if(!source.trim())throw Error('Enter Pine source first.');if(source.length>1000000)throw Error('Local execution supports up to 1,000,000 characters. Your editor text is unchanged.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
-    if(/\b(?:volume\b|strategy\.(?:risk\.|order\s*\()|process_orders_on_close\s*=)/.test(code))throw Error('Volume, strategy.order netting and unsupported advanced settings require additional simulator support.');
+    if(/\b(?:volume\b|strategy\.risk\.)/.test(code))throw Error('Volume and unsupported advanced settings require additional simulator support.');
     var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
     var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external);
     var mode=execution||pineExecutionOptions();if(mode.librarySources?.__invalidDependencyJSON)throw Error('Pine library dependencies must be valid JSON mapping exact versions to source strings.');var data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,baseSec:baseSec,scriptFirst:mode.scriptFirst,pointValue:mode.pointValue,mintick:mode.mintick,librarySources:mode.librarySources,externalSeries:prepared.externalSeries});
@@ -1780,8 +1780,8 @@ async function auditSignals(run,bars,options={}){
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pineText.value],{type:'text/plain'}));a.download='edge-lab.pine';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
   };
   var comparisonCache=new Map();
-  async function loadPineComparisons(code,B,tf){
-    var base=ST.TF_SEC[tf],req=window.AstraeaHTF.requirements(code),data=Object.create(null),jobs=[],specs=[];
+  async function loadPineComparisons(code,B,tf,market){
+    var base=ST.TF_SEC[tf],req=window.AstraeaHTF.requirements(code,base),data=Object.create(null),jobs=[],specs=[];
     if(!req.length)return data;
     var from=B[0].time,to=B[B.length-1].time+base;
     // Deduplicate by symbol, interval and exact historical range. Cache only complete past windows.
@@ -1790,10 +1790,10 @@ async function auditSignals(run,bars,options={}){
       var frame=Object.keys(frames).find(k=>frames[k]===q.sec);
       if(!frame||q.sec<base)throw Error('Comparison '+q.symbol+' needs an available same or higher historical interval.');
       if(q.symbol==='dxy')throw Error('No DXY historical provider is configured; connect licensed DXY candles rather than substitute a different instrument.');
-      var key=q.symbol+':'+q.sec,cacheKey=key+':'+from+':'+to,cached=comparisonCache.get(cacheKey);
+      var feed=q.symbol==='self'?market:q.symbol,key=q.symbol+':'+q.sec,cacheKey=feed+':'+q.sec+':'+from+':'+to,cached=comparisonCache.get(cacheKey);
       if(cached){data[key]=cached;continue;}
       var spec={key,cacheKey,frame,rows:[]};specs.push(spec);
-      for(var start=from;start<to;start+=q.sec*1000){jobs.push({spec,query:'sym='+encodeURIComponent(q.symbol)+'&tf='+encodeURIComponent(frame)+'&from='+start+'&to='+Math.min(to,start+q.sec*1000)});}
+      for(var start=from;start<to;start+=q.sec*1000){jobs.push({spec,query:'sym='+encodeURIComponent(feed)+'&tf='+encodeURIComponent(frame)+'&from='+start+'&to='+Math.min(to,start+q.sec*1000)});}
     }
     // Bounded concurrency across all symbols/pages rather than serial pages per market or unlimited requests.
     var cursor=0,failure=null,done=0;
@@ -1810,7 +1810,7 @@ async function auditSignals(run,bars,options={}){
     try{
       var B=(await candles(market,tf,String(n))).slice(-5000);
       if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
-      var fetchedAt=performance.now();var external=await loadPineComparisons(code,B,tf);if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
+      var fetchedAt=performance.now();var external=await loadPineComparisons(code,B,tf,market);if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
       var executeAt=performance.now();pineInfo.textContent='Executing strategy…';await new Promise(resolve=>setTimeout(resolve,0));if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');var runData=pineBacktest(code,B,settings,window.MS_SCRIPT,ST.TF_SEC[tf],external,execution),data=runData.data,r=runData.result,renderAt=performance.now();
       pinePlots(data);
       if(r){
