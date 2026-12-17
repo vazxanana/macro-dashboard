@@ -711,7 +711,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 }
 </style>
 </head>
-<body class="lab">
+<body class="lab" data-astraea-native>
 <div class="frame">
 <header class="top">
   <div class="wrap">
@@ -743,7 +743,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
       <nav class="at-sub" id="sub-tools" data-for="tools" aria-label="Tools" hidden>
         <button type="button" data-open="advanced">Advanced</button><button type="button" data-open="research">Discover</button><button type="button" data-open="openPython">Python</button><button type="button" data-open="optbox">Optimise</button><button type="button" data-open="ideaPanel">AI</button><button type="button" data-open="pineLab">Pine</button><button type="button" data-open="indicatorEditor">Crossovers</button><button type="button" data-open="brokerLab">cTrader</button>
-      </nav><div class="terminal-nav-foot"><span class="terminal-dot"></span><span>Research environment<br><small>Historical simulation</small></span></div>
+      </nav><div class="terminal-nav-foot"><span class="terminal-dot"></span><span>Research environment<br><small>Historical data only</small></span></div>
     </div>
     <section class="workspace-context" id="workspaceContext" aria-label="Current strategy setup">
       <div class="context-info"><b id="contextRule">Current strategy</b><span class="context-chip" id="contextMarket">Market —</span><span class="context-chip" id="contextFrame">Timeframe —</span><span class="context-chip" id="contextRisk">Risk —</span></div>
@@ -831,10 +831,10 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
       <section class="card" id="tools" data-tab="tools" hidden aria-label="Tools">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></i>Tools</h2>
         <div class="research-workbench">
-<aside class="research-directory" aria-label="Research tools"><div class="tool-intro"><p class="meta">Choose a research workflow. Each tool uses the same strategy setup and results; your existing work stays in place.</p><label class="tool-search"><span>Find a tool</span><input id="toolSearch" type="search" autocomplete="off" placeholder="Search Python, optimisation, AI…" aria-controls="toolsGrid"></label></div>
+<aside id="researchDirectory" class="research-directory" aria-label="Research tools"><div class="tool-intro"><p class="meta">Choose a research workflow. Each tool uses the same strategy setup and results; your existing work stays in place.</p><label class="tool-search"><span>Find a tool</span><input id="toolSearch" type="search" autocomplete="off" placeholder="Search Python, optimisation, AI…" aria-controls="toolsGrid"></label></div>
         <div class="catalogue-heading"><h3>Research catalogue</h3><button class="btn small" id="toggleCatalogue" type="button" aria-expanded="true" aria-controls="toolsGrid">Hide catalogue</button></div><div class="tt-grid" id="toolsGrid" role="group" aria-label="Choose a tool"><section class="tool-group"><h3>Strategy development<small>Draft and code</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="ideaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><b>Generate with AI</b><small>Describe a rule in words and get a draft to review.</small></button><button type="button" class="tt-tile" data-open="aiCodePanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg><b>AI code assistant</b><small>Draft, debug, convert and review source.</small></button><button type="button" class="tt-tile" data-open="openPython"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg><b>Python and combined rules</b><small>Write signals, combine rules, export code.</small></button><button type="button" class="tt-tile" data-open="pineLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><b>Pine editor</b><small>Indicators and strategies in the Pine subset.</small></button></div></section><section class="tool-group"><h3>Indicator laboratory<small>Create and manage source</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="pythonIndicator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 19h18M5 15l5-6 4 4 5-8"/></svg><b>Python indicators</b><small>Create and plot custom indicator series.</small></button><button type="button" class="tt-tile" data-open="indicatorEditor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M4 8l5 4 4-2 7 6"/></svg><b>Crossovers</b><small>Test an indicator crossover on the last candles.</small></button><button type="button" class="tt-tile" data-open="pineHistory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6M9 13h6"/></svg><b>Pine source versions</b><small>Open and save script revisions.</small></button></div></section><section class="tool-group"><h3>Research and validation<small>Compare and refine</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><b>Discover strategies</b><small>Compare built-in rules and walk forward.</small></button><button type="button" class="tt-tile" data-open="optbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg><b>Optimise</b><small>Sweep up to three settings on training data.</small></button><button type="button" class="tt-tile" data-open="pfbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16"/></svg><b>Multi-market testing</b><small>Test the same rule across selected markets.</small></button></div></section><section class="tool-group"><h3>Execution and market data<small>Model costs and data</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Execution settings</b><small>Entry type, trend filter, spreads and swaps.</small></button><button type="button" class="tt-tile" data-open="quotePanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h8l4 4v12H6zM14 4v5h5M9 14h6M9 17h6"/></svg><b>Local quote replay</b><small>Test recorded bid and ask CSV data.</small></button><button type="button" class="tt-tile" data-open="brokerLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>cTrader ticks</b><small>Historical ticks and a comparison.</small></button></div></section></div><p id="toolSearchStatus" role="status" aria-live="polite">13 tools available</p></aside>
 <div class="research-content">
-<div class="research-breadcrumb"><span>RESEARCH</span><span aria-hidden="true">/</span><strong id="activeToolName">Overview</strong><button id="toolOverview" type="button" class="btn small" hidden>All tools</button></div>
+<div class="research-breadcrumb"><span>RESEARCH</span><span aria-hidden="true">/</span><strong id="activeToolName">Overview</strong><button id="researchFocus" type="button" class="btn small" aria-expanded="true" aria-controls="researchDirectory">Hide catalogue</button><button id="toolOverview" type="button" class="btn small" hidden>All tools</button></div>
 <div id="toolWelcome" class="research-welcome"><span class="research-eyebrow">STRATEGY RESEARCH</span><h3>Research workbench</h3><p>Develop a hypothesis, validate it on historical data and refine parameters without losing your current setup.</p><div class="research-shortcuts">
 <button type="button" data-open="ideaPanel"><span>01 / DEVELOP</span><b>Build a strategy</b><small>AI drafts, Python and Pine source</small></button>
 <button type="button" data-open="research"><span>02 / VALIDATE</span><b>Test the hypothesis</b><small>Walk-forward and signal audits</small></button>
@@ -887,7 +887,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One completed higher-timeframe series per script, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
-    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · local simulation</span></div><textarea aria-label="Pine source" id="pineSource" spellcheck="false" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div>
+    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · local simulation</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
     <button type="button" id="pineRun" class="btn pri">Run Pine</button>
     <p id="pineInfo" role="status" class="meta"></p>
 <details class="work-section" id="pineTune">
@@ -2092,7 +2092,13 @@ async function auditSignals(run,bars,options={}){
     setCatalogue(true);
     if(urlSync){try{history.replaceState(null,'','#tools');}catch(e){}}
   }
-  $('#toolOverview').onclick=function(){showToolOverview();$('#toolSearch').focus();};
+  function setResearchFocus(focus){
+    $('#tools').dataset.focus=focus?'yes':'no';
+    $('#researchFocus').setAttribute('aria-expanded',String(!focus));
+    $('#researchFocus').textContent=focus?'Show catalogue':'Hide catalogue';
+  }
+  $('#researchFocus').onclick=function(){setResearchFocus($('#tools').dataset.focus!=='yes');};
+  $('#toolOverview').onclick=function(){setResearchFocus(false);showToolOverview();$('#toolSearch').focus();};
   document.querySelectorAll('[data-open]').forEach(function(btn){btn.onclick=function(){openTool(btn.dataset.open);};});
   // Filter only the tool launcher, not form values or the current test.
   $('#toolSearch').addEventListener('input',function(e){
@@ -2727,6 +2733,21 @@ async function auditSignals(run,bars,options={}){
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
+  var pineEditor=$('#pineSource'),pineGutter=$('#pineLineGutter'),pineCount=$('#pineLineCount'),previousPineSource=null;
+  function updatePineGutter(){
+    if(pineEditor.value!==previousPineSource){
+      previousPineSource=pineEditor.value;
+      var lines=previousPineSource.split('\n').length;
+      pineGutter.textContent=Array.from({length:lines},function(_,i){return i+1;}).join('\n');
+      pineCount.textContent=lines+' line'+(lines===1?'':'s');
+    }
+    pineGutter.scrollTop=pineEditor.scrollTop;
+  }
+  pineEditor.addEventListener('input',updatePineGutter);
+  pineEditor.addEventListener('scroll',updatePineGutter,{passive:true});
+  pineEditor.addEventListener('focus',updatePineGutter);
+  setInterval(function(){if(!document.hidden&&pineEditor.getClientRects().length)updatePineGutter();},500);
+  updatePineGutter();
   var terminalRun=$('#terminalRun'),runButton=$('#run');
   function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));}
   new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
