@@ -2082,7 +2082,7 @@ async function auditSignals(run,bars,options={}){
       fibLevels.forEach(function(f){
         var y=Y(f.price);
         svg+='<path data-fib-level="'+f.level+'" d="M0 '+y+'H'+(W-74)+'" fill="none" stroke="'+chartPrefs.fibColor+'" stroke-width="'+chartPrefs.fibWidth+'" stroke-opacity=".85"/>';
-        if(chartPrefs.fibLabels)svg+='<text data-fib-label="true" x="5" y="'+Math.max(12,y-4)+'" font-size="10" fill="'+chartPrefs.fibColor+'">'+(f.level*100).toFixed(1).replace(/\\.0$/,'')+'% · '+f.price.toPrecision(6)+'</text>';
+        if(chartPrefs.fibLabels)svg+='<text data-fib-label="true" x="5" y="'+Math.max(12,y-4)+'" font-size="10" fill="'+chartPrefs.fibColor+'">'+(f.level*100).toFixed(1).replace(/\.0$/,'')+'% · '+f.price.toPrecision(6)+'</text>';
       });
       if(anchors)anchors.forEach(function(a){if(a.index>=start&&a.index<=end)svg+='<circle data-fib-anchor="true" cx="'+X(a.index)+'" cy="'+Y(a.price)+'" r="4" fill="#151515" stroke="'+chartPrefs.fibColor+'" stroke-width="2"/>';});
       T.forEach(function(t){
