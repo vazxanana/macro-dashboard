@@ -236,3 +236,27 @@ html:root body[data-astraea-native] #app #researchFocus{min-height:40px}
 html:root body[data-astraea-native] #app .editor-caption{display:none}
 }
 @media(prefers-reduced-motion:reduce){html:root body[data-astraea-native] #app *{transition:none!important;animation:none!important}}
+
+/* Workspace commands and focus states. */
+html:root body[data-astraea-native] #app #commandDialog{width:min(520px,calc(100vw - 32px));max-height:min(60vh,480px);padding:12px;background:#1b1b1b;color:var(--au-ink);border:1px solid #393939;border-radius:10px;box-shadow:0 20px 70px #0009;overflow:auto}
+html:root body[data-astraea-native] #app #commandDialog::backdrop{background:#0009}
+html:root body[data-astraea-native] #app .command-top{display:flex;gap:8px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--au-line)}
+html:root body[data-astraea-native] #app #commandSearch{flex:1;min-width:0}
+html:root body[data-astraea-native] #app #commandResults{display:grid;gap:2px;margin-top:7px;color:var(--au-ink-2);font:500 12px var(--sans)}
+html:root body[data-astraea-native] #app #commandResults button{min-height:36px;text-align:left;padding:8px 10px;border:0;background:transparent;color:var(--au-ink);border-radius:5px;font:500 13px var(--sans);cursor:pointer}
+html:root body[data-astraea-native] #app #commandResults button:hover,html:root body[data-astraea-native] #app #commandResults button:focus-visible{background:#303030}
+html:root body[data-astraea-native] #app #sidebarToggle{display:block;margin:0 0 12px auto;min-width:30px;padding:0 8px;color:var(--au-ink-2)}
+html:root body[data-astraea-native] #app .chart-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html:root body[data-astraea-native] #app #chartFocus{min-height:28px;font-size:11px}
+@media(min-width:1100px){
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed]{grid-template-columns:48px minmax(0,1fr)}
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed]>.at{padding-right:6px}
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed] :is(.terminal-brand,.terminal-nav-foot,.at-label){display:none}
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed] .at-main :is(button,a){font-size:0;gap:0;padding:0;justify-content:center}
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed] .at-main .at-ic{width:19px;height:19px}
+ html:root body[data-astraea-native] #app[data-chart-focus=yes] #athosGrid :is(#whatif,#out){display:none}
+ html:root body[data-astraea-native] #app[data-chart-focus=yes] #priceDesk{min-height:380px}
+}
+@media(max-width:1099px){html:root body[data-astraea-native] #app #sidebarToggle{display:none}}
+@media(max-width:960px){html:root body[data-astraea-native] #app #chartFocus{display:none}}
+@media(pointer:coarse){html:root body[data-astraea-native] #app :is(#commandOpen,#commandClose,#researchFocus,#terminalRun,#commandResults button){min-height:44px}}
