@@ -189,4 +189,4 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await page.close();
 }
 }finally{await browser.close()}}
-main().catch(e=>{console.error(e);process.exitCode=1})
+main().then(()=>require('node:child_process').execFileSync(process.execPath,['scripts/tester-real-runtime.cjs'],{stdio:'inherit',timeout:150000})).catch(e=>{console.error(e);process.exitCode=1})
