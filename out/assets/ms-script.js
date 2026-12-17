@@ -164,7 +164,7 @@
     function effLimit(c) { if (c.tp != null) return c.tp; var ex = exOf(c); if (ex) { if (ex.limit != null) return ex.limit; if (ex.profit != null) return c.entry + c.dir * ex.profit * BR.MT; } return null; }
     function feeFor(px,qty){if(!BR.fee)return 0;if(BR.feeType==='strategy.commission.cash_per_contract')return BR.fee*qty;if(BR.feeType==='strategy.commission.cash_per_order')return BR.fee;return Math.abs(px*qty*opts.pointValue)*BR.fee/100;}
     function closeAt(px, why, amount, ex, stop, target) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
-      if(why!=='target'&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;if(pnl!=null)BR.net+=pnl;
+      if(why!=='target'&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;BR.net+=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
       BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, exitId:ex?ex.id:null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: B[c.i].time, t1: B[BR.bar].time });
       c.qty-=qty;if(c.qty<=1e-10){BR.cur=null;for(var [id,x] of BR.pineExitOrders)if(x.from===c.id||x.from==='*')BR.pineExitOrders.delete(id);}
     }
@@ -276,7 +276,7 @@
         case 'cancel_all': BR.pend = BR.pend.filter(function (o) { return o.t !== 'entry'; });BR.pineExitOrders.clear(); return null;
       }
       return null; }
-    function stratVar(name) { var c = BR.cur, net = 0; BR.trades.forEach(function (t) { net += t.pnl!=null?t.pnl:t.dir * (t.exit - t.entry) * t.qty; });
+    function stratVar(name) { var c = BR.cur, net = BR.net;
       switch (name) { case 'strategy.position_size': return c ? c.dir * c.qty : 0; case 'strategy.position_avg_price': return c ? c.entry : null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.cap + net+(c?(B[bar].close-c.entry)*c.dir*c.qty*(opts.pointValue||1)-(c.entryFee||0)*c.qty/(c.initialQty||c.qty):0);
         case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return c ? 1 : 0; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
