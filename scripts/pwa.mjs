@@ -23,6 +23,9 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/pwa\.js[^"']*["'][^>]*>/i, '<script src="/assets/pwa.js" defer></script>', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-ease\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-ease.js" defer></script>', false],   // reach and scrolling
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/desk-chat\.js[^"']*["'][^>]*>/i, '<script src="/assets/desk-chat.js" defer></script>', false],   // the owner's chat panel
+  [/<link\b[^>]*\bhref=["'][^"']*\/assets\/companion\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/companion.css">', false],
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-avatar\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-avatar.js" defer></script>', false],
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/global-companion\.js[^"']*["'][^>]*>/i, '<script src="/assets/global-companion.js" defer></script>', false],
   // Haze look: the reader's colour (Profile → Colour) is on <html> before the first paint; blue when the reader has not chosen; sage needs no attribute
   [/<script\b[^>]*\bid=["']mx-tint["'][^>]*>/i, '<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>', false],
   // light mode is the main one (owner, 3 Dec 2026: "the main one will be the white one"): a reader with no saved theme starts in
