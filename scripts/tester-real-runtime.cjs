@@ -23,6 +23,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   const r=await page.evaluate(async()=>{
    const b=[1,2,3,4,5,6].map((c,i)=>({time:1700000000+i*60,open:c,high:c+.5,low:c-.5,close:c}));
    const signals=await CPPY.run('def signals(bars):\n    return [1 if b["close"] > 3 else 0 for b in bars]',b);
+   const pair=await Promise.all([CPPY.run('def signals(bars):\n    return [1]*len(bars)',b),CPPY.run('def signals(bars):\n    return [-1]*len(bars)',b)]);
+   const syntaxOnly=await CPPY.check('raise RuntimeError("must never execute candidate")\ndef signals(bars):\n    return [0]*len(bars)','strategy');
+   let badSyntax=false;try{await CPPY.check('def signals(bars)\n    return []','strategy')}catch(e){badSyntax=/SyntaxError/.test(e.message)}
+   let badEntry=false;try{await CPPY.check('def other(bars):\n    return []','strategy')}catch(e){badEntry=/required top-level function/.test(e.message)}
    const plots=await CPPY.run('def indicator(bars):\n    return {"overlay": False,"plots":[{"title":"Close","values":[b["close"] for b in bars]}]}',b,'indicator');
    let invalid=false;try{await CPPY.run('def signals(bars):\n    return [2]*len(bars)',b)}catch(e){invalid=/Signals must/.test(e.message)}
    const pine=MS_SCRIPT.run('pine','//@version=5\nindicator("SMA")\nplot(ta.sma(close,3),"SMA")',b);
@@ -43,9 +47,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
      networkReachable=probe.every(x=>x===1);
    } catch(e){console.log('JS bridge probe:',e.message)}
    const attempted=await CPPY.run('def signals(bars):\n    import js\n    from pyodide.ffi import create_proxy\n    p = js.fetch("/__athos_probe")\n    p.catch(create_proxy(lambda e: None))\n    return [1]*len(bars)',b);
-   return {attempted,signals,plots,invalid,pine:pine.plots[0],bulkCount:bulk.length,bulkAllZero:bulk.every(x=>x===0),bulkMs,timedOut,recovered,cancelled,afterCancel,networkReachable};
+   return {attempted,signals,pair,syntaxOnly,badSyntax,badEntry,plots,invalid,pine:pine.plots[0],bulkCount:bulk.length,bulkAllZero:bulk.every(x=>x===0),bulkMs,timedOut,recovered,cancelled,afterCancel,networkReachable};
   });
   assert.deepEqual(r.signals,[0,0,0,1,1,1]);
+  assert.deepEqual(r.pair,[Array(6).fill(1),Array(6).fill(-1)]);assert.equal(r.syntaxOnly,true);assert.equal(r.badSyntax,true);assert.equal(r.badEntry,true);
   assert.deepEqual(r.plots.plots[0].values,[1,2,3,4,5,6]);assert.equal(r.plots.overlay,false);assert.equal(r.invalid,true);
   console.log('Real Python worker passed; Pine SMA plot:',JSON.stringify(r.pine));
   const values=r.pine.values||r.pine.data||r.pine.v;
