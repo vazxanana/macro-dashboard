@@ -1721,7 +1721,7 @@ async function auditSignals(run,bars,options={}){
     if(!source.trim())throw Error('Enter Pine source first.');if(source.length>1000000)throw Error('Local execution supports up to 1,000,000 characters. Your editor text is unchanged.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
-    if(/\b(?:volume\b|strategy\.risk\.|process_orders_on_close\s*=)/.test(code))throw Error('Volume and unsupported advanced settings require additional simulator support.');
+    if(/\b(?:volume\b|strategy\.risk\.)/.test(code))throw Error('Volume and unsupported advanced settings require additional simulator support.');
     var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
     var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external);
     var mode=execution||pineExecutionOptions();if(mode.librarySources?.__invalidDependencyJSON)throw Error('Pine library dependencies must be valid JSON mapping exact versions to source strings.');var data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,baseSec:baseSec,scriptFirst:mode.scriptFirst,pointValue:mode.pointValue,mintick:mode.mintick,librarySources:mode.librarySources,externalSeries:prepared.externalSeries});
