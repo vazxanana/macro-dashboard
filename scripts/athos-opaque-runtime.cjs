@@ -1,75 +1,71 @@
 'use strict';
-// Experimental opaque-origin Python worker. Test the real browser boundary
-// before changing the production loader. No credentials or live market data.
-const {chromium}=require('playwright');
-const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http');
-const nonce=require('node:crypto').randomBytes(18).toString('base64');
-const cdn='https://cdn.jsdelivr.net/npm/pyodide@314.0.8/';
-const policy="default-src 'none'; script-src 'nonce-"+nonce+"' 'wasm-unsafe-eval' blob: "+cdn+"; connect-src "+cdn+"; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
-const worker=fs.readFileSync('assets/py-worker.js','utf8')+
-  '\n'+String.raw`
+// Separate-origin prototype. The opaque blob module failed in Chromium.
+// A dedicated, credential-free origin can serve a normal module worker.
+// This test does NOT enable it in production.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http');
+const worker=fs.readFileSync('assets/py-worker.js','utf8');
 (async()=>{
- const denied=async fn=>{try{await fn();return false}catch{return true}};
- const idb=await denied(()=>new Promise((ok,no)=>{
-   const req=indexedDB.open('athos-isolation-probe');
-   req.onerror=()=>no(req.error);req.onsuccess=()=>{req.result.close();ok()};
- }));
- const cache=await denied(()=>caches.open('athos-isolation-probe'));
- const fetchDenied=await denied(()=>fetch(PROBE_URL));
- self.postMessage({isolation:{idb,cache,fetchDenied,origin:self.origin}});
-})();
-`;
-(async()=>{
- let hits=0,browser;
- const server=http.createServer((req,res)=>{
-  const origin='http://127.0.0.1:'+server.address().port;
-  if(req.url==='/private-probe'){hits++;return res.end('private marker');}
-  if(req.url==='/'){
-   res.setHeader('Content-Type','text/html');
-   return res.end('<iframe id="isolated" sandbox="allow-scripts" src="/frame"></iframe>');
-  }
+ const {PYTHON_WORKER_CSP}=await import('../cloudflare/src/python-worker-policy.mjs');
+ let hits=0,browser,appOrigin,isolatedOrigin;
+ const app=http.createServer((req,res)=>{
+  if(req.url==='/private-probe'){hits++;return res.end('private');}
+  if(req.url!=='/'){res.statusCode=404;return res.end();}
+  res.setHeader('Content-Type','text/html');
+  res.setHeader('Set-Cookie','athos_application_marker=private; Path=/; HttpOnly; SameSite=Strict');
+  res.end('<body></body>');
+ });
+ const isolated=http.createServer((req,res)=>{
+  if(req.headers.cookie?.includes('athos_application_marker')){hits++;res.statusCode=403;return res.end();}
   if(req.url==='/frame'){
    res.setHeader('Content-Type','text/html');
-   res.setHeader('Content-Security-Policy',policy);
-   const source='const PROBE_URL='+JSON.stringify(origin+'/private-probe')+';\n'+worker;
-   const literal=JSON.stringify(source).replace(/</g,'\\u003c');
-   return res.end('<script nonce="'+nonce+'">'+
-    'const w=new Worker(URL.createObjectURL(new Blob(['+literal+'],{type:"text/javascript"})),{type:"module"});'+
-    'w.onmessage=e=>parent.postMessage(e.data,'+JSON.stringify(origin)+');'+
-    'w.onerror=e=>parent.postMessage({fatal:true,message:e.message||"worker module load failed",line:e.lineno||0},'+JSON.stringify(origin)+');'+
-    'onmessage=e=>{if(e.source===parent&&e.origin==='+JSON.stringify(origin)+')w.postMessage(e.data)};'+
-    '</script>');
+   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; worker-src 'self'; frame-ancestors "+appOrigin+"; base-uri 'none'; form-action 'none'");
+   return res.end('<script src="/relay.js"></script>');
+  }
+  if(req.url==='/relay.js'){
+   res.setHeader('Content-Type','application/javascript');
+   return res.end('const p='+JSON.stringify(appOrigin)+';const w=new Worker("/runtime.js",{type:"module"});w.onmessage=e=>parent.postMessage(e.data,p);w.onerror=e=>parent.postMessage({fatal:true,message:e.message||"worker failed"},p);onmessage=e=>{if(e.source===parent&&e.origin===p)w.postMessage(e.data)};');
+  }
+  if(req.url==='/runtime.js'){
+   res.setHeader('Content-Type','application/javascript');
+   res.setHeader('Content-Security-Policy',PYTHON_WORKER_CSP);
+   return res.end(worker+'\nconst PROBE_URL='+JSON.stringify(appOrigin+'/private-probe')+';\n'+
+    '(async()=>{const db=await indexedDB.databases();const keys=await caches.keys();let networkDenied=false;try{await fetch(PROBE_URL,{credentials:"include"})}catch{networkDenied=true}self.postMessage({isolation:{appDbVisible:db.some(x=>x.name==="athos-private-db"),appCacheVisible:keys.includes("athos-private-cache"),networkDenied,origin:self.origin}})})();');
   }
   res.statusCode=404;res.end();
  });
- await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ // Distinct host addresses, not only ports: HTTP cookies are not port scoped.
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ await new Promise(r=>isolated.listen(0,'127.0.0.2',r));
+ appOrigin='http://127.0.0.1:'+app.address().port;
+ isolatedOrigin='http://127.0.0.2:'+isolated.address().port;
  try{
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
   const page=await browser.newPage();
   page.on('pageerror',e=>console.error('Page error:',e.message));
   page.on('requestfailed',r=>console.error('Request failed:',r.url().slice(0,200),r.failure()?.errorText));
-  page.on('console',m=>{if(m.type()==='error')console.error('Browser:',m.text().slice(0,400))});
-  await page.addInitScript(()=>{
-    window.probes=[];
-    window.addEventListener('message',e=>{
-      const frame=document.getElementById('isolated');
-      if(frame&&e.source===frame.contentWindow&&e.origin==='null')window.probes.push(e.data);
-    });
-  });
-  await page.goto('http://127.0.0.1:'+server.address().port);
+  await page.goto(appOrigin);
+  await page.evaluate(async origin=>{
+   const db=await new Promise((ok,no)=>{const r=indexedDB.open('athos-private-db');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});db.close();
+   await caches.open('athos-private-cache');
+   window.probes=[];
+   const frame=document.createElement('iframe');frame.id='isolated';frame.sandbox='allow-scripts allow-same-origin';frame.src=origin+'/frame';
+   addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.origin===origin)window.probes.push(e.data)});
+   document.body.append(frame);
+  },isolatedOrigin);
   await page.waitForFunction(()=>window.probes.some(x=>x.isolation||x.fatal),null,{timeout:60000});
   const boundary=await page.evaluate(()=>window.probes.find(x=>x.isolation||x.fatal));
-  assert.ok(boundary.isolation,'Opaque worker did not start: '+JSON.stringify(boundary));
-  assert.deepEqual(boundary.isolation,{idb:true,cache:true,fetchDenied:true,origin:'null'});
-  assert.equal(hits,0,'Application origin was contacted');
-  await page.evaluate(()=>{
-    const bars=[1,2,3,4].map((x,i)=>({time:i,open:x,high:x,low:x,close:x}));
-    document.getElementById('isolated').contentWindow.postMessage({id:1,mode:'signals',bars,code:'def signals(bars):\n    return [1 if b["close"] > 2 else 0 for b in bars]'},'*');
-  });
+  assert.ok(boundary.isolation,'Isolated worker did not start: '+JSON.stringify(boundary));
+  assert.deepEqual(boundary.isolation,{appDbVisible:false,appCacheVisible:false,networkDenied:true,origin:isolatedOrigin});
+  assert.equal(hits,0,'Application origin or cookie reached the isolated worker');
+  await page.evaluate(origin=>{
+   const bars=[1,2,3,4].map((x,i)=>({time:i,open:x,high:x,low:x,close:x}));
+   document.getElementById('isolated').contentWindow.postMessage({id:1,mode:'signals',bars,code:'def signals(bars):\n    return [1 if b["close"] > 2 else 0 for b in bars]'},origin);
+  },isolatedOrigin);
   await page.waitForFunction(()=>window.probes.some(x=>x.id===1&&typeof x.ok==='boolean'),null,{timeout:60000});
   const response=await page.evaluate(()=>window.probes.find(x=>x.id===1&&typeof x.ok==='boolean'));
   assert.equal(response.ok,true,response.error);
   assert.deepEqual(response.values,[0,0,1,1]);
-  console.log('Opaque-origin worker verified:',JSON.stringify(boundary.isolation),'Python signals:',JSON.stringify(response.values));
- }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
+  assert.equal(hits,0);
+  console.log('Separate-origin worker verified:',JSON.stringify(boundary.isolation),'Python signals:',JSON.stringify(response.values));
+ }finally{if(browser)await browser.close();await Promise.all([app,isolated].map(s=>new Promise(r=>s.close(r))));}
 })().catch(e=>{console.error(e);process.exitCode=1});
