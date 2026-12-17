@@ -26,16 +26,17 @@ html:root body header.top .brand #ms-inst-name{display:none!important}
 html:root.mk-sheet body header.top #ms-mk{display:block}
 html:root body header.top #ms-me-av{margin:3px}
 html:root body #tj-strip:has(>.tj-conn:only-child){display:none!important}
+/* Secondary navigation belongs to the page, not a floating header menu. */
 @media(min-width:1180px){
- header.top nav.hdr-sw[data-mx-grouped]>.mx-nested-item{display:none!important}
- header.top nav.hdr-sw .mx-group-toggle{font:inherit;color:inherit;background:transparent;border:0;padding:0 7px;min-height:32px;cursor:pointer;border-radius:6px;flex:none}
- header.top nav.hdr-sw .mx-group-toggle:hover{background:var(--au-surface-2)}
+ html:root body header.top nav.hdr-sw>a.mx-context-child{display:none!important}
+ html:root body header.top nav.hdr-sw>a.mx-context-parent-current{background:var(--hz-on,var(--au-surface-2))!important;color:var(--hz-on-ink,var(--au-ink))!important;box-shadow:var(--hz-on-shadow,none)!important}
 }
-.mx-header-pop{position:fixed;z-index:10000;min-width:180px;padding:6px;display:grid;gap:3px;background:var(--au-surface,var(--panel));border:1px solid var(--au-line-strong,var(--line));box-shadow:0 12px 32px #0005;border-radius:10px;max-width:calc(100vw - 16px)}
-.mx-header-pop[hidden]{display:none!important}
-.mx-header-pop a{display:block;padding:10px 12px;text-decoration:none;color:var(--au-ink,var(--ink));font:600 13px/1.4 system-ui,sans-serif;border-radius:6px}
-.mx-header-pop a:hover,.mx-header-pop a:focus-visible{background:var(--au-surface-2,var(--panel-raised));outline:1px solid var(--au-accent,var(--accent))}
-
+.mx-context-nav{display:flex;align-items:center;gap:4px;width:fit-content;max-width:100%;flex-wrap:wrap;padding:4px;margin:0 0 16px;border:1px solid var(--au-line,var(--line));background:var(--au-surface,var(--panel));border-radius:10px}
+.mx-context-nav[hidden]{display:none!important}
+.mx-context-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:7px;text-decoration:none;color:var(--au-ink-2,var(--ink-dim));font:600 13px/1.3 system-ui,sans-serif}
+.mx-context-nav a[aria-current="page"]{background:var(--hz-on,var(--au-surface-2,var(--panel-raised)));color:var(--hz-on-ink,var(--au-ink,var(--ink)));box-shadow:var(--hz-on-shadow,none)}
+.mx-context-nav a:hover,.mx-context-nav a:focus-visible{background:var(--au-surface-2,var(--panel-raised));color:var(--au-ink,var(--ink));outline:1px solid var(--au-accent,var(--accent))}
+@media(max-width:1179px){.mx-context-nav{display:none!important}}
 
 /* The common drawing settings panel is shared by Charts Pro and the Desk. */
 #ms-dset:has(.fib-config){width:min(480px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box}
