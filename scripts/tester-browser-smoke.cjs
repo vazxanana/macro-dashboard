@@ -55,11 +55,19 @@ for(const width of [1366,390]){
  await q('#run').waitFor();
  assert.equal(await q('body').evaluate(e=>getComputedStyle(e).getPropertyValue('--au-bg').trim()),'#121212');
  assert.equal(await q('#terminalRun').isVisible(),true);
+ assert.ok(await q('.terminal-heading h1').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))<=24,'native compact title survives shared stylesheet');
+ assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
+ assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
+
  assert.equal(await q('#aiAllowance').isVisible(),true);
+ await q('#commandOpen').click();await q('#commandSearch').fill('Pine editor');assert.equal(await q('#commandResults button').count(),1);await q('#commandClose').click();
+ assert.equal(await q('#commandDialog').isVisible(),false);
+
  if(width===1366){
    const chart=await q('#studio').boundingBox(),setup=await q('#setup').boundingBox(),nav=await q('#athosTabs').boundingBox();
    assert.ok(chart&&setup&&nav&&nav.x<chart.x&&chart.x<setup.x,'desktop chart-first layout with separate inspector');
    assert.ok(chart.width>=600,'chart gets meaningful laptop width');
+   await q('#sidebarToggle').click();assert.equal(await q('#app').getAttribute('data-sidebar'),'collapsed');await q('#sidebarToggle').click();
    await q('#inspectorToggle').click();
    assert.equal(await q('#setup').isVisible(),false);
    const expanded=await q('#studio').boundingBox();
@@ -126,6 +134,17 @@ for(const width of [1366,390]){
  const url=page.url();assert.ok(url.endsWith('#tool-pineLab'));
  await page.reload();
  await q('#pineSource').waitFor();
+ const sourceBefore=await q('#pineSource').inputValue();
+ await q('#pineSource').fill('first\nsecond\nthird');
+ assert.equal(await q('#pineLineCount').textContent(),'3 lines');
+ assert.equal(await q('#pineLineGutter').textContent(),'1\n2\n3');
+ await q('#pineSource').fill(sourceBefore);
+ await q('#researchFocus').click();
+ assert.equal(await q('#researchDirectory').isVisible(),false);
+ assert.equal(await q('#pineSource').isVisible(),true);
+ await q('#researchFocus').click();
+ assert.equal(await q('#researchDirectory').isVisible(),true);
+
  assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);
  if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/pine-'+width+'.png',animations:'disabled'});
  await q('#toolOverview').click();
@@ -192,6 +211,35 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#pyIndSource').fill('changed');assert.equal(await q('#pyIndTrust').isChecked(),false);
  await TS();await q('#terminalRun').click();await q('#dlCsv').waitFor();
  assert.equal(await q('#validationResults .validation-stat').count(),2);
+ // Indicator styling is display-only: the recorded trade result must not change.
+ const resultsBefore=await q('#out').textContent();
+ await V('chart');
+ await q('#chartSettings').click();
+ await q('#ctMa').check();await q('#ctMaType').selectOption('sma');await q('#ctPeriod').fill('9');
+ await q('#ctFib').check();await q('#ctLevels').fill('0, 0.5, 0.618, 1, 1.618');await q('#ctFibFill').check();
+ await q('#chartToolForm button[type=submit]').click();
+ assert.equal(await q('#priceDesk [data-fib-level]').count(),5);
+ assert.equal(await q('#priceDesk [data-fib-label]').count(),5);
+ assert.equal(await q('#priceDesk [data-fib-zone]').count(),4);
+ assert.ok(await q('#priceDesk [data-ma-line]').count()>0);
+ assert.match(await q('#activeChartTools').textContent(),/SMA 9/);
+ await q('#chartSettings').click();await q('#ctLevels').fill('bad');await q('#chartToolForm button[type=submit]').click();
+ assert.equal(await q('#chartSettingsError').isVisible(),true);
+ await q('#ctFibClassic').click();await q('#ctFibMode').selectOption('manual');await q('#ctReverse').check();
+ await q('#chartToolForm button[type=submit]').click();assert.equal(await q('#priceDesk [data-fib-level]').count(),0);
+ await q('#fibDraw').click();const chartSvg=q('#priceDesk svg'),bb=await chartSvg.boundingBox();
+ assert.ok(bb&&bb.width>200);await chartSvg.click({position:{x:bb.width*.25,y:bb.height*.35}});await chartSvg.click({position:{x:bb.width*.55,y:bb.height*.65}});
+ assert.equal(await q('#priceDesk [data-fib-level]').count(),7);
+ assert.equal(await q('#priceDesk [data-fib-anchor]').count(),2);
+ assert.match(await q('#chartToolStatus').textContent(),/anchors placed/);
+ if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/chart-tools-'+width+'.png',animations:'disabled'});
+ await q('#fibClear').click();assert.equal(await q('#priceDesk [data-fib-level]').count(),0);
+ await q('#chartSettings').click();await q('#chartToolReset').click();await q('#chartToolForm button[type=submit]').click();
+ assert.equal(await q('#priceDesk [data-ma-line]').count(),0);
+ assert.equal(await q('#out').textContent(),resultsBefore);
+ await V('results');
+
+ await q('#out [data-go=trades]').click();assert.equal(await q('#trades').isVisible(),true);assert.equal(await q('#validationResults').isVisible(),false);await q('#out [data-go=top]').click();assert.equal(await q('#validationResults').isVisible(),true);
  if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/result-'+width+'.png',animations:'disabled'});
 
  await T('challenge');await q('#limits summary').click();await q('#challenge').click();assert.match(await q('#challengeStatus').textContent(),/active days/);
