@@ -6,6 +6,7 @@ on:
       - 'assets/py-worker.js'
       - 'assets/ms-script.js'
       - 'scripts/tester-real-runtime.cjs'
+      - 'scripts/tester-performance.cjs'
       - '.github/workflows/edge-runtime.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +24,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/edge-runtime" --no-save --ignore-scripts playwright@1.55.0
           "$RUNNER_TEMP/edge-runtime/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Benchmark native backtesting
+        run: node --max-old-space-size=4096 scripts/tester-performance.cjs
       - name: Execute real Python and Pine
         env:
           NODE_PATH: ${{ runner.temp }}/edge-runtime/node_modules
