@@ -109,6 +109,7 @@ for(const width of [1366,390]){
 
  const riskGroup=q('#setup [data-section=risk]');await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),false);await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),true);
  await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
+ assert.match(await q('#aiAllowanceLabel').textContent(),/Energy/);assert.equal(await q('#aiEnergyFill').getAttribute('stroke-dasharray'),'100 0');assert.equal(await q('.ai-battery').count(),0);assert.match(await q('#aiResetLabel').textContent(),/Recharge in/);
  await q('#aiAllowance > summary').click();
  await q('#aiDayLeft').filter({hasText:'$0.100 / $0.100'}).waitFor();
  assert.match(await q('#aiDayReset').textContent(),/00:00 UTC/);
