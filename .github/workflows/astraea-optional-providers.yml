@@ -1,0 +1,107 @@
+name: Astraea optional provider verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/astraea-optional-providers-1217]
+    paths: ['.github/workflows/astraea-optional-providers.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-deploy
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate probe and exact build before preview upload
+        run: |
+          node --test tests/athos-live-probe.test.mjs tests/athos-isolated-client.test.mjs tests/athos-isolated-host.test.mjs tests/tester-routing.test.mjs
+          sh scripts/build.sh
+          test -z "$(git status --porcelain -- out/)"
+      - name: Install locked Worker toolchain
+        working-directory: cloudflare
+        run: npm ci --no-audit --no-fund
+      - name: Test candidate via documented zero-percent version override
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          umask 077
+          PROBE_AUTH=$(openssl rand -hex 32)
+          echo "::add-mask::$PROBE_AUTH"
+          PROBE_EXPIRY=$(( $(date +%s) * 1000 + 1200000 ))
+          file="$RUNNER_TEMP/athos-preview-secrets.json"
+          result="$RUNNER_TEMP/athos-probe-result.json"
+          jq -n --arg token "$PROBE_AUTH" --arg expires "$PROBE_EXPIRY" '{ATHOS_PROBE_TOKEN:$token,ATHOS_PROBE_EXPIRES_MS:$expires,ATHOS_PROBE_OPTIONAL:"yes"}' > "$file"
+          test "$(git ls-remote origin refs/heads/claude/relaxed-albattani-8c6aky | cut -f1)" = "c93746fba5d29db683c664fa9ee487b34488f301"
+          root="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/aureum"
+          api() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$root/$1"; }
+          versions() { api deployments | jq -ec '.result.deployments[0].versions | sort_by(.version_id)'; }
+          single() { versions | jq -er 'if length==1 and .[0].percentage==100 then .[0].version_id else error("non-single deployment") end'; }
+          before=$(single)
+          baseline=$(versions)
+          candidate=""
+          split=""
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            rm -f "$file" "$result"
+            if [ -n "$split" ]; then
+              current=$(versions) || { echo "::error::Unable to verify current deployment; inspect manually"; exit 1; }
+              if [ "$current" = "$split" ]; then
+                npx --no-install wrangler versions deploy "$before@100%" --config wrangler.jsonc --yes --message "Restore original deployment after Athos zero-percent validation" || exit 1
+                [ "$(versions)" = "$baseline" ] || { echo "::error::Restoration not confirmed"; exit 1; }
+                echo "Original deployment restored; normal traffic unchanged"
+              elif [ "$current" != "$baseline" ]; then
+                echo "::error::Concurrent deployment detected; not overwriting it"
+                exit 1
+              fi
+            fi
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          latest=$(api 'versions?per_page=1' | jq -er '.result.items[0].id')
+          # Permit only the known earlier failed preview upload or the active version.
+          [ "$latest" = "$before" ] || { echo "::error::Another unpublished version exists; refusing to interfere"; exit 1; }
+          for asset in assets/py-run.js assets/charts-pro.js tester.html; do
+            curl -fsS --max-time 20 "https://aureumdesk.co.uk/$asset?verify=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/optional-asset"
+            cmp "$RUNNER_TEMP/optional-asset" "../out/$asset" || { echo "::error::Live source mismatch: $asset"; exit 1; }
+          done
+          tag="Athos zero-percent validation $GITHUB_SHA $GITHUB_RUN_ID"
+          npx --no-install wrangler versions upload --config wrangler.jsonc --keep-vars --secrets-file "$file" --message "$tag"
+          candidate=$(api 'versions?per_page=1' | jq -er --arg tag "$tag" '.result.items[0] | select(.annotations["workers/message"]==$tag) | .id')
+          [ "$candidate" != "$before" ] && [ "$(versions)" = "$baseline" ] || { echo "::error::Unexpected deployment change"; exit 1; }
+          # A 0% candidate can be selected by a version override, even with Durable
+          # Objects. Never send ordinary traffic to it. No force or schema migration.
+          split=$(jq -cn --arg a "$before" --arg b "$candidate" '[{version_id:$a,percentage:100},{version_id:$b,percentage:0}] | sort_by(.version_id)')
+          npx --no-install wrangler versions deploy "$before@100%" "$candidate@0%" --config wrangler.jsonc --yes --message "Athos diagnostic only: candidate zero percent"
+          [ "$(versions)" = "$split" ] || { echo "::error::Unexpected traffic allocation"; exit 1; }
+          endpoint="https://aureumdesk.co.uk/api/status?job=athos-provider-probe"
+          override="Cloudflare-Workers-Version-Overrides: aureum=\"$candidate\""
+          ready=no
+          for i in 1 2 3 4 5 6; do
+            status=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' -H "$override" "$endpoint")
+            if [ "$status" = 405 ]; then ready=yes; break; fi
+            sleep 3
+          done
+          [ "$ready" = yes ] || { echo "::error::Version override did not reach candidate"; exit 1; }
+          # One authenticated POST only, using the existing budget ledger. Do not
+          # retry ambiguous requests, print raw provider bodies or log credentials.
+          status=$(curl -sS --max-time 150 -o "$result" -w '%{http_code}' -X POST -H "$override" -H "Authorization: Bearer $PROBE_AUTH" "$endpoint")
+          echo "Authenticated override HTTP $status"
+          jq -e 'if has("providers") then {passed, allProvidersVerified, notTested, reason, providers:[.providers[] | {provider,id,ok,status,budgetBlocked,result}],fallback} else {passed:false} end' "$result"
+          if [ "$status" != 200 ] || ! jq -e '.passed==true' "$result" >/dev/null; then
+            echo "::error::Optional NVIDIA/OpenRouter verification did not pass"
+            exit 1
+          fi
+          jq -e '.providers|length==2 and all(.[]; .ok==true)' "$result" >/dev/null
+          [ "$(versions)" = "$split" ] || exit 1
