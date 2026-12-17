@@ -197,7 +197,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
      viewer=identity;
      const before=privateRequests;
      await page.reload();
-     await page.waitForFunction(()=>document.querySelector('#gate').textContent.includes('owner and the macro account'));
+     await page.waitForFunction(()=>document.querySelector('#gate').textContent.includes('the macro account and Fred'));
      assert.equal(await q('#app').isVisible(),false);
      assert.equal(privateRequests,before);
    }
