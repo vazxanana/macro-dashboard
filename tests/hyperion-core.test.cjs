@@ -11,3 +11,5 @@ test('risk calculator parameters are bounded and data-only',()=>{const a={type:'
 test('casual greetings require no AI provider or workspace mutation',async()=>{const r=await H.plan('how are you?',{});assert.deepEqual(r.actions,[]);assert.equal(r.source,'local');assert.match(r.reply,/ready to help/);});
 
 test('code drafts accept plain or fenced JSON without accepting arbitrary prose',()=>{const {parseCodeReply}=require('../api/_tester-code');const raw=JSON.stringify({code:'def signals(bars):\n return [0]*len(bars)',explanation:'Example'});assert.equal(parseCodeReply(raw).ok,true);assert.equal(parseCodeReply('```json\n'+raw+'\n```').ok,true);assert.equal(parseCodeReply('prose '+raw).ok,false);});
+
+test('shared response parser accepts fenced strategy plans and rejects malformed braces safely',()=>{const {parseRaw}=require('../assets/cp-quant-schema');assert.deepEqual(parseRaw('```json\n{"actions":[]}\n```'),{ok:true,value:{actions:[]}});assert.equal(parseRaw('}{"x":1}').ok,false);assert.equal(parseRaw('{"x":1,"x":2}').ok,false);});
