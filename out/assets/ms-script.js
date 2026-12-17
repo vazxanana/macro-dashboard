@@ -108,21 +108,53 @@
       var T = L.toks, ln = L.ln, first = T[0];
       if (first.t === 'id' && first.v === 'if') return { k: 'if', c: P(T.slice(1)).expr(), body: [], els: null, ln: ln };
       if (first.t === 'id' && first.v === 'else') { if (T[1] && T[1].t === 'id' && T[1].v === 'if') return { k: 'elif', c: P(T.slice(2)).expr(), body: [], ln: ln }; return { k: 'else', body: [], ln: ln }; }
-      if (first.t === 'id' && first.v === 'for') { var eq = topAssign(T), to = T.findIndex(function (t) { return t.t === 'id' && t.v === 'to'; }), by = T.findIndex(function (t) { return t.t === 'id' && t.v === 'by'; }); if (eq < 0 || to < 0) throw fail('for needs "for i = a to b"', ln); return { k: 'for', v: T[1].v, a: P(T.slice(eq + 1, to)).expr(), b: P(T.slice(to + 1, by < 0 ? T.length : by)).expr(), s: by < 0 ? null : P(T.slice(by + 1)).expr(), body: [], ln: ln }; }
+      if(first.t==='id'&&['break','continue'].includes(first.v)&&T.length===1)return {k:first.v,ln:ln};
+      if (first.t === 'id' && first.v === 'for') {
+        var eq=topAssign(T), inAt=T.findIndex(t=>t.t==='id'&&t.v==='in');
+        if(inAt>1&&(eq<0||inAt<eq)){
+          var lhs=T.slice(1,inAt),vars;
+          if(lhs.length===1&&lhs[0].t==='id')vars=[lhs[0].v];
+          else if(lhs.length===5&&lhs[0].v==='['&&lhs[1].t==='id'&&lhs[2].v===','&&lhs[3].t==='id'&&lhs[4].v===']')vars=[lhs[1].v,lhs[3].v];
+          else throw fail('Expected for value in collection or for [index,value] in collection',ln);
+          return {k:'forin',vars:vars,source:P(T.slice(inAt+1)).expr(),body:[],ln:ln};
+        }
+        var to=T.findIndex(t=>t.t==='id'&&t.v==='to'),by=T.findIndex(t=>t.t==='id'&&t.v==='by');
+        if(eq!==2||T[1].t!=='id'||to<=eq+1)throw fail('for needs "for i = a to b"',ln);
+        return {k:'for',v:T[1].v,a:P(T.slice(eq+1,to)).expr(),b:P(T.slice(to+1,by<0?T.length:by)).expr(),s:by<0?null:P(T.slice(by+1)).expr(),body:[],ln:ln};
+      }
       if (first.t === 'id' && first.v === 'while') return { k: 'while', c: P(T.slice(1)).expr(), body: [], ln: ln };
       if (first.t === 'id' && first.v === 'switch') return {k:'switch',selector:T.length>1?P(T.slice(1)).expr():null,arms:[],ln:ln};
       if(first.t==='id'&&first.v==='type'){if(T.length!==2||T[1].t!=='id')throw fail('Expected type name',ln);return {k:'type',name:T[1].v,fields:[],ln:ln};}
-      if (first.t === 'id' && (first.v === 'import' || first.v === 'method' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
+      if(first.t==='id'&&first.v==='enum'){if(T.length!==2||T[1].t!=='id')throw fail('Expected enum name',ln);return {k:'enum',name:T[1].v,members:[],ln:ln};}
+      if (first.t === 'id' && (first.v === 'import' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
       var q = topAssign(T);
       if (q > 0) {
         var op = T[q].v, L0 = T.slice(0, q), R = T.slice(q + 1);
-        if (op === '=>') { if (L0.length < 3 || L0[1].v !== '(') throw fail('A function is written name(a, b) => expression', ln); var ps = L0.slice(2, -1).filter(function (t) { return t.t === 'id' && !PINE_TYPES[t.v]; }).map(function (t) { return t.v; }); return { k: 'fn', name: L0[0].v, params: ps, e: R.length ? P(R).expr() : null, body: [], ln: ln }; }
-        if (R.length && R[0].t === 'id' && R[0].v==='switch'){if(L0.some(t=>t.t!=='id')||op!=='=')throw fail('Use a named declaration for a switch expression',ln);return {k:'switch',selector:R.length>1?P(R.slice(1)).expr():null,arms:[],name:L0[L0.length-1].v,ln:ln};}
-        if (R.length && R[0].t === 'id' && (R[0].v === 'if' || R[0].v === 'for')) throw fail('"x = ' + R[0].v + ' …" is not supported: write the ' + R[0].v + ' on its own lines', ln);
+        if(op==='=>'){
+          var method=L0[0].v==='method';if(method)L0=L0.slice(1);
+          if(L0.length<3||L0[0].t!=='id'||L0[1].v!=='('||L0[L0.length-1].v!==')')throw fail('A function is written name(a, b) => expression',ln);
+          var args=L0.slice(2,-1),groups=[],part=[],depth=0,angle=0;
+          for(var token of args){if(token.v===','&&!depth&&!angle){groups.push(part);part=[];continue;}part.push(token);if(token.v==='('||token.v==='[')depth++;else if(token.v===')'||token.v===']')depth--;else if(!depth&&token.v==='<'&&part.some(t=>['array','map','matrix'].includes(t.v))&&!part.some(t=>t.v==='='))angle++;else if(!depth&&token.v==='>'&&angle)angle--;}
+          if(part.length)groups.push(part);var parameters=groups.map(function(group){var eq=topAssign(group),lhs=eq<0?group:group.slice(0,eq),name=lhs[lhs.length-1];if(!name||name.t!=='id'||lhs.some(t=>t.t!=='id'&&!['<','>',',','.'].includes(t.v)))throw fail('Invalid function parameter',ln);var type=lhs.slice(0,-1).map(t=>t.v).filter(v=>!['series','simple','const','input'].includes(v)).join('');return {name:name.v,type:type||null,defaultValue:eq<0?null:P(group.slice(eq+1)).expr()};});
+          if(new Set(parameters.map(p=>p.name)).size!==parameters.length)throw fail('Duplicate parameter name',ln);
+          if(method&&(!parameters.length||!parameters[0].type||parameters[0].defaultValue))throw fail('Method requires an explicitly typed receiver',ln);
+          return {k:'fn',name:L0[0].v,params:parameters.map(p=>p.name),parameters,methodType:method?parameters[0].type:null,e:R.length?P(R).expr():null,body:[],ln:ln};
+        }
+        if (R.length && R[0].t === 'id' && (['switch','if','for','while'].includes(R[0].v))){
+          var target;
+          if(L0[0].v==='['){
+            if(op!=='='||L0[L0.length-1].v!==']'||L0.length<3||!L0.slice(1,-1).every((t,i)=>i%2===0?t.t==='id':t.v===','))throw fail('Invalid conditional tuple declaration',ln);
+            target={names:L0.filter(t=>t.t==='id').map(t=>t.v),op:op};
+          }else{
+            if(L0.some(t=>t.t!=='id')||!['=',':='].includes(op))throw fail('Invalid conditional assignment',ln);
+            target={name:L0[L0.length-1].v,op:op,isVar:L0.some(t=>t.v==='var'||t.v==='varip'),isBool:L0.some(t=>t.v==='bool')};
+          }
+          var structure=stmt({toks:R,ln:ln});structure.target=target;structure.id=++nid;return structure;
+        }
         if (L0[0].t === 'op' && L0[0].v === '[') { if (op !== '=') throw fail('A tuple is declared with "="', ln); return { k: 'tup', names: L0.filter(function (t) { return t.t === 'id'; }).map(function (t) { return t.v; }), e: P(R).expr(), ln: ln }; }
         var ids = L0.filter(function (t) { return t.t === 'id'; }), name = ids[ids.length - 1];
         if(L0.length>=3&&L0.length%2===1&&L0.every((t,i)=>i%2===0?t.t==='id':t.v==='.')&&op!== '=')return {k:'set',name:L0.map(t=>t.v).join(''),op,e:P(R).expr(),ln};
-        if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:array|map|matrix) < [A-Za-z_]\w*(?: , [A-Za-z_]\w*)? > [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
+        if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:(?:array|map|matrix) < [A-Za-z_]\w*(?: , [A-Za-z_]\w*)? >|[A-Za-z_]\w* \. [A-Za-z_]\w*) [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
         var isVar = ids.some(function (t) { return t.v === 'var' || t.v === 'varip'; });
         return { k: op === '=' ? 'decl' : 'set', name: name.v, op: op, isVar: isVar, e: P(R).expr(), ln: ln, id: ++nid };
       }
@@ -135,6 +167,11 @@
       while (pos < lines.length && lines[pos].ind >= ind) {
         if (lines[pos].ind > ind) throw fail('Unexpected indentation', lines[pos].ln);
         var s = stmt(lines[pos]); pos++;
+        if(s.k==='enum'){
+          if(ind!==0)throw fail('Enum declarations must be top-level',s.ln);
+          while(pos<lines.length&&lines[pos].ind===ind+1){var line=lines[pos++],ft=line.toks;if(ft[0].t!=='id'||(ft.length!==1&&(ft.length!==3||ft[1].v!=='='||ft[2].t!=='str'))||s.members.some(m=>m.name===ft[0].v))throw fail('Expected unique enum member with optional string title',line.ln);s.members.push({name:ft[0].v,title:ft.length===3?ft[2].v:ft[0].v});}
+          if(!s.members.length||s.members.length>128)throw fail('Enum requires 1–128 members',s.ln);
+        }
         if(s.k==='type'){
           if(ind!==0)throw fail('Type declarations must be top-level',s.ln);
           while(pos<lines.length&&lines[pos].ind===ind+1){var line=lines[pos++],ft=line.toks,eq=topAssign(ft),lhs=eq<0?ft:ft.slice(0,eq);if(lhs.length!==2||lhs.some(t=>t.t!=='id')||s.fields.some(f=>f.name===lhs[1].v))throw fail('Expected unique typed field',line.ln);s.fields.push({type:lhs[0].v,name:lhs[1].v,e:eq<0?null:P(ft.slice(eq+1)).expr()});}
@@ -150,10 +187,12 @@
       }
       return out;
     }
-    return block(0);
+    var program=block(0);
+    function validateFlow(body,depth){for(var st of body){if((st.k==='break'||st.k==='continue')&&!depth)throw fail(st.k+' is only valid inside a loop',st.ln);var inner=st.k==='fn'?0:depth+(['for','forin','while'].includes(st.k)?1:0);if(st.body)validateFlow(st.body,inner);if(st.els)validateFlow([st.els],inner);if(st.arms)st.arms.forEach(a=>{if(a.body)validateFlow(a.body,inner);});}}
+    validateFlow(program,0);return program;
   }
 
-  var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, atr: 1, stdev: 1, highest: 1, lowest: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
+  var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, atr: 1, stdev: 1, variance: 1, correlation: 1, highest: 1, lowest: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
   var PINE_MATH = Object.assign(Object.create(null), { abs: Math.abs, sqrt: Math.sqrt, log: Math.log, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, sign: Math.sign, sin: Math.sin, cos: Math.cos, tan: Math.tan, log10: Math.log10, asin: Math.asin, acos: Math.acos, atan: Math.atan, todegrees: x=>x*180/Math.PI, toradians: x=>x*Math.PI/180 });
   var PINE_IGNORED = { bgcolor: 1, fill: 1, barcolor: 1, alertcondition: 1, alert: 1, plotchar: 1, plotarrow: 1, plotcandle: 1, plotbar: 1, 'label.new': 1, 'line.new': 1, 'box.new': 1, 'table.new': 1, 'log.info': 1 };
 
@@ -164,7 +203,7 @@
   // neither is not opened (counted in .skipped). Display only: nothing here reaches an order.
   function makeBroker(B, opts) {
     opts = opts || {};
-    var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
+    var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
     function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
     function exOf(c) { return pineOrders(c)[0] || BR.exits[c.id] || BR.exits['*'] || null; }
     function effStop(c) { if (c.sl != null) return c.sl; var ex = exOf(c); if (ex) { if (ex.stop != null) return ex.stop; if (ex.loss != null) return c.entry - c.dir * ex.loss * BR.MT; } return c.safe; }
@@ -172,14 +211,14 @@
     function feeFor(px,qty){if(!BR.fee)return 0;if(BR.feeType==='strategy.commission.cash_per_contract')return BR.fee*qty;if(BR.feeType==='strategy.commission.cash_per_order')return BR.fee;return Math.abs(px*qty*opts.pointValue)*BR.fee/100;}
     function closeAt(px, why, amount, ex, stop, target, noSlip) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
       if(why!=='target'&&!noSlip&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;BR.net+=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
-      BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, exitId:ex?ex.id:null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: B[c.i].time, t1: B[BR.bar].time });
+      BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, exitId:ex?ex.id:null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: c.fillTime==null?B[c.i].time:c.fillTime, t1: BR.activeCandle?BR.activeCandle.time:B[BR.bar].time });
       c.qty-=qty;if(c.qty<=1e-10){BR.lots=BR.lots.filter(l=>l!==c);BR.cur=null;for(var [id,x] of BR.pineExitOrders){if(x.states)x.states.delete(c.ticket);if((x.from===c.id||x.from==='*')&&!BR.lots.some(l=>x.from===l.id||x.from==='*'))BR.pineExitOrders.delete(id);}}
     }
     function pineOrders(c){return Array.from(BR.pineExitOrders.values()).filter(x=>x.from===c.id||x.from==='*').map(x=>{if(!x.states)x.states=new Map();var state=x.states.get(c.ticket);if(!state){state={ticket:c.ticket,filled:0,active:false,best:null};x.states.set(c.ticket,state);}Object.assign(state,{id:x.id,from:x.from,qty:x.qty,percent:x.percent,profit:x.profit,limit:x.limit,loss:x.loss,stop:x.stop,offset:x.offset,trailPrice:x.trailPrice,trailPoints:x.trailPoints});return state;});}
     function levels(c,x){return {stop:x.stop!=null?x.stop:x.loss!=null?c.entry-c.dir*x.loss*BR.MT:null,limit:x.limit!=null?x.limit:x.profit!=null?c.entry+c.dir*x.profit*BR.MT:null};}
     function reservations(c){var remaining=c.qty,out=[];for(var x of pineOrders(c)){if(x.ticket!==c.ticket){x.ticket=c.ticket;x.filled=0;x.active=false;x.best=null;}var requested=x.qty!=null?x.qty:x.percent!=null?c.initialQty*x.percent/100:Infinity;var amount=Math.min(remaining,Math.max(0,requested-x.filled));if(amount>0){out.push({x,amount});remaining-=amount;}}return out;}
     function checkPineExits(b,c){
-      var list=reservations(c),d=c.dir,first=c.i===BR.bar;
+      var list=reservations(c),d=c.dir,first=BR.activeCandle?c.fillTime===BR.activeCandle.time:c.i===BR.bar;
       // Resolve opening gaps first; then stops before targets on an ambiguous OHLC candle.
       for(var phase=0;phase<3;phase++)for(var q of list){
         if(!BR.cur||BR.cur.ticket!==c.ticket||q.done)continue;
@@ -195,6 +234,9 @@
       if(BR.cur&&BR.cur.ticket===c.ticket&&!opts.scriptFirst&&opts.maxBars>0&&BR.bar-c.i+1>=opts.maxBars)closeAt(b.close,'time');
     }
     function equityAt(px){return BR.cap+BR.net+BR.lots.reduce((n,l)=>n+(px-l.entry)*l.dir*l.qty*(opts.pointValue||1)-(l.entryFee||0)*l.qty/l.initialQty,0);}
+    function marginRatio(dir){return (dir>0?BR.marginLong:BR.marginShort)/100;}
+    function liquidationPrice(){if(!BR.lots.length)return null;var dir=BR.lots[0].dir,r=marginRatio(dir),pv=opts.pointValue,qty=BR.lots.reduce((n,l)=>n+l.qty,0);if(!r||!(pv>0)||!qty||r===dir)return null;var avg=BR.lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty,fees=BR.lots.reduce((n,l)=>n+(l.entryFee||0)*l.qty/l.initialQty,0),p=(BR.cap+BR.net-fees-dir*avg*qty*pv)/((r-dir)*qty*pv);return Number.isFinite(p)&&p>0?p:null;}
+    function marginAtClose(px){if(!BR.lots.length)return;var dir=BR.lots[0].dir,r=marginRatio(dir),pv=opts.pointValue;if(!r)return;if(!(px>0))throw fail('Margin simulation requires positive prices');var qty=BR.lots.reduce((n,l)=>n+l.qty,0),required=qty*px*pv*r,deficit=required-equityAt(px);if(deficit<=0)return;var step=opts.quantityStep,amount=Math.min(qty,4*Math.floor((deficit/(px*pv*r))/step+1e-10)*step);if(!(amount>0))return;for(var lot of BR.lots.slice()){if(amount<=1e-10)break;BR.cur=lot;var q=Math.min(amount,lot.qty);closeAt(px,'margin',q,null,undefined,undefined,true);amount-=q;}BR.cur=BR.lots[0]||null;}
     function defaultQty(px){if(BR.qtyType==='strategy.fixed')return BR.qty;if(!(opts.pointValue>0&&px>0))throw fail('Cash and equity sizing require verified contract point value and positive execution price');var cash=BR.qtyType==='strategy.cash'?BR.qty:equityAt(px)*BR.qty/100;return Math.max(0,cash/(px*opts.pointValue));}
     function openAt(o, px) {
       if(o.qty==null){var amount=defaultQty(px);if(!(amount>0)){BR.skipped++;return 0;}o=Object.assign({},o,{qty:amount});}
@@ -202,14 +244,15 @@
       if(BR.cur&&BR.cur.dir===o.dir&&BR.lots.length>=(o.netting?100:BR.pyramiding))return 0;
       var rawPx=px;
       if(o.limit==null&&BR.slipTicks)px+=o.dir*BR.slipTicks*BR.MT;
+      var ratio=marginRatio(o.dir);if(ratio){if(!(px>0))throw fail('Margin simulation requires positive prices');var same=BR.lots.filter(l=>l.dir===o.dir).reduce((n,l)=>n+l.qty,0),quantity=o.qty||BR.qty,required=(same+quantity)*px*opts.pointValue*ratio;if(required+feeFor(px,quantity)>equityAt(px)+1e-8){BR.skipped++;return 0;}}
       var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: !opts.scriptFirst && a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
-      c.initialQty=c.qty;c.entryFee=feeFor(px,c.qty);var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst)throw fail('No valid initial script stop: R-based analysis requires a defined initial risk. Define the stop in Pine or explicitly enable manual ATR fallback.'); BR.skipped++; return 0; }   // no stop, no trade
+      c.fillTime=BR.activeCandle?BR.activeCandle.time:BR.magnifier?B[BR.bar].time+BR.magnifier.base-BR.magnifier.sec:B[BR.bar].time;c.initialQty=c.qty;c.entryFee=feeFor(px,c.qty);var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst)throw fail('No valid initial script stop: R-based analysis requires a defined initial risk. Define the stop in Pine or explicitly enable manual ATR fallback.'); BR.skipped++; return 0; }   // no stop, no trade
       c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){for(var lot of BR.lots.slice()){BR.cur=lot;closeAt(rawPx,'reverse');}} BR.lots.push(c);BR.cur = c; return c.ticket; }
     function fillAt(o, b) { var d = o.dir;
       if(o.stop!=null&&o.limit!=null&&!o.activated){if(d>0?b.high>=o.stop:b.low<=o.stop)o.activated=true;return null;} // conservative: no same-bar stop-limit fill without known tick order
       if (o.stop != null&&!o.activated) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
       if (d > 0 ? b.open <= o.limit : b.open >= o.limit) return b.open; return (d > 0 ? b.low <= o.limit : b.high >= o.limit) ? o.limit : null; }
-    function checkExits(b) { var c = BR.cur; if (!c) return; if(pineOrders(c).length){checkPineExits(b,c);return;} var st = effStop(c), lm = effLimit(c), d = c.dir, first = c.i === BR.bar, px = null, why = '';
+    function checkExits(b) { var c = BR.cur; if (!c) return; if(pineOrders(c).length){checkPineExits(b,c);return;} var st = effStop(c), lm = effLimit(c), d = c.dir, first = BR.activeCandle?c.fillTime===BR.activeCandle.time:c.i===BR.bar, px = null, why = '';
       // The open precedes the candle's range. Only use stop-first for ambiguous intrabar touches.
       if (!first && st != null && (d > 0 ? b.open <= st : b.open >= st)) { px=b.open; why='stop'; }
       else if (!first && lm != null && (d > 0 ? b.open >= lm : b.open <= lm)) { px=b.open; why='target'; }
@@ -217,7 +260,7 @@
       else if (lm != null && (!first || !c.pendingIntrabar) && (d > 0 ? b.high >= lm : b.low <= lm)) { px=lm; why='target'; }
       if (px == null && !opts.scriptFirst && opts.maxBars > 0 && BR.bar - c.i + 1 >= opts.maxBars) { px = b.close; why = 'time'; }
       if (px != null) closeAt(px, why); }
-    function pending(atClose) { var b = B[BR.bar], P = BR.pend; BR.pend = [];
+    function pending(atClose) { var b = BR.activeCandle||B[BR.bar], P = BR.pend; BR.pend = [];
       P.forEach(function (o) {
         if(o.cancelled)return;
         if(atClose&&!BR.processOnClose&&!o.immediately){BR.pend.push(o);return;}var price=atClose?b.close:b.open;
@@ -226,8 +269,23 @@
         var before=BR.trades.length,ticket=openAt(o,px),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
         if(filled>0&&o.ocaName&&o.ocaType!=='strategy.oca.none')for(var sibling of P){if(sibling===o||sibling.cancelled||sibling.t!=='entry'||sibling.ocaName!==o.ocaName||sibling.ocaType!==o.ocaType)continue;if(o.ocaType==='strategy.oca.cancel')sibling.cancelled=true;else{if(sibling.qty==null&&BR.qtyType!=='strategy.fixed')throw fail('OCA reduce with cash/equity sizing requires explicit sibling quantity');var remaining=(sibling.qty||BR.qty)-filled;if(remaining<=1e-10)sibling.cancelled=true;else sibling.qty=remaining;}}
       });BR.pend=BR.pend.filter(o=>!o.cancelled); }
-    BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;BR.equityAt=equityAt;BR.defaultQty=defaultQty;
-    BR.brokerBar = function () { pending(false);for(var lot of BR.lots.slice()){BR.cur=lot;checkExits(B[BR.bar]);}BR.cur=BR.lots[0]||null; };
+    BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;BR.equityAt=equityAt;BR.defaultQty=defaultQty;BR.liquidationPrice=liquidationPrice;BR.marginAtClose=marginAtClose;
+    BR.enableMagnifier=function(base){
+      var sec=opts.magnifierSec,rows=opts.magnifierBars;
+      if(!Number.isSafeInteger(base)||!Number.isSafeInteger(sec)||sec<=0||sec>=base||base%sec||!Array.isArray(rows))throw fail('Bar Magnifier needs a selected lower timeframe that divides the chart interval and real historical candles');
+      if(rows.length>100000)throw fail('Bar Magnifier exceeds 100,000 lower timeframe candles');
+      var byTime=new Map();for(var row of rows){if(!row||!Number.isSafeInteger(row.time)||row.time%sec||byTime.has(row.time)||![row.open,row.high,row.low,row.close].every(isNum)||row.high<Math.max(row.open,row.close)||row.low>Math.min(row.open,row.close))throw fail('Invalid Bar Magnifier candle');byTime.set(row.time,row);}
+      var ratio=base/sec;if(ratio*B.length>100000)throw fail('Bar Magnifier requires more than 100,000 intrabars; reduce chart history');
+      var eq=(a,b)=>Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
+      var groups=B.map(function(c){if(!Number.isSafeInteger(c.time)||c.time%sec)throw fail('Unaligned Bar Magnifier chart candle');var sub=[];for(var j=0;j<ratio;j++){var row=byTime.get(c.time+j*sec);if(!row)throw fail('Incomplete Bar Magnifier data at '+c.time+'; no OHLC fallback is applied');sub.push(row);}
+        if(!eq(sub[0].open,c.open)||!eq(sub[sub.length-1].close,c.close)||!eq(Math.max(...sub.map(r=>r.high)),c.high)||!eq(Math.min(...sub.map(r=>r.low)),c.low))throw fail('Bar Magnifier feed does not reconcile with chart OHLC at '+c.time);return sub;});
+      BR.magnifier={base,sec,groups};
+    };
+    BR.brokerBar = function () {
+      var candles=BR.magnifier?BR.magnifier.groups[BR.bar]:[B[BR.bar]];
+      for(var candle of candles){BR.activeCandle=BR.magnifier?candle:null;pending(false);for(var lot of BR.lots.slice()){BR.cur=lot;checkExits(candle);}BR.cur=BR.lots[0]||null;marginAtClose(candle.close);}
+      BR.activeCandle=null;
+    };
     return BR; }
   // Version-pinned source linking: never fetch or execute remote JavaScript, never invent missing library functions.
   function linkLibraries(code, librarySources){
@@ -240,31 +298,43 @@
         if(aliases.has(alias)||['ta','math','strategy','array','map','matrix','request','str','color','input'].includes(alias))throw fail('Duplicate or reserved library alias '+alias);
         aliases.set(alias,load(dep));return '';
       });
-      const exports=new Set();
-      if(id)source=source.replace(/^export\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exports.add(name);return name;});
-      const ast=pineParse(source),functions=ast.filter(x=>x.k==='fn'),local=new Map();
+      const exports=new Set(),exportMethods=new Set();
       if(id){
-        if(ast.some(x=>x.k!=='fn'&&!(x.k==='expr'&&x.e.k==='call'&&x.e.f.v==='library')))throw fail('Library '+id+' currently supports function-only modules; globals and exported types need additional support');
-        if(!exports.size||[...exports].some(n=>!functions.some(f=>f.name===n)))throw fail('Library '+id+' has no supported exported functions');
-        const namespace=prefix+(++serial)+'_';
-        for(const fn of functions){if(local.has(fn.name))throw fail('Duplicate library function '+fn.name);local.set(fn.name,namespace+fn.name);}
+        source=source.replace(/^export\s+(type|enum)\s+([A-Za-z_]\w*)\s*$/gm,(_,kind,name)=>{exports.add(name);return kind+' '+name;});
+        source=source.replace(/^export\s+method\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exportMethods.add(name);return 'method '+name;});
+        source=source.replace(/^export\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exports.add(name);return name;});
       }
+      const ast=pineParse(source),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),typeNames=new Set(),publicTypes=new Set();
+      if(id){
+        if(ast.some(x=>!['fn','type','enum'].includes(x.k)&&!(x.k==='expr'&&x.e.k==='call'&&x.e.f.v==='library')))throw fail('Library '+id+' currently supports function-only modules and type/enum definitions; globals need additional support');
+        const namespace=prefix+(++serial)+'_';
+        for(const def of definitions){if(def.methodType)continue;if(local.has(def.name))throw fail('Duplicate library definition '+def.name);local.set(def.name,namespace+def.name);if(def.k==='type'||def.k==='enum'){typeNames.add(def.name);if(exports.has(def.name))publicTypes.add(def.name);}}
+        if((!exports.size&&!exportMethods.size)||[...exports].some(n=>!local.has(n)))throw fail('Library '+id+' has no supported exported definitions');
+        for(const m of definitions.filter(d=>d.methodType)){if(!publicTypes.has(m.methodType)||!exportMethods.has(m.name))throw fail('Library methods currently require an exported receiver type and explicit export: '+m.name);}
+      }
+      function resolveName(name,node){
+        const parts=name.split('.'),root=parts[0];
+        if(local.has(root))return [local.get(root),...parts.slice(1)].join('.');
+        if(aliases.has(root)){
+          const exp=aliases.get(root).get(parts[1]);
+          if(!exp)throw fail('Library export not found: '+name,node&&node.ln);
+          if(parts.length>2&&!exp.isType)throw fail('Not a library type: '+name,node&&node.ln);
+          return [exp.name,...parts.slice(2)].join('.');
+        }
+        return name;
+      }
+      function resolveType(type,node){if(!type)return type;return type.replace(/[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?/g,name=>resolveName(name,node));}
       function resolve(node){
         if(!node||typeof node!=='object')return;
-        if(node.k==='call'&&node.f&&typeof node.f.v==='string'){
-          const name=node.f.v,parts=name.split('.');
-          if(local.has(name))node.f.v=local.get(name);
-          else if(aliases.has(parts[0])){
-            const exp=aliases.get(parts[0]).get(parts.slice(1).join('.'));
-            if(!exp)throw fail('Library export not found: '+name,node.ln);node.f.v=exp;
-          }
-        }
+        if(node.k==='name'&&typeof node.v==='string')node.v=resolveName(node.v,node);
+        if(node.k==='fn'){if(node.parameters)for(const p of node.parameters)p.type=resolveType(p.type,node);if(node.methodType)node.methodType=resolveType(node.methodType,node);}
+        if(node.k==='type')for(const field of node.fields)field.type=resolveType(field.type,node);
         for(const key of Object.keys(node))resolve(node[key]);
       }
       resolve(ast);
       if(!id)return ast;
-      for(const fn of functions){fn.name=local.get(fn.name);linked.push(fn);}
-      return new Map([...exports].map(name=>[name,local.get(name)]));
+      for(const def of definitions){if(!def.methodType)def.name=local.get(def.name);linked.push(def);}
+      return new Map([...exports].map(name=>[name,{name:local.get(name),isType:typeNames.has(name)}]));
     }
     function load(id){
       if(modules.has(id))return modules.get(id);
@@ -282,6 +352,7 @@
   }
   function pineRun(code, B, opts) {
     opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
+    var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),dynamicFor=!!(versionMatch&&+versionMatch[1]>=6),loopBreak={},loopContinue={};
     var baseSec=opts.baseSec||B.slice(1).reduce(function(m,b,i){var delta=b.time-B[i].time;return delta>0?Math.min(m,delta):m;},Infinity);
     var timeFormats=Object.create(null);
     function localParts(t,z){
@@ -306,20 +377,22 @@
       if(!Number.isFinite(sec)||sec<=0)throw fail('Unsupported time() timeframe');
       return Math.floor(now/(sec*1000))*sec*1000+(end?sec*1000:0);
     }
-    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [] }, plotOf = {}, hlineOf = {}, ignored = {};
-    var G = Object.create(null), fns = Object.create(null), types=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
+    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [], historicalAlerts: [], drawings: [] }, plotOf = {}, hlineOf = {}, ignored = {};
+    var drawings={line:[],box:[],label:[]},drawingLimits={line:50,box:50,label:50},drawingSerial=0;
+    var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     var S = function (node, key) { var id = path + '/' + node.id + (key || ''); return sites[id] || (sites[id] = {}); };
     var num = function (v) { return isNum(v) ? v : null; };
     var arg = function (c, i, name, env, def) { if (c.args[i] !== undefined) return ev(c.args[i], env); if (name && c.named[name] !== undefined) return ev(c.named[name], env); return def; };
     var src0 = function (name) { if(opts.externalSeries&&Object.prototype.hasOwnProperty.call(opts.externalSeries,name))return opts.externalSeries[name][bar]; var b = B[bar]; switch (name) { case 'open': return b.open; case 'high': return b.high; case 'low': return b.low; case 'close': return b.close; case 'volume': return b.volume || 0; case 'hl2': return (b.high + b.low) / 2; case 'hlc3': return (b.high + b.low + b.close) / 3; case 'ohlc4': return (b.open + b.high + b.low + b.close) / 4; case 'hlcc4': return (b.high + b.low + 2 * b.close) / 4; case 'time': return b.time * 1000; case 'bar_index': case 'n': return bar; } return undefined; };
     var SERIES = { open: 1, high: 1, low: 1, close: 1, volume: 1, hl2: 1, hlc3: 1, ohlc4: 1, hlcc4: 1, time: 1, bar_index: 1 };
-    if(opts.externalSeries)Object.keys(opts.externalSeries).forEach(function(k){if(!/^astraea_htf_(?:[0-9]|[1-3][0-9])$/.test(k)||!Array.isArray(opts.externalSeries[k])||opts.externalSeries[k].length!==n||opts.externalSeries[k].some(function(v){return v!==null&&!isNum(v);}))throw fail('Invalid closed higher timeframe series');SERIES[k]=1;});
+    if(opts.externalSeries)Object.keys(opts.externalSeries).forEach(function(k){if(!/^astraea_htf_(?:[0-9]|[1-3][0-9])$/.test(k)||!Array.isArray(opts.externalSeries[k])||opts.externalSeries[k].length!==n||opts.externalSeries[k].some(function(v){return Array.isArray(v)?v.length>10000||v.some(x=>x!==null&&!isNum(x)):v!==null&&!isNum(v);}))throw fail('Invalid closed higher timeframe series');SERIES[k]=1;});
     function windowLength(len){if(!Number.isInteger(len)||len<1||len>5000)throw fail('Indicator length must be an integer from 1 to 5000');return len;}
     // Bound work done inside rolling calculations, not only interpreted AST steps.
     function chargeWindow(len){windowLength(len);steps+=len;if(steps>BUDGET)throw fail('The script takes too long to run');return len;}
     // incremental studies, one state per call site
     var T = {
       win: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len) q.shift(); return q; },
+      valid: function (st,v,len) { chargeWindow(len);var q=st.validValues||(st.validValues=[]);if(v!==null){var next=st.validNext||0;q[next]=v;st.validNext=(next+1)%5000;}if(q.length<len)return null;var end=st.validNext||0,out=new Array(len);for(var i=0;i<len;i++)out[i]=q[(end-len+i+5000)%5000];return out; },
       sma: function (st, v, len) { var q = T.win(st, v, len); if (q.length < len) return null; var s = 0; for (var i = 0; i < len; i++) { if (q[i] == null) return null; s += q[i]; } return s / len; },
       ema: function (st, v, len, alpha) { windowLength(len); if (v == null) return st.v == null ? null : st.v; var k = alpha == null ? 2 / (len + 1) : alpha; if (st.v == null) { st.s = (st.s || 0) + v; st.c = (st.c || 0) + 1; if (st.c >= len) st.v = st.s / st.c; return st.v == null ? null : st.v; } st.v = v * k + st.v * (1 - k); return st.v; },
       prev: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len + 1) q.shift(); return q.length > len ? q[0] : null; },
@@ -328,7 +401,30 @@
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
     var BR = makeBroker(B, opts), MT = BR.MT;
     function dirOf(v) { return v === 'strategy.long' || v === true || v === 'long' ? 1 : v === 'strategy.short' || v === false || v === 'short' ? -1 : 0; }
+    function tradeField(name,index,node){
+      var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
+      if(!['entry_id','entry_price','entry_bar_index','entry_time','size','profit','profit_percent','commission'].concat(closed?['exit_id','exit_price','exit_bar_index','exit_time']:[]).includes(field))throw fail('Unsupported trade inspection function strategy.'+name,node.ln);
+      if(!Number.isInteger(index)||index<0||index>=list.length)return null;
+      var t=list[index],price=closed?t.exit:B[bar].close,fee=closed?t.fees:(t.entryFee||0)*t.qty/t.initialQty;
+      switch(field){
+        case 'entry_id':return t.id;
+        case 'entry_price':return t.entry;
+        case 'entry_bar_index':return t.i;
+        case 'entry_time':return (closed?t.t0:t.fillTime==null?B[t.i].time:t.fillTime)*1000;
+        case 'size':return t.dir*t.qty;
+        case 'exit_id':return t.exitId;
+        case 'exit_price':return t.exit;
+        case 'exit_bar_index':return t.j;
+        case 'exit_time':return t.t1*1000;
+        case 'commission':return fee;
+        case 'profit':case 'profit_percent':
+          if(!(opts.pointValue>0))throw fail('Trade profit inspection requires verified contract point value',node.ln);
+          var profit=closed?t.pnl:(price-t.entry)*t.dir*t.qty*opts.pointValue-fee;
+          return field==='profit'?profit:100*profit/Math.abs(t.entry*t.qty*opts.pointValue);
+      }
+    }
     function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
+      if(/^(open|closed)trades\./.test(name))return tradeField(name,a(0,'trade_num'),c);
       switch (name) {
         case 'entry': case 'order': { if (!w) return null; var d = dirOf(a(1, 'direction')); if (!d) throw fail('strategy.' + name + ' needs strategy.long or strategy.short', c.ln);
           var oca=a(6,'oca_type','strategy.oca.none'),ocaName=a(5,'oca_name',null);if(oca==null)oca='strategy.oca.none';if(!['strategy.oca.none','strategy.oca.cancel','strategy.oca.reduce'].includes(oca))throw fail('Unknown OCA type',c.ln);if(oca!=='strategy.oca.none'&&(typeof ocaName!=='string'||!ocaName))throw fail('OCA cancel/reduce requires a group name',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));if(BR.pend.length>=256)throw fail('Too many pending orders',c.ln);if(ocaName&&BR.pend.some(o=>o.ocaName===ocaName&&o.ocaType!==oca))throw fail('Use a consistent OCA type within each group',c.ln);BR.pend.push({t:'entry',id,dir:d,qty,limit,stop,ocaName,ocaType:oca,netting:name==='order',activated:!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
@@ -344,10 +440,10 @@
         case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === cid); });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
         case 'cancel_all': BR.pend = BR.pend.filter(function (o) { return o.t !== 'entry'; });BR.pineExitOrders.clear(); return null;
       }
-      return null; }
+      throw fail('Unsupported strategy function strategy.'+name,c.ln); }
     function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),net=BR.net;
       switch (name) { case 'strategy.position_size': return lots.length?lots[0].dir*qty:0; case 'strategy.position_avg_price': return qty?lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty:null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.equityAt(B[bar].close);
-        case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
+        case 'strategy.margin_liquidation_price': return BR.liquidationPrice(); case 'strategy.openprofit': return BR.equityAt(B[bar].close)-BR.cap-BR.net; case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
     function ta(name, c, env, node) {
       var st = S(node), a = function (i, nm, d) { return arg(c, i, nm, env, d); }, b = B[bar], v, len, x, y;
@@ -359,7 +455,8 @@
           if (name === 'hma') { var h1 = T.sub(st, 'a'), h2 = T.sub(st, 'b'), h3 = T.sub(st, 'c'), wm = function (s2, val, L) { var q = T.win(s2, val, L); if (q.length < L) return null; var s = 0, d = L * (L + 1) / 2; for (var i = 0; i < L; i++) { if (q[i] == null) return null; s += q[i] * (i + 1); } return s / d; }; x = wm(h1, v, Math.max(1, Math.floor(len / 2))); y = wm(h2, v, len); return wm(h3, x == null || y == null ? null : 2 * x - y, Math.max(1, Math.round(Math.sqrt(len)))); }
           var q = T.win(st, name === 'vwma' ? (v == null ? null : [v, b.volume || 1]) : v, len); if (q.length < len) return null; var s = 0, d = 0;
           for (var i = 0; i < len; i++) { if (q[i] == null) return null; if (name === 'vwma') { s += q[i][0] * q[i][1]; d += q[i][1]; } else { s += q[i] * (i + 1); d += i + 1; } } return d ? s / d : null; }
-        case 'stdev': case 'dev': { len = a(1, 'length'); var q2 = T.win(st, num(a(0, 'source')), len); if (q2.length < len || q2.some(function (z) { return z == null; })) return null; var mm = q2.reduce(function (s3, z) { return s3 + z; }, 0) / len; return name === 'dev' ? q2.reduce(function (s3, z) { return s3 + Math.abs(z - mm); }, 0) / len : Math.sqrt(q2.reduce(function (s3, z) { return s3 + (z - mm) * (z - mm); }, 0) / len); }
+        case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
+        case 'correlation': {len=a(2,'length');x=num(a(0,'source1'));y=num(a(1,'source2'));var pairs=T.valid(st,x===null||y===null?null:[x,y],len);if(!pairs)return null;var mx=0,my=0;for(var pair of pairs){mx+=pair[0];my+=pair[1];}mx/=len;my/=len;var xx=0,yy=0,xy=0;for(var pair of pairs){var dx=pair[0]-mx,dy=pair[1]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}return xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;}
         case 'highest': case 'lowest': { var one = c.args.length < 2 && c.named.length == null && c.named.source === undefined; len = one ? a(0, 'length') : a(1, 'length'); v = one ? (name === 'highest' ? b.high : b.low) : num(a(0, 'source')); var q3 = T.win(st, v, len); if (q3.length < len || q3.some(function (z) { return z == null; })) return null; return name === 'highest' ? Math.max.apply(null, q3) : Math.min.apply(null, q3); }
         case 'change': case 'mom': case 'roc': { v = num(a(0, 'source')); len = a(1, 'length', 1); x = T.prev(st, v, len); if (v == null || x == null) return null; return name === 'roc' ? (x ? 100 * (v - x) / x : null) : v - x; }
         case 'rising': case 'falling': { v = num(a(0, 'source')); len = a(1, 'length', 1); var q4 = T.win(st, v, len + 1); if (q4.length < len + 1) return false; if(v==null)return false;for(var r=0;r<q4.length-1;r++){if(q4[r]==null||(name==='rising'?v<=q4[r]:v>=q4[r]))return false;}return true; }
@@ -390,7 +487,8 @@
     function lookup(name, env, node) {
       for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) return e.v[name];
       if (Object.prototype.hasOwnProperty.call(G, name)) return G[name].v;
-      if(name.includes('.')){var parts=name.split('.'),root=parts.shift(),obj;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,root)){obj=e.v[root];break;}if(obj===undefined&&Object.prototype.hasOwnProperty.call(G,root))obj=G[root].v;if(obj&&obj.udt){for(var field of parts){if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,node.ln);obj=obj.fields[field];}return obj;}}
+      if(name.includes('.')){var parts=name.split('.'),root=parts.shift(),obj;if(enums[root]&&parts.length===1&&Object.prototype.hasOwnProperty.call(enums[root],parts[0]))return enums[root][parts[0]];for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,root)){obj=e.v[root];break;}if(obj===undefined&&Object.prototype.hasOwnProperty.call(G,root))obj=G[root].v;if(obj&&obj.udt){for(var field of parts){if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,node.ln);obj=obj.fields[field];}return obj;}}
+      if(/^(line|box|label)\.all$/.test(name))return {collection:'array',v:drawings[name.split('.')[0]].slice()};
       var s = src0(name); if (s !== undefined) return s;
       if (name.indexOf('color.') === 0 && COLORS[name.slice(6)]) return COLORS[name.slice(6)];
       if (name === 'ta.tr') return ta('tr', null, env, node); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
@@ -420,7 +518,7 @@
     }
     function collection(f,c,a){
       const limit=10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
-      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&!(v&&v.udt))throw fail('Unsupported collection value',c.ln);return v;};
+      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&!(v&&(v.udt||v.enumType||v.drawing)))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
       const kind=f.split('.')[0],op=f.split('.')[1];
       if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
@@ -436,13 +534,62 @@
       if(kind==='matrix'){const ix=()=>integer(a(1),0,q.rows-1)*q.cols+integer(a(2),0,q.cols-1);switch(op){case 'rows':return q.rows;case 'columns':return q.cols;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(3));return null;case 'fill':charge(v.length);v.fill(scalar(a(1)));return null;case 'copy':charge(v.length);return {...q,v:v.slice()};}}
       throw fail(f+' is not supported',c.ln);
     }
+    function drawing(f,c,a){
+      var parts=f.split('.'),kind=parts[0],op=parts[1],list=drawings[kind];
+      var names=kind==='line'?['x1','y1','x2','y2']:kind==='box'?['left','top','right','bottom']:['x','y'];
+      var coord=(name,value,xloc)=>{if(value===null)return null;if(!isNum(value))throw fail('Invalid drawing coordinate '+name,c.ln);if(['x','x1','x2','left','right'].includes(name)){if(!Number.isSafeInteger(value))throw fail('Drawing x coordinate must be an integer',c.ln);if(xloc==='xloc.bar_index'&&(value<bar-9999||value>bar+500))throw fail('Drawing bar index out of range',c.ln);}return value;};
+      var color=v=>{if(v!==null&&!okCol(v))throw fail('Invalid drawing color',c.ln);return v;};
+      var labelText=v=>{if(typeof v!=='string')throw fail('Drawing text must be a string',c.ln);return v.slice(0,4096);};
+      var add=o=>{o.id=++drawingSerial;list.push(o);if(list.length>drawingLimits[kind]){var oldest=list.shift();oldest.deleted=true;}return o;};
+      if(op==='new'){
+        var xloc=a(kind==='line'?4:kind==='box'?9:3,'xloc','xloc.bar_index');if(!['xloc.bar_index','xloc.bar_time'].includes(xloc))throw fail('Unsupported drawing xloc',c.ln);
+        var obj={drawing:kind,xloc,deleted:false};names.forEach((name,i)=>obj[name]=coord(name,a(i,name,null),xloc));
+        if(kind==='line'){obj.extend=a(5,'extend','extend.none');if(!['extend.none','extend.left','extend.right','extend.both'].includes(obj.extend))throw fail('Unsupported line extension',c.ln);obj.color=color(a(6,'color','#2196f3'));obj.style=a(7,'style','line.style_solid');obj.width=a(8,'width',1);}
+        if(kind==='box'){obj.color=color(a(4,'border_color','#2196f3'));obj.width=a(5,'border_width',1);obj.style=a(6,'border_style','line.style_solid');obj.bgcolor=color(a(10,'bgcolor','#2196f3'));obj.text=labelText(a(11,'text',''));}
+        if(kind==='label'){obj.text=labelText(a(2,'text',''));obj.yloc=a(4,'yloc','yloc.price');if(!['yloc.price','yloc.abovebar','yloc.belowbar'].includes(obj.yloc))throw fail('Unsupported label yloc',c.ln);obj.color=color(a(5,'color','#2196f3'));obj.style=a(6,'style','label.style_label_down');obj.textcolor=color(a(7,'textcolor','#ffffff'));}
+        if(obj.width!==undefined&&(!Number.isInteger(obj.width)||obj.width<1||obj.width>10))throw fail('Drawing width must be 1–10',c.ln);
+        return add(obj);
+      }
+      var obj=a(0,'id');if(obj===null)return null;if(!obj||obj.drawing!==kind)throw fail('Expected '+kind+' reference',c.ln);
+      if(op==='delete'){obj.deleted=true;var ix=list.indexOf(obj);if(ix>=0)list.splice(ix,1);return null;}
+      if(obj.deleted)return null;
+      if(op==='copy')return add({...obj,deleted:false});
+      if(op==='get_price'&&kind==='line'){if(obj.xloc!=='xloc.bar_index')throw fail('line.get_price requires bar_index coordinates',c.ln);var x=a(1,'x');if(![x,obj.x1,obj.x2,obj.y1,obj.y2].every(isNum)||obj.x1===obj.x2)return null;return obj.y1+(x-obj.x1)*(obj.y2-obj.y1)/(obj.x2-obj.x1);}
+      var field=op.slice(4);if(op.startsWith('get_')&&[...names,'text'].includes(field))return obj[field]??null;
+      if(op.startsWith('set_')){
+        if(names.includes(field)){obj[field]=coord(field,a(1,field),obj.xloc);return null;}
+        if((kind==='line'&&['xy1','xy2'].includes(field))||(kind==='label'&&field==='xy')||(kind==='box'&&['lefttop','rightbottom'].includes(field))){var xy=kind==='box'?(field==='lefttop'?['left','top']:['right','bottom']):kind==='label'?['x','y']:field==='xy1'?['x1','y1']:['x2','y2'];obj[xy[0]]=coord(xy[0],a(1,'x'),obj.xloc);obj[xy[1]]=coord(xy[1],a(2,'y'),obj.xloc);return null;}
+        if(['color','textcolor','bgcolor','border_color'].includes(field)){obj[field==='border_color'?'color':field]=color(a(1,field));return null;}
+        if(field==='text'&&kind!=='line'){obj.text=labelText(a(1,'text'));return null;}
+        if(field==='width'||field==='border_width'){var v=a(1,field);if(!Number.isInteger(v)||v<1||v>10)throw fail('Invalid drawing width',c.ln);obj.width=v;return null;}
+        if(field==='extend'&&kind==='line'){var v=a(1,'extend');if(!['extend.none','extend.left','extend.right','extend.both'].includes(v))throw fail('Unsupported extension',c.ln);obj.extend=v;return null;}
+        if(field==='style'||field==='border_style'){obj.style=a(1,field);return null;}
+      }
+      throw fail('Unsupported drawing operation '+f,c.ln);
+    }
+    function typeMatches(value,type){if(!type||value===null)return true;if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type||value.drawing===type);}
+    function invoke(fn,c,env,receiver){
+      var loc={v:Object.create(null),up:null},shift=receiver===undefined?0:1,params=fn.parameters||fn.params.map(name=>({name,type:null,defaultValue:null})),keep=path;
+      if(c.args.length>params.length-shift||Object.keys(c.named).some(k=>!params.slice(shift).some(p=>p.name===k)))throw fail('Invalid arguments for '+fn.name,c.ln);
+      params.forEach(function(p,i){var j=i-shift,value;if(j<0)value=receiver;else if(c.args[j]!==undefined){if(c.named[p.name]!==undefined)throw fail('Duplicate argument '+p.name,c.ln);value=ev(c.args[j],env);}else if(c.named[p.name]!==undefined)value=ev(c.named[p.name],env);else if(p.defaultValue)value=ev(p.defaultValue,loc);else throw fail('Missing argument '+p.name,c.ln);if(!typeMatches(value,p.type))throw fail('Argument '+p.name+' requires '+p.type,c.ln);loc.v[p.name]=value;});
+      path=keep+'/'+c.id;try{return fn.e?ev(fn.e,loc):run(fn.body,loc,true);}finally{path=keep;}
+    }
     function call(c, env) {
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
+      if(f==='astraea_htf_array'){var row=a(0);if(!Array.isArray(row))throw fail('Missing lower timeframe data',c.ln);steps+=row.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:row.slice()};}
+      if(f&&/^(line|box|label)\./.test(f))return drawing(f,c,a);
       if(f&&/^(array|map|matrix)\./.test(f))return collection(f,c,a);
-      if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];fields[field.name]=a(i,field.name,field.e?ev(field.e,env):null);}return {udt:type.name,fields};}
+      if(f&&/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(f)){
+        var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
+        if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
+        if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodFn=methods[receiverType+'.'+method[1]];if(methodFn)return invoke(methodFn,c,env,receiver);}
+        if(receiver&&receiver.drawing)return drawing(receiver.drawing+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
+        if(receiver&&receiver.collection)return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
+      }
+      if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];var fv=a(i,field.name,field.e?ev(field.e,env):null);if(!typeMatches(fv,field.type))throw fail('Field '+field.name+' requires '+field.type,c.ln);fields[field.name]=fv;}return {udt:type.name,fields};}
       if(f&&f.endsWith('.copy')){var obj=lookup(f.slice(0,-5),env,c);if(obj&&obj.udt)return {udt:obj.udt,fields:Object.assign(Object.create(null),obj.fields)};}
       if (f == null) throw fail('This cannot be called', c.ln);
-      if (fns[f]) { var fn = fns[f], loc = { v: {}, up: null }, keep = path; fn.params.forEach(function (pn, i) { loc.v[pn] = c.args[i] === undefined ? (c.named[pn] === undefined ? null : ev(c.named[pn], env)) : ev(c.args[i], env); }); path = path + '/' + c.id; var r = fn.e ? ev(fn.e, loc) : run(fn.body, loc, true); path = keep; return r; }
+      if (fns[f]) return invoke(fns[f],c,env);
       if (f.indexOf('ta.') === 0) return ta(f.slice(3), c, env, c);
       if (PINE_ALIAS[f]) return ta(f, c, env, c);
       if (f.indexOf('math.') === 0) { var mf = f.slice(5), x = a(0);
@@ -455,7 +602,7 @@
         throw fail(f + ' is not supported', c.ln); }
       if (f.indexOf('color.') === 0) return color(f, c, env, c);
       switch (f) {
-        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if (f === 'strategy') { BR.on = true; if(bar===0){var py=a(-1,'pyramiding',1);if(!Number.isInteger(py)||py<0||py>100)throw fail('Pyramiding must be 0–100',c.ln);BR.pyramiding=Math.max(1,py);BR.processOnClose=a(-1,'process_orders_on_close',false)===true;}if(opts.scriptFirst&&bar===0){for(var key of ['calc_on_order_fills','calc_on_every_tick','margin_long','margin_short']){if(c.named[key]!==undefined){var val=ev(c.named[key],env);if(val!==0&&val!==false)throw fail('Script-first execution does not yet support strategy setting '+key+'; it will not silently override it.',c.ln);}} var fee=a(-1,'commission_value',0),ft=a(-1,'commission_type','strategy.commission.percent'),slip=a(-1,'slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=a(-1,'default_qty_type','strategy.fixed');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if(isNum(dq)&&dq>0)BR.qty=dq; } return null; }
+        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if(bar===0){for(var kind of ['line','box','label']){var count=a(-1,'max_'+kind+'s_count',50);if(!Number.isInteger(count)||count<1||count>500)throw fail('Drawing count must be 1–500',c.ln);drawingLimits[kind]=count;}} if (f === 'strategy') { BR.on = true; if(bar===0){var py=a(-1,'pyramiding',1);if(!Number.isInteger(py)||py<0||py>100)throw fail('Pyramiding must be 0–100',c.ln);BR.pyramiding=Math.max(1,py);BR.processOnClose=a(-1,'process_orders_on_close',false)===true;var mag=a(-1,'use_bar_magnifier',opts.magnifierSec>0);if(typeof mag!=='boolean')throw fail('use_bar_magnifier must be a boolean',c.ln);if(mag){BR.enableMagnifier(baseSec);out.notes.push('Historical lower-candle broker replay; within each lower candle OHLC ordering remains approximate.');}}if(opts.scriptFirst&&bar===0){for(var key of ['calc_on_order_fills','calc_on_every_tick']){if(c.named[key]!==undefined){var val=ev(c.named[key],env);if(val!==0&&val!==false)throw fail('Script-first execution does not yet support strategy setting '+key+'; it will not silently override it.',c.ln);}} var ml=a(-1,'margin_long',0),ms=a(-1,'margin_short',0);if(!isNum(ml)||!isNum(ms)||ml<0||ms<0)throw fail('Invalid margin percentage',c.ln);if((ml||ms)&&(!(opts.pointValue>0)||!(opts.quantityStep>0)))throw fail('Margin requires verified point value and minimum quantity increment',c.ln);BR.marginLong=ml;BR.marginShort=ms;var fee=a(-1,'commission_value',0),ft=a(-1,'commission_type','strategy.commission.percent'),slip=a(-1,'slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=a(-1,'default_qty_type','strategy.fixed');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if(isNum(dq)&&dq>0)BR.qty=dq; } return null; }
         case 'input': case 'input.int': case 'input.float': case 'input.bool': case 'input.string': case 'input.source': case 'input.color': case 'input.price': case 'input.time': case 'input.timeframe': case 'input.session': case 'input.symbol': return pineInput(f, c, a);
         case 'nz': { var v1 = a(0); return v1 == null || (typeof v1 === 'number' && !isFinite(v1)) ? a(1, 'replacement', 0) : v1; }
         case 'na': { var v2 = a(0); return v2 == null || (typeof v2 === 'number' && isNaN(v2)); }
@@ -464,7 +611,7 @@
         case 'max': case 'min': { var v5 = c.args.map(function (q) { return ev(q, env); }); return v5.some(function (q) { return !isNum(q); }) ? null : Math[f].apply(null, v5); }
         case 'pow': return Math.pow(a(0), a(1)); case 'round': return isNum(a(0)) ? Math.round(a(0)) : null;
         case 'int': { var v6 = a(0); return isNum(v6) ? Math.trunc(v6) : null; } case 'float': return a(0); case 'bool': return !!a(0);
-        case 'str.tostring': case 'tostring': {if(c.args.length>1||c.named.format!==undefined)throw fail('Formatted str.tostring is not supported yet',c.ln);return a(0)==null?'NaN':String(a(0));}
+        case 'str.tostring': case 'tostring': {if(c.args.length>1||c.named.format!==undefined)throw fail('Formatted str.tostring is not supported yet',c.ln);var value=a(0);return value==null?'NaN':value.enumType?value.title:String(value);}
         case 'str.length': return typeof a(0)==='string'?a(0).length:null;
         case 'str.lower': return typeof a(0)==='string'?a(0).toLowerCase():null;
         case 'str.upper': return typeof a(0)==='string'?a(0).toUpperCase():null;
@@ -489,6 +636,15 @@
           if (typeof sty === 'string') { if (/histogram|columns|area/.test(sty)) p.hist = true; if (/circles|cross/.test(sty)) p.dots = true; }
           if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
           return null; }
+        case 'alert': case 'alertcondition': {
+          var condition=f==='alert'||!!a(0,'condition');if(!condition)return null;
+          var message=f==='alert'?a(0,'message'):a(2,'message',''),title=f==='alertcondition'?a(1,'title',''):'',freq=f==='alert'?a(1,'freq','alert.freq_once_per_bar'):'condition';
+          if(typeof message!=='string'||typeof title!=='string')throw fail('Alert title and message must be strings',c.ln);
+          if(!['condition','alert.freq_once_per_bar','alert.freq_once_per_bar_close','alert.freq_all'].includes(freq))throw fail('Unsupported alert frequency',c.ln);
+          var state=S(c,'/historicalAlert');if(freq!=='alert.freq_all'&&state.last===bar)return null;state.last=bar;
+          if(out.historicalAlerts.length>=10000)throw fail('Historical alert limit exceeded',c.ln);
+          out.historicalAlerts.push({bar,time:B[bar].time*1000,title:title.slice(0,200),message:message.slice(0,4096),frequency:freq});return null;
+        }
         case 'hline': { var hk = path + '/' + c.id; if (!hlineOf[hk] && out.hlines.length < 12) { var pr = a(0, 'price'); if (isNum(pr)) { hlineOf[hk] = { price: pr, title: typeof a(1, 'title') === 'string' ? a(1, 'title').slice(0, 30) : '', color: okCol(arg(c, 2, 'color', env, null)) ? arg(c, 2, 'color', env, null) : null }; out.hlines.push(hlineOf[hk]); } } return null; }
       }
       if (f.indexOf('strategy.') === 0) { if (!BR.on) throw fail('Add a strategy("…") line at the top before using ' + f, c.ln); return strat(f.slice(9), c, env); }
@@ -522,21 +678,64 @@
       }
       throw fail('Cannot evaluate this', x.ln);
     }
-    function setVar(name, v, env, ln) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop(),obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);obj.fields[field]=v;return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; return; } if (G[name]) { G[name].v = v; return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
+    function setVar(name, v, env, ln) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop(),obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);obj.fields[field]=v;return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; if(e.persistent&&Object.prototype.hasOwnProperty.call(e.persistent,name))e.persistent[name].value=v; return; } if (G[name]) { G[name].v = v; return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
+    function conditionalAssign(target,value,env,ln,stmt){
+      if(!target)return value;
+      if(target.names){
+        if(value===null)value=target.names.map(()=>null);
+        if(!Array.isArray(value)||value.length!==target.names.length)throw fail('Conditional tuple arity mismatch',ln);
+        target.names.forEach(function(n,i){if(n==='_')return;if(env)env.v[n]=value[i];else (G[n]||(G[n]={v:null,hist:[]})).v=value[i];});
+      }else{
+        if(value===null&&target.isBool)value=false;
+        if(target.op===':=')setVar(target.name,value,env,ln);
+        else if(env){if(target.isVar){var cell=S(stmt,'/localVar');cell.value=value;cell.initialized=true;if(!env.persistent)env.persistent=Object.create(null);env.persistent[target.name]=cell;}else if(env.persistent)delete env.persistent[target.name];env.v[target.name]=value;}
+        else {var g=G[target.name]||(G[target.name]={v:null,hist:[],init:false});g.v=value;g.init=true;}
+      }
+      return value;
+    }
+    function initializedConditional(target,env,stmt){if(!target||!target.isVar)return false;if(!env)return !!(G[target.name]&&G[target.name].init);var cell=S(stmt,'/localVar');if(!cell.initialized)return false;if(!env.persistent)env.persistent=Object.create(null);env.persistent[target.name]=cell;env.v[target.name]=cell.value;return true;}
     function run(body, env, isFn) {
       var last = null;
       for (var i = 0; i < body.length; i++) {
         var s = body[i]; if (++steps > BUDGET) throw fail('The script takes too long to run');
         switch (s.k) {
-          case 'switch': {var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}if(s.name){if(env)env.v[s.name]=result;else (G[s.name]||(G[s.name]={v:null,hist:[]})).v=result;}last=result;break;}
+          case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}last=conditionalAssign(s.target,result,env,s.ln,s);break;}
           case 'type': types[s.name]=s;break;
-          case 'fn': fns[s.name] = s; break;
-          case 'decl': if (env) { last = env.v[s.name] = ev(s.e, env); } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, init: false }); if (!s.isVar || !g.init) { g.v = ev(s.e, env); g.init = true; } last = g.v; } break;
+          case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
+          case 'fn': if(s.methodType){var key=s.methodType.split('<')[0]+'.'+s.name;if(methods[key]&&methods[key]!==s)throw fail('Method overload is not supported: '+s.name,s.ln);methods[key]=s;}else{if(fns[s.name]&&fns[s.name]!==s)throw fail('Function overload is not supported: '+s.name,s.ln);fns[s.name]=s;}break;
+          case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=ev(s.e,env);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, init: false }); if (!s.isVar || !g.init) { g.v = ev(s.e, env); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = tv[q]; else { (G[nm] || (G[nm] = { v: null, hist: [] })).v = tv[q] === undefined ? null : tv[q]; } }); break; }
-          case 'if': { var node = s, done = false; while (node && !done) { if (node.k === 'block') { last = run(node.body, { v: {}, up: env }); done = true; } else if (ev(node.c, env)) { last = run(node.body, { v: {}, up: env }); done = true; } else node = node.els; } break; }
-          case 'for': { var a = ev(s.a, env), b = ev(s.b, env), st = s.s ? ev(s.s, env) : (a <= b ? 1 : -1); if (!isNum(a) || !isNum(b) || !st) break; st = Math.abs(st) * (a <= b ? 1 : -1); var loc = { v: {}, up: env }; for (var q = a; st > 0 ? q <= b : q >= b; q += st) { loc.v[s.v] = q; last = run(s.body, loc); } break; }
-          case 'while': { var loc2 = { v: {}, up: env }; while (ev(s.c, env)) last = run(s.body, loc2); break; }
+          case 'if': { if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var node = s, done = false, result=null; while (node && !done) { if (node.k === 'block') { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else if (ev(node.c, env)) { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else node = node.els; } last=conditionalAssign(s.target,result,env,s.ln,s);break; }
+          case 'break': throw loopBreak;
+          case 'continue': throw loopContinue;
+          case 'for': case 'forin': case 'while': {
+            if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}
+            var result=null,stopLoop=false;
+            function iterate(loc){if(++steps>BUDGET)throw fail('The script takes too long to run',s.ln);try{result=run(s.body,loc);}catch(e){if(e===loopBreak)stopLoop=true;else if(e!==loopContinue)throw e;}}
+            if(s.k==='for'){
+              var a=ev(s.a,env),b=ev(s.b,env),step=s.s?ev(s.s,env):1;
+              if(isNum(a)&&isNum(b)&&isNum(step)&&step>0){
+                var direction=a<=b?1:-1,delta=step*direction;
+                for(var q=a;isNum(b)&&(direction>0?q<=b:q>=b)&&!stopLoop;q+=delta){
+                  var loc={v:Object.create(null),up:env};loc.v[s.v]=q;iterate(loc);
+                  if(dynamicFor&&!stopLoop)b=ev(s.b,env);
+                }
+              }
+            }else if(s.k==='forin'){
+              var col=ev(s.source,env);
+              if(!col||!['array','map','matrix'].includes(col.collection))throw fail('for…in requires a collection',s.ln);
+              if(col.collection==='map'){
+                if(s.vars.length!==2)throw fail('Map iteration requires [key,value]',s.ln);
+                for(var pair of col.v){var loc={v:Object.create(null),up:env};loc.v[s.vars[0]]=pair[0];loc.v[s.vars[1]]=pair[1];iterate(loc);if(stopLoop)break;}
+              }else if(col.collection==='matrix'){
+                for(var j=0;j<col.rows&&!stopLoop;j++){var loc={v:Object.create(null),up:env};if(s.vars.length===2)loc.v[s.vars[0]]=j;steps+=col.cols;if(steps>BUDGET)throw fail('The script takes too long to run',s.ln);loc.v[s.vars[s.vars.length-1]]={collection:'array',v:col.v.slice(j*col.cols,(j+1)*col.cols)};iterate(loc);}
+              }else{
+                for(var j=0;j<col.v.length&&!stopLoop;j++){var loc={v:Object.create(null),up:env};if(s.vars.length===2)loc.v[s.vars[0]]=j;loc.v[s.vars[s.vars.length-1]]=col.v[j];iterate(loc);}
+              }
+            }else while(!stopLoop&&ev(s.c,env))iterate({v:Object.create(null),up:env});
+            last=conditionalAssign(s.target,result,env,s.ln,s);break;
+          }
           case 'expr': last = ev(s.e, env); break;
         }
       }
@@ -546,7 +745,8 @@
     if (BR.on) { bar = n - 1; BR.bar = n - 1; for(var lot of BR.lots.slice()){BR.cur=lot;BR.closeAt(B[n-1].close,'end');} out.strategy = { trades: BR.trades, skipped: BR.skipped, ...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null}: {}) }; }
     out.plots.forEach(function (p, i) { if (!p.title) p.title = out.name + (out.plots.length > 1 ? ' ' + (i + 1) : ''); });
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');
-    if (!out.plots.length && !out.hlines.length && !BR.on) throw fail('The script draws nothing: add a plot(…) line');
+    out.drawings=Object.values(drawings).flat().filter(d=>!d.deleted).map(d=>({...d}));
+    if (!out.plots.length && !out.hlines.length && !out.drawings.length && !BR.on) throw fail('The script draws nothing: add a plot(…) line');
     return out;
   }
 
@@ -864,6 +1064,7 @@
   function cleanOut(r) {
     (r.plots || []).forEach(function (p) { p.color = safeCol(p.color); if (p.cols) p.cols = p.cols.map(function (c) { return c == null ? c : safeCol(c); }); });
     (r.hlines || []).forEach(function (h) { h.color = safeCol(h.color); });
+    (r.drawings||[]).forEach(d=>{d.color=safeCol(d.color);if(d.bgcolor!==undefined)d.bgcolor=safeCol(d.bgcolor);if(d.textcolor!==undefined)d.textcolor=safeCol(d.textcolor);});
     return r;
   }
   var API = { run: run, EXAMPLES: EXAMPLES, STRATEGY_EXAMPLE: STRATEGY_EXAMPLE, M: M, safeCol: safeCol, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(|\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code || '') ? 'mql' : 'pine'; } };
