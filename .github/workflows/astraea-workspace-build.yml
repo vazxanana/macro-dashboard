@@ -1,4 +1,4 @@
-name: Astraea workspace build and library
+name: Astraea command centre build and browser validation
 on:
   push:
     branches: [codex/astraea-workspace-organisation-1217]
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   rebuild:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,3 +29,18 @@ jobs:
           git commit -m "Rebuild Astraea workspace assets"
           git push origin "HEAD:refs/heads/codex/astraea-workspace-organisation-1217"
           echo "Workspace branch only; no deployment"
+      - name: Install browser tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/pw/node_modules/.bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-1.63.0-chromium-shell
+      - name: Install Chromium
+        run: playwright install --only-shell chromium
+      - name: Desktop and mobile browser verification
+        env:
+          TEST_BUILT: '1'
+        run: node scripts/tester-browser-smoke.cjs
