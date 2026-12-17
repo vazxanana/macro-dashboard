@@ -2063,6 +2063,7 @@ async function auditSignals(run,bars,options={}){
   });
   document.querySelectorAll('#sub-test button').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
   var selectedTool=null;
+  document.querySelectorAll('#toolWorkArea > details').forEach(function(p){p.addEventListener('toggle',function(){if(!p.hidden&&!p.open)p.open=true;});});
   function openTool(id,quiet){
     var el=document.getElementById(id==='openPython'?'pythonWorkbench':id);
     if(!el||!el.hasAttribute('data-tool-pane'))return;
@@ -2380,7 +2381,7 @@ async function auditSignals(run,bars,options={}){
     var d=aiProposal;if(!d||d.operation==='review'||$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)return;
     if(!window.confirm('Replace the editor with this unexecuted draft? Review before running.'))return;
     if(d.language==='python'&&d.kind==='indicator'){
-      $('#pyIndSource').value=d.code;$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();$('#pyIndStatus').textContent='Review before running.';$('#pythonIndicator').open=true;$('#pyIndSource').focus();
+      $('#pyIndSource').value=d.code;$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();$('#pyIndStatus').textContent='Review before running.';openTool('pythonIndicator',true);$('#pyIndSource').focus();
     }else if(d.language==='python'){
       PYCODE=d.code;$('#rule').value=PY;S=readForm();paramsFill();axisChoices();$('#pyTrust').checked=false;
       last=null;LAST_OPT=null;OPT_ROWS=[];$('#optOut').textContent='';$('#out').textContent='AI draft applied. Independently review and trust this exact code before testing.';$('#pycode').focus();
