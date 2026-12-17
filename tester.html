@@ -500,14 +500,35 @@
   html:root:root body.lab .btn.go:hover:not(:disabled), html:root:root body.lab .btn.pri:hover:not(:disabled) { background: color-mix(in srgb, var(--au-primary) 88%, var(--au-ink)); }
   html:root:root body.lab .btn.go:disabled { opacity: .55; }
   html:root body.lab :is(.performance, #candles, #studio, .card, .panel) { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--au-shadow); }
-  /* the header is the site's switch: a pill with the places named, the current one raised (as on the Macro desk and the Edge lab) */
-  html:root body.lab .places { gap: 2px; padding: 3px; border-radius: 999px; background: var(--au-surface); border: 1px solid var(--au-line-strong); }
-  html:root body.lab .places a { height: 32px; min-width: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: transparent; box-shadow: none; color: var(--au-ink-2); font: 600 13px/1 var(--sans); }
-  html:root body.lab .places a.on { background: var(--au-surface-2); color: var(--au-ink); padding: 0 14px 0 12px; box-shadow: inset 0 0 0 1px var(--au-line); }
-  html:root body.lab .places a:hover:not(.on) { color: var(--au-ink); background: var(--lm-tint, transparent); }
-  @media (min-width: 900px) { html:root body.lab .places a .t { display: inline; } }
-  @media (max-width: 899px) { html:root body.lab .places a { height: 36px; min-width: 36px; } }
-  @media (pointer: coarse) { html:root body.lab .places a { height: 44px; min-width: 44px; } }
+  /* the charts drawn as SVG keep their dark hex colours in the markup; here they take the page's tokens (a CSS rule outranks a presentation attribute) */
+  html:root body.lab svg :is([fill="#141415"], [fill="#1B1B1B"]) { fill: color-mix(in srgb, var(--au-ink) 4%, transparent); }
+  html:root body.lab svg [stroke="#2A2A2A"] { stroke: var(--au-line-strong); }
+  html:root body.lab svg [fill="#919191"], html:root body.lab svg [fill="#8E8E95"] { fill: var(--au-ink-2); }
+  html:root body.lab svg [fill="#21C81D"] { fill: var(--au-gain); } html:root body.lab svg [stroke="#21C81D"] { stroke: var(--au-gain); }
+  html:root body.lab svg [fill="#FF5A4A"] { fill: var(--au-loss); } html:root body.lab svg [stroke="#FF5A4A"] { stroke: var(--au-loss); }
+  html:root body.lab svg [fill="#FCFCFC"] { fill: var(--au-ink); } html:root body.lab svg [stroke="#FCFCFC"] { stroke: var(--au-ink); }
+  html:root body.lab svg [stroke="#EC4E1C"] { stroke: var(--au-primary); }
+  html:root body.lab .at-main button[aria-selected="true"] { background: var(--au-surface-2); color: var(--au-ink); box-shadow: inset 0 0 0 1px var(--au-line-strong); }
+  html:root body.lab ::placeholder { color: var(--au-ink-2); }
+  html:root body.lab #setup .run-main { background: var(--soft-glass, var(--au-surface)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--au-line-strong); }
+  /* the app shell (as on Charts Pro): the header and the status bar are floating cards, the work area between them scrolls on its own */
+  @media (min-width: 1100px) and (min-height: 620px) {
+    html:root body.lab { height: 100dvh; overflow: hidden; }
+    html:root body.lab .frame { height: 100dvh; min-height: 0; padding: 10px; gap: 10px; overflow: hidden; }
+    html:root body.lab .lab-top { margin: 0; height: 52px; padding: 0 14px; flex: none; border: 1px solid var(--au-line-strong); border-radius: 16px; box-shadow: var(--au-shadow); }
+    html:root body.lab main.tt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 14px; scrollbar-gutter: stable; }
+    html:root body.lab .sbar { margin: 0; flex: none; min-height: 38px; padding: 0 16px; border: 1px solid var(--au-line-strong); border-radius: 14px; box-shadow: var(--au-shadow); background: var(--soft-glass, var(--au-surface)); }
+    html:root body.lab .lab-top .lab-brand img { width: 26px; height: 26px; }
+    /* no wasted space: a slim page head, the figures, the as-of line and the recent runs close together */
+    html:root body.lab #app > h1 { margin: 2px 0 4px; font-size: 18px; } html:root body.lab #app > h1 b { font-size: 22px; }
+    html:root body.lab #app > .sub { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    html:root body.lab .lead { margin: 0 0 8px; font-size: 14px; }
+    html:root body.lab .kpis { margin: 0 0 8px; gap: 10px; }
+    html:root body.lab .kpi { padding-block: 9px; }
+    html:root body.lab .asof { margin: 0 0 6px; }
+    html:root body.lab .runs { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    html:root body.lab .runs h2 { margin: 0; font-size: 12px; }
+  }
   html:root body.lab .lab-top { background: var(--soft-glass, var(--au-surface)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 </style>
 </head>
@@ -515,9 +536,7 @@
 <div class="frame">
 <header class="lab-top">
   <a class="lab-brand" href="/"><img src="/assets/aureum-mark.svg" alt="" width="28" height="28">Aureum</a>
-  <nav class="places" aria-label="Places">
-    <a href="/" title="Desk" aria-label="Desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span class="t">Desk</span></a><a href="/macro-desk" title="Macro desk" aria-label="Macro desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span class="t">Macro</span></a><a href="/pro" title="Charts" aria-label="Charts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4v16M17 4v16"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="6" width="4" height="9" rx="1"/></svg><span class="t">Charts</span></a><a href="/tester" class="on" aria-current="page" title="Lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span class="t">Kayros</span></a>
-  </nav>
+  <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
 </header>
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
@@ -824,8 +843,8 @@ plot(ta.sma(close, 21))</textarea>
       </section>
     </div>
   </div>
-<footer class="sbar" id="sbar" role="status" aria-label="Run status"><span class="dot" aria-hidden="true"></span><span id="sbState">Ready</span><span class="sep" aria-hidden="true"></span><span id="sbSeries">No test yet</span><span class="sep" aria-hidden="true"></span><span id="sbData">no data loaded</span><span class="sp"></span><span id="sbRun"></span><span class="sep" aria-hidden="true"></span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</footer>
 </main>
+<footer class="sbar" id="sbar" role="status" aria-label="Run status"><span class="dot" aria-hidden="true"></span><span id="sbState">Ready</span><span class="sep" aria-hidden="true"></span><span id="sbSeries">No test yet</span><span class="sep" aria-hidden="true"></span><span id="sbData">no data loaded</span><span class="sp"></span><span id="sbRun"></span><span class="sep" aria-hidden="true"></span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</footer>
 </div>
 <link rel="stylesheet" href="/assets/soft.css">
 <script src="/assets/ms-script.js"></script>
