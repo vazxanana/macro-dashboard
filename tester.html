@@ -2896,17 +2896,29 @@ async function auditSignals(run,bars,options={}){
     function working(on){busy=on;root.dataset.working=String(on);form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
     function render(){
       var p=Object.assign({},baseline),focus=baseFocus,notes=[];
-      state.actions.forEach(function(a){if(a.type==='chart')Object.assign(p,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note')notes.push(a);});
+      state.actions.forEach(function(a){if(a.type==='chart')Object.assign(p,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note'||a.type==='riskWidget')notes.push(a);});
       chartPrefs=CT.normalize(p);maCache=null;if(!chartPrefs.fib||chartPrefs.fibMode!=='manual'){fibDrawing=false;fibAnchors=[];}
       if(($('#app').dataset.chartFocus==='yes')!==focus)$('#chartFocus').click();
       syncChartFields(chartPrefs);redrawChart();
       var n=$('#hyperionNotes');n.replaceChildren();
-      notes.forEach(function(a){var box=document.createElement('article'),title=document.createElement('strong'),body=document.createElement('p');title.textContent=a.title;body.textContent=a.text;box.append(title,body);n.append(box);});
+      notes.forEach(function(a){
+        var box=document.createElement('article'),title=document.createElement('strong'),body=document.createElement('p');
+        if(a.type==='riskWidget'){
+          title.textContent='Position size calculator';box.append(title);
+          var inputs={};
+          [['balance','Account balance'],['riskPct','Risk %'],['stopDistance','Stop distance (points)'],['valuePerPoint','Value per point per unit']].forEach(function(pair){
+            var label=document.createElement('label'),input=document.createElement('input');label.textContent=pair[1];input.type='number';input.step='any';input.min='0';input.value=a[pair[0]];input.style.width='100%';label.append(input);box.append(label);inputs[pair[0]]=input;input.addEventListener('input',calc);
+          });
+          function calc(){var b=Number(inputs.balance.value),r=Number(inputs.riskPct.value),d=Number(inputs.stopDistance.value),v=Number(inputs.valuePerPoint.value);if(![b,r,d,v].every(Number.isFinite)||b<=0||r<=0||r>100||d<=0||v<=0){body.textContent='Enter valid positive values (risk at most 100%).';return;}var cash=b*r/100,units=cash/(d*v);body.textContent=Number.isFinite(units)?'Risk amount: '+cash.toFixed(2)+' · Position units: '+units.toPrecision(6)+' (before costs; verify broker contract specifications).':'Calculation exceeds supported range.';}
+          box.append(body);calc();
+        }else{title.textContent=a.title;body.textContent=a.text;box.append(title,body);}
+        n.append(box);
+      });
       undo.disabled=busy||!state.history.length;
     }
     function combine(old,actions){
       var chart={},focus=null,notes=[];
-      old.concat(actions).forEach(function(a){if(a.type==='chart')Object.assign(chart,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note')notes.push(a);});
+      old.concat(actions).forEach(function(a){if(a.type==='chart')Object.assign(chart,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note'||a.type==='riskWidget')notes.push(a);});
       var out=[];if(Object.keys(chart).length)out.push({type:'chart',settings:chart});if(focus!==null)out.push({type:'focus',enabled:focus});
       return out.concat(notes.slice(-10));
     }
@@ -2915,7 +2927,7 @@ async function auditSignals(run,bars,options={}){
       e.preventDefault();if(busy)return;working(true);status.textContent='Planning…';
       try{
         var plan=await api({action:'hyperionPlan',prompt:$('#hyperionPrompt').value});
-        var changes=plan.actions.filter(function(a){return ['chart','focus','note'].includes(a.type);});
+        var changes=plan.actions.filter(function(a){return ['chart','focus','note','riskWidget'].includes(a.type);});
         if(changes.length){state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,changes)});render();}
         for(var a of plan.actions){
           if(a.type==='backtest'||a.type==='optimise'){
