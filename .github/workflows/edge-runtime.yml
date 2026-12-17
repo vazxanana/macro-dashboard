@@ -1,0 +1,29 @@
+name: Edge Lab real runtime
+on:
+  pull_request:
+    paths:
+      - 'assets/py-run.js'
+      - 'assets/py-worker.js'
+      - 'assets/ms-script.js'
+      - 'scripts/tester-real-runtime.cjs'
+      - '.github/workflows/edge-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/edge-runtime" --no-save --ignore-scripts playwright@1.55.0
+          "$RUNNER_TEMP/edge-runtime/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Execute real Python and Pine
+        env:
+          NODE_PATH: ${{ runner.temp }}/edge-runtime/node_modules
+        run: node scripts/tester-real-runtime.cjs

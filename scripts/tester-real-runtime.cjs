@@ -13,6 +13,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  try{
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
   const page=await browser.newPage();
+  page.on('pageerror',e=>console.error('Browser:',e.message));
+  page.on('requestfailed',r=>console.error('Request failed:',r.url(),r.failure()?.errorText));
   await page.goto('http://127.0.0.1:'+server.address().port);
   const r=await page.evaluate(async()=>{
    const b=[1,2,3,4,5,6].map((c,i)=>({time:1700000000+i*60,open:c,high:c+.5,low:c-.5,close:c}));
