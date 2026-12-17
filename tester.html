@@ -723,7 +723,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden>
-    <h1><b>Astraea</b><span id="workspaceView">Backtest workspace</span><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode">SIMULATION</span></h1>
+    <header class="astraea-pagehead"><div class="terminal-heading"><span class="terminal-kicker">AUREUM / STRATEGY RESEARCH</span><h1>Astraea <span class="terminal-version">WORKBENCH</span></h1><p id="workspaceView">Backtest workspace</p></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -732,7 +732,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
       <li><i>4</i><b>Read the verdict</b><small>Trades, n and t before you trust a number</small></li>
     </ol>
     <div class="at" id="athosTabs">
-      <p class="at-label">Workspace</p>
+      <div class="terminal-brand"><img src="/assets/aureum-mark.svg" alt="" width="30" height="30"><div><b>ASTRAEA</b><small>Quant research</small></div></div><p class="at-label">Workspace</p>
       <div class="at-main" role="tablist" aria-label="Astraea sections">
         <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Backtest</button>
         <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Research</button>
@@ -745,7 +745,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
       </nav>
       <nav class="at-sub" id="sub-tools" data-for="tools" aria-label="Tools" hidden>
         <button type="button" data-open="advanced">Advanced</button><button type="button" data-open="research">Discover</button><button type="button" data-open="openPython">Python</button><button type="button" data-open="optbox">Optimise</button><button type="button" data-open="ideaPanel">AI</button><button type="button" data-open="pineLab">Pine</button><button type="button" data-open="indicatorEditor">Crossovers</button><button type="button" data-open="brokerLab">cTrader</button>
-      </nav>
+      </nav><div class="terminal-nav-foot"><span class="terminal-dot"></span><span>Research environment<br><small>Historical simulation</small></span></div>
     </div>
     <section class="workspace-context" id="workspaceContext" aria-label="Current strategy setup">
       <div class="context-info"><b id="contextRule">Current strategy</b><span class="context-chip" id="contextMarket">Market —</span><span class="context-chip" id="contextFrame">Timeframe —</span><span class="context-chip" id="contextRisk">Risk —</span></div>
@@ -754,12 +754,12 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <p class="lead" id="lead" data-tab="test" role="status"></p>
     <div class="note-bar stale-bar" id="staleBar" role="status" hidden><b>Out of date.</b><span>Setup has changed since this result.</span><button type="button" class="btn small" id="staleRun">Run again</button></div>
     <div class="note-bar err-bar" id="runErr" role="alert" hidden><b>The test could not run.</b><span id="runErrMsg"></span><span class="meta">The last good result is still shown below.</span><button type="button" class="btn small" id="runRetry">Try again</button></div>
-    <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-ret"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-win"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-pf"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-dd"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Worst fall</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div></section>
+    <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5m0 14h16M8 14l4-4 3 3 5-7"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-ret"><div class="kt"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6 4 4 6-8m-5 0h5v5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-win"><div class="kt"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9zM15 3v6h6"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-pf"><div class="kt"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V9m7 10V5m7 14v-7"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-dd"><div class="kt"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6 6 4-3 6 8m-5 0h5v-5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Max drawdown</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div></section>
     <p class="asof" id="asof" data-tab="test"></p>
     <section class="runs" id="runs" data-tab="test" aria-label="Recent runs"><h2>Recent runs</h2><div class="rl" id="runList"></div></section>
     <div class="grid" id="athosGrid" role="tabpanel" aria-labelledby="tab-test">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
-        <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
+        <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Experiment settings</h2>
         <fieldset class="setup-group"><legend>Market &amp; dataset</legend>
         <div class="row2">
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
@@ -805,9 +805,9 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
       </section>
       <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
-  <div class="deskTitle"><div class="chart-heading"><span class="chart-kicker">PRICE ACTION / SIMULATED EXECUTION</span><strong>Market replay</strong></div><span id="seriesName">No test yet</span></div>
+  <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><span class="chart-kicker">OHLC / SIMULATED FILLS</span></div>
   <div class="deskMetrics" id="deskMetrics"><span>Trades <b>—</b></span><span>Return <b>—</b></span><span>Win rate <b>—</b></span><span>Drawdown <b>—</b></span></div>
-  <div id="priceDesk"><div class="start"><span class="chart-empty-tag">NO DATA LOADED</span><h3>Start a new experiment</h3><p>Select a research template or configure your strategy on the left. Results appear here after execution.</p><div class="st-g"><button type="button" class="st-b" data-preset="0"><b>Gold · 1 hour</b><small>Two averages cross</small></button><button type="button" class="st-b" data-preset="1"><b>Nasdaq 100 · 15 min</b><small>RSI back from an extreme</small></button><button type="button" class="st-b" data-preset="2"><b>EUR/USD · 1 hour</b><small>Breakout of the last N highs and lows</small></button><button type="button" class="st-b" data-preset="3"><b>Gold · 15 min</b><small>Liquidity sweep and reclaim</small></button></div></div></div>
+  <div id="priceDesk"><div class="start"><div class="terminal-empty-chart" aria-hidden="true"><svg viewBox="0 0 320 86" fill="none"><path d="M0 12H320M0 36H320M0 60H320M0 84H320M40 0V86M100 0V86M160 0V86M220 0V86M280 0V86" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 5"/><path d="M25 53V72M58 37V65M91 45V75M124 28V56M157 24V49M190 35V61M223 11V39M256 5V34M289 12V41" stroke="currentColor" stroke-opacity=".35"/><path d="M25 58V67M58 42V58M91 49V68M124 33V49M157 29V43M190 41V55M223 17V33M256 10V27M289 18V34" stroke="currentColor" stroke-width="9" stroke-opacity=".35"/></svg></div><span class="chart-empty-tag">READY FOR A BACKTEST</span><h3>Launch an experiment</h3><p>Configure your market and strategy, or select a starting template.</p><div class="st-g"><button type="button" class="st-b" data-preset="0"><b>Gold · 1 hour</b><small>Two averages cross</small></button><button type="button" class="st-b" data-preset="1"><b>Nasdaq 100 · 15 min</b><small>RSI back from an extreme</small></button><button type="button" class="st-b" data-preset="2"><b>EUR/USD · 1 hour</b><small>Breakout of the last N highs and lows</small></button><button type="button" class="st-b" data-preset="3"><b>Gold · 15 min</b><small>Liquidity sweep and reclaim</small></button></div></div></div>
   <div id="deskInfo" class="meta"></div>
   <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
 </section>
@@ -1051,6 +1051,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/soft.css">
 <link rel="stylesheet" href="/assets/mx-hdr.css">
 <link rel="stylesheet" href="/assets/astraea-workbench.css">
+<link rel="stylesheet" href="/assets/astraea-terminal.css">
 <script src="/assets/ms-script.js"></script>
 <script src="/assets/cp-strategy.js"></script>
 <script src="/assets/cp-quant-schema.js"></script>
@@ -1942,15 +1943,15 @@ async function auditSignals(run,bars,options={}){
     $('#fillStatus').textContent='';
     slider.hidden=false;slider.min=0;slider.max=B.length-1;slider.value=B.length-1;
     slider.oninput=function(){
-      var end=+slider.value, W=Math.max(260,$('#priceDesk').clientWidth),H=280,n=Math.min(110,Math.floor((W-74)/7)),start=Math.max(0,end-n+1);
+      var end=+slider.value, W=Math.max(260,$('#priceDesk').clientWidth),H=340,n=Math.min(110,Math.floor((W-74)/7)),start=Math.max(0,end-n+1);
       var part=B.slice(start,end+1),prices=part.flatMap(function(b){return [b.low,b.high];});
       (r.overlays||[]).forEach(function(line){prices.push(...line.slice(start,end+1).filter(Number.isFinite));});
       var lo=Math.min(...prices),hi=Math.max(...prices),range=hi-lo||1;
-      var dx=(W-74)/n,X=function(i){return (i-start+.5)*dx;},Y=function(p){return 22+236*(hi-p)/range;};
+      var dx=(W-74)/n,X=function(i){return (i-start+.5)*dx;},Y=function(p){return 22+280*(hi-p)/range;};
       var svg='<svg role="img" aria-label="Price candles and simulated fills" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#141415" rx="6"/>';
       for(var j=0;j<=4;j++){
         var v=hi-(hi-lo)*j/4;
-        svg+='<path stroke="#2A2A2A" d="M0 '+Y(v)+'H'+(W-73)+'"/><text x="'+(W-69)+'" y="'+(Y(v)+4)+'" font-size="11" fill="#919191">'+v.toPrecision(6)+'</text>';
+        svg+='<path stroke="#2A2A2A" stroke-dasharray="3 5" d="M0 '+Y(v)+'H'+(W-73)+'"/><text x="'+(W-69)+'" y="'+(Y(v)+4)+'" font-size="11" fill="#919191">'+v.toPrecision(6)+'</text>';
       }
       part.forEach(function(b,i){
         var x=X(start+i),color=b.close>=b.open?'#21C81D':'#FF5A4A';
@@ -2121,6 +2122,7 @@ async function auditSignals(run,bars,options={}){
     $('#contextFrame').textContent=tf.selectedOptions[0]?.textContent||'Timeframe —';
     $('#contextRisk').textContent=risk.value?'Risk '+risk.value+'%':'Risk —';
   }
+  $('#terminalRun').onclick=function(){athosGo('test','setup',true);$('#run').click();};
   $('#contextSetup').onclick=function(){athosGo('test','setup');};
   $('#contextSaved').onclick=function(){athosGo('saved');};
   ['mkt','rule','tf','riskPct'].forEach(function(id){['input','change'].forEach(function(event){$('#'+id).addEventListener(event,updateContext);});});
@@ -2716,6 +2718,9 @@ async function auditSignals(run,bars,options={}){
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
+  var terminalRun=$('#terminalRun'),runButton=$('#run');
+  function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));}
+  new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return; refreshAIUsage();
     return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
