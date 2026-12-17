@@ -4,5 +4,5 @@ export function pagePolicy(base, pages, pathname, status) {
   const scripts = pages[path] || "script-src 'self'; script-src-attr 'none'";
   const policy = base.replace(/(^|;\s*)script-src\s+[^;]+/, (_, prefix) => prefix + scripts);
   // Only pages marked for the Python runtime can frame the exact isolated host.
-  return scripts.includes("'wasm-unsafe-eval'") ? policy.replace(/(^|;\\s*)frame-src\\s+[^;]+/, (_,prefix) => prefix + "frame-src 'self' https://aureum-python-sandbox.meridianx-cloudflare.workers.dev") : policy;
+  return scripts.includes("'wasm-unsafe-eval'") ? policy.replace(/(^|;\s*)frame-src\s+[^;]+/, (_,prefix) => prefix + "frame-src 'self' https://aureum-python-sandbox.meridianx-cloudflare.workers.dev") : policy;
 }
