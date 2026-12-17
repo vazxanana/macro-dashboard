@@ -717,6 +717,10 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 .hyperion-hole{position:relative;display:block;width:48px;height:48px;flex:none;isolation:isolate}
 .hyperion-hole i{position:absolute;inset:7px;border-radius:50%;background:#000;box-shadow:0 0 0 1px #8069ae,0 0 10px #9c76ed66}
 .hyperion-hole b{position:absolute;inset:14px -1px;border-radius:50%;border:2px solid transparent;border-top-color:#d8c5ff;border-bottom-color:#9274d8;box-shadow:0 0 5px #aa86ff88;transform:rotate(-24deg);animation:hyperionOrbit 5s linear infinite}
+#hyperionPanel[data-companion=saturn] .hyperion-hole i{inset:8px;background:radial-gradient(circle at 34% 25%,#51515c 0%,#181820 35%,#030305 76%);box-shadow:0 0 0 1px #666674,inset -5px -3px 9px #000}
+#hyperionPanel[data-companion=saturn] .hyperion-hole b{inset:13px -3px;border:3px double #9999aa;border-top-color:#555562;border-bottom-color:#e2e2eb;box-shadow:0 0 5px #aaa4;transform:rotate(-24deg);animation:saturnOrbit 5s linear infinite}
+@keyframes saturnOrbit{0%,100%{transform:rotate(-24deg) scaleY(.92)}50%{transform:rotate(-18deg) scaleY(1.08)}}
+@media(prefers-reduced-motion:reduce){#hyperionPanel[data-companion=saturn] .hyperion-hole b{animation:none}}
 .hyperion-name{font-weight:650;letter-spacing:.02em}
 #hyperionPanel[data-working="true"] #hyperionPet{border-color:#bba8ff}
 #hyperionPanel[data-working="true"] .hyperion-hole b{animation-duration:1.1s;border-top-color:#fff;border-bottom-color:#b9a0ff}
@@ -2906,11 +2910,12 @@ async function auditSignals(run,bars,options={}){
 
   // Hyperion is mounted only after the authenticated Macro identity and private state are verified.
   async function mountHyperion(){
-    if(!ME||!ME.account||ME.account.u!=='macro'||$('#hyperionPanel'))return;
+    if(!ME||!ME.account||!['macro','owner'].includes(ME.account.u)||$('#hyperionPanel'))return;
     var state=await api({action:'hyperionRead'}), baseline=CT.normalize(chartPrefs), baseFocus=$('#app').dataset.chartFocus==='yes';
-    var root=document.createElement('aside');root.id='hyperionPanel';root.setAttribute('aria-label','Hyperion workspace assistant');
+    var root=document.createElement('aside');root.id='hyperionPanel';root.dataset.companion=ME.account.u==='owner'?'saturn':'hyperion';root.setAttribute('aria-label','Hyperion workspace assistant');
     root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true"><i></i><b></b></span><span class="hyperion-name">Hyperion</span></button><section id="hyperionConsole" hidden><header><strong>HYPERION</strong><small>Macro · Astraea</small></header><p id="hyperionStatus" role="status">Ready for workspace commands.</p><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Your request</label><input id="hyperionPrompt" maxlength="2000" required placeholder="Add a 200 EMA"><button class="btn small" type="submit">Execute</button></form><button class="btn small" id="hyperionUndo" type="button">Undo workspace change</button></section>';
     $('#app').append(root);
+    if(root.dataset.companion==='saturn'){root.setAttribute('aria-label','Saturn workspace assistant');root.querySelector('.hyperion-name').textContent='Saturn';root.querySelector('header strong').textContent='SATURN';root.querySelector('header small').textContent='Owner · Astraea';}
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false;
     function working(on){busy=on;root.dataset.working=String(on);form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
     function render(){
@@ -3002,7 +3007,7 @@ async function auditSignals(run,bars,options={}){
   new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return; refreshAIUsage();
-    if(me.account.u==='macro')mountHyperion().catch(function(e){console.warn('Hyperion unavailable');});
+    if(['macro','owner'].includes(me.account.u))mountHyperion().catch(function(e){console.warn('Hyperion unavailable');});
     return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
 })();
