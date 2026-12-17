@@ -67,3 +67,13 @@ test('the effects are short, tied to the cards, and switched off with reduced mo
   assert.match(js, /classList\.add\('in'\)/);
   assert.match(js, /'fl-up' : 'fl-dn'/);
 });
+
+test('the favourites bar is a soft pill with a sliding knob, driven by favFx and off with reduced motion', () => {
+  const css = rd('assets/charts-pro.css'), js = rd('assets/charts-pro.js');
+  assert.match(css, /\.ms-favbar \{[^}]*border-radius: 999px/);
+  assert.match(css, /\.ms-favbar \.fx-knob \{[^}]*border-radius: 50%/);
+  assert.match(css, /prefers-reduced-motion: no-preference\) \{\s*html:root body\.cp \.ms-favbar \.fx-knob \{ transition: transform/);
+  assert.ok(!/\.ms-favbar \{ animation: cp-kc-in/.test(css), 'the bar is placed with a transform, so no transform animation on it');
+  assert.match(js, /function favFx\(\)/);
+  assert.match(js, /bar\.addEventListener\('pointerover'/);
+});

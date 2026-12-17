@@ -1181,10 +1181,30 @@ body.cp .ms-favbar .grip:hover { background: color-mix(in srgb, var(--au-ink-1) 
   html:root body.cp .cp-kc .v.fl-up { animation: cp-fl-up .9s ease-out; } html:root body.cp .cp-kc .v.fl-dn { animation: cp-fl-dn .9s ease-out; }
   html:root body.cp #cp-ranges button, html:root body.cp .ms-favbar button, html:root body.cp .ms-favbar .grip, html:root body.cp .cp-wl .chg { transition: background-color .14s ease, color .14s ease, box-shadow .14s ease, transform .12s ease; }
   html:root body.cp .ms-favbar button:active { transform: scale(.92); } html:root body.cp #cp-ranges button:active { transform: scale(.95); }
-  html:root body.cp .ms-favbar { animation: cp-kc-in .24s ease-out both; }
 }
 @keyframes cp-kc-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes cp-bar-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
 @keyframes cp-draw { to { stroke-dashoffset: 0; } }
 @keyframes cp-fl-up { 0% { background: color-mix(in srgb, var(--buy, #1a7f5a) 22%, transparent); } 100% { background: transparent; } }
 @keyframes cp-fl-dn { 0% { background: color-mix(in srgb, var(--sell, #c0392b) 22%, transparent); } 100% { background: transparent; } }
+
+/* The favourites bar's pill and sliding knob (Dec 17, 2026, owner's reference frames: "i want the same effect on the favourite bar"): a soft grey pill with no
+   hard border, round tools, and one white knob that glides to the tool under the pointer (or the pressed one) and rests there; the pill opens from a small
+   one when it appears. The knob is added by `favFx()` in charts-pro.js; the bar's own logic (ms-draw.js) is untouched. */
+html:root body.cp .ms-favbar { gap: 4px; padding: 5px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--au-ink-1) 5.5%, var(--au-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--au-ink-1) 5%, transparent), 0 10px 26px -14px rgb(22 21 22 / 30%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html:root body.cp .ms-favbar > :not(.fx-knob) { position: relative; z-index: 1; }
+html:root body.cp .ms-favbar button { width: 40px; height: 40px; border-radius: 50%; background: transparent !important; box-shadow: none !important; color: var(--au-ink-1); }
+html:root body.cp .ms-favbar button svg { stroke-width: 1.4; }
+html:root body.cp .ms-favbar .grip { width: 16px; min-height: 40px; color: var(--au-ink-3); }
+html:root body.cp .ms-favbar .grip:hover { background: transparent; color: var(--au-ink-1); }
+html:root body.cp .ms-favbar .fx-knob { position: absolute; z-index: 0; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--au-surface-solid, #fff); box-shadow: 0 2px 8px -2px rgb(22 21 22 / 22%), 0 0 0 1px color-mix(in srgb, var(--au-ink-1) 5%, transparent); pointer-events: none; opacity: 0; transform: translate(var(--kx, 0), var(--ky, 0)); }
+html:root body.cp .ms-favbar .fx-knob.on { opacity: 1; }
+@media (pointer: coarse) { html:root body.cp .ms-favbar button, html:root body.cp .ms-favbar .fx-knob { width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:root body.cp .ms-favbar .fx-knob { transition: transform .38s cubic-bezier(.3, 1.25, .45, 1), width .3s ease, opacity .2s ease; }
+  html:root body.cp .ms-favbar:not([hidden]) { animation: cp-fav-open .45s cubic-bezier(.2, .8, .2, 1) both; }
+  html:root body.cp .ms-favbar:not([hidden]) > :not(.fx-knob) { animation: cp-fav-in .3s ease .12s both; }
+  html:root body.cp .ms-favbar button:active { transform: scale(.88); }
+}
+@keyframes cp-fav-open { from { clip-path: inset(0 72% 0 0 round 999px); opacity: .5; } to { clip-path: inset(0 0 0 0 round 999px); opacity: 1; } }
+@keyframes cp-fav-in { from { opacity: 0; } to { opacity: 1; } }

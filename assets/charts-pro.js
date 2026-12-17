@@ -681,6 +681,26 @@
   let ahead = 0;
   $('#cp-wl-list').addEventListener('pointerover', (e) => { const li = e.target.closest('li[data-k]'); clearTimeout(ahead); if (!li) return; const k = li.dataset.k, tf = S.cells[S.act].tf, key = k + '|' + tf; if (CACHE.has(key) || k === S.cells[S.act].k) return; ahead = setTimeout(() => { bars(k, tf, 'n=500').then((B) => keep(key, B)).catch(() => {}); }, 120); });
   $('#cp-wl-add').addEventListener('click', () => { const k = S.cells[S.act].k; if (!S.watch.includes(k)) { S.watch.push(k); save(); wl(); wlQuotes(); note(C.BY[k].label + ' is in the watchlist.'); } else note(C.BY[k].label + ' is already in the watchlist. Open another market, then press this again.'); });
+  // ---- the favourites bar's sliding knob (Dec 17, 2026): one white circle glides to the tool under the pointer, or rests on the pressed one ----
+  function favFx() {
+    const bar = document.getElementById('ms-favbar'); if (!bar) return;
+    let knob = bar.querySelector('.fx-knob');
+    if (!knob) { knob = document.createElement('i'); knob.className = 'fx-knob'; knob.setAttribute('aria-hidden', 'true'); bar.appendChild(knob); }
+    const place = (b) => { if (!b || bar.hidden) { knob.classList.remove('on'); return; } knob.style.width = b.offsetWidth + 'px'; knob.style.height = b.offsetHeight + 'px'; knob.style.setProperty('--kx', b.offsetLeft + 'px'); knob.style.setProperty('--ky', b.offsetTop + 'px'); knob.classList.add('on'); };
+    const rest = () => place(bar.querySelector('button[aria-pressed="true"]'));
+    if (!bar.dataset.fx) {
+      bar.dataset.fx = '1';
+      const at = (e) => e.target.closest && e.target.closest('button[data-dt]');
+      bar.addEventListener('pointerover', (e) => { const b = at(e); if (b) place(b); });
+      bar.addEventListener('pointerleave', rest);
+      bar.addEventListener('focusin', (e) => { const b = at(e); if (b) place(b); });
+      bar.addEventListener('focusout', rest);
+      new MutationObserver(() => { if (!bar.querySelector('.fx-knob')) bar.appendChild(knob); rest(); }).observe(bar, { childList: true });
+    }
+    rest();
+  }
+  new MutationObserver(() => { const b = document.getElementById('ms-favbar'); if (b && !b.dataset.fx) favFx(); }).observe(document.body, { childList: true, subtree: true });
+
   // ---- status bar: ranges, the day's range against a normal day, the clock ----
   function note(t) { const n = $('#cp-note'); n.textContent = t; clearTimeout(note.t); note.t = setTimeout(() => { n.textContent = ''; }, 5000); }
   async function stat() {
