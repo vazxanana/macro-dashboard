@@ -137,7 +137,7 @@ async function handle(req, res, d = {}) {
     const u = acct.u;
     const read = async () => (await store.get(u)) || { strategies: [] };
     if (req.method === 'GET') return res.status(200).json({
-      ...writeResponse(await read()), draftEnabled: require('./_tester-draft.js').enabled(env),
+      ...writeResponse(await read()), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-providers.js').configurations(env).length>0 && require('./_tester-draft.js').enabled(env),
     });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
@@ -147,6 +147,7 @@ async function handle(req, res, d = {}) {
         return res.status(data.error?422:200).json(data);
       } catch { return res.status(422).json({error:'No complete quote window. Check the link, symbol and UTC date, then retry.'}); }
     }
+    if (b.action === 'aiCode') return await require('./_tester-code.js').code(b, env, res, d);
     if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);
     if (b.action === 'history') {
       const record = ((await read()).strategies || []).find((x) => x.id === String(b.id));
