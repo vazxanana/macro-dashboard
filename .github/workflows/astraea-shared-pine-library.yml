@@ -2,7 +2,7 @@ name: Astraea Shared Pine library visual validation
 on:
   push:
     branches: [codex/astraea-shared-pine-library-1217]
-    paths: ['.github/workflows/astraea-shared-pine-library.yml','assets/astraea-mission-control.css','assets/astraea-mission-control.js','tester.html','scripts/tester-browser-smoke.cjs']
+    paths-ignore: ['out/**']
 permissions:
   contents: write
 concurrency:
@@ -21,7 +21,7 @@ jobs:
         run: |
           set -eu
           sh scripts/build.sh
-          node --test tests/hyperion-core.test.cjs tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs tests/astraea-complex-strategies.test.cjs tests/astraea-knowledge.test.cjs tests/tester-api.test.mjs tests/charts-pro.test.mjs
+          node --test tests/hyperion-core.test.cjs tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs tests/astraea-complex-strategies.test.cjs tests/astraea-knowledge.test.cjs tests/tester-api.test.mjs tests/charts-pro.test.mjs tests/cp-strategy.test.mjs tests/pine-compatibility.test.cjs
       - name: Install browser tools
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
