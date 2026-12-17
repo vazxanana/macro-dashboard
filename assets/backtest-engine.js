@@ -557,6 +557,29 @@
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
   const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+  // Explicit per-drawing Fibonacci configuration, with legacy defaults preserved.
+  function fibSettings(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const levels=[], seen=new Set();
+    for (const v of Array.isArray(raw.levels)?raw.levels.slice(0,64):[]) {
+      if (!v || !fin(v.r) || Math.abs(v.r)>1000 || seen.has(v.r)) continue;
+      seen.add(v.r); const q={r:v.r,on:v.on!==false};
+      if (typeof v.color==='string' && /^#[0-9a-f]{6}$/i.test(v.color)) q.color=v.color.toLowerCase();
+      if (typeof v.label==='string') q.label=v.label.slice(0,60);
+      if (Number.isInteger(v.width)&&v.width>=1&&v.width<=5) q.width=v.width;
+      if (['solid','dash','dot'].includes(v.style)) q.style=v.style;
+      levels.push(q);
+    }
+    return {levels,reverse:raw.reverse===true,left:raw.left===true,right:raw.right===true,fill:raw.fill!==false,opacity:fin(raw.opacity)?Math.max(0,Math.min(1,raw.opacity)):.12,prices:raw.prices!==false,labels:['ratio','percent','custom','none'].includes(raw.labels)?raw.labels:'ratio',align:['left','center','right'].includes(raw.align)?raw.align:'left',font:fin(raw.font)?Math.max(8,Math.min(24,Math.round(raw.font))):12,trend:raw.trend!==false,log:raw.log===true};
+  }
+  function fibLevels(d) {
+    const f=fibSettings(d.fib);
+    return f ? f.levels.filter(q=>q.on).sort((a,b)=>a.r-b.r) : (d.fx?FIB_EXT.concat(FIB_LEVELS):FIB_LEVELS).map(r=>({r,on:true}));
+  }
+  function fibPrice(d,r) {
+    const f=d.fib, v=f&&f.reverse?1-r:r;
+    return f&&f.log&&d.p1>0&&d.p2>0?Math.exp(Math.log(d.p2)+(Math.log(d.p1)-Math.log(d.p2))*v):d.p2+(d.p1-d.p2)*v;
+  }
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
       const need = d.type === 'pf' || d.type === 'tri' ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
@@ -564,7 +587,7 @@
       const o = { type: d.type }; for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
       if (DRAW_COLS.includes(d.col) && d.col !== 'draw') o.col = d.col; if (typeof d.cc === 'string' && /^#[0-9a-f]{6}$/i.test(d.cc)) o.cc = d.cc.toLowerCase(); if (typeof d.fc === 'string' && /^#[0-9a-f]{6}$/i.test(d.fc)) o.fc = d.fc.toLowerCase(); if ([2, 3].includes(d.w)) o.w = d.w; if (d.ls === 'dash') o.ls = 'dash'; if (d.type === 'lp' || d.type === 'sp') { const ac = +d.acc, rp = +d.rp; if (Number.isFinite(ac) && ac >= 1 && ac <= 1e9) o.acc = ac; if (Number.isFinite(rp) && rp > 0 && rp <= 100) o.rp = rp; }   /* the position tool's account and risk share (15 Dec 2026), for its size */
       if (d.ext === true && ['t', 'f', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
-      if (d.fx === true && d.type === 'f') o.fx = true; if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
+      if (d.fx === true && d.type === 'f') o.fx = true; if(d.type==='f'&&d.fib&&typeof d.fib==='object')o.fib=fibSettings(d.fib); if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
     return out; }
   // a text shape's words: plain, one line, at most 120 characters
   function textOf(v) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : ''; }
@@ -590,7 +613,7 @@
     if (d.type === 'a' || d.type === 'p') { g.pts = [['a', x1, y1], ['b', x2, y2]]; return g; }
     if (d.type === 'c') { const y1o = Y(d.p1 + d.off), y2o = Y(d.p2 + d.off); if (y1o == null || y2o == null) return null; Object.assign(g, { y1o, y2o }); g.pts = [['a', x1, y1], ['b', x2, y2], ['o', (x1 + x2) / 2, (y1o + y2o) / 2]];
       if (d.ext && x2 !== x1) { const xe = x2 > x1 ? W : 0, k = (y2 - y1) / (x2 - x1); g.xe = xe; g.ye = y2 + k * (xe - x2); g.yeo = y2o + k * (xe - x2); } return g; }
-    if (d.type === 'f') { g.pts = [['a', x1, y1], ['b', x2, y2]]; g.fx1 = Math.min(x1, x2); g.fx2 = d.ext ? Math.max(W, x1, x2) : Math.max(x1, x2); g.lv = (d.fx ? FIB_EXT.concat(FIB_LEVELS) : FIB_LEVELS).map((r) => [r, y2 + (y1 - y2) * r]); return g; }
+    if (d.type === 'f') { g.pts = [['a', x1, y1], ['b', x2, y2]]; g.fx1 = d.fib?.left ? Math.min(0,x1,x2) : Math.min(x1,x2); g.fx2 = (d.fib ? d.fib.right : d.ext) ? Math.max(W,x1,x2) : Math.max(x1,x2); g.lv = fibLevels(d).map(q=>[q.r,Y(fibPrice(d,q.r)),q]).filter(v=>fin(v[1])); return g; }
     if (d.type === 't') { g.pts = [['a', x1, y1], ['b', x2, y2]]; if (d.ext && x2 !== x1) { const k = (y2 - y1) / (x2 - x1), xe = x2 > x1 ? W : 0; g.xe = xe; g.ye = y2 + k * (xe - x2); } return g; }
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; g.pts = [['c11', x1, y1], ['c22', x2, y2], ['c12', x1, y2], ['c21', x2, y1], ['ep1', mx, y1], ['ep2', mx, y2], ['et1', x1, my], ['et2', x2, my]]; return g; }
   const segD = (xp, yp, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((xp - ax) * dx + (yp - ay) * dy) / L2)) : 0; return Math.hypot(xp - (ax + u * dx), yp - (ay + u * dy)); };
@@ -710,6 +733,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, FIB_LEVELS, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, FIB_LEVELS, fibSettings, fibLevels, fibPrice, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
