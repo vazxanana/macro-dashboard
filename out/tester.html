@@ -131,7 +131,8 @@
   .lab .lab-steps i { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 8px; background: var(--lab-acc-soft); font: 700 12px var(--sans); font-style: normal; color: var(--lab-acc-hi); }
   .lab .lab-steps b { display: block; margin: 4px 0 3px; font: 600 14px/1.25 var(--sans); color: var(--lab-ink); }
   .lab .lab-steps small { display: block; color: var(--lab-dim); font: 400 12.5px/1.4 var(--sans); }
-  @media (max-width: 760px) { .lab .lab-steps { grid-template-columns: minmax(0, 1fr); } .lab .lab-steps li { border-right: 0; border-bottom: 1px solid var(--lab-line); } .lab .lab-steps li:last-child { border-bottom: 0; } }
+  @media (max-width: 760px) { .lab .lab-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lab .lab-steps li { padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--lab-line); } .lab .lab-steps li:nth-child(odd) { border-right: 1px solid var(--lab-line); } .lab .lab-steps li:nth-last-child(-n+2) { border-bottom: 0; } .lab .lab-steps small { display: none; } .lab .lab-steps b { font-size: 13px; } }
+  .lab p.sub { color: var(--lab-dim); }
 </style>
 <style>
   .tt { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
@@ -213,6 +214,29 @@
 .deskLinks button{cursor:pointer;padding:9px 13px;background:var(--lab-card);border:1px solid var(--lab-line);color:var(--lab-ink);border-radius:8px}
 .deskLinks button:is(:hover,:focus-visible){border-color:var(--lab-acc);color:var(--lab-acc-hi)}
 @media(max-width:680px){.deskMetrics{grid-template-columns:1fr 1fr}.lab #studio{padding:12px}}
+
+  /* Athos tabs (17 Dec 2026, owner: "separate organised tab or sub menus to navigate"): Test, Tools, Challenge, Saved. The panels keep their ids;
+     a tab only hides the cards of the other tabs. Under 960 px the Test tab shows one of Setup / Chart / Results at a time. */
+  .lab .at { margin: 0 0 18px; }
+  .lab .at-main { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; border: 1px solid var(--lab-line); border-radius: 14px; background: var(--lab-card); width: fit-content; max-width: 100%; }
+  .lab .at-main button, .lab .at-main a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: transparent; color: var(--lab-dim); font: 600 14px var(--sans); text-decoration: none; cursor: pointer; }
+  .lab .at-main button[aria-selected="true"] { background: var(--lab-ink); color: #050404; }
+  .lab .at-main button:not([aria-selected="true"]):hover, .lab .at-main a:hover { color: var(--lab-ink); background: var(--lab-tile); }
+  .lab .at-main a { margin-left: 6px; border-left: 1px solid var(--lab-line); border-radius: 0 10px 10px 0; }
+  .lab .at-main :focus-visible, .lab .at-sub :focus-visible { outline: 2px solid var(--lab-acc-hi); outline-offset: 2px; }
+  .lab .at-sub { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+  .lab .at-sub[hidden], .lab [data-tab][hidden] { display: none !important; }
+  .lab .at-sub button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--lab-line); background: var(--lab-tile); color: var(--lab-ink); font: 600 13px var(--sans); cursor: pointer; }
+  .lab .at-sub button:hover { border-color: var(--lab-acc); color: var(--lab-acc-hi); }
+  .lab .at-sub button[aria-pressed="true"] { background: var(--lab-acc-soft); border-color: var(--lab-acc); color: var(--lab-acc-hi); }
+  .lab #app:not([data-tab="test"]) .grid, .lab .grid.one { grid-template-areas: none; grid-template-columns: minmax(0, 1fr); }
+  .lab #tools .meta { margin: 0 0 6px; }
+  .lab #tools, .lab #tools details { min-width: 0; }
+  @media (max-width: 960px) {
+    .lab .grid[data-sub="setup"] #studio, .lab .grid[data-sub="setup"] #out, .lab .grid[data-sub="chart"] #setup, .lab .grid[data-sub="chart"] #out,
+    .lab .grid[data-sub="results"] #setup, .lab .grid[data-sub="results"] #studio { display: none; }
+    .lab .at-main { width: 100%; } .lab .at-main button { flex: 1 1 0; padding: 0 8px; justify-content: center; } .lab .at-main a { flex: 1 1 100%; margin: 4px 0 0; border-left: 0; justify-content: center; }
+  }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -246,12 +270,23 @@
       <li><i>3</i><b>Check the unseen part</b><small>Walk-forward and the reserve period</small></li>
       <li><i>4</i><b>Read the verdict</b><small>Trades, n and t before you trust a number</small></li>
     </ol>
-    <nav class="lab-jumps" aria-label="Tester sections">
-      <a href="#setup">Setup</a><a href="#out">Results</a><a href="#strategies">Saved strategies</a><a href="#advanced">Advanced</a><a href="/edge-lab.html">Research studies</a>
-    </nav>
-    <nav class="deskLinks" aria-label="Lab tools"><button type="button" data-panel="setup">Builder</button><button type="button" data-panel="studio">Chart</button><button type="button" data-panel="pineLab">Pine</button><button type="button" data-panel="indicatorEditor">Crossovers</button><button type="button" data-panel="ideaPanel">AI</button><button type="button" data-panel="openPython">Python</button><button type="button" data-panel="optbox">Optimise</button><button type="button" data-panel="brokerLab">cTrader</button><button type="button" data-panel="limits">Challenge</button><button type="button" data-panel="strategies">Saved</button></nav>
-    <div class="grid">
-      <section class="card" id="setup" aria-label="Setup">
+    <div class="at" id="athosTabs">
+      <div class="at-main" role="tablist" aria-label="Athos sections">
+        <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true">Test</button>
+        <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1">Tools</button>
+        <button type="button" role="tab" id="tab-challenge" data-tab="challenge" aria-controls="athosGrid" aria-selected="false" tabindex="-1">Challenge</button>
+        <button type="button" role="tab" id="tab-saved" data-tab="saved" aria-controls="athosGrid" aria-selected="false" tabindex="-1">Saved</button>
+        <a class="at-link" href="/edge-lab.html">Research studies</a>
+      </div>
+      <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test views">
+        <button type="button" data-sub="setup" aria-pressed="true">Setup</button><button type="button" data-sub="chart" aria-pressed="false">Chart</button><button type="button" data-sub="results" aria-pressed="false">Results</button>
+      </nav>
+      <nav class="at-sub" id="sub-tools" data-for="tools" aria-label="Tools" hidden>
+        <button type="button" data-open="advanced">Advanced</button><button type="button" data-open="research">Discover</button><button type="button" data-open="openPython">Python</button><button type="button" data-open="optbox">Optimise</button><button type="button" data-open="ideaPanel">AI</button><button type="button" data-open="pineLab">Pine</button><button type="button" data-open="indicatorEditor">Crossovers</button><button type="button" data-open="brokerLab">cTrader</button>
+      </nav>
+    </div>
+    <div class="grid" id="athosGrid">
+      <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
         <div class="row2">
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
@@ -288,6 +323,33 @@
           <button class="btn" id="cancelPythonRun" type="button" hidden>Cancel Python test</button>
            <p class="meta">Your settings will stay here while you review <a href="#out">Results</a>.</p>
         </div>
+      </section>
+      <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
+  <div class="deskTitle"><strong>Market replay</strong><span id="seriesName">Last completed test</span></div>
+  <div class="deskMetrics" id="deskMetrics"><span>Trades <b>—</b></span><span>Return <b>—</b></span><span>Win rate <b>—</b></span><span>Drawdown <b>—</b></span></div>
+  <div id="priceDesk">Run a test to inspect candles, entries and exits.</div>
+  <div id="deskInfo" class="meta"></div>
+  <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
+</section>
+      <section class="card" aria-label="Results" aria-live="polite" id="out" data-tab="test" data-sub="results"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Results</h2><p class="meta">Run a test to see the summary. The trade list and exports appear here when the run finishes.</p></section>
+      <details class="card work-section" id="limits" data-tab="challenge" hidden>
+        <summary>Challenge simulator · closed balance and equity</summary><label class="fl">Monitor<select id="monitorMode"><option value="closed">Closed balance</option><option value="equity">Floating equity at candle closes</option></select></label><p class="meta">Equity mode checks each candle close and exit against the daily opening balance and fixed or peak equity floor. Uses bar timestamps and estimates accrued costs. Intrabar breaches may be missed. Full exits only.</p>
+        <p class="meta">Illustrative rules only. Limits are percentages of starting capital. Daily loss resets at local midnight. The overall floor can follow peak closed balance. Counts entry days on completed trades. Skips forced end exits. Intrabar losses and firm-specific rules are outside this check.</p>
+        <div class="row2">
+          <label class="fl"><span>Daily loss %</span><input type="number" id="dailyCap" value="5" step="any"></label>
+          <label class="fl"><span>Overall loss %</span><input type="number" id="totalCap" value="10" step="any"></label>
+          <label class="fl"><span>Profit target %</span><input type="number" id="goalPct" value="10" step="any"></label>
+          <label class="fl"><span>Minimum days</span><input type="number" id="minDays" value="4"></label>
+          <label class="fl"><span>Reset zone</span><select id="zone"><option>UTC</option><option>Europe/London</option><option>Europe/Prague</option><option>America/New_York</option></select></label>
+          <label class="fl"><span>Overall floor</span><select id="floorType"><option value="fixed">Fixed</option><option value="trail">Trailing</option></select></label>
+        </div>
+        <button class="btn" id="challenge" type="button">Check last result</button>
+        <p class="meta" id="challengeStatus" role="status"></p>
+      </details>
+      </div>
+      <section class="card" id="tools" data-tab="tools" hidden aria-label="Tools">
+        <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></i>Tools</h2>
+        <p class="meta">Extra ways to build and check a rule. Everything here feeds the same Setup and Results.</p>
         <details class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
           <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
@@ -390,13 +452,6 @@
           <div id="pfOut"></div>
         </div>
         </details>
-      </section>
-      <div class="lab-stack lab-results"><section class="card" id="studio">
-  <div class="deskTitle"><strong>Market replay</strong><span id="seriesName">Last completed test</span></div>
-  <div class="deskMetrics" id="deskMetrics"><span>Trades <b>—</b></span><span>Return <b>—</b></span><span>Win rate <b>—</b></span><span>Drawdown <b>—</b></span></div>
-  <div id="priceDesk">Run a test to inspect candles, entries and exits.</div>
-  <div id="deskInfo" class="meta"></div>
-  <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
   <details class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
     <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
@@ -425,24 +480,8 @@ plot(ta.sma(close, 21))</textarea>
     <label class="fl">Compare fills in chronological order · CSV header time_ms,side,entry,exit · buy or sell<input type="file" id="fillFile" accept=".csv"></label>
     <p class="meta" role="status" id="fillStatus"></p>
   </details>
-</section>
-      <section class="card" aria-label="Results" aria-live="polite" id="out"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Results</h2><p class="meta">Run a test to see the summary. The trade list and exports appear here when the run finishes.</p></section>
-      <details class="card work-section" id="limits">
-        <summary>Challenge simulator · closed balance and equity</summary><label class="fl">Monitor<select id="monitorMode"><option value="closed">Closed balance</option><option value="equity">Floating equity at candle closes</option></select></label><p class="meta">Equity mode checks each candle close and exit against the daily opening balance and fixed or peak equity floor. Uses bar timestamps and estimates accrued costs. Intrabar breaches may be missed. Full exits only.</p>
-        <p class="meta">Illustrative rules only. Limits are percentages of starting capital. Daily loss resets at local midnight. The overall floor can follow peak closed balance. Counts entry days on completed trades. Skips forced end exits. Intrabar losses and firm-specific rules are outside this check.</p>
-        <div class="row2">
-          <label class="fl"><span>Daily loss %</span><input type="number" id="dailyCap" value="5" step="any"></label>
-          <label class="fl"><span>Overall loss %</span><input type="number" id="totalCap" value="10" step="any"></label>
-          <label class="fl"><span>Profit target %</span><input type="number" id="goalPct" value="10" step="any"></label>
-          <label class="fl"><span>Minimum days</span><input type="number" id="minDays" value="4"></label>
-          <label class="fl"><span>Reset zone</span><select id="zone"><option>UTC</option><option>Europe/London</option><option>Europe/Prague</option><option>America/New_York</option></select></label>
-          <label class="fl"><span>Overall floor</span><select id="floorType"><option value="fixed">Fixed</option><option value="trail">Trailing</option></select></label>
-        </div>
-        <button class="btn" id="challenge" type="button">Check last result</button>
-        <p class="meta" id="challengeStatus" role="status"></p>
-      </details>
-      </div>
-      <section class="card" id="strategies" aria-labelledby="strategies-title">
+      </section>
+      <section class="card" id="strategies" data-tab="saved" hidden aria-labelledby="strategies-title">
           <h2 class="ch" id="strategies-title"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
           <label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label>
           <div class="saved-actions"><button class="btn" id="save" type="button">Save as new strategy</button>
@@ -1012,13 +1051,36 @@ plot(ta.sma(close, 21))</textarea>
       info.textContent='Compared '+Math.min(rows.length,r.trades.length)+' rows · '+different+' differences'+(first?' starting at trade '+first:'')+' · '+Math.abs(rows.length-r.trades.length)+' unmatched · max entry / exit price differences '+maxEntry.toPrecision(5)+' / '+maxExit.toPrecision(5)+'. Costs and exit times excluded.';
     }catch(e){info.textContent=e.message;}
   };
-  document.querySelectorAll('.deskLinks button[data-panel]').forEach(function(btn){
+  // The tabs (17 Dec 2026): Test, Tools, Challenge, Saved. A tab hides the cards of the others; a sub-menu picks one view (Test) or opens one tool.
+  var TABS=['test','tools','challenge','saved'], tabNow='test', subNow='setup', G=$('#athosGrid'), phone=window.matchMedia('(max-width: 960px)');
+  function athosGo(tab, sub, noScroll){
+    if(TABS.indexOf(tab)<0)tab='test';
+    tabNow=tab; if(tab==='test')subNow=sub||subNow;
+    $('#app').dataset.tab=tab; G.dataset.sub=subNow;
+    document.querySelectorAll('[data-tab]').forEach(function(el){if(el.getAttribute('role')==='tab')return; el.hidden=el.dataset.tab!==tab;});
+    document.querySelectorAll('.at-main [role=tab]').forEach(function(b){var on=b.dataset.tab===tab;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
+    document.querySelectorAll('.at-sub').forEach(function(n){n.hidden=n.dataset.for!==tab;});
+    document.querySelectorAll('#sub-test button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sub===subNow);});
+    if(tab==='test'&&sub&&!noScroll&&!phone.matches){var t=document.querySelector('[data-tab=test][data-sub='+subNow+']'); if(t)t.scrollIntoView({block:'start',behavior:'smooth'});}
+    if(!noScroll&&phone.matches)window.scrollTo({top:Math.max(0,$('#athosTabs').getBoundingClientRect().top+window.scrollY-8)});
+  }
+  window.athosGo=athosGo;
+  document.querySelectorAll('.at-main [role=tab]').forEach(function(b,i,all){
+    b.onclick=function(){athosGo(b.dataset.tab);};
+    b.onkeydown=function(e){var k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(!k)return; var n=all[(i+k+all.length)%all.length]; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
+  });
+  document.querySelectorAll('#sub-test button').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
+  document.querySelectorAll('#sub-tools button[data-open]').forEach(function(btn){
     btn.onclick=function(){
-      var el=document.getElementById(btn.dataset.panel);
+      var el=document.getElementById(btn.dataset.open); if(!el)return;
       for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
-      el.scrollIntoView({block:'start'});
+      el.scrollIntoView({block:'start',behavior:'smooth'}); var sm=el.querySelector('summary'); if(sm)sm.focus({preventScroll:true});
     };
   });
+  var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test','results'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved']};
+  function fromHash(){var h=(location.hash||'').slice(1), m=HASH[h]; if(m){athosGo(m[0],m[1],true);var el=document.getElementById(h); if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true; el.scrollIntoView({block:'start'});}}}
+  window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash();
+  $('#applyDraft').addEventListener('click',function(){athosGo('test','setup');});
   function run(file,brokerLabel) {
     if (!(file instanceof File)) file=null;
     S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value;
@@ -1037,7 +1099,7 @@ plot(ta.sma(close, 21))</textarea>
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; render(r); paintDesk(r); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; render(r); paintDesk(r); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
       .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; });
   }
