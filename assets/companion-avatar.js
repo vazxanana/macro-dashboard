@@ -66,3 +66,45 @@ function make(saturn){
 }
 window.AureumCompanionAvatar=Object.freeze({make});
 })();
+
+/* Atassa's ICT console shares the existing companion assets on every page. */
+(function(){
+'use strict';
+if(window.AureumAtassaICT)return;
+const state={output:null,status:null};
+const make=(tag,value)=>{const e=document.createElement(tag);if(value!=null)e.textContent=value;return e;};
+const stringify=x=>JSON.stringify(x,null,2);
+function summary(tool,result){
+ if(result&&typeof result==='object'){
+  const take={};for(const k of ['verdict','note','pr','number','branch','applied','window','stats','live','proposed','delta','combined','markets','params','checks'])if(result[k]!==undefined)take[k]=result[k];
+  if(Object.keys(take).length)return tool+' completed. '+JSON.stringify(take).slice(0,2200)+' Full result in ICT control panel.';
+ }
+ return tool+' completed. '+JSON.stringify(result).slice(0,2200)+' Full result in ICT control panel.';
+}
+async function execute(action,api){
+ const x=await api({action:'atassaTool',tool:action.tool,args:action.args||{}});
+ if(state.output){state.output.textContent=stringify(x.result);state.output.parentElement.open=true;}
+ if(state.status)state.status.textContent='Completed: '+action.tool;
+ return summary(action.tool,x.result);
+}
+function defaults(schema){const result={};for(const k of schema?.required||[]){const p=schema.properties?.[k]||{};result[k]=p.default??p.enum?.[0]??(p.type==='array'?[]:p.type==='object'?{}:p.type==='integer'||p.type==='number'?p.minimum??0:p.type==='boolean'?false:'');}return result;}
+function mount(panel,api){
+ const box=make('details');box.className='atassa-ict';box.append(make('summary','Atassa · ICT control'));
+ const note=make('small','Research, compare, read strategy files, submit changes and revert through the guarded ICT workflow. Paper/demo only. No other accounts or live orders.');
+ const select=make('select');select.setAttribute('aria-label','ICT operation');const description=make('small'),args=make('textarea','{}');args.setAttribute('aria-label','ICT operation JSON arguments');args.spellcheck=false;
+ const run=make('button','Execute ICT operation'),load=make('button','Load available controls'),open=make('button','Open ICT desk');for(const b of [run,load,open])b.type='button';
+ const status=make('small','Open the controls to load your current permissions.'),out=make('pre');out.setAttribute('role','status');
+ const outputBox=make('details');outputBox.append(make('summary','Full tool result'),out);
+ state.output=out;state.status=status;let tools=[],busy=false;run.disabled=true;
+ function change(){const t=tools.find(t=>t.name===select.value);if(!t)return;description.textContent=t.description;args.value=stringify(defaults(t.inputSchema));run.disabled=false;}
+ select.onchange=change;
+ async function refresh(){if(busy)return;busy=true;run.disabled=load.disabled=true;try{const x=await api({action:'atassaTools'});tools=x.tools||[];select.replaceChildren(...tools.map(t=>{const opt=make('option',t.title||t.name);opt.value=t.name;return opt;}));status.textContent=x.apply?'ICT change controls available · guarded apply/revert':'ICT controls loaded · direct apply disabled';change();}catch(e){status.textContent=e.message;}finally{busy=false;load.disabled=false;run.disabled=!tools.length;}}
+ load.onclick=refresh;box.addEventListener('toggle',()=>{if(box.open&&!tools.length)refresh();});open.onclick=()=>location.assign('/#ict');
+ run.onclick=async()=>{if(busy)return;const t=tools.find(t=>t.name===select.value);if(!t)return;let a;try{a=JSON.parse(args.value);if(!a||typeof a!=='object'||Array.isArray(a))throw Error('Enter a JSON object.');}catch(e){status.textContent=e.message;return;}
+  const confirmed=t.requiresConfirmation===true;if(confirmed&&!window.confirm('Submit '+t.name+' using the exact JSON arguments in the editor? Existing ICT permission checks, research evidence and guarded PR review still apply.'))return;
+  busy=true;run.disabled=load.disabled=true;status.textContent='Running '+t.name+'…';try{const x=await api({action:'atassaTool',tool:t.name,args:a,...(confirmed?{confirmed:true}:{})});out.textContent=stringify(x.result);outputBox.open=true;status.textContent='Completed: '+t.name;}catch(e){status.textContent=e.message;}finally{busy=false;run.disabled=load.disabled=false;}
+ };
+ box.append(note,open,load,select,description,args,run,status,outputBox);panel.append(box);
+}
+window.AureumAtassaICT=Object.freeze({mount,execute});
+})();
