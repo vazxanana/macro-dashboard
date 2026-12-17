@@ -863,18 +863,18 @@ html:root body :is(.chip, .tag, .pill):not([class*="buy"]):not([class*="sell"]) 
 /* Haze, the whole site (3 Dec 2026, owner: "the whole website"): what the mock-up does on every page.
    A selected tab or a pressed choice in a group is the white pill (the light ink pill in the light sets); buy / sell choices keep
    their own colours. The repeated :root outranks the Lumen rule of pressed buttons, whose selector is longer; the two :not(#id) outrank a page's own ID rule for its chips. */
-html:root:root:root:root:root:root:root:root:root:root body :is([role="tablist"] > [role="tab"][aria-selected="true"], [role="group"] > button[aria-pressed="true"]):not([data-v="buy"]):not([data-v="sell"]):not([class*="buy"]):not([class*="sell"]):not(#hz-a):not(#hz-b) {
+html:root:root:root:root:root:root:root:root:root:root body:not([data-astraea-native]) :is([role="tablist"] > [role="tab"][aria-selected="true"], [role="group"] > button[aria-pressed="true"]):not([data-v="buy"]):not([data-v="sell"]):not([class*="buy"]):not([class*="sell"]):not(#hz-a):not(#hz-b) {
   background: var(--hz-on) !important; background-color: var(--hz-on) !important; color: var(--hz-on-ink) !important;
   box-shadow: var(--hz-on-shadow) !important; border-color: transparent !important; border-radius: 999px !important;
 }
-html:root:root:root:root:root:root:root:root:root:root body :is([role="tablist"] > [role="tab"][aria-selected="true"], [role="group"] > button[aria-pressed="true"]):not([data-v="buy"]):not([data-v="sell"]):not([class*="buy"]):not([class*="sell"]):not(#hz-a):not(#hz-b) :is(svg, small, b, span) { color: inherit !important; }
+html:root:root:root:root:root:root:root:root:root:root body:not([data-astraea-native]) :is([role="tablist"] > [role="tab"][aria-selected="true"], [role="group"] > button[aria-pressed="true"]):not([data-v="buy"]):not([data-v="sell"]):not([class*="buy"]):not([class*="sell"]):not(#hz-a):not(#hz-b) :is(svg, small, b, span) { color: inherit !important; }
 html:root:root body [role="tablist"] > [role="tab"] { border-radius: 999px; }
 /* the side pages' header as in the mock-up: the place switch centred in the bar (the Desk centres its own) */
 @media (min-width: 1300px) {
   html:root body header.top .check > nav.hdr-sw { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; }
 }
 /* page titles: large, medium weight, tight (the mock-up's headline) */
-html:root body:not(:has(#v-home)) main h1:not(#vlib-doc h1):not(.gate h1) { font-size: clamp(34px, 3.4vw, 48px) !important; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+html:root body:not([data-astraea-native]):not(:has(#v-home)) main h1:not(#vlib-doc h1):not(.gate h1) { font-size: clamp(34px, 3.4vw, 48px) !important; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
 /* phones, on the Desk: the place switch is a row of dots; the place you are is a longer white dot, not a white pill */
 @media (max-width: 900px) {
   html:root:root:root body:has(#v-home) .hdr-sw a:is(.on, [aria-current="page"]) { background: none !important; background-color: transparent !important; box-shadow: none !important; }
@@ -993,7 +993,7 @@ html:root:root body :is(input:not([type="checkbox"]):not([type="radio"]):not([ty
    placed, so they only get the ring. The position is set with no weight (:where), so a page that makes a panel sticky keeps it. */
 :where(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .tile-s, .vc, .hz-chart, .hs-card, .pf-hero) { position: relative; }
 html:root:root body :is(.hz-chart, .hs-card, .pf-hero) { box-shadow: var(--cx-edge), var(--au-shadow); }
-html:root:root body :is(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .tile-s, .vc, .hz-chart, .hs-card, .pf-hero, .mk-pop, .menu-body, .me-pop):not(.h-go-i)::after {
+html:root:root body:not([data-astraea-native]) :is(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .tile-s, .vc, .hz-chart, .hs-card, .pf-hero, .mk-pop, .menu-body, .me-pop):not(.h-go-i)::after {
   content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 1;
   background: var(--cx-rim);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
