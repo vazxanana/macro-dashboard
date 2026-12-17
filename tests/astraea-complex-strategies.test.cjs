@@ -42,3 +42,41 @@ test('malformed or oversized lengths produce explicit errors instead of NaN or r
  for(const length of [0,-1,1.5,1000000])assert.throws(()=>run('indicator("Invalid period")\nplot(ta.sma(close,'+length+'))'),/integer from 1 to 5000/);
  assert.throws(()=>run('indicator("Expensive")\nplot(ta.highest(close,5000))'),/too long/);
 });
+
+function executionFixture(changes={}){return Array.from({length:80},(_,i)=>({time:1700006400+i*60,open:100,high:100.2,low:99.8,close:100,...changes[i]}));}
+function execute(source,B){return P.run('pine','strategy("Execution stress")\n'+source,B,{atrN:14,stopK:1.5}).strategy;}
+function bracket(dir,stop,target,extra=''){return 'if bar_index == 20\n    strategy.entry("L",strategy.'+dir+extra+')\n    strategy.exit("X","L",stop='+stop+',limit='+target+')';}
+test('long and short gap-open target precedes an opposing intrabar stop',()=>{
+ for(const dir of ['long','short']){
+  const long=dir==='long',stop=long?98:102,target=long?102:98,open=long?103:97;
+  const r=execute(bracket(dir,stop,target),executionFixture({22:{open,high:104,low:96,close:100}}));
+  assert.equal(r.trades.length,1);assert.equal(r.trades[0].why,'target');assert.equal(r.trades[0].exit,open);
+ }
+});
+test('same-candle ambiguous bracket respects stop first, while gapped stops fill at open',()=>{
+ for(const dir of ['long','short']){
+  const long=dir==='long',stop=long?98:102,target=long?102:98;
+  let r=execute(bracket(dir,stop,target),executionFixture({21:{high:104,low:96}}));assert.equal(r.trades[0].why,'stop');assert.equal(r.trades[0].exit,stop);
+  const open=long?97:103;r=execute(bracket(dir,stop,target),executionFixture({22:{open,high:104,low:96}}));assert.equal(r.trades[0].why,'stop');assert.equal(r.trades[0].exit,open);
+ }
+});
+test('invalid or crossed initial bracket cannot create a fictitious profitable stop',()=>{
+ for(const [dir,stop,target] of [['long',101,103],['short',99,97],['long',98,99],['short',102,101]]){
+  const r=execute(bracket(dir,stop,target),executionFixture());assert.equal(r.trades.length,0);assert.equal(r.skipped,1);
+ }
+});
+test('limit order cannot claim a same-bar TP that may have occurred before its entry',()=>{
+ const B=executionFixture({21:{open:100,high:104,low:98.5,close:100},22:{open:100,high:104,low:99.5,close:100}});
+ const r=execute(bracket('long',98,102,',limit=99'),B);assert.equal(r.trades.length,1);assert.equal(r.trades[0].entry,99);assert.equal(r.trades[0].j,22);
+});
+test('unsupported advanced order semantics fail explicitly',()=>{
+ const B=executionFixture();
+ assert.throws(()=>execute(bracket('long',98,102,',limit=99,stop=101'),B),/Stop-limit/);
+ for(const param of ['qty_percent=50','qty=1','trail_offset=10']){
+  assert.throws(()=>execute('if bar_index == 20\n    strategy.entry("L",strategy.long)\n    strategy.exit("X","L",stop=98,'+param+')',B),/Partial or trailing/);
+ }
+});
+test('invalid reversal preserves original position',()=>{
+ const r=execute(bracket('long',98,102)+'\nif bar_index == 22\n    strategy.entry("S",strategy.short)\n    strategy.exit("XS","S",stop=98,limit=97)',executionFixture({25:{high:103}}));
+ assert.equal(r.trades.length,1);assert.equal(r.trades[0].dir,1);assert.equal(r.trades[0].why,'target');
+});
