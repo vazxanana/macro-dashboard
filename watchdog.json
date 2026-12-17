@@ -1,16 +1,23 @@
 {
- "at": "2026-12-17T15:10:56.000Z",
- "status": "ok",
- "problems": [],
- "snapshotAt": "2026-12-17T15:07:35.000Z",
+ "at": "2026-12-17T16:03:25.000Z",
+ "status": "problem",
+ "problems": [
+  {
+   "id": "ict",
+   "text": "ICT desk stopped: last round 47 min ago (expected about every 35 min, alert after 45 min)"
+  }
+ ],
+ "snapshotAt": "2026-12-17T15:55:23.000Z",
  "errStreak": {},
  "healthSent": {
-  "key": "",
-  "at": "2026-12-12T02:52:38.000Z",
-  "items": []
+  "key": "ict",
+  "at": "2026-12-17T16:03:25.000Z",
+  "items": [
+   "ICT desk stopped: last round 47 min ago (expected about every 35 min, alert after 45 min)"
+  ]
  },
  "lastAlert": {
-  "at": "2026-12-12T02:52:38.000Z",
-  "title": "Council back"
+  "at": "2026-12-17T16:03:25.000Z",
+  "title": "ICT desk stopped: last round 47 min ago (expected about e…"
  }
 }
