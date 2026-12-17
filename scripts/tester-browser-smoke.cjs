@@ -59,10 +59,22 @@ for(const width of [1366,390]){
  if(width===1366){
    const chart=await q('#studio').boundingBox(),setup=await q('#setup').boundingBox(),nav=await q('#athosTabs').boundingBox();
    assert.ok(chart&&setup&&nav&&nav.x<chart.x&&chart.x<setup.x,'desktop chart-first layout with separate inspector');
+   assert.ok(chart.width>=600,'chart gets meaningful laptop width');
+   await q('#inspectorToggle').click();
+   assert.equal(await q('#setup').isVisible(),false);
+   const expanded=await q('#studio').boundingBox();
+   assert.ok(expanded.width>chart.width+200,'focus mode frees inspector space');
+   await q('#inspectorToggle').click();
+   assert.equal(await q('#setup').isVisible(),true);
+   const header=await q('.astraea-pagehead').boundingBox(),metrics=await q('#kpis').boundingBox();
+   assert.ok(header.height<85,'compact command bar');
+   assert.ok(metrics.height<95,'compact metric strip');
+
    assert.equal(await q('.metric-icon:visible').count(),5);
  }
  if(process.env.ASTRAEA_SCREENSHOTS){fs.mkdirSync(process.env.ASTRAEA_SCREENSHOTS,{recursive:true});await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/backtest-'+width+'.png',animations:'disabled'});}
 
+ const riskGroup=q('#setup [data-section=risk]');await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),false);await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),true);
  await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
  await q('#aiAllowance > summary').click();
  await q('#aiDayLeft').filter({hasText:'$0.100 / $0.100'}).waitFor();

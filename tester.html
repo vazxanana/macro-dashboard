@@ -723,7 +723,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden>
-    <header class="astraea-pagehead"><div class="terminal-heading"><span class="terminal-kicker">AUREUM / STRATEGY RESEARCH</span><h1>Astraea <span class="terminal-version">WORKBENCH</span></h1><p id="workspaceView">Backtest workspace</p></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
+    <header class="astraea-pagehead"><div class="terminal-heading"><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -740,16 +740,16 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         <button type="button" role="tab" id="tab-saved" data-tab="saved" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h10v16l-5-3-5 3z"/></svg>Library</button>
         <a class="at-link" href="/edge-lab.html"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3v6L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3M8 3h8"/></svg>Research studies</a>
       </div>
-      <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test views">
-        <button type="button" data-sub="setup" aria-pressed="true">Setup</button><button type="button" data-sub="chart" aria-pressed="false">Chart</button><button type="button" data-sub="results" aria-pressed="false">Results</button>
-      </nav>
+
       <nav class="at-sub" id="sub-tools" data-for="tools" aria-label="Tools" hidden>
         <button type="button" data-open="advanced">Advanced</button><button type="button" data-open="research">Discover</button><button type="button" data-open="openPython">Python</button><button type="button" data-open="optbox">Optimise</button><button type="button" data-open="ideaPanel">AI</button><button type="button" data-open="pineLab">Pine</button><button type="button" data-open="indicatorEditor">Crossovers</button><button type="button" data-open="brokerLab">cTrader</button>
       </nav><div class="terminal-nav-foot"><span class="terminal-dot"></span><span>Research environment<br><small>Historical simulation</small></span></div>
     </div>
     <section class="workspace-context" id="workspaceContext" aria-label="Current strategy setup">
       <div class="context-info"><b id="contextRule">Current strategy</b><span class="context-chip" id="contextMarket">Market —</span><span class="context-chip" id="contextFrame">Timeframe —</span><span class="context-chip" id="contextRisk">Risk —</span></div>
-      <div class="context-actions"><button class="btn small" id="contextSetup" type="button">Edit setup</button><button class="btn small" id="contextSaved" type="button">Strategy library</button></div>
+      <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test views">
+        <button type="button" data-sub="setup" aria-pressed="true">Setup</button><button type="button" data-sub="chart" aria-pressed="false">Chart</button><button type="button" data-sub="results" aria-pressed="false">Results</button>
+      </nav><div class="context-actions"><button class="btn small" id="contextSetup" type="button">Edit setup</button><button class="btn small" id="contextSaved" type="button">Strategy library</button></div>
     </section>
     <p class="lead" id="lead" data-tab="test" role="status"></p>
     <div class="note-bar stale-bar" id="staleBar" role="status" hidden><b>Out of date.</b><span>Setup has changed since this result.</span><button type="button" class="btn small" id="staleRun">Run again</button></div>
@@ -760,15 +760,15 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <div class="grid" id="athosGrid" role="tabpanel" aria-labelledby="tab-test">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Experiment settings</h2>
-        <fieldset class="setup-group"><legend>Market &amp; dataset</legend>
+        <details class="inspector-section" data-section="data" open><summary>Market &amp; dataset</summary><fieldset class="setup-group" aria-label="Market &amp; dataset">
         <div class="row2">
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
           <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
           <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="since2020">Since 2020</option></select></label>
           <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
         </div>
-        </fieldset>
-        <fieldset class="setup-group"><legend>Strategy logic</legend>
+        </fieldset></details>
+        <details class="inspector-section" data-section="logic" open><summary>Strategy logic</summary><fieldset class="setup-group" aria-label="Strategy logic">
         <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
         <p class="meta" id="what"></p>
         <div class="row2" id="params"></div>
@@ -780,16 +780,16 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
           <p class="meta">Use only code you have reviewed. It runs in the browser with a 15-second timeout, not in an isolated sandbox. The first run loads the Python runtime (about 10 MB).</p>
         </div>
-        </fieldset>
-        <fieldset class="setup-group"><legend>Exit model</legend>
+        </fieldset></details>
+        <details class="inspector-section" data-section="exits" open><summary>Exit model</summary><fieldset class="setup-group" aria-label="Exit model">
         <div class="row2">
           <label class="fl"><span>Stop (ATR ×)</span><input id="stopK" type="number" step="0.1" min="0.3" max="10"></label>
           <label class="fl" id="targetModeField" hidden><span>Target method</span><select id="targetMode"><option value="fixed-r">Fixed reward-to-risk</option><option value="m15-extreme">Original M15 engulfing high / low (next-open entry)</option></select></label>
           <label class="fl"><span>Target (R)</span><input id="targetR" type="number" step="0.1" min="0.3" max="20"></label>
           <label class="fl"><span>Leave after (candles)</span><input id="maxBars" type="number" step="1" min="1" max="1000"></label>
         </div>
-        </fieldset>
-        <fieldset class="setup-group"><legend>Risk &amp; execution costs</legend>
+        </fieldset></details>
+        <details class="inspector-section" data-section="risk" open><summary>Risk &amp; execution costs</summary><fieldset class="setup-group" aria-label="Risk &amp; execution costs">
         <div class="row2">
           <label class="fl"><span>Commission (% of stop)</span><input id="costPct" type="number" step="1" min="0" max="100"></label>
           <label class="fl"><span>Slippage (% of stop, each fill)</span><input id="slipPct" type="number" step="1" min="0" max="100"></label>
@@ -797,11 +797,11 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <label class="fl"><span>Risk a trade (% of account)</span><input id="riskPct" type="number" step="0.01" min="0.1" max="5"></label>
           <label class="fl"><span>Starting account</span><input id="startBal" type="number" step="500" min="100"></label>
         </div>
-        </fieldset>
+        </fieldset></details>
         <div class="run-main">
         <button class="btn go pri" id="run" type="button">Run the test</button>
           <button class="btn" id="cancelPythonRun" type="button" hidden>Cancel Python test</button>
-           <p class="meta">Your settings will stay here while you review <a href="#out">Results</a>.</p>
+           <p class="meta">Historical simulation · Ctrl + Enter</p>
         </div>
       </section>
       <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
@@ -2039,6 +2039,8 @@ async function auditSignals(run,bars,options={}){
   function athosGo(tab, sub, noScroll){
     if(TABS.indexOf(tab)<0)tab='test';
     tabNow=tab; if(tab==='test')subNow=sub||subNow;
+    $('#inspectorToggle').hidden=tab!=='test';
+    if(tab==='test'&&sub==='setup')setInspector(true);
     updateContext();
     $('#workspaceView').textContent={test:'Backtest workspace',tools:'Research and development',challenge:'Challenge',saved:'Strategy library'}[tab];
     if(tab!==prevTab){G.classList.remove('swap'); void G.offsetWidth; G.classList.add('swap');} prevTab=tab;
@@ -2122,8 +2124,15 @@ async function auditSignals(run,bars,options={}){
     $('#contextFrame').textContent=tf.selectedOptions[0]?.textContent||'Timeframe —';
     $('#contextRisk').textContent=risk.value?'Risk '+risk.value+'%':'Risk —';
   }
+  function setInspector(open){
+    $('#app').dataset.inspector=open?'open':'closed';
+    $('#inspectorToggle').setAttribute('aria-expanded',String(open));
+    $('#inspectorToggle').textContent=open?'Hide settings':'Show settings';
+  }
+  setInspector(true);
+  $('#inspectorToggle').onclick=function(){if(phone.matches){setInspector(true);athosGo('test','setup');return;}setInspector($('#app').dataset.inspector==='closed');};
   $('#terminalRun').onclick=function(){athosGo('test','setup',true);$('#run').click();};
-  $('#contextSetup').onclick=function(){athosGo('test','setup');};
+  $('#contextSetup').onclick=function(){setInspector(true);athosGo('test','setup');};
   $('#contextSaved').onclick=function(){athosGo('saved');};
   ['mkt','rule','tf','riskPct'].forEach(function(id){['input','change'].forEach(function(event){$('#'+id).addEventListener(event,updateContext);});});
 
