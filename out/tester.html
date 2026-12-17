@@ -2269,12 +2269,12 @@ async function auditSignals(run,bars,options={}){
     if(aiUsageFailed){reset.textContent='Refresh to retry';$('#aiUsageNote').textContent='Usage could not be read. No allowance is assumed.';return;}
     if(!ready){reset.textContent=u&&u.state==='disabled'?'Server AI off':'Checking allowance…';$('#aiUsageNote').textContent='Server AI allowance is not available.';return;}
     var target=u.dailyReset,kind='Daily reset';
-    if(u.lifetime.remaining<=0){reset.textContent='Safety cap reached';$('#aiUsageNote').textContent='Lifetime safety cap has no automatic reset.';return;}
-    if(u.monthly.remaining<=0){target=u.monthlyReset;kind='Monthly reset';}
+    if(u.lifetime.remaining<=0&&u.batteryBasis!=='local-requests'){reset.textContent='Safety cap reached';$('#aiUsageNote').textContent='Lifetime safety cap has no automatic reset.';return;}
+    if(u.monthly.remaining<=0&&u.batteryBasis!=='local-requests'){target=u.monthlyReset;kind='Monthly reset';}
     var ms=Date.parse(target)-(Date.now()+aiUsageClock),mins=Math.max(0,Math.ceil(ms/60000));
     var days=Math.floor(mins/1440),hours=Math.floor(mins%1440/60),minutes=mins%60;
     reset.textContent=kind+' '+(days?days+'d ':'')+hours+'h '+minutes+'m';
-    $('#aiUsageNote').textContent='Battery shows the tightest remaining shared limit. A request may need more budget than remains.';
+    $('#aiUsageNote').textContent=u.batteryBasis==='local-requests'?'Free model first. Battery shows the shared local request allowance; upstream rate limits and free-model availability are separate. Paid safety limits still apply.':'Battery shows the tightest remaining shared limit. A request may need more budget than remains.';
   }
   async function refreshAIUsage(){
     if(aiUsagePending||$('#app').hidden)return;
