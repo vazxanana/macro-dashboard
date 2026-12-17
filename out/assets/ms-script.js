@@ -135,7 +135,7 @@
           if(L0.length<3||L0[0].t!=='id'||L0[1].v!=='('||L0[L0.length-1].v!==')')throw fail('A function is written name(a, b) => expression',ln);
           var args=L0.slice(2,-1),groups=[],part=[],depth=0,angle=0;
           for(var token of args){if(token.v===','&&!depth&&!angle){groups.push(part);part=[];continue;}part.push(token);if(token.v==='('||token.v==='[')depth++;else if(token.v===')'||token.v===']')depth--;else if(!depth&&token.v==='<'&&part.some(t=>['array','map','matrix'].includes(t.v))&&!part.some(t=>t.v==='='))angle++;else if(!depth&&token.v==='>'&&angle)angle--;}
-          if(part.length)groups.push(part);var parameters=groups.map(function(group){var eq=topAssign(group),lhs=eq<0?group:group.slice(0,eq),name=lhs[lhs.length-1];if(!name||name.t!=='id'||lhs.some(t=>t.t!=='id'&&!['<','>',','].includes(t.v)))throw fail('Invalid function parameter',ln);var type=lhs.slice(0,-1).map(t=>t.v).filter(v=>!['series','simple','const','input'].includes(v)).join('');return {name:name.v,type:type||null,defaultValue:eq<0?null:P(group.slice(eq+1)).expr()};});
+          if(part.length)groups.push(part);var parameters=groups.map(function(group){var eq=topAssign(group),lhs=eq<0?group:group.slice(0,eq),name=lhs[lhs.length-1];if(!name||name.t!=='id'||lhs.some(t=>t.t!=='id'&&!['<','>',',','.'].includes(t.v)))throw fail('Invalid function parameter',ln);var type=lhs.slice(0,-1).map(t=>t.v).filter(v=>!['series','simple','const','input'].includes(v)).join('');return {name:name.v,type:type||null,defaultValue:eq<0?null:P(group.slice(eq+1)).expr()};});
           if(new Set(parameters.map(p=>p.name)).size!==parameters.length)throw fail('Duplicate parameter name',ln);
           if(method&&(!parameters.length||!parameters[0].type||parameters[0].defaultValue))throw fail('Method requires an explicitly typed receiver',ln);
           return {k:'fn',name:L0[0].v,params:parameters.map(p=>p.name),parameters,methodType:method?parameters[0].type:null,e:R.length?P(R).expr():null,body:[],ln:ln};
@@ -154,7 +154,7 @@
         if (L0[0].t === 'op' && L0[0].v === '[') { if (op !== '=') throw fail('A tuple is declared with "="', ln); return { k: 'tup', names: L0.filter(function (t) { return t.t === 'id'; }).map(function (t) { return t.v; }), e: P(R).expr(), ln: ln }; }
         var ids = L0.filter(function (t) { return t.t === 'id'; }), name = ids[ids.length - 1];
         if(L0.length>=3&&L0.length%2===1&&L0.every((t,i)=>i%2===0?t.t==='id':t.v==='.')&&op!== '=')return {k:'set',name:L0.map(t=>t.v).join(''),op,e:P(R).expr(),ln};
-        if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:array|map|matrix) < [A-Za-z_]\w*(?: , [A-Za-z_]\w*)? > [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
+        if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:(?:array|map|matrix) < [A-Za-z_]\w*(?: , [A-Za-z_]\w*)? >|[A-Za-z_]\w* \. [A-Za-z_]\w*) [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
         var isVar = ids.some(function (t) { return t.v === 'var' || t.v === 'varip'; });
         return { k: op === '=' ? 'decl' : 'set', name: name.v, op: op, isVar: isVar, e: P(R).expr(), ln: ln, id: ++nid };
       }
@@ -298,31 +298,43 @@
         if(aliases.has(alias)||['ta','math','strategy','array','map','matrix','request','str','color','input'].includes(alias))throw fail('Duplicate or reserved library alias '+alias);
         aliases.set(alias,load(dep));return '';
       });
-      const exports=new Set();
-      if(id)source=source.replace(/^export\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exports.add(name);return name;});
-      const ast=pineParse(source),functions=ast.filter(x=>x.k==='fn'),local=new Map();
+      const exports=new Set(),exportMethods=new Set();
       if(id){
-        if(ast.some(x=>x.k!=='fn'&&!(x.k==='expr'&&x.e.k==='call'&&x.e.f.v==='library')))throw fail('Library '+id+' currently supports function-only modules; globals and exported types need additional support');
-        if(!exports.size||[...exports].some(n=>!functions.some(f=>f.name===n)))throw fail('Library '+id+' has no supported exported functions');
-        const namespace=prefix+(++serial)+'_';
-        for(const fn of functions){if(local.has(fn.name))throw fail('Duplicate library function '+fn.name);local.set(fn.name,namespace+fn.name);}
+        source=source.replace(/^export\s+(type|enum)\s+([A-Za-z_]\w*)\s*$/gm,(_,kind,name)=>{exports.add(name);return kind+' '+name;});
+        source=source.replace(/^export\s+method\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exportMethods.add(name);return 'method '+name;});
+        source=source.replace(/^export\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exports.add(name);return name;});
       }
+      const ast=pineParse(source),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),typeNames=new Set(),publicTypes=new Set();
+      if(id){
+        if(ast.some(x=>!['fn','type','enum'].includes(x.k)&&!(x.k==='expr'&&x.e.k==='call'&&x.e.f.v==='library')))throw fail('Library '+id+' currently supports function-only modules and type/enum definitions; globals need additional support');
+        const namespace=prefix+(++serial)+'_';
+        for(const def of definitions){if(def.methodType)continue;if(local.has(def.name))throw fail('Duplicate library definition '+def.name);local.set(def.name,namespace+def.name);if(def.k==='type'||def.k==='enum'){typeNames.add(def.name);if(exports.has(def.name))publicTypes.add(def.name);}}
+        if((!exports.size&&!exportMethods.size)||[...exports].some(n=>!local.has(n)))throw fail('Library '+id+' has no supported exported definitions');
+        for(const m of definitions.filter(d=>d.methodType)){if(!publicTypes.has(m.methodType)||!exportMethods.has(m.name))throw fail('Library methods currently require an exported receiver type and explicit export: '+m.name);}
+      }
+      function resolveName(name,node){
+        const parts=name.split('.'),root=parts[0];
+        if(local.has(root))return [local.get(root),...parts.slice(1)].join('.');
+        if(aliases.has(root)){
+          const exp=aliases.get(root).get(parts[1]);
+          if(!exp)throw fail('Library export not found: '+name,node&&node.ln);
+          if(parts.length>2&&!exp.isType)throw fail('Not a library type: '+name,node&&node.ln);
+          return [exp.name,...parts.slice(2)].join('.');
+        }
+        return name;
+      }
+      function resolveType(type,node){if(!type)return type;return type.replace(/[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?/g,name=>resolveName(name,node));}
       function resolve(node){
         if(!node||typeof node!=='object')return;
-        if(node.k==='call'&&node.f&&typeof node.f.v==='string'){
-          const name=node.f.v,parts=name.split('.');
-          if(local.has(name))node.f.v=local.get(name);
-          else if(aliases.has(parts[0])){
-            const exp=aliases.get(parts[0]).get(parts.slice(1).join('.'));
-            if(!exp)throw fail('Library export not found: '+name,node.ln);node.f.v=exp;
-          }
-        }
+        if(node.k==='name'&&typeof node.v==='string')node.v=resolveName(node.v,node);
+        if(node.k==='fn'){if(node.parameters)for(const p of node.parameters)p.type=resolveType(p.type,node);if(node.methodType)node.methodType=resolveType(node.methodType,node);}
+        if(node.k==='type')for(const field of node.fields)field.type=resolveType(field.type,node);
         for(const key of Object.keys(node))resolve(node[key]);
       }
       resolve(ast);
       if(!id)return ast;
-      for(const fn of functions){fn.name=local.get(fn.name);linked.push(fn);}
-      return new Map([...exports].map(name=>[name,local.get(name)]));
+      for(const def of definitions){if(!def.methodType)def.name=local.get(def.name);linked.push(def);}
+      return new Map([...exports].map(name=>[name,{name:local.get(name),isType:typeNames.has(name)}]));
     }
     function load(id){
       if(modules.has(id))return modules.get(id);
@@ -537,7 +549,7 @@
         if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodFn=methods[receiverType+'.'+method[1]];if(methodFn)return invoke(methodFn,c,env,receiver);}
         if(receiver&&receiver.collection)return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
       }
-      if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];fields[field.name]=a(i,field.name,field.e?ev(field.e,env):null);}return {udt:type.name,fields};}
+      if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];var fv=a(i,field.name,field.e?ev(field.e,env):null);if(!typeMatches(fv,field.type))throw fail('Field '+field.name+' requires '+field.type,c.ln);fields[field.name]=fv;}return {udt:type.name,fields};}
       if(f&&f.endsWith('.copy')){var obj=lookup(f.slice(0,-5),env,c);if(obj&&obj.udt)return {udt:obj.udt,fields:Object.assign(Object.create(null),obj.fields)};}
       if (f == null) throw fail('This cannot be called', c.ln);
       if (fns[f]) return invoke(fns[f],c,env);
