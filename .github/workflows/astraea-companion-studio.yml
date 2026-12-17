@@ -1,0 +1,71 @@
+name: Astraea companion studio validation
+on:
+  push:
+    branches: [codex/astraea-companion-studio]
+    paths: ['.github/workflows/astraea-companion-studio.yml']
+permissions:
+  contents: write
+concurrency:
+  group: astraea-companion-studio
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild tracked website and verify source
+        run: |
+          set -eu
+          sh scripts/build.sh
+          node --test tests/hyperion-core.test.cjs tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs tests/astraea-complex-strategies.test.cjs
+          git add out/
+          git diff --cached --check
+          git config user.name "Aureum workspace build"
+          git config user.email "actions@users.noreply.github.com"
+          if git diff --cached --quiet; then echo "Built assets already current"; else git commit -m "Rebuild Astraea workspace assets"; fi
+          git push origin "HEAD:refs/heads/codex/astraea-companion-studio"
+          echo "Workspace branch only; no deployment"
+      - name: Install browser tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/pw/node_modules/.bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-1.63.0-chromium-shell
+      - name: Install Chromium
+        run: playwright install --only-shell chromium
+      - name: Desktop and mobile browser verification
+        env:
+          TEST_BUILT: '1'
+          ASTRAEA_SCREENSHOTS: /tmp/astraea-visual-review
+        run: node scripts/tester-browser-smoke.cjs
+      - name: Publish actual browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astraea-companion-studio-visual-review
+          path: /tmp/astraea-visual-review/*.png
+          retention-days: 7
+          if-no-files-found: warn
+
+# Revalidate corrected planner syntax.
+
+# Validate combined AI code and companion animation fixes.
+
+# Validate chart layouts and improved code contracts.
+
+# Validate independent comparison overlays and zoom controls.
+
+# Validate saved layouts, synchronized comparison cursors and adjustable columns.
+
+# Revalidate detailed trade replay and non-overlapping assistant dock.
+
+# Execute complex strategy and indicator stress scenarios.
+
+# Re-run stress tests with deterministic breakout fixture.

@@ -59,6 +59,16 @@ for(const width of [1366,390]){
  assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
  assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
 
+ await q('#hyperionPet').waitFor();
+ assert.equal(await q('#hyperionPanel').getAttribute('data-companion'),'saturn');
+ await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
+ assert.equal(await q('#hyperionConsole [data-prompt]').count(),3);
+ await q('#hyperionPrompt').fill('how are you?');
+ await q('#hyperionForm button[type=submit]').click();
+ await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'ready to help'}).waitFor();
+ assert.equal(await q('#hyperionTranscript [data-role=user]').count(),1);
+ await q('#hyperionClearChat').click();assert.equal(await q('#hyperionTranscript .pet-message').count(),0);
+ await q('#hyperionClose').click();assert.equal(await q('#hyperionConsole').isVisible(),false);
  assert.equal(await q('#aiAllowance').isVisible(),true);
  await q('#commandOpen').click();await q('#commandSearch').fill('Pine editor');assert.equal(await q('#commandResults button').count(),1);await q('#commandClose').click();
  assert.equal(await q('#commandDialog').isVisible(),false);
@@ -294,8 +304,8 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#run').click();await page.waitForFunction(()=>!document.querySelector('#run').disabled);await V('results');
  assert.match(await q('#out').textContent(),/Target: original M15 engulfing high/);
  assert.equal(await q('[data-replay]').count(),1);
- assert.match(await q('[data-replay]').textContent(),/107\.00 → 110\.00/);
- await q('[data-replay]').click();assert.match(await q('#replayStats').textContent(),/Entry/);
+ assert.match(await q('[data-replay]').textContent(),/107 → 110/);
+ await q('[data-replay]').click();assert.match(await q('#replay').textContent(),/Entry fill107/);assert.match(await q('#replay').textContent(),/Take profit110/);assert.equal(await q('#candles [data-entry-candle]').count(),1);assert.equal(await q('#candles [data-trade-level=SL]').count(),1);assert.equal(await q('#candles [data-trade-level=TP]').count(),1);assert.equal(await q('#tradeOHLC .trade-field').count(),4);await q('#exitBar').click();assert.equal(await q('#candles [data-exit-candle]').count(),1);assert.match(await q('#replayStats').textContent(),/Exit recorded: 110/);
  await V('setup');await q('#riskPct').fill('0.5');await q('#n').selectOption('2000');
  await T('saved');await q('#saveRevision').click();
  await page.waitForFunction(()=>document.querySelector('#msg').textContent.includes('Saved version 2'));
