@@ -711,33 +711,40 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 }
 </style>
 <style id="hyperion-style">
-#hyperionPanel{opacity:1!important;visibility:visible!important;pointer-events:auto;position:fixed;right:24px;bottom:64px;z-index:2147483000;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px;font:500 13px/1.5 var(--sans);color:var(--lab-ink)}
-#hyperionPanel #hyperionPet{opacity:1!important;filter:none!important;visibility:visible!important;pointer-events:auto;display:flex;align-items:center;gap:10px;border:1px solid #494354;background:#191a21!important;color:#f1f2f7!important;border-radius:36px;padding:6px 14px 6px 7px;cursor:pointer;box-shadow:0 4px 20px #0007}
-#hyperionPet:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}
-.hyperion-hole{position:relative;display:block;width:48px;height:48px;flex:none;isolation:isolate;overflow:visible}
-.hyperion-hole i{position:absolute;inset:7px;border-radius:50%;background:#000;box-shadow:0 0 0 1px #8069ae,0 0 10px #9c76ed66}
-.hyperion-hole b{position:absolute;inset:14px -1px;border-radius:50%;border:2px solid transparent;border-top-color:#d8c5ff;border-bottom-color:#9274d8;box-shadow:0 0 5px #aa86ff88;transform:rotate(-24deg);animation:hyperionOrbit 5s linear infinite}
-#hyperionPanel[data-companion=saturn] .hyperion-hole i{inset:8px;background:radial-gradient(circle at 34% 25%,#737782 0%,#272a32 30%,#030305 76%);border:1px solid #777b86;box-shadow:0 0 0 1px #666674,inset -5px -3px 9px #000}
-#hyperionPanel[data-companion=saturn] .hyperion-hole b{inset:13px -3px;border:3px double #c9cbd5;border-top-color:#9297a5;border-bottom-color:#f0f0f5;box-shadow:0 0 5px #aaa4;transform:rotate(-24deg);animation:saturnOrbit 5s linear infinite}
-@keyframes saturnOrbit{0%,100%{transform:rotate(-24deg) scaleY(.92)}50%{transform:rotate(-18deg) scaleY(1.08)}}
-@media(prefers-reduced-motion:reduce){#hyperionPanel[data-companion=saturn] .hyperion-hole b{animation:none}}
-.hyperion-name{font-weight:650;letter-spacing:.02em}
-#hyperionPanel[data-working="true"] #hyperionPet{border-color:#bba8ff}
-#hyperionPanel[data-working="true"] .hyperion-hole b{animation-duration:1.1s;border-top-color:#fff;border-bottom-color:#b9a0ff}
-@keyframes hyperionOrbit{from{transform:rotate(-24deg)}to{transform:rotate(336deg)}}
-@media(prefers-reduced-motion:reduce){.hyperion-hole b,#hyperionPanel[data-working="true"] .hyperion-hole b{animation:none}}
-#hyperionConsole{box-sizing:border-box;width:min(380px,calc(100vw - 48px));max-height:min(65vh,calc(100dvh - 150px));overflow:auto;background:#1b1b20;border:1px solid #494354;border-radius:14px;padding:16px;box-shadow:0 8px 30px #0008}
-#hyperionConsole[hidden]{display:none!important}#hyperionPanel button{cursor:pointer}#hyperionPanel input{color:#fff;background:#121218}#hyperionPanel .hyperion-name{color:#f1f2f7!important} @media(max-width:600px){#hyperionPanel{right:12px;bottom:76px}#hyperionConsole{width:min(380px,calc(100vw - 24px))}}#hyperionConsole header{display:flex;justify-content:space-between;align-items:center}#hyperionConsole small{color:#a59bbd}#hyperionForm{display:grid;gap:8px;margin:12px 0}#hyperionPrompt{background:#121218;color:#fff;border:1px solid #494354;border-radius:8px;padding:10px;width:100%;box-sizing:border-box}#hyperionNotes article{border:1px solid #494354;border-radius:8px;padding:8px;margin:6px 0;overflow-wrap:anywhere}
 
-#hyperionPanel[data-companion=saturn] .hyperion-hole{perspective:160px;animation:saturnFloat 4s ease-in-out infinite;}
-#hyperionPanel[data-companion=saturn] .hyperion-hole i{background:radial-gradient(ellipse at 30% 24%,#858995 0%,#343741 22%,#14161c 45%,#030405 75%);box-shadow:inset -5px -4px 9px #000,0 0 8px #b2b6c52b;}
-#hyperionPanel[data-companion=saturn] .hyperion-hole b{inset:12px -4px;border:4px double #b2b7c5;border-left-color:#565c69;border-right-color:#f0f2fa;transform:rotate(-26deg) scaleY(.78);animation:saturnPrecess 7s ease-in-out infinite;}
-#hyperionPanel[data-companion=saturn] .hyperion-hole::after{content:"";position:absolute;inset:17px 0;border-radius:50%;border-bottom:1px solid #e6eaf4;transform:rotate(-26deg);opacity:.65;pointer-events:none;}
-#hyperionPanel[data-working=true][data-companion=saturn] .hyperion-hole{animation-duration:1.6s}#hyperionPanel[data-working=true][data-companion=saturn] .hyperion-hole b{animation-duration:2s}
-@keyframes saturnFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@keyframes saturnPrecess{0%,100%{transform:rotate(-26deg) scaleY(.78)}50%{transform:rotate(-14deg) scaleY(1.03)}}
-@media(prefers-reduced-motion:reduce){#hyperionPanel[data-companion=saturn] .hyperion-hole,#hyperionPanel[data-companion=saturn] .hyperion-hole b{animation:none!important}}
-
+#hyperionPanel{--pet-accent:#bcaaff;--pet-soft:#7f67b2;position:fixed;right:24px;bottom:64px;z-index:2147483000;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:12px;color:#e9eaf0;font:500 13px/1.5 var(--sans);opacity:1!important;visibility:visible!important}
+#hyperionPanel[data-companion=saturn]{--pet-accent:#dce8ff;--pet-soft:#7d94b9}
+#hyperionPanel #hyperionPet{position:relative;display:flex;align-items:center;gap:12px;background:linear-gradient(145deg,#22252e,#14161b 70%)!important;border:1px solid #444954;color:#f1f3fa!important;border-radius:24px;padding:8px 14px 8px 7px;cursor:pointer;box-shadow:0 10px 30px #0008;transition:border-color .2s,transform .2s;opacity:1!important}
+#hyperionPet:hover{border-color:var(--pet-accent)!important;transform:translateY(-2px)}
+#hyperionPet:focus-visible{outline:2px solid var(--pet-accent);outline-offset:3px}
+.hyperion-hole{position:relative;display:block;width:64px;height:64px;flex:none;isolation:isolate;overflow:visible;animation:petFloat 4.5s ease-in-out infinite}
+.hyperion-hole svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pet-halo{transform-origin:50% 50%;animation:petPulse 4.5s ease-in-out infinite}
+.pet-orbit{transform-origin:50% 50%;animation:petOrbit 12s linear infinite}
+.pet-face{transform-origin:50% 50%;animation:petBlink 6s infinite}
+.pet-ring{transform-origin:50% 50%;animation:petPrecess 6s ease-in-out infinite}
+.pet-signal{position:absolute;right:0;bottom:1px;width:10px;height:10px;border:2px solid #1a1d23;border-radius:50%;background:#6ed7a2;box-shadow:0 0 7px #6ed7a266}
+.pet-copy{display:grid;gap:2px;text-align:left}.hyperion-name{font-size:14px;font-weight:740;letter-spacing:.025em;color:#f6f7fb!important}.pet-caption{font-size:10px;color:#a5aab9;letter-spacing:.03em}.pet-open{font-size:17px;color:var(--pet-accent);margin-left:3px}
+#hyperionPanel[data-working=true] #hyperionPet{border-color:var(--pet-accent)!important}#hyperionPanel[data-working=true] .pet-orbit{animation-duration:2s}#hyperionPanel[data-working=true] .hyperion-hole{animation-duration:1.8s}#hyperionPanel[data-working=true] .pet-signal{background:#eccb83;animation:petPulse 1s ease-in-out infinite}
+@keyframes petFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes petPulse{0%,100%{opacity:.45}50%{opacity:1}}@keyframes petOrbit{to{transform:rotate(360deg)}}@keyframes petBlink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}@keyframes petPrecess{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(-29deg)}}
+#hyperionConsole{box-sizing:border-box;width:min(420px,calc(100vw - 48px));max-height:min(76vh,calc(100dvh - 172px));overflow:auto;background:#17191f;border:1px solid #414652;border-radius:20px;box-shadow:0 18px 60px #000a;scrollbar-width:thin;scrollbar-color:#454a58 transparent}
+#hyperionConsole[hidden]{display:none!important}#hyperionConsole header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:15px 16px;background:#20232b;border-bottom:1px solid #343944}
+#hyperionConsole header .pet-header-copy{flex:1;display:grid;gap:3px}#hyperionConsole header strong{font-size:13px;letter-spacing:.12em;color:var(--pet-accent)}#hyperionConsole small{font-size:11px;color:#a6adbd}
+#hyperionConsole .pet-body{padding:14px 16px}#hyperionConsole .pet-intro{margin:0 0 12px;color:#c5cad5;font-size:12px}#hyperionConsole .pet-context{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:11px}
+.pet-context span{border:1px solid #343946;background:#22262e;border-radius:6px;padding:4px 7px;font:500 10px/1.4 var(--sans);color:#c1c9d8}
+#hyperionConsole .pet-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}#hyperionConsole .pet-actions button{border:1px solid #3a404c;background:#242832;color:#dce2ec;border-radius:9px;padding:8px;text-align:left;font:500 11px/1.45 var(--sans);cursor:pointer}#hyperionConsole .pet-actions button:hover{border-color:var(--pet-accent)}
+#hyperionStatus{display:flex;align-items:center;gap:8px;font-size:11px;color:#b6c2d7;margin:9px 0;overflow-wrap:anywhere}#hyperionStatus:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--pet-accent);flex:none}
+#hyperionPanel[data-working=true] #hyperionStatus:before{animation:petPulse 1s ease-in-out infinite}
+#hyperionTranscript{display:grid;gap:8px;max-height:28vh;overflow:auto;scrollbar-width:thin}
+#hyperionTranscript:empty{display:none}.pet-message{max-width:92%;padding:9px 11px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;border-radius:11px;background:#272b34;color:#e9ecf4;border:1px solid #383e4b}.pet-message[data-role=user]{justify-self:end;background:#32384a;border-color:#505a73}.pet-message[data-role=error]{border-color:#8d555a;color:#f4b6ba}.pet-message small{display:block;margin-bottom:3px;color:#a8b4cb;font-size:10px}
+#hyperionNotes article{border:1px solid #343a48;background:#22262e;border-radius:10px;padding:9px;margin:7px 0;overflow-wrap:anywhere}
+#hyperionForm{display:grid;gap:7px;margin:12px 0 0}#hyperionForm label{font-size:11px;color:#b0b6c4}
+#hyperionPrompt{background:#111318;color:#f7f7fa;border:1px solid #414855;border-radius:10px;padding:10px;width:100%;box-sizing:border-box;resize:vertical;font:500 12px/1.5 var(--sans);min-height:64px;max-height:120px}
+#hyperionPrompt:focus{outline:1px solid var(--pet-accent)}#hyperionPanel button{cursor:pointer}#hyperionPanel input{color:#fff;background:#121218}
+#hyperionConsole .pet-submit{background:var(--pet-accent);color:#12141b;font-weight:700;border:0;border-radius:8px;padding:9px 12px}
+#hyperionConsole .pet-footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px}#hyperionConsole .pet-footer button,#hyperionClose{background:#242832;color:#c6cedc;border:1px solid #404653;border-radius:8px;padding:6px 9px;font-size:11px}#hyperionConsole button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){#hyperionPanel{right:12px;bottom:76px}#hyperionConsole{width:min(420px,calc(100vw - 24px))}.hyperion-hole{width:53px;height:53px}#hyperionPanel #hyperionPet{padding:5px 10px 5px 5px}}
+@media(prefers-reduced-motion:reduce){#hyperionPanel *,#hyperionPanel *::before{animation:none!important;transition:none!important}}
 #multiChartGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 #multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{grid-template-columns:minmax(0,var(--compare-split,50%)) minmax(0,1fr);align-items:start}
 #multiChartGrid[data-count="3"] #priceDesk{grid-row:span 2;align-self:stretch}
@@ -2984,12 +2991,20 @@ async function auditSignals(run,bars,options={}){
     if(!ME||!ME.account||!['macro','owner'].includes(ME.account.u)||$('#hyperionPanel'))return;
     var state=await api({action:'hyperionRead'}), baseline=CT.normalize(chartPrefs), baseFocus=$('#app').dataset.chartFocus==='yes';
     var root=document.createElement('aside');root.id='hyperionPanel';root.dataset.companion=ME.account.u==='owner'?'saturn':'hyperion';root.setAttribute('aria-label','Hyperion workspace assistant');
-    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true"><i></i><b></b></span><span class="hyperion-name">Hyperion</span></button><section id="hyperionConsole" hidden><header><strong>HYPERION</strong><small>Macro · Astraea</small></header><p id="hyperionStatus" role="status">Ready for workspace commands.</p><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Your request</label><input id="hyperionPrompt" maxlength="2000" required placeholder="Add a 200 EMA"><button class="btn small" type="submit">Execute</button></form><button class="btn small" id="hyperionUndo" type="button">Undo workspace change</button></section>';
+    var saturn=root.dataset.companion==='saturn',name=saturn?'Saturn':'Hyperion';
+    var avatar='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="petAura"><stop stop-color="'+(saturn?'#819ecf':'#9257e8')+'" stop-opacity=".3"/><stop offset="1" stop-color="#17191f" stop-opacity="0"/></radialGradient><radialGradient id="petSphere" cx=".32" cy=".24" r=".76"><stop stop-color="'+(saturn?'#667084':'#48345f')+'"/><stop offset=".38" stop-color="#191d27"/><stop offset="1" stop-color="#030405"/></radialGradient><linearGradient id="petMetal"><stop stop-color="#4b566b"/><stop offset=".45" stop-color="'+(saturn?'#e1eaff':'#d6bcff')+'"/><stop offset="1" stop-color="#737c94"/></linearGradient></defs><circle class="pet-halo" cx="50" cy="50" r="49" fill="url(#petAura)"/><g class="pet-orbit"><circle cx="50" cy="50" r="43" fill="none" stroke="var(--pet-soft)" stroke-opacity=".42" stroke-width=".65" stroke-dasharray="3 8"/><circle cx="50" cy="7" r="2.5" fill="var(--pet-accent)"/><circle cx="50" cy="93" r="1.4" fill="var(--pet-accent)"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><ellipse cx="50" cy="50" rx="44" ry="'+(saturn?'17':'25')+'" stroke-width="3" opacity=".65"/><ellipse cx="50" cy="50" rx="48" ry="'+(saturn?'20':'28')+'" stroke-width="1" opacity=".42"/></g><circle cx="50" cy="50" r="30" fill="url(#petSphere)" stroke="var(--pet-soft)" stroke-width="1"/><path d="M25 36Q50 22 75 36" fill="none" stroke="#dce5ff" stroke-opacity=".18"/><g class="pet-face" fill="var(--pet-accent)"><rect x="36" y="43" width="5" height="10" rx="2.5"/><rect x="59" y="43" width="5" height="10" rx="2.5"/><path d="M46 60Q50 63 54 60" fill="none" stroke="var(--pet-accent)" stroke-width="1.4" stroke-linecap="round"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><path d="M6 50A44 '+(saturn?'17':'25')+' 0 0 0 94 50" stroke-width="3"/><path d="M2 50A48 '+(saturn?'20':'28')+' 0 0 0 98 50" stroke-width="1" opacity=".8"/></g></svg><span class="pet-signal"></span>';
+    root.setAttribute('aria-label',name+' workspace assistant');
+    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Private AI research companion · Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">What are we working on? Ask a question, explore a strategy, or give me a workspace command.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send request ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
     document.body.append(root);
-    if(root.dataset.companion==='saturn'){root.setAttribute('aria-label','Saturn workspace assistant');root.querySelector('.hyperion-name').textContent='Saturn';root.querySelector('header strong').textContent='SATURN';root.querySelector('header small').textContent='Owner · Astraea';}
-    var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false;
+    var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript');
+    function message(role,body){var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
+    function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
+    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').onclick=function(){transcript.replaceChildren();};
+    root.querySelectorAll('[data-prompt]').forEach(function(b){b.onclick=function(){if(busy)return;$('#hyperionPrompt').value=b.dataset.prompt;form.requestSubmit();};});
+    root.querySelector('[data-tool]').onclick=function(){if(busy)return;openTool('aiCodePanel',true);pet.click();$('#aiInstructions').focus();};
+    $('#hyperionPrompt').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit();}});
     var cancelled=false,stop=document.createElement('button');stop.type='button';stop.className='btn small';stop.textContent='Cancel remaining actions';stop.hidden=true;undo.before(stop);stop.onclick=function(){cancelled=true;stop.disabled=true;status.textContent='Cancelling remaining actions; already dispatched tasks may continue.';};
-    function working(on){busy=on;stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
+    function working(on){busy=on;stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
     function render(){
       var p=Object.assign({},baseline),focus=baseFocus,notes=[];
       state.actions.forEach(function(a){if(a.type==='chart')Object.assign(p,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note'||a.type==='riskWidget')notes.push(a);});
@@ -3029,13 +3044,13 @@ async function auditSignals(run,bars,options={}){
       p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.';
       report.append(h,p);$('#hyperionNotes').append(report);
     }
-    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)$('#hyperionPrompt').focus();};
+    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();$('#hyperionPrompt').focus();}};
     form.onsubmit=async function(e){
-      e.preventDefault();if(busy)return;working(true);status.textContent='Planning…';
+      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;message('user',request);working(true);status.textContent='Understanding your request…';
       try{
-        var plan=await api({action:'hyperionPlan',prompt:$('#hyperionPrompt').value}); refreshAIUsage();
+        var plan=await api({action:'hyperionPlan',prompt:request}); refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
-        function showReply(){if(plan.reply){var bubble=document.createElement('article');bubble.textContent=plan.reply;$('#hyperionNotes').append(bubble);}}
+        function showReply(){if(plan.reply)message('assistant',plan.reply);}
         if(!plan.actions.length){showReply();status.textContent='Ready';$('#hyperionPrompt').value='';return;}
         status.textContent='Executing validated plan…';
         var changes=plan.actions.filter(function(a){return ['chart','focus','note','riskWidget'].includes(a.type);});
@@ -3051,8 +3066,8 @@ async function auditSignals(run,bars,options={}){
           }
         }
         status.textContent=plan.actions.some(function(a){return a.type==='backtest'||a.type==='optimise';})?'Request dispatched; check tester results for completion.':plan.actions.some(function(a){return a.type==='analyseResults';})?'Analysis complete; see report above.':'Workspace updated and saved.';
-        $('#hyperionPrompt').value='';
-      }catch(e){status.textContent=e.message||'Request failed.';}finally{working(false);}
+        if(!plan.reply)message('assistant',status.textContent);$('#hyperionPrompt').value='';context();
+      }catch(e){status.textContent=e.message||'Request failed.';message('error',status.textContent);}finally{working(false);}
     };
     undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';}catch(e){status.textContent=e.message;}finally{working(false);}};
     render();
