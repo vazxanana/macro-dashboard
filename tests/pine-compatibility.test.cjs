@@ -58,6 +58,6 @@ test('Pine persistent locals initialize on first execution, update through lexic
  ];
  for(const [source,expected] of cases){
   assert.deepEqual(MS.run('pine',source,B).plots.map(p=>p.v),expected);
-  assert.deepEqual(MS.run('pine',source,B.slice(0,3)).plots.map(p=>p.v),expected.map(p=>p.slice(0,3)));
+  assert.deepEqual(MS.run('pine',source,B.slice(0,5)).plots.map(p=>p.v),expected.map(p=>p.slice(0,5)));
  }
 });
