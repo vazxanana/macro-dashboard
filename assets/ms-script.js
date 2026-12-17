@@ -335,14 +335,14 @@
       if(!Number.isFinite(sec)||sec<=0)throw fail('Unsupported time() timeframe');
       return Math.floor(now/(sec*1000))*sec*1000+(end?sec*1000:0);
     }
-    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [] }, plotOf = {}, hlineOf = {}, ignored = {};
+    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [], historicalAlerts: [] }, plotOf = {}, hlineOf = {}, ignored = {};
     var G = Object.create(null), fns = Object.create(null), types=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     var S = function (node, key) { var id = path + '/' + node.id + (key || ''); return sites[id] || (sites[id] = {}); };
     var num = function (v) { return isNum(v) ? v : null; };
     var arg = function (c, i, name, env, def) { if (c.args[i] !== undefined) return ev(c.args[i], env); if (name && c.named[name] !== undefined) return ev(c.named[name], env); return def; };
     var src0 = function (name) { if(opts.externalSeries&&Object.prototype.hasOwnProperty.call(opts.externalSeries,name))return opts.externalSeries[name][bar]; var b = B[bar]; switch (name) { case 'open': return b.open; case 'high': return b.high; case 'low': return b.low; case 'close': return b.close; case 'volume': return b.volume || 0; case 'hl2': return (b.high + b.low) / 2; case 'hlc3': return (b.high + b.low + b.close) / 3; case 'ohlc4': return (b.open + b.high + b.low + b.close) / 4; case 'hlcc4': return (b.high + b.low + 2 * b.close) / 4; case 'time': return b.time * 1000; case 'bar_index': case 'n': return bar; } return undefined; };
     var SERIES = { open: 1, high: 1, low: 1, close: 1, volume: 1, hl2: 1, hlc3: 1, ohlc4: 1, hlcc4: 1, time: 1, bar_index: 1 };
-    if(opts.externalSeries)Object.keys(opts.externalSeries).forEach(function(k){if(!/^astraea_htf_(?:[0-9]|[1-3][0-9])$/.test(k)||!Array.isArray(opts.externalSeries[k])||opts.externalSeries[k].length!==n||opts.externalSeries[k].some(function(v){return v!==null&&!isNum(v);}))throw fail('Invalid closed higher timeframe series');SERIES[k]=1;});
+    if(opts.externalSeries)Object.keys(opts.externalSeries).forEach(function(k){if(!/^astraea_htf_(?:[0-9]|[1-3][0-9])$/.test(k)||!Array.isArray(opts.externalSeries[k])||opts.externalSeries[k].length!==n||opts.externalSeries[k].some(function(v){return Array.isArray(v)?v.length>10000||v.some(x=>x!==null&&!isNum(x)):v!==null&&!isNum(v);}))throw fail('Invalid closed higher timeframe series');SERIES[k]=1;});
     function windowLength(len){if(!Number.isInteger(len)||len<1||len>5000)throw fail('Indicator length must be an integer from 1 to 5000');return len;}
     // Bound work done inside rolling calculations, not only interpreted AST steps.
     function chargeWindow(len){windowLength(len);steps+=len;if(steps>BUDGET)throw fail('The script takes too long to run');return len;}
@@ -492,7 +492,13 @@
     }
     function call(c, env) {
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
+      if(f==='astraea_htf_array'){var row=a(0);if(!Array.isArray(row))throw fail('Missing lower timeframe data',c.ln);steps+=row.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:row.slice()};}
       if(f&&/^(array|map|matrix)\./.test(f))return collection(f,c,a);
+      if(f&&/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(f)){
+        var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
+        if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
+        if(receiver&&receiver.collection)return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
+      }
       if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];fields[field.name]=a(i,field.name,field.e?ev(field.e,env):null);}return {udt:type.name,fields};}
       if(f&&f.endsWith('.copy')){var obj=lookup(f.slice(0,-5),env,c);if(obj&&obj.udt)return {udt:obj.udt,fields:Object.assign(Object.create(null),obj.fields)};}
       if (f == null) throw fail('This cannot be called', c.ln);
@@ -543,6 +549,15 @@
           if (typeof sty === 'string') { if (/histogram|columns|area/.test(sty)) p.hist = true; if (/circles|cross/.test(sty)) p.dots = true; }
           if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
           return null; }
+        case 'alert': case 'alertcondition': {
+          var condition=f==='alert'||!!a(0,'condition');if(!condition)return null;
+          var message=f==='alert'?a(0,'message'):a(2,'message',''),title=f==='alertcondition'?a(1,'title',''):'',freq=f==='alert'?a(1,'freq','alert.freq_once_per_bar'):'condition';
+          if(typeof message!=='string'||typeof title!=='string')throw fail('Alert title and message must be strings',c.ln);
+          if(!['condition','alert.freq_once_per_bar','alert.freq_once_per_bar_close','alert.freq_all'].includes(freq))throw fail('Unsupported alert frequency',c.ln);
+          var state=S(c,'/historicalAlert');if(freq!=='alert.freq_all'&&state.last===bar)return null;state.last=bar;
+          if(out.historicalAlerts.length>=10000)throw fail('Historical alert limit exceeded',c.ln);
+          out.historicalAlerts.push({bar,time:B[bar].time*1000,title:title.slice(0,200),message:message.slice(0,4096),frequency:freq});return null;
+        }
         case 'hline': { var hk = path + '/' + c.id; if (!hlineOf[hk] && out.hlines.length < 12) { var pr = a(0, 'price'); if (isNum(pr)) { hlineOf[hk] = { price: pr, title: typeof a(1, 'title') === 'string' ? a(1, 'title').slice(0, 30) : '', color: okCol(arg(c, 2, 'color', env, null)) ? arg(c, 2, 'color', env, null) : null }; out.hlines.push(hlineOf[hk]); } } return null; }
       }
       if (f.indexOf('strategy.') === 0) { if (!BR.on) throw fail('Add a strategy("…") line at the top before using ' + f, c.ln); return strat(f.slice(9), c, env); }
@@ -609,7 +624,7 @@
           case 'for': case 'forin': case 'while': {
             if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}
             var result=null,stopLoop=false;
-            function iterate(loc){if(++steps>BUDGET)throw fail('The script takes too long to run',s.ln);try{result=run(s.body,loc);}catch(e){if(e===loopBreak)stopLoop=true;else if(e!==loopContinue)throw e;}if(s.target&&s.target.isVar)stopLoop=true;}
+            function iterate(loc){if(++steps>BUDGET)throw fail('The script takes too long to run',s.ln);try{result=run(s.body,loc);}catch(e){if(e===loopBreak)stopLoop=true;else if(e!==loopContinue)throw e;}}
             if(s.k==='for'){
               var a=ev(s.a,env),b=ev(s.b,env),step=s.s?ev(s.s,env):1;
               if(isNum(a)&&isNum(b)&&isNum(step)&&step>0){
@@ -621,10 +636,12 @@
               }
             }else if(s.k==='forin'){
               var col=ev(s.source,env);
-              if(!col||!['array','map'].includes(col.collection))throw fail('for…in requires an array or map here',s.ln);
+              if(!col||!['array','map','matrix'].includes(col.collection))throw fail('for…in requires a collection',s.ln);
               if(col.collection==='map'){
                 if(s.vars.length!==2)throw fail('Map iteration requires [key,value]',s.ln);
                 for(var pair of col.v){var loc={v:Object.create(null),up:env};loc.v[s.vars[0]]=pair[0];loc.v[s.vars[1]]=pair[1];iterate(loc);if(stopLoop)break;}
+              }else if(col.collection==='matrix'){
+                for(var j=0;j<col.rows&&!stopLoop;j++){var loc={v:Object.create(null),up:env};if(s.vars.length===2)loc.v[s.vars[0]]=j;steps+=col.cols;if(steps>BUDGET)throw fail('The script takes too long to run',s.ln);loc.v[s.vars[s.vars.length-1]]={collection:'array',v:col.v.slice(j*col.cols,(j+1)*col.cols)};iterate(loc);}
               }else{
                 for(var j=0;j<col.v.length&&!stopLoop;j++){var loc={v:Object.create(null),up:env};if(s.vars.length===2)loc.v[s.vars[0]]=j;loc.v[s.vars[s.vars.length-1]]=col.v[j];iterate(loc);}
               }
