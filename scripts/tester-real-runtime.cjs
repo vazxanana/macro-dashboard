@@ -42,7 +42,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
      const probe=await CPPY.run('from pyodide.http import pyfetch\nimport asyncio\n# Probe the test server only, never production.\ndef signals(bars):\n    import js\n    return [1 if hasattr(js, "fetch") else 0]*len(bars)',b);
      networkReachable=probe.every(x=>x===1);
    } catch(e){console.log('JS bridge probe:',e.message)}
-   const attempted=await CPPY.run('def signals(bars):\n    import js\n    from pyodide.ffi import create_proxy\n    p = js.fetch("/__athos_probe")\n    p.catch_(create_proxy(lambda e: None))\n    return [1]*len(bars)',b);
+   const attempted=await CPPY.run('def signals(bars):\n    import js\n    from pyodide.ffi import create_proxy\n    p = js.fetch("/__athos_probe")\n    p.catch(create_proxy(lambda e: None))\n    return [1]*len(bars)',b);
    return {attempted,signals,plots,invalid,pine:pine.plots[0],bulkCount:bulk.length,bulkAllZero:bulk.every(x=>x===0),bulkMs,timedOut,recovered,cancelled,afterCancel,networkReachable};
   });
   assert.deepEqual(r.signals,[0,0,0,1,1,1]);
