@@ -137,16 +137,49 @@ async function handle(req, res, d = {}) {
     const u = acct.u;
     const read = async () => (await store.get(u)) || { strategies: [] };
     if (req.method === 'GET') return res.status(200).json({
-      ...writeResponse(await read()), draftEnabled: require('./_tester-draft.js').enabled(env),
+      ...writeResponse(await read()), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-providers.js').configurations(env).length>0 && require('./_tester-draft.js').enabled(env),
     });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
+    // Pine is source-only, private to this account, and never evaluated on the server.
+    if (b.action === 'pineList' || b.action === 'pineHistory' || b.action === 'pineSave') {
+      const index = (records) => records.map(({id,name,at,revision}) => ({id,name,at,revision}));
+      if (b.action !== 'pineSave') {
+        const records = (await read()).pine || [];
+        if (b.action === 'pineList') return res.status(200).json({scripts:index(records)});
+        const item = records.find(v=>v.id===b.id);
+        if (!item) return res.status(404).json({error:'Pine script not found.'});
+        return res.status(200).json({revisions:[snapshot(item), ...archiveOf(item)]});
+      }
+      const name=cleanName(b.name), spec={source:b.source};
+      if (!name || typeof b.source!=='string' || !b.source.trim() || b.source.length>20000 || byteSize(spec)>MAX_SPEC_BYTES)
+        return res.status(400).json({error:'Enter a name and 1–20,000 characters of Pine source.'});
+      return await serialWrite(u, async () => {
+        const cur=await read(), records=(cur.pine||[]).slice();
+        let item;
+        if (b.id===undefined && b.expectedRevision===undefined) {
+          if (records.length>=20) return res.status(400).json({error:'20 scripts saved. Add a version to an existing script.'});
+          item={id:newId(),name,spec,revision:1,at:new Date().toISOString()};
+          records.push(item);
+        } else {
+          const i=records.findIndex(v=>v.id===b.id);
+          if(i<0) return res.status(404).json({error:'Pine script not found.'});
+          if(b.expectedRevision!==currentRevision(records[i]))
+            return res.status(409).json({error:'Another edit was saved. Download your changes before reopening the latest version.'});
+          item=nextStrategy(records[i],{name,spec});
+          records[i]=item;
+        }
+        await store.put(u,{...cur,pine:records,at:item.at},cur);
+        return res.status(200).json({id:item.id,scripts:index(records),revisions:[snapshot(item),...archiveOf(item)]});
+      });
+    }
     if (b.action === 'ticks') {
       try {
         const data=await require('./ctrader-link.js').testerTicks(env,u,b.symbol,b.from);
         return res.status(data.error?422:200).json(data);
       } catch { return res.status(422).json({error:'No complete quote window. Check the link, symbol and UTC date, then retry.'}); }
     }
+    if (b.action === 'aiCode') return await require('./_tester-code.js').code(b, env, res, d);
     if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);
     if (b.action === 'history') {
       const record = ((await read()).strategies || []).find((x) => x.id === String(b.id));

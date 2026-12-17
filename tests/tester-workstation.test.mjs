@@ -60,3 +60,29 @@ test('Pine strategy, standalone indicator and unsupported data',()=>{
   assert.throws(()=>run('plot(request.security("ABC","D",close))',bars,{},pine));
   assert.throws(()=>run('plot(volume)',bars,{},pine));
 });
+
+test('same-symbol Pine requests never reveal an unfinished higher close',()=>{
+  const parser=pine;
+  const backtest=extract('pineBacktest');
+  const bars=Array.from({length:100},(_,i)=>({time:i*60,open:i,high:i+2,low:i-1,close:i+1}));
+const script=(expr,tf=5)=>'indicator("Example")\nht = request.security(syminfo.tickerid, "'+tf+'", '+expr+')\nplot(ht)';
+function run(source,B=bars){return backtest(source,B,{},parser,60).data.plots[0].v;}
+assert.deepEqual(run(script('close')).slice(0,10),[null,null,null,null,5,5,5,5,5,10]);
+assert.deepEqual(run(script('ta.sma(close, 3)')).slice(12,16),[null,null,10,10]);
+assert.equal(run(script('open'))[4],0);
+assert.equal(run(script('high'))[4],6);
+assert.equal(run(script('low'))[4],-1);
+assert.equal(run(script('close'),bars.filter((_,i)=>i!==7))[9],5);
+assert.equal(bars[0].volume,undefined);
+assert.deepEqual(run(script('close'),bars.slice(0,63)),run(script('close')).slice(0,63));
+for(const src of [script('close',1),script('close').replace('syminfo.tickerid','"ABC"'),script('close')+'\nplot(volume)',script('ta.vwap(close)'),script('close, lookahead=barmerge.lookahead_on'),script('close')+'\n'+script('high')])assert.throws(()=>run(src));
+
+});
+test('quote mode detects a short ask spike before a winning same-candle exit',()=>{
+  const check=extract('floating'), cfg={zone:'UTC',daily:0.5,overall:5,target:10,days:1,ticks:true};
+  const r={spec:{startBal:10000,riskPct:1,swapShort:0},trades:[{i:0,j:0,dir:-1,t0:10,t1:13,why:'target',entry:100,stop:110,exit:90,money:100,costR:0,finR:0}],bars:[{time:0,close:90}]};
+  assert.throws(()=>check(r,cfg));
+  r.quoteGroups=[[{time:10,bid:100,ask:101},{time:11,bid:100,ask:106},{time:13,bid:89,ask:90}]];
+  assert.equal(check(r,cfg).status,'Daily equity limit reached');
+  assert.equal(check(r,{...cfg,ticks:false}).status,'Target pending');
+});
