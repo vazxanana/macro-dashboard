@@ -1,22 +1,60 @@
-/* Shared animated black-hole avatar. No image downloads, canvas or GPU-heavy effects. */
+/* Shared cinematic black-hole avatar: procedural SVG, no external imagery or runtime animation loop. */
 (function(){
 'use strict';
 if(window.AureumCompanionAvatar)return;
 let uid=0;
 function make(saturn){
- const id='acv'+(++uid),a=saturn?'#e0eaff':'#e7c6ff',b=saturn?'#6d8dcb':'#a457ef',c=saturn?'#4b6191':'#6430a1';
- let trails='',stars='';
- // Logarithmic spirals end at the event horizon; dash motion conveys inward flow.
+ const id='acv'+(++uid),a=saturn?'#edf5ff':'#f4dcff',b=saturn?'#82adff':'#b36cff',c=saturn?'#4868bb':'#702bce',hot=saturn?'#b9f4ff':'#ff9df3';
+ let trails='',stars='',dust='',filaments='',eddies='';
+ const pt=(r,t)=>[(50+r*Math.cos(t)).toFixed(2),(50+r*Math.sin(t)).toFixed(2)].join(' ');
+ function spiral(offset,start,end,turns,stretch=1){
+  let d='';for(let i=0;i<=84;i++){const t=i/84,r=start*Math.pow(end/start,t),ang=offset+t*turns;d+=(i?'L':'M')+(50+r*Math.cos(ang)).toFixed(2)+' '+(50+stretch*r*Math.sin(ang)).toFixed(2)+' ';}return d;
+ }
+ // Core six plasma streams: curved wakes, glowing edges and fast inward knots.
  for(let arm=0;arm<6;arm++){
-  let d='';
-  for(let i=0;i<=100;i++){const t=i/100,r=47*Math.exp(-1.44*t),ang=arm*Math.PI/3+t*5.35;d+=(i?'L':'M')+(50+r*Math.cos(ang)).toFixed(2)+' '+(50+r*Math.sin(ang)).toFixed(2)+' ';}
-  trails+='<path d="'+d+'" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".32"/><path class="ac-stream" d="'+d+'" fill="none" stroke="'+a+'" stroke-width=".95" stroke-linecap="round" stroke-dasharray="2 8" pathLength="100" style="animation-delay:-'+(arm*.31)+'s"/>';
+  const d=spiral(arm*Math.PI/3,47,10.8,5.8);
+  trails+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="4.8" opacity=".19"/><path d="'+d+'" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".62"/><path class="ac-stream" d="'+d+'" fill="none" stroke="'+a+'" stroke-width=".95" stroke-linecap="round" stroke-dasharray="1.2 3.8 3.5 11.5" pathLength="100" style="animation-delay:-'+(arm*.31)+'s"/>';
+  const w=spiral(arm*Math.PI/3+.19,44,12.2,5.8);
+  filaments+='<path class="ac-filament" d="'+w+'" fill="none" stroke="'+hot+'" stroke-width=".4" stroke-dasharray="2 5 12 9" pathLength="100" style="animation-delay:-'+(arm*.47)+'s"/>';
+  // A second, more tightly curled stream layer gives the disk visible depth.
+  eddies+='<path d="'+spiral(arm*Math.PI/3+.54,32,11.7,7.4,.74)+'" fill="none" stroke="'+b+'" stroke-width=".75" stroke-dasharray="1 2" opacity=".57"/>';
  }
  for(let i=0;i<18;i++){
-  const angle=i*137.508*Math.PI/180,r=35+(i%5)*2.7,x=50+r*Math.cos(angle),y=50+r*Math.sin(angle);
-  stars+='<circle class="ac-infall" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+(.45+(i%3)*.22)+'" fill="'+(i%3===0?a:b)+'" style="animation-delay:-'+(i*.23).toFixed(2)+'s"/>';
+  const angle=i*137.508*Math.PI/180,r=35+(i%5)*2.7;
+  const xy=pt(r,angle).split(' '),tail=pt(r+2.4,angle-.085);
+  stars+='<g class="ac-infall" style="animation-delay:-'+(i*.23).toFixed(2)+'s"><path d="M'+tail+' L'+xy.join(' ')+'" stroke="'+b+'" stroke-width=".55" stroke-linecap="round" opacity=".7"/><circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.45+(i%3)*.22)+'" fill="'+(i%3===0?hot:a)+'"/></g>';
  }
- return '<svg class="ac-vortex" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="'+id+'a"><stop offset=".2" stop-color="#050308" stop-opacity=".2"/><stop offset=".44" stop-color="'+c+'" stop-opacity=".42"/><stop offset=".73" stop-color="'+b+'" stop-opacity=".16"/><stop offset="1" stop-color="'+b+'" stop-opacity="0"/></radialGradient><radialGradient id="'+id+'h"><stop offset=".64" stop-color="#020204"/><stop offset=".88" stop-color="#050208"/><stop offset="1" stop-color="'+a+'" stop-opacity=".95"/></radialGradient><linearGradient id="'+id+'d" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+a+'"/><stop offset=".4" stop-color="'+b+'"/><stop offset=".72" stop-color="'+c+'"/><stop offset="1" stop-color="'+a+'"/></linearGradient></defs><circle cx="50" cy="50" r="49" fill="url(#'+id+'a)"/><g class="ac-swirl">'+trails+stars+'</g><ellipse cx="50" cy="50" rx="33" ry="15" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'d)" opacity=".28" stroke-width="6"/><ellipse cx="50" cy="50" rx="30" ry="12" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'d)" stroke-width="1.1"/><circle cx="50" cy="50" r="12.8" fill="url(#'+id+'h)" stroke="'+b+'" stroke-width=".45"/><path d="M38.4 54.5A12.5 12.5 0 0 0 61.7 45.6" stroke="'+a+'" stroke-width="1.15" fill="none" opacity=".86"/><circle cx="50" cy="50" r="9.8" fill="#020204"/></svg>';
+ // A bounded cloud of fine dust, independently collapsing into the event horizon.
+ for(let i=0;i<36;i++){
+  const ang=i*2.39996323,r=25+(i*17%23),xy=pt(r,ang).split(' ');
+  dust+='<circle class="ac-dust" cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.18+(i%5)*.085)+'" fill="'+(i%4===0?hot:b)+'" style="animation-delay:-'+(i*.137).toFixed(2)+'s"/>';
+ }
+ return '<svg class="ac-vortex" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
+ '<radialGradient id="'+id+'a"><stop offset="0" stop-color="#020204" stop-opacity="0"/><stop offset=".3" stop-color="'+c+'" stop-opacity=".22"/><stop offset=".43" stop-color="'+b+'" stop-opacity=".32"/><stop offset=".66" stop-color="'+c+'" stop-opacity=".19"/><stop offset="1" stop-color="'+b+'" stop-opacity="0"/></radialGradient>'+
+ '<radialGradient id="'+id+'h"><stop offset=".64" stop-color="#010103"/><stop offset=".88" stop-color="#020105"/><stop offset="1" stop-color="'+a+'" stop-opacity=".98"/></radialGradient>'+
+ '<radialGradient id="'+id+'r"><stop offset=".3" stop-color="'+hot+'" stop-opacity="0"/><stop offset=".57" stop-color="'+b+'" stop-opacity=".72"/><stop offset=".72" stop-color="'+c+'" stop-opacity=".18"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>'+
+ '<linearGradient id="'+id+'d" x1="0%" y1="10%" x2="100%" y2="90%"><stop stop-color="'+hot+'"/><stop offset=".23" stop-color="'+a+'"/><stop offset=".5" stop-color="'+c+'" stop-opacity=".38"/><stop offset=".74" stop-color="'+b+'"/><stop offset="1" stop-color="'+a+'"/></linearGradient>'+
+ '</defs>'+
+ '<circle class="ac-corona" cx="50" cy="50" r="49" fill="url(#'+id+'a)"/>'+
+ '<g class="ac-tides" fill="none" stroke="'+b+'"><ellipse cx="50" cy="50" rx="46" ry="24" transform="rotate(-28 50 50)" stroke-width=".32" stroke-dasharray="1 5" opacity=".5"/><ellipse cx="50" cy="50" rx="41" ry="33" transform="rotate(34 50 50)" stroke-width=".25" opacity=".38"/></g>'+
+ '<g class="ac-ripple-field" fill="none" stroke="'+a+'" stroke-width=".45"><circle class="ac-ripple" cx="50" cy="50" r="46"/><circle class="ac-ripple ac-ripple-late" cx="50" cy="50" r="46"/></g>'+
+ '<g class="ac-swirl">'+trails+'<g class="ac-filament-field">'+filaments+'</g>'+stars+'</g>'+
+ '<g class="ac-dust-field">'+dust+'</g>'+
+ '<g class="ac-eddies">'+eddies+'</g>'+
+ // Distinct rear and foreground disk arcs curve around the silhouette, simulating gravitational lensing.
+ '<circle class="ac-inner-halo" cx="50" cy="50" r="25" fill="url(#'+id+'r)"/>'+
+ '<g class="ac-disk" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'d)"><ellipse cx="50" cy="50" rx="37" ry="14" opacity=".2" stroke-width="6"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".68" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".95" stroke-width=".68"/><path class="ac-disk-current" d="M16 50A34 12.8 0 1 1 84 50A34 12.8 0 1 1 16 50" stroke-width="1.5" stroke-dasharray="3 16 5 10" pathLength="100"/></g>'+
+ '<path class="ac-lens" d="M23 47Q28 22 50 26Q72 23 77 47" stroke="'+b+'" stroke-width="1.5" opacity=".48" fill="none"/><path d="M29 42Q50 23 71 42" stroke="'+a+'" stroke-width=".6" opacity=".8" fill="none"/>'+
+ '<circle cx="50" cy="50" r="13.8" fill="url(#'+id+'h)" stroke="'+b+'" stroke-width=".62"/>'+
+ '<circle class="ac-photon" cx="50" cy="50" r="13.9" fill="none" stroke="'+a+'" stroke-width="1.4" stroke-dasharray="20 67.34" transform="rotate(-22 50 50)"/>'+
+ '<circle cx="50" cy="50" r="11.4" fill="#010103"/>'+
+ // The eyes remain upright while the accretion disk rotates around them.
+ '<g class="ac-eyes" stroke-linecap="round" stroke-linejoin="round"><g class="ac-eye-left"><path d="M41.6 46.5Q45.2 44.7 47.8 47.6L47.2 51Q44.7 53.8 42.3 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M41.9 46.6Q45.1 45.3 47.6 47.6L47 50.8Q44.7 53 42.5 50.7Z" fill="'+a+'"/><path d="M44.7 47.6L44.9 50.4" stroke="'+c+'" stroke-width=".95"/></g><g class="ac-eye-right"><path d="M52.2 47.6Q54.8 44.7 58.4 46.5L57.7 51Q55.3 53.8 52.8 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M52.4 47.6Q54.9 45.3 58.1 46.6L57.5 50.7Q55.3 53 53 50.8Z" fill="'+a+'"/><path d="M55.1 47.6L55.3 50.4" stroke="'+c+'" stroke-width=".95"/></g></g>'+
+
+ '<path class="ac-front-lens" d="M19 63Q50 70 81 37" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".37"/>'+
+ '<path d="M24 62Q31 62 36 60M64 42Q73 38 78 34" fill="none" stroke="'+hot+'" stroke-width=".8" stroke-linecap="round" opacity=".8"/>'+
+ '<g class="ac-flare" stroke="'+a+'" fill="none" stroke-linecap="round"><path d="M10 69L38 56M62 44L90 31" stroke-width=".65" opacity=".68"/><path d="M15 67L38 56M62 44L85 33" stroke-width=".23"/></g>'+
+ '<g class="ac-sparks" stroke="'+hot+'" stroke-width=".5" stroke-linecap="round"><path d="M33 27l-1.3 -2.4 1.5 .6 -1.2 -2.8M74 57l3.3 .8 -1 .8 3.1 .7M39 77l-.4 3.7 -1.3 -1.1 -.6 3.4"/></g></svg>';
 }
 window.AureumCompanionAvatar=Object.freeze({make});
 })();
