@@ -773,6 +773,25 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 .chart-layout-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap}
 .chart-layout-label select{width:auto;max-width:100%}.chart-layout-label input[type=range]{width:76px;min-width:0;accent-color:#b7a9d4}.chart-layout-label:has(input[hidden]){display:none}@media(max-width:850px){.chart-layout-label:has(#multiChartSplit){display:none}}
 @media(max-width:850px){#multiChartGrid[data-count]{grid-template-columns:minmax(0,1fr)}#multiChartGrid[data-count="3"] #priceDesk{grid-row:auto}}
+
+#hyperionConsole{width:min(440px,calc(100vw - 24px));overflow:hidden;border-radius:16px;background:#18191c;border-color:#393b40;box-shadow:0 22px 60px #000a;display:flex;flex-direction:column}
+#hyperionConsole header{flex:none;background:linear-gradient(120deg,#23262e,#1c1e23);padding:14px 16px}
+#hyperionConsole .pet-body{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:12px 14px;gap:8px;scrollbar-width:thin}
+#hyperionConsole .pet-intro{font-size:11px;margin:0;color:#aeb4c1}
+#hyperionConsole .pet-context{margin:0;gap:4px}
+#hyperionConsole .pet-context span{font-size:10px;border:0;background:#252830;border-radius:5px;padding:5px 7px}
+#hyperionConsole .pet-actions{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+#hyperionConsole .pet-actions button{padding:6px 9px;background:transparent;border-radius:999px;font-size:10px}
+#hyperionStatus{margin:3px 0;font:500 11px/1.5 var(--sans)}
+#hyperionTranscript{max-height:none;overflow:visible;gap:10px}
+#hyperionTranscript .pet-message{border-radius:12px;padding:10px 12px;line-height:1.6;font-weight:400;background:#22252b;border-color:#32363e}
+#hyperionTranscript .pet-message[data-role=user]{background:#303646;border-color:#434c61}
+#hyperionConsole #hyperionNotes article{font-size:12px;line-height:1.6;background:#20232a;margin:0 0 6px}
+#hyperionConsole #hyperionForm{position:sticky;bottom:0;z-index:2;background:#18191c;margin:0;padding:9px 0 5px;border-top:1px solid #34363e;gap:6px}
+#hyperionConsole #hyperionPrompt{min-height:72px;border-radius:9px;background:#111215;resize:vertical}
+#hyperionConsole .pet-submit{min-height:38px}
+#hyperionConsole .pet-footer{margin:0;gap:6px}
+#hyperionPanel[data-working=true] #hyperionStatus{color:var(--pet-accent)}
 </style>
 </head>
 <body class="lab" data-astraea-native>
@@ -2384,7 +2403,7 @@ async function auditSignals(run,bars,options={}){
     if (isPy()) PYCODE = $('#pycode').value;
     var groups=null;
     var input=file ? file.text().then(function(text){var parsed=ST.readQuotes(text,ST.TF_SEC[tf]);groups=parsed.groups;return parsed.bars;}) : candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); });
-    input.then(function (B) {
+    return input.then(function (B) {
       if (!py) return { B: B, r: ST.run(B, snap, null, groups) };
       b.textContent = 'Running your Python…'; $('#cancelPythonRun').hidden = false;
       return window.CPPY.run(code, B).then(function (sigs) { return { B: B, r: ST.run(B, snap, sigs, groups) }; });
@@ -2963,17 +2982,18 @@ async function auditSignals(run,bars,options={}){
     var saturn=root.dataset.companion==='saturn',name=saturn?'Saturn':'Hyperion';
     var avatar='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="petAura"><stop stop-color="'+(saturn?'#819ecf':'#9257e8')+'" stop-opacity=".3"/><stop offset="1" stop-color="#17191f" stop-opacity="0"/></radialGradient><radialGradient id="petSphere" cx=".32" cy=".24" r=".76"><stop stop-color="'+(saturn?'#667084':'#48345f')+'"/><stop offset=".38" stop-color="#191d27"/><stop offset="1" stop-color="#030405"/></radialGradient><linearGradient id="petMetal"><stop stop-color="#4b566b"/><stop offset=".45" stop-color="'+(saturn?'#e1eaff':'#d6bcff')+'"/><stop offset="1" stop-color="#737c94"/></linearGradient></defs><circle class="pet-halo" cx="50" cy="50" r="49" fill="url(#petAura)"/><g class="pet-orbit"><circle cx="50" cy="50" r="43" fill="none" stroke="var(--pet-soft)" stroke-opacity=".42" stroke-width=".65" stroke-dasharray="3 8"/><circle cx="50" cy="7" r="2.5" fill="var(--pet-accent)"/><circle cx="50" cy="93" r="1.4" fill="var(--pet-accent)"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><ellipse cx="50" cy="50" rx="44" ry="'+(saturn?'17':'25')+'" stroke-width="3" opacity=".65"/><ellipse cx="50" cy="50" rx="48" ry="'+(saturn?'20':'28')+'" stroke-width="1" opacity=".42"/></g><circle cx="50" cy="50" r="30" fill="url(#petSphere)" stroke="var(--pet-soft)" stroke-width="1"/><path d="M25 36Q50 22 75 36" fill="none" stroke="#dce5ff" stroke-opacity=".18"/><g class="pet-face" fill="var(--pet-accent)"><rect x="36" y="43" width="5" height="10" rx="2.5"/><rect x="59" y="43" width="5" height="10" rx="2.5"/><path d="M46 60Q50 63 54 60" fill="none" stroke="var(--pet-accent)" stroke-width="1.4" stroke-linecap="round"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><path d="M6 50A44 '+(saturn?'17':'25')+' 0 0 0 94 50" stroke-width="3"/><path d="M2 50A48 '+(saturn?'20':'28')+' 0 0 0 98 50" stroke-width="1" opacity=".8"/></g></svg><span class="pet-signal"></span>';
     root.setAttribute('aria-label',name+' workspace assistant');
-    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Private AI research companion · Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">What are we working on? Ask a question, explore a strategy, or give me a workspace command.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send request ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
+    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask about a strategy, chart, or completed test.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
     document.body.append(root);
     $('#hyperionPet').setAttribute('aria-label','Open '+name+' assistant');$('#hyperionPet').title=name+' · Workspace assistant';
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript');
-    function message(role,body){var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
+    var dialogHistory=[];
+    function message(role,body){dialogHistory.push({role:role,text:String(body).slice(0,1000)});dialogHistory=dialogHistory.slice(-8);var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
-    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').onclick=function(){transcript.replaceChildren();};
+    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').onclick=function(){transcript.replaceChildren();dialogHistory=[];$('#hyperionNotes').replaceChildren();};
     root.querySelectorAll('[data-prompt]').forEach(function(b){b.onclick=function(){if(busy)return;$('#hyperionPrompt').value=b.dataset.prompt;form.requestSubmit();};});
     root.querySelector('[data-tool]').onclick=function(){if(busy)return;openTool('aiCodePanel',true);pet.click();$('#aiInstructions').focus();};
     $('#hyperionPrompt').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit();}});
-    var cancelled=false,stop=document.createElement('button');stop.type='button';stop.className='btn small';stop.textContent='Cancel remaining actions';stop.hidden=true;undo.before(stop);stop.onclick=function(){cancelled=true;stop.disabled=true;status.textContent='Cancelling remaining actions; already dispatched tasks may continue.';};
+    var cancelled=false,lastTask=null,stop=document.createElement('button');stop.type='button';stop.className='btn small';stop.textContent='Cancel remaining actions';stop.hidden=true;undo.before(stop);stop.onclick=function(){cancelled=true;stop.disabled=true;status.textContent='Cancelling remaining actions; already dispatched tasks may continue.';};
     function working(on){busy=on;stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);pet.title=name+(on?' · Working…':' · Workspace assistant');root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
     function render(){
       var p=Object.assign({},baseline),focus=baseFocus,notes=[];
@@ -3015,29 +3035,48 @@ async function auditSignals(run,bars,options={}){
       report.append(h,p);$('#hyperionNotes').append(report);
     }
     pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();$('#hyperionPrompt').focus();}};
+    function resultText(r){var st=r.stats||{};return (r.market||'Selected market')+' · '+r.frame+' · '+r.n+' candles · '+r.trades.length+' simulated trades'+(Number.isFinite(st.winRate)?' · Win rate '+(100*st.winRate).toFixed(1)+'%':'')+(r.account?' · Return '+(100*r.account.ret).toFixed(2)+'%':'')+'.';}
+    function applySetup(a){
+      if(a.rule!=='engulffail'||!ST.RULES[a.rule]||!TFS.some(t=>t[0]===a.frame)||!Number.isFinite(a.targetR)||a.targetR<.3||a.targetR>20||!Number.isInteger(a.expiry)||a.expiry<1||a.expiry>50)throw Error('Unsupported setup. Nothing was changed.');
+      if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)throw Error('A test is already running.');
+      $('#rule').value=a.rule;$('#rule').dispatchEvent(new Event('change',{bubbles:true}));$('#tf').value=a.frame;$('#targetR').value=a.targetR;$('#targetMode').value='fixed-r';
+      var p=$('#params [data-p=expiry]');if(p)p.value=a.expiry;
+      $('#tf').dispatchEvent(new Event('change',{bubbles:true}));$('#targetR').dispatchEvent(new Event('input',{bubbles:true}));updateContext();updateStale();context();
+    }
     form.onsubmit=async function(e){
-      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;message('user',request);working(true);status.textContent='Understanding your request…';
+      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
+      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text).join('\n');
+      message('user',request);$('#hyperionPrompt').value='';
+      if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
+        message('assistant',lastTask?lastTask.message:$('#run').disabled||$('#optRun').disabled?'A workspace task is currently running.':chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.');return;
+      }
+      working(true);status.textContent='Planning…';
       try{
-        var plan=await api({action:'hyperionPlan',prompt:request}); refreshAIUsage();
+        var ctx='Market: '+$('#mkt').value+'; timeframe: '+$('#tf').value+'; rule: '+$('#rule').value+'; target R: '+$('#targetR').value+'; last task: '+(lastTask?.message||'none')+'\n'+recent;
+        var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
-        function showReply(){if(plan.reply)message('assistant',plan.reply);}
-        if(!plan.actions.length){showReply();status.textContent='Ready';$('#hyperionPrompt').value='';return;}
-        status.textContent='Executing validated plan…';
-        var changes=plan.actions.filter(function(a){return ['chart','focus','note','riskWidget'].includes(a.type);});
+        var changes=plan.actions.filter(a=>['chart','focus','note','riskWidget'].includes(a.type));
         if(changes.length){state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,changes)});render();}
-        showReply();
+        if(plan.reply)message('assistant',plan.reply);
         for(var a of plan.actions){
-          if(cancelled)throw Error('Remaining actions cancelled. Previously saved or dispatched actions are unchanged.');
-          if(a.type==='analyseResults'){if(plan.actions.some(function(x){return x.type==='backtest'||x.type==='optimise';})) {var note=document.createElement('article');note.textContent='Analysis requires the completed new run. Ask to analyse results once the tester finishes.';$('#hyperionNotes').append(note);continue;}analyseCompleted();continue;}
-          if(a.type==='backtest'||a.type==='optimise'){
-            var b=$(a.type==='backtest'?'#run':'#optRun');
-            if(!b||b.disabled)throw Error('The selected tool is unavailable or busy.');
-            b.click();
+          if(cancelled)throw Error('Remaining actions cancelled.');
+          if(a.type==='setup'){applySetup(a);continue;}
+          if(a.type==='analyseResults'){analyseCompleted();continue;}
+          if(a.type==='backtest'){
+            if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)throw Error('Tester unavailable or busy.');
+            if(isPy()&&!$('#pyTrust').checked)throw Error('Review and trust the Python source before running.');
+            var prior=last;lastTask={message:'Backtest running on '+$('#mkt').value+' · '+$('#tf').value+' · '+$('#rule').selectedOptions[0].textContent+'.'};status.textContent=lastTask.message;
+            await run();
+            if(!last||last===prior)throw Error($('#runErrMsg').textContent||'Backtest did not produce new results.');
+            lastTask={message:'Backtest completed. '+resultText(last)};message('assistant',lastTask.message);continue;
+          }
+          if(a.type==='optimise'){
+            var b=$('#optRun');if(!b||b.disabled)throw Error('Optimiser unavailable or busy.');
+            b.click();lastTask={message:'Optimisation dispatched. Check the optimiser output; completion is not yet verified.'};message('assistant',lastTask.message);
           }
         }
-        status.textContent=plan.actions.some(function(a){return a.type==='backtest'||a.type==='optimise';})?'Request dispatched; check tester results for completion.':plan.actions.some(function(a){return a.type==='analyseResults';})?'Analysis complete; see report above.':'Workspace updated and saved.';
-        if(!plan.reply)message('assistant',status.textContent);$('#hyperionPrompt').value='';context();
-      }catch(e){status.textContent=e.message||'Request failed.';message('error',status.textContent);}finally{working(false);}
+        status.textContent='Ready';if(!plan.reply&&!plan.actions.some(a=>['backtest','optimise'].includes(a.type)))message('assistant',plan.actions.length?'Workspace updated.':'Ready for your next request.');context();
+      }catch(e){status.textContent=e.message||'Request failed.';lastTask={message:'Request failed: '+status.textContent};message('error',status.textContent);}finally{working(false);}
     };
     undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';}catch(e){status.textContent=e.message;}finally{working(false);}};
     render();
