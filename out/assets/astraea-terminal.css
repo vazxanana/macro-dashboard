@@ -535,3 +535,59 @@ html:root body[data-astraea-native] #app :is(button,input,select,textarea):focus
  html:root body[data-astraea-native] #app #toolWorkArea :is(.fl input,.fl select):not([type=checkbox]):not([type=range]):not([type=file]){min-height:42px!important}
  html:root body[data-astraea-native] #app #aiCodePanel #aiCodePreview{min-height:180px}
 }
+
+/* ASTRAEA / RESEARCH OPERATIONS — a restrained institutional research terminal.
+   Existing chart palette is unchanged; concentrate contrast on controls and results. */
+html:root body[data-astraea-native]{--au-bg:#111315;--au-surface:#191b1d;--au-surface-2:#202326;--au-line:#33363a;--operations-muted:#a0a5ad;--operations-accent:#eb7952}
+html:root body[data-astraea-native] #app .terminal-heading h1{font-weight:650;letter-spacing:-.035em}
+html:root body[data-astraea-native] #app .astraea-pagehead{border-bottom:1px solid #303236;padding-bottom:12px}
+html:root body[data-astraea-native] #app>.at{background:#17191b!important;border-color:#303236!important;border-radius:7px!important}
+html:root body[data-astraea-native] #app .terminal-brand{padding-bottom:14px;border-bottom:1px solid #303236}
+html:root body[data-astraea-native] #app .at-main :is(button,a){border-radius:5px;text-align:left}
+html:root body[data-astraea-native] #app .workspace-context{background:#17191c!important;border-color:#303236!important}
+html:root body[data-astraea-native] #app .context-info .context-chip{background:#23262a;color:#c3c7cc;border:1px solid #303236;border-radius:4px}
+html:root body[data-astraea-native] #app .kpis{background:#191b1d!important;border:1px solid #303236!important}
+html:root body[data-astraea-native] #app .kpi .v{font-variant-numeric:tabular-nums;letter-spacing:-.035em;font-weight:650}
+html:root body[data-astraea-native] #app .kpi .lb{color:#adb2ba;text-transform:uppercase;letter-spacing:.045em;font-size:10px}
+html:root body[data-astraea-native] #app :is(#studio,#setup,#toolWorkArea>[data-tool-pane]:not([hidden])){border-color:#33363a!important}
+html:root body[data-astraea-native] #app #setup .inspector-section>summary{font-weight:650;letter-spacing:.025em;border-bottom:1px solid #303236}
+html:root body[data-astraea-native] #app #setup .fl>span{font-weight:550;color:#bec2ca}
+html:root body[data-astraea-native] #app #setup .fl :is(input,select):not([type=checkbox]):not([type=range]){background:#151719!important;border-color:#373b40!important;font-variant-numeric:tabular-nums}
+html:root body[data-astraea-native] #app #setup .inspector-section .meta{line-height:1.55;color:#aeb4bd}
+html:root body[data-astraea-native] #app #tools .research-directory{background:#17191b;border-color:#303236}
+html:root body[data-astraea-native] #app #toolsGrid .tool-group{border-bottom:1px solid #303236;padding-bottom:9px}
+html:root body[data-astraea-native] #app #toolsGrid .tool-group>h3{color:#b6bbc2;letter-spacing:.06em}
+html:root body[data-astraea-native] #app #toolsGrid .tt-tile{border-radius:5px}
+html:root body[data-astraea-native] #app #toolsGrid .tt-tile[aria-pressed=true]{border-left:2px solid var(--operations-accent);background:#29221f!important}
+html:root body[data-astraea-native] #app #toolWorkArea>[data-tool-pane]:not([hidden]){background:#191b1d!important;border-radius:7px!important}
+html:root body[data-astraea-native] #app #toolWorkArea>details>summary{font-size:19px;letter-spacing:-.02em;border-color:#34373a}
+html:root body[data-astraea-native] #app #toolWorkArea .editor-shell{background:#121416;border-color:#3b3e42}
+html:root body[data-astraea-native] #app #toolWorkArea .editor-toolbar{background:#232629}
+html:root body[data-astraea-native] #app #out :is(.tile,.validation-stat){background:#191b1d;border-color:#34373b}
+html:root body[data-astraea-native] #app #out .rj{background:#151719;border-color:#34373b}
+html:root body[data-astraea-native] #app #out .rj button[aria-pressed=true]{background:#32241e!important}
+html:root body[data-astraea-native] #app #trades .th{background:#23262a}
+html:root body[data-astraea-native] #app #trades .tl button:nth-child(even){background:#191b1d}
+html:root body[data-astraea-native] #hyperionConsole{border-radius:10px;background:#17191c;border-color:#3a3d43}
+html:root body[data-astraea-native] #hyperionConsole>header{border-bottom:1px solid #33363c}
+html:root body[data-astraea-native] #hyperionConsole .pet-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html:root body[data-astraea-native] #hyperionConsole .pet-actions button{min-height:34px;border-radius:5px;white-space:normal}
+.pet-plan-board{border:1px solid #373b42;background:#141619;border-radius:6px;padding:9px;margin:8px 0}
+.pet-plan-board[hidden]{display:none!important}
+.pet-plan-heading{display:flex;align-items:center;justify-content:space-between;color:#c6cad1;gap:6px}
+.pet-plan-heading small{font-variant-numeric:tabular-nums;color:#aeb4c0}
+.pet-plan-board progress{display:block;width:100%;height:4px;accent-color:#ab93ff;margin:8px 0}
+.pet-plan-board ol{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.pet-plan-board li{display:flex;gap:7px;align-items:center;font-size:11px;color:#b4b7bf;line-height:1.45}
+.pet-plan-board li:before{content:'○';font-size:13px;min-width:15px;color:#969ca6;text-align:center}
+.pet-plan-board li[data-state=running]{color:#decfff}.pet-plan-board li[data-state=running]:before{content:'◉';color:#bcaaff}
+.pet-plan-board li[data-state=done]:before{content:'✓';color:#61c2a8}
+.pet-plan-board li[data-state=failed]:before{content:'!';color:#ed907e}
+.pet-plan-board li[data-state=cancelled]:before,.pet-plan-board li[data-state=skipped]:before{content:'–';color:#9da2aa}
+.pet-research-report{overflow-wrap:anywhere}
+.pet-research-report details{overflow:auto;max-width:100%}
+.pet-research-report table{width:100%;border-collapse:collapse;font-size:10px;font-variant-numeric:tabular-nums}
+.pet-research-report :is(th,td){padding:6px 4px;text-align:right;border-bottom:1px solid #34373c;white-space:nowrap}
+.pet-research-report th{color:#aeb4c0;font-weight:600}
+.pet-research-report tr[data-selected=true]{background:#29243a;color:#e5dbff}
+@media(max-width:640px){html:root body[data-astraea-native] #app .astraea-pagehead{padding-bottom:8px}html:root body[data-astraea-native] #app .terminal-brand{padding-bottom:0;border-bottom:0}html:root body[data-astraea-native] #app .context-info .context-chip{font-size:10px}}

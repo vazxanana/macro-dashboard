@@ -36,6 +36,9 @@ function make(saturn){
  '<linearGradient id="'+id+'d" x1="0%" y1="10%" x2="100%" y2="90%"><stop stop-color="'+hot+'"/><stop offset=".23" stop-color="'+a+'"/><stop offset=".5" stop-color="'+c+'" stop-opacity=".38"/><stop offset=".74" stop-color="'+b+'"/><stop offset="1" stop-color="'+a+'"/></linearGradient>'+
  '</defs>'+
  '<g class="ac-vortex-field">'+
+ '<g class="ac-warp-shell" fill="none" stroke-linecap="round"><path d="M6 48C8 17 38 1 66 8S98 35 90 58" stroke="'+b+'" stroke-width=".55" stroke-dasharray="9 6 2 4" opacity=".5"/><path d="M94 52C92 83 62 99 34 92S2 65 10 42" stroke="'+hot+'" stroke-width=".65" stroke-dasharray="8 4 2 8" opacity=".52"/></g>'+
+ '<g class="ac-warp-in" fill="none" stroke="'+a+'" stroke-linecap="round"><path d="M4 32Q19 36 30 47M80 8Q71 26 57 35M96 68Q79 65 69 53M20 92Q30 73 44 65" stroke-width=".7"/><path d="M15 12Q25 29 38 35M88 88Q73 71 63 66" stroke="'+hot+'" stroke-width="1"/></g>'+
+
  '<circle class="ac-corona" cx="50" cy="50" r="49" fill="url(#'+id+'a)"/>'+
  '<g class="ac-tides" fill="none" stroke="'+b+'"><ellipse cx="50" cy="50" rx="46" ry="24" transform="rotate(-28 50 50)" stroke-width=".32" stroke-dasharray="1 5" opacity=".5"/><ellipse cx="50" cy="50" rx="41" ry="33" transform="rotate(34 50 50)" stroke-width=".25" opacity=".38"/></g>'+
  '<g class="ac-ripple-field" fill="none" stroke="'+a+'" stroke-width=".45"><circle class="ac-ripple" cx="50" cy="50" r="46"/><circle class="ac-ripple ac-ripple-late" cx="50" cy="50" r="46"/></g>'+
@@ -57,6 +60,7 @@ function make(saturn){
  '<path class="ac-front-lens" d="M19 63Q50 70 81 37" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".37"/>'+
  '<path d="M24 62Q31 62 36 60M64 42Q73 38 78 34" fill="none" stroke="'+hot+'" stroke-width=".8" stroke-linecap="round" opacity=".8"/>'+
  '<g class="ac-flare" stroke="'+a+'" fill="none" stroke-linecap="round"><path d="M10 69L38 56M62 44L90 31" stroke-width=".65" opacity=".68"/><path d="M15 67L38 56M62 44L85 33" stroke-width=".23"/></g>'+
+ '<g class="ac-photon-flash" fill="none" stroke="'+hot+'" stroke-width=".85" stroke-linecap="round"><path d="M35 56Q31 43 42 35M65 44Q69 57 58 65"/><path d="M42 34L45 29M58 66L55 71" stroke="'+a+'" stroke-width=".45"/></g>'+
  '<g class="ac-sparks" stroke="'+hot+'" stroke-width=".5" stroke-linecap="round"><path d="M33 27l-1.3 -2.4 1.5 .6 -1.2 -2.8M74 57l3.3 .8 -1 .8 3.1 .7M39 77l-.4 3.7 -1.3 -1.1 -.6 3.4"/></g></g></svg>';
 }
 window.AureumCompanionAvatar=Object.freeze({make});

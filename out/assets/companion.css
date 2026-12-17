@@ -87,3 +87,14 @@
 [data-companion=hyperion][data-working=true] .ac-vortex-field *,[data-companion=hyperion][data-working=true] .ac-vortex-foreground *{animation-play-state:running}
 [data-companion=hyperion][data-working=true] .ac-core{transform:scale(1.1)}
 @media(prefers-reduced-motion:reduce){[data-companion=hyperion] .ac-core,[data-companion=hyperion] .ac-vortex-field,[data-companion=hyperion] .ac-vortex-foreground{transition:none!important}}
+
+/* Compact gravitational shear: visible only with the accretion field. */
+.ac-warp-shell{transform-origin:50px 50px;animation:acRotate 14s linear infinite reverse}
+.ac-warp-in{transform-origin:50px 50px;animation:acWarpFall 3.7s ease-in infinite}
+.ac-photon-flash{transform-origin:50px 50px;animation:acFlashRing 4.3s ease-in-out infinite}
+#hyperionPanel[data-working=true] .ac-warp-shell,#aureumCompanion[data-working=true] .ac-warp-shell{animation-duration:3.5s}
+#hyperionPanel[data-working=true] .ac-warp-in,#aureumCompanion[data-working=true] .ac-warp-in{animation-duration:1.15s}
+#hyperionPanel[data-working=true] .ac-photon-flash,#aureumCompanion[data-working=true] .ac-photon-flash{animation-duration:1.9s}
+@keyframes acWarpFall{0%{opacity:0;transform:scale(1) rotate(0)}16%{opacity:.65}76%{opacity:.9}100%{opacity:0;transform:scale(.29) rotate(115deg)}}
+@keyframes acFlashRing{0%,100%{opacity:.22;transform:rotate(0)}45%{opacity:.8}72%{opacity:.45}100%{transform:rotate(180deg)}}
+@media(prefers-reduced-motion:reduce){.ac-warp-shell,.ac-warp-in,.ac-photon-flash{animation:none!important;opacity:.35}}
