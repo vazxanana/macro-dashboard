@@ -147,3 +147,14 @@ test('immediate close fills current close, ordinary close fills next open',()=>{
  const source=flag=>'strategy("Immediate")\nif bar_index == 20\n    strategy.entry("L",strategy.long,qty=2)\n    strategy.exit("X","L",stop=98)\nif bar_index == 23\n    strategy.close("L",qty=1,immediately='+flag+')';
  for(const [flag,j,exit] of [['true',23,102],['false',24,103]]){const q=P.run('pine',source(flag),B,{scriptFirst:true,pointValue:1});const t=q.strategy.trades.find(t=>t.why==='script');assert.equal(t.j,j);assert.equal(t.exit,exit);assert.equal(t.qty,1);}
 });
+
+test('OCA cancel removes sibling pending entries only after an actual fill',()=>{
+ const B=executionFixture({21:{open:100,high:101,low:98.5,close:99},22:{open:99,high:100,low:96.5,close:98}});
+ const source='strategy("OCA cancel",pyramiding=2)\nif bar_index == 20\n    strategy.entry("A",strategy.long,qty=2,limit=99,oca_name="G",oca_type=strategy.oca.cancel)\n    strategy.entry("B",strategy.long,qty=5,limit=97,oca_name="G",oca_type=strategy.oca.cancel)\n    strategy.exit("X","A",stop=90)\n    strategy.exit("Y","B",stop=90)\nplot(strategy.position_size)';
+ const q=P.run('pine',source,B,{scriptFirst:true,pointValue:1});assert.equal(q.plots[0].v[22],2);assert.deepEqual(q.strategy.trades.map(t=>[t.id,t.qty]),[['A',2]]);
+});
+test('OCA reduce decreases sibling quantity, including siblings carried into future bars',()=>{
+ const B=executionFixture({21:{open:100,high:101,low:98.5,close:99},22:{open:99,high:100,low:96.5,close:98}});
+ const source='strategy("OCA reduce",pyramiding=2)\nif bar_index == 20\n    strategy.order("B",strategy.long,qty=5,limit=97,oca_name="G",oca_type=strategy.oca.reduce)\n    strategy.order("A",strategy.long,qty=2,limit=99,oca_name="G",oca_type=strategy.oca.reduce)\n    strategy.exit("X","A",stop=90)\n    strategy.exit("Y","B",stop=90)\nplot(strategy.position_size)';
+ const q=P.run('pine',source,B,{scriptFirst:true,pointValue:1});assert.equal(q.plots[0].v[22],5);assert.deepEqual(q.strategy.trades.map(t=>[t.id,t.qty]),[['A',2],['B',3]]);
+});
