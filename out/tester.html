@@ -753,14 +753,14 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
 /* The companion itself floats without a card, label or button chrome. */
 #hyperionPanel{position:fixed;left:18px;right:auto;bottom:20px;z-index:2147483000;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:10px;pointer-events:none}
-#hyperionPanel #hyperionPet{display:grid;place-items:center;width:78px;height:78px;min-width:0;min-height:0;padding:0;margin:0;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;gap:0;pointer-events:auto;transition:transform .2s ease}
+#hyperionPanel #hyperionPet{display:grid;place-items:center;width:195px;height:195px;min-width:0;min-height:0;padding:0;margin:0;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;gap:0;pointer-events:auto;transition:transform .2s ease}
 #hyperionPanel #hyperionPet:hover{background:transparent!important;box-shadow:none!important;transform:translateY(-3px) scale(1.07)}
 #hyperionPanel #hyperionPet:focus-visible{outline:2px solid var(--pet-accent);outline-offset:3px}
-#hyperionPanel .hyperion-hole{width:76px;height:76px;filter:drop-shadow(0 5px 10px #0007)}
+#hyperionPanel .hyperion-hole{width:190px;height:190px;filter:drop-shadow(0 5px 10px #0007)}
 #hyperionPanel .pet-copy,#hyperionPanel .pet-open,#hyperionPanel .pet-signal{display:none!important}
 #hyperionPanel[data-working=true] .hyperion-hole{filter:drop-shadow(0 0 9px var(--pet-soft))}
 #hyperionConsole{position:static;pointer-events:auto;max-height:min(76vh,calc(100dvh - 124px))}
-@media(max-width:600px){#hyperionPanel{left:10px;right:auto;bottom:12px}#hyperionPanel #hyperionPet{width:58px;height:58px}#hyperionPanel .hyperion-hole{width:56px;height:56px}#hyperionConsole{max-height:calc(100dvh - 100px)}}
+@media(max-width:600px){#hyperionPanel{left:10px;right:auto;bottom:12px}#hyperionPanel #hyperionPet{width:145px;height:145px}#hyperionPanel .hyperion-hole{width:140px;height:140px}#hyperionConsole{max-height:calc(100dvh - 185px)}}
 #multiChartGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 #multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{grid-template-columns:minmax(0,var(--compare-split,50%)) minmax(0,1fr);align-items:start}
 #multiChartGrid[data-count="3"] #priceDesk{grid-row:span 2;align-self:stretch}
@@ -824,6 +824,9 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #hyperionConsole #petRepairCode,#hyperionConsole #petRepairOriginal{box-sizing:border-box;width:100%;max-height:180px;overflow:auto;background:#111215;color:#dbe5ff;border:1px solid #363b47;border-radius:6px;padding:8px;font:500 11px/1.5 ui-monospace,monospace;white-space:pre}
 #hyperionConsole #petRepairCode{min-height:140px}
 #hyperionConsole .pet-debug-open{align-self:flex-start;color:var(--pet-accent);font-size:11px}
+
+#hyperionPanel #hyperionConsole{max-height:min(720px,calc(100dvh - 235px))}
+@media(max-width:600px){#hyperionPanel #hyperionConsole{max-height:calc(100dvh - 185px)}}
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -996,11 +999,11 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <button type="button" data-open="optbox"><span>03 / REFINE</span><b>Optimise parameters</b><small>Training-only rankings and saved results</small></button></div><p class="research-footnote">Historical simulations only. Review code and validate on unseen data.</p></div>
 <div id="toolWorkArea" aria-label="Selected research tool"><details hidden data-tool-pane class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
-          <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
+          <p class="meta">Describe a strategy or indicator. Auto selects a native setup or a Pine/Python code draft. Review generated code before running it. Keep credentials and account details out of prompts. On-device AI is available for native setups.</p>
           <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
           <p class="meta" id="aiState" role="status">Checking available engines…</p>
           <button type="button" class="btn" id="setupModel" hidden>Set up on-device AI</button>
-          <label class="fl"><span>Strategy idea</span><textarea id="idea" rows="4" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
+          <label class="fl"><span>Output</span><select id="draftOutput"><option value="auto">Auto-detect</option><option value="native">Native strategy setup</option><option value="pine:indicator">Pine indicator</option><option value="pine:strategy">Pine strategy</option><option value="python:indicator">Python indicator</option><option value="python:strategy">Python strategy</option></select></label><label class="fl"><span>Strategy or indicator idea</span><textarea id="idea" rows="4" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
           <button class="btn" id="draft" type="button" disabled>Generate draft</button>
           <button class="btn" id="discard" type="button" hidden>Discard</button>
           <p class="meta" id="preview" role="status"></p>
@@ -2678,7 +2681,7 @@ async function auditSignals(run,bars,options={}){
       if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
       $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
-      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';
+      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';if(reply.source==='local-template'&&reply.language==='pine')showPineCheck(reply);
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
   };
@@ -2750,11 +2753,17 @@ async function auditSignals(run,bars,options={}){
   };
   $('#discard').onclick = resetDraft;
   $('#idea').oninput = resetDraft;
-  $('#draftEngine').onchange=resetDraft;
+  $('#draftEngine').onchange=resetDraft;$('#draftOutput').onchange=resetDraft;
   $('#draft').onclick = async function () {
     resetDraft();
     var id = generation, prompt = $('#idea').value.trim();
-    if (!prompt) { $('#preview').textContent = 'Describe one entry rule first.'; return; }
+    if (!prompt) { $('#preview').textContent = 'Describe a strategy or indicator first.'; return; }
+    var output=$('#draftOutput').value;
+    if(output==='auto'){var p=prompt.toLowerCase(),python=/\b(?:python|pyodide)\b|\.py\b/.test(p),pine=/\b(?:pine(?:script)?|tradingview)\b/.test(p),indicator=/\b(?:indicator|plot|mark\s*up|draw|overlay|visuali[sz]e)\b/.test(p),native=/\b(?:ema|sma|rsi|macd|bollinger|breakout|engulfing|liquidity sweep|m15|m5|m1)\b/.test(p)&&!/\b(?:code|script|custom|bos|break of structure|choch|order block|fair value gap)\b/.test(p);output=python||pine||indicator?(python?'python':'pine')+':'+(indicator?'indicator':'strategy'):native?'native':'pine:strategy';}
+    if(output!=='native'){
+      if($('#draftEngine').value==='device'&&!window.confirm('Source-code generation uses the server or a built-in local template, not the browser model. Continue?'))return;
+      openTool('aiCodePanel',true);$('#aiOperation').value='generate';$('#aiTarget').value=output;$('#aiInstructions').value=prompt;$('#aiExisting').value='';$('#aiShare').checked=false;await $('#aiGenerate').onclick();return;
+    }
     $('#draft').disabled = true; $('#discard').hidden = false;
     $('#preview').textContent = 'Preparing your draft…';
     try {
