@@ -28,6 +28,7 @@ for(const width of [1366,390]){
   const request=route.request(),url=new URL(request.url()),p=url.pathname;
   if(p==='/api/me')return route.fulfill({headers:{'Cache-Control':'no-store'},json:{account:viewer ? {u:viewer} : null}});
   if(p==='/api/tester'){
+    if(viewer==='macro'&&request.method()==='POST'&&JSON.parse(request.postData()||'{}').action==='hyperionPlan')await new Promise(resolve=>setTimeout(resolve,1000));
     privateRequests++;
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
@@ -61,7 +62,7 @@ for(const width of [1366,390]){
 
  await q('#hyperionPet').waitFor();
  const petStyle=await q('#hyperionPet').evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=getComputedStyle(el.parentElement);return {background:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow,left:r.left,bottom:innerHeight-r.bottom,position:p.position};});
- assert.equal(Math.round((await q('#hyperionPet').boundingBox()).width),width===390?145:195);assert.equal(petStyle.background,'rgba(0, 0, 0, 0)');assert.equal(petStyle.border,'0px');assert.equal(petStyle.shadow,'none');assert.equal(petStyle.position,'fixed');assert.ok(petStyle.left>=0&&petStyle.left<30&&petStyle.bottom>=0&&petStyle.bottom<30);
+ assert.equal(Math.round((await q('#hyperionPet').boundingBox()).width),width===390?73:98);assert.equal(petStyle.background,'rgba(0, 0, 0, 0)');assert.equal(petStyle.border,'0px');assert.equal(petStyle.shadow,'none');assert.equal(petStyle.position,'fixed');assert.ok(petStyle.left>=0&&petStyle.left<30&&petStyle.bottom>=0&&petStyle.bottom<30);
  assert.equal(await q('#hyperionPet .pet-copy').isVisible(),false);
  assert.equal(await q('#hyperionPet .ac-vortex').count(),1);assert.equal(await q('#hyperionPet .ac-stream').count(),6);assert.equal(await q('#hyperionPet .ac-infall').count(),18);
  assert.equal(await q('#hyperionPet .ac-dust').count(),36);assert.equal(await q('#hyperionPet .ac-filament').count(),6);assert.equal(await q('#hyperionPet .ac-photon').count(),1);
@@ -407,6 +408,18 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
    await q('#draft').click();await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
    assert.deepEqual(errors,[]);
    viewer='macro'; await page.reload();await T('saved');
+   await q('#hyperionPanel[data-companion=hyperion]').waitFor();
+   const field=q('#hyperionPet .ac-vortex-field');
+   assert.equal(await field.evaluate(e=>getComputedStyle(e).visibility),'hidden');
+   await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
+   await q('#hyperionPrompt').fill('how are you?');
+   await q('#hyperionForm button[type=submit]').click();
+   await q('#hyperionPanel[data-working=true]').waitFor();
+   await field.waitFor({state:'visible'});
+   await q('#hyperionPanel[data-working=false]').waitFor();
+   await field.waitFor({state:'hidden'});
+   await q('#hyperionClose').click();
+
    await q('#saved').getByText('Nothing saved yet.').waitFor();
    assert.equal(await q('#saved').getByText('Gold sequence '+width,{exact:true}).count(),0);
    for (const identity of ['member',null]) {
