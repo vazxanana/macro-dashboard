@@ -827,6 +827,23 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
 #hyperionPanel #hyperionConsole{max-height:min(720px,calc(100dvh - 235px))}
 @media(max-width:600px){#hyperionPanel #hyperionConsole{max-height:calc(100dvh - 185px)}}
+
+/* Quantum energy core: real remaining allowance drives the segmented orbital charge. */
+#aiAllowance .ai-energy-core{--energy:#65e4d4;display:grid;place-items:center;flex:none;width:35px;height:35px;position:relative;color:var(--energy)}
+#aiAllowance[data-state=medium] .ai-energy-core{--energy:#e8b66c}
+#aiAllowance[data-state=low] .ai-energy-core{--energy:#f17d70}
+#aiAllowance[data-state=unknown] .ai-energy-core{--energy:#8b929e}
+#aiAllowance .ai-energy-core svg{width:100%;height:100%;overflow:visible}
+#aiAllowance .energy-track{fill:#131719;stroke:#363d40;stroke-width:2.5}
+#aiAllowance .energy-charge{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;transform:rotate(-90deg);transform-origin:20px 20px;filter:drop-shadow(0 0 3px currentColor);transition:stroke-dasharray .55s ease}
+#aiAllowance .energy-orbit{stroke:currentColor;stroke-width:1;opacity:.65}
+#aiAllowance .energy-crystal{fill:currentColor;fill-opacity:.15;stroke:currentColor;stroke-width:1.2}
+#aiAllowance .energy-facet{stroke:currentColor;stroke-width:.7;opacity:.7}
+#aiAllowance .energy-heart{fill:currentColor;animation:energyPulse 3s ease-in-out infinite}
+#aiAllowance[data-state=unknown] .energy-heart,#aiAllowance[data-state=low] .energy-heart{animation:none}
+@keyframes energyPulse{0%,100%{opacity:.55}50%{opacity:1}}
+#aiAllowance .ai-allowance-text b{font-variant-numeric:tabular-nums;letter-spacing:.015em}
+@media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -854,7 +871,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden><dialog id="commandDialog" aria-label="Find a workspace or research tool"><div class="command-top"><input type="search" id="commandSearch" aria-label="Find a command" placeholder="Find a workspace or tool…" autocomplete="off"><button type="button" class="btn small" id="commandClose">Esc</button></div><div id="commandResults" role="group" aria-label="Available commands"></div></dialog>
-    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
+    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea AI energy"><span class="ai-energy-core" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="energy-track" cx="20" cy="20" r="16"/><circle id="aiEnergyFill" class="energy-charge" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="0 100"/><path class="energy-orbit" d="M20 1v4M39 20h-4M20 39v-4M1 20h4"/><path class="energy-crystal" d="M20 9 28 20 20 31 12 20Z"/><path class="energy-facet" d="M20 9v22M12 20h16"/><circle class="energy-heart" cx="20" cy="20" r="2"/></svg></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">Energy · Checking</b><small id="aiResetLabel">Synchronising energy…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Energy core</strong><p class="meta">Shared AI capacity. Energy represents the remaining configured allowance, not actual electricity or provider credits. Browser-local AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Synchronising energy…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -2571,9 +2588,9 @@ async function auditSignals(run,bars,options={}){
     var u=aiUsageSnapshot,b=$('#aiAllowance'),label=$('#aiAllowanceLabel'),reset=$('#aiResetLabel');
     var ready=u&&['ready','exhausted'].includes(u.state)&&Number.isFinite(u.percent);
     var p=ready?Math.max(0,Math.min(100,u.percent)):0;
-    $('#aiBatteryFill').style.width=p+'%';
+    $('#aiEnergyFill').setAttribute('stroke-dasharray',p+' '+(100-p));
     b.dataset.state=aiUsageFailed?'unknown':!ready?'unknown':p<=15?'low':p<=40?'medium':'good';
-    label.textContent=aiUsageFailed?'AI · Unavailable':ready?'AI · '+p+'% left':u&&u.state==='disabled'?'AI · Disabled':'AI · Checking';
+    label.textContent=aiUsageFailed?'Energy · Offline':ready?'Energy · '+p+'% left':u&&u.state==='disabled'?'Energy · Disabled':'Energy · Checking';
     var money=function(x){return Number.isFinite(x)?'$'+x.toFixed(3):'—';};
     var date=function(x){return x?new Date(x).toISOString().slice(0,16).replace('T',' ')+' UTC':'—';};
     ['aiDayLeft','aiMonthLeft','aiHardLeft'].forEach(function(id,i){var q=ready?[u.daily,u.monthly,u.lifetime][i]:null;$('#'+id).textContent=q?money(q.remaining)+' / '+money(q.limit):'—';});
@@ -2581,13 +2598,13 @@ async function auditSignals(run,bars,options={}){
     $('#aiDayReset').textContent=u?date(u.dailyReset):'—';$('#aiMonthReset').textContent=u?date(u.monthlyReset):'—';
     if(aiUsageFailed){reset.textContent='Refresh to retry';$('#aiUsageNote').textContent='Usage could not be read. No allowance is assumed.';return;}
     if(!ready){reset.textContent=u&&u.state==='disabled'?'Server AI off':'Checking allowance…';$('#aiUsageNote').textContent='Server AI allowance is not available.';return;}
-    var target=u.dailyReset,kind='Daily reset';
+    var target=u.dailyReset,kind='Recharge in';
     if(u.lifetime.remaining<=0&&u.batteryBasis!=='local-requests'){reset.textContent='Safety cap reached';$('#aiUsageNote').textContent='Lifetime safety cap has no automatic reset.';return;}
-    if(u.monthly.remaining<=0&&u.batteryBasis!=='local-requests'){target=u.monthlyReset;kind='Monthly reset';}
+    if(u.monthly.remaining<=0&&u.batteryBasis!=='local-requests'){target=u.monthlyReset;kind='Monthly recharge in';}
     var ms=Date.parse(target)-(Date.now()+aiUsageClock),mins=Math.max(0,Math.ceil(ms/60000));
     var days=Math.floor(mins/1440),hours=Math.floor(mins%1440/60),minutes=mins%60;
     reset.textContent=kind+' '+(days?days+'d ':'')+hours+'h '+minutes+'m';
-    $('#aiUsageNote').textContent=u.batteryBasis==='local-requests'?'Free model first. Battery shows the shared local request allowance; upstream rate limits and free-model availability are separate. Paid safety limits still apply.':'Battery shows the tightest remaining shared limit. A request may need more budget than remains.';
+    $('#aiUsageNote').textContent=u.batteryBasis==='local-requests'?'Free model first. Energy shows the shared local request allowance; upstream rate limits and free-model availability are separate. Paid safety limits still apply.':'Energy shows the tightest remaining shared limit. A request may need more budget than remains.';
   }
   async function refreshAIUsage(){
     if(aiUsagePending||$('#app').hidden)return;
