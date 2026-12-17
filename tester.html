@@ -722,8 +722,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 </header>
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
-  <div id="app" hidden>
-    <header class="astraea-pagehead"><div class="terminal-heading"><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
+  <div id="app" hidden><dialog id="commandDialog" aria-label="Find a workspace or research tool"><div class="command-top"><input type="search" id="commandSearch" aria-label="Find a command" placeholder="Find a workspace or tool…" autocomplete="off"><button type="button" class="btn small" id="commandClose">Esc</button></div><div id="commandResults" role="group" aria-label="Available commands"></div></dialog>
+    <header class="astraea-pagehead"><div class="terminal-heading"><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -732,7 +732,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
       <li><i>4</i><b>Read the verdict</b><small>Trades, n and t before you trust a number</small></li>
     </ol>
     <div class="at" id="athosTabs">
-      <div class="terminal-brand"><img src="/assets/aureum-mark.svg" alt="" width="30" height="30"><div><b>ASTRAEA</b><small>Quant research</small></div></div><p class="at-label">Workspace</p>
+      <button class="sidebar-toggle btn small" id="sidebarToggle" type="button" aria-expanded="true" aria-controls="athosTabs" title="Toggle workspace navigation">◧</button><div class="terminal-brand"><img src="/assets/aureum-mark.svg" alt="" width="30" height="30"><div><b>ASTRAEA</b><small>Quant research</small></div></div><p class="at-label">Workspace</p>
       <div class="at-main" role="tablist" aria-label="Astraea sections">
         <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Backtest</button>
         <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Research</button>
@@ -805,7 +805,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
       </section>
       <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
-  <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><span class="chart-kicker">OHLC / SIMULATED FILLS</span></div>
+  <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><div class="chart-actions"><span class="chart-kicker">OHLC / SIMULATED FILLS</span><button class="btn small" id="chartFocus" type="button" aria-pressed="false">Focus chart</button></div></div>
   <div class="deskMetrics" id="deskMetrics"><span>Trades <b>—</b></span><span>Return <b>—</b></span><span>Win rate <b>—</b></span><span>Drawdown <b>—</b></span></div>
   <div id="priceDesk"><div class="start"><div class="terminal-empty-chart" aria-hidden="true"><svg viewBox="0 0 320 86" fill="none"><path d="M0 12H320M0 36H320M0 60H320M0 84H320M40 0V86M100 0V86M160 0V86M220 0V86M280 0V86" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 5"/><path d="M25 53V72M58 37V65M91 45V75M124 28V56M157 24V49M190 35V61M223 11V39M256 5V34M289 12V41" stroke="currentColor" stroke-opacity=".35"/><path d="M25 58V67M58 42V58M91 49V68M124 33V49M157 29V43M190 41V55M223 17V33M256 10V27M289 18V34" stroke="currentColor" stroke-width="9" stroke-opacity=".35"/></svg></div><span class="chart-empty-tag">READY FOR A BACKTEST</span><h3>Launch an experiment</h3><p>Configure your market and strategy, or select a starting template.</p><div class="st-g"><button type="button" class="st-b" data-preset="0"><b>Gold · 1 hour</b><small>Two averages cross</small></button><button type="button" class="st-b" data-preset="1"><b>Nasdaq 100 · 15 min</b><small>RSI back from an extreme</small></button><button type="button" class="st-b" data-preset="2"><b>EUR/USD · 1 hour</b><small>Breakout of the last N highs and lows</small></button><button type="button" class="st-b" data-preset="3"><b>Gold · 15 min</b><small>Liquidity sweep and reclaim</small></button></div></div></div>
   <div id="deskInfo" class="meta"></div>
@@ -1971,6 +1971,8 @@ async function auditSignals(run,bars,options={}){
     };
     slider.oninput();
   }
+  var chartWidth=0,chartFrame=0;
+  if(typeof ResizeObserver==='function')new ResizeObserver(function(entries){var w=Math.round(entries[0].contentRect.width);if(w<260||w===chartWidth)return;chartWidth=w;cancelAnimationFrame(chartFrame);chartFrame=requestAnimationFrame(function(){var slider=$('#deskCursor');if(!slider.hidden&&typeof slider.oninput==='function')slider.oninput();});}).observe($('#priceDesk'));
   $('#plotTest').onclick=function(){
     var status=$('#plotStatus');
     try{
@@ -2132,11 +2134,35 @@ async function auditSignals(run,bars,options={}){
   }
   function setInspector(open){
     $('#app').dataset.inspector=open?'open':'closed';
+    if(open){$('#app').dataset.chartFocus='no';$('#chartFocus').setAttribute('aria-pressed','false');$('#chartFocus').textContent='Focus chart';}
     $('#inspectorToggle').setAttribute('aria-expanded',String(open));
     $('#inspectorToggle').textContent=open?'Hide settings':'Show settings';
   }
   setInspector(true);
+  $('#chartFocus').onclick=function(){var focus=$('#app').dataset.chartFocus!=='yes';$('#app').dataset.chartFocus=focus?'yes':'no';this.setAttribute('aria-pressed',String(focus));this.textContent=focus?'Exit focus':'Focus chart';setInspector(!focus);};
   $('#inspectorToggle').onclick=function(){if(phone.matches){setInspector(true);athosGo('test','setup');return;}setInspector($('#app').dataset.inspector==='closed');};
+  var sidebarToggle=$('#sidebarToggle');
+  function setSidebar(collapsed){
+    $('#app').dataset.sidebar=collapsed?'collapsed':'open';
+    sidebarToggle.setAttribute('aria-expanded',String(!collapsed));
+    sidebarToggle.title=collapsed?'Expand workspace navigation':'Collapse workspace navigation';
+  }
+  sidebarToggle.onclick=function(){setSidebar($('#app').dataset.sidebar!=='collapsed');};
+  setSidebar(false);
+  document.querySelectorAll('.at-main button,.at-main a').forEach(function(el){el.setAttribute('aria-label',el.textContent.trim());el.title=el.textContent.trim();});
+  var commandDialog=$('#commandDialog'),commandSearch=$('#commandSearch'),commandResults=$('#commandResults'),commandPrevious=null;
+  var commandItems=[['Backtest','test'],['Research','tools'],['Strategy library','saved']].map(function(x){return {name:x[0],go:function(){athosGo(x[1]);}};});
+  document.querySelectorAll('#toolsGrid [data-open]').forEach(function(el){commandItems.push({name:el.querySelector('b').textContent,go:function(){setResearchFocus(false);openTool(el.dataset.open);}});});
+  function filterCommands(){
+    var q=commandSearch.value.trim().toLowerCase();commandResults.replaceChildren();
+    commandItems.filter(function(x){return x.name.toLowerCase().includes(q);}).forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=x.name;b.onclick=function(){commandDialog.close();x.go();};commandResults.append(b);});
+    if(!commandResults.children.length)commandResults.textContent='No matching commands';
+  }
+  function showCommands(){if($('#app').hidden||commandDialog.open)return;commandPrevious=document.activeElement;commandSearch.value='';filterCommands();commandDialog.showModal();commandSearch.focus();}
+  $('#commandOpen').onclick=showCommands;$('#commandClose').onclick=function(){commandDialog.close();};
+  commandSearch.oninput=filterCommands;commandSearch.onkeydown=function(e){if(e.key==='Enter'&&commandResults.firstElementChild){e.preventDefault();commandResults.firstElementChild.click();}else if(e.key==='ArrowDown'&&commandResults.firstElementChild){e.preventDefault();commandResults.firstElementChild.focus();}};
+  commandDialog.addEventListener('close',function(){if(commandPrevious&&commandPrevious.isConnected)commandPrevious.focus();});
+  document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#app').hidden){e.preventDefault();showCommands();}});
   $('#terminalRun').onclick=function(){athosGo('test','setup',true);$('#run').click();};
   $('#contextSetup').onclick=function(){setInspector(true);athosGo('test','setup');};
   $('#contextSaved').onclick=function(){athosGo('saved');};
