@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-17T11:09:56.000Z",
+ "at": "2026-12-17T12:33:52.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-17T11:09:12.000Z",
+ "strategistAt": "2026-12-17T12:33:12.000Z",
  "shock": {
   "shock": "Dovish repricing driven by growth fear",
   "clues": [
@@ -115,7 +115,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.58 pts in 5 sessions (vote down); score z (4-week fall) −1.21",
+   "macro": "+0.60 pts in 5 sessions (vote down); score z (4-week fall) −1.21",
    "veteran": "DXY 106.49, +1.83% on the week, +2.55% over 4 weeks · broad USD +2.14% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -124,8 +124,8 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.09%, −2 bp a week (vote down); playbook: Monetary Policy Summary 2026-12-17 12:00 UTC",
-   "veteran": "10Y breakeven 2.09%, −2 bp on the week. A red-folder event lands within 72 hours (Monetary Policy Summary): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
+   "macro": "2.09%, −2 bp a week (vote down); playbook: Main Refinancing Rate 2026-12-17 13:15 UTC",
+   "veteran": "10Y breakeven 2.09%, −2 bp on the week. A red-folder event lands within 72 hours (Main Refinancing Rate): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
    "stance": "qualify",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": -1,
@@ -153,7 +153,7 @@
  "verdict": {
   "bias": "AUCTION",
   "conviction": null,
-  "note": "No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (Monetary Policy Summary): the bias is conditional until the print.",
+  "note": "No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (Main Refinancing Rate): the bias is conditional until the print.",
   "agree": 4,
   "qualify": 1,
   "disagree": 1,
@@ -163,23 +163,23 @@
    "gold is already below the 10-week average 3885: the trend tiebreaker is off until a weekly close back above it"
   ],
   "eventWithin72h": {
-   "title": "Monetary Policy Summary",
-   "at": "2026-12-17T12:00:00.000Z",
-   "consensus": null
+   "title": "Main Refinancing Rate",
+   "at": "2026-12-17T13:15:00.000Z",
+   "consensus": "2.90%"
   }
  },
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
   "shock": "Dovish repricing driven by growth fear",
-  "surprise": "Pending: Monetary Policy Summary at 2026-12-17 12:00 UTC against the calendar expectation captured before it; print minus previous is not a surprise",
+  "surprise": "Pending: Main Refinancing Rate at 2026-12-17 13:15 UTC against the calendar expectation captured before it (2.90%); print minus previous is not a surprise",
   "observed": "2Y −16 bp · 10Y real −11 bp · HY +31 bp · VIX 25.4",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "Lower real yields support gold, but a panic easing can coincide with liquidation and cash demand first.",
   "alternative": "Benign disinflation rather than growth fear: check employment, orders and earnings revisions.",
   "confounders": "Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 2.92% (+15 bp from 2.77%) ends the real-rate support; DXY above 108.1 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3885: the trend tiebreaker is off until a weekly close back above it",
-  "nextReview": "after Monetary Policy Summary",
+  "nextReview": "after Main Refinancing Rate",
   "forecastId": "xau-4w-2026-12-12",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 56% up over 20 days (2016-12-20..2026-12-16, n 2574)"
  },
@@ -1419,27 +1419,27 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 34%."
  },
  "briefing": {
-  "at": "2026-12-17T11:09:56.000Z",
+  "at": "2026-12-17T12:33:52.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
     "rank": 1,
     "lean": 0,
-    "fx": "Hot → EUR/USD mixed (DXY down), USD/JPY mixed; cool the reverse.",
+    "fx": null,
     "k": "event",
     "score": 3.19,
     "event": {
-     "title": "Monetary Policy Summary",
-     "country": "GBP",
-     "at": "2026-12-17T12:00:00.000Z",
-     "consensus": null,
-     "previous": null,
+     "title": "Main Refinancing Rate",
+     "country": "EUR",
+     "at": "2026-12-17T13:15:00.000Z",
+     "consensus": "2.90%",
+     "previous": "2.65%",
      "goldMovePct": 1.67
     },
-    "title": "GBP Monetary Policy Summary on Thu 17 Dec is the week's pivot",
+    "title": "EUR Main Refinancing Rate on Thu 17 Dec is the week's pivot",
     "evidence": [
      {
-      "text": "Monetary Policy Summary at 2026-12-17 12:00 UTC: consensus n/a, previous n/a",
+      "text": "Main Refinancing Rate at 2026-12-17 13:15 UTC: consensus 2.90%, previous 2.65%",
       "asOf": "2026-12-13 06:22 UTC (captured before the release)",
       "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
      },
@@ -1449,13 +1449,13 @@
       "source": "macro/forecast.json playbook"
      },
      {
-      "text": "also this week: MPC Official Bank Rate Votes, Official Bank Rate, Main Refinancing Rate, Monetary Policy Statement, ECB Press Conference, BOJ Policy Rate, Monetary Policy Statement, BOJ Press Conference",
+      "text": "also this week: Monetary Policy Statement, ECB Press Conference, BOJ Policy Rate, Monetary Policy Statement, BOJ Press Conference",
       "asOf": "2026-12-17",
       "source": "calendar"
      }
     ],
-    "why": "Hot (above consensus) → gold mixed; cool → gold mixed. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
+    "why": "Hot (above 2.90%) → gold down; cool → gold up. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
+    "change": "the print against the captured 2.90% and the reaction of real yields and the dollar in the first hours"
    },
    {
     "rank": 2,
@@ -1588,7 +1588,7 @@
      "claim": "If gold stays below $3,700 (round number), it closes at or below $3,642 (last week's low) by 2026-12-23 before any close above $3,700",
      "p": 0.59,
      "why": "Of 20 analogs, 12 (60%) made this move first within 5 sessions vs 51% of all 1018 weeks since 2007-03-16; the analogs favour this side.",
-     "invalid": "a daily close above $3,700 before the target; and watch: the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
+     "invalid": "a daily close above $3,700 before the target; and watch: the print against the captured 2.90% and the reaction of real yields and the dollar in the first hours"
     }
    },
    {
@@ -1759,7 +1759,8 @@
       "why": "Where the median of the 20 closest analogs would take gold in 5 sessions (+0.62%); descriptive.",
       "dist": 0.62,
       "side": "above",
-      "near": 1
+      "near": 1,
+      "crossed": true
      },
      {
       "price": 3682.9,
@@ -1768,7 +1769,8 @@
       "why": "The veteran's week call: the middle 60% of past 5-session outcomes ends above this.",
       "dist": 0.61,
       "side": "above",
-      "near": 1
+      "near": 1,
+      "crossed": true
      },
      {
       "price": 3663.9,
@@ -1842,9 +1844,9 @@
      "text": "as of 2026-12-16 close"
     },
     "mark": {
-     "px": 3676.935,
-     "at": "2026-12-17T11:09:12.000Z",
-     "dist": 0.45
+     "px": 3685.565,
+     "at": "2026-12-17T12:33:12.000Z",
+     "dist": 0.69
     }
    },
    "dxy": {
@@ -3339,7 +3341,7 @@
    "country": "GBP",
    "at": "2026-12-17T12:00:00.000Z",
    "type": null,
-   "released": false,
+   "released": true,
    "titles": [
     "Monetary Policy Summary",
     "MPC Official Bank Rate Votes",
@@ -3420,7 +3422,7 @@
    ],
    "stats": null,
    "call": null,
-   "callNote": "No past releases of this kind on record (a speech or a first-time event): no call.",
+   "callNote": "Released: no new call after the release.",
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
@@ -3982,7 +3984,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). GBP Monetary Policy Summary (Thu 17 Dec, 12:00 UTC) is the event that matters most. Watch $3,700 above and $3,642 below. Levels as of the 16 Dec close. Holiday trading ahead: early close Thu 24 Dec.",
+  "sentence": "This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). EUR Main Refinancing Rate (Thu 17 Dec, 13:15 UTC) is the event that matters most. Watch $3,854 above and $3,664 below (broken since the close). Levels as of the 16 Dec close. Holiday trading ahead: early close Thu 24 Dec.",
   "bias": {
    "lean": "neutral",
    "p": 0.56,
@@ -4002,31 +4004,32 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -1.5
+   "gapPct": -1.2
   },
   "event": {
-   "title": "Monetary Policy Summary",
-   "country": "GBP",
-   "at": "2026-12-17T12:00:00.000Z",
-   "consensus": null,
-   "previous": null,
+   "title": "Main Refinancing Rate",
+   "country": "EUR",
+   "at": "2026-12-17T13:15:00.000Z",
+   "consensus": "2.90%",
+   "previous": "2.65%",
    "goldMovePct": 1.67,
-   "when": "Thu 17 Dec, 12:00 UTC"
+   "when": "Thu 17 Dec, 13:15 UTC"
   },
   "levels": {
    "px": 3660.44,
    "asOf": "2026-12-16",
    "above": {
-    "price": 3700,
-    "label": "Round number",
-    "dist": 1.08,
-    "distNow": 0.63
+    "price": 3854.4,
+    "label": "Last week's high",
+    "dist": 5.3,
+    "distNow": 4.58
    },
    "below": {
-    "price": 3641.6,
-    "label": "Last week's low",
-    "dist": -0.51,
-    "distNow": -0.96
+    "price": 3663.9,
+    "label": "20-day average",
+    "dist": 0.09,
+    "distNow": -0.59,
+    "crossed": true
    },
    "fresh": {
     "asOf": "2026-12-16",
@@ -4035,9 +4038,9 @@
     "text": "as of 2026-12-16 close"
    },
    "mark": {
-    "px": 3676.935,
-    "at": "2026-12-17T11:09:12.000Z",
-    "dist": 0.45
+    "px": 3685.565,
+    "at": "2026-12-17T12:33:12.000Z",
+    "dist": 0.69
    },
    "broken": null
   },
@@ -4062,7 +4065,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-17 11:09 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 4 agree, 1 qualify, 1 disagree (Real yields); qualified: Inflation and the next release. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (Monetary Policy Summary): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.92% (+15 bp from 2.77%) ends the real-rate support; DXY above 108.1 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3885: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 2 resolved, Brier 0.2985 vs base 0.3204. Scoreboard over 2 resolved weeks: veteran 75% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.75 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.97 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. GBP Monetary Policy Summary on Thu 17 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 3. Stress gauges are lit (VIX 25), funding still calm | H1 (59%): If gold stays below $3,700 (round number), it closes at or below $3,642 (last week's low) by 2026-12-23 before any close above $3,700 | H2 (37%): Gold's daily closes stay between $3,642 (last week's low) and $3,854 (last week's high) every day through 2026-12-23 | H3 (58%): DXY closes 2027-01-13 below 106.49 (the 2026-12-16 close) At a glance: This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). GBP Monetary Policy Summary (Thu 17 Dec, 12:00 UTC) is the event that matters most. Watch $3,700 above and $3,642 below. Levels as of the 16 Dec close. Holiday trading ahead: early close Thu 24 Dec. Event playbook: GBP Monetary Policy Summary 2026-12-17 12:00 UTC: consensus n/a (previous n/a). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-17 12:33 UTC. Shock: Dovish repricing driven by growth fear (medium). Consensus with the strategist: AUCTION · 4 agree, 1 qualify, 1 disagree (Real yields); qualified: Inflation and the next release. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (Main Refinancing Rate): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.92% (+15 bp from 2.77%) ends the real-rate support; DXY above 108.1 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3885: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 2 resolved, Brier 0.2985 vs base 0.3204. Scoreboard over 2 resolved weeks: veteran 75% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.75 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 0.97 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. EUR Main Refinancing Rate on Thu 17 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 75% of them (all weeks 56%) | 3. Stress gauges are lit (VIX 25), funding still calm | H1 (59%): If gold stays below $3,700 (round number), it closes at or below $3,642 (last week's low) by 2026-12-23 before any close above $3,700 | H2 (37%): Gold's daily closes stay between $3,642 (last week's low) and $3,854 (last week's high) every day through 2026-12-23 | H3 (58%): DXY closes 2027-01-13 below 106.49 (the 2026-12-16 close) At a glance: This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). EUR Main Refinancing Rate (Thu 17 Dec, 13:15 UTC) is the event that matters most. Watch $3,854 above and $3,664 below (broken since the close). Levels as of the 16 Dec close. Holiday trading ahead: early close Thu 24 Dec. Event playbook: EUR Main Refinancing Rate 2026-12-17 13:15 UTC: consensus 2.90% (previous 2.65%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -4189,7 +4192,7 @@
    },
    {
     "area": "insight",
-    "text": "New: GBP Monetary Policy Summary on Thu 17 Dec is the week's pivot",
+    "text": "New: EUR Main Refinancing Rate on Thu 17 Dec is the week's pivot",
     "dir": 0
    },
    {
