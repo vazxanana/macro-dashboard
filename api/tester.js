@@ -11,7 +11,7 @@
 // tester/<key>.json, read at the origin (never the CDN copy), like the profile store.
 const S = require('./_session');
 
-const ALLOWED = new Set(['owner', 'macro']);
+const ALLOWED = new Set(['owner', 'macro', 'fred']);
 const MAX = 50;
 const MAX_REVISIONS = 10;             // current plus retained snapshots
 const MAX_ARCHIVE_BYTES = 128 * 1024; // UTF-8 cap per strategy; prevents large scripts growing unchecked

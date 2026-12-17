@@ -1496,3 +1496,12 @@ by the Worker on each answer. The early blocks in each head (theme and sign-in s
 Wrangler runs cloudflare/build-page-scripts.mjs before bundling. It reads the committed out/*.html files and writes an ignored JSON manifest for the Worker. The Worker substitutes exact script hashes for the inline script allowance on HTML, using the rewritten path, including 304 and the dedicated 404 page. Never generate hashes from a request or user content. The only inline actions allowed are the offline notice close button on the Desk and the report print button on ChronosTrade. The chart fallback is scoped to its versioned file. Inline styles still use the existing policy.
 
 Run node --test tests/page-policy.test.mjs after build changes. Recheck the sign-in screen, navigation, chart loading and report printing when the page scripts change. For direct bundling outside Wrangler run node cloudflare/build-page-scripts.mjs first.
+
+## One top bar (17 Dec 2026, owner: "make sure the top bar is equal on all pages apart from charts pro")
+Every page except Charts Pro has the same bar, modelled on the Desk's: the logo at the left, the site's switch in the middle, the page's own tools and the
+member's greeting and photo at the right. Markets, Macro desk, ChronosTrade, Astraea, Edge lab and the Live page use one markup (`header.top > .wrap` with
+`a.mx-logo`, `nav.hdr-sw`, `.check` for the page's own tools, and `a.mx-me`) and one stylesheet, `assets/mx-hdr.css`, linked last. The switch is Desk, Charts,
+Markets, Macro, ChronosTrade, Astraea (owner, macro and fred), Live (owner); Profile left the switch, the photo is the way to the profile. `assets/mx-nav.js`
+shows the Astraea link and fills `.mx-me` (greeting, name from `/api/profile`, photo only as a JPEG / PNG / WebP data address; the greeting shows from
+1600 px, as on the Desk). The old breadcrumb ("Aureum Desk / Page") is gone; each page's own title is its heading. The Desk keeps its view tabs in the middle
+(it is the Desk), with the same logo, tools and photo. Astraea's page and `api/tester.js` also allow the account `fred`.

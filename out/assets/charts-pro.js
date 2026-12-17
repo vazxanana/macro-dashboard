@@ -776,7 +776,7 @@
   // Display only: no order is placed; the settings last for this visit.
   const TRIES = new Set(); let STRAT = null, STRATUI = null, SAVED = null;
   // the strategies saved on the tester page (21 Dec 2026, owner and macro only): read once a visit from the account's store
-  const savedOk = () => ACCT_U === 'owner' || ACCT_U === 'macro';
+  const savedOk = () => ACCT_U === 'owner' || ACCT_U === 'macro' || ACCT_U === 'fred';
   const loadSaved = () => (SAVED ? Promise.resolve(SAVED) : fetch('/api/tester', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : { strategies: [] })).then((j) => (SAVED = (j && j.strategies) || [])).catch(() => (SAVED = [])));
   function openStrat(anchor) {
     const ST = window.CPSTRAT; if (!ST) { note('The strategy tester did not load: reload the page.'); return; }

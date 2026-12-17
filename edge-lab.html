@@ -314,22 +314,18 @@
 @media (max-width: 400px) { .top a.brand .wm-a { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 </style>
 <link rel="stylesheet" href="/assets/soft.css">
+<link rel="stylesheet" href="/assets/mx-hdr.css">
 </head>
 <body>
 <a class="skip" href="#groups">Skip to the studies</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" title="Back to the desk"><span class="coin" aria-hidden="true"></span><span class="wm-a">Aureum</span> <span class="wm-d">Desk</span></a>
-    <span class="crumb" aria-hidden="true">/</span>
-    <span class="brand here">Edge Lab</span>
-    <div class="check">
-      <span class="when" id="when" aria-live="polite">Checking…</span>
-      <button class="btn" id="refresh" type="button" aria-label="Check for new results">
+    <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
+    <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <div class="check"><span class="when" id="when" aria-live="polite">Checking…</span><button class="btn" id="refresh" type="button" aria-label="Check for new results">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg>
         <span class="btn-t">Refresh</span>
-      </button>
-      <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
-    </div>
+      </button><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
   </div>
 </header>
 

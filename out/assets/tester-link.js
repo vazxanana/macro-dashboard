@@ -5,6 +5,6 @@
   var links = function () { return document.querySelectorAll('[data-tester]'); };
   function show(on) { links().forEach(function (a) { a.hidden = !on; }); }
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
-    var u = me && me.account && me.account.u; show(u === 'owner' || u === 'macro');
+    var u = me && me.account && me.account.u; show(u === 'owner' || u === 'macro' || u === 'fred');
   }).catch(function () { show(false); });
 })();

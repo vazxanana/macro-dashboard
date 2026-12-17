@@ -515,10 +515,9 @@
   @media (min-width: 1100px) and (min-height: 620px) {
     html:root body.lab { height: 100dvh; overflow: hidden; }
     html:root body.lab .frame { height: 100dvh; min-height: 0; padding: 10px; gap: 10px; overflow: hidden; }
-    html:root body.lab .lab-top { margin: 0; height: 52px; padding: 0 14px; flex: none; border: 1px solid var(--au-line-strong); border-radius: 16px; box-shadow: var(--au-shadow); }
+    html:root body.lab .frame > header.top { margin: -10px -10px 0; width: calc(100% + 20px); flex: none; }
     html:root body.lab main.tt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 14px; scrollbar-gutter: stable; }
     html:root body.lab .sbar { margin: 0; flex: none; min-height: 38px; padding: 0 16px; border: 1px solid var(--au-line-strong); border-radius: 14px; box-shadow: var(--au-shadow); background: var(--soft-glass, var(--au-surface)); }
-    html:root body.lab .lab-top .lab-brand img { width: 26px; height: 26px; }
     /* no wasted space: a slim page head, the figures, the as-of line and the recent runs close together */
     html:root body.lab #app > h1 { margin: 2px 0 4px; font-size: 18px; } html:root body.lab #app > h1 b { font-size: 22px; }
     html:root body.lab #app > .sub { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -564,20 +563,6 @@
   html:root body.lab input[type="range"]:focus-visible { outline: none; } html:root body.lab input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--au-primary) 28%, transparent); }
   @media (pointer: coarse) { html:root body.lab :is(.fl input, .fl select, textarea):not([type="range"]), html:root body.lab .btn { min-height: 44px !important; } }
   @media (prefers-reduced-motion: reduce) { html:root body.lab :is(.btn, .ibtn, .fl input, .fl select, .tf button) { transition: none; } html:root body.lab .btn:active:not(:disabled) { transform: none; } }
-  /* the header: the brand at the left, the site's switch in the middle (as on the Desk), the member's photo at the right (their profile) */
-  html:root body.lab .lab-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
-  html:root body.lab .lab-top .hdr-sw { justify-self: center; margin: 0; }
-  html:root body.lab .lab-me { justify-self: end; display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--au-ink); border-radius: 999px; padding: 2px 2px 2px 10px; }
-  html:root body.lab .lab-hi { display: grid; text-align: right; line-height: 1.2; } html:root body.lab .lab-hi small { font: 500 11.5px var(--sans); color: var(--au-ink-2); }
-  html:root body.lab .lab-hi b { font: 600 14px var(--sans); color: var(--au-ink); letter-spacing: -.1px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html:root body.lab .lab-av { width: 36px; height: 42px; border-radius: 50%; overflow: hidden; flex: none; display: block; padding: 2px; background: conic-gradient(from 210deg, #f5d27a, #c9940a, #7a5a12, #f5d27a); box-shadow: 0 4px 14px rgba(227,179,65,.18); transition: box-shadow .15s ease; }
-  html:root body.lab .lab-av > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--au-surface); color: var(--au-ink); font: 700 15px/1 var(--sans); }
-  html:root body.lab .lab-av img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; }
-  html:root body.lab .lab-me:hover .lab-av { box-shadow: 0 0 0 3px rgba(227,179,65,.22), 0 4px 14px rgba(227,179,65,.25); }
-  html:root body.lab .lab-me:focus-visible { outline: 2px solid var(--au-primary); outline-offset: 3px; }
-  @media (max-width: 900px) { html:root body.lab .lab-hi { display: none; } html:root body.lab .lab-me { padding-left: 2px; } }
-  @media (pointer: coarse) { html:root body.lab .lab-me { min-height: 44px; } }
-  html:root body.lab .lab-top { background: var(--soft-glass, var(--au-surface)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -595,10 +580,12 @@
 </head>
 <body class="lab">
 <div class="frame">
-<header class="lab-top">
-  <a class="lab-brand" href="/"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28">Aureum</a>
-  <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
-  <a class="lab-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts"><span class="lab-hi"><small id="labGreet">Hello</small><b id="labName"></b></span><span class="lab-av"><span id="labMe" aria-hidden="true"></span></span></a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
+    <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x on" aria-current="page" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <div class="check"><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
+  </div>
 </header>
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
@@ -909,11 +896,12 @@ plot(ta.sma(close, 21))</textarea>
 <footer class="sbar" id="sbar" role="status" aria-label="Run status"><span class="dot" aria-hidden="true"></span><span id="sbState">Ready</span><span class="sep" aria-hidden="true"></span><span id="sbSeries">No test yet</span><span class="sep" aria-hidden="true"></span><span id="sbData">no data loaded</span><span class="sp"></span><span id="sbRun"></span><span class="sep" aria-hidden="true"></span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</footer>
 </div>
 <link rel="stylesheet" href="/assets/soft.css?v=eb9b9ec184">
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <script src="/assets/ms-script.js?v=0840a593e2"></script>
 <script src="/assets/cp-strategy.js?v=04b392a6cc"></script>
 <script src="/assets/cp-quant-schema.js?v=8807396c9a"></script>
 <script src="/assets/py-run.js?v=f27698730c" data-py-runtime></script>
-<script src="/assets/mx-nav.js?v=678fb49374" defer></script>
+<script src="/assets/mx-nav.js?v=3657002144" defer></script>
 <script>
 (function () {
   'use strict';
@@ -2461,20 +2449,11 @@ async function auditSignals(run,bars,options={}){
 
   function gate(me) {
     var u = me && me.account && me.account.u;
-    if (u !== 'owner' && u !== 'macro') { $('#gate').textContent = 'This page is for the owner and the macro account. Sign in with one of them to use the tester.'; return false; }
+    if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
     $('#gate').hidden = true; $('#app').hidden = false; return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill();
-(function () { var el = document.getElementById('labMe'), nm = document.getElementById('labName'), gr = document.getElementById('labGreet'); if (!el) return;
-  var h = new Date().getHours(); gr.textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Good night';   // the Desk's own greeting
-  var who = null, nameSet = false;
-  var paintName = function (n) { n = String(n || '').trim(); if (!n) return; nm.textContent = n; if (!el.firstChild || !el.querySelector('img')) el.textContent = n.charAt(0).toUpperCase(); };
-  fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { who = m && m.account && m.account.u; if (who && !nameSet) paintName(who === 'owner' ? 'Admin' : who); }).catch(function () {});
-  fetch('/api/profile', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (p) { var u = p && p.photo;
-    if (p && p.name) { nameSet = true; paintName(p.name); }
-    if (typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)) { var i = new Image(); i.alt = ''; i.src = u; el.textContent = ''; el.appendChild(i); } }).catch(function () {});
-})();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return;
     return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
