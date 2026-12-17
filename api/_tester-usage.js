@@ -1,0 +1,27 @@
+'use strict';
+// Read-only projection of the SAME shared ledger and limits used by Astraea.
+// Never query providers, return credentials or change a budget.
+const LLM=require('./_academy-llm.js');
+const {testerStore}=require('./_tester-ledger.js');
+const {enabled,testerConfig}=require('./_tester-draft.js');
+async function usage(env,deps={}){
+ const now=deps.now?deps.now():Date.now(), date=new Date(now);
+ const dailyReset=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()+1)).toISOString();
+ const monthlyReset=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,1)).toISOString();
+ const base={scope:'shared-astraea-server',estimated:true,asOf:date.toISOString(),dailyReset,monthlyReset};
+ if(!enabled(env))return {...base,state:'disabled'};
+ const route=testerConfig(env), local={...route};
+ for(const k of ['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY']){
+  const cap=Number(route['TESTER_AI_'+k]), global=Number(route['ACADEMY_LLM_'+k]??cap);
+  if(!Number.isFinite(cap)||cap<=0||!Number.isFinite(global)||global<=0||(k==='MAX_CALLS_DAY'&&!Number.isInteger(cap)))return {...base,state:'unavailable'};
+  local['ACADEMY_LLM_'+k]=String(Math.min(cap,global));
+ }
+ const s=await LLM.status({env:local,store:testerStore(env,deps),now:()=>now});
+ const safe=(used,limit)=>({used:Math.max(0,Number(used)||0),limit,remaining:Math.max(0,limit-(Number(used)||0))});
+ const daily=safe(s.today.usd,s.budgets.dailyUsd), monthly=safe(s.month.usd,s.budgets.monthlyUsd), lifetime=safe(s.total.usd,s.budgets.hardUsd), calls=safe(s.calls.today,s.calls.maxPerDay);
+ const ratio=b=>b.limit>0?Math.max(0,Math.min(1,b.remaining/b.limit)):0;
+ const percent=Math.floor(100*Math.min(ratio(daily),ratio(monthly),ratio(lifetime),ratio(calls)));
+ const blocked=s.budgets.stop||[daily,monthly,lifetime,calls].some(b=>b.remaining<=0);
+ return {...base,state:blocked?'exhausted':'ready',percent,daily,monthly,lifetime,calls};
+}
+module.exports={usage};
