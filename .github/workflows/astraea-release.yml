@@ -1,0 +1,91 @@
+name: Astraea validated release
+on:
+  push:
+    branches: [codex/astraea-release-20261217]
+    paths: ['.github/workflows/astraea-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-deploy
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 52c42093f43ce3f2be93565fd6008844b8221837
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm exact validated source and reproducible build
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "52c42093f43ce3f2be93565fd6008844b8221837"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "52c42093f43ce3f2be93565fd6008844b8221837"
+          sh scripts/build.sh
+          test -z "$(git status --porcelain -- out/)"
+          node --test tests/athos-live-probe.test.mjs tests/tester-providers.test.mjs tests/tester-routing.test.mjs tests/athos-isolated-host.test.mjs tests/athos-isolated-client.test.mjs
+      - name: Install locked Worker toolchain
+        working-directory: cloudflare
+        run: npm ci --no-audit --no-fund
+      - name: Deploy exact merged release, smoke-check and restore on failure
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          umask 077
+          root="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/aureum"
+          api() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$root/$1"; }
+          active() { api deployments | jq -er '.result.deployments[0].versions | if length==1 and .[0].percentage==100 then .[0].version_id else error("non-single deployment") end'; }
+          before=$(active)
+          test "$before" = "dca893c8-6530-41ff-962e-a4dc28ae0d9a" || { echo "::error::Production changed since live verification; refusing to overwrite it"; exit 1; }
+          latest=$(api 'versions?per_page=1' | jq -er '.result.items[0].id')
+          case "$latest" in "$before"|9d8e9844-0b89-490c-a93f-7b3cb0516ade) ;; *) echo "::error::Another release exists"; exit 1;; esac
+          bindings() { api settings | jq -ce '[.result.bindings[] | select(.type=="secret_text" or .type=="plain_text") | {name,type}] | sort_by(.name)'; }
+          original=$(bindings)
+          candidate=""
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if [ "$rc" != 0 ] && [ -n "$candidate" ]; then
+              now=$(active) || { echo "::error::Could not verify active version; inspect Cloudflare"; exit 1; }
+              if [ "$now" = "$candidate" ]; then
+                npx --no-install wrangler versions deploy "$before@100%" --config wrangler.jsonc --yes --message "Restore verified baseline after release smoke failure"
+                test "$(active)" = "$before"
+                echo "Original release restored"
+              elif [ "$now" != "$before" ]; then
+                echo "::error::Another deployment is active; not overwriting"
+              fi
+            fi
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          tag="Astraea validated main 52c42093f43ce3f2be93565fd6008844b8221837"
+          npx --no-install wrangler versions upload --config wrangler.jsonc --keep-vars --message "$tag"
+          candidate=$(api 'versions?per_page=1' | jq -er --arg tag "$tag" '.result.items[0] | select(.annotations["workers/message"]==$tag) | .id')
+          test "$candidate" != "$before"
+          test "$(active)" = "$before"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "52c42093f43ce3f2be93565fd6008844b8221837"
+          npx --no-install wrangler versions deploy "$candidate@100%" --config wrangler.jsonc --yes --message "Publish validated Astraea release"
+          test "$(active)" = "$candidate"
+          current=$(bindings)
+          jq -en --argjson a "$original" --argjson b "$current" 'all($a[]; . as $x | any($b[]; .==$x))' >/dev/null
+          # Public, read-only smoke checks. Do not send real orders or AI prompts.
+          ok=no
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "https://aureumdesk.co.uk/assets/py-run.js?release=$candidate" -o "$RUNNER_TEMP/astraea-py.js" && cmp -s ../out/assets/py-run.js "$RUNNER_TEMP/astraea-py.js"; then ok=yes; break; fi
+            sleep 3
+          done
+          test "$ok" = yes
+          for page in tester charts; do
+            curl -fsS --max-time 15 -D "$RUNNER_TEMP/astraea-headers" -o "$RUNNER_TEMP/astraea-page" "https://aureumdesk.co.uk/$page?release=$candidate"
+            grep -i '^content-security-policy:' "$RUNNER_TEMP/astraea-headers" | grep -q 'https://aureum-python-sandbox.meridianx-cloudflare.workers.dev'
+          done
+          test "$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' -X POST 'https://aureumdesk.co.uk/api/status?job=athos-provider-probe')" = 404
+          test "$(active)" = "$candidate"
+          echo "Validated source 52c42093f43ce3f2be93565fd6008844b8221837; production version $candidate; public asset and security checks passed."
