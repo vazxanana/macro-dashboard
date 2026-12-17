@@ -47,3 +47,17 @@ test('DXY adapter accepts only supplied actual comparison bars',()=>{
  const ext=bars(0,12,3600),p=HTF.prepare(source,B,MS,900,{'dxy:3600':ext});const q=MS.run('pine',p.source,B,{externalSeries:p.externalSeries});
  assert.equal(q.plots[0].v[2],null);assert.equal(q.plots[0].v[3],ext[0].close);
 });
+
+test('Pine persistent locals initialize on first execution, update through lexical scopes and isolate call sites',()=>{
+ const B=bars(0,6,60);
+ const cases=[
+  ['//@version=6\nindicator("Local")\ncount(step) =>\n    var int total = 0\n    total += step\n    total\nplot(count(1))\nplot(count(10))',[[1,2,3,4,5,6],[10,20,30,40,50,60]]],
+  ['//@version=6\nindicator("Conditional")\nx=0\nif bar_index % 2 == 0\n    var int total = 0\n    total += 1\n    x := total\nplot(x)',[[1,0,2,0,3,0]]],
+  ['//@version=6\nindicator("Nested")\ncount() =>\n    var int x = 0\n    if close > 0\n        x += 2\n    x\nplot(count())',[[2,4,6,8,10,12]]],
+  ['//@version=6\nindicator("Reset")\ncount() =>\n    int x = 0\n    x += 2\n    x\nplot(count())',[[2,2,2,2,2,2]]]
+ ];
+ for(const [source,expected] of cases){
+  assert.deepEqual(MS.run('pine',source,B).plots.map(p=>p.v),expected);
+  assert.deepEqual(MS.run('pine',source,B.slice(0,5)).plots.map(p=>p.v),expected.map(p=>p.slice(0,5)));
+ }
+});
