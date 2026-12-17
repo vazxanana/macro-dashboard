@@ -1,5 +1,10 @@
 (function(root){'use strict';
 const MAX_SERIES=40;
+// Exact candle service instrument IDs, kept in sync by a registry coverage test.
+const MARKETS=[["xau","XAU_USD"],["xag","XAG_USD"],["xpt","XPT_USD"],["xpd","XPD_USD"],["xcu","XCU_USD"],["xaueur","XAU_EUR"],["xaugbp","XAU_GBP"],["xauxag","XAU_XAG"],["xaucnh","XAU_USD*USD_CNH"],["nas100","NAS100_USD"],["spx500","SPX500_USD"],["us30","US30_USD"],["us2000","US2000_USD"],["de40","DE30_EUR"],["uk100","UK100_GBP"],["eu50","EU50_EUR"],["fr40","FR40_EUR"],["ch20","CH20_CHF"],["nl25","NL25_EUR"],["es35","ESPIX_EUR"],["jp225","JP225_USD"],["au200","AU200_AUD"],["hk33","HK33_HKD"],["cn50","CN50_USD"],["sg30","SG30_SGD"],["in50","IN50_USD"],["bco","BCO_USD"],["wtico","WTICO_USD"],["natgas","NATGAS_USD"],["usb02y","USB02Y_USD"],["usb05y","USB05Y_USD"],["usb10y","USB10Y_USD"],["usb30y","USB30Y_USD"],["de10yb","DE10YB_EUR"],["uk10yb","UK10YB_GBP"],["corn","CORN_USD"],["wheat","WHEAT_USD"],["soybn","SOYBN_USD"],["sugar","SUGAR_USD"],["eurusd","EUR_USD"],["gbpusd","GBP_USD"],["audusd","AUD_USD"],["nzdusd","NZD_USD"],["usdjpy","USD_JPY"],["usdcad","USD_CAD"],["usdchf","USD_CHF"],["eurgbp","EUR_GBP"],["eurjpy","EUR_JPY"],["eurchf","EUR_CHF"],["euraud","EUR_AUD"],["eurcad","EUR_CAD"],["eurnzd","EUR_NZD"],["gbpjpy","GBP_JPY"],["gbpchf","GBP_CHF"],["gbpaud","GBP_AUD"],["gbpcad","GBP_CAD"],["gbpnzd","GBP_NZD"],["audjpy","AUD_JPY"],["audnzd","AUD_NZD"],["audcad","AUD_CAD"],["audchf","AUD_CHF"],["nzdjpy","NZD_JPY"],["nzdcad","NZD_CAD"],["nzdchf","NZD_CHF"],["cadjpy","CAD_JPY"],["cadchf","CAD_CHF"],["chfjpy","CHF_JPY"],["usdmxn","USD_MXN"],["usdzar","USD_ZAR"],["usdsek","USD_SEK"],["usdnok","USD_NOK"],["usdsgd","USD_SGD"],["usdhkd","USD_HKD"],["usdcnh","USD_CNH"],["usdtry","USD_TRY"],["usdpln","USD_PLN"]];
+const marketMap=new Map();for(const [key,inst] of MARKETS){marketMap.set(key,key);if(!inst.includes('*')){marketMap.set(inst.toLowerCase(),key);marketMap.set(inst.replace(/_/g,'').toLowerCase(),key);marketMap.set('oanda:'+inst.toLowerCase(),key);marketMap.set('oanda:'+inst.replace(/_/g,'').toLowerCase(),key);}}
+for(const key of ['dxy','tvc:dxy','iceus:dxy'])marketMap.set(key,'dxy');
+function resolveMarket(value){const key=marketMap.get(value.toLowerCase());if(!key)throw Error('No exact historical feed for '+value+'; choose an available instrument or supply licensed candles.');return key;}
 function inspect(source){
       var mask=source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,function(x){return ' '.repeat(x.length);});
       if(/\b(?:volume|vwma|vwap|obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
@@ -27,8 +32,7 @@ function inspect(source){
         var hit=supported.exec(source.slice(match.index));
         if(!hit)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
         var symbol=hit[1]==='syminfo.tickerid'?null:hit[1].slice(1,-1).toLowerCase(),frame=/D$/.test(hit[3])?86400:Number(hit[3])*60,formula=hit[4].replace(/\s+/g,'');
-        if(symbol&&['tvc:dxy','iceus:dxy','dxy'].includes(symbol))symbol='dxy';
-        if(symbol&&!['dxy','xau','xag','nas100','spx500','us30','de40','uk100','wtico','eurusd','gbpusd','usdjpy','audusd','usdcad','usdchf','nzdusd','eurjpy','gbpjpy'].includes(symbol))throw Error('Unsupported comparison market: '+symbol);
+        if(symbol)symbol=resolveMarket(symbol);
         var key=(symbol||'self')+':'+frame+':'+formula;
         if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:symbol});}
         names.lastIndex=match.index+hit[0].length;
@@ -43,7 +47,7 @@ if(!calls.length)return {source,bars};
       if(!baseSec)baseSec=bars.reduce(function(a,b,i){return i?Math.min(a,b.time-bars[i-1].time):a;},Infinity);
       for(var spec of cache.values()){
       var sec=spec.sec,expr=spec.expr;
-      if(!(baseSec>0)||(spec.symbol?sec<baseSec:sec<=baseSec)||sec%baseSec)throw Error('Choose an aligned higher timeframe divisible by the test interval.');
+      if(!(baseSec>0)||(spec.symbol?sec<baseSec:sec<baseSec)||(!spec.symbol&&sec%baseSec))throw Error('Use a same or higher timeframe; local aggregation requires whole source candles.');
       var higher=[],ends=[],head=null,count=0;
       if(spec.symbol){
         var rows=external&&external[spec.symbol+':'+sec];
@@ -73,5 +77,5 @@ if(!calls.length)return {source,bars};
       calls.reverse().forEach(function(pair){source=source.slice(0,pair[0])+pair[2]+source.slice(pair[1]);});
       return {source:source,bars:bars,externalSeries:series};
     }
-var api={prepare,requirements};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
+var api={prepare,requirements,resolveMarket};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

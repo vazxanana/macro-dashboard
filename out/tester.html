@@ -1234,7 +1234,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
 <script src="/assets/ms-script.js?v=fcf0c98c22"></script>
-<script src="/assets/astraea-htf.js?v=ec16db604a"></script>
+<script src="/assets/astraea-htf.js?v=7a54a1b597"></script>
 <script src="/assets/cp-strategy.js?v=0b600e1437"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/cp-quant-schema.js?v=d7774d1d73"></script>
@@ -1788,8 +1788,10 @@ async function auditSignals(run,bars,options={}){
     var from=B[0].time,to=B[B.length-1].time+base;
     // Deduplicate by symbol, interval and exact historical range. Cache only complete past windows.
     for(var q of req){
-      var frame=Object.keys(ST.TF_SEC).find(k=>ST.TF_SEC[k]===q.sec);
-      if(!frame||q.sec<base||q.sec%base)throw Error('Comparison '+q.symbol+' needs a supported aligned timeframe.');
+      var frames={'5s':5,'10s':10,'15s':15,'30s':30,'1m':60,'2m':120,'5m':300,'10m':600,'15m':900,'30m':1800,'1h':3600,'2h':7200,'3h':10800,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'1w':604800};
+      var frame=Object.keys(frames).find(k=>frames[k]===q.sec);
+      if(!frame||q.sec<base)throw Error('Comparison '+q.symbol+' needs an available same or higher historical interval.');
+      if(q.symbol==='dxy')throw Error('No DXY historical provider is configured; connect licensed DXY candles rather than substitute a different instrument.');
       var key=q.symbol+':'+q.sec,cacheKey=key+':'+from+':'+to,cached=comparisonCache.get(cacheKey);
       if(cached){data[key]=cached;continue;}
       var spec={key,cacheKey,frame,rows:[]};specs.push(spec);
