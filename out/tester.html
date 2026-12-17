@@ -750,11 +750,17 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 .trade-replay-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.trade-replay-head h2{font-size:17px;margin:5px 0}.trade-replay-head>strong{font-size:21px}
 .trade-field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:10px 0}.trade-field{display:grid;gap:4px;padding:9px;background:#23262d;border:1px solid #353943;border-radius:7px;min-width:0}.trade-field span{font-size:10px;color:#a6afbd}.trade-field strong{font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .trade-replay-controls{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}#candles svg{display:block;width:100%;height:auto}
-#hyperionPanel{position:static;display:inline-flex;flex-direction:row;align-items:center;z-index:auto;flex:none}
-#hyperionPanel #hyperionPet{padding:3px 8px 3px 4px;border-radius:12px;gap:6px;box-shadow:none}
-#hyperionPanel .hyperion-hole{width:37px;height:37px}#hyperionPanel .pet-caption{display:none}#hyperionPanel .hyperion-name{font-size:11px}
-#hyperionConsole{position:fixed;right:24px;bottom:64px;z-index:2147483000}
-@media(max-width:600px){#hyperionPanel #hyperionPet{padding:3px 5px;gap:3px}#hyperionPanel .hyperion-hole{width:30px;height:30px}#hyperionPanel .pet-open{display:none}#hyperionConsole{right:12px;bottom:76px}}
+
+/* The companion itself floats without a card, label or button chrome. */
+#hyperionPanel{position:fixed;left:18px;right:auto;bottom:20px;z-index:2147483000;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:10px;pointer-events:none}
+#hyperionPanel #hyperionPet{display:grid;place-items:center;width:78px;height:78px;min-width:0;min-height:0;padding:0;margin:0;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;gap:0;pointer-events:auto;transition:transform .2s ease}
+#hyperionPanel #hyperionPet:hover{background:transparent!important;box-shadow:none!important;transform:translateY(-3px) scale(1.07)}
+#hyperionPanel #hyperionPet:focus-visible{outline:2px solid var(--pet-accent);outline-offset:3px}
+#hyperionPanel .hyperion-hole{width:76px;height:76px;filter:drop-shadow(0 5px 10px #0007)}
+#hyperionPanel .pet-copy,#hyperionPanel .pet-open,#hyperionPanel .pet-signal{display:none!important}
+#hyperionPanel[data-working=true] .hyperion-hole{filter:drop-shadow(0 0 9px var(--pet-soft))}
+#hyperionConsole{position:static;pointer-events:auto;max-height:min(76vh,calc(100dvh - 124px))}
+@media(max-width:600px){#hyperionPanel{left:10px;right:auto;bottom:12px}#hyperionPanel #hyperionPet{width:58px;height:58px}#hyperionPanel .hyperion-hole{width:56px;height:56px}#hyperionConsole{max-height:calc(100dvh - 100px)}}
 #multiChartGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 #multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{grid-template-columns:minmax(0,var(--compare-split,50%)) minmax(0,1fr);align-items:start}
 #multiChartGrid[data-count="3"] #priceDesk{grid-row:span 2;align-self:stretch}
@@ -1001,7 +1007,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
 
     <div id="pinePlots"></div>
-    <small>Plots show the last 180 candles. Indicator runs leave strategy results unchanged. Pine history saves source separately from Setup.</small>
+    <small>Cross-market confirmation: request.security("eurusd", "60", close) uses historical data for supported Astraea market IDs. Optimisation and synthetic checks do not yet load external markets. Plots show the last 180 candles. Indicator runs leave strategy results unchanged. Pine history saves source separately from Setup.</small>
   </details>
 <details hidden data-tool-pane class="work-section" id="pythonIndicator"><summary>Python indicator editor</summary>
       <p class="meta">Use only independently reviewed code. The worker is not a security sandbox. Indicator results do not change strategy results.</p>
@@ -1150,8 +1156,8 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
 <link rel="stylesheet" href="/assets/astraea-terminal.css?v=9401199e36">
-<script src="/assets/ms-script.js?v=de0f6a50cb"></script>
-<script src="/assets/astraea-htf.js?v=e52ef0d3cf"></script>
+<script src="/assets/ms-script.js?v=3067728eda"></script>
+<script src="/assets/astraea-htf.js?v=a79f966d01"></script>
 <script src="/assets/cp-strategy.js?v=1c4d4e028f"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/cp-quant-schema.js?v=d7774d1d73"></script>
@@ -1647,14 +1653,14 @@ async function auditSignals(run,bars,options={}){
       }).join('') + '</div></section>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
-  function pineBacktest(source,bars,settings,parser,baseSec){
+  function pineBacktest(source,bars,settings,parser,baseSec,external){
     if(!parser)throw Error('Pine engine unavailable. Reload the page.');
     if(!source.trim()||source.length>20000)throw Error('Use 1–20,000 characters.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
     if(/\b(?:volume\b|strategy\.(?:risk\.|order\s*\()|pyramiding\s*=|process_orders_on_close\s*=)/.test(code))throw Error('External series, volume, pyramiding and advanced order settings are unsupported.');
     var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
-    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec);
+    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external);
     var data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,externalSeries:prepared.externalSeries});
     if(!data.strategy)return {data:data};
     var r=ST.fromScript(bars,spec,data);
@@ -1696,6 +1702,18 @@ async function auditSignals(run,bars,options={}){
   $('#pineDownload').onclick=function(){
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pineText.value],{type:'text/plain'}));a.download='edge-lab.pine';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
   };
+  async function loadPineComparisons(code,B,tf){
+    var base=ST.TF_SEC[tf],req=window.AstraeaHTF.requirements(code),data=Object.create(null);
+    await Promise.all(req.map(async function(q){
+      var frame=Object.keys(ST.TF_SEC).find(k=>ST.TF_SEC[k]===q.sec);
+      if(!frame||q.sec<base||q.sec%base)throw Error('Choose a supported comparison timeframe at or above the test timeframe.');
+      var from=B[0].time,to=B[B.length-1].time+base;
+      // Page by timestamp to cover the full requested historical window without latest-data substitution.
+      var rows=[];for(var start=from;start<to;start+=q.sec*1000){var end=Math.min(to,start+q.sec*1000);rows.push(await fetchBars('sym='+encodeURIComponent(q.symbol)+'&tf='+encodeURIComponent(frame)+'&from='+start+'&to='+end));}
+      data[q.symbol+':'+q.sec]=ST.mergeBars(rows).filter(b=>b.time+q.sec<=to);
+      if(data[q.symbol+':'+q.sec].length<5)throw Error('Insufficient comparison data for '+q.symbol+' '+frame);
+    }));return data;
+  }
   $('#pineRun').onclick=async function(){
     if($('#run').disabled||$('#optRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return;}
     var market=$('#mkt').value,tf=$('#tf').value,n=Math.min(5000,Number($('#n').value)||5000),key=fingerprint(),code=pineText.value,settings=readForm();
@@ -1704,7 +1722,8 @@ async function auditSignals(run,bars,options={}){
     try{
       var B=(await candles(market,tf,String(n))).slice(-5000);
       if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
-      var runData=pineBacktest(code,B,settings,window.MS_SCRIPT,ST.TF_SEC[tf]),data=runData.data,r=runData.result;
+      var external=await loadPineComparisons(code,B,tf);if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
+      var runData=pineBacktest(code,B,settings,window.MS_SCRIPT,ST.TF_SEC[tf],external),data=runData.data,r=runData.result;
       pinePlots(data);
       if(r){
         Object.assign(r,{bars:B,market:'Pine · '+market,frame:tf,t0:B[0].time,t1:B[B.length-1].time,overlays:data.overlay?data.plots.slice(0,2).map(function(p){return p.v.map(function(v){return Number.isFinite(v)?v:null;});}):[]});
@@ -2958,7 +2977,8 @@ async function auditSignals(run,bars,options={}){
     var avatar='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="petAura"><stop stop-color="'+(saturn?'#819ecf':'#9257e8')+'" stop-opacity=".3"/><stop offset="1" stop-color="#17191f" stop-opacity="0"/></radialGradient><radialGradient id="petSphere" cx=".32" cy=".24" r=".76"><stop stop-color="'+(saturn?'#667084':'#48345f')+'"/><stop offset=".38" stop-color="#191d27"/><stop offset="1" stop-color="#030405"/></radialGradient><linearGradient id="petMetal"><stop stop-color="#4b566b"/><stop offset=".45" stop-color="'+(saturn?'#e1eaff':'#d6bcff')+'"/><stop offset="1" stop-color="#737c94"/></linearGradient></defs><circle class="pet-halo" cx="50" cy="50" r="49" fill="url(#petAura)"/><g class="pet-orbit"><circle cx="50" cy="50" r="43" fill="none" stroke="var(--pet-soft)" stroke-opacity=".42" stroke-width=".65" stroke-dasharray="3 8"/><circle cx="50" cy="7" r="2.5" fill="var(--pet-accent)"/><circle cx="50" cy="93" r="1.4" fill="var(--pet-accent)"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><ellipse cx="50" cy="50" rx="44" ry="'+(saturn?'17':'25')+'" stroke-width="3" opacity=".65"/><ellipse cx="50" cy="50" rx="48" ry="'+(saturn?'20':'28')+'" stroke-width="1" opacity=".42"/></g><circle cx="50" cy="50" r="30" fill="url(#petSphere)" stroke="var(--pet-soft)" stroke-width="1"/><path d="M25 36Q50 22 75 36" fill="none" stroke="#dce5ff" stroke-opacity=".18"/><g class="pet-face" fill="var(--pet-accent)"><rect x="36" y="43" width="5" height="10" rx="2.5"/><rect x="59" y="43" width="5" height="10" rx="2.5"/><path d="M46 60Q50 63 54 60" fill="none" stroke="var(--pet-accent)" stroke-width="1.4" stroke-linecap="round"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><path d="M6 50A44 '+(saturn?'17':'25')+' 0 0 0 94 50" stroke-width="3"/><path d="M2 50A48 '+(saturn?'20':'28')+' 0 0 0 98 50" stroke-width="1" opacity=".8"/></g></svg><span class="pet-signal"></span>';
     root.setAttribute('aria-label',name+' workspace assistant');
     root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Private AI research companion · Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">What are we working on? Ask a question, explore a strategy, or give me a workspace command.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send request ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
-    $('.terminal-actions').insertBefore(root,$('#terminalRun'));
+    document.body.append(root);
+    $('#hyperionPet').setAttribute('aria-label','Open '+name+' assistant');$('#hyperionPet').title=name+' · Workspace assistant';
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript');
     function message(role,body){var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
@@ -2967,7 +2987,7 @@ async function auditSignals(run,bars,options={}){
     root.querySelector('[data-tool]').onclick=function(){if(busy)return;openTool('aiCodePanel',true);pet.click();$('#aiInstructions').focus();};
     $('#hyperionPrompt').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit();}});
     var cancelled=false,stop=document.createElement('button');stop.type='button';stop.className='btn small';stop.textContent='Cancel remaining actions';stop.hidden=true;undo.before(stop);stop.onclick=function(){cancelled=true;stop.disabled=true;status.textContent='Cancelling remaining actions; already dispatched tasks may continue.';};
-    function working(on){busy=on;stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
+    function working(on){busy=on;stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);pet.title=name+(on?' · Working…':' · Workspace assistant');root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
     function render(){
       var p=Object.assign({},baseline),focus=baseFocus,notes=[];
       state.actions.forEach(function(a){if(a.type==='chart')Object.assign(p,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note'||a.type==='riskWidget')notes.push(a);});

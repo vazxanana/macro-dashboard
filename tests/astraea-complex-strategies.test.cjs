@@ -10,3 +10,35 @@ test('missing candle invalidates the higher timeframe bucket rather than leaking
 test('lookahead, other symbols, invalid intervals, and more than eight unique series stay rejected',()=>{for(const x of ['request.security(syminfo.tickerid,"60",close,lookahead=barmerge.lookahead_on)','request.security("DXY","60",close)','request.security(syminfo.tickerid,"7",close)'])assert.throws(()=>run('indicator("Invalid")\nplot('+x+')'));const x=Array.from({length:9},(_,i)=>'v'+i+' = request.security(syminfo.tickerid,"5",ta.ema(close,'+(i+2)+'))').join('\n');assert.throws(()=>run('indicator("Too many")\n'+x+'\nplot(v0)'),/eight/);});
 test('multi-timeframe momentum and breakout strategy with bracket exits preserves levels',()=>{const code='strategy("Complex bracket")\ntrend = request.security(syminfo.tickerid,"15",ta.ema(close,9))\nslow = request.security(syminfo.tickerid,"60",close)\nr = ta.rsi(close,14)\nh = ta.highest(high,12)\nif close > trend and close > slow and r > 50 and close > h[1] and strategy.position_size == 0\n    strategy.entry("L",strategy.long)\n    strategy.exit("XL","L",stop=close-1,limit=close+2)\nplot(trend)';const fixture=bars.map((b,i)=>{const jump=i%97===96?2.5:0;return {...b,close:b.close+jump,high:b.high+jump};});const r=run(code,fixture);assert.ok(r.strategy.trades.length>0,'Breakout fixture must actually produce a trade');assert.ok(r.strategy.trades.some(t=>Number.isFinite(t.target)));r.strategy.trades.forEach(t=>{assert.ok(t.j>=t.i);assert.ok(Number.isFinite(t.stop));assert.ok(Number.isFinite(t.finalStop));});const result=ST.fromScript(fixture,ST.cleanSpec({rule:'signals',p:{}}),r);assert.ok(!result.error);assert.ok(result.trades.some(t=>Number.isFinite(t.target)));});
 test('negative history index is rejected, rather than reading future candles',()=>assert.throws(()=>run('indicator("Future")\nplot(close[-1])'),/history index/));
+
+test('cross-market close and EMA align without leaking the next candle or carrying stale prices across gaps',()=>{
+ const external=bars.map((b,i)=>({...b,open:b.open+20,high:b.high+20,low:b.low+20,close:b.close+20})).filter((_,i)=>i!==120);
+ const source='indicator("Cross market")\na = request.security("eurusd","1",close)\nb = request.security("eurusd","1",ta.ema(close,9))\nplot(a)\nplot(b)';
+ assert.deepEqual(H.requirements(source),[{symbol:'eurusd',sec:60}]);
+ const p=H.prepare(source,bars,P,60,{'eurusd:60':external});
+ const r=P.run('pine',p.source,p.bars,{externalSeries:p.externalSeries});
+ assert.equal(r.plots[0].v[119],bars[119].close+20);
+ assert.equal(r.plots[0].v[120],null);
+ assert.equal(r.plots[0].v[121],bars[121].close+20);
+ const n=500,cut=H.prepare(source,bars.slice(0,n),P,60,{'eurusd:60':external});
+ const short=P.run('pine',cut.source,cut.bars,{externalSeries:cut.externalSeries});
+ short.plots.forEach((p,i)=>assert.deepEqual(p.v,r.plots[i].v.slice(0,n)));
+ assert.throws(()=>H.prepare(source,bars,P,60),/Load comparison candles/);
+});
+
+test('DMI/ADX has correct directional values for monotonic prices and is prefix invariant',()=>{
+ const B=bars.map((b,i)=>({...b,open:100+i,close:100+i+.1,high:100+i+.3,low:100+i-.3}));
+ const source='indicator("DMI")\n[p,m,a] = ta.dmi(14,14)\nplot(p)\nplot(m)\nplot(a)';
+ const x=run(source,B),q=run(source,B.slice(0,500));
+ assert.ok(x.plots[0].v[400]>0);assert.equal(x.plots[1].v[400],0);assert.ok(Math.abs(x.plots[2].v[400]-100)<1e-10);
+ q.plots.forEach((p,i)=>assert.deepEqual(p.v,x.plots[i].v.slice(0,500)));
+});
+test('rising checks current value against the whole lookback, not monotonic staircase',()=>{
+ const B=bars.slice(0,80).map((b,i)=>({...b,open:[1,4,2,5][i%4],close:[1,4,2,5][i%4],high:6,low:0}));
+ const x=run('indicator("Rising")\nplot(ta.rising(close,3) ? 1 : 0)',B);
+ assert.equal(x.plots[0].v[3],1);assert.equal(x.plots[0].v[2],0);
+});
+test('malformed or oversized lengths produce explicit errors instead of NaN or runaway workloads',()=>{
+ for(const length of [0,-1,1.5,1000000])assert.throws(()=>run('indicator("Invalid period")\nplot(ta.sma(close,'+length+'))'),/integer from 1 to 5000/);
+ assert.throws(()=>run('indicator("Expensive")\nplot(ta.highest(close,5000))'),/too long/);
+});
