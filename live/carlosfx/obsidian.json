@@ -2362,7 +2362,7 @@
    "deskStop": 26241.069008,
    "deskTarget": 26554.72397,
    "seenAt": "2026-12-17T01:09:42.000Z",
-   "status": "open",
+   "status": "closed-broker",
    "digits": 2,
    "symbolId": 116,
    "volume": 790,
@@ -2378,7 +2378,12 @@
    "target": 26547.83,
    "gapR": -0.11,
    "lateS": 282,
-   "checked": true
+   "checked": true,
+   "closedAt": "2026-12-17T01:16:02.000Z",
+   "deskStatus": "open",
+   "netTries": 1,
+   "net": -498.1,
+   "R": -1.01
   },
   {
    "id": "obsidian-g2-b1797469800",
@@ -2391,6 +2396,15 @@
    "seenAt": "2026-12-17T01:10:30.000Z",
    "status": "skip",
    "why": "a live buy is already open on this market: one position a market and side"
+  },
+  {
+   "id": "nas100:obsidian-f2-s1797470100",
+   "kind": "obsidian-f2",
+   "market": "nas100",
+   "side": -1,
+   "seenAt": "2026-12-17T01:15:15.000Z",
+   "status": "skip",
+   "why": "this rule is off (the Live account page)"
   }
  ],
  "check": {

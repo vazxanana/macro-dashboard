@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-16T23:59:58.000Z",
+ "at": "2026-12-17T01:17:31.000Z",
  "label": "What was expected, what printed and how gold reacted, release by release. Descriptive: not a forecast, not a tested edge.",
  "types": [
   "CPI",
@@ -18419,16 +18419,16 @@
        "exp": "0.0%",
        "expSrc": "captured",
        "model": null,
-       "actual": null,
-       "actSrc": null,
-       "prev": 0.2,
-       "surprise": null,
-       "dir": null,
+       "actual": 0,
+       "actSrc": "current FRED value",
+       "prev": 0.3,
+       "surprise": 0,
+       "dir": "down",
        "revision": null
       }
      ],
-     "goldDay": null,
-     "usdDay": null,
+     "goldDay": -0.93,
+     "usdDay": 0.67,
      "react": null,
      "src": [
       "captured"
@@ -18445,10 +18445,10 @@
        "exp": "0.2%",
        "expSrc": "captured",
        "model": null,
-       "actual": 0.2,
+       "actual": 0.3,
        "actSrc": "current FRED value",
        "prev": 0.8,
-       "surprise": 0,
+       "surprise": 0.1,
        "dir": "down",
        "revision": null
       }
@@ -20724,7 +20724,7 @@
     }
    ],
    "stats": {
-    "n": 88,
+    "n": 89,
     "absMed": 0.56,
     "upShare": 0.44,
     "rose": {
@@ -20732,12 +20732,12 @@
      "gold": -0.35
     },
     "fell": {
-     "n": 25,
-     "gold": 0.05
+     "n": 26,
+     "gold": 0.01
     },
     "above": {
-     "n": 40,
-     "gold": -0.18
+     "n": 41,
+     "gold": -0.19
     },
     "below": {
      "n": 45,
@@ -20748,9 +20748,9 @@
    },
    "next": null,
    "prep": [
-    "On 88 releases since 2018-01-12, gold moved a median ±0.56% on the day and closed up 44% of the time.",
-    "When Retail sales m/m came in higher than the release before, gold averaged -0.35% on the day (n 23); lower: +0.05% (n 25).",
-    "Against the calendar consensus (Forex Factory via a community dataset to April 2025, the council's own captures from November 2026): above it gold averaged -0.18% (n 40), below it +0.03% (n 45)."
+    "On 89 releases since 2018-01-12, gold moved a median ±0.56% on the day and closed up 44% of the time.",
+    "When Retail sales m/m came in higher than the release before, gold averaged -0.35% on the day (n 23); lower: +0.01% (n 26).",
+    "Against the calendar consensus (Forex Factory via a community dataset to April 2025, the council's own captures from November 2026): above it gold averaged -0.19% (n 41), below it +0.03% (n 45)."
    ],
    "expBasis": {
     "histSrc": "Forex Factory via a community dataset",
