@@ -69,12 +69,23 @@ test('limit order cannot claim a same-bar TP that may have occurred before its e
  const B=executionFixture({21:{open:100,high:104,low:98.5,close:100},22:{open:100,high:104,low:99.5,close:100}});
  const r=execute(bracket('long',98,102,',limit=99'),B);assert.equal(r.trades.length,1);assert.equal(r.trades[0].entry,99);assert.equal(r.trades[0].j,22);
 });
-test('unsupported advanced order semantics fail explicitly',()=>{
+test('unsupported stop-limit and incomplete trailing configuration fail explicitly',()=>{
  const B=executionFixture();
  assert.throws(()=>execute(bracket('long',98,102,',limit=99,stop=101'),B),/Stop-limit/);
- for(const param of ['qty_percent=50','qty=1','trail_offset=10']){
-  assert.throws(()=>execute('if bar_index == 20\n    strategy.entry("L",strategy.long)\n    strategy.exit("X","L",stop=98,'+param+')',B),/Partial or trailing/);
- }
+ assert.throws(()=>execute('if bar_index == 20\n    strategy.entry("L",strategy.long)\n    strategy.exit("X","L",stop=98,trail_offset=10)',B),/Trailing exit requires/);
+});
+test('partial bracket reservations fill half at target and remaining half at stop',()=>{
+ const source='if bar_index == 20\n    strategy.entry("L",strategy.long,qty=4)\n    strategy.exit("Half","L",qty_percent=50,stop=98,limit=102)\n    strategy.exit("Run","L",stop=98)\nif strategy.position_size > 0\n    strategy.exit("Half","L",qty_percent=50,stop=98,limit=102)\n    strategy.exit("Run","L",stop=98)';
+ const B=executionFixture({22:{high:103,close:102},23:{high:103},24:{low:97}}),result=execute(source,B);
+ assert.deepEqual(result.trades.map(t=>[t.exitId,t.qty,t.exit,t.j]),[['Half',2,102,22],['Run',2,98,24]]);
+ assert.equal(result.trades.reduce((s,t)=>s+t.qty,0),4);
+ const stats=ST.fromScript(B,{rule:'signals',costPct:0,slipPct:0},{strategy:result});
+ assert.equal(stats.stats.total,0);
+});
+test('trailing stop ratchets only from completed candles and does not use future extremes',()=>{
+ const source='if bar_index == 20\n    strategy.entry("L",strategy.long,qty=2)\n    strategy.exit("Trail","L",stop=98,trail_points=100,trail_offset=50)';
+ const B=executionFixture({22:{high:103,low:99,close:102.8},23:{open:102.8,high:104,low:102.6,close:103.9},24:{open:103.9,low:103,high:104}});
+ const x=execute(source,B).trades[0];assert.equal(x.j,24);assert.equal(x.exit,103.5);assert.equal(x.qty,2);
 });
 test('invalid reversal preserves original position',()=>{
  const r=execute(bracket('long',98,102)+'\nif bar_index == 22\n    strategy.entry("S",strategy.short)\n    strategy.exit("XS","S",stop=98,limit=97)',executionFixture({25:{high:103}}));
