@@ -80,3 +80,6 @@ test('invalid reversal preserves original position',()=>{
  const r=execute(bracket('long',98,102)+'\nif bar_index == 22\n    strategy.entry("S",strategy.short)\n    strategy.exit("XS","S",stop=98,limit=97)',executionFixture({25:{high:103}}));
  assert.equal(r.trades.length,1);assert.equal(r.trades[0].dir,1);assert.equal(r.trades[0].why,'target');
 });
+
+test('large pasted Pine source executes without old character cap',()=>{const x=run('indicator("Long source")\n'+'// '+ 'a'.repeat(60000)+'\nplot(close)');assert.equal(x.plots[0].v[100],bars[100].close);});
+test('engulfing failure waits for confirmed opposite wick breach',()=>{const B=[{open:105,close:100,high:106,low:99},{open:99,close:106,high:107,low:98},{open:106,close:104,high:107,low:97},{open:104,close:97,high:105,low:96}];assert.deepEqual(ST.RULES.engulffail.sig(B,{expiry:5}),[0,0,0,-1]);assert.deepEqual(ST.RULES.engulffail.sig(B,{expiry:1}),[0,0,0,0]);});
