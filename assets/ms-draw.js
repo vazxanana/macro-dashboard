@@ -113,11 +113,12 @@
         x.font = '600 12px Inter, system-ui, sans-serif'; x.fillStyle = col; x.fillText(`+1 ATR ${cx.fmt(d.price + d.hw)}`, 8, g.yt - 4); x.fillText(`−1 ATR ${cx.fmt(d.price - d.hw)}`, 8, g.yb + 14); x.fillText(`ATR ${cx.fmt(d.hw)}`, 8, g.y1 - 4); }
       else if (g.type === 'x') { x.setLineDash([]); x.font = `600 ${g.fs}px Inter, system-ui, sans-serif`; x.fillStyle = col; x.textBaseline = 'alphabetic'; x.fillText(d.text, g.x1 + 4, g.y1 - 5);
         if (sel || hov) { x.lineWidth = 1; x.strokeRect(g.x1 + 0.5, g.y2 + 0.5, g.x2 - g.x1, g.y1 - g.y2); } }
-      else if (g.type === 'f') { const lw = x.lineWidth; x.font = '600 12px Inter, system-ui, sans-serif';
-        for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = k % 2 ? 0.07 : 0.12; x.fillStyle = fcol; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
-        x.globalAlpha = 1; for (const [r, yy] of g.lv) { x.lineWidth = lw; x.beginPath(); x.moveTo(g.fx1, yy); x.lineTo(g.fx2, yy); x.stroke();
-          const pr = d.p2 + (d.p1 - d.p2) * r, lab = `${String(parseFloat(r.toFixed(3)))} (${cx.fmt(pr)})`; x.fillStyle = col; x.fillText(lab, g.fx1 + 4, yy - 4); }
-        x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); }
+      else if (g.type === 'f') { const lw=x.lineWidth, f=d.fib; x.save(); x.font='600 '+(f?.font||12)+'px Inter, system-ui, sans-serif';
+        if(!f||f.fill)for(let k=0;k+1<g.lv.length;k++){x.globalAlpha=f?f.opacity:(k%2?.07:.12);x.fillStyle=HEX.test(d.fc||'')?d.fc:(g.lv[k][2]?.color||fcol);x.fillRect(g.fx1,Math.min(g.lv[k][1],g.lv[k+1][1]),g.fx2-g.fx1,Math.abs(g.lv[k+1][1]-g.lv[k][1]));}
+        x.globalAlpha=1;for(const [r,yy,q] of g.lv){const color=q?.color||col;x.strokeStyle=color;x.fillStyle=color;x.lineWidth=q?.width||lw;const style=q?.style||d.ls;x.setLineDash(style==='dash'?[6,4]:style==='dot'?[2,3]:[]);x.beginPath();x.moveTo(g.fx1,yy);x.lineTo(g.fx2,yy);x.stroke();
+          const labels=f?.labels||'ratio', price=BT().fibPrice(d,r), ratio=labels==='none'?'':labels==='custom'?(q?.label||''):labels==='percent'?String(+(r*100).toFixed(6))+'%':String(+r.toFixed(8));const pr=(!f||f.prices)?cx.fmt(price):'';const lab=ratio&&pr?ratio+' ('+pr+')':ratio||pr;
+          if(lab){x.textAlign=f?.align||'left';const lx=x.textAlign==='right'?g.fx2-4:x.textAlign==='center'?(g.fx1+g.fx2)/2:g.fx1+4;x.fillText(lab,lx,yy-4);}}
+        if(!f||f.trend){x.strokeStyle=col;x.setLineDash([4,4]);x.lineWidth=1;x.beginPath();x.moveTo(g.x1,g.y1);x.lineTo(g.x2,g.y2);x.stroke();}x.restore(); }
       else if (g.type === 'a') { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); const an = Math.atan2(g.y2 - g.y1, g.x2 - g.x1), hl = 10 + (d.w || 1) * 2;
         x.setLineDash([]); x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 - hl * Math.cos(an - 0.45), g.y2 - hl * Math.sin(an - 0.45)); x.lineTo(g.x2 - hl * Math.cos(an + 0.45), g.y2 - hl * Math.sin(an + 0.45)); x.closePath(); x.fillStyle = col; x.fill(); }
       else if (g.type === 'cl') { x.beginPath(); x.moveTo(0, g.y1); x.lineTo(W, g.y1); x.moveTo(g.x1, 0); x.lineTo(g.x1, H); x.stroke(); x.beginPath(); x.arc(g.x1, g.y1, 3, 0, Math.PI * 2); x.fillStyle = col; x.fill(); }
@@ -268,9 +269,9 @@
   // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
   // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
   const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
-  const styOf = (d) => { const o = {}; if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
+  const styOf = (d) => { const o = {}; if(d.type==='f'&&d.fib)o.fib=BT().fibSettings(d.fib); if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
   const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); ls.set(STYK, JSON.stringify(STY)); };
-  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
+  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if(d.type==='f'&&!d.fib&&st.fib)d.fib=BT().fibSettings(st.fib); if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
   // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
   // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
   const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
@@ -388,7 +389,7 @@
       + `<span class="cgrp">${sw('line', 'Line', lineC)}${fillable ? sw('fill', 'Fill', HEX.test(d.fc || '') ? d.fc : 'transparent', !HEX.test(d.fc || '')) : ''}${pal}</span>`
       + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w} px"${on((d.w || 1) === w)}>${w}</button>`).join('') + `</span>`
       + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on(d.ls === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
-      + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
+      + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.fib?d.fib.right:d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
       + (d.type === 'x' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
       + (d.type === 't' || d.type === 'r' ? `<button type="button" data-lbl title="Label: price change, %, bars"${on(d.lbl)}>Label</button>` : '')
       + (PRICEF(d).length ? `<span class="sep"></span>` + PRICEF(d).map(([k, lab]) => `<label class="dpx" title="Type the exact price, then Enter. Arrow keys nudge it (Shift: ten ticks)">${lab} <input type="text" inputmode="decimal" data-px="${k}" aria-label="${lab} price" autocomplete="off" spellcheck="false" value="${priceStr(d, k)}"${d.lock ? ' disabled' : ''}></label>`).join('') : '')
@@ -434,8 +435,8 @@
     else if (b.dataset.col) { delete d.cc; if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; BOPEN = null; }
     else if (b.dataset.w) { if (+b.dataset.w === 1) delete d.w; else d.w = +b.dataset.w; }
     else if (b.hasAttribute('data-ls')) { if (d.ls) delete d.ls; else d.ls = 'dash'; }
-    else if (b.hasAttribute('data-fx')) { if (d.fx) delete d.fx; else d.fx = true; }
-    else if (b.hasAttribute('data-ext')) { if (d.ext) delete d.ext; else d.ext = true; }
+    else if (b.hasAttribute('data-fx')) { if(d.fib){openSettings(mk,SEL.i);return;} if (d.fx) delete d.fx; else d.fx = true; }
+    else if (b.hasAttribute('data-ext')) { if(d.fib&&d.type==='f'){d.fib={...d.fib,right:!d.fib.right};d.ext=d.fib.right;remember(d);}else if (d.ext) delete d.ext; else d.ext = true; }
     else if (b.hasAttribute('data-lbl')) { if (d.lbl) delete d.lbl; else d.lbl = true; }
     else if (b.hasAttribute('data-set')) { openSettings(mk, SEL.i); return; }
     else if (b.hasAttribute('data-lock')) { if (d.lock) delete d.lock; else d.lock = true; }
@@ -456,7 +457,7 @@
   let SETS = jlist(SETK).filter((t) => t && typeof t.n === 'string' && Array.isArray(t.s)).slice(0, 30);
   const tpSave = () => { ls.set(TPK, JSON.stringify(TPLS)); ls.set(SETK, JSON.stringify(SETS)); };
   const tpName = async (label, v, ok) => { const s = window.msAsk ? await window.msAsk(label, v, { title: label, ok, max: 40 }) : prompt(label, v); const n = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); return n || null; };
-  function applyTpl(d, s) { delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
+  function applyTpl(d, s) { if(d.type==='f'&&s.fib)d.fib=BT().fibSettings(s.fib); delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
     if (/^(up|dn|gold|ink)$/.test(s.col || '')) d.col = s.col; if (HEX.test(s.cc || '')) d.cc = s.cc.toLowerCase(); if (FILLT[d.type] && HEX.test(s.fc || '')) d.fc = s.fc.toLowerCase();
     if ([2, 3].includes(s.w)) d.w = s.w; if (s.ls === 'dash') d.ls = 'dash';
     if ((d.type === 'lp' || d.type === 'sp') && s.acc > 0) d.acc = s.acc; if ((d.type === 'lp' || d.type === 'sp') && s.rp > 0) d.rp = s.rp; d.editedAt = Math.floor(Date.now() / 1000); }
