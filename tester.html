@@ -2039,7 +2039,7 @@ async function auditSignals(run,bars,options={}){
     $('#draft').disabled=selector.disabled;
     $('#aiState').textContent=available?'On-device ready':!setup.hidden?
       'The browser can prepare a local model. This uses storage and network data. No prompt is sent during setup.':
-      (server?'Server configured. ':'No AI engine is enabled. ')+'Local AI unavailable in this browser. You can still build rules below and export Python or C#.';
+      (server?'Server configured. ':'No AI engine is enabled. ')+'Local AI is off in this browser. To turn it on, use desktop Chrome: open chrome://flags, search for "Prompt API" and "on device model", set them to Enabled, restart Chrome, then reload this page and press the download button that appears (several GB, once). You can still build rules below and export Python or C#.';
   }
   async function deviceDraft(prompt,id) {
     var tools=ST.draftTools(), session=await window.LanguageModel.create({initialPrompts:[{role:'system',content:tools.system}]});
