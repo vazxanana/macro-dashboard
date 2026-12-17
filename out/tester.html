@@ -745,7 +745,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #multiChartGrid .comparison-pane{min-width:0;border:1px solid #353535;border-radius:8px;background:#141415;padding:8px;overflow:hidden}
 #multiChartGrid .comparison-controls{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:6px}
 #multiChartGrid .comparison-controls select{min-width:0;max-width:100%;width:auto;font-size:11px;padding:5px}
-#multiChartGrid .comparison-controls button{white-space:nowrap}#multiChartGrid .comparison-pane svg{display:block;width:100%;height:auto}
+#multiChartGrid .comparison-controls input[type=number]{width:58px;min-width:0;padding:5px}#multiChartGrid .comparison-controls button{white-space:nowrap}#multiChartGrid .comparison-pane svg{display:block;width:100%;height:auto}
 #multiChartGrid .comparison-status{font-size:11px;color:#a9a9ad;margin:5px 0}
 .chart-layout-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap}
 .chart-layout-label select{width:auto;max-width:100%}
@@ -2157,24 +2157,27 @@ async function auditSignals(run,bars,options={}){
   function drawComparison(p){
     if(!p.bars)return;
     var cutoff=compareCutoff(),sec=ST.TF_SEC[p.tf.value]||3600;
-    var B=p.bars.filter(function(b){return b.time+sec<=cutoff;}).slice(-80);
+    var B=p.bars.filter(function(b){return b.time+sec<=cutoff;}).slice(-Number(p.zoom.value));
     if(!B.length){p.plot.replaceChildren();p.status.textContent='No loaded candles at this replay point. Load again.';return;}
-    var W=480,H=240,lo=Math.min(...B.map(b=>b.low)),hi=Math.max(...B.map(b=>b.high)),range=hi-lo||1,dx=(W-64)/B.length;
+    var full=p.bars.filter(b=>b.time+sec<=cutoff),period=Math.max(2,Math.min(500,Math.round(Number(p.period.value)||20))),avg=p.ma.checked?CT.average(full,p.maType.value,period).slice(-B.length):[],anchors=p.fib.checked?CT.autoAnchors(full,full.length-1,Math.min(80,full.length)):null,levels=anchors&&anchors.length===2?CT.retracements(anchors,[0,.236,.382,.5,.618,.786,1],false):[];
+    var prices=B.flatMap(b=>[b.low,b.high]).concat(avg.filter(Number.isFinite),levels.map(f=>f.price));
+    var W=480,H=240,lo=Math.min(...prices),hi=Math.max(...prices),range=hi-lo||1,dx=(W-64)/B.length;
     var Y=v=>12+(H-38)*(hi-v)/range;
     var svg='<svg role="img" aria-label="Comparison price candles" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#141415"/>';
     for(var i=0;i<5;i++){var v=hi-(hi-lo)*i/4;svg+='<path d="M0 '+Y(v)+'H'+(W-64)+'" stroke="#292929" stroke-dasharray="3 5"/><text x="'+(W-60)+'" y="'+(Y(v)+4)+'" fill="#aaa" font-size="10">'+v.toPrecision(5)+'</text>';}
     B.forEach(function(b,i){var x=(i+.5)*dx,c=b.close>=b.open?'#2bb5a0':'#e15b65',y=Math.min(Y(b.open),Y(b.close));svg+='<path d="M'+x+' '+Y(b.high)+'V'+Y(b.low)+'" stroke="'+c+'"/><rect x="'+(x-dx*.31)+'" y="'+y+'" width="'+(dx*.62)+'" height="'+Math.max(1,Math.abs(Y(b.open)-Y(b.close)))+'" fill="'+c+'"/>';});
-    if(p.ma.checked){var full=p.bars.filter(b=>b.time+sec<=cutoff),avg=CT.average(full,'ema',20).slice(-B.length),points=avg.map((v,i)=>Number.isFinite(v)?((i+.5)*dx)+','+Y(v):null).filter(Boolean);if(points.length>1)svg+='<polyline fill="none" stroke="#d7b45d" stroke-width="1.4" points="'+points.join(' ')+'"/>';}
+    levels.forEach(function(f){svg+='<path d="M0 '+Y(f.price)+'H'+(W-64)+'" stroke="#a99ac7" stroke-opacity=".65" stroke-dasharray="4 3"/><text x="5" y="'+(Y(f.price)-3)+'" font-size="10" fill="#c6b4ec">'+f.level+'</text>';});
+    if(p.ma.checked){var points=avg.map((v,i)=>Number.isFinite(v)?((i+.5)*dx)+','+Y(v):null).filter(Boolean);if(points.length>1)svg+='<polyline fill="none" stroke="#d7b45d" stroke-width="1.4" points="'+points.join(' ')+'"/>';}
     p.plot.innerHTML=svg+'</svg>';p.status.textContent=B.length+' visible closed candles · '+new Date(B[B.length-1].time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
   }
   function redrawComparisons(){comparePanes.forEach(drawComparison);}
   function makeComparison(index){
     var root=document.createElement('section');root.className='comparison-pane';root.setAttribute('aria-label','Comparison chart '+index);
-    root.innerHTML='<div class="comparison-controls"><strong>Chart '+index+'</strong><select aria-label="Comparison market"></select><select aria-label="Comparison timeframe"></select><label><input type="checkbox"> EMA 20</label><button type="button" class="btn small">Load</button></div><div class="comparison-status" role="status">Choose a market and timeframe.</div><div class="comparison-plot"></div>';
-    var selects=root.querySelectorAll('select'),p={root:root,market:selects[0],tf:selects[1],ma:root.querySelector('input'),button:root.querySelector('button'),status:root.querySelector('.comparison-status'),plot:root.querySelector('.comparison-plot'),bars:null,epoch:0};
+    root.innerHTML='<div class="comparison-controls"><strong>Chart '+index+'</strong><select aria-label="Comparison market"></select><select aria-label="Comparison timeframe"></select><label><input type="checkbox"> MA</label><select aria-label="Moving average type"><option value="ema">EMA</option><option value="sma">SMA</option></select><input aria-label="Moving average period" type="number" value="20" min="2" max="500"><label><input type="checkbox" aria-label="Fibonacci"> Fib</label><select aria-label="Visible candles"><option value="40">40 bars</option><option value="80" selected>80 bars</option><option value="160">160 bars</option></select><button type="button" class="btn small">Load</button></div><div class="comparison-status" role="status">Choose a market and timeframe.</div><div class="comparison-plot"></div>';
+    var selects=root.querySelectorAll('select'),p={root:root,market:selects[0],tf:selects[1],ma:root.querySelector('input[type=checkbox]'),maType:selects[2],period:root.querySelector('input[type=number]'),fib:root.querySelector('input[aria-label=Fibonacci]'),zoom:selects[3],button:root.querySelector('button'),status:root.querySelector('.comparison-status'),plot:root.querySelector('.comparison-plot'),bars:null,epoch:0};
     p.market.innerHTML=$('#mkt').innerHTML;p.tf.innerHTML=$('#tf').innerHTML;p.market.value=$('#mkt').value;p.tf.value=['15m','1h','4h'][index-2];if(!p.tf.value)p.tf.value=$('#tf').value;
     p.market.onchange=p.tf.onchange=function(){p.epoch++;p.bars=null;p.plot.replaceChildren();p.button.disabled=false;p.status.textContent='Selection changed. Press Load.';};
-    p.ma.onchange=function(){drawComparison(p);};
+    [p.ma,p.maType,p.period,p.fib,p.zoom].forEach(function(el){el.onchange=function(){drawComparison(p);};});
     p.button.onclick=async function(){var epoch=++p.epoch,cut=compareCutoff(),sec=ST.TF_SEC[p.tf.value]||3600;p.button.disabled=true;p.status.textContent='Loading closed candles…';
       try{var rows=await fetchBars('sym='+encodeURIComponent(p.market.value)+'&tf='+encodeURIComponent(p.tf.value)+'&from='+Math.max(1,cut-400*sec)+'&to='+cut);
         if(epoch!==p.epoch)return;p.bars=ST.mergeBars([rows]).filter(b=>Number.isFinite(b.high)&&Number.isFinite(b.low)&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&b.time+sec<=cut);drawComparison(p);
