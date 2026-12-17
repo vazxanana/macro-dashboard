@@ -11,9 +11,9 @@ async function api(body){const r=await fetch('/api/tester',{method:'POST',creden
 async function start(){
  if(document.getElementById('aureumCompanion')||document.getElementById('hyperionPanel'))return;
  let who;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}catch{return;}
- if(!who||!['owner','macro'].includes(who.u)||!window.AureumCompanionAvatar)return;
- const name=who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
- const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
+ if(!who||!['owner','macro','fred'].includes(who.u)||!window.AureumCompanionAvatar)return;
+ const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
+ const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
  const panel=element('section','ac-console');panel.id='ac-console';panel.hidden=true;pet.setAttribute('aria-controls',panel.id);
  const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name.toUpperCase()),element('small','','AUREUM / WORKSPACE INTELLIGENCE'));head.append(title,close);
  const ctx=element('div','ac-context'),log=element('div','ac-log');log.setAttribute('role','log');log.setAttribute('aria-label','Conversation');
@@ -43,6 +43,8 @@ async function start(){
    if(p.reply)message('assistant',p.reply);
    let unsupported=[];
    for(const a of p.actions){
+    if(who.u==='fred'&&a.type==='ictDesk'){location.assign('/#ict');return;}
+    if(who.u==='fred'&&a.type==='ictTool'){if(!window.AureumAtassaICT)throw Error('ICT workspace unavailable');lastTask=await window.AureumAtassaICT.execute(a,api);message('assistant',lastTask);continue;}
     if(a.type==='page'){
      if(!destinations.has(a.route))throw Error('Unsupported destination.');
      lastTask='Opening '+a.route+'.';message('assistant',lastTask);location.assign(a.route);return;
@@ -60,7 +62,7 @@ async function start(){
  }
  pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();ask(input.value);};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){toggle(false);pet.focus();}});
- panel.append(head,ctx,shortcuts,log,status,form);root.append(pet,panel);document.body.append(root);context();
+ panel.append(head,ctx,shortcuts,log,status,form);if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);root.append(pet,panel);document.body.append(root);context();
  // Revalidate the identity if the page is restored from the back-forward cache.
  window.addEventListener('pageshow',async e=>{if(!e.persisted)return;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok||(await r.json()).account?.u!==who.u)root.remove();}catch{root.remove();}});
 }

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),H=require('../api/_hyperion');
-test('only Macro and owner can use their private companions',()=>{for(const u of ['fred','guest','Macro'])assert.equal(H.authorize({u}),false);assert.equal(H.authorize(null),false);assert.equal(H.authorize({u:'macro'}),true);assert.equal(H.authorize({u:'owner'}),true);});
+test('only Macro, Fred and owner can use their private companions',()=>{for(const u of ['guest','Macro','Fred'])assert.equal(H.authorize({u}),false);assert.equal(H.authorize(null),false);assert.equal(H.authorize({u:'fred'}),true);assert.equal(H.authorize({u:'macro'}),true);assert.equal(H.authorize({u:'owner'}),true);});
 test('local commands do not require provider',async()=>{assert.deepEqual(await H.plan('Add a 200 EMA',{}),{actions:[{type:'chart',settings:{ma:true,period:200,maType:'ema'}}],source:'local'});assert.equal(H.parseLocal('run backtest')[0].type,'backtest');});
 test('unsupported or unsafe actions rejected',()=>{for(const a of [{type:'exec',code:'x'},{type:'chart',settings:{period:501}},{type:'chart',settings:{levels:[Infinity]}},{type:'focus',enabled:true,user:'owner'},{type:'chart',settings:{url:'https://example.com'}}])assert.throws(()=>H.validateAction(a));assert.throws(()=>H.validatePlan(Array(13).fill({type:'backtest'})));});
 test('valid multi-step plans normalize Fibonacci',()=>{assert.deepEqual(H.validatePlan([{type:'chart',settings:{fib:true,levels:[1,0,.618,1]}},{type:'focus',enabled:true}]),[{type:'chart',settings:{fib:true,levels:[0,.618,1]}},{type:'focus',enabled:true}]);});
@@ -40,3 +40,5 @@ test('global navigation uses fixed internal routes only',async()=>{
 });
 
 test('research suite is a deterministic bounded local command',async()=>{const p=await H.plan('run full research',{});assert.deepEqual(p.actions,[{type:'researchSuite'}]);assert.equal(p.source,'local');assert.throws(()=>H.validateAction({type:'researchSuite',code:'arbitrary'}));});
+
+test('Atassa ICT research commands are identity scoped, write actions cannot be dispatched by planner',async()=>{assert.deepEqual((await H.plan('ict status',{}, {},'',{u:'fred'})).actions,[{type:'ictTool',tool:'ict_status',args:{}}]);assert.deepEqual((await H.plan('open ICT desk',{}, {},'',{u:'fred'})).actions,[{type:'ictDesk'}]);assert.throws(()=>H.validateAction({type:'ictTool',tool:'ict_apply_change',args:{}}));assert.throws(()=>H.validateAction({type:'ictTool',tool:'ict_status',args:{},user:'owner'}));});

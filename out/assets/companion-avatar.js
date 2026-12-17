@@ -3,7 +3,12 @@
 'use strict';
 if(window.AureumCompanionAvatar)return;
 let uid=0;
+function moon(){
+ const id='acv'+(++uid),dots=Array.from({length:12},(_,i)=>{const t=i*2.399963,r=37+(i%3)*4;return '<circle cx="'+(50+r*Math.cos(t)).toFixed(2)+'" cy="'+(50+r*Math.sin(t)).toFixed(2)+'" r="'+(.45+i%3*.2)+'" fill="#d4f5ff" opacity=".7"/>';}).join('');
+ return '<svg class="ac-vortex ac-moon" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><radialGradient id="'+id+'gl"><stop stop-color="#92dfff" stop-opacity=".4"/><stop offset="1" stop-color="#6dbaff" stop-opacity="0"/></radialGradient><linearGradient id="'+id+'lit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf2"/><stop offset=".52" stop-color="#c8ecff"/><stop offset="1" stop-color="#649bd2"/></linearGradient><clipPath id="'+id+'clip"><path d="M50 18 A32 32 0 0 1 50 82 L50 18Z"/></clipPath></defs><g class="ac-moon-orbit"><circle cx="50" cy="50" r="45" fill="url(#'+id+'gl)"/><ellipse cx="50" cy="50" rx="43" ry="24" transform="rotate(-28 50 50)" fill="none" stroke="#a7ddff" stroke-width=".65" stroke-dasharray="2 7" opacity=".6"/>'+dots+'</g><circle cx="50" cy="50" r="32" fill="#101b30" stroke="#506c91" stroke-width=".6"/><path d="M50 18 A32 32 0 0 1 50 82 L50 18Z" fill="url(#'+id+'lit)" stroke="#d7f4ff" stroke-width=".6"/><g clip-path="url(#'+id+'clip)" fill="#729bc5" opacity=".33"><circle cx="65" cy="30" r="6"/><circle cx="76" cy="57" r="8"/><circle cx="57" cy="70" r="4"/><circle cx="61" cy="46" r="3"/></g><g class="ac-eyes"><g class="ac-eye-left"><path d="M35 48 Q40 43 45 48 Q40 53 35 48Z" fill="#b9edff"/></g><g class="ac-eye-right"><path d="M55 48 Q60 43 65 48 Q60 53 55 48Z" fill="#162c4c"/></g><path d="M47 58 Q50 61 53 58" fill="none" stroke="#98c7ec" stroke-linecap="round"/></g></svg>';
+}
 function make(saturn){
+ if(saturn==='atassa')return moon();
  const id='acv'+(++uid),a=saturn?'#edf5ff':'#f4dcff',b=saturn?'#82adff':'#b36cff',c=saturn?'#4868bb':'#702bce',hot=saturn?'#b9f4ff':'#ff9df3';
  let trails='',stars='',dust='',filaments='',eddies='';
  const pt=(r,t)=>[(50+r*Math.cos(t)).toFixed(2),(50+r*Math.sin(t)).toFixed(2)].join(' ');
@@ -60,4 +65,46 @@ function make(saturn){
  '<g class="ac-sparks" stroke="'+hot+'" stroke-width=".5" stroke-linecap="round"><path d="M33 27l-1.3 -2.4 1.5 .6 -1.2 -2.8M74 57l3.3 .8 -1 .8 3.1 .7M39 77l-.4 3.7 -1.3 -1.1 -.6 3.4"/></g></g></svg>';
 }
 window.AureumCompanionAvatar=Object.freeze({make});
+})();
+
+/* Atassa's ICT console shares the existing companion assets on every page. */
+(function(){
+'use strict';
+if(window.AureumAtassaICT)return;
+const state={output:null,status:null};
+const make=(tag,value)=>{const e=document.createElement(tag);if(value!=null)e.textContent=value;return e;};
+const stringify=x=>JSON.stringify(x,null,2);
+function summary(tool,result){
+ if(result&&typeof result==='object'){
+  const take={};for(const k of ['verdict','note','pr','number','branch','applied','window','stats','live','proposed','delta','combined','markets','params','checks'])if(result[k]!==undefined)take[k]=result[k];
+  if(Object.keys(take).length)return tool+' completed. '+JSON.stringify(take).slice(0,2200)+' Full result in ICT control panel.';
+ }
+ return tool+' completed. '+JSON.stringify(result).slice(0,2200)+' Full result in ICT control panel.';
+}
+async function execute(action,api){
+ const x=await api({action:'atassaTool',tool:action.tool,args:action.args||{}});
+ if(state.output){state.output.textContent=stringify(x.result);state.output.parentElement.open=true;}
+ if(state.status)state.status.textContent='Completed: '+action.tool;
+ return summary(action.tool,x.result);
+}
+function defaults(schema){const result={};for(const k of schema?.required||[]){const p=schema.properties?.[k]||{};result[k]=p.default??p.enum?.[0]??(p.type==='array'?[]:p.type==='object'?{}:p.type==='integer'||p.type==='number'?p.minimum??0:p.type==='boolean'?false:'');}return result;}
+function mount(panel,api){
+ const box=make('details');box.className='atassa-ict';box.append(make('summary','Atassa · ICT control'));
+ const note=make('small','Research, compare, read strategy files, submit changes and revert through the guarded ICT workflow. Paper/demo only. No other accounts or live orders.');
+ const select=make('select');select.setAttribute('aria-label','ICT operation');const description=make('small'),args=make('textarea','{}');args.setAttribute('aria-label','ICT operation JSON arguments');args.spellcheck=false;
+ const run=make('button','Execute ICT operation'),load=make('button','Load available controls'),open=make('button','Open ICT desk');for(const b of [run,load,open])b.type='button';
+ const status=make('small','Open the controls to load your current permissions.'),out=make('pre');out.setAttribute('role','status');
+ const outputBox=make('details');outputBox.append(make('summary','Full tool result'),out);
+ state.output=out;state.status=status;let tools=[],busy=false;run.disabled=true;
+ function change(){const t=tools.find(t=>t.name===select.value);if(!t)return;description.textContent=t.description;args.value=stringify(defaults(t.inputSchema));run.disabled=false;}
+ select.onchange=change;
+ async function refresh(){if(busy)return;busy=true;run.disabled=load.disabled=true;try{const x=await api({action:'atassaTools'});tools=x.tools||[];select.replaceChildren(...tools.map(t=>{const opt=make('option',t.title||t.name);opt.value=t.name;return opt;}));status.textContent=x.apply?'ICT change controls available · guarded apply/revert':'ICT controls loaded · direct apply disabled';change();}catch(e){status.textContent=e.message;}finally{busy=false;load.disabled=false;run.disabled=!tools.length;}}
+ load.onclick=refresh;box.addEventListener('toggle',()=>{if(box.open&&!tools.length)refresh();});open.onclick=()=>location.assign('/#ict');
+ run.onclick=async()=>{if(busy)return;const t=tools.find(t=>t.name===select.value);if(!t)return;let a;try{a=JSON.parse(args.value);if(!a||typeof a!=='object'||Array.isArray(a))throw Error('Enter a JSON object.');}catch(e){status.textContent=e.message;return;}
+  const confirmed=t.requiresConfirmation===true;if(confirmed&&!window.confirm('Submit '+t.name+' using the exact JSON arguments in the editor? Existing ICT permission checks, research evidence and guarded PR review still apply.'))return;
+  busy=true;run.disabled=load.disabled=true;status.textContent='Running '+t.name+'…';try{const x=await api({action:'atassaTool',tool:t.name,args:a,...(confirmed?{confirmed:true}:{})});out.textContent=stringify(x.result);outputBox.open=true;status.textContent='Completed: '+t.name;}catch(e){status.textContent=e.message;}finally{busy=false;run.disabled=load.disabled=false;}
+ };
+ box.append(note,open,load,select,description,args,run,status,outputBox);panel.append(box);
+}
+window.AureumAtassaICT=Object.freeze({mount,execute});
 })();

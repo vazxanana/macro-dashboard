@@ -285,3 +285,5 @@ test('GET shares only the signed-in account current Pine source with Charts Pro 
   assert.deepEqual((await run({u:'owner'},'GET',undefined,st)).body.pine,[]);
   assert.equal((await run(null,'GET',undefined,st)).code,401);
 });
+
+test('Fred companion state is private to Fred, never selected by request account',async()=>{const st=memStore();const read=await run({u:'fred'},'POST',{action:'hyperionRead'},st);assert.equal(read.code,200);assert.equal(read.body.revision,0);const save=await run({u:'fred'},'POST',{action:'hyperionSave',expectedRevision:0,actions:[{type:'focus',enabled:true}],user:'owner'},st);assert.equal(save.code,200);assert.equal((await run({u:'macro'},'POST',{action:'hyperionRead'},st)).body.revision,0);assert.equal((await run({u:'owner'},'POST',{action:'atassaTools'},st)).code,404);assert.equal((await run({u:'guest'},'POST',{action:'atassaTools'},st)).code,404);});

@@ -87,3 +87,10 @@
 [data-companion=hyperion][data-working=true] .ac-vortex-field *,[data-companion=hyperion][data-working=true] .ac-vortex-foreground *{animation-play-state:running}
 [data-companion=hyperion][data-working=true] .ac-core{transform:scale(1.1)}
 @media(prefers-reduced-motion:reduce){[data-companion=hyperion] .ac-core,[data-companion=hyperion] .ac-vortex-field,[data-companion=hyperion] .ac-vortex-foreground{transition:none!important}}
+
+/* Atassa: luminous first-quarter moon, orbit speeds up only during work. */
+[data-companion=atassa] .ac-moon-orbit{transform-origin:50px 50px;animation:acRotate 32s linear infinite}
+[data-companion=atassa][data-working=true] .ac-moon-orbit{animation-duration:5s}
+[data-companion=atassa] .ac-eyes{filter:drop-shadow(0 0 2px #b9edff)}
+.atassa-ict{display:grid;gap:8px;padding:10px;border:1px solid #47627a;border-radius:10px;min-width:0}.atassa-ict summary{cursor:pointer;color:#b9edff}.atassa-ict select,.atassa-ict textarea{width:100%;min-width:0;box-sizing:border-box;background:#151d2b;color:#e4f1ff;border:1px solid #47627a;border-radius:6px;padding:7px;font:inherit}.atassa-ict textarea{min-height:90px;resize:vertical}.atassa-ict pre{max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;margin:0}.atassa-ict button{cursor:pointer}.atassa-ict small{color:#b8c4d4}
+@media(prefers-reduced-motion:reduce){[data-companion=atassa] .ac-moon-orbit{animation:none!important}}
