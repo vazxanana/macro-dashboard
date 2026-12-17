@@ -619,6 +619,54 @@ html:root body.lab #studio { color-scheme:normal; }
 }
 @media(prefers-reduced-motion:reduce) { html:root body.lab .tt-tile { transition:none; } }
 </style>
+<style id="astraea-workbench">
+/* A consistent research workbench, using the application's existing palette. */
+html:root body.lab .editor-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:12px 0 8px; }
+html:root body.lab .editor-title { font:650 13px var(--sans); color:var(--au-ink); }
+html:root body.lab .editor-caption { color:var(--au-ink-2); font:500 11.5px var(--sans); }
+html:root body.lab .editor-shell { min-width:0; border:1px solid var(--au-line-strong); background:var(--au-surface-2); border-radius:12px; overflow:hidden; }
+html:root body.lab .editor-shell .editor-toolbar { margin:0; padding:10px 14px; border-bottom:1px solid var(--au-line-strong); }
+html:root body.lab .editor-shell textarea { display:block; margin:0; width:100%; max-width:100%; min-height:320px!important; resize:vertical; border:0!important; border-radius:0!important; box-shadow:none; font:500 13px/1.65 var(--lab-mono)!important; tab-size:4; white-space:pre; overflow:auto; }
+html:root body.lab .editor-shell textarea:focus-visible { outline:2px solid var(--au-primary)!important; outline-offset:-2px; }
+html:root body.lab #pineRun { margin:12px 0 0; }
+html:root body.lab .editor-shell .editor-caption { display:flex; align-items:center; gap:5px; }
+html:root body.lab .editor-caption::before { content:""; width:7px; height:7px; background:var(--au-primary); border-radius:50%; }
+html:root body.lab #tools .deskLinks { margin-top:12px; }
+html:root body.lab #tools .deskLinks button { border-radius:8px; min-height:36px; }
+html:root body.lab #strategies .library-intro { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:16px; }
+html:root body.lab #strategies .library-intro p { margin:0; }
+html:root body.lab #libraryCount { font:650 12px var(--sans); border:1px solid var(--au-line-strong); border-radius:999px; padding:6px 10px; color:var(--au-ink-2); }
+html:root body.lab .library-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(140px,210px); gap:12px; margin:8px 0 12px; }
+html:root body.lab .library-controls label { min-width:0; }
+html:root body.lab #saved { display:grid; gap:8px; }
+html:root body.lab #saved > div { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; border:1px solid var(--au-line-strong); border-radius:10px; padding:12px; background:var(--au-surface-2); }
+html:root body.lab #saved > div > span:first-child > span { font-weight:650; }
+html:root body.lab #saved > div > span:first-child > small { font:600 11px var(--lab-mono); border:1px solid var(--au-line-strong); border-radius:5px; padding:2px 5px; margin-left:4px; }
+html:root body.lab #saved > div > span:last-child { justify-content:flex-end; }
+html:root body.lab #saved .library-facts { display:block; color:var(--au-ink-2); margin:5px 0 0; font:500 12px/1.4 var(--sans); }
+html:root body.lab #saved [data-load] { background:var(--au-primary); border-color:transparent; color:var(--au-on-primary); }
+html:root body.lab #saved [data-del] { color:var(--au-loss); }
+html:root body.lab #history .saved-actions { justify-content:space-between; }
+html:root body.lab #historyList li { padding:12px 0; }
+html:root body.lab .lab-stack { align-content:start; }
+html:root body.lab #studio .deskTitle { margin-bottom:12px; }
+html:root body.lab #studio .deskTitle strong { font:650 16px var(--sans); }
+html:root body.lab #priceDesk { border:1px solid var(--au-line-strong); border-radius:10px; overflow:hidden; min-height:250px; }
+html:root body.lab #priceDesk .start { width:100%; box-sizing:border-box; padding:24px; }
+html:root body.lab #deskInfo { padding-top:8px; }
+@media(min-width:1100px) {
+ html:root body.lab #strategies { display:grid; grid-template-columns:minmax(250px,320px) minmax(0,1fr); column-gap:20px; align-items:start; }
+ html:root body.lab #strategies > .ch,html:root body.lab #strategies > .library-intro,html:root body.lab #strategies > .history-panel,html:root body.lab #strategies > .msg { grid-column:1/-1; }
+ html:root body.lab #strategies > fieldset { padding:14px!important; border:1px solid var(--au-line-strong)!important; border-radius:10px; margin:0; }
+}
+@media(max-width:600px) {
+ html:root body.lab .library-controls { grid-template-columns:minmax(0,1fr); gap:0; }
+ html:root body.lab #saved > div { grid-template-columns:minmax(0,1fr); }
+ html:root body.lab #saved > div > span:last-child { justify-content:flex-start; }
+ html:root body.lab .editor-shell textarea { min-height:260px!important; }
+ html:root body.lab #priceDesk .start { padding:14px; }
+}
+</style>
 </head>
 <body class="lab">
 <div class="frame">
@@ -859,8 +907,8 @@ html:root body.lab #studio { color-scheme:normal; }
     <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One completed higher-timeframe series per script, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
-    <textarea aria-label="Pine source" id="pineSource" spellcheck="false" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea>
-    <button type="button" id="pineRun" class="btn">Run Pine</button>
+    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · local simulation</span></div><textarea aria-label="Pine source" id="pineSource" spellcheck="false" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div>
+    <button type="button" id="pineRun" class="btn pri">Run Pine</button>
     <p id="pineInfo" role="status" class="meta"></p>
 <details class="work-section" id="pineTune">
   <summary>Optimise Pine inputs</summary>
@@ -890,7 +938,7 @@ html:root body.lab #studio { color-scheme:normal; }
   </details>
     <details class="work-section" id="pythonIndicator"><summary>Python indicator editor</summary>
       <p class="meta">Use only independently reviewed code. The worker is not a security sandbox. Indicator results do not change strategy results.</p>
-      <label class="fl">Python indicator source<textarea id="pyIndSource" rows="8" maxlength="20000" spellcheck="false">def indicator(bars):
+      <label class="fl">Python indicator source<textarea id="pyIndSource" rows="12" maxlength="20000" spellcheck="false">def indicator(bars):
     return {"overlay": True, "plots": [{"title": "Close", "values": [b["close"] for b in bars]}]}</textarea></label>
       <label class="fl"><span><input type="checkbox" id="pyIndTrust"> I independently reviewed and trust this exact code.</span></label>
       <button class="btn" type="button" id="pyIndRun">Run indicator</button><button class="btn" type="button" id="pyIndCancel" hidden>Cancel indicator</button>
@@ -917,6 +965,7 @@ plot(ta.sma(close, 21))</textarea>
       </section>
       <section class="card" id="strategies" data-tab="saved" hidden aria-labelledby="strategies-title">
           <h2 class="ch" id="strategies-title"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
+          <div class="library-intro"><p class="meta">Your private library. Load a setup, inspect revisions or save your current research.</p><span id="libraryCount" role="status">0 strategies</span></div>
           <fieldset class="setup-group"><legend>Save the current setup</legend>
           <label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label>
           <div class="saved-actions"><button class="btn" id="save" type="button">Save as new strategy</button>
@@ -924,6 +973,7 @@ plot(ta.sma(close, 21))</textarea>
           <p class="meta" id="editingVersion" hidden></p>
           </fieldset>
           <fieldset class="setup-group"><legend>Your strategies</legend>
+          <div class="library-controls"><label class="fl"><span>Search strategies</span><input id="librarySearch" type="search" autocomplete="off" placeholder="Search by name or market" aria-controls="saved"></label><label class="fl"><span>Sort by</span><select id="librarySort"><option value="recent">Recently saved</option><option value="name">Name A–Z</option><option value="version">Latest version</option></select></label></div>
           <div class="saved" id="saved"></div>
           </fieldset>
           <section class="history-panel card" id="history" aria-labelledby="historyTitle" hidden>
@@ -1946,7 +1996,7 @@ async function auditSignals(run,bars,options={}){
   document.addEventListener('keydown',function(e){ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){var b=$('#run'); if(b&&!b.disabled&&tabNow==='test'){e.preventDefault(); b.click();}} });
   document.querySelectorAll('.at-main [role=tab]').forEach(function(b,i,all){
     b.onclick=function(){athosGo(b.dataset.tab);};
-    b.onkeydown=function(e){var n; if(e.key==='Home')n=all[0]; else if(e.key==='End')n=all[all.length-1]; else {var k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(!k)return; n=all[(i+k+all.length)%all.length];} if(!n||n.tagName==='A')return; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
+    b.onkeydown=function(e){var n; if(e.key==='Home')n=all[0]; else if(e.key==='End')n=all[all.length-1]; else {var k=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0; if(!k)return; n=all[(i+k+all.length)%all.length];} if(!n||n.tagName==='A')return; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
   });
   document.querySelectorAll('#sub-test button').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
   function openTool(id){
@@ -2014,13 +2064,26 @@ async function auditSignals(run,bars,options={}){
     $('#editingVersion').textContent = editing ? 'Editing version ' + editing.revision + ' of “' + editing.name + '”. A new version keeps the saved history; a new strategy makes a separate copy.' : '';
     $('#strategies').querySelectorAll('[data-load],[data-history],[data-del],[data-restore]').forEach(function (b) { b.disabled = writing; });
   }
+  function libraryFacts(s) {
+    var spec=s.spec||{}, rule=ST.RULES[spec.rule];
+    return [rule?rule.name:spec.rule===PY?'Python':'',MARKETS.find(function(m){return m[0]===spec.market;})?.[1]||'',spec.frame||'',Number.isFinite(spec.riskPct)?spec.riskPct+'% risk':''].filter(Boolean).join(' · ');
+  }
   function listSaved() {
-    $('#saved').innerHTML = saved.length ? saved.map(function (s) {
+    var query=$('#librarySearch').value.trim().toLowerCase(), mode=$('#librarySort').value;
+    var rows=saved.filter(function(s){return !query||(s.name+' '+libraryFacts(s)).toLowerCase().includes(query);});
+    if(mode==='name')rows.sort(function(a,b){return a.name.localeCompare(b.name);});
+    else if(mode==='version')rows.sort(function(a,b){return versionOf(b)-versionOf(a)||a.name.localeCompare(b.name);});
+    else rows.sort(function(a,b){return String(b.at||'').localeCompare(String(a.at||''));});
+    $('#libraryCount').textContent=rows.length+' of '+saved.length+' strategies';
+    $('#saved').innerHTML = rows.length ? rows.map(function (s) {
       var id = esc(s.id);
-      return '<div><span><span>' + esc(s.name) + '</span> <small class="meta">v' + versionOf(s) + '</small></span><span><button class="btn small" type="button" data-load="' + id + '">Load</button><button class="btn small" type="button" data-history="' + id + '">History</button><button class="btn small" type="button" data-del="' + id + '">Delete</button></span></div>';
-    }).join('') : '<p class="meta">Nothing saved yet.</p>';
+      return '<div><span><span>' + esc(s.name) + '</span> <small class="meta">v' + versionOf(s) + '</small><span class="library-facts">' + esc(libraryFacts(s)) + '</span></span><span><button class="btn small" type="button" data-load="' + id + '">Load</button><button class="btn small" type="button" data-history="' + id + '">History</button><button class="btn small" type="button" data-del="' + id + '">Delete</button></span></div>';
+    }).join('') : '<p class="meta">'+(saved.length?'No matching strategies.':'Nothing saved yet.')+'</p>';
     syncSavedControls();
   }
+  $('#librarySearch').addEventListener('input',function(e){e.stopPropagation();listSaved();});
+  $('#librarySearch').addEventListener('search',function(){this.dispatchEvent(new Event('input'));});
+  $('#librarySort').addEventListener('change',function(e){e.stopPropagation();listSaved();});
   function closeHistory() {
     openedHistory = null; historyRows = []; historyEpoch++;
     $('#history').hidden = true; $('#historyList').textContent = ''; $('#historyStatus').textContent = '';
