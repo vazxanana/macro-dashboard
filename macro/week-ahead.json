@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-17T06:24:43Z",
+ "at": "2026-12-17T06:31:04Z",
  "from": "2026-12-17",
  "to": "2026-12-18",
  "next": false,
@@ -149,7 +149,7 @@
    "line": "GBP Official Bank Rate, GBP MPC Official Bank Rate Votes",
    "range": {
     "normalPct": 1.67,
-    "normalUsd": 61.4590895,
+    "normalUsd": 61.4480675,
     "text": "A typical day's move is about ±$61 (±1.7%), close to close. A size for planning, not a forecast of direction."
    },
    "focus": "Watch: all week, a daily close above $3,700 (Round number) or below $3,664 (20-day average)."
@@ -190,7 +190,7 @@
    "line": "JPY BOJ Press Conference",
    "range": {
     "normalPct": 1.67,
-    "normalUsd": 61.4590895,
+    "normalUsd": 61.4480675,
     "text": "A typical day's move is about ±$61 (±1.7%), close to close. A size for planning, not a forecast of direction."
    },
    "focus": "Due at this close: week calls, H1, H2."
@@ -224,18 +224,18 @@
     "price": 3700,
     "label": "Round number",
     "dist": 1.08,
-    "distNow": 0.54
+    "distNow": 0.56
    },
    "below": {
     "price": 3663.9,
     "label": "20-day average",
     "dist": 0.09,
-    "distNow": -0.44,
+    "distNow": -0.42,
     "crossed": true
    },
    "mark": {
-    "px": 3680.185,
-    "at": "2026-12-17T06:24:09.000Z"
+    "px": 3679.525,
+    "at": "2026-12-17T06:30:16.000Z"
    }
   },
   "bias": {
@@ -400,16 +400,9 @@
    {
     "kind": "priced",
     "series": "coreCpi",
-    "day": 0.09,
+    "day": 0.03,
     "week": null,
-    "text": "Kalshi's chance of a +0.2% print for core CPI (December 2026): 44% now, 35% a day ago. What traders pay, not a forecast of ours."
-   },
-   {
-    "kind": "priced",
-    "series": "cpi",
-    "day": 0.04,
-    "week": null,
-    "text": "Kalshi's chance of a −0.1% print for CPI (December 2026): 38% now, 35% a day ago. What traders pay, not a forecast of ours."
+    "text": "Kalshi's chance of a +0.2% print for core CPI (December 2026): 44% now, 41% a day ago. What traders pay, not a forecast of ours."
    },
    {
     "kind": "priced",
@@ -472,16 +465,16 @@
    "k": "priced",
    "title": "What traders price for the next prints",
    "src": "Kalshi prediction market",
-   "at": "2026-12-17 06:24 UTC",
+   "at": "2026-12-17 06:30 UTC",
    "lines": [
-    "Core CPI for December 2026: most likely +0.2% (44%), then +0.1% (26%). The Cleveland Fed nowcast is +0.24%, which rounds to the same print.",
+    "Core CPI for December 2026: most likely +0.2% (44%), then +0.1% (27%). The Cleveland Fed nowcast is +0.24%, which rounds to the same print.",
     "CPI for December 2026: most likely −0.1% (38%), then 0.0% (30%). The Cleveland Fed nowcast is +0.05%, which rounds to +0.1%: the model and the traders differ.",
     "Core PCE for November 2026: most likely +0.2% (61%), then +0.3% (36%). The Cleveland Fed nowcast is +0.25%, which rounds to +0.3%: the model and the traders differ.",
     "Payrolls for December 2026: the middle of the ladder is about 80,000 jobs, 40% on more than 100,000.",
     "The unemployment rate for December 2026: most likely 4.0% (33%), then 4.1% (32%).",
     "ADP private payrolls for December 2026: the middle of the ladder is about 25,000 jobs.",
     "Initial jobless claims for the week to 12 Dec 2026: the middle of the ladder is about 190,000.",
-    "The ISM manufacturing index for December 2026: the middle of the ladder is about 54.9 (above 50 = growing).",
+    "The ISM manufacturing index for December 2026: the middle of the ladder is about 54.8 (above 50 = growing).",
     "Real GDP growth for Q4 2026: the middle of the ladder is +2.1%.",
     "The Fed's target rate after 27 Jan 2027: most likely 4.50% upper bound (77%), then 4.25% (20%).",
     "The Fed's target rate after 17 Mar 2027: most likely 4.75% upper bound (51%), then 4.50% (39%).",
@@ -496,7 +489,7 @@
    "k": "auctions",
    "title": "How the last Treasury auctions went",
    "src": "US Treasury (TreasuryDirect)",
-   "at": "2026-12-17 06:24 UTC",
+   "at": "2026-12-17 06:30 UTC",
    "lines": [
     "10 Dec 29-Year 11-Month Bond (reopening), $22bn: high yield 5.300%, bid-to-cover 2.57 (the 3 before averaged 2.50), indirect bidders took 71% (73% before), dealers took 8%.",
     "8 Dec 9-Year 11-Month Note (reopening), $39bn: high yield 4.977%, bid-to-cover 2.64 (the 3 before averaged 2.65), indirect bidders took 73% (74% before), dealers took 4%.",
@@ -508,7 +501,7 @@
    "k": "plumbing",
    "title": "The Fed's plumbing",
    "src": "New York Fed, US Treasury daily statement, FRED",
-   "at": "2026-12-17 06:24 UTC",
+   "at": "2026-12-17 06:30 UTC",
    "lines": [
     "Dollar liquidity (the Fed's balance sheet less the Treasury's cash and the reverse-repo balance): $5.92 trillion, up $73 billion over four weeks; the Treasury holds $936 billion at the Fed, reverse repo $9.9 billion. A rough gauge of cash in the system, not a signal.",
     "Overnight funding: SOFR 4.20%, fed funds 4.14%, inside the Fed's 4.00-4.25% range (SOFR 5 bp over the rate on reserves). Funding is trading above the rate the Fed pays banks: a sign reserves are getting tighter."
@@ -518,7 +511,7 @@
    "k": "vol",
    "title": "What options price",
    "src": "Cboe index histories, Office of Financial Research",
-   "at": "2026-12-17 06:24 UTC",
+   "at": "2026-12-17 06:30 UTC",
    "lines": [
     "Gold options (Cboe GVZ, 16 Dec): 29.3% implied volatility, higher than 72% of the last year's readings; 29.9% a week before. That prices a typical day of about ±1.9% (about $68): the size traders pay for, not a direction.",
     "Stress gauges: one-day S&P volatility 22.9 against 23.3 for nine days; SKEW 140 (higher than 16% of the last year's readings); the OFR Financial Stress Index -1.41 (below zero = calmer than usual)."
@@ -528,7 +521,7 @@
    "k": "under",
    "title": "Under the headline",
    "src": "Dallas, Atlanta, Cleveland and New York Fed series on FRED",
-   "at": "2026-12-17 06:24 UTC",
+   "at": "2026-12-17 06:30 UTC",
    "lines": [
     "Inflation under the headline: Dallas Fed trimmed-mean PCE 2.8% (3.0% before) annualized in October; Cleveland Fed median CPI 3.5% (3.7% before) annualized in November; Atlanta Fed sticky core CPI 3.2% (3.1% before) over the year; wage growth 3.9% (3.9% before) (Atlanta Fed tracker, November). Published measures that strip out the noisiest prices, not forecasts.",
     "Activity, week by week: jobless claims 193,000 in the week to 5 Dec (181,000 the week before); the Weekly Economic Index 3.13% (3.76% before); the 10-year term premium 0.85% (0.87% before)."
@@ -538,7 +531,7 @@
    "k": "official",
    "title": "The agencies' own release dates",
    "src": "BLS and BEA release calendars",
-   "at": "2026-12-17 06:24 UTC",
+   "at": "2026-12-17 06:30 UTC",
    "lines": [
     "Thu 17 Dec, 13:30 UTC: Import and export prices (BLS)",
     "Wed 23 Dec, 13:30 UTC: Gross Domestic Product (BEA)",
