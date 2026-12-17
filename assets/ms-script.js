@@ -157,10 +157,10 @@
     function effLimit(c) { if (c.tp != null) return c.tp; var ex = exOf(c); if (ex) { if (ex.limit != null) return ex.limit; if (ex.profit != null) return c.entry + c.dir * ex.profit * BR.MT; } return null; }
     function closeAt(px, why) { var c = BR.cur; if (!c) return; BR.trades.push({ id: c.id, dir: c.dir, qty: c.qty, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: effStop(c), target: c.target0, finalTarget: effLimit(c), risk: c.risk, why: why, t0: B[c.i].time, t1: B[BR.bar].time }); BR.cur = null; }
     function openAt(o, px) {
-      if (BR.cur) { if (BR.cur.dir === o.dir) return 0; closeAt(px, 'reverse'); }
+      if (BR.cur && BR.cur.dir === o.dir) return 0;
       var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
       var st = effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { BR.skipped++; return 0; }   // no stop, no trade
-      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = Math.abs(px - st); BR.cur = c; return c.ticket; }
+      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = Math.abs(px - st); if(BR.cur)closeAt(px,'reverse'); BR.cur = c; return c.ticket; }
     function fillAt(o, b) { var d = o.dir;
       if (o.stop != null) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
       if (d > 0 ? b.open <= o.limit : b.open >= o.limit) return b.open; return (d > 0 ? b.low <= o.limit : b.high >= o.limit) ? o.limit : null; }
