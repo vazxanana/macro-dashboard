@@ -144,7 +144,14 @@ async function handle(req, res, d = {}) {
     }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
-    // The companion is exclusive to authenticated owner and macro accounts. Never trust a client account field.
+    // Atassa reuses the existing ICT connector's schema validation, rate limits,
+    // permission rechecks, apply allowlist and guarded PR workflow. Session identity only.
+    if(b.action==='atassaTools'||b.action==='atassaTool'){
+      if(u!=='fred')return res.status(404).json({error:'not found'});
+      const result=await require('./_atassa-ict').run(acct,b,req.headers?.host,env);
+      return res.status(result.status).json(result.body);
+    }
+    // Companions are private to their authenticated account; no client identity accepted.
     if (typeof b.action === 'string' && b.action.startsWith('hyperion')) {
       const H = require('./_hyperion');
       if (!H.authorize(acct)) return res.status(404).json({error:'not found'});
@@ -152,7 +159,7 @@ async function handle(req, res, d = {}) {
       if (b.action === 'hyperionRead') return res.status(200).json((await read()).hyperion || empty());
       if (b.action === 'hyperionPlan') {
         try {
-          return res.status(200).json(await H.plan(b.prompt,env,d,b.context));
+          return res.status(200).json(await H.plan(b.prompt,env,d,b.context,acct));
         } catch (e) { return res.status([400,422,429,503].includes(e.status)?e.status:400).json({error:e.message}); }
       }
       if (!['hyperionSave','hyperionUndo'].includes(b.action)) return res.status(400).json({error:'Unsupported Hyperion action'});
