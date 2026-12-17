@@ -59,7 +59,8 @@ async function plan(prompt,env,deps={}){
  let a;
  try{a=await require('./_tester-routing').completeRouted(routes,{system,prompt:prompt.trim(),maxTokens:1400,cap:'feature',long:true},{store:require('./_tester-ledger').testerStore(env,deps),complete:deps.complete||LLM.complete},limits);}catch{throw Object.assign(Error('AI planner unavailable.'),{status:503});}
  if(a?.skipped==='budget')throw Object.assign(Error('AI allowance reached.'),{status:429});
- if(!a||a.error||a.fake||a.available===false||a.stop==='length')throw Object.assign(Error('No complete AI plan.'),{status:503});
+ if(a?.stop==='length')throw Object.assign(Error('AI response was truncated. Try a shorter request.'),{status:503});
+ if(!a||a.error||a.fake||a.available===false)throw Object.assign(Error('AI provider unavailable. Local workspace commands remain available.'),{status:503});
  const parsed=require('../assets/cp-quant-schema').parseRaw(a.text),v=parsed.value;
  if(!parsed.ok||!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!['actions','reply'].includes(k))||!Array.isArray(v.actions)||(v.reply!==undefined&&(typeof v.reply!=='string'||v.reply.length>2000)))return {actions:[],reply:'I couldn’t interpret that response safely. Please rephrase your request. No workspace changes were made.',source:'fallback'};
  if(!v.actions.length)return {actions:[],reply:v.reply?.trim()||'What would you like me to do in Astraea?',source:'ai'};
