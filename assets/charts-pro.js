@@ -777,7 +777,8 @@
   const TRIES = new Set(); let STRAT = null, STRATUI = null, SAVED = null;
   // the strategies saved on the tester page (21 Dec 2026, owner and macro only): read once a visit from the account's store
   const savedOk = () => ACCT_U === 'owner' || ACCT_U === 'macro' || ACCT_U === 'fred';
-  const loadSaved = () => (SAVED ? Promise.resolve(SAVED) : fetch('/api/tester', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : { strategies: [] })).then((j) => (SAVED = (j && j.strategies) || [])).catch(() => (SAVED = [])));
+  let SAVED_PINE=[];
+  const loadSaved = (force=false) => (!force && SAVED ? Promise.resolve(SAVED) : fetch('/api/tester', { credentials: 'same-origin' }).then(r=>{if(!r.ok)throw Error('Account library unavailable');return r.json();}).then(j=>{SAVED_PINE=Array.isArray(j.pine)?j.pine:[];return SAVED=Array.isArray(j.strategies)?j.strategies:[];}));
   function openStrat(anchor) {
     const ST = window.CPSTRAT; if (!ST) { note('The strategy tester did not load: reload the page.'); return; }
     const sp = STRAT || (STRAT = ST.cleanSpec({})), UI = STRATUI || (STRATUI = { mode: 'rule', script: '' });
@@ -786,20 +787,14 @@
     const isStrat = (q) => q && ((q.lang === 'pine' && /\bstrategy\s*\(/.test(q.code || '')) || (q.lang === 'mql' && /\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(q.code || '')));
     const indScripts = () => ((window.CPS && window.CPS.list()) || []).filter((q) => !isStrat(q));
     let accountPine=[],accountPineState=savedOk()?'loading':'unavailable';
-    const pineRequest=async(body)=>{
-      const response=await fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-      const data=await response.json();
-      if(!response.ok)throw Error(data.error||'Could not read the account Pine library.');
-      return data;
-    };
     const scripts = () => ((window.CPS && window.CPS.list()) || []).filter(isStrat).concat(accountPine);
     const sharedSelection=()=>accountPine.find(q=>q.id===UI.script);
     const refreshAccountPine=async()=>{
       if(!savedOk())return;
       accountPineState='loading';
       try{
-        const data=await pineRequest({action:'pineList'});
-        accountPine=(data.scripts||[]).filter(q=>q.kind==='strategy').map(q=>({id:'account-pine:'+q.id,accountId:q.id,name:q.name+' · Account v'+q.revision,at:q.at,lang:'pine'}));
+        await loadSaved(true);
+        accountPine=SAVED_PINE.filter(q=>isStrat({lang:'pine',code:q.spec?.source})).map(q=>({id:'account-pine:'+q.id,accountId:q.id,name:q.name+' · Account v'+q.revision,at:q.at,lang:'pine',code:q.spec.source}));
         accountPineState='ready';
       }catch(e){accountPine=[];accountPineState='error';}
       if(!pop.hidden&&pop.classList.contains('strat')){const keep=pop.scrollTop;paint();pop.scrollTop=keep;}
@@ -905,7 +900,7 @@
         <div class="st-foot"><button type="button" class="go" data-run>Run the test</button></div>`; };
     if (pop.stT) pop.removeEventListener('toggle', pop.stT, true); pop.stT = (e) => { if (e.target.classList && e.target.classList.contains('st-setup')) UI.setupOpen = e.target.open; }; pop.addEventListener('toggle', pop.stT, true);
     openPop('', anchor, 'menu strat'); paint(); refreshAccountPine();
-    if (savedOk() && SAVED == null) loadSaved().then(() => { if (!pop.hidden && pop.classList.contains('strat')) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } });
+
     const read = () => { const rf = pop.querySelector('[data-f="rule"]'), o = { rule: rf ? rf.value : sp.rule, p: rf ? {} : Object.assign({}, sp.p) }; pop.querySelectorAll('[data-p]').forEach((i) => { o.p[i.dataset.p] = i.value; }); pop.querySelectorAll('[data-f]').forEach((i) => { if (i.dataset.f !== 'rule') o[i.dataset.f] = i.value; }); return o; };
     pop.onchange = (e) => { const t = e.target; if (t.matches('[data-u]')) { UI[t.dataset.u] = t.value; if (t.dataset.u === 'mode') { if (t.value === 'sig') sp.rule = 'signals'; else if (sp.rule === 'signals') { sp.rule = 'cross'; sp.p = ST.defaults('cross'); } } last = null; const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; } if (t.matches('[data-show]')) { show = t.checked; marks(); return; } if (!t.matches('[data-f],[data-p]')) return; const was = sp.rule, n = read(); if (n.rule !== was) n.p = {}; STRAT = Object.assign(sp, ST.cleanSpec(n)); if (n.rule !== was) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } };
     pop.onclick = async (e) => { if(e.target.closest('[data-pine-refresh]')){await refreshAccountPine();return;} const sgb = e.target.closest('[data-seg]'), stb = e.target.closest('[data-step]');
@@ -916,7 +911,7 @@
       const nbb = e.target.closest('[data-nb]'), csv = e.target.closest('[data-csv]'); if (csv && last && last.trades) { const q = (v) => String(v), rows = ['side,entry time (UTC),entry,stop,target,exit time (UTC),exit,how it ended,gross R,R after costs and slippage,how the rule read the chart'].concat(last.trades.map((t) => [t.dir > 0 ? 'buy' : 'sell', day(t.t0), t.entry, t.stop == null ? '' : t.stop, t.target == null ? '' : t.target, day(t.t1), t.exit, t.why, (t.gross || 0).toFixed(3), t.R.toFixed(3), '"' + String(t.read || '').replace(/"/g, '""') + '"'].map(q).join(','))); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' })); a.download = 'strategy-test-trades.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return; }
       if (nbb && last && !last.error) { const c = act(), B = shown(c), keep = pop.scrollTop; try { last.nb = ST.neighbours(B, Object.assign({}, STRAT, UI.mode === 'sig' ? { rule: 'signals' } : {}), last.sigs); last.nb.rows.forEach((r) => TRIES.add(last.key + 'nb|' + r.label)); } catch (er) { last.nb = { rows: [], good: 0, of: 0 }; } paint(); pop.scrollTop = keep; return; }
       const tr = e.target.closest('[data-tr]'); if (tr) { focusTrade(+tr.dataset.tr); pop.querySelectorAll('[data-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b === tr))); return; } if (e.target.closest('[data-sw]') || e.target.closest('[data-se]')) { if (!window.CPS) return; const ed = e.target.closest('[data-se]'), sg = (ed || e.target.closest('[data-sw]')).dataset[ed ? 'se' : 'sw'] === 'sig'; closePop(); window.CPS.edit(ed ? (sg ? UI.sig : UI.script) : null, shown(act()), (rec) => { if (sg) { UI.mode = 'sig'; UI.sig = rec.id; sp.rule = 'signals'; } else if (isStrat(rec)) { UI.mode = 'script'; UI.script = rec.id; } openStrat(anchor); }); return; } if (!e.target.closest('[data-run]')) return; const c = act(); STRAT = Object.assign(sp, ST.cleanSpec(read())); let r, sid = ''; const go = pop.querySelector('[data-run]'); if (+UI.hist > shown(c).length) { if (go) { go.disabled = true; go.textContent = 'Loading more history…'; } await loadHistory(c, +UI.hist); if (go) { go.disabled = false; } } const B = shown(c);
-      if (UI.mode === 'script') { let sc = window.CPS && window.CPS.get(UI.script); const shared=sharedSelection(); if(shared){try{const data=await pineRequest({action:'pineHistory',id:shared.accountId}),v=data.revisions?.[0];if(!v||typeof v.spec?.source!=='string')throw Error('No saved source found.');sc={id:shared.id,name:v.name,at:v.at,lang:'pine',code:v.spec.source};if(!isStrat(sc))throw Error('Latest version is not a Pine strategy. Refresh the library.');}catch(er){last={error:er.message};paint();return;}} if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
+      if (UI.mode === 'script') { let sc = window.CPS && window.CPS.get(UI.script); const shared=sharedSelection(); if(shared)sc=shared; if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
         try { r = ST.fromScript(B, STRAT, window.MS_SCRIPT.run(sc.lang, sc.code, B, { atrN: 14, stopK: STRAT.stopK, maxBars: STRAT.maxBars, mintick: Math.pow(10, -mk(c).dec) })); r.name = sc.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
         const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
         try { if (sc.lang === 'python') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const go2 = pop.querySelector('[data-run]'); if (go2) go2.textContent = 'Running your Python…'; const sg2 = await window.CPPY.run(sc.code, B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg2); r.sigs = sg2; r.name = sc.name; } else {
