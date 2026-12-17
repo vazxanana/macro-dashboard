@@ -49,7 +49,7 @@ jobs:
         run: |
           set -eu
           sh scripts/build.sh
-          node --test tests/hyperion-core.test.cjs tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs tests/astraea-complex-strategies.test.cjs tests/astraea-knowledge.test.cjs tests/tester-api.test.mjs tests/charts-pro.test.mjs tests/cp-strategy.test.mjs tests/pine-compatibility.test.cjs tests/tester-routing.test.mjs tests/tester-providers.test.mjs
+          node --test tests/hyperion-core.test.cjs tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs tests/astraea-complex-strategies.test.cjs tests/astraea-knowledge.test.cjs tests/tester-api.test.mjs tests/charts-pro.test.mjs tests/cp-strategy.test.mjs tests/pine-compatibility.test.cjs tests/tester-routing.test.mjs tests/tester-providers.test.mjs tests/pine-conformance-lab.test.cjs tests/pine-market-resolution.test.cjs
       - name: Cache Chromium
         uses: actions/cache@v4
         with:
