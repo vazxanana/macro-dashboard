@@ -94,3 +94,14 @@ test('invalid reversal preserves original position',()=>{
 
 test('large pasted Pine source executes without old character cap',()=>{const x=run('indicator("Long source")\n'+'// '+ 'a'.repeat(60000)+'\nplot(close)');assert.equal(x.plots[0].v[100],bars[100].close);});
 test('engulfing failure waits for confirmed opposite wick breach',()=>{const B=[{open:105,close:100,high:106,low:99},{open:99,close:106,high:107,low:98},{open:106,close:104,high:107,low:97},{open:104,close:97,high:105,low:96}];assert.deepEqual(ST.RULES.engulffail.sig(B,{expiry:5}),[0,0,0,-1]);assert.deepEqual(ST.RULES.engulffail.sig(B,{expiry:1}),[0,0,0,0]);});
+
+test('Pine UDT constructors, persistent fields, named arguments and field mutation',()=>{
+ const B=bars.slice(0,30),source='indicator("Objects")\ntype State\n    float value = 0.0\n    int count = 0\nvar State state = State.new(value=2.0)\nstate.value += close\nstate.count += 1\nplot(state.value)\nplot(state.count)';
+ const q=run(source,B);let sum=2;
+ assert.deepEqual(q.plots[0].v,B.map(b=>sum+=b.close));assert.deepEqual(q.plots[1].v,B.map((_,i)=>i+1));
+ const shorter=run(source,B.slice(0,12));assert.deepEqual(shorter.plots[0].v,q.plots[0].v.slice(0,12));
+});
+test('Pine UDT object copies and array references',()=>{
+ const source='indicator("Objects")\ntype State\n    float value = 1.0\nvar State original=State.new()\nvar array<State> objects=array.new<State>(0)\nif bar_index == 0\n    array.push(objects,original)\nState alias=array.get(objects,0)\nalias.value += 1\nState duplicate=alias.copy()\nduplicate.value += 10\nplot(original.value)\nplot(duplicate.value)';
+ const q=run(source,bars.slice(0,30));assert.deepEqual(q.plots[0].v,Array.from({length:30},(_,i)=>i+2));assert.deepEqual(q.plots[1].v,q.plots[0].v.map(x=>x+10));
+});
