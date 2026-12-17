@@ -314,7 +314,7 @@
   .lab .btn.small, .lab #dlCsv { min-height: 40px; padding-inline: 14px; }
   .lab .at-sub button { min-height: 40px; }
   .lab :is(a, button, select, input, textarea, summary):focus-visible { outline: 2px solid var(--lab-acc-hi); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .lab * { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  @media (prefers-reduced-motion: reduce) { .lab { scroll-behavior: auto; } }
   .lab .lab-brand { min-height: 44px; }
   /* Athos is dark in both system modes: the shared sheet turns its generic ink tokens dark in a light system, which made every rule that uses them
      (--ink, --ink-dim, --line, --panel) dark on dark. Pin them to the lab palette. */
@@ -718,7 +718,7 @@ plot(ta.sma(close, 21))</textarea>
       </section>
     </div>
   </div>
-<footer class="sbar" id="sbar" role="status" aria-label="Run status"><span class="dot" aria-hidden="true"></span><span id="sbState">Ready</span><span class="sep" aria-hidden="true">│</span><span id="sbSeries">No test yet</span><span class="sep" aria-hidden="true">│</span><span id="sbData">no data loaded</span><span class="sp"></span><span id="sbRun"></span><span class="sep" aria-hidden="true">│</span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</footer>
+<footer class="sbar" id="sbar" role="status" aria-label="Run status"><span class="dot" aria-hidden="true"></span><span id="sbState">Ready</span><span class="sep" aria-hidden="true"></span><span id="sbSeries">No test yet</span><span class="sep" aria-hidden="true"></span><span id="sbData">no data loaded</span><span class="sp"></span><span id="sbRun"></span><span class="sep" aria-hidden="true"></span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</footer>
 </main>
 </div>
 <script src="/assets/ms-script.js?v=be34a07b67"></script>
