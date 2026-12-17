@@ -4,6 +4,7 @@
 // - Scheduled jobs call the same handlers as Vercel's crons did, with the cron secret.
 import pages from './page-scripts.json';
 import { pagePolicy } from './page-policy.mjs';
+import { isPythonWorker, PYTHON_WORKER_CSP } from './python-worker-policy.mjs';
 import vercel from '../../vercel.json';
 import { EmailMessage } from 'cloudflare:email';
 import { DurableObject } from 'cloudflare:workers';
@@ -169,6 +170,9 @@ async function dispatch(request, env, ctx) {
   if (!m && (res.status === 304 || /^text\/html\b/i.test(res.headers.get('content-type') || ''))) {
     const key = 'Content-Security-Policy';
     res.headers.set(key, pagePolicy(SECURITY[key], pages, url.pathname, res.status));
+  }
+  if (!m && isPythonWorker(url.pathname)) {
+    res.headers.set('Content-Security-Policy', PYTHON_WORKER_CSP);
   }
   return res;
 }

@@ -1757,3 +1757,62 @@ Quiet and short, as the handoff asks, and all of them behind `prefers-reduced-mo
 ## Charts Pro: compact floating favourites (16 December 2026)
 
 Charts Pro's floating drawing favourites stay as a small cursor capsule until hovered or opened with the cursor button (tap, Enter or Space). The expanded pills retain favourite order and the existing drag grip, including keyboard movement and double-click reset. The current tool and hovered or keyboard-focused item share one circular marker. Escape or an outside tap closes the tray, and dragging keeps the tray open until the grip is released. Reduced-motion preferences bypass the glide and width transitions. The Desk drawing bar is unchanged.
+
+## Athos in the dashboard look (17 Dec 2026, owner: "improve the design of Athos using the skill and the zip")
+The owner's reference was a Dribbble analytics dashboard (a dark ground, one orange accent, white ink, green and red deltas, 12-14 px cards).
+Athos (`tester.html`, `/tester`) took its palette and shapes; the layout, ids and behaviour are unchanged.
+- **Tokens** (`#lab-css`): ground `#121212`, cards `#1B1B1B`, tiles `#222`, lines `#2A2A2A`, ink `#FCFCFC`, dim `#919191`, accent `#EC4E1C`
+  (a fill: buttons, gauge, curve; its ink is `#050404`, 5.5 : 1), `--lab-acc-hi` `#FF6A3D` for accent text on a dark card, green `#21C81D`,
+  red `#FF5A4A` for words. Radii: frame 18, cards 14, tiles and chips 10-12.
+- **Faults of the older light look found and fixed**: the Market replay numbers (`.deskMetrics b`), the tile numbers (`.lab .tile b`) and the
+  Pine / indicator headings (`#studio summary`) were near-black on a dark card; the candle plate was a white box. The two candle charts, the
+  equity curve, the trade replay and the saved-strategy sparklines now use the same colours as the tokens.
+- Checked at 1366 px and 390 px with live candles: no sideways scroll; the tester tests and `scripts/tester-browser-smoke.cjs` pass.
+
+### Athos: tabs, a left menu, five stat cards, recent runs (17 Dec 2026, owner: "very ugly" then "organised, improved layout, take ideas from the main page/desk")
+Owner's picks: layout and tabs, the setup form, results and charts. Ideas taken from the Desk's Home: the first screen answers "how is it going", then
+shows recent activity. Ids and behaviour of every control are unchanged.
+- **Tabs** (`#athosTabs`): Test, Tools, Challenge, Saved, and a link to the Edge lab. A tab hides the cards of the others (`data-tab` on each card, set
+  by `athosGo(tab, sub)`); old links `#out`, `#setup`, `#strategies`, `#advanced`, `#limits` open the right tab. Test has Setup / Chart / Results; from 1100 px
+  all three show side by side and the menu is a left column, under 960 px one shows at a time and a run switches to Results. Tools holds AI, advanced
+  settings, Discover, Python, Optimise, Pine, Crossovers and cTrader (they left the Setup and Chart cards). Loading a saved strategy opens Setup;
+  "Prepare AI improvement" opens the AI panel. **The tab state is `data-view` on `#app`, never `data-tab`**: the show / hide loop would un-hide the
+  signed-out gate (the smoke test checks this).
+- **Stat cards** (`#kpis`): Trades, Return (with buy and hold), Win rate, Profit factor, Worst fall; a one-line verdict above them (`#lead`) and
+  **Recent runs** (`#runs`, the last six; a click brings that run back). The older small tiles and the Market replay numbers are hidden (still written).
+- **Setup** is four groups: Market, Entry rule, Exits, Costs and risk.
+- `scripts/tester-browser-smoke.cjs` opens the tab each step needs (`T`, `TS`, `V`); it passes at 1366 and 390 px.
+- **Guideline pass (17 Dec 2026, web interface guidelines, ui-ux-pro-max, impeccable audit)**: found with a script over the live DOM and a computed-contrast
+  scan of every visible text in all four tabs, run under a light system setting. **Root cause of dark-on-dark text**: `assets/mx-page.css` turns its generic
+  tokens (`--ink`, `--ink-dim`, `--line`, `--panel`) dark in a light system, and Athos is always dark, so every rule using them (some headings,
+  the second line of each trade) was unreadable. `body.lab` now pins those tokens to the lab palette. Also: `color-scheme: dark`; `scroll-padding-bottom`
+  so the sticky Run bar never covers a focused field; 44 px targets (folds, the CSV button, the brand link); `touch-action: manipulation`; tabular
+  figures in tables and trade rows; `text-wrap: balance / pretty`; the card grid is a `role="tabpanel"` labelled by the active tab; reduced motion.
+  Result: no text under 4.5 : 1, no unnamed control, no unlabelled field.
+- **Athos, round 2 (17 Dec 2026)**: the tab is in the address (`#tools`, `#challenge`, `#saved`, `#chart`, `#results`; Test / Setup has none), so a reload or a shared link
+  reopens it (`urlSync`, `fromHash`); Ctrl or ⌘ + Enter runs the test on the Test tab; the stat cards pulse while a test reads candles (`aria-busy`);
+  the trade list has All / Wins / Losses / Buys / Sells filters with a "Showing n of m" line. The smoke script opens the Test tab after a reload.
+- **Athos, round 3: more organised (17 Dec 2026, owner: "more organised")**: the Tools tab opens on a launcher of eight tiles (icon, name, one line) in
+  place of a bare list of folds; a tile (or the left menu's Tools list) opens that tool and closes the others (`openTool`, `[data-open]`). The Results card
+  starts with jump chips (Summary, Equity, Long and short, Trades; `wireJumps`).
+- **Athos, round 4 (17 Dec 2026)**: the Saved and Challenge tabs showed their card squeezed into a stray column (the Test layout's named grid areas followed
+  the card; `.grid > *` is reset to the full width outside the Test tab). Saved is two labelled groups, "Save the current setup" and "Your strategies".
+  A hidden button (Save new version) showed because `.btn` overrides the hidden attribute; `.lab [hidden]` is now `display: none`.
+- **Athos, round 5: critique, charts, motion and accessibility passes (17 Dec 2026, owner: "u can do better, use all the skills")**: the five icon cards became one
+  segmented strip of figures (the hero-metric template removed); the tracked capitals (group legends, Recent runs, menu captions) are sentence case; the setup
+  groups are "What to test", "Rule", "Exits", "Costs and risk" (no heading repeats its first label); a 180 ms fade-and-rise when a tab changes and 220 ms
+  when a run lands (opacity and transform only, off under reduced motion); Home / End on the tab bar. Kept on purpose: the win-rate gauge (the owner's
+  reference look), the candle colours (the marks and signs carry the direction, not colour alone).
+- **Athos, round 6: the first run (17 Dec 2026)**: the empty chart box is "Pick a starting point": four one-click presets (Gold 1 hour with two averages, Nasdaq 100 15 minutes with
+  RSI, EUR/USD 1 hour with a breakout, Gold 15 minutes with a sweep) set the market, timeframe and rule, then run the test (`PRESETS`). Before the first run the series
+  says "No test yet", the stat figures show only dashes, and the strip is hidden on a phone until a test has run (`.ran`).
+- **Athos, round 7: a quant terminal theme and the statistics a tester screen carries (17 Dec 2026, owner: "it must look like a real quant app", "mostly the design theme")**:
+  near-black ground (`--lab-bg #0C0C0D`, panels `#141415`), flat 8 px panels with a 42 px header bar and hairline rules, monospace figures (`--lab-mono`), a
+  34 px control height for a mouse (`pointer: fine`; 44 px stays for touch), square-ish 6 px controls, a status bar (`#sbar`: state, series, candles and dates, costs, risk, run time,
+  Ctrl + Enter). Results gained **Performance statistics** (`quantHtml`: total return, buy and hold, Sharpe and Sortino on daily account returns, annualised estimate and Calmar
+  only from three months of candles, volatility, worst fall in % and R, profit factor, expectancy, average win and loss, payoff, losing streak, average hold, time in the market),
+  a **drawdown from the high** chart and a **results by size (R)** histogram. Ratios that need ten days (or three months) show a dash and say why on hover.
+- **Athos, round 8: ideas from the Dribbble reference, the parts still missing (17 Dec 2026)**: each stat card says "Prev: …" against the run before it (`RUNS`);
+  a **What-if simulator** card (`#whatif`: Stop, Target and Risk sliders that write the real fields and run again 0.6 s after the last change, so a drag or a few
+  arrow keys run once); **How trades ended**, a donut of target, stop and time exits; the **trade list is a table** (header row, side, entry → exit, result, exit chip,
+  date and reason; each row is still one `[data-replay]` button); a soft orange glow in two corners of the frame.

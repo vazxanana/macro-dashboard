@@ -1,0 +1,31 @@
+name: Athos provider configuration inspection
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/athos-isolated-host-20261217]
+    paths: ['.github/workflows/athos-provider-inspection.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect existing Cloudflare Worker provider binding presence only
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ] || { echo "Cloudflare access unavailable"; exit 1; }
+          # Never emit the raw settings response, values or upstream error body.
+          curl -fsS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/aureum/settings" | jq -e '
+            if .success then
+              .result.bindings as $b |
+              [ ["gemini","TESTER_GEMINI_API_KEY","TESTER_GEMINI_MODEL"],
+                ["nvidia","testernvidia","TESTER_NVIDIA_MODEL"],
+                ["openrouter","testeropenrouter","TESTER_OPENROUTER_MODEL"],
+                ["requesty","testerrequesty","TESTER_REQUESTY_MODEL"],
+                ["openai","TESTER_OPENAI_KEY","TESTER_OPENAI_MODEL"] ] |
+              map(. as $p | {provider:$p[0], keyPresent:any($b[]; .name == $p[1]), keyIsSecret:any($b[]; .name == $p[1] and .type == "secret_text"), modelPresent:any($b[]; .name == $p[2])})
+            else error("Worker settings unavailable") end'
