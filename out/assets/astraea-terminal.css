@@ -3,7 +3,7 @@
 body.lab {
  --au-bg:#121212;--au-surface:#1b1b1b;--au-surface-2:#242424;
  --au-line:#2a2a2a;--au-line-strong:#343434;--au-line-soft:#242424;
- --au-ink:#fcfcfc;--au-ink-2:#aaa9a6;--au-ink-3:#919191;
+ --au-ink:#fcfcfc;--au-ink-2:#b5b4b1;--au-ink-3:#a0a09d;
  --au-primary:#ec4e1c;--au-accent:#ff805a;--au-on-primary:#fff;
  --au-gain:#58d37a;--au-loss:#ff695d;--au-warn:#e7b35c;
  --au-shadow:none;--soft-wash:none;--soft-glass:#1b1b1b;
@@ -22,9 +22,9 @@ html:root body.lab .frame>header.top .wrap{max-width:none;padding-inline:16px}
 html:root body.lab main.tt{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;scrollbar-gutter:auto}
 html:root body.lab #app:not([hidden]){max-width:none!important;width:100%;box-sizing:border-box;padding:0 18px 18px;gap:12px;align-items:start}
 html:root body.lab #app>.sub,html:root body.lab #app>.lab-steps{display:none}
-html:root body.lab .astraea-pagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0;min-height:58px;padding:8px 0 0}
+html:root body.lab .astraea-pagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0;min-height:46px;padding:5px 0 0}
 html:root body.lab .terminal-heading{display:flex;align-items:baseline;gap:12px;min-width:0;flex-wrap:wrap}
-html:root body.lab #app .terminal-heading h1{font:650 21px/1.2 var(--sans)!important;letter-spacing:-.035em;margin:0!important}
+html:root body.lab #app .terminal-heading h1{font:650 22px/1.2 var(--sans)!important;letter-spacing:-.035em;margin:0!important}
 html:root body.lab #workspaceView{border:0;padding:0;margin:0;color:var(--au-ink-2);font:500 12px/1.4 var(--sans);letter-spacing:0}
 html:root body.lab .terminal-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 html:root body.lab .terminal-actions .ai-allowance{margin:0}
@@ -56,7 +56,7 @@ html:root body.lab #sub-test button[aria-pressed=true]{background:#272727!import
 html:root body.lab #app .kpis{background:var(--au-surface)!important;border:1px solid var(--au-line)!important;border-radius:7px!important;gap:0!important;margin:0;overflow:hidden}
 html:root body.lab #app .kpi{background:transparent!important;border:0!important;border-right:1px solid var(--au-line)!important;border-radius:0!important;min-width:0;padding:10px 14px;box-shadow:none!important}
 html:root body.lab #app .kpi:last-child{border-right:0!important}
-html:root body.lab #app .kpi .kt{display:flex;position:absolute;top:8px;right:10px;align-items:center;gap:4px;min-height:0}
+html:root body.lab #app .kpi .kt{display:flex;position:static;float:right;align-items:center;gap:4px;min-height:0}
 html:root body.lab .metric-icon{display:grid;place-items:center;width:16px;height:16px;color:var(--au-ink-3)}
 html:root body.lab .metric-icon svg{width:14px;height:14px}
 html:root body.lab .kpi .dl{font-size:10px;white-space:normal;text-align:right}
@@ -94,7 +94,7 @@ html:root body.lab #studio .chart-heading strong{font:600 14px var(--sans)}
 html:root body.lab #studio .chart-kicker{font:500 10px var(--lab-mono);letter-spacing:.03em}
 html:root body.lab #studio .deskMetrics{display:none}
 html:root body.lab #priceDesk{border:0!important;background:#151515;border-radius:4px;min-height:0}
-html:root body.lab #priceDesk .start{max-width:640px;padding:26px 20px;text-align:center}
+html:root body.lab #priceDesk .start{max-width:640px;padding:28px 20px;text-align:center}
 html:root body.lab #priceDesk .start .terminal-empty-chart{max-width:200px;margin:0 auto 10px;color:#aaa}
 html:root body.lab #priceDesk .start .terminal-empty-chart svg{display:block;width:100%}
 html:root body.lab #priceDesk .start h3{font:600 18px var(--sans);margin:5px 0 7px;color:var(--au-ink)}
@@ -116,7 +116,7 @@ html:root body.lab #app #tools{padding:0!important;background:transparent!import
 html:root body.lab #app #tools>.ch{display:none}
 html:root body.lab #app #tools .research-workbench{grid-template-columns:205px minmax(0,1fr);gap:0}
 html:root body.lab #app #tools .research-directory{padding:8px 12px 8px 0;border-color:var(--au-line)}
-html:root body.lab #app #tools .research-content{padding:8px 0 12px 20px}
+html:root body.lab #app #tools .research-content{padding:10px 0 16px 20px}
 html:root body.lab #app #tools .tool-group{border:0;background:none;padding:0}
 html:root body.lab #app #tools .tt-tile{min-height:34px;padding:5px 7px}
 html:root body.lab #app #tools .tt-tile b{font:500 12px var(--sans)}
@@ -133,7 +133,7 @@ html:root body.lab .sbar{background:#1b1b1b;border:0;border-top:1px solid var(--
 @media(min-width:1100px){
  html:root body.lab #app:not([hidden]){grid-template-columns:154px minmax(0,1fr);column-gap:18px}
  html:root body.lab #app>.at{grid-row:1/span 11;top:0;max-height:calc(100dvh - 100px)}
- html:root body.lab #app>#athosGrid{max-width:none!important;grid-template-columns:minmax(0,1fr) minmax(285px,325px);grid-template-areas:"results setup";grid-template-rows:auto;gap:12px;align-items:start}
+ html:root body.lab #app>#athosGrid{max-width:none!important;grid-template-columns:minmax(0,1fr) minmax(290px,320px);grid-template-areas:"results setup";grid-template-rows:auto;gap:12px;align-items:start}
  html:root body.lab #app:not([data-view=test])>#athosGrid{grid-template-columns:minmax(0,1fr);grid-template-areas:none}
  html:root body.lab #app #setup{grid-area:setup;min-width:0;position:static}
  html:root body.lab #app .lab-results{grid-area:results;min-width:0}
@@ -180,3 +180,96 @@ html:root body.lab .sbar{background:#1b1b1b;border:0;border-top:1px solid var(--
  html:root body.lab #app .context-actions .btn{min-height:40px}
  html:root body.lab #app :is(.fl input,.fl select):not([type=checkbox]):not([type=range]):not([type=file]){min-height:44px!important;font-size:16px!important}
 }
+
+/* Deliberately use the same token system throughout Astraea. */
+html:root body[data-astraea-native] { --cx-rim:none;--cx-edge:none;--hz-on:#303030;--hz-on-ink:var(--au-ink);--hz-on-shadow:none; }
+html:root body[data-astraea-native] #app [hidden]{display:none!important}
+html:root body[data-astraea-native] #app .terminal-heading h1{font-size:22px!important;font-weight:650!important}
+html:root body[data-astraea-native] #app #studio{padding:14px;overflow:hidden}
+html:root body[data-astraea-native] #app #setup .inspector-section>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;padding:12px 0}
+html:root body[data-astraea-native] #app #setup .inspector-section>summary::-webkit-details-marker{display:none}
+html:root body[data-astraea-native] #app #setup .inspector-section>summary:after{content:"";width:6px;height:6px;border-right:1px solid var(--au-ink-2);border-bottom:1px solid var(--au-ink-2);transform:rotate(-45deg);margin-right:3px;transition:transform .16s ease}
+html:root body[data-astraea-native] #app #setup .inspector-section[open]>summary:after{transform:rotate(45deg)}
+html:root body[data-astraea-native] #app #setup .inspector-section>summary:hover{color:var(--au-accent)}
+html:root body[data-astraea-native] #app .btn:focus-visible,html:root body[data-astraea-native] #app button:focus-visible,html:root body[data-astraea-native] #app summary:focus-visible{outline:2px solid var(--au-primary);outline-offset:2px}
+html:root body[data-astraea-native] #app :is(.fl input,.fl select,textarea):not([type=checkbox]):not([type=range]):not([type=file]):focus-visible{border-color:var(--au-primary)!important;outline:none;box-shadow:0 0 0 2px #ec4e1c33!important}
+html:root body[data-astraea-native] #app .btn:disabled{cursor:not-allowed;opacity:.45}
+html:root body[data-astraea-native] #app .research-breadcrumb{margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--au-line)}
+html:root body[data-astraea-native] #app #researchFocus{margin-left:auto}
+html:root body[data-astraea-native] #app #toolOverview{margin-left:0}
+html:root body[data-astraea-native] #app #tools[data-focus=yes] .research-directory{display:none}
+html:root body[data-astraea-native] #app #tools[data-focus=yes] .research-workbench{grid-template-columns:minmax(0,1fr)}
+html:root body[data-astraea-native] #app #tools[data-focus=yes] .research-content{padding-left:0}
+html:root body[data-astraea-native] #app #toolWorkArea>details>summary{font:600 17px/1.35 var(--sans);padding:0 0 10px;margin:0 0 12px}
+html:root body[data-astraea-native] #app #toolWorkArea .meta{max-width:95ch}
+html:root body[data-astraea-native] #app #toolWorkArea .editor-shell .editor-toolbar{padding:9px 12px;gap:8px}
+html:root body[data-astraea-native] #app .editor-lines{font:500 10px var(--lab-mono);color:var(--au-ink-3);margin-left:auto}
+html:root body[data-astraea-native] #app .native-code{display:grid;grid-template-columns:48px minmax(0,1fr);min-width:0;background:#151515}
+html:root body[data-astraea-native] #app .native-code .line-gutter{box-sizing:border-box;align-self:stretch;min-height:0;max-height:420px;overflow:hidden;user-select:none;margin:0;padding:12px 10px 12px 0;text-align:right;font:500 13px/1.65 var(--lab-mono);color:#858581;border-right:1px solid var(--au-line);background:#191919}
+html:root body[data-astraea-native] #app #toolWorkArea .native-code textarea{height:420px;min-height:420px!important;max-height:420px!important;resize:none;padding:12px!important;font:500 13px/1.65 var(--lab-mono)!important;white-space:pre;overflow:auto;tab-size:4;scrollbar-width:thin}
+html:root body[data-astraea-native] #app input[type=file]{max-width:100%;box-sizing:border-box;color:var(--au-ink-2);font:500 12px var(--sans);background:#1b1b1b;border:1px solid var(--au-line);border-radius:5px;padding:5px}
+html:root body[data-astraea-native] #app input[type=file]::file-selector-button{font:500 11px var(--sans);color:var(--au-ink);background:#2c2c2c;border:1px solid var(--au-line-strong);border-radius:4px;padding:6px 9px;margin-right:10px;cursor:pointer}
+html:root body[data-astraea-native] #app table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+html:root body[data-astraea-native] #app th{color:var(--au-ink-2);font-weight:500}
+html:root body[data-astraea-native] #app td,html:root body[data-astraea-native] #app th{border-bottom:1px solid var(--au-line);padding:8px 10px}
+html:root body[data-astraea-native] #app tbody tr:hover{background:#222}
+html:root body[data-astraea-native] #app #trades .tl button:hover{background:#242424}
+html:root body[data-astraea-native] #app .research-welcome{border-radius:7px;background:var(--au-surface)}
+html:root body[data-astraea-native] #app .ai-allowance-pop dl{gap:8px}
+html:root body[data-astraea-native] #app .ai-allowance-pop{border-radius:7px}
+html:root body[data-astraea-native] #app .ai-battery{width:24px;height:11px}
+html:root body[data-astraea-native] #app .ai-allowance-text small{font-size:10px}
+html:root body[data-astraea-native] #app .terminal-actions .workspace-mode i{background:var(--au-warn)}
+html:root body[data-astraea-native] #app #terminalRun{min-height:34px}
+html:root body[data-astraea-native] #app #inspectorToggle{min-height:34px}
+html:root body[data-astraea-native] #app #toolsGrid .tt-tile[aria-pressed=true] svg{color:var(--au-accent)}
+html:root body[data-astraea-native] #app #toolsGrid .tt-tile:hover{background:#242424}
+@media(min-width:1100px){html:root body[data-astraea-native] #app>.at{align-self:stretch;max-height:none;position:static;grid-row:1/span 9}
+html:root body[data-astraea-native] #app #setup{position:sticky;top:8px;max-height:calc(100dvh - 100px);overflow-y:auto;scrollbar-width:thin}
+html:root body[data-astraea-native] #app #setup .run-main{position:sticky;bottom:0;background:var(--au-surface);padding:10px 0 4px}
+html:root body[data-astraea-native] #mx-chat-fab{bottom:40px;right:20px;min-height:30px!important;font-size:11px!important;border-radius:6px!important;opacity:.85}
+}
+@media(max-width:640px){html:root body[data-astraea-native] #app .native-code{grid-template-columns:34px minmax(0,1fr)}
+html:root body[data-astraea-native] #app #toolWorkArea .native-code textarea{height:300px;min-height:300px!important;max-height:300px!important;font-size:12px!important}
+html:root body[data-astraea-native] #app .native-code .line-gutter{max-height:300px;font-size:12px;padding-right:7px}
+html:root body[data-astraea-native] #app #researchFocus{min-height:40px}
+html:root body[data-astraea-native] #app .editor-caption{display:none}
+}
+@media(prefers-reduced-motion:reduce){html:root body[data-astraea-native] #app *{transition:none!important;animation:none!important}}
+
+/* Workspace commands and focus states. */
+html:root body[data-astraea-native] #app #commandDialog{width:min(520px,calc(100vw - 32px));max-height:min(60vh,480px);padding:12px;background:#1b1b1b;color:var(--au-ink);border:1px solid #393939;border-radius:10px;box-shadow:0 20px 70px #0009;overflow:auto}
+html:root body[data-astraea-native] #app #commandDialog::backdrop{background:#0009}
+html:root body[data-astraea-native] #app .command-top{display:flex;gap:8px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--au-line)}
+html:root body[data-astraea-native] #app #commandSearch{flex:1;min-width:0}
+html:root body[data-astraea-native] #app #commandResults{display:grid;gap:2px;margin-top:7px;color:var(--au-ink-2);font:500 12px var(--sans)}
+html:root body[data-astraea-native] #app #commandResults button{min-height:36px;text-align:left;padding:8px 10px;border:0;background:transparent;color:var(--au-ink);border-radius:5px;font:500 13px var(--sans);cursor:pointer}
+html:root body[data-astraea-native] #app #commandResults button:hover,html:root body[data-astraea-native] #app #commandResults button:focus-visible{background:#303030}
+html:root body[data-astraea-native] #app #sidebarToggle{display:block;margin:0 0 12px auto;min-width:30px;padding:0 8px;color:var(--au-ink-2)}
+html:root body[data-astraea-native] #app .chart-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html:root body[data-astraea-native] #app #chartFocus{min-height:28px;font-size:11px}
+@media(min-width:1100px){
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed]{grid-template-columns:48px minmax(0,1fr)}
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed]>.at{padding-right:6px}
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed] :is(.terminal-brand,.terminal-nav-foot,.at-label){display:none}
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed] .at-main :is(button,a){font-size:0;gap:0;padding:0;justify-content:center}
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed] .at-main .at-ic{width:19px;height:19px}
+ html:root body[data-astraea-native] #app[data-chart-focus=yes] #athosGrid :is(#whatif,#out){display:none}
+ html:root body[data-astraea-native] #app[data-chart-focus=yes] #priceDesk{min-height:380px}
+}
+@media(max-width:1099px){html:root body[data-astraea-native] #app #sidebarToggle{display:none}}
+@media(max-width:960px){html:root body[data-astraea-native] #app #chartFocus{display:none}}
+@media(pointer:coarse){html:root body[data-astraea-native] #app :is(#commandOpen,#commandClose,#researchFocus,#terminalRun,#commandResults button){min-height:44px}}
+
+html:root body[data-astraea-native] #app #out [data-result-muted]{display:none!important}
+html:root body[data-astraea-native] #app #out .res:has([data-focused-result]){grid-template-columns:minmax(0,1fr)!important}
+html:root body[data-astraea-native] #app #out [data-focused-result]{margin-top:8px!important;min-width:0}
+html:root body[data-astraea-native] #app #out .rj{position:sticky;top:0;z-index:4;gap:4px;flex-wrap:wrap}
+html:root body[data-astraea-native] #app #out .rj button[aria-pressed=true]{background:#303030!important;color:var(--au-ink)!important;box-shadow:inset 0 -2px var(--au-primary)!important;border-radius:4px!important}
+html:root body[data-astraea-native] #app #out .rj button:disabled{opacity:.35;cursor:not-allowed}
+html:root body[data-astraea-native] #app #trades .th{font:500 11px var(--sans);color:var(--au-ink-2);background:#202020;border-radius:4px}
+html:root body[data-astraea-native] #app #trades .tl button{border-bottom:1px solid var(--au-line);border-radius:0;min-height:35px}
+html:root body[data-astraea-native] #app #out .qr{padding:8px 0;border-bottom:1px solid var(--au-line)}
+html:root body[data-astraea-native] #app #out .qg h3{font:600 12px var(--sans);color:var(--au-ink-2)}
+html:root body[data-astraea-native] #app #out .qsvg{max-width:100%;height:auto}
+@media(max-width:640px){html:root body[data-astraea-native] #app #out .rj{position:static}html:root body[data-astraea-native] #app #out .rj button{min-height:40px}}
