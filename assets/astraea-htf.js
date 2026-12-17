@@ -8,6 +8,21 @@ function inspect(source){
       var names=/\b(?:request|security)\b/g,match;
       var supported=/^request\.security\s*\(\s*(syminfo\.tickerid|"[a-z0-9]{2,12}"|'[a-z0-9]{2,12}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*(?:,\s*lookahead\s*=\s*barmerge\.lookahead_off\s*)?\)/;
       while((match=names.exec(mask))){
+        // TradingView's non-repainting tuple idiom: every expression is offset [1].
+        // Compute the previous complete higher-timeframe candle, never the in-progress candle.
+        var tuple=/^request\.security\s*\(\s*syminfo\.tickerid\s*,\s*["']([1-9]\d{0,3}|D|1D)["']\s*,\s*\[\s*((?:(?:open|high|low|close|hl2|hlc3|ohlc4)\s*\[1\]|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)\s*\[1\])(?:\s*,\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*\[1\]|\s*,\s*ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)\s*\[1\])*)\s*\]\s*,\s*lookahead\s*=\s*barmerge\.lookahead_on\s*\)/.exec(source.slice(match.index));
+        if(tuple){
+          var parts=tuple[2].match(/(?:ta\.(?:ema|sma|rsi)\([^)]*\)|(?:open|high|low|close|hl2|hlc3|ohlc4))\s*\[1\]/g)||[];
+          var frame=/D$/.test(tuple[1])?86400:Number(tuple[1])*60;
+          var ids=parts.map(function(part){
+            var formula=part.replace(/\s+/g,'').replace(/\[1\]$/,'');
+            var key='self:'+frame+':previous:'+formula;
+            if(!cache.has(key)){if(cache.size>=8)throw Error('At most eight distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:null,previous:true});}
+            return cache.get(key).name;
+          });
+          names.lastIndex=match.index+tuple[0].length;
+          calls.push([match.index,names.lastIndex,'['+ids.join(',')+']']);continue;
+        }
         var hit=supported.exec(source.slice(match.index));
         if(!hit)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
         var symbol=hit[1]==='syminfo.tickerid'?null:hit[1].slice(1,-1),frame=/D$/.test(hit[3])?86400:Number(hit[3])*60,formula=hit[4].replace(/\s+/g,'');
@@ -49,7 +64,7 @@ if(!calls.length)return {source,bars};
       if(!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');
       var index=-1;
       series[spec.name]=bars.map(function(b,i){
-        if(spec.symbol){while(higher[index+1]&&higher[index+1].time+sec<=b.time+baseSec)index++;if(index<0||b.time+baseSec-higher[index].time-sec>=sec)return null;}else if(ends[index+1]===i)index++;
+        if(spec.symbol){while(higher[index+1]&&higher[index+1].time+sec<=b.time+baseSec)index++;if(index<0||b.time+baseSec-higher[index].time-sec>=sec)return null;}else if(spec.previous){while(ends[index+1]!==undefined&&ends[index+1]<i)index++;}else if(ends[index+1]===i)index++;
         var v=values[index];return Number.isFinite(v)?v:null;
       });
       }
