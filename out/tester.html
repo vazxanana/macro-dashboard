@@ -442,6 +442,28 @@
   .lab .qg:nth-child(1) { grid-column: 1; } .lab .qg:nth-child(2) { grid-column: 1; margin-top: 14px; } .lab .qg:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
   @media (max-width: 760px) { .lab .qgrid { grid-template-columns: minmax(0, 1fr); } .lab .qg:nth-child(n) { grid-column: 1; grid-row: auto; margin-top: 12px; } }
   .lab .sbar .sep { font-size: 0; width: 1px; height: 14px; background: var(--lab-line); }
+
+  /* from the owner's Dribbble reference (17 Dec 2026): the what-if simulator, the exit-reasons donut, trades as a table, a soft glow */
+  .lab .wi-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; }
+  .lab .wi { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: baseline; font-size: 13px; }
+  .lab .wi span { color: var(--lab-dim); } .lab .wi b { font: 600 13px var(--lab-mono); color: var(--lab-ink); }
+  .lab .wi input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--lab-acc); min-height: 28px; margin: 0; }
+  .lab #wiNote { margin: 0; font: 500 11.5px var(--sans); }
+  @media (max-width: 760px) { .lab .wi-g { grid-template-columns: minmax(0, 1fr); } }
+  .lab .qd { grid-column: 1 / -1; } .lab .qd-b { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  .lab .qd-s { width: 130px; height: 130px; flex: none; } .lab .qd-l { flex: 1 1 220px; display: grid; gap: 8px; }
+  .lab .dl-r { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; padding-bottom: 8px; border-bottom: 1px solid var(--lab-line); }
+  .lab .dl-r i { width: 10px; height: 10px; border-radius: 2px; } .lab .dl-r span { color: var(--lab-dim); } .lab .dl-r b { font: 600 13px var(--lab-mono); }
+  .lab .th, .lab .tl button { display: grid; grid-template-columns: 52px minmax(150px, 1.3fr) 76px 76px minmax(0, 2fr); gap: 10px; align-items: center; }
+  .lab .th { padding: 8px 4px; border-bottom: 1px solid var(--lab-line); color: var(--lab-dim); font: 500 12px var(--sans); }
+  .lab .tl button { padding: 9px 4px; } .lab .tl button .side { font-weight: 700; }
+  .lab .tl button .rr { font-weight: 700; } .lab .tl button .why { font: 600 11.5px var(--sans); font-style: normal; padding: 2px 8px; border-radius: 999px; width: fit-content; }
+  .lab .tl button .chip-win { background: rgba(33,200,29,.14); color: var(--lab-up); } .lab .tl button .chip-loss { background: rgba(255,90,74,.14); color: var(--lab-dn); }
+  .lab .tl button small { margin: 0; color: var(--lab-dim); overflow-wrap: anywhere; } .lab .tl button:hover { background: var(--lab-tile); }
+  @media (max-width: 760px) { .lab .th { display: none; } .lab .tl button { grid-template-columns: 52px 1fr auto; } .lab .tl button .why { grid-column: 3; grid-row: 1; } .lab .tl button .rr { grid-column: 3; } .lab .tl button small { grid-column: 1 / -1; } }
+  .lab .frame { position: relative; overflow-x: clip; }
+  .lab .frame::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(620px 320px at 100% 0%, rgba(236,78,28,.10), transparent 70%), radial-gradient(520px 280px at 0% 100%, rgba(236,78,28,.06), transparent 70%); }
+  .lab .frame > * { position: relative; z-index: 1; }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -547,6 +569,7 @@
   <div id="deskInfo" class="meta"></div>
   <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
 </section>
+      <section class="card" id="whatif" data-tab="test" data-sub="chart" aria-label="What-if simulator"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>What-if simulator<span class="sp"></span><span class="meta" id="wiNote">Drag, then release to run again</span></h2><div class="wi-g" id="wiG"></div></section>
       <section class="card" aria-label="Results" aria-live="polite" id="out" data-tab="test" data-sub="results"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Results</h2><p class="meta">Run a test to see the summary. The trade list and exports appear here when the run finishes.</p><p class="meta">Tip: press Ctrl + Enter (or ⌘ + Enter) to run the test from anywhere on this tab.</p></section>
       <details class="card work-section" id="limits" data-tab="challenge" hidden>
         <summary>Challenge simulator · closed balance and equity</summary><label class="fl">Monitor<select id="monitorMode"><option value="closed">Closed balance</option><option value="equity">Floating equity at candle closes</option></select></label><p class="meta">Equity mode checks each candle close and exit against the daily opening balance and fixed or peak equity floor. Uses bar timestamps and estimates accrued costs. Intrabar breaches may be missed. Full exits only.</p>
@@ -1095,7 +1118,12 @@ plot(ta.sma(close, 21))</textarea>
     cnt.forEach(function(c,b){var h=c/mx*(H-2*P-16), x=P+b*bw, c0=lo+b*.5, col=c0+.25>=0?'#21C81D':'#FF5A4A'; bars+='<rect x="'+(x+1).toFixed(1)+'" y="'+(H-P-14-h).toFixed(1)+'" width="'+Math.max(1,bw-2).toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+col+'" opacity=".85"><title>'+sgn(c0,1)+' to '+sgn(c0+.5,1)+' R: '+c+' trade'+(c===1?'':'s')+'</title></rect>';});
     var mxp=P+((a.mean-lo)/(hi-lo))*(W-2*P);
     var hist='<svg class="qsvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Results in R: '+wins.length+' wins and '+loss.length+' losses, average '+sgn(a.mean,2)+' R">'+bars+'<line x1="'+mxp.toFixed(1)+'" x2="'+mxp.toFixed(1)+'" y1="'+P+'" y2="'+(H-P-14)+'" stroke="#FCFCFC" stroke-dasharray="3 3" stroke-width="1"/><text x="'+(mxp+(mxp>W*0.6?-4:4)).toFixed(1)+'" y="'+(P+8)+'" text-anchor="'+(mxp>W*0.6?'end':'start')+'" fill="#ECECEE" font-size="10.5">mean '+sgn(a.mean,2)+' R</text><text x="'+P+'" y="'+(H-3)+'" fill="#8E8E95" font-size="10">'+sgn(lo,1)+' R</text><text x="'+(W-P)+'" y="'+(H-3)+'" fill="#8E8E95" font-size="10" text-anchor="end">'+sgn(hi,1)+' R</text></svg>';
-    return stats+'<div class="qrow"><section class="card" aria-label="Drawdown">'+head(IC.side,'Drawdown from the high')+uw+'<p class="meta">How far the account sat below its best close so far. Flat at the top means no fall.</p></section><section class="card" aria-label="Distribution of results">'+head(IC.tr,'Results by size (R)')+hist+'<p class="meta">Each bar counts trades in a half-R band. Green is a win, red a loss.</p></section></div>';
+
+    var why={}; T.forEach(function(t){var k=/target/i.test(t.why)?'Target':/stop/i.test(t.why)?'Stop':'Time or end'; why[k]=(why[k]||0)+1;});
+    var cols={'Target':'#21C81D','Stop':'#FF5A4A','Time or end':'#8E8E95'}, tot=T.length, off=0, arcs='', leg='', C=2*Math.PI*42;
+    ['Target','Stop','Time or end'].forEach(function(k){var n=why[k]||0; if(!n)return; var len=n/tot*C; arcs+='<circle cx="60" cy="60" r="42" fill="none" stroke="'+cols[k]+'" stroke-width="14" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 60 60)"><title>'+k+': '+n+'</title></circle>'; off+=len; leg+='<div class="dl-r"><i style="background:'+cols[k]+'"></i><span>'+k+'</span><b>'+n+' · '+Math.round(n/tot*100)+'%</b></div>';});
+    var donut='<section class="card qd" aria-label="Exit reasons">'+head(IC.side,'How trades ended')+'<div class="qd-b"><svg viewBox="0 0 120 120" class="qd-s" role="img" aria-label="'+tot+' trades: '+Object.keys(why).map(function(k){return why[k]+' '+k.toLowerCase();}).join(', ')+'">'+arcs+'<text x="60" y="58" text-anchor="middle" font-size="20" font-weight="600" fill="#ECECEE">'+tot+'</text><text x="60" y="74" text-anchor="middle" font-size="9" fill="#8E8E95">trades</text></svg><div class="qd-l">'+leg+'</div></div></section>';
+    return stats+'<div class="qrow"><section class="card" aria-label="Drawdown">'+head(IC.side,'Drawdown from the high')+uw+'<p class="meta">How far the account sat below its best close so far. Flat at the top means no fall.</p></section><section class="card" aria-label="Distribution of results">'+head(IC.tr,'Results by size (R)')+hist+'<p class="meta">Each bar counts trades in a half-R band. Green is a win, red a loss.</p></section>'+donut+'</div>';
   }
   function render(r) {
     $('#challengeStatus').textContent='';
@@ -1120,8 +1148,8 @@ plot(ta.sma(close, 21))</textarea>
       quantHtml(r) + '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
       (r.spec.rule==='signals' || r.spec.targetMode==='m15-extreme' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
-      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
-        return '<button type="button" data-replay="'+(r.trades.length-1-i)+'" data-dir="'+(t.dir>0?'buy':'sell')+'" data-res="'+(t.R>0?'win':'loss')+'"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
+      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="th" aria-hidden="true"><span>Side</span><span>Entry → exit</span><span>Result</span><span>Exit</span><span>Date and reason</span></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
+        return '<button type="button" data-replay="'+(r.trades.length-1-i)+'" data-dir="'+(t.dir>0?'buy':'sell')+'" data-res="'+(t.R>0?'win':'loss')+'"><b class="side ' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b><span class="px">' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + '</span><span class="rr ' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span><i class="why chip-' + (t.R > 0 ? 'win' : 'loss') + '">' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
       }).join('') + '</div></section>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
@@ -1252,15 +1280,29 @@ plot(ta.sma(close, 21))</textarea>
     $('#sbData').textContent=B.length.toLocaleString('en-GB')+' candles · '+d(B[0].time)+' → '+d(B[B.length-1].time)+' · costs '+(sp.costPct==null?'—':sp.costPct+'%')+' · risk '+(sp.riskPct==null?'—':sp.riskPct+'%');
     $('#sbRun').textContent=r.ms!=null?'run '+(r.ms/1000).toFixed(1)+' s':'';
   }
+  var WI=[['stopK','Stop (ATR ×)','×'],['targetR','Target (R)',' R'],['riskPct','Risk a trade','%']];
+  function buildWhatIf(){
+    var g=$('#wiG'); if(!g||g.children.length)return;
+    g.innerHTML=WI.map(function(w){var e=$('#'+w[0]); return '<label class="wi"><span>'+w[1]+'</span><b id="wv-'+w[0]+'"></b><input type="range" id="wr-'+w[0]+'" min="'+(w[0]==='riskPct'?0.25:0.5)+'" max="'+(w[0]==='stopK'?4:w[0]==='riskPct'?3:6)+'" step="'+(w[0]==='riskPct'?0.25:0.1)+'" aria-label="'+w[1]+'"></label>';}).join('');
+    WI.forEach(function(w){var r=$('#wr-'+w[0]), v=$('#wv-'+w[0]);
+      r.oninput=function(){v.textContent=(+r.value).toFixed(w[0]==='riskPct'?2:1)+w[2];};
+      r.onchange=function(){var e=$('#'+w[0]); e.value=r.value; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); runSoon();};});
+    syncWhatIf();
+  }
+  var wiTimer=null;
+  function runSoon(n){ clearTimeout(wiTimer); wiTimer=setTimeout(function(){ if($('#run').disabled){ if((n||0)<40)runSoon((n||0)+1); return; } $('#run').click(); }, n?400:600); }
+  function syncWhatIf(){
+    WI.forEach(function(w){var e=$('#'+w[0]), r=$('#wr-'+w[0]), v=$('#wv-'+w[0]); if(!e||!r)return; var x=+e.value||+r.min; r.value=x; r.disabled=!!e.disabled; v.textContent=x.toFixed(w[0]==='riskPct'?2:1)+w[2];});
+  }
   function paintKpis(r){
-    $('#kpis').classList.add('ran');
+    $('#kpis').classList.add('ran'); var pr=RUNS[RUNS.indexOf(r)+1]||null, ps=pr&&pr.stats, pA=pr&&pr.account;
     var a=r.stats||{}, A=r.account, f=function(v,d){return v==null||!isFinite(v)?'—':v.toFixed(d);}, sg=function(v,d){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);};
     var set=function(id,v,pv,dl,cls){var c=document.getElementById(id); c.querySelector('[data-r=v]').textContent=v; c.querySelector('[data-r=pv]').textContent=pv; var d=c.querySelector('[data-r=dl]'); d.textContent=dl||''; d.className='dl'+(cls?' '+cls:'');};
-    set('k-n',a.n==null?'—':String(a.n),(a.wins||0)+' won');
-    set('k-ret',A?sg(A.ret*100,1)+'%':'—',A?'Buy & hold '+sg(A.bh*100,1)+'%':'Needs a closed trade',A?(A.ret>=A.bh?'▲ ':'▼ ')+Math.abs((A.ret-A.bh)*100).toFixed(1)+' pts':'',A?(A.ret>=A.bh?'up':'dn'):'');
-    set('k-win',a.winRate==null?'—':Math.round(a.winRate*100)+'%','of '+(a.n||0)+' trades',a.winRate==null?'':(a.winRate>=.5?'▲':'▼'),a.winRate==null?'':(a.winRate>=.5?'up':'dn'));
-    set('k-pf',f(a.pf,2),'t '+f(a.t,2),a.pf==null?'':(a.pf>1?'▲':'▼'),a.pf==null?'':(a.pf>1?'up':'dn'));
-    set('k-dd',A?f(A.maxDD*100,1)+'%':f(a.maxDD,1)+' R',f(a.maxDD,1)+' R in the test');
+    set('k-n',a.n==null?'—':String(a.n),ps?'Prev: '+ps.n:(a.wins||0)+' won');
+    set('k-ret',A?sg(A.ret*100,1)+'%':'—',pA&&A?'Prev: '+sg(pA.ret*100,1)+'%':A?'Buy & hold '+sg(A.bh*100,1)+'%':'Needs a closed trade',A?(A.ret>=A.bh?'▲ ':'▼ ')+Math.abs((A.ret-A.bh)*100).toFixed(1)+' pts':'',A?(A.ret>=A.bh?'up':'dn'):'');
+    set('k-win',a.winRate==null?'—':Math.round(a.winRate*100)+'%',ps&&ps.winRate!=null?'Prev: '+Math.round(ps.winRate*100)+'%':'of '+(a.n||0)+' trades',a.winRate==null?'':(a.winRate>=.5?'▲':'▼'),a.winRate==null?'':(a.winRate>=.5?'up':'dn'));
+    set('k-pf',f(a.pf,2),ps?'Prev: '+f(ps.pf,2):'t '+f(a.t,2),a.pf==null?'':(a.pf>1?'▲':'▼'),a.pf==null?'':(a.pf>1?'up':'dn'));
+    set('k-dd',A?f(A.maxDD*100,1)+'%':f(a.maxDD,1)+' R',pA&&A?'Prev: '+f(pA.maxDD*100,1)+'%':f(a.maxDD,1)+' R in the test');
   }
   function paintDesk(r){
     paintKpis(r);
@@ -1370,6 +1412,7 @@ plot(ta.sma(close, 21))</textarea>
     var q=PRESETS[+b.dataset.preset]; $('#mkt').value=q[0]; $('#tf').value=q[1]; $('#rule').value=q[2];
     $('#rule').dispatchEvent(new Event('change')); $('#run').click(); }; });
   window.athosGo=athosGo;
+  buildWhatIf();
   document.addEventListener('keydown',function(e){ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){var b=$('#run'); if(b&&!b.disabled&&tabNow==='test'){e.preventDefault(); b.click();}} });
   document.querySelectorAll('.at-main [role=tab]').forEach(function(b,i,all){
     b.onclick=function(){athosGo(b.dataset.tab);};
@@ -1406,7 +1449,7 @@ plot(ta.sma(close, 21))</textarea>
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
       .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }

@@ -1812,3 +1812,7 @@ shows recent activity. Ids and behaviour of every control are unchanged.
   Ctrl + Enter). Results gained **Performance statistics** (`quantHtml`: total return, buy and hold, Sharpe and Sortino on daily account returns, annualised estimate and Calmar
   only from three months of candles, volatility, worst fall in % and R, profit factor, expectancy, average win and loss, payoff, losing streak, average hold, time in the market),
   a **drawdown from the high** chart and a **results by size (R)** histogram. Ratios that need ten days (or three months) show a dash and say why on hover.
+- **Athos, round 8: ideas from the Dribbble reference, the parts still missing (17 Dec 2026)**: each stat card says "Prev: …" against the run before it (`RUNS`);
+  a **What-if simulator** card (`#whatif`: Stop, Target and Risk sliders that write the real fields and run again 0.6 s after the last change, so a drag or a few
+  arrow keys run once); **How trades ended**, a donut of target, stop and time exits; the **trade list is a table** (header row, side, entry → exit, result, exit chip,
+  date and reason; each row is still one `[data-replay]` button); a soft orange glow in two corners of the frame.
