@@ -5,6 +5,7 @@ on:
     paths-ignore: ['out/**']
 permissions:
   contents: write
+  pull-requests: write
 concurrency:
   group: atassa-private-companion
   cancel-in-progress: true
@@ -88,3 +89,15 @@ jobs:
             git commit -m "Synchronise validated Atassa build assets"
           fi
           git push origin HEAD:refs/heads/codex/atassa-fred-1217
+      - name: Merge validated Atassa release if production has not advanced
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin +refs/heads/claude/relaxed-albattani-8c6aky:refs/remotes/origin/claude/relaxed-albattani-8c6aky
+          if ! git merge-base --is-ancestor refs/remotes/origin/claude/relaxed-albattani-8c6aky HEAD; then
+            echo "::error::Production advanced; re-integrate before merging."
+            exit 1
+          fi
+          gh pr merge 1813 --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$(git rev-parse HEAD)"
