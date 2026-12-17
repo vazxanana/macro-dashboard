@@ -38,16 +38,10 @@ async function draft(prompt, env, res, deps = {}) {
     local['ACADEMY_LLM_' + k] = String(Math.min(cap, Number(env['ACADEMY_LLM_' + k] || cap)));
   }
   let a;
-  // At most two attempts across providers, sharing the same feature ledger.
-  // Budget refusal, malformed output, and uncertain billing never cause a fallback.
-  const routes=candidates.length?candidates.slice(0,2):[local];
+  const routes=candidates.length?candidates:[local];
+  const limits=Object.fromEntries(['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY'].map(k=>['ACADEMY_LLM_'+k,local['ACADEMY_LLM_'+k]]));
   try {
-    for(const route of routes){
-      const routed={...route};
-      for(const k of ['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY'])routed['ACADEMY_LLM_'+k]=local['ACADEMY_LLM_'+k];
-      a=await (deps.complete||LLM.complete)({system,prompt:prompt.trim(),maxTokens:candidates.length?1200:400,cap:'feature',long:true},{store,env:routed});
-      if(!a||a.skipped==='budget'||a.fake||!a.error||!/^HTTP (429|503)\b/.test(String(a.error)))break;
-    }
+    a=await require('./_tester-routing.js').completeRouted(routes,{system,prompt:prompt.trim(),maxTokens:candidates.length?1200:400,cap:'feature',long:true},{store,complete:deps.complete||LLM.complete},limits);
   } catch { return fail(503,'Drafting unavailable. Your setup is unchanged.'); }
   if(!a)return fail(503,'Drafting unavailable. Your setup is unchanged.');
   if (a.skipped === 'budget') return fail(429,'Draft allowance reached.');

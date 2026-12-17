@@ -25,7 +25,8 @@ async function code(body,env,res,deps={}){
  let a;
  try{
   const store=deps.draftStore||storage.make(storage.blobBackend(env,{root:env.VERCEL_ENV&&env.VERCEL_ENV!=='production'?'tester-ai-preview/':'tester-ai/'}),locks);
-  a=await (deps.complete||LLM.complete)({system,prompt:input,maxTokens:4000,cap:'feature',long:true},{store,env:local});
+  const limits=Object.fromEntries(['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY'].map(k=>['ACADEMY_LLM_'+k,local['ACADEMY_LLM_'+k]]));
+  a=await require('./_tester-routing.js').completeRouted(routes,{system,prompt:input,maxTokens:4000,cap:'feature',long:true},{store,complete:deps.complete||LLM.complete},limits);
  }catch{return fail(503,'AI code assistant unavailable.');}
  if(a?.skipped==='budget')return fail(429,'AI allowance reached.');
  if(!a||a.error||a.fake||a.available===false||a.stop==='length')return fail(503,'No complete AI response.');
