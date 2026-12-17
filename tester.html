@@ -667,6 +667,49 @@ html:root body.lab #deskInfo { padding-top:8px; }
  html:root body.lab #priceDesk .start { padding:14px; }
 }
 </style>
+<style id="astraea-terminal-v3">
+/* A research command centre: compact context bar, structured tool catalogue and clearly separated result sections. */
+html:root body.lab .workspace-context { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; padding:10px 14px; margin:0 0 12px; border:1px solid var(--au-line-strong); border-radius:12px; background:var(--au-surface); box-shadow:var(--au-shadow); }
+html:root body.lab .context-info { display:flex; gap:7px 12px; flex-wrap:wrap; align-items:center; min-width:0; }
+html:root body.lab .context-info > b { font:650 14px var(--sans); overflow-wrap:anywhere; }
+html:root body.lab .context-info .context-chip { display:inline-flex; align-items:center; min-height:25px; padding:3px 8px; border:1px solid var(--au-line-strong); border-radius:6px; font:600 11.5px var(--lab-mono); color:var(--au-ink-2); }
+html:root body.lab .context-actions { display:flex; flex-wrap:wrap; gap:7px; }
+html:root body.lab .context-actions button { min-height:36px; }
+html:root body.lab .catalogue-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+html:root body.lab .catalogue-heading h3 { margin:0; font:650 15px var(--sans); }
+html:root body.lab #toolsGrid .tool-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
+html:root body.lab .tool-group { padding:12px; border:1px solid var(--au-line-strong); border-radius:12px; background:color-mix(in srgb,var(--au-surface) 75%,var(--au-bg)); }
+html:root body.lab .tool-group > h3 { margin-bottom:12px; }
+html:root body.lab #tools > details,html:root body.lab #tools #optbox,html:root body.lab #tools #pfbox { scroll-margin-top:16px; }
+html:root body.lab #tools details summary:hover { color:var(--au-accent); }
+html:root body.lab #tools .tt-tile:focus-visible { outline:2px solid var(--au-primary); outline-offset:2px; }
+html:root body.lab #out .rj { position:sticky; top:0; z-index:3; padding:8px; margin:12px -4px 16px; border:1px solid var(--au-line-strong); border-radius:10px; background:var(--au-surface); box-shadow:var(--au-shadow); }
+html:root body.lab #out .rj button[aria-pressed="true"] { color:var(--au-on-primary); background:var(--au-primary)!important; }
+html:root body.lab #out .res > div > .card { margin-top:12px; }
+html:root body.lab #out .rj button { min-height:34px; }
+html:root body.lab #trades .tl { max-height:520px; overflow-y:auto; scrollbar-width:thin; }
+html:root body.lab #trades .tl button:focus-visible { outline:2px solid var(--au-primary); outline-offset:-2px; }
+html:root body.lab #out #stats { margin-top:16px; }
+html:root body.lab #out .research-validation { margin-top:16px; padding:14px; border:1px solid var(--au-line-strong); border-radius:10px; background:var(--au-surface-2); }
+html:root body.lab #out .research-validation h2 { margin:0 0 8px; font:650 14px var(--sans); }
+html:root body.lab .validation-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:8px 0 10px; }
+html:root body.lab .validation-stat { display:grid; gap:4px; min-width:0; padding:12px; border:1px solid var(--au-line-strong); border-radius:8px; background:var(--au-surface); }
+html:root body.lab .validation-stat span { font:600 12px var(--sans); color:var(--au-ink-2); }
+html:root body.lab .validation-stat b { font:650 20px var(--lab-mono); overflow-wrap:anywhere; }
+html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px var(--sans); }
+@media(max-width:960px) {
+ html:root body.lab #athosGrid[data-sub="setup"] #whatif,html:root body.lab #athosGrid[data-sub="results"] #whatif { display:none; }
+ html:root body.lab #athosGrid[data-sub="setup"] .lab-results:has(#studio):not(:has(#limits:not([hidden]))) { display:none; }
+}
+@media(max-width:600px) {
+ html:root body.lab .workspace-context { align-items:flex-start; padding:10px; }
+ html:root body.lab .context-actions { width:100%; }
+ html:root body.lab .context-actions button { flex:1 1 auto; min-height:44px; }
+ html:root body.lab #out .rj { position:static; }
+ html:root body.lab .tool-group { padding:10px; }
+ html:root body.lab .validation-stat b { font-size:17px; }
+}
+</style>
 </head>
 <body class="lab">
 <div class="frame">
@@ -704,6 +747,10 @@ html:root body.lab #deskInfo { padding-top:8px; }
         <button type="button" data-open="advanced">Advanced</button><button type="button" data-open="research">Discover</button><button type="button" data-open="openPython">Python</button><button type="button" data-open="optbox">Optimise</button><button type="button" data-open="ideaPanel">AI</button><button type="button" data-open="pineLab">Pine</button><button type="button" data-open="indicatorEditor">Crossovers</button><button type="button" data-open="brokerLab">cTrader</button>
       </nav>
     </div>
+    <section class="workspace-context" id="workspaceContext" aria-label="Current strategy setup">
+      <div class="context-info"><b id="contextRule">Current strategy</b><span class="context-chip" id="contextMarket">Market —</span><span class="context-chip" id="contextFrame">Timeframe —</span><span class="context-chip" id="contextRisk">Risk —</span></div>
+      <div class="context-actions"><button class="btn small" id="contextSetup" type="button">Edit setup</button><button class="btn small" id="contextSaved" type="button">Strategy library</button></div>
+    </section>
     <p class="lead" id="lead" data-tab="test" role="status"></p>
     <div class="note-bar stale-bar" id="staleBar" role="status" hidden><b>Out of date.</b><span>Setup has changed since this result.</span><button type="button" class="btn small" id="staleRun">Run again</button></div>
     <div class="note-bar err-bar" id="runErr" role="alert" hidden><b>The test could not run.</b><span id="runErrMsg"></span><span class="meta">The last good result is still shown below.</span><button type="button" class="btn small" id="runRetry">Try again</button></div>
@@ -784,7 +831,7 @@ html:root body.lab #deskInfo { padding-top:8px; }
       <section class="card" id="tools" data-tab="tools" hidden aria-label="Tools">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></i>Tools</h2>
         <div class="tool-intro"><p class="meta">Choose a research workflow. Each tool uses the same strategy setup and results; your existing work stays in place.</p><label class="tool-search"><span>Find a tool</span><input id="toolSearch" type="search" autocomplete="off" placeholder="Search Python, optimisation, AI…" aria-controls="toolsGrid"></label></div>
-        <div class="tt-grid" id="toolsGrid" role="group" aria-label="Choose a tool"><section class="tool-group"><h3>Build strategies<small>Write and review a rule</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="ideaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><b>Generate with AI</b><small>Describe a rule in words and get a draft to review.</small></button><button type="button" class="tt-tile" data-open="openPython"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg><b>Python and combined rules</b><small>Write signals, combine rules, export code.</small></button><button type="button" class="tt-tile" data-open="pineLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><b>Pine editor</b><small>Indicators and strategies in the Pine subset.</small></button></div></section><section class="tool-group"><h3>Research and optimise<small>Compare, validate and refine</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><b>Discover strategies</b><small>Compare built-in rules and walk forward.</small></button><button type="button" class="tt-tile" data-open="optbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg><b>Optimise</b><small>Sweep two settings and rank the results.</small></button><button type="button" class="tt-tile" data-open="indicatorEditor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M4 8l5 4 4-2 7 6"/></svg><b>Crossovers</b><small>Test an indicator crossover on the last candles.</small></button></div></section><section class="tool-group"><h3>Execution and data<small>Control fills and compare data</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Execution settings</b><small>Entry type, trend filter, spreads and swaps.</small></button><button type="button" class="tt-tile" data-open="brokerLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>cTrader ticks</b><small>Historical ticks and a comparison.</small></button></div></section></div><p id="toolSearchStatus" role="status" aria-live="polite">8 tools available</p>
+        <div class="catalogue-heading"><h3>Research catalogue</h3><button class="btn small" id="toggleCatalogue" type="button" aria-expanded="true" aria-controls="toolsGrid">Hide catalogue</button></div><div class="tt-grid" id="toolsGrid" role="group" aria-label="Choose a tool"><section class="tool-group"><h3>Strategy development<small>Draft and code</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="ideaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><b>Generate with AI</b><small>Describe a rule in words and get a draft to review.</small></button><button type="button" class="tt-tile" data-open="aiCodePanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg><b>AI code assistant</b><small>Draft, debug, convert and review source.</small></button><button type="button" class="tt-tile" data-open="openPython"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg><b>Python and combined rules</b><small>Write signals, combine rules, export code.</small></button><button type="button" class="tt-tile" data-open="pineLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><b>Pine editor</b><small>Indicators and strategies in the Pine subset.</small></button></div></section><section class="tool-group"><h3>Indicator laboratory<small>Create and manage source</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="pythonIndicator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 19h18M5 15l5-6 4 4 5-8"/></svg><b>Python indicators</b><small>Create and plot custom indicator series.</small></button><button type="button" class="tt-tile" data-open="indicatorEditor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M4 8l5 4 4-2 7 6"/></svg><b>Crossovers</b><small>Test an indicator crossover on the last candles.</small></button><button type="button" class="tt-tile" data-open="pineHistory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6M9 13h6"/></svg><b>Pine source versions</b><small>Open and save script revisions.</small></button></div></section><section class="tool-group"><h3>Research and validation<small>Compare and refine</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><b>Discover strategies</b><small>Compare built-in rules and walk forward.</small></button><button type="button" class="tt-tile" data-open="optbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg><b>Optimise</b><small>Sweep two settings and rank the results.</small></button><button type="button" class="tt-tile" data-open="pfbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16"/></svg><b>Multi-market testing</b><small>Test the same rule across selected markets.</small></button></div></section><section class="tool-group"><h3>Execution and market data<small>Model costs and data</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Execution settings</b><small>Entry type, trend filter, spreads and swaps.</small></button><button type="button" class="tt-tile" data-open="quotePanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h8l4 4v12H6zM14 4v5h5M9 14h6M9 17h6"/></svg><b>Local quote replay</b><small>Test recorded bid and ask CSV data.</small></button><button type="button" class="tt-tile" data-open="brokerLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>cTrader ticks</b><small>Historical ticks and a comparison.</small></button></div></section></div><p id="toolSearchStatus" role="status" aria-live="polite">13 tools available</p>
         <details class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
           <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
@@ -863,7 +910,7 @@ html:root body.lab #deskInfo { padding-top:8px; }
           <p class="meta" id="prefixStatus" role="status">Checks training candles only, using finite prefix probes. Not proof of causality or profitability. Python requires independently reviewed, trusted source.</p>
           <div id="candidates"></div>
         </details>
-        <details class="work-section sub-section">
+        <details class="work-section sub-section" id="quotePanel">
           <summary>Replay bid and ask CSV</summary>
           <p class="meta">Local file only. Header <code>time_ms,bid,ask</code> with UTC epoch milliseconds in ascending order. Use at least 62 consecutive intervals for the selected timeframe. The first and last intervals are discarded. Up to 250,000 quotes or 12 MB.</p>
           <p class="meta">Signals use bid candles. Longs buy at ask and sell at bid. Shorts do the reverse. Use market entries, fixed stops and targets, and set extra spread to zero. Search, grid and portfolio still use chart data.</p>
@@ -1469,7 +1516,7 @@ async function auditSignals(run,bars,options={}){
       head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
       '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
-      '<div class="tf rj" role="group" aria-label="Jump within the results"><button type="button" data-go="top">Summary</button><button type="button" data-go="acc">Equity</button><button type="button" data-go="sides">Long and short</button><button type="button" data-go="stats">Statistics</button><button type="button" data-go="trades">Trades</button></div>' +
+      '<div class="tf rj" role="group" aria-label="Jump within the results"><button type="button" data-go="top" aria-pressed="true">Summary</button><button type="button" data-go="acc">Equity</button><button type="button" data-go="sides">Long and short</button><button type="button" data-go="stats">Statistics</button><button type="button" data-go="validation">Validation</button><button type="button" data-go="trades">Trades</button></div>' +
       '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
       '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '<em>' + a.wins + ' won</em></b></div><div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + arrow(a.mean) + sgn(a.mean) + '<em>R</em></b></div>' +
       '<div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '<em>t ' + tx(a.t) + '</em></b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + '<em>R' + (A ? ' · ' + (A.maxDD * 100).toFixed(1) + '%' : '') + '</em></b></div></div>' +
@@ -1477,7 +1524,7 @@ async function auditSignals(run,bars,options={}){
       '<div>' + (A ? '<div class="card">' + head(IC.acc, 'Your account against buying and holding') + '<div class="lg"><span><i></i>Your account ' + sgn(A.ret * 100, 1) + '%</span><span><i class="h"></i>Buying and holding ' + sgn(A.bh * 100, 1) + '%</span></div>' + chart(A.curve, 640, 180) + '</div>' : '') +
       '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.unfilled ? ' · ' + r.unfilled + ' order' + (r.unfilled === 1 ? '' : 's') + ' never filled' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + (r.spec.targetMode === 'm15-extreme' ? ' · Target: original M15 engulfing high / low' : '') + (r.skippedTarget ? ' · ' + r.skippedTarget + ' skipped: M15 target already reached or invalid at entry' : '') + '</p>' +
       '<div class="card">' + head(IC.side, 'Long, short and all') + '<table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table></div></div></div>' +
-      quantHtml(r) + '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
+      quantHtml(r) + '<section class="research-validation" id="validationResults" aria-label="Training and reserved results"><h2>Training and reserved results</h2><div class="validation-grid"><div class="validation-stat"><span>Training · development</span><b>' + sgn(r.inSample.total,2) + 'R</b><small>' + r.inSample.n + ' completed trades</small></div><div class="validation-stat"><span>Reserved · evaluation</span><b>' + sgn(r.outSample.total,2) + 'R</b><small>' + r.outSample.n + ' completed trades</small></div></div><p class="meta">' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p></section>' +
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
       (r.spec.rule==='signals' || r.spec.targetMode==='m15-extreme' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
       '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="th" aria-hidden="true"><span>Side</span><span>Entry → exit</span><span>Result</span><span>Exit</span><span>Date (UTC) and reason</span></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
@@ -1806,7 +1853,8 @@ async function auditSignals(run,bars,options={}){
   function wireJumps(){
     var out=$('#out'); if(!out)return; var h=function(re){return [].slice.call(out.querySelectorAll('h2.ch')).filter(function(x){return re.test(x.textContent);})[0];};
     out.querySelectorAll('.rj button').forEach(function(b){b.onclick=function(){
-      var t=b.dataset.go==='top'?out:b.dataset.go==='acc'?(h(/account against/)||{}).closest&&h(/account against/).closest('.card'):b.dataset.go==='sides'?(h(/Long, short/)||{}).closest&&h(/Long, short/).closest('.card'):b.dataset.go==='stats'?$('#stats'):$('#trades');
+      var t=b.dataset.go==='top'?out:b.dataset.go==='acc'?(h(/account against/)||{}).closest&&h(/account against/).closest('.card'):b.dataset.go==='sides'?(h(/Long, short/)||{}).closest&&h(/Long, short/).closest('.card'):b.dataset.go==='stats'?$('#stats'):b.dataset.go==='validation'?$('#validationResults'):$('#trades');
+      out.querySelectorAll('.rj button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});
       if(t)t.scrollIntoView({block:'start',behavior:'smooth'}); };});
   }
   function wireTradeFilters(){ wireJumps();
@@ -1976,6 +2024,7 @@ async function auditSignals(run,bars,options={}){
   function athosGo(tab, sub, noScroll){
     if(TABS.indexOf(tab)<0)tab='test';
     tabNow=tab; if(tab==='test')subNow=sub||subNow;
+    updateContext();
     $('#workspaceView').textContent={test:'Backtest workspace',tools:'Research and development',challenge:'Challenge',saved:'Strategy library'}[tab];
     if(tab!==prevTab){G.classList.remove('swap'); void G.offsetWidth; G.classList.add('swap');} prevTab=tab;
     $('#app').dataset.view=tab; G.dataset.sub=subNow;
@@ -2022,6 +2071,25 @@ async function auditSignals(run,bars,options={}){
     $('#toolSearchStatus').textContent=visible?visible+' tool'+(visible===1?'':'s')+' available':'No matching tools. Try another search.';
   });
   $('#toolSearch').addEventListener('search',function(){this.dispatchEvent(new Event('input'));});
+  function setCatalogue(open){
+    $('#toolsGrid').hidden=!open;
+    $('#toggleCatalogue').setAttribute('aria-expanded',open);
+    $('#toggleCatalogue').textContent=open?'Hide catalogue':'Show catalogue';
+    $('#toolSearchStatus').hidden=!open;
+  }
+  $('#toggleCatalogue').onclick=function(){setCatalogue($('#toolsGrid').hidden);};
+  $('#toolSearch').addEventListener('focus',function(){setCatalogue(true);});
+  function updateContext(){
+    var market=$('#mkt'),rule=$('#rule'),tf=$('#tf'),risk=$('#riskPct');
+    $('#contextRule').textContent=rule.selectedOptions[0]?.textContent||'Current strategy';
+    $('#contextMarket').textContent=market.selectedOptions[0]?.textContent||'Market —';
+    $('#contextFrame').textContent=tf.selectedOptions[0]?.textContent||'Timeframe —';
+    $('#contextRisk').textContent=risk.value?'Risk '+risk.value+'%':'Risk —';
+  }
+  $('#contextSetup').onclick=function(){athosGo('test','setup');};
+  $('#contextSaved').onclick=function(){athosGo('saved');};
+  ['mkt','rule','tf','riskPct'].forEach(function(id){['input','change'].forEach(function(event){$('#'+id).addEventListener(event,updateContext);});});
+
   var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test','results'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved']};
   function fromHash(){var h=(location.hash||'').slice(1), m=HASH[h]; if(m){athosGo(m[0],m[1],true);var el=document.getElementById(h); if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true; el.scrollIntoView({block:'start'});}}}
   window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
