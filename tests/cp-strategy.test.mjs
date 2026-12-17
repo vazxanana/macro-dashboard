@@ -493,3 +493,26 @@ test('M15 extreme walk-forward keeps the same selected settings when the reserve
   const altered=B.map((b,i)=>i<base.cut ? b : {...b,open:200,close:200,high:201,low:199});
   assert.deepEqual(S.walkForward(altered,options),base);
 });
+
+test('rolling bands agree with the direct population-variance reference, including high-offset prices',()=>{
+ for(const n of [1,2,14,200]){
+  for(const base of [100,1e9]){
+   const prices=Array.from({length:3000},(_,i)=>base+Math.sin(i*.07)*.03+i*.00001);
+   const a=S.bands(prices,n,2),m=S.sma(prices,n);
+   for(let i=n-1;i<prices.length;i++){
+    const sd=Math.sqrt(prices.slice(i-n+1,i+1).reduce((x,v)=>x+(v-m[i])**2,0)/n);
+    assert.ok(Math.abs(a.up[i]-(m[i]+2*sd))<=Math.max(1e-8,base*1e-14));
+    assert.ok(Math.abs(a.dn[i]-(m[i]-2*sd))<=Math.max(1e-8,base*1e-14));
+   }
+  }
+ }
+});
+test('block bootstrap varies return, is deterministic, bounded, and handles one-sided samples',()=>{
+ const R=Array.from({length:40},(_,i)=>i%3===0?-1:2),a=S.bootstrapRisk(R,500,5,7);
+ assert.deepEqual(a,S.bootstrapRisk(R,500,5,7));
+ assert.ok(a.totalP05<a.totalP95&&a.lossFraction>=0&&a.lossFraction<=1);
+ assert.equal(S.bootstrapRisk(Array(20).fill(1),100,5).lossFraction,0);
+ assert.equal(S.bootstrapRisk(Array(20).fill(-1),100,5).ddP95,20);
+ assert.equal(S.bootstrapRisk([1,-1]),null);
+ assert.throws(()=>S.bootstrapRisk(R,2001,5),/out of bounds/);
+});
