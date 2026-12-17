@@ -810,6 +810,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #multiChartGrid .replay-main-status{padding:0 10px 7px;font:500 10px var(--lab-mono);color:#a9a9ad}
 #multiChartGrid .comparison-controls{min-height:34px;box-sizing:border-box}
 #multiChartGrid[data-count="1"] .replay-main-controls,#multiChartGrid[data-count="1"] .replay-main-status{display:none}
+
+#hyperionTranscript .pet-knowledge{display:block;color:#9ca8bc;font:500 10px/1.5 var(--sans);padding:0 8px;overflow-wrap:anywhere}
 </style>
 </head>
 <body class="lab" data-astraea-native>
@@ -2641,7 +2643,7 @@ async function auditSignals(run,bars,options={}){
       var reply=await api(request);if(epoch!==aiEpoch)return;
       if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
-      $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.';
+      $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
       $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
@@ -3080,6 +3082,7 @@ async function auditSignals(run,bars,options={}){
         var changes=plan.actions.filter(a=>['chart','focus','note','riskWidget'].includes(a.type));
         if(changes.length){state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,changes)});render();}
         if(plan.reply)message('assistant',plan.reply);
+        if(Array.isArray(plan.knowledge)&&plan.knowledge.length){var badge=document.createElement('small');badge.className='pet-knowledge';badge.textContent='Engine references · '+plan.knowledge.map(x=>x.id).join(' · ');transcript.append(badge);}
         for(var a of plan.actions){
           if(cancelled)throw Error('Remaining actions cancelled.');
           if(a.type==='setup'){applySetup(a);continue;}
