@@ -1213,6 +1213,12 @@ plot(ta.sma(close, 21))</textarea>
           <div class="library-controls"><label class="fl"><span>Search strategies</span><input id="librarySearch" type="search" autocomplete="off" placeholder="Search by name or market" aria-controls="saved"></label><label class="fl"><span>Sort by</span><select id="librarySort"><option value="recent">Recently saved</option><option value="name">Name A–Z</option><option value="version">Latest version</option></select></label></div>
           <div class="saved" id="saved"></div>
           </fieldset>
+          <fieldset class="setup-group library-import" id="libraryImport"><legend>Import strategy code</legend>
+          <div class="library-controls"><label class="fl">Strategy name<input id="libraryCodeName" maxlength="60" placeholder="Auto-detected from Pine declaration"></label><label class="fl">Upload file<input id="libraryCodeFile" type="file" accept=".pine,.txt"></label></div>
+          <label class="fl">Paste Pine code<textarea id="libraryCodeSource" rows="9" spellcheck="false" wrap="off" placeholder="//@version=6&#10;strategy(&quot;My strategy&quot;)"></textarea></label>
+          <div class="saved-actions"><button type="button" class="btn pri" id="libraryCodeSave">Save code</button><button type="button" class="btn" id="libraryCodeOpen">Open in Pine editor</button></div><p class="meta" id="libraryCodeStatus" role="status">Original source is saved privately, without AI or compilation. Up to 20,000 characters per saved script.</p>
+          </fieldset>
+          <fieldset class="setup-group library-import" id="libraryPine"><legend>Saved Pine scripts</legend><p class="meta">Shared with Charts Pro. Open any saved source for editing, version history or testing.</p><button class="btn small" type="button" id="libraryPineRefresh">Refresh scripts</button><div class="saved" id="libraryPineRows" aria-live="polite"></div></fieldset>
           <section class="history-panel card" id="history" aria-labelledby="historyTitle" hidden>
             <div class="saved-actions"><h2 id="historyTitle">Version history</h2><button class="btn small" id="closeHistory" type="button">Close history</button></div>
             <p class="meta" id="historyStatus" role="status"></p>
@@ -1228,7 +1234,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
-<link rel="stylesheet" href="/assets/astraea-terminal.css?v=6409613d06">
+<link rel="stylesheet" href="/assets/astraea-terminal.css?v=bfe30ae131">
 <link rel="stylesheet" href="/assets/astraea-mission-control.css?v=50665aa6f7">
 <script src="/assets/astraea-mission-control.js?v=e17d2c32e7" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
@@ -1871,6 +1877,7 @@ async function auditSignals(run,bars,options={}){
     }
     panel.ontoggle=function(){if(panel.open&&!loaded&&!busy)refresh();};
     $('#pineRefresh').onclick=refresh;
+    window.openLibraryPine=async function(id,data){if(busy)throw Error('Pine library is busy. Try again.');controls(true);try{list(data.scripts||[],id);if(!scripts.value)scripts.add(new Option(data.revisions[0].name,id,true,true));fill(data.revisions);setPine(data.revisions[0].spec.source);name.value=data.revisions[0].name;editing={id:id,expectedRevision:data.revisions[0].revision};$('#executionEngine').value='pine';$('#pineExecutionMode').value='script';syncExecutionEngine();openTool('pineLab',true);}finally{controls(false);}};
     scripts.onchange=function(){
       editing=null;fill([]);controls(false);message.textContent='';
       if(scripts.value)request({action:'pineHistory',id:scripts.value},function(data){
@@ -2362,7 +2369,7 @@ async function auditSignals(run,bars,options={}){
   var urlSync=false, prevTab='test';
   function athosGo(tab, sub, noScroll){
     if(TABS.indexOf(tab)<0)tab='test';
-    tabNow=tab; if(tab==='test')subNow=sub||subNow;
+    tabNow=tab; if(tab==='saved'&&ME)refreshLibraryPine();if(tab==='test')subNow=sub||subNow;
     $('#inspectorToggle').hidden=tab!=='test';
     if(tab==='test'&&sub==='setup')setInspector(true);
     updateContext();
@@ -2536,6 +2543,25 @@ async function auditSignals(run,bars,options={}){
     var spec=s.spec||{}, rule=ST.RULES[spec.rule];
     return [rule?rule.name:spec.rule===PY?'Python':'',MARKETS.find(function(m){return m[0]===spec.market;})?.[1]||'',spec.frame||'',Number.isFinite(spec.riskPct)?spec.riskPct+'% risk':''].filter(Boolean).join(' · ');
   }
+  var libraryPineRequest=0;
+  async function refreshLibraryPine(){
+    var epoch=++libraryPineRequest,host=$('#libraryPineRows');host.textContent='Loading private scripts…';
+    try{var data=await api({action:'pineList'});if(epoch!==libraryPineRequest)return;host.replaceChildren();
+      for(var item of data.scripts||[]){
+        var row=document.createElement('div'),label=document.createElement('span'),title=document.createElement('b'),actions=document.createElement('span');
+        title.textContent=item.name+' · v'+item.revision;label.append(title);var type=document.createElement('small');type.className='library-facts';type.textContent=item.kind==='strategy'?'Pine strategy':'Pine script';label.append(type);
+        var b=document.createElement('button');b.type='button';b.className='btn small';b.textContent='Open';b.onclick=async function(id){if($('#run').disabled||$('#pineRun').disabled){$('#libraryCodeStatus').textContent='Wait for the active test.';return;}try{var v=await api({action:'pineHistory',id:id});if(!v.revisions?.[0])throw Error('No source version found.');if(!confirm('Open this saved source? Unsaved Pine editor changes will be replaced.'))return;await window.openLibraryPine(id,v);}catch(e){$('#libraryCodeStatus').textContent=e.message;}}.bind(null,item.id);
+        actions.append(b);row.append(label,actions);host.append(row);
+      }
+      if(!host.children.length)host.textContent='No Pine scripts saved yet.';
+    }catch(e){if(epoch===libraryPineRequest)host.textContent=e.message;}
+  }
+  function libraryCodeName(source){var match=source.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);return match?match[1].slice(0,60):'';}
+  $('#libraryCodeSource').addEventListener('input',function(){if(!$('#libraryCodeName').value.trim())$('#libraryCodeName').placeholder=libraryCodeName(this.value)||'Strategy name';});
+  $('#libraryCodeFile').onchange=async function(){var file=this.files[0];this.value='';if(!file)return;var status=$('#libraryCodeStatus');if(file.size>4000000){status.textContent='Choose a source file under 4 MB.';return;}try{var source=await file.text();$('#libraryCodeSource').value=source;if(!$('#libraryCodeName').value.trim())$('#libraryCodeName').value=libraryCodeName(source)||file.name.replace(/\.(pine|txt)$/i,'').slice(0,60);status.textContent='File loaded. Review and save the original source.';}catch(e){status.textContent=e.message;}};
+  $('#libraryCodeSave').onclick=async function(){var source=$('#libraryCodeSource').value,name=$('#libraryCodeName').value.trim()||libraryCodeName(source),status=$('#libraryCodeStatus');if(!source.trim()||!name||source.length>20000){status.textContent='Enter a name and 1–20,000 characters of Pine source.';return;}this.disabled=true;status.textContent='Saving original source…';try{var data=await api({action:'pineSave',name:name,source:source});status.textContent='Saved '+data.revisions[0].name+' v'+data.revisions[0].revision+'. Available in Charts Pro. Compatibility not checked.';await refreshLibraryPine();}catch(e){status.textContent=e.message;}finally{this.disabled=false;}};
+  $('#libraryCodeOpen').onclick=function(){var source=$('#libraryCodeSource').value;if(!source.trim()||$('#run').disabled||$('#pineRun').disabled){$('#libraryCodeStatus').textContent='Paste code first and wait for active tests.';return;}if(!confirm('Open this source in the Pine editor? Unsaved editor text will be replaced.'))return;setPine(source);$('#executionEngine').value='pine';$('#pineExecutionMode').value='script';syncExecutionEngine();openTool('pineLab',true);};
+  $('#libraryPineRefresh').onclick=refreshLibraryPine;
   function listSaved() {
     var query=$('#librarySearch').value.trim().toLowerCase(), mode=$('#librarySort').value;
     var rows=saved.filter(function(s){return !query||(s.name+' '+libraryFacts(s)).toLowerCase().includes(query);});
@@ -3426,7 +3452,7 @@ async function auditSignals(run,bars,options={}){
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return; restoreComparisons(); refreshAIUsage();
     if(['macro','owner'].includes(me.account.u))mountHyperion().catch(function(e){console.warn('Hyperion unavailable');});
-    return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
+    return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); if(tabNow==='saved')refreshLibraryPine(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
 })();
 </script>

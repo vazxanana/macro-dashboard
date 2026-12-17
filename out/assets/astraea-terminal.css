@@ -643,3 +643,8 @@ html:root body[data-astraea-native] #hyperionPanel[data-companion=hyperion][data
  html:root body[data-astraea-native] #app #kpis[aria-busy=true]{animation:none;background-image:none}
  html:root body[data-astraea-native] #hyperionPanel .ac-vortex *{animation:none!important}
 }
+
+/* Direct private source import */
+html:root body[data-astraea-native] #strategies .library-import{grid-column:1/-1;min-width:0}
+html:root body[data-astraea-native] #libraryCodeSource{width:100%;min-height:160px;resize:vertical;box-sizing:border-box;font:12px/1.55 ui-monospace,monospace;color:var(--ink);background:var(--panel,#171717);border:1px solid var(--line,#353535);border-radius:6px;padding:12px}
+html:root body[data-astraea-native] #libraryPineRows{margin-top:10px}
