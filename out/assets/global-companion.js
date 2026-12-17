@@ -51,7 +51,7 @@ async function start(){
   if(/^(?:done|status|finished)[?!. ]*$/i.test(q)){message('assistant',lastTask||'No verified task has completed on this page.');await vault?.flush();working(false);return;}
   const current=context();
   const reply=window.AureumCompanionLibrary?.quickAnswer?.(q,current);
-  if(reply){message('assistant',reply);status.textContent='Ready';working(false);return;}
+  if(reply){moods?.outcome('success');message('assistant',reply);status.textContent='Ready';working(false);return;}
   const nav=/^(?:please +)?(?:open|go to|switch to|take me to) (?:the )?(astraea|charts pro|charts|macro desk|macro|markets|chronostrade|home)[.!]?$/i.exec(q);
   const target=nav&&({'astraea':'/tester','charts pro':'/pro','charts':'/pro','macro desk':'/macro-desk','macro':'/macro-desk','markets':'/markets','chronostrade':'/backtest','home':'/'})[nav[1].toLowerCase()];
   const permitted=target&&Array.from(document.querySelectorAll('header.top nav.hdr-sw a[href],.mx-context-nav a[href]')).some(a=>a.origin===location.origin&&a.pathname===target&&a.getClientRects().length&&!a.closest('[hidden]'));
