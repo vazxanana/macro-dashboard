@@ -227,6 +227,22 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#aiTarget').selectOption('python:strategy');
  await q('#aiOperation').selectOption('debug');await q('#aiReadPython').click();
  await q('#aiGenerate').click();assert.match(await q('#aiCodeStatus').textContent(),/confirm sharing/);
+ // Companion repair: diagnose exact source, preview without mutation, apply only after consent.
+ const brokenSource='//@version=5\nindicator("Broken")\nplot(not_defined)';
+ await tool('pineLab');await q('#pineSource').fill(brokenSource);
+ await q('#pineRun').click();await q('#pineInfo').filter({hasText:'not_defined'}).waitFor();
+ await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
+ await q('#hyperionRepair').waitFor();
+ assert.match(await q('#petRepairStatus').textContent(),/Last execution error/);
+ await q('#petInspect').click();assert.match(await q('#petRepairStatus').textContent(),/Synthetic Pine check failed/);
+ page.once('dialog',d=>d.dismiss());await q('#petSuggest').click();assert.equal(await q('#petRepairOutput').isVisible(),false);
+ page.once('dialog',d=>d.accept());await q('#petSuggest').click();
+ await q('#petRepairOutput').waitFor();assert.match(await q('#petRepairStatus').textContent(),/passed the synthetic Pine check/);
+ assert.equal(await q('#pineSource').inputValue(),brokenSource);assert.match(await q('#petRepairCode').inputValue(),/plot\(close\)/);
+ page.once('dialog',d=>d.accept());await q('#petApplyFix').click();
+ assert.match(await q('#pineSource').inputValue(),/plot\(close\)/);assert.match(await q('#petRepairStatus').textContent(),/Review the code before executing/);
+ await q('#petRepairClose').click();await q('#hyperionClose').click();
+
  await TS();await q('#rule').selectOption('cross');await tool('pythonIndicator');
  await q('#pyIndRun').click();assert.match(await q('#pyIndStatus').textContent(),/trust box/);
  await page.evaluate(()=>{window.CPPY.run=async(_code,B,mode)=>{if(mode!=='indicator')throw Error('wrong runtime mode');return {plots:[{title:'Fixture close',values:B.map(b=>b.close)}]};};});
