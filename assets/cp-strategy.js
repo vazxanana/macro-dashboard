@@ -259,10 +259,21 @@
       out.account = { ret: eq - 1, maxDD: dd, riskPct: s.riskPct, startBal: s.startBal, money: s.startBal * dd, bh: bh(last), curve }; }
     out.words = verdict(out); return out; }
   // a member's Pine strategy: the interpreter (assets/ms-script.js) ran it candle by candle with a small broker and gives its trades; here they get their R, net of the cost
-  function fromScript(B, spec, res) { const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length }, cost = s.costPct / 100, slip = 2 * s.slipPct / 100;
+  function fromScript(B, spec, res) { const scriptFirst=res?.strategy?.scriptFirst===true, s = cleanSpec(scriptFirst?{...spec,costPct:0,slipPct:0}:spec), out = { spec: s, trades: [], n: B.length }, cost = s.costPct / 100, slip = 2 * s.slipPct / 100;
     if (!res || !res.strategy) { out.error = 'This script has no strategy(…) line, so it places no trades. Write a strategy, or use one of the rules above.'; return out; }
     for (const t of res.strategy.trades) { if (!(t.risk > 0)) continue; const gross = t.dir * (t.exit - t.entry) / t.risk; out.trades.push({ i: t.i, j: t.j, dir: t.dir, entry: t.entry, stop: t.stop, finalStop: t.finalStop, target: t.target, finalTarget: t.finalTarget, exit: t.exit, why: t.why, gross, R: gross - cost - slip, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
-    out.skipped = res.strategy.skipped || 0; return finish(B, out); }
+    out.skipped = res.strategy.skipped || 0; finish(B,out);
+    if(scriptFirst){
+      out.scriptFirst=true;const initial=res.strategy.initialCapital,pv=res.strategy.pointValue;
+      // R metrics remain meaningful, but no fictitious fixed-risk account is reported.
+      out.account=null;out.words=verdict(out);
+      if(Number.isFinite(initial)&&initial>0&&Number.isFinite(pv)&&pv>0){
+        let eq=initial,peak=initial,dd=0;const c0=B[0].close,last=B.length-1,bh=i=>B[i].close/c0-1,curve=[{x:0,acc:0,bh:0}];
+        out.trades.forEach((t,i)=>{const original=res.strategy.trades[i];t.qty=original.qty;t.money=(t.exit-t.entry)*t.dir*t.qty*pv;eq+=t.money;peak=Math.max(peak,eq);dd=Math.max(dd,1-eq/peak);curve.push({x:t.j,acc:eq/initial-1,bh:bh(t.j)});});
+        curve.push({x:last,acc:eq/initial-1,bh:bh(last)});out.account={ret:eq/initial-1,maxDD:dd,riskPct:null,startBal:initial,money:initial*dd,bh:bh(last),curve};
+      }else out.words.unshift('Account return unavailable: supply verified contract point value. No workspace risk percentage was applied.');
+    }
+    return out; }
 
   // more detail on a list of trades: each side, the average win and loss, the best and worst, the longest run of losses, how long a trade lasts, how they ended
   function detail(trades) {

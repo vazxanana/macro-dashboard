@@ -311,7 +311,13 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.equal(await q('#petRepairOutput').isVisible(),false);
  await q('#petRepairClose').click();await q('#hyperionClose').click();
 
- await TS();await q('#rule').selectOption('cross');await tool('pythonIndicator');
+ await TS();
+ assert.equal(await q('#executionEngine').inputValue(),'pine');
+ assert.equal(await q('#setup [data-section=exits]').isVisible(),false);
+ assert.equal(await q('#setup [data-section=risk]').isVisible(),false);
+ await q('#executionEngine').selectOption('native');
+ assert.equal(await q('#setup [data-section=exits]').isVisible(),true);
+ await q('#rule').selectOption('cross');await tool('pythonIndicator');
  await q('#pyIndRun').click();assert.match(await q('#pyIndStatus').textContent(),/trust box/);
  await page.evaluate(()=>{window.CPPY.run=async(_code,B,mode)=>{if(mode!=='indicator')throw Error('wrong runtime mode');return {plots:[{title:'Fixture close',values:B.map(b=>b.close)}]};};});
  await q('#pyIndTrust').check();await q('#pyIndRun').click();
