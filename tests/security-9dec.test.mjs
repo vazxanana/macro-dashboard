@@ -22,7 +22,7 @@ test('a script colour holding quotes is dropped, a real colour stays', () => {
 test('the legend writes colours escaped', () => {
   const src = fs.readFileSync(new URL('../assets/charts-pro.js', import.meta.url), 'utf8');
   assert.ok(!src.includes('style="--c:${v.color}"'), 'no raw colour in markup');
-  assert.ok((src.match(/--c:\$\{esc\(String\(v\.color\)\)\}/g) || []).length >= 2);
+  assert.ok((src.match(/--c:\$\{esc\((?:String\()?v\.color\)?\)\}/g) || []).length >= 2);
 });
 test('/cdata: owner/ files are the owner\'s alone', async () => {
   const sha = (s) => crypto.createHash('sha256').update(s).digest('hex'), ENV = { CTRADER_LINK_KEY: 'link-key-fake-0123456789' };

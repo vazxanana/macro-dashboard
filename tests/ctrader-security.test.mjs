@@ -10,7 +10,7 @@ const store = { get: async (k) => (k === 'trade-carlos' ? { box: { at: '2026-12-
 const run = async (who, u) => { const r = res(); await H.handle({ method: 'GET', query: { 'trade-status': u }, headers: {} }, r, { env, WS: function () {}, deps: { who: async () => who, store, blobUsers: async () => ({ users: { carlos: { perms: { liveTrade: '0557' } } } }), builtIns: {} } }); return r; };
 test('trade-status: not signed in is refused, another member is refused, the member and the owner are answered', async () => {
   assert.equal((await run(null, 'carlos')).code, 401);
-  assert.equal((await run({ u: 'bob' }, 'carlos')).code, 403);
+  assert.equal((await run({ u: 'bob' }, 'carlos')).code, 404);   // 404, not 403: another member's name is not confirmed (main's answer, 10 Dec 2026)
   const own = await run({ u: 'carlos' }, 'carlos'); assert.equal(own.code, 200); assert.equal(own.body.approved, true);
   assert.equal((await run({ u: 'owner' }, 'carlos')).code, 200);
 });

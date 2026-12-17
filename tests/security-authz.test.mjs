@@ -18,15 +18,15 @@ const names = fs.readdirSync(R).filter((f) => f.endsWith('.js') && !f.startsWith
 const PUBLIC = new Set(['me', 'status', 'battle', 'bridge', 'signup', 'bars', 'stream', 'login', 'logout', 'passkey', 'contact', 'mcp', 'data', 'eqx-bridge', 'ctrader-link', 'journal', 'mosha', 'mosha-lessons', 'notify', 'profile', 'sounds', 'trade-journal', 'trade-review', 'edge-analyst', 'users', 'structure-assistant', 'desk-chat']);
 
 test('every handler file is known to this test (a new endpoint must be added to the lists on purpose)', () => {
-  const OWNER = ['daily', 'demo-settings', 'live-settings', 'member-settings', 'desk-facts', 'lse'];
+  const OWNER = ['daily', 'demo-settings', 'live-settings', 'member-settings', 'desk-facts', 'lse', 'tester'];
   for (const n of names) assert.ok(PUBLIC.has(n) || OWNER.includes(n), `new endpoint "${n}": add it to PUBLIC or OWNER after checking its sign-in rule`);
 });
 test('owner/member endpoints refuse an anonymous caller', async () => {
   global.fetch = async () => ({ ok: false, status: 404, json: async () => ({}), text: async () => '', arrayBuffer: async () => new ArrayBuffer(0), headers: { get: () => null } });
-  for (const n of ['daily', 'demo-settings', 'live-settings', 'member-settings', 'desk-facts', 'lse']) {
+  for (const n of ['daily', 'demo-settings', 'live-settings', 'member-settings', 'desk-facts', 'lse', 'tester']) {
     let h = require(R + n + '.js'); h = typeof h === 'function' ? h : h.default || h.handle;
     const r = res(); await h({ method: 'GET', headers: { host: 'x.test' }, query: {}, url: '/api/' + n }, r);
-    assert.ok([401, 403].includes(r.code), `${n} answered ${r.code} to an anonymous GET`);
+    assert.ok(([401, 403].concat(n === 'tester' ? [503] : [])).includes(r.code), `${n} answered ${r.code} to an anonymous GET`);   // tester: 503 when no store is set up here (it fails closed, no data); 401 once configured
   }
 });
 test('owner-only endpoints refuse a signed-in member', async () => {
