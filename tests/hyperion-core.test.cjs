@@ -7,3 +7,5 @@ test('valid multi-step plans normalize Fibonacci',()=>{assert.deepEqual(H.valida
 test('unsupported request fails without configured providers',async()=>{await assert.rejects(H.plan('make a custom widget',{}),e=>e.status===503);});
 
 test('risk calculator parameters are bounded and data-only',()=>{const a={type:'riskWidget',balance:100000,riskPct:.25,stopDistance:20,valuePerPoint:5};assert.deepEqual(H.validateAction(a),a);for(const bad of [{...a,riskPct:101},{...a,stopDistance:0},{...a,valuePerPoint:Infinity},{...a,code:'eval()'}])assert.throws(()=>H.validateAction(bad));});
+
+test('casual greetings require no AI provider or workspace mutation',async()=>{const r=await H.plan('how are you?',{});assert.deepEqual(r.actions,[]);assert.equal(r.source,'local');assert.match(r.reply,/ready to help/);});
