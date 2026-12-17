@@ -31,7 +31,7 @@ test('every trade is shown with its reading and every number is said in words', 
 });
 
 test('the lab’s look (21 Dec 2026, the owner’s reference): tokens for light and dark, icon places with names, a gauge, no sticky shared header', () => {
-  assert.match(page, /<style id="lab-css">/); assert.match(page, /:root\[data-theme="dark"\] \{ --lab-bg:/); assert.match(page, /<body class="lab">/);
+  assert.match(page, /<style id="lab-css">/); assert.match(page, /:root\[data-theme="dark"\] \{ --lab-bg:/); assert.match(page, /<body class="lab" data-astraea-native>/);
   // 17 Dec 2026: the header is the site's own switch (the same markup as the Edge lab), not icon places
   assert.match(page, /<nav class="hdr-sw" data-mx-members hidden aria-label="Site sections">/);
   for (const n of ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade']) assert.match(page, new RegExp('<span>' + n + '</span>'), n);
