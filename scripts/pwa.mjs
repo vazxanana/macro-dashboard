@@ -13,6 +13,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ICON = '/icons/apple-touch-icon.png';
 // [find in <head>, tag, replace an existing one?]
 const TAGS = [
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-page-context\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-page-context.js" defer></script>', false],
   [/<link\b[^>]*\bhref=["'][^"']*\/assets\/mx-header-refinement\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/mx-header-refinement.css">', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-header-refinement\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-header-refinement.js" defer></script>', false],
   [/<link\b[^>]*\brel=["']manifest["'][^>]*>/i, '<link rel="manifest" href="/app.webmanifest">', true],
