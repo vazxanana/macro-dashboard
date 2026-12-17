@@ -1,0 +1,31 @@
+name: Astraea workspace build
+on:
+  push:
+    branches: [codex/astraea-workspace-organisation-1217]
+    paths: ['.github/workflows/astraea-workspace-build.yml']
+permissions:
+  contents: write
+concurrency:
+  group: astraea-workspace-build
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild tracked website and verify source
+        run: |
+          set -eu
+          sh scripts/build.sh
+          node --test tests/tester-page.test.mjs
+          git add out/
+          git diff --cached --check
+          git config user.name "Aureum workspace build"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "Rebuild Astraea workspace assets"
+          git push origin "HEAD:refs/heads/codex/astraea-workspace-organisation-1217"
+          echo "Workspace branch only; no deployment"
