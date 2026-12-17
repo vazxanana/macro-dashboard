@@ -3212,6 +3212,7 @@ async function auditSignals(run,bars,options={}){
             else state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,[a])});
             render();if(a.type==='chart')try{localStorage.setItem(chartPrefKey,JSON.stringify(chartPrefs));}catch(e){}continue;
           }
+          if(a.type==='page'){location.assign(a.route);return;}
           if(a.type==='configure'){var applied=configureWorkspace(a);message('assistant','Setup updated: '+applied+'.');continue;}
           if(a.type==='navigate'){if(['tools','saved'].includes(a.view))athosGo(a.view,null,true);else if(a.view==='trades'){athosGo('test','results',true);$('#trades').hidden=false;$('#trades').scrollIntoView({block:'nearest'});}else athosGo('test',a.view,true);continue;}
           if(a.type==='openTool'){openTool(a.tool,true);continue;}
