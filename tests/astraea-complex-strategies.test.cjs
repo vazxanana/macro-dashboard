@@ -25,3 +25,20 @@ test('cross-market close and EMA align without leaking the next candle or carryi
  short.plots.forEach((p,i)=>assert.deepEqual(p.v,r.plots[i].v.slice(0,n)));
  assert.throws(()=>H.prepare(source,bars,P,60),/Load comparison candles/);
 });
+
+test('DMI/ADX has correct directional values for monotonic prices and is prefix invariant',()=>{
+ const B=bars.map((b,i)=>({...b,open:100+i,close:100+i+.1,high:100+i+.3,low:100+i-.3}));
+ const source='indicator("DMI")\n[p,m,a] = ta.dmi(14,14)\nplot(p)\nplot(m)\nplot(a)';
+ const x=run(source,B),q=run(source,B.slice(0,500));
+ assert.ok(x.plots[0].v[400]>0);assert.equal(x.plots[1].v[400],0);assert.equal(x.plots[2].v[400],100);
+ q.plots.forEach((p,i)=>assert.deepEqual(p.v,x.plots[i].v.slice(0,500)));
+});
+test('rising checks current value against the whole lookback, not monotonic staircase',()=>{
+ const B=bars.slice(0,80).map((b,i)=>({...b,open:[1,4,2,5][i%4],close:[1,4,2,5][i%4],high:6,low:0}));
+ const x=run('indicator("Rising")\nplot(ta.rising(close,3) ? 1 : 0)',B);
+ assert.equal(x.plots[0].v[3],1);assert.equal(x.plots[0].v[2],0);
+});
+test('malformed or oversized lengths produce explicit errors instead of NaN or runaway workloads',()=>{
+ for(const length of [0,-1,1.5,1000000])assert.throws(()=>run('indicator("Invalid period")\nplot(ta.sma(close,'+length+'))'),/integer from 1 to 5000/);
+ assert.throws(()=>run('indicator("Expensive")\nplot(ta.highest(close,5000))'),/too long/);
+});
