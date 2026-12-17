@@ -147,7 +147,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
    await page.addInitScript(()=>{if(!window.__fixtureModel)Object.defineProperty(window,'LanguageModel',{configurable:true,value:undefined});});
    await page.reload();await page.waitForFunction(()=>document.querySelector('#aiState').textContent.includes('No AI engine'));
    assert.ok(await q('#draft').isDisabled());
-   await q('#run').click();await q('#dlCsv').waitFor();
+   await TS();await q('#run').click();await q('#dlCsv').waitFor();
    await page.addInitScript(data=>{window.__fixtureModel=true;Object.defineProperty(window,'LanguageModel',{configurable:true,value:{
      availability:async()=>'available',create:async()=>({prompt:async()=>JSON.stringify(data),destroy(){}})
    }});},idea);

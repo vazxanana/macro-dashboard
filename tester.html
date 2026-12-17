@@ -310,7 +310,7 @@
   .lab select, .lab option { background-color: var(--lab-tile); color: var(--lab-ink); }
   .lab h2, .lab .verdict, .lab .lead { text-wrap: balance; } .lab p.meta, .lab .msg { text-wrap: pretty; }
   .lab table td, .lab table th, .lab .tl button, .lab .bar .r, .lab .rn b, .lab .rn small { font-variant-numeric: tabular-nums; }
-  .lab #out summary, .lab .work-section summary { min-height: 44px; display: flex; align-items: center; }
+  .lab #out summary { min-height: 44px; padding: 11px 0; box-sizing: border-box; cursor: pointer; }
   .lab .btn.small, .lab #dlCsv { min-height: 40px; padding-inline: 14px; }
   .lab .at-sub button { min-height: 40px; }
   .lab :is(a, button, select, input, textarea, summary):focus-visible { outline: 2px solid var(--lab-acc-hi); outline-offset: 2px; }
@@ -319,6 +319,15 @@
   /* Athos is dark in both system modes: the shared sheet turns its generic ink tokens dark in a light system, which made every rule that uses them
      (--ink, --ink-dim, --line, --panel) dark on dark. Pin them to the lab palette. */
   body.lab { --ink: var(--lab-ink); --ink-dim: var(--lab-dim); --ink-faint: var(--lab-dim); --line: var(--lab-line); --panel: var(--lab-card); --panel-raised: var(--lab-tile); --bg: var(--lab-bg); --compare: var(--lab-dim); }
+
+  .lab .tf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+  .lab .tf button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--lab-line); background: var(--lab-tile); color: var(--lab-ink); font: 600 13px var(--sans); cursor: pointer; }
+  .lab .tf button:hover { border-color: var(--lab-acc); color: var(--lab-acc-hi); }
+  .lab .tf button[aria-pressed="true"] { background: var(--lab-acc-soft); border-color: var(--lab-acc); color: var(--lab-acc-hi); }
+  .lab .tf .meta { margin: 0 0 0 6px; }
+  .lab .tl button[hidden] { display: none; }
+  .lab .kpis.busy .kpi .v, .lab .kpis.busy .kpi .pv { opacity: .35; }
+  @media (prefers-reduced-motion: no-preference) { .lab .kpis.busy .kpi .v { animation: kpiPulse 1s ease-in-out infinite alternate; } @keyframes kpiPulse { from { opacity: .2; } to { opacity: .5; } } }
 </style>
 </head>
 <body class="lab">
@@ -412,7 +421,7 @@
   <div id="deskInfo" class="meta"></div>
   <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
 </section>
-      <section class="card" aria-label="Results" aria-live="polite" id="out" data-tab="test" data-sub="results"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Results</h2><p class="meta">Run a test to see the summary. The trade list and exports appear here when the run finishes.</p></section>
+      <section class="card" aria-label="Results" aria-live="polite" id="out" data-tab="test" data-sub="results"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Results</h2><p class="meta">Run a test to see the summary. The trade list and exports appear here when the run finishes.</p><p class="meta">Tip: press Ctrl + Enter (or ⌘ + Enter) to run the test from anywhere on this tab.</p></section>
       <details class="card work-section" id="limits" data-tab="challenge" hidden>
         <summary>Challenge simulator · closed balance and equity</summary><label class="fl">Monitor<select id="monitorMode"><option value="closed">Closed balance</option><option value="equity">Floating equity at candle closes</option></select></label><p class="meta">Equity mode checks each candle close and exit against the daily opening balance and fixed or peak equity floor. Uses bar timestamps and estimates accrued costs. Intrabar breaches may be missed. Full exits only.</p>
         <p class="meta">Illustrative rules only. Limits are percentages of starting capital. Daily loss resets at local midnight. The overall floor can follow peak closed balance. Counts entry days on completed trades. Skips forced end exits. Intrabar losses and firm-specific rules are outside this check.</p>
@@ -943,8 +952,8 @@ plot(ta.sma(close, 21))</textarea>
       '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
       (r.spec.rule==='signals' || r.spec.targetMode==='m15-extreme' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
-      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
-        return '<button type="button" data-replay="'+(r.trades.length-1-i)+'"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
+      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
+        return '<button type="button" data-replay="'+(r.trades.length-1-i)+'" data-dir="'+(t.dir>0?'buy':'sell')+'" data-res="'+(t.R>0?'win':'loss')+'"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
       }).join('') + '</div></section>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
@@ -1048,12 +1057,19 @@ plot(ta.sma(close, 21))</textarea>
     return {signals:signals,lines:lines};
   }
   var RUNS=[];
+  function wireTradeFilters(){
+    var box=$('#trades'); if(!box)return; var rows=box.querySelectorAll('.tl button'), cnt=$('#tfCount');
+    function apply(f){var n=0; rows.forEach(function(b){var show=f==='all'||b.dataset.dir===f||b.dataset.res===f; b.hidden=!show; if(show)n++;});
+      box.querySelectorAll('.tf button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.f===f);});
+      cnt.textContent=f==='all'?'':(n?'Showing '+n+' of '+rows.length:'No trades match this filter.');}
+    box.querySelectorAll('.tf button').forEach(function(x){x.onclick=function(){apply(x.dataset.f);};});
+  }
   function paintRuns(cur){
     var box=$('#runs'), L=$('#runList'); box.classList.toggle('has',RUNS.length>0);
     L.innerHTML=RUNS.map(function(r,i){var A=r.account, ret=A?(A.ret*100):null, st=r.stats||{};
       return '<button type="button" class="rn" data-i="'+i+'" aria-pressed="'+(r===cur)+'"><span>'+esc(r.market+' · '+r.frame)+'</span><em>'+esc((ST.RULES[r.spec.rule]||{}).name||'')+'</em><b class="'+(ret==null?'':ret>=0?'up':'dn')+'">'+(ret==null?'—':(ret>0?'+':ret<0?'−':'')+Math.abs(ret).toFixed(1)+'%')+'</b><small>'+(st.n||0)+' trades</small></button>';
     }).join('');
-    L.querySelectorAll('.rn').forEach(function(b){b.onclick=function(){var r=RUNS[+b.dataset.i]; last=r; render(r); paintDesk(r); if(r.account)bindReturns(r.account.curve,r.bars); paintRuns(r); athosGo('test','results');};});
+    L.querySelectorAll('.rn').forEach(function(b){b.onclick=function(){var r=RUNS[+b.dataset.i]; last=r; render(r); wireTradeFilters(); paintDesk(r); if(r.account)bindReturns(r.account.curve,r.bars); paintRuns(r); athosGo('test','results');};});
   }
   function paintKpis(r){
     var a=r.stats||{}, A=r.account, f=function(v,d){return v==null||!isFinite(v)?'—':v.toFixed(d);}, sg=function(v,d){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);};
@@ -1153,6 +1169,7 @@ plot(ta.sma(close, 21))</textarea>
   };
   // The tabs (17 Dec 2026): Test, Tools, Challenge, Saved. A tab hides the cards of the others; a sub-menu picks one view (Test) or opens one tool.
   var TABS=['test','tools','challenge','saved'], tabNow='test', subNow='setup', G=$('#athosGrid'), phone=window.matchMedia('(max-width: 960px)');
+  var urlSync=false;
   function athosGo(tab, sub, noScroll){
     if(TABS.indexOf(tab)<0)tab='test';
     tabNow=tab; if(tab==='test')subNow=sub||subNow;
@@ -1162,9 +1179,11 @@ plot(ta.sma(close, 21))</textarea>
     document.querySelectorAll('.at-sub').forEach(function(n){n.hidden=n.dataset.for!==tab;});
     document.querySelectorAll('#sub-test button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sub===subNow);});
     if(tab==='test'&&sub&&!noScroll&&!phone.matches){var t=document.querySelector('[data-tab=test][data-sub='+subNow+']'); if(t)t.scrollIntoView({block:'start',behavior:'smooth'});}
+    if(urlSync){try{history.replaceState(null,'',tab==='test'?(subNow==='setup'?location.pathname+location.search:'#'+subNow):'#'+tab);}catch(e){}}
     if(!noScroll&&phone.matches)window.scrollTo({top:Math.max(0,$('#athosTabs').getBoundingClientRect().top+window.scrollY-8)});
   }
   window.athosGo=athosGo;
+  document.addEventListener('keydown',function(e){ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){var b=$('#run'); if(b&&!b.disabled&&tabNow==='test'){e.preventDefault(); b.click();}} });
   document.querySelectorAll('.at-main [role=tab]').forEach(function(b,i,all){
     b.onclick=function(){athosGo(b.dataset.tab);};
     b.onkeydown=function(e){var k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(!k)return; var n=all[(i+k+all.length)%all.length]; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
@@ -1179,14 +1198,14 @@ plot(ta.sma(close, 21))</textarea>
   });
   var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test','results'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved']};
   function fromHash(){var h=(location.hash||'').slice(1), m=HASH[h]; if(m){athosGo(m[0],m[1],true);var el=document.getElementById(h); if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true; el.scrollIntoView({block:'start'});}}}
-  window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash();
+  window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
   $('#applyDraft').addEventListener('click',function(){athosGo('test','setup');});
   function run(file,brokerLabel) {
     if (!(file instanceof File)) file=null;
     S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value;
     if (py && !$('#pyTrust').checked) { $('#out').textContent = 'Review the Python code, then check the trust box before running it.'; $('#pyTrust').focus(); return; }
     if ($('#optRun').disabled) { $('#out').textContent = 'Wait for the optimisation to finish or cancel it first.'; return; }
-    var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…';
+    var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…'; $('#kpis').classList.add('busy'); $('#kpis').setAttribute('aria-busy','true');
     if (isPy()) PYCODE = $('#pycode').value;
     var groups=null;
     var input=file ? file.text().then(function(text){var parsed=ST.readQuotes(text,ST.TF_SEC[tf]);groups=parsed.groups;return parsed.bars;}) : candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); });
@@ -1199,9 +1218,9 @@ plot(ta.sma(close, 21))</textarea>
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); paintDesk(r); paintRuns(r); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); paintDesk(r); paintRuns(r); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
-      .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; });
+      .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }
   $('#cancelPythonRun').onclick=function(){ window.CPPY.cancel(); };
   $('#runQuotes').onclick=function(){

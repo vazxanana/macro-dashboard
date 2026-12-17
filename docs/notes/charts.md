@@ -1789,3 +1789,6 @@ shows recent activity. Ids and behaviour of every control are unchanged.
   so the sticky Run bar never covers a focused field; 44 px targets (folds, the CSV button, the brand link); `touch-action: manipulation`; tabular
   figures in tables and trade rows; `text-wrap: balance / pretty`; the card grid is a `role="tabpanel"` labelled by the active tab; reduced motion.
   Result: no text under 4.5 : 1, no unnamed control, no unlabelled field.
+- **Athos, round 2 (17 Dec 2026)**: the tab is in the address (`#tools`, `#challenge`, `#saved`, `#chart`, `#results`; Test / Setup has none), so a reload or a shared link
+  reopens it (`urlSync`, `fromHash`); Ctrl or ⌘ + Enter runs the test on the Test tab; the stat cards pulse while a test reads candles (`aria-busy`);
+  the trade list has All / Wins / Losses / Buys / Sells filters with a "Showing n of m" line. The smoke script opens the Test tab after a reload.
