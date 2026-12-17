@@ -42,6 +42,7 @@ def indicator(bars):
     return {"overlay":True,"plots":[{"title":"Mean","values":mean},{"title":"Upper","values":upper},{"title":"Lower","values":lower}]}`;
   await check('50,000-candle Python generator strategy',async()=>{let x=await CPPY.run(strategy,B);verify(x.length===50000&&x.some(v=>v===1)&&x.some(v=>v===-1),'Incorrect signals');const prefix=await CPPY.run(strategy,B.slice(0,12345));verify(prefix.every((v,i)=>v===x[i]),'Future-data dependence');});
   await check('50,000-candle three-plot rolling indicator',async()=>{let x=await CPPY.run(indicator,B,'indicator');verify(x.plots.length===3&&x.plots.every(p=>p.values.length===50000),'Plot shape');verify(x.plots[0].values[18]===null&&Number.isFinite(x.plots[0].values[19]),'Warmup');let y=await CPPY.run(indicator,B.slice(0,1000),'indicator');verify(y.plots.every((p,j)=>p.values.every((v,i)=>v===x.plots[j].values[i])),'Indicator prefix mismatch');});
+  await check('long pasted Python source executes without the old limit',async()=>{const code='# '+'x'.repeat(60000)+'\n'+strategy;let out=await CPPY.run(code,B.slice(0,1000));verify(out.length===1000,'Large source execution failed');});
   await check('wrong signal count',()=>reject('def signals(bars): return [0]','signals',/one value per candle/));
   await check('invalid signal value',()=>reject('def signals(bars): return [2]*len(bars)','signals',/-1, 0 or 1/));
   await check('infinite output generator bounded',()=>reject('def signals(bars):\n    while True: yield 1','signals',/one value per candle/));
