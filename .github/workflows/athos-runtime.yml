@@ -8,6 +8,8 @@ on:
       - 'assets/cp-strategy.js'
       - 'research/edge/prefix-audit.cjs'
       - 'scripts/tester-real-runtime.cjs'
+      - 'scripts/athos-opaque-runtime.cjs'
+      - 'cloudflare/src/python-worker-policy.mjs'
       - 'scripts/tester-performance.cjs'
       - '.github/workflows/athos-runtime.yml'
   workflow_dispatch:
@@ -35,5 +37,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/athos-runtime" --no-save --ignore-scripts playwright@1.55.0
           "$RUNNER_TEMP/athos-runtime/node_modules/.bin/playwright" install --with-deps chromium
       - run: node scripts/tester-real-runtime.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
+      - name: Experimental opaque-origin worker boundary
+        run: node scripts/athos-opaque-runtime.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
