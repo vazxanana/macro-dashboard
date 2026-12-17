@@ -1047,7 +1047,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
           </details>
 <details hidden data-tool-pane class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
-    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One completed higher-timeframe series per script, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
+    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One completed higher-timeframe series per script, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. One position at a time. Script-first uses declared orders; manual ATR and risk assumptions are opt-in. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
     <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
@@ -1753,7 +1753,7 @@ async function auditSignals(run,bars,options={}){
   }
   var pineText=$('#pineSource'),pineInfo=$('#pineInfo');
   function pineExecutionOptions(){var p=Number($('#pinePointValue').value);return {scriptFirst:$('#pineExecutionMode').value==='script',pointValue:Number.isFinite(p)&&p>0?p:undefined};}
-  function syncExecutionEngine(){var pine=$('#executionEngine').value==='pine',strict=pine&&pineExecutionOptions().scriptFirst;$('#pineSetupNote').hidden=$('#openPineFromSetup').hidden=!pine;$('#rule').closest('label').hidden=pine;$('#params').hidden=pine;$('#what').hidden=pine;$('#setup [data-section=exits]').hidden=strict;$('#setup [data-section=risk]').hidden=strict;$('#pineSetupNote').textContent=strict?'Script-controlled orders. Manual risk and exit assumptions are off.':'Pine source with explicit manual fallback and risk assumptions.';$('#run').textContent=pine?'Run Pine strategy':'Run the test';$('#terminalRun').textContent=pine?'Run Pine':'Run test';updateContext();}
+  function syncExecutionEngine(){var pine=$('#executionEngine').value==='pine',strict=pine&&pineExecutionOptions().scriptFirst;$('#pineSetupNote').hidden=$('#openPineFromSetup').hidden=!pine;$('#rule').closest('label').hidden=pine;$('#params').hidden=pine||isPy();$('#pybox').hidden=pine||!isPy();$('#what').hidden=pine;$('#setup [data-section=exits]').hidden=strict;$('#setup [data-section=risk]').hidden=strict;$('#pineSetupNote').textContent=strict?'Script-controlled orders. Manual risk and exit assumptions are off.':'Pine source with explicit manual fallback and risk assumptions.';$('#run').textContent=pine?'Run Pine strategy':'Run the test';$('#terminalRun').textContent=pine?'Run Pine':'Run test';updateContext();syncWhatIf();updateStale();}
   $('#executionEngine').onchange=syncExecutionEngine;$('#pineExecutionMode').onchange=syncExecutionEngine;$('#openPineFromSetup').onclick=function(){openTool('pineLab');};
   function setPine(code){pineText.value=code;pineText.dispatchEvent(new Event('input'));pineInfo.textContent='';$('#pinePlots').replaceChildren();}
   if(window.MS_SCRIPT)setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);
@@ -2059,8 +2059,8 @@ async function auditSignals(run,bars,options={}){
   function paintStatus(r, busy){
     var bar=$('#sbar'); bar.classList.toggle('busy',!!busy); $('#sbState').textContent=busy?'Reading candles…':(r?'Done':'Ready');
     if(!r)return; var B=r.bars, d=function(t){return new Date(t*1000).toISOString().slice(0,10);}, sp=r.spec||{};
-    $('#sbSeries').textContent=r.market+' · '+r.frame+' · '+((ST.RULES[sp.rule]||{}).name||'');
-    $('#sbData').textContent=B.length.toLocaleString('en-GB')+' candles · '+d(B[0].time)+' → '+d(B[B.length-1].time)+' · costs '+(sp.costPct==null?'—':sp.costPct+'%')+' · risk '+(sp.riskPct==null?'—':sp.riskPct+'%');
+    $('#sbSeries').textContent=r.market+' · '+r.frame+' · '+(r.scriptFirst?'Script-first Pine':((ST.RULES[sp.rule]||{}).name||''));
+    $('#sbData').textContent=B.length.toLocaleString('en-GB')+' candles · '+d(B[0].time)+' → '+d(B[B.length-1].time)+(r.scriptFirst?' · script-controlled risk; no workspace overrides':' · costs '+(sp.costPct==null?'—':sp.costPct+'%')+' · risk '+(sp.riskPct==null?'—':sp.riskPct+'%'));
     $('#sbRun').textContent=r.ms!=null?'run '+(r.ms/1000).toFixed(1)+' s':'';
     var lastT=B[B.length-1].time, ageS=Math.max(0,Date.now()/1000-lastT), tfS=(ST.TF_SEC&&ST.TF_SEC[r.frame])||3600, old=ageS>Math.max(4*tfS,7200);
     var age=ageS<5400?Math.round(ageS/60)+' min':ageS<172800?(ageS/3600).toFixed(1)+' h':(ageS/86400).toFixed(1)+' d';
@@ -2079,7 +2079,7 @@ async function auditSignals(run,bars,options={}){
   var wiTimer=null;
   function runSoon(n){ clearTimeout(wiTimer); wiTimer=setTimeout(function(){ if($('#run').disabled){ if((n||0)<40)runSoon((n||0)+1); return; } $('#run').click(); }, n?400:600); }
   function syncWhatIf(){
-    WI.forEach(function(w){var e=$('#'+w[0]), r=$('#wr-'+w[0]), v=$('#wv-'+w[0]); if(!e||!r)return; var x=+e.value||+r.min; r.value=x; r.disabled=!!e.disabled; v.textContent=x.toFixed(w[0]==='riskPct'?2:1)+w[2];});
+    WI.forEach(function(w){var e=$('#'+w[0]), r=$('#wr-'+w[0]), v=$('#wv-'+w[0]); if(!e||!r)return; var x=+e.value||+r.min; r.value=x; r.disabled=!!e.disabled||($('#executionEngine').value==='pine'&&pineExecutionOptions().scriptFirst); v.textContent=x.toFixed(w[0]==='riskPct'?2:1)+w[2];});
   }
   // Honest states (17 Dec 2026, from the owner's financial-dashboard spec): a result says when it is out of date, a failed run keeps the last
   // good result and says why, and every figure's source and time are on the page.
@@ -2963,6 +2963,7 @@ async function auditSignals(run,bars,options={}){
     });
   }
   $('#quickSaveSetup').onclick=function(){
+    if($('#executionEngine').value==='pine'){openTool('pineLab',true);$('#pineQuickSave').click();return;}
     if(writing)return;
     var update=!!editing&&window.confirm('Save a new version of “'+editing.name+'”? Cancel to save a separate strategy.');
     if(!update){
