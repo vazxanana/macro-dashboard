@@ -936,7 +936,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
           <p class="meta" id="aiState" role="status">Checking available engines…</p>
           <button type="button" class="btn" id="setupModel" hidden>Set up on-device AI</button>
-          <label class="fl"><span>Strategy idea</span><textarea id="idea" rows="4" maxlength="1500" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
+          <label class="fl"><span>Strategy idea</span><textarea id="idea" rows="4" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
           <button class="btn" id="draft" type="button" disabled>Generate draft</button>
           <button class="btn" id="discard" type="button" hidden>Discard</button>
           <p class="meta" id="preview" role="status"></p>
@@ -947,8 +947,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <p class="meta">Server AI drafts code for review, not automatic execution. Do not include credentials or personal data. Existing source is shared only with explicit approval.</p>
             <div class="row2"><label class="fl">Operation<select id="aiOperation"><option value="generate">Generate</option><option value="modify">Modify</option><option value="debug">Debug</option><option value="convert">Convert</option><option value="review">Review</option></select></label>
             <label class="fl">Target<select id="aiTarget"><option value="python:strategy">Python strategy</option><option value="python:indicator">Python indicator</option><option value="pine:strategy">Pine strategy</option><option value="pine:indicator">Pine indicator</option></select></label></div>
-            <label class="fl">Instructions<textarea id="aiInstructions" rows="4" maxlength="4000"></textarea></label>
-            <label class="fl">Existing source (for edit, debug, convert, review)<textarea id="aiExisting" rows="5" maxlength="20000" spellcheck="false"></textarea></label>
+            <label class="fl">Instructions<textarea id="aiInstructions" rows="4"></textarea></label>
+            <label class="fl">Existing source (for edit, debug, convert, review)<textarea id="aiExisting" rows="5" spellcheck="false"></textarea></label>
             <button class="btn" type="button" id="aiReadPython">Copy Python editor</button><button class="btn" type="button" id="aiReadPine">Copy Pine editor</button>
             <label class="fl"><span><input type="checkbox" id="aiShare"> I agree to send the existing source to the configured AI provider.</span></label>
             <button class="btn" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button>
@@ -978,7 +978,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One completed higher-timeframe series per script, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
-    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · local simulation</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
+    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
     <button type="button" id="pineRun" class="btn pri">Run Pine</button>
     <p id="pineInfo" role="status" class="meta"></p>
 <details class="work-section" id="pineTune">
@@ -998,7 +998,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
   </details>
 <details hidden data-tool-pane class="work-section" id="pythonIndicator"><summary>Python indicator editor</summary>
       <p class="meta">Use only independently reviewed code. The worker is not a security sandbox. Indicator results do not change strategy results.</p>
-      <label class="fl">Python indicator source<textarea id="pyIndSource" rows="12" maxlength="20000" spellcheck="false">def indicator(bars):
+      <label class="fl">Python indicator source<textarea id="pyIndSource" rows="12" spellcheck="false">def indicator(bars):
     return {"overlay": True, "plots": [{"title": "Close", "values": [b["close"] for b in bars]}]}</textarea></label>
       <label class="fl"><span><input type="checkbox" id="pyIndTrust"> I independently reviewed and trust this exact code.</span></label>
       <button class="btn" type="button" id="pyIndRun">Run indicator</button><button class="btn" type="button" id="pyIndCancel" hidden>Cancel indicator</button>
@@ -1006,7 +1006,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     </details>
 <details hidden data-tool-pane class="work-section" id="indicatorEditor"><summary>Indicator editor · Pine subset</summary>
     <p class="meta">Two plots using ta.ema or ta.sma on close. The first crossing above the second signals long, crossing below signals short. Uses Edge Lab averages and the current risk settings. Only complete UTC intervals count. Unsupported statements are rejected.</p>
-    <textarea id="plotSource" rows="4" maxlength="1500" aria-label="Indicator source">//@version=6
+    <textarea id="plotSource" rows="4" aria-label="Indicator source">//@version=6
 indicator("Trend pair", overlay=true)
 plot(ta.ema(close, 9))
 plot(ta.sma(close, 21))</textarea>
@@ -1642,7 +1642,7 @@ async function auditSignals(run,bars,options={}){
   }
   function pineBacktest(source,bars,settings,parser,baseSec,external){
     if(!parser)throw Error('Pine engine unavailable. Reload the page.');
-    if(!source.trim()||source.length>20000)throw Error('Use 1–20,000 characters.');
+    if(!source.trim())throw Error('Enter Pine source first.');if(source.length>1000000)throw Error('Local execution supports up to 1,000,000 characters. Your editor text is unchanged.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
     if(/\b(?:volume\b|strategy\.(?:risk\.|order\s*\()|pyramiding\s*=|process_orders_on_close\s*=)/.test(code))throw Error('External series, volume, pyramiding and advanced order settings are unsupported.');
@@ -1683,8 +1683,8 @@ async function auditSignals(run,bars,options={}){
   $('#pineRSI').onclick=function(){setPine('//@version=5\nindicator("Relative strength", overlay=false)\nperiod = input.int(14, "Period")\nplot(ta.rsi(close, period), "RSI")');};
   $('#pineFile').onchange=async function(){
     var f=this.files[0];this.value='';if(!f)return;
-    if(f.size>80000){pineInfo.textContent='File too large.';return;}
-    try{var source=await f.text();if(source.length>20000)throw Error('Maximum 20,000 characters.');setPine(source);}catch(e){pineInfo.textContent=e.message;}
+    if(f.size>4000000){pineInfo.textContent='Import files up to 4 MB; pasted editor text is not truncated.';return;}
+    try{var source=await f.text();setPine(source);}catch(e){pineInfo.textContent=e.message;}
   };
   $('#pineDownload').onclick=function(){
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pineText.value],{type:'text/plain'}));a.download='edge-lab.pine';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
@@ -2598,7 +2598,7 @@ async function auditSignals(run,bars,options={}){
       var request={action:'aiCode',operation:operation,language:target[0],kind:target[1],prompt:prompt};
       if(operation!=='generate'){request.source=source;request.shareSource=true;}
       var reply=await api(request);if(epoch!==aiEpoch)return;
-      if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>20000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
+      if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
       $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.';
       $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';
@@ -2653,7 +2653,7 @@ async function auditSignals(run,bars,options={}){
     try{
       var r=await api({action:'aiCode',operation:'debug',language:'pine',kind:d.kind,prompt:'Repair this script for Athos Pine subset. Preserve its intended logic. Synthetic fixture error: '+error,source:d.code,shareSource:true});
       if(epoch!==aiEpoch||aiProposal!==d)return;
-      if(r.requiresReview!==true||r.language!=='pine'||r.kind!==d.kind||r.operation!=='debug'||typeof r.code!=='string'||!r.code.trim()||r.code.length>20000)throw Error('Invalid repair response.');
+      if(r.requiresReview!==true||r.language!=='pine'||r.kind!==d.kind||r.operation!=='debug'||typeof r.code!=='string'||!r.code.trim()||r.code.length>1000000)throw Error('Invalid repair response.');
       aiProposal=r;$('#aiCodePreview').value=r.code;$('#aiCodeStatus').textContent=String(r.explanation||'')+' · Repaired draft requires review.';
       $('#aiVerify').hidden=!r.provider;showPineCheck(r);
       // No automatic retry, no application to the editor, and no live orders.
