@@ -125,11 +125,21 @@
       if (first.t === 'id' && first.v === 'while') return { k: 'while', c: P(T.slice(1)).expr(), body: [], ln: ln };
       if (first.t === 'id' && first.v === 'switch') return {k:'switch',selector:T.length>1?P(T.slice(1)).expr():null,arms:[],ln:ln};
       if(first.t==='id'&&first.v==='type'){if(T.length!==2||T[1].t!=='id')throw fail('Expected type name',ln);return {k:'type',name:T[1].v,fields:[],ln:ln};}
-      if (first.t === 'id' && (first.v === 'import' || first.v === 'method' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
+      if(first.t==='id'&&first.v==='enum'){if(T.length!==2||T[1].t!=='id')throw fail('Expected enum name',ln);return {k:'enum',name:T[1].v,members:[],ln:ln};}
+      if (first.t === 'id' && (first.v === 'import' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
       var q = topAssign(T);
       if (q > 0) {
         var op = T[q].v, L0 = T.slice(0, q), R = T.slice(q + 1);
-        if (op === '=>') { if (L0.length < 3 || L0[1].v !== '(') throw fail('A function is written name(a, b) => expression', ln); var ps = L0.slice(2, -1).filter(function (t) { return t.t === 'id' && !PINE_TYPES[t.v]; }).map(function (t) { return t.v; }); return { k: 'fn', name: L0[0].v, params: ps, e: R.length ? P(R).expr() : null, body: [], ln: ln }; }
+        if(op==='=>'){
+          var method=L0[0].v==='method';if(method)L0=L0.slice(1);
+          if(L0.length<3||L0[0].t!=='id'||L0[1].v!=='('||L0[L0.length-1].v!==')')throw fail('A function is written name(a, b) => expression',ln);
+          var args=L0.slice(2,-1),groups=[],part=[],depth=0,angle=0;
+          for(var token of args){if(token.v===','&&!depth&&!angle){groups.push(part);part=[];continue;}part.push(token);if(token.v==='('||token.v==='[')depth++;else if(token.v===')'||token.v===']')depth--;else if(!depth&&token.v==='<'&&part.some(t=>['array','map','matrix'].includes(t.v))&&!part.some(t=>t.v==='='))angle++;else if(!depth&&token.v==='>'&&angle)angle--;}
+          if(part.length)groups.push(part);var parameters=groups.map(function(group){var eq=topAssign(group),lhs=eq<0?group:group.slice(0,eq),name=lhs[lhs.length-1];if(!name||name.t!=='id'||lhs.some(t=>t.t!=='id'&&!['<','>',','].includes(t.v)))throw fail('Invalid function parameter',ln);var type=lhs.slice(0,-1).map(t=>t.v).filter(v=>!['series','simple','const','input'].includes(v)).join('');return {name:name.v,type:type||null,defaultValue:eq<0?null:P(group.slice(eq+1)).expr()};});
+          if(new Set(parameters.map(p=>p.name)).size!==parameters.length)throw fail('Duplicate parameter name',ln);
+          if(method&&(!parameters.length||!parameters[0].type||parameters[0].defaultValue))throw fail('Method requires an explicitly typed receiver',ln);
+          return {k:'fn',name:L0[0].v,params:parameters.map(p=>p.name),parameters,methodType:method?parameters[0].type:null,e:R.length?P(R).expr():null,body:[],ln:ln};
+        }
         if (R.length && R[0].t === 'id' && (['switch','if','for','while'].includes(R[0].v))){
           var target;
           if(L0[0].v==='['){
@@ -157,6 +167,11 @@
       while (pos < lines.length && lines[pos].ind >= ind) {
         if (lines[pos].ind > ind) throw fail('Unexpected indentation', lines[pos].ln);
         var s = stmt(lines[pos]); pos++;
+        if(s.k==='enum'){
+          if(ind!==0)throw fail('Enum declarations must be top-level',s.ln);
+          while(pos<lines.length&&lines[pos].ind===ind+1){var line=lines[pos++],ft=line.toks;if(ft[0].t!=='id'||(ft.length!==1&&(ft.length!==3||ft[1].v!=='='||ft[2].t!=='str'))||s.members.some(m=>m.name===ft[0].v))throw fail('Expected unique enum member with optional string title',line.ln);s.members.push({name:ft[0].v,title:ft.length===3?ft[2].v:ft[0].v});}
+          if(!s.members.length||s.members.length>128)throw fail('Enum requires 1–128 members',s.ln);
+        }
         if(s.k==='type'){
           if(ind!==0)throw fail('Type declarations must be top-level',s.ln);
           while(pos<lines.length&&lines[pos].ind===ind+1){var line=lines[pos++],ft=line.toks,eq=topAssign(ft),lhs=eq<0?ft:ft.slice(0,eq);if(lhs.length!==2||lhs.some(t=>t.t!=='id')||s.fields.some(f=>f.name===lhs[1].v))throw fail('Expected unique typed field',line.ln);s.fields.push({type:lhs[0].v,name:lhs[1].v,e:eq<0?null:P(ft.slice(eq+1)).expr()});}
@@ -351,7 +366,7 @@
       return Math.floor(now/(sec*1000))*sec*1000+(end?sec*1000:0);
     }
     var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [], historicalAlerts: [] }, plotOf = {}, hlineOf = {}, ignored = {};
-    var G = Object.create(null), fns = Object.create(null), types=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
+    var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     var S = function (node, key) { var id = path + '/' + node.id + (key || ''); return sites[id] || (sites[id] = {}); };
     var num = function (v) { return isNum(v) ? v : null; };
     var arg = function (c, i, name, env, def) { if (c.args[i] !== undefined) return ev(c.args[i], env); if (name && c.named[name] !== undefined) return ev(c.named[name], env); return def; };
@@ -459,7 +474,7 @@
     function lookup(name, env, node) {
       for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) return e.v[name];
       if (Object.prototype.hasOwnProperty.call(G, name)) return G[name].v;
-      if(name.includes('.')){var parts=name.split('.'),root=parts.shift(),obj;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,root)){obj=e.v[root];break;}if(obj===undefined&&Object.prototype.hasOwnProperty.call(G,root))obj=G[root].v;if(obj&&obj.udt){for(var field of parts){if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,node.ln);obj=obj.fields[field];}return obj;}}
+      if(name.includes('.')){var parts=name.split('.'),root=parts.shift(),obj;if(enums[root]&&parts.length===1&&Object.prototype.hasOwnProperty.call(enums[root],parts[0]))return enums[root][parts[0]];for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,root)){obj=e.v[root];break;}if(obj===undefined&&Object.prototype.hasOwnProperty.call(G,root))obj=G[root].v;if(obj&&obj.udt){for(var field of parts){if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,node.ln);obj=obj.fields[field];}return obj;}}
       var s = src0(name); if (s !== undefined) return s;
       if (name.indexOf('color.') === 0 && COLORS[name.slice(6)]) return COLORS[name.slice(6)];
       if (name === 'ta.tr') return ta('tr', null, env, node); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
@@ -489,7 +504,7 @@
     }
     function collection(f,c,a){
       const limit=10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
-      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&!(v&&v.udt))throw fail('Unsupported collection value',c.ln);return v;};
+      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&!(v&&(v.udt||v.enumType)))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
       const kind=f.split('.')[0],op=f.split('.')[1];
       if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
@@ -505,6 +520,13 @@
       if(kind==='matrix'){const ix=()=>integer(a(1),0,q.rows-1)*q.cols+integer(a(2),0,q.cols-1);switch(op){case 'rows':return q.rows;case 'columns':return q.cols;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(3));return null;case 'fill':charge(v.length);v.fill(scalar(a(1)));return null;case 'copy':charge(v.length);return {...q,v:v.slice()};}}
       throw fail(f+' is not supported',c.ln);
     }
+    function typeMatches(value,type){if(!type||value===null)return true;if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type);}
+    function invoke(fn,c,env,receiver){
+      var loc={v:Object.create(null),up:null},shift=receiver===undefined?0:1,params=fn.parameters||fn.params.map(name=>({name,type:null,defaultValue:null})),keep=path;
+      if(c.args.length>params.length-shift||Object.keys(c.named).some(k=>!params.slice(shift).some(p=>p.name===k)))throw fail('Invalid arguments for '+fn.name,c.ln);
+      params.forEach(function(p,i){var j=i-shift,value;if(j<0)value=receiver;else if(c.args[j]!==undefined){if(c.named[p.name]!==undefined)throw fail('Duplicate argument '+p.name,c.ln);value=ev(c.args[j],env);}else if(c.named[p.name]!==undefined)value=ev(c.named[p.name],env);else if(p.defaultValue)value=ev(p.defaultValue,loc);else throw fail('Missing argument '+p.name,c.ln);if(!typeMatches(value,p.type))throw fail('Argument '+p.name+' requires '+p.type,c.ln);loc.v[p.name]=value;});
+      path=keep+'/'+c.id;try{return fn.e?ev(fn.e,loc):run(fn.body,loc,true);}finally{path=keep;}
+    }
     function call(c, env) {
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
       if(f==='astraea_htf_array'){var row=a(0);if(!Array.isArray(row))throw fail('Missing lower timeframe data',c.ln);steps+=row.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:row.slice()};}
@@ -512,12 +534,13 @@
       if(f&&/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(f)){
         var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
         if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
+        if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodFn=methods[receiverType+'.'+method[1]];if(methodFn)return invoke(methodFn,c,env,receiver);}
         if(receiver&&receiver.collection)return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
       }
       if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];fields[field.name]=a(i,field.name,field.e?ev(field.e,env):null);}return {udt:type.name,fields};}
       if(f&&f.endsWith('.copy')){var obj=lookup(f.slice(0,-5),env,c);if(obj&&obj.udt)return {udt:obj.udt,fields:Object.assign(Object.create(null),obj.fields)};}
       if (f == null) throw fail('This cannot be called', c.ln);
-      if (fns[f]) { var fn = fns[f], loc = { v: {}, up: null }, keep = path; fn.params.forEach(function (pn, i) { loc.v[pn] = c.args[i] === undefined ? (c.named[pn] === undefined ? null : ev(c.named[pn], env)) : ev(c.args[i], env); }); path = path + '/' + c.id; var r = fn.e ? ev(fn.e, loc) : run(fn.body, loc, true); path = keep; return r; }
+      if (fns[f]) return invoke(fns[f],c,env);
       if (f.indexOf('ta.') === 0) return ta(f.slice(3), c, env, c);
       if (PINE_ALIAS[f]) return ta(f, c, env, c);
       if (f.indexOf('math.') === 0) { var mf = f.slice(5), x = a(0);
@@ -539,7 +562,7 @@
         case 'max': case 'min': { var v5 = c.args.map(function (q) { return ev(q, env); }); return v5.some(function (q) { return !isNum(q); }) ? null : Math[f].apply(null, v5); }
         case 'pow': return Math.pow(a(0), a(1)); case 'round': return isNum(a(0)) ? Math.round(a(0)) : null;
         case 'int': { var v6 = a(0); return isNum(v6) ? Math.trunc(v6) : null; } case 'float': return a(0); case 'bool': return !!a(0);
-        case 'str.tostring': case 'tostring': {if(c.args.length>1||c.named.format!==undefined)throw fail('Formatted str.tostring is not supported yet',c.ln);return a(0)==null?'NaN':String(a(0));}
+        case 'str.tostring': case 'tostring': {if(c.args.length>1||c.named.format!==undefined)throw fail('Formatted str.tostring is not supported yet',c.ln);var value=a(0);return value==null?'NaN':value.enumType?value.title:String(value);}
         case 'str.length': return typeof a(0)==='string'?a(0).length:null;
         case 'str.lower': return typeof a(0)==='string'?a(0).toLowerCase():null;
         case 'str.upper': return typeof a(0)==='string'?a(0).toUpperCase():null;
@@ -629,7 +652,8 @@
         switch (s.k) {
           case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}last=conditionalAssign(s.target,result,env,s.ln,s);break;}
           case 'type': types[s.name]=s;break;
-          case 'fn': fns[s.name] = s; break;
+          case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
+          case 'fn': if(s.methodType){var key=s.methodType.split('<')[0]+'.'+s.name;if(methods[key]&&methods[key]!==s)throw fail('Method overload is not supported: '+s.name,s.ln);methods[key]=s;}else{if(fns[s.name]&&fns[s.name]!==s)throw fail('Function overload is not supported: '+s.name,s.ln);fns[s.name]=s;}break;
           case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=ev(s.e,env);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, init: false }); if (!s.isVar || !g.init) { g.v = ev(s.e, env); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = tv[q]; else { (G[nm] || (G[nm] = { v: null, hist: [] })).v = tv[q] === undefined ? null : tv[q]; } }); break; }
