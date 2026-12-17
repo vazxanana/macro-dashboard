@@ -1803,3 +1803,6 @@ shows recent activity. Ids and behaviour of every control are unchanged.
   groups are "What to test", "Rule", "Exits", "Costs and risk" (no heading repeats its first label); a 180 ms fade-and-rise when a tab changes and 220 ms
   when a run lands (opacity and transform only, off under reduced motion); Home / End on the tab bar. Kept on purpose: the win-rate gauge (the owner's
   reference look), the candle colours (the marks and signs carry the direction, not colour alone).
+- **Athos, round 6: the first run (17 Dec 2026)**: the empty chart box is "Pick a starting point": four one-click presets (Gold 1 hour with two averages, Nasdaq 100 15 minutes with
+  RSI, EUR/USD 1 hour with a breakout, Gold 15 minutes with a sweep) set the market, timeframe and rule, then run the test (`PRESETS`). Before the first run the series
+  says "No test yet", the stat figures show only dashes, and the strip is hidden on a phone until a test has run (`.ran`).

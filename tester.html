@@ -367,6 +367,19 @@
     @keyframes atIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .lab #out.fresh { animation: atIn 220ms cubic-bezier(.22, 1, .36, 1); }
   }
+
+  /* first run (17 Dec 2026): a starting point instead of an empty box */
+  .lab #priceDesk .start { padding: 24px 8px; max-width: 640px; margin: 0 auto; text-align: left; }
+  .lab #priceDesk .start h3 { margin: 0 0 6px; font: 600 18px var(--sans); color: var(--lab-ink); }
+  .lab #priceDesk .start p { margin: 0 0 16px; color: var(--lab-dim); }
+  .lab .st-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .lab .st-b { display: grid; gap: 3px; text-align: left; min-height: 64px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--lab-line); background: var(--lab-tile); color: var(--lab-ink); cursor: pointer; }
+  .lab .st-b b { font: 600 14px var(--sans); } .lab .st-b small { color: var(--lab-dim); font: 400 12.5px var(--sans); }
+  .lab .st-b:hover { border-color: var(--lab-acc); } .lab .st-b:focus-visible { outline: 2px solid var(--lab-acc-hi); outline-offset: 2px; }
+  .lab .kpi .pv { min-height: 1.3em; }
+  .lab #studio #priceDesk .start p { color: var(--lab-dim); }
+  .lab #studio #priceDesk .start h3 { color: var(--lab-ink); }
+  @media (max-width: 700px) { .lab .kpis:not(.ran) { display: none; } }
 </style>
 </head>
 <body class="lab">
@@ -404,7 +417,7 @@
       </nav>
     </div>
     <p class="lead" id="lead" data-tab="test" role="status"></p>
-    <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-ret"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-win"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-pf"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-dd"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Worst fall</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div></section>
+    <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-ret"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-win"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-pf"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-dd"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Worst fall</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div></section>
     <section class="runs" id="runs" data-tab="test" aria-label="Recent runs"><h2>Recent runs</h2><div class="rl" id="runList"></div></section>
     <div class="grid" id="athosGrid" role="tabpanel" aria-labelledby="tab-test">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
@@ -454,9 +467,9 @@
         </div>
       </section>
       <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
-  <div class="deskTitle"><strong>Market replay</strong><span id="seriesName">Last completed test</span></div>
+  <div class="deskTitle"><strong>Market replay</strong><span id="seriesName">No test yet</span></div>
   <div class="deskMetrics" id="deskMetrics"><span>Trades <b>—</b></span><span>Return <b>—</b></span><span>Win rate <b>—</b></span><span>Drawdown <b>—</b></span></div>
-  <div id="priceDesk">Run a test to inspect candles, entries and exits.</div>
+  <div id="priceDesk"><div class="start"><h3>Pick a starting point</h3><p>One click sets the market, timeframe and rule, then runs the test. You can change anything afterwards.</p><div class="st-g"><button type="button" class="st-b" data-preset="0"><b>Gold · 1 hour</b><small>Two averages cross</small></button><button type="button" class="st-b" data-preset="1"><b>Nasdaq 100 · 15 min</b><small>RSI back from an extreme</small></button><button type="button" class="st-b" data-preset="2"><b>EUR/USD · 1 hour</b><small>Breakout of the last N highs and lows</small></button><button type="button" class="st-b" data-preset="3"><b>Gold · 15 min</b><small>Liquidity sweep and reclaim</small></button></div></div></div>
   <div id="deskInfo" class="meta"></div>
   <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
 </section>
@@ -1123,6 +1136,7 @@ plot(ta.sma(close, 21))</textarea>
     L.querySelectorAll('.rn').forEach(function(b){b.onclick=function(){var r=RUNS[+b.dataset.i]; last=r; render(r); wireTradeFilters(); paintDesk(r); if(r.account)bindReturns(r.account.curve,r.bars); paintRuns(r); athosGo('test','results');};});
   }
   function paintKpis(r){
+    $('#kpis').classList.add('ran');
     var a=r.stats||{}, A=r.account, f=function(v,d){return v==null||!isFinite(v)?'—':v.toFixed(d);}, sg=function(v,d){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);};
     var set=function(id,v,pv,dl,cls){var c=document.getElementById(id); c.querySelector('[data-r=v]').textContent=v; c.querySelector('[data-r=pv]').textContent=pv; var d=c.querySelector('[data-r=dl]'); d.textContent=dl||''; d.className='dl'+(cls?' '+cls:'');};
     set('k-n',a.n==null?'—':String(a.n),(a.wins||0)+' won');
@@ -1234,6 +1248,10 @@ plot(ta.sma(close, 21))</textarea>
     if(urlSync){try{history.replaceState(null,'',tab==='test'?(subNow==='setup'?location.pathname+location.search:'#'+subNow):'#'+tab);}catch(e){}}
     if(!noScroll&&phone.matches)window.scrollTo({top:Math.max(0,$('#athosTabs').getBoundingClientRect().top+window.scrollY-8)});
   }
+  var PRESETS=[['xau','1h','cross'],['nas100','15m','rsi'],['eurusd','1h','donch'],['xau','15m','sweep']];
+  document.querySelectorAll('[data-preset]').forEach(function(b){b.onclick=function(){
+    var q=PRESETS[+b.dataset.preset]; $('#mkt').value=q[0]; $('#tf').value=q[1]; $('#rule').value=q[2];
+    $('#rule').dispatchEvent(new Event('change')); $('#run').click(); }; });
   window.athosGo=athosGo;
   document.addEventListener('keydown',function(e){ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){var b=$('#run'); if(b&&!b.disabled&&tabNow==='test'){e.preventDefault(); b.click();}} });
   document.querySelectorAll('.at-main [role=tab]').forEach(function(b,i,all){
