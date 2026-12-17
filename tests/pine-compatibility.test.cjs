@@ -47,3 +47,26 @@ test('DXY adapter accepts only supplied actual comparison bars',()=>{
  const ext=bars(0,12,3600),p=HTF.prepare(source,B,MS,900,{'dxy:3600':ext});const q=MS.run('pine',p.source,B,{externalSeries:p.externalSeries});
  assert.equal(q.plots[0].v[2],null);assert.equal(q.plots[0].v[3],ext[0].close);
 });
+
+test('Pine v6 conditional declarations, tuple results and reassignment',()=>{
+ const B=bars(0,10,60);
+ const code='//@version=6\nindicator("Conditional")\nx = if bar_index == 0\n    10\nelse if bar_index == 1\n    20\nelse\n    30\n[a,b] = switch bar_index % 2\n    0 => [high,low]\n    => [low,high]\n[c,d] = if bar_index % 2 == 0\n    [high,low]\nelse\n    [low,high]\nvar float first = if close > 0\n    close\nelse\n    0.0\nfloat z = na\nz := if bar_index > 1\n    close\nplot(x)\nplot(a)\nplot(b)\nplot(c)\nplot(d)\nplot(first)\nplot(z)';
+ const q=MS.run('pine',code,B).plots.map(p=>p.v);
+ assert.deepEqual(q[0],[10,20,30,30,30,30,30,30,30,30]);
+ assert.deepEqual(q[1],B.map((b,i)=>i%2?b.low:b.high));
+ assert.deepEqual(q[2],B.map((b,i)=>i%2?b.high:b.low));
+ assert.deepEqual(q[3],q[1]);assert.deepEqual(q[4],q[2]);
+ assert.deepEqual(q[5],B.map(()=>B[0].close));
+ assert.deepEqual(q[6],B.map((b,i)=>i>1?b.close:null));
+ const short=MS.run('pine',code,B.slice(0,5)).plots.map(p=>p.v);
+ assert.deepEqual(short,q.map(v=>v.slice(0,5)));
+});
+
+test('Pine v6 loops return the last completed iteration, support break/continue and dynamic boundaries',()=>{
+ const B=bars(0,5,60);
+ const code='//@version=6\nindicator("Loops")\na = array.from(1,2,3,4,5)\ns = 0\nv = for [i,x] in a\n    if i == 1\n        continue\n    if i == 4\n        break\n    s += x\n    s\nlimit = 3\nz = for j = 0 to limit\n    limit := 1\n    j\nk = 0\nw = while k < 3\n    k += 1\n    k\nplot(v)\nplot(z)\nplot(w)';
+ const q=MS.run('pine',code,B).plots.map(p=>p.v);
+ assert.deepEqual(q,[B.map(()=>8),B.map(()=>1),B.map(()=>3)]);
+ assert.deepEqual(MS.run('pine',code.replace('version=6','version=5'),B).plots[1].v,B.map(()=>3));
+ assert.throws(()=>MS.run('pine','//@version=6\nindicator("Invalid")\nbreak\nplot(close)',B),/only valid inside a loop/);
+});
