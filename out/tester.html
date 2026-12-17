@@ -1122,7 +1122,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/ms-script.js?v=0840a593e2"></script>
 <script src="/assets/cp-strategy.js?v=04b392a6cc"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
-<script src="/assets/cp-quant-schema.js?v=8807396c9a"></script>
+<script src="/assets/cp-quant-schema.js?v=d7774d1d73"></script>
 <script src="/assets/py-run.js?v=5953ce76e9" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=3657002144" defer></script>
 <script>
@@ -2973,14 +2973,15 @@ async function auditSignals(run,bars,options={}){
       try{
         var plan=await api({action:'hyperionPlan',prompt:$('#hyperionPrompt').value}); refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
-        if(plan.reply){var bubble=document.createElement('article');bubble.textContent=plan.reply;$('#hyperionNotes').append(bubble);}
-        if(!plan.actions.length){status.textContent='Ready';$('#hyperionPrompt').value='';return;}
+        function showReply(){if(plan.reply){var bubble=document.createElement('article');bubble.textContent=plan.reply;$('#hyperionNotes').append(bubble);}}
+        if(!plan.actions.length){showReply();status.textContent='Ready';$('#hyperionPrompt').value='';return;}
         status.textContent='Executing validated plan…';
         var changes=plan.actions.filter(function(a){return ['chart','focus','note','riskWidget'].includes(a.type);});
         if(changes.length){state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,changes)});render();}
+        showReply();
         for(var a of plan.actions){
           if(cancelled)throw Error('Remaining actions cancelled. Previously saved or dispatched actions are unchanged.');
-          if(a.type==='analyseResults'){analyseCompleted();continue;}
+          if(a.type==='analyseResults'){if(plan.actions.some(function(x){return x.type==='backtest'||x.type==='optimise';})) {var note=document.createElement('article');note.textContent='Analysis requires the completed new run. Ask to analyse results once the tester finishes.';$('#hyperionNotes').append(note);continue;}analyseCompleted();continue;}
           if(a.type==='backtest'||a.type==='optimise'){
             var b=$(a.type==='backtest'?'#run':'#optRun');
             if(!b||b.disabled)throw Error('The selected tool is unavailable or busy.');
