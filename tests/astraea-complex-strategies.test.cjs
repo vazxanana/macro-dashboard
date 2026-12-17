@@ -105,3 +105,13 @@ test('Pine UDT object copies and array references',()=>{
  const source='indicator("Objects")\ntype State\n    float value = 1.0\nvar State original=State.new()\nvar array<State> objects=array.new<State>(0)\nif bar_index == 0\n    array.push(objects,original)\nState alias=array.get(objects,0)\nalias.value += 1\nState duplicate=alias.copy()\nduplicate.value += 10\nplot(original.value)\nplot(duplicate.value)';
  const q=run(source,bars.slice(0,30));assert.deepEqual(q.plots[0].v,Array.from({length:30},(_,i)=>i+2));assert.deepEqual(q.plots[1].v,q.plots[0].v.map(x=>x+10));
 });
+
+test('version-pinned Pine libraries expose only exported functions with isolated helper names',()=>{
+ const B=bars.slice(0,30),source='indicator("Libraries")\nimport Owner/MathLib/2 as lib\nplot(lib.double(close))';
+ const library='//@version=6\nlibrary("MathLib")\nhelper(float x) => x*2\nexport double(float x) => helper(x)';
+ assert.throws(()=>P.run('pine',source,B),/requires its exact version source/);
+ const opts={librarySources:{'Owner/MathLib/2':library}};
+ const q=P.run('pine',source,B,opts);assert.deepEqual(q.plots[0].v,B.map(b=>b.close*2));
+ assert.throws(()=>P.run('pine',source.replace('lib.double','lib.helper'),B,opts),/export not found/);
+ assert.throws(()=>P.run('pine',source.replace('/2 as','/3 as'),B,opts),/requires its exact version source/);
+});
