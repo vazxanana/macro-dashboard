@@ -176,7 +176,7 @@ async function handle(req, res, d = {}) {
     }
     // Pine is source-only, private to this account, and never evaluated on the server.
     if (b.action === 'pineList' || b.action === 'pineHistory' || b.action === 'pineSave') {
-      const index = (records) => records.map(({id,name,at,revision}) => ({id,name,at,revision}));
+      const index = (records) => records.map(({id,name,at,revision,spec}) => ({id,name,at,revision,kind:/\bstrategy\s*\(/.test(spec?.source||'')?'strategy':'script'}));
       if (b.action !== 'pineSave') {
         const records = (await read()).pine || [];
         if (b.action === 'pineList') return res.status(200).json({scripts:index(records)});
