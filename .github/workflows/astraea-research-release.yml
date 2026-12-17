@@ -5,6 +5,7 @@ on:
     paths-ignore: ['out/**']
 permissions:
   contents: write
+  pull-requests: write
 concurrency:
   group: astraea-research-release
   cancel-in-progress: true
@@ -88,3 +89,16 @@ jobs:
             git commit -m "Synchronise validated Astraea build assets"
           fi
           git push origin HEAD:refs/heads/codex/astraea-research-release-1217
+      - name: Merge validated release into production if production has not advanced
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin +refs/heads/claude/relaxed-albattani-8c6aky:refs/remotes/origin/claude/relaxed-albattani-8c6aky
+          if ! git merge-base --is-ancestor refs/remotes/origin/claude/relaxed-albattani-8c6aky HEAD; then
+            echo "::error::Production changed during validation; re-integrate before merging."
+            exit 1
+          fi
+          # Normal PR merge only: never force-push, bypass branch protections or overwrite a concurrent change.
+          gh pr merge 1804 --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$(git rev-parse HEAD)"
