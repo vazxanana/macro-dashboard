@@ -27,3 +27,13 @@ test('reference records distinguish local subset from upstream language and secu
  assert.match(by('runtime'),/production sandbox parity must be independently verified/);
  assert.match(by('workspace'),/not persistent training/);
 });
+
+test('plain BOS request returns an actual causal Pine indicator, advanced requests do not use fixed template',()=>{
+ const G=require('../api/_astraea-generation'),P=require('../assets/ms-script');
+ const d=G.template('make a indicator that mark up break of structure on pine','pine','indicator');
+ assert.ok(d&&d.requiresReview);assert.equal(G.template('make a BOS indicator with three timeframes','pine','indicator'),null);
+ const B=Array.from({length:300},(_,i)=>{let c=100+Math.sin(i/8)*3+i*.03;return {time:1700000040+i*60,open:c-.1,high:c+.3,low:c-.3,close:c};});
+ const full=P.run('pine',d.code,B),prefix=P.run('pine',d.code,B.slice(0,160));
+ assert.equal(full.plots.length,4);assert.ok(full.plots.slice(0,2).every(p=>p.v.some(Number.isFinite)));assert.ok(full.plots.slice(2).some(p=>p.v.some(Number.isFinite)));
+ prefix.plots.forEach((p,i)=>assert.deepEqual(p.v,full.plots[i].v.slice(0,160)));
+});
