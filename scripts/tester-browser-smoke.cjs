@@ -63,6 +63,7 @@ for(const width of [1366,390]){
  const petStyle=await q('#hyperionPet').evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=getComputedStyle(el.parentElement);return {background:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow,left:r.left,bottom:innerHeight-r.bottom,position:p.position};});
  assert.equal(Math.round((await q('#hyperionPet').boundingBox()).width),width===390?145:195);assert.equal(petStyle.background,'rgba(0, 0, 0, 0)');assert.equal(petStyle.border,'0px');assert.equal(petStyle.shadow,'none');assert.equal(petStyle.position,'fixed');assert.ok(petStyle.left>=0&&petStyle.left<30&&petStyle.bottom>=0&&petStyle.bottom<30);
  assert.equal(await q('#hyperionPet .pet-copy').isVisible(),false);
+ assert.equal(await q('#hyperionPet .ac-vortex').count(),1);assert.equal(await q('#hyperionPet .ac-stream').count(),6);assert.equal(await q('#hyperionPet .ac-infall').count(),18);assert.equal(await q('#aureumCompanion').count(),0);
  assert.equal(await q('#hyperionPanel').getAttribute('data-companion'),'saturn');
  await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
  assert.equal(await q('#hyperionConsole [data-prompt]').count(),3);
