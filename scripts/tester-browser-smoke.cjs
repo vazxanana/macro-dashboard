@@ -54,8 +54,8 @@ for(const width of [1366,390]){
  const initialMarket=await q('#mkt').inputValue();
  await T('tools');
  assert.equal(await q('#workspaceView').textContent(),'Research and development');
- assert.equal(await q('#toolsGrid .tool-group').count(),3);
- assert.equal(await q('#toolsGrid .tt-tile:visible').count(),8);
+ assert.equal(await q('#toolsGrid .tool-group').count(),4);
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),13);
  await q('#toolSearch').fill('pine editor');
  assert.equal(await q('#toolsGrid .tt-tile:visible').count(),1);
  assert.equal(await q('#toolsGrid .tool-group:visible').count(),1);
@@ -64,7 +64,19 @@ for(const width of [1366,390]){
  assert.equal(await q('#toolsGrid .tt-tile:visible').count(),0);
  assert.match(await q('#toolSearchStatus').textContent(),/No matching tools/);
  await q('#toolSearch').fill('');
- assert.equal(await q('#toolsGrid .tt-tile:visible').count(),8);
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),13);
+ await q('#toggleCatalogue').click();
+ assert.equal(await q('#toolsGrid').isVisible(),false);
+ await q('#toggleCatalogue').click();
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),13);
+ await q('#toolsGrid [data-open="aiCodePanel"]').click();
+ assert.equal(await q('#aiCodePanel').evaluate(e=>e.open),true);
+ await q('#contextSetup').click();
+ assert.equal(await q('#workspaceView').textContent(),'Backtest workspace');
+ if(width===390)assert.equal(await q('#whatif').isVisible(),false);
+ await q('#riskPct').fill('0.25');
+ assert.equal(await q('#contextRisk').textContent(),'Risk 0.25%');
+
  await TS();
  assert.equal(await q('#workspaceView').textContent(),'Backtest workspace');
  assert.equal(await q('#mkt').inputValue(),initialMarket);
@@ -128,6 +140,8 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#pyIndSource').fill('changed');assert.equal(await q('#pyIndTrust').isChecked(),false);
  await q('#pythonIndicator > summary').click();
  await TS();await q('#run').click();await q('#dlCsv').waitFor();
+ assert.equal(await q('#validationResults .validation-stat').count(),2);
+
  await T('challenge');await q('#limits summary').click();await q('#challenge').click();assert.match(await q('#challengeStatus').textContent(),/active days/);
  await T('test');
  await q('[data-replay]').first().click();await q('#exitBar').click();
