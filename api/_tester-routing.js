@@ -1,4 +1,21 @@
 'use strict';
+const LLM=require('./_academy-llm.js');
+// Fit the requested output into the configured absolute reservation ceiling.
+// The underlying adapter still checks cumulative usage and reserves atomically
+// within one isolate. A smaller cap is not proof of sufficient remaining budget.
+function fitRequest(request,env){
+ const C=LLM.config(env);
+ if(!C.enabled||!Number.isFinite(request.maxTokens))return request;
+ const ceiling=Math.min(C.daily,C.monthly,C.hard);
+ const max=Math.min(LLM.OUT_CEILING,Math.floor(request.maxTokens)),min=Math.min(256,max);
+ if(max<16||LLM.estimate(C,request.system,request.prompt,min).usd>ceiling)return null;
+ let lo=min,hi=max;
+ while(lo<hi){
+  const mid=Math.ceil((lo+hi)/2);
+  if(LLM.estimate(C,request.system,request.prompt,mid).usd<=ceiling)lo=mid;else hi=mid-1;
+ }
+ return {...request,maxTokens:lo};
+}
 // Fallback only on explicit, unbilled provider rejection or a budget reservation
 // that prevented a request. Never retry an ambiguous/charged response.
 function mayFallback(a){
@@ -9,10 +26,11 @@ async function completeRouted(routes,request,deps,limits){
  let a;
  for(const route of routes.slice(0,2)){
   const env={...route,...limits};
-  a=await deps.complete(request,{store:deps.store,env});
+  const fitted=fitRequest(request,env);
+  a=fitted?await deps.complete(fitted,{store:deps.store,env}):{available:true,skipped:'budget'};
   if(a)a={...a,routedProvider:route.ACADEMY_LLM_PROVIDER||null};
   if(!mayFallback(a))break;
  }
  return a;
 }
-module.exports={mayFallback,completeRouted};
+module.exports={mayFallback,completeRouted,fitRequest};
