@@ -7,6 +7,7 @@ const S=require('../assets/cp-strategy.js');
 const bars=Array.from({length:300},(_,i)=>{const c=100+Math.sin(i/9)*3;return {time:i*60,open:c,high:c+.5,low:c-.5,close:c};});
 test('prefix audit passes causal native signals',async()=>{
  for(const [name,rule] of Object.entries(S.RULES)){
+  if(name==='signals')continue; // supplied by an external runner, not a native signal rule
   const r=await auditSignals(b=>rule.sig(b,S.defaults(name)),bars);
   assert.equal(r.passed,true,name);
  }
