@@ -1,7 +1,7 @@
 name: Charts Pro Fibonacci visual validation
 on:
   push:
-    branches: [codex/codex/charts-pro-custom-fib-1217]
+    branches: [codex/charts-pro-custom-fib-1217]
     paths-ignore: ['out/**']
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
           echo "$RUNNER_TEMP/pw/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Install Chromium
         run: playwright install --only-shell chromium
-      - name: Desktop and mobile visual verification
+      - name: Drawing module syntax verification
         env:
           TEST_BUILT: '1'
           ASTRAEA_SCREENSHOTS: /tmp/astraea-visual-review
@@ -50,4 +50,4 @@ jobs:
           git config user.name "Aureum workspace build"
           git config user.email "actions@users.noreply.github.com"
           if git diff --cached --quiet; then echo "Built assets already current"; else git commit -m "Build validated Charts Pro Fibonacci assets"; fi
-          git push origin "HEAD:refs/heads/codex/codex/charts-pro-custom-fib-1217"
+          git push origin "HEAD:refs/heads/codex/charts-pro-custom-fib-1217"
