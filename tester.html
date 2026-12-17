@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
-<title>Strategy tester</title>
+<title>Athos</title>
 <meta name="description" content="The strategy tester: test an indicator rule on candles, after costs and slippage, and save it to your account.">
 <link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg">
 <link rel="stylesheet" href="/assets/mx-page.css">
@@ -14,14 +14,10 @@
 <style id="lab-css">
   /* The lab's look (21 Dec 2026, the owner's reference image): soft grey, one dark slate accent, round icon chips, large radii,
      hatched remainders, dashed comparison lines. Tokens first; dark under the media query and data-theme. */
-  :root { --lab-bg: #e4e6ea; --lab-frame: #f3f4f6; --lab-card: #eceef1; --lab-tile: #f8f9fa; --lab-ink: #1c2330; --lab-dim: #687080;
-    --lab-line: #d9dce2; --lab-acc: #3a4558; --lab-acc-ink: #ffffff; --lab-up: #2e7a68; --lab-dn: #b0493f; --lab-hatch: #c9cdd5; --lab-bar: #8d95a3;
-    --lab-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 6px 18px rgba(28,35,48,.06); }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lab-bg: #101216; --lab-frame: #171a1f; --lab-card: #1d2127; --lab-tile: #242930;
-    --lab-ink: #e7eaef; --lab-dim: #9aa2b0; --lab-line: #2d333c; --lab-acc: #c7cfdb; --lab-acc-ink: #141820; --lab-up: #5cc2a6; --lab-dn: #ee8a80; --lab-hatch: #3a414c; --lab-bar: #6f7887;
-    --lab-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.35); } }
-  :root[data-theme="dark"] { --lab-bg: #101216; --lab-frame: #171a1f; --lab-card: #1d2127; --lab-tile: #242930; --lab-ink: #e7eaef; --lab-dim: #9aa2b0;
-    --lab-line: #2d333c; --lab-acc: #c7cfdb; --lab-acc-ink: #141820; --lab-up: #5cc2a6; --lab-dn: #ee8a80; --lab-hatch: #3a414c; --lab-bar: #6f7887;
+  /* The graphite look (17 Dec 2026, owner: "the /tester", the mix from the Edge Lab design images): one dark palette in both modes,
+     neutral panels, a teal accent, green and red for the results. Tokens only; the layout is unchanged. */
+  :root, :root[data-theme="light"], :root[data-theme="dark"] { --lab-bg: #121213; --lab-frame: #1B1B1D; --lab-card: #1B1B1D; --lab-tile: #222225; --lab-ink: #EDEDEE; --lab-dim: #8E8E93;
+    --lab-line: #2E2E31; --lab-acc: #86AAAF; --lab-acc-ink: #121213; --lab-up: #3FA36A; --lab-dn: #E2575D; --lab-hatch: #3A3A3F; --lab-bar: #6B6B70;
     --lab-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.35); }
   body.lab { background: var(--lab-bg); color: var(--lab-ink); margin: 0; }
   .lab .frame { max-width: 1320px; margin: 16px auto; background: var(--lab-frame); border-radius: 28px; box-shadow: var(--lab-shadow); padding: 18px 22px 28px; }
@@ -124,6 +120,14 @@
     .lab h1 b { display: block; font-size: 38px; margin-bottom: 4px; }
   }
   @media (prefers-reduced-motion: no-preference) { .lab .gauge .val { transition: stroke-dasharray .6s cubic-bezier(.22,1,.36,1); } }
+  /* the four steps under the heading (17 Dec 2026, graphite look) */
+  .lab .lab-steps { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--lab-line); border-radius: 16px; background: var(--lab-card); overflow: hidden; }
+  .lab .lab-steps li { padding: 14px 16px; border-right: 1px solid var(--lab-line); }
+  .lab .lab-steps li:last-child { border-right: 0; }
+  .lab .lab-steps i { font: 700 12px var(--sans); font-style: normal; color: var(--lab-acc); }
+  .lab .lab-steps b { display: block; margin: 4px 0 3px; font: 600 14px/1.25 var(--sans); color: var(--lab-ink); }
+  .lab .lab-steps small { display: block; color: var(--lab-dim); font: 400 12.5px/1.4 var(--sans); }
+  @media (max-width: 760px) { .lab .lab-steps { grid-template-columns: minmax(0, 1fr); } .lab .lab-steps li { border-right: 0; border-bottom: 1px solid var(--lab-line); } .lab .lab-steps li:last-child { border-bottom: 0; } }
 </style>
 <style>
   .tt { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
@@ -165,9 +169,9 @@
   .gate { text-align: center; padding: 40px 16px; }
 
   #setupModel[hidden]{display:none!important}
-  .performance,#candles {background:#fff;color:#161516;border:1px solid #dededf;border-radius:12px;padding:16px;box-shadow:0 1px 2px #1615160a;font:12px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-  .performance{--series:#547c81;--compare:#616363;--grid:#e8e8e9}
-  .lab .lg i{background:#547c81}.lab .lg i.h{border-color:#616363}
+  .performance,#candles {background:var(--lab-card);color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:12px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04);font:12px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  .performance{--series:#547c81;--compare:var(--lab-dim);--grid:var(--lab-line)}
+  .lab .lg i{background:#547c81}.lab .lg i.h{border-color:var(--lab-dim)}
   .performance .plot{position:relative;height:clamp(200px,27vh,330px);margin:22px 4px 8px 62px;cursor:crosshair;touch-action:pan-y}
   .performance .plot:focus-visible{outline:2px solid #315f78;outline-offset:5px}
   .lab .performance .eq{position:absolute;inset:0;height:100%;overflow:visible}
@@ -179,14 +183,14 @@
   .performance .cursorLine b{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--series);border:2px solid white;transform:translate(-55%,-50%)}
   .performance .cursorLine b+b{background:var(--compare)}
   .performance .dates{display:flex;justify-content:space-between;margin-left:60px;color:var(--compare)}
-  .performance .readout{background:#f0f0f0;border-radius:8px;padding:9px 12px;font-weight:600}
+  .performance .readout{background:var(--lab-tile);border-radius:8px;padding:9px 12px;font-weight:600}
   .performance small{display:block;margin-top:12px;color:var(--compare);font-size:11px}
   @media(prefers-reduced-motion:no-preference){.performance .cursorLine b{transition:box-shadow .16s}.performance .plot:is(:hover,:focus) b{box-shadow:0 0 0 5px #547c8130}}
 
 .lab .tt{max-width:1600px}
-.lab #studio{background:#fff;color:#161516;border:1px solid #dededf;border-radius:14px;box-shadow:0 1px 2px #1615160a;min-width:0;--lab-ink:#161516;--lab-dim:#616363;--lab-line:#dededf;--ink:#161516;--muted:#616363;color-scheme:light}
+.lab #studio{background:var(--lab-card);color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);min-width:0;--lab-ink:var(--lab-ink);--lab-dim:var(--lab-dim);--lab-line:var(--lab-line);--ink:var(--lab-ink);--muted:var(--lab-dim);color-scheme:light}
 #studio .meta,#studio .fl,#studio summary{color:#414747}
-#studio input,#studio textarea,#studio select{max-width:100%;background:#fff;color:#161516;border:1px solid #dededf;border-radius:8px;padding:8px;box-sizing:border-box}
+#studio input,#studio textarea,#studio select{max-width:100%;background:var(--lab-card);color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:8px;padding:8px;box-sizing:border-box}
 #studio .btn{color:white;background:#315f78}
 #studio .btn:hover{background:#214258}
 #studio .btn:disabled{opacity:.55}
@@ -194,11 +198,11 @@
 #plotSource{font:13px/1.6 monospace}
 .deskTitle,.deskMetrics{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 .deskTitle strong{font-size:19px}
-.deskTitle span,.deskMetrics span{font-size:12px;color:#616363}
+.deskTitle span,.deskMetrics span{font-size:12px;color:var(--lab-dim)}
 .deskMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0}
-.deskMetrics span{padding:12px;background:#f5f6f6;border-radius:10px}
+.deskMetrics span{padding:12px;background:var(--lab-tile);border-radius:10px}
 .deskMetrics b{display:block;color:#161516;font-size:clamp(16px,1.4vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-#priceDesk{min-height:180px;background:repeating-linear-gradient(0deg,#e8e8e9 0 1px,transparent 1px 45px);display:grid;place-items:center;color:#616363}
+#priceDesk{min-height:180px;background:repeating-linear-gradient(0deg,var(--lab-line) 0 1px,transparent 1px 45px);display:grid;place-items:center;color:var(--lab-dim)}
 #priceDesk svg{width:100%;display:block}
 .deskLinks{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .deskLinks button{cursor:pointer;padding:9px 13px;background:var(--lab-card);border:1px solid var(--lab-line);color:var(--lab-ink);border-radius:8px}
@@ -217,8 +221,14 @@
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden>
-    <h1><b>Edge Lab</b>Strategy tester</h1>
+    <h1><b>Athos</b></h1>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
+    <ol class="lab-steps" aria-label="How a test runs">
+      <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
+      <li><i>2</i><b>Run on history</b><small>Every trade counted, net of costs</small></li>
+      <li><i>3</i><b>Check the unseen part</b><small>Walk-forward and the reserve period</small></li>
+      <li><i>4</i><b>Read the verdict</b><small>Trades, n and t before you trust a number</small></li>
+    </ol>
     <nav class="lab-jumps" aria-label="Tester sections">
       <a href="#setup">Setup</a><a href="#out">Results</a><a href="#strategies">Saved strategies</a><a href="#advanced">Advanced</a><a href="/edge-lab.html">Research studies</a>
     </nav>
@@ -699,7 +709,7 @@ plot(ta.sma(close, 21))</textarea>
       var lo=Math.min(t.stop,t.target,...visible.map(function(b){return b.low;})),hi=Math.max(t.stop,t.target,...visible.map(function(b){return b.high;}));
       var y=function(p){return (190-175*(p-lo)/(hi-lo||1)).toFixed(2);};
       var svg='<svg viewBox="0 0 620 210" width="100%" role="img" aria-label="Candles through the selected time, entry, initial stop and target">';
-      [35,70,105,140,175].forEach(function(h){svg+='<path stroke="#e8e8e9" d="M0 '+h+'H490"/>';});
+      [35,70,105,140,175].forEach(function(h){svg+='<path stroke="#2E2E31" d="M0 '+h+'H490"/>';});
       visible.forEach(function(b,k){
         var x=8+10*k, color=b.close>=b.open?'#217242':'#c3232a';
         svg+='<path stroke="'+color+'" d="M'+x+' '+y(b.high)+'V'+y(b.low)+'"/><rect x="'+(x-3)+'" width="6" y="'+y(Math.max(b.open,b.close))+'" height="'+Math.max(1,Math.abs(y(b.open)-y(b.close)))+'" fill="'+color+'"/>';
@@ -914,7 +924,7 @@ plot(ta.sma(close, 21))</textarea>
       var svg='<svg role="img" aria-label="Price candles and simulated fills" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="white"/>';
       for(var j=0;j<=4;j++){
         var v=hi-(hi-lo)*j/4;
-        svg+='<path stroke="#e8e8e9" d="M0 '+Y(v)+'H'+(W-73)+'"/><text x="'+(W-69)+'" y="'+(Y(v)+4)+'" font-size="11" fill="#616363">'+v.toPrecision(6)+'</text>';
+        svg+='<path stroke="#2E2E31" d="M0 '+Y(v)+'H'+(W-73)+'"/><text x="'+(W-69)+'" y="'+(Y(v)+4)+'" font-size="11" fill="#8E8E93">'+v.toPrecision(6)+'</text>';
       }
       part.forEach(function(b,i){
         var x=X(start+i),color=b.close>=b.open?'#217242':'#c3232a';
