@@ -71,6 +71,8 @@ for(const width of [1366,390]){
  assert.equal(await q('#toolsGrid .tt-tile:visible').count(),13);
  await q('#toolsGrid [data-open="aiCodePanel"]').click();
  assert.equal(await q('#aiCodePanel').evaluate(e=>e.open),true);
+ await q('#aiCodePanel > summary').click();
+ assert.equal(await q('#aiCodePanel').evaluate(e=>e.open),false);
  await q('#contextSetup').click();
  assert.equal(await q('#workspaceView').textContent(),'Backtest workspace');
  if(width===390)assert.equal(await q('#whatif').isVisible(),false);
