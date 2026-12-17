@@ -34,3 +34,14 @@ test('boolean change detects both transitions and numeric change preserves sign'
  const [a,b]=study('plot(ta.change(bar_index >= 2 and bar_index < 4) ? 1 : 0)\nplot(ta.change(close))',weighted);
  assert.deepEqual(a,[0,0,1,0,1,0]);assert.deepEqual(b,[null,9,4,986,-984,14]);
 });
+test('Astraea allows reported chart volume only, with missing data rejected before execution',()=>{
+ const H=require('../assets/astraea-htf');
+ const code='indicator("Volume")\nplot(ta.vwap(close,bar_index == 0))\nplot(volume)\nplot(ta.vwma(close,2))';
+ assert.deepEqual(H.requirements(code,60),[]);
+ assert.throws(()=>H.prepare(code,B,MS,60),/Volume data/);
+ for(const volume of [-1,undefined,NaN])assert.throws(()=>H.prepare(code,[...weighted,{...B[5],volume}],MS,60),/Volume data/);
+ assert.throws(()=>H.prepare(code,B.map(b=>({...b,volume:0})),MS,60),/Volume data/);
+ const x=H.prepare(code,weighted,MS,60);
+ const v=MS.run('pine',x.source,x.bars).plots.map(p=>p.v);
+ assert.deepEqual(v[1],[9,1,3,0,2,1]);assert.equal(v[2][3],14);assert.equal(v[2][4],16);
+});
