@@ -1,12 +1,13 @@
 (function(root){'use strict';
+const MAX_SERIES=40;
 function inspect(source){
       var mask=source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,function(x){return ' '.repeat(x.length);});
       if(/\b(?:volume|vwma|vwap|obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
-      if(/\bastraea_htf_[0-7]\b/.test(mask))throw Error('Reserved internal higher timeframe identifier.');
+      if(/\bastraea_htf_\d+\b/.test(mask))throw Error('Reserved internal higher timeframe identifier.');
 
       var calls=[],cache=new Map();
       var names=/\b(?:request|security)\b/g,match;
-      var supported=/^request\.security\s*\(\s*(syminfo\.tickerid|"[a-z0-9]{2,12}"|'[a-z0-9]{2,12}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*(?:,\s*lookahead\s*=\s*barmerge\.lookahead_off\s*)?\)/;
+      var supported=/^request\.security\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*(?:,\s*lookahead\s*=\s*barmerge\.lookahead_off\s*)?\)/;
       while((match=names.exec(mask))){
         // TradingView's non-repainting tuple idiom: every expression is offset [1].
         // Compute the previous complete higher-timeframe candle, never the in-progress candle.
@@ -17,7 +18,7 @@ function inspect(source){
           var ids=parts.map(function(part){
             var formula=part.replace(/\s+/g,'').replace(/\[1\]$/,'');
             var key='self:'+frame+':previous:'+formula;
-            if(!cache.has(key)){if(cache.size>=8)throw Error('At most eight distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:null,previous:true});}
+            if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:null,previous:true});}
             return cache.get(key).name;
           });
           names.lastIndex=match.index+tuple[0].length;
@@ -25,10 +26,11 @@ function inspect(source){
         }
         var hit=supported.exec(source.slice(match.index));
         if(!hit)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
-        var symbol=hit[1]==='syminfo.tickerid'?null:hit[1].slice(1,-1),frame=/D$/.test(hit[3])?86400:Number(hit[3])*60,formula=hit[4].replace(/\s+/g,'');
-        if(symbol&&!['xau','xag','nas100','spx500','us30','de40','uk100','wtico','eurusd','gbpusd','usdjpy','audusd','usdcad','usdchf','nzdusd','eurjpy','gbpjpy'].includes(symbol))throw Error('Unsupported comparison market: '+symbol);
+        var symbol=hit[1]==='syminfo.tickerid'?null:hit[1].slice(1,-1).toLowerCase(),frame=/D$/.test(hit[3])?86400:Number(hit[3])*60,formula=hit[4].replace(/\s+/g,'');
+        if(symbol&&['tvc:dxy','iceus:dxy','dxy'].includes(symbol))symbol='dxy';
+        if(symbol&&!['dxy','xau','xag','nas100','spx500','us30','de40','uk100','wtico','eurusd','gbpusd','usdjpy','audusd','usdcad','usdchf','nzdusd','eurjpy','gbpjpy'].includes(symbol))throw Error('Unsupported comparison market: '+symbol);
         var key=(symbol||'self')+':'+frame+':'+formula;
-        if(!cache.has(key)){if(cache.size>=8)throw Error('At most eight distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:symbol});}
+        if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:symbol});}
         names.lastIndex=match.index+hit[0].length;
         calls.push([match.index,names.lastIndex,cache.get(key).name]);
       }
@@ -41,7 +43,7 @@ if(!calls.length)return {source,bars};
       if(!baseSec)baseSec=bars.reduce(function(a,b,i){return i?Math.min(a,b.time-bars[i-1].time):a;},Infinity);
       for(var spec of cache.values()){
       var sec=spec.sec,expr=spec.expr;
-      if(!(baseSec>0)||(spec.symbol?sec<baseSec:sec<=baseSec)||sec%baseSec||86400%sec)throw Error('Choose a higher UTC timeframe dividing one day and divisible by the test interval.');
+      if(!(baseSec>0)||(spec.symbol?sec<baseSec:sec<=baseSec)||sec%baseSec)throw Error('Choose an aligned higher timeframe divisible by the test interval.');
       var higher=[],ends=[],head=null,count=0;
       if(spec.symbol){
         var rows=external&&external[spec.symbol+':'+sec];

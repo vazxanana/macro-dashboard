@@ -85,6 +85,7 @@
         var a = prim();
         for (;;) {
           if (isOp('.')) { p++; var t = toks[p++]; if (!t || t.t !== 'id') throw fail('Expected a name after "."', ln); if (a.k !== 'name') throw fail('Unexpected "."', ln); a = node({ k: 'name', v: a.v + '.' + t.v }); continue; }
+          if(isOp('<')&&a.k==='name'&&/^(array\.new|matrix\.new|map\.new)$/.test(a.v)){p++;var types=[];while(!isOp('>')){var typ=toks[p++];if(!typ||typ.t!=='id'||!['float','int','bool','string','color'].includes(typ.v))throw fail('Unsupported collection element type',ln);types.push(typ.v);if(isOp(','))p++;else if(!isOp('>'))throw fail('Expected >',ln);}p++;a.v+='_'+types.join('_');continue;}
           if (isOp('(')) { p++; var args = [], named = {}; while (!isOp(')')) { if (toks[p] && toks[p].t === 'id' && toks[p + 1] && toks[p + 1].t === 'op' && toks[p + 1].v === '=') { var nm = toks[p].v; p += 2; named[nm] = ternary(); } else args.push(ternary()); if (isOp(',')) p++; else if (!isOp(')')) throw fail('Expected "," or ")"', (toks[p] || { ln: ln }).ln); } p++; a = node({ k: 'call', f: a, args: args, named: named }); continue; }
           if (isOp('[')) { p++; var ix = ternary(); eat(']'); a = node({ k: 'idx', a: a, i: ix, hist: [] }); continue; }
           return a;
@@ -109,15 +110,17 @@
       if (first.t === 'id' && first.v === 'else') { if (T[1] && T[1].t === 'id' && T[1].v === 'if') return { k: 'elif', c: P(T.slice(2)).expr(), body: [], ln: ln }; return { k: 'else', body: [], ln: ln }; }
       if (first.t === 'id' && first.v === 'for') { var eq = topAssign(T), to = T.findIndex(function (t) { return t.t === 'id' && t.v === 'to'; }), by = T.findIndex(function (t) { return t.t === 'id' && t.v === 'by'; }); if (eq < 0 || to < 0) throw fail('for needs "for i = a to b"', ln); return { k: 'for', v: T[1].v, a: P(T.slice(eq + 1, to)).expr(), b: P(T.slice(to + 1, by < 0 ? T.length : by)).expr(), s: by < 0 ? null : P(T.slice(by + 1)).expr(), body: [], ln: ln }; }
       if (first.t === 'id' && first.v === 'while') return { k: 'while', c: P(T.slice(1)).expr(), body: [], ln: ln };
-      if (first.t === 'id' && (first.v === 'switch' || first.v === 'import' || first.v === 'type' || first.v === 'method' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
+      if (first.t === 'id' && first.v === 'switch') return {k:'switch',selector:T.length>1?P(T.slice(1)).expr():null,arms:[],ln:ln};
+      if (first.t === 'id' && (first.v === 'import' || first.v === 'type' || first.v === 'method' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
       var q = topAssign(T);
       if (q > 0) {
         var op = T[q].v, L0 = T.slice(0, q), R = T.slice(q + 1);
         if (op === '=>') { if (L0.length < 3 || L0[1].v !== '(') throw fail('A function is written name(a, b) => expression', ln); var ps = L0.slice(2, -1).filter(function (t) { return t.t === 'id' && !PINE_TYPES[t.v]; }).map(function (t) { return t.v; }); return { k: 'fn', name: L0[0].v, params: ps, e: R.length ? P(R).expr() : null, body: [], ln: ln }; }
-        if (R.length && R[0].t === 'id' && (R[0].v === 'if' || R[0].v === 'switch' || R[0].v === 'for')) throw fail('"x = ' + R[0].v + ' …" is not supported: write the ' + R[0].v + ' on its own lines', ln);
+        if (R.length && R[0].t === 'id' && R[0].v==='switch'){if(L0.some(t=>t.t!=='id')||op!=='=')throw fail('Use a named declaration for a switch expression',ln);return {k:'switch',selector:R.length>1?P(R.slice(1)).expr():null,arms:[],name:L0[L0.length-1].v,ln:ln};}
+        if (R.length && R[0].t === 'id' && (R[0].v === 'if' || R[0].v === 'for')) throw fail('"x = ' + R[0].v + ' …" is not supported: write the ' + R[0].v + ' on its own lines', ln);
         if (L0[0].t === 'op' && L0[0].v === '[') { if (op !== '=') throw fail('A tuple is declared with "="', ln); return { k: 'tup', names: L0.filter(function (t) { return t.t === 'id'; }).map(function (t) { return t.v; }), e: P(R).expr(), ln: ln }; }
         var ids = L0.filter(function (t) { return t.t === 'id'; }), name = ids[ids.length - 1];
-        if (!name || L0.some(function (t) { return t.t !== 'id'; })) throw fail('Cannot assign to this', ln);
+        if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:array|map|matrix) < (?:int|float|bool|string|color)(?: , (?:int|float|bool|string|color))? > [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
         var isVar = ids.some(function (t) { return t.v === 'var' || t.v === 'varip'; });
         return { k: op === '=' ? 'decl' : 'set', name: name.v, op: op, isVar: isVar, e: P(R).expr(), ln: ln, id: ++nid };
       }
@@ -130,6 +133,10 @@
       while (pos < lines.length && lines[pos].ind >= ind) {
         if (lines[pos].ind > ind) throw fail('Unexpected indentation', lines[pos].ln);
         var s = stmt(lines[pos]); pos++;
+        if(s.k==='switch'){
+          while(pos<lines.length&&lines[pos].ind===ind+1){var arm=lines[pos++],arrow=topAssign(arm.toks);if(arrow<0||arm.toks[arrow].v!=='=>')throw fail('Switch branch requires =>',arm.ln);var cond=arrow?P(arm.toks.slice(0,arrow)).expr():null,tail=arm.toks.slice(arrow+1),body=tail.length?null:block(ind+2);if(!tail.length&&!body.length)throw fail('Switch branch has no body',arm.ln);if(s.arms.some(a=>a.cond===null))throw fail('Default switch branch must be last',arm.ln);s.arms.push({cond:cond,e:tail.length?P(tail).expr():null,body:body});}
+          if(!s.arms.length)throw fail('Switch needs branches',s.ln);
+        }
         if (s.body && !(s.k === 'fn' && s.e)) { s.body = pos < lines.length && lines[pos].ind > ind ? block(ind + 1) : []; if (!s.body.length && s.k !== 'fn') throw fail('This line needs an indented block under it', s.ln); if (s.k === 'fn' && !s.body.length) throw fail('The function has no body', s.ln); }
         if (s.k === 'elif' || s.k === 'else') { var prev = out[out.length - 1]; while (prev && prev.els && prev.els.k === 'if') prev = prev.els; if (!prev || prev.k !== 'if' || prev.els) throw fail('"else" without an "if" above it', s.ln); prev.els = s.k === 'else' ? { k: 'block', body: s.body } : { k: 'if', c: s.c, body: s.body, els: null }; continue; }
         out.push(s);
@@ -212,7 +219,7 @@
     var arg = function (c, i, name, env, def) { if (c.args[i] !== undefined) return ev(c.args[i], env); if (name && c.named[name] !== undefined) return ev(c.named[name], env); return def; };
     var src0 = function (name) { if(opts.externalSeries&&Object.prototype.hasOwnProperty.call(opts.externalSeries,name))return opts.externalSeries[name][bar]; var b = B[bar]; switch (name) { case 'open': return b.open; case 'high': return b.high; case 'low': return b.low; case 'close': return b.close; case 'volume': return b.volume || 0; case 'hl2': return (b.high + b.low) / 2; case 'hlc3': return (b.high + b.low + b.close) / 3; case 'ohlc4': return (b.open + b.high + b.low + b.close) / 4; case 'hlcc4': return (b.high + b.low + 2 * b.close) / 4; case 'time': return b.time * 1000; case 'bar_index': case 'n': return bar; } return undefined; };
     var SERIES = { open: 1, high: 1, low: 1, close: 1, volume: 1, hl2: 1, hlc3: 1, ohlc4: 1, hlcc4: 1, time: 1, bar_index: 1 };
-    if(opts.externalSeries)Object.keys(opts.externalSeries).forEach(function(k){if(!/^astraea_htf_[0-7]$/.test(k)||!Array.isArray(opts.externalSeries[k])||opts.externalSeries[k].length!==n||opts.externalSeries[k].some(function(v){return v!==null&&!isNum(v);}))throw fail('Invalid closed higher timeframe series');SERIES[k]=1;});
+    if(opts.externalSeries)Object.keys(opts.externalSeries).forEach(function(k){if(!/^astraea_htf_(?:[0-9]|[1-3][0-9])$/.test(k)||!Array.isArray(opts.externalSeries[k])||opts.externalSeries[k].length!==n||opts.externalSeries[k].some(function(v){return v!==null&&!isNum(v);}))throw fail('Invalid closed higher timeframe series');SERIES[k]=1;});
     function windowLength(len){if(!Number.isInteger(len)||len<1||len>5000)throw fail('Indicator length must be an integer from 1 to 5000');return len;}
     // Bound work done inside rolling calculations, not only interpreted AST steps.
     function chargeWindow(len){windowLength(len);steps+=len;if(steps>BUDGET)throw fail('The script takes too long to run');return len;}
@@ -310,8 +317,27 @@
       if (it.min != null && ov < it.min) ov = it.min; if (it.max != null && ov > it.max) ov = it.max;
       return ov;
     }
+    function collection(f,c,a){
+      const limit=10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
+      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v))throw fail('Only primitive collection values are supported',c.ln);return v;};
+      const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
+      const kind=f.split('.')[0],op=f.split('.')[1];
+      if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
+      if(kind==='map'&&/^new(?:_|$)/.test(op))return {collection:'map',v:new Map()};
+      if(kind==='matrix'&&/^new(?:_|$)/.test(op)){let rows=integer(a(0,'rows',0),0,limit),cols=integer(a(1,'columns',0),0,limit);if(rows*cols>limit)throw fail('Matrix size limit exceeded',c.ln);charge(rows*cols);return {collection:'matrix',rows,cols,v:Array(rows*cols).fill(scalar(a(2,'initial_value',null)))};}
+      const q=a(0);if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
+      const v=q.v;
+      if(kind==='array'){
+        const ix=()=>integer(a(1),0,v.length-1);
+        switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(integer(a(1),0,v.length),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':case 'min':case 'max':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:op==='avg'?total/z.length:Math[op](...z);}}
+      }
+      if(kind==='map'){const k=()=>scalar(a(1));switch(op){case 'size':return v.size;case 'contains':return v.has(k());case 'get':return v.has(k())?v.get(k()):null;case 'put':{const key=k();if(!v.has(key)&&v.size>=limit)throw fail('Map size limit exceeded',c.ln);v.set(key,scalar(a(2)));return null;}case 'remove':{const key=k(),old=v.has(key)?v.get(key):null;v.delete(key);return old;}case 'clear':v.clear();return null;case 'keys':case 'values':charge(v.size);return {collection:'array',v:Array.from(v[op]())};}}
+      if(kind==='matrix'){const ix=()=>integer(a(1),0,q.rows-1)*q.cols+integer(a(2),0,q.cols-1);switch(op){case 'rows':return q.rows;case 'columns':return q.cols;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(3));return null;case 'fill':charge(v.length);v.fill(scalar(a(1)));return null;case 'copy':charge(v.length);return {...q,v:v.slice()};}}
+      throw fail(f+' is not supported',c.ln);
+    }
     function call(c, env) {
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
+      if(f&&/^(array|map|matrix)\./.test(f))return collection(f,c,a);
       if (f == null) throw fail('This cannot be called', c.ln);
       if (fns[f]) { var fn = fns[f], loc = { v: {}, up: null }, keep = path; fn.params.forEach(function (pn, i) { loc.v[pn] = c.args[i] === undefined ? (c.named[pn] === undefined ? null : ev(c.named[pn], env)) : ev(c.args[i], env); }); path = path + '/' + c.id; var r = fn.e ? ev(fn.e, loc) : run(fn.body, loc, true); path = keep; return r; }
       if (f.indexOf('ta.') === 0) return ta(f.slice(3), c, env, c);
@@ -387,6 +413,7 @@
       for (var i = 0; i < body.length; i++) {
         var s = body[i]; if (++steps > BUDGET) throw fail('The script takes too long to run');
         switch (s.k) {
+          case 'switch': {var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}if(s.name){if(env)env.v[s.name]=result;else (G[s.name]||(G[s.name]={v:null,hist:[]})).v=result;}last=result;break;}
           case 'fn': fns[s.name] = s; break;
           case 'decl': if (env) { last = env.v[s.name] = ev(s.e, env); } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, init: false }); if (!s.isVar || !g.init) { g.v = ev(s.e, env); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln); last = nv; break; }

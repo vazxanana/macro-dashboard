@@ -28,3 +28,22 @@ test('contract metadata is never fabricated',()=>{
  assert.throws(()=>MS.run('pine',code,B),/contract point value/);
  assert.equal(MS.run('pine',code,B,{pointValue:20}).plots[0].v[0],20);
 });
+
+test('Pine arrays, maps and matrices retain state across candles',()=>{
+ const B=bars(0,10,60);
+ const code='//@version=6\nindicator("Collections")\nvar array<float> a = array.new<float>(0)\nvar map<string, float> m = map.new<string,float>()\nvar matrix<float> z = matrix.new<float>(2,2,0)\narray.push(a,close)\nmap.put(m,"last",array.get(a,array.size(a)-1))\nmatrix.set(z,1,0,map.get(m,"last"))\nplot(matrix.get(z,1,0))\nplot(array.size(a))';
+ const q=MS.run('pine',code,B);assert.deepEqual(q.plots[0].v,B.map(b=>b.close));assert.deepEqual(q.plots[1].v,B.map((_,i)=>i+1));
+ const short=MS.run('pine',code,B.slice(0,5));assert.deepEqual(short.plots[0].v,q.plots[0].v.slice(0,5));
+ assert.throws(()=>MS.run('pine','indicator("Size")\na=array.new_float(10001)\nplot(array.size(a))',B),/out of bounds|size limit/i);
+});
+test('switch expressions and conditional switch branches',()=>{
+ const B=bars(0,10,60);
+ const code='//@version=6\nindicator("Switch")\nx = switch bar_index % 2\n    0 => 10\n    => 20\ny = switch\n    close > 105 => 3\n    => 1\nplot(x)\nplot(y)';
+ const q=MS.run('pine',code,B);assert.deepEqual(q.plots[0].v,[10,20,10,20,10,20,10,20,10,20]);assert.deepEqual(q.plots[1].v,B.map(b=>b.close>105?3:1));
+});
+test('DXY adapter accepts only supplied actual comparison bars',()=>{
+ const B=bars(0,48,900),source='indicator("DXY")\nplot(request.security("TVC:DXY","60",close))';
+ assert.deepEqual(HTF.requirements(source),[{symbol:'dxy',sec:3600}]);assert.throws(()=>HTF.prepare(source,B,MS,900),/Load comparison candles/);
+ const ext=bars(0,12,3600),p=HTF.prepare(source,B,MS,900,{'dxy:3600':ext});const q=MS.run('pine',p.source,B,{externalSeries:p.externalSeries});
+ assert.equal(q.plots[0].v[2],null);assert.equal(q.plots[0].v[3],ext[0].close);
+});
