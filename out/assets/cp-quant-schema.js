@@ -77,12 +77,15 @@
   // raw model text: parse it, refusing duplicate keys (JSON.parse keeps the last one silently) and anything over the size limit
   function parseRaw(text, maxBytes = 32768) {
     if (typeof text !== 'string') return { ok: false, errors: ['answer: not text'] };
+    text = text.trim();
+    const fenced = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(text);
+    if (fenced) text = fenced[1].trim();
     if (text.length > maxBytes) return { ok: false, errors: ['answer: too long'] };
     const dup = /"((?:[^"\\]|\\.)*)"\s*:/g; let m; const stack = [new Set()];
     for (let i = 0; i < text.length; i++) { const ch = text[i];
       if (ch === '"') { dup.lastIndex = i; m = dup.exec(text); if (m && m.index === i) { const k = m[1]; if (stack[stack.length - 1].has(k)) return { ok: false, errors: [`answer: the key "${k}" appears twice`] }; stack[stack.length - 1].add(k); i = dup.lastIndex - 1; continue; }
         let j = i + 1; while (j < text.length && text[j] !== '"') { if (text[j] === '\\') j++; j++; } i = j; continue; }
-      if (ch === '{') stack.push(new Set()); else if (ch === '}') stack.pop(); }
+      if (ch === '{') stack.push(new Set()); else if (ch === '}') { if (stack.length <= 1) return { ok: false, errors: ['answer: unmatched brace'] }; stack.pop(); } }
     try { return { ok: true, value: JSON.parse(text) }; } catch (e) { return { ok: false, errors: ['answer: not JSON'] }; }
   }
   // the plain words of a ready spec, built from the checked structure (so the words cannot describe a different test)

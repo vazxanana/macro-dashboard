@@ -42,7 +42,8 @@ async function draft(prompt, env, res, deps = {}) {
   } catch { return fail(503,'Drafting unavailable. Your setup is unchanged.'); }
   if(!a)return fail(503,'Drafting unavailable. Your setup is unchanged.');
   if (a.skipped === 'budget') return fail(429,'Draft allowance reached.');
-  if (a.available === false || a.error || a.fake || a.stop==='length') return fail(503,'Drafting unavailable. Check AI configuration.');
+  if (a.stop==='length') return fail(503,'AI strategy response was truncated. Try a simpler rule.');
+  if (a.available === false || a.error || a.fake) return fail(503,'AI provider unavailable. Check the configured provider and allowance.');
   const parsed = require('../assets/cp-quant-schema.js').parseRaw(a.text);
   if (!parsed.ok) return fail(422,'No valid draft returned. Try one simpler rule.');
   const x = parsed.value;
