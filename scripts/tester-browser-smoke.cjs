@@ -64,7 +64,8 @@ for(const width of [1366,390]){
  assert.equal(Math.round((await q('#hyperionPet').boundingBox()).width),width===390?145:195);assert.equal(petStyle.background,'rgba(0, 0, 0, 0)');assert.equal(petStyle.border,'0px');assert.equal(petStyle.shadow,'none');assert.equal(petStyle.position,'fixed');assert.ok(petStyle.left>=0&&petStyle.left<30&&petStyle.bottom>=0&&petStyle.bottom<30);
  assert.equal(await q('#hyperionPet .pet-copy').isVisible(),false);
  assert.equal(await q('#hyperionPet .ac-vortex').count(),1);assert.equal(await q('#hyperionPet .ac-stream').count(),6);assert.equal(await q('#hyperionPet .ac-infall').count(),18);
- assert.equal(await q('#hyperionPet .ac-dust').count(),36);assert.equal(await q('#hyperionPet .ac-filament').count(),6);assert.equal(await q('#hyperionPet .ac-photon').count(),1);assert.equal(await q('#hyperionPet .ac-ripple').count(),2);
+ assert.equal(await q('#hyperionPet .ac-dust').count(),36);assert.equal(await q('#hyperionPet .ac-filament').count(),6);assert.equal(await q('#hyperionPet .ac-photon').count(),1);
+ assert.equal(await q('#hyperionPet .ac-eye-left').count(),1);assert.equal(await q('#hyperionPet .ac-eye-right').count(),1);assert.equal(await q('#hyperionPet .ac-eyes').evaluate(el=>getComputedStyle(el).animationName),'acEyeBlink');assert.equal(await q('#hyperionPet .ac-ripple').count(),2);
  assert.equal(await q('#hyperionPet .ac-dust').first().evaluate(el=>getComputedStyle(el).animationName),'acDust');
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await q('#hyperionPet .ac-dust').first().evaluate(el=>getComputedStyle(el).animationName),'none');await page.emulateMedia({reducedMotion:'no-preference'});
 assert.equal(await q('#aureumCompanion').count(),0);
