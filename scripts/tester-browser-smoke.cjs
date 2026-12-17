@@ -60,6 +60,26 @@ for(const width of [1366,390]){
  assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
  assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
 
+
+ await q('#astraeaAppearance > summary').click();
+ await q('#astraeaVisualMode').selectOption('eclipse');
+ assert.equal(await q('body').getAttribute('data-astraea-mode'),'eclipse');
+ assert.equal(await q('#app').evaluate(e=>getComputedStyle(e).getPropertyValue('--au-accent').trim()),'#c6b3ff');
+ await q('#astraeaEffects').selectOption('minimal');
+ assert.equal(await q('body').getAttribute('data-astraea-effects'),'minimal');
+ await q('#astraeaInspectorWidth').evaluate(e=>{e.value='380';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));});
+ assert.equal(await q('#astraeaInspectorWidthLabel').textContent(),'380 px');
+ assert.equal(await q('body').evaluate(e=>e.style.getPropertyValue('--astraea-inspector-width')),'380px');
+ await page.reload();await q('#run').waitFor();
+ assert.equal(await q('body').getAttribute('data-astraea-mode'),'eclipse');
+ assert.equal(await q('body').getAttribute('data-astraea-effects'),'minimal');
+ assert.equal(await q('#astraeaInspectorWidth').inputValue(),'380');
+ await q('#astraeaAppearance > summary').click();
+ await q('#astraeaAppearanceReset').click();
+ assert.equal(await q('body').getAttribute('data-astraea-mode'),'precision');
+ assert.equal(await q('body').getAttribute('data-astraea-effects'),'standard');
+ await q('#astraeaAppearance > summary').press('Escape');
+ assert.equal(await q('#astraeaAppearance').getAttribute('open'),null);
  await q('#hyperionPet').waitFor();
  const petStyle=await q('#hyperionPet').evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=getComputedStyle(el.parentElement);return {background:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow,left:r.left,bottom:innerHeight-r.bottom,position:p.position};});
  assert.equal(Math.round((await q('#hyperionPet').boundingBox()).width),width===390?73:98);assert.equal(petStyle.background,'rgba(0, 0, 0, 0)');assert.equal(petStyle.border,'0px');assert.equal(petStyle.shadow,'none');assert.equal(petStyle.position,'fixed');assert.ok(petStyle.left>=0&&petStyle.left<30&&petStyle.bottom>=0&&petStyle.bottom<30);
