@@ -26,7 +26,7 @@ jobs:
           git diff --cached --check
           git config user.name "Aureum workspace build"
           git config user.email "actions@users.noreply.github.com"
-          git commit -m "Rebuild Astraea workspace assets"
+          if git diff --cached --quiet; then echo "Built assets already current"; else git commit -m "Rebuild Astraea workspace assets"; fi
           git push origin "HEAD:refs/heads/codex/astraea-workspace-organisation-1217"
           echo "Workspace branch only; no deployment"
       - name: Install browser tools
