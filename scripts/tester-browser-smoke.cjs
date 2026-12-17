@@ -4,7 +4,7 @@ const api=require('../api/tester.js');
 const values=new Map(),store={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v)};
 const legacySpec={rule:'cross',p:{fast:9,slow:21}};
 values.set('owner',{strategies:[{id:'legacy',name:'Legacy strategy',spec:legacySpec,at:'2026-12-01T12:00:00Z'}],opts:[]});
-const env={ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_MODEL:'test',ACADEMY_LLM_KEY:'test',TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
+const env={TESTER_GEMINI_API_KEY:'fixture-only',TESTER_GEMINI_MODEL:'fixture-model',ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_MODEL:'test',ACADEMY_LLM_KEY:'test',TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
 function goldCandles(){
  const changes=[[14,100,101,97,98],[15,97,98,96,98],[16,100,110,99,100],[29,102,104,101,103],[30,103,104,99,100],[34,100,101,98,99],[35,98,100,97,99],[39,103,105,102,104],[40,102,105,101,104],[41,105,106,100,101],[42,103,108,102,107],[43,107,110.2,106.9,110]];
  const bars=Array.from({length:180},(_,i)=>({time:1609459200+60*i,open:100,high:100.5,low:99.5,close:100}));
@@ -29,7 +29,7 @@ for(const width of [1366,390]){
     privateRequests++;
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
-       {env,store,draftStore:{},deps:{},account:viewer ? {u:viewer} : null,complete:async()=>({text:JSON.stringify(idea)})});
+       {env,store,draftStore:{},deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>({text:JSON.stringify(q.system.includes('offline backtesting code assistant')?{code:'def signals(bars): return [0]*len(bars)',explanation:'Fixture draft'}:idea)})});
     return route.fulfill({status:out.code,headers:{'Cache-Control':'no-store'},json:out.body});
   }
   if(p==='/md/bars'){
@@ -59,8 +59,19 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pinePlots').innerText(),/RSI/);
  await q('#pineLab summary').click();
- await q('#ideaPanel summary').click();await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
+ await q('#ideaPanel > summary').click();await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
  await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
+ await q('#aiCodePanel > summary').click();
+ await q('#aiInstructions').fill('Generate a test strategy');
+ await q('#aiGenerate').click();await q('#aiCodePreview').waitFor();
+ assert.match(await q('#aiCodePreview').inputValue(),/def signals/);
+ assert.equal(await q('#rule').inputValue(),'cross','preview cannot change strategy');
+ page.once('dialog',d=>d.accept());await q('#aiApply').click();
+ assert.equal(await q('#rule').inputValue(),'py');assert.equal(await q('#pyTrust').isChecked(),false);
+ await q('#aiOperation').selectOption('debug');await q('#aiReadPython').click();
+ await q('#aiGenerate').click();assert.match(await q('#aiCodeStatus').textContent(),/confirm sharing/);
+ await q('#rule').selectOption('cross');await q('#aiCodePanel > summary').click();
+
  await q('#run').click();await q('#dlCsv').waitFor();
  await q('#limits summary').click();await q('#challenge').click();assert.match(await q('#challengeStatus').textContent(),/active days/);
  await q('[data-replay]').first().click();await q('#exitBar').click();
@@ -148,7 +159,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
      availability:async()=>'available',create:async()=>({prompt:async()=>JSON.stringify(data),destroy(){}})
    }});},idea);
    await page.reload();await page.waitForFunction(()=>document.querySelector('#draftEngine').value==='device');
-   await q('#ideaPanel summary').click();await q('#idea').fill('EMA 9/21 long');
+   await q('#ideaPanel > summary').click();await q('#idea').fill('EMA 9/21 long');
    await q('#draft').click();await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
    assert.deepEqual(errors,[]);
    viewer='macro'; await page.reload();
