@@ -753,14 +753,14 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
 /* The companion itself floats without a card, label or button chrome. */
 #hyperionPanel{position:fixed;left:18px;right:auto;bottom:20px;z-index:2147483000;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:10px;pointer-events:none}
-#hyperionPanel #hyperionPet{display:grid;place-items:center;width:78px;height:78px;min-width:0;min-height:0;padding:0;margin:0;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;gap:0;pointer-events:auto;transition:transform .2s ease}
+#hyperionPanel #hyperionPet{display:grid;place-items:center;width:195px;height:195px;min-width:0;min-height:0;padding:0;margin:0;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;gap:0;pointer-events:auto;transition:transform .2s ease}
 #hyperionPanel #hyperionPet:hover{background:transparent!important;box-shadow:none!important;transform:translateY(-3px) scale(1.07)}
 #hyperionPanel #hyperionPet:focus-visible{outline:2px solid var(--pet-accent);outline-offset:3px}
-#hyperionPanel .hyperion-hole{width:76px;height:76px;filter:drop-shadow(0 5px 10px #0007)}
+#hyperionPanel .hyperion-hole{width:190px;height:190px;filter:drop-shadow(0 5px 10px #0007)}
 #hyperionPanel .pet-copy,#hyperionPanel .pet-open,#hyperionPanel .pet-signal{display:none!important}
 #hyperionPanel[data-working=true] .hyperion-hole{filter:drop-shadow(0 0 9px var(--pet-soft))}
 #hyperionConsole{position:static;pointer-events:auto;max-height:min(76vh,calc(100dvh - 124px))}
-@media(max-width:600px){#hyperionPanel{left:10px;right:auto;bottom:12px}#hyperionPanel #hyperionPet{width:58px;height:58px}#hyperionPanel .hyperion-hole{width:56px;height:56px}#hyperionConsole{max-height:calc(100dvh - 100px)}}
+@media(max-width:600px){#hyperionPanel{left:10px;right:auto;bottom:12px}#hyperionPanel #hyperionPet{width:145px;height:145px}#hyperionPanel .hyperion-hole{width:140px;height:140px}#hyperionConsole{max-height:calc(100dvh - 185px)}}
 #multiChartGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 #multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{grid-template-columns:minmax(0,var(--compare-split,50%)) minmax(0,1fr);align-items:start}
 #multiChartGrid[data-count="3"] #priceDesk{grid-row:span 2;align-self:stretch}
@@ -824,6 +824,26 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #hyperionConsole #petRepairCode,#hyperionConsole #petRepairOriginal{box-sizing:border-box;width:100%;max-height:180px;overflow:auto;background:#111215;color:#dbe5ff;border:1px solid #363b47;border-radius:6px;padding:8px;font:500 11px/1.5 ui-monospace,monospace;white-space:pre}
 #hyperionConsole #petRepairCode{min-height:140px}
 #hyperionConsole .pet-debug-open{align-self:flex-start;color:var(--pet-accent);font-size:11px}
+
+#hyperionPanel #hyperionConsole{max-height:min(720px,calc(100dvh - 235px))}
+@media(max-width:600px){#hyperionPanel #hyperionConsole{max-height:calc(100dvh - 185px)}}
+
+/* Quantum energy core: real remaining allowance drives the segmented orbital charge. */
+#aiAllowance .ai-energy-core{--energy:#65e4d4;display:grid;place-items:center;flex:none;width:35px;height:35px;position:relative;color:var(--energy)}
+#aiAllowance[data-state=medium] .ai-energy-core{--energy:#e8b66c}
+#aiAllowance[data-state=low] .ai-energy-core{--energy:#f17d70}
+#aiAllowance[data-state=unknown] .ai-energy-core{--energy:#8b929e}
+#aiAllowance .ai-energy-core svg{width:100%;height:100%;overflow:visible}
+#aiAllowance .energy-track{fill:#131719;stroke:#363d40;stroke-width:2.5}
+#aiAllowance .energy-charge{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;transform:rotate(-90deg);transform-origin:20px 20px;filter:drop-shadow(0 0 3px currentColor);transition:stroke-dasharray .55s ease}
+#aiAllowance .energy-orbit{stroke:currentColor;stroke-width:1;opacity:.65}
+#aiAllowance .energy-crystal{fill:currentColor;fill-opacity:.15;stroke:currentColor;stroke-width:1.2}
+#aiAllowance .energy-facet{stroke:currentColor;stroke-width:.7;opacity:.7}
+#aiAllowance .energy-heart{fill:currentColor;animation:energyPulse 3s ease-in-out infinite}
+#aiAllowance[data-state=unknown] .energy-heart,#aiAllowance[data-state=low] .energy-heart{animation:none}
+@keyframes energyPulse{0%,100%{opacity:.55}50%{opacity:1}}
+#aiAllowance .ai-allowance-text b{font-variant-numeric:tabular-nums;letter-spacing:.015em}
+@media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
 </head>
 <body class="lab" data-astraea-native>
@@ -838,7 +858,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden><dialog id="commandDialog" aria-label="Find a workspace or research tool"><div class="command-top"><input type="search" id="commandSearch" aria-label="Find a command" placeholder="Find a workspace or tool…" autocomplete="off"><button type="button" class="btn small" id="commandClose">Esc</button></div><div id="commandResults" role="group" aria-label="Available commands"></div></dialog>
-    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
+    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea AI energy"><span class="ai-energy-core" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="energy-track" cx="20" cy="20" r="16"/><circle id="aiEnergyFill" class="energy-charge" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="0 100"/><path class="energy-orbit" d="M20 1v4M39 20h-4M20 39v-4M1 20h4"/><path class="energy-crystal" d="M20 9 28 20 20 31 12 20Z"/><path class="energy-facet" d="M20 9v22M12 20h16"/><circle class="energy-heart" cx="20" cy="20" r="2"/></svg></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">Energy · Checking</b><small id="aiResetLabel">Synchronising energy…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Energy core</strong><p class="meta">Shared AI capacity. Energy represents the remaining configured allowance, not actual electricity or provider credits. Browser-local AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Synchronising energy…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -983,13 +1003,13 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <button type="button" data-open="optbox"><span>03 / REFINE</span><b>Optimise parameters</b><small>Training-only rankings and saved results</small></button></div><p class="research-footnote">Historical simulations only. Review code and validate on unseen data.</p></div>
 <div id="toolWorkArea" aria-label="Selected research tool"><details hidden data-tool-pane class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
-          <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
-          <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
-          <p class="meta" id="aiState" role="status">Checking available engines…</p>
+          <p class="meta">Describe a strategy or indicator. Auto selects a native setup or a Pine/Python code draft. Review generated code before running it. Keep credentials and account details out of prompts. On-device AI is available for native setups.</p>
+          <div class="generation-inputs"><label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
+          <label class="fl"><span>Output</span><select id="draftOutput"><option value="auto">Auto-detect</option><option value="native">Native strategy setup</option><option value="pine:indicator">Pine indicator</option><option value="pine:strategy">Pine strategy</option><option value="python:indicator">Python indicator</option><option value="python:strategy">Python strategy</option></select></label></div><p class="meta" id="aiState" role="status">Checking available engines…</p>
           <button type="button" class="btn" id="setupModel" hidden>Set up on-device AI</button>
-          <label class="fl"><span>Strategy idea</span><textarea id="idea" rows="4" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
-          <button class="btn" id="draft" type="button" disabled>Generate draft</button>
-          <button class="btn" id="discard" type="button" hidden>Discard</button>
+          <label class="fl"><span>Strategy or indicator idea</span><textarea id="idea" rows="4" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
+          <div class="generation-actions"><button class="btn pri" id="draft" type="button" disabled>Generate draft</button>
+          <button class="btn" id="discard" type="button" hidden>Discard</button></div>
           <p class="meta" id="preview" role="status"></p>
           <button class="btn go pri" id="applyDraft" type="button" hidden>Apply to setup</button>
 
@@ -1002,10 +1022,10 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <label class="fl">Existing source (for edit, debug, convert, review)<small class="meta">Paste full source without truncation. AI requests and server saves have separate size limits; use local editors for larger scripts.</small><textarea id="aiExisting" rows="5" spellcheck="false"></textarea></label>
             <button class="btn" type="button" id="aiReadPython">Copy Python editor</button><button class="btn" type="button" id="aiReadPine">Copy Pine editor</button>
             <label class="fl"><span><input type="checkbox" id="aiShare"> I agree to send the existing source to the configured AI provider.</span></label>
-            <button class="btn" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button>
+            <div class="code-generation-actions"><button class="btn pri" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button></div>
             <p class="meta" role="status" id="aiCodeStatus"></p>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
-            <button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button><p class="meta" id="aiPineCheckStatus" role="status"></p>
+            <div class="code-generation-actions"><button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button></div><p class="meta" id="aiPineCheckStatus" role="status"></p>
           </details>
 <details hidden data-tool-pane class="work-section sub-section" id="pythonWorkbench"><summary>Python, combined rules and exports</summary>
         <div id="exportBox" class="export-tools">
@@ -2555,9 +2575,9 @@ async function auditSignals(run,bars,options={}){
     var u=aiUsageSnapshot,b=$('#aiAllowance'),label=$('#aiAllowanceLabel'),reset=$('#aiResetLabel');
     var ready=u&&['ready','exhausted'].includes(u.state)&&Number.isFinite(u.percent);
     var p=ready?Math.max(0,Math.min(100,u.percent)):0;
-    $('#aiBatteryFill').style.width=p+'%';
+    $('#aiEnergyFill').setAttribute('stroke-dasharray',p+' '+(100-p));
     b.dataset.state=aiUsageFailed?'unknown':!ready?'unknown':p<=15?'low':p<=40?'medium':'good';
-    label.textContent=aiUsageFailed?'AI · Unavailable':ready?'AI · '+p+'% left':u&&u.state==='disabled'?'AI · Disabled':'AI · Checking';
+    label.textContent=aiUsageFailed?'Energy · Offline':ready?'Energy · '+p+'% left':u&&u.state==='disabled'?'Energy · Disabled':'Energy · Checking';
     var money=function(x){return Number.isFinite(x)?'$'+x.toFixed(3):'—';};
     var date=function(x){return x?new Date(x).toISOString().slice(0,16).replace('T',' ')+' UTC':'—';};
     ['aiDayLeft','aiMonthLeft','aiHardLeft'].forEach(function(id,i){var q=ready?[u.daily,u.monthly,u.lifetime][i]:null;$('#'+id).textContent=q?money(q.remaining)+' / '+money(q.limit):'—';});
@@ -2565,13 +2585,13 @@ async function auditSignals(run,bars,options={}){
     $('#aiDayReset').textContent=u?date(u.dailyReset):'—';$('#aiMonthReset').textContent=u?date(u.monthlyReset):'—';
     if(aiUsageFailed){reset.textContent='Refresh to retry';$('#aiUsageNote').textContent='Usage could not be read. No allowance is assumed.';return;}
     if(!ready){reset.textContent=u&&u.state==='disabled'?'Server AI off':'Checking allowance…';$('#aiUsageNote').textContent='Server AI allowance is not available.';return;}
-    var target=u.dailyReset,kind='Daily reset';
+    var target=u.dailyReset,kind='Recharge in';
     if(u.lifetime.remaining<=0&&u.batteryBasis!=='local-requests'){reset.textContent='Safety cap reached';$('#aiUsageNote').textContent='Lifetime safety cap has no automatic reset.';return;}
-    if(u.monthly.remaining<=0&&u.batteryBasis!=='local-requests'){target=u.monthlyReset;kind='Monthly reset';}
+    if(u.monthly.remaining<=0&&u.batteryBasis!=='local-requests'){target=u.monthlyReset;kind='Monthly recharge in';}
     var ms=Date.parse(target)-(Date.now()+aiUsageClock),mins=Math.max(0,Math.ceil(ms/60000));
     var days=Math.floor(mins/1440),hours=Math.floor(mins%1440/60),minutes=mins%60;
     reset.textContent=kind+' '+(days?days+'d ':'')+hours+'h '+minutes+'m';
-    $('#aiUsageNote').textContent=u.batteryBasis==='local-requests'?'Free model first. Battery shows the shared local request allowance; upstream rate limits and free-model availability are separate. Paid safety limits still apply.':'Battery shows the tightest remaining shared limit. A request may need more budget than remains.';
+    $('#aiUsageNote').textContent=u.batteryBasis==='local-requests'?'Free model first. Energy shows the shared local request allowance; upstream rate limits and free-model availability are separate. Paid safety limits still apply.':'Energy shows the tightest remaining shared limit. A request may need more budget than remains.';
   }
   async function refreshAIUsage(){
     if(aiUsagePending||$('#app').hidden)return;
@@ -2665,7 +2685,7 @@ async function auditSignals(run,bars,options={}){
       if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
       $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
-      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';
+      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';if(reply.source==='local-template'&&reply.language==='pine')showPineCheck(reply);
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
   };
@@ -2737,11 +2757,17 @@ async function auditSignals(run,bars,options={}){
   };
   $('#discard').onclick = resetDraft;
   $('#idea').oninput = resetDraft;
-  $('#draftEngine').onchange=resetDraft;
+  $('#draftEngine').onchange=resetDraft;$('#draftOutput').onchange=resetDraft;
   $('#draft').onclick = async function () {
     resetDraft();
     var id = generation, prompt = $('#idea').value.trim();
-    if (!prompt) { $('#preview').textContent = 'Describe one entry rule first.'; return; }
+    if (!prompt) { $('#preview').textContent = 'Describe a strategy or indicator first.'; return; }
+    var output=$('#draftOutput').value;
+    if(output==='auto'){var p=prompt.toLowerCase(),python=/\b(?:python|pyodide)\b|\.py\b/.test(p),pine=/\b(?:pine(?:script)?|tradingview)\b/.test(p),indicator=/\b(?:indicator|plot|mark\s*up|draw|overlay|visuali[sz]e)\b/.test(p),native=/\b(?:ema|sma|rsi|macd|bollinger|breakout|engulfing|liquidity sweep|m15|m5|m1)\b/.test(p)&&!/\b(?:code|script|custom|bos|break of structure|choch|order block|fair value gap)\b/.test(p);output=python||pine||indicator?(python?'python':'pine')+':'+(indicator?'indicator':'strategy'):native?'native':'pine:strategy';}
+    if(output!=='native'){
+      if($('#draftEngine').value==='device'&&!window.confirm('Source-code generation uses the server or a built-in local template, not the browser model. Continue?'))return;
+      openTool('aiCodePanel',true);$('#aiOperation').value='generate';$('#aiTarget').value=output;$('#aiInstructions').value=prompt;$('#aiExisting').value='';$('#aiShare').checked=false;await $('#aiGenerate').onclick();return;
+    }
     $('#draft').disabled = true; $('#discard').hidden = false;
     $('#preview').textContent = 'Preparing your draft…';
     try {

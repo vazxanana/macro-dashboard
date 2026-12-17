@@ -17,6 +17,8 @@ async function code(body,env,res,deps={}){
  const {operation,language,kind,prompt,source}=body;
  if(!operations.has(operation)||!languages.has(language)||!kinds.has(kind)||typeof prompt!=='string'||!prompt.trim()||prompt.length>4000)return fail(400,'Invalid AI code request.');
  if(operation!=='generate'&&(typeof source!=='string'||!source.trim()||source.length>20000||body.shareSource!==true))return fail(400,'Explicit source sharing consent and up to 20,000 characters of code are required.');
+ const starter=operation==='generate'?require('./_astraea-generation').template(prompt,language,kind):null;
+ if(starter)return res.status(200).json(starter);
  let routes=configurations(env);
  if(operation==='verify'){
   if(typeof body.generatedBy!=='string'||!routes.some(r=>r.ACADEMY_LLM_PROVIDER===body.generatedBy))return fail(400,'A configured original provider is required.');

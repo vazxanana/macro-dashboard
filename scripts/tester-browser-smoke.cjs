@@ -61,7 +61,7 @@ for(const width of [1366,390]){
 
  await q('#hyperionPet').waitFor();
  const petStyle=await q('#hyperionPet').evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=getComputedStyle(el.parentElement);return {background:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow,left:r.left,bottom:innerHeight-r.bottom,position:p.position};});
- assert.equal(petStyle.background,'rgba(0, 0, 0, 0)');assert.equal(petStyle.border,'0px');assert.equal(petStyle.shadow,'none');assert.equal(petStyle.position,'fixed');assert.ok(petStyle.left>=0&&petStyle.left<30&&petStyle.bottom>=0&&petStyle.bottom<30);
+ assert.equal(Math.round((await q('#hyperionPet').boundingBox()).width),width===390?145:195);assert.equal(petStyle.background,'rgba(0, 0, 0, 0)');assert.equal(petStyle.border,'0px');assert.equal(petStyle.shadow,'none');assert.equal(petStyle.position,'fixed');assert.ok(petStyle.left>=0&&petStyle.left<30&&petStyle.bottom>=0&&petStyle.bottom<30);
  assert.equal(await q('#hyperionPet .pet-copy').isVisible(),false);
  assert.equal(await q('#hyperionPanel').getAttribute('data-companion'),'saturn');
  await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
@@ -109,6 +109,7 @@ for(const width of [1366,390]){
 
  const riskGroup=q('#setup [data-section=risk]');await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),false);await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),true);
  await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
+ assert.match(await q('#aiAllowanceLabel').textContent(),/Energy/);assert.equal(await q('#aiEnergyFill').getAttribute('stroke-dasharray'),'100 0');assert.equal(await q('.ai-battery').count(),0);assert.match(await q('#aiResetLabel').textContent(),/Recharge in/);
  await q('#aiAllowance > summary').click();
  await q('#aiDayLeft').filter({hasText:'$0.100 / $0.100'}).waitFor();
  assert.match(await q('#aiDayReset').textContent(),/00:00 UTC/);
@@ -207,9 +208,12 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#pineRSI').click();await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pinePlots').innerText(),/RSI/);
+ await tool('ideaPanel');await q('#idea').fill('make a indicator that mark up break of structure on pine');await q('#draft').click();
+ await q('#aiCodePreview').waitFor();assert.equal(await q('#aiTarget').inputValue(),'pine:indicator');assert.match(await q('#aiCodePreview').inputValue(),/Confirmed break of structure/);await q('#aiPineCheckStatus').filter({hasText:'Synthetic Pine smoke test passed'}).waitFor();
  await tool('ideaPanel');await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
  await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
  await tool('aiCodePanel');
+ await q('#aiTarget').selectOption('python:strategy');
  await q('#aiInstructions').fill('Generate a test strategy');
  await q('#aiGenerate').click();await q('#aiCodePreview').waitFor();
  assert.match(await q('#aiCodePreview').inputValue(),/def signals/);
