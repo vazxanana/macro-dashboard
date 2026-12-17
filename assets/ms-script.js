@@ -464,7 +464,13 @@
         case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
         case 'correlation': {len=a(2,'length');x=num(a(0,'source1'));y=num(a(1,'source2'));var pairs=T.valid(st,x===null||y===null?null:[x,y],len);if(!pairs)return null;var mx=0,my=0;for(var pair of pairs){mx+=pair[0];my+=pair[1];}mx/=len;my/=len;var xx=0,yy=0,xy=0;for(var pair of pairs){var dx=pair[0]-mx,dy=pair[1]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}return xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;}
         case 'highest': case 'lowest': { var one = c.args.length < 2 && c.named.length == null && c.named.source === undefined; len = one ? a(0, 'length') : a(1, 'length'); v = one ? (name === 'highest' ? b.high : b.low) : num(a(0, 'source')); var q3 = T.win(st, v, len); if (q3.length < len || q3.some(function (z) { return z == null; })) return null; return name === 'highest' ? Math.max.apply(null, q3) : Math.min.apply(null, q3); }
-        case 'change': case 'mom': case 'roc': { v = num(a(0, 'source')); len = a(1, 'length', 1); x = T.prev(st, v, len); if (v == null || x == null) return null; return name === 'roc' ? (x ? 100 * (v - x) / x : null) : v - x; }
+        case 'change': case 'mom': case 'roc': {
+          var sourceValue = a(0,'source');
+          if (name === 'change' && typeof sourceValue === 'boolean') {
+            var prior = T.prev(st, sourceValue, a(1,'length',1));
+            return prior === null ? (dynamicFor ? sourceValue : null) : sourceValue !== prior;
+          }
+          v = num(sourceValue); len = a(1, 'length', 1); x = T.prev(st, v, len); if (v == null || x == null) return null; return name === 'roc' ? (x ? 100 * (v - x) / x : null) : v - x; }
         case 'rising': case 'falling': { v = num(a(0, 'source')); len = a(1, 'length', 1); var q4 = T.win(st, v, len + 1); if (q4.length < len + 1) return false; if(v==null)return false;for(var r=0;r<q4.length-1;r++){if(q4[r]==null||(name==='rising'?v<=q4[r]:v>=q4[r]))return false;}return true; }
         case 'rsi': { v = num(a(0, 'source')); len = a(1, 'length'); x = st.p; st.p = v; if (v == null || x == null) return null; var u = T.ema(T.sub(st, 'u'), Math.max(v - x, 0), len, 1 / len), dn = T.ema(T.sub(st, 'd'), Math.max(x - v, 0), len, 1 / len); return u == null || dn == null ? null : dn === 0 ? 100 : 100 - 100 / (1 + u / dn); }
         case 'tr': return trueRange(c? a(0,'handle_na',false)===true:false);
@@ -478,7 +484,31 @@
         case 'cum': v = num(a(0)); st.s = (st.s || 0) + (v || 0); return st.s;
         case 'barssince': if (a(0)) st.c = 0; else if (st.c != null) st.c++; return st.c == null ? null : st.c;
         case 'valuewhen': { var occ = a(2, 'occurrence', 0), L2 = st.l || (st.l = []); if (a(0)) { L2.unshift(a(1)); if (L2.length > 50) L2.pop(); } return L2[occ] === undefined ? null : L2[occ]; }
-        case 'vwap': { v = c ? num(arg(c, 0, 'source', env, (b.high + b.low + b.close) / 3)) : (b.high + b.low + b.close) / 3; var day = Math.floor(b.time / 86400); if (st.day !== day) { st.day = day; st.pv = 0; st.vv = 0; } var w = b.volume > 0 ? b.volume : 1; st.pv += v * w; st.vv += w; return st.pv / st.vv; }
+        case 'vwap': {
+          // Explicit anchors may span sessions. Wait for the first reset before accumulating.
+          var anchored = c && (c.args.length > 1 || c.named.anchor !== undefined);
+          var bands = c && (c.args.length > 2 || c.named.stdev_mult !== undefined);
+          if (bands && !anchored) throw fail('VWAP bands require an anchor', node.ln);
+          v = c ? num(a(0,'source')) : (b.high + b.low + b.close) / 3;
+          var reset = anchored ? a(1,'anchor') : Math.floor(b.time / 86400) !== st.day;
+          var mult = bands ? num(a(2,'stdev_mult')) : null;
+          if (reset) {
+            st.day = Math.floor(b.time / 86400);
+            st.weight = 0; st.mean = 0; st.m2 = 0;
+          }
+          // Weighted online variance avoids subtracting two large squared prices.
+          if (st.weight !== undefined && v !== null && isNum(b.volume) && b.volume > 0) {
+            var diff = v - st.mean;
+            st.weight += b.volume;
+            st.mean += diff * (b.volume / st.weight);
+            st.m2 += b.volume * diff * (v - st.mean);
+          }
+          var avg = st.weight > 0 ? st.mean : null;
+          if (!bands) return avg;
+          if (avg === null || mult === null) return [avg, null, null];
+          var spread = mult * Math.sqrt(Math.max(0, st.m2 / st.weight));
+          return [avg, avg + spread, avg - spread];
+        }
         case 'supertrend': { var fac = a(0, 'factor'); len = a(1, 'atrPeriod'); var atr = T.ema(T.sub(st, 'a'), trueRange(true), len, 1 / len); if (atr == null) return [null, null]; var mid = (b.high + b.low) / 2, ub = mid + fac * atr, lb = mid - fac * atr, pc = bar ? B[bar - 1].close : b.close; if (st.ub != null) { ub = ub < st.ub || pc > st.ub ? ub : st.ub; lb = lb > st.lb || pc < st.lb ? lb : st.lb; } var dir = st.dir == null ? 1 : st.dir === 1 ? (b.close > ub ? -1 : 1) : (b.close < lb ? 1 : -1); st.ub = ub; st.lb = lb; st.dir = dir; return [dir === -1 ? lb : ub, dir]; }
         case 'pivothigh': case 'pivotlow': { var three = c.args.length >= 3, lf = a(three ? 1 : 0, 'leftbars'), rt = a(three ? 2 : 1, 'rightbars'); v = three ? num(a(0)) : (name === 'pivothigh' ? b.high : b.low); var q7 = T.win(st, v, lf + rt + 1); if (q7.length < lf + rt + 1) return null; var mid2 = q7[lf]; if (mid2 == null) return null; for (var z2 = 0; z2 < q7.length; z2++) { if (z2 === lf) continue; if (q7[z2] == null || (name === 'pivothigh' ? q7[z2] >= mid2 : q7[z2] <= mid2)) return null; } return mid2; }
         case 'linreg': { len = a(1, 'length'); var off = a(2, 'offset', 0), q8 = T.win(st, num(a(0, 'source')), len); if (q8.length < len || q8.some(function (z) { return z == null; })) return null; var sx = 0, sy = 0, sxy = 0, sxx = 0; for (var u2 = 0; u2 < len; u2++) { sx += u2; sy += q8[u2]; sxy += u2 * q8[u2]; sxx += u2 * u2; } var slope = (len * sxy - sx * sy) / (len * sxx - sx * sx || 1), ic = (sy - slope * sx) / len; return ic + slope * (len - 1 - off); }
@@ -680,6 +710,32 @@
         case 'str.replace_all': {var str=a(0),needle=a(1),repl=a(2);if([str,needle,repl].some(v=>typeof v!=='string')||!needle.length)throw fail('Invalid replacement arguments',c.ln);var pieces=str.split(needle);if(str.length+pieces.length*repl.length>1000000)throw fail('String size limit exceeded',c.ln);return pieces.join(repl);}
         case 'runtime.error': throw fail(String(a(0,'message','Pine runtime error')),c.ln);
         case 'timestamp': {var raw=a(0);if(typeof raw==='string'&&c.args.length===1){var str=raw;if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(str))str+=(str.includes('T')?'Z':'T00:00:00Z');var t=Date.parse(str);if(!Number.isFinite(t))throw fail('Invalid timestamp',c.ln);return t;}throw fail('Use a literal ISO timestamp string (UTC or explicit offset)',c.ln);}
+        case 'timeframe.change': {
+          var tf = a(0, 'timeframe');
+          if (typeof tf !== 'string') throw fail('Expected a timeframe string', c.ln);
+          var unit = /^(1?D|1?W|(?:[1-9]|1[0-2])?M)$/.test(tf) ? tf.slice(-1) : '';
+          function bucket(index) {
+            var t = B[index].time;
+            if (!unit) {
+              var seconds = tf === '' ? baseSec : /^(1|5|10|15|30|45)?S$/.test(tf) ?
+                Number(tf.slice(0,-1) || 1) : /^[1-9]\d{0,3}$/.test(tf) && +tf <= 1440 ? +tf * 60 : NaN;
+              if (!Number.isFinite(seconds)) throw fail('Unsupported timeframe.change interval: ' + tf, c.ln);
+              return Math.floor(t / seconds);
+            }
+            if ((!opts.timezone || opts.timezone === 'UTC') && unit !== 'M') {
+              var utcDay = Math.floor(t / 86400);
+              return unit === 'W' ? Math.floor((utcDay + 3) / 7) : utcDay;
+            }
+            var parts = localParts(t * 1000, opts.timezone || 'UTC');
+            if (unit === 'M') return +parts.year * 12 + Math.floor((+parts.month - 1) / Number(tf.slice(0,-1) || 1));
+            var day = Date.UTC(+parts.year, +parts.month - 1, +parts.day) / 86400000;
+            return unit === 'W' ? Math.floor((day + 3) / 7) : day;
+          }
+          var key = bucket(bar), frameState = S(c,'/frame');
+          var changed = bar === 0 || key !== (frameState.at === bar - 1 && frameState.tf === tf ? frameState.key : bucket(bar - 1));
+          frameState.at = bar; frameState.tf = tf; frameState.key = key;
+          return changed;
+        }
         case 'time': case 'time_close': return pineTime(a(0,'timeframe'),a(1,'session'),a(2,'timezone'),f==='time_close');
         case 'hour': return new Date(B[bar].time * 1000).getUTCHours(); case 'minute': return new Date(B[bar].time * 1000).getUTCMinutes(); case 'dayofweek': return new Date(B[bar].time * 1000).getUTCDay() + 1;
         case 'plot': case 'plotshape': {
