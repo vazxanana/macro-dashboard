@@ -658,6 +658,7 @@
     const hueOf = (k) => { let h = 0; for (const ch of String(k)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };   // a market's badge colour: one hue a market, the same every time
     $('#cp-wl-list').innerHTML = S.watch.map((k) => { const m = C.BY[k]; return `<li data-k="${k}" draggable="true" class="${k === cur ? 'cur' : ''}"><button type="button" class="go"><i class="bdg" style="--h:${hueOf(k)}" aria-hidden="true">${esc(String(m.label).replace(/[^A-Za-z0-9]/g, '').slice(0, 2))}</i><span class="tx"><b>${esc(m.label)}</b><span>${esc(m.name)}</span></span></button><span class="px" data-px="${k}">—</span><span class="chg" data-chg="${k}"></span><button type="button" class="rm" aria-label="Remove ${esc(m.label)} from the watchlist">×</button></li>`; }).join('');
     S.watch.forEach(wlPrice); wlDrag();
+    try { document.dispatchEvent(new CustomEvent('cp:market', { detail: { k: cur } })); } catch (e) {}   // assets/cp-fund.js follows the chart's market
   }
   // the watchlist reorders by drag (16 Dec 2026): pick a row up, drop it where it should stand; the order is kept
   let WLD = null;
@@ -690,8 +691,10 @@
     el.title = 'The high minus the low of today against the average of the complete days before it. A description of how far the market has moved, not a forecast.';
   }
   // ---- stat cards above the chart (dashboard look): price, the day's range, a normal day, the previous close ----
+  // owner, Dec 2026 ("remove that 4 cards"): the four cards are no longer drawn; the section stays empty and hidden (:empty)
+  const KPI_ON = false;
   function kpi() {
-    const el = $('#cp-kpi'); if (!el || PHONE.matches) return; const c = act(); if (!c) return; const B = shown(c), lb = B[B.length - 1], k = S.cells[c.i].k, m = mk(c), dec = m.dec, pv = PREV[k], d = DAYS[k] && DAYS[k].v;
+    const el = $('#cp-kpi'); if (!KPI_ON || !el || PHONE.matches) return; const c = act(); if (!c) return; const B = shown(c), lb = B[B.length - 1], k = S.cells[c.i].k, m = mk(c), dec = m.dec, pv = PREV[k], d = DAYS[k] && DAYS[k].v;
     if (!lb) { if (el.dataset.sig !== 'none') { el.dataset.sig = 'none'; el.innerHTML = ''; } return; }
     const day0 = Math.floor(lb.time / 86400) * 86400, today = B.filter((b) => b.time >= day0), hi = Math.max(...today.map((b) => b.high)), lo = Math.min(...today.map((b) => b.low)), op = today[0].open;
     const tail = B.slice(-60).map((b) => b.close), chg = pv ? (lb.close - pv) / pv * 100 : null, up = chg == null || chg >= 0, f = (v) => C.fmtPx(v, dec);
@@ -773,7 +776,7 @@
   // Display only: no order is placed; the settings last for this visit.
   const TRIES = new Set(); let STRAT = null, STRATUI = null, SAVED = null;
   // the strategies saved on the tester page (21 Dec 2026, owner and macro only): read once a visit from the account's store
-  const savedOk = () => ACCT_U === 'owner' || ACCT_U === 'macro';
+  const savedOk = () => ACCT_U === 'owner' || ACCT_U === 'macro' || ACCT_U === 'fred';
   const loadSaved = () => (SAVED ? Promise.resolve(SAVED) : fetch('/api/tester', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : { strategies: [] })).then((j) => (SAVED = (j && j.strategies) || [])).catch(() => (SAVED = [])));
   function openStrat(anchor) {
     const ST = window.CPSTRAT; if (!ST) { note('The strategy tester did not load: reload the page.'); return; }

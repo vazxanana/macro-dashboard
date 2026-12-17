@@ -1,0 +1,10 @@
+// The Desk's Athos links (17 Dec 2026, owner: "I dont see Athos button on main page"): the strategy tester (/tester) is for the owner and the
+// "macro" account only, so its links in the header switch and Home's places row start hidden and show for those two. The page itself
+// checks again (tester.html), and the server too (api/tester.js): this only decides whether a button is drawn.
+(function () {
+  var links = function () { return document.querySelectorAll('[data-athos]'); };
+  function show(on) { links().forEach(function (a) { a.hidden = !on; }); }
+  fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
+    var u = me && me.account && me.account.u; show(u === 'owner' || u === 'macro');
+  }).catch(function () { show(false); });
+})();

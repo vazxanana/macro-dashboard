@@ -16,7 +16,7 @@ const REPO = 'vazxanana/macro-dashboard', BRANCH = 'council-data';
 const PRIVATE = new Set(['ctrader/tokens.json', 'users.json']);
 // and every ctrader/tokens-<member>.json (a member's sealed trading approval, 30 Nov 2026, docs/owner-decisions.md item 65)
 // signed-in files that only the owner reads (everyone else: not found)
-const OWNER_ONLY = /^(live|owner)\//i;
+const OWNER_ONLY = /^(live|owner|ctrader)\//i;   // ctrader/ added 9 Dec 2026 (the demo accounts' ids and settings are the owner's alone)
 const isPrivate = (p) => PRIVATE.has(String(p).toLowerCase()) || /^ctrader\/tokens-[^/]*\.json$/i.test(String(p));
 // What a guest (not signed in) may read. Exactly what the guest view, the sign-in card and the broker bridges fetch:
 //   trades.json              guest gold trade card + Entry/Stop/Target lines, Today/week/month strip, P&L calendar, sign-in proof

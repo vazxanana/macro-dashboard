@@ -41,7 +41,7 @@ test('live account snapshot: shape, masked login, day loss, positions without a 
 test('/cdata: live/* is the owner\'s alone', async () => {
   const src = fs.readFileSync(new URL('../api/data.js', import.meta.url), 'utf8');
   // since 10 Dec 2026 the owner-only prefixes are one list (owner/ joined live/; tests/security-api.test.mjs reads them as a member)
-  assert.match(src, /const OWNER_ONLY = \/\^\(live\|owner\)\\\/\/i;/);
+  assert.match(src, /const OWNER_ONLY = \/\^\(live\|owner\|ctrader\)\\\/\/i;/);   // ctrader/ joined 9 Dec 2026 (the demo accounts' ids and settings)
   assert.match(src, /OWNER_ONLY\.test\(p\) && acct\.u !== 'owner'/);
   const D = require('../api/data.js');
   assert.ok(typeof D === 'function' || typeof D.default === 'function' || typeof D.handler === 'function' || D);

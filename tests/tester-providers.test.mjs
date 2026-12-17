@@ -24,3 +24,15 @@ test('explicit free-first price configuration is stable and opt-in',()=>{
  assert.equal(configurations(e)[0].ACADEMY_LLM_PROVIDER,'Google Gemini');
  assert.equal(configurations({...e,TESTER_AI_FREE_FIRST:'on'})[0].ACADEMY_LLM_PROVIDER,'NVIDIA');
 });
+
+test('published free routes receive zero reservation pricing and 250 shared local calls without raising paid caps',()=>{
+ const e={...env,TESTER_REQUESTY_MODEL:'google/gemma-4-31b-it',TESTER_OPENROUTER_MODEL:'openrouter/free'};
+ const r=configurations(e);
+ assert.deepEqual(r.map(x=>x.ACADEMY_LLM_PROVIDER),['Requesty','OpenRouter','Google Gemini','NVIDIA']);
+ assert.deepEqual(r.slice(0,2).map(x=>[L.config(x).inPrice,L.config(x).outPrice]),[[0,0],[0,0]]);
+ assert.equal(r[0].TESTER_AI_MAX_CALLS_DAY,'250');
+ assert.equal(r[0].TESTER_AI_DAILY_USD,'0.10');
+ assert.equal(r[0].TESTER_AI_MONTHLY_USD,'1');
+ assert.equal(configurations({...e,TESTER_AI_MAX_CALLS_DAY:'12'})[0].TESTER_AI_MAX_CALLS_DAY,'12');
+ assert.equal(configurations({...e,TESTER_REQUESTY_USD_PER_MTOK_IN:'10'})[0].ACADEMY_LLM_PROVIDER,'OpenRouter');
+});

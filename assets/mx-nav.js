@@ -17,6 +17,20 @@
     // Equinox (23 Nov 2026): the owner, and a member with the desks permission (an explicit perms.desks, else the reviewer default)
     var desks = !!me && (me.role === 'owner' || (me.perms && me.perms.desks != null ? !!me.perms.desks : me.role === 'reviewer'));
     document.querySelectorAll('[data-mx-desks]').forEach(function (el) { el.hidden = !desks; });
+    // Astraea (the strategy tester): the owner and the "macro" account only (api/tester.js decides again)
+    var tst = !!me && (me.u === 'owner' || me.u === 'macro' || me.u === 'fred');
+    document.querySelectorAll('[data-tester]').forEach(function (el) { el.hidden = !tst; });
+    // the member at the right of the shared top bar (assets/mx-hdr.css): greeting, name and photo, as on the Desk
+    var box = document.querySelector('.mx-me'); if (!box || !me) return;
+    var nm = box.querySelector('.me-hi b'), gr = box.querySelector('.me-hi small'), av = box.querySelector('.me-av > span');
+    var hr = new Date().getHours(); gr.textContent = hr < 5 ? 'Good night' : hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : hr < 22 ? 'Good evening' : 'Good night';
+    var name = function (n) { n = String(n || '').trim(); if (!n) return; nm.textContent = n; if (!av.querySelector('img')) av.textContent = n.charAt(0).toUpperCase(); };
+    var named = false; name(me.u === 'owner' ? 'Admin' : me.u);
+    fetch('/api/profile', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (p) {
+      if (p && p.name) { named = true; name(p.name); }
+      var u = p && p.photo;   // a JPEG / PNG / WebP data address only, as on the Desk
+      if (typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)) { var i = new Image(); i.alt = ''; i.src = u; av.textContent = ''; av.appendChild(i); }
+    }).catch(function () {});
   });
 })();
 // Skip link (6 Dec 2026, "Keyboard pass" in docs/notes/platform.md): a page with the shared header and no skip link of its own

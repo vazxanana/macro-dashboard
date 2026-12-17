@@ -35,7 +35,7 @@ async function handle(req, res, d = {}) {
     b = b == null ? {} : b; if (typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });   // 5, "x", [..] used to throw a 500
     const cur = (await store.get(u)) || {}, next = { ...cur };
     if ('photo' in b) { if (b.photo == null) delete next.photo; else if (typeof b.photo === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(b.photo) && b.photo.length <= 160e3) next.photo = b.photo; else return res.status(400).json({ error: 'photo must be a JPEG or PNG under 160 KB' }); }
-    if ('name' in b) { const n = b.name == null ? '' : String(b.name).replace(/[<>]/g, '').trim().slice(0, 24); if (n) next.name = n; else delete next.name; }
+    if ('name' in b) { const n = b.name == null ? '' : String(b.name).replace(/[<>\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').trim().slice(0, 24); if (n) next.name = n; else delete next.name; }
     next.at = new Date().toISOString(); await store.put(u, next);
     return res.status(200).json(next);
   } catch (e) { return res.status(e.status === 503 ? 503 : 500).json({ error: 'profile storage unavailable' }); }

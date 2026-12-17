@@ -11,7 +11,7 @@
 // tester/<key>.json, read at the origin (never the CDN copy), like the profile store.
 const S = require('./_session');
 
-const ALLOWED = new Set(['owner', 'macro']);
+const ALLOWED = new Set(['owner', 'macro', 'fred']);
 const MAX = 50;
 const MAX_REVISIONS = 10;             // current plus retained snapshots
 const MAX_ARCHIVE_BYTES = 128 * 1024; // UTF-8 cap per strategy; prevents large scripts growing unchecked
@@ -179,6 +179,7 @@ async function handle(req, res, d = {}) {
         return res.status(data.error?422:200).json(data);
       } catch { return res.status(422).json({error:'No complete quote window. Check the link, symbol and UTC date, then retry.'}); }
     }
+    if (b.action === 'aiUsage') return res.status(200).json(await require('./_tester-usage.js').usage(env,d));
     if (b.action === 'aiStatus') return res.status(200).json({providers:require('./_tester-providers.js').diagnostics(env),networkChecked:false});
     if (b.action === 'aiCode') return await require('./_tester-code.js').code(b, env, res, d);
     if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);

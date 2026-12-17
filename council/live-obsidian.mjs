@@ -213,21 +213,21 @@ export async function testOrder(s, ctid, records, now) {
 }
 // A one-time test TRADE on a member's account (2 Dec 2026, owner: "open a trade smallest size with stop"): asked for by writing
 // live/<who>/test-trade.json { want: <iso time> } on council-data; run once per want. A market BUY of the broker's smallest
-// volume with a stop 0.4 % under the price on the order (rule 1), read back (no stop: amended, refused: closed), then closed at
+// volume of EUR/USD with a stop 30 pips under the price on the order (rule 1), read back (no stop: amended, refused: closed), then closed at
 // once. No label: the position is the one the broker's answer names (or the one lostMatch finds). Costs about the spread. Returns what happened.
+export const TEST_MARKET = { name: 'EURUSD', stop: 0.003 };
 export async function testTrade(s, ctid, records, now) {
   const out = { at: new Date(now * 1000).toISOString(), ok: false };
   try {
-    const rs = (records || []).filter((r) => r && SYMBOL[marketOf(r)] && +r.entry > 0 && now - r.t >= 0 && now - r.t <= TEST.fresh).sort((a, b) => b.t - a.t);
-    const ref = rs.find((r) => marketOf(r) === 'nas100') || rs[0];
-    if (!ref) return { ...out, why: 'no recent desk price to size the stop from' };
-    const mk = marketOf(ref); out.market = mk;
+    // EUR/USD, not the Nasdaq (owner, 9 Dec 2026: "instead of nasdaq use eurusd because of fees"): the cheapest market to cross, and
+    // no desk price is needed, the stop is a fixed 30 pips (about 0.3 %) on the order itself
+    out.market = TEST_MARKET.name;
     const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [];
-    const sym = symbolOf(names, mk); if (!sym) return { ...out, why: SYMBOL[mk] + ' is not offered on this account' };
+    const sym = (names || []).find((x) => String(x.symbolName).toUpperCase().replace(/[^A-Z0-9]/g, '') === TEST_MARKET.name); if (!sym) return { ...out, why: TEST_MARKET.name + ' is not offered on this account' };
     const I = ((await s.send(PT.SYMBOL_BY_ID_REQ, { ctidTraderAccountId: ctid, symbolId: [sym.symbolId] }, PT.SYMBOL_BY_ID_RES)).symbol || [])[0] || {};
     const digits = Number.isFinite(+I.digits) ? +I.digits : 2, volume = +I.minVolume || +I.stepVolume || 0;
     if (!(volume > 0)) return { ...out, why: 'no volume for a test trade' };
-    const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 1, volume, relativeStopLoss: relative(ref.entry * 0.004, digits) };   // no label (NO MARKS)
+    const order = { ctidTraderAccountId: ctid, symbolId: sym.symbolId, orderType: 1, tradeSide: 1, volume, relativeStopLoss: relative(TEST_MARKET.stop, digits) };   // no label (NO MARKS)
     const sentAt = new Date(now * 1000).toISOString();
     let ev; try { ev = await s.send(PT.NEW_ORDER_REQ, order, PT.EXECUTION_EVENT, orderStep); } catch (e) { return { ...out, why: 'the broker refused the order: ' + String((e && (e.code || e.message)) || e).slice(0, 80) }; }
     out.ok = true; out.opened = +(ev && ev.deal && ev.deal.executionPrice) || null; const pid = ev && ev.position && ev.position.positionId;
