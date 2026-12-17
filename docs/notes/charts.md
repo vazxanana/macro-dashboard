@@ -1819,3 +1819,10 @@ shows recent activity. Ids and behaviour of every control are unchanged.
 - **The strategy tester is called Kayros (17 Dec 2026, owner's choice from a list)**: the page's title and heading, its tab label on ChronosTrade, and the Desk's two links (the header
   switch and Home's places row; `assets/tester-link.js`, `[data-tester]`, shown only to the owner and the `macro` account, from `/api/me`) say Kayros. The address stays `/tester`.
   Older notes say Athos: same page. Internal ids (`athosGrid`, `athosTabs`, `athosGo`) keep their old names on purpose.
+- **Kayros, honest states (17 Dec 2026, owner: "use all skills and improve kayros", with the financial-dashboard spec pack)**: the pack's checklist (every figure has a time and a source; stale data is
+  marked; a failed refresh keeps the last good value and says so; null is never zero; consistent precision; the time zone is named; terms are explained; 44 px on touch) was run on Kayros and closed:
+  a run's `key` (the settings fingerprint) lets the page mark a result **Out of date** (`#staleBar`, dashed outline on the figures) when Setup changes, with Run again; a failed run keeps the last result
+  and shows `#runErr` with Try again (a first run that fails shows an error card in Results); `#asof` says the last candle's UTC time and age, the source (OANDA candles, or your CSV) and that all
+  times are UTC, with a "market may be closed" note when the last candle is old; the chart readout and axis use two decimals and a true minus; the trade table says (UTC); the statistics carry
+  "What these figures mean" (R, expectancy, profit factor, t, Sharpe, Sortino, Calmar, payoff, worst fall, buy and hold); touch controls are 44 px (`pointer: coarse`). The pack's light palette was NOT
+  adopted (the owner chose the dark look on 17 Dec). Checked at 320, 360, 390, 768, 1024, 1280 and 1440 px on all four tabs: no sideways scroll.

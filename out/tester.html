@@ -464,6 +464,26 @@
   .lab .frame { position: relative; overflow-x: clip; }
   .lab .frame::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(620px 320px at 100% 0%, rgba(236,78,28,.10), transparent 70%), radial-gradient(520px 280px at 0% 100%, rgba(236,78,28,.06), transparent 70%); }
   .lab .frame > * { position: relative; z-index: 1; }
+
+  /* honest states (17 Dec 2026): out of date, could not run, as-of line, definitions */
+  :root, :root[data-theme="light"], :root[data-theme="dark"] { --lab-warn: #F0B35A; }
+  .lab .note-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 10px; padding: 9px 14px; border-radius: 8px; border: 1px solid; font-size: 13px; }
+  .lab .note-bar b { font-weight: 700; } .lab .note-bar .meta { margin: 0; } .lab .note-bar .btn { margin-left: auto; }
+  .lab .stale-bar { border-color: var(--lab-warn); background: rgba(240,179,90,.10); color: var(--lab-ink); } .lab .stale-bar b { color: var(--lab-warn); }
+  .lab .err-bar, .lab .err-card { border-color: var(--lab-dn); background: rgba(255,90,74,.10); color: var(--lab-ink); } .lab .err-bar b, .lab .err-card b { color: var(--lab-dn); }
+  .lab .err-card { padding: 14px 16px; border: 1px solid var(--lab-dn); border-radius: 8px; } .lab .err-card .meta { margin: 6px 0 10px; }
+  .lab .note-bar[hidden] { display: none !important; }
+  .lab .kpis.stale { outline: 1px dashed var(--lab-warn); outline-offset: 2px; }
+  .lab .asof { margin: -4px 0 12px; font: 400 11.5px/1.5 var(--lab-mono); color: var(--lab-dim); } .lab .asof:empty { display: none; } .lab .asof.old { color: var(--lab-warn); }
+  .lab .qdef { margin-top: 14px; border-top: 1px solid var(--lab-line); } .lab .qdef summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--lab-dim); font-size: 13px; }
+  .lab .qdef dl { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 18px; margin: 4px 0 6px; font-size: 13px; }
+  .lab .qdef dt { font: 600 12.5px var(--lab-mono); color: var(--lab-ink); } .lab .qdef dd { margin: 0; color: var(--lab-dim); }
+  @media (max-width: 640px) { .lab .qdef dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .lab .qdef dd { margin-bottom: 8px; } }
+  /* touch (spec QA: tap sizes): 44 px for a finger, whatever the width */
+  @media (pointer: coarse) {
+    .lab .ibtn { width: 44px; height: 44px; } .lab .tf button, .lab .rn, .lab .at-sub button, .lab .btn.small, .lab #dlCsv { min-height: 44px; }
+    .lab input[type="file"] { min-height: 44px; padding: 10px 0; } .lab .fl input, .lab .fl select, .lab .btn { min-height: 44px; }
+  }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -514,7 +534,10 @@
       </nav>
     </div>
     <p class="lead" id="lead" data-tab="test" role="status"></p>
+    <div class="note-bar stale-bar" id="staleBar" data-tab="test" role="status" hidden><b>Out of date.</b><span>Setup has changed since this result.</span><button type="button" class="btn small" id="staleRun">Run again</button></div>
+    <div class="note-bar err-bar" id="runErr" data-tab="test" role="alert" hidden><b>The test could not run.</b><span id="runErrMsg"></span><span class="meta">The last good result is still shown below.</span><button type="button" class="btn small" id="runRetry">Try again</button></div>
     <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-ret"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-win"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-pf"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-dd"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Worst fall</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div></section>
+    <p class="asof" id="asof" data-tab="test"></p>
     <section class="runs" id="runs" data-tab="test" aria-label="Recent runs"><h2>Recent runs</h2><div class="rl" id="runList"></div></section>
     <div class="grid" id="athosGrid" role="tabpanel" aria-labelledby="tab-test">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
@@ -986,12 +1009,12 @@ plot(ta.sma(close, 21))</textarea>
     hi+=pad;lo-=pad;
     function x(p){return 100*p.x/n;}
     function y(v){return 100*(hi-v)/(hi-lo);}
-    function pct(v){return (v*100).toFixed(4)+'%';}
+    function pct(v){var x=v*100; return (x<0?'−':'')+Math.abs(x).toFixed(2)+'%';}
     function stamp(p){return day(bars[p.x].time);}
     var html='';
     for(var i=0;i<=4;i++){
       var v=hi-(hi-lo)*i/4;
-      html+='<div class="gridrow" style="top:'+i*25+'%"><span>'+Number((v*100).toPrecision(3))+'%</span></div>';
+      html+='<div class="gridrow" style="top:'+i*25+'%"><span>'+(v<0?'−':'')+Math.abs(Number((v*100).toPrecision(3)))+'%</span></div>';
     }
     html+='<svg class="eq" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">';
     html+='<line x2="100" y1="'+y(0)+'" y2="'+y(0)+'"/>';
@@ -1170,7 +1193,7 @@ plot(ta.sma(close, 21))</textarea>
       grp('Returns',[row('Total return',pc(A.ret),cls(A.ret)),row('Buy and hold',pc(A.bh),cls(A.bh)),row('Vs buy and hold',pc(A.ret-A.bh)+' pts',cls(A.ret-A.bh)),row('Annualised (est.)',pc(ann),cls(ann),ann==null?'Needs at least three months of candles':''),row('Sharpe ratio',fx(sharpe,2),'',ok?'Daily account returns, 252 days a year':'Needs at least ten days'),row('Sortino ratio',fx(sortino,2),'',ok?'Downside deviation only':'Needs at least ten days')])+
       grp('Risk',[row('Worst fall (account)',A.maxDD?'−'+(A.maxDD*100).toFixed(1)+'%':'0.0%','dn'),row('Worst fall (R)',fx(a.maxDD,1)+' R','dn'),row('Calmar ratio',fx(calmar,2),'',calmar==null?'Needs three months and a fall':''),row('Volatility (a year)',vol==null?'–':vol.toFixed(1)+'%'),row('Worst trade',sgn(Math.min.apply(null,R),2)+' R','dn'),row('Losing streak',String(ml))])+
       grp('Trades',[row('Trades',String(a.n)),row('Win rate',a.winRate==null?'–':Math.round(a.winRate*100)+'%'),row('Profit factor',fx(a.pf,2)),row('Expectancy',sgn(a.mean,2)+' R',cls(a.mean)),row('Avg win / loss',sgn(aw,2)+' / '+sgn(al,2)),row('Payoff ratio',fx(payoff,2)),row('Best trade',sgn(Math.max.apply(null,R),2)+' R','up'),row('Avg hold',hold==null?'–':dur(hold*sec),'',hold==null?'':fx(hold,1)+' candles'),row('In the market',(expo*100).toFixed(0)+'%')])+
-      '</div></section>';
+      '</div><details class="qdef"><summary>What these figures mean</summary><dl><dt>R</dt><dd>One unit of risk: the distance from entry to the stop. +2 R is a win twice the risk.</dd><dt>Expectancy</dt><dd>The average result of a trade in R, after costs.</dd><dt>Profit factor</dt><dd>Gross profit divided by gross loss. Above 1 means the winners outweigh the losers; it says nothing about luck.</dd><dt>t</dt><dd>How far the average trade sits from zero in standard errors. About 2 or more is weak evidence, and fewer than 30 trades says little.</dd><dt>Sharpe and Sortino</dt><dd>Average daily return over its swings (Sortino counts only the down days), scaled to a year with 252 days. Needs ten days of candles.</dd><dt>Calmar</dt><dd>Annualised return divided by the worst fall. Needs three months of candles.</dd><dt>Payoff ratio</dt><dd>Average win divided by average loss.</dd><dt>Worst fall</dt><dd>The deepest drop of the account below its best close so far.</dd><dt>Buy and hold</dt><dd>Holding the market from the first candle to the last, for comparison. It ignores costs.</dd></dl></details></section>';
     var W=360,H=130,P=10,peak=1,pts=[],maxd=0; curve.forEach(function(c){var e=1+c.acc; if(e>peak)peak=e; var ddv=1-e/peak; if(ddv>maxd)maxd=ddv; pts.push([c.x,ddv]);});
     var X=function(x){return (x/Math.max(1,B.length-1)*(W-2*P)+P).toFixed(1);}, Y=function(v){return (P+(maxd>0?v/maxd:0)*(H-2*P-14)).toFixed(1);};
     var path='M'+X(0)+' '+Y(0); pts.forEach(function(q){path+=' H'+X(q[0])+' V'+Y(q[1]);}); path+=' H'+X(B.length-1);
@@ -1210,7 +1233,7 @@ plot(ta.sma(close, 21))</textarea>
       quantHtml(r) + '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
       (r.spec.rule==='signals' || r.spec.targetMode==='m15-extreme' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
-      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="th" aria-hidden="true"><span>Side</span><span>Entry → exit</span><span>Result</span><span>Exit</span><span>Date and reason</span></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
+      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="th" aria-hidden="true"><span>Side</span><span>Entry → exit</span><span>Result</span><span>Exit</span><span>Date (UTC) and reason</span></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
         return '<button type="button" data-replay="'+(r.trades.length-1-i)+'" data-dir="'+(t.dir>0?'buy':'sell')+'" data-res="'+(t.R>0?'win':'loss')+'"><b class="side ' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b><span class="px">' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + '</span><span class="rr ' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span><i class="why chip-' + (t.R > 0 ? 'win' : 'loss') + '">' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
       }).join('') + '</div></section>' +
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
@@ -1551,7 +1574,7 @@ plot(ta.sma(close, 21))</textarea>
     L.innerHTML=RUNS.map(function(r,i){var A=r.account, ret=A?(A.ret*100):null, st=r.stats||{};
       return '<button type="button" class="rn" data-i="'+i+'" aria-pressed="'+(r===cur)+'"><span>'+esc(r.market+' · '+r.frame)+'</span><em>'+esc((ST.RULES[r.spec.rule]||{}).name||'')+'</em><b class="'+(ret==null?'':ret>=0?'up':'dn')+'">'+(ret==null?'—':(ret>0?'+':ret<0?'−':'')+Math.abs(ret).toFixed(1)+'%')+'</b><small>'+(st.n||0)+' trades</small></button>';
     }).join('');
-    L.querySelectorAll('.rn').forEach(function(b){b.onclick=function(){var r=RUNS[+b.dataset.i]; last=r; render(r); wireTradeFilters(); paintDesk(r); if(r.account)bindReturns(r.account.curve,r.bars); paintRuns(r); athosGo('test','results');};});
+    L.querySelectorAll('.rn').forEach(function(b){b.onclick=function(){var r=RUNS[+b.dataset.i]; last=r; render(r); wireTradeFilters(); paintDesk(r); if(r.account)bindReturns(r.account.curve,r.bars); paintRuns(r); updateStale(); athosGo('test','results');};});
   }
   function paintStatus(r, busy){
     var bar=$('#sbar'); bar.classList.toggle('busy',!!busy); $('#sbState').textContent=busy?'Reading candles…':(r?'Done':'Ready');
@@ -1559,6 +1582,10 @@ plot(ta.sma(close, 21))</textarea>
     $('#sbSeries').textContent=r.market+' · '+r.frame+' · '+((ST.RULES[sp.rule]||{}).name||'');
     $('#sbData').textContent=B.length.toLocaleString('en-GB')+' candles · '+d(B[0].time)+' → '+d(B[B.length-1].time)+' · costs '+(sp.costPct==null?'—':sp.costPct+'%')+' · risk '+(sp.riskPct==null?'—':sp.riskPct+'%');
     $('#sbRun').textContent=r.ms!=null?'run '+(r.ms/1000).toFixed(1)+' s':'';
+    var lastT=B[B.length-1].time, ageS=Math.max(0,Date.now()/1000-lastT), tfS=(ST.TF_SEC&&ST.TF_SEC[r.frame])||3600, old=ageS>Math.max(4*tfS,7200);
+    var age=ageS<5400?Math.round(ageS/60)+' min':ageS<172800?(ageS/3600).toFixed(1)+' h':(ageS/86400).toFixed(1)+' d';
+    var as=$('#asof'); as.classList.toggle('old',old);
+    as.textContent='As of '+new Date(lastT*1000).toISOString().slice(0,16).replace('T',' ')+' UTC (last candle, '+age+' ago'+(old?'; the market may be closed':'')+') · Source: '+(r.tickSource?'your CSV file':'OANDA candles, real market data')+' · all times UTC';
   }
   var WI=[['stopK','Stop (ATR ×)','×'],['targetR','Target (R)',' R'],['riskPct','Risk a trade','%']];
   function buildWhatIf(){
@@ -1574,6 +1601,20 @@ plot(ta.sma(close, 21))</textarea>
   function syncWhatIf(){
     WI.forEach(function(w){var e=$('#'+w[0]), r=$('#wr-'+w[0]), v=$('#wv-'+w[0]); if(!e||!r)return; var x=+e.value||+r.min; r.value=x; r.disabled=!!e.disabled; v.textContent=x.toFixed(w[0]==='riskPct'?2:1)+w[2];});
   }
+  // Honest states (17 Dec 2026, from the owner's financial-dashboard spec): a result says when it is out of date, a failed run keeps the last
+  // good result and says why, and every figure's source and time are on the page.
+  function updateStale(){
+    var bar=$('#staleBar'); if(!bar)return;
+    var stale=!!(last&&last.key&&fingerprint()!==last.key);
+    bar.hidden=!stale; $('#kpis').classList.toggle('stale',stale); $('#out').classList.toggle('stale',stale);
+  }
+  function hideRunErr(){ var e=$('#runErr'); if(e)e.hidden=true; }
+  function runFail(msg){
+    if(last){ $('#runErrMsg').textContent=msg; $('#runErr').hidden=false; }
+    else { $('#out').innerHTML='<div class="err-card" role="alert"><b>The test could not run.</b><p class="meta">'+esc(msg)+'</p><button type="button" class="btn" id="errRetry">Try again</button></div>'; $('#errRetry').onclick=function(){ $('#run').click(); }; }
+  }
+  ['staleRun','runRetry'].forEach(function(id){ var b=$('#'+id); if(b)b.onclick=function(){ if(!$('#run').disabled)$('#run').click(); }; });
+  ['input','change'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(e.target&&e.target.closest&&e.target.closest('#setup,#advanced,#tools'))updateStale(); },true); });
   function paintKpis(r){
     $('#kpis').classList.add('ran'); var pr=RUNS[RUNS.indexOf(r)+1]||null, ps=pr&&pr.stats, pA=pr&&pr.account;
     var a=r.stats||{}, A=r.account, f=function(v,d){return v==null||!isFinite(v)?'—':v.toFixed(d);}, sg=function(v,d){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);};
@@ -1727,7 +1768,7 @@ plot(ta.sma(close, 21))</textarea>
     S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value;
     if (py && !$('#pyTrust').checked) { $('#out').textContent = 'Review the Python code, then check the trust box before running it.'; $('#pyTrust').focus(); return; }
     if ($('#optRun').disabled) { $('#out').textContent = 'Wait for the optimisation to finish or cancel it first.'; return; }
-    var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…'; $('#kpis').classList.add('busy'); $('#kpis').setAttribute('aria-busy','true'); window.__t0=performance.now(); paintStatus(null,true);
+    var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…'; $('#kpis').classList.add('busy'); $('#kpis').setAttribute('aria-busy','true'); hideRunErr(); window.__t0=performance.now(); paintStatus(null,true);
     if (isPy()) PYCODE = $('#pycode').value;
     var groups=null;
     var input=file ? file.text().then(function(text){var parsed=ST.readQuotes(text,ST.TF_SEC[tf]);groups=parsed.groups;return parsed.bars;}) : candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); });
@@ -1739,9 +1780,9 @@ plot(ta.sma(close, 21))</textarea>
       if(key!==fingerprint() || (py && code!==$('#pycode').value)) throw Error('Setup changed. Run the test again.');
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.quoteGroups=groups; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
-      if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
-    }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
+      if (r.error) { runFail(r.error); return; }
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+    }).catch(function (e) { runFail(e.message || String(e)); })
       .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }
   $('#cancelPythonRun').onclick=function(){ window.CPPY.cancel(); };
