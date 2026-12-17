@@ -14,9 +14,37 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Integrate current production without dropping concurrent Pine changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "Aureum workspace build"
+          git config user.email "actions@users.noreply.github.com"
+          production=refs/remotes/origin/claude/relaxed-albattani-8c6aky
+          git fetch origin +refs/heads/claude/relaxed-albattani-8c6aky:$production
+          if git merge-base --is-ancestor "$production" HEAD; then exit 0; fi
+          ancestor=$(git merge-base HEAD "$production")
+          git diff "$ancestor" HEAD -- tester.html > "$RUNNER_TEMP/research-ui.patch"
+          if ! git merge --no-commit --no-ff "$production"; then
+            git rev-parse -q --verify MERGE_HEAD >/dev/null
+            while IFS= read -r file; do
+              case "$file" in
+                out/*) git checkout --theirs -- "$file"; git add -- "$file" ;;
+                tester.html)
+                  git show "$production:tester.html" > tester.html
+                  git apply --check "$RUNNER_TEMP/research-ui.patch"
+                  git apply "$RUNNER_TEMP/research-ui.patch"
+                  git add tester.html ;;
+                *) echo "::error::Unexpected source conflict: $file"; exit 1 ;;
+              esac
+            done < <(git diff --name-only --diff-filter=U)
+          fi
+          test -z "$(git diff --name-only --diff-filter=U)"
       - name: Build and regression tests
         run: |
           set -eu
@@ -52,9 +80,11 @@ jobs:
           set -eu
           git add out/
           git diff --cached --check
-          if ! git diff --cached --quiet; then
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            git commit -m "Merge concurrent production changes and rebuild validated Astraea assets"
+          elif ! git diff --cached --quiet; then
             git config user.name "Aureum workspace build"
             git config user.email "actions@users.noreply.github.com"
             git commit -m "Synchronise validated Astraea build assets"
-            git push origin HEAD:refs/heads/codex/astraea-research-release-1217
           fi
+          git push origin HEAD:refs/heads/codex/astraea-research-release-1217
