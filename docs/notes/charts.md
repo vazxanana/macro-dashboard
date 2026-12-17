@@ -1768,3 +1768,17 @@ Athos (`tester.html`, `/tester`) took its palette and shapes; the layout, ids an
   Pine / indicator headings (`#studio summary`) were near-black on a dark card; the candle plate was a white box. The two candle charts, the
   equity curve, the trade replay and the saved-strategy sparklines now use the same colours as the tokens.
 - Checked at 1366 px and 390 px with live candles: no sideways scroll; the tester tests and `scripts/tester-browser-smoke.cjs` pass.
+
+### Athos: tabs, a left menu, five stat cards, recent runs (17 Dec 2026, owner: "very ugly" then "organised, improved layout, take ideas from the main page/desk")
+Owner's picks: layout and tabs, the setup form, results and charts. Ideas taken from the Desk's Home: the first screen answers "how is it going", then
+shows recent activity. Ids and behaviour of every control are unchanged.
+- **Tabs** (`#athosTabs`): Test, Tools, Challenge, Saved, and a link to the Edge lab. A tab hides the cards of the others (`data-tab` on each card, set
+  by `athosGo(tab, sub)`); old links `#out`, `#setup`, `#strategies`, `#advanced`, `#limits` open the right tab. Test has Setup / Chart / Results; from 1100 px
+  all three show side by side and the menu is a left column, under 960 px one shows at a time and a run switches to Results. Tools holds AI, advanced
+  settings, Discover, Python, Optimise, Pine, Crossovers and cTrader (they left the Setup and Chart cards). Loading a saved strategy opens Setup;
+  "Prepare AI improvement" opens the AI panel. **The tab state is `data-view` on `#app`, never `data-tab`**: the show / hide loop would un-hide the
+  signed-out gate (the smoke test checks this).
+- **Stat cards** (`#kpis`): Trades, Return (with buy and hold), Win rate, Profit factor, Worst fall; a one-line verdict above them (`#lead`) and
+  **Recent runs** (`#runs`, the last six; a click brings that run back). The older small tiles and the Market replay numbers are hidden (still written).
+- **Setup** is four groups: Market, Entry rule, Exits, Costs and risk.
+- `scripts/tester-browser-smoke.cjs` opens the tab each step needs (`T`, `TS`, `V`); it passes at 1366 and 390 px.

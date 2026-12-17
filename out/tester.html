@@ -278,6 +278,19 @@
     .lab .lab-steps { display: none; }
     .lab h1 { margin-top: 8px; }
   }
+
+  .lab .lead { margin: 0 0 12px; font: 600 15px/1.4 var(--sans); color: var(--lab-ink); display: flex; align-items: center; gap: 10px; }
+  .lab .lead:empty { display: none; }
+  .lab .lead::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--lab-dim); }
+  .lab .lead.up::before { background: var(--lab-up); } .lab .lead.dn::before { background: var(--lab-dn); }
+  .lab .runs:not(.has) { display: none; }
+  .lab .runs { margin: 0 0 14px; }
+  .lab .runs h2 { margin: 0 0 8px; font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--lab-dim); }
+  .lab .rl { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .lab .rn { flex: none; display: grid; grid-template-columns: auto auto; gap: 2px 10px; align-items: baseline; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--lab-line); background: var(--lab-card); color: var(--lab-ink); text-align: left; cursor: pointer; font: 500 13px var(--sans); }
+  .lab .rn em { grid-column: 1; font-style: normal; color: var(--lab-dim); font-size: 12px; } .lab .rn b { grid-column: 2; grid-row: 1; font: 700 14px var(--sans); text-align: right; } .lab .rn small { grid-column: 2; grid-row: 2; color: var(--lab-dim); font-size: 11px; text-align: right; }
+  .lab .rn:hover { border-color: var(--lab-acc); } .lab .rn[aria-pressed="true"] { background: var(--lab-acc-soft); border-color: var(--lab-acc); }
+  .lab .rn:focus-visible { outline: 2px solid var(--lab-acc-hi); outline-offset: 2px; }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -326,7 +339,9 @@
         <button type="button" data-open="advanced">Advanced</button><button type="button" data-open="research">Discover</button><button type="button" data-open="openPython">Python</button><button type="button" data-open="optbox">Optimise</button><button type="button" data-open="ideaPanel">AI</button><button type="button" data-open="pineLab">Pine</button><button type="button" data-open="indicatorEditor">Crossovers</button><button type="button" data-open="brokerLab">cTrader</button>
       </nav>
     </div>
+    <p class="lead" id="lead" data-tab="test" role="status"></p>
     <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-ret"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8M15 8h5v5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-win"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-pf"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-dd"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7l5 5 4-4 7 8M20 11v5h-5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Worst fall</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div></section>
+    <section class="runs" id="runs" data-tab="test" aria-label="Recent runs"><h2>Recent runs</h2><div class="rl" id="runList"></div></section>
     <div class="grid" id="athosGrid">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
@@ -897,6 +912,7 @@ plot(ta.sma(close, 21))</textarea>
     var row = function (n, x) { return '<tr><th>' + n + '</th><td>' + x.n + '</td><td>' + (x.winRate == null ? '–' : Math.round(x.winRate * 100) + '%') + '</td><td class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.mean) + '</td><td>' + sgn(x.total, 1) + '</td><td>' + fx(x.pf) + '</td><td>' + fx(x.maxDD, 1) + '</td><td>' + tx(x.t) + '</td></tr>'; };
     var arrow = function (v) { return v > 0 ? '↑ ' : v < 0 ? '↓ ' : ''; };
     var bar = function (n, x) { var w = x.winRate == null ? 0 : Math.round(x.winRate * 100); return '<div class="bar"><div class="r"><span>' + n + '<em>' + x.n + ' trade' + (x.n === 1 ? '' : 's') + '</em></span><b class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.total, 1) + '<em>R</em></b></div><div class="tr" title="' + w + '% won"><i style="width:' + w + '%"></i></div></div>'; };
+    var lead=$('#lead'); lead.className='lead '+tone[0]; lead.textContent=tone[1]+' · '+a.n+' trade'+(a.n===1?'':'s')+' · '+r.market+' '+r.frame;
     $('#out').innerHTML =
       head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
       '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
@@ -1014,6 +1030,14 @@ plot(ta.sma(close, 21))</textarea>
       lines[0].push(k<0?null:series[0][k]);lines[1].push(k<0?null:series[1][k]);
     });
     return {signals:signals,lines:lines};
+  }
+  var RUNS=[];
+  function paintRuns(cur){
+    var box=$('#runs'), L=$('#runList'); box.classList.toggle('has',RUNS.length>0);
+    L.innerHTML=RUNS.map(function(r,i){var A=r.account, ret=A?(A.ret*100):null, st=r.stats||{};
+      return '<button type="button" class="rn" data-i="'+i+'" aria-pressed="'+(r===cur)+'"><span>'+esc(r.market+' · '+r.frame)+'</span><em>'+esc((ST.RULES[r.spec.rule]||{}).name||'')+'</em><b class="'+(ret==null?'':ret>=0?'up':'dn')+'">'+(ret==null?'—':(ret>0?'+':ret<0?'−':'')+Math.abs(ret).toFixed(1)+'%')+'</b><small>'+(st.n||0)+' trades</small></button>';
+    }).join('');
+    L.querySelectorAll('.rn').forEach(function(b){b.onclick=function(){var r=RUNS[+b.dataset.i]; last=r; render(r); paintDesk(r); if(r.account)bindReturns(r.account.curve,r.bars); paintRuns(r); athosGo('test','results');};});
   }
   function paintKpis(r){
     var a=r.stats||{}, A=r.account, f=function(v,d){return v==null||!isFinite(v)?'—':v.toFixed(d);}, sg=function(v,d){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);};
@@ -1159,7 +1183,7 @@ plot(ta.sma(close, 21))</textarea>
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; render(r); paintDesk(r); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); paintDesk(r); paintRuns(r); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
       .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; });
   }
