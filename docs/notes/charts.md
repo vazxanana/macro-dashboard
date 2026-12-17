@@ -1795,3 +1795,6 @@ shows recent activity. Ids and behaviour of every control are unchanged.
 - **Athos, round 3: more organised (17 Dec 2026, owner: "more organised")**: the Tools tab opens on a launcher of eight tiles (icon, name, one line) in
   place of a bare list of folds; a tile (or the left menu's Tools list) opens that tool and closes the others (`openTool`, `[data-open]`). The Results card
   starts with jump chips (Summary, Equity, Long and short, Trades; `wireJumps`).
+- **Athos, round 4 (17 Dec 2026)**: the Saved and Challenge tabs showed their card squeezed into a stray column (the Test layout's named grid areas followed
+  the card; `.grid > *` is reset to the full width outside the Test tab). Saved is two labelled groups, "Save the current setup" and "Your strategies".
+  A hidden button (Save new version) showed because `.btn` overrides the hidden attribute; `.lab [hidden]` is now `display: none`.

@@ -339,6 +339,15 @@
   .lab .tt-tile:focus-visible { outline: 2px solid var(--lab-acc-hi); outline-offset: 2px; }
   .lab .rj { margin: 4px 0 14px; }
   .lab #out { scroll-margin-top: 16px; } .lab #out .card, .lab #trades { scroll-margin-top: 16px; }
+  /* the Test layout's named grid areas must not follow a card to the other tabs (it landed in a stray column) */
+  .lab #app:not([data-view="test"]) .grid > * { grid-area: auto !important; grid-column: 1 / -1 !important; }
+  .lab #app:not([data-view="test"]) .grid { max-width: 1100px; }
+  .lab #strategies .setup-group { margin: 0; padding: 14px 0 4px; border-top: 1px solid var(--lab-line); }
+  .lab #strategies .ch + .setup-group { border-top: 0; padding-top: 0; }
+  .lab #strategies .setup-group legend { float: left; width: 100%; margin: 0 0 10px; padding: 0; font: 600 12px var(--sans); letter-spacing: .02em; color: var(--lab-dim); text-transform: uppercase; }
+  .lab #strategies .setup-group legend + * { clear: both; }
+  .lab .saved > div { padding: 8px 0; border-bottom: 1px solid var(--lab-line); } .lab .saved > div:last-child { border-bottom: 0; }
+  .lab [hidden], .lab .btn[hidden], .lab button[hidden] { display: none !important; }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -597,11 +606,15 @@ plot(ta.sma(close, 21))</textarea>
       </section>
       <section class="card" id="strategies" data-tab="saved" hidden aria-labelledby="strategies-title">
           <h2 class="ch" id="strategies-title"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
+          <fieldset class="setup-group"><legend>Save the current setup</legend>
           <label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label>
           <div class="saved-actions"><button class="btn" id="save" type="button">Save as new strategy</button>
             <button class="btn" id="saveRevision" type="button" hidden>Save new version</button></div>
           <p class="meta" id="editingVersion" hidden></p>
+          </fieldset>
+          <fieldset class="setup-group"><legend>Your strategies</legend>
           <div class="saved" id="saved"></div>
+          </fieldset>
           <section class="history-panel card" id="history" aria-labelledby="historyTitle" hidden>
             <div class="saved-actions"><h2 id="historyTitle">Version history</h2><button class="btn small" id="closeHistory" type="button">Close history</button></div>
             <p class="meta" id="historyStatus" role="status"></p>
