@@ -710,6 +710,21 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
  html:root body.lab .validation-stat b { font-size:17px; }
 }
 </style>
+<style id="hyperion-style">
+#hyperionPanel{position:fixed;right:18px;bottom:18px;z-index:1100;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px;font:500 13px/1.5 var(--sans);color:var(--lab-ink)}
+#hyperionPet{display:flex;align-items:center;gap:10px;border:1px solid #494354;background:#17151e;color:#e8e3f7;border-radius:36px;padding:6px 14px 6px 7px;cursor:pointer;box-shadow:0 4px 20px #0007}
+#hyperionPet:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}
+.hyperion-hole{position:relative;display:block;width:48px;height:48px;flex:none;isolation:isolate}
+.hyperion-hole i{position:absolute;inset:7px;border-radius:50%;background:#000;box-shadow:0 0 0 1px #8069ae,0 0 10px #9c76ed66}
+.hyperion-hole b{position:absolute;inset:14px -1px;border-radius:50%;border:2px solid transparent;border-top-color:#d8c5ff;border-bottom-color:#9274d8;box-shadow:0 0 5px #aa86ff88;transform:rotate(-24deg);animation:hyperionOrbit 5s linear infinite}
+.hyperion-name{font-weight:650;letter-spacing:.02em}
+#hyperionPanel[data-working="true"] #hyperionPet{border-color:#bba8ff}
+#hyperionPanel[data-working="true"] .hyperion-hole b{animation-duration:1.1s;border-top-color:#fff;border-bottom-color:#b9a0ff}
+@keyframes hyperionOrbit{from{transform:rotate(-24deg)}to{transform:rotate(336deg)}}
+@media(prefers-reduced-motion:reduce){.hyperion-hole b,#hyperionPanel[data-working="true"] .hyperion-hole b{animation:none}}
+#hyperionConsole{width:min(340px,calc(100vw - 36px));max-height:65vh;overflow:auto;background:#1b1b20;border:1px solid #494354;border-radius:14px;padding:16px;box-shadow:0 8px 30px #0008}
+#hyperionConsole[hidden]{display:none}#hyperionConsole header{display:flex;justify-content:space-between;align-items:center}#hyperionConsole small{color:#a59bbd}#hyperionForm{display:grid;gap:8px;margin:12px 0}#hyperionPrompt{background:#121218;color:#fff;border:1px solid #494354;border-radius:8px;padding:10px;width:100%;box-sizing:border-box}#hyperionNotes article{border:1px solid #494354;border-radius:8px;padding:8px;margin:6px 0;overflow-wrap:anywhere}
+</style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -2889,6 +2904,77 @@ async function auditSignals(run,bars,options={}){
   }
   $('#pfRun').addEventListener('click', runPf);
 
+  // Hyperion is mounted only after the authenticated Macro identity and private state are verified.
+  async function mountHyperion(){
+    if(!ME||!ME.account||ME.account.u!=='macro'||$('#hyperionPanel'))return;
+    var state=await api({action:'hyperionRead'}), baseline=CT.normalize(chartPrefs), baseFocus=$('#app').dataset.chartFocus==='yes';
+    var root=document.createElement('aside');root.id='hyperionPanel';root.setAttribute('aria-label','Hyperion workspace assistant');
+    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true"><i></i><b></b></span><span class="hyperion-name">Hyperion</span></button><section id="hyperionConsole" hidden><header><strong>HYPERION</strong><small>Macro · Astraea</small></header><p id="hyperionStatus" role="status">Ready for workspace commands.</p><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Your request</label><input id="hyperionPrompt" maxlength="2000" required placeholder="Add a 200 EMA"><button class="btn small" type="submit">Execute</button></form><button class="btn small" id="hyperionUndo" type="button">Undo workspace change</button></section>';
+    $('#app').append(root);
+    var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false;
+    function working(on){busy=on;root.dataset.working=String(on);form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
+    function render(){
+      var p=Object.assign({},baseline),focus=baseFocus,notes=[];
+      state.actions.forEach(function(a){if(a.type==='chart')Object.assign(p,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note'||a.type==='riskWidget')notes.push(a);});
+      chartPrefs=CT.normalize(p);maCache=null;if(!chartPrefs.fib||chartPrefs.fibMode!=='manual'){fibDrawing=false;fibAnchors=[];}
+      if(($('#app').dataset.chartFocus==='yes')!==focus)$('#chartFocus').click();
+      syncChartFields(chartPrefs);redrawChart();
+      var n=$('#hyperionNotes');n.replaceChildren();
+      notes.forEach(function(a){
+        var box=document.createElement('article'),title=document.createElement('strong'),body=document.createElement('p');
+        if(a.type==='riskWidget'){
+          title.textContent='Position size calculator';box.append(title);
+          var inputs={};
+          [['balance','Account balance'],['riskPct','Risk %'],['stopDistance','Stop distance (points)'],['valuePerPoint','Value per point per unit']].forEach(function(pair){
+            var label=document.createElement('label'),input=document.createElement('input');label.textContent=pair[1];input.type='number';input.step='any';input.min='0';input.value=a[pair[0]];input.style.width='100%';label.append(input);box.append(label);inputs[pair[0]]=input;input.addEventListener('input',calc);
+          });
+          function calc(){var b=Number(inputs.balance.value),r=Number(inputs.riskPct.value),d=Number(inputs.stopDistance.value),v=Number(inputs.valuePerPoint.value);if(![b,r,d,v].every(Number.isFinite)||b<=0||r<=0||r>100||d<=0||v<=0){body.textContent='Enter valid positive values (risk at most 100%).';return;}var cash=b*r/100,units=cash/(d*v);body.textContent=Number.isFinite(units)?'Risk amount: '+cash.toFixed(2)+' · Position units: '+units.toPrecision(6)+' (before costs; verify broker contract specifications).':'Calculation exceeds supported range.';}
+          box.append(body);calc();
+        }else{title.textContent=a.title;body.textContent=a.text;box.append(title,body);}
+        n.append(box);
+      });
+      undo.disabled=busy||!state.history.length;
+    }
+    function combine(old,actions){
+      var chart={},focus=null,notes=[];
+      old.concat(actions).forEach(function(a){if(a.type==='chart')Object.assign(chart,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note'||a.type==='riskWidget')notes.push(a);});
+      var out=[];if(Object.keys(chart).length)out.push({type:'chart',settings:chart});if(focus!==null)out.push({type:'focus',enabled:focus});
+      return out.concat(notes.slice(-10));
+    }
+    function analyseCompleted(){
+      if(!chartData||!Array.isArray(chartData.trades))throw Error('Run a backtest first.');
+      var R=chartData.trades.filter(function(t){return t.why!=='end'&&Number.isFinite(t.R);}).map(function(t){return t.R;});
+      if(!R.length)throw Error('No completed trades to analyse.');
+      var n=R.length,total=R.reduce(function(a,b){return a+b;},0),wins=R.filter(function(x){return x>0;}).length;
+      var mc=ST.monte(R,Math.max(20,Math.min(500,Math.floor(1000000/n))),12345);
+      var report=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p');
+      h.textContent='Quantitative analysis · '+(chartData.market||'Current market');
+      p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.';
+      report.append(h,p);$('#hyperionNotes').append(report);
+    }
+    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)$('#hyperionPrompt').focus();};
+    form.onsubmit=async function(e){
+      e.preventDefault();if(busy)return;working(true);status.textContent='Planning…';
+      try{
+        var plan=await api({action:'hyperionPlan',prompt:$('#hyperionPrompt').value}); refreshAIUsage();
+        status.textContent='Executing validated plan…';
+        var changes=plan.actions.filter(function(a){return ['chart','focus','note','riskWidget'].includes(a.type);});
+        if(changes.length){state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,changes)});render();}
+        for(var a of plan.actions){
+          if(a.type==='analyseResults'){analyseCompleted();continue;}
+          if(a.type==='backtest'||a.type==='optimise'){
+            var b=$(a.type==='backtest'?'#run':'#optRun');
+            if(b.disabled)throw Error('The selected tool is busy.');
+            b.click();
+          }
+        }
+        status.textContent=plan.actions.some(function(a){return a.type==='backtest'||a.type==='optimise';})?'Request dispatched; check tester results for completion.':plan.actions.some(function(a){return a.type==='analyseResults';})?'Analysis complete; see report above.':'Workspace updated and saved.';
+        $('#hyperionPrompt').value='';
+      }catch(e){status.textContent=e.message||'Request failed.';}finally{working(false);}
+    };
+    undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';}catch(e){status.textContent=e.message;}finally{working(false);}};
+    render();
+  }
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
@@ -2916,6 +3002,7 @@ async function auditSignals(run,bars,options={}){
   new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return; refreshAIUsage();
+    if(me.account.u==='macro')mountHyperion().catch(function(e){console.warn('Hyperion unavailable');});
     return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
 })();
