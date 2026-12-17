@@ -238,9 +238,9 @@ async function handle(req, res, d = {}) {
       if (!r) { G.failed(req); return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' }); }
       if (!pwOk(b.password)) return res.status(400).json({ error: 'Use a password of at least 10 characters.' });
       const h = A.sha(b.password), cur = (await loadUsers()) || { users: {} }, users = await A.userList({ ...deps, builtIns, blobUsers: async () => cur });
-      if (!users[r.u]) { await store.put(RESETS, resets.filter((x) => x !== r)); return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' }); }
+      if (!users[r.u] || (Number.isSafeInteger(users[r.u].passwordChangedAt)&&r.at<=users[r.u].passwordChangedAt)) { await store.put(RESETS, resets.filter((x) => x !== r)); return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' }); }
       const pend = live(await store.get(PENDING));
-      const stored = { ...(cur.users || {}) }; stored[r.u] = { ...(stored[r.u] || builtIns[r.u]), hash: h }; delete stored[r.u].disabled;
+      const stored = { ...(cur.users || {}) }; stored[r.u] = { ...(stored[r.u] || builtIns[r.u]), hash: h, passwordChangedAt: now }; delete stored[r.u].disabled;
       const clean = U.clean(stored); if (!clean) return res.status(500).json({ error: 'The new password could not be saved.' });
       await saveUsers({ users: clean, updated: new Date(now).toISOString(), note: 'a password was reset by email' });
       await store.put(RESETS, resets.filter((x) => x.u !== r.u));
