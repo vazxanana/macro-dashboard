@@ -691,8 +691,10 @@
     el.title = 'The high minus the low of today against the average of the complete days before it. A description of how far the market has moved, not a forecast.';
   }
   // ---- stat cards above the chart (dashboard look): price, the day's range, a normal day, the previous close ----
+  // 17 Dec 2026 (owner: "remove that 4 cards"): the four cards are no longer drawn; the section stays empty and hidden (:empty)
+  const KPI_ON = false;
   function kpi() {
-    const el = $('#cp-kpi'); if (!el || PHONE.matches) return; const c = act(); if (!c) return; const B = shown(c), lb = B[B.length - 1], k = S.cells[c.i].k, m = mk(c), dec = m.dec, pv = PREV[k], d = DAYS[k] && DAYS[k].v;
+    const el = $('#cp-kpi'); if (!KPI_ON || !el || PHONE.matches) return; const c = act(); if (!c) return; const B = shown(c), lb = B[B.length - 1], k = S.cells[c.i].k, m = mk(c), dec = m.dec, pv = PREV[k], d = DAYS[k] && DAYS[k].v;
     if (!lb) { if (el.dataset.sig !== 'none') { el.dataset.sig = 'none'; el.innerHTML = ''; } return; }
     const day0 = Math.floor(lb.time / 86400) * 86400, today = B.filter((b) => b.time >= day0), hi = Math.max(...today.map((b) => b.high)), lo = Math.min(...today.map((b) => b.low)), op = today[0].open;
     const tail = B.slice(-60).map((b) => b.close), chg = pv ? (lb.close - pv) / pv * 100 : null, up = chg == null || chg >= 0, f = (v) => C.fmtPx(v, dec);

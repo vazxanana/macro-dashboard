@@ -1826,3 +1826,4 @@ shows recent activity. Ids and behaviour of every control are unchanged.
   times are UTC, with a "market may be closed" note when the last candle is old; the chart readout and axis use two decimals and a true minus; the trade table says (UTC); the statistics carry
   "What these figures mean" (R, expectancy, profit factor, t, Sharpe, Sortino, Calmar, payoff, worst fall, buy and hold); touch controls are 44 px (`pointer: coarse`). The pack's light palette was NOT
   adopted (the owner chose the dark look on 17 Dec). Checked at 320, 360, 390, 768, 1024, 1280 and 1440 px on all four tabs: no sideways scroll.
+- **Charts Pro: the four stat cards are gone (17 Dec 2026, owner: "remove that 4 cards")**: the price, day's range, normal day and previous close cards above the charts are no longer drawn (`KPI_ON = false` in `kpi()`); `#cp-kpi` stays in the page, empty and hidden. The status bar still says today's range against a normal day.
