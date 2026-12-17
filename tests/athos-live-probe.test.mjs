@@ -33,3 +33,13 @@ test('operator probe is POST-only, authenticated, and rate limited',async()=>{
  const repeat=response();await handle({method:'POST',headers:{authorization:'Bearer operator-test-secret'}},repeat,env,d);assert.equal(repeat.code,429);
  guard._reset();
 });
+
+test('default probe verifies the deployed primary pair only; optional providers are not marked verified',async()=>{
+ const e={...env,testerrequesty:'fake-requesty',TESTER_REQUESTY_MODEL:'test-model',testeropenrouter:'fake-router',TESTER_OPENROUTER_MODEL:'test-model'};
+ const calls=[];
+ const r=await probe(e,{draftStore:{},complete:async(q,d)=>{calls.push(d.env.ACADEMY_LLM_PROVIDER);return {text:'OK'}}});
+ assert.equal(r.passed,true);assert.equal(r.allProvidersVerified,false);
+ assert.deepEqual(calls,['Google Gemini','Requesty','Requesty']);assert.deepEqual(r.notTested,['NVIDIA','OpenRouter']);
+ const all=await probe({...e,ATHOS_PROBE_ALL:'yes'},{draftStore:{},complete:async(q,d)=>d.env.ACADEMY_LLM_PROVIDER==='NVIDIA'?{status:200,stop:'length'}:{text:'OK'}});
+ assert.equal(all.passed,true);assert.equal(all.allProvidersVerified,false);assert.equal(all.providers.find(p=>p.provider==='NVIDIA').ok,false);
+});
