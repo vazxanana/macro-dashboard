@@ -85,7 +85,7 @@
         var a = prim();
         for (;;) {
           if (isOp('.')) { p++; var t = toks[p++]; if (!t || t.t !== 'id') throw fail('Expected a name after "."', ln); if (a.k !== 'name') throw fail('Unexpected "."', ln); a = node({ k: 'name', v: a.v + '.' + t.v }); continue; }
-          if(isOp('<')&&a.k==='name'&&/^(array\.new|matrix\.new|map\.new)$/.test(a.v)){p++;var types=[];while(!isOp('>')){var typ=toks[p++];if(!typ||typ.t!=='id'||!['float','int','bool','string','color'].includes(typ.v))throw fail('Unsupported collection element type',ln);types.push(typ.v);if(isOp(','))p++;else if(!isOp('>'))throw fail('Expected >',ln);}p++;a.v+='_'+types.join('_');continue;}
+          if(isOp('<')&&a.k==='name'&&/^(array\.new|matrix\.new|map\.new)$/.test(a.v)){p++;var types=[];while(!isOp('>')){var typ=toks[p++];if(!typ||typ.t!=='id'||!/^[A-Za-z_]\w*$/.test(typ.v))throw fail('Unsupported collection element type',ln);types.push(typ.v);if(isOp(','))p++;else if(!isOp('>'))throw fail('Expected >',ln);}p++;a.v+='_'+types.join('_');continue;}
           if (isOp('(')) { p++; var args = [], named = {}; while (!isOp(')')) { if (toks[p] && toks[p].t === 'id' && toks[p + 1] && toks[p + 1].t === 'op' && toks[p + 1].v === '=') { var nm = toks[p].v; p += 2; named[nm] = ternary(); } else args.push(ternary()); if (isOp(',')) p++; else if (!isOp(')')) throw fail('Expected "," or ")"', (toks[p] || { ln: ln }).ln); } p++; a = node({ k: 'call', f: a, args: args, named: named }); continue; }
           if (isOp('[')) { p++; var ix = ternary(); eat(']'); a = node({ k: 'idx', a: a, i: ix, hist: [] }); continue; }
           return a;
@@ -111,7 +111,8 @@
       if (first.t === 'id' && first.v === 'for') { var eq = topAssign(T), to = T.findIndex(function (t) { return t.t === 'id' && t.v === 'to'; }), by = T.findIndex(function (t) { return t.t === 'id' && t.v === 'by'; }); if (eq < 0 || to < 0) throw fail('for needs "for i = a to b"', ln); return { k: 'for', v: T[1].v, a: P(T.slice(eq + 1, to)).expr(), b: P(T.slice(to + 1, by < 0 ? T.length : by)).expr(), s: by < 0 ? null : P(T.slice(by + 1)).expr(), body: [], ln: ln }; }
       if (first.t === 'id' && first.v === 'while') return { k: 'while', c: P(T.slice(1)).expr(), body: [], ln: ln };
       if (first.t === 'id' && first.v === 'switch') return {k:'switch',selector:T.length>1?P(T.slice(1)).expr():null,arms:[],ln:ln};
-      if (first.t === 'id' && (first.v === 'import' || first.v === 'type' || first.v === 'method' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
+      if(first.t==='id'&&first.v==='type'){if(T.length!==2||T[1].t!=='id')throw fail('Expected type name',ln);return {k:'type',name:T[1].v,fields:[],ln:ln};}
+      if (first.t === 'id' && (first.v === 'import' || first.v === 'method' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
       var q = topAssign(T);
       if (q > 0) {
         var op = T[q].v, L0 = T.slice(0, q), R = T.slice(q + 1);
@@ -120,7 +121,8 @@
         if (R.length && R[0].t === 'id' && (R[0].v === 'if' || R[0].v === 'for')) throw fail('"x = ' + R[0].v + ' …" is not supported: write the ' + R[0].v + ' on its own lines', ln);
         if (L0[0].t === 'op' && L0[0].v === '[') { if (op !== '=') throw fail('A tuple is declared with "="', ln); return { k: 'tup', names: L0.filter(function (t) { return t.t === 'id'; }).map(function (t) { return t.v; }), e: P(R).expr(), ln: ln }; }
         var ids = L0.filter(function (t) { return t.t === 'id'; }), name = ids[ids.length - 1];
-        if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:array|map|matrix) < (?:int|float|bool|string|color)(?: , (?:int|float|bool|string|color))? > [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
+        if(L0.length>=3&&L0.length%2===1&&L0.every((t,i)=>i%2===0?t.t==='id':t.v==='.')&&op!== '=')return {k:'set',name:L0.map(t=>t.v).join(''),op,e:P(R).expr(),ln};
+        if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:array|map|matrix) < [A-Za-z_]\w*(?: , [A-Za-z_]\w*)? > [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
         var isVar = ids.some(function (t) { return t.v === 'var' || t.v === 'varip'; });
         return { k: op === '=' ? 'decl' : 'set', name: name.v, op: op, isVar: isVar, e: P(R).expr(), ln: ln, id: ++nid };
       }
@@ -133,6 +135,11 @@
       while (pos < lines.length && lines[pos].ind >= ind) {
         if (lines[pos].ind > ind) throw fail('Unexpected indentation', lines[pos].ln);
         var s = stmt(lines[pos]); pos++;
+        if(s.k==='type'){
+          if(ind!==0)throw fail('Type declarations must be top-level',s.ln);
+          while(pos<lines.length&&lines[pos].ind===ind+1){var line=lines[pos++],ft=line.toks,eq=topAssign(ft),lhs=eq<0?ft:ft.slice(0,eq);if(lhs.length!==2||lhs.some(t=>t.t!=='id')||s.fields.some(f=>f.name===lhs[1].v))throw fail('Expected unique typed field',line.ln);s.fields.push({type:lhs[0].v,name:lhs[1].v,e:eq<0?null:P(ft.slice(eq+1)).expr()});}
+          if(!s.fields.length||s.fields.length>128)throw fail('Type requires 1–128 fields',s.ln);
+        }
         if(s.k==='switch'){
           while(pos<lines.length&&lines[pos].ind===ind+1){var arm=lines[pos++],arrow=topAssign(arm.toks);if(arrow<0||arm.toks[arrow].v!=='=>')throw fail('Switch branch requires =>',arm.ln);var cond=arrow?P(arm.toks.slice(0,arrow)).expr():null,tail=arm.toks.slice(arrow+1),body=tail.length?null:block(ind+2);if(!tail.length&&!body.length)throw fail('Switch branch has no body',arm.ln);if(s.arms.some(a=>a.cond===null))throw fail('Default switch branch must be last',arm.ln);s.arms.push({cond:cond,e:tail.length?P(tail).expr():null,body:body});}
           if(!s.arms.length)throw fail('Switch needs branches',s.ln);
@@ -238,7 +245,7 @@
       return Math.floor(now/(sec*1000))*sec*1000+(end?sec*1000:0);
     }
     var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [] }, plotOf = {}, hlineOf = {}, ignored = {};
-    var G = {}, fns = {}, sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
+    var G = Object.create(null), fns = Object.create(null), types=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     var S = function (node, key) { var id = path + '/' + node.id + (key || ''); return sites[id] || (sites[id] = {}); };
     var num = function (v) { return isNum(v) ? v : null; };
     var arg = function (c, i, name, env, def) { if (c.args[i] !== undefined) return ev(c.args[i], env); if (name && c.named[name] !== undefined) return ev(c.named[name], env); return def; };
@@ -321,6 +328,7 @@
     function lookup(name, env, node) {
       for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) return e.v[name];
       if (Object.prototype.hasOwnProperty.call(G, name)) return G[name].v;
+      if(name.includes('.')){var parts=name.split('.'),root=parts.shift(),obj;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,root)){obj=e.v[root];break;}if(obj===undefined&&Object.prototype.hasOwnProperty.call(G,root))obj=G[root].v;if(obj&&obj.udt){for(var field of parts){if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,node.ln);obj=obj.fields[field];}return obj;}}
       var s = src0(name); if (s !== undefined) return s;
       if (name.indexOf('color.') === 0 && COLORS[name.slice(6)]) return COLORS[name.slice(6)];
       if (name === 'ta.tr') return ta('tr', null, env, node); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
@@ -350,7 +358,7 @@
     }
     function collection(f,c,a){
       const limit=10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
-      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v))throw fail('Only primitive collection values are supported',c.ln);return v;};
+      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&!(v&&v.udt))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
       const kind=f.split('.')[0],op=f.split('.')[1];
       if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
@@ -369,6 +377,8 @@
     function call(c, env) {
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
       if(f&&/^(array|map|matrix)\./.test(f))return collection(f,c,a);
+      if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];fields[field.name]=a(i,field.name,field.e?ev(field.e,env):null);}return {udt:type.name,fields};}
+      if(f&&f.endsWith('.copy')){var obj=lookup(f.slice(0,-5),env,c);if(obj&&obj.udt)return {udt:obj.udt,fields:Object.assign(Object.create(null),obj.fields)};}
       if (f == null) throw fail('This cannot be called', c.ln);
       if (fns[f]) { var fn = fns[f], loc = { v: {}, up: null }, keep = path; fn.params.forEach(function (pn, i) { loc.v[pn] = c.args[i] === undefined ? (c.named[pn] === undefined ? null : ev(c.named[pn], env)) : ev(c.args[i], env); }); path = path + '/' + c.id; var r = fn.e ? ev(fn.e, loc) : run(fn.body, loc, true); path = keep; return r; }
       if (f.indexOf('ta.') === 0) return ta(f.slice(3), c, env, c);
@@ -438,13 +448,14 @@
       }
       throw fail('Cannot evaluate this', x.ln);
     }
-    function setVar(name, v, env, ln) { for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; return; } if (G[name]) { G[name].v = v; return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
+    function setVar(name, v, env, ln) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop(),obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);obj.fields[field]=v;return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; return; } if (G[name]) { G[name].v = v; return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
     function run(body, env, isFn) {
       var last = null;
       for (var i = 0; i < body.length; i++) {
         var s = body[i]; if (++steps > BUDGET) throw fail('The script takes too long to run');
         switch (s.k) {
           case 'switch': {var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}if(s.name){if(env)env.v[s.name]=result;else (G[s.name]||(G[s.name]={v:null,hist:[]})).v=result;}last=result;break;}
+          case 'type': types[s.name]=s;break;
           case 'fn': fns[s.name] = s; break;
           case 'decl': if (env) { last = env.v[s.name] = ev(s.e, env); } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, init: false }); if (!s.isVar || !g.init) { g.v = ev(s.e, env); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln); last = nv; break; }
