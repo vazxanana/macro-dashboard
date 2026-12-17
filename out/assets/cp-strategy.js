@@ -280,19 +280,20 @@
       out.account = { ret: eq - 1, maxDD: dd, riskPct: s.riskPct, startBal: s.startBal, money: s.startBal * dd, bh: bh(last), curve }; }
     out.words = verdict(out); return out; }
   // a member's Pine strategy: the interpreter (assets/ms-script.js) ran it candle by candle with a small broker and gives its trades; here they get their R, net of the cost
-  function fromScript(B, spec, res) { const scriptFirst=res?.strategy?.scriptFirst===true, s = cleanSpec(scriptFirst?{...spec,costPct:0,slipPct:0}:spec), out = { spec: s, trades: [], n: B.length }, cost = s.costPct / 100, slip = 2 * s.slipPct / 100;
+  function fromScript(B, spec, res) { const scriptFirst=res?.strategy?.scriptFirst===true, s = cleanSpec(scriptFirst?{...spec,costPct:0,slipPct:0}:spec), out = { spec: s, trades: [], unratedTrades: [], n: B.length }, cost = s.costPct / 100, slip = 2 * s.slipPct / 100;
     if (!res || !res.strategy) { out.error = 'This script has no strategy(…) line, so it places no trades. Write a strategy, or use one of the rules above.'; return out; }
-    for (const t of res.strategy.trades) { if (!(t.risk > 0)) continue; const fraction=t.entryQty>0?t.qty/t.entryQty:1,gross = fraction*t.dir * (t.exit - t.entry) / t.risk,feeR=scriptFirst&&res.strategy.pointValue>0?(t.fees||0)/(t.risk*(t.entryQty||t.qty)*res.strategy.pointValue):0; out.trades.push({ i: t.i, j: t.j, dir: t.dir, qty:t.qty,entryQty:t.entryQty,ticket:t.ticket,exitId:t.exitId,entry: t.entry, stop: t.stop, finalStop: t.finalStop, target: t.target, finalTarget: t.finalTarget, exit: t.exit, why: t.why, gross, R: gross - fraction*(cost + slip)-feeR,fees:t.fees,pnl:t.pnl, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
+    for (const t of res.strategy.trades) { if (!(t.risk > 0)) { if(scriptFirst)out.unratedTrades.push({...t,R:null,gross:null,read:'No defined initial stop; R is unavailable.'}); continue; } const fraction=t.entryQty>0?t.qty/t.entryQty:1,gross = fraction*t.dir * (t.exit - t.entry) / t.risk,feeR=scriptFirst&&res.strategy.pointValue>0?(t.fees||0)/(t.risk*(t.entryQty||t.qty)*res.strategy.pointValue):0; out.trades.push({ i: t.i, j: t.j, dir: t.dir, qty:t.qty,entryQty:t.entryQty,ticket:t.ticket,exitId:t.exitId,entry: t.entry, stop: t.stop, finalStop: t.finalStop, target: t.target, finalTarget: t.finalTarget, exit: t.exit, why: t.why, gross, R: gross - fraction*(cost + slip)-feeR,fees:t.fees,pnl:t.pnl, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
     out.skipped = res.strategy.skipped || 0; finish(B,out);
     if(scriptFirst){
-      out.scriptFirst=true;const initial=res.strategy.initialCapital,pv=res.strategy.pointValue;
+      out.scriptFirst=true;out.executionCount=out.trades.length+out.unratedTrades.length;const initial=res.strategy.initialCapital,pv=res.strategy.pointValue;
       // R metrics remain meaningful, but no fictitious fixed-risk account is reported.
-      out.account=null;out.words=verdict(out);
+      out.account=null;out.words=out.unratedTrades.length&&!out.trades.length?[]:verdict(out);
       if(Number.isFinite(initial)&&initial>0&&Number.isFinite(pv)&&pv>0){
         let eq=initial,peak=initial,dd=0;const c0=B[0].close,last=B.length-1,bh=i=>B[i].close/c0-1,curve=[{x:0,acc:0,bh:0}];
-        out.trades.forEach(t=>{t.money=Number.isFinite(t.pnl)?t.pnl:(t.exit-t.entry)*t.dir*t.qty*pv;eq+=t.money;peak=Math.max(peak,eq);dd=Math.max(dd,1-eq/peak);curve.push({x:t.j,acc:eq/initial-1,bh:bh(t.j)});});
+        const all=out.trades.concat(out.unratedTrades).sort((a,b)=>a.j-b.j||a.t1-b.t1);all.forEach(t=>{t.money=Number.isFinite(t.pnl)?t.pnl:(t.exit-t.entry)*t.dir*t.qty*pv;eq+=t.money;peak=Math.max(peak,eq);dd=Math.max(dd,1-eq/peak);curve.push({x:t.j,acc:eq/initial-1,bh:bh(t.j)});});
         curve.push({x:last,acc:eq/initial-1,bh:bh(last)});out.account={ret:eq/initial-1,maxDD:dd,riskPct:null,startBal:initial,money:initial*dd,bh:bh(last),curve};
       }else out.words.unshift('Account return unavailable: supply verified contract point value. No workspace risk percentage was applied.');
+      if(out.unratedTrades.length)out.words.unshift(out.unratedTrades.length+' closed executions have no defined initial risk. R-based statistics and R-based rankings exclude them; account returns, when available, include all executions.');
     }
     return out; }
 
@@ -538,7 +539,7 @@
   // still controls direction, stops, exits, costs and sizing for both paths.
   function pythonSource(spec) {
     const {rule, p} = spec;
-    if (!['cross','macd','rsi','bb','donch','engulf','sweep','sequence'].includes(rule) || !p) throw Error('Choose a built-in rule.');
+    if (!['cross','macd','rsi','bb','donch','engulf','engulffail','sweep','sequence'].includes(rule) || !p) throw Error('Choose a built-in rule.');
     const args = RULES[rule].p.map(([key,,,min,max]) => {
       const v = p[key];
       if (!Number.isFinite(v) || v < min || v > max || (key !== 'k' && !Number.isInteger(v)))
@@ -631,7 +632,7 @@
         elif c[i] < low[i]:
             events[i] = -1
     return events, [('Prior high', high), ('Prior low', low)]`;
-    if (rule==='engulf' || rule==='sequence') body = `
+    if (rule==='engulf' || rule==='engulffail' || rule==='sequence') body = `
     def engulf(a, b):
         x, y = a['open'], a['close']
         u, v = b['open'], b['close']
@@ -643,6 +644,19 @@
 ` + (rule==='engulf' ? `
     for i in range(1, len(bars)):
         events[i] = engulf(bars[i-1], bars[i])
+` : rule==='engulffail' ? `
+    setup = None
+    for i in range(1,len(bars)):
+        b = bars[i]
+        if setup and i-setup[0]>expiry:
+            setup = None
+        if setup and (b['close']<setup[2] if setup[1]>0 else b['close']>setup[3]):
+            events[i] = -setup[1]
+            setup = None
+            continue
+        d = engulf(bars[i-1], b)
+        if d:
+            setup = (i,d,b['low'],b['high'])
 ` : `
     if bars and not any(bars[i]['time']-bars[i-1]['time']==60 for i in range(1,len(bars))):
         raise ValueError('Use 1-minute candles')
@@ -833,6 +847,12 @@ def indicator(bars):
                 lower=mean-w;upper=mean+w;
             }`,
       engulf:`for(int i=1;i<c.Length;i++) events[i]=Engulf(o[i-1],c[i-1],o[i],c[i]);`,
+      engulffail:`int start=0,dir=0;double low=0,high=0;
+            for(int i=1;i<c.Length;i++){
+                if(dir!=0 && i-start>${p.expiry})dir=0;
+                if(dir!=0 && (dir>0?c[i]<low:c[i]>high)){events[i]=-dir;dir=0;continue;}
+                int d=Engulf(o[i-1],c[i-1],o[i],c[i]);if(d!=0){dir=d;start=i;low=l[i];high=h[i];}
+            }`,
       sequence:`int step=0,start=0,dir=0,since=0;
             double mid=0,trigger=0;
             for(int i=0;i<c.Length;i++){

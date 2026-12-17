@@ -368,6 +368,8 @@
   /* first-run flow (onboarding pass): four steps in a small card that never blocks the page (non-modal <dialog>, bottom left; full
      width at the bottom on phones), shown once per member, reopened from Help. No looping motion: one 180 ms fade in, none when reduced */
   .gd { position: fixed; inset: auto auto 16px 16px; margin: 0; z-index: 55; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--panel); color: var(--ink); padding: 0; width: min(360px, calc(100vw - 32px)); box-shadow: 0 18px 48px rgba(0,0,0,.32); }
+  /* The global floating companion must never cover the nonmodal first-run controls. */
+  body.ct-guide-open #aureumCompanion { visibility: hidden; pointer-events: none; }
   .gd[open] { animation: ct-in .18s ease-out; } .gd .gd-in { padding: 14px 16px 12px; } .gd .gd-top { display: flex; align-items: center; gap: 10px; }
   .gd .gd-k { font: 600 12px var(--sans); color: var(--ink-dim); } .gd .gd-dots { display: flex; gap: 4px; margin-left: auto; } .gd .gd-dots i { width: 18px; height: 4px; border-radius: 2px; background: var(--line-strong); } .gd .gd-dots i.ok { background: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); } .gd .gd-dots i.on { background: var(--accent); }
   .gd h3 { margin: 6px 0 6px; font-size: 16px; outline: none; } .gd p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: var(--ink-dim); } .gd p b { color: var(--ink); } .gd kbd { font-size: 11.5px; }
@@ -1242,7 +1244,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
     // under the chart, or stuck to the bottom of a phone), back down when it would leave it above, and never past the sides.
     // Placed when the `open` attribute changes (before the next paint), so it does not flash in the wrong place.
     const placeDd = (d) => { const pn = d.querySelector('.ddp'); if (!pn) return; d.classList.remove('up', 'down'); pn.style.transform = ''; if (!d.open) return; const sm = d.querySelector('summary'), a = sm && sm.offsetWidth ? sm.getBoundingClientRect() : tb.getBoundingClientRect(); let r = pn.getBoundingClientRect();
-      if (r.bottom > innerHeight - 6 && a.top - r.height - 6 >= 6) d.classList.add('up'); else if (r.top < 6 && a.bottom + r.height + 6 <= innerHeight - 6) d.classList.add('down'); r = pn.getBoundingClientRect(); const dx = r.left < 6 ? 6 - r.left : r.right > innerWidth - 6 ? innerWidth - 6 - r.right : 0; if (dx) pn.style.transform = `translateX(${Math.round(dx)}px)`; };
+      if ((r.bottom > innerHeight - 6 || (d.id==='tfdd'&&tb.dataset.dock==='bottom'&&matchMedia('(pointer: coarse)').matches)) && a.top - r.height - 6 >= 6) d.classList.add('up'); else if (r.top < 6 && a.bottom + r.height + 6 <= innerHeight - 6) d.classList.add('down'); r = pn.getBoundingClientRect(); const dx = r.left < 6 ? 6 - r.left : r.right > innerWidth - 6 ? innerWidth - 6 - r.right : 0; if (dx) pn.style.transform = `translateX(${Math.round(dx)}px)`; };
     tb.querySelectorAll('details.dd').forEach((d) => new MutationObserver(() => placeDd(d)).observe(d, { attributes: true, attributeFilter: ['open'] })); }
   // jump popover: opens with tomorrow at this time filled in; Enter jumps; J opens it
   $('jumpdd').addEventListener('toggle', () => { if (!$('jumpdd').open) return; if (cur() && (!$('jumpto').value || new Date($('jumpto').value + 'Z').getTime() / 1000 <= cur().time)) $('jumpto').value = new Date((cur().time + 86400) * 1000).toISOString().slice(0, 16); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => $('jumpto').focus(), 0); });   /* touch: no focus, it would throw the date picker over the panel at once */
@@ -1307,7 +1309,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
     // 6 Dec 2026: the card stands over the page's lower part (on a phone: Load candles, More options, the saved sessions). While it
     // shows, the page gets room under it (padding and scroll-padding of the card's height), and a control of the page that takes
     // focus under the card is scrolled clear of it, so Tab never lands on a control the card hides.
-    function room() { const h = gd.open ? Math.ceil(gd.getBoundingClientRect().height) + 24 : 0; document.documentElement.style.scrollPaddingBottom = h ? h + 'px' : ''; document.body.style.paddingBottom = h ? h + 'px' : ''; }
+    function room() { document.body.classList.toggle('ct-guide-open',gd.open); const h = gd.open ? Math.ceil(gd.getBoundingClientRect().height) + 24 : 0; document.documentElement.style.scrollPaddingBottom = h ? h + 'px' : ''; document.body.style.paddingBottom = h ? h + 'px' : ''; }
     const under = (el) => { const r = gd.getBoundingClientRect(), q = el.getBoundingClientRect(); return q.width > 0 && q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right ? q.bottom - r.top : 0; };
     document.addEventListener('focusin', (e) => { if (!gd.open || gd.contains(e.target) || !(e.target instanceof Element)) return; const d = under(e.target); if (d) window.scrollBy(0, d + 16); });
     addEventListener('resize', () => { if (gd.open) room(); });
