@@ -71,7 +71,7 @@ test('errors say what and where; a script cannot hang the page or reach it', () 
   assert.match(err('mql', 'double b[];\nint OnCalculate(const int n,const int p,const int g,const double &q[]){ fetch("x"); return n; }').message, /Unknown function "fetch"/);
   assert.match(err('pine', 'indicator("a")\nplot(window)').message, /Unknown name/);
   assert.match(err('pine', '').message, /Write some code/);
-  assert.match(err('pine', 'x'.repeat(20001)).message, /too long/);
+  assert.match(err('pine', 'x'.repeat(1000001)).message, /too long/);
   assert.ok(!/\beval\s*\(|new Function|Function\s*\(|\bfetch\s*\(|XMLHttpRequest|localStorage|document\.|import\s*\(/.test(SRC), 'the interpreters never eval, fetch or touch the page');
 });
 

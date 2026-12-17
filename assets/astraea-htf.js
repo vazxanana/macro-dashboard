@@ -40,19 +40,19 @@ function inspect(source){
       }
 
 return {calls,cache};}
-function requirements(source,baseSec){return Array.from(inspect(source).cache.values()).filter(x=>x.symbol||(baseSec>0&&x.sec>=baseSec&&x.sec%baseSec!==0)).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
+function requirements(source,baseSec){return Array.from(inspect(source).cache.values()).filter(x=>x.symbol||(baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
 function prepare(source,bars,parser,baseSec,external){
 var {calls,cache}=inspect(source),series=Object.create(null);
 if(!calls.length)return {source,bars};
       if(!baseSec)baseSec=bars.reduce(function(a,b,i){return i?Math.min(a,b.time-bars[i-1].time):a;},Infinity);
       for(var spec of cache.values()){
       var sec=spec.sec,expr=spec.expr;
-      if(!(baseSec>0)||sec<baseSec)throw Error('Lower-timeframe intrabar requests require a separate intrabar execution model.');
-      var independent=!!spec.symbol||sec%baseSec!==0,market=spec.symbol||'self';
+      if(!(baseSec>0))throw Error('Invalid chart timeframe.');var lower=sec<baseSec;if(lower&&spec.previous)throw Error('Lower-timeframe lookahead tuples are not supported.');
+      var independent=lower||!!spec.symbol||sec%baseSec!==0,market=spec.symbol||'self';
       var higher=[],ends=[],head=null,count=0;
       if(independent){
         var rows=external&&external[market+':'+sec];
-        if(!Array.isArray(rows))throw Error('Load comparison candles for '+market+' at '+sec+' seconds first.');
+        if(!Array.isArray(rows))throw Error('Load comparison candles for '+market+' at '+sec+' seconds first.');if(rows.length>100000)throw Error('Comparison candle limit exceeded (100,000 per series).');
         higher=rows.filter(b=>b.time+sec<=bars[bars.length-1].time+baseSec);
         if(higher.some((b,i)=>!Number.isSafeInteger(b.time)||b.time%sec||[b.open,b.high,b.low,b.close].some(v=>!Number.isFinite(v))||b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close)||(i&&b.time<=higher[i-1].time)))throw Error('Invalid comparison candle data.');
       }else{
@@ -71,7 +71,7 @@ if(!calls.length)return {source,bars};
       if(!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');
       var index=-1;
       series[spec.name]=bars.map(function(b,i){
-        if(independent){var cutoff=spec.previous?b.time:b.time+baseSec;while(higher[index+1]&&higher[index+1].time+sec<=cutoff)index++;if(index<0||cutoff-higher[index].time-sec>=sec)return null;}else if(spec.previous){while(ends[index+1]!==undefined&&ends[index+1]<i)index++;}else if(ends[index+1]===i)index++;
+        if(independent){var cutoff=spec.previous?b.time:b.time+baseSec;while(higher[index+1]&&higher[index+1].time+sec<=cutoff)index++;if(index<0||(lower?higher[index].time<b.time:cutoff-higher[index].time-sec>=sec))return null;}else if(spec.previous){while(ends[index+1]!==undefined&&ends[index+1]<i)index++;}else if(ends[index+1]===i)index++;
         var v=values[index];return Number.isFinite(v)?v:null;
       });
       }
