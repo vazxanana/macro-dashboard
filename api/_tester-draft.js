@@ -5,20 +5,13 @@ const LLM = require('./_academy-llm.js');
 const storage = require('./_academy-store.js');
 const locks = new Map();
 const {system,validate,exact}=ST.draftTools();
-// A dedicated Worker secret opts only Edge Lab into OpenAI. Never reuse a different provider's credentials.
+const {configurations}=require('./_tester-providers.js');
 function testerConfig(env) {
-  if (!env.TESTER_OPENAI_KEY || env.TESTER_AI==='off') return env;
-  if(!String(env.TESTER_OPENAI_MODEL||'').trim())return {...env,TESTER_AI:'off'};
-  const e={...env};
-  for(const k of Object.keys(e)) if(k.startsWith('ACADEMY_LLM_') && !['ACADEMY_LLM_STOP','ACADEMY_LLM_DAILY_USD','ACADEMY_LLM_MONTHLY_USD','ACADEMY_LLM_MAX_CALLS_DAY','ACADEMY_LLM_HARD_USD'].includes(k)) delete e[k];
-  return Object.assign(e,{
-    TESTER_AI:'on',TESTER_AI_DAILY_USD:env.TESTER_AI_DAILY_USD??'0.10',
-    TESTER_AI_MONTHLY_USD:env.TESTER_AI_MONTHLY_USD??'1',TESTER_AI_MAX_CALLS_DAY:env.TESTER_AI_MAX_CALLS_DAY??'50',
-    ACADEMY_LLM_KEY:env.TESTER_OPENAI_KEY,ACADEMY_LLM_MODEL:env.TESTER_OPENAI_MODEL,ACADEMY_LLM_PROVIDER:'OpenAI',
-    ACADEMY_LLM_URL:'https://api.openai.com/v1/chat/completions',ACADEMY_LLM_FORMAT:'chat',
-    ACADEMY_LLM_MAX_TOKENS_FIELD:'max_completion_tokens',ACADEMY_LLM_BODY:'{"reasoning_effort":"minimal","store":false}',
-    ACADEMY_LLM_USD_PER_MTOK_IN:'0.05',ACADEMY_LLM_USD_PER_MTOK_OUT:'0.40',ACADEMY_LLM_RETRIES:'0'
-  });
+ const candidates=configurations(env);
+ if(candidates.length)return candidates[0];
+ // Explicitly configured tester credentials must never fall through to Academy.
+ if(env.TESTER_AI==='off'||env.TESTER_AI_PROVIDER||['TESTER_GEMINI_API_KEY','testernvidia','testeropenrouter','testerrequesty','TESTER_OPENAI_KEY'].some(k=>env[k]))return {...env,TESTER_AI:'off'};
+ return env;
 }
 function enabled(env) {
   env=testerConfig(env);
@@ -30,6 +23,7 @@ function enabled(env) {
     });
 }
 async function draft(prompt, env, res, deps = {}) {
+  const candidates=configurations(env);
   env=testerConfig(env);
   const fail = (status,error) => res.status(status).json({error});
   if (env.TESTER_AI !== 'on' || LLM.config(env).stop) return fail(503,'AI drafting is switched off. Manual tests are available.');
@@ -44,9 +38,18 @@ async function draft(prompt, env, res, deps = {}) {
     local['ACADEMY_LLM_' + k] = String(Math.min(cap, Number(env['ACADEMY_LLM_' + k] || cap)));
   }
   let a;
+  // At most two attempts across providers, sharing the same feature ledger.
+  // Budget refusal, malformed output, and uncertain billing never cause a fallback.
+  const routes=candidates.length?candidates.slice(0,2):[local];
   try {
-    a = await (deps.complete || LLM.complete)({system,prompt:prompt.trim(),maxTokens:env.TESTER_OPENAI_KEY?1200:400,cap:'feature',long:true}, {store,env:local});
+    for(const route of routes){
+      const routed={...route};
+      for(const k of ['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY'])routed['ACADEMY_LLM_'+k]=local['ACADEMY_LLM_'+k];
+      a=await (deps.complete||LLM.complete)({system,prompt:prompt.trim(),maxTokens:candidates.length?1200:400,cap:'feature',long:true},{store,env:routed});
+      if(!a||a.skipped==='budget'||a.fake||!a.error||!/^HTTP (429|503)\b/.test(String(a.error)))break;
+    }
   } catch { return fail(503,'Drafting unavailable. Your setup is unchanged.'); }
+  if(!a)return fail(503,'Drafting unavailable. Your setup is unchanged.');
   if (a.skipped === 'budget') return fail(429,'Draft allowance reached.');
   if (a.available === false || a.error || a.fake) return fail(503,'Drafting unavailable. Check AI configuration.');
   const parsed = require('../assets/cp-quant-schema.js').parseRaw(a.text);
