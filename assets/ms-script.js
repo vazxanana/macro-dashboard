@@ -154,7 +154,7 @@
   }
 
   var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, atr: 1, stdev: 1, highest: 1, lowest: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
-  var PINE_MATH = { abs: Math.abs, sqrt: Math.sqrt, log: Math.log, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, sign: Math.sign, sin: Math.sin, cos: Math.cos, tan: Math.tan, log10: Math.log10 };
+  var PINE_MATH = Object.assign(Object.create(null), { abs: Math.abs, sqrt: Math.sqrt, log: Math.log, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, sign: Math.sign, sin: Math.sin, cos: Math.cos, tan: Math.tan, log10: Math.log10, asin: Math.asin, acos: Math.acos, atan: Math.atan, todegrees: x=>x*180/Math.PI, toradians: x=>x*Math.PI/180 });
   var PINE_IGNORED = { bgcolor: 1, fill: 1, barcolor: 1, alertcondition: 1, alert: 1, plotchar: 1, plotarrow: 1, plotcandle: 1, plotbar: 1, 'label.new': 1, 'line.new': 1, 'box.new': 1, 'table.new': 1, 'log.info': 1 };
 
   // ── the broker of the strategy tester (15 Dec 2026, owner: the strategy tester "must be in pine code and or mq5/mq4"), shared by the Pine strategies and the
@@ -414,7 +414,8 @@
       if (f.indexOf('ta.') === 0) return ta(f.slice(3), c, env, c);
       if (PINE_ALIAS[f]) return ta(f, c, env, c);
       if (f.indexOf('math.') === 0) { var mf = f.slice(5), x = a(0);
-        if (PINE_MATH[mf]) return isNum(x) ? PINE_MATH[mf](x) : null;
+        if (PINE_MATH[mf]) {var mv=isNum(x)?PINE_MATH[mf](x):null;return isNum(mv)?mv:null;}
+        if(mf==='round_to_mintick'){if(!(opts.mintick>0))throw fail('Set verified minimum tick size for math.round_to_mintick',c.ln);return isNum(x)?Math.round(x/opts.mintick)*opts.mintick:null;}
         if (mf === 'max' || mf === 'min' || mf === 'avg') { var vs = c.args.map(function (q) { return ev(q, env); }); if (vs.some(function (q) { return !isNum(q); })) return null; return mf === 'avg' ? vs.reduce(function (s, q) { return s + q; }, 0) / vs.length : Math[mf].apply(null, vs); }
         if (mf === 'pow') { var y = a(1); return isNum(x) && isNum(y) ? Math.pow(x, y) : null; }
         if (mf === 'round') { var d = a(1, 'precision', 0); if (!isNum(x)) return null; var k = Math.pow(10, d); return Math.round(x * k) / k; }
@@ -431,7 +432,18 @@
         case 'max': case 'min': { var v5 = c.args.map(function (q) { return ev(q, env); }); return v5.some(function (q) { return !isNum(q); }) ? null : Math[f].apply(null, v5); }
         case 'pow': return Math.pow(a(0), a(1)); case 'round': return isNum(a(0)) ? Math.round(a(0)) : null;
         case 'int': { var v6 = a(0); return isNum(v6) ? Math.trunc(v6) : null; } case 'float': return a(0); case 'bool': return !!a(0);
-        case 'str.tostring': case 'tostring': return String(a(0));
+        case 'str.tostring': case 'tostring': {if(c.args.length>1||c.named.format!==undefined)throw fail('Formatted str.tostring is not supported yet',c.ln);return a(0)==null?'NaN':String(a(0));}
+        case 'str.length': return typeof a(0)==='string'?a(0).length:null;
+        case 'str.lower': return typeof a(0)==='string'?a(0).toLowerCase():null;
+        case 'str.upper': return typeof a(0)==='string'?a(0).toUpperCase():null;
+        case 'str.trim': return typeof a(0)==='string'?a(0).trim():null;
+        case 'str.contains': return typeof a(0)==='string'&&typeof a(1)==='string'?a(0).includes(a(1)):false;
+        case 'str.startswith': return typeof a(0)==='string'&&typeof a(1)==='string'?a(0).startsWith(a(1)):false;
+        case 'str.endswith': return typeof a(0)==='string'&&typeof a(1)==='string'?a(0).endsWith(a(1)):false;
+        case 'str.tonumber': {var str=a(0);return typeof str==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(str)&&isNum(Number(str))?Number(str):null;}
+        case 'str.substring': {var str=a(0),start=a(1),end=a(2,'end_pos',typeof str==='string'?str.length:0);if(typeof str!=='string'||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>str.length)throw fail('Invalid substring bounds',c.ln);return str.slice(start,end);}
+        case 'str.pos': {var str=a(0),needle=a(1);if(typeof str!=='string'||typeof needle!=='string')return null;var idx=str.indexOf(needle);return idx<0?null:idx;}
+        case 'str.replace_all': {var str=a(0),needle=a(1),repl=a(2);if([str,needle,repl].some(v=>typeof v!=='string')||!needle.length)throw fail('Invalid replacement arguments',c.ln);var pieces=str.split(needle);if(str.length+pieces.length*repl.length>1000000)throw fail('String size limit exceeded',c.ln);return pieces.join(repl);}
         case 'runtime.error': throw fail(String(a(0,'message','Pine runtime error')),c.ln);
         case 'timestamp': {var raw=a(0);if(typeof raw==='string'&&c.args.length===1){var str=raw;if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(str))str+=(str.includes('T')?'Z':'T00:00:00Z');var t=Date.parse(str);if(!Number.isFinite(t))throw fail('Invalid timestamp',c.ln);return t;}throw fail('Use a literal ISO timestamp string (UTC or explicit offset)',c.ln);}
         case 'time': case 'time_close': return pineTime(a(0,'timeframe'),a(1,'session'),a(2,'timezone'),f==='time_close');
