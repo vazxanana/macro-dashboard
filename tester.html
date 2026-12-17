@@ -3204,10 +3204,20 @@ async function auditSignals(run,bars,options={}){
           if(removed.length){check='Potential strategy behavior loss: '+removed.join(', ')+'. Suggestion blocked.';break;}
           try{
             if(window.AstraeaHTF.requirements(reply.code).length){check='External market data required; validation incomplete. Suggestion blocked.';break;}
-            checkPineDraft({code:reply.code,kind:d.kind});canApply=true;check='Suggested code passed the synthetic Pine check. Historical equivalence to TradingView is not established.';break;
+            checkPineDraft({code:reply.code,kind:d.kind});
+            stage('Checking repaired source on selected historical candles…');
+            var stamp=fingerprint(),market=$('#mkt').value,tf=$('#tf').value,settings=readForm(),n=Math.min(5000,Number($('#n').value)||5000);
+            var guard=/timeframe\.period\s*!=\s*["'](\d+)["']/.exec(reply.code);
+            if(guard&&tf!==guard[1]+'m'){check='Suggested code passed the synthetic Pine check. Select '+guard[1]+'m for historical validation before applying.';break;}
+            var B=(await candles(market,tf,String(n))).slice(-5000);
+            if(!stillCurrent()||stamp!==fingerprint())throw Error('Source or setup changed; validation cancelled.');
+            var tested=pineBacktest(reply.code,B,settings,window.MS_SCRIPT,ST.TF_SEC[tf]);
+            if(!stillCurrent()||stamp!==fingerprint())throw Error('Source or setup changed; validation cancelled.');
+            if(!!tested.data.strategy!==(d.kind==='strategy'))throw Error('Historical result does not match original script kind.');
+            canApply=true;check='Suggested code passed the synthetic Pine check and historical execution on '+market+' '+tf+' · '+B.length+' candles · '+(tested.result?tested.result.trades.length+' simulated trades':tested.data.plots.length+' plots')+'. Historical equivalence to TradingView is not established.';break;
           }catch(e){
             check='Suggested code still fails the synthetic check: '+e.message;
-            if(compatibilityGap(e.message)||attempt===2||reply.code===source)break;
+            if(!stillCurrent()||compatibilityGap(e.message)||/setup changed|validation cancelled|historical candles|fetch|network/i.test(e.message)||attempt===2||reply.code===source)break;
             source=reply.code;diagnostic='Previous repair failed: '+String(e.message).slice(0,1000)+'. Retain all original trading behavior and correct only this defect.';
           }
         }
