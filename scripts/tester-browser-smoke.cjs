@@ -52,6 +52,13 @@ for(const width of [1366,390]){
    await q('#closeHistory').click();
  }
 await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
+ await q('[data-panel="pineLab"]').click();
+ await q('#pineRun').click();
+ await q('#pineInfo').filter({hasText:'simulated trades'}).waitFor();
+ await q('#pineRSI').click();await q('#pineRun').click();
+ await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
+ assert.match(await q('#pinePlots').innerText(),/RSI/);
+ await q('#pineLab summary').click();
  await q('#ideaPanel summary').click();await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
  await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
  await q('#run').click();await q('#dlCsv').waitFor();

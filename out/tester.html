@@ -997,7 +997,7 @@ plot(ta.sma(close, 21))</textarea>
       info.textContent='Compared '+Math.min(rows.length,r.trades.length)+' rows · '+different+' differences'+(first?' starting at trade '+first:'')+' · '+Math.abs(rows.length-r.trades.length)+' unmatched · max entry / exit price differences '+maxEntry.toPrecision(5)+' / '+maxExit.toPrecision(5)+'. Costs and exit times excluded.';
     }catch(e){info.textContent=e.message;}
   };
-  document.querySelectorAll('.deskLinks button').forEach(function(btn){
+  document.querySelectorAll('.deskLinks button[data-panel]').forEach(function(btn){
     btn.onclick=function(){
       var el=document.getElementById(btn.dataset.panel);
       for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
