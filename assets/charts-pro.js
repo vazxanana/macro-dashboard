@@ -1246,7 +1246,7 @@
   }
   // Explicit display-only bridge for the global companion. No arbitrary selectors or trading actions.
   window.AureumPageCompanion=Object.freeze({
-    context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout']};},
+    context(){const c=CELLS[S.act];if(!c)return {page:'Charts Pro',ready:false};let chartSummary=null;try{const B=shown(c),range=c.chart.timeScale().getVisibleLogicalRange();if(range&&B.length){const lo=Math.max(0,Math.ceil(range.from)),hi=Math.min(B.length-1,Math.floor(range.to));if(hi>=lo){let low=Infinity,high=-Infinity;for(let i=lo;i<=hi;i++){low=Math.min(low,B[i].low);high=Math.max(high,B[i].high);}const first=B[lo],last=B[hi];chartSummary={visibleBars:hi-lo+1,from:first.time,to:last.time,open:first.open,high,low,close:last.close,replay:!!c.replay,recentCandles:B.slice(Math.max(lo,hi-4),hi+1).map(b=>[b.time,b.open,b.high,b.low,b.close])};}}}catch{}return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t).slice(0,20),chartSummary,capabilities:['configure market/frame','layout','inspect visible chart candles']};},
     async execute(a){
       if(!CELLS[S.act])throw Error('Charts Pro has not finished loading.');
       if(a.type==='configure'){
