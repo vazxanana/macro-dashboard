@@ -16,7 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 32
+          fetch-tags: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -27,7 +28,7 @@ jobs:
           git config user.name "Aureum workspace build"
           git config user.email "actions@users.noreply.github.com"
           production=refs/remotes/origin/claude/relaxed-albattani-8c6aky
-          git fetch origin +refs/heads/claude/relaxed-albattani-8c6aky:$production
+          git fetch --no-tags --depth=32 origin +refs/heads/claude/relaxed-albattani-8c6aky:$production
           if git merge-base --is-ancestor "$production" HEAD; then exit 0; fi
           ancestor=$(git merge-base HEAD "$production")
           git diff "$ancestor" HEAD -- tester.html > "$RUNNER_TEMP/atassa-ui.patch"
@@ -95,7 +96,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch origin +refs/heads/claude/relaxed-albattani-8c6aky:refs/remotes/origin/claude/relaxed-albattani-8c6aky
+          git fetch --no-tags --depth=32 origin +refs/heads/claude/relaxed-albattani-8c6aky:refs/remotes/origin/claude/relaxed-albattani-8c6aky
           if ! git merge-base --is-ancestor refs/remotes/origin/claude/relaxed-albattani-8c6aky HEAD; then
             echo "::error::Production advanced; re-integrate before merging."
             exit 1
