@@ -157,21 +157,43 @@
   // neither is not opened (counted in .skipped). Display only: nothing here reaches an order.
   function makeBroker(B, opts) {
     opts = opts || {};
-    var BR = { on: false, bar: 0, pend: [], cur: null, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, ticket: 0, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
+    var BR = { on: false, bar: 0, pend: [], cur: null, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, ticket: 0, pineExitOrders: new Map(), MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
     function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
-    function exOf(c) { return BR.exits[c.id] || BR.exits['*'] || null; }
+    function exOf(c) { return pineOrders(c)[0] || BR.exits[c.id] || BR.exits['*'] || null; }
     function effStop(c) { if (c.sl != null) return c.sl; var ex = exOf(c); if (ex) { if (ex.stop != null) return ex.stop; if (ex.loss != null) return c.entry - c.dir * ex.loss * BR.MT; } return c.safe; }
     function effLimit(c) { if (c.tp != null) return c.tp; var ex = exOf(c); if (ex) { if (ex.limit != null) return ex.limit; if (ex.profit != null) return c.entry + c.dir * ex.profit * BR.MT; } return null; }
-    function closeAt(px, why) { var c = BR.cur; if (!c) return; BR.trades.push({ id: c.id, dir: c.dir, qty: c.qty, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: effStop(c), target: c.target0, finalTarget: effLimit(c), risk: c.risk, why: why, t0: B[c.i].time, t1: B[BR.bar].time }); BR.cur = null; }
+    function closeAt(px, why, amount, ex, stop, target) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
+      BR.trades.push({ id: c.id, dir: c.dir, qty: qty, entryQty:c.initialQty||c.qty, ticket:c.ticket, exitId:ex?ex.id:null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: B[c.i].time, t1: B[BR.bar].time });
+      c.qty-=qty;if(c.qty<=1e-10){BR.cur=null;for(var [id,x] of BR.pineExitOrders)if(x.from===c.id||x.from==='*')BR.pineExitOrders.delete(id);}
+    }
+    function pineOrders(c){return Array.from(BR.pineExitOrders.values()).filter(x=>x.from===c.id||x.from==='*');}
+    function levels(c,x){return {stop:x.stop!=null?x.stop:x.loss!=null?c.entry-c.dir*x.loss*BR.MT:null,limit:x.limit!=null?x.limit:x.profit!=null?c.entry+c.dir*x.profit*BR.MT:null};}
+    function reservations(c){var remaining=c.qty,out=[];for(var x of pineOrders(c)){if(x.ticket!==c.ticket){x.ticket=c.ticket;x.filled=0;x.active=false;x.best=null;}var requested=x.qty!=null?x.qty:x.percent!=null?c.initialQty*x.percent/100:Infinity;var amount=Math.min(remaining,Math.max(0,requested-x.filled));if(amount>0){out.push({x,amount});remaining-=amount;}}return out;}
+    function checkPineExits(b,c){
+      var list=reservations(c),d=c.dir,first=c.i===BR.bar;
+      // Resolve opening gaps first; then stops before targets on an ambiguous OHLC candle.
+      for(var phase=0;phase<3;phase++)for(var q of list){
+        if(!BR.cur||BR.cur.ticket!==c.ticket||q.done)continue;
+        var x=q.x,l=levels(c,x),st=l.stop,lim=l.limit,px=null,why='';
+        if(x.active&&x.best!=null){var ts=x.best-d*x.offset*BR.MT;st=st==null?ts:d>0?Math.max(st,ts):Math.min(st,ts);}
+        if(phase===0&&!first){if(st!=null&&(d>0?b.open<=st:b.open>=st)){px=b.open;why='stop';}else if(lim!=null&&(d>0?b.open>=lim:b.open<=lim)){px=b.open;why='target';}}
+        if(phase===1&&st!=null&&(d>0?b.low<=st:b.high>=st)){px=st;why='stop';}
+        if(phase===2&&lim!=null&&(!first||!c.pendingIntrabar)&&(d>0?b.high>=lim:b.low<=lim)){px=lim;why='target';}
+        if(px!=null){q.done=true;x.filled+=q.amount;closeAt(px,why,q.amount,x,st,lim);}
+      }
+      // A trail ratchets from a completed candle only. Do not assume intrabar ordering.
+      if(BR.cur&&BR.cur.ticket===c.ticket)for(var q of list){var x=q.x;if(q.done||x.offset==null||first&&c.pendingIntrabar)continue;var activation=x.trailPrice!=null?x.trailPrice:c.entry+d*x.trailPoints*BR.MT,extreme=d>0?b.high:b.low;if(!x.active&&(d>0?extreme>=activation:extreme<=activation)){x.active=true;x.best=extreme;}else if(x.active)x.best=d>0?Math.max(x.best,extreme):Math.min(x.best,extreme);}
+      if(BR.cur&&BR.cur.ticket===c.ticket&&!opts.scriptFirst&&opts.maxBars>0&&BR.bar-c.i+1>=opts.maxBars)closeAt(b.close,'time');
+    }
     function openAt(o, px) {
       if (BR.cur && BR.cur.dir === o.dir) return 0;
       var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: !opts.scriptFirst && a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
-      var st = effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst)throw fail('No valid initial script stop: R-based analysis requires a defined initial risk. Define the stop in Pine or explicitly enable manual ATR fallback.'); BR.skipped++; return 0; }   // no stop, no trade
+      c.initialQty=c.qty;var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst)throw fail('No valid initial script stop: R-based analysis requires a defined initial risk. Define the stop in Pine or explicitly enable manual ATR fallback.'); BR.skipped++; return 0; }   // no stop, no trade
       c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = Math.abs(px - st); if(BR.cur)closeAt(px,'reverse'); BR.cur = c; return c.ticket; }
     function fillAt(o, b) { var d = o.dir;
       if (o.stop != null) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
       if (d > 0 ? b.open <= o.limit : b.open >= o.limit) return b.open; return (d > 0 ? b.low <= o.limit : b.high >= o.limit) ? o.limit : null; }
-    function checkExits(b) { var c = BR.cur; if (!c) return; var st = effStop(c), lm = effLimit(c), d = c.dir, first = c.i === BR.bar, px = null, why = '';
+    function checkExits(b) { var c = BR.cur; if (!c) return; if(pineOrders(c).length){checkPineExits(b,c);return;} var st = effStop(c), lm = effLimit(c), d = c.dir, first = c.i === BR.bar, px = null, why = '';
       // The open precedes the candle's range. Only use stop-first for ambiguous intrabar touches.
       if (!first && st != null && (d > 0 ? b.open <= st : b.open >= st)) { px=b.open; why='stop'; }
       else if (!first && lm != null && (d > 0 ? b.open >= lm : b.open <= lm)) { px=b.open; why='target'; }
@@ -238,11 +260,17 @@
       switch (name) {
         case 'entry': case 'order': { if (!w) return null; var d = dirOf(a(1, 'direction')); if (!d) throw fail('strategy.' + name + ' needs strategy.long or strategy.short', c.ln);
           if(num(a(3,'limit'))!=null&&num(a(4,'stop'))!=null)throw fail('Stop-limit entry orders are not supported by this simulator',c.ln); var id = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === id); }); BR.pend.push({ t: 'entry', id: id, dir: d, qty: num(a(2, 'qty')) || null, limit: num(a(3, 'limit')), stop: num(a(4, 'stop')) }); return null; }
-        case 'exit': { if (!w) return null; if(c.named.qty!==undefined||c.named.qty_percent!==undefined||c.args.length>2&&(c.args[2]!==undefined||c.args[3]!==undefined)||['trail_price','trail_points','trail_offset'].some(function(k){return c.named[k]!==undefined;}))throw fail('Partial or trailing strategy.exit orders are not supported; use the native strategy engine for those features',c.ln); var from = a(1, 'from_entry'); BR.exits[typeof from === 'string' && from ? from : '*'] = { profit: num(a(4, 'profit')), limit: num(a(5, 'limit')), loss: num(a(6, 'loss')), stop: num(a(7, 'stop')) }; return null; }
+        case 'exit': { if (!w) return null; var from=a(1,'from_entry'),id=String(a(0,'id')),key=JSON.stringify([from||'*',id]),old=BR.pineExitOrders.get(key),qty=num(a(2,'qty')),percent=num(a(3,'qty_percent')),offset=num(a(10,'trail_offset')),trailPrice=num(a(8,'trail_price')),trailPoints=num(a(9,'trail_points'));
+          if(offset!=null&&(!(offset>0)||(trailPrice==null&&trailPoints==null)))throw fail('Trailing exit requires a positive offset and an activation price or points',c.ln);
+          if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid exit quantity',c.ln);
+          var ex={id,from:from||'*',qty,percent,profit:num(a(4,'profit')),limit:num(a(5,'limit')),loss:num(a(6,'loss')),stop:num(a(7,'stop')),offset,trailPrice,trailPoints,ticket:old&&old.ticket,filled:old&&old.filled||0,active:!!(old&&old.active),best:old&&old.best!=null?old.best:null};
+          if(ex.stop==null&&ex.loss==null&&ex.limit==null&&ex.profit==null&&offset==null)throw fail('strategy.exit needs a stop, target or trailing order',c.ln);
+          if(BR.pineExitOrders.size>=128&&!old)throw fail('Too many active exit orders',c.ln);
+          BR.pineExitOrders.set(key,ex);return null; }
         case 'close': if (w) BR.pend.push({ t: 'close', id: String(a(0, 'id')) }); return null;
         case 'close_all': if (w) BR.pend.push({ t: 'close', all: true }); return null;
-        case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === cid); }); return null; }
-        case 'cancel_all': BR.pend = BR.pend.filter(function (o) { return o.t !== 'entry'; }); return null;
+        case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === cid); });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
+        case 'cancel_all': BR.pend = BR.pend.filter(function (o) { return o.t !== 'entry'; });BR.pineExitOrders.clear(); return null;
       }
       return null; }
     function stratVar(name) { var c = BR.cur, net = 0; BR.trades.forEach(function (t) { net += t.dir * (t.exit - t.entry) * t.qty; });
