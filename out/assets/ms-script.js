@@ -354,7 +354,30 @@
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
     var BR = makeBroker(B, opts), MT = BR.MT;
     function dirOf(v) { return v === 'strategy.long' || v === true || v === 'long' ? 1 : v === 'strategy.short' || v === false || v === 'short' ? -1 : 0; }
+    function tradeField(name,index,node){
+      var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
+      if(!['entry_id','entry_price','entry_bar_index','entry_time','size','profit','profit_percent','commission'].concat(closed?['exit_id','exit_price','exit_bar_index','exit_time']:[]).includes(field))throw fail('Unsupported trade inspection function strategy.'+name,node.ln);
+      if(!Number.isInteger(index)||index<0||index>=list.length)return null;
+      var t=list[index],price=closed?t.exit:B[bar].close,fee=closed?t.fees:(t.entryFee||0)*t.qty/t.initialQty;
+      switch(field){
+        case 'entry_id':return t.id;
+        case 'entry_price':return t.entry;
+        case 'entry_bar_index':return t.i;
+        case 'entry_time':return B[t.i].time*1000;
+        case 'size':return t.dir*t.qty;
+        case 'exit_id':return t.exitId;
+        case 'exit_price':return t.exit;
+        case 'exit_bar_index':return t.j;
+        case 'exit_time':return B[t.j].time*1000;
+        case 'commission':return fee;
+        case 'profit':case 'profit_percent':
+          if(!(opts.pointValue>0))throw fail('Trade profit inspection requires verified contract point value',node.ln);
+          var profit=closed?t.pnl:(price-t.entry)*t.dir*t.qty*opts.pointValue-fee;
+          return field==='profit'?profit:100*profit/Math.abs(t.entry*t.qty*opts.pointValue);
+      }
+    }
     function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
+      if(/^(open|closed)trades\./.test(name))return tradeField(name,a(0,'trade_num'),c);
       switch (name) {
         case 'entry': case 'order': { if (!w) return null; var d = dirOf(a(1, 'direction')); if (!d) throw fail('strategy.' + name + ' needs strategy.long or strategy.short', c.ln);
           var oca=a(6,'oca_type','strategy.oca.none'),ocaName=a(5,'oca_name',null);if(oca==null)oca='strategy.oca.none';if(!['strategy.oca.none','strategy.oca.cancel','strategy.oca.reduce'].includes(oca))throw fail('Unknown OCA type',c.ln);if(oca!=='strategy.oca.none'&&(typeof ocaName!=='string'||!ocaName))throw fail('OCA cancel/reduce requires a group name',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));if(BR.pend.length>=256)throw fail('Too many pending orders',c.ln);if(ocaName&&BR.pend.some(o=>o.ocaName===ocaName&&o.ocaType!==oca))throw fail('Use a consistent OCA type within each group',c.ln);BR.pend.push({t:'entry',id,dir:d,qty,limit,stop,ocaName,ocaType:oca,netting:name==='order',activated:!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
@@ -370,10 +393,10 @@
         case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === cid); });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
         case 'cancel_all': BR.pend = BR.pend.filter(function (o) { return o.t !== 'entry'; });BR.pineExitOrders.clear(); return null;
       }
-      return null; }
+      throw fail('Unsupported strategy function strategy.'+name,c.ln); }
     function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),net=BR.net;
       switch (name) { case 'strategy.position_size': return lots.length?lots[0].dir*qty:0; case 'strategy.position_avg_price': return qty?lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty:null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.equityAt(B[bar].close);
-        case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
+        case 'strategy.openprofit': return BR.equityAt(B[bar].close)-BR.cap-BR.net; case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
     function ta(name, c, env, node) {
       var st = S(node), a = function (i, nm, d) { return arg(c, i, nm, env, d); }, b = B[bar], v, len, x, y;
