@@ -1,0 +1,9 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),H=require('../api/_hyperion');
+test('only Macro can use Hyperion',()=>{for(const u of ['owner','fred','guest','Macro'])assert.equal(H.authorize({u}),false);assert.equal(H.authorize(null),false);assert.equal(H.authorize({u:'macro'}),true);});
+test('local commands do not require provider',async()=>{assert.deepEqual(await H.plan('Add a 200 EMA',{}),{actions:[{type:'chart',settings:{ma:true,period:200,maType:'ema'}}],source:'local'});assert.equal(H.parseLocal('run backtest')[0].type,'backtest');});
+test('unsupported or unsafe actions rejected',()=>{for(const a of [{type:'exec',code:'x'},{type:'chart',settings:{period:501}},{type:'chart',settings:{levels:[Infinity]}},{type:'focus',enabled:true,user:'owner'},{type:'chart',settings:{url:'https://example.com'}}])assert.throws(()=>H.validateAction(a));assert.throws(()=>H.validatePlan(Array(13).fill({type:'backtest'})));});
+test('valid multi-step plans normalize Fibonacci',()=>{assert.deepEqual(H.validatePlan([{type:'chart',settings:{fib:true,levels:[1,0,.618,1]}},{type:'focus',enabled:true}]),[{type:'chart',settings:{fib:true,levels:[0,.618,1]}},{type:'focus',enabled:true}]);});
+test('unsupported request fails without configured providers',async()=>{await assert.rejects(H.plan('make a custom widget',{}),e=>e.status===503);});
+
+test('risk calculator parameters are bounded and data-only',()=>{const a={type:'riskWidget',balance:100000,riskPct:.25,stopDistance:20,valuePerPoint:5};assert.deepEqual(H.validateAction(a),a);for(const bad of [{...a,riskPct:101},{...a,stopDistance:0},{...a,valuePerPoint:Infinity},{...a,code:'eval()'}])assert.throws(()=>H.validateAction(bad));});
