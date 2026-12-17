@@ -1,4 +1,4 @@
-name: Astraea design acceptance batch 2
+name: Astraea chart tools and design acceptance
 on:
   push:
     branches: [codex/astraea-design-200-1217]
@@ -21,7 +21,7 @@ jobs:
         run: |
           set -eu
           sh scripts/build.sh
-          node --test tests/tester-page.test.mjs tests/tester-usage.test.mjs
+          node --test tests/tester-page.test.mjs tests/tester-usage.test.mjs tests/astraea-chart-tools.test.mjs
           git add out/
           git diff --cached --check
           git config user.name "Aureum workspace build"
