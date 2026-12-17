@@ -18,12 +18,13 @@ async function probe(env,deps={}){
   limits['ACADEMY_LLM_'+key]=String(Math.min(tester,global,probeCap));
  }
  const store=testerStore(env,deps),complete=deps.complete||LLM.complete;
- const request=tag=>({system:'Reply with only OK.',prompt:'Synthetic connectivity check '+tag,maxTokens:128,cap:'feature',fresh:true});
+ const request=tag=>({system:'Reply with only OK.',prompt:'Synthetic connectivity check '+tag,maxTokens:env.ATHOS_PROBE_OPTIONAL==='yes'?384:128,cap:'feature',fresh:true});
  const good=a=>!!a&&!a.error&&!a.skipped&&!a.fake&&!a.cached&&a.available!==false&&a.stop!=='length'&&typeof a.text==='string'&&a.text.trim()==='OK';
  const pair=routes.slice(0,2),results=[],healthy=[];
  // The release gate is the actual automatic primary/secondary pair. Optional
  // providers can be tested separately and must not be labelled verified.
- const selected=env.ATHOS_PROBE_ALL==='yes'?routes:pair;
+ const optional=env.ATHOS_PROBE_OPTIONAL==='yes';
+ const selected=optional?routes.filter(r=>['NVIDIA','OpenRouter'].includes(r.ACADEMY_LLM_PROVIDER)):env.ATHOS_PROBE_ALL==='yes'?routes:pair;
  for(const [i,route] of selected.entries()){
   let a;try{a=await completeRouted([route],request('provider-'+i),{store,complete},limits)}catch{}
   const ok=good(a);
@@ -40,7 +41,7 @@ async function probe(env,deps={}){
    fallbackOK=calls===2&&good(a)&&a.routedProvider===pair[1].ACADEMY_LLM_PROVIDER;
   }catch{}
  }
- return {passed:pair.length===2&&results.slice(0,2).every(x=>x.ok)&&fallbackOK,allProvidersVerified:selected.length===routes.length&&results.every(x=>x.ok),providers:results,notTested:routes.filter(r=>!selected.includes(r)).map(r=>r.ACADEMY_LLM_PROVIDER),fallback:{passed:fallbackOK,primaryFailure:'synthetic-429',secondaryRequest:'real',calls}};
+ return {passed:optional?selected.length===2&&results.every(x=>x.ok):pair.length===2&&results.slice(0,2).every(x=>x.ok)&&fallbackOK,allProvidersVerified:selected.length===routes.length&&results.every(x=>x.ok),providers:results,notTested:routes.filter(r=>!selected.includes(r)).map(r=>r.ACADEMY_LLM_PROVIDER),fallback:{passed:fallbackOK,primaryFailure:'synthetic-429',secondaryRequest:'real',calls}};
 }
 async function handle(req,res,env,deps={}){
  res.setHeader('Cache-Control','private, no-store');
