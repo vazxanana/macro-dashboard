@@ -72,6 +72,17 @@ for(const width of [1366,390]){
 
  if(width===1366){
    await T('saved');
+   assert.equal(await q('#workspaceView').textContent(),'Strategy library');
+   await q('#saved').getByText('Legacy strategy',{exact:true}).waitFor();
+   await q('#librarySearch').fill('no matching name xyz');
+   assert.match(await q('#saved').textContent(),/No matching strategies/);
+   assert.equal(await q('#saved [data-load]').count(),0);
+   await q('#librarySearch').fill('legacy');
+   assert.equal(await q('#saved [data-load]').count(),1);
+   await q('#librarySort').selectOption('name');
+   assert.equal(await q('#saved [data-history]').count(),1);
+   await q('#librarySearch').fill('');
+   await q('#librarySort').selectOption('recent');
    const legacy=q('#saved').getByText('Legacy strategy',{exact:true}).locator('../..');
    await legacy.getByRole('button',{name:'History'}).click();
    await q('#historyList').getByText('Version 1 · Legacy strategy',{exact:true}).waitFor();
