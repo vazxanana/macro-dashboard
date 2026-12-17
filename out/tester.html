@@ -2980,7 +2980,7 @@ async function auditSignals(run,bars,options={}){
     var snapshot=readForm(), py=isPy(), code=$('#pycode').value, stamp=fingerprint(), id=++gridId, rank=$('#rankBy').value;
     function valid(){return id===gridId && stamp===fingerprint() && (!py || code===$('#pycode').value);}
     $('#cancelGrid').hidden=!py; $('#optOut').textContent=''; LAST_OPT=null; OPT_ROWS=[]; $('#optSaveRow').hidden=true;
-    candles($('#mkt').value, $('#tf').value, $('#n').value).then(async function (B) {
+    return candles($('#mkt').value, $('#tf').value, $('#n').value).then(async function (B) {
       if(!valid())throw Error('Grid cancelled or setup changed.');
       if(py)b.textContent='Testing Python on training candles…';
       var res=py ? await ST.optimisePython(B,snapshot,axes,rank,code,function(src,bars){return window.CPPY.run(src,bars);},valid) : ST.optimise(B,snapshot,axes,rank);
@@ -3174,6 +3174,33 @@ async function auditSignals(run,bars,options={}){
       var p=$('#params [data-p=expiry]');if(p)p.value=a.expiry;
       $('#tf').dispatchEvent(new Event('change',{bubbles:true}));$('#targetR').dispatchEvent(new Event('input',{bubbles:true}));updateContext();updateStale();context();
     }
+    function configureWorkspace(a){
+      if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled||$('#pyIndRun').disabled)throw Error('Wait for the current test.');
+      var settings=a.settings,ids={market:'mkt',frame:'tf',candles:'n'},numeric=['stopK','targetR','maxBars','costPct','slipPct','spreadPts','leverage','entryK','entryWait','trailK','beR','partialR','partialPct','swapLong','swapShort','stopOutPct','oos','riskPct','startBal'];
+      var allowed=['market','frame','candles','rule','side','entryType','targetMode','trend','p'].concat(numeric);
+      var rule=settings.rule||$('#rule').value,frame=settings.frame||(settings.rule==='sequence'?'1m':$('#tf').value);
+      if(rule==='sequence'&&frame!=='1m')throw Error('The M15/M5/M1 sequence requires the 1-minute timeframe.');
+      if(settings.targetMode==='m15-extreme'&&rule!=='sequence')throw Error('M15 target requires the M15/M5/M1 sequence.');
+      // Validate before changing any fields. Reject values the engine would silently replace.
+      for(var [k,v] of Object.entries(settings)){
+        if(!allowed.includes(k))throw Error('Unsupported setting: '+k);
+        if(k==='p'){if(!settings.rule||!ST.RULES[rule])throw Error('Select a native rule with its parameters.');for(var [pk,pv] of Object.entries(v)){var def=ST.RULES[rule].p.find(x=>x[0]===pk);if(!def||!Number.isFinite(pv)||pv<def[3]||pv>def[4])throw Error('Invalid parameter '+pk);}continue;}
+        var el=$('#'+(ids[k]||k));if(!el)throw Error('Setting unavailable: '+k);
+        if(el.tagName==='SELECT'&&!Array.from(el.options).some(o=>o.value===String(v)))throw Error('Unsupported value: '+k);
+        if(numeric.includes(k)&&(!Number.isFinite(v)||ST.cleanSpec({[k]:v})[k]!==v))throw Error('Invalid setting: '+k);
+      }
+      var finalParams=ST.RULES[rule]?Object.assign({},settings.rule&&settings.rule!==$('#rule').value?ST.defaults(rule):readForm().p,settings.p||{}):{};
+      if(Number.isFinite(finalParams.fast)&&Number.isFinite(finalParams.slow)&&finalParams.fast>=finalParams.slow)throw Error('Fast average must be shorter than slow.');
+      if(settings.rule&&settings.rule!==$('#rule').value){if(isPy())PYCODE=$('#pycode').value;$('#rule').value=settings.rule;$('#rule').dispatchEvent(new Event('change',{bubbles:true}));}
+      for(var [k,v] of Object.entries(settings)){if(k==='rule'||k==='p')continue;var el=$('#'+(ids[k]||k));el.value=String(v);el.dispatchEvent(new Event('change',{bubbles:true}));}
+      for(var [k,v] of Object.entries(settings.p||{})){var el=Array.from($('#params').querySelectorAll('[data-p]')).find(x=>x.dataset.p===k);if(!el)throw Error('Parameter unavailable: '+k);el.value=String(v);}
+      S=readForm();axisChoices();updateContext();updateStale();$('#setup').dispatchEvent(new Event('input',{bubbles:true}));context();
+      return Object.entries(settings).map(([k,v])=>k+' '+(typeof v==='object'?JSON.stringify(v):v)).join(' · ');
+    }
+    function workspaceContext(){
+      var current=readForm(),r=last?{market:last.market,frame:last.frame,n:last.n,trades:last.trades.length,netR:last.trades.reduce((v,t)=>v+(Number.isFinite(t.R)?t.R:0),0),returnPct:last.account?100*last.account.ret:null,stale:last.key!==fingerprint()}:null;
+      return JSON.stringify({market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value,rule:$('#rule').value,parameters:current.p,riskPct:current.riskPct,targetR:current.targetR,stopK:current.stopK,side:current.side,entryType:current.entryType,view:tabNow,tool:selectedTool,chartSettings:chartPrefs,chartLayout:$('#multiChartLayout').value,lastResult:r,optimisation:LAST_OPT?{tried:LAST_OPT.tried,market:LAST_OPT.market}:null,lastTask:lastTask?.message||null});
+    }
     form.onsubmit=async function(e){
       e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
       var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text).join('\n');
@@ -3184,15 +3211,34 @@ async function auditSignals(run,bars,options={}){
       if(/^(?:check|inspect|debug|repair|fix|find errors in) (?:the |my )?(?:pine|python|indicator|strategy|code|script)(?: (?:code|script|strategy|indicator|errors?))?[?!. ]*$/i.test(request)){var lower=request.toLowerCase();openRepair(lower.includes('pine')?'pineSource':lower.includes('python')&&lower.includes('indicator')?'pyIndSource':lower.includes('python')?'pycode':editorId());message('assistant','I can inspect the selected source and propose a repair. Click Check code or Suggest a fix in Code diagnostics.');return;}
       working(true);status.textContent='Planning…';
       try{
-        var ctx='Market: '+$('#mkt').value+'; timeframe: '+$('#tf').value+'; rule: '+$('#rule').value+'; target R: '+$('#targetR').value+'; last task: '+(lastTask?.message||'none')+'\n'+recent;
+        var ctx=workspaceContext()+'\nRecent dialogue:\n'+recent;
         var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
-        var changes=plan.actions.filter(a=>['chart','focus','note','riskWidget'].includes(a.type));
-        if(changes.length){state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,changes)});render();}
+
         if(plan.reply)message('assistant',plan.reply);
         if(Array.isArray(plan.knowledge)&&plan.knowledge.length){var badge=document.createElement('small');badge.className='pet-knowledge';badge.textContent='Engine references · '+plan.knowledge.map(x=>x.id).join(' · ');transcript.append(badge);}
         for(var a of plan.actions){
           if(cancelled)throw Error('Remaining actions cancelled.');
+          if(['chart','focus','note','riskWidget'].includes(a.type)){
+            if(a.type==='chart'){baseline=Object.assign({},chartPrefs);state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,[{type:'chart',settings:Object.assign({},chartPrefs,a.settings)}])});}
+            else state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,[a])});
+            render();if(a.type==='chart')try{localStorage.setItem(chartPrefKey,JSON.stringify(chartPrefs));}catch(e){}continue;
+          }
+          if(a.type==='configure'){var applied=configureWorkspace(a);message('assistant','Setup updated: '+applied+'.');continue;}
+          if(a.type==='navigate'){if(['tools','saved'].includes(a.view))athosGo(a.view,null,true);else if(a.view==='trades'){athosGo('test','results',true);$('#trades').hidden=false;$('#trades').scrollIntoView({block:'nearest'});}else athosGo('test',a.view,true);continue;}
+          if(a.type==='openTool'){openTool(a.tool,true);continue;}
+          if(a.type==='layout'){if(![1,2,3,4].includes(a.count))throw Error('Invalid layout');athosGo('test','chart',true);$('#multiChartLayout').value=String(a.count);$('#multiChartLayout').onchange();continue;}
+          if(a.type==='replay'){if(!last||!last.trades[a.trade-1])throw Error('Trade not found in the last completed run.');athosGo('test','results',true);replayTrade(a.trade-1);continue;}
+          if(a.type==='diagnose'){openRepair(a.editor);$('#petInspect').click();if(a.suggest)message('assistant','Diagnostic ready. Choose Suggest a fix to approve source sharing.');continue;}
+          if(a.type==='generateCode'){
+            openTool('aiCodePanel',true);$('#aiOperation').value='generate';$('#aiTarget').value=a.language+':'+a.kind;$('#aiInstructions').value=a.prompt;$('#aiExisting').value='';$('#aiShare').checked=false;
+            await $('#aiGenerate').onclick();if(cancelled)throw Error('Remaining actions cancelled. Draft was not applied.');
+            if(!aiProposal)throw Error($('#aiCodeStatus').textContent||'No code draft returned.');
+            message('assistant','Review-only '+a.language+' '+a.kind+' draft is ready in the code assistant. '+String(aiProposal.explanation||'').slice(0,500));
+            lastTask={message:'Code draft ready for review. No script has been applied or executed.'};
+            if(plan.actions.slice(plan.actions.indexOf(a)+1).some(x=>['backtest','optimise'].includes(x.type)))throw Error('Review and apply the generated code before testing it. The old strategy was not tested.');
+            continue;
+          }
           if(a.type==='setup'){applySetup(a);continue;}
           if(a.type==='analyseResults'){analyseCompleted();continue;}
           if(a.type==='backtest'){
@@ -3205,7 +3251,7 @@ async function auditSignals(run,bars,options={}){
           }
           if(a.type==='optimise'){
             var b=$('#optRun');if(!b||b.disabled)throw Error('Optimiser unavailable or busy.');
-            b.click();lastTask={message:'Optimisation dispatched. Check the optimiser output; completion is not yet verified.'};message('assistant',lastTask.message);
+            var previousOpt=LAST_OPT;lastTask={message:'Optimisation running on '+$('#mkt').value+' · '+$('#tf').value+'.'};status.textContent=lastTask.message;await runOpt();if(!LAST_OPT||LAST_OPT===previousOpt)throw Error($('#optMsg').textContent||'Optimisation did not complete.');lastTask={message:'Optimisation completed: '+LAST_OPT.tried+' parameter combinations · '+LAST_OPT.rows.length+' displayed results. Training rankings are not out-of-sample proof.'};message('assistant',lastTask.message);
           }
         }
         status.textContent='Ready';if(!plan.reply&&!plan.actions.some(a=>['backtest','optimise'].includes(a.type)))message('assistant',plan.actions.length?'Workspace updated.':'Ready for your next request.');context();
