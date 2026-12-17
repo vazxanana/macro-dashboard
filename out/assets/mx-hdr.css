@@ -1,0 +1,31 @@
+/* One top bar on every page but Charts Pro (17 Dec 2026, owner: "make sure the top bar is equal on all pages apart from charts pro").
+   The Desk's bar is the model: the logo at the left, the site's switch in the middle, the page's own tools and the member's photo
+   at the right. A side page's header is `header.top > .wrap` with `.mx-logo`, `nav.hdr-sw`, `.check` (the page's tools) and `.mx-me`
+   (the member's greeting and photo; assets/mx-nav.js fills it). Loaded last on each page; the prefix outranks the page's own rules. */
+html:root body header.top { display: block; height: 60px; min-height: 60px; padding: 0 !important; margin: 0; flex: none; }
+html:root body header.top > .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; max-width: none; height: 100%; padding: 0 16px; margin: 0; box-sizing: border-box; }
+html:root body header.top .mx-logo { justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 2px; text-decoration: none; color: var(--au-ink, var(--ink)); font: 700 14px/1 var(--au-font-ui, var(--sans)); letter-spacing: .14em; text-transform: uppercase; }
+html:root body header.top .mx-logo img { width: 28px; height: 28px; display: block; }
+html:root body header.top .mx-logo .wm-a { display: none; }
+@media (min-width: 1600px) { html:root body header.top .mx-logo .wm-a { display: inline; } }
+html:root body header.top > .wrap > .hdr-sw { justify-self: center; margin: 0; }
+html:root body header.top > .wrap > .check { justify-self: end; display: flex; align-items: center; gap: 10px; margin: 0; min-width: 0; font-size: 12px; color: var(--au-ink-2, var(--ink-faint)); white-space: nowrap; }
+html:root body header.top .check .when { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1099px) { html:root body header.top .check .when, html:root body header.top .check .hint { display: none; } }
+html:root body header.top .hdr-sw a[hidden] { display: none !important; }
+/* the member: greeting and photo (the greeting only where the Desk shows it, from 1600 px) */
+html:root body header.top .mx-me { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--au-ink, var(--ink)); border-radius: 999px; flex: none; }
+html:root body header.top .mx-me[hidden] { display: none; }
+html:root body header.top .mx-me .me-hi { display: none; text-align: right; line-height: 1.2; }
+@media (min-width: 1600px) { html:root body header.top .mx-me .me-hi { display: grid; } }
+html:root body header.top .mx-me .me-hi small { font: 500 11.5px var(--au-font-ui, var(--sans)); color: var(--au-ink-2, var(--ink-faint)); }
+html:root body header.top .mx-me .me-hi b { font: 600 14px var(--au-font-ui, var(--sans)); color: var(--au-ink, var(--ink)); letter-spacing: -.1px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root body header.top .mx-me .me-av { width: 36px; height: 42px; border-radius: 50%; overflow: hidden; flex: none; display: block; padding: 2px; background: conic-gradient(from 210deg, #f5d27a, #c9940a, #7a5a12, #f5d27a); box-shadow: 0 4px 14px rgba(227, 179, 65, .18); transition: box-shadow .15s ease; }
+html:root body header.top .mx-me .me-av > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--au-surface, var(--panel)); color: var(--au-ink, var(--ink)); font: 700 15px/1 var(--au-font-ui, var(--sans)); }
+html:root body header.top .mx-me .me-av img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; }
+html:root body header.top .mx-me:hover .me-av { box-shadow: 0 0 0 3px rgba(227, 179, 65, .22), 0 4px 14px rgba(227, 179, 65, .25); }
+html:root body header.top .mx-me:focus-visible { outline: 2px solid var(--au-accent, currentColor); outline-offset: 3px; }
+@media (max-width: 700px) { html:root body header.top > .wrap { padding: 0 10px; gap: 8px; } html:root body header.top .mx-me .me-av { width: 32px; height: 37px; } }
+@media (pointer: coarse) { html:root body header.top .mx-me { min-height: 44px; } }
+/* the switch itself is the same on every page (ChronosTrade drew a heavier outline) */
+html:root:root body header.top > .wrap > .hdr-sw { padding: 4px; border: 1px solid var(--au-line-soft) !important; box-shadow: none; }

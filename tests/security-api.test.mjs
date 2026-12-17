@@ -14,7 +14,8 @@ const data = require('../api/data.js'), S = require('../api/_session.js'), A = r
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const ENV = { CTRADER_LINK_KEY: 'link-key-fake-0123456789', CTRADER_CLIENT_ID: 'id', CTRADER_CLIENT_SECRET: 'app-secret', BLOB_READ_WRITE_TOKEN: 'blob-fake' };
-const USERS = { alice: { name: 'Alice', role: 'viewer', hash: sha('alice-pw-1') }, bob: { name: 'Bob', role: 'reviewer', hash: sha('bob-pw-22') } };
+// alice has liveTrade 'yes': the owner lets her name her own account (item 69, 6 Dec 2026)
+const USERS = { alice: { name: 'Alice', role: 'viewer', hash: sha('alice-pw-1'), perms: { liveTrade: 'yes' } }, bob: { name: 'Bob', role: 'reviewer', hash: sha('bob-pw-22') } };
 const deps = { builtIns: {}, blobUsers: async () => ({ users: USERS }) };
 const cookieFor = (u) => { const tok = u === 'owner' ? S.issue(ENV, 'owner', A.OWNER_HASH, S.account('owner')) : S.issue(ENV, u, USERS[u].hash, S.account(u, USERS[u]));
   return `${S.COOKIE}=${encodeURIComponent(tok)}`; };

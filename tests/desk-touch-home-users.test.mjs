@@ -19,8 +19,8 @@ test('permissions dialog: the radio and live-trading rows are 32 px with a mouse
   assert.match(html, /\.perm-dlg \.perm-l, \.perm-dlg \.perm-ict label \{ min-height: 44px; align-items: center; \}/);
   assert.match(html, /\.perm-dlg \.perm-more > summary \{ min-height: 44px; \}/);
   const i = html.indexOf('<legend>Live trading (real money)</legend>'), seg = html.slice(i, html.indexOf('</fieldset>', i));
-  assert.match(seg, /<p class="ms-note perm-live-1">The last digits of their one live account: empty lets them choose it, the box refuses\.<\/p>/);
-  assert.match(seg, /<details class="perm-more"><summary>How it works<\/summary><p class="ms-note">Since 2 Dec 2026 every member may connect/, 'the long story is folded, not lost');
+  assert.match(seg, /<p class="ms-note perm-live-1">Only the members you allow here see the Live trading card on their Profile\.<\/p>/);   // 6 Dec 2026: the owner decides (item 69)
+  assert.match(seg, /<details class="perm-more"><summary>How it works<\/summary><p class="ms-note">Since 6 Dec 2026 you decide who may connect a live account/, 'the long story is folded, not lost');
   assert.match(html, /'Viewer · Home and open trades'/, 'the role fits its select on a phone');
 });
 

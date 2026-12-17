@@ -1,0 +1,54 @@
+name: Integrate validated Astraea with production
+on:
+  push:
+    branches: [codex/astraea-production-integration-1217]
+    paths: ['.github/workflows/astraea-integration.yml']
+permissions:
+  contents: write
+concurrency:
+  group: astraea-integration
+  cancel-in-progress: false
+jobs:
+  integrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Merge exact tested source and rebuild derived artifacts
+        run: |
+          set -eu
+          test "$(git ls-remote origin refs/heads/claude/relaxed-albattani-8c6aky | cut -f1)" = "bbc4d904cd444707cf4e9bb5ee3cecbea8adebe9"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "52c42093f43ce3f2be93565fd6008844b8221837"
+          git config user.name "Aureum release integration"
+          git config user.email "actions@users.noreply.github.com"
+          git fetch --no-tags --depth=1 origin 52c42093f43ce3f2be93565fd6008844b8221837 211f926dc2df2a592104229925812be6863d31ec
+          git fetch --no-tags --deepen=150 origin refs/heads/codex/astraea-production-integration-1217 refs/heads/main
+          test "$(git merge-base HEAD 52c42093f43ce3f2be93565fd6008844b8221837)" = "211f926dc2df2a592104229925812be6863d31ec"
+          git merge --no-commit --no-ff 52c42093f43ce3f2be93565fd6008844b8221837 || {
+            test -f .git/MERGE_HEAD
+            for f in $(git diff --name-only --diff-filter=U); do
+              case "$f" in
+                out/charts-pro.html|out/sw.js|out/tester.html) git checkout --ours -- "$f"; git add "$f";;
+                *) echo "::error::Unexpected source conflict: $f"; exit 1;;
+              esac
+            done
+          }
+          test -z "$(git diff --name-only --diff-filter=U)"
+          grep -q 'isPythonWorker(url.pathname)' cloudflare/src/worker.mjs
+          grep -q "'trade-journal': tradeJournal" cloudflare/src/worker.mjs
+          grep -q "'desk-chat': deskChat" cloudflare/src/worker.mjs
+          grep -q '<title>Astraea</title>' tester.html
+          grep -q 'aureum-python-sandbox.meridianx-cloudflare.workers.dev' assets/py-run.js
+          sh scripts/build.sh
+          git add out/
+          node --test tests/athos-isolated-client.test.mjs tests/athos-isolated-host.test.mjs tests/athos-live-probe.test.mjs tests/tester-providers.test.mjs tests/tester-routing.test.mjs tests/athos-platform-parity.test.mjs
+          git diff --cached --check
+          git commit -m "Integrate validated Astraea runtime while preserving production changes"
+          test "$(git ls-remote origin refs/heads/claude/relaxed-albattani-8c6aky | cut -f1)" = "bbc4d904cd444707cf4e9bb5ee3cecbea8adebe9"
+          git push origin "HEAD:refs/heads/codex/astraea-production-integration-1217"
+          echo "Integration branch only; no production deployment."

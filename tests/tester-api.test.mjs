@@ -13,7 +13,7 @@ const run = async (acct, method, body, store = memStore()) => { const r = res();
 const spec = { rule: 'cross', p: { fast: 20, slow: 50 }, side: 'both', stopK: 1.5, targetR: 2, maxBars: 50, costPct: 5, slipPct: 1, oos: 30, riskPct: 1, startBal: 10000 };
 
 test('only the owner and the macro account reach it; anyone else is told there is no such page', async () => {
-  assert.deepEqual([...T.ALLOWED].sort(), ['macro', 'owner']);
+  assert.deepEqual([...T.ALLOWED].sort(), ['fred', 'macro', 'owner']);
   for (const u of ['alice', 'member2']) { const r = await run({ u }, 'GET'); assert.equal(r.code, 404); assert.equal(JSON.stringify(r.body).includes('strateg'), false); }
   assert.equal((await run(null, 'GET')).code, 401, 'no session, no answer');
 });

@@ -161,7 +161,10 @@
   .ctl .mode { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; } .ctl .mode button { border: 0; background: none; padding: 5px 11px; font-size: 12px; color: var(--ink-dim); } .ctl .mode button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); }
   .chartc { position: relative; } #ov { position: absolute; left: 14px; top: 12px; pointer-events: none; z-index: 2; }   /* above the candles (5 Dec 2026: labels were under them) */
   /* full screen (owner 8 Nov): the chart fills the screen, the Trade panel floats as a draggable dock, the replay bar floats */
-  body.fs { overflow: hidden; } body.fs .chartc { position: fixed; inset: 0; z-index: 40; border-radius: 0; margin: 0; padding: 10px 12px; } body.fs #chart { height: calc(100vh - 20px) !important; } body.fs .chartc .how { display: none; }
+  body.fs { overflow: hidden; } body.fs .chartc { position: fixed; inset: 0; z-index: 40; border-radius: 0; margin: 0; padding: 10px 12px; }
+  /* 6 Dec 2026 (owner: "chornos full screen mode error"): the panel kept the page's see-through glass surface (64 % opaque, no blur),
+     so the page, its header and the journal showed through the full-screen chart. Full screen is solid: the page's own ground. */
+  html body.fs .chartc { background: var(--au-solid, var(--bg, #fff)) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; } body.fs #chart { height: calc(100vh - 20px) !important; } body.fs .chartc .how { display: none; }
   #tradecard .dock-grip, #tradecard .fs-eq { display: none; } body.fs #tradecard { position: fixed; z-index: 45; width: 320px; max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 18px 44px rgba(0,0,0,.32); background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(10px); border-color: var(--line-strong); }
   body.fs #tradecard .dock-grip { display: inline-grid; width: 18px; cursor: grab; color: var(--ink-faint); margin-right: 4px; } body.fs #tradecard .dock-grip svg { width: 14px; height: 14px; fill: currentColor; } body.fs #tradecard .fs-eq { display: inline; margin-left: 8px; font: 600 12px var(--mono); }
   /* A phone in full screen (20 Nov 2026): the trade dock was a 320 px card from 70 px down that covered the floating replay bar
@@ -726,14 +729,14 @@
     @media (prefers-reduced-motion: reduce) { html[data-phone="simple"] .ps-fold > i { transition: none; } }
   }
 </style>
-<script src="/assets/mx-nav.js?v=678fb49374" defer></script>
+<script src="/assets/mx-nav.js?v=3657002144" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   // the tester is for the owner and the "macro" account only (api/tester.js ALLOWED); mx-nav.js sets window.MX_ME
   if (!window.MX_ME) return;
   window.MX_ME.then(function (me) {
     var t = document.getElementById('hdr-tester');
-    if (t && me && (me.u === 'owner' || me.u === 'macro')) t.hidden = false;
+    if (t && me && (me.u === 'owner' || me.u === 'macro' || me.u === 'fred')) t.hidden = false;
   });
 });
 </script>
@@ -881,7 +884,7 @@ html:root:root body #sess :is(progress, .prog, .sess-prog) { accent-color: var(-
   html:root:root body :is(#q-sell, #q-buy, .qtr .qb, .tb .ib, details > summary)::before, html:root:root body :is(#q-sell, #q-buy, .qtr .qb) { transition: none !important; }
 }
 </style>
-<link rel="stylesheet" href="/assets/soft.css?v=eb9b9ec184">
+<link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
 <style id="ct-pro-css">
 /* ChronosTrade, the workstation finish (5 Dec 2026, owner's laptop example: "see how the buttons look real and the thing looks nice").
    Keys with depth: a lit top edge, a soft shadow under, and a press that sinks; the chosen chip is lit in the accent. Icons sit on the
@@ -1019,6 +1022,7 @@ html:root:root:root body #app .tb .dd { align-self: center; align-items: center;
 html:root:root:root body #app .ib :is(.ic-play, .ic-pause) { line-height: 0; }
 html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root body #app .ib.playing .ic-pause { display: grid; place-items: center; }
 </style>
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -1029,11 +1033,18 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
+<script src="/assets/desk-chat.js?v=7b045b1d03" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
-<header class="top"><a class="brand" href="/#home" aria-label="Aureum Desk: back to the desk"><i class="ms-coin" aria-hidden="true">A</i><span class="wm-a">Aureum</span><span class="wm-d">Desk</span><small>ChronosTrade</small></a><span class="hint" id="who"></span><span class="sp"></span><nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a class="on hdr-ct" href="/backtest" aria-current="page"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst" id="hdr-tester" title="Strategy tester: build, backtest and optimise your own strategies (owner and macro accounts)" hidden><i aria-hidden="true"></i><span>Athos</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav><span class="sp"></span><button class="back hk" id="hk-btn" title="Help: first steps, how it works, keyboard">? Help</button></header>
+<header class="top">
+  <div class="wrap">
+    <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
+    <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a class="on hdr-ct" href="/backtest" aria-current="page"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <div class="check"><span class="hint" id="who"></span><button class="back hk" id="hk-btn" title="Help: first steps, how it works, keyboard">? Help</button><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
+  </div>
+</header>
 <dialog id="guide" class="gd" aria-labelledby="gd-title"><div class="gd-in"><div class="gd-top"><span class="gd-k" id="gd-k"></span><span class="gd-dots" id="gd-dots" aria-hidden="true"></span></div><h3 id="gd-title" tabindex="-1"></h3><div id="gd-body"></div><div class="gd-act"><button type="button" class="gd-skip" id="gd-skip" title="Close; reopen it any time from Help">Skip</button><span class="sp"></span><button type="button" class="btn" id="gd-back">Back</button><button type="button" class="btn" id="gd-next">Next</button></div></div></dialog>
 <dialog id="hk" class="hkd" aria-labelledby="hk-h"><h3 id="hk-h">Help</h3><div class="hk-go"><button type="button" class="btn pri gd-open" id="gd-open">Show the first steps</button><button type="button" class="btn" id="how-open">How it works</button></div><h4>Keyboard</h4><table><tr><td><kbd>→</kbd></td><td>next bar</td><td><kbd>←</kbd></td><td>undo a bar</td></tr><tr><td><kbd>Space</kbd></td><td>play / pause</td><td><kbd>B</kbd> / <kbd>S</kbd></td><td>buy / sell at market now (default stop and target)</td></tr><tr><td><kbd>Shift</kbd>+<kbd>B</kbd> / <kbd>S</kbd></td><td>set up a buy / sell first (draft)</td><td><kbd>J</kbd></td><td>jump to a date</td></tr><tr><td><kbd>Enter</kbd></td><td>confirm the draft</td><td><kbd>Esc</kbd></td><td>cancel the draft</td></tr><tr><td><kbd>F</kbd></td><td>full screen</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>target at 1R / 2R / 3R</td></tr><tr><td><kbd>Shift</kbd>+drag</td><td>place an order on the chart (entry → stop)</td><td><kbd>0</kbd></td><td>no target</td></tr><tr><td><kbd>,</kbd> / <kbd>.</kbd></td><td>timeframe lower / higher, the session carries on</td><td><kbd>[</kbd> / <kbd>]</kbd></td><td>the same</td></tr><tr id="hk-teach" hidden><td><kbd>T</kbd></td><td>teach the Mosha desk: the trade just closed, else this moment</td><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>send the lesson</td></tr><tr><td><kbd>Alt</kbd>+<kbd>T</kbd></td><td>trend line</td><td><kbd>Alt</kbd>+<kbd>H</kbd></td><td>horizontal line</td></tr><tr><td><kbd>Alt</kbd>+<kbd>J</kbd></td><td>horizontal ray</td><td><kbd>Alt</kbd>+<kbd>V</kbd></td><td>vertical line</td></tr><tr><td><kbd>Alt</kbd>+<kbd>R</kbd></td><td>box</td><td><kbd>Alt</kbd>+<kbd>M</kbd></td><td>magnet: off, weak, strong</td></tr><tr><td><kbd>A</kbd></td><td>review the last closed trade</td><td></td><td></td></tr><tr><td><kbd>Delete</kbd></td><td>remove the selected drawing</td><td><kbd>Esc</kbd></td><td>let go of the drawing or the tool</td></tr><tr><td colspan="4" class="hint">Drag the entry, stop and target lines on the chart. Scroll to zoom, drag to pan. Click a drawing to select it: drag a handle to resize it, its body to move it; the bar above it sets colour, width, style, lock, clone and delete. H, T and R alone also pick a tool.</td></tr><tr><td><kbd>E</kbd></td><td>stop to break-even on every trade in profit</td><td><kbd>X</kbd></td><td>close every open trade</td></tr></table><form method="dialog"><button class="btn">Close</button></form></dialog>
 <div id="toasts" aria-live="polite"></div>
