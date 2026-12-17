@@ -1863,7 +1863,7 @@ async function auditSignals(run,bars,options={}){
     }
     panel.ontoggle=function(){if(panel.open&&!loaded&&!busy)refresh();};
     $('#pineRefresh').onclick=refresh;
-    window.openLibraryPine=async function(id,data){if(busy)throw Error('Pine library is busy. Try again.');controls(true);try{list(data.scripts||[],id);if(!scripts.value)scripts.add(new Option(data.revisions[0].name,id,true,true));fill(data.revisions);open.click();if(pineText.value!==data.revisions[0].spec.source){setPine(data.revisions[0].spec.source);name.value=data.revisions[0].name;editing={id:id,expectedRevision:data.revisions[0].revision};}$('#executionEngine').value='pine';$('#pineExecutionMode').value='script';syncExecutionEngine();openTool('pineLab',true);}finally{controls(false);}};
+    window.openLibraryPine=async function(id,data){if(busy)throw Error('Pine library is busy. Try again.');controls(true);try{list(data.scripts||[],id);if(!scripts.value)scripts.add(new Option(data.revisions[0].name,id,true,true));fill(data.revisions);setPine(data.revisions[0].spec.source);name.value=data.revisions[0].name;editing={id:id,expectedRevision:data.revisions[0].revision};$('#executionEngine').value='pine';$('#pineExecutionMode').value='script';syncExecutionEngine();openTool('pineLab',true);}finally{controls(false);}};
     scripts.onchange=function(){
       editing=null;fill([]);controls(false);message.textContent='';
       if(scripts.value)request({action:'pineHistory',id:scripts.value},function(data){
