@@ -4,6 +4,8 @@ const api=require('../api/tester.js');
 const LLM=require('../api/_academy-llm.js');
 const draftStore=require('../api/_academy-store.js').memoryStore();
 const values=new Map(),store={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v)};
+const privateValues=new Map();let privateRevision=0;
+const companionStore={async get(k){return privateValues.has(k)?structuredClone(privateValues.get(k)):null;},async put(k,v,prior){assert.equal(privateValues.get(k)?.etag,prior?.etag);privateValues.set(k,{value:structuredClone(v),etag:'"'+(++privateRevision)+'"'});},async del(k){privateValues.delete(k);}};
 const legacySpec={rule:'cross',p:{fast:9,slow:21}};
 values.set('owner',{strategies:[{id:'legacy',name:'Legacy strategy',spec:legacySpec,at:'2026-12-01T12:00:00Z'}],opts:[]});
 const env={TESTER_GEMINI_API_KEY:'fixture-only',TESTER_GEMINI_MODEL:'fixture-model',ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_MODEL:'test',ACADEMY_LLM_KEY:'test',TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
@@ -35,7 +37,7 @@ for(const width of [1366,390]){
     if(viewer==='fred'&&body.action==='atassaTool')return route.fulfill({json:{tool:body.tool,result:{verdict:'Fixture ICT research'}}});
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
-       {env,store,draftStore,deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
+       {env,store,draftStore,companionStore,deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
  const ai=q.system.includes('offline backtesting code assistant');let result=idea;
  if(ai){const req=JSON.parse(q.prompt);result={code:req.language==='pine'?(req.operation==='debug'?'//@version=5\nindicator("Fixture")\nplot(close)':'//@version=5\nindicator("Broken")\nplot(not_defined)'):'def signals(bars): return [0]*len(bars)',explanation:'Fixture draft'};}
  return {text:JSON.stringify(result)};
@@ -114,7 +116,12 @@ assert.equal(await q('#aureumCompanion').count(),0);
  await q('#hyperionForm button[type=submit]').click();
  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'ready to help'}).waitFor();
  assert.equal(await q('#hyperionTranscript [data-role=user]').count(),1);
- await q('#hyperionClearChat').click();assert.equal(await q('#hyperionTranscript .pet-message').count(),0);
+ await q('#hyperionClearChat').click();await q('.ac-vault-status').filter({hasText:'New conversation'}).waitFor();await q('#hyperionTranscript .pet-message').first().waitFor({state:'detached'});
+ await q('#hyperionConsole .ac-vault-bar button').filter({hasText:'Chats'}).click();
+ await q('#hyperionConsole .ac-vault-open').filter({hasText:'how are you?'}).first().click();
+ await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'ready to help'}).waitFor();
+ await q('#hyperionConsole .ac-vault-bar button').filter({hasText:'Chats'}).click();
+ await q('#hyperionClearChat').click();await q('#hyperionTranscript .pet-message').first().waitFor({state:'detached'});
  await q('#hyperionPrompt').fill('1 minute engulfing fail trade it and target 1:1');
  await q('#hyperionForm button[type=submit]').click();
  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Backtest completed.'}).waitFor({timeout:30000});
@@ -133,7 +140,7 @@ assert.equal(await q('#aureumCompanion').count(),0);
  await q('#hyperionPrompt').fill('open setup');await q('#hyperionForm button[type=submit]').click();
  await q('#app[data-view=test]').waitFor();await q('#hyperionForm button[type=submit]:enabled').waitFor();
 
- await q('#hyperionClearChat').click();
+ await q('#hyperionClearChat').click();await q('#hyperionTranscript .pet-message').first().waitFor({state:'detached'});
  await page.evaluate(()=>{document.querySelector('#rule').value='cross';document.querySelector('#rule').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#tf').value='1h';document.querySelector('#tf').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#riskPct').value='1';document.querySelector('#targetR').value='2';});
  for(const id of ['pineSource','pyIndSource','pycode','plotSource','aiExisting'])assert.equal(await q('#'+id).getAttribute('maxlength'),null,'unrestricted source editor '+id);
  const large='// '+ 'x'.repeat(50000)+'\\nplot(close)';await q('#pineSource').evaluate((el,code)=>{el.value=code;el.dispatchEvent(new Event('input',{bubbles:true}));},large);assert.equal(await q('#pineSource').inputValue(),large);
