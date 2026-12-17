@@ -53,6 +53,16 @@ for(const width of [1366,390]){
  const tool=async n=>{await q('#tab-tools').click();await q('#toolsGrid [data-open="'+n+'"]').click();assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);};
  const T=n=>q('#tab-'+n).click(), V=n=>width===390?q('#sub-test [data-sub="'+n+'"]').click():Promise.resolve(), TS=async()=>{await T('test');await V('setup')};
  await q('#run').waitFor();
+ assert.equal(await q('body').evaluate(e=>getComputedStyle(e).getPropertyValue('--au-bg').trim()),'#121212');
+ assert.equal(await q('#terminalRun').isVisible(),true);
+ assert.equal(await q('#aiAllowance').isVisible(),true);
+ if(width===1366){
+   const chart=await q('#studio').boundingBox(),setup=await q('#setup').boundingBox(),nav=await q('#athosTabs').boundingBox();
+   assert.ok(chart&&setup&&nav&&nav.x<chart.x&&chart.x<setup.x,'desktop chart-first layout with separate inspector');
+   assert.equal(await q('.metric-icon:visible').count(),5);
+ }
+ if(process.env.ASTRAEA_SCREENSHOTS){fs.mkdirSync(process.env.ASTRAEA_SCREENSHOTS,{recursive:true});await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/backtest-'+width+'.png',animations:'disabled'});}
+
  await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
  await q('#aiAllowance > summary').click();
  await q('#aiDayLeft').filter({hasText:'$0.100 / $0.100'}).waitFor();
@@ -105,6 +115,7 @@ for(const width of [1366,390]){
  await page.reload();
  await q('#pineSource').waitFor();
  assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);
+ if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/pine-'+width+'.png',animations:'disabled'});
  await q('#toolOverview').click();
  await TS();
 
@@ -167,8 +178,9 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#pyIndStatus').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pyIndPlots').textContent(),/Fixture close/);
  await q('#pyIndSource').fill('changed');assert.equal(await q('#pyIndTrust').isChecked(),false);
- await TS();await q('#run').click();await q('#dlCsv').waitFor();
+ await TS();await q('#terminalRun').click();await q('#dlCsv').waitFor();
  assert.equal(await q('#validationResults .validation-stat').count(),2);
+ if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/result-'+width+'.png',animations:'disabled'});
 
  await T('challenge');await q('#limits summary').click();await q('#challenge').click();assert.match(await q('#challengeStatus').textContent(),/active days/);
  await T('test');
