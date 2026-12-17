@@ -818,7 +818,33 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
       </section>
       <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
-  <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><div class="chart-actions"><span class="chart-kicker">OHLC / SIMULATED FILLS</span><button class="btn small" id="chartFocus" type="button" aria-pressed="false">Focus chart</button></div></div>
+  <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><div class="chart-actions"><span class="chart-kicker">OHLC / SIMULATED FILLS</span><button class="btn small" id="chartSettings" type="button" aria-haspopup="dialog" title="Indicator and drawing settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg> Indicators &amp; tools</button><button class="btn small" id="chartFocus" type="button" aria-pressed="false">Focus chart</button></div></div>
+  <div class="chart-tool-strip" id="chartToolStrip" aria-label="Active chart tools"><span id="activeChartTools">Candles</span><div><button class="btn small" id="fibDraw" type="button" disabled>Draw Fibonacci</button><button class="btn small" id="fibClear" type="button" hidden>Clear anchors</button></div></div><p id="chartToolStatus" role="status" class="meta" hidden></p>
+  <dialog id="chartToolDialog" aria-labelledby="chartToolTitle">
+    <form id="chartToolForm">
+      <header class="chart-settings-head"><div><h2 id="chartToolTitle">Indicators &amp; drawing tools</h2><p class="meta">Visual overlays only. These settings do not change backtest signals, trades or results.</p></div><button class="btn small" id="chartToolClose" type="button" aria-label="Close settings">×</button></header>
+      <fieldset class="chart-settings-group"><legend>Moving average</legend>
+        <label class="chart-check"><input id="ctMa" type="checkbox"> Show moving average</label>
+        <div class="row2"><label class="fl"><span>Type</span><select id="ctMaType"><option value="ema">EMA</option><option value="sma">SMA</option></select></label><label class="fl"><span>Period</span><input id="ctPeriod" type="number" min="2" max="500" step="1" required></label></div>
+        <div class="row2"><label class="fl"><span>Line colour</span><input id="ctMaColor" type="color"></label><label class="fl"><span>Line thickness</span><select id="ctMaWidth"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+      </fieldset>
+      <fieldset class="chart-settings-group"><legend>Strategy / script overlays</legend>
+        <label class="chart-check"><input id="ctScript" type="checkbox"> Show available script overlays</label>
+        <div class="row2"><label class="fl"><span>Primary line colour</span><input id="ctScriptColor" type="color"></label><label class="fl"><span>Line thickness</span><select id="ctScriptWidth"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+      </fieldset>
+      <fieldset class="chart-settings-group"><legend>Fibonacci retracement</legend>
+        <label class="chart-check"><input id="ctFib" type="checkbox"> Show Fibonacci levels</label>
+        <div class="row2"><label class="fl"><span>Anchors</span><select id="ctFibMode"><option value="auto">Automatic swing</option><option value="manual">Pick two points</option></select></label><label class="fl"><span>Swing lookback (candles)</span><input id="ctLookback" type="number" min="2" max="500" step="1" required></label></div>
+        <label class="fl"><span>Levels (ratios, comma separated)</span><input id="ctLevels" type="text" maxlength="180" required placeholder="0, 0.236, 0.382, 0.5, 0.618, 0.786, 1"></label>
+        <div class="fib-presets"><button class="btn small" id="ctFibClassic" type="button">Classic</button><button class="btn small" id="ctFibExtensions" type="button">Extensions</button></div>
+        <div class="row2"><label class="fl"><span>Line colour</span><input id="ctFibColor" type="color"></label><label class="fl"><span>Line thickness</span><select id="ctFibWidth"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+        <div class="chart-checks"><label class="chart-check"><input id="ctReverse" type="checkbox"> Reverse</label><label class="chart-check"><input id="ctFibLabels" type="checkbox"> Price labels</label><label class="chart-check"><input id="ctFibFill" type="checkbox"> Shade zones</label></div>
+        <p class="meta">0 is the swing end; 1 is the start. Automatic anchors use candles up to the current replay cursor. For manual anchors, apply settings then select Draw Fibonacci and pick two prices on the chart.</p>
+      </fieldset>
+      <p class="meta" id="chartSettingsError" role="alert" hidden></p>
+      <footer class="chart-settings-foot"><button class="btn small" id="chartToolReset" type="button">Restore defaults</button><span></span><button class="btn small" id="chartToolCancel" type="button">Cancel</button><button class="btn pri" type="submit">Apply settings</button></footer>
+    </form>
+  </dialog>
   <div class="deskMetrics" id="deskMetrics"><span>Trades <b>—</b></span><span>Return <b>—</b></span><span>Win rate <b>—</b></span><span>Drawdown <b>—</b></span></div>
   <div id="priceDesk"><div class="start"><div class="terminal-empty-chart" aria-hidden="true"><svg viewBox="0 0 320 86" fill="none"><path d="M0 12H320M0 36H320M0 60H320M0 84H320M40 0V86M100 0V86M160 0V86M220 0V86M280 0V86" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 5"/><path d="M25 53V72M58 37V65M91 45V75M124 28V56M157 24V49M190 35V61M223 11V39M256 5V34M289 12V41" stroke="currentColor" stroke-opacity=".35"/><path d="M25 58V67M58 42V58M91 49V68M124 33V49M157 29V43M190 41V55M223 17V33M256 10V27M289 18V34" stroke="currentColor" stroke-width="9" stroke-opacity=".35"/></svg></div><span class="chart-empty-tag">READY FOR A BACKTEST</span><h3>Launch an experiment</h3><p>Configure your market and strategy, or select a starting template.</p><div class="st-g"><button type="button" class="st-b" data-preset="0"><b>Gold · 1 hour</b><small>Two averages cross</small></button><button type="button" class="st-b" data-preset="1"><b>Nasdaq 100 · 15 min</b><small>RSI back from an extreme</small></button><button type="button" class="st-b" data-preset="2"><b>EUR/USD · 1 hour</b><small>Breakout of the last N highs and lows</small></button><button type="button" class="st-b" data-preset="3"><b>Gold · 15 min</b><small>Liquidity sweep and reclaim</small></button></div></div></div>
   <div id="deskInfo" class="meta"></div>
@@ -1064,9 +1090,10 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
-<link rel="stylesheet" href="/assets/astraea-terminal.css?v=f00f8ac08d">
+<link rel="stylesheet" href="/assets/astraea-terminal.css?v=9401199e36">
 <script src="/assets/ms-script.js?v=0840a593e2"></script>
 <script src="/assets/cp-strategy.js?v=04b392a6cc"></script>
+<script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/cp-quant-schema.js?v=8807396c9a"></script>
 <script src="/assets/py-run.js?v=5953ce76e9" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=3657002144" defer></script>
@@ -1968,9 +1995,67 @@ async function auditSignals(run,bars,options={}){
     set('k-pf',f(a.pf,2),ps?'Prev: '+f(ps.pf,2):'t '+f(a.t,2),a.pf==null?'':(a.pf>1?'▲':'▼'),a.pf==null?'':(a.pf>1?'up':'dn'));
     set('k-dd',A?f(A.maxDD*100,1)+'%':f(a.maxDD,1)+' R',pA&&A?'Prev: '+f(pA.maxDD*100,1)+'%':f(a.maxDD,1)+' R in the test');
   }
+  // Chart-local preferences and drawings, separate from strategy specifications.
+  var CT=window.AstraeaChartTools,chartPrefs=CT.defaults(),fibAnchors=[],fibDrawing=false,chartGeometry=null,chartData=null,maCache=null;
+  var chartPrefKey='astraea:chart-tools:v1';
+  try{chartPrefs=CT.normalize(JSON.parse(localStorage.getItem(chartPrefKey)||'{}'));}catch(e){}
+  var ctFields={ma:'ctMa',maType:'ctMaType',period:'ctPeriod',maColor:'ctMaColor',maWidth:'ctMaWidth',script:'ctScript',scriptColor:'ctScriptColor',scriptWidth:'ctScriptWidth',fib:'ctFib',fibMode:'ctFibMode',lookback:'ctLookback',levels:'ctLevels',fibColor:'ctFibColor',fibWidth:'ctFibWidth',reverse:'ctReverse',fibLabels:'ctFibLabels',fibFill:'ctFibFill'};
+  var chartDialog=$('#chartToolDialog'),chartForm=$('#chartToolForm');
+  function chartNotice(msg){var el=$('#chartToolStatus');el.hidden=!msg;el.textContent=msg||'';}
+  function syncChartFields(p){
+    Object.keys(ctFields).forEach(function(k){var el=$('#'+ctFields[k]);if(el.type==='checkbox')el.checked=p[k];else el.value=k==='levels'?p[k].join(', '):p[k];});
+    $('#chartSettingsError').hidden=true;
+  }
+  function syncChartToolbar(){
+    var labels=['Candles'];
+    if(chartPrefs.ma)labels.push(chartPrefs.maType.toUpperCase()+' '+chartPrefs.period);
+    if(chartPrefs.fib)labels.push('Fibonacci · '+(chartPrefs.fibMode==='auto'?'Auto':'Manual'));
+    if(chartPrefs.script&&chartData&&(chartData.overlays||[]).length)labels.push('Script overlays');
+    $('#activeChartTools').textContent=labels.join('  ·  ');
+    $('#fibDraw').disabled=!chartData||!chartPrefs.fib||chartPrefs.fibMode!=='manual';
+    $('#fibDraw').textContent=fibDrawing?'Cancel drawing':'Draw Fibonacci';
+    $('#fibClear').hidden=!fibAnchors.length;
+    $('#priceDesk').classList.toggle('drawing',fibDrawing);
+  }
+  function redrawChart(){var slider=$('#deskCursor');if(!slider.hidden&&typeof slider.oninput==='function')slider.oninput();syncChartToolbar();}
+  function closeChartDialog(){chartDialog.close();$('#chartSettings').focus();}
+  $('#chartSettings').onclick=function(){syncChartFields(chartPrefs);chartDialog.showModal();};
+  $('#chartToolClose').onclick=$('#chartToolCancel').onclick=closeChartDialog;
+  $('#chartToolReset').onclick=function(){syncChartFields(CT.defaults());};
+  $('#ctFibClassic').onclick=function(){$('#ctLevels').value='0, 0.236, 0.382, 0.5, 0.618, 0.786, 1';};
+  $('#ctFibExtensions').onclick=function(){$('#ctLevels').value='-0.618, -0.272, 0, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618';};
+  chartForm.onsubmit=function(e){
+    e.preventDefault();var p={};
+    Object.keys(ctFields).forEach(function(k){var el=$('#'+ctFields[k]);p[k]=el.type==='checkbox'?el.checked:el.value;});
+    try{chartPrefs=CT.normalize(p);}catch(error){$('#chartSettingsError').textContent=error.message;$('#chartSettingsError').hidden=false;return;}
+    try{localStorage.setItem(chartPrefKey,JSON.stringify(chartPrefs));}catch(error){}
+    if(!chartPrefs.fib||chartPrefs.fibMode!=='manual'){fibDrawing=false;fibAnchors=[];}
+    maCache=null;closeChartDialog();chartNotice('');redrawChart();
+  };
+  $('#fibDraw').onclick=function(){
+    if(fibDrawing){fibDrawing=false;if(fibAnchors.length!==2)fibAnchors=[];chartNotice('');}
+    else{fibAnchors=[];fibDrawing=true;chartNotice('Select the first anchor on the price chart.');}
+    redrawChart();
+  };
+  $('#fibClear').onclick=function(){fibAnchors=[];fibDrawing=false;chartNotice('');redrawChart();};
+  $('#priceDesk').addEventListener('click',function(e){
+    if(!fibDrawing||!chartGeometry)return;
+    var g=chartGeometry,svg=$('#priceDesk svg');if(!svg)return;
+    var rect=svg.getBoundingClientRect(),x=(e.clientX-rect.left)*g.W/rect.width,y=(e.clientY-rect.top)*g.H/rect.height;
+    if(x<0||x>g.W-74||y<22||y>302)return;
+    var i=Math.max(g.start,Math.min(g.end,g.start+Math.floor(x/g.dx))),price=g.hi-(y-22)/280*g.range;
+    if(!Number.isFinite(price))return;
+    if(fibAnchors.length===1&&Math.abs(price-fibAnchors[0].price)<1e-12){chartNotice('Pick a different price for the second anchor.');return;}
+    fibAnchors.push({index:i,price:price});
+    if(fibAnchors.length===2){fibDrawing=false;chartNotice('Fibonacci anchors placed. Change levels and styling in Indicators & tools.');}
+    else chartNotice('Select the second anchor on the price chart.');
+    redrawChart();
+  });
+  syncChartToolbar();
   function paintDesk(r){
     paintKpis(r);
     var B=r.bars,A=r.account,T=r.trades,slider=$('#deskCursor');
+    if(chartData!==r){chartData=r;fibAnchors=[];fibDrawing=false;chartGeometry=null;maCache=null;chartNotice('');}syncChartToolbar();
     $('#seriesName').textContent=r.market+' · '+r.frame+' · '+B.length+' candles';
     $('#deskMetrics').innerHTML=[['Trades',T.length],['Return',A?(A.ret*100).toFixed(2)+'%':'—'],['Win rate',T.length?(100*T.filter(function(t){return t.R>0;}).length/T.length).toFixed(1)+'%':'—'],['Drawdown',A?(100*A.maxDD).toFixed(2)+'%':'—']].map(function(d){return '<span>'+d[0]+'<b>'+d[1]+'</b></span>';}).join('');
     $('#fillStatus').textContent='';
@@ -1978,22 +2063,41 @@ async function auditSignals(run,bars,options={}){
     slider.oninput=function(){
       var end=+slider.value, W=Math.max(260,$('#priceDesk').clientWidth),H=340,n=Math.min(110,Math.floor((W-74)/7)),start=Math.max(0,end-n+1);
       var part=B.slice(start,end+1),prices=part.flatMap(function(b){return [b.low,b.high];});
-      (r.overlays||[]).forEach(function(line){prices.push(...line.slice(start,end+1).filter(Number.isFinite));});
+      var overlays=chartPrefs.script?(r.overlays||[]).map(function(line,index){return {values:line,color:index?'#FCFCFC':chartPrefs.scriptColor,width:chartPrefs.scriptWidth};}):[];
+      if(chartPrefs.ma){
+        if(!maCache||maCache.bars!==B||maCache.period!==chartPrefs.period||maCache.type!==chartPrefs.maType)maCache={bars:B,period:chartPrefs.period,type:chartPrefs.maType,values:CT.average(B,chartPrefs.maType,chartPrefs.period)};
+        overlays.push({values:maCache.values,color:chartPrefs.maColor,width:chartPrefs.maWidth,ma:true});
+      }
+      overlays.forEach(function(line){prices.push(...line.values.slice(start,end+1).filter(Number.isFinite));});
+      var anchors=chartPrefs.fib?(chartPrefs.fibMode==='auto'?CT.autoAnchors(B,end,chartPrefs.lookback):fibAnchors.filter(function(a){return a.index<=end;})):null;
+      var fibLevels=anchors&&anchors.length===2?CT.retracements(anchors,chartPrefs.levels,chartPrefs.reverse):[];
+      fibLevels.forEach(function(f){prices.push(f.price);});
       var lo=Math.min(...prices),hi=Math.max(...prices),range=hi-lo||1;
       var dx=(W-74)/n,X=function(i){return (i-start+.5)*dx;},Y=function(p){return 22+280*(hi-p)/range;};
-      var svg='<svg role="img" aria-label="Price candles and simulated fills" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#141415" rx="6"/>';
+      chartGeometry={W:W,H:H,dx:dx,start:start,end:end,hi:hi,range:range};
+      var svg='<svg role="img" aria-label="Price candles and simulated fills with optional indicator overlays" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#141415" rx="6"/>';
       for(var j=0;j<=4;j++){
         var v=hi-(hi-lo)*j/4;
         svg+='<path stroke="#2A2A2A" stroke-dasharray="3 5" d="M0 '+Y(v)+'H'+(W-73)+'"/><text x="'+(W-69)+'" y="'+(Y(v)+4)+'" font-size="11" fill="#919191">'+v.toPrecision(6)+'</text>';
+      }
+      if(chartPrefs.fibFill&&fibLevels.length>1){
+        var sorted=fibLevels.slice().sort(function(a,b){return a.price-b.price;});
+        for(var fi=1;fi<sorted.length;fi++){var top=Y(sorted[fi].price),bottom=Y(sorted[fi-1].price);svg+='<rect data-fib-zone="true" x="0" y="'+top+'" width="'+(W-74)+'" height="'+(bottom-top)+'" fill="'+chartPrefs.fibColor+'" opacity="'+(fi%2?.055:.025)+'"/>';}
       }
       part.forEach(function(b,i){
         var x=X(start+i),color=b.close>=b.open?'#21C81D':'#FF5A4A';
         svg+='<path d="M'+x+' '+Y(b.high)+'V'+Y(b.low)+'" stroke="'+color+'"/><rect x="'+(x-dx*.31)+'" y="'+Y(Math.max(b.open,b.close))+'" width="'+dx*.62+'" height="'+Math.max(1,Math.abs(Y(b.open)-Y(b.close)))+'" fill="'+color+'"/>';
       });
-      (r.overlays||[]).forEach(function(line,index){
-        var points=part.map(function(_,i){var v=line[start+i];return v==null?'':X(start+i)+','+Y(v);});
-        svg+='<polyline stroke="'+(index?'#FCFCFC':'#EC4E1C')+'" fill="none" stroke-width="2" points="'+points.join(' ')+'"/>';
+      overlays.forEach(function(line){
+        var points=[],flush=function(){if(points.length>1)svg+='<polyline '+(line.ma?'data-ma-line="true"':'data-script-line="true"')+' stroke="'+line.color+'" fill="none" stroke-width="'+line.width+'" points="'+points.join(' ')+'"/>';points=[];};
+        part.forEach(function(_,i){var v=line.values[start+i];if(!Number.isFinite(v)){flush();return;}points.push(X(start+i)+','+Y(v));});flush();
       });
+      fibLevels.forEach(function(f){
+        var y=Y(f.price);
+        svg+='<path data-fib-level="'+f.level+'" d="M0 '+y+'H'+(W-74)+'" fill="none" stroke="'+chartPrefs.fibColor+'" stroke-width="'+chartPrefs.fibWidth+'" stroke-opacity=".85"/>';
+        if(chartPrefs.fibLabels)svg+='<text data-fib-label="true" x="5" y="'+Math.max(12,y-4)+'" font-size="10" fill="'+chartPrefs.fibColor+'">'+(f.level*100).toFixed(1).replace(/\.0$/,'')+'% · '+f.price.toPrecision(6)+'</text>';
+      });
+      if(anchors)anchors.forEach(function(a){if(a.index>=start&&a.index<=end)svg+='<circle data-fib-anchor="true" cx="'+X(a.index)+'" cy="'+Y(a.price)+'" r="4" fill="#151515" stroke="'+chartPrefs.fibColor+'" stroke-width="2"/>';});
       T.forEach(function(t){
         if(t.i>=start&&t.i<=end)svg+='<text text-anchor="middle" x="'+X(t.i)+'" y="'+(Y(B[t.i].low)+14)+'" fill="'+(t.dir>0?'#21C81D':'#FF5A4A')+'">'+(t.dir>0?'▲':'▼')+'</text>';
         if(t.j>=start&&t.j<=end)svg+='<text text-anchor="middle" x="'+X(t.j)+'" y="'+(Y(B[t.j].high)-4)+'" fill="#FCFCFC">×</text>';
