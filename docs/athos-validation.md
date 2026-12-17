@@ -48,10 +48,13 @@ The Cloudflare response for the existing Python worker now carries its own
 restricted CSP. Real Chromium checks a denied application-origin fetch,
 50,000-candle execution, timeout and cancellation. The pinned CDN and
 same-origin storage remain accessible; this is defense in depth only.
-The experimental `node scripts/athos-opaque-runtime.cjs` tests a sandboxed
-iframe without allow-same-origin, an opaque-origin module worker, denied
-IndexedDB/CacheStorage and application-origin fetch, then actual Pyodide
-signals. It is not yet wired into the app. A passing prototype is not a
+The initial opaque-origin blob module experiment failed to start in Chromium.
+The replacement `node scripts/athos-opaque-runtime.cjs` tests a dedicated
+cross-origin frame and module worker on separate loopback hosts, seeded
+application IndexedDB/CacheStorage and cookie isolation, blocked
+application-origin fetch, then actual Pyodide signals. It is not yet wired
+into the app. Production requires a separately controlled origin that never
+serves application cookies, credentials, API routes or private storage. A passing prototype is not a
 claim of production isolation or a hard memory limit. The CDN is still
 allowlisted; use a separate no-credentials, network-disabled execution
 service before allowing unattended untrusted code.
