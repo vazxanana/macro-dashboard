@@ -723,7 +723,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden>
-    <h1><b>Astraea</b><span id="workspaceView">Backtest workspace</span></h1>
+    <h1><b>Astraea</b><span id="workspaceView">Backtest workspace</span><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode">SIMULATION</span></h1>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -734,10 +734,10 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <div class="at" id="athosTabs">
       <p class="at-label">Workspace</p>
       <div class="at-main" role="tablist" aria-label="Astraea sections">
-        <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Test</button>
-        <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Tools</button>
+        <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Backtest</button>
+        <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Research</button>
         <button type="button" role="tab" id="tab-challenge" data-tab="challenge" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0zM9 20h6M12 14v6M4 5h2M18 5h2"/></svg>Challenge</button>
-        <button type="button" role="tab" id="tab-saved" data-tab="saved" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h10v16l-5-3-5 3z"/></svg>Saved</button>
+        <button type="button" role="tab" id="tab-saved" data-tab="saved" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h10v16l-5-3-5 3z"/></svg>Library</button>
         <a class="at-link" href="/edge-lab.html"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3v6L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3M8 3h8"/></svg>Research studies</a>
       </div>
       <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test views">
@@ -760,7 +760,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <div class="grid" id="athosGrid" role="tabpanel" aria-labelledby="tab-test">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
-        <fieldset class="setup-group"><legend>What to test</legend>
+        <fieldset class="setup-group"><legend>Market &amp; dataset</legend>
         <div class="row2">
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
           <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
@@ -768,7 +768,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
         </div>
         </fieldset>
-        <fieldset class="setup-group"><legend>Rule</legend>
+        <fieldset class="setup-group"><legend>Strategy logic</legend>
         <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
         <p class="meta" id="what"></p>
         <div class="row2" id="params"></div>
@@ -781,7 +781,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <p class="meta">Use only code you have reviewed. It runs in the browser with a 15-second timeout, not in an isolated sandbox. The first run loads the Python runtime (about 10 MB).</p>
         </div>
         </fieldset>
-        <fieldset class="setup-group"><legend>Exits</legend>
+        <fieldset class="setup-group"><legend>Exit model</legend>
         <div class="row2">
           <label class="fl"><span>Stop (ATR ×)</span><input id="stopK" type="number" step="0.1" min="0.3" max="10"></label>
           <label class="fl" id="targetModeField" hidden><span>Target method</span><select id="targetMode"><option value="fixed-r">Fixed reward-to-risk</option><option value="m15-extreme">Original M15 engulfing high / low (next-open entry)</option></select></label>
@@ -789,7 +789,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <label class="fl"><span>Leave after (candles)</span><input id="maxBars" type="number" step="1" min="1" max="1000"></label>
         </div>
         </fieldset>
-        <fieldset class="setup-group"><legend>Costs and risk</legend>
+        <fieldset class="setup-group"><legend>Risk &amp; execution costs</legend>
         <div class="row2">
           <label class="fl"><span>Commission (% of stop)</span><input id="costPct" type="number" step="1" min="0" max="100"></label>
           <label class="fl"><span>Slippage (% of stop, each fill)</span><input id="slipPct" type="number" step="1" min="0" max="100"></label>
@@ -805,9 +805,9 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
       </section>
       <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
-  <div class="deskTitle"><strong>Market replay</strong><span id="seriesName">No test yet</span></div>
+  <div class="deskTitle"><div class="chart-heading"><span class="chart-kicker">PRICE ACTION / SIMULATED EXECUTION</span><strong>Market replay</strong></div><span id="seriesName">No test yet</span></div>
   <div class="deskMetrics" id="deskMetrics"><span>Trades <b>—</b></span><span>Return <b>—</b></span><span>Win rate <b>—</b></span><span>Drawdown <b>—</b></span></div>
-  <div id="priceDesk"><div class="start"><h3>Pick a starting point</h3><p>One click sets the market, timeframe and rule, then runs the test. You can change anything afterwards.</p><div class="st-g"><button type="button" class="st-b" data-preset="0"><b>Gold · 1 hour</b><small>Two averages cross</small></button><button type="button" class="st-b" data-preset="1"><b>Nasdaq 100 · 15 min</b><small>RSI back from an extreme</small></button><button type="button" class="st-b" data-preset="2"><b>EUR/USD · 1 hour</b><small>Breakout of the last N highs and lows</small></button><button type="button" class="st-b" data-preset="3"><b>Gold · 15 min</b><small>Liquidity sweep and reclaim</small></button></div></div></div>
+  <div id="priceDesk"><div class="start"><span class="chart-empty-tag">NO DATA LOADED</span><h3>Start a new experiment</h3><p>Select a research template or configure your strategy on the left. Results appear here after execution.</p><div class="st-g"><button type="button" class="st-b" data-preset="0"><b>Gold · 1 hour</b><small>Two averages cross</small></button><button type="button" class="st-b" data-preset="1"><b>Nasdaq 100 · 15 min</b><small>RSI back from an extreme</small></button><button type="button" class="st-b" data-preset="2"><b>EUR/USD · 1 hour</b><small>Breakout of the last N highs and lows</small></button><button type="button" class="st-b" data-preset="3"><b>Gold · 15 min</b><small>Liquidity sweep and reclaim</small></button></div></div></div>
   <div id="deskInfo" class="meta"></div>
   <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
 </section>
@@ -830,9 +830,16 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
       </div>
       <section class="card" id="tools" data-tab="tools" hidden aria-label="Tools">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></i>Tools</h2>
-        <div class="tool-intro"><p class="meta">Choose a research workflow. Each tool uses the same strategy setup and results; your existing work stays in place.</p><label class="tool-search"><span>Find a tool</span><input id="toolSearch" type="search" autocomplete="off" placeholder="Search Python, optimisation, AI…" aria-controls="toolsGrid"></label></div>
-        <div class="catalogue-heading"><h3>Research catalogue</h3><button class="btn small" id="toggleCatalogue" type="button" aria-expanded="true" aria-controls="toolsGrid">Hide catalogue</button></div><div class="tt-grid" id="toolsGrid" role="group" aria-label="Choose a tool"><section class="tool-group"><h3>Strategy development<small>Draft and code</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="ideaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><b>Generate with AI</b><small>Describe a rule in words and get a draft to review.</small></button><button type="button" class="tt-tile" data-open="aiCodePanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg><b>AI code assistant</b><small>Draft, debug, convert and review source.</small></button><button type="button" class="tt-tile" data-open="openPython"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg><b>Python and combined rules</b><small>Write signals, combine rules, export code.</small></button><button type="button" class="tt-tile" data-open="pineLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><b>Pine editor</b><small>Indicators and strategies in the Pine subset.</small></button></div></section><section class="tool-group"><h3>Indicator laboratory<small>Create and manage source</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="pythonIndicator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 19h18M5 15l5-6 4 4 5-8"/></svg><b>Python indicators</b><small>Create and plot custom indicator series.</small></button><button type="button" class="tt-tile" data-open="indicatorEditor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M4 8l5 4 4-2 7 6"/></svg><b>Crossovers</b><small>Test an indicator crossover on the last candles.</small></button><button type="button" class="tt-tile" data-open="pineHistory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6M9 13h6"/></svg><b>Pine source versions</b><small>Open and save script revisions.</small></button></div></section><section class="tool-group"><h3>Research and validation<small>Compare and refine</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><b>Discover strategies</b><small>Compare built-in rules and walk forward.</small></button><button type="button" class="tt-tile" data-open="optbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg><b>Optimise</b><small>Sweep two settings and rank the results.</small></button><button type="button" class="tt-tile" data-open="pfbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16"/></svg><b>Multi-market testing</b><small>Test the same rule across selected markets.</small></button></div></section><section class="tool-group"><h3>Execution and market data<small>Model costs and data</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Execution settings</b><small>Entry type, trend filter, spreads and swaps.</small></button><button type="button" class="tt-tile" data-open="quotePanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h8l4 4v12H6zM14 4v5h5M9 14h6M9 17h6"/></svg><b>Local quote replay</b><small>Test recorded bid and ask CSV data.</small></button><button type="button" class="tt-tile" data-open="brokerLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>cTrader ticks</b><small>Historical ticks and a comparison.</small></button></div></section></div><p id="toolSearchStatus" role="status" aria-live="polite">13 tools available</p>
-        <details class="work-section" id="ideaPanel">
+        <div class="research-workbench">
+<aside class="research-directory" aria-label="Research tools"><div class="tool-intro"><p class="meta">Choose a research workflow. Each tool uses the same strategy setup and results; your existing work stays in place.</p><label class="tool-search"><span>Find a tool</span><input id="toolSearch" type="search" autocomplete="off" placeholder="Search Python, optimisation, AI…" aria-controls="toolsGrid"></label></div>
+        <div class="catalogue-heading"><h3>Research catalogue</h3><button class="btn small" id="toggleCatalogue" type="button" aria-expanded="true" aria-controls="toolsGrid">Hide catalogue</button></div><div class="tt-grid" id="toolsGrid" role="group" aria-label="Choose a tool"><section class="tool-group"><h3>Strategy development<small>Draft and code</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="ideaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><b>Generate with AI</b><small>Describe a rule in words and get a draft to review.</small></button><button type="button" class="tt-tile" data-open="aiCodePanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg><b>AI code assistant</b><small>Draft, debug, convert and review source.</small></button><button type="button" class="tt-tile" data-open="openPython"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg><b>Python and combined rules</b><small>Write signals, combine rules, export code.</small></button><button type="button" class="tt-tile" data-open="pineLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><b>Pine editor</b><small>Indicators and strategies in the Pine subset.</small></button></div></section><section class="tool-group"><h3>Indicator laboratory<small>Create and manage source</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="pythonIndicator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 19h18M5 15l5-6 4 4 5-8"/></svg><b>Python indicators</b><small>Create and plot custom indicator series.</small></button><button type="button" class="tt-tile" data-open="indicatorEditor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M4 8l5 4 4-2 7 6"/></svg><b>Crossovers</b><small>Test an indicator crossover on the last candles.</small></button><button type="button" class="tt-tile" data-open="pineHistory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6M9 13h6"/></svg><b>Pine source versions</b><small>Open and save script revisions.</small></button></div></section><section class="tool-group"><h3>Research and validation<small>Compare and refine</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><b>Discover strategies</b><small>Compare built-in rules and walk forward.</small></button><button type="button" class="tt-tile" data-open="optbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg><b>Optimise</b><small>Sweep up to three settings on training data.</small></button><button type="button" class="tt-tile" data-open="pfbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16"/></svg><b>Multi-market testing</b><small>Test the same rule across selected markets.</small></button></div></section><section class="tool-group"><h3>Execution and market data<small>Model costs and data</small></h3><div class="tool-cards"><button type="button" class="tt-tile" data-open="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Execution settings</b><small>Entry type, trend filter, spreads and swaps.</small></button><button type="button" class="tt-tile" data-open="quotePanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h8l4 4v12H6zM14 4v5h5M9 14h6M9 17h6"/></svg><b>Local quote replay</b><small>Test recorded bid and ask CSV data.</small></button><button type="button" class="tt-tile" data-open="brokerLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>cTrader ticks</b><small>Historical ticks and a comparison.</small></button></div></section></div><p id="toolSearchStatus" role="status" aria-live="polite">13 tools available</p></aside>
+<div class="research-content">
+<div class="research-breadcrumb"><span>RESEARCH</span><span aria-hidden="true">/</span><strong id="activeToolName">Overview</strong><button id="toolOverview" type="button" class="btn small" hidden>All tools</button></div>
+<div id="toolWelcome" class="research-welcome"><span class="research-eyebrow">STRATEGY RESEARCH</span><h3>Research workbench</h3><p>Develop a hypothesis, validate it on historical data and refine parameters without losing your current setup.</p><div class="research-shortcuts">
+<button type="button" data-open="ideaPanel"><span>01 / DEVELOP</span><b>Build a strategy</b><small>AI drafts, Python and Pine source</small></button>
+<button type="button" data-open="research"><span>02 / VALIDATE</span><b>Test the hypothesis</b><small>Walk-forward and signal audits</small></button>
+<button type="button" data-open="optbox"><span>03 / REFINE</span><b>Optimise parameters</b><small>Training-only rankings and saved results</small></button></div><p class="research-footnote">Historical simulations only. Review code and validate on unseen data.</p></div>
+<div id="toolWorkArea" aria-label="Selected research tool"><details hidden data-tool-pane class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
           <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
           <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
@@ -843,7 +850,9 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <button class="btn" id="discard" type="button" hidden>Discard</button>
           <p class="meta" id="preview" role="status"></p>
           <button class="btn go pri" id="applyDraft" type="button" hidden>Apply to setup</button>
-          <details class="work-section" id="aiCodePanel"><summary>AI code assistant</summary>
+
+        </details>
+<details hidden data-tool-pane class="work-section" id="aiCodePanel"><summary>AI code assistant</summary>
             <p class="meta">Server AI drafts code for review, not automatic execution. Do not include credentials or personal data. Existing source is shared only with explicit approval.</p>
             <div class="row2"><label class="fl">Operation<select id="aiOperation"><option value="generate">Generate</option><option value="modify">Modify</option><option value="debug">Debug</option><option value="convert">Convert</option><option value="review">Review</option></select></label>
             <label class="fl">Target<select id="aiTarget"><option value="python:strategy">Python strategy</option><option value="python:indicator">Python indicator</option><option value="pine:strategy">Pine strategy</option><option value="pine:indicator">Pine indicator</option></select></label></div>
@@ -856,30 +865,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
             <button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button><p class="meta" id="aiPineCheckStatus" role="status"></p>
           </details>
-        </details>
-        <details class="work-section" id="advanced">
-          <summary>Advanced tools</summary>
-          <fieldset class="setup-group"><legend>Execution settings</legend>
-        <label class="fl"><span>Higher timeframe trend · EMA 20</span>
-          <select id="trend"><option value="0">Off</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select>
-        </label>
-        <p class="meta">Use a timeframe above the entry chart. Buy above the EMA and sell below it, using the latest complete UTC candle. This filter stays in the tester when exporting Python.</p>
-            <div class="row2">
-          <label class="fl"><span>Entry</span><select id="entryType"><option value="market">At the next open</option><option value="limit">Limit (on a pullback)</option><option value="stop">Stop (on the way through)</option></select></label>
-          <label class="fl"><span>Entry offset (ATR ×)</span><input id="entryK" type="number" step="0.05" min="0.05" max="5"></label>
-          <label class="fl"><span>Order waits (candles)</span><input id="entryWait" type="number" step="1" min="1" max="100"></label>
-          <label class="fl"><span>Trailing stop (ATR ×, 0 off)</span><input id="trailK" type="number" step="0.1" min="0" max="10"></label>
-          <label class="fl"><span>Stop to entry at (R, 0 off)</span><input id="beR" type="number" step="0.1" min="0" max="10"></label>
-          <label class="fl"><span>Take part at (R, 0 off)</span><input id="partialR" type="number" step="0.1" min="0" max="20"></label>
-          <label class="fl"><span>Part taken (%)</span><input id="partialPct" type="number" step="5" min="0" max="90"></label>
-          <label class="fl"><span>Financing, buys (% a year)</span><input id="swapLong" type="number" step="0.1" min="-100" max="100"></label>
-          <label class="fl"><span>Financing, sells (% a year)</span><input id="swapShort" type="number" step="0.1" min="-100" max="100"></label>
-          <label class="fl"><span>Stop-out (margin level %, 0 off)</span><input id="stopOutPct" type="number" step="5" min="0" max="100"></label>
-          <label class="fl"><span>Spread (price units, per trade)</span><input id="spreadPts" type="number" step="0.01" min="0" max="1000000"></label>
-          <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
-        </div>
-          </fieldset>
-          <details class="work-section sub-section"><summary>Python, combined rules and exports</summary>
+<details hidden data-tool-pane class="work-section sub-section" id="pythonWorkbench"><summary>Python, combined rules and exports</summary>
         <div id="exportBox" class="export-tools">
           <details>
             <summary>Combine two entry rules</summary>
@@ -897,7 +883,59 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <p class="meta">Includes entry signals and Charts Pro indicator plots. Direction, costs, stops and targets stay in the tester.</p>
         </div>
           </details>
-        <details class="work-section sub-section" id="research">
+<details hidden data-tool-pane class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
+    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One completed higher-timeframe series per script, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
+    <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
+    <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
+    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · local simulation</span></div><textarea aria-label="Pine source" id="pineSource" spellcheck="false" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div>
+    <button type="button" id="pineRun" class="btn pri">Run Pine</button>
+    <p id="pineInfo" role="status" class="meta"></p>
+<details class="work-section" id="pineTune">
+  <summary>Optimise Pine inputs</summary>
+  <p class="meta">Use one numeric input.int or input.float assignment per line with a literal default. Enter comma-separated values for up to two inputs. Up to 36 combinations on the first part of the most recent 5,000 selected candles. Setup's reserved percentage stays unseen. Rankings use total R on closed trades and exclude forced end exits.</p>
+  <button type="button" id="ptRead" class="btn">Read inputs</button>
+  <div id="ptFields"></div>
+  <button type="button" id="ptRun" class="btn" disabled>Optimise inputs</button>
+  <button type="button" id="ptStop" class="btn" disabled>Cancel sweep</button>
+  <p class="meta" role="status" id="ptStatus"></p>
+  <div id="ptRows" style="overflow:auto;max-height:320px"></div>
+</details>
+
+
+    <div id="pinePlots"></div>
+    <small>Plots show the last 180 candles. Indicator runs leave strategy results unchanged. Pine history saves source separately from Setup.</small>
+  </details>
+<details hidden data-tool-pane class="work-section" id="pythonIndicator"><summary>Python indicator editor</summary>
+      <p class="meta">Use only independently reviewed code. The worker is not a security sandbox. Indicator results do not change strategy results.</p>
+      <label class="fl">Python indicator source<textarea id="pyIndSource" rows="12" maxlength="20000" spellcheck="false">def indicator(bars):
+    return {"overlay": True, "plots": [{"title": "Close", "values": [b["close"] for b in bars]}]}</textarea></label>
+      <label class="fl"><span><input type="checkbox" id="pyIndTrust"> I independently reviewed and trust this exact code.</span></label>
+      <button class="btn" type="button" id="pyIndRun">Run indicator</button><button class="btn" type="button" id="pyIndCancel" hidden>Cancel indicator</button>
+      <p class="meta" id="pyIndStatus" role="status"></p><div id="pyIndPlots"></div>
+    </details>
+<details hidden data-tool-pane class="work-section" id="indicatorEditor"><summary>Indicator editor · Pine subset</summary>
+    <p class="meta">Two plots using ta.ema or ta.sma on close. The first crossing above the second signals long, crossing below signals short. Uses Edge Lab averages and the current risk settings. Only complete UTC intervals count. Unsupported statements are rejected.</p>
+    <textarea id="plotSource" rows="4" maxlength="1500" aria-label="Indicator source">//@version=6
+indicator("Trend pair", overlay=true)
+plot(ta.ema(close, 9))
+plot(ta.sma(close, 21))</textarea>
+    <label class="fl">Signal timeframe<select id="plotFrame"><option value="">Test timeframe</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select></label>
+    <button type="button" class="btn" id="plotTest">Test crossover on last candles</button>
+    <p class="meta" id="plotStatus" role="status"></p>
+  </details>
+<details hidden data-tool-pane class="work-section" id="pineHistory">
+      <summary>Pine source history</summary>
+      <p class="meta">Private to your account. Up to 20 scripts with up to 10 versions each. Open an older version, then save a version to restore it. Opening replaces editor text without running it.</p>
+      <label class="fl">Script name<input id="pineName" maxlength="60" placeholder="My script"></label>
+      <button type="button" class="btn" id="pineCreate">Save new script</button>
+      <button type="button" class="btn" id="pineAppend" disabled>Save version</button>
+      <label class="fl">Saved scripts<select id="pineScripts"><option value="">Choose script</option></select></label>
+      <label class="fl">Version<select id="pineVersions" disabled></select></label>
+      <button type="button" class="btn" id="pineOpen" disabled>Open version</button>
+      <button type="button" class="btn" id="pineRefresh">Refresh list</button>
+      <p class="meta" role="status" id="pineMessage"></p>
+    </details>
+<details hidden data-tool-pane class="work-section sub-section" id="research">
           <summary>Discover strategies</summary>
           <p class="meta">Compare five built-in rules at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. Requires 30 completed trades, at least five and positive average R in each block. The reserved period stays hidden.</p>
           <button class="btn" type="button" id="searchRules">Compare 15 setups</button>
@@ -910,14 +948,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <p class="meta" id="prefixStatus" role="status">Checks training candles only, using finite prefix probes. Not proof of causality or profitability. Python requires independently reviewed, trusted source.</p>
           <div id="candidates"></div>
         </details>
-        <details class="work-section sub-section" id="quotePanel">
-          <summary>Replay bid and ask CSV</summary>
-          <p class="meta">Local file only. Header <code>time_ms,bid,ask</code> with UTC epoch milliseconds in ascending order. Use at least 62 consecutive intervals for the selected timeframe. The first and last intervals are discarded. Up to 250,000 quotes or 12 MB.</p>
-          <p class="meta">Signals use bid candles. Longs buy at ask and sell at bid. Shorts do the reverse. Use market entries, fixed stops and targets, and set extra spread to zero. Search, grid and portfolio still use chart data.</p>
-          <input type="file" accept=".csv,text/csv" id="quotes" aria-label="Local bid and ask CSV" style="max-width:100%">
-          <button class="btn" type="button" id="runQuotes">Test local quotes</button>
-        </details>
-        <div class="card" style="margin-top:14px;background:transparent" id="optbox">
+<div hidden data-tool-pane class="card" id="optbox">
           <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i>Optimise</h2>
           <p class="meta">Compare up to three settings on completed training trades only. Load a row before running the full test.</p>
           <div class="row2">
@@ -941,7 +972,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <div class="row2" id="optSaveRow" hidden><label class="fl"><span>Name these results</span><input id="optName" maxlength="60" placeholder="e.g. Cross, stop and target sweep"></label><div style="align-self:end"><button class="btn" id="optSave" type="button">Save results</button></div></div>
           <h2 style="margin-top:12px">Saved results</h2><div class="saved" id="optSaved"></div>
         </div>
-        <div class="card" style="margin-top:14px;background:transparent" id="pfbox">
+<div hidden data-tool-pane class="card" id="pfbox">
           <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 3 2.5 13 0 16M12 4c-2.5 3-2.5 13 0 16"/></svg></i>Several markets</h2>
           <p class="meta">The same settings on each ticked market, then all the trades as one book.</p>
           <div id="pfList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px;margin-bottom:10px"></div>
@@ -949,67 +980,49 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <p class="msg" id="pfMsg" role="status"></p>
           <div id="pfOut"></div>
         </div>
-        </details>
-  <details class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
-    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One completed higher-timeframe series per script, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
-    <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
-    <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
-    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · local simulation</span></div><textarea aria-label="Pine source" id="pineSource" spellcheck="false" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div>
-    <button type="button" id="pineRun" class="btn pri">Run Pine</button>
-    <p id="pineInfo" role="status" class="meta"></p>
-<details class="work-section" id="pineTune">
-  <summary>Optimise Pine inputs</summary>
-  <p class="meta">Use one numeric input.int or input.float assignment per line with a literal default. Enter comma-separated values for up to two inputs. Up to 36 combinations on the first part of the most recent 5,000 selected candles. Setup's reserved percentage stays unseen. Rankings use total R on closed trades and exclude forced end exits.</p>
-  <button type="button" id="ptRead" class="btn">Read inputs</button>
-  <div id="ptFields"></div>
-  <button type="button" id="ptRun" class="btn" disabled>Optimise inputs</button>
-  <button type="button" id="ptStop" class="btn" disabled>Cancel sweep</button>
-  <p class="meta" role="status" id="ptStatus"></p>
-  <div id="ptRows" style="overflow:auto;max-height:320px"></div>
-</details>
+<details hidden data-tool-pane class="work-section" id="advanced">
+          <summary>Advanced tools</summary>
+          <fieldset class="setup-group"><legend>Execution settings</legend>
+        <label class="fl"><span>Higher timeframe trend · EMA 20</span>
+          <select id="trend"><option value="0">Off</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select>
+        </label>
+        <p class="meta">Use a timeframe above the entry chart. Buy above the EMA and sell below it, using the latest complete UTC candle. This filter stays in the tester when exporting Python.</p>
+            <div class="row2">
+          <label class="fl"><span>Entry</span><select id="entryType"><option value="market">At the next open</option><option value="limit">Limit (on a pullback)</option><option value="stop">Stop (on the way through)</option></select></label>
+          <label class="fl"><span>Entry offset (ATR ×)</span><input id="entryK" type="number" step="0.05" min="0.05" max="5"></label>
+          <label class="fl"><span>Order waits (candles)</span><input id="entryWait" type="number" step="1" min="1" max="100"></label>
+          <label class="fl"><span>Trailing stop (ATR ×, 0 off)</span><input id="trailK" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Stop to entry at (R, 0 off)</span><input id="beR" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Take part at (R, 0 off)</span><input id="partialR" type="number" step="0.1" min="0" max="20"></label>
+          <label class="fl"><span>Part taken (%)</span><input id="partialPct" type="number" step="5" min="0" max="90"></label>
+          <label class="fl"><span>Financing, buys (% a year)</span><input id="swapLong" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Financing, sells (% a year)</span><input id="swapShort" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Stop-out (margin level %, 0 off)</span><input id="stopOutPct" type="number" step="5" min="0" max="100"></label>
+          <label class="fl"><span>Spread (price units, per trade)</span><input id="spreadPts" type="number" step="0.01" min="0" max="1000000"></label>
+          <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
+        </div>
+          </fieldset>
 
-    <details class="work-section" id="pineHistory">
-      <summary>Pine source history</summary>
-      <p class="meta">Private to your account. Up to 20 scripts with up to 10 versions each. Open an older version, then save a version to restore it. Opening replaces editor text without running it.</p>
-      <label class="fl">Script name<input id="pineName" maxlength="60" placeholder="My script"></label>
-      <button type="button" class="btn" id="pineCreate">Save new script</button>
-      <button type="button" class="btn" id="pineAppend" disabled>Save version</button>
-      <label class="fl">Saved scripts<select id="pineScripts"><option value="">Choose script</option></select></label>
-      <label class="fl">Version<select id="pineVersions" disabled></select></label>
-      <button type="button" class="btn" id="pineOpen" disabled>Open version</button>
-      <button type="button" class="btn" id="pineRefresh">Refresh list</button>
-      <p class="meta" role="status" id="pineMessage"></p>
-    </details>
-    <div id="pinePlots"></div>
-    <small>Plots show the last 180 candles. Indicator runs leave strategy results unchanged. Pine history saves source separately from Setup.</small>
-  </details>
-    <details class="work-section" id="pythonIndicator"><summary>Python indicator editor</summary>
-      <p class="meta">Use only independently reviewed code. The worker is not a security sandbox. Indicator results do not change strategy results.</p>
-      <label class="fl">Python indicator source<textarea id="pyIndSource" rows="12" maxlength="20000" spellcheck="false">def indicator(bars):
-    return {"overlay": True, "plots": [{"title": "Close", "values": [b["close"] for b in bars]}]}</textarea></label>
-      <label class="fl"><span><input type="checkbox" id="pyIndTrust"> I independently reviewed and trust this exact code.</span></label>
-      <button class="btn" type="button" id="pyIndRun">Run indicator</button><button class="btn" type="button" id="pyIndCancel" hidden>Cancel indicator</button>
-      <p class="meta" id="pyIndStatus" role="status"></p><div id="pyIndPlots"></div>
-    </details>
-  <details class="work-section" id="indicatorEditor"><summary>Indicator editor · Pine subset</summary>
-    <p class="meta">Two plots using ta.ema or ta.sma on close. The first crossing above the second signals long, crossing below signals short. Uses Edge Lab averages and the current risk settings. Only complete UTC intervals count. Unsupported statements are rejected.</p>
-    <textarea id="plotSource" rows="4" maxlength="1500" aria-label="Indicator source">//@version=6
-indicator("Trend pair", overlay=true)
-plot(ta.ema(close, 9))
-plot(ta.sma(close, 21))</textarea>
-    <label class="fl">Signal timeframe<select id="plotFrame"><option value="">Test timeframe</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select></label>
-    <button type="button" class="btn" id="plotTest">Test crossover on last candles</button>
-    <p class="meta" id="plotStatus" role="status"></p>
-  </details>
-  <details class="work-section" id="brokerLab"><summary>cTrader · Historical ticks and comparison</summary>
+
+
+
+
+        </details>
+<details hidden data-tool-pane class="work-section sub-section" id="quotePanel">
+          <summary>Replay bid and ask CSV</summary>
+          <p class="meta">Local file only. Header <code>time_ms,bid,ask</code> with UTC epoch milliseconds in ascending order. Use at least 62 consecutive intervals for the selected timeframe. The first and last intervals are discarded. Up to 250,000 quotes or 12 MB.</p>
+          <p class="meta">Signals use bid candles. Longs buy at ask and sell at bid. Shorts do the reverse. Use market entries, fixed stops and targets, and set extra spread to zero. Search, grid and portfolio still use chart data.</p>
+          <input type="file" accept=".csv,text/csv" id="quotes" aria-label="Local bid and ask CSV" style="max-width:100%">
+          <button class="btn" type="button" id="runQuotes">Test local quotes</button>
+        </details>
+<details hidden data-tool-pane class="work-section" id="brokerLab"><summary>cTrader · Historical ticks and comparison</summary>
     <p class="meta">First linked live account, otherwise demo. Select 1m in Setup and a continuous session (maximum 250,000 quotes or 12 MB). Equal millisecond updates use the final bid and ask. Set extra spread to zero for recorded quotes.</p>
     <div class="row2"><label class="fl">Broker symbol<input id="brokerSymbol" value="XAUUSD" maxlength="32"></label><label class="fl">Start in UTC<input id="brokerTime" type="datetime-local"></label></div>
     <label class="fl">History window<select id="tickSpan"><option value="1">90 minutes</option><option value="2">3 hours</option><option value="4">6 hours</option><option value="8">12 hours</option></select></label><button type="button" class="btn" id="brokerTest">Fetch and test ticks</button>
     <p id="brokerStatus" class="meta" role="status"></p>
     <label class="fl">Compare fills in chronological order · CSV header time_ms,side,entry,exit · buy or sell<input type="file" id="fillFile" accept=".csv"></label>
     <p class="meta" role="status" id="fillStatus"></p>
-  </details>
-      </section>
+  </details></div></div></div></section>
       <section class="card" id="strategies" data-tab="saved" hidden aria-labelledby="strategies-title">
           <h2 class="ch" id="strategies-title"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
           <div class="library-intro"><p class="meta">Your private library. Load a setup, inspect revisions or save your current research.</p><span id="libraryCount" role="status">0 strategies</span></div>
@@ -1037,6 +1050,7 @@ plot(ta.sma(close, 21))</textarea>
 </div>
 <link rel="stylesheet" href="/assets/soft.css">
 <link rel="stylesheet" href="/assets/mx-hdr.css">
+<link rel="stylesheet" href="/assets/astraea-workbench.css">
 <script src="/assets/ms-script.js"></script>
 <script src="/assets/cp-strategy.js"></script>
 <script src="/assets/cp-quant-schema.js"></script>
@@ -1578,8 +1592,8 @@ async function auditSignals(run,bars,options={}){
       });
       return {source:source,bars:mapped};
     }
-  
-  
+
+
 
     if(!parser)throw Error('Pine engine unavailable. Reload the page.');
     if(!source.trim()||source.length>20000)throw Error('Use 1–20,000 characters.');
@@ -2033,7 +2047,7 @@ async function auditSignals(run,bars,options={}){
     document.querySelectorAll('.at-sub').forEach(function(n){n.hidden=n.dataset.for!==tab;});
     document.querySelectorAll('#sub-test button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sub===subNow);});
     if(tab==='test'&&sub&&!noScroll&&!phone.matches){var t=document.querySelector('[data-tab=test][data-sub='+subNow+']'); if(t)t.scrollIntoView({block:'start',behavior:'smooth'});}
-    if(urlSync){try{history.replaceState(null,'',tab==='test'?(subNow==='setup'?location.pathname+location.search:'#'+subNow):'#'+tab);}catch(e){}}
+    if(urlSync){try{history.replaceState(null,'',tab==='test'?(subNow==='setup'?location.pathname+location.search:'#'+subNow):tab==='tools'&&selectedTool?'#tool-'+selectedTool:'#'+tab);}catch(e){}}
     if(!noScroll&&phone.matches)window.scrollTo({top:Math.max(0,$('#athosTabs').getBoundingClientRect().top+window.scrollY-8)});
   }
   var PRESETS=[['xau','1h','cross'],['nas100','15m','rsi'],['eurusd','1h','donch'],['xau','15m','sweep']];
@@ -2048,13 +2062,34 @@ async function auditSignals(run,bars,options={}){
     b.onkeydown=function(e){var n; if(e.key==='Home')n=all[0]; else if(e.key==='End')n=all[all.length-1]; else {var k=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0; if(!k)return; n=all[(i+k+all.length)%all.length];} if(!n||n.tagName==='A')return; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
   });
   document.querySelectorAll('#sub-test button').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
-  function openTool(id){
-    var el=document.getElementById(id); if(!el)return;
-    var top=el.closest('#tools > details,#tools > .card'); document.querySelectorAll('#tools > details').forEach(function(d){if(d!==top)d.open=false;});
-    for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+  var selectedTool=null;
+  document.querySelectorAll('#toolWorkArea > details').forEach(function(p){p.addEventListener('toggle',function(){if(!p.hidden&&!p.open)p.open=true;});});
+  function openTool(id,quiet){
+    var el=document.getElementById(id==='openPython'?'pythonWorkbench':id);
+    if(!el||!el.hasAttribute('data-tool-pane'))return;
+    selectedTool=id;
+    if(tabNow!=='tools')athosGo('tools',null,true);
+    $('#toolWelcome').hidden=true; $('#toolOverview').hidden=false;
+    $('#tools').dataset.activeTool=el.id;
+    document.querySelectorAll('#toolWorkArea > [data-tool-pane]').forEach(function(p){
+      p.hidden=p!==el;
+      if(p===el&&p.tagName==='DETAILS')p.open=true;
+    });
+    var tile=document.querySelector('#toolsGrid [data-open="'+id+'"]');
+    $('#activeToolName').textContent=tile?tile.querySelector('b').textContent:'Research tool';
     document.querySelectorAll('[data-open]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.open===id);});
-    el.scrollIntoView({block:'start',behavior:'smooth'}); var sm=el.querySelector('summary'); if(sm)sm.focus({preventScroll:true});
+    if(urlSync){try{history.replaceState(null,'','#tool-'+id);}catch(e){}}
+    if(!quiet&&phone.matches){$('.research-content').scrollIntoView({block:'start'});}
   }
+  function showToolOverview(){
+    selectedTool=null; delete $('#tools').dataset.activeTool;
+    $('#toolWelcome').hidden=false; $('#toolOverview').hidden=true; $('#activeToolName').textContent='Overview';
+    document.querySelectorAll('#toolWorkArea > [data-tool-pane]').forEach(function(p){p.hidden=true;});
+    document.querySelectorAll('[data-open]').forEach(function(b){b.setAttribute('aria-pressed','false');});
+    setCatalogue(true);
+    if(urlSync){try{history.replaceState(null,'','#tools');}catch(e){}}
+  }
+  $('#toolOverview').onclick=function(){showToolOverview();$('#toolSearch').focus();};
   document.querySelectorAll('[data-open]').forEach(function(btn){btn.onclick=function(){openTool(btn.dataset.open);};});
   // Filter only the tool launcher, not form values or the current test.
   $('#toolSearch').addEventListener('input',function(e){
@@ -2091,7 +2126,7 @@ async function auditSignals(run,bars,options={}){
   ['mkt','rule','tf','riskPct'].forEach(function(id){['input','change'].forEach(function(event){$('#'+id).addEventListener(event,updateContext);});});
 
   var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test','results'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved']};
-  function fromHash(){var h=(location.hash||'').slice(1), m=HASH[h]; if(m){athosGo(m[0],m[1],true);var el=document.getElementById(h); if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true; el.scrollIntoView({block:'start'});}}}
+  function fromHash(){var h=(location.hash||'').slice(1),m=HASH[h];if(h.startsWith('tool-')){var id=h.slice(5);if(document.querySelector('#toolsGrid [data-open="'+CSS.escape(id)+'"]')){openTool(id,true);return;}}if(m){athosGo(m[0],m[1],true);if(h==='tools'){showToolOverview();return;}if(h==='advanced'||h==='research'){openTool(h,true);return;}var el=document.getElementById(h);if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;el.scrollIntoView({block:'start'});}}}
   window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
   $('#applyDraft').addEventListener('click',function(){athosGo('test','setup');});
   function run(file,brokerLabel) {
@@ -2200,10 +2235,47 @@ async function auditSignals(run,bars,options={}){
       }
     } finally { writing = false; syncSavedControls(); }
   }
+  var aiUsageSnapshot=null,aiUsageClock=0,aiUsagePending=false,aiUsageFailed=false;
   function api(body) {
-    return fetch('/api/tester', { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
+    var req=fetch('/api/tester', { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var error = new Error(j.error || 'Could not reach the saved list.'); error.status = r.status; throw error; } return j; }); });
+    return body&&['draft','aiCode'].includes(body.action)?req.finally(function(){refreshAIUsage();}):req;
   }
+  function paintAIUsage(){
+    var u=aiUsageSnapshot,b=$('#aiAllowance'),label=$('#aiAllowanceLabel'),reset=$('#aiResetLabel');
+    var ready=u&&['ready','exhausted'].includes(u.state)&&Number.isFinite(u.percent);
+    var p=ready?Math.max(0,Math.min(100,u.percent)):0;
+    $('#aiBatteryFill').style.width=p+'%';
+    b.dataset.state=aiUsageFailed?'unknown':!ready?'unknown':p<=15?'low':p<=40?'medium':'good';
+    label.textContent=aiUsageFailed?'AI · Unavailable':ready?'AI · '+p+'% left':u&&u.state==='disabled'?'AI · Disabled':'AI · Checking';
+    var money=function(x){return Number.isFinite(x)?'$'+x.toFixed(3):'—';};
+    var date=function(x){return x?new Date(x).toISOString().slice(0,16).replace('T',' ')+' UTC':'—';};
+    ['aiDayLeft','aiMonthLeft','aiHardLeft'].forEach(function(id,i){var q=ready?[u.daily,u.monthly,u.lifetime][i]:null;$('#'+id).textContent=q?money(q.remaining)+' / '+money(q.limit):'—';});
+    $('#aiCallsLeft').textContent=ready?u.calls.remaining+' / '+u.calls.limit:'—';
+    $('#aiDayReset').textContent=u?date(u.dailyReset):'—';$('#aiMonthReset').textContent=u?date(u.monthlyReset):'—';
+    if(aiUsageFailed){reset.textContent='Refresh to retry';$('#aiUsageNote').textContent='Usage could not be read. No allowance is assumed.';return;}
+    if(!ready){reset.textContent=u&&u.state==='disabled'?'Server AI off':'Checking allowance…';$('#aiUsageNote').textContent='Server AI allowance is not available.';return;}
+    var target=u.dailyReset,kind='Daily reset';
+    if(u.lifetime.remaining<=0){reset.textContent='Safety cap reached';$('#aiUsageNote').textContent='Lifetime safety cap has no automatic reset.';return;}
+    if(u.monthly.remaining<=0){target=u.monthlyReset;kind='Monthly reset';}
+    var ms=Date.parse(target)-(Date.now()+aiUsageClock),mins=Math.max(0,Math.ceil(ms/60000));
+    var days=Math.floor(mins/1440),hours=Math.floor(mins%1440/60),minutes=mins%60;
+    reset.textContent=kind+' '+(days?days+'d ':'')+hours+'h '+minutes+'m';
+    $('#aiUsageNote').textContent='Battery shows the tightest remaining shared limit. A request may need more budget than remains.';
+  }
+  async function refreshAIUsage(){
+    if(aiUsagePending||$('#app').hidden)return;
+    aiUsagePending=true;$('#aiUsageRefresh').disabled=true;
+    try{var u=await api({action:'aiUsage'});if(!u||!u.asOf||!u.state)throw Error('No usage');
+      aiUsageSnapshot=u;aiUsageClock=Date.parse(u.asOf)-Date.now();aiUsageFailed=false;
+    }catch(e){aiUsageSnapshot=null;aiUsageFailed=true;}
+    finally{aiUsagePending=false;$('#aiUsageRefresh').disabled=false;paintAIUsage();}
+  }
+  $('#aiUsageRefresh').onclick=refreshAIUsage;
+  $('#aiAllowance').addEventListener('toggle',function(){if(this.open)refreshAIUsage();});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshAIUsage();});
+  setInterval(function(){if(!document.hidden&&!$('#app').hidden){paintAIUsage();}},30000);
+  setInterval(function(){if(!document.hidden)refreshAIUsage();},60000);
   // The draft is inert until applied. Keep the chart, costs and account settings.
   var generation = 0, proposal = null, deviceSession=null;
   var modelBusy=false, engineCheck=0;
@@ -2346,11 +2418,11 @@ async function auditSignals(run,bars,options={}){
     var d=aiProposal;if(!d||d.operation==='review'||$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)return;
     if(!window.confirm('Replace the editor with this unexecuted draft? Review before running.'))return;
     if(d.language==='python'&&d.kind==='indicator'){
-      $('#pyIndSource').value=d.code;$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();$('#pyIndStatus').textContent='Review before running.';$('#pythonIndicator').open=true;$('#pyIndSource').focus();
+      $('#pyIndSource').value=d.code;$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();$('#pyIndStatus').textContent='Review before running.';openTool('pythonIndicator',true);$('#pyIndSource').focus();
     }else if(d.language==='python'){
       PYCODE=d.code;$('#rule').value=PY;S=readForm();paramsFill();axisChoices();$('#pyTrust').checked=false;
       last=null;LAST_OPT=null;OPT_ROWS=[];$('#optOut').textContent='';$('#out').textContent='AI draft applied. Independently review and trust this exact code before testing.';$('#pycode').focus();
-    }else{setPine(d.code);$('#pineLab').open=true;$('#pineSource').focus();}
+    }else{setPine(d.code);openTool('pineLab',true);$('#pineSource').focus();}
     clearAiCode();
   };
   $('#discard').onclick = resetDraft;
@@ -2437,7 +2509,7 @@ async function auditSignals(run,bars,options={}){
   $('#out').addEventListener('click', function (e) {
     var replay=e.target.closest('[data-replay]');
     if(replay){ replayTrade(+replay.dataset.replay); return; }
-    if(e.target.closest('#improve')){ suggestChange(); athosGo('tools',null,true); $('#ideaPanel').open=true; $('#idea').scrollIntoView({block:'center'}); return; }
+    if(e.target.closest('#improve')){ suggestChange(); openTool('ideaPanel'); $('#idea').scrollIntoView({block:'center'}); return; }
     var csv = e.target.closest('#dlCsv');
     if (csv && last) { var rp = ST.report(last, {}); if (rp.error) return; var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([ST.reportCsv(rp)], { type: 'text/csv' })); a2.download = 'strategy-report.csv'; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(function () { URL.revokeObjectURL(a2.href); }, 4000); return; }
     if (!e.target.closest('#dlRep') || !last) return;
@@ -2606,7 +2678,7 @@ async function auditSignals(run,bars,options={}){
       if (k.indexOf('p.') !== 0) { var f = document.getElementById(k); if (f) f.value = r.over[k]; }
       else { var inp = document.querySelector('[data-p="' + k.slice(2) + '"]'); if (inp) inp.value = r.over[k]; }
     });
-    $('#optMsg').textContent = 'Settings loaded. Run the test to view the full period.';
+    updateContext(); $('#optMsg').textContent = 'Settings loaded. Run the test to view the full period.';
   }
   $('#optRun').addEventListener('click', runOpt);
   $('#optOut').addEventListener('click', function (e) { var tr = e.target.closest('[data-row]'); if (tr) applyRow(+tr.dataset.row); });
@@ -2643,9 +2715,9 @@ async function auditSignals(run,bars,options={}){
     $('#gate').hidden = true; $('#app').hidden = false; return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
-  fill(); axisChoices(); pfFill();
+  fill(); axisChoices(); pfFill(); updateContext();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
-    ME = me; if (!gate(me)) return;
+    ME = me; if (!gate(me)) return; refreshAIUsage();
     return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
 })();

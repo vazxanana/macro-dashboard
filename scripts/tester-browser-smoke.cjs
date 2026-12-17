@@ -1,6 +1,8 @@
 // Run from repo root with Playwright and Chrome. All requests use local fixtures.
 const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const api=require('../api/tester.js');
+const LLM=require('../api/_academy-llm.js');
+const draftStore=require('../api/_academy-store.js').memoryStore();
 const values=new Map(),store={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v)};
 const legacySpec={rule:'cross',p:{fast:9,slow:21}};
 values.set('owner',{strategies:[{id:'legacy',name:'Legacy strategy',spec:legacySpec,at:'2026-12-01T12:00:00Z'}],opts:[]});
@@ -29,7 +31,7 @@ for(const width of [1366,390]){
     privateRequests++;
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
-       {env,store,draftStore:{},deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
+       {env,store,draftStore,deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
  const ai=q.system.includes('offline backtesting code assistant');let result=idea;
  if(ai){const req=JSON.parse(q.prompt);result={code:req.language==='pine'?(req.operation==='debug'?'//@version=5\nindicator("Fixture")\nplot(close)':'//@version=5\nindicator("Broken")\nplot(not_defined)'):'def signals(bars): return [0]*len(bars)',explanation:'Fixture draft'};}
  return {text:JSON.stringify(result)};
@@ -48,8 +50,25 @@ for(const width of [1366,390]){
  });
  await page.goto('https://tester.fixture.invalid/tester');
  const q=s=>page.locator(s);
+ const tool=async n=>{await q('#tab-tools').click();await q('#toolsGrid [data-open="'+n+'"]').click();assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);};
  const T=n=>q('#tab-'+n).click(), V=n=>width===390?q('#sub-test [data-sub="'+n+'"]').click():Promise.resolve(), TS=async()=>{await T('test');await V('setup')};
  await q('#run').waitFor();
+ await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
+ await q('#aiAllowance > summary').click();
+ await q('#aiDayLeft').filter({hasText:'$0.100 / $0.100'}).waitFor();
+ assert.match(await q('#aiDayReset').textContent(),/00:00 UTC/);
+ assert.match(await q('#aiCallsLeft').textContent(),/5 \/ 5/);
+ const now=new Date(),day=now.toISOString().slice(0,10),month=day.slice(0,7);
+ const ledger=LLM.emptyLedger();ledger.days[day]={usd:0.06,requests:2};ledger.months[month]={usd:0.06,requests:2};ledger.total.usd=0.06;
+ await draftStore.put(LLM.COST_KEY,ledger);
+ await q('#aiUsageRefresh').click();
+ await q('#aiAllowanceLabel').filter({hasText:'40% left'}).waitFor();
+ assert.match(await q('#aiCallsLeft').textContent(),/3 \/ 5/);
+ await draftStore.put(LLM.COST_KEY,LLM.emptyLedger());
+ await q('#aiUsageRefresh').click();
+ await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
+ await q('#aiAllowance > summary').click();
+
  // Workspace navigation, grouped tools, and accessible live search preserve the form.
  const initialMarket=await q('#mkt').inputValue();
  await T('tools');
@@ -71,13 +90,24 @@ for(const width of [1366,390]){
  assert.equal(await q('#toolsGrid .tt-tile:visible').count(),13);
  await q('#toolsGrid [data-open="aiCodePanel"]').click();
  assert.equal(await q('#aiCodePanel').evaluate(e=>e.open),true);
- await q('#aiCodePanel > summary').click();
- assert.equal(await q('#aiCodePanel').evaluate(e=>e.open),false);
+ assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);
+ assert.equal(await q('#ideaPanel').isVisible(),false);
+ await q('#toolOverview').click();
+ assert.equal(await q('#toolWelcome').isVisible(),true);
+ assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),0);
  await q('#contextSetup').click();
  assert.equal(await q('#workspaceView').textContent(),'Backtest workspace');
  if(width===390)assert.equal(await q('#whatif').isVisible(),false);
  await q('#riskPct').fill('0.25');
  assert.equal(await q('#contextRisk').textContent(),'Risk 0.25%');
+ await tool('pineLab');
+ const url=page.url();assert.ok(url.endsWith('#tool-pineLab'));
+ await page.reload();
+ await q('#pineSource').waitFor();
+ assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);
+ await q('#toolOverview').click();
+ await TS();
+
 
  await TS();
  assert.equal(await q('#workspaceView').textContent(),'Backtest workspace');
@@ -104,16 +134,15 @@ for(const width of [1366,390]){
    await T('test');
  }
 await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
- await T('tools');await q('#sub-tools [data-open="pineLab"]').click();
+ await tool('pineLab');
  await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:'simulated trades'}).waitFor();
  await q('#pineRSI').click();await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pinePlots').innerText(),/RSI/);
- await q('#pineLab > summary').click();
- await q('#ideaPanel > summary').click();await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
+ await tool('ideaPanel');await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
  await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
- await T('tools');await q('#sub-tools [data-open="ideaPanel"]').click();await q('#aiCodePanel > summary').click();
+ await tool('aiCodePanel');
  await q('#aiInstructions').fill('Generate a test strategy');
  await q('#aiGenerate').click();await q('#aiCodePreview').waitFor();
  assert.match(await q('#aiCodePreview').inputValue(),/def signals/);
@@ -131,16 +160,13 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#aiTarget').selectOption('python:strategy');
  await q('#aiOperation').selectOption('debug');await q('#aiReadPython').click();
  await q('#aiGenerate').click();assert.match(await q('#aiCodeStatus').textContent(),/confirm sharing/);
- await TS();await q('#rule').selectOption('cross');await T('tools');await q('#aiCodePanel > summary').click();
-
- await q('#pythonIndicator > summary').click();
+ await TS();await q('#rule').selectOption('cross');await tool('pythonIndicator');
  await q('#pyIndRun').click();assert.match(await q('#pyIndStatus').textContent(),/trust box/);
  await page.evaluate(()=>{window.CPPY.run=async(_code,B,mode)=>{if(mode!=='indicator')throw Error('wrong runtime mode');return {plots:[{title:'Fixture close',values:B.map(b=>b.close)}]};};});
  await q('#pyIndTrust').check();await q('#pyIndRun').click();
  await q('#pyIndStatus').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pyIndPlots').textContent(),/Fixture close/);
  await q('#pyIndSource').fill('changed');assert.equal(await q('#pyIndTrust').isChecked(),false);
- await q('#pythonIndicator > summary').click();
  await TS();await q('#run').click();await q('#dlCsv').waitFor();
  assert.equal(await q('#validationResults .validation-stat').count(),2);
 
@@ -149,14 +175,14 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('[data-replay]').first().click();await q('#exitBar').click();
  assert.match(await q('#replayStats').textContent(),/Exit/);
  await q('#improve').click();assert.match(await q('#idea').inputValue(),/training/);
- await T('tools');await q('#advanced > summary').click();await q('#research summary').click();await q('#walk').click();await page.waitForFunction(()=>document.querySelector('#researchStatus').textContent.includes('Walk-forward'));
+ await tool('research');await q('#walk').click();await page.waitForFunction(()=>document.querySelector('#researchStatus').textContent.includes('Walk-forward'));
  await q('#prefixAudit').click();
  await q('#prefixStatus').filter({hasText:'No differences detected'}).waitFor();
  assert.match(await q('#prefixStatus').textContent(),/training candles.*comparisons/);
  await q('#searchRules').click();await page.waitForFunction(()=>!document.querySelector('#searchRules').disabled);
  console.log(width,await q('#researchStatus').textContent());
  assert.ok(/15/.test(await q('#researchStatus').textContent()));
- await page.getByText('Python, combined rules and exports',{exact:true}).click();
+ await tool('openPython');
  const download=page.waitForEvent('download');
  await q('#downloadCSharp').click();
  assert.equal((await download).suggestedFilename(),'AureumCrossSignals.cs');
@@ -167,8 +193,8 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
      return B.map((b,i)=>i%30===0?1:0);
    };
  });
- await q('#optRun').click();assert.match(await q('#optMsg').textContent(),/trust box/);
- await TS();await q('#pyTrust').check();await T('tools');await q('#optRun').click();await q('#optOut [data-row]').first().waitFor();
+ await tool('optbox');await q('#optRun').click();assert.match(await q('#optMsg').textContent(),/trust box/);
+ await TS();await q('#pyTrust').check();await tool('optbox');await q('#optRun').click();await q('#optOut [data-row]').first().waitFor();
  assert.equal(await page.evaluate(()=>window.fixtureLength),3500);
  await T('saved');await q('#name').fill('Example'+width);await q('#save').click();await q('#saved').getByText('Example'+width,{exact:false}).first().waitFor();
  await q('#saved').getByText('Example'+width,{exact:true}).locator('../..').getByRole('button',{name:'Load'}).click();
@@ -210,13 +236,13 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.equal(await q('#targetMode').inputValue(),'m15-extreme');
  assert.equal(await q('#dlCsv').count(),0);
  await q('#closeHistory').click();
- await T('tools');await q('#advanced > summary').click();
- await page.getByText('Python, combined rules and exports',{exact:true}).click();
+ await tool('advanced');
+ await tool('openPython');
  await TS();await q('#rule').selectOption('cross');
- await T('tools');await q('#combine').evaluate(e=>e.closest('details').open=true);
+ await tool('openPython');await q('#combine').evaluate(e=>e.closest('details').open=true);
  page.once('dialog', d=>d.accept()); await q('#combine').click();assert.match(await q('#pycode').inputValue(),/second_rule/);
  await TS();await q('#rule').selectOption('cross');
- await T('tools');await q('#quotes').evaluate(e=>e.closest('details').open=true);
+ await tool('quotePanel');
  const csv=['time_ms,bid,ask'];
  for(let i=0;i<500;i++){const bid=100+Math.sin(i/8)*6;csv.push([1609459200000+i*60000,bid,bid+.1].join(','))}
  await q('#quotes').setInputFiles({name:'test.csv',mimeType:'text/csv',buffer:Buffer.from(csv.join('\n'))});
@@ -234,7 +260,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
      availability:async()=>'available',create:async()=>({prompt:async()=>JSON.stringify(data),destroy(){}})
    }});},idea);
    await page.reload();await page.waitForFunction(()=>document.querySelector('#draftEngine').value==='device');
-   await T('tools');await q('#ideaPanel > summary').click();await q('#idea').fill('EMA 9/21 long');
+   await tool('ideaPanel');await q('#idea').fill('EMA 9/21 long');
    await q('#draft').click();await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
    assert.deepEqual(errors,[]);
    viewer='macro'; await page.reload();await T('saved');
