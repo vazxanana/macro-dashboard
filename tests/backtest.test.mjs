@@ -523,7 +523,7 @@ test('the toolbar clock fits (6 Dec 2026): a short time, then "forming", then th
   // 6 Dec 2026, same pass: the sunk-well fields show focus; the first-run card never hides a control Tab lands on
   assert.match(html, /#app :is\(\.setup select, \.setup input, \.riskl input, \.pf-head select, \.tk input\):focus-visible \{ outline: 2px solid var\(--au-accent, var\(--accent\)\) !important;/);
   assert.ok(html.indexOf(':is(.setup select, .setup input, .riskl input, .pf-head select, .tk input):focus-visible') > html.indexOf(':is(.setup select, .setup input, .riskl input, .pf-head select, .tk input) { border'), 'the ring comes after the well');
-  assert.match(html, /function room\(\) \{ const h = gd\.open \? Math\.ceil\(gd\.getBoundingClientRect\(\)\.height\) \+ 24 : 0; document\.documentElement\.style\.scrollPaddingBottom/);
+  assert.match(html, /function room\(\) \{ document\.body\.classList\.toggle\('ct-guide-open',gd\.open\); const h = gd\.open \? Math\.ceil\(gd\.getBoundingClientRect\(\)\.height\) \+ 24 : 0; document\.documentElement\.style\.scrollPaddingBottom/);
   assert.match(html, /document\.addEventListener\('focusin', \(e\) => \{ if \(!gd\.open \|\| gd\.contains\(e\.target\)/); assert.match(html, /gd\.addEventListener\('close', \(\) => \{ hi\(null\); room\(\);/);
   assert.match(html, /\$\('gd-body'\)\.innerHTML = b\(\); room\(\);/, 'each step measures the card again');
   for (const r of [/@container now \(max-width: 300px\) \{ \.nw-f \+ \.nw-b \{ display: none; \} \}/, /@container now \(max-width: 240px\) \{ \.nw-b \{ display: none; \} \}/, /@container now \(max-width: 170px\) \{ \.nw-f \{ display: none; \} \}/]) assert.match(html, r);

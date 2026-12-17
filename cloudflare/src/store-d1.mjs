@@ -198,7 +198,7 @@ export function blobApi({ real = {}, env, now } = {}) {
       if (options.access !== 'public' && options.access !== 'private') throw new BlobError('access must be "private" or "public", see https://vercel.com/docs/vercel-blob');
       token(options);
       // The new conditional write path is limited to tester account files, leaving other handlers unchanged.
-      const conditional = options.ifMatch != null && options.allowOverwrite === true && !options.addRandomSuffix && /^tester\/(?:owner|macro)\.json$/.test(pathname);
+      const conditional = options.ifMatch != null && options.allowOverwrite === true && !options.addRandomSuffix && (/^tester\/(?:owner|macro|fred)\.json$/.test(pathname) || (options.access === 'private' && /^companion\/(?:owner|macro|fred)\/index\.json$/.test(pathname)));
       if (options.ifMatch != null && !conditional) throw new BlobError('ifMatch is not available on the Cloudflare store for these options');
       if (conditional && (typeof options.ifMatch !== 'string' || !/^"[^"\r\n]{1,128}"$/.test(options.ifMatch))) throw new BlobError('ifMatch requires a single strong ETag');
       for (const k of ['multipart', 'optimizeImage']) if (options[k]) throw new BlobError(`${k} is not available on the Cloudflare store`);

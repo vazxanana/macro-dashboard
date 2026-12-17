@@ -13,6 +13,8 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ICON = '/icons/apple-touch-icon.png';
 // [find in <head>, tag, replace an existing one?]
 const TAGS = [
+  [/<link\b[^>]*\bhref=["'][^"']*\/assets\/mx-header-refinement\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/mx-header-refinement.css">', false],
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-header-refinement\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-header-refinement.js" defer></script>', false],
   [/<link\b[^>]*\brel=["']manifest["'][^>]*>/i, '<link rel="manifest" href="/app.webmanifest">', true],
   [/<meta\b[^>]*\bname=["']theme-color["'][^>]*>/i, '<meta name="theme-color" content="#121315">', false],
   [/<link\b[^>]*\brel=["']apple-touch-icon["'][^>]*>/i, `<link rel="apple-touch-icon" href="${ICON}">`, true],
@@ -25,6 +27,7 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/desk-chat\.js[^"']*["'][^>]*>/i, '<script src="/assets/desk-chat.js" defer></script>', false],   // the owner's chat panel
   [/<link\b[^>]*\bhref=["'][^"']*\/assets\/companion\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/companion.css">', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-avatar\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-avatar.js" defer></script>', false],
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-library\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-library.js" defer></script>', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/global-companion\.js[^"']*["'][^>]*>/i, '<script src="/assets/global-companion.js" defer></script>', false],
   // Haze look: the reader's colour (Profile → Colour) is on <html> before the first paint; blue when the reader has not chosen; sage needs no attribute
   [/<script\b[^>]*\bid=["']mx-tint["'][^>]*>/i, '<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>', false],

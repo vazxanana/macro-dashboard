@@ -14,6 +14,7 @@
     macd: { p: { fast: [2, 100, 1], slow: [3, 200, 1], sig: [2, 100, 1] }, order: ['fast', 'slow'] },
     bb: { p: { n: [5, 200, 1], k: [0.5, 5, 0] } },
     engulf: { p: {} },
+    engulffail: { p: { expiry: [1, 50, 1] } },
     sweep: { p: { n: [3, 300, 1] } },
     sequence: { p: { expiry: [10, 240, 1] } },
     donch: { p: { n: [3, 300, 1] } },
@@ -91,7 +92,7 @@
   // the plain words of a ready spec, built from the checked structure (so the words cannot describe a different test)
   function describe(spec) {
     const p = spec.p, side = { long: 'Buys only', short: 'Sells only', both: 'Buys and sells' }[spec.side];
-    const entry = { cross: `the ${p.fast}-candle average crosses the ${p.slow}-candle average`, rsi: `RSI(${p.n}) comes back from below ${p.lo} or above ${p.hi}`, macd: `MACD(${p.fast}, ${p.slow}) crosses its ${p.sig}-candle signal line`, bb: `the close comes back inside the ${p.n}-candle bands at ${p.k} deviations`, donch: `the close breaks the highest high or lowest low of the last ${p.n} candles` }[spec.rule];
+    const entry = { cross: `the ${p.fast}-candle average crosses the ${p.slow}-candle average`, rsi: `RSI(${p.n}) comes back from below ${p.lo} or above ${p.hi}`, macd: `MACD(${p.fast}, ${p.slow}) crosses its ${p.sig}-candle signal line`, bb: `the close comes back inside the ${p.n}-candle bands at ${p.k} deviations`, donch: `the close breaks the highest high or lowest low of the last ${p.n} candles`, engulf: 'the current candle body engulfs the opposite prior body', engulffail: `the most recent engulfing setup fails beyond its opposite wick within ${p.expiry} candles`, sweep: `a prior ${p.n}-candle range extreme is swept and price closes back inside without sweeping both sides`, sequence: `the M15 tap, M5 engulf and opposite M1 break sequence completes within ${p.expiry} minutes on a one-minute chart` }[spec.rule];
     return [`${side}, when ${entry}, entering at the next candle's open.`, `Stop ${spec.stopK} x ATR(${spec.atrN}) from the entry; target ${spec.targetR} R; out after ${spec.maxBars} candles at most.`, `Cost ${spec.costPct}% of the stop distance on every trade; ${spec.riskPct}% of the account risked a trade; the newest ${spec.oos}% of candles kept unseen.`];
   }
   const api = { VERSION, RULES, SPEC, SIDES, validateDraft, validateSpec: (s, o) => { const e = []; validateSpec(s, e); return { ok: !e.length, errors: e }; }, parseRaw, describe };

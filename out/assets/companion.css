@@ -156,3 +156,32 @@
 @keyframes acOrbitalFocus{0%,100%{opacity:.6}50%{opacity:1}}
 @keyframes acDisturbance{0%,100%{opacity:.2}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){[data-companion] .ac-reactive-fx,[data-companion] .ac-reactive-fx *,[data-companion] .ac-eyes,[data-companion] .ac-disk,[data-companion] .aq-jets{animation:none!important;transition:none!important;translate:none!important;rotate:none!important}}
+/* Companion studio: a calm, spacious console with a persistent conversation switcher. */
+:is(#aureumCompanion,#hyperionPanel){--vault-bg:#14171e;--vault-surface:#1d222d;--vault-line:#343d50;--vault-muted:#a1adc2;--vault-ink:#eef2fb;--vault-accent:var(--ac-personality,var(--pet-accent,#bcaaff))}
+html body #aureumCompanion .ac-console,html body #hyperionPanel #hyperionConsole{width:min(530px,calc(100vw - 24px));max-height:min(760px,calc(100dvh - 125px));border:1px solid var(--vault-line);border-radius:19px;background:linear-gradient(150deg,#202631,var(--vault-bg) 43%);box-shadow:0 24px 80px #000a;color:var(--vault-ink);overflow:auto;scrollbar-width:thin}
+#hyperionPanel #hyperionConsole>header,#aureumCompanion .ac-head{padding:12px 4px 10px;border-bottom:1px solid var(--vault-line)}
+#hyperionPanel #hyperionConsole .pet-body{padding:12px}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault{display:grid;gap:8px;margin:0 0 8px;padding:10px;border:1px solid var(--vault-line);border-radius:12px;background:var(--vault-bg);min-width:0}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:5px}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-title{font:650 13px/1.4 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vault-ink)}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault button{appearance:none;min-height:32px;padding:6px 10px;border:1px solid var(--vault-line);border-radius:7px;background:var(--vault-surface);color:var(--vault-ink);font:600 11px/1.3 system-ui,sans-serif;cursor:pointer}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault button:hover{border-color:var(--vault-accent)}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault button:focus-visible{outline:2px solid var(--vault-accent);outline-offset:2px}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault .ac-vault-primary,:is(#aureumCompanion,#hyperionPanel) .ac-vault .ac-vault-new{background:var(--vault-accent);color:#13161d;border-color:transparent}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-drawer{display:grid;gap:8px;min-width:0}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-drawer[hidden]{display:none!important}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-filter{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--vault-line);padding:9px;border-radius:8px;background:var(--vault-surface);color:var(--vault-ink);font:500 12px system-ui,sans-serif}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-list{display:grid;gap:6px;max-height:245px;overflow:auto;scrollbar-width:thin}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-row[data-active=true] .ac-vault-open{border-color:var(--vault-accent)}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-open{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-file{display:grid;gap:6px;padding:10px;border:1px solid var(--vault-line);border-radius:9px;background:var(--vault-surface);overflow-wrap:anywhere}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-tools{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault-status,:is(#aureumCompanion,#hyperionPanel) .ac-vault small,:is(#aureumCompanion,#hyperionPanel) .ac-vault-empty{font:500 11px/1.5 system-ui,sans-serif;color:var(--vault-muted);margin:0}
+:is(#aureumCompanion,#hyperionPanel) .ac-vault .ac-vault-delete{color:#e6a0ab}
+#aureumCompanion .ac-log,#hyperionPanel #hyperionTranscript{max-height:36vh;min-height:0;gap:11px;scrollbar-width:thin}
+#aureumCompanion .ac-message,#hyperionPanel .pet-message{padding:11px 13px;border-radius:12px;font-size:13px;line-height:1.65;background:#202633;border:1px solid #354054}
+#aureumCompanion .ac-message[data-role=user],#hyperionPanel .pet-message[data-role=user]{background:#35304b;border-color:#595070}
+#aureumCompanion .ac-message small,#hyperionPanel .pet-message small{letter-spacing:.06em;font-weight:700;color:var(--vault-muted)}
+#aureumCompanion textarea,#hyperionPanel #hyperionPrompt{border-radius:12px;border:1px solid var(--vault-line);background:#11151c;font-size:13px;padding:11px;min-height:66px}
+@media(max-width:640px){html body #aureumCompanion .ac-console,html body #hyperionPanel #hyperionConsole{width:min(530px,calc(100vw - 20px));max-height:calc(100dvh - 165px)}:is(#aureumCompanion,#hyperionPanel) .ac-vault button{min-height:36px;padding:6px 8px}}

@@ -138,6 +138,22 @@ test('tester conditional writes across two stores reject stale updates without d
 });
 
 
+test('private companion indexes use atomic conditional writes for each authorized account', async () => {
+  const env = await freshEnv(), a = blobApi({env}), b = blobApi({env});
+  for (const user of ['owner','macro','fred']) {
+    const path = 'companion/'+user+'/index.json';
+    const first = await a.put(path, '{}', T);
+    const options = {...T,allowOverwrite:true,ifMatch:first.etag};
+    const writes = await Promise.allSettled([a.put(path,'{"v":1}',options),b.put(path,'{"v":2}',options)]);
+    assert.equal(writes.filter(w=>w.status==='fulfilled').length,1);
+    assert.equal(writes.find(w=>w.status==='rejected').reason.status,412);
+    const latest = await a.head(path,T);
+    assert.notEqual(latest.etag,first.etag);
+    await assert.rejects(a.put(path,'{}',{...options,access:'public'}),/not available on the Cloudflare store/);
+  }
+  await assert.rejects(a.put('companion/guest/index.json','{}',{...T,allowOverwrite:true,ifMatch:'"unknown"'}),/not available on the Cloudflare store/);
+});
+
 test('list pages with limit and cursor, prefix matching is literal (no % or _ wildcards)', async () => {
   const env = await freshEnv(), a = blobApi({ real: V.real, env });
   for (const p of ['push/a/d.json', 'push/b/d.json', 'push/c/d.json', 'push/d/d.json', 'push/e/d.json', 'pusher.json', 'p%sh/x.json', 'p_sh/y.json']) await a.put(p, '{}', T);
@@ -367,7 +383,7 @@ test('wiring: the binding and aliases, the switch loads before any handler, the 
 test('coverage: the api/ modules use only list, put and del of @vercel/blob, with options the D1 store takes, and store no blob URL', () => {
   const files = fs.readdirSync('api').filter((f) => /\.m?js$/.test(f)).filter((f) => fs.readFileSync(`api/${f}`, 'utf8').includes("require('@vercel/blob')"));
   // 15 until 17 Nov 2026; run.js, status.js (runner reports), tv-webhook.js and _alerts.js (price alerts) were removed
-  assert.equal(files.length, 18, files.join(' '));   // 18 since 16 Dec 2026: tester.js (17 before it: trade-journal.js, the members' trade journal, 6 Dec 2026); tester.js (the strategy tester's saved strategies, owner and macro); 16 since 1 Dec 2026: contact.js (messages to the owner); 13 since 17 Nov 2026: api/passkey.js (Face ID sign-in), signup.js (sign-up requests, reset tokens); 14 since 20 Nov: _seen.js (last seen); 15 since 23 Nov: journal.js (decision journal)
+  assert.equal(files.length, 19, files.join(' ')); // Includes the private companion library. 18 since 16 Dec 2026: tester.js (17 before it: trade-journal.js, the members' trade journal, 6 Dec 2026); tester.js (the strategy tester's saved strategies, owner and macro); 16 since 1 Dec 2026: contact.js (messages to the owner); 13 since 17 Nov 2026: api/passkey.js (Face ID sign-in), signup.js (sign-up requests, reset tokens); 14 since 20 Nov: _seen.js (last seen); 15 since 23 Nov: journal.js (decision journal)
   const used = new Set(), opts = new Set();
   for (const f of files) {
     const t = fs.readFileSync(`api/${f}`, 'utf8');

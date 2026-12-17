@@ -144,6 +144,10 @@ async function handle(req, res, d = {}) {
     }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
+    if (typeof b.action==='string' && b.action.startsWith('companion')) {
+      try { return res.status(200).json(await require('./_companion-library').service(acct,b,env,d)); }
+      catch(e){return res.status([400,403,404,409,413,503].includes(e.status)?e.status:503).json({error:e.status?e.message:'Companion storage unavailable'});}
+    }
     // Atassa reuses the existing ICT connector's schema validation, rate limits,
     // permission rechecks, apply allowlist and guarded PR workflow. Session identity only.
     if(b.action==='atassaTools'||b.action==='atassaTool'){

@@ -96,7 +96,7 @@ async function cachedUsers(deps, ms = 60e3, now = Date.now()) {
 }
 // The signed-in account for a request, or null. opts.cacheMs: use the short user-list cache.
 async function fromRequest(req, env, deps, opts = {}) {
-  const tok = verify(env, cookieOf(req)); if (!tok) return null;
+  const tok = verify(env, cookieOf(req), opts.now ?? Date.now()); if (!tok) return null;
   if (tok.u !== 'owner' && opts.cacheMs) return current(env, { ...deps, users: await cachedUsers(deps, opts.cacheMs) }, tok);
   return current(env, deps, tok);
 }
