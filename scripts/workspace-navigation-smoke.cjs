@@ -59,6 +59,27 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
     assert.ok(await nav.locator('a[href="/macro-desk"]').isVisible());
    }
   }
+  // Review the actual avatars on the same plain background at high resolution.
+  if(dir){
+   await page.goto('about:blank');await page.addStyleTag({path:'out/assets/companion.css'});await page.addScriptTag({path:'out/assets/companion-avatar.js'});
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await page.setViewportSize({width:1000,height:650});
+   await page.evaluate(()=>{
+    document.body.replaceChildren();
+    document.body.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);background:#10131a!important;height:650px;overflow:hidden';
+    for(const mode of ['idle','thinking'])for(const kind of ['saturn','hyperion','atassa']){
+     const root=document.createElement('div'),pet=document.createElement('button'),panel=document.createElement('div');
+     root.dataset.companion=kind;panel.hidden=true;
+     pet.style.cssText='width:265px;height:265px;padding:0;border:0;background:transparent!important';
+     pet.innerHTML=window.AureumCompanionAvatar.make(kind==='atassa'?kind:kind==='saturn');
+     root.style.cssText='display:grid;place-items:center';
+     root.append(pet,panel);document.body.append(root);
+     const moods=window.AureumCompanionAvatar.attach(root,pet,panel);
+     if(mode==='thinking'){root.dataset.working='true';moods.start();}
+    }
+   });
+   await page.waitForTimeout(720);await page.screenshot({path:dir+'/companion-states.png'});
+  }
   member={role:'viewer',u:'viewer',perms:{macro:false}};
   await visit('/markets');await page.waitForFunction(()=>document.documentElement.dataset.signed==='in');
   assert.equal(await page.locator('#mx-markets-context:visible,#aureumCompanion,header.top a[href="/macro-desk"]:visible').count(),0);

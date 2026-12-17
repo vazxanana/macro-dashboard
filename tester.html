@@ -3365,7 +3365,7 @@ async function auditSignals(run,bars,options={}){
         setup:['Setup panel', $('#rule').selectedOptions[0]?.textContent, $('#riskPct').value && 'Risk '+$('#riskPct').value+'%'].filter(Boolean).join(' · '),
         result:last?((last.key!==fingerprint()?'Settings changed since this run. ':'')+resultText(last)):null
       });
-      if(local){message('assistant',local);status.textContent='Ready';return;}
+      if(local){moods?.outcome('success');message('assistant',local);status.textContent='Ready';return;}
       if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
         message('assistant',lastTask?lastTask.message:$('#run').disabled||$('#optRun').disabled?'A workspace task is currently running.':chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.');return;
       }
