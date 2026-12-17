@@ -7,7 +7,7 @@ for(const key of ['dxy','tvc:dxy','iceus:dxy'])marketMap.set(key,'dxy');
 function resolveMarket(value){const key=marketMap.get(value.toLowerCase());if(!key)throw Error('No exact historical feed for '+value+'; choose an available instrument or supply licensed candles.');return key;}
 function inspect(source){
       var mask=source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,function(x){return ' '.repeat(x.length);});
-      if(/\b(?:volume|vwma|vwap|obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
+      if(/\b(?:obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
       if(/\bastraea_htf_(?:\d+|array)\b/.test(mask))throw Error('Reserved internal higher timeframe identifier.');
 
       var calls=[],cache=new Map();
@@ -41,10 +41,13 @@ function inspect(source){
         calls.push([match.index,names.lastIndex,arrayCall?'astraea_htf_array('+cache.get(key).name+')':cache.get(key).name]);
       }
 
-return {calls,cache};}
+return {calls,cache,needsVolume:/\b(?:volume|vwma|vwap)\b/i.test(mask)};}
 function requirements(source,baseSec){return Array.from(inspect(source).cache.values()).filter(x=>x.array||x.symbol||(baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
 function prepare(source,bars,parser,baseSec,external){
-var {calls,cache}=inspect(source),series=Object.create(null);
+var {calls,cache,needsVolume}=inspect(source),series=Object.create(null);
+if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume<0)||!bars.some(b=>b.volume>0))){
+  throw Error('Volume data is unavailable or incomplete for this series. Select candles with reported volume.');
+}
 if(!calls.length)return {source,bars};
       if(!baseSec)baseSec=bars.reduce(function(a,b,i){return i?Math.min(a,b.time-bars[i-1].time):a;},Infinity);
       for(var spec of cache.values()){

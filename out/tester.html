@@ -1236,8 +1236,8 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-mission-control.js?v=e17d2c32e7" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
-<script src="/assets/ms-script.js?v=9be9481f9e"></script>
-<script src="/assets/astraea-htf.js?v=5229397697"></script>
+<script src="/assets/ms-script.js?v=671b58da5e"></script>
+<script src="/assets/astraea-htf.js?v=a40ee86c36"></script>
 <script src="/assets/cp-strategy.js?v=b68848df70"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/cp-quant-schema.js?v=d4a931f62e"></script>
@@ -1328,7 +1328,7 @@ plot(ta.sma(close, 21))</textarea>
       if (!r.ok) throw new Error('The candles could not be read (' + r.status + '). Try again in a moment.');
       return r.json();
     }).then(function (j) {
-      return (j.bars || []).map(function (b) { return { time: b.time > 1e12 ? Math.floor(b.time / 1000) : b.time, open: +b.open, high: +b.high, low: +b.low, close: +b.close }; })
+      return (j.bars || []).map(function (b) { return { time: b.time > 1e12 ? Math.floor(b.time / 1000) : b.time, open: +b.open, high: +b.high, low: +b.low, close: +b.close, volume: Number.isFinite(b.volume)&&b.volume>=0 ? b.volume : undefined }; })
         .filter(function (b) { return Number.isFinite(b.open) && Number.isFinite(b.close); });
     });
   }
@@ -1750,7 +1750,7 @@ async function auditSignals(run,bars,options={}){
     if(!source.trim())throw Error('Enter Pine source first.');if(source.length>1000000)throw Error('Local execution supports up to 1,000,000 characters. Your editor text is unchanged.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
-    if(/\b(?:volume\b|strategy\.risk\.)/.test(code))throw Error('Volume and unsupported advanced settings require additional simulator support.');
+    if(/\bstrategy\.risk\./.test(code))throw Error('Advanced risk settings require additional simulator support.');
     var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
     var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external);
     var mode=execution||pineExecutionOptions();if(mode.librarySources?.__invalidDependencyJSON)throw Error('Pine library dependencies must be valid JSON mapping exact versions to source strings.');var data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,baseSec:baseSec,scriptFirst:mode.scriptFirst,executionModel:mode.executionModel,pointValue:mode.pointValue,mintick:mode.mintick,quantityStep:mode.quantityStep,magnifierSec:mode.magnifierSec,magnifierBars:external&&external['self:'+mode.magnifierSec],librarySources:mode.librarySources,externalSeries:prepared.externalSeries});
