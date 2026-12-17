@@ -73,7 +73,7 @@ async function current(env, deps, tok) {
   if (tok.u === 'owner') return same(A.OWNER_HASH) ? account('owner') : null;
   if (!A.KEY_RE.test(tok.u)) return null;
   const users = deps.users || await A.userList(deps), R = users[tok.u];
-  return R && /^[0-9a-f]{64}$/.test(String(R.hash)) && same(R.hash) ? account(tok.u, R) : null;
+  return R && /^[0-9a-f]{64}$/.test(String(R.hash)) && same(R.hash) && (!Number.isSafeInteger(R.passwordChangedAt)||tok.iat>=R.passwordChangedAt) ? account(tok.u, R) : null;
 }
 
 function cookieOf(req) { const m = String((req.headers && req.headers.cookie) || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`)); try { return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } }
