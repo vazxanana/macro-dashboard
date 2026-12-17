@@ -753,14 +753,14 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
 /* The companion itself floats without a card, label or button chrome. */
 #hyperionPanel{position:fixed;left:18px;right:auto;bottom:20px;z-index:2147483000;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:10px;pointer-events:none}
-#hyperionPanel #hyperionPet{display:grid;place-items:center;width:195px;height:195px;min-width:0;min-height:0;padding:0;margin:0;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;gap:0;pointer-events:auto;transition:transform .2s ease}
+#hyperionPanel #hyperionPet{display:grid;place-items:center;width:98px;height:98px;min-width:0;min-height:0;padding:0;margin:0;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;gap:0;pointer-events:auto;transition:transform .2s ease}
 #hyperionPanel #hyperionPet:hover{background:transparent!important;box-shadow:none!important;transform:translateY(-3px) scale(1.07)}
 #hyperionPanel #hyperionPet:focus-visible{outline:2px solid var(--pet-accent);outline-offset:3px}
-#hyperionPanel .hyperion-hole{width:190px;height:190px;filter:drop-shadow(0 5px 10px #0007)}
+#hyperionPanel .hyperion-hole{width:95px;height:95px;filter:drop-shadow(0 5px 10px #0007)}
 #hyperionPanel .pet-copy,#hyperionPanel .pet-open,#hyperionPanel .pet-signal{display:none!important}
 #hyperionPanel[data-working=true] .hyperion-hole{filter:drop-shadow(0 0 9px var(--pet-soft))}
 #hyperionConsole{position:static;pointer-events:auto;max-height:min(76vh,calc(100dvh - 124px))}
-@media(max-width:600px){#hyperionPanel{left:10px;right:auto;bottom:12px}#hyperionPanel #hyperionPet{width:145px;height:145px}#hyperionPanel .hyperion-hole{width:140px;height:140px}#hyperionConsole{max-height:calc(100dvh - 185px)}}
+@media(max-width:600px){#hyperionPanel{left:10px;right:auto;bottom:12px}#hyperionPanel #hyperionPet{width:73px;height:73px}#hyperionPanel .hyperion-hole{width:70px;height:70px}#hyperionConsole{max-height:calc(100dvh - 185px)}}
 #multiChartGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
 #multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{grid-template-columns:minmax(0,var(--compare-split,50%)) minmax(0,1fr);align-items:start}
 #multiChartGrid[data-count="3"] #priceDesk{grid-row:span 2;align-self:stretch}
@@ -825,8 +825,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #hyperionConsole #petRepairCode{min-height:140px}
 #hyperionConsole .pet-debug-open{align-self:flex-start;color:var(--pet-accent);font-size:11px}
 
-#hyperionPanel #hyperionConsole{max-height:min(720px,calc(100dvh - 235px))}
-@media(max-width:600px){#hyperionPanel #hyperionConsole{max-height:calc(100dvh - 185px)}}
+#hyperionPanel #hyperionConsole{max-height:min(720px,calc(100dvh - 138px))}
+@media(max-width:600px){#hyperionPanel #hyperionConsole{max-height:calc(100dvh - 113px)}}
 
 /* Quantum energy core: real remaining allowance drives the segmented orbital charge. */
 #aiAllowance .ai-energy-core{--energy:#65e4d4;display:grid;place-items:center;flex:none;width:35px;height:35px;position:relative;color:var(--energy)}
@@ -845,7 +845,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #aiAllowance .ai-allowance-text b{font-variant-numeric:tabular-nums;letter-spacing:.015em}
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
-<link rel="stylesheet" href="/assets/companion.css?v=8c3a635c7a"><script src="/assets/companion-avatar.js?v=67cb37ec99" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=547898ed27"><script src="/assets/companion-avatar.js?v=b3ade778c7" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
