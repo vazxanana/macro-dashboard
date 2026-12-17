@@ -1,0 +1,37 @@
+/* Astral profile halo. The photo stays still; only the outer energy rotates. */
+@property --mx-aura-angle { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+html:root body header.top :is(.mx-me .me-av,#ms-me-av){
+ --mx-aura-angle:0deg; width:40px;height:40px;box-sizing:border-box;aspect-ratio:1;
+ border-radius:50%;padding:2px;flex:none;overflow:hidden;
+ background:conic-gradient(from var(--mx-aura-angle),#6963db,#b1e8ff,#edf1ff,#8260e9,#384f9a,#6963db)!important;
+ box-shadow:0 0 0 1px #b0a2ff44,0 0 10px #9577ff55,0 0 18px #6ecaff22!important;
+ animation:mxAuraOrbit 7s linear infinite;
+ transition:box-shadow .22s ease;
+}
+html:root body header.top :is(.mx-me:hover .me-av,#ms-me>summary:hover #ms-me-av){
+ box-shadow:0 0 0 2px #c5afff88,0 0 13px #aa8affbb,0 0 24px #65caff66!important;
+}
+@keyframes mxAuraOrbit{to{--mx-aura-angle:360deg}}
+@media(max-width:700px){html:root body header.top :is(.mx-me .me-av,#ms-me-av){width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){html:root body header.top :is(.mx-me .me-av,#ms-me-av){animation:none;transition:none}}
+/* Keep legacy controls available to scripts and the command palette, but out of the visual header. */
+html:root body header.top .brand #ms-mk-btn,
+html:root body header.top #ms-hdr-open,
+html:root body header.top .top-actions>#ms-focus-btn,
+html:root body header.top .top-actions>#ms-alerts,
+html:root body #v-home .tj-conn{display:none!important}
+/* Reclaim the width previously used by the chart selector and result pill. */
+html:root:not([data-view=charts]):not(.mk-sheet) body header.top .brand>div:has(>#ms-mk){display:none}
+html:root.mk-sheet body header.top #ms-mk{display:block}
+html:root body header.top #ms-me-av{margin:3px}
+html:root body #tj-strip:has(>.tj-conn:only-child){display:none!important}
+@media(min-width:1180px){
+ header.top nav.hdr-sw[data-mx-grouped]>.mx-nested-item{display:none!important}
+ header.top nav.hdr-sw .mx-group-toggle{font:inherit;color:inherit;background:transparent;border:0;padding:0 7px;min-height:32px;cursor:pointer;border-radius:6px;flex:none}
+ header.top nav.hdr-sw .mx-group-toggle:hover{background:var(--au-surface-2)}
+}
+.mx-header-pop{position:fixed;z-index:10000;min-width:180px;padding:6px;display:grid;gap:3px;background:var(--au-surface,var(--panel));border:1px solid var(--au-line-strong,var(--line));box-shadow:0 12px 32px #0005;border-radius:10px;max-width:calc(100vw - 16px)}
+.mx-header-pop[hidden]{display:none!important}
+.mx-header-pop a{display:block;padding:10px 12px;text-decoration:none;color:var(--au-ink,var(--ink));font:600 13px/1.4 system-ui,sans-serif;border-radius:6px}
+.mx-header-pop a:hover,.mx-header-pop a:focus-visible{background:var(--au-surface-2,var(--panel-raised));outline:1px solid var(--au-accent,var(--accent))}
+
