@@ -170,8 +170,8 @@
     function effStop(c) { if (c.sl != null) return c.sl; var ex = exOf(c); if (ex) { if (ex.stop != null) return ex.stop; if (ex.loss != null) return c.entry - c.dir * ex.loss * BR.MT; } return c.safe; }
     function effLimit(c) { if (c.tp != null) return c.tp; var ex = exOf(c); if (ex) { if (ex.limit != null) return ex.limit; if (ex.profit != null) return c.entry + c.dir * ex.profit * BR.MT; } return null; }
     function feeFor(px,qty){if(!BR.fee)return 0;if(BR.feeType==='strategy.commission.cash_per_contract')return BR.fee*qty;if(BR.feeType==='strategy.commission.cash_per_order')return BR.fee;return Math.abs(px*qty*opts.pointValue)*BR.fee/100;}
-    function closeAt(px, why, amount, ex, stop, target) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
-      if(why!=='target'&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;BR.net+=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
+    function closeAt(px, why, amount, ex, stop, target, noSlip) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
+      if(why!=='target'&&!noSlip&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;BR.net+=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
       BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, exitId:ex?ex.id:null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: B[c.i].time, t1: B[BR.bar].time });
       c.qty-=qty;if(c.qty<=1e-10){BR.lots=BR.lots.filter(l=>l!==c);BR.cur=null;for(var [id,x] of BR.pineExitOrders){if(x.states)x.states.delete(c.ticket);if((x.from===c.id||x.from==='*')&&!BR.lots.some(l=>x.from===l.id||x.from==='*'))BR.pineExitOrders.delete(id);}}
     }
@@ -195,7 +195,8 @@
       if(BR.cur&&BR.cur.ticket===c.ticket&&!opts.scriptFirst&&opts.maxBars>0&&BR.bar-c.i+1>=opts.maxBars)closeAt(b.close,'time');
     }
     function openAt(o, px) {
-      if (BR.cur && BR.cur.dir === o.dir && BR.lots.length>=BR.pyramiding) return 0;
+      if(o.netting&&BR.cur&&BR.cur.dir!==o.dir){var left=o.qty||BR.qty;for(var lot of BR.lots.slice()){if(left<=1e-10)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(px,'order',amount,null,undefined,undefined,o.limit!=null);left-=amount;}BR.cur=BR.lots[0]||null;if(left<=1e-10)return 0;o=Object.assign({},o,{qty:left});}
+      if(BR.cur&&BR.cur.dir===o.dir&&BR.lots.length>=(o.netting?100:BR.pyramiding))return 0;
       var rawPx=px;
       if(o.limit==null&&BR.slipTicks)px+=o.dir*BR.slipTicks*BR.MT;
       var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: !opts.scriptFirst && a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
@@ -322,7 +323,7 @@
     function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
       switch (name) {
         case 'entry': case 'order': { if (!w) return null; var d = dirOf(a(1, 'direction')); if (!d) throw fail('strategy.' + name + ' needs strategy.long or strategy.short', c.ln);
-          if(name==='order')throw fail('strategy.order netting is not supported yet; use strategy.entry for entry orders',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));BR.pend.push({t:'entry',id,dir:d,qty,limit,stop,activated:!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
+          var oca=a(6,'oca_type','strategy.oca.none');if(oca!=='strategy.oca.none'&&oca!=null)throw fail('Order OCA groups are not supported yet',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));BR.pend.push({t:'entry',id,dir:d,qty,limit,stop,netting:name==='order',activated:!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
         case 'exit': { if (!w) return null; var from=a(1,'from_entry'),id=String(a(0,'id')),key=JSON.stringify([from||'*',id]),old=BR.pineExitOrders.get(key),qty=num(a(2,'qty')),percent=num(a(3,'qty_percent')),offset=num(a(10,'trail_offset')),trailPrice=num(a(8,'trail_price')),trailPoints=num(a(9,'trail_points'));
           if(offset!=null&&(!(offset>0)||(trailPrice==null&&trailPoints==null)))throw fail('Trailing exit requires a positive offset and an activation price or points',c.ln);
           if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid exit quantity',c.ln);
