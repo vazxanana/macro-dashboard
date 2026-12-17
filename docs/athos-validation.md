@@ -41,3 +41,41 @@ unattended Python execution, deploy a separate unprivileged origin or a
 network-disabled isolated service with no account credentials, CPU/memory
 limits, output caps, and destructive security tests. Do not enable automatic
 execution of newly generated or repaired Python in the current worker.
+
+## Release-candidate checks (17 December 2026)
+
+The Cloudflare response for the existing Python worker now carries its own
+restricted CSP. Real Chromium checks a denied application-origin fetch,
+50,000-candle execution, timeout and cancellation. The pinned CDN and
+same-origin storage remain accessible; this is defense in depth only.
+The initial opaque-origin blob module experiment failed to start in Chromium.
+The replacement `node scripts/athos-opaque-runtime.cjs` tests a dedicated
+cross-origin frame and module worker on separate loopback hosts, seeded
+application IndexedDB/CacheStorage and cookie isolation, blocked
+application-origin fetch, then actual Pyodide signals. It is not yet wired
+into the app. Production requires a separately controlled origin that never
+serves application cookies, credentials, API routes or private storage. A passing prototype is not a
+claim of production isolation or a hard memory limit. The CDN is still
+allowlisted; use a separate no-credentials, network-disabled execution
+service before allowing unattended untrusted code.
+
+From a trusted local environment with separately budget-capped test
+credentials and model variables already configured, run:
+`ATHOS_LIVE_PROBE=yes node scripts/athos-live-provider-probe.cjs`.
+The script uses synthetic prompts and an ephemeral ledger, tests each
+configured endpoint, and injects a synthetic HTTP 429 on the primary
+before making a real secondary request. It does not prove live provider
+rate-limit behavior, or the deployed Worker configuration. Do not copy
+production credentials into GitHub or log them.
+
+For external parity, run
+`node scripts/athos-platform-parity.cjs aureum.json tradingview.json ctrader.json`.
+Each document contains platform, candlesSha256, strategySha256, settings
+(symbol, timeframe, timezone, from, to, initialBalance, commission, spread,
+slippage, fillModel, currency, positionSizing), and trades (entryTime,
+exitTime in UTC epoch milliseconds, side long/short, entryPrice, exitPrice,
+quantity, netPnl). Hash the independently normalized shared candle file and
+strategy specification. Match trade chronology, fill rules and units
+before comparing. Do not use generated reference exports as evidence.
+The comparator checks matching metadata, fills, quantity and PnL;
+external platform execution still requires genuine reference results.

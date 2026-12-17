@@ -10,6 +10,51 @@
   var scriptSource = root.document && root.document.currentScript && root.document.currentScript.src || '';
   var stamp = /[?&]v=([0-9a-f]{10})(?:&|$)/.exec(scriptSource);
   if (stamp) workerPath += '?v=' + stamp[1];
+
+  // Production uses the dedicated workers.dev origin, never a same-origin
+  // fallback. Keep the local reviewed-code runner for offline development.
+  var SANDBOX = 'https://aureum-python-sandbox.meridianx-cloudflare.workers.dev';
+  var deployed = root.location && ['aureumdesk.co.uk','www.aureumdesk.co.uk','aureum.meridianx-cloudflare.workers.dev'].indexOf(root.location.hostname) !== -1;
+  function isolatedWorker() {
+    var parentOrigin = root.location.origin;
+    if (!/^https:\/\//.test(parentOrigin) || new URL(SANDBOX).origin === parentOrigin) throw new Error('Invalid isolated Python origin.');
+    var frame = root.document.createElement('iframe'), closed = false, ready = false, sent = false, pending = null;
+    frame.hidden = true;
+    frame.title = 'Isolated Python execution';
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+    frame.referrerPolicy = 'no-referrer';
+    var proxy = { isolated:true, onmessage:null, onerror:null, onmessageerror:null,
+      postMessage:function(d) {
+        if (closed || sent || pending) throw new Error('Isolated Python worker already used.');
+        pending=d; deliver();
+      },
+      terminate:function() {
+        if (closed) return;
+        closed=true; pending=null; root.removeEventListener('message',receive);
+        frame.remove();
+      }
+    };
+    function deliver() {
+      if (closed || !ready || !pending) return;
+      var d=pending; pending=null; sent=true;
+      frame.contentWindow.postMessage(d,SANDBOX);
+    }
+    function receive(e) {
+      if (closed || e.origin!==SANDBOX || e.source!==frame.contentWindow) return;
+      var d=e.data;
+      if (!d || typeof d!=='object') return;
+      if (d.sandboxReady===true && !ready) {
+        ready=true;
+        try { deliver(); } catch(x) { if(proxy.onerror)proxy.onerror(x); }
+      } else if (sent && proxy.onmessage) proxy.onmessage({data:d});
+    }
+    root.addEventListener('message',receive);
+    frame.onerror=function(e){if(!closed&&proxy.onerror)proxy.onerror(e);};
+    frame.src=SANDBOX+'/frame?parent='+encodeURIComponent(parentOrigin);
+    try { root.document.body.appendChild(frame); }
+    catch(e) { proxy.terminate(); throw e; }
+    return proxy;
+  }
   function discardWorker() {
     var old = W; W = null;
     if (old) { try { old.terminate(); } catch (x) {} }
@@ -18,7 +63,7 @@
     var p = active;
     if (!p) return;
     active = null; clearTimeout(p.t); pendingBars -= p.bars.length;
-    if (reset) discardWorker();
+    if (reset || (W && W.isolated)) discardWorker();
     if (error) p.no(new Error(error)); else p.ok(data);
     pump();
   }
@@ -30,7 +75,7 @@
   }
   function worker() {
     if (W) return W;
-    var w = new Worker(workerPath, { type: 'module' }); W = w;
+    var w = deployed ? isolatedWorker() : new Worker(workerPath, { type: 'module' }); W = w;
     function fatal() {
       if (W !== w) return;
       if (active) finish('The Python worker stopped unexpectedly. Try again.', null, true);
