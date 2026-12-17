@@ -739,7 +739,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 @media(prefers-reduced-motion:reduce){#hyperionPanel[data-companion=saturn] .hyperion-hole,#hyperionPanel[data-companion=saturn] .hyperion-hole b{animation:none!important}}
 
 #multiChartGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
-#multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{grid-template-columns:minmax(0,var(--compare-split,50%)) minmax(0,1fr);align-items:start}
 #multiChartGrid[data-count="3"] #priceDesk{grid-row:span 2;align-self:stretch}
 #comparisonCharts{display:contents}#comparisonCharts[hidden]{display:none!important}
 #multiChartGrid .comparison-pane{min-width:0;border:1px solid #353535;border-radius:8px;background:#141415;padding:8px;overflow:hidden}
@@ -748,7 +748,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #multiChartGrid .comparison-controls input[type=number]{width:58px;min-width:0;padding:5px}#multiChartGrid .comparison-controls button{white-space:nowrap}#multiChartGrid .comparison-pane svg{display:block;width:100%;height:auto}
 #multiChartGrid .comparison-status{font-size:11px;color:#a9a9ad;margin:5px 0}
 .chart-layout-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap}
-.chart-layout-label select{width:auto;max-width:100%}
+.chart-layout-label select{width:auto;max-width:100%}.chart-layout-label input[type=range]{width:76px;min-width:0;accent-color:#b7a9d4}.chart-layout-label:has(input[hidden]){display:none}@media(max-width:850px){.chart-layout-label:has(#multiChartSplit){display:none}}
 @media(max-width:850px){#multiChartGrid[data-count]{grid-template-columns:minmax(0,1fr)}#multiChartGrid[data-count="3"] #priceDesk{grid-row:auto}}
 </style>
 </head>
@@ -846,7 +846,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
       </section>
       <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
-  <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><div class="chart-actions"><span class="chart-kicker">OHLC / SIMULATED FILLS</span><button class="btn small" id="chartSettings" type="button" aria-haspopup="dialog" title="Indicator and drawing settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg> Indicators &amp; tools</button><label class="chart-layout-label">Layout <select id="multiChartLayout" aria-label="Chart layout"><option value="1">1 chart</option><option value="2">2 charts</option><option value="3">3 charts</option><option value="4">4 charts</option></select></label><button class="btn small" id="chartFocus" type="button" aria-pressed="false">Focus chart</button></div></div>
+  <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><div class="chart-actions"><span class="chart-kicker">OHLC / SIMULATED FILLS</span><button class="btn small" id="chartSettings" type="button" aria-haspopup="dialog" title="Indicator and drawing settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg> Indicators &amp; tools</button><label class="chart-layout-label" title="Change comparison chart size">Width <input id="multiChartSplit" aria-label="Chart column width" type="range" min="30" max="70" value="50" hidden></label><label class="chart-layout-label">Layout <select id="multiChartLayout" aria-label="Chart layout"><option value="1">1 chart</option><option value="2">2 charts</option><option value="3">3 charts</option><option value="4">4 charts</option></select></label><button class="btn small" id="chartFocus" type="button" aria-pressed="false">Focus chart</button></div></div>
   <div class="chart-tool-strip" id="chartToolStrip" aria-label="Active chart tools"><span id="activeChartTools">Candles</span><div><button class="btn small" id="fibDraw" type="button" disabled>Draw Fibonacci</button><button class="btn small" id="fibClear" type="button" hidden>Clear anchors</button></div></div><p id="chartToolStatus" role="status" class="meta" hidden></p>
   <dialog id="chartToolDialog" aria-labelledby="chartToolTitle">
     <form id="chartToolForm">
@@ -2141,8 +2141,8 @@ async function auditSignals(run,bars,options={}){
   // Independent comparison panes use real closed candles; no change to the tested strategy.
   var comparePanes=[],comparisonRestoring=false;
   function compareKey(){return ME&&ME.account?'astraea:comparison:v1:'+ME.account.u:null;}
-  function saveComparisons(){if(comparisonRestoring||!compareKey())return;try{localStorage.setItem(compareKey(),JSON.stringify({count:comparePanes.length+1,panes:comparePanes.map(p=>({market:p.market.value,tf:p.tf.value,ma:p.ma.checked,maType:p.maType.value,period:p.period.value,fib:p.fib.checked,zoom:p.zoom.value}))}));}catch(e){}}
-  function restoreComparisons(){var v;try{v=JSON.parse(localStorage.getItem(compareKey())||'null');}catch(e){return;}if(!v||![1,2,3,4].includes(v.count)||!Array.isArray(v.panes))return;comparisonRestoring=true;try{$('#multiChartLayout').value=String(v.count);$('#multiChartLayout').onchange();comparePanes.forEach(function(p,i){var q=v.panes[i];if(!q)return;for(var k of ['market','tf','maType','zoom'])if(Array.from(p[k].options).some(o=>o.value===q[k]))p[k].value=q[k];p.period.value=Math.max(2,Math.min(500,Number(q.period)||20));p.ma.checked=q.ma===true;p.fib.checked=q.fib===true;p.button.click();});}finally{comparisonRestoring=false;}}
+  function saveComparisons(){if(comparisonRestoring||!compareKey())return;try{localStorage.setItem(compareKey(),JSON.stringify({count:comparePanes.length+1,split:Number($('#multiChartSplit').value),panes:comparePanes.map(p=>({market:p.market.value,tf:p.tf.value,ma:p.ma.checked,maType:p.maType.value,period:p.period.value,fib:p.fib.checked,zoom:p.zoom.value}))}));}catch(e){}}
+  function restoreComparisons(){var v;try{v=JSON.parse(localStorage.getItem(compareKey())||'null');}catch(e){return;}if(!v||![1,2,3,4].includes(v.count)||!Array.isArray(v.panes))return;comparisonRestoring=true;try{$('#multiChartSplit').value=Math.max(30,Math.min(70,Number(v.split)||50));$('#multiChartGrid').style.setProperty('--compare-split','calc('+$('#multiChartSplit').value+'% - 4px)');$('#multiChartLayout').value=String(v.count);$('#multiChartLayout').onchange();comparePanes.forEach(function(p,i){var q=v.panes[i];if(!q)return;for(var k of ['market','tf','maType','zoom'])if(Array.from(p[k].options).some(o=>o.value===q[k]))p[k].value=q[k];p.period.value=Math.max(2,Math.min(500,Number(q.period)||20));p.ma.checked=q.ma===true;p.fib.checked=q.fib===true;p.button.click();});}finally{comparisonRestoring=false;}}
   function compareCutoff(){var c=$('#deskCursor');return chartData&&chartData.bars&&chartData.bars[+c.value]?chartData.bars[+c.value].time+(ST.TF_SEC[chartData.frame]||3600):Math.floor(Date.now()/1000);}
   function drawComparison(p){
     if(!p.bars)return;
@@ -2178,7 +2178,8 @@ async function auditSignals(run,bars,options={}){
     p.plot.addEventListener('pointerleave',function(){showCompareCursor(null);});
     $('#comparisonCharts').append(root);return p;
   }
-  $('#multiChartLayout').onchange=function(){var n=Number(this.value);if(![1,2,3,4].includes(n))return;$('#multiChartGrid').dataset.count=String(n);$('#comparisonCharts').hidden=n===1;
+  $('#multiChartSplit').oninput=function(){$('#multiChartGrid').style.setProperty('--compare-split','calc('+this.value+'% - 4px)');};$('#multiChartSplit').onchange=saveComparisons;
+  $('#multiChartLayout').onchange=function(){var n=Number(this.value);if(![1,2,3,4].includes(n))return;$('#multiChartGrid').dataset.count=String(n);$('#comparisonCharts').hidden=n===1;$('#multiChartSplit').hidden=n===1;
     while(comparePanes.length>n-1){var p=comparePanes.pop();p.epoch++;p.root.remove();}
     while(comparePanes.length<n-1){var p=makeComparison(comparePanes.length+2);comparePanes.push(p);if(!comparisonRestoring)p.button.click();}
     saveComparisons();redrawChart();
