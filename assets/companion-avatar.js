@@ -3,7 +3,12 @@
 'use strict';
 if(window.AureumCompanionAvatar)return;
 let uid=0;
+function moon(){
+ const id='acv'+(++uid),dots=Array.from({length:12},(_,i)=>{const t=i*2.399963,r=37+(i%3)*4;return '<circle cx="'+(50+r*Math.cos(t)).toFixed(2)+'" cy="'+(50+r*Math.sin(t)).toFixed(2)+'" r="'+(.45+i%3*.2)+'" fill="#d4f5ff" opacity=".7"/>';}).join('');
+ return '<svg class="ac-vortex ac-moon" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><radialGradient id="'+id+'gl"><stop stop-color="#92dfff" stop-opacity=".4"/><stop offset="1" stop-color="#6dbaff" stop-opacity="0"/></radialGradient><linearGradient id="'+id+'lit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf2"/><stop offset=".52" stop-color="#c8ecff"/><stop offset="1" stop-color="#649bd2"/></linearGradient><clipPath id="'+id+'clip"><path d="M50 18 A32 32 0 0 1 50 82 L50 18Z"/></clipPath></defs><g class="ac-moon-orbit"><circle cx="50" cy="50" r="45" fill="url(#'+id+'gl)"/><ellipse cx="50" cy="50" rx="43" ry="24" transform="rotate(-28 50 50)" fill="none" stroke="#a7ddff" stroke-width=".65" stroke-dasharray="2 7" opacity=".6"/>'+dots+'</g><circle cx="50" cy="50" r="32" fill="#101b30" stroke="#506c91" stroke-width=".6"/><path d="M50 18 A32 32 0 0 1 50 82 L50 18Z" fill="url(#'+id+'lit)" stroke="#d7f4ff" stroke-width=".6"/><g clip-path="url(#'+id+'clip)" fill="#729bc5" opacity=".33"><circle cx="65" cy="30" r="6"/><circle cx="76" cy="57" r="8"/><circle cx="57" cy="70" r="4"/><circle cx="61" cy="46" r="3"/></g><g class="ac-eyes"><g class="ac-eye-left"><path d="M35 48 Q40 43 45 48 Q40 53 35 48Z" fill="#b9edff"/></g><g class="ac-eye-right"><path d="M55 48 Q60 43 65 48 Q60 53 55 48Z" fill="#162c4c"/></g><path d="M47 58 Q50 61 53 58" fill="none" stroke="#98c7ec" stroke-linecap="round"/></g></svg>';
+}
 function make(saturn){
+ if(saturn==='atassa')return moon();
  const id='acv'+(++uid),a=saturn?'#edf5ff':'#f4dcff',b=saturn?'#82adff':'#b36cff',c=saturn?'#4868bb':'#702bce',hot=saturn?'#b9f4ff':'#ff9df3';
  let trails='',stars='',dust='',filaments='',eddies='';
  const pt=(r,t)=>[(50+r*Math.cos(t)).toFixed(2),(50+r*Math.sin(t)).toFixed(2)].join(' ');
