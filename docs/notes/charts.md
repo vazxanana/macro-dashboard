@@ -1792,3 +1792,6 @@ shows recent activity. Ids and behaviour of every control are unchanged.
 - **Athos, round 2 (17 Dec 2026)**: the tab is in the address (`#tools`, `#challenge`, `#saved`, `#chart`, `#results`; Test / Setup has none), so a reload or a shared link
   reopens it (`urlSync`, `fromHash`); Ctrl or ⌘ + Enter runs the test on the Test tab; the stat cards pulse while a test reads candles (`aria-busy`);
   the trade list has All / Wins / Losses / Buys / Sells filters with a "Showing n of m" line. The smoke script opens the Test tab after a reload.
+- **Athos, round 3: more organised (17 Dec 2026, owner: "more organised")**: the Tools tab opens on a launcher of eight tiles (icon, name, one line) in
+  place of a bare list of folds; a tile (or the left menu's Tools list) opens that tool and closes the others (`openTool`, `[data-open]`). The Results card
+  starts with jump chips (Summary, Equity, Long and short, Trades; `wireJumps`).

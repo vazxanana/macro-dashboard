@@ -328,6 +328,17 @@
   .lab .tl button[hidden] { display: none; }
   .lab .kpis.busy .kpi .v, .lab .kpis.busy .kpi .pv { opacity: .35; }
   @media (prefers-reduced-motion: no-preference) { .lab .kpis.busy .kpi .v { animation: kpiPulse 1s ease-in-out infinite alternate; } @keyframes kpiPulse { from { opacity: .2; } to { opacity: .5; } } }
+
+  /* tools launcher and result jumps (17 Dec 2026, owner: "more organised") */
+  .lab .tt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 0 0 14px; }
+  .lab .tt-tile { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: auto auto; gap: 2px 10px; align-items: center; text-align: left; min-height: 64px; padding: 12px; border-radius: 12px; border: 1px solid var(--lab-line); background: var(--lab-tile); color: var(--lab-ink); cursor: pointer; }
+  .lab .tt-tile svg { grid-row: 1 / span 2; width: 34px; height: 34px; padding: 8px; border-radius: 9px; background: var(--lab-acc-soft); color: var(--lab-acc-hi); }
+  .lab .tt-tile b { font: 600 14px/1.25 var(--sans); } .lab .tt-tile small { color: var(--lab-dim); font: 400 12px/1.35 var(--sans); }
+  .lab .tt-tile:hover, .lab .tt-tile[aria-pressed="true"] { border-color: var(--lab-acc); }
+  .lab .tt-tile[aria-pressed="true"] { background: var(--lab-acc-soft); }
+  .lab .tt-tile:focus-visible { outline: 2px solid var(--lab-acc-hi); outline-offset: 2px; }
+  .lab .rj { margin: 4px 0 14px; }
+  .lab #out { scroll-margin-top: 16px; } .lab #out .card, .lab #trades { scroll-margin-top: 16px; }
 </style>
 </head>
 <body class="lab">
@@ -439,7 +450,8 @@
       </div>
       <section class="card" id="tools" data-tab="tools" hidden aria-label="Tools">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></i>Tools</h2>
-        <p class="meta">Extra ways to build and check a rule. Everything here feeds the same Setup and Results.</p>
+        <p class="meta">Extra ways to build and check a rule. Everything here feeds the same Setup and Results. Opening one tool closes the others.</p>
+        <div class="tt-grid" id="toolsGrid" role="group" aria-label="Choose a tool"><button type="button" class="tt-tile" data-open="ideaPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><b>Generate with AI</b><small>Describe a rule in words and get a draft to review.</small></button><button type="button" class="tt-tile" data-open="advanced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b>Execution settings</b><small>Entry type, trend filter, spreads and swaps.</small></button><button type="button" class="tt-tile" data-open="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><b>Discover strategies</b><small>Compare built-in rules and walk forward.</small></button><button type="button" class="tt-tile" data-open="openPython"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg><b>Python and combined rules</b><small>Write signals, combine rules, export code.</small></button><button type="button" class="tt-tile" data-open="optbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg><b>Optimise</b><small>Sweep two settings and rank the results.</small></button><button type="button" class="tt-tile" data-open="pineLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><b>Pine editor</b><small>Indicators and strategies in the Pine subset.</small></button><button type="button" class="tt-tile" data-open="indicatorEditor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M4 8l5 4 4-2 7 6"/></svg><b>Crossovers</b><small>Test an indicator crossover on the last candles.</small></button><button type="button" class="tt-tile" data-open="brokerLab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>cTrader ticks</b><small>Historical ticks and a comparison.</small></button></div>
         <details class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
           <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
@@ -942,6 +954,7 @@ plot(ta.sma(close, 21))</textarea>
       head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
       '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
+      '<div class="tf rj" role="group" aria-label="Jump within the results"><button type="button" data-go="top">Summary</button><button type="button" data-go="acc">Equity</button><button type="button" data-go="sides">Long and short</button><button type="button" data-go="trades">Trades</button></div>' +
       '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
       '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '<em>' + a.wins + ' won</em></b></div><div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + arrow(a.mean) + sgn(a.mean) + '<em>R</em></b></div>' +
       '<div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '<em>t ' + tx(a.t) + '</em></b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + '<em>R' + (A ? ' · ' + (A.maxDD * 100).toFixed(1) + '%' : '') + '</em></b></div></div>' +
@@ -1057,7 +1070,13 @@ plot(ta.sma(close, 21))</textarea>
     return {signals:signals,lines:lines};
   }
   var RUNS=[];
-  function wireTradeFilters(){
+  function wireJumps(){
+    var out=$('#out'); if(!out)return; var h=function(re){return [].slice.call(out.querySelectorAll('h2.ch')).filter(function(x){return re.test(x.textContent);})[0];};
+    out.querySelectorAll('.rj button').forEach(function(b){b.onclick=function(){
+      var t=b.dataset.go==='top'?out:b.dataset.go==='acc'?(h(/account against/)||{}).closest&&h(/account against/).closest('.card'):b.dataset.go==='sides'?(h(/Long, short/)||{}).closest&&h(/Long, short/).closest('.card'):$('#trades');
+      if(t)t.scrollIntoView({block:'start',behavior:'smooth'}); };});
+  }
+  function wireTradeFilters(){ wireJumps();
     var box=$('#trades'); if(!box)return; var rows=box.querySelectorAll('.tl button'), cnt=$('#tfCount');
     function apply(f){var n=0; rows.forEach(function(b){var show=f==='all'||b.dataset.dir===f||b.dataset.res===f; b.hidden=!show; if(show)n++;});
       box.querySelectorAll('.tf button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.f===f);});
@@ -1189,13 +1208,14 @@ plot(ta.sma(close, 21))</textarea>
     b.onkeydown=function(e){var k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(!k)return; var n=all[(i+k+all.length)%all.length]; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
   });
   document.querySelectorAll('#sub-test button').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
-  document.querySelectorAll('#sub-tools button[data-open]').forEach(function(btn){
-    btn.onclick=function(){
-      var el=document.getElementById(btn.dataset.open); if(!el)return;
-      for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
-      el.scrollIntoView({block:'start',behavior:'smooth'}); var sm=el.querySelector('summary'); if(sm)sm.focus({preventScroll:true});
-    };
-  });
+  function openTool(id){
+    var el=document.getElementById(id); if(!el)return;
+    var top=el.closest('#tools > details,#tools > .card'); document.querySelectorAll('#tools > details').forEach(function(d){if(d!==top)d.open=false;});
+    for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+    document.querySelectorAll('[data-open]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.open===id);});
+    el.scrollIntoView({block:'start',behavior:'smooth'}); var sm=el.querySelector('summary'); if(sm)sm.focus({preventScroll:true});
+  }
+  document.querySelectorAll('[data-open]').forEach(function(btn){btn.onclick=function(){openTool(btn.dataset.open);};});
   var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test','results'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved']};
   function fromHash(){var h=(location.hash||'').slice(1), m=HASH[h]; if(m){athosGo(m[0],m[1],true);var el=document.getElementById(h); if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true; el.scrollIntoView({block:'start'});}}}
   window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
