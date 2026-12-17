@@ -43,7 +43,7 @@ const clean = (users) => {
     if (!/^[0-9a-f]{64}$/.test(String(u.hash || '')) || !['viewer', 'reviewer'].includes(u.role)) return null;
     // flags and per-member permissions (owner, 8 Nov): ict false | 'read' | 'write' (true = write), ct, mcp, and perms { key: bool | ict value }
     const ict = u.ict === 'read' ? 'read' : u.ict ? true : null, perms = cleanPerms(u.perms); if (u.perms && !perms) return null;
-    out[k] = { name: String(u.name || k).slice(0, 24), role: u.role, hash: u.hash, ...(ict ? { ict } : {}), ...(u.ct ? { ct: true } : {}), ...(u.mcp ? { mcp: true } : {}), ...(perms ? { perms } : {}), ...(u.disabled ? { disabled: true } : {}), ...(EMAIL_RE.test(String(u.email || '')) ? { email: String(u.email).toLowerCase() } : {}) };
+    out[k] = { name: String(u.name || k).slice(0, 24), role: u.role, hash: u.hash, ...(ict ? { ict } : {}), ...(u.ct ? { ct: true } : {}), ...(u.mcp ? { mcp: true } : {}), ...(perms ? { perms } : {}), ...(u.disabled ? { disabled: true } : {}), ...(Number.isSafeInteger(u.passwordChangedAt)&&u.passwordChangedAt>0?{passwordChangedAt:u.passwordChangedAt}:{}), ...(EMAIL_RE.test(String(u.email || '')) ? { email: String(u.email).toLowerCase() } : {}) };
   }
   if (Object.keys(out).length > 200) return null;
   return out;
@@ -59,8 +59,8 @@ function withHashes(posted, stored, builtIns = A.builtInUsers()) {
     if (pw != null) { if (typeof pw !== 'string' || pw.trim().length < 4 || pw.length > 200) return { error: 'Use a password of at least 4 characters' }; h = A.sha(pw.trim()); fresh.add(k); }
     else h = (stored && stored[k] && stored[k].hash) || (builtIns[k] && builtIns[k].hash) || null;
     if (!h) return { error: `No password set for ${k}` };
-    delete rest.email; const email = stored && stored[k] && stored[k].email;   // the page never sends an email; the stored one stays
-    out[k] = { ...rest, hash: h, ...(email ? { email } : {}) };
+    delete rest.email; delete rest.passwordChangedAt; const changedAt=stored?.[k]?.passwordChangedAt; const email = stored && stored[k] && stored[k].email;   // the page never sends an email; the stored one stays
+    out[k] = { ...rest, hash: h, ...(email ? { email } : {}), ...(Number.isSafeInteger(changedAt)?{passwordChangedAt:changedAt}:{}) };
   }
   // a new password must be unique: not the owner's, not another live account's (built-ins included)
   const live = { ...builtIns, ...out }; for (const k of Object.keys(live)) if (live[k] && live[k].disabled) delete live[k];
