@@ -680,7 +680,7 @@
   };
   function run(lang, code, bars, opts) {
     if (typeof code !== 'string' || !code.trim()) throw fail('Write some code first');
-    if (code.length > 20000) throw fail('The script is too long (20,000 characters at most)');
+    if (code.length > 1000000) throw fail('The script is too long (1,000,000 characters at most)');
     var B = (bars || []).filter(function (b) { return b && isNum(b.open) && isNum(b.high) && isNum(b.low) && isNum(b.close); });
     if (B.length < 5) throw fail('No candles to run on yet');
     var r; if (lang === 'mql' && /\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code) && !(opts && opts.strategy)) opts = Object.assign({ atrN: 14, stopK: 1.5, maxBars: 0 }, opts || {}, { strategy: true });

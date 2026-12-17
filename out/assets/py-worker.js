@@ -61,7 +61,7 @@ self.onmessage = async (e) => {
   busy = true;
   let py, globals;
   try {
-    if (typeof d.code !== 'string' || d.code.length > 20000 || !Array.isArray(d.bars) || d.bars.length < 2 || d.bars.length > 50000)
+    if (typeof d.code !== 'string' || d.code.length > 1000000 || !Array.isArray(d.bars) || d.bars.length < 2 || d.bars.length > 50000)
       throw new Error('Python received invalid or oversized inputs.');
     if (!runtime) runtime = loadPyodide({ indexURL: INDEX }).catch(() => { runtime = null; throw new Error('The Python runtime could not load. Check the connection and try again.'); });
     py = await runtime;
