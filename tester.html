@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/assets/mx-page.css">
 <style>.hdr-sw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}.hdr-sw a{display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:999px;text-decoration:none;color:var(--ink-dim);font:600 13px/1 var(--sans)}.hdr-sw a.on{color:var(--ink);background:var(--panel-raised)}</style>
 <link rel="stylesheet" href="/assets/aureum-mark.css">
+<script>(function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();</script>
 <style id="lab-css">
   /* The lab's look (21 Dec 2026, the owner's reference image): soft grey, one dark slate accent, round icon chips, large radii,
      hatched remainders, dashed comparison lines. Tokens first; dark under the media query and data-theme. */
@@ -484,6 +485,30 @@
     .lab .ibtn { width: 44px; height: 44px; } .lab .tf button, .lab .rn, .lab .at-sub button, .lab .btn.small, .lab #dlCsv { min-height: 44px; }
     .lab input[type="file"] { min-height: 44px; padding: 10px 0; } .lab .fl input, .lab .fl select, .lab .btn { min-height: 44px; }
   }
+  /* Aureum look (17 Dec 2026, owner: "improve the design and layout of Kayros, he must follow the same design as the Aureum"): the page
+     takes the site's tokens (assets/soft.css loads after this block): the Desk's light-by-default haze ground, translucent cards with
+     hairlines, the indigo accent, Inter. Every lab token is mapped to an --au-* token, so the theme and the contrast rules come from
+     the site and not from this page. */
+  html:root:root:root { --lab-bg: var(--au-bg); --lab-frame: transparent; --lab-card: var(--au-surface); --lab-tile: var(--au-surface-2); --lab-ink: var(--au-ink); --lab-dim: var(--au-ink-2);
+    --lab-line: var(--au-line-strong); --lab-acc: var(--au-primary); --lab-acc-hi: var(--au-accent); --lab-acc-soft: var(--lm-tint-2, rgba(67,82,196,.16)); --lab-acc-ink: var(--au-on-primary);
+    --lab-up: var(--au-gain); --lab-dn: var(--au-loss); --lab-warn: var(--au-warn); --lab-hatch: var(--au-line-strong); --lab-bar: var(--au-ink-2);
+    --lab-shadow: var(--au-shadow); --accent: var(--au-primary); --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html:root body.lab { background: var(--au-bg); background-image: var(--soft-wash, none); background-attachment: fixed; font-family: var(--sans); }
+  html:root body.lab .frame { background: transparent; }
+  html:root body.lab .frame::before { display: none; }
+  html:root:root body.lab .btn.go, html:root:root body.lab .btn.pri { background: var(--au-primary); color: var(--au-on-primary); border-color: transparent; }
+  html:root:root body.lab .btn.go:hover:not(:disabled), html:root:root body.lab .btn.pri:hover:not(:disabled) { background: color-mix(in srgb, var(--au-primary) 88%, var(--au-ink)); }
+  html:root:root body.lab .btn.go:disabled { opacity: .55; }
+  html:root body.lab :is(.performance, #candles, #studio, .card, .panel) { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--au-shadow); }
+  /* the header is the site's switch: a pill with the places named, the current one raised (as on the Macro desk and the Edge lab) */
+  html:root body.lab .places { gap: 2px; padding: 3px; border-radius: 999px; background: var(--au-surface); border: 1px solid var(--au-line-strong); }
+  html:root body.lab .places a { height: 32px; min-width: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: transparent; box-shadow: none; color: var(--au-ink-2); font: 600 13px/1 var(--sans); }
+  html:root body.lab .places a.on { background: var(--au-surface-2); color: var(--au-ink); padding: 0 14px 0 12px; box-shadow: inset 0 0 0 1px var(--au-line); }
+  html:root body.lab .places a:hover:not(.on) { color: var(--au-ink); background: var(--lm-tint, transparent); }
+  @media (min-width: 900px) { html:root body.lab .places a .t { display: inline; } }
+  @media (max-width: 899px) { html:root body.lab .places a { height: 36px; min-width: 36px; } }
+  @media (pointer: coarse) { html:root body.lab .places a { height: 44px; min-width: 44px; } }
+  html:root body.lab .lab-top { background: var(--soft-glass, var(--au-surface)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 </style>
 </head>
 <body class="lab">
@@ -491,7 +516,7 @@
 <header class="lab-top">
   <a class="lab-brand" href="/"><img src="/assets/aureum-mark.svg" alt="" width="28" height="28">Aureum</a>
   <nav class="places" aria-label="Places">
-    <a href="/" title="Desk" aria-label="Desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span class="t">Desk</span></a><a href="/macro-desk" title="Macro desk" aria-label="Macro desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span class="t">Macro</span></a><a href="/pro" title="Charts" aria-label="Charts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4v16M17 4v16"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="6" width="4" height="9" rx="1"/></svg><span class="t">Charts</span></a><a href="/tester" class="on" aria-current="page" title="Lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span class="t">Lab</span></a>
+    <a href="/" title="Desk" aria-label="Desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span class="t">Desk</span></a><a href="/macro-desk" title="Macro desk" aria-label="Macro desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span class="t">Macro</span></a><a href="/pro" title="Charts" aria-label="Charts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4v16M17 4v16"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="6" width="4" height="9" rx="1"/></svg><span class="t">Charts</span></a><a href="/tester" class="on" aria-current="page" title="Lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span class="t">Kayros</span></a>
   </nav>
 </header>
 <main class="tt" id="tt">
@@ -521,8 +546,8 @@
       </nav>
     </div>
     <p class="lead" id="lead" data-tab="test" role="status"></p>
-    <div class="note-bar stale-bar" id="staleBar" data-tab="test" role="status" hidden><b>Out of date.</b><span>Setup has changed since this result.</span><button type="button" class="btn small" id="staleRun">Run again</button></div>
-    <div class="note-bar err-bar" id="runErr" data-tab="test" role="alert" hidden><b>The test could not run.</b><span id="runErrMsg"></span><span class="meta">The last good result is still shown below.</span><button type="button" class="btn small" id="runRetry">Try again</button></div>
+    <div class="note-bar stale-bar" id="staleBar" role="status" hidden><b>Out of date.</b><span>Setup has changed since this result.</span><button type="button" class="btn small" id="staleRun">Run again</button></div>
+    <div class="note-bar err-bar" id="runErr" role="alert" hidden><b>The test could not run.</b><span id="runErrMsg"></span><span class="meta">The last good result is still shown below.</span><button type="button" class="btn small" id="runRetry">Try again</button></div>
     <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-ret"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-win"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-pf"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div><div class="kpi" id="k-dd"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Worst fall</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv"></div></div></section>
     <p class="asof" id="asof" data-tab="test"></p>
     <section class="runs" id="runs" data-tab="test" aria-label="Recent runs"><h2>Recent runs</h2><div class="rl" id="runList"></div></section>
@@ -568,7 +593,7 @@
         </div>
         </fieldset>
         <div class="run-main">
-        <button class="btn go" id="run" type="button">Run the test</button>
+        <button class="btn go pri" id="run" type="button">Run the test</button>
           <button class="btn" id="cancelPythonRun" type="button" hidden>Cancel Python test</button>
            <p class="meta">Your settings will stay here while you review <a href="#out">Results</a>.</p>
         </div>
@@ -611,7 +636,7 @@
           <button class="btn" id="draft" type="button" disabled>Generate draft</button>
           <button class="btn" id="discard" type="button" hidden>Discard</button>
           <p class="meta" id="preview" role="status"></p>
-          <button class="btn go" id="applyDraft" type="button" hidden>Apply to setup</button>
+          <button class="btn go pri" id="applyDraft" type="button" hidden>Apply to setup</button>
           <details class="work-section" id="aiCodePanel"><summary>AI code assistant</summary>
             <p class="meta">Server AI drafts code for review, not automatic execution. Do not include credentials or personal data. Existing source is shared only with explicit approval.</p>
             <div class="row2"><label class="fl">Operation<select id="aiOperation"><option value="generate">Generate</option><option value="modify">Modify</option><option value="debug">Debug</option><option value="convert">Convert</option><option value="review">Review</option></select></label>
@@ -802,6 +827,7 @@ plot(ta.sma(close, 21))</textarea>
 <footer class="sbar" id="sbar" role="status" aria-label="Run status"><span class="dot" aria-hidden="true"></span><span id="sbState">Ready</span><span class="sep" aria-hidden="true"></span><span id="sbSeries">No test yet</span><span class="sep" aria-hidden="true"></span><span id="sbData">no data loaded</span><span class="sp"></span><span id="sbRun"></span><span class="sep" aria-hidden="true"></span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</footer>
 </main>
 </div>
+<link rel="stylesheet" href="/assets/soft.css">
 <script src="/assets/ms-script.js"></script>
 <script src="/assets/cp-strategy.js"></script>
 <script src="/assets/cp-quant-schema.js"></script>

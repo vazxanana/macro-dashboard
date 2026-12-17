@@ -6433,7 +6433,8 @@ html[data-deny~="charts"] #v-home .hz-hero { grid-template-columns: minmax(0, 1f
 .hz-fl a:hover, .hz-fl button:hover { background: var(--au-surface-2); }
 html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-on); }
 .hz-none { grid-column: 1 / -1; margin: 0; padding: 26px; border-radius: 24px; border: 1px dashed var(--au-line-strong); color: var(--au-ink-2); }
-@media (min-width: 1180px) and (max-width: 1799px) { html:root body.hz-one #ms-hdr-open { display: none !important; } }   /* the open trades are on Home and Council; the header has no room for the pill */
+@media (min-width: 1180px) and (max-width: 1799px) { html:root body.hz-one #ms-hdr-open { display: none !important; } }
+@media (min-width: 1180px) and (max-width: 1799px) { html:root body header.top:has(nav.hdr-sw) #ms-hdr-open { display: none !important; } }   /* 17 Dec 2026: the tabbed header too (the pill ran over the switch's last places at 1462 px) */   /* the open trades are on Home and Council; the header has no room for the pill */
 /* 5 Dec 2026: from 1440 px the pill (with its shadow count and R, about 230 px) grew leftward under the centred nav; it waits for
    1800 px now, where 250 px are free between the nav and the header's buttons */
 @media (min-width: 1180px) and (max-width: 1699px) { html:root body nav.hdr-sw.hz-on > a.hdr-x { display: none !important; } }   /* Live and Profile: in the account menu; the header has room for them from 1700 px */
