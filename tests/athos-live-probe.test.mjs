@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {probe,handle}=require('../api/_tester-live-probe.js');
 const guard=require('../api/_guard.js');
-const env={TESTER_GEMINI_API_KEY:'fake-gemini-key',TESTER_GEMINI_MODEL:'test-model',testernvidia:'fake-nvidia-key',TESTER_NVIDIA_MODEL:'test-model',CRON_SECRET:'operator-test-secret'};
+const env={TESTER_GEMINI_API_KEY:'fake-gemini-key',TESTER_GEMINI_MODEL:'test-model',testernvidia:'fake-nvidia-key',TESTER_NVIDIA_MODEL:'test-model',ATHOS_PROBE_TOKEN:'operator-test-secret',ATHOS_PROBE_EXPIRES_MS:String(Date.now()+600000)};
 const response=()=>({setHeader(){},status(s){this.code=s;return this},json(x){this.data=x;return this}});
 test('fixed synthetic prompts are fresh, bounded, and use the shared ledger with real secondary routing',async()=>{
  const calls=[],store={};
@@ -27,7 +27,8 @@ test('operator probe is POST-only, authenticated, and rate limited',async()=>{
  guard._reset();
  const d={draftStore:{},complete:async()=>({text:'OK'})};
  const get=response();await handle({method:'GET',headers:{authorization:'Bearer operator-test-secret'}},get,env,d);assert.equal(get.code,405);
- const unauth=response();await handle({method:'POST',headers:{}},unauth,env,d);assert.equal(unauth.code,401);
+ const unauth=response();await handle({method:'POST',headers:{}},unauth,env,d);assert.equal(unauth.code,404);
+ const expired=response();await handle({method:'POST',headers:{authorization:'Bearer operator-test-secret'}},expired,{...env,ATHOS_PROBE_EXPIRES_MS:'1'},d);assert.equal(expired.code,404);
  const auth=response();await handle({method:'POST',headers:{authorization:'Bearer operator-test-secret'}},auth,env,d);assert.equal(auth.code,200);
  const repeat=response();await handle({method:'POST',headers:{authorization:'Bearer operator-test-secret'}},repeat,env,d);assert.equal(repeat.code,429);
  guard._reset();
