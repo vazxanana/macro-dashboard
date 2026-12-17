@@ -50,6 +50,26 @@ for(const width of [1366,390]){
  const q=s=>page.locator(s);
  const T=n=>q('#tab-'+n).click(), V=n=>width===390?q('#sub-test [data-sub="'+n+'"]').click():Promise.resolve(), TS=async()=>{await T('test');await V('setup')};
  await q('#run').waitFor();
+ // Workspace navigation, grouped tools, and accessible live search preserve the form.
+ const initialMarket=await q('#mkt').inputValue();
+ await T('tools');
+ assert.equal(await q('#workspaceView').textContent(),'Research and development');
+ assert.equal(await q('#toolsGrid .tool-group').count(),3);
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),8);
+ await q('#toolSearch').fill('pine editor');
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),1);
+ assert.equal(await q('#toolsGrid .tool-group:visible').count(),1);
+ assert.match(await q('#toolSearchStatus').textContent(),/1 tool available/);
+ await q('#toolSearch').fill('unmatched tool xyz');
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),0);
+ assert.match(await q('#toolSearchStatus').textContent(),/No matching tools/);
+ await q('#toolSearch').fill('');
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),8);
+ await TS();
+ assert.equal(await q('#workspaceView').textContent(),'Backtest workspace');
+ assert.equal(await q('#mkt').inputValue(),initialMarket);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+
  if(width===1366){
    await T('saved');
    const legacy=q('#saved').getByText('Legacy strategy',{exact:true}).locator('../..');
