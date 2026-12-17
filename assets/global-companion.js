@@ -27,7 +27,7 @@ async function start(){
  function message(role,value,remember=true){const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false));
- function context(){let data={page:pages[route]||'Aureum workspace',route,capabilities:['page navigation','conversation']};try{const adapter=window.AureumPageCompanion;if(adapter)data={...data,...adapter.context(),route};}catch{}ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');return data;}
+ function context(){let data={page:pages[route]||'Aureum workspace',route,capabilities:['page navigation','conversation','inspect approved visible page data']};try{const adapter=window.AureumPageCompanion;if(adapter)data={...data,...adapter.context(),route};const vision=window.AureumPageContext?.read();if(vision){data.visiblePage=vision;data.capabilities=[...data.capabilities,...vision.availableActions];}}catch{}ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'')+' · Page awareness on';return data;}
  function toggle(on){panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));if(on){context();input.focus({preventScroll:true});}}
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  for(const [label,cmd] of [['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
@@ -37,7 +37,7 @@ async function start(){
   if(/^(?:done|status|finished)[?!. ]*$/i.test(q)){message('assistant',lastTask||'No verified task has completed on this page.');return;}
   working(true);status.textContent='Planning…';
   try{
-   const p=await api({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:context(),recent,lastTask}).slice(0,3500)});
+   const scene=context();if(/^(?:what (?:can you|do you) see|look at (?:this|the) page|inspect (?:this|the) page|describe (?:this|the) page)[?!. ]*$/i.test(q)){const fields=scene.visiblePage?.fields||{};const info=Object.entries(fields).map(([k,v])=>k+': '+v);if(scene.market)info.unshift('Market: '+scene.market);if(scene.frame)info.push('Timeframe: '+scene.frame);if(scene.chartSummary)info.push('Chart: '+JSON.stringify(scene.chartSummary));lastTask='Current page: '+scene.page+(info.length?'\n'+info.join('\n'):'\nNo additional approved visible data is available here.')+'\nAvailable actions: '+scene.capabilities.join(', ');message('assistant',lastTask);status.textContent='Ready';moods?.outcome('success');return;}const payload={activePage:scene,recent:recent.slice(-2).map(x=>({role:x.role,text:x.text.slice(0,240)})),lastTask:lastTask.slice(0,240)};if(JSON.stringify(payload).length>3500)delete payload.recent;const p=await api({action:'hyperionPlan',prompt:q,context:JSON.stringify(payload).slice(0,3500)});
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
    // Actual action outcomes, not the model's claimed results, are authoritative.
    if(p.reply)message('assistant',p.reply);
@@ -50,7 +50,7 @@ async function start(){
      lastTask='Opening '+a.route+'.';message('assistant',lastTask);location.assign(a.route);return;
     }
     const adapter=window.AureumPageCompanion;
-    const result=adapter?await adapter.execute(a):null;
+    const result=a.type==='pageControl'?await window.AureumPageContext?.execute(a):adapter?await adapter.execute(a):null;
     if(typeof result==='string'){lastTask=result;message('assistant',result);context();}
     else unsupported.push(a.type);
    }
