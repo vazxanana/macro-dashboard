@@ -34,7 +34,8 @@ test('the lab’s look (21 Dec 2026, the owner’s reference): tokens for light 
   assert.match(page, /<style id="lab-css">/); assert.match(page, /:root\[data-theme="dark"\] \{ --lab-bg:/); assert.match(page, /<body class="lab">/);
   // 17 Dec 2026: the header is the site's own switch (the same markup as the Edge lab), not icon places
   assert.match(page, /<nav class="hdr-sw" data-mx-members hidden aria-label="Site sections">/);
-  for (const n of ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Profile']) assert.match(page, new RegExp('<span>' + n + '</span>'), n);
+  for (const n of ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade']) assert.match(page, new RegExp('<span>' + n + '</span>'), n);
+  assert.match(page, /<a class="lab-me" href="\/#profile"/, 'the member\'s photo is the way to the profile'); assert.doesNotMatch(page, /<span>Profile<\/span>/);
   assert.match(page, /<header class="lab-top">/); assert.doesNotMatch(page, /<header class="mx-top"/);
   assert.match(page, /function gauge\(p, label\)/); assert.match(page, /id="dlRep" type="button" title="Download the report \(HTML\)" aria-label="Download the report \(HTML\)"/);
   assert.match(page, /var tx = function \(v\) \{/, 'a huge t reads "over 999"');

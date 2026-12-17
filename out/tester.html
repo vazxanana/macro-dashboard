@@ -529,6 +529,49 @@
     html:root body.lab .runs { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     html:root body.lab .runs h2 { margin: 0; font-size: 12px; }
   }
+  /* controls: one set, as on Charts Pro: 36 px fields with a hairline and a soft well, a ring in the member's colour on focus, a drawn chevron on
+     selects, no spinners on numbers, buttons that lift and press, segmented choices, drawn sliders (44 px with a finger, below) */
+  html:root body.lab { --k-fld: color-mix(in srgb, var(--au-ink) 3.5%, var(--au-surface)); --k-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%237d8399' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E"); accent-color: var(--au-primary); }
+  html:root body.lab :is(.fl input, .fl select, textarea, input[type="text"], input[type="number"], input[type="search"]):not([type="range"]):not([type="file"]) { min-height: 36px !important; padding: 0 12px !important; border-radius: 10px !important; border: 1px solid var(--au-line-strong) !important; background: var(--k-fld) !important; color: var(--au-ink) !important; font-size: 13.5px !important; box-shadow: inset 0 1px 2px color-mix(in srgb, var(--au-ink) 5%, transparent); transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
+  html:root body.lab textarea { padding: 9px 12px !important; line-height: 1.5; }
+  html:root body.lab :is(.fl input, .fl select, textarea):hover { border-color: color-mix(in srgb, var(--au-ink) 28%, transparent) !important; }
+  html:root body.lab :is(.fl input, .fl select, textarea, input[type="text"], input[type="number"]):focus { outline: none !important; border-color: var(--au-primary) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--au-primary) 22%, transparent) !important; }
+  html:root body.lab .fl select:not([type="range"]):not([type="file"]) { -webkit-appearance: none; appearance: none; padding-right: 32px !important; background: var(--k-fld) var(--k-chev) no-repeat right 11px center / 12px !important; cursor: pointer; }
+  html:root body.lab input[type="number"] { -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; } html:root body.lab input[type="number"]::-webkit-outer-spin-button, html:root body.lab input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  html:root body.lab .fl > span { font: 600 12px/1.2 var(--sans); color: var(--au-ink-2); letter-spacing: .01em; margin-bottom: 6px; }
+  html:root body.lab .btn { min-height: 36px; padding: 0 16px; border-radius: 10px !important; font: 600 13px/1 var(--sans); border: 1px solid var(--au-line-strong); background: color-mix(in srgb, var(--au-ink) 4%, var(--au-surface)); color: var(--au-ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--au-ink) 8%, transparent); transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .12s ease; }
+  html:root body.lab .btn:hover:not(:disabled):not(.pri) { background: color-mix(in srgb, var(--au-ink) 9%, var(--au-surface)); border-color: color-mix(in srgb, var(--au-ink) 26%, transparent); }
+  html:root body.lab .btn:active:not(:disabled) { transform: translateY(1px) scale(.99); box-shadow: none; }
+  html:root body.lab .btn:focus-visible, html:root body.lab .ibtn:focus-visible, html:root body.lab :is(.tf) button:focus-visible { outline: 2px solid var(--au-primary); outline-offset: 2px; }
+  html:root body.lab .btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+  html:root body.lab .btn.go.pri, html:root body.lab .btn.pri { min-height: 40px; border-color: transparent; box-shadow: 0 8px 20px -10px var(--au-primary), inset 0 1px 0 rgba(255,255,255,.18); }
+  html:root body.lab .btn.small { min-height: 30px; padding: 0 12px; font-size: 12.5px; border-radius: 8px !important; }
+  html:root body.lab .ibtn { border-radius: 10px; border: 0; background: var(--au-primary); color: var(--au-on-primary); box-shadow: 0 6px 14px -8px var(--au-primary); transition: filter .15s ease, transform .12s ease; }
+  html:root body.lab .ibtn:hover { filter: brightness(1.08); } html:root body.lab .ibtn:active { transform: scale(.96); }
+  html:root body.lab .tf.rj { padding: 0; background: none; border: 0; gap: 6px; flex-wrap: wrap; }
+  html:root body.lab .tf.rj button { border: 1px solid var(--au-line-strong) !important; border-radius: 999px !important; background: color-mix(in srgb, var(--au-ink) 4%, var(--au-surface)) !important; min-height: 32px; padding: 0 14px; color: var(--au-ink); }
+  html:root body.lab .tf.rj button:hover { background: color-mix(in srgb, var(--au-ink) 9%, var(--au-surface)) !important; }
+  html:root body.lab .tf { gap: 2px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--au-ink) 5%, transparent); border: 1px solid var(--au-line); }
+  html:root body.lab :is(.tf) button { border-radius: 9px !important; border: 0 !important; background: transparent !important; min-height: 30px; padding: 0 12px; font: 600 12.5px/1 var(--sans); color: var(--au-ink-2); transition: background-color .15s ease, color .15s ease, box-shadow .15s ease; }
+  html:root body.lab :is(.tf) button:hover { color: var(--au-ink); }
+  html:root body.lab :is(.tf) button:is([aria-pressed="true"], [aria-selected="true"], .on, .act) { background: var(--au-surface) !important; color: var(--au-ink); box-shadow: 0 1px 3px color-mix(in srgb, var(--au-ink) 18%, transparent), inset 0 0 0 1px var(--au-line); }
+  html:root body.lab input[type="range"] { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; cursor: pointer; }
+  html:root body.lab input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--au-ink) 14%, transparent); }
+  html:root body.lab input[type="range"]::-moz-range-track { height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--au-ink) 14%, transparent); }
+  html:root body.lab input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6.5px; border-radius: 50%; background: var(--au-primary); border: 3px solid var(--au-surface); box-shadow: 0 1px 4px color-mix(in srgb, var(--au-ink) 40%, transparent); transition: transform .12s ease; }
+  html:root body.lab input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--au-primary); border: 3px solid var(--au-surface); box-shadow: 0 1px 4px color-mix(in srgb, var(--au-ink) 40%, transparent); }
+  html:root body.lab input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.12); }
+  html:root body.lab input[type="range"]:focus-visible { outline: none; } html:root body.lab input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--au-primary) 28%, transparent); }
+  @media (pointer: coarse) { html:root body.lab :is(.fl input, .fl select, textarea):not([type="range"]), html:root body.lab .btn { min-height: 44px !important; } }
+  @media (prefers-reduced-motion: reduce) { html:root body.lab :is(.btn, .ibtn, .fl input, .fl select, .tf button) { transition: none; } html:root body.lab .btn:active:not(:disabled) { transform: none; } }
+  /* the header: the brand at the left, the site's switch in the middle (as on the Desk), the member's photo at the right (their profile) */
+  html:root body.lab .lab-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
+  html:root body.lab .lab-top .hdr-sw { justify-self: center; margin: 0; }
+  html:root body.lab .lab-me { justify-self: end; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; text-decoration: none; background: var(--au-primary); color: var(--au-on-primary); font: 700 15px/1 var(--sans); border: 2px solid var(--au-surface); box-shadow: 0 0 0 1px var(--au-line-strong), 0 4px 12px -6px var(--au-primary); transition: box-shadow .15s ease, transform .12s ease; }
+  html:root body.lab .lab-me:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--au-primary) 30%, transparent), 0 4px 12px -6px var(--au-primary); } html:root body.lab .lab-me:active { transform: scale(.96); }
+  html:root body.lab .lab-me:focus-visible { outline: 2px solid var(--au-primary); outline-offset: 3px; }
+  html:root body.lab .lab-me img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  @media (pointer: coarse) { html:root body.lab .lab-me { width: 44px; height: 44px; } }
   html:root body.lab .lab-top { background: var(--soft-glass, var(--au-surface)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
@@ -549,7 +592,8 @@
 <div class="frame">
 <header class="lab-top">
   <a class="lab-brand" href="/"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28">Aureum</a>
-  <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
+  <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+  <a class="lab-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts"><span id="labMe" aria-hidden="true"></span></a>
 </header>
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
@@ -2417,6 +2461,12 @@ async function auditSignals(run,bars,options={}){
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill();
+(function () { var el = document.getElementById('labMe'); if (!el) return;
+  fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { var u = m && m.account && m.account.u; if (u && !el.firstChild) el.textContent = String(u).charAt(0).toUpperCase(); }).catch(function () {});
+  fetch('/api/profile', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (p) { var u = p && p.photo;
+    if (typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)) { var i = new Image(); i.alt = ''; i.src = u; el.textContent = ''; el.appendChild(i); }
+    else if (p && p.name) el.textContent = String(p.name).trim().charAt(0).toUpperCase(); }).catch(function () {});
+})();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return;
     return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
