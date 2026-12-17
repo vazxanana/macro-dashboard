@@ -967,7 +967,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <div class="row2"><label class="fl">Operation<select id="aiOperation"><option value="generate">Generate</option><option value="modify">Modify</option><option value="debug">Debug</option><option value="convert">Convert</option><option value="review">Review</option></select></label>
             <label class="fl">Target<select id="aiTarget"><option value="python:strategy">Python strategy</option><option value="python:indicator">Python indicator</option><option value="pine:strategy">Pine strategy</option><option value="pine:indicator">Pine indicator</option></select></label></div>
             <label class="fl">Instructions<textarea id="aiInstructions" rows="4"></textarea></label>
-            <label class="fl">Existing source (for edit, debug, convert, review)<textarea id="aiExisting" rows="5" spellcheck="false"></textarea></label>
+            <label class="fl">Existing source (for edit, debug, convert, review)<small class="meta">Paste full source without truncation. AI requests and server saves have separate size limits; use local editors for larger scripts.</small><textarea id="aiExisting" rows="5" spellcheck="false"></textarea></label>
             <button class="btn" type="button" id="aiReadPython">Copy Python editor</button><button class="btn" type="button" id="aiReadPine">Copy Pine editor</button>
             <label class="fl"><span><input type="checkbox" id="aiShare"> I agree to send the existing source to the configured AI provider.</span></label>
             <button class="btn" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button>
