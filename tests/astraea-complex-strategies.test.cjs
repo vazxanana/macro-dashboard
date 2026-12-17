@@ -158,3 +158,14 @@ test('OCA reduce decreases sibling quantity, including siblings carried into fut
  const source='strategy("OCA reduce",pyramiding=2)\nif bar_index == 20\n    strategy.order("B",strategy.long,qty=5,limit=97,oca_name="G",oca_type=strategy.oca.reduce)\n    strategy.order("A",strategy.long,qty=2,limit=99,oca_name="G",oca_type=strategy.oca.reduce)\n    strategy.exit("X","A",stop=90)\n    strategy.exit("Y","B",stop=90)\nplot(strategy.position_size)';
  const q=P.run('pine',source,B,{scriptFirst:true,pointValue:1});assert.equal(q.plots[0].v[22],5);assert.deepEqual(q.strategy.trades.map(t=>[t.id,t.qty]),[['A',2],['B',3]]);
 });
+
+test('cash and percent-of-equity default quantities respect verified point value and fill price',()=>{
+ const B=executionFixture({21:{open:102,high:103,low:101,close:102}});
+ const source=(type,value)=>'strategy("Sizing",initial_capital=10000,default_qty_type=strategy.'+type+',default_qty_value='+value+')\nif bar_index == 20\n    strategy.entry("L",strategy.long)\n    strategy.exit("X","L",stop=90)\nplot(strategy.position_size)';
+ for(const [type,value,cash] of [['cash',2040,2040],['percent_of_equity',20.4,2040]]){const q=P.run('pine',source(type,value),B,{scriptFirst:true,pointValue:2});assert.ok(Math.abs(q.plots[0].v[21]-cash/(102*2))<1e-10);}
+ assert.throws(()=>P.run('pine',source('cash',2040),B,{scriptFirst:true}),/verified contract point value/);
+});
+test('explicit entry quantity overrides the cash sizing default',()=>{
+ const B=executionFixture(),source='strategy("Override",default_qty_type=strategy.cash,default_qty_value=5000)\nif bar_index == 20\n    strategy.entry("L",strategy.long,qty=3)\n    strategy.exit("X","L",stop=90)\nplot(strategy.position_size)';
+ const q=P.run('pine',source,B,{scriptFirst:true,pointValue:2});assert.equal(q.plots[0].v[21],3);
+});
