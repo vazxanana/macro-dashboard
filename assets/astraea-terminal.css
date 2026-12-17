@@ -643,3 +643,87 @@ html:root body[data-astraea-native] #hyperionPanel[data-companion=hyperion][data
  html:root body[data-astraea-native] #app #kpis[aria-busy=true]{animation:none;background-image:none}
  html:root body[data-astraea-native] #hyperionPanel .ac-vortex *{animation:none!important}
 }
+
+/* ASTRAEA / ATLAS — information hierarchy and consistent workspace rails.
+   One primary task per surface. Existing theme, chart dimensions and controls stay intact. */
+html:root body[data-astraea-native] #app{
+ --atlas-gap:14px;--atlas-pad:16px;--atlas-radius:10px;--atlas-muted:var(--au-ink-2);
+}
+html:root body[data-astraea-native] #app .astraea-pagehead{
+ min-height:64px;align-items:center;gap:14px;padding-block:10px 13px;
+}
+html:root body[data-astraea-native] #app .terminal-heading{align-content:center;row-gap:5px}
+html:root body[data-astraea-native] #app .terminal-actions{gap:7px}
+html:root body[data-astraea-native] #app .terminal-actions .btn{min-height:38px}
+html:root body[data-astraea-native] #app .workspace-context{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 16px;align-items:center;padding:11px 14px!important;
+}
+html:root body[data-astraea-native] #app .context-info{min-width:0;gap:5px 7px}
+html:root body[data-astraea-native] #app .context-info>b{font-size:13px;font-weight:650}
+html:root body[data-astraea-native] #app .context-info .context-chip{border:0;background:var(--au-surface-2);padding:4px 8px}
+html:root body[data-astraea-native] #app #sub-test:not([hidden]){grid-column:1;grid-row:2;justify-self:start;gap:4px}
+html:root body[data-astraea-native] #app .context-actions{grid-column:2;grid-row:1/3;justify-content:flex-end;align-items:center;min-width:0}
+html:root body[data-astraea-native] #app .context-actions .btn{min-height:34px;padding-inline:11px}
+html:root body[data-astraea-native] #app .at-main :is(button,a){min-height:40px;padding-inline:9px;gap:9px}
+html:root body[data-astraea-native] #app .at-main button[aria-selected=true]{border-color:transparent!important}
+html:root body[data-astraea-native] #app .at-label{margin-bottom:9px}
+html:root body[data-astraea-native] #app .terminal-nav-foot{margin-top:20px}
+html:root body[data-astraea-native] #app .kpis{border-radius:var(--atlas-radius)!important}
+html:root body[data-astraea-native] #app .kpi{min-height:90px;padding:15px 16px}
+html:root body[data-astraea-native] #app .kpi .lb{font-size:11.5px;font-weight:600}
+html:root body[data-astraea-native] #app .kpi .pv{font-size:10.5px;line-height:1.45}
+html:root body[data-astraea-native] #app :is(#studio,#setup,#out,#strategies){border-radius:var(--atlas-radius)!important}
+html:root body[data-astraea-native] #app #studio{padding:var(--atlas-pad)}
+html:root body[data-astraea-native] #app #studio .deskTitle{align-items:flex-start;gap:12px}
+html:root body[data-astraea-native] #app .chart-actions{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+html:root body[data-astraea-native] #app #studio .chart-tool-strip{border:1px solid var(--au-line);border-radius:7px;padding:8px 10px;margin:0 0 10px;background:var(--au-surface-2)}
+html:root body[data-astraea-native] #app #setup{padding:var(--atlas-pad)}
+html:root body[data-astraea-native] #app #setup .ch{font-size:15px;letter-spacing:-.01em;margin-bottom:13px}
+html:root body[data-astraea-native] #app #setup .inspector-section>summary{font-size:12.5px;font-weight:650;line-height:1.4;min-height:40px;box-sizing:border-box}
+html:root body[data-astraea-native] #app #setup .inspector-section[open]>summary{color:var(--au-ink)}
+html:root body[data-astraea-native] #app #setup .setup-group{padding-bottom:14px}
+html:root body[data-astraea-native] #app #setup .fl>span{font-size:11.5px;line-height:1.45;margin-bottom:2px}
+html:root body[data-astraea-native] #app #setup .run-main{padding-top:14px}
+html:root body[data-astraea-native] #app #setup #run{min-height:43px}
+html:root body[data-astraea-native] #app .lab-results{gap:var(--atlas-gap)}
+html:root body[data-astraea-native] #app #out .rj{display:flex;flex-wrap:wrap;gap:4px;padding:7px 0;min-width:0}
+html:root body[data-astraea-native] #app #out .rj button{min-height:35px;padding-inline:10px}
+html:root body[data-astraea-native] #app #out .res .tile{min-width:0;overflow-wrap:anywhere}
+html:root body[data-astraea-native] #app #tools .research-directory{padding:13px 10px;border-radius:var(--atlas-radius)}
+html:root body[data-astraea-native] #app #tools .tool-intro{gap:8px}
+html:root body[data-astraea-native] #app #tools .tool-intro>.meta{line-height:1.55}
+html:root body[data-astraea-native] #app #toolsGrid .tool-group>h3{font-size:10.5px;letter-spacing:.055em;border-bottom:1px solid var(--au-line);padding:0 0 6px}
+html:root body[data-astraea-native] #app #toolsGrid .tt-tile{min-height:39px;padding:8px}
+html:root body[data-astraea-native] #app #toolsGrid .tt-tile b{font-size:12px;line-height:1.4}
+html:root body[data-astraea-native] #app #toolWorkArea>[data-tool-pane]:not([hidden]){padding:20px!important;border-radius:var(--atlas-radius)!important}
+html:root body[data-astraea-native] #app #toolWorkArea>details>summary{font-size:20px;letter-spacing:-.025em;padding-bottom:14px}
+html:root body[data-astraea-native] #app #toolWorkArea .setup-group{padding:16px}
+html:root body[data-astraea-native] #app #toolWorkArea .editor-toolbar{padding:12px 14px}
+html:root body[data-astraea-native] #app #saved>div{padding:14px 16px;gap:14px}
+html:root body[data-astraea-native] #app #saved>div>span:last-child{flex-wrap:wrap}
+@media(min-width:1100px){
+ html:root body[data-astraea-native] #app:not([hidden]){grid-template-columns:180px minmax(0,1fr);gap:var(--atlas-gap);padding-inline:18px}
+ html:root body[data-astraea-native] #app[data-sidebar=collapsed]{grid-template-columns:48px minmax(0,1fr)}
+ html:root body[data-astraea-native] #app[data-view=test] #athosGrid{gap:var(--atlas-gap)}
+ html:root body[data-astraea-native] #app #tools .research-workbench{grid-template-columns:210px minmax(0,1fr);gap:var(--atlas-gap)}
+ html:root body[data-astraea-native] #app #tools[data-focus=yes] .research-workbench{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:1600px){html:root body[data-astraea-native] #app:not([hidden]){grid-template-columns:192px minmax(0,1fr);padding-inline:24px}html:root body[data-astraea-native] #app[data-sidebar=collapsed]{grid-template-columns:48px minmax(0,1fr)}}
+@media(max-width:900px){html:root body[data-astraea-native] #app #tools .research-workbench{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+ html:root body[data-astraea-native] #app{--atlas-gap:10px;--atlas-pad:12px}
+ html:root body[data-astraea-native] #app .astraea-pagehead{min-height:0;gap:8px;padding-block:6px 8px}
+ html:root body[data-astraea-native] #app .terminal-actions{gap:5px;justify-content:flex-start}
+ html:root body[data-astraea-native] #app .terminal-actions .btn{min-height:36px;padding-inline:8px}
+ html:root body[data-astraea-native] #app .workspace-context{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px!important}
+ html:root body[data-astraea-native] #app #sub-test:not([hidden]){grid-row:auto;grid-column:1;width:100%}
+ html:root body[data-astraea-native] #app #sub-test button{flex:1;min-height:42px}
+ html:root body[data-astraea-native] #app .context-actions{grid-column:1;grid-row:auto;justify-content:stretch}
+ html:root body[data-astraea-native] #app .context-actions .btn{flex:1 1 auto;min-height:42px}
+ html:root body[data-astraea-native] #app .at-main :is(button,a){padding-inline:5px;gap:4px}
+ html:root body[data-astraea-native] #app .kpi{min-height:79px;padding:11px}
+ html:root body[data-astraea-native] #app #studio .deskTitle{gap:8px}
+ html:root body[data-astraea-native] #app #toolWorkArea>[data-tool-pane]:not([hidden]){padding:12px!important}
+ html:root body[data-astraea-native] #app #toolWorkArea .setup-group{padding:11px}
+ html:root body[data-astraea-native] #app #saved>div{padding:12px}
+}
