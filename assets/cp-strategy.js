@@ -396,7 +396,7 @@
     for(const [name,v] of Object.entries(values)) if(!Object.hasOwn(fields,name) || !Number.isFinite(v)) throw Error('Python settings changed. Run the grid again.');
     return code.replace(pyInputPattern,(line,indent,name,eq,old,tag)=>Object.hasOwn(values,name)?indent+name+eq+String(values[name])+tag:line);
   }
-  async function optimisePython(B, spec, axes, rank, code, evaluate, active=()=>true) {
+  async function optimisePython(B, spec, axes, rank, code, evaluate, active=()=>true,parallelism=1) {
     const inputs=axes.filter(x=>x.key.startsWith('p.'));
     const count=axes.reduce((n,a)=>n*a.values.length,1);
     if(!axes.length || axes.length>3 || !count || count>MAX_RUNS) throw Error('Choose 1 to 200 combinations.');
@@ -406,12 +406,21 @@
     for(const a of inputs) variants=variants.flatMap(p=>a.values.map(v=>({...p,[a.key.slice(2)]:v})));
     if(variants.length*train.length>2000000) throw Error('Reduce candles or Python inputs to stay under two million signal values.');
     const cache=new Map();
-    for(const values of variants){
-      if(!active()) throw Error('Settings changed. Run the grid again.');
-      const signals=await evaluate(pythonVariant(code,values),train);
-      if(!Array.isArray(signals)||signals.length!==train.length||signals.some(v=>![-1,0,1].includes(v))) throw Error('Python must return one -1, 0 or 1 per training candle.');
-      cache.set(JSON.stringify(values),signals);
+    let cursor=0,failure=null;
+    async function lane(){
+      while(!failure&&cursor<variants.length){
+        const values=variants[cursor++];
+        try{
+          if(!active())throw Error('Settings changed. Run the grid again.');
+          const signals=await evaluate(pythonVariant(code,values),train);
+          if(!active())throw Error('Settings changed. Run the grid again.');
+          if(!Array.isArray(signals)||signals.length!==train.length||signals.some(v=>![-1,0,1].includes(v)))throw Error('Python must return one -1, 0 or 1 per training candle.');
+          cache.set(JSON.stringify(values),signals);
+        }catch(e){failure=failure||e;}
+      }
     }
+    await Promise.all(Array.from({length:Math.max(1,Math.min(2,parallelism|0,variants.length))},lane));
+    if(failure)throw failure;
     if(!active()) throw Error('Settings changed. Run the grid again.');
     return optimise(B,{...spec,rule:'signals'},axes,rank,cache);
   }
@@ -783,7 +792,7 @@ def indicator(bars):
   if (typeof DedicatedWorkerGlobalScope !== 'undefined' && root instanceof DedicatedWorkerGlobalScope &&
       root.location.search.includes('discovery=1')) {
     root.onmessage = ({data}) => {
-      try { root.postMessage(data.mode==='grid'?optimise(data.bars,data.spec,data.axes,data.rank):(data.mode==='walk'?walkForward:discover)(data.bars,data.spec)); }
+      try { root.postMessage(data.mode==='grid'?optimise(data.bars,data.spec,data.axes,data.rank):data.mode==='suite'?{discovery:discover(data.bars,data.spec),validation:walkForward(data.bars,data.spec)}:(data.mode==='walk'?walkForward:discover)(data.bars,data.spec)); }
       catch { root.postMessage({error:'Unable to evaluate these candles.'}); }
     };
   }
