@@ -61,3 +61,12 @@ test('Pine v6 conditional declarations, tuple results and reassignment',()=>{
  const short=MS.run('pine',code,B.slice(0,5)).plots.map(p=>p.v);
  assert.deepEqual(short,q.map(v=>v.slice(0,5)));
 });
+
+test('Pine v6 loops return the last completed iteration, support break/continue and dynamic boundaries',()=>{
+ const B=bars(0,5,60);
+ const code='//@version=6\nindicator("Loops")\na = array.from(1,2,3,4,5)\ns = 0\nv = for [i,x] in a\n    if i == 1\n        continue\n    if i == 4\n        break\n    s += x\n    s\nlimit = 3\nz = for j = 0 to limit\n    limit := 1\n    j\nk = 0\nw = while k < 3\n    k += 1\n    k\nplot(v)\nplot(z)\nplot(w)';
+ const q=MS.run('pine',code,B).plots.map(p=>p.v);
+ assert.deepEqual(q,[B.map(()=>8),B.map(()=>1),B.map(()=>3)]);
+ assert.deepEqual(MS.run('pine',code.replace('version=6','version=5'),B).plots[1].v,B.map(()=>3));
+ assert.throws(()=>MS.run('pine','//@version=6\nindicator("Invalid")\nbreak\nplot(close)',B),/only valid inside a loop/);
+});
