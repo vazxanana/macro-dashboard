@@ -1806,3 +1806,9 @@ shows recent activity. Ids and behaviour of every control are unchanged.
 - **Athos, round 6: the first run (17 Dec 2026)**: the empty chart box is "Pick a starting point": four one-click presets (Gold 1 hour with two averages, Nasdaq 100 15 minutes with
   RSI, EUR/USD 1 hour with a breakout, Gold 15 minutes with a sweep) set the market, timeframe and rule, then run the test (`PRESETS`). Before the first run the series
   says "No test yet", the stat figures show only dashes, and the strip is hidden on a phone until a test has run (`.ran`).
+- **Athos, round 7: a quant terminal theme and the statistics a tester screen carries (17 Dec 2026, owner: "it must look like a real quant app", "mostly the design theme")**:
+  near-black ground (`--lab-bg #0C0C0D`, panels `#141415`), flat 8 px panels with a 42 px header bar and hairline rules, monospace figures (`--lab-mono`), a
+  34 px control height for a mouse (`pointer: fine`; 44 px stays for touch), square-ish 6 px controls, a status bar (`#sbar`: state, series, candles and dates, costs, risk, run time,
+  Ctrl + Enter). Results gained **Performance statistics** (`quantHtml`: total return, buy and hold, Sharpe and Sortino on daily account returns, annualised estimate and Calmar
+  only from three months of candles, volatility, worst fall in % and R, profit factor, expectancy, average win and loss, payoff, losing streak, average hold, time in the market),
+  a **drawdown from the high** chart and a **results by size (R)** histogram. Ratios that need ten days (or three months) show a dash and say why on hover.

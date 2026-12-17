@@ -380,6 +380,68 @@
   .lab #studio #priceDesk .start p { color: var(--lab-dim); }
   .lab #studio #priceDesk .start h3 { color: var(--lab-ink); }
   @media (max-width: 700px) { .lab .kpis:not(.ran) { display: none; } }
+
+  /* ===== Quant terminal theme (17 Dec 2026, owner: "it must look like a real quant app", "mostly the design theme") =====
+     Near-black ground, flat panels with a slim header bar and hairline rules, one orange accent, monospace figures, a denser grid for a mouse
+     (44 px targets stay for touch), small radii, a status bar. Tokens first; the structure and ids are unchanged. */
+  :root, :root[data-theme="light"], :root[data-theme="dark"] { --lab-bg: #0C0C0D; --lab-frame: #0C0C0D; --lab-card: #141415; --lab-tile: #1B1B1D; --lab-line: #262629; --lab-hatch: #2E2E32; --lab-bar: #5A5956; --lab-ink: #ECECEE; --lab-dim: #8E8E95;
+    --lab-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace; --lab-shadow: none; }
+  body.lab { background: var(--lab-bg); }
+  .lab .frame { max-width: none; margin: 0; border-radius: 0; background: var(--lab-bg); box-shadow: none; padding: 0 20px 0; min-height: 100vh; display: flex; flex-direction: column; }
+  .lab .lab-top { height: 52px; margin: 0 -20px; padding: 0 20px; border-bottom: 1px solid var(--lab-line); flex-wrap: nowrap; }
+  .lab .lab-brand { font-size: 15px; }
+  .lab .places a { height: 36px; min-width: 36px; border-radius: 6px; box-shadow: none; background: transparent; border-color: transparent; }
+  .lab .places a.on { background: var(--lab-tile); border-color: var(--lab-line); }
+  .lab main.tt { flex: 1; padding-top: 14px; }
+  .lab h1 { margin: 6px 0 2px; font-size: 22px; letter-spacing: -0.01em; }
+  .lab h1 b { font-size: 30px; font-weight: 700; margin-right: 0; letter-spacing: -0.02em; }
+  .lab .sub { margin: 0 0 14px; font-size: 13px; }
+  .lab .card { border-radius: 8px; box-shadow: none; padding: 16px; }
+  .lab .card .card { border-radius: 8px; }
+  .lab .card > .ch:first-child { margin: -16px -16px 14px; padding: 0 16px; height: 42px; border-bottom: 1px solid var(--lab-line); gap: 10px; font: 600 13px/1 var(--sans); letter-spacing: 0; color: var(--lab-ink); }
+  .lab .ch .chip { width: 22px; height: 22px; border: 0; border-radius: 0; background: none; color: var(--lab-dim); } .lab .ch .chip svg { width: 16px; height: 16px; }
+  .lab .ibtn { width: 30px; height: 30px; border-radius: 6px; } .lab .ibtn svg { width: 15px; height: 15px; }
+  .lab .kpis { border-radius: 8px; }
+  .lab .kpi { padding: 12px 16px; } .lab .kpi .v { font: 600 24px/1.2 var(--lab-mono); letter-spacing: -0.02em; } .lab .kpi .lb { font-size: 12px; } .lab .kpi .pv, .lab .kpi .dl { font-family: var(--lab-mono); font-size: 11px; }
+  .lab .lead { font-size: 14px; margin-bottom: 10px; }
+  .lab .at-main button, .lab .at-main a { border-radius: 6px; }
+  .lab .tt-tile, .lab .st-b, .lab .rn, .lab .tf button, .lab .at-sub button { border-radius: 6px; }
+  .lab .lab-steps, .lab .tile, .lab .runs .rn { border-radius: 8px; }
+  .lab table, .lab .tl, .lab .bar .r b, .lab .deskInfo, .lab #deskInfo, .lab .eq text, .lab .rn b, .lab .rn small, .lab .tile b { font-family: var(--lab-mono); }
+  .lab th, .lab td { font-size: 12.5px; } .lab table thead th { font-family: var(--sans); font-weight: 500; font-size: 12px; border-radius: 0; background: transparent; border-bottom: 1px solid var(--lab-line); }
+  .lab .tl button { font: 500 12.5px/1.5 var(--lab-mono); } .lab .tl button small { font-family: var(--sans); }
+  .lab #deskInfo { font-size: 11.5px; color: var(--lab-dim); }
+  .lab .fl input[type="number"], .lab .fl input[type="text"] { font-family: var(--lab-mono); }
+  @media (pointer: fine) {
+    .lab .fl input, .lab .fl select, .lab textarea { min-height: 34px; padding-block: 5px; border-radius: 6px !important; font-size: 13px; }
+    .lab .btn { min-height: 34px; border-radius: 6px; font-size: 13px; } .lab .btn.small, .lab #dlCsv { min-height: 30px; }
+    .lab .at-main button, .lab .at-main a { min-height: 38px; } .lab .at-sub button { min-height: 32px; }
+    .lab .tf button { min-height: 30px; padding: 0 12px; } .lab .rn { min-height: 40px; }
+    .lab #setup .fl { margin-bottom: 8px; } .lab #setup .setup-group { padding-top: 12px; }
+  }
+  .lab .btn.go, .lab .btn { border-radius: 6px; }
+  .lab #priceDesk svg rect[fill="#1B1B1B"] { fill: #141415; }
+  /* status bar */
+  .lab .sbar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 18px -20px 0; padding: 0 20px; min-height: 34px; border-top: 1px solid var(--lab-line); background: var(--lab-card); color: var(--lab-dim); font: 500 11.5px var(--lab-mono); }
+  .lab .sbar .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lab-up); } .lab .sbar.busy .dot { background: var(--lab-acc); }
+  .lab .sbar .sep { color: var(--lab-line); } .lab .sbar .sp { flex: 1; }
+  .lab .sbar kbd { font: 600 10.5px var(--lab-mono); padding: 1px 5px; border: 1px solid var(--lab-line); border-radius: 4px; background: var(--lab-tile); color: var(--lab-ink); }
+  @media (max-width: 700px) { .lab .frame { padding: 0 14px; } .lab .lab-top, .lab .sbar { margin-inline: -14px; padding-inline: 14px; } .lab .sbar kbd, .lab .sbar .sep:last-of-type { display: none; } .lab h1 b { font-size: 26px; } }
+
+  .lab .qgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
+  .lab .qg h3 { margin: 0 0 4px; font: 600 12px var(--sans); color: var(--lab-dim); }
+  .lab .qr { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--lab-line); font-size: 13px; }
+  .lab .qr span { color: var(--lab-dim); } .lab .qr b { font: 600 13px var(--lab-mono); color: var(--lab-ink); text-align: right; } .lab .qr b.up { color: var(--lab-up); } .lab .qr b.dn { color: var(--lab-dn); }
+  .lab .qrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .lab .qsvg { width: 100%; height: auto; display: block; font-family: var(--lab-mono); }
+  .lab #stats .ch .meta { margin: 0; font: 500 11.5px var(--lab-mono); }
+  .lab #stats { margin-top: 12px; }
+  @media (max-width: 1180px) { .lab .qgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .lab .qgrid, .lab .qrow { grid-template-columns: minmax(0, 1fr); } }
+  .lab .qgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab .qg:nth-child(1) { grid-column: 1; } .lab .qg:nth-child(2) { grid-column: 1; margin-top: 14px; } .lab .qg:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+  @media (max-width: 760px) { .lab .qgrid { grid-template-columns: minmax(0, 1fr); } .lab .qg:nth-child(n) { grid-column: 1; grid-row: auto; margin-top: 12px; } }
+  .lab .sbar .sep { font-size: 0; width: 1px; height: 14px; background: var(--lab-line); }
 </style>
 </head>
 <body class="lab">
@@ -644,6 +706,7 @@ plot(ta.sma(close, 21))</textarea>
       </section>
     </div>
   </div>
+<footer class="sbar" id="sbar" role="status" aria-label="Run status"><span class="dot" aria-hidden="true"></span><span id="sbState">Ready</span><span class="sep" aria-hidden="true">│</span><span id="sbSeries">No test yet</span><span class="sep" aria-hidden="true">│</span><span id="sbData">no data loaded</span><span class="sp"></span><span id="sbRun"></span><span class="sep" aria-hidden="true">│</span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</footer>
 </main>
 </div>
 <script src="/assets/ms-script.js"></script>
@@ -987,6 +1050,41 @@ plot(ta.sma(close, 21))</textarea>
     }catch(e){out.textContent=e.message;}
   };
   $('#limits').addEventListener('input',function(){ $('#challengeStatus').textContent=''; });
+  // Quant analytics (17 Dec 2026): figures a strategy-tester screen carries, all computed from the run's own trades and account curve.
+  function quantHtml(r){
+    var A=r.account, a=r.stats, T=r.trades, B=r.bars; if(!A||!T.length)return '';
+    var sec=(ST.TF_SEC&&ST.TF_SEC[r.frame])||3600, R=T.map(function(t){return t.R;}), d10=function(t){return day(t).slice(0,10);};
+    var sum=function(v){return v.reduce(function(p,c){return p+c;},0);}, avg=function(v){return v.length?sum(v)/v.length:null;};
+    var wins=R.filter(function(x){return x>0;}), loss=R.filter(function(x){return x<=0;}), aw=avg(wins), al=avg(loss), payoff=aw!=null&&al?aw/Math.abs(al):null;
+    var cw=0,cl=0,mw=0,ml=0; R.forEach(function(x){if(x>0){cw++;cl=0;}else{cl++;cw=0;} mw=Math.max(mw,cw); ml=Math.max(ml,cl);});
+    var inMkt=new Uint8Array(B.length); T.forEach(function(t){for(var k=t.i;k<=t.j&&k<B.length;k++)inMkt[k]=1;});
+    var expo=sum([].slice.call(inMkt))/B.length, hold=avg(T.map(function(t){return t.j-t.i;}));
+    var dur=function(sc){return sc<5400?Math.round(sc/60)+' min':sc<172800?(sc/3600).toFixed(1)+' h':(sc/86400).toFixed(1)+' d';};
+    var curve=A.curve, ci=0, eqAt=function(k){while(ci+1<curve.length&&curve[ci+1].x<=k)ci++; return 1+curve[ci].acc;};
+    var days=[], lastDay=null, lastEq=1; for(var k=0;k<B.length;k++){var d=Math.floor(B[k].time/86400), e=eqAt(k); if(d!==lastDay){if(lastDay!==null)days.push(lastEq); lastDay=d;} lastEq=e;} days.push(lastEq);
+    var rets=[]; for(var q=1;q<days.length;q++)rets.push(days[q]/days[q-1]-1);
+    var m=avg(rets)||0, sd=rets.length>1?Math.sqrt(sum(rets.map(function(c){return (c-m)*(c-m);}))/(rets.length-1)):0, dn=Math.sqrt(sum(rets.map(function(c){return c<0?c*c:0;}))/(rets.length||1));
+    var ok=rets.length>=10, sharpe=ok&&sd>0?m/sd*Math.sqrt(252):null, sortino=ok&&dn>0?m/dn*Math.sqrt(252):null, vol=ok?sd*Math.sqrt(252)*100:null;
+    var yrs=(r.t1-r.t0)/(365.25*86400), ann=yrs>=0.25?Math.pow(1+A.ret,1/yrs)-1:null, calmar=ann!=null&&A.maxDD>0?ann/A.maxDD:null;
+    var pc=function(v,dd){return v==null||!isFinite(v)?'–':sgn(v*100,dd==null?1:dd)+'%';}, cls=function(v){return v>0?'up':v<0?'dn':'';};
+    var row=function(l,v,c,t){return '<div class="qr"><span>'+l+'</span><b class="'+(c||'')+'"'+(t?' title="'+esc(t)+'"':'')+'>'+v+'</b></div>';};
+    var grp=function(t,rows){return '<div class="qg"><h3>'+t+'</h3>'+rows.join('')+'</div>';};
+    var stats='<section class="card" id="stats" aria-label="Performance statistics">'+head(IC.acc,'Performance statistics','<span class="meta">'+r.n.toLocaleString('en-GB')+' candles · '+rets.length+' days</span>')+'<div class="qgrid">'+
+      grp('Returns',[row('Total return',pc(A.ret),cls(A.ret)),row('Buy and hold',pc(A.bh),cls(A.bh)),row('Vs buy and hold',pc(A.ret-A.bh)+' pts',cls(A.ret-A.bh)),row('Annualised (est.)',pc(ann),cls(ann),ann==null?'Needs at least three months of candles':''),row('Sharpe ratio',fx(sharpe,2),'',ok?'Daily account returns, 252 days a year':'Needs at least ten days'),row('Sortino ratio',fx(sortino,2),'',ok?'Downside deviation only':'Needs at least ten days')])+
+      grp('Risk',[row('Worst fall (account)',A.maxDD?'−'+(A.maxDD*100).toFixed(1)+'%':'0.0%','dn'),row('Worst fall (R)',fx(a.maxDD,1)+' R','dn'),row('Calmar ratio',fx(calmar,2),'',calmar==null?'Needs three months and a fall':''),row('Volatility (a year)',vol==null?'–':vol.toFixed(1)+'%'),row('Worst trade',sgn(Math.min.apply(null,R),2)+' R','dn'),row('Losing streak',String(ml))])+
+      grp('Trades',[row('Trades',String(a.n)),row('Win rate',a.winRate==null?'–':Math.round(a.winRate*100)+'%'),row('Profit factor',fx(a.pf,2)),row('Expectancy',sgn(a.mean,2)+' R',cls(a.mean)),row('Avg win / loss',sgn(aw,2)+' / '+sgn(al,2)),row('Payoff ratio',fx(payoff,2)),row('Best trade',sgn(Math.max.apply(null,R),2)+' R','up'),row('Avg hold',hold==null?'–':dur(hold*sec),'',hold==null?'':fx(hold,1)+' candles'),row('In the market',(expo*100).toFixed(0)+'%')])+
+      '</div></section>';
+    var W=360,H=130,P=10,peak=1,pts=[],maxd=0; curve.forEach(function(c){var e=1+c.acc; if(e>peak)peak=e; var ddv=1-e/peak; if(ddv>maxd)maxd=ddv; pts.push([c.x,ddv]);});
+    var X=function(x){return (x/Math.max(1,B.length-1)*(W-2*P)+P).toFixed(1);}, Y=function(v){return (P+(maxd>0?v/maxd:0)*(H-2*P-14)).toFixed(1);};
+    var path='M'+X(0)+' '+Y(0); pts.forEach(function(q){path+=' H'+X(q[0])+' V'+Y(q[1]);}); path+=' H'+X(B.length-1);
+    var uw='<svg class="qsvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Drawdown from the account high: worst '+(maxd*100).toFixed(1)+' percent"><line x1="'+P+'" x2="'+(W-P)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#8E8E95" stroke-width=".6"/><path d="'+path+' V'+Y(0)+' Z" fill="rgba(255,90,74,.2)"/><path d="'+path+'" fill="none" stroke="#FF5A4A" stroke-width="1.5"/><text x="'+P+'" y="'+(H-3)+'" fill="#8E8E95" font-size="10">'+d10(r.t0)+'</text><text x="'+(W-P)+'" y="'+(H-3)+'" fill="#8E8E95" font-size="10" text-anchor="end">'+d10(r.t1)+'</text><text x="'+(W-P)+'" y="'+(Number(Y(maxd))-4)+'" fill="#FF5A4A" font-size="10.5" text-anchor="end">worst −'+(maxd*100).toFixed(1)+'%</text></svg>';
+    var lo=Math.floor(Math.min.apply(null,R)*2)/2, hi=Math.ceil(Math.max.apply(null,R)*2)/2; if(hi<=lo)hi=lo+.5; var nb=Math.round((hi-lo)/.5), cnt=new Array(nb).fill(0); R.forEach(function(x){var b=Math.min(nb-1,Math.floor((x-lo)/.5)); cnt[b]++;});
+    var mx=Math.max.apply(null,cnt), bw=(W-2*P)/nb, bars='';
+    cnt.forEach(function(c,b){var h=c/mx*(H-2*P-16), x=P+b*bw, c0=lo+b*.5, col=c0+.25>=0?'#21C81D':'#FF5A4A'; bars+='<rect x="'+(x+1).toFixed(1)+'" y="'+(H-P-14-h).toFixed(1)+'" width="'+Math.max(1,bw-2).toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+col+'" opacity=".85"><title>'+sgn(c0,1)+' to '+sgn(c0+.5,1)+' R: '+c+' trade'+(c===1?'':'s')+'</title></rect>';});
+    var mxp=P+((a.mean-lo)/(hi-lo))*(W-2*P);
+    var hist='<svg class="qsvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Results in R: '+wins.length+' wins and '+loss.length+' losses, average '+sgn(a.mean,2)+' R">'+bars+'<line x1="'+mxp.toFixed(1)+'" x2="'+mxp.toFixed(1)+'" y1="'+P+'" y2="'+(H-P-14)+'" stroke="#FCFCFC" stroke-dasharray="3 3" stroke-width="1"/><text x="'+(mxp+(mxp>W*0.6?-4:4)).toFixed(1)+'" y="'+(P+8)+'" text-anchor="'+(mxp>W*0.6?'end':'start')+'" fill="#ECECEE" font-size="10.5">mean '+sgn(a.mean,2)+' R</text><text x="'+P+'" y="'+(H-3)+'" fill="#8E8E95" font-size="10">'+sgn(lo,1)+' R</text><text x="'+(W-P)+'" y="'+(H-3)+'" fill="#8E8E95" font-size="10" text-anchor="end">'+sgn(hi,1)+' R</text></svg>';
+    return stats+'<div class="qrow"><section class="card" aria-label="Drawdown">'+head(IC.side,'Drawdown from the high')+uw+'<p class="meta">How far the account sat below its best close so far. Flat at the top means no fall.</p></section><section class="card" aria-label="Distribution of results">'+head(IC.tr,'Results by size (R)')+hist+'<p class="meta">Each bar counts trades in a half-R band. Green is a win, red a loss.</p></section></div>';
+  }
   function render(r) {
     $('#challengeStatus').textContent='';
     var pathRisk = ST.monte(r.trades.filter(function(t){return t.why!=='end';}).map(function(t){return t.R;}), 500, 12345);
@@ -999,7 +1097,7 @@ plot(ta.sma(close, 21))</textarea>
       head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
       '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
-      '<div class="tf rj" role="group" aria-label="Jump within the results"><button type="button" data-go="top">Summary</button><button type="button" data-go="acc">Equity</button><button type="button" data-go="sides">Long and short</button><button type="button" data-go="trades">Trades</button></div>' +
+      '<div class="tf rj" role="group" aria-label="Jump within the results"><button type="button" data-go="top">Summary</button><button type="button" data-go="acc">Equity</button><button type="button" data-go="sides">Long and short</button><button type="button" data-go="stats">Statistics</button><button type="button" data-go="trades">Trades</button></div>' +
       '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
       '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '<em>' + a.wins + ' won</em></b></div><div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + arrow(a.mean) + sgn(a.mean) + '<em>R</em></b></div>' +
       '<div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '<em>t ' + tx(a.t) + '</em></b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + '<em>R' + (A ? ' · ' + (A.maxDD * 100).toFixed(1) + '%' : '') + '</em></b></div></div>' +
@@ -1007,7 +1105,7 @@ plot(ta.sma(close, 21))</textarea>
       '<div>' + (A ? '<div class="card">' + head(IC.acc, 'Your account against buying and holding') + '<div class="lg"><span><i></i>Your account ' + sgn(A.ret * 100, 1) + '%</span><span><i class="h"></i>Buying and holding ' + sgn(A.bh * 100, 1) + '%</span></div>' + chart(A.curve, 640, 180) + '</div>' : '') +
       '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.unfilled ? ' · ' + r.unfilled + ' order' + (r.unfilled === 1 ? '' : 's') + ' never filled' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + (r.spec.targetMode === 'm15-extreme' ? ' · Target: original M15 engulfing high / low' : '') + (r.skippedTarget ? ' · ' + r.skippedTarget + ' skipped: M15 target already reached or invalid at entry' : '') + '</p>' +
       '<div class="card">' + head(IC.side, 'Long, short and all') + '<table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table></div></div></div>' +
-      '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
+      quantHtml(r) + '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
       (r.spec.rule==='signals' || r.spec.targetMode==='m15-extreme' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
       '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
@@ -1118,7 +1216,7 @@ plot(ta.sma(close, 21))</textarea>
   function wireJumps(){
     var out=$('#out'); if(!out)return; var h=function(re){return [].slice.call(out.querySelectorAll('h2.ch')).filter(function(x){return re.test(x.textContent);})[0];};
     out.querySelectorAll('.rj button').forEach(function(b){b.onclick=function(){
-      var t=b.dataset.go==='top'?out:b.dataset.go==='acc'?(h(/account against/)||{}).closest&&h(/account against/).closest('.card'):b.dataset.go==='sides'?(h(/Long, short/)||{}).closest&&h(/Long, short/).closest('.card'):$('#trades');
+      var t=b.dataset.go==='top'?out:b.dataset.go==='acc'?(h(/account against/)||{}).closest&&h(/account against/).closest('.card'):b.dataset.go==='sides'?(h(/Long, short/)||{}).closest&&h(/Long, short/).closest('.card'):b.dataset.go==='stats'?$('#stats'):$('#trades');
       if(t)t.scrollIntoView({block:'start',behavior:'smooth'}); };});
   }
   function wireTradeFilters(){ wireJumps();
@@ -1134,6 +1232,13 @@ plot(ta.sma(close, 21))</textarea>
       return '<button type="button" class="rn" data-i="'+i+'" aria-pressed="'+(r===cur)+'"><span>'+esc(r.market+' · '+r.frame)+'</span><em>'+esc((ST.RULES[r.spec.rule]||{}).name||'')+'</em><b class="'+(ret==null?'':ret>=0?'up':'dn')+'">'+(ret==null?'—':(ret>0?'+':ret<0?'−':'')+Math.abs(ret).toFixed(1)+'%')+'</b><small>'+(st.n||0)+' trades</small></button>';
     }).join('');
     L.querySelectorAll('.rn').forEach(function(b){b.onclick=function(){var r=RUNS[+b.dataset.i]; last=r; render(r); wireTradeFilters(); paintDesk(r); if(r.account)bindReturns(r.account.curve,r.bars); paintRuns(r); athosGo('test','results');};});
+  }
+  function paintStatus(r, busy){
+    var bar=$('#sbar'); bar.classList.toggle('busy',!!busy); $('#sbState').textContent=busy?'Reading candles…':(r?'Done':'Ready');
+    if(!r)return; var B=r.bars, d=function(t){return new Date(t*1000).toISOString().slice(0,10);}, sp=r.spec||{};
+    $('#sbSeries').textContent=r.market+' · '+r.frame+' · '+((ST.RULES[sp.rule]||{}).name||'');
+    $('#sbData').textContent=B.length.toLocaleString('en-GB')+' candles · '+d(B[0].time)+' → '+d(B[B.length-1].time)+' · costs '+(sp.costPct==null?'—':sp.costPct+'%')+' · risk '+(sp.riskPct==null?'—':sp.riskPct+'%');
+    $('#sbRun').textContent=r.ms!=null?'run '+(r.ms/1000).toFixed(1)+' s':'';
   }
   function paintKpis(r){
     $('#kpis').classList.add('ran');
@@ -1158,7 +1263,7 @@ plot(ta.sma(close, 21))</textarea>
       (r.overlays||[]).forEach(function(line){prices.push(...line.slice(start,end+1).filter(Number.isFinite));});
       var lo=Math.min(...prices),hi=Math.max(...prices),range=hi-lo||1;
       var dx=(W-74)/n,X=function(i){return (i-start+.5)*dx;},Y=function(p){return 22+236*(hi-p)/range;};
-      var svg='<svg role="img" aria-label="Price candles and simulated fills" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#1B1B1B" rx="10"/>';
+      var svg='<svg role="img" aria-label="Price candles and simulated fills" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#141415" rx="6"/>';
       for(var j=0;j<=4;j++){
         var v=hi-(hi-lo)*j/4;
         svg+='<path stroke="#2A2A2A" d="M0 '+Y(v)+'H'+(W-73)+'"/><text x="'+(W-69)+'" y="'+(Y(v)+4)+'" font-size="11" fill="#919191">'+v.toPrecision(6)+'</text>';
@@ -1276,7 +1381,7 @@ plot(ta.sma(close, 21))</textarea>
     S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value;
     if (py && !$('#pyTrust').checked) { $('#out').textContent = 'Review the Python code, then check the trust box before running it.'; $('#pyTrust').focus(); return; }
     if ($('#optRun').disabled) { $('#out').textContent = 'Wait for the optimisation to finish or cancel it first.'; return; }
-    var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…'; $('#kpis').classList.add('busy'); $('#kpis').setAttribute('aria-busy','true');
+    var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…'; $('#kpis').classList.add('busy'); $('#kpis').setAttribute('aria-busy','true'); window.__t0=performance.now(); paintStatus(null,true);
     if (isPy()) PYCODE = $('#pycode').value;
     var groups=null;
     var input=file ? file.text().then(function(text){var parsed=ST.readQuotes(text,ST.TF_SEC[tf]);groups=parsed.groups;return parsed.bars;}) : candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); });
@@ -1289,7 +1394,7 @@ plot(ta.sma(close, 21))</textarea>
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
       .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }
