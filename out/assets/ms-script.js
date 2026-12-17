@@ -308,7 +308,7 @@
       if(id){
         if(ast.some(x=>!['fn','type','enum'].includes(x.k)&&!(x.k==='expr'&&x.e.k==='call'&&x.e.f.v==='library')))throw fail('Library '+id+' currently supports function-only modules and type/enum definitions; globals need additional support');
         const namespace=prefix+(++serial)+'_';
-        for(const def of definitions){if(def.methodType)continue;if(local.has(def.name))throw fail('Duplicate library definition '+def.name);local.set(def.name,namespace+def.name);if(def.k==='type'||def.k==='enum'){typeNames.add(def.name);if(exports.has(def.name))publicTypes.add(def.name);}}
+        for(const def of definitions){if(def.methodType)continue;if(local.has(def.name)&&(def.k!=='fn'||typeNames.has(def.name)))throw fail('Duplicate library definition '+def.name);local.set(def.name,namespace+def.name);if(def.k==='type'||def.k==='enum'){typeNames.add(def.name);if(exports.has(def.name))publicTypes.add(def.name);}}
         if((!exports.size&&!exportMethods.size)||[...exports].some(n=>!local.has(n)))throw fail('Library '+id+' has no supported exported definitions');
         for(const m of definitions.filter(d=>d.methodType)){if(!publicTypes.has(m.methodType)||!exportMethods.has(m.name))throw fail('Library methods currently require an exported receiver type and explicit export: '+m.name);}
       }
@@ -568,11 +568,39 @@
       throw fail('Unsupported drawing operation '+f,c.ln);
     }
     function typeMatches(value,type){if(!type||value===null)return true;if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type||value.drawing===type);}
-    function invoke(fn,c,env,receiver){
+    function invoke(fn,c,env,receiver,values){
       var loc={v:Object.create(null),up:null},shift=receiver===undefined?0:1,params=fn.parameters||fn.params.map(name=>({name,type:null,defaultValue:null})),keep=path;
       if(c.args.length>params.length-shift||Object.keys(c.named).some(k=>!params.slice(shift).some(p=>p.name===k)))throw fail('Invalid arguments for '+fn.name,c.ln);
-      params.forEach(function(p,i){var j=i-shift,value;if(j<0)value=receiver;else if(c.args[j]!==undefined){if(c.named[p.name]!==undefined)throw fail('Duplicate argument '+p.name,c.ln);value=ev(c.args[j],env);}else if(c.named[p.name]!==undefined)value=ev(c.named[p.name],env);else if(p.defaultValue)value=ev(p.defaultValue,loc);else throw fail('Missing argument '+p.name,c.ln);if(!typeMatches(value,p.type))throw fail('Argument '+p.name+' requires '+p.type,c.ln);loc.v[p.name]=value;});
+      params.forEach(function(p,i){var j=i-shift,value;if(j<0)value=receiver;else if(c.args[j]!==undefined){if(c.named[p.name]!==undefined)throw fail('Duplicate argument '+p.name,c.ln);value=values?values.pos[j]:ev(c.args[j],env);}else if(c.named[p.name]!==undefined)value=values?values.named[p.name]:ev(c.named[p.name],env);else if(p.defaultValue)value=ev(p.defaultValue,loc);else throw fail('Missing argument '+p.name,c.ln);if(!typeMatches(value,p.type))throw fail('Argument '+p.name+' requires '+p.type,c.ln);loc.v[p.name]=value;});
       path=keep+'/'+c.id;try{return fn.e?ev(fn.e,loc):run(fn.body,loc,true);}finally{path=keep;}
+    }
+    function registerOverload(registry,key,fn){
+      var list=registry[key]||(registry[key]=[]);if(list.includes(fn))return;
+      var signature=f=>f.parameters.map(p=>p.type||'?').join(',');
+      if(list.some(f=>signature(f)===signature(fn)))throw fail('Duplicate overload signature: '+fn.name,fn.ln);
+      if(list.length>=32)throw fail('Too many overloads for '+fn.name,fn.ln);list.push(fn);
+    }
+    function overload(list,c,env,receiver){
+      if(list.length===1)return invoke(list[0],c,env,receiver);
+      var shift=receiver===undefined?0:1,values={pos:c.args.map(x=>ev(x,env)),named:Object.create(null)};
+      for(var k of Object.keys(c.named))values.named[k]=ev(c.named[k],env);
+      var candidates=[];
+      for(var fn of list){var params=fn.parameters,score=0,ok=true;
+        if(values.pos.length>params.length-shift||Object.keys(values.named).some(k=>!params.slice(shift).some(p=>p.name===k)))continue;
+        for(var i=0;i<params.length;i++){var p=params[i],j=i-shift,v;
+          if(j<0)v=receiver;else if(j<values.pos.length){if(Object.prototype.hasOwnProperty.call(values.named,p.name)){ok=false;break;}v=values.pos[j];}
+          else if(Object.prototype.hasOwnProperty.call(values.named,p.name))v=values.named[p.name];else if(p.defaultValue){score-=1;continue;}else{ok=false;break;}
+          if(!typeMatches(v,p.type)){ok=false;break;}
+          if(p.type&&v!==null){score+=p.type==='float'&&Number.isInteger(v)?2:4;}
+        }
+        if(ok)candidates.push({fn,score});
+      }
+      candidates.sort((a,b)=>b.score-a.score);
+      if(!candidates.length)throw fail('No matching overload for '+list[0].name,c.ln);
+      if(candidates.length>1&&candidates[0].score===candidates[1].score)throw fail('Ambiguous overload for '+list[0].name,c.ln);
+      var chosen=candidates[0].fn,state=S(c,'/overload');
+      if(state.fn&&state.fn!==chosen)throw fail('Overload resolution changed during evaluation; static argument types are required',c.ln);
+      state.fn=chosen;return invoke(chosen,c,env,receiver,values);
     }
     function call(c, env) {
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
@@ -582,14 +610,14 @@
       if(f&&/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(f)){
         var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
         if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
-        if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodFn=methods[receiverType+'.'+method[1]];if(methodFn)return invoke(methodFn,c,env,receiver);}
+        if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodFn=methods[receiverType+'.'+method[1]];if(methodFn)return overload(methodFn,c,env,receiver);}
         if(receiver&&receiver.drawing)return drawing(receiver.drawing+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
         if(receiver&&receiver.collection)return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
       }
       if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];var fv=a(i,field.name,field.e?ev(field.e,env):null);if(!typeMatches(fv,field.type))throw fail('Field '+field.name+' requires '+field.type,c.ln);fields[field.name]=fv;}return {udt:type.name,fields};}
       if(f&&f.endsWith('.copy')){var obj=lookup(f.slice(0,-5),env,c);if(obj&&obj.udt)return {udt:obj.udt,fields:Object.assign(Object.create(null),obj.fields)};}
       if (f == null) throw fail('This cannot be called', c.ln);
-      if (fns[f]) return invoke(fns[f],c,env);
+      if (fns[f]) return overload(fns[f],c,env);
       if (f.indexOf('ta.') === 0) return ta(f.slice(3), c, env, c);
       if (PINE_ALIAS[f]) return ta(f, c, env, c);
       if (f.indexOf('math.') === 0) { var mf = f.slice(5), x = a(0);
@@ -702,7 +730,7 @@
           case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}last=conditionalAssign(s.target,result,env,s.ln,s);break;}
           case 'type': types[s.name]=s;break;
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
-          case 'fn': if(s.methodType){var key=s.methodType.split('<')[0]+'.'+s.name;if(methods[key]&&methods[key]!==s)throw fail('Method overload is not supported: '+s.name,s.ln);methods[key]=s;}else{if(fns[s.name]&&fns[s.name]!==s)throw fail('Function overload is not supported: '+s.name,s.ln);fns[s.name]=s;}break;
+          case 'fn': if(s.methodType){var key=s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);}else{registerOverload(fns,s.name,s);}break;
           case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=ev(s.e,env);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, init: false }); if (!s.isVar || !g.init) { g.v = ev(s.e, env); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = tv[q]; else { (G[nm] || (G[nm] = { v: null, hist: [] })).v = tv[q] === undefined ? null : tv[q]; } }); break; }
