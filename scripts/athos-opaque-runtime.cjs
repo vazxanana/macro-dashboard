@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http');
 const nonce=require('node:crypto').randomBytes(18).toString('base64');
 const cdn='https://cdn.jsdelivr.net/npm/pyodide@314.0.8/';
-const policy="default-src 'none'; script-src 'nonce-"+nonce+"' 'wasm-unsafe-eval' "+cdn+"; connect-src "+cdn+"; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+const policy="default-src 'none'; script-src 'nonce-"+nonce+"' 'wasm-unsafe-eval' blob: "+cdn+"; connect-src "+cdn+"; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
 const worker=fs.readFileSync('assets/py-worker.js','utf8')+
   '\n'+String.raw`
 (async()=>{
@@ -36,7 +36,7 @@ const worker=fs.readFileSync('assets/py-worker.js','utf8')+
    return res.end('<script nonce="'+nonce+'">'+
     'const w=new Worker(URL.createObjectURL(new Blob(['+literal+'],{type:"text/javascript"})),{type:"module"});'+
     'w.onmessage=e=>parent.postMessage(e.data,'+JSON.stringify(origin)+');'+
-    'w.onerror=e=>parent.postMessage({fatal:true},'+JSON.stringify(origin)+');'+
+    'w.onerror=e=>parent.postMessage({fatal:true,message:e.message||"worker module load failed",line:e.lineno||0},'+JSON.stringify(origin)+');'+
     'onmessage=e=>{if(e.source===parent&&e.origin==='+JSON.stringify(origin)+')w.postMessage(e.data)};'+
     '</script>');
   }
@@ -46,6 +46,8 @@ const worker=fs.readFileSync('assets/py-worker.js','utf8')+
  try{
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
   const page=await browser.newPage();
+  page.on('pageerror',e=>console.error('Page error:',e.message));
+  page.on('requestfailed',r=>console.error('Request failed:',r.url().slice(0,200),r.failure()?.errorText));
   page.on('console',m=>{if(m.type()==='error')console.error('Browser:',m.text().slice(0,400))});
   await page.addInitScript(()=>{
     window.probes=[];
@@ -57,7 +59,7 @@ const worker=fs.readFileSync('assets/py-worker.js','utf8')+
   await page.goto('http://127.0.0.1:'+server.address().port);
   await page.waitForFunction(()=>window.probes.some(x=>x.isolation||x.fatal),null,{timeout:60000});
   const boundary=await page.evaluate(()=>window.probes.find(x=>x.isolation||x.fatal));
-  assert.ok(boundary.isolation,'Opaque worker did not start');
+  assert.ok(boundary.isolation,'Opaque worker did not start: '+JSON.stringify(boundary));
   assert.deepEqual(boundary.isolation,{idb:true,cache:true,fetchDenied:true,origin:'null'});
   assert.equal(hits,0,'Application origin was contacted');
   await page.evaluate(()=>{
