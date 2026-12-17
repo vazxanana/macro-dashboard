@@ -147,6 +147,7 @@ async function handle(req, res, d = {}) {
         return res.status(data.error?422:200).json(data);
       } catch { return res.status(422).json({error:'No complete quote window. Check the link, symbol and UTC date, then retry.'}); }
     }
+    if (b.action === 'aiCode') return await require('./_tester-code.js').code(b, env, res, d);
     if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);
     if (b.action === 'history') {
       const record = ((await read()).strategies || []).find((x) => x.id === String(b.id));
