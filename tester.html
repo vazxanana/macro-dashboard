@@ -859,7 +859,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden><dialog id="commandDialog" aria-label="Find a workspace or research tool"><div class="command-top"><input type="search" id="commandSearch" aria-label="Find a command" placeholder="Find a workspace or tool…" autocomplete="off"><button type="button" class="btn small" id="commandClose">Esc</button></div><div id="commandResults" role="group" aria-label="Available commands"></div></dialog>
-    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea AI energy"><span class="ai-energy-core" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="energy-track" cx="20" cy="20" r="16"/><circle id="aiEnergyFill" class="energy-charge" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="0 100"/><path class="energy-orbit" d="M20 1v4M39 20h-4M20 39v-4M1 20h4"/><path class="energy-crystal" d="M20 9 28 20 20 31 12 20Z"/><path class="energy-facet" d="M20 9v22M12 20h16"/><circle class="energy-heart" cx="20" cy="20" r="2"/></svg></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">Energy · Checking</b><small id="aiResetLabel">Synchronising energy…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Energy core</strong><p class="meta">Shared AI capacity. Energy represents the remaining configured allowance, not actual electricity or provider credits. Browser-local AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Synchronising energy…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><details id="astraeaAppearance" class="astraea-appearance"><summary class="btn small" aria-label="Workspace appearance">Appearance</summary><div class="appearance-pop"><strong>Workspace studio</strong><p class="meta">Local visual preferences only. No changes to strategies or research.</p><label for="astraeaVisualMode">Atmosphere</label><select id="astraeaVisualMode"><option value="precision">Precision · original</option><option value="obsidian">Obsidian · monochrome</option><option value="eclipse">Eclipse · violet</option><option value="quantum">Quantum · ice</option></select><label for="astraeaEffects">Effects</label><select id="astraeaEffects"><option value="standard">Standard</option><option value="cinematic">Cinematic</option><option value="minimal">Performance</option></select><label for="astraeaInspectorWidth">Inspector width <output id="astraeaInspectorWidthLabel"></output></label><input id="astraeaInspectorWidth" type="range" min="280" max="420" step="10" value="330"><button type="button" class="btn small" id="astraeaAppearanceReset">Reset appearance</button></div></details><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
+    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea AI energy"><span class="ai-energy-core" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="energy-track" cx="20" cy="20" r="16"/><circle id="aiEnergyFill" class="energy-charge" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="0 100"/><path class="energy-orbit" d="M20 1v4M39 20h-4M20 39v-4M1 20h4"/><path class="energy-crystal" d="M20 9 28 20 20 31 12 20Z"/><path class="energy-facet" d="M20 9v22M12 20h16"/><circle class="energy-heart" cx="20" cy="20" r="2"/></svg></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">Energy · Checking</b><small id="aiResetLabel">Synchronising energy…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Energy core</strong><p class="meta">Shared AI capacity. Energy represents the remaining configured allowance, not actual electricity or provider credits. Browser-local AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Synchronising energy…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><details id="astraeaAppearance" class="astraea-appearance"><summary class="btn small" aria-label="Workspace appearance">Appearance</summary><div class="appearance-pop"><strong>Workspace studio</strong><p class="meta">Local visual preferences only. No changes to strategies or research.</p><label for="astraeaVisualMode">Atmosphere</label><select id="astraeaVisualMode"><option value="precision">Precision · original</option><option value="obsidian">Obsidian · monochrome</option><option value="eclipse">Eclipse · violet</option><option value="quantum">Quantum · ice</option></select><label for="astraeaEffects">Effects</label><select id="astraeaEffects"><option value="standard">Standard</option><option value="cinematic">Cinematic</option><option value="minimal">Performance</option></select><label for="astraeaInspectorWidth">Inspector width <output id="astraeaInspectorWidthLabel"></output></label><input id="astraeaInspectorWidth" type="range" min="280" max="420" step="10" value="330"><button type="button" class="btn small" id="astraeaAppearanceReset">Reset appearance</button></div></details><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn small" id="quickSaveSetup" type="button" title="Save current strategy setup">Save setup</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -1051,7 +1051,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
     <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
-    <button type="button" id="pineRun" class="btn pri">Run Pine</button>
+    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p>
     <p id="pineInfo" role="status" class="meta"></p>
 <details class="work-section" id="pineTune">
   <summary>Optimise Pine inputs</summary>
@@ -1263,7 +1263,7 @@ plot(ta.sma(close, 21))</textarea>
   var sgn = function (v, d) { d = d === undefined ? 2 : d; return v == null || !Number.isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d); };
   var mon = function (v) { return v == null || !Number.isFinite(v) ? '–' : Math.round(v).toLocaleString('en-GB'); };
   var day = function (t) { return new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' '); };
-  var msg = function (t) { $('#msg').textContent = t || ''; };
+  var msg = function (t) { $('#msg').textContent = t || ''; var b=$('#quickSaveSetup');if(b)b.title=t||'Save current strategy setup'; };
 
   function fill() {
     $('#mkt').innerHTML = MARKETS.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('');
@@ -1819,9 +1819,9 @@ async function auditSignals(run,bars,options={}){
   };
   (function(){
     var panel=$('#pineHistory'),name=$('#pineName'),scripts=$('#pineScripts'),versions=$('#pineVersions');
-    var message=$('#pineMessage'),open=$('#pineOpen'),append=$('#pineAppend'),rows=[],editing=null,busy=false,loaded=false;
+    var quickStatus=$('#pineQuickStatus'),quickSave=$('#pineQuickSave'),message=$('#pineMessage'),open=$('#pineOpen'),append=$('#pineAppend'),rows=[],editing=null,busy=false,loaded=false;
     function controls(lock){
-      busy=lock;
+      busy=lock;quickSave.disabled=lock;
       panel.querySelectorAll('button,input,select').forEach(function(el){el.disabled=lock;});
       versions.disabled=open.disabled=lock||!rows.length;
       append.disabled=lock||!editing||editing.id!==scripts.value;
@@ -1841,10 +1841,10 @@ async function auditSignals(run,bars,options={}){
     }
     async function request(body,done){
       if(busy)return;
-      controls(true);message.textContent='Working…';
+      controls(true);message.textContent='Working…';quickStatus.textContent='Working…';
       try{done(await api(body));}
       catch(e){message.textContent=e.message;}
-      finally{controls(false);}
+      finally{quickStatus.textContent=message.textContent;controls(false);}
     }
     function refresh(){
       editing=null;fill([]);
@@ -1881,6 +1881,19 @@ async function auditSignals(run,bars,options={}){
       });
     }
     $('#pineCreate').onclick=function(){save(false);};
+    quickSave.onclick=function(){
+      if(busy)return;
+      if(!pineText.value.trim()){quickStatus.textContent='Paste Pine source first.';return;}
+      if(!editing){
+        var title=pineText.value.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
+        var chosen=window.prompt('Save Pine source to your private account library', (title?title[1]:name.value||'My Pine strategy').slice(0,60));
+        if(chosen===null)return;name.value=chosen.trim().slice(0,60);
+      }
+      if(!name.value.trim()){quickStatus.textContent='Enter a script name.';return;}
+      if(pineText.value.length>20000){quickStatus.textContent='The account library currently supports 20,000 characters. Download the full source to keep it.';return;}
+      save(!!editing);
+    };
+    $('#pineQuickOpen').onclick=function(){openTool('pineHistory',true);panel.open=true;};
     append.onclick=function(){save(true);};
   })();
 
@@ -2496,7 +2509,7 @@ async function auditSignals(run,bars,options={}){
   function versionOf(item) { return Number.isSafeInteger(item.revision) && item.revision > 0 ? item.revision : 1; }
   function findSaved(id) { return saved.find(function (item) { return item.id === id; }); }
   function syncSavedControls() {
-    $('#save').disabled = writing;
+    $('#save').disabled = writing;$('#quickSaveSetup').disabled=writing;
     $('#saveRevision').disabled = writing;
     $('#saveRevision').hidden = $('#editingVersion').hidden = !editing;
     $('#editingVersion').textContent = editing ? 'Editing version ' + editing.revision + ' of “' + editing.name + '”. A new version keeps the saved history; a new strategy makes a separate copy.' : '';
@@ -2918,7 +2931,7 @@ async function auditSignals(run,bars,options={}){
   $('#targetMode').addEventListener('change', function () { updateTargetMode(); axisChoices(); resetDraft(); });
   $('#pycode').addEventListener('input', function () { PYCODE = $('#pycode').value; $('#pyTrust').checked = false; });
   $('#pycode').addEventListener('change',axisChoices);
-  function saveSetup(asVersion) {
+  async function saveSetup(asVersion) {
     var name = $('#name').value.trim(); if (!name || writing) { if (!writing) msg('Give it a name first.'); return; }
     var version = asVersion ? editing : null;
     if (asVersion && !version) return;
@@ -2926,7 +2939,7 @@ async function auditSignals(run,bars,options={}){
     if (isPy()) PYCODE = $('#pycode').value;
     var spec = Object.assign({}, S, {market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value}, isPy() ? { rule: PY, py: PYCODE } : {});
     var knownIds = new Set(saved.map(function (s) { return s.id; }));
-    writeSaved(Object.assign({action:'save',name:name,spec:spec}, version ? {id:version.id,expectedRevision:version.revision} : {}),function () {
+    await writeSaved(Object.assign({action:'save',name:name,spec:spec}, version ? {id:version.id,expectedRevision:version.revision} : {}),function () {
       var item = version ? findSaved(version.id) : saved.find(function (s) { return !knownIds.has(s.id); });
       if (!item) { msg('Saved. Reload the list to see the version number.'); return; }
       editing = {id:item.id,revision:versionOf(item),name:item.name}; syncSavedControls();
@@ -2934,6 +2947,16 @@ async function auditSignals(run,bars,options={}){
       msg('Saved version ' + editing.revision + ' of “' + item.name + '”.');
     });
   }
+  $('#quickSaveSetup').onclick=function(){
+    if(writing)return;
+    if(!editing){
+      var suggested=($('#mkt').selectedOptions[0]?.textContent||'Market')+' '+$('#tf').value+' · '+($('#rule').selectedOptions[0]?.textContent||'Strategy');
+      var chosen=window.prompt('Name this strategy setup',suggested.slice(0,60));
+      if(chosen===null||!chosen.trim())return;
+      $('#name').value=chosen.trim().slice(0,60);
+    }
+    saveSetup(!!editing).catch(function(e){msg(e.message);});
+  };
   $('#save').onclick = function () { saveSetup(false); };
   $('#saveRevision').onclick = function () { saveSetup(true); };
 
