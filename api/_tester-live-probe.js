@@ -42,8 +42,11 @@ async function probe(env,deps={}){
 async function handle(req,res,env,deps={}){
  res.setHeader('Cache-Control','private, no-store');
  if(req.method!=='POST')return res.status(405).json({error:'POST required'});
- if(!guard.bearerOk(req.headers?.authorization,env.CRON_SECRET))return res.status(401).json({error:'unauthorised'});
- // A single fixed operation, authenticated by the existing operator cron key.
+ // Only the short-lived candidate version receives this dedicated key.
+ // No production cron credential is reused and an ordinary release has no key.
+ const expires=Number(env.ATHOS_PROBE_EXPIRES_MS);
+ if(!Number.isSafeInteger(expires)||expires<=Date.now()||expires>Date.now()+1800000||!guard.bearerOk(req.headers?.authorization,env.ATHOS_PROBE_TOKEN))return res.status(404).json({error:'not found'});
+ // A single fixed operation, authenticated by the expiring preview key.
  // The production tester ledger also applies, including its cumulative caps.
  if(guard.hit('athos-provider-probe','operator',1,600000))return res.status(429).json({error:'Probe recently requested'});
  try{const result=await probe(env,deps);return res.status(result.passed?200:503).json(result)}
