@@ -21,7 +21,7 @@
   const panel=$('hyperionPanel');
   const running=$('kpis')?.getAttribute('aria-busy')==='true';
   const companion=panel?.dataset.working==='true';
-  const opt=$('optRun'),optimising=!!opt?.disabled&&/reading|optimis|testing|running/i.test(opt.textContent)&&!running;
+  const opt=$('optRun'),optimising=!!opt?.disabled&&/reading|testing|running|optimising/i.test(opt.textContent)&&!running;
   const next=[companion&&'Companion',running&&'Backtest',optimising&&'Optimisation'].filter(Boolean).join(' + ');
   workspace.textContent=$('workspaceView')?.textContent||'Workspace';
   cells.forEach(({id,value})=>{const s=$(id)?.textContent?.trim();value.textContent=s||'No activity';});
