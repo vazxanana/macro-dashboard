@@ -280,16 +280,22 @@ jobs:
           set -euo pipefail
           # The public asset contains no private account data. Compare the actual
           # production response against this release, bypassing stale CDN caches.
-          expected=$(sha256sum out/assets/global-companion.js | cut -d' ' -f1)
-          for attempt in 1 2 3 4 5; do
-            if curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://aureumdesk.co.uk/assets/global-companion.js?release=$GITHUB_SHA" -o "$RUNNER_TEMP/live-companion.js"; then
-              actual=$(sha256sum "$RUNNER_TEMP/live-companion.js" | cut -d' ' -f1)
-              if [ "$actual" = "$expected" ]; then
-                echo "Production companion asset verified at $GITHUB_SHA"
-                exit 0
+          for asset in global-companion.js companion-avatar.js companion.css; do
+            expected=$(sha256sum "out/assets/$asset" | cut -d' ' -f1)
+            matched=0
+            for attempt in 1 2 3 4 5; do
+              if curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://aureumdesk.co.uk/assets/$asset?release=$GITHUB_SHA" -o "$RUNNER_TEMP/live-companion-asset"; then
+                actual=$(sha256sum "$RUNNER_TEMP/live-companion-asset" | cut -d' ' -f1)
+                if [ "$actual" = "$expected" ]; then
+                  echo "Production $asset verified at $GITHUB_SHA"
+                  matched=1
+                  break
+                fi
               fi
+              sleep 10
+            done
+            if [ "$matched" != 1 ]; then
+              echo "::error::Production $asset does not match the deployed release."
+              exit 1
             fi
-            sleep 10
           done
-          echo "::error::Production companion asset does not match the deployed release."
-          exit 1

@@ -4,8 +4,60 @@
 if(window.AureumCompanionAvatar)return;
 let uid=0;
 function moon(){
- const id='acv'+(++uid),dots=Array.from({length:12},(_,i)=>{const t=i*2.399963,r=37+(i%3)*4;return '<circle cx="'+(50+r*Math.cos(t)).toFixed(2)+'" cy="'+(50+r*Math.sin(t)).toFixed(2)+'" r="'+(.45+i%3*.2)+'" fill="#d4f5ff" opacity=".7"/>';}).join('');
- return '<svg class="ac-vortex ac-moon" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><radialGradient id="'+id+'gl"><stop stop-color="#92dfff" stop-opacity=".4"/><stop offset="1" stop-color="#6dbaff" stop-opacity="0"/></radialGradient><linearGradient id="'+id+'lit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf2"/><stop offset=".52" stop-color="#c8ecff"/><stop offset="1" stop-color="#649bd2"/></linearGradient><clipPath id="'+id+'clip"><path d="M50 18 A32 32 0 0 1 50 82 L50 18Z"/></clipPath></defs><g class="ac-moon-orbit"><circle cx="50" cy="50" r="45" fill="url(#'+id+'gl)"/><ellipse cx="50" cy="50" rx="43" ry="24" transform="rotate(-28 50 50)" fill="none" stroke="#a7ddff" stroke-width=".65" stroke-dasharray="2 7" opacity=".6"/>'+dots+'</g><circle cx="50" cy="50" r="32" fill="#101b30" stroke="#506c91" stroke-width=".6"/><path d="M50 18 A32 32 0 0 1 50 82 L50 18Z" fill="url(#'+id+'lit)" stroke="#d7f4ff" stroke-width=".6"/><g clip-path="url(#'+id+'clip)" fill="#729bc5" opacity=".33"><circle cx="65" cy="30" r="6"/><circle cx="76" cy="57" r="8"/><circle cx="57" cy="70" r="4"/><circle cx="61" cy="46" r="3"/></g><g class="ac-eyes"><g class="ac-eye-left"><path d="M35 48 Q40 43 45 48 Q40 53 35 48Z" fill="#b9edff"/></g><g class="ac-eye-right"><path d="M55 48 Q60 43 65 48 Q60 53 55 48Z" fill="#162c4c"/></g><path d="M47 58 Q50 61 53 58" fill="none" stroke="#98c7ec" stroke-linecap="round"/></g></svg>';
+ // Atassa is a miniature quasar: a tilted accretion disk around a
+ // brilliant core, perpendicular relativistic jets and drifting plasma.
+ const id='acv'+(++uid);
+ const url=n=>'url(#'+id+n+')';
+ const num=n=>n.toFixed(2);
+ const rnd=i=>{const v=Math.sin((i+1)*127.1)*43758.5453;return v-Math.floor(v);};
+ let rings='',streams='',particles='',flares='';
+ for(let i=0;i<31;i++){
+  const r=8+i*1.22,ry=r*.35,a=i*.71,span=3.7+rnd(i)*1.8;
+  let d='';
+  for(let j=0;j<=40;j++){
+   const t=a+span*j/40,rr=r+(j/40-.5)*1.4;
+   d+=(j?'L':'M')+num(50+rr*Math.cos(t))+' '+num(50+ry*Math.sin(t))+' ';
+  }
+  const color=i<9?'#f5fbff':i<19?'#8fc9ff':i<26?'#c389a7':'#a96472';
+  rings+='<path d="'+d+'" stroke="'+color+'" stroke-width="'+num(.24+rnd(i+31)*.52)+'" opacity="'+num(.18+rnd(i+62)*.52)+'" fill="none" stroke-linecap="round"/>';
+  if(i%3===0)streams+='<path class="aq-current" d="'+d+'" stroke="'+(i<19?'#e4faff':'#e2a1ab')+'" stroke-width=".75" stroke-dasharray="3 8 1 14" pathLength="100" opacity=".85" fill="none" style="animation-delay:-'+num(rnd(i+90)*4)+'s"/>';
+ }
+ for(let i=0;i<34;i++){
+  const t=i*2.399963,r=11+rnd(i+140)*32;
+  particles+='<circle class="aq-dust" cx="'+num(50+r*Math.cos(t))+'" cy="'+num(50+r*.35*Math.sin(t))+'" r="'+num(.24+rnd(i+180)*.47)+'" fill="'+(i%4===0?'#efa6ad':'#d2ebff')+'" style="animation-delay:-'+num(rnd(i+220)*4)+'s"/>';
+ }
+ for(let i=0;i<8;i++){
+  const x=43+i*2;
+  flares+='<path d="M50 50 Q'+x+' 33 '+(50+(i-3.5)*1.4)+' 45" fill="none" stroke="#e2f8ff" stroke-width=".25" opacity=".55"/>';
+ }
+ return '<svg class="ac-vortex ac-moon ac-quasar" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
+ '<radialGradient id="'+id+'neb"><stop stop-color="#81b6ff" stop-opacity=".23"/><stop offset=".42" stop-color="#8faeff" stop-opacity=".12"/><stop offset=".75" stop-color="#b47584" stop-opacity=".07"/><stop offset="1" stop-color="#b47584" stop-opacity="0"/></radialGradient>'+
+ '<radialGradient id="'+id+'disk"><stop offset="0" stop-color="#fff6dc" stop-opacity=".98"/><stop offset=".2" stop-color="#f2f9ff" stop-opacity=".9"/><stop offset=".43" stop-color="#a9d8ff" stop-opacity=".72"/><stop offset=".65" stop-color="#6c8bc9" stop-opacity=".32"/><stop offset=".82" stop-color="#a86582" stop-opacity=".37"/><stop offset="1" stop-color="#b66e80" stop-opacity="0"/></radialGradient>'+
+ '<radialGradient id="'+id+'core"><stop stop-color="#fffef4"/><stop offset=".19" stop-color="#fff5cf" stop-opacity=".99"/><stop offset=".42" stop-color="#d8efff" stop-opacity=".74"/><stop offset="1" stop-color="#5baaff" stop-opacity="0"/></radialGradient>'+
+ '<linearGradient id="'+id+'jet" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#459dff" stop-opacity="0"/><stop offset=".37" stop-color="#78caff" stop-opacity=".64"/><stop offset=".5" stop-color="#f4fbff"/><stop offset=".63" stop-color="#78caff" stop-opacity=".64"/><stop offset="1" stop-color="#459dff" stop-opacity="0"/></linearGradient>'+
+ '<linearGradient id="'+id+'fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="white" stop-opacity="0"/><stop offset=".17" stop-color="white" stop-opacity=".75"/><stop offset=".5" stop-color="white"/><stop offset=".83" stop-color="white" stop-opacity=".75"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>'+
+ '<mask id="'+id+'mask"><rect width="100" height="100" fill="'+url('fade')+'"/></mask>'+
+ '</defs>'+
+ '<circle class="aq-nebula" cx="50" cy="50" r="48" fill="'+url('neb')+'"/>'+
+ '<g class="aq-jets" mask="'+url('mask')+'">'+
+ '<path d="M49 49 Q47 29 44 1 L56 1 Q53 29 51 49 M49 51 Q47 71 44 99 L56 99 Q53 71 51 51" fill="'+url('jet')+'" opacity=".27"/>'+
+ '<path d="M49.7 50 Q48.2 19 48 0 L52 0 Q51.8 19 50.3 50 Q51.8 81 52 100 L48 100 Q48.2 81 49.7 50Z" fill="'+url('jet')+'"/>'+
+ '<path d="M50 1L50 99" stroke="#f2fcff" stroke-width=".68" opacity=".95"/>'+
+ '<path class="aq-jet-travel" d="M50 50L50 0M50 50L50 100" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="1.7 9.5" pathLength="100"/>'+
+ '<path class="aq-jet-twist" d="M50 50 C56 39 44 31 50 20S56 10 50 0 M50 50 C44 61 56 69 50 80S44 90 50 100" fill="none" stroke="#a2ddff" stroke-width=".34" opacity=".76"/>'+
+ '</g>'+
+ '<g transform="rotate(-17 50 50)">'+
+ '<ellipse cx="50" cy="50" rx="47" ry="18.7" fill="'+url('disk')+'"/>'+
+ '<ellipse cx="50" cy="50" rx="45" ry="16.8" fill="none" stroke="#ad7188" stroke-width="1.9" opacity=".23"/>'+
+ '<g class="aq-disk-spin">'+rings+streams+particles+'</g>'+
+ '<ellipse class="aq-inner-ring" cx="50" cy="50" rx="17" ry="6.2" fill="none" stroke="#d8f3ff" stroke-width="1.5" opacity=".82"/>'+
+ '<path d="M7 50 A43 15 0 0 0 93 50" fill="none" stroke="#ce8d9e" stroke-width=".7" opacity=".54"/>'+
+ '</g>'+
+ '<g class="aq-core"><circle cx="50" cy="50" r="14" fill="'+url('core')+'"/><g>'+flares+'</g>'+
+ '<circle cx="50" cy="50" r="3.3" fill="#fffae3"/><circle cx="50" cy="50" r="1.65" fill="#fff"/>'+
+ '<path d="M50 40L50 60M42 50L58 50" stroke="#ecf9ff" stroke-width=".35" opacity=".78"/></g>'+
+ '<g class="ac-eyes aq-eyes" fill="#112f50"><ellipse class="ac-eye-left" cx="48.6" cy="49.6" rx=".57" ry=".82"/><ellipse class="ac-eye-right" cx="51.4" cy="49.6" rx=".57" ry=".82"/></g>'+
+ '</svg>';
 }
 function make(saturn){
  if(saturn==='atassa')return moon();
