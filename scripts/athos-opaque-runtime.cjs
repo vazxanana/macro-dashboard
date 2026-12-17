@@ -3,6 +3,8 @@
 // A dedicated, credential-free origin can serve a normal module worker.
 // This test does NOT enable it in production.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http');
+// The frame policy must also permit the static module graph; the worker's own
+// response still denies further workers and application-origin connections.
 const worker=fs.readFileSync('assets/py-worker.js','utf8');
 (async()=>{
  const {PYTHON_WORKER_CSP}=await import('../cloudflare/src/python-worker-policy.mjs');
@@ -18,7 +20,7 @@ const worker=fs.readFileSync('assets/py-worker.js','utf8');
   if(req.headers.cookie?.includes('athos_application_marker')){hits++;res.statusCode=403;return res.end();}
   if(req.url==='/frame'){
    res.setHeader('Content-Type','text/html');
-   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/pyodide@314.0.8/; connect-src https://cdn.jsdelivr.net/npm/pyodide@314.0.8/; worker-src 'self'; frame-ancestors "+appOrigin+"; base-uri 'none'; form-action 'none'");
+   res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/pyodide@314.0.8/; connect-src https://cdn.jsdelivr.net/npm/pyodide@314.0.8/; worker-src 'self' https://cdn.jsdelivr.net/npm/pyodide@314.0.8/; frame-ancestors "+appOrigin+"; base-uri 'none'; form-action 'none'");
    return res.end('<script src="/relay.js"></script>');
   }
   if(req.url==='/relay.js'){
