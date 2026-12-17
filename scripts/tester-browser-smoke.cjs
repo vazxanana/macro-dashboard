@@ -60,10 +60,14 @@ for(const width of [1366,390]){
  assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
 
  assert.equal(await q('#aiAllowance').isVisible(),true);
+ await q('#commandOpen').click();await q('#commandSearch').fill('Pine editor');assert.equal(await q('#commandResults button').count(),1);await q('#commandClose').click();
+ assert.equal(await q('#commandDialog').isVisible(),false);
+
  if(width===1366){
    const chart=await q('#studio').boundingBox(),setup=await q('#setup').boundingBox(),nav=await q('#athosTabs').boundingBox();
    assert.ok(chart&&setup&&nav&&nav.x<chart.x&&chart.x<setup.x,'desktop chart-first layout with separate inspector');
    assert.ok(chart.width>=600,'chart gets meaningful laptop width');
+   await q('#sidebarToggle').click();assert.equal(await q('#app').getAttribute('data-sidebar'),'collapsed');await q('#sidebarToggle').click();
    await q('#inspectorToggle').click();
    assert.equal(await q('#setup').isVisible(),false);
    const expanded=await q('#studio').boundingBox();
@@ -207,6 +211,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#pyIndSource').fill('changed');assert.equal(await q('#pyIndTrust').isChecked(),false);
  await TS();await q('#terminalRun').click();await q('#dlCsv').waitFor();
  assert.equal(await q('#validationResults .validation-stat').count(),2);
+ await q('#out [data-go=trades]').click();assert.equal(await q('#trades').isVisible(),true);assert.equal(await q('#validationResults').isVisible(),false);await q('#out [data-go=top]').click();assert.equal(await q('#validationResults').isVisible(),true);
  if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/result-'+width+'.png',animations:'disabled'});
 
  await T('challenge');await q('#limits summary').click();await q('#challenge').click();assert.match(await q('#challengeStatus').textContent(),/active days/);
