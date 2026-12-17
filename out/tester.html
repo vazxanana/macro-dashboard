@@ -773,6 +773,57 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 .chart-layout-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap}
 .chart-layout-label select{width:auto;max-width:100%}.chart-layout-label input[type=range]{width:76px;min-width:0;accent-color:#b7a9d4}.chart-layout-label:has(input[hidden]){display:none}@media(max-width:850px){.chart-layout-label:has(#multiChartSplit){display:none}}
 @media(max-width:850px){#multiChartGrid[data-count]{grid-template-columns:minmax(0,1fr)}#multiChartGrid[data-count="3"] #priceDesk{grid-row:auto}}
+
+#hyperionConsole{width:min(440px,calc(100vw - 24px));overflow:hidden;border-radius:16px;background:#18191c;border-color:#393b40;box-shadow:0 22px 60px #000a;display:flex;flex-direction:column}
+#hyperionConsole header{flex:none;background:linear-gradient(120deg,#23262e,#1c1e23);padding:14px 16px}
+#hyperionConsole .pet-body{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:12px 14px;gap:8px;scrollbar-width:thin}
+#hyperionConsole .pet-intro{font-size:11px;margin:0;color:#aeb4c1}
+#hyperionConsole .pet-context{margin:0;gap:4px}
+#hyperionConsole .pet-context span{font-size:10px;border:0;background:#252830;border-radius:5px;padding:5px 7px}
+#hyperionConsole .pet-actions{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+#hyperionConsole .pet-actions button{padding:6px 9px;background:transparent;border-radius:999px;font-size:10px}
+#hyperionStatus{margin:3px 0;font:500 11px/1.5 var(--sans)}
+#hyperionTranscript{max-height:none;overflow:visible;gap:10px}
+#hyperionTranscript .pet-message{border-radius:12px;padding:10px 12px;line-height:1.6;font-weight:400;background:#22252b;border-color:#32363e}
+#hyperionTranscript .pet-message[data-role=user]{background:#303646;border-color:#434c61}
+#hyperionConsole #hyperionNotes article{font-size:12px;line-height:1.6;background:#20232a;margin:0 0 6px}
+#hyperionConsole #hyperionForm{position:sticky;bottom:0;z-index:2;background:#18191c;margin:0;padding:9px 0 5px;border-top:1px solid #34363e;gap:6px}
+#hyperionConsole #hyperionPrompt{min-height:72px;border-radius:9px;background:#111215;resize:vertical}
+#hyperionConsole .pet-submit{min-height:38px}
+#hyperionConsole .pet-footer{margin:0;gap:6px}
+#hyperionPanel[data-working=true] #hyperionStatus{color:var(--pet-accent)}
+
+/* Charts Pro-inspired uniform price panels. */
+#multiChartGrid{gap:10px}
+#multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{align-items:start}
+#multiChartGrid #priceDesk,#multiChartGrid .comparison-pane{border:1px solid #333!important;border-radius:8px!important;background:#141415!important;padding:0!important;overflow:hidden;min-width:0}
+#multiChartGrid .replay-pane-head{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 10px;background:#1c1c1d;border-bottom:1px solid #303030;color:#ddd;font:600 12px var(--sans)}
+#multiChartGrid .replay-pane-number{font:500 10px var(--lab-mono);color:#b2b1ae;background:#303030;padding:3px 5px;border-radius:4px}
+#multiChartGrid .replay-pane-tag{margin-left:auto;font:500 9px var(--lab-mono);letter-spacing:.08em;color:#aaa}
+#multiChartGrid .comparison-controls{padding:8px 10px 4px;margin:0;gap:6px}
+#multiChartGrid .comparison-status{padding:0 10px 7px;margin:0;font:500 10px var(--lab-mono)}
+#multiChartGrid .comparison-plot,#multiChartGrid #priceDesk .replay-canvas{min-width:0}
+#multiChartGrid .replay-canvas{display:block;width:100%;height:auto;aspect-ratio:auto;cursor:crosshair}
+#multiChartGrid .replay-canvas text{font-family:var(--lab-mono)}
+
+#multiChartGrid .replay-main-controls{display:flex;align-items:center;gap:5px;padding:8px 10px 4px;min-height:34px;color:#d3d3d3;font:500 11px var(--sans);box-sizing:border-box}
+#multiChartGrid .replay-main-status{padding:0 10px 7px;font:500 10px var(--lab-mono);color:#a9a9ad}
+#multiChartGrid .comparison-controls{min-height:34px;box-sizing:border-box}
+#multiChartGrid[data-count="1"] .replay-main-controls,#multiChartGrid[data-count="1"] .replay-main-status{display:none}
+
+#hyperionTranscript .pet-knowledge{display:block;color:#9ca8bc;font:500 10px/1.5 var(--sans);padding:0 8px;overflow-wrap:anywhere}
+
+#hyperionConsole .pet-repair{border:1px solid #454a56;border-radius:10px;background:#20232a;padding:10px;display:grid;gap:8px}
+#hyperionConsole .pet-repair[hidden],#hyperionConsole #petRepairOutput[hidden]{display:none!important}
+#hyperionConsole .pet-repair-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hyperionConsole .pet-repair label{display:grid;gap:5px;font-size:11px;color:#c6cbd6}
+#hyperionConsole .pet-repair select{max-width:100%;padding:6px;background:#15171b;color:#e4e7ed;border:1px solid #454a56;border-radius:6px}
+#hyperionConsole .pet-repair p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.5}
+#hyperionConsole .pet-repair-actions{display:flex;flex-wrap:wrap;gap:6px}
+#hyperionConsole #petRepairOutput{display:grid;gap:8px;min-width:0}
+#hyperionConsole #petRepairCode,#hyperionConsole #petRepairOriginal{box-sizing:border-box;width:100%;max-height:180px;overflow:auto;background:#111215;color:#dbe5ff;border:1px solid #363b47;border-radius:6px;padding:8px;font:500 11px/1.5 ui-monospace,monospace;white-space:pre}
+#hyperionConsole #petRepairCode{min-height:140px}
+#hyperionConsole .pet-debug-open{align-self:flex-start;color:var(--pet-accent);font-size:11px}
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -800,7 +851,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden><dialog id="commandDialog" aria-label="Find a workspace or research tool"><div class="command-top"><input type="search" id="commandSearch" aria-label="Find a command" placeholder="Find a workspace or tool…" autocomplete="off"><button type="button" class="btn small" id="commandClose">Esc</button></div><div id="commandResults" role="group" aria-label="Available commands"></div></dialog>
-    <header class="astraea-pagehead"><div class="terminal-heading"><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
+    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea server AI allowance"><span class="ai-battery" aria-hidden="true"><i id="aiBatteryFill"></i></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">AI · Checking</b><small id="aiResetLabel">Checking allowance…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Server AI allowance</strong><p class="meta">Shared Astraea budget. Estimated usage, not provider credits. Local browser AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Checking shared allowance…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -949,7 +1000,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
           <p class="meta" id="aiState" role="status">Checking available engines…</p>
           <button type="button" class="btn" id="setupModel" hidden>Set up on-device AI</button>
-          <label class="fl"><span>Strategy idea</span><textarea id="idea" rows="4" maxlength="1500" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
+          <label class="fl"><span>Strategy idea</span><textarea id="idea" rows="4" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
           <button class="btn" id="draft" type="button" disabled>Generate draft</button>
           <button class="btn" id="discard" type="button" hidden>Discard</button>
           <p class="meta" id="preview" role="status"></p>
@@ -960,8 +1011,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <p class="meta">Server AI drafts code for review, not automatic execution. Do not include credentials or personal data. Existing source is shared only with explicit approval.</p>
             <div class="row2"><label class="fl">Operation<select id="aiOperation"><option value="generate">Generate</option><option value="modify">Modify</option><option value="debug">Debug</option><option value="convert">Convert</option><option value="review">Review</option></select></label>
             <label class="fl">Target<select id="aiTarget"><option value="python:strategy">Python strategy</option><option value="python:indicator">Python indicator</option><option value="pine:strategy">Pine strategy</option><option value="pine:indicator">Pine indicator</option></select></label></div>
-            <label class="fl">Instructions<textarea id="aiInstructions" rows="4" maxlength="4000"></textarea></label>
-            <label class="fl">Existing source (for edit, debug, convert, review)<textarea id="aiExisting" rows="5" maxlength="20000" spellcheck="false"></textarea></label>
+            <label class="fl">Instructions<textarea id="aiInstructions" rows="4"></textarea></label>
+            <label class="fl">Existing source (for edit, debug, convert, review)<small class="meta">Paste full source without truncation. AI requests and server saves have separate size limits; use local editors for larger scripts.</small><textarea id="aiExisting" rows="5" spellcheck="false"></textarea></label>
             <button class="btn" type="button" id="aiReadPython">Copy Python editor</button><button class="btn" type="button" id="aiReadPine">Copy Pine editor</button>
             <label class="fl"><span><input type="checkbox" id="aiShare"> I agree to send the existing source to the configured AI provider.</span></label>
             <button class="btn" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button>
@@ -991,7 +1042,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One completed higher-timeframe series per script, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
-    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · local simulation</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
+    <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
     <button type="button" id="pineRun" class="btn pri">Run Pine</button>
     <p id="pineInfo" role="status" class="meta"></p>
 <details class="work-section" id="pineTune">
@@ -1011,7 +1062,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
   </details>
 <details hidden data-tool-pane class="work-section" id="pythonIndicator"><summary>Python indicator editor</summary>
       <p class="meta">Use only independently reviewed code. The worker is not a security sandbox. Indicator results do not change strategy results.</p>
-      <label class="fl">Python indicator source<textarea id="pyIndSource" rows="12" maxlength="20000" spellcheck="false">def indicator(bars):
+      <label class="fl">Python indicator source<textarea id="pyIndSource" rows="12" spellcheck="false">def indicator(bars):
     return {"overlay": True, "plots": [{"title": "Close", "values": [b["close"] for b in bars]}]}</textarea></label>
       <label class="fl"><span><input type="checkbox" id="pyIndTrust"> I independently reviewed and trust this exact code.</span></label>
       <button class="btn" type="button" id="pyIndRun">Run indicator</button><button class="btn" type="button" id="pyIndCancel" hidden>Cancel indicator</button>
@@ -1019,7 +1070,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     </details>
 <details hidden data-tool-pane class="work-section" id="indicatorEditor"><summary>Indicator editor · Pine subset</summary>
     <p class="meta">Two plots using ta.ema or ta.sma on close. The first crossing above the second signals long, crossing below signals short. Uses Edge Lab averages and the current risk settings. Only complete UTC intervals count. Unsupported statements are rejected.</p>
-    <textarea id="plotSource" rows="4" maxlength="1500" aria-label="Indicator source">//@version=6
+    <textarea id="plotSource" rows="4" aria-label="Indicator source">//@version=6
 indicator("Trend pair", overlay=true)
 plot(ta.ema(close, 9))
 plot(ta.sma(close, 21))</textarea>
@@ -1155,13 +1206,13 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
-<link rel="stylesheet" href="/assets/astraea-terminal.css?v=9401199e36">
-<script src="/assets/ms-script.js?v=3067728eda"></script>
+<link rel="stylesheet" href="/assets/astraea-terminal.css?v=5ea1479525">
+<script src="/assets/ms-script.js?v=9f8d488cad"></script>
 <script src="/assets/astraea-htf.js?v=a79f966d01"></script>
-<script src="/assets/cp-strategy.js?v=1c4d4e028f"></script>
+<script src="/assets/cp-strategy.js?v=dc23b2d6ba"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/cp-quant-schema.js?v=d7774d1d73"></script>
-<script src="/assets/py-run.js?v=5953ce76e9" data-py-runtime></script>
+<script src="/assets/py-run.js?v=b28dc87ee7" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=3657002144" defer></script>
 <script>
 (function () {
@@ -1655,7 +1706,7 @@ async function auditSignals(run,bars,options={}){
   }
   function pineBacktest(source,bars,settings,parser,baseSec,external){
     if(!parser)throw Error('Pine engine unavailable. Reload the page.');
-    if(!source.trim()||source.length>20000)throw Error('Use 1–20,000 characters.');
+    if(!source.trim())throw Error('Enter Pine source first.');if(source.length>1000000)throw Error('Local execution supports up to 1,000,000 characters. Your editor text is unchanged.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
     if(/\b(?:volume\b|strategy\.(?:risk\.|order\s*\()|pyramiding\s*=|process_orders_on_close\s*=)/.test(code))throw Error('External series, volume, pyramiding and advanced order settings are unsupported.');
@@ -1696,8 +1747,8 @@ async function auditSignals(run,bars,options={}){
   $('#pineRSI').onclick=function(){setPine('//@version=5\nindicator("Relative strength", overlay=false)\nperiod = input.int(14, "Period")\nplot(ta.rsi(close, period), "RSI")');};
   $('#pineFile').onchange=async function(){
     var f=this.files[0];this.value='';if(!f)return;
-    if(f.size>80000){pineInfo.textContent='File too large.';return;}
-    try{var source=await f.text();if(source.length>20000)throw Error('Maximum 20,000 characters.');setPine(source);}catch(e){pineInfo.textContent=e.message;}
+    if(f.size>4000000){pineInfo.textContent='Import files up to 4 MB; pasted editor text is not truncated.';return;}
+    try{var source=await f.text();setPine(source);}catch(e){pineInfo.textContent=e.message;}
   };
   $('#pineDownload').onclick=function(){
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pineText.value],{type:'text/plain'}));a.download='edge-lab.pine';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
@@ -1717,7 +1768,7 @@ async function auditSignals(run,bars,options={}){
   $('#pineRun').onclick=async function(){
     if($('#run').disabled||$('#optRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return;}
     var market=$('#mkt').value,tf=$('#tf').value,n=Math.min(5000,Number($('#n').value)||5000),key=fingerprint(),code=pineText.value,settings=readForm();
-    this.disabled=$('#run').disabled=$('#runQuotes').disabled=true;
+    clearScriptFailure('pineSource');this.disabled=$('#run').disabled=$('#runQuotes').disabled=true;
     pineInfo.textContent='Loading candles…';$('#pinePlots').replaceChildren();
     try{
       var B=(await candles(market,tf,String(n))).slice(-5000);
@@ -1731,7 +1782,7 @@ async function auditSignals(run,bars,options={}){
         $('#challengeStatus').textContent='';$('#plotStatus').textContent='';
       }
       pineInfo.textContent=market+' · '+tf+' · '+B.length+' candles · '+(r?r.trades.length+' simulated trades · '+(r.skipped||0)+' skipped':data.plots.length+' plots · strategy results unchanged')+' · '+(data.notes||[]).join(' ');
-    }catch(e){pineInfo.textContent=e.message;}
+    }catch(e){pineInfo.textContent=e.message;recordScriptFailure('pineSource',code,e.message);}
     finally{this.disabled=$('#run').disabled=$('#runQuotes').disabled=false;}
   };
   $('#pyIndSource').addEventListener('input',function(){$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();});
@@ -1741,7 +1792,7 @@ async function auditSignals(run,bars,options={}){
     if(!$('#pyIndTrust').checked){status.textContent='Review the code and check the trust box first.';return;}
     var buttons=['run','optRun','pineRun','runQuotes','pyIndRun'].map(function(id){return $('#'+id);});
     if(buttons.some(function(b){return b.disabled;})){status.textContent='Wait for the current test.';return;}
-    buttons.forEach(function(b){b.disabled=true;});$('#pyIndCancel').hidden=false;$('#pyIndPlots').replaceChildren();
+    clearScriptFailure('pyIndSource');buttons.forEach(function(b){b.disabled=true;});$('#pyIndCancel').hidden=false;$('#pyIndPlots').replaceChildren();
     status.textContent='Loading candles…';
     try{
       var B=(await candles(market,tf,String(Math.min(20000,Number($('#n').value)||20000)))).slice(-20000);
@@ -1751,7 +1802,7 @@ async function auditSignals(run,bars,options={}){
       if(stamp!==fingerprint()||source!==$('#pyIndSource').value||!$('#pyIndTrust').checked)throw Error('Settings or source changed. Run again.');
       pinePlots({plots:d.plots.map(function(p){return {title:p.title,v:p.values};})},$('#pyIndPlots'));
       status.textContent=d.plots.length+' plots · '+B.length+' candles · strategy results unchanged';
-    }catch(e){status.textContent=e.message;}
+    }catch(e){status.textContent=e.message;recordScriptFailure('pyIndSource',source,e.message);}
     finally{buttons.forEach(function(b){b.disabled=false;});$('#pyIndCancel').hidden=true;}
   };
   (function(){
@@ -2010,6 +2061,15 @@ async function auditSignals(run,bars,options={}){
     bar.hidden=!stale; $('#kpis').classList.toggle('stale',stale); $('#out').classList.toggle('stale',stale);
   }
   function hideRunErr(){ var e=$('#runErr'); if(e)e.hidden=true; }
+  // Last actual interpreter failure, scoped to the exact source and editor.
+  var scriptFailures=Object.create(null);
+  function recordScriptFailure(id,source,error){
+    if($('#'+id).value!==source)return;
+    scriptFailures[id]={source:source,error:String(error||'Unknown error').slice(0,700)};
+    var event=new CustomEvent('astraea-script-failure',{detail:{id:id,error:scriptFailures[id].error}});
+    document.dispatchEvent(event);
+  }
+  function clearScriptFailure(id){delete scriptFailures[id];}
   function runFail(msg){
     if(last){ $('#runErrMsg').textContent=msg; $('#runErr').hidden=false; }
     else { $('#out').innerHTML='<div class="err-card" role="alert"><b>The test could not run.</b><p class="meta">'+esc(msg)+'</p><button type="button" class="btn" id="errRetry">Try again</button></div>'; $('#errRetry').onclick=function(){ $('#run').click(); }; }
@@ -2083,6 +2143,17 @@ async function auditSignals(run,bars,options={}){
     redrawChart();
   });
   syncChartToolbar();
+  // Identical price-scale geometry, colours and axes on every replay pane.
+  var replaySkin={bg:'#141415',up:'#26a69a',down:'#ef5350',grid:'#292929',axis:'#a6a6aa'};
+  function replayFrame(W,H,B,X,Y,hi,lo){
+    var out='<rect width="100%" height="100%" fill="'+replaySkin.bg+'"/>';
+    for(var j=0;j<=4;j++){var v=hi-(hi-lo)*j/4;out+='<path d="M0 '+Y(v)+'H'+(W-74)+'" stroke="'+replaySkin.grid+'"/><text x="'+(W-67)+'" y="'+(Y(v)+4)+'" font-size="10" fill="'+replaySkin.axis+'">'+v.toPrecision(6)+'</text>';}
+    var step=Math.max(1,Math.ceil(B.length/Math.max(2,Math.floor((W-74)/100))));
+    for(var i=0;i<B.length;i+=step){var x=X(i),d=new Date(B[i].time*1000).toISOString();out+='<path d="M'+x+' 22V302" stroke="'+replaySkin.grid+'"/><text x="'+Math.max(3,Math.min(W-130,x-15))+'" y="326" font-size="10" fill="'+replaySkin.axis+'">'+d.slice(5,10)+' '+d.slice(11,16)+'</text>';}
+    return out+'<path d="M'+(W-74)+' 0V314M0 314H'+W+'" stroke="#363636"/>';
+  }
+  function replayCandle(b,x,dx,Y){var c=b.close>=b.open?replaySkin.up:replaySkin.down;return '<path d="M'+x+' '+Y(b.high)+'V'+Y(b.low)+'" stroke="'+c+'"/><rect data-replay-candle="true" x="'+(x-dx*.31)+'" y="'+Y(Math.max(b.open,b.close))+'" width="'+dx*.62+'" height="'+Math.max(1,Math.abs(Y(b.open)-Y(b.close)))+'" fill="'+c+'"/>';}
+  function replayLast(b,W,Y){var c=b.close>=b.open?replaySkin.up:replaySkin.down,y=Y(b.close);return '<path data-last-price="true" d="M0 '+y+'H'+(W-74)+'" stroke="'+c+'" stroke-dasharray="3 3" opacity=".8"/><rect x="'+(W-74)+'" y="'+(y-9)+'" width="74" height="18" rx="2" fill="'+c+'"/><text x="'+(W-68)+'" y="'+(y+3.5)+'" font-size="10" fill="#fff">'+b.close.toPrecision(6)+'</text>';}
   function paintDesk(r){
     paintKpis(r);
     var B=r.bars,A=r.account,T=r.trades,slider=$('#deskCursor');
@@ -2106,19 +2177,12 @@ async function auditSignals(run,bars,options={}){
       var lo=Math.min(...prices),hi=Math.max(...prices),range=hi-lo||1;
       var dx=(W-74)/n,X=function(i){return (i-start+.5)*dx;},Y=function(p){return 22+280*(hi-p)/range;};
       chartGeometry={W:W,H:H,dx:dx,start:start,end:end,hi:hi,range:range};
-      var svg='<svg role="img" aria-label="Price candles and simulated fills with optional indicator overlays" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#141415" rx="6"/>';
-      for(var j=0;j<=4;j++){
-        var v=hi-(hi-lo)*j/4;
-        svg+='<path stroke="#2A2A2A" stroke-dasharray="3 5" d="M0 '+Y(v)+'H'+(W-73)+'"/><text x="'+(W-69)+'" y="'+(Y(v)+4)+'" font-size="11" fill="#919191">'+v.toPrecision(6)+'</text>';
-      }
+      var svg='<svg class="replay-canvas" role="img" aria-label="Price candles and simulated fills with optional indicator overlays" viewBox="0 0 '+W+' '+H+'">'+replayFrame(W,H,part,i=>X(start+i),Y,hi,lo);
       if(chartPrefs.fibFill&&fibLevels.length>1){
         var sorted=fibLevels.slice().sort(function(a,b){return a.price-b.price;});
         for(var fi=1;fi<sorted.length;fi++){var top=Y(sorted[fi].price),bottom=Y(sorted[fi-1].price);svg+='<rect data-fib-zone="true" x="0" y="'+top+'" width="'+(W-74)+'" height="'+(bottom-top)+'" fill="'+chartPrefs.fibColor+'" opacity="'+(fi%2?.055:.025)+'"/>';}
       }
-      part.forEach(function(b,i){
-        var x=X(start+i),color=b.close>=b.open?'#21C81D':'#FF5A4A';
-        svg+='<path d="M'+x+' '+Y(b.high)+'V'+Y(b.low)+'" stroke="'+color+'"/><rect x="'+(x-dx*.31)+'" y="'+Y(Math.max(b.open,b.close))+'" width="'+dx*.62+'" height="'+Math.max(1,Math.abs(Y(b.open)-Y(b.close)))+'" fill="'+color+'"/>';
-      });
+      part.forEach(function(b,i){svg+=replayCandle(b,X(start+i),dx,Y);});
       overlays.forEach(function(line){
         var points=[],flush=function(){if(points.length>1)svg+='<polyline '+(line.ma?'data-ma-line="true"':'data-script-line="true"')+' stroke="'+line.color+'" fill="none" stroke-width="'+line.width+'" points="'+points.join(' ')+'"/>';points=[];};
         part.forEach(function(_,i){var v=line.values[start+i];if(!Number.isFinite(v)){flush();return;}points.push(X(start+i)+','+Y(v));});flush();
@@ -2133,7 +2197,7 @@ async function auditSignals(run,bars,options={}){
         if(t.i>=start&&t.i<=end)svg+='<text text-anchor="middle" x="'+X(t.i)+'" y="'+(Y(B[t.i].low)+14)+'" fill="'+(t.dir>0?'#21C81D':'#FF5A4A')+'">'+(t.dir>0?'▲':'▼')+'</text>';
         if(t.j>=start&&t.j<=end)svg+='<text text-anchor="middle" x="'+X(t.j)+'" y="'+(Y(B[t.j].high)-4)+'" fill="#FCFCFC">×</text>';
       });
-      $('#priceDesk').innerHTML=svg+'</svg>';redrawComparisons();
+      $('#priceDesk').innerHTML='<div class="replay-pane-head"><span class="replay-pane-number">01</span><strong>'+esc(r.market)+' · '+esc(r.frame)+'</strong><span class="replay-pane-tag">BACKTEST</span></div><div class="replay-main-controls"><span>Historical execution</span><span> · '+B.length+' candles</span></div><div class="replay-main-status">Simulated fills · closed candles only</div>'+svg+replayLast(B[end],W,Y)+'<g class="main-crosshair" visibility="hidden"><path stroke="#aab1bf" stroke-dasharray="3 3"/><text x="6" y="310" fill="#d9dde5" font-size="10"></text></g></svg>';redrawComparisons();
       var bar=B[end];
       $('#deskInfo').textContent=day(bar.time)+' UTC · O '+bar.open+' H '+bar.high+' L '+bar.low+' C '+bar.close+' · ▲ Buy  ▼ Sell  × Exit';
     };
@@ -2153,20 +2217,20 @@ async function auditSignals(run,bars,options={}){
     if(!B.length){p.plot.replaceChildren();p.status.textContent='No loaded candles at this replay point. Load again.';return;}
     var full=p.bars.filter(b=>b.time+sec<=cutoff),period=Math.max(2,Math.min(500,Math.round(Number(p.period.value)||20))),avg=p.ma.checked?CT.average(full,p.maType.value,period).slice(-B.length):[],anchors=p.fib.checked?CT.autoAnchors(full,full.length-1,Math.min(80,full.length)):null,levels=anchors&&anchors.length===2?CT.retracements(anchors,[0,.236,.382,.5,.618,.786,1],false):[];
     var prices=B.flatMap(b=>[b.low,b.high]).concat(avg.filter(Number.isFinite),levels.map(f=>f.price));
-    var W=480,H=240,lo=Math.min(...prices),hi=Math.max(...prices),range=hi-lo||1,dx=(W-64)/B.length;
-    var Y=v=>12+(H-38)*(hi-v)/range;
-    var svg='<svg role="img" aria-label="Comparison price candles" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#141415"/>';
-    for(var i=0;i<5;i++){var v=hi-(hi-lo)*i/4;svg+='<path d="M0 '+Y(v)+'H'+(W-64)+'" stroke="#292929" stroke-dasharray="3 5"/><text x="'+(W-60)+'" y="'+(Y(v)+4)+'" fill="#aaa" font-size="10">'+v.toPrecision(5)+'</text>';}
-    B.forEach(function(b,i){var x=(i+.5)*dx,c=b.close>=b.open?'#2bb5a0':'#e15b65',y=Math.min(Y(b.open),Y(b.close));svg+='<path d="M'+x+' '+Y(b.high)+'V'+Y(b.low)+'" stroke="'+c+'"/><rect x="'+(x-dx*.31)+'" y="'+y+'" width="'+(dx*.62)+'" height="'+Math.max(1,Math.abs(Y(b.open)-Y(b.close)))+'" fill="'+c+'"/>';});
-    levels.forEach(function(f){svg+='<path d="M0 '+Y(f.price)+'H'+(W-64)+'" stroke="#a99ac7" stroke-opacity=".65" stroke-dasharray="4 3"/><text x="5" y="'+(Y(f.price)-3)+'" font-size="10" fill="#c6b4ec">'+f.level+'</text>';});
+    var W=Math.max(260,p.plot.clientWidth),H=340,lo=Math.min(...prices),hi=Math.max(...prices),range=hi-lo||1,dx=(W-74)/B.length;
+    var Y=v=>22+280*(hi-v)/range;
+    var svg='<svg class="replay-canvas" role="img" aria-label="Comparison price candles" viewBox="0 0 '+W+' '+H+'">'+replayFrame(W,H,B,i=>(i+.5)*dx,Y,hi,lo);
+    B.forEach(function(b,i){svg+=replayCandle(b,(i+.5)*dx,dx,Y);});
+    levels.forEach(function(f){svg+='<path d="M0 '+Y(f.price)+'H'+(W-74)+'" stroke="#a99ac7" stroke-opacity=".65" stroke-dasharray="4 3"/><text x="5" y="'+(Y(f.price)-3)+'" font-size="10" fill="#c6b4ec">'+f.level+'</text>';});
     if(p.ma.checked){var points=avg.map((v,i)=>Number.isFinite(v)?((i+.5)*dx)+','+Y(v):null).filter(Boolean);if(points.length>1)svg+='<polyline fill="none" stroke="#d7b45d" stroke-width="1.4" points="'+points.join(' ')+'"/>';}
-    p.plot.innerHTML=svg+'<g class="compare-crosshair" visibility="hidden"><path stroke="#aab1bf" stroke-dasharray="3 3"/><text x="6" y="230" fill="#d9dde5" font-size="10"></text></g></svg>';p.visibleBars=B;p.geometry={W:W,H:H,dx:dx};p.status.textContent=B.length+' visible closed candles · '+new Date(B[B.length-1].time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+    p.plot.innerHTML=svg+replayLast(B[B.length-1],W,Y)+'<g class="compare-crosshair" visibility="hidden"><path stroke="#aab1bf" stroke-dasharray="3 3"/><text x="6" y="310" fill="#d9dde5" font-size="10"></text></g></svg>';p.visibleBars=B;p.geometry={W:W,H:H,dx:dx};p.status.textContent=B.length+' visible closed candles · '+new Date(B[B.length-1].time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
   }
-  function showCompareCursor(time){comparePanes.forEach(function(p){var g=p.plot.querySelector('.compare-crosshair');if(!g||!p.visibleBars)return;var i=time===null?-1:p.visibleBars.findIndex(b=>b.time<=time&&time<b.time+(ST.TF_SEC[p.tf.value]||3600));if(i<0){g.setAttribute('visibility','hidden');return;}var x=(i+.5)*p.geometry.dx;g.querySelector('path').setAttribute('d','M'+x+' 0V216');var b=p.visibleBars[i];g.querySelector('text').textContent=new Date(b.time*1000).toISOString().slice(0,16).replace('T',' ')+' · C '+b.close.toPrecision(6);g.setAttribute('visibility','visible');});}
+  function showCompareCursor(time){var g0=$('#priceDesk .main-crosshair'),geo=chartGeometry;if(g0&&geo&&chartData){var idx=time===null?-1:chartData.bars.findIndex(b=>b.time<=time&&time<b.time+(ST.TF_SEC[chartData.frame]||3600));if(idx<geo.start||idx>geo.end)g0.setAttribute('visibility','hidden');else{var x0=(idx-geo.start+.5)*geo.dx;g0.querySelector('path').setAttribute('d','M'+x0+' 22V302');g0.querySelector('text').textContent=day(chartData.bars[idx].time)+' · C '+chartData.bars[idx].close;g0.setAttribute('visibility','visible');}}comparePanes.forEach(function(p){var g=p.plot.querySelector('.compare-crosshair');if(!g||!p.visibleBars)return;var i=time===null?-1:p.visibleBars.findIndex(b=>b.time<=time&&time<b.time+(ST.TF_SEC[p.tf.value]||3600));if(i<0){g.setAttribute('visibility','hidden');return;}var x=(i+.5)*p.geometry.dx;g.querySelector('path').setAttribute('d','M'+x+' 22V302');var b=p.visibleBars[i];g.querySelector('text').textContent=new Date(b.time*1000).toISOString().slice(0,16).replace('T',' ')+' · C '+b.close.toPrecision(6);g.setAttribute('visibility','visible');});}
   function redrawComparisons(){comparePanes.forEach(drawComparison);}
+  $('#priceDesk').addEventListener('pointermove',function(e){var svg=this.querySelector('svg'),g=chartGeometry;if(!svg||!g||!chartData)return;var rect=svg.getBoundingClientRect(),x=(e.clientX-rect.left)*g.W/rect.width,i=g.start+Math.floor(x/g.dx);showCompareCursor(i>=g.start&&i<=g.end?chartData.bars[i].time:null);});$('#priceDesk').addEventListener('pointerleave',()=>showCompareCursor(null));
   function makeComparison(index){
     var root=document.createElement('section');root.className='comparison-pane';root.setAttribute('aria-label','Comparison chart '+index);
-    root.innerHTML='<div class="comparison-controls"><strong>Chart '+index+'</strong><select aria-label="Comparison market"></select><select aria-label="Comparison timeframe"></select><label><input type="checkbox"> MA</label><select aria-label="Moving average type"><option value="ema">EMA</option><option value="sma">SMA</option></select><input aria-label="Moving average period" type="number" value="20" min="2" max="500"><label><input type="checkbox" aria-label="Fibonacci"> Fib</label><select aria-label="Visible candles"><option value="40">40 bars</option><option value="80" selected>80 bars</option><option value="160">160 bars</option></select><button type="button" class="btn small">Load</button></div><div class="comparison-status" role="status">Choose a market and timeframe.</div><div class="comparison-plot"></div>';
+    root.innerHTML='<div class="replay-pane-head"><span class="replay-pane-number">0'+index+'</span><strong>Comparison '+index+'</strong><span class="replay-pane-tag">REFERENCE</span></div><div class="comparison-controls"><select aria-label="Comparison market"></select><select aria-label="Comparison timeframe"></select><label><input type="checkbox"> MA</label><select aria-label="Moving average type"><option value="ema">EMA</option><option value="sma">SMA</option></select><input aria-label="Moving average period" type="number" value="20" min="2" max="500"><label><input type="checkbox" aria-label="Fibonacci"> Fib</label><select aria-label="Visible candles"><option value="40">40 bars</option><option value="80" selected>80 bars</option><option value="160">160 bars</option></select><button type="button" class="btn small">Load</button></div><div class="comparison-status" role="status">Choose a market and timeframe.</div><div class="comparison-plot"></div>';
     var selects=root.querySelectorAll('select'),p={root:root,market:selects[0],tf:selects[1],ma:root.querySelector('input[type=checkbox]'),maType:selects[2],period:root.querySelector('input[type=number]'),fib:root.querySelector('input[aria-label=Fibonacci]'),zoom:selects[3],button:root.querySelector('button'),status:root.querySelector('.comparison-status'),plot:root.querySelector('.comparison-plot'),bars:null,epoch:0};
     p.market.innerHTML=$('#mkt').innerHTML;p.tf.innerHTML=$('#tf').innerHTML;p.market.value=$('#mkt').value;p.tf.value=['15m','1h','4h'][index-2];if(!p.tf.value)p.tf.value=$('#tf').value;
     p.market.onchange=p.tf.onchange=function(){p.epoch++;p.bars=null;p.plot.replaceChildren();p.button.disabled=false;saveComparisons();p.button.click();};
@@ -2176,13 +2240,13 @@ async function auditSignals(run,bars,options={}){
         if(epoch!==p.epoch)return;p.bars=ST.mergeBars([rows]).filter(b=>Number.isFinite(b.high)&&Number.isFinite(b.low)&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&b.time+sec<=cut);drawComparison(p);
       }catch(e){if(epoch===p.epoch)p.status.textContent=e.message;}finally{if(epoch===p.epoch)p.button.disabled=false;}
     };
-    p.plot.addEventListener('pointermove',function(e){var svg=p.plot.querySelector('svg');if(!svg||!p.visibleBars)return;var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*480/r.width,i=Math.floor(x/p.geometry.dx);if(i<0||i>=p.visibleBars.length){showCompareCursor(null);return;}showCompareCursor(p.visibleBars[i].time);});
+    p.plot.addEventListener('pointermove',function(e){var svg=p.plot.querySelector('svg');if(!svg||!p.visibleBars)return;var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*p.geometry.W/r.width,i=Math.floor(x/p.geometry.dx);if(i<0||i>=p.visibleBars.length){showCompareCursor(null);return;}showCompareCursor(p.visibleBars[i].time);});
     p.plot.addEventListener('pointerleave',function(){showCompareCursor(null);});
-    $('#comparisonCharts').append(root);return p;
+    $('#comparisonCharts').append(root);if(typeof ResizeObserver==='function'){p.resize=new ResizeObserver(entries=>{var w=Math.round(entries[0].contentRect.width);if(w!==p.lastWidth){p.lastWidth=w;if(p.bars)drawComparison(p);}});p.resize.observe(p.plot);}return p;
   }
   $('#multiChartSplit').oninput=function(){$('#multiChartGrid').style.setProperty('--compare-split','calc('+this.value+'% - 4px)');};$('#multiChartSplit').onchange=saveComparisons;
   $('#multiChartLayout').onchange=function(){var n=Number(this.value);if(![1,2,3,4].includes(n))return;$('#multiChartGrid').dataset.count=String(n);$('#comparisonCharts').hidden=n===1;$('#multiChartSplit').hidden=n===1;
-    while(comparePanes.length>n-1){var p=comparePanes.pop();p.epoch++;p.root.remove();}
+    while(comparePanes.length>n-1){var p=comparePanes.pop();p.epoch++;if(p.resize)p.resize.disconnect();p.root.remove();}
     while(comparePanes.length<n-1){var p=makeComparison(comparePanes.length+2);comparePanes.push(p);if(!comparisonRestoring)p.button.click();}
     saveComparisons();redrawChart();
   };
@@ -2394,10 +2458,10 @@ async function auditSignals(run,bars,options={}){
     if (py && !$('#pyTrust').checked) { $('#out').textContent = 'Review the Python code, then check the trust box before running it.'; $('#pyTrust').focus(); return; }
     if ($('#optRun').disabled) { $('#out').textContent = 'Wait for the optimisation to finish or cancel it first.'; return; }
     var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…'; $('#kpis').classList.add('busy'); $('#kpis').setAttribute('aria-busy','true'); hideRunErr(); window.__t0=performance.now(); paintStatus(null,true);
-    if (isPy()) PYCODE = $('#pycode').value;
+    if (isPy()){PYCODE = $('#pycode').value;clearScriptFailure('pycode');}
     var groups=null;
     var input=file ? file.text().then(function(text){var parsed=ST.readQuotes(text,ST.TF_SEC[tf]);groups=parsed.groups;return parsed.bars;}) : candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); });
-    input.then(function (B) {
+    return input.then(function (B) {
       if (!py) return { B: B, r: ST.run(B, snap, null, groups) };
       b.textContent = 'Running your Python…'; $('#cancelPythonRun').hidden = false;
       return window.CPPY.run(code, B).then(function (sigs) { return { B: B, r: ST.run(B, snap, sigs, groups) }; });
@@ -2407,7 +2471,7 @@ async function auditSignals(run,bars,options={}){
       r.bars=B; r.tickSource=!!file; r.quoteGroups=groups; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { runFail(r.error); return; }
       r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
-    }).catch(function (e) { runFail(e.message || String(e)); })
+    }).catch(function (e) { if(py)recordScriptFailure('pycode',code,e.message||String(e));runFail(e.message || String(e)); })
       .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }
   $('#cancelPythonRun').onclick=function(){ window.CPPY.cancel(); };
@@ -2611,9 +2675,9 @@ async function auditSignals(run,bars,options={}){
       var request={action:'aiCode',operation:operation,language:target[0],kind:target[1],prompt:prompt};
       if(operation!=='generate'){request.source=source;request.shareSource=true;}
       var reply=await api(request);if(epoch!==aiEpoch)return;
-      if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>20000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
+      if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
-      $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.';
+      $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
       $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
@@ -2666,7 +2730,7 @@ async function auditSignals(run,bars,options={}){
     try{
       var r=await api({action:'aiCode',operation:'debug',language:'pine',kind:d.kind,prompt:'Repair this script for Athos Pine subset. Preserve its intended logic. Synthetic fixture error: '+error,source:d.code,shareSource:true});
       if(epoch!==aiEpoch||aiProposal!==d)return;
-      if(r.requiresReview!==true||r.language!=='pine'||r.kind!==d.kind||r.operation!=='debug'||typeof r.code!=='string'||!r.code.trim()||r.code.length>20000)throw Error('Invalid repair response.');
+      if(r.requiresReview!==true||r.language!=='pine'||r.kind!==d.kind||r.operation!=='debug'||typeof r.code!=='string'||!r.code.trim()||r.code.length>1000000)throw Error('Invalid repair response.');
       aiProposal=r;$('#aiCodePreview').value=r.code;$('#aiCodeStatus').textContent=String(r.explanation||'')+' · Repaired draft requires review.';
       $('#aiVerify').hidden=!r.provider;showPineCheck(r);
       // No automatic retry, no application to the editor, and no live orders.
@@ -2976,17 +3040,18 @@ async function auditSignals(run,bars,options={}){
     var saturn=root.dataset.companion==='saturn',name=saturn?'Saturn':'Hyperion';
     var avatar='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="petAura"><stop stop-color="'+(saturn?'#819ecf':'#9257e8')+'" stop-opacity=".3"/><stop offset="1" stop-color="#17191f" stop-opacity="0"/></radialGradient><radialGradient id="petSphere" cx=".32" cy=".24" r=".76"><stop stop-color="'+(saturn?'#667084':'#48345f')+'"/><stop offset=".38" stop-color="#191d27"/><stop offset="1" stop-color="#030405"/></radialGradient><linearGradient id="petMetal"><stop stop-color="#4b566b"/><stop offset=".45" stop-color="'+(saturn?'#e1eaff':'#d6bcff')+'"/><stop offset="1" stop-color="#737c94"/></linearGradient></defs><circle class="pet-halo" cx="50" cy="50" r="49" fill="url(#petAura)"/><g class="pet-orbit"><circle cx="50" cy="50" r="43" fill="none" stroke="var(--pet-soft)" stroke-opacity=".42" stroke-width=".65" stroke-dasharray="3 8"/><circle cx="50" cy="7" r="2.5" fill="var(--pet-accent)"/><circle cx="50" cy="93" r="1.4" fill="var(--pet-accent)"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><ellipse cx="50" cy="50" rx="44" ry="'+(saturn?'17':'25')+'" stroke-width="3" opacity=".65"/><ellipse cx="50" cy="50" rx="48" ry="'+(saturn?'20':'28')+'" stroke-width="1" opacity=".42"/></g><circle cx="50" cy="50" r="30" fill="url(#petSphere)" stroke="var(--pet-soft)" stroke-width="1"/><path d="M25 36Q50 22 75 36" fill="none" stroke="#dce5ff" stroke-opacity=".18"/><g class="pet-face" fill="var(--pet-accent)"><rect x="36" y="43" width="5" height="10" rx="2.5"/><rect x="59" y="43" width="5" height="10" rx="2.5"/><path d="M46 60Q50 63 54 60" fill="none" stroke="var(--pet-accent)" stroke-width="1.4" stroke-linecap="round"/></g><g class="pet-ring" fill="none" stroke="url(#petMetal)"><path d="M6 50A44 '+(saturn?'17':'25')+' 0 0 0 94 50" stroke-width="3"/><path d="M2 50A48 '+(saturn?'20':'28')+' 0 0 0 98 50" stroke-width="1" opacity=".8"/></g></svg><span class="pet-signal"></span>';
     root.setAttribute('aria-label',name+' workspace assistant');
-    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Private AI research companion · Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">What are we working on? Ask a question, explore a strategy, or give me a workspace command.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send request ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
+    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask about a strategy, chart, or completed test.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><section id="hyperionRepair" class="pet-repair" hidden aria-label="Code diagnostics"><div class="pet-repair-top"><strong>Code diagnostics</strong><button type="button" id="petRepairClose" aria-label="Close code diagnostics">×</button></div><label>Source <select id="petRepairTarget"><option value="pineSource">Pine editor</option><option value="pycode">Python strategy</option><option value="pyIndSource">Python indicator</option></select></label><p id="petRepairStatus" role="status"></p><div class="pet-repair-actions"><button type="button" id="petInspect">Check code</button><button type="button" id="petSuggest">Suggest a fix</button></div><div id="petRepairOutput" hidden><p id="petRepairExplanation"></p><details><summary>Original source</summary><pre id="petRepairOriginal"></pre></details><label for="petRepairCode">Suggested replacement</label><textarea id="petRepairCode" readonly spellcheck="false"></textarea><div class="pet-repair-actions"><button type="button" id="petCopyFix">Copy suggestion</button><button type="button" id="petApplyFix">Apply to editor</button></div></div></section><button type="button" id="petDebugOpen" class="pet-debug-open">Inspect / repair code ↗</button><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
     document.body.append(root);
     $('#hyperionPet').setAttribute('aria-label','Open '+name+' assistant');$('#hyperionPet').title=name+' · Workspace assistant';
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript');
-    function message(role,body){var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
+    var dialogHistory=[];
+    function message(role,body){dialogHistory.push({role:role,text:String(body).slice(0,1000)});dialogHistory=dialogHistory.slice(-8);var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
-    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').onclick=function(){transcript.replaceChildren();};
+    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').onclick=function(){transcript.replaceChildren();dialogHistory=[];$('#hyperionNotes').replaceChildren();};
     root.querySelectorAll('[data-prompt]').forEach(function(b){b.onclick=function(){if(busy)return;$('#hyperionPrompt').value=b.dataset.prompt;form.requestSubmit();};});
     root.querySelector('[data-tool]').onclick=function(){if(busy)return;openTool('aiCodePanel',true);pet.click();$('#aiInstructions').focus();};
     $('#hyperionPrompt').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit();}});
-    var cancelled=false,stop=document.createElement('button');stop.type='button';stop.className='btn small';stop.textContent='Cancel remaining actions';stop.hidden=true;undo.before(stop);stop.onclick=function(){cancelled=true;stop.disabled=true;status.textContent='Cancelling remaining actions; already dispatched tasks may continue.';};
+    var cancelled=false,lastTask=null,stop=document.createElement('button');stop.type='button';stop.className='btn small';stop.textContent='Cancel remaining actions';stop.hidden=true;undo.before(stop);stop.onclick=function(){cancelled=true;stop.disabled=true;status.textContent='Cancelling remaining actions; already dispatched tasks may continue.';};
     function working(on){busy=on;stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);pet.title=name+(on?' · Working…':' · Workspace assistant');root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;undo.disabled=on||!state.history.length;}
     function render(){
       var p=Object.assign({},baseline),focus=baseFocus,notes=[];
@@ -3028,29 +3093,97 @@ async function auditSignals(run,bars,options={}){
       report.append(h,p);$('#hyperionNotes').append(report);
     }
     pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();$('#hyperionPrompt').focus();}};
-    form.onsubmit=async function(e){
-      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;message('user',request);working(true);status.textContent='Understanding your request…';
+    // Diagnostics never send source until the user explicitly requests sharing.
+    // Generated Python is never executed by this repair flow.
+    var repair=$('#hyperionRepair'),repairTarget=$('#petRepairTarget'),repairStatus=$('#petRepairStatus'),repairEpoch=0,repairProposal=null,repairSnapshot=null,repairLock=false;
+    function editorId(){return selectedTool==='pineLab'?'pineSource':selectedTool==='pythonIndicator'?'pyIndSource':isPy()?'pycode':null;}
+    function kindFor(id,source){return id==='pineSource'?(/^\s*strategy\s*\(/m.test(source)?'strategy':'indicator'):id==='pycode'?'strategy':'indicator';}
+    function readRepair(){var id=repairTarget.value,source=$('#'+id).value;return {id:id,source:source,language:id==='pineSource'?'pine':'python',kind:kindFor(id,source)};}
+    function resetRepair(){repairEpoch++;repairProposal=null;repairSnapshot=null;$('#petRepairOutput').hidden=true;$('#petRepairCode').value='';$('#petApplyFix').disabled=true;}
+    function openRepair(id){resetRepair();repair.hidden=false;if(id)repairTarget.value=id;var d=readRepair(),f=scriptFailures[d.id];repairStatus.textContent=f&&f.source===d.source?'Last execution error: '+f.error:'Check the current editor or request a review-only suggestion.';repair.scrollIntoView({block:'nearest'});}
+    function inspectSource(d){
+      var f=scriptFailures[d.id],actual=f&&f.source===d.source?f.error:null;
+      if(!d.source.trim())return {error:'Editor is empty.',actual:actual,check:'No source'};
+      if(d.language==='python')return {error:actual,actual:actual,check:actual?'Recorded runtime error.':'No recorded runtime error for this exact source. Python requires review and explicit trust before execution; it has not been run.'};
       try{
-        var plan=await api({action:'hyperionPlan',prompt:request}); refreshAIUsage();
+        if(window.AstraeaHTF.requirements(d.source).length)return {error:actual,actual:actual,check:'External market series need historical comparison data. Local synthetic test skipped.'};
+        checkPineDraft({code:d.source,kind:d.kind});
+        return {error:actual,actual:actual,check:'Synthetic Pine check passed. Real-market behavior and intended strategy still require review.'};
+      }catch(e){return {error:String(e.message||e),actual:actual,check:'Synthetic Pine check failed: '+String(e.message||e)};}
+    }
+    $('#petDebugOpen').onclick=function(){openRepair(editorId());};$('#petRepairClose').onclick=function(){resetRepair();repair.hidden=true;};repairTarget.onchange=function(){openRepair(repairTarget.value);};
+    document.addEventListener('astraea-script-failure',function(e){if(!repairLock){openRepair(e.detail.id);if(!panel.hidden)message('assistant','The editor reported an error. Open Code diagnostics to inspect it and request a suggested fix.');}});
+    $('#petInspect').onclick=function(){if(repairLock)return;resetRepair();var d=readRepair(),result=inspectSource(d);repairStatus.textContent=(result.actual?'Actual error: '+result.actual+' · ':'')+result.check;};
+    $('#petSuggest').onclick=async function(){
+      if(repairLock)return;var d=readRepair();if(!d.source.trim()){repairStatus.textContent='Paste code into the selected editor first.';return;}
+      if(d.source.length>20000){repairStatus.textContent='The AI request currently accepts 20,000 characters. Your full source is preserved; inspect locally or select a smaller section in the code lab.';return;}
+      var result=inspectSource(d);
+      if(!window.confirm('Share this exact source and diagnostic with the configured AI provider for a proposed fix? No market data or account details are sent. This uses AI allowance.'))return;
+      resetRepair();var epoch=repairEpoch;repairLock=true;$('#petSuggest').disabled=$('#petInspect').disabled=true;repairStatus.textContent='Generating a review-only code suggestion…';
+      try{
+        var reply=await api({action:'aiCode',operation:'debug',language:d.language,kind:d.kind,source:d.source,shareSource:true,prompt:'Diagnose and propose a minimal complete repair. Preserve intended trading logic; explain the cause and any behavior changes. Do not invent missing market data or claim tests were run. '+(result.actual?'Actual error: '+result.actual+'; ':'')+result.check});
+        if(epoch!==repairEpoch||$('#'+d.id).value!==d.source){repairStatus.textContent='Source changed. Request a fresh suggestion.';return;}
+        if(reply.requiresReview!==true||reply.operation!=='debug'||reply.language!==d.language||reply.kind!==d.kind||typeof reply.code!=='string'||!reply.code.trim())throw Error('Invalid repair response.');
+        repairSnapshot=d;repairProposal=reply;
+        $('#petRepairOriginal').textContent=d.source;$('#petRepairCode').value=reply.code;$('#petRepairExplanation').textContent=reply.explanation||'Review proposed changes.';
+        $('#petRepairOutput').hidden=false;var canApply=true,check='Python suggestion not executed. Review and trust it before running.';
+        if(d.language==='pine'){try{if(window.AstraeaHTF.requirements(reply.code).length){check='External data required; synthetic validation skipped.';}else{checkPineDraft({code:reply.code,kind:d.kind});check='Suggested code passed the synthetic Pine check.';}}catch(e){canApply=false;check='Suggested code still fails the synthetic check: '+e.message;}}
+        $('#petApplyFix').disabled=!canApply;repairStatus.textContent=check+' Original source unchanged.';message('assistant','Code suggestion ready. '+check);
+      }catch(e){if(epoch===repairEpoch)repairStatus.textContent=e.message||'Repair unavailable.';}finally{repairLock=false;$('#petSuggest').disabled=$('#petInspect').disabled=false;}
+    };
+    $('#petCopyFix').onclick=async function(){if(!repairProposal)return;try{await navigator.clipboard.writeText(repairProposal.code);repairStatus.textContent='Suggestion copied.';}catch(e){$('#petRepairCode').focus();$('#petRepairCode').select();repairStatus.textContent='Select and copy the suggested source.';}};
+    $('#petApplyFix').onclick=function(){
+      var d=repairSnapshot,r=repairProposal;if(!d||!r||$('#petApplyFix').disabled)return;
+      if($('#'+d.id).value!==d.source){repairStatus.textContent='Original source changed. Request a new suggestion.';return;}
+      if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled){repairStatus.textContent='Wait for the current test.';return;}
+      if(!window.confirm('Replace the selected editor with the proposed source? The original remains in this review. No code will run automatically.'))return;
+      if(d.id==='pineSource'){setPine(r.code);}else if(d.id==='pyIndSource'){$('#pyIndSource').value=r.code;$('#pyIndSource').dispatchEvent(new Event('input',{bubbles:true}));$('#pyIndTrust').checked=false;}else{PYCODE=r.code;$('#pycode').value=r.code;$('#pyTrust').checked=false;$('#pycode').dispatchEvent(new Event('input',{bubbles:true}));}
+      clearScriptFailure(d.id);$('#petApplyFix').disabled=true;repairStatus.textContent='Suggestion applied. Review the code before executing it.';message('assistant','Applied the suggested code to the editor. No test has been started.');
+    };
+    function resultText(r){var st=r.stats||{};return (r.market||'Selected market')+' · '+r.frame+' · '+r.n+' candles · '+r.trades.length+' simulated trades'+(Number.isFinite(st.winRate)?' · Win rate '+(100*st.winRate).toFixed(1)+'%':'')+(r.account?' · Return '+(100*r.account.ret).toFixed(2)+'%':'')+'.';}
+    function applySetup(a){
+      if(a.rule!=='engulffail'||!ST.RULES[a.rule]||!TFS.some(t=>t[0]===a.frame)||!Number.isFinite(a.targetR)||a.targetR<.3||a.targetR>20||!Number.isInteger(a.expiry)||a.expiry<1||a.expiry>50)throw Error('Unsupported setup. Nothing was changed.');
+      if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)throw Error('A test is already running.');
+      $('#rule').value=a.rule;$('#rule').dispatchEvent(new Event('change',{bubbles:true}));$('#tf').value=a.frame;$('#targetR').value=a.targetR;$('#targetMode').value='fixed-r';
+      var p=$('#params [data-p=expiry]');if(p)p.value=a.expiry;
+      $('#tf').dispatchEvent(new Event('change',{bubbles:true}));$('#targetR').dispatchEvent(new Event('input',{bubbles:true}));updateContext();updateStale();context();
+    }
+    form.onsubmit=async function(e){
+      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
+      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text).join('\n');
+      message('user',request);$('#hyperionPrompt').value='';
+      if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
+        message('assistant',lastTask?lastTask.message:$('#run').disabled||$('#optRun').disabled?'A workspace task is currently running.':chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.');return;
+      }
+      if(/^(?:check|inspect|debug|repair|fix|find errors in) (?:the |my )?(?:pine|python|indicator|strategy|code|script)(?: (?:code|script|strategy|indicator|errors?))?[?!. ]*$/i.test(request)){var lower=request.toLowerCase();openRepair(lower.includes('pine')?'pineSource':lower.includes('python')&&lower.includes('indicator')?'pyIndSource':lower.includes('python')?'pycode':editorId());message('assistant','I can inspect the selected source and propose a repair. Click Check code or Suggest a fix in Code diagnostics.');return;}
+      working(true);status.textContent='Planning…';
+      try{
+        var ctx='Market: '+$('#mkt').value+'; timeframe: '+$('#tf').value+'; rule: '+$('#rule').value+'; target R: '+$('#targetR').value+'; last task: '+(lastTask?.message||'none')+'\n'+recent;
+        var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
-        function showReply(){if(plan.reply)message('assistant',plan.reply);}
-        if(!plan.actions.length){showReply();status.textContent='Ready';$('#hyperionPrompt').value='';return;}
-        status.textContent='Executing validated plan…';
-        var changes=plan.actions.filter(function(a){return ['chart','focus','note','riskWidget'].includes(a.type);});
+        var changes=plan.actions.filter(a=>['chart','focus','note','riskWidget'].includes(a.type));
         if(changes.length){state=await api({action:'hyperionSave',expectedRevision:state.revision,actions:combine(state.actions,changes)});render();}
-        showReply();
+        if(plan.reply)message('assistant',plan.reply);
+        if(Array.isArray(plan.knowledge)&&plan.knowledge.length){var badge=document.createElement('small');badge.className='pet-knowledge';badge.textContent='Engine references · '+plan.knowledge.map(x=>x.id).join(' · ');transcript.append(badge);}
         for(var a of plan.actions){
-          if(cancelled)throw Error('Remaining actions cancelled. Previously saved or dispatched actions are unchanged.');
-          if(a.type==='analyseResults'){if(plan.actions.some(function(x){return x.type==='backtest'||x.type==='optimise';})) {var note=document.createElement('article');note.textContent='Analysis requires the completed new run. Ask to analyse results once the tester finishes.';$('#hyperionNotes').append(note);continue;}analyseCompleted();continue;}
-          if(a.type==='backtest'||a.type==='optimise'){
-            var b=$(a.type==='backtest'?'#run':'#optRun');
-            if(!b||b.disabled)throw Error('The selected tool is unavailable or busy.');
-            b.click();
+          if(cancelled)throw Error('Remaining actions cancelled.');
+          if(a.type==='setup'){applySetup(a);continue;}
+          if(a.type==='analyseResults'){analyseCompleted();continue;}
+          if(a.type==='backtest'){
+            if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)throw Error('Tester unavailable or busy.');
+            if(isPy()&&!$('#pyTrust').checked)throw Error('Review and trust the Python source before running.');
+            var prior=last;lastTask={message:'Backtest running on '+$('#mkt').value+' · '+$('#tf').value+' · '+$('#rule').selectedOptions[0].textContent+'.'};status.textContent=lastTask.message;
+            await run();
+            if(!last||last===prior)throw Error($('#runErrMsg').textContent||'Backtest did not produce new results.');
+            lastTask={message:'Backtest completed. '+resultText(last)};message('assistant',lastTask.message);continue;
+          }
+          if(a.type==='optimise'){
+            var b=$('#optRun');if(!b||b.disabled)throw Error('Optimiser unavailable or busy.');
+            b.click();lastTask={message:'Optimisation dispatched. Check the optimiser output; completion is not yet verified.'};message('assistant',lastTask.message);
           }
         }
-        status.textContent=plan.actions.some(function(a){return a.type==='backtest'||a.type==='optimise';})?'Request dispatched; check tester results for completion.':plan.actions.some(function(a){return a.type==='analyseResults';})?'Analysis complete; see report above.':'Workspace updated and saved.';
-        if(!plan.reply)message('assistant',status.textContent);$('#hyperionPrompt').value='';context();
-      }catch(e){status.textContent=e.message||'Request failed.';message('error',status.textContent);}finally{working(false);}
+        status.textContent='Ready';if(!plan.reply&&!plan.actions.some(a=>['backtest','optimise'].includes(a.type)))message('assistant',plan.actions.length?'Workspace updated.':'Ready for your next request.');context();
+      }catch(e){status.textContent=e.message||'Request failed.';lastTask={message:'Request failed: '+status.textContent};message('error',status.textContent);}finally{working(false);}
     };
     undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';}catch(e){status.textContent=e.message;}finally{working(false);}};
     render();

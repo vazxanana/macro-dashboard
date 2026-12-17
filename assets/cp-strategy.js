@@ -92,6 +92,13 @@
   }
   RULES.engulf = {name:'Body engulfing',p:[],what:'A bullish body covers the prior bearish body, or the reverse for shorts.',
     sig:B=>B.map((b,i)=>i?engulf(B[i-1],b):0)};
+  RULES.engulffail = {name:'Engulfing failure',p:[['expiry','Failure window (candles)',5,1,50]],
+    what:'Reverse a body engulfing after a later close beyond the opposite wick within the failure window. Most recent engulfing replaces the setup; enter next open, with configured stop and target.',
+    sig:(B,p)=>{let setup=null;return B.map((b,i)=>{if(!i)return 0;
+      if(setup&&i-setup.i>p.expiry)setup=null;
+      if(setup&&(setup.dir>0?b.close<setup.low:b.close>setup.high)){const d=-setup.dir;setup=null;return d;}
+      const d=engulf(B[i-1],b);if(d)setup={dir:d,i,low:b.low,high:b.high};return 0;
+    });}};
   RULES.sweep = {name:'Liquidity sweep and reclaim',p:[['n','Prior candles',20,3,300]],
     what:'Sweep a prior range extreme and close back inside. Ignore candles sweeping both sides.',
     sig:(B,p)=>B.map((b,i)=>{

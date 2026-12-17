@@ -2,7 +2,7 @@
    it does not isolate scripts from the application's origin. */
 (function (root) {
   'use strict';
-  var LIMIT = 15000, LOAD_LIMIT = 45000, MAX_CODE = 20000, MAX_BARS = 50000;
+  var LIMIT = 15000, LOAD_LIMIT = 45000, MAX_CODE = 1000000, MAX_BARS = 50000;
   var MAX_QUEUE = 32, MAX_PENDING_BARS = 200000, MAX_PLOTS = 16, MAX_PLOT_VALUES = 200000;
   var W = null, active = null, seq = 0, queue = [], pendingBars = 0;
   // A freshly deployed loader must not pick up an older cached runtime.
@@ -140,7 +140,7 @@
   }
   function run(code, bars, mode) {
     if (typeof code !== 'string' || !code.trim()) return Promise.reject(new Error('Write the script first.'));
-    if (code.length > MAX_CODE) return Promise.reject(new Error('Python source exceeds 20,000 characters.'));
+    if (code.length > MAX_CODE) return Promise.reject(new Error('Python local execution supports up to 1,000,000 characters; your source is unchanged.'));
     if (!Array.isArray(bars) || bars.length < 2) return Promise.reject(new Error('No candles to run the script on.'));
     if (bars.length > MAX_BARS) return Promise.reject(new Error('Choose at most 50,000 candles for a Python run.'));
     if (queue.length + (active ? 1 : 0) >= MAX_QUEUE || pendingBars + bars.length > MAX_PENDING_BARS)
