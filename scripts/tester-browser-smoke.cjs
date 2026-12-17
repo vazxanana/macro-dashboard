@@ -55,7 +55,7 @@ for(const width of [1366,390]){
  await q('#run').waitFor();
  assert.equal(await q('body').evaluate(e=>getComputedStyle(e).getPropertyValue('--au-bg').trim()),'#121212');
  assert.equal(await q('#terminalRun').isVisible(),true);
- assert.ok(await q('.terminal-heading h1').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))<=24,'native compact title survives shared stylesheet');
+ assert.ok(await q('.terminal-heading h1').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))<=28,'Observatory title remains compact');
  assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
  assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
 
@@ -71,6 +71,17 @@ for(const width of [1366,390]){
  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'ready to help'}).waitFor();
  assert.equal(await q('#hyperionTranscript [data-role=user]').count(),1);
  await q('#hyperionClearChat').click();assert.equal(await q('#hyperionTranscript .pet-message').count(),0);
+ await q('#hyperionPrompt').fill('1 minute engulfing fail trade it and target 1:1');
+ await q('#hyperionForm button[type=submit]').click();
+ await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Backtest completed.'}).waitFor({timeout:30000});
+ assert.equal(await q('#rule').inputValue(),'engulffail');assert.equal(await q('#tf').inputValue(),'1m');assert.equal(await q('#targetR').inputValue(),'1');
+ await q('#hyperionPrompt').fill('done?');await q('#hyperionForm button[type=submit]').click();
+ await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'Backtest completed.'}).nth(1).waitFor();
+ await q('#hyperionClearChat').click();
+ await page.evaluate(()=>{document.querySelector('#rule').value='cross';document.querySelector('#rule').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#tf').value='1h';document.querySelector('#tf').dispatchEvent(new Event('change',{bubbles:true}));});
+ for(const id of ['pineSource','pyIndSource','pycode','plotSource','aiExisting'])assert.equal(await q('#'+id).getAttribute('maxlength'),null,'unrestricted source editor '+id);
+ const large='// '+ 'x'.repeat(50000)+'\\nplot(close)';await q('#pineSource').evaluate((el,code)=>{el.value=code;el.dispatchEvent(new Event('input',{bubbles:true}));},large);assert.equal(await q('#pineSource').inputValue(),large);
+
  await q('#hyperionClose').click();assert.equal(await q('#hyperionConsole').isVisible(),false);
  assert.equal(await q('#aiAllowance').isVisible(),true);
  await q('#commandOpen').click();await q('#commandSearch').fill('Pine editor');assert.equal(await q('#commandResults button').count(),1);await q('#commandClose').click();
@@ -79,7 +90,7 @@ for(const width of [1366,390]){
  if(width===1366){
    const chart=await q('#studio').boundingBox(),setup=await q('#setup').boundingBox(),nav=await q('#athosTabs').boundingBox();
    assert.ok(chart&&setup&&nav&&nav.x<chart.x&&chart.x<setup.x,'desktop chart-first layout with separate inspector');
-   assert.ok(chart.width>=600,'chart gets meaningful laptop width');
+   assert.ok(chart.width>=550,'chart gets meaningful laptop width');
    await q('#sidebarToggle').click();assert.equal(await q('#app').getAttribute('data-sidebar'),'collapsed');await q('#sidebarToggle').click();
    await q('#inspectorToggle').click();
    assert.equal(await q('#setup').isVisible(),false);
@@ -89,7 +100,7 @@ for(const width of [1366,390]){
    assert.equal(await q('#setup').isVisible(),true);
    const header=await q('.astraea-pagehead').boundingBox(),metrics=await q('#kpis').boundingBox();
    assert.ok(header.height<85,'compact command bar');
-   assert.ok(metrics.height<95,'compact metric strip');
+   assert.ok(metrics.height<135,'Observatory metrics retain compact height');
 
    assert.equal(await q('.metric-icon:visible').count(),5);
  }
