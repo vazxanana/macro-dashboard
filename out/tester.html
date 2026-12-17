@@ -663,6 +663,9 @@
           <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. With the M15 extreme target, only the three stops are compared. Needs 1,200 training candles. The final reserve stays separate.</p>
           <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
           <p id="researchStatus" class="meta" role="status"></p>
+          <button class="btn" type="button" id="prefixAudit">Audit selected signals for look-ahead</button>
+          <button class="btn" type="button" id="prefixCancel" hidden>Cancel audit</button>
+          <p class="meta" id="prefixStatus" role="status">Checks training candles only, using finite prefix probes. Not proof of causality or profitability. Python requires independently reviewed, trusted source.</p>
           <div id="candidates"></div>
         </details>
         <details class="work-section sub-section">
@@ -916,6 +919,75 @@ plot(ta.sma(close, 21))</textarea>
   $('#app').addEventListener('input', function () {
     if (job || $('#candidates').firstChild) stopResearch('Settings changed. Search again.');
   });
+
+  // Same prefix-invariance algorithm as research/edge/prefix-audit.cjs.
+async function auditSignals(run,bars,options={}){
+ if(typeof run!=='function'||!Array.isArray(bars)||bars.length<20||bars.length>50000)throw Error('Supply 20–50,000 candles and a signal runner.');
+ const n=bars.length, tolerance=options.tolerance??0;
+ if(!Number.isFinite(tolerance)||tolerance<0)throw Error('Invalid tolerance.');
+ const cuts=[...new Set([.25,.5,.75,.9].map(x=>Math.floor(n*x)))];
+ const nullable=options.allowNull===true;
+ const valid=x=>Number.isFinite(x)||(nullable&&x===null);
+ const different=(a,b)=>a===null||b===null?a!==b:Math.abs(a-b)>tolerance;
+ const check=(v,len)=>{if(!Array.isArray(v)||v.length!==len||v.some(x=>!valid(x)))throw Error('Runner must return one finite value per candle'+(nullable?' or null for warm-up periods.':'.'));return v.slice();};
+ const cancelled=()=>{if(options.signal?.aborted)throw Error('Prefix audit cancelled.');};
+ const evaluate=async input=>{cancelled();const result=check(await run(input),input.length);cancelled();return result;};
+ const full=await evaluate(bars.map(b=>({...b})));
+ const findings=[];let compared=0,mismatches=0;
+ for(const cut of cuts){
+  const prefix=await evaluate(bars.slice(0,cut).map(b=>({...b})));
+  for(let i=0;i<cut;i++){
+   compared++;
+   if(different(full[i],prefix[i])){
+    mismatches++;
+    if(findings.length<50)findings.push({cut,index:i,time:bars[i].time,full:full[i],prefix:prefix[i]});
+   }
+  }
+ }
+ const repeat=await evaluate(bars.map(b=>({...b})));
+ let nondeterministic=0;
+ for(let i=0;i<n;i++)if(different(full[i],repeat[i]))nondeterministic++;
+ return {passed:mismatches===0&&nondeterministic===0,cuts,compared,mismatches,nondeterministic,findings,limitation:'Finite prefix probes only; passing does not establish causality or absence of repainting.'};
+}
+
+  var prefixTask=null;
+  $('#prefixCancel').onclick=function(){
+    if(!prefixTask)return;
+    prefixTask.controller.abort();
+    if(prefixTask.python&&prefixTask.running)window.CPPY.cancel();
+    $('#prefixStatus').textContent='Cancelling audit…';
+  };
+  $('#prefixAudit').onclick=async function(){
+    if(prefixTask||job||$('#run').disabled||$('#optRun').disabled||$('#pfRun').disabled||$('#pineRun').disabled||$('#pyIndRun').disabled)return;
+    var py=isPy(),src=py?$('#pycode').value:'',spec=readForm(),key=fingerprint(),status=$('#prefixStatus');
+    if(py&&!$('#pyTrust').checked){status.textContent='Independently review the Python source and check its trust box first.';return;}
+    var task={controller:new AbortController(),python:py,running:false};prefixTask=task;
+    var buttons=['prefixAudit','run','optRun','pfRun','pineRun','pyIndRun','runQuotes','searchRules','walk'].map(function(id){return $('#'+id);});
+    var previous=buttons.map(function(b){return b.disabled;});
+    buttons.forEach(function(b){b.disabled=true;});$('#prefixCancel').hidden=false;
+    try{
+      var count=Math.min(5000,Number($('#n').value)||5000);
+      status.textContent='Loading up to '+count+' closed candles…';
+      var bars=await candles($('#mkt').value,$('#tf').value,String(count));
+      bars=bars.slice(0,Math.floor(bars.length*(1-spec.oos/100)));
+      function unchanged(){
+        if(task.controller.signal.aborted)throw Error('Prefix audit cancelled.');
+        if(key!==fingerprint()||py!==isPy()||(py&&(src!==$('#pycode').value||!$('#pyTrust').checked)))throw Error('Settings or source changed. Audit again.');
+      }
+      unchanged();var pass=0;
+      var result=await auditSignals(async function(B){
+        unchanged();status.textContent='Checking signal prefix '+(++pass)+' of 6…';
+        await new Promise(function(resolve){setTimeout(resolve,0);});unchanged();
+        task.running=py;
+        try{return py?await window.CPPY.run(src,B):ST.RULES[spec.rule].sig(B,spec.p);}
+        finally{task.running=false;}
+      },bars,{signal:task.controller.signal});
+      unchanged();
+      status.textContent=(result.passed?'No differences detected':'Look-ahead or unstable signals detected')+' · '+bars.length+' training candles · '+result.compared+' comparisons · '+result.mismatches+' prefix differences · '+result.nondeterministic+' repeat differences. '+result.limitation+(result.findings.length?' First mismatch at candle '+(result.findings[0].index+1)+'.':'');
+    }catch(e){status.textContent=e.message;}
+    finally{prefixTask=null;buttons.forEach(function(b,i){b.disabled=previous[i];});$('#prefixCancel').hidden=true;}
+  };
+
   $('#searchRules').onclick = function () { return startResearch('compare'); };
   $('#walk').onclick = function () { return startResearch('walk'); };
   async function startResearch(mode) {

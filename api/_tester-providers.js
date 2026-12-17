@@ -31,4 +31,15 @@ function configurations(env){
  if(env.TESTER_AI_FREE_FIRST==='on')routes.sort((a,b)=>Number(!(Number(a.ACADEMY_LLM_USD_PER_MTOK_IN)===0&&Number(a.ACADEMY_LLM_USD_PER_MTOK_OUT)===0))-Number(!(Number(b.ACADEMY_LLM_USD_PER_MTOK_IN)===0&&Number(b.ACADEMY_LLM_USD_PER_MTOK_OUT)===0)));
  return routes;
 }
-module.exports={configurations};
+// Configuration-only diagnostic. Never return keys, secret values, prompts,
+// account data, provider error text or inferred live availability.
+function diagnostics(env){
+ const routes=configurations(env);
+ return providers.map(([id,label,key,model])=>{
+  const r=routes.find(x=>x.ACADEMY_LLM_PROVIDER===label);
+  const hasKey=!!String(env[key]||'').trim(),hasModel=!!String(env[model]||'').trim();
+  return {id,label,configured:!!r,hasKey,hasModel,liveVerified:false,
+   state:r?'configured':!hasKey?'missing-key':!hasModel?'missing-model':'disabled-or-invalid'};
+ });
+}
+module.exports={configurations,diagnostics};
