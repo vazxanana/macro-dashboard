@@ -60,6 +60,11 @@ for(const width of [1366,390]){
  assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
  assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
 
+ await q('#astraeaMissionControl summary').waitFor();
+ await q('#astraeaMissionControl summary').click();
+ assert.equal(await q('#mcActivity').textContent(),'Idle');
+ assert.equal(await q('#mcLanes .mc-lane').count(),5);
+ await q('#astraeaMissionControl summary').click();
  await q('#hyperionPet').waitFor();
  const petStyle=await q('#hyperionPet').evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=getComputedStyle(el.parentElement);return {background:s.backgroundColor,border:s.borderTopWidth,shadow:s.boxShadow,left:r.left,bottom:innerHeight-r.bottom,position:p.position};});
  assert.equal(Math.round((await q('#hyperionPet').boundingBox()).width),width===390?73:98);assert.equal(petStyle.background,'rgba(0, 0, 0, 0)');assert.equal(petStyle.border,'0px');assert.equal(petStyle.shadow,'none');assert.equal(petStyle.position,'fixed');assert.ok(petStyle.left>=0&&petStyle.left<30&&petStyle.bottom>=0&&petStyle.bottom<30);
@@ -415,8 +420,12 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
    await q('#hyperionPrompt').fill('how are you?');
    await q('#hyperionForm button[type=submit]').click();
    await q('#hyperionPanel[data-working=true]').waitFor();
+   await q('#astraeaMissionControl[data-active=true]').waitFor({state:'attached'});
+   assert.match(await q('#mcActivity').textContent(),/Companion/);
    await field.waitFor({state:'visible'});
    await q('#hyperionPanel[data-working=false]').waitFor();
+   await q('#astraeaMissionControl[data-active=false]').waitFor({state:'attached'});
+   assert.equal(await q('#mcActivity').textContent(),'Idle');
    await field.waitFor({state:'hidden'});
    await q('#hyperionClose').click();
 
