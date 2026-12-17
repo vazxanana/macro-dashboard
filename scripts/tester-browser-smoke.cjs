@@ -247,6 +247,17 @@ assert.equal(await q('#aureumCompanion').count(),0);
  }
 await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await tool('pineLab');
+ await q('#pineStrategy').click();
+ const quickSource=await q('#pineSource').inputValue();
+ page.once('dialog',d=>d.accept('Shared Pine '+width));
+ await q('#pineQuickSave').click();
+ await q('#pineQuickStatus').filter({hasText:'Saved Shared Pine '+width+' v1'}).waitFor();
+ const accountScripts=await page.evaluate(async()=>{const call=body=>fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());return call({action:'pineList'});});
+ const sharedPine=accountScripts.scripts.find(s=>s.name==='Shared Pine '+width);
+ assert.equal(sharedPine.kind,'strategy');
+ const savedPine=await page.evaluate(async id=>fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pineHistory',id})}).then(r=>r.json()),sharedPine.id);
+ assert.equal(savedPine.revisions[0].spec.source,quickSource);
+ assert.equal(await q('#pineSource').isVisible(),true);
  await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:'simulated trades'}).waitFor();
  await q('#pineRSI').click();await q('#pineRun').click();
