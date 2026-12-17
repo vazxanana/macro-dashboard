@@ -229,13 +229,54 @@
   .lab .at-sub button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--lab-line); background: var(--lab-tile); color: var(--lab-ink); font: 600 13px var(--sans); cursor: pointer; }
   .lab .at-sub button:hover { border-color: var(--lab-acc); color: var(--lab-acc-hi); }
   .lab .at-sub button[aria-pressed="true"] { background: var(--lab-acc-soft); border-color: var(--lab-acc); color: var(--lab-acc-hi); }
-  .lab #app:not([data-tab="test"]) .grid, .lab .grid.one { grid-template-areas: none; grid-template-columns: minmax(0, 1fr); }
+  .lab #app:not([data-view="test"]) .grid, .lab .grid.one { grid-template-areas: none; grid-template-columns: minmax(0, 1fr); }
   .lab #tools .meta { margin: 0 0 6px; }
   .lab #tools, .lab #tools details { min-width: 0; }
   @media (max-width: 960px) {
     .lab .grid[data-sub="setup"] #studio, .lab .grid[data-sub="setup"] #out, .lab .grid[data-sub="chart"] #setup, .lab .grid[data-sub="chart"] #out,
     .lab .grid[data-sub="results"] #setup, .lab .grid[data-sub="results"] #studio { display: none; }
     .lab .at-main { width: 100%; } .lab .at-main button { flex: 1 1 0; padding: 0 8px; justify-content: center; } .lab .at-main a { flex: 1 1 100%; margin: 4px 0 0; border-left: 0; justify-content: center; }
+  }
+
+  /* Athos layout (17 Dec 2026, owner: "very ugly": layout and tabs, setup form, results and charts): a left menu from 1100 px, five stat cards above
+     the chart, the setup form in four short groups, one large chart card. The tabs and their ids are unchanged. */
+  .lab .at-ic { width: 18px; height: 18px; flex: none; }
+  .lab .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+  .lab .kpi { background: var(--lab-card); border: 1px solid var(--lab-line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+  .lab .kpi .kt { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .lab .kpi .ico { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--lab-tile); color: var(--lab-acc-hi); }
+  .lab .kpi .ico svg { width: 16px; height: 16px; }
+  .lab .kpi .dl { font: 600 11px var(--sans); color: var(--lab-dim); white-space: nowrap; } .lab .kpi .dl.up { color: var(--lab-up); } .lab .kpi .dl.dn { color: var(--lab-dn); }
+  .lab .kpi .lb { margin-top: 12px; color: var(--lab-dim); font: 500 12px var(--sans); }
+  .lab .kpi .v { margin-top: 2px; font: 700 24px/1.2 var(--sans); color: var(--lab-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .lab .kpi .pv { margin-top: 4px; color: var(--lab-dim); font: 400 11.5px var(--sans); }
+  @media (max-width: 1100px) { .lab .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .lab .lab-steps { display: none; } }
+  @media (max-width: 640px) { .lab .kpi .ico { display: none; } .lab .kpi .kt { position: absolute; top: 10px; right: 12px; } .lab .kpi { position: relative; } .lab .kpi .lb { margin-top: 0; } .lab .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lab .kpi:last-child { grid-column: 1 / -1; } .lab .kpi { padding: 12px; } .lab .kpi .v { font-size: 20px; } .lab .at-ic { display: none; } }
+  .lab #out .tiles, .lab #deskMetrics { display: none; }
+  .lab .gauge { max-width: 190px; }
+  .lab .res { grid-template-columns: minmax(0, 230px) minmax(0, 1fr); }
+  .lab #setup .setup-group { margin: 0; padding: 14px 0 4px; border-top: 1px solid var(--lab-line); }
+  .lab #setup .ch + .setup-group { border-top: 0; padding-top: 0; }
+  .lab #setup .setup-group legend { float: left; width: 100%; margin: 0 0 10px; padding: 0; font: 600 12px var(--sans); letter-spacing: .02em; color: var(--lab-dim); text-transform: uppercase; }
+  .lab #setup .setup-group legend + * { clear: both; }
+  .lab #setup .row2 { align-items: end; gap: 10px 12px; }
+  .lab #setup .fl { display: flex; flex-direction: column; justify-content: flex-end; margin: 0 0 10px; }
+  @media (min-width: 1100px) {
+    .lab #app:not([hidden]) { display: grid; grid-template-columns: 212px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+    .lab #app > * { grid-column: 2; min-width: 0; }
+    .lab #app > .at { grid-column: 1; grid-row: 1 / span 9; position: sticky; top: 16px; margin: 0; }
+    .lab .at-main { flex-direction: column; width: auto; padding: 0; border: 0; background: transparent; gap: 2px; }
+    .lab .at-main button, .lab .at-main a { width: 100%; justify-content: flex-start; gap: 12px; padding: 0 12px; min-height: 44px; border-radius: 10px; color: var(--lab-dim); }
+    .lab .at-main button[aria-selected="true"] { background: #2C2C2C; color: var(--lab-ink); }
+    .lab .at-main button[aria-selected="true"] .at-ic { color: var(--lab-acc-hi); }
+    .lab .at-main a { margin: 8px 0 0; border: 0; border-top: 1px solid var(--lab-line); border-radius: 0 0 10px 10px; padding-top: 6px; }
+    .lab .at-sub { flex-direction: column; gap: 2px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--lab-line); }
+    .lab .at-sub:not([hidden])::before { content: attr(aria-label); padding: 0 12px 6px; color: var(--lab-dim); font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+    .lab .at-sub button { min-height: 38px; justify-content: flex-start; border: 0; border-radius: 8px; background: transparent; padding: 0 12px; text-align: left; font-weight: 500; color: var(--lab-dim); }
+    .lab .at-sub button:hover, .lab .at-sub button[aria-pressed="true"] { background: var(--lab-tile); color: var(--lab-ink); border: 0; }
+    .lab .lab-steps { display: none; }
+    .lab h1 { margin-top: 8px; }
   }
 </style>
 </head>
@@ -260,11 +301,11 @@
     </ol>
     <div class="at" id="athosTabs">
       <div class="at-main" role="tablist" aria-label="Athos sections">
-        <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true">Test</button>
-        <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1">Tools</button>
-        <button type="button" role="tab" id="tab-challenge" data-tab="challenge" aria-controls="athosGrid" aria-selected="false" tabindex="-1">Challenge</button>
-        <button type="button" role="tab" id="tab-saved" data-tab="saved" aria-controls="athosGrid" aria-selected="false" tabindex="-1">Saved</button>
-        <a class="at-link" href="/edge-lab.html">Research studies</a>
+        <button type="button" role="tab" id="tab-test" data-tab="test" aria-controls="athosGrid" aria-selected="true"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Test</button>
+        <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Tools</button>
+        <button type="button" role="tab" id="tab-challenge" data-tab="challenge" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0zM9 20h6M12 14v6M4 5h2M18 5h2"/></svg>Challenge</button>
+        <button type="button" role="tab" id="tab-saved" data-tab="saved" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h10v16l-5-3-5 3z"/></svg>Saved</button>
+        <a class="at-link" href="/edge-lab.html"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3v6L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3M8 3h8"/></svg>Research studies</a>
       </div>
       <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test views">
         <button type="button" data-sub="setup" aria-pressed="true">Setup</button><button type="button" data-sub="chart" aria-pressed="false">Chart</button><button type="button" data-sub="results" aria-pressed="false">Results</button>
@@ -273,13 +314,19 @@
         <button type="button" data-open="advanced">Advanced</button><button type="button" data-open="research">Discover</button><button type="button" data-open="openPython">Python</button><button type="button" data-open="optbox">Optimise</button><button type="button" data-open="ideaPanel">AI</button><button type="button" data-open="pineLab">Pine</button><button type="button" data-open="indicatorEditor">Crossovers</button><button type="button" data-open="brokerLab">cTrader</button>
       </nav>
     </div>
+    <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-ret"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8M15 8h5v5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-win"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-pf"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-dd"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7l5 5 4-4 7 8M20 11v5h-5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Worst fall</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div></section>
     <div class="grid" id="athosGrid">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
+        <fieldset class="setup-group"><legend>Market</legend>
         <div class="row2">
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
           <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
+          <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="since2020">Since 2020</option></select></label>
+          <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
         </div>
+        </fieldset>
+        <fieldset class="setup-group"><legend>Entry rule</legend>
         <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
         <p class="meta" id="what"></p>
         <div class="row2" id="params"></div>
@@ -291,21 +338,24 @@
           <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
           <p class="meta">Use only code you have reviewed. It runs in the browser with a 15-second timeout, not in an isolated sandbox. The first run loads the Python runtime (about 10 MB).</p>
         </div>
-        <div class="row2">
-          <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
-          <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="since2020">Since 2020</option></select></label>
-        </div>
+        </fieldset>
+        <fieldset class="setup-group"><legend>Exits</legend>
         <div class="row2">
           <label class="fl"><span>Stop (ATR ×)</span><input id="stopK" type="number" step="0.1" min="0.3" max="10"></label>
           <label class="fl" id="targetModeField" hidden><span>Target method</span><select id="targetMode"><option value="fixed-r">Fixed reward-to-risk</option><option value="m15-extreme">Original M15 engulfing high / low (next-open entry)</option></select></label>
           <label class="fl"><span>Target (R)</span><input id="targetR" type="number" step="0.1" min="0.3" max="20"></label>
           <label class="fl"><span>Leave after (candles)</span><input id="maxBars" type="number" step="1" min="1" max="1000"></label>
+        </div>
+        </fieldset>
+        <fieldset class="setup-group"><legend>Costs and risk</legend>
+        <div class="row2">
           <label class="fl"><span>Commission (% of stop)</span><input id="costPct" type="number" step="1" min="0" max="100"></label>
           <label class="fl"><span>Slippage (% of stop, each fill)</span><input id="slipPct" type="number" step="1" min="0" max="100"></label>
           <label class="fl"><span>Reserved candles (%)</span><input id="oos" type="number" step="5" min="10" max="60"></label>
           <label class="fl"><span>Risk a trade (% of account)</span><input id="riskPct" type="number" step="0.01" min="0.1" max="5"></label>
           <label class="fl"><span>Starting account</span><input id="startBal" type="number" step="500" min="100"></label>
         </div>
+        </fieldset>
         <div class="run-main">
         <button class="btn go" id="run" type="button">Run the test</button>
           <button class="btn" id="cancelPythonRun" type="button" hidden>Cancel Python test</button>
@@ -953,7 +1003,17 @@ plot(ta.sma(close, 21))</textarea>
     });
     return {signals:signals,lines:lines};
   }
+  function paintKpis(r){
+    var a=r.stats||{}, A=r.account, f=function(v,d){return v==null||!isFinite(v)?'—':v.toFixed(d);}, sg=function(v,d){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);};
+    var set=function(id,v,pv,dl,cls){var c=document.getElementById(id); c.querySelector('[data-r=v]').textContent=v; c.querySelector('[data-r=pv]').textContent=pv; var d=c.querySelector('[data-r=dl]'); d.textContent=dl||''; d.className='dl'+(cls?' '+cls:'');};
+    set('k-n',a.n==null?'—':String(a.n),(a.wins||0)+' won');
+    set('k-ret',A?sg(A.ret*100,1)+'%':'—',A?'Buy & hold '+sg(A.bh*100,1)+'%':'Needs a closed trade',A?(A.ret>=A.bh?'▲ ':'▼ ')+Math.abs((A.ret-A.bh)*100).toFixed(1)+' pts':'',A?(A.ret>=A.bh?'up':'dn'):'');
+    set('k-win',a.winRate==null?'—':Math.round(a.winRate*100)+'%','of '+(a.n||0)+' trades',a.winRate==null?'':(a.winRate>=.5?'▲':'▼'),a.winRate==null?'':(a.winRate>=.5?'up':'dn'));
+    set('k-pf',f(a.pf,2),'t '+f(a.t,2),a.pf==null?'':(a.pf>1?'▲':'▼'),a.pf==null?'':(a.pf>1?'up':'dn'));
+    set('k-dd',A?f(A.maxDD*100,1)+'%':f(a.maxDD,1)+' R',f(a.maxDD,1)+' R in the test');
+  }
   function paintDesk(r){
+    paintKpis(r);
     var B=r.bars,A=r.account,T=r.trades,slider=$('#deskCursor');
     $('#seriesName').textContent=r.market+' · '+r.frame+' · '+B.length+' candles';
     $('#deskMetrics').innerHTML=[['Trades',T.length],['Return',A?(A.ret*100).toFixed(2)+'%':'—'],['Win rate',T.length?(100*T.filter(function(t){return t.R>0;}).length/T.length).toFixed(1)+'%':'—'],['Drawdown',A?(100*A.maxDD).toFixed(2)+'%':'—']].map(function(d){return '<span>'+d[0]+'<b>'+d[1]+'</b></span>';}).join('');
@@ -1044,7 +1104,7 @@ plot(ta.sma(close, 21))</textarea>
   function athosGo(tab, sub, noScroll){
     if(TABS.indexOf(tab)<0)tab='test';
     tabNow=tab; if(tab==='test')subNow=sub||subNow;
-    $('#app').dataset.tab=tab; G.dataset.sub=subNow;
+    $('#app').dataset.view=tab; G.dataset.sub=subNow;
     document.querySelectorAll('[data-tab]').forEach(function(el){if(el.getAttribute('role')==='tab')return; el.hidden=el.dataset.tab!==tab;});
     document.querySelectorAll('.at-main [role=tab]').forEach(function(b){var on=b.dataset.tab===tab;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
     document.querySelectorAll('.at-sub').forEach(function(n){n.hidden=n.dataset.for!==tab;});
@@ -1278,7 +1338,7 @@ plot(ta.sma(close, 21))</textarea>
     var l = e.target.closest('[data-load]'), h = e.target.closest('[data-history]'),
       d = e.target.closest('[data-del]'), b = e.target.closest('[data-restore]');
     if (writing) return;
-    if (l) { loadSpec(l.dataset.load); return; }
+    if (l) { loadSpec(l.dataset.load); athosGo('test','setup'); return; }
     if (h) { showHistory(h.dataset.history); return; }
     if (b) {
       var selected = findSaved(openedHistory), version = +b.dataset.restore;
@@ -1307,7 +1367,7 @@ plot(ta.sma(close, 21))</textarea>
   $('#out').addEventListener('click', function (e) {
     var replay=e.target.closest('[data-replay]');
     if(replay){ replayTrade(+replay.dataset.replay); return; }
-    if(e.target.closest('#improve')){ suggestChange(); return; }
+    if(e.target.closest('#improve')){ suggestChange(); athosGo('tools',null,true); $('#ideaPanel').open=true; $('#idea').scrollIntoView({block:'center'}); return; }
     var csv = e.target.closest('#dlCsv');
     if (csv && last) { var rp = ST.report(last, {}); if (rp.error) return; var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([ST.reportCsv(rp)], { type: 'text/csv' })); a2.download = 'strategy-report.csv'; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(function () { URL.revokeObjectURL(a2.href); }, 4000); return; }
     if (!e.target.closest('#dlRep') || !last) return;
