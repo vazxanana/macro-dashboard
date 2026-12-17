@@ -76,7 +76,8 @@ jobs:
       - name: Backtest
         env:
           DUKA_CACHE: .duka-cache
-        run: node council/backtest.mjs data "${{ github.event.inputs.days || '30' }}"
+          DAYS: ${{ github.event.inputs.days || '30' }}
+        run: node council/backtest.mjs data "$DAYS"
 
       # Saved even when the replay fails or is cancelled (a push to main cancels a running replay, and actions/cache saves only
       # on success, so those runs lost every Kraken day they had downloaded). The backfill may have saved a newer copy meanwhile:

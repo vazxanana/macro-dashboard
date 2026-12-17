@@ -177,11 +177,11 @@ test('verifier: refuses new network / environment / process access, an oversize 
   assert.match(out.problems.join('\n'), /ict\/link\.mjs: only plain files \(mode 100644, not 120000\)/); assert.match(out.problems.join('\n'), /ict\/run\.mjs: only plain files \(mode 100644, not 100755\)/);
 });
 test('verifier, as the workflow starts it: exit 0 for a listed member, exit 1 and REFUSED lines for a member who is not listed; it never runs the change', () => {
-  const r = repoWith(BASE), head = r.branch(BR, { ...CHANGE, 'ict/boom.mjs': "import fs from 'node:fs';\nfs.writeFileSync('PWNED', 'x');\nexport {};\n" });
+  const r = repoWith(BASE), head = r.branch(BR, { ...CHANGE, 'ict/boom.mjs': "console.log('PWNED');\nthrow new Error('PWNED');\n" });
   const run = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/ict-apply-check.mjs'), ...a], { encoding: 'utf8' });
   const OTHER = BR.replace('/fred/', '/orlando/'); assert.notEqual(OTHER, BR);
   const o = run('--repo', r.d, '--base', r.mainSha, '--head', head, '--branch', BR);
-  assert.equal(o.status, 0, 'Fred is listed and the files are inside the ICT edge: the verifier passes it on to the tests and the stop guard'); assert.ok(!/REFUSED/.test(o.stdout));
+  assert.equal(o.status, 0, 'Fred is listed and the files are inside the ICT edge: the verifier passes it on to the tests and the stop guard'); assert.ok(!/REFUSED/.test(o.stdout)); assert.ok(!/PWNED/.test(o.stdout + o.stderr), 'the change is read, never run');
   const o2 = run('--repo', r.d, '--base', r.mainSha, '--head', head, '--branch', OTHER);
   assert.equal(o2.status, 1); assert.match(o2.stdout, /REFUSED: orlando is not in council\/ict-apply\.json on main/); assert.match(o2.stdout, /this change is not applied/);
   assert.ok(!fs.existsSync(path.join(r.d, 'PWNED')) && !fs.existsSync('PWNED'), 'the change is read, never run');
@@ -308,4 +308,13 @@ test('stop guard: fails when the ICT code reaches for the mirror, the API, anoth
 test('the guard is a file a change to the ICT edge cannot reach, and it runs in the normal suite too', () => {
   assert.ok(!RULES.okPath('tests/desk-ict-guard.test.mjs')); assert.ok(!RULES.TEST_RE.test('tests/desk-ict-guard.test.mjs'));
   assert.match(TESTS, /node --test tests\/\*\.test\.mjs tests\/\*\.test\.js/);
+});
+
+test('the screen catches more ways out of a rule file (9 Dec 2026)', () => {
+  const add = (src) => RULES.riskyAdded('ict/x.mjs', src, 'export const a = 1;\n');
+  for (const bad of ['globalThis.x()', 'process.exit(1)', 'const r = require("fs")', 'await import("node:fs")', '({}).constructor.constructor("return 1")()', 'x["constr"+"uctor"]', 'new Proxy({}, {})', 'import fs from "node:fs"', 'Reflect.get(a,b)'])
+    assert.ok(add(bad), 'caught: ' + bad);
+  assert.equal(add('export const b = [1,2,3].map((x) => x * 2);'), null);
+  // what a file already has on main is not counted again
+  assert.equal(RULES.riskyAdded('ict/x.mjs', 'const e = process.env.A;', 'const e = process.env.A;'), null);
 });

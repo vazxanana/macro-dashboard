@@ -33,7 +33,7 @@
   })();
 </script>
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
-<script src="assets/mx-nav.js?v=678fb49374" defer></script>
+<script src="assets/mx-nav.js?v=3657002144" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
 <script src="assets/markets.js?v=a4d9f0753f" defer></script>
 <style>
@@ -420,7 +420,8 @@
   @media (max-width: 600px) { .top .check .when { display: none; } }
   @media (prefers-reduced-motion: reduce) { .side .list { transition: none; } .skel { animation: none; } }
 </style>
-<link rel="stylesheet" href="/assets/soft.css?v=eb9b9ec184">
+<link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -430,6 +431,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
+<script src="/assets/desk-chat.js?v=7b045b1d03" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -437,13 +439,9 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" title="Back to the desk"><span class="coin" aria-hidden="true"></span><span class="wm-a">Aureum</span> <span class="wm-d">Desk</span></a>
-    <span class="crumb" aria-hidden="true">/</span>
-    <span class="brand here">Markets</span>
-    <div class="check">
-      <span class="when"><span class="dot-live" id="live-dot" aria-hidden="true"></span> <span id="live-t" aria-live="polite">Connecting…</span></span>
-      <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" id="lk-chart" class="hdr-pro hdr-x" title="Charts Pro: this market's chart"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk on" aria-current="page" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-members hidden data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a data-mx-members hidden href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a data-mx-members hidden href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
-    </div>
+    <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
+    <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" id="lk-chart" class="hdr-pro hdr-x" title="Charts Pro: this market's chart"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk on" aria-current="page" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-members hidden data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a data-mx-members hidden href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <div class="check"><span class="when"><span class="dot-live" id="live-dot" aria-hidden="true"></span> <span id="live-t" aria-live="polite">Connecting…</span></span><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
   </div>
 </header>
 <div class="app">

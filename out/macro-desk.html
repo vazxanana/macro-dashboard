@@ -438,7 +438,7 @@
   .nx-key i.u { background: var(--buy); } .nx-key i.d { background: var(--sell); } .nx-key i.m { width: 3px; height: 12px; border-radius: 1px; background: var(--ink); vertical-align: -2px; }
   @media (max-width: 1100px) { .nx-top { grid-template-columns: 1fr 1fr; } .nx-top > .nx-exp { grid-column: 1 / -1; order: 3; } }
   @media (max-width: 720px) { .nx-top { grid-template-columns: 1fr; } .nx-top > .nx-exp { order: 0; }
-    .nx-sc thead { display: none; } .nx-sc tr { display: block; border-top: 1px solid var(--line-soft); padding: 8px 0; } .nx-sc td { display: block; border: 0; padding: 2px 0; }
+    .nx-sc thead { display: none; } .nx-sc tr { display: block; border-top: 1px solid var(--line-soft); padding: 8px 0; } .nx-sc td { display: block; border: 0; padding: 2px 0; width: auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; } .nx-sc td:first-child { width: auto; } .nx-sc td:first-child b { white-space: normal; }   /* 10 Dec 2026: the first cell kept its 120 px table width and a long case name ran past the screen */
     .nx-sc td[data-l]::before { content: attr(data-l) ": "; color: var(--ink-faint); font-weight: 600; } }
 
   /* ─── Calm pass (9 Nov 2026, owner: "more simpler", "more visual", "keep improving all the bits"). One spacing and type scale,
@@ -918,8 +918,9 @@
     html[data-phone="simple"] #s-deep:not(:has(> details[open])) > details.deep > summary { border: 0; background: none; padding: 0; min-height: 44px; color: var(--ink-dim); font: 400 var(--fs-md) var(--sans); }
   }
 </style>
-<script src="/assets/mx-nav.js?v=678fb49374" defer></script>
-<link rel="stylesheet" href="/assets/soft.css?v=eb9b9ec184">
+<script src="/assets/mx-nav.js?v=3657002144" defer></script>
+<link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -929,17 +930,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
+<script src="/assets/desk-chat.js?v=7b045b1d03" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" title="Back to the desk"><span class="coin" aria-hidden="true"></span><span class="wm-a">Aureum</span> <span class="wm-d">Desk</span></a>
-    <span class="crumb" aria-hidden="true">/</span>
-    <span class="brand" style="font-weight:500">Macro desk</span>
-    <div class="check"><span class="when" id="when" aria-live="polite">Loading…</span>
-      <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a class="on" href="/macro-desk" aria-current="page" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/#profile" class="hdr-pf hdr-x" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav></div>
+    <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
+    <nav class="hdr-sw" aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a class="on" href="/macro-desk" aria-current="page" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/live" class="hdr-lv hdr-x" data-mx-owner hidden title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <div class="check"><span class="when" id="when" aria-live="polite">Loading…</span><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
   </div>
 </header>
 <main class="wrap" data-loading>

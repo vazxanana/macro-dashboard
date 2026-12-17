@@ -35,6 +35,8 @@ test('cloudflare: headers follow vercel.json, later rules winning', () => {
   assert.equal(h('/icon-192.png')['Cache-Control'], 'public, max-age=604800');
   for (const p of ['/', '/assets/a.js', '/api/me']) {
     assert.equal(h(p)['X-Frame-Options'], 'SAMEORIGIN');
+    for (const d of ["frame-ancestors 'self'", "base-uri 'self'", "object-src 'none'"]) assert.ok(h(p)['Content-Security-Policy'].includes(d), d);   // the full policy is main's (10 Dec 2026); tests/security-headers.test.mjs pins it whole
+    assert.equal(h(p)['Cross-Origin-Opener-Policy'], 'same-origin');   // 10 Dec 2026: the one window the pages open (the /pro pop-out) is the same site
     assert.match(h(p)['Strict-Transport-Security'], /max-age=63072000/);
   }
   assert.equal(h('/robots.txt')['Cache-Control'], undefined);

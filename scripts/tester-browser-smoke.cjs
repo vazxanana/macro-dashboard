@@ -1,6 +1,8 @@
 // Run from repo root with Playwright and Chrome. All requests use local fixtures.
 const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const api=require('../api/tester.js');
+const LLM=require('../api/_academy-llm.js');
+const draftStore=require('../api/_academy-store.js').memoryStore();
 const values=new Map(),store={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v)};
 const legacySpec={rule:'cross',p:{fast:9,slow:21}};
 values.set('owner',{strategies:[{id:'legacy',name:'Legacy strategy',spec:legacySpec,at:'2026-12-01T12:00:00Z'}],opts:[]});
@@ -29,7 +31,7 @@ for(const width of [1366,390]){
     privateRequests++;
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
-       {env,store,draftStore:{},deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
+       {env,store,draftStore,deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
  const ai=q.system.includes('offline backtesting code assistant');let result=idea;
  if(ai){const req=JSON.parse(q.prompt);result={code:req.language==='pine'?(req.operation==='debug'?'//@version=5\nindicator("Fixture")\nplot(close)':'//@version=5\nindicator("Broken")\nplot(not_defined)'):'def signals(bars): return [0]*len(bars)',explanation:'Fixture draft'};}
  return {text:JSON.stringify(result)};
@@ -48,10 +50,125 @@ for(const width of [1366,390]){
  });
  await page.goto('https://tester.fixture.invalid/tester');
  const q=s=>page.locator(s);
+ const tool=async n=>{await q('#tab-tools').click();await q('#toolsGrid [data-open="'+n+'"]').click();assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);};
  const T=n=>q('#tab-'+n).click(), V=n=>width===390?q('#sub-test [data-sub="'+n+'"]').click():Promise.resolve(), TS=async()=>{await T('test');await V('setup')};
  await q('#run').waitFor();
+ assert.equal(await q('body').evaluate(e=>getComputedStyle(e).getPropertyValue('--au-bg').trim()),'#121212');
+ assert.equal(await q('#terminalRun').isVisible(),true);
+ assert.ok(await q('.terminal-heading h1').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))<=24,'native compact title survives shared stylesheet');
+ assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
+ assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
+
+ assert.equal(await q('#aiAllowance').isVisible(),true);
+ await q('#commandOpen').click();await q('#commandSearch').fill('Pine editor');assert.equal(await q('#commandResults button').count(),1);await q('#commandClose').click();
+ assert.equal(await q('#commandDialog').isVisible(),false);
+
+ if(width===1366){
+   const chart=await q('#studio').boundingBox(),setup=await q('#setup').boundingBox(),nav=await q('#athosTabs').boundingBox();
+   assert.ok(chart&&setup&&nav&&nav.x<chart.x&&chart.x<setup.x,'desktop chart-first layout with separate inspector');
+   assert.ok(chart.width>=600,'chart gets meaningful laptop width');
+   await q('#sidebarToggle').click();assert.equal(await q('#app').getAttribute('data-sidebar'),'collapsed');await q('#sidebarToggle').click();
+   await q('#inspectorToggle').click();
+   assert.equal(await q('#setup').isVisible(),false);
+   const expanded=await q('#studio').boundingBox();
+   assert.ok(expanded.width>chart.width+200,'focus mode frees inspector space');
+   await q('#inspectorToggle').click();
+   assert.equal(await q('#setup').isVisible(),true);
+   const header=await q('.astraea-pagehead').boundingBox(),metrics=await q('#kpis').boundingBox();
+   assert.ok(header.height<85,'compact command bar');
+   assert.ok(metrics.height<95,'compact metric strip');
+
+   assert.equal(await q('.metric-icon:visible').count(),5);
+ }
+ if(process.env.ASTRAEA_SCREENSHOTS){fs.mkdirSync(process.env.ASTRAEA_SCREENSHOTS,{recursive:true});await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/backtest-'+width+'.png',animations:'disabled'});}
+
+ const riskGroup=q('#setup [data-section=risk]');await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),false);await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),true);
+ await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
+ await q('#aiAllowance > summary').click();
+ await q('#aiDayLeft').filter({hasText:'$0.100 / $0.100'}).waitFor();
+ assert.match(await q('#aiDayReset').textContent(),/00:00 UTC/);
+ assert.match(await q('#aiCallsLeft').textContent(),/5 \/ 5/);
+ const now=new Date(),day=now.toISOString().slice(0,10),month=day.slice(0,7);
+ const ledger=LLM.emptyLedger();ledger.days[day]={usd:0.06,requests:2};ledger.months[month]={usd:0.06,requests:2};ledger.total.usd=0.06;
+ await draftStore.put(LLM.COST_KEY,ledger);
+ await q('#aiUsageRefresh').click();
+ await q('#aiAllowanceLabel').filter({hasText:'40% left'}).waitFor();
+ assert.match(await q('#aiCallsLeft').textContent(),/3 \/ 5/);
+ await draftStore.put(LLM.COST_KEY,LLM.emptyLedger());
+ await q('#aiUsageRefresh').click();
+ await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
+ await q('#aiAllowance > summary').click();
+
+ // Workspace navigation, grouped tools, and accessible live search preserve the form.
+ const initialMarket=await q('#mkt').inputValue();
+ await T('tools');
+ assert.equal(await q('#workspaceView').textContent(),'Research and development');
+ assert.equal(await q('#toolsGrid .tool-group').count(),4);
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),13);
+ await q('#toolSearch').fill('pine editor');
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),1);
+ assert.equal(await q('#toolsGrid .tool-group:visible').count(),1);
+ assert.match(await q('#toolSearchStatus').textContent(),/1 tool available/);
+ await q('#toolSearch').fill('unmatched tool xyz');
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),0);
+ assert.match(await q('#toolSearchStatus').textContent(),/No matching tools/);
+ await q('#toolSearch').fill('');
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),13);
+ await q('#toggleCatalogue').click();
+ assert.equal(await q('#toolsGrid').isVisible(),false);
+ await q('#toggleCatalogue').click();
+ assert.equal(await q('#toolsGrid .tt-tile:visible').count(),13);
+ await q('#toolsGrid [data-open="aiCodePanel"]').click();
+ assert.equal(await q('#aiCodePanel').evaluate(e=>e.open),true);
+ assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);
+ assert.equal(await q('#ideaPanel').isVisible(),false);
+ await q('#toolOverview').click();
+ assert.equal(await q('#toolWelcome').isVisible(),true);
+ assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),0);
+ await q('#contextSetup').click();
+ assert.equal(await q('#workspaceView').textContent(),'Backtest workspace');
+ if(width===390)assert.equal(await q('#whatif').isVisible(),false);
+ await q('#riskPct').fill('0.25');
+ assert.equal(await q('#contextRisk').textContent(),'Risk 0.25%');
+ await tool('pineLab');
+ const url=page.url();assert.ok(url.endsWith('#tool-pineLab'));
+ await page.reload();
+ await q('#pineSource').waitFor();
+ const sourceBefore=await q('#pineSource').inputValue();
+ await q('#pineSource').fill('first\nsecond\nthird');
+ assert.equal(await q('#pineLineCount').textContent(),'3 lines');
+ assert.equal(await q('#pineLineGutter').textContent(),'1\n2\n3');
+ await q('#pineSource').fill(sourceBefore);
+ await q('#researchFocus').click();
+ assert.equal(await q('#researchDirectory').isVisible(),false);
+ assert.equal(await q('#pineSource').isVisible(),true);
+ await q('#researchFocus').click();
+ assert.equal(await q('#researchDirectory').isVisible(),true);
+
+ assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);
+ if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/pine-'+width+'.png',animations:'disabled'});
+ await q('#toolOverview').click();
+ await TS();
+
+
+ await TS();
+ assert.equal(await q('#workspaceView').textContent(),'Backtest workspace');
+ assert.equal(await q('#mkt').inputValue(),initialMarket);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+
  if(width===1366){
    await T('saved');
+   assert.equal(await q('#workspaceView').textContent(),'Strategy library');
+   await q('#saved').getByText('Legacy strategy',{exact:true}).waitFor();
+   await q('#librarySearch').fill('no matching name xyz');
+   assert.match(await q('#saved').textContent(),/No matching strategies/);
+   assert.equal(await q('#saved [data-load]').count(),0);
+   await q('#librarySearch').fill('legacy');
+   assert.equal(await q('#saved [data-load]').count(),1);
+   await q('#librarySort').selectOption('name');
+   assert.equal(await q('#saved [data-history]').count(),1);
+   await q('#librarySearch').fill('');
+   await q('#librarySort').selectOption('recent');
    const legacy=q('#saved').getByText('Legacy strategy',{exact:true}).locator('../..');
    await legacy.getByRole('button',{name:'History'}).click();
    await q('#historyList').getByText('Version 1 · Legacy strategy',{exact:true}).waitFor();
@@ -59,16 +176,15 @@ for(const width of [1366,390]){
    await T('test');
  }
 await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
- await T('tools');await q('#sub-tools [data-open="pineLab"]').click();
+ await tool('pineLab');
  await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:'simulated trades'}).waitFor();
  await q('#pineRSI').click();await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pinePlots').innerText(),/RSI/);
- await q('#pineLab > summary').click();
- await q('#ideaPanel > summary').click();await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
+ await tool('ideaPanel');await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
  await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
- await T('tools');await q('#sub-tools [data-open="ideaPanel"]').click();await q('#aiCodePanel > summary').click();
+ await tool('aiCodePanel');
  await q('#aiInstructions').fill('Generate a test strategy');
  await q('#aiGenerate').click();await q('#aiCodePreview').waitFor();
  assert.match(await q('#aiCodePreview').inputValue(),/def signals/);
@@ -86,30 +202,59 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#aiTarget').selectOption('python:strategy');
  await q('#aiOperation').selectOption('debug');await q('#aiReadPython').click();
  await q('#aiGenerate').click();assert.match(await q('#aiCodeStatus').textContent(),/confirm sharing/);
- await TS();await q('#rule').selectOption('cross');await T('tools');await q('#aiCodePanel > summary').click();
-
- await q('#pythonIndicator > summary').click();
+ await TS();await q('#rule').selectOption('cross');await tool('pythonIndicator');
  await q('#pyIndRun').click();assert.match(await q('#pyIndStatus').textContent(),/trust box/);
  await page.evaluate(()=>{window.CPPY.run=async(_code,B,mode)=>{if(mode!=='indicator')throw Error('wrong runtime mode');return {plots:[{title:'Fixture close',values:B.map(b=>b.close)}]};};});
  await q('#pyIndTrust').check();await q('#pyIndRun').click();
  await q('#pyIndStatus').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pyIndPlots').textContent(),/Fixture close/);
  await q('#pyIndSource').fill('changed');assert.equal(await q('#pyIndTrust').isChecked(),false);
- await q('#pythonIndicator > summary').click();
- await TS();await q('#run').click();await q('#dlCsv').waitFor();
+ await TS();await q('#terminalRun').click();await q('#dlCsv').waitFor();
+ assert.equal(await q('#validationResults .validation-stat').count(),2);
+ // Indicator styling is display-only: the recorded trade result must not change.
+ const resultsBefore=await q('#out').textContent();
+ await V('chart');
+ await q('#chartSettings').click();
+ await q('#ctMa').check();await q('#ctMaType').selectOption('sma');await q('#ctPeriod').fill('9');
+ await q('#ctFib').check();await q('#ctLevels').fill('0, 0.5, 0.618, 1, 1.618');await q('#ctFibFill').check();
+ await q('#chartToolForm button[type=submit]').click();
+ assert.equal(await q('#priceDesk [data-fib-level]').count(),5);
+ assert.equal(await q('#priceDesk [data-fib-label]').count(),5);
+ assert.equal(await q('#priceDesk [data-fib-zone]').count(),4);
+ assert.ok(await q('#priceDesk [data-ma-line]').count()>0);
+ assert.match(await q('#activeChartTools').textContent(),/SMA 9/);
+ await q('#chartSettings').click();await q('#ctLevels').fill('bad');await q('#chartToolForm button[type=submit]').click();
+ assert.equal(await q('#chartSettingsError').isVisible(),true);
+ await q('#ctFibClassic').click();await q('#ctFibMode').selectOption('manual');await q('#ctReverse').check();
+ await q('#chartToolForm button[type=submit]').click();assert.equal(await q('#priceDesk [data-fib-level]').count(),0);
+ await q('#fibDraw').click();const chartSvg=q('#priceDesk svg'),bb=await chartSvg.boundingBox();
+ assert.ok(bb&&bb.width>200);await chartSvg.click({position:{x:bb.width*.25,y:bb.height*.35}});await chartSvg.click({position:{x:bb.width*.55,y:bb.height*.65}});
+ assert.equal(await q('#priceDesk [data-fib-level]').count(),7);
+ assert.equal(await q('#priceDesk [data-fib-anchor]').count(),2);
+ assert.match(await q('#chartToolStatus').textContent(),/anchors placed/);
+ if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/chart-tools-'+width+'.png',animations:'disabled'});
+ await q('#fibClear').click();assert.equal(await q('#priceDesk [data-fib-level]').count(),0);
+ await q('#chartSettings').click();await q('#chartToolReset').click();await q('#chartToolForm button[type=submit]').click();
+ assert.equal(await q('#priceDesk [data-ma-line]').count(),0);
+ assert.equal(await q('#out').textContent(),resultsBefore);
+ await V('results');
+
+ await q('#out [data-go=trades]').click();assert.equal(await q('#trades').isVisible(),true);assert.equal(await q('#validationResults').isVisible(),false);await q('#out [data-go=top]').click();assert.equal(await q('#validationResults').isVisible(),true);
+ if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/result-'+width+'.png',animations:'disabled'});
+
  await T('challenge');await q('#limits summary').click();await q('#challenge').click();assert.match(await q('#challengeStatus').textContent(),/active days/);
  await T('test');
  await q('[data-replay]').first().click();await q('#exitBar').click();
  assert.match(await q('#replayStats').textContent(),/Exit/);
  await q('#improve').click();assert.match(await q('#idea').inputValue(),/training/);
- await T('tools');await q('#advanced > summary').click();await q('#research summary').click();await q('#walk').click();await page.waitForFunction(()=>document.querySelector('#researchStatus').textContent.includes('Walk-forward'));
+ await tool('research');await q('#walk').click();await page.waitForFunction(()=>document.querySelector('#researchStatus').textContent.includes('Walk-forward'));
  await q('#prefixAudit').click();
  await q('#prefixStatus').filter({hasText:'No differences detected'}).waitFor();
  assert.match(await q('#prefixStatus').textContent(),/training candles.*comparisons/);
  await q('#searchRules').click();await page.waitForFunction(()=>!document.querySelector('#searchRules').disabled);
  console.log(width,await q('#researchStatus').textContent());
  assert.ok(/15/.test(await q('#researchStatus').textContent()));
- await page.getByText('Python, combined rules and exports',{exact:true}).click();
+ await tool('openPython');
  const download=page.waitForEvent('download');
  await q('#downloadCSharp').click();
  assert.equal((await download).suggestedFilename(),'AureumCrossSignals.cs');
@@ -120,8 +265,8 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
      return B.map((b,i)=>i%30===0?1:0);
    };
  });
- await q('#optRun').click();assert.match(await q('#optMsg').textContent(),/trust box/);
- await TS();await q('#pyTrust').check();await T('tools');await q('#optRun').click();await q('#optOut [data-row]').first().waitFor();
+ await tool('optbox');await q('#optRun').click();assert.match(await q('#optMsg').textContent(),/trust box/);
+ await TS();await q('#pyTrust').check();await tool('optbox');await q('#optRun').click();await q('#optOut [data-row]').first().waitFor();
  assert.equal(await page.evaluate(()=>window.fixtureLength),3500);
  await T('saved');await q('#name').fill('Example'+width);await q('#save').click();await q('#saved').getByText('Example'+width,{exact:false}).first().waitFor();
  await q('#saved').getByText('Example'+width,{exact:true}).locator('../..').getByRole('button',{name:'Load'}).click();
@@ -163,13 +308,13 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.equal(await q('#targetMode').inputValue(),'m15-extreme');
  assert.equal(await q('#dlCsv').count(),0);
  await q('#closeHistory').click();
- await T('tools');await q('#advanced > summary').click();
- await page.getByText('Python, combined rules and exports',{exact:true}).click();
+ await tool('advanced');
+ await tool('openPython');
  await TS();await q('#rule').selectOption('cross');
- await T('tools');await q('#combine').evaluate(e=>e.closest('details').open=true);
+ await tool('openPython');await q('#combine').evaluate(e=>e.closest('details').open=true);
  page.once('dialog', d=>d.accept()); await q('#combine').click();assert.match(await q('#pycode').inputValue(),/second_rule/);
  await TS();await q('#rule').selectOption('cross');
- await T('tools');await q('#quotes').evaluate(e=>e.closest('details').open=true);
+ await tool('quotePanel');
  const csv=['time_ms,bid,ask'];
  for(let i=0;i<500;i++){const bid=100+Math.sin(i/8)*6;csv.push([1609459200000+i*60000,bid,bid+.1].join(','))}
  await q('#quotes').setInputFiles({name:'test.csv',mimeType:'text/csv',buffer:Buffer.from(csv.join('\n'))});
@@ -187,7 +332,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
      availability:async()=>'available',create:async()=>({prompt:async()=>JSON.stringify(data),destroy(){}})
    }});},idea);
    await page.reload();await page.waitForFunction(()=>document.querySelector('#draftEngine').value==='device');
-   await T('tools');await q('#ideaPanel > summary').click();await q('#idea').fill('EMA 9/21 long');
+   await tool('ideaPanel');await q('#idea').fill('EMA 9/21 long');
    await q('#draft').click();await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
    assert.deepEqual(errors,[]);
    viewer='macro'; await page.reload();await T('saved');
@@ -197,7 +342,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
      viewer=identity;
      const before=privateRequests;
      await page.reload();
-     await page.waitForFunction(()=>document.querySelector('#gate').textContent.includes('owner and the macro account'));
+     await page.waitForFunction(()=>document.querySelector('#gate').textContent.includes('the macro account and Fred'));
      assert.equal(await q('#app').isVisible(),false);
      assert.equal(privateRequests,before);
    }

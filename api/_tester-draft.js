@@ -50,4 +50,4 @@ async function draft(prompt, env, res, deps = {}) {
   if (!validate(x)) return fail(422,'Unsupported or invalid rule. Your setup is unchanged.');
   return res.status(200).json({draft:x});
 }
-module.exports = {draft,validate,enabled};
+module.exports = {draft,validate,enabled,testerConfig};

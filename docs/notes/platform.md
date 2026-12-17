@@ -1348,6 +1348,23 @@ No contrast fault was found, so nothing changed.
 Tests: `tests/site-speed.test.mjs` covers M5 loading last (Home's reading never reads M5, polling waits, a late answer never
 replaces candles a pane already has), the field ring and the sign-in card's tokens.
 
+## Security pass, 9 Dec 2026 (owner: "Now let's work on security")
+Reviewed this branch's code against `origin/main` (the cTrader link, the live P&L stream, the trade journal, the chat and Facts endpoints),
+the repository for committed secrets and the headers the Worker sends.
+- **Fixed: `GET /api/ctrader-link?trade-status=<name>` answered anyone**, signed in or not, for any member's name: it told a stranger who
+  may trade live and when each approved. It now needs the site's sign-in and answers for the member's own name (the owner may ask for any).
+- **Fixed: no limit on open live P&L streams.** A stream holds up to six broker connections for 270 s. `liveSlot` allows three at once a
+  member (per server instance); a fourth gets 429.
+- **Added: `Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'`** (vercel.json, which the Worker serves). A
+  script policy is not possible yet: the pages carry many inline scripts. Not added: `form-action` (a redirect after a form post could break
+  the cTrader grant).
+- **Checked, sound**: the trade journal (sign-in, same origin on writes, one private file a member, every field cleaned and capped, an hourly
+  limit), the chat and Facts endpoints (owner account only, answers checked, text drawn with `textContent`), no key or token in any tracked
+  file, the other headers (nosniff, SAMEORIGIN, HSTS preload, referrer, permissions, noindex).
+- **Left for the owner** (not a code change): `/md/bars` and `/md/stream` are open to anyone by design (guests use the charts) and each stream holds an
+  OANDA connection for 4.5 minutes, so a script could use up the token's stream allowance. Cloudflare's own rate-limiting rule on `/md/stream`
+  and Bot Fight Mode (owner task: Workers Builds settings and Bot Fight Mode) are the fix.
+
 ## Security headers: CSP, COOP and security.txt (10 Dec 2026)
 The owner sent an outside scan report of aureumdesk.co.uk (11 findings: 1 critical, 2 important, 8 for information). What it said and
 what was done:
@@ -1479,3 +1496,12 @@ by the Worker on each answer. The early blocks in each head (theme and sign-in s
 Wrangler runs cloudflare/build-page-scripts.mjs before bundling. It reads the committed out/*.html files and writes an ignored JSON manifest for the Worker. The Worker substitutes exact script hashes for the inline script allowance on HTML, using the rewritten path, including 304 and the dedicated 404 page. Never generate hashes from a request or user content. The only inline actions allowed are the offline notice close button on the Desk and the report print button on ChronosTrade. The chart fallback is scoped to its versioned file. Inline styles still use the existing policy.
 
 Run node --test tests/page-policy.test.mjs after build changes. Recheck the sign-in screen, navigation, chart loading and report printing when the page scripts change. For direct bundling outside Wrangler run node cloudflare/build-page-scripts.mjs first.
+
+## One top bar (17 Dec 2026, owner: "make sure the top bar is equal on all pages apart from charts pro")
+Every page except Charts Pro has the same bar, modelled on the Desk's: the logo at the left, the site's switch in the middle, the page's own tools and the
+member's greeting and photo at the right. Markets, Macro desk, ChronosTrade, Astraea, Edge lab and the Live page use one markup (`header.top > .wrap` with
+`a.mx-logo`, `nav.hdr-sw`, `.check` for the page's own tools, and `a.mx-me`) and one stylesheet, `assets/mx-hdr.css`, linked last. The switch is Desk, Charts,
+Markets, Macro, ChronosTrade, Astraea (owner, macro and fred), Live (owner); Profile left the switch, the photo is the way to the profile. `assets/mx-nav.js`
+shows the Astraea link and fills `.mx-me` (greeting, name from `/api/profile`, photo only as a JPEG / PNG / WebP data address; the greeting shows from
+1600 px, as on the Desk). The old breadcrumb ("Aureum Desk / Page") is gone; each page's own title is its heading. The Desk keeps its view tabs in the middle
+(it is the Desk), with the same logo, tools and photo. Astraea's page and `api/tester.js` also allow the account `fred`.
