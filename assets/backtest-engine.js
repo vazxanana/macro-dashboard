@@ -604,7 +604,7 @@
     if (d.type === 'a' || d.type === 'p') { g.pts = [['a', x1, y1], ['b', x2, y2]]; return g; }
     if (d.type === 'c') { const y1o = Y(d.p1 + d.off), y2o = Y(d.p2 + d.off); if (y1o == null || y2o == null) return null; Object.assign(g, { y1o, y2o }); g.pts = [['a', x1, y1], ['b', x2, y2], ['o', (x1 + x2) / 2, (y1o + y2o) / 2]];
       if (d.ext && x2 !== x1) { const xe = x2 > x1 ? W : 0, k = (y2 - y1) / (x2 - x1); g.xe = xe; g.ye = y2 + k * (xe - x2); g.yeo = y2o + k * (xe - x2); } return g; }
-    if (d.type === 'f') { g.pts = [['a', x1, y1], ['b', x2, y2]]; g.fx1 = d.fibLeft ? Math.min(0,x1,x2) : Math.min(x1, x2); g.fx2 = d.ext ? Math.max(W, x1, x2) : Math.max(x1, x2); g.lv = fibRows(d).filter(v=>v.on).map(v=>[v.r,Y(fibPrice(d,v.r)),v.color]).filter(v=>fin(v[1])); return g; }
+    if (d.type === 'f') { g.pts = [['a', x1, y1], ['b', x2, y2]]; g.fx1 = d.fibLeft ? Math.min(0,x1,x2) : Math.min(x1, x2); g.fx2 = d.ext ? Math.max(W, x1, x2) : Math.max(x1, x2); g.lv = fibRows(d).filter(v=>v.on).map(v=>v.color?[v.r,Y(fibPrice(d,v.r)),v.color]:[v.r,Y(fibPrice(d,v.r))]).filter(v=>fin(v[1])); return g; }
     if (d.type === 't') { g.pts = [['a', x1, y1], ['b', x2, y2]]; if (d.ext && x2 !== x1) { const k = (y2 - y1) / (x2 - x1), xe = x2 > x1 ? W : 0; g.xe = xe; g.ye = y2 + k * (xe - x2); } return g; }
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; g.pts = [['c11', x1, y1], ['c22', x2, y2], ['c12', x1, y2], ['c21', x2, y1], ['ep1', mx, y1], ['ep2', mx, y2], ['et1', x1, my], ['et2', x2, my]]; return g; }
   const segD = (xp, yp, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((xp - ax) * dx + (yp - ay) * dy) / L2)) : 0; return Math.hypot(xp - (ax + u * dx), yp - (ay + u * dy)); };
