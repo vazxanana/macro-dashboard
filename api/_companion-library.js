@@ -1,7 +1,7 @@
 'use strict';
 // Dedicated account-scoped store; never read a caller-supplied account or pathname.
 const {Buffer}=require('node:buffer');
-const MAX_FILE=4*1024*1024,MAX_FILES=24,MAX_TOTAL=48*1024*1024,MAX_CHATS=60,MAX_MESSAGES=100,MAX_TEXT=160000;
+const MAX_FILE=4*1024*1024,MAX_FILES=24,MAX_TOTAL=48*1024*1024,MAX_CHATS=60,MAX_MESSAGES=100,MAX_TEXT=160000,MAX_CHAT_BYTES=6*1024*1024;
 const ALLOWED=new Set(['owner','fred','macro']);
 const uid=()=>require('node:crypto').randomUUID();
 const bad=(msg,status=400)=>Object.assign(new Error(msg),{status});
@@ -67,6 +67,13 @@ async function service(account,b,env,d={}){
    data.files.push(item);try{await store.put(path,data,prior);}catch(e){await store.del(filePath(item.id)).catch(()=>{});throw e;}
    return {file:meta(item),...listing(data)};
   }
+  if(b.action==='companionReindex'){
+   const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
+   if(typeof d.extractCompanion!=='function')throw bad('Document conversion unavailable',503);
+   const raw=await store.get(filePath(f.id));if(!raw)throw bad('File storage unavailable',503);
+   const text=clean(await d.extractCompanion(Buffer.from(raw.value.data,'base64'),f.type,f.name),MAX_TEXT);if(!text)throw bad('No searchable content extracted',503);
+   f.text=text;await store.put(path,data,prior);return {file:meta(f)};
+  }
   if(b.action==='companionIndex'){
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
    const text=clean(b.text,MAX_TEXT);if(!text)throw bad('Provide extracted document text or image description');
@@ -90,6 +97,7 @@ async function service(account,b,env,d={}){
    const messages=b.messages.map(m=>{if(!m||!['user','assistant','error'].includes(m.role)||typeof m.text!=='string'||!m.text.trim()||m.text.length>6000)throw bad('Invalid chat message');return {role:m.role,text:clean(m.text,6000),at:new Date().toISOString()};});
    if(c.messages.length+messages.length>MAX_MESSAGES)throw bad('Chat is full; start a new conversation',413);
    if(!c.messages.length&&messages[0].role==='user')c.title=messages[0].text.replace(/\s+/g,' ').slice(0,80);
+   if(Buffer.byteLength(JSON.stringify(data.chats))+Buffer.byteLength(JSON.stringify(messages))>MAX_CHAT_BYTES)throw bad('Saved conversation storage full; delete older chats',413);
    c.messages.push(...messages);c.revision++;c.updatedAt=new Date().toISOString();await store.put(path,data,prior);return {chat:c};
   }
   throw bad('Unsupported companion action');
