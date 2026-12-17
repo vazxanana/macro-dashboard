@@ -425,7 +425,7 @@ test('round 15 (6 Dec 2026): the drawing rail says it has more, the selected tim
   assert.ok(js.includes(`list.querySelector('[data-dt][aria-pressed="true"]:not([data-dt=""])')`), 'the tool in use is kept in view');
   assert.ok(css.includes('.cp-rs { position: sticky;') && css.includes('height: 40px;') && css.includes('.cp-rs.up { top: -6px; margin: -6px 0 -34px;') && css.includes('.cp-rs.dn { bottom: -6px; margin: -34px 0 -6px;'), '40 px arrows that take no room in the list');
   assert.ok(css.includes('html:root:root:root:root:root:root:root:root:root:root:root body #cp-tfs > button[aria-pressed="true"]:not(#hz-a):not(#hz-b) {'), 'the timeframe row outranks the white pill');
-  const soft = rd('assets/soft.css'), haze = soft.slice(soft.indexOf('html:root:root:root:root:root:root:root:root:root:root body :is([role="tablist"]'));
+  const soft = rd('assets/soft.css'), haze = soft.slice(soft.indexOf('html:root:root:root:root:root:root:root:root:root:root body:not([data-astraea-native]) :is([role="tablist"]'));
   assert.ok(haze.length > 0 && haze.includes('[role="group"] > button[aria-pressed="true"]'), 'the site-wide pill it outranks is still there for the other groups');
   const tf = css.slice(css.indexOf('body #cp-tfs > button[aria-pressed="true"]'));
   assert.ok(tf.includes('color: var(--au-accent) !important; box-shadow: inset 0 0 0 1.5px var(--au-accent) !important;'), 'an accent ring and ink');
