@@ -527,3 +527,5 @@ test('parallel grid partitions preserve sequential rankings and global multiple-
   assert.deepEqual(merged,single);
  }
 });
+
+test('Python optimisation evaluates independent variants concurrently and preserves rankings',async()=>{const B=quiet(200),settings=spec({rule:'signals'}),axes=[{key:'p.speed',values:[1,2,3,4]}],code='speed = 1 # @input';let active=0,peak=0;const evaluate=async(src,bars)=>{active++;peak=Math.max(peak,active);await Promise.resolve();active--;return bars.map((_,i)=>i%20===0?1:0);};const parallel=await S.optimisePython(B,settings,axes,'mean',code,evaluate,()=>true,2);assert.equal(peak,2);const serial=await S.optimisePython(B,settings,axes,'mean',code,evaluate);assert.deepEqual(parallel,serial);});
