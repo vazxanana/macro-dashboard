@@ -516,3 +516,14 @@ test('block bootstrap varies return, is deterministic, bounded, and handles one-
  assert.equal(S.bootstrapRisk([1,-1]),null);
  assert.throws(()=>S.bootstrapRisk(R,2001,5),/out of bounds/);
 });
+
+test('parallel grid partitions preserve sequential rankings and global multiple-testing penalty',()=>{
+ const B=Array.from({length:900},(_,i)=>{const c=100+Math.sin(i/9)*5+i*.001;return bar(i,c,c+.5,c-.5,c);});
+ const settings=spec({rule:'cross',p:{fast:4,slow:15}}),axes=[{key:'stopK',values:[1,1.5,2,2.5,3]},{key:'targetR',values:[1,2,3]}];
+ for(const rank of ['mean','total','pf','dd']){
+  const single=S.optimise(B,settings,axes,rank);
+  const jobs=S.splitGrid(axes,4);
+  const merged=S.mergeGrid(jobs.map(a=>S.optimise(B,settings,a,rank)),settings,rank);
+  assert.deepEqual(merged,single);
+ }
+});
