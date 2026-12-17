@@ -254,7 +254,7 @@
   // a member's Pine strategy: the interpreter (assets/ms-script.js) ran it candle by candle with a small broker and gives its trades; here they get their R, net of the cost
   function fromScript(B, spec, res) { const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length }, cost = s.costPct / 100, slip = 2 * s.slipPct / 100;
     if (!res || !res.strategy) { out.error = 'This script has no strategy(…) line, so it places no trades. Write a strategy, or use one of the rules above.'; return out; }
-    for (const t of res.strategy.trades) { if (!(t.risk > 0)) continue; const gross = t.dir * (t.exit - t.entry) / t.risk; out.trades.push({ i: t.i, j: t.j, dir: t.dir, entry: t.entry, stop: t.stop, target: null, exit: t.exit, why: t.why, gross, R: gross - cost - slip, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
+    for (const t of res.strategy.trades) { if (!(t.risk > 0)) continue; const gross = t.dir * (t.exit - t.entry) / t.risk; out.trades.push({ i: t.i, j: t.j, dir: t.dir, entry: t.entry, stop: t.stop, finalStop: t.finalStop, target: t.target, finalTarget: t.finalTarget, exit: t.exit, why: t.why, gross, R: gross - cost - slip, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
     out.skipped = res.strategy.skipped || 0; return finish(B, out); }
 
   // more detail on a list of trades: each side, the average win and loss, the best and worst, the longest run of losses, how long a trade lasts, how they ended
