@@ -2,10 +2,14 @@
 // Requires Playwright, Chromium and access to the pinned Pyodide CDN.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs');
 (async()=>{
+ const {PYTHON_WORKER_CSP}=await import('../cloudflare/src/python-worker-policy.mjs');
+ let probeHits=0;
  const server=http.createServer((req,res)=>{
   const p=new URL(req.url,'http://localhost').pathname;
+  if(p==='/__athos_probe'){probeHits++;return res.end('probe');}
   if(p==='/'){res.setHeader('Content-Type','text/html');return res.end('<script src="/assets/py-run.js"></script><script src="/assets/ms-script.js"></script>');}
   if(!['/assets/py-run.js','/assets/py-worker.js','/assets/ms-script.js'].includes(p)){res.statusCode=404;return res.end();}
+  if(p==='/assets/py-worker.js')res.setHeader('Content-Security-Policy',PYTHON_WORKER_CSP);
   res.setHeader('Content-Type','application/javascript');res.end(fs.readFileSync('.'+p));
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -38,7 +42,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
      const probe=await CPPY.run('from pyodide.http import pyfetch\nimport asyncio\n# Probe the test server only, never production.\ndef signals(bars):\n    import js\n    return [1 if hasattr(js, "fetch") else 0]*len(bars)',b);
      networkReachable=probe.every(x=>x===1);
    } catch(e){console.log('JS bridge probe:',e.message)}
-   return {signals,plots,invalid,pine:pine.plots[0],bulkCount:bulk.length,bulkAllZero:bulk.every(x=>x===0),bulkMs,timedOut,recovered,cancelled,afterCancel,networkReachable};
+   const attempted=await CPPY.run('def signals(bars):\n    import js\n    from pyodide.ffi import create_proxy\n    p = js.fetch("/__athos_probe")\n    p.catch_(create_proxy(lambda e: None))\n    return [1]*len(bars)',b);
+   return {attempted,signals,plots,invalid,pine:pine.plots[0],bulkCount:bulk.length,bulkAllZero:bulk.every(x=>x===0),bulkMs,timedOut,recovered,cancelled,afterCancel,networkReachable};
   });
   assert.deepEqual(r.signals,[0,0,0,1,1,1]);
   assert.deepEqual(r.plots.plots[0].values,[1,2,3,4,5,6]);assert.equal(r.plots.overlay,false);assert.equal(r.invalid,true);
@@ -50,6 +55,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
   assert.equal(r.timedOut,true);assert.deepEqual(r.recovered,[1,1,1,1,1,1]);
   assert.equal(r.cancelled,true);assert.deepEqual(r.afterCancel,[0,0,0,0,0,0]);
   console.log('Runtime stress:',JSON.stringify({candles:r.bulkCount,elapsedMs:r.bulkMs,timeoutRecovery:r.timedOut,cancelRecovery:r.cancelled,jsFetchExposed:r.networkReachable}));
-  // Exposed JS bridge is a known security gap, not a claim of network isolation.
+  assert.deepEqual(r.attempted,[1,1,1,1,1,1]);
+  await page.waitForTimeout(750);
+  assert.equal(probeHits,0,'Python worker must not reach the application origin under the served CSP');
+  console.log('Python worker application-origin network probe blocked; JS bridge and origin storage remain outside this guarantee.');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1});
