@@ -3170,23 +3170,56 @@ async function auditSignals(run,bars,options={}){
     $('#petDebugOpen').onclick=function(){openRepair(editorId());};$('#petRepairClose').onclick=function(){resetRepair();repair.hidden=true;};repairTarget.onchange=function(){openRepair(repairTarget.value);};
     document.addEventListener('astraea-script-failure',function(e){if(!repairLock){openRepair(e.detail.id);if(!panel.hidden)message('assistant','The editor reported an error. Open Code diagnostics to inspect it and request a suggested fix.');}});
     $('#petInspect').onclick=function(){if(repairLock)return;resetRepair();var d=readRepair(),result=inspectSource(d);repairStatus.textContent=(result.actual?'Actual error: '+result.actual+' · ':'')+result.check;};
-    $('#petSuggest').onclick=async function(){
-      if(repairLock)return;var d=readRepair();if(!d.source.trim()){repairStatus.textContent='Paste code into the selected editor first.';return;}
-      if(d.source.length>20000){repairStatus.textContent='The AI request currently accepts 20,000 characters. Your full source is preserved; inspect locally or select a smaller section in the code lab.';return;}
+    // Keep repair bounded, source-preserving, and distinguish engine limitations from defects.
+    function compatibilityGap(error){
+      return /(?:not supported|unsupported|not implemented|external (?:market|series|data)|point value|comparison candles|complete higher timeframe candles|volume data|timeframe.*before running)/i.test(String(error||''));
+    }
+    function criticalPineFeatures(source){
+      var code=source.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*/g,'');
+      return ['request.security','strategy.entry','strategy.exit','strategy.close','strategy.close_all','strategy.order','strategy.position_avg_price','strategy.position_size','syminfo.pointvalue','qty_percent','trail_offset','trail_price','trail_points','input.session','barmerge.lookahead_on','barmerge.lookahead_off','time(','time_close('].filter(function(k){return code.replace(/\s+/g,'').includes(k);});
+    }
+    async function suggestRepair(){
+      if(repairLock||busy)return;var d=readRepair();if(!d.source.trim()){repairStatus.textContent='Paste code into the selected editor first.';return;}
+      if(d.source.length>20000){repairStatus.textContent='AI requests accept up to 20,000 characters. Original source preserved.';return;}
       var result=inspectSource(d);
-      if(!window.confirm('Share this exact source and diagnostic with the configured AI provider for a proposed fix? No market data or account details are sent. This uses AI allowance.'))return;
-      resetRepair();var epoch=repairEpoch;repairLock=true;$('#petSuggest').disabled=$('#petInspect').disabled=true;repairStatus.textContent='Generating a review-only code suggestion…';
+      if(d.language==='pine'&&compatibilityGap(result.actual||result.error)){
+        repairStatus.textContent='Engine or data compatibility blocker: '+(result.actual||result.error)+'. This is not proof that the Pine source is invalid. No automatic rewrite will remove trading features.';
+        lastTask={message:repairStatus.textContent};message('assistant',repairStatus.textContent);return;
+      }
+      if(!window.confirm('Share the exact source and diagnostic with the configured AI provider for up to two repair attempts? This uses AI allowance. The original stays unchanged until you approve a validated suggestion.'))return;
+      resetRepair();var epoch=repairEpoch;repairLock=true;working(true);$('#petSuggest').disabled=$('#petInspect').disabled=true;
+      var source=d.source,diagnostic=(result.actual?'Actual error: '+result.actual+'; ':'')+result.check,reply=null,check='',canApply=false;
+      var stillCurrent=function(){return !cancelled&&epoch===repairEpoch&&$('#'+d.id).value===d.source;};
+      var stage=function(t){repairStatus.textContent=t;status.textContent=t;lastTask={message:t};};
       try{
-        var reply=await api({action:'aiCode',operation:'debug',language:d.language,kind:d.kind,source:d.source,shareSource:true,prompt:'Diagnose and propose a minimal complete repair. Preserve intended trading logic; explain the cause and any behavior changes. Do not invent missing market data or claim tests were run. '+(result.actual?'Actual error: '+result.actual+'; ':'')+result.check});
-        if(epoch!==repairEpoch||$('#'+d.id).value!==d.source){repairStatus.textContent='Source changed. Request a fresh suggestion.';return;}
-        if(reply.requiresReview!==true||reply.operation!=='debug'||reply.language!==d.language||reply.kind!==d.kind||typeof reply.code!=='string'||!reply.code.trim())throw Error('Invalid repair response.');
+        for(var attempt=1;attempt<=2;attempt++){
+          if(!stillCurrent())throw Error('Repair cancelled or source changed. Original preserved.');
+          stage('Diagnosing and repairing · attempt '+attempt+' of 2');
+          reply=await api({action:'aiCode',operation:'debug',language:d.language,kind:d.kind,source:source,shareSource:true,prompt:('Diagnose the exact error and return a minimal complete repair. Preserve entry, exit, session, position sizing, higher timeframe, trailing stop and risk semantics. If the runtime lacks support, explain that limitation rather than removing behavior. Never invent completed tests. '+diagnostic).slice(0,3900)});
+          refreshAIUsage();if(!stillCurrent())throw Error('Repair cancelled or source changed. Original preserved.');
+          if(reply.requiresReview!==true||reply.operation!=='debug'||reply.language!==d.language||reply.kind!==d.kind||typeof reply.code!=='string'||!reply.code.trim())throw Error('Invalid repair response.');
+          if(d.language!=='pine'){canApply=true;check='Python suggestion not executed. Review and trust it before running.';break;}
+          stage('Validating proposed Pine source · attempt '+attempt+' of 2');
+          var removed=criticalPineFeatures(d.source).filter(function(k){return !criticalPineFeatures(reply.code).includes(k);});
+          if(removed.length){check='Potential strategy behavior loss: '+removed.join(', ')+'. Suggestion blocked.';break;}
+          try{
+            if(window.AstraeaHTF.requirements(reply.code).length){check='External market data required; validation incomplete. Suggestion blocked.';break;}
+            checkPineDraft({code:reply.code,kind:d.kind});canApply=true;check='Suggested code passed the synthetic Pine check. Historical equivalence to TradingView is not established.';break;
+          }catch(e){
+            check='Suggested code still fails the synthetic check: '+e.message;
+            if(compatibilityGap(e.message)||attempt===2||reply.code===source)break;
+            source=reply.code;diagnostic='Previous repair failed: '+String(e.message).slice(0,1000)+'. Retain all original trading behavior and correct only this defect.';
+          }
+        }
+        if(!stillCurrent())throw Error('Repair cancelled or source changed. Original preserved.');
         repairSnapshot=d;repairProposal=reply;
         $('#petRepairOriginal').textContent=d.source;$('#petRepairCode').value=reply.code;$('#petRepairExplanation').textContent=reply.explanation||'Review proposed changes.';
-        $('#petRepairOutput').hidden=false;var canApply=true,check='Python suggestion not executed. Review and trust it before running.';
-        if(d.language==='pine'){try{if(window.AstraeaHTF.requirements(reply.code).length){check='External data required; synthetic validation skipped.';}else{checkPineDraft({code:reply.code,kind:d.kind});check='Suggested code passed the synthetic Pine check.';}}catch(e){canApply=false;check='Suggested code still fails the synthetic check: '+e.message;}}
-        $('#petApplyFix').disabled=!canApply;repairStatus.textContent=check+' Original source unchanged.';message('assistant','Code suggestion ready. '+check);
-      }catch(e){if(epoch===repairEpoch)repairStatus.textContent=e.message||'Repair unavailable.';}finally{repairLock=false;$('#petSuggest').disabled=$('#petInspect').disabled=false;}
-    };
+        $('#petRepairOutput').hidden=false;$('#petApplyFix').disabled=!canApply;
+        repairStatus.textContent=check+' Original source unchanged.';status.textContent=canApply?'Repair ready for review':'Repair blocked';lastTask={message:repairStatus.textContent};message('assistant',lastTask.message);
+      }catch(e){if(epoch===repairEpoch){repairStatus.textContent=e.message||'Repair unavailable.';status.textContent=repairStatus.textContent;lastTask={message:repairStatus.textContent};message('error',lastTask.message);}}
+      finally{repairLock=false;$('#petSuggest').disabled=$('#petInspect').disabled=false;working(false);}
+    }
+    $('#petSuggest').onclick=suggestRepair;
     $('#petCopyFix').onclick=async function(){if(!repairProposal)return;try{await navigator.clipboard.writeText(repairProposal.code);repairStatus.textContent='Suggestion copied.';}catch(e){$('#petRepairCode').focus();$('#petRepairCode').select();repairStatus.textContent='Select and copy the suggested source.';}};
     $('#petApplyFix').onclick=function(){
       var d=repairSnapshot,r=repairProposal;if(!d||!r||$('#petApplyFix').disabled)return;
@@ -3248,7 +3281,10 @@ async function auditSignals(run,bars,options={}){
       if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
         message('assistant',lastTask?lastTask.message:$('#run').disabled||$('#optRun').disabled?'A workspace task is currently running.':chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.');return;
       }
-      if(/^(?:check|inspect|debug|repair|fix|find errors in) (?:the |my )?(?:pine|python|indicator|strategy|code|script)(?: (?:code|script|strategy|indicator|errors?))?[?!. ]*$/i.test(request)&&!(/^(?:check|inspect)\b/i.test(request)&&(/pine/i.test(request)||selectedTool==='pineLab'||selectedTool==='pineHistory'))){var lower=request.toLowerCase();openRepair(lower.includes('pine')?'pineSource':lower.includes('python')&&lower.includes('indicator')?'pyIndSource':lower.includes('python')?'pycode':editorId());message('assistant','I can inspect the selected source and propose a repair. Click Check code or Suggest a fix in Code diagnostics.');return;}
+      if(/^(?:check|inspect|debug|repair|fix|find errors in) (?:the |my )?(?:pine|python|indicator|strategy|code|script)(?: (?:code|script|strategy|indicator|errors?))?[?!. ]*$/i.test(request)&&!(/^(?:check|inspect|debug|repair|fix)\b/i.test(request)&&(/pine/i.test(request)||selectedTool==='pineLab'||selectedTool==='pineHistory'))){var lower=request.toLowerCase();openRepair(lower.includes('pine')?'pineSource':lower.includes('python')&&lower.includes('indicator')?'pyIndSource':lower.includes('python')?'pycode':editorId());message('assistant','I can inspect the selected source and propose a repair. Click Check code or Suggest a fix in Code diagnostics.');return;}
+      if(/\b(?:fix|repair|debug|correct)\b/i.test(request)&&(/\bpine\b/i.test(request)||selectedTool==='pineLab'||selectedTool==='pineHistory')){
+        openRepair('pineSource');await suggestRepair();return;
+      }
       var pineIntent=/^(?:please\s+)?(?:run|backtest|test|check|inspect|analyse|analyze|review|understand)\s+(?:the\s+|my\s+|this\s+|current\s+)*(?:pine(?:\s+(?:script|strategy|code))?|strategy|script|code)(?:\s+for\s+(?:errors|compatibility))?[?!. ]*$/i.test(request);
       if(pineIntent&&(/pine/i.test(request)||selectedTool==='pineLab'||selectedTool==='pineHistory')){
         working(true);status.textContent='Inspecting Pine source…';
