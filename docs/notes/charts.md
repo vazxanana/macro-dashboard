@@ -1816,3 +1816,6 @@ shows recent activity. Ids and behaviour of every control are unchanged.
   a **What-if simulator** card (`#whatif`: Stop, Target and Risk sliders that write the real fields and run again 0.6 s after the last change, so a drag or a few
   arrow keys run once); **How trades ended**, a donut of target, stop and time exits; the **trade list is a table** (header row, side, entry → exit, result, exit chip,
   date and reason; each row is still one `[data-replay]` button); a soft orange glow in two corners of the frame.
+- **The strategy tester is called Kayros (17 Dec 2026, owner's choice from a list)**: the page's title and heading, its tab label on ChronosTrade, and the Desk's two links (the header
+  switch and Home's places row; `assets/tester-link.js`, `[data-tester]`, shown only to the owner and the `macro` account, from `/api/me`) say Kayros. The address stays `/tester`.
+  Older notes say Athos: same page. Internal ids (`athosGrid`, `athosTabs`, `athosGo`) keep their old names on purpose.
