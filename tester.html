@@ -3185,7 +3185,7 @@ async function auditSignals(run,bars,options={}){
     $('#petInspect').onclick=function(){if(repairLock)return;resetRepair();var d=readRepair(),result=inspectSource(d);repairStatus.textContent=(result.actual?'Actual error: '+result.actual+' · ':'')+result.check;};
     // Keep repair bounded, source-preserving, and distinguish engine limitations from defects.
     function compatibilityGap(error){
-      return /(?:not supported|unsupported|not implemented|external (?:market|series|data)|point value|comparison candles|complete higher timeframe candles|volume data|timeframe.*before running)/i.test(String(error||''));
+      return /(?:not supported|unsupported|not implemented|external (?:market|series|data)|point value|requires its exact version source|function-only modules|No exact historical feed|comparison candles|complete higher timeframe candles|volume data|timeframe.*before running)/i.test(String(error||''));
     }
     function criticalPineFeatures(source){
       var code=source.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*/g,'');
