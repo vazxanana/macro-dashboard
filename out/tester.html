@@ -847,8 +847,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 </style>
 <link rel="stylesheet" href="/assets/companion.css?v=ced04bf7d1"><script src="/assets/companion-avatar.js?v=c5fd11db3d" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=b3f8910aef">
-<script src="/assets/mx-header-refinement.js?v=f52707c393" defer></script>
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=6468d45152">
+<script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -859,8 +859,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<script src="/assets/companion-library.js?v=58ce6a5d55" defer></script>
-<script src="/assets/global-companion.js?v=54a91beda2" defer></script>
+<script src="/assets/companion-library.js?v=72c9299146" defer></script>
+<script src="/assets/global-companion.js?v=bfbccbeeea" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -3375,8 +3375,14 @@ async function auditSignals(run,bars,options={}){
     }
     form.onsubmit=async function(e){
       e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
-      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text).join('\n');
+      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
       message('user',request);$('#hyperionPrompt').value='';
+      const local=window.AureumCompanionLibrary?.quickAnswer?.(request,{
+        page:'Astraea',tester:true,market:$('#mkt').selectedOptions[0]?.textContent,frame:$('#tf').value,
+        setup:['Setup panel', $('#rule').selectedOptions[0]?.textContent, $('#riskPct').value && 'Risk '+$('#riskPct').value+'%'].filter(Boolean).join(' · '),
+        result:last?((last.key!==fingerprint()?'Settings changed since this run. ':'')+resultText(last)):null
+      });
+      if(local){message('assistant',local);status.textContent='Ready';return;}
       if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
         message('assistant',lastTask?lastTask.message:$('#run').disabled||$('#optRun').disabled?'A workspace task is currently running.':chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.');return;
       }
@@ -3420,7 +3426,7 @@ async function auditSignals(run,bars,options={}){
       }
       working(true);status.textContent='Planning…';
       try{
-        var ctx=workspaceContext()+'\nRecent dialogue:\n'+recent;
+        var ctx=workspaceContext()+'\nRecent dialogue:\n';ctx+=recent.slice(-Math.max(1,3500-ctx.length));
         var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
 
