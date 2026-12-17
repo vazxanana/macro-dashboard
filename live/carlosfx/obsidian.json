@@ -2326,7 +2326,7 @@
    "deskStop": 3626.528,
    "deskTarget": 3701.158,
    "seenAt": "2026-12-16T20:30:20.000Z",
-   "status": "open",
+   "status": "closed",
    "digits": 2,
    "symbolId": 41,
    "volume": 1900,
@@ -2342,7 +2342,14 @@
    "target": 3701.86,
    "gapR": 0.03,
    "lateS": 20,
-   "checked": true
+   "checked": true,
+   "exit": 3678.9,
+   "closedAt": "2026-12-17T09:00:13.000Z",
+   "deskStatus": "time",
+   "deskR": 1.093,
+   "netTries": 1,
+   "net": 474.29,
+   "R": 1
   },
   {
    "id": "usdcad:obsidian-c1-b1797468300",
@@ -2467,6 +2474,15 @@
    "market": "nas100",
    "side": 1,
    "seenAt": "2026-12-17T06:19:08.000Z",
+   "status": "skip",
+   "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "usdcad:obsidian-c1-b1797498000",
+   "kind": "obsidian-c1",
+   "market": "usdcad",
+   "side": 1,
+   "seenAt": "2026-12-17T09:00:13.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
   }
