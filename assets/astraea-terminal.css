@@ -124,9 +124,7 @@ html:root body.lab .sbar{background:#1b1b1b;border:0;border-top:1px solid var(--
  html:root body.lab #app:not([data-view=test])>#athosGrid{grid-template-columns:minmax(0,1fr);grid-template-areas:none}
  html:root body.lab #app #setup{grid-area:setup;min-width:0}
  html:root body.lab #app .lab-results{grid-area:results;min-width:0}
- html:root body.lab #app[data-view=test] #athosGrid[data-sub=setup] #out{display:none}
- html:root body.lab #app[data-view=test] #athosGrid[data-sub=chart] #out{display:none}
- html:root body.lab #app[data-view=test] #athosGrid[data-sub=results]{grid-template-columns:minmax(0,1fr);grid-template-areas:"results"}
+   html:root body.lab #app[data-view=test] #athosGrid[data-sub=results]{grid-template-columns:minmax(0,1fr);grid-template-areas:"results"}
  html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] :is(#setup,#studio,#whatif){display:none}
  html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] #out{display:block}
  html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] #out .res{grid-template-columns:minmax(200px,.7fr) minmax(0,1.5fr)}
@@ -165,3 +163,6 @@ html:root body.lab .sbar{background:#1b1b1b;border:0;border-top:1px solid var(--
  html:root body.lab #priceDesk .st-g{grid-template-columns:repeat(2,minmax(0,1fr))}
  html:root body.lab #app .context-actions .btn{min-height:40px}
 }
+
+@media(max-width:960px){html:root body.lab #app[data-view=test] #athosGrid[data-sub=setup] .lab-results{display:none}}
+@media(min-width:1100px){html:root body.lab #app>#athosGrid #setup{position:static}html:root body.lab #app[data-view=test] #athosGrid[data-sub=results] #setup{display:block}html:root body.lab #app[data-view=test] #athosGrid[data-sub=results]{grid-template-columns:minmax(0,1fr) minmax(270px,310px);grid-template-areas:"results setup"}}
