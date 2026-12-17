@@ -639,7 +639,28 @@
         case 'max': case 'min': { var v5 = c.args.map(function (q) { return ev(q, env); }); return v5.some(function (q) { return !isNum(q); }) ? null : Math[f].apply(null, v5); }
         case 'pow': return Math.pow(a(0), a(1)); case 'round': return isNum(a(0)) ? Math.round(a(0)) : null;
         case 'int': { var v6 = a(0); return isNum(v6) ? Math.trunc(v6) : null; } case 'float': return a(0); case 'bool': return !!a(0);
-        case 'str.tostring': case 'tostring': {if(c.args.length>1||c.named.format!==undefined)throw fail('Formatted str.tostring is not supported yet',c.ln);var value=a(0);return value==null?'NaN':value.enumType?value.title:String(value);}
+        case 'str.tostring': case 'tostring': {
+          var value=a(0,'value'),fmt=a(1,'format','#.########');
+          function numeric(v, pattern){
+            if(pattern==='format.mintick'){var tick=opts.mintick;if(!isNum(tick)||tick<=0)throw fail('Verified minimum tick size required for format.mintick',c.ln);var digits=0;while(digits<12&&Math.abs(tick*10**digits-Math.round(tick*10**digits))>1e-8)digits++;return (Math.round(v/tick)*tick).toFixed(digits);}
+            if(pattern==='format.percent')return numeric(v,'0.##')+'%';
+            if(typeof pattern!=='string'||pattern.length>80||! /^(?=[#0,]*[#0])[#0,]+(?:\.[#0]{1,12})?%?$/.test(pattern))throw fail('Unsupported numeric formatting pattern: '+String(pattern),c.ln);
+            var pct=pattern.endsWith('%');if(pct){v*=100;pattern=pattern.slice(0,-1);}
+            if(!Number.isFinite(v)||Math.abs(v)>=1e21)throw fail('Numeric formatting value out of range',c.ln);
+            var parts=pattern.split('.'),whole=parts[0],frac=parts[1]||'',required=(frac.match(/0/g)||[]).length,minwhole=(whole.match(/0/g)||[]).length;
+            var result=Math.abs(v).toFixed(frac.length).split('.'),integer=result[0].padStart(minwhole,'0'),decimal=result[1]||'';
+            while(decimal.length>required&&decimal.endsWith('0'))decimal=decimal.slice(0,-1);
+            if(whole.includes(','))integer=integer.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+            return (v<0?'-':'')+integer+(decimal?'.'+decimal:'')+(pct?'%':'');
+          }
+          function scalar(v){if(v==null)return 'NaN';if(v.enumType)return v.title;if(isNum(v))return numeric(v,fmt);if(typeof v==='boolean'||typeof v==='string')return String(v);throw fail('Unsupported str.tostring value type',c.ln);}
+          if(value&&value.collection==='array'){steps+=value.v.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return '['+value.v.map(scalar).join(', ')+']';}
+          if(value&&value.collection==='matrix'){steps+=value.v.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);var rows=[];for(var k=0;k<value.rows;k++)rows.push('['+value.v.slice(k*value.cols,(k+1)*value.cols).map(scalar).join(', ')+']');return '['+rows.join(', ')+']';}
+          return scalar(value);
+        }
+        case 'str.split': {var str=a(0,'string'),sep=a(1,'separator');if(typeof str!=='string'||typeof sep!=='string')throw fail('Invalid str.split arguments',c.ln);var pieces=str.split(sep,10001);if(pieces.length>10000)throw fail('Collection size limit exceeded',c.ln);steps+=pieces.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:pieces};}
+        case 'str.repeat': {var str=a(0,'source'),count=a(1,'repeat');if(typeof str!=='string'||!Number.isInteger(count)||count<0||count>1000000||str.length*count>1000000)throw fail('Invalid repeat or string size limit exceeded',c.ln);return str.repeat(count);}
+        case 'str.format': {var pattern=a(0,'formatString');if(typeof pattern!=='string'||pattern.length>100000)throw fail('Invalid format string',c.ln);if(/[{}]/.test(pattern.replace(/\{\d+\}/g,'')))throw fail('Only positional str.format placeholders are supported; number/date/time modifiers require further implementation',c.ln);var outStr=pattern.replace(/\{(\d+)\}/g,(_,k)=>{var idx=+k+1;if(idx>=c.args.length)throw fail('Missing str.format argument',c.ln);var v=a(idx);if(v==null)return 'NaN';if(v.enumType)return v.title;if(typeof v==='string'||typeof v==='boolean'||isNum(v))return String(v);throw fail('Unsupported str.format argument',c.ln);});if(outStr.length>1000000)throw fail('String size limit exceeded',c.ln);return outStr;}
         case 'str.length': return typeof a(0)==='string'?a(0).length:null;
         case 'str.lower': return typeof a(0)==='string'?a(0).toLowerCase():null;
         case 'str.upper': return typeof a(0)==='string'?a(0).toUpperCase():null;
