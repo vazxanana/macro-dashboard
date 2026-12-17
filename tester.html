@@ -1863,6 +1863,7 @@ async function auditSignals(run,bars,options={}){
     }
     panel.ontoggle=function(){if(panel.open&&!loaded&&!busy)refresh();};
     $('#pineRefresh').onclick=refresh;
+    window.openLibraryPine=async function(id,data){if(busy)throw Error('Pine library is busy. Try again.');controls(true);try{list(data.scripts||[],id);if(!scripts.value)scripts.add(new Option(data.revisions[0].name,id,true,true));fill(data.revisions);open.click();if(pineText.value!==data.revisions[0].spec.source){setPine(data.revisions[0].spec.source);name.value=data.revisions[0].name;editing={id:id,expectedRevision:data.revisions[0].revision};}$('#executionEngine').value='pine';$('#pineExecutionMode').value='script';syncExecutionEngine();openTool('pineLab',true);}finally{controls(false);}};
     scripts.onchange=function(){
       editing=null;fill([]);controls(false);message.textContent='';
       if(scripts.value)request({action:'pineHistory',id:scripts.value},function(data){
@@ -2535,7 +2536,7 @@ async function auditSignals(run,bars,options={}){
       for(var item of data.scripts||[]){
         var row=document.createElement('div'),label=document.createElement('span'),title=document.createElement('b'),actions=document.createElement('span');
         title.textContent=item.name+' · v'+item.revision;label.append(title);var type=document.createElement('small');type.className='library-facts';type.textContent=item.kind==='strategy'?'Pine strategy':'Pine script';label.append(type);
-        var b=document.createElement('button');b.type='button';b.className='btn small';b.textContent='Open';b.onclick=async function(id){if($('#run').disabled||$('#pineRun').disabled){$('#libraryCodeStatus').textContent='Wait for the active test.';return;}try{var v=await api({action:'pineHistory',id:id});if(!v.revisions?.[0])throw Error('No source version found.');setPine(v.revisions[0].spec.source);$('#executionEngine').value='pine';$('#pineExecutionMode').value='script';syncExecutionEngine();openTool('pineHistory',true);$('#pineRefresh').click();}catch(e){$('#libraryCodeStatus').textContent=e.message;}}.bind(null,item.id);
+        var b=document.createElement('button');b.type='button';b.className='btn small';b.textContent='Open';b.onclick=async function(id){if($('#run').disabled||$('#pineRun').disabled){$('#libraryCodeStatus').textContent='Wait for the active test.';return;}try{var v=await api({action:'pineHistory',id:id});if(!v.revisions?.[0])throw Error('No source version found.');if(!confirm('Open this saved source? Unsaved Pine editor changes will be replaced.'))return;await window.openLibraryPine(id,v);}catch(e){$('#libraryCodeStatus').textContent=e.message;}}.bind(null,item.id);
         actions.append(b);row.append(label,actions);host.append(row);
       }
       if(!host.children.length)host.textContent='No Pine scripts saved yet.';
