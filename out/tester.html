@@ -636,7 +636,7 @@
             <button class="btn" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button>
             <p class="meta" role="status" id="aiCodeStatus"></p>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
-            <button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button>
+            <button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button><p class="meta" id="aiPineCheckStatus" role="status"></p>
           </details>
         </details>
         <details class="work-section" id="advanced">
@@ -687,6 +687,9 @@
           <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. With the M15 extreme target, only the three stops are compared. Needs 1,200 training candles. The final reserve stays separate.</p>
           <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
           <p id="researchStatus" class="meta" role="status"></p>
+          <button class="btn" type="button" id="prefixAudit">Audit selected signals for look-ahead</button>
+          <button class="btn" type="button" id="prefixCancel" hidden>Cancel audit</button>
+          <p class="meta" id="prefixStatus" role="status">Checks training candles only, using finite prefix probes. Not proof of causality or profitability. Python requires independently reviewed, trusted source.</p>
           <div id="candidates"></div>
         </details>
         <details class="work-section sub-section">
@@ -940,6 +943,75 @@ plot(ta.sma(close, 21))</textarea>
   $('#app').addEventListener('input', function () {
     if (job || $('#candidates').firstChild) stopResearch('Settings changed. Search again.');
   });
+
+  // Same prefix-invariance algorithm as research/edge/prefix-audit.cjs.
+async function auditSignals(run,bars,options={}){
+ if(typeof run!=='function'||!Array.isArray(bars)||bars.length<20||bars.length>50000)throw Error('Supply 20–50,000 candles and a signal runner.');
+ const n=bars.length, tolerance=options.tolerance??0;
+ if(!Number.isFinite(tolerance)||tolerance<0)throw Error('Invalid tolerance.');
+ const cuts=[...new Set([.25,.5,.75,.9].map(x=>Math.floor(n*x)))];
+ const nullable=options.allowNull===true;
+ const valid=x=>Number.isFinite(x)||(nullable&&x===null);
+ const different=(a,b)=>a===null||b===null?a!==b:Math.abs(a-b)>tolerance;
+ const check=(v,len)=>{if(!Array.isArray(v)||v.length!==len||v.some(x=>!valid(x)))throw Error('Runner must return one finite value per candle'+(nullable?' or null for warm-up periods.':'.'));return v.slice();};
+ const cancelled=()=>{if(options.signal?.aborted)throw Error('Prefix audit cancelled.');};
+ const evaluate=async input=>{cancelled();const result=check(await run(input),input.length);cancelled();return result;};
+ const full=await evaluate(bars.map(b=>({...b})));
+ const findings=[];let compared=0,mismatches=0;
+ for(const cut of cuts){
+  const prefix=await evaluate(bars.slice(0,cut).map(b=>({...b})));
+  for(let i=0;i<cut;i++){
+   compared++;
+   if(different(full[i],prefix[i])){
+    mismatches++;
+    if(findings.length<50)findings.push({cut,index:i,time:bars[i].time,full:full[i],prefix:prefix[i]});
+   }
+  }
+ }
+ const repeat=await evaluate(bars.map(b=>({...b})));
+ let nondeterministic=0;
+ for(let i=0;i<n;i++)if(different(full[i],repeat[i]))nondeterministic++;
+ return {passed:mismatches===0&&nondeterministic===0,cuts,compared,mismatches,nondeterministic,findings,limitation:'Finite prefix probes only; passing does not establish causality or absence of repainting.'};
+}
+
+  var prefixTask=null;
+  $('#prefixCancel').onclick=function(){
+    if(!prefixTask)return;
+    prefixTask.controller.abort();
+    if(prefixTask.python&&prefixTask.running)window.CPPY.cancel();
+    $('#prefixStatus').textContent='Cancelling audit…';
+  };
+  $('#prefixAudit').onclick=async function(){
+    if(prefixTask||job||$('#run').disabled||$('#optRun').disabled||$('#pfRun').disabled||$('#pineRun').disabled||$('#pyIndRun').disabled)return;
+    var py=isPy(),src=py?$('#pycode').value:'',spec=readForm(),key=fingerprint(),status=$('#prefixStatus');
+    if(py&&!$('#pyTrust').checked){status.textContent='Independently review the Python source and check its trust box first.';return;}
+    var task={controller:new AbortController(),python:py,running:false};prefixTask=task;
+    var buttons=['prefixAudit','run','optRun','pfRun','pineRun','pyIndRun','runQuotes','searchRules','walk'].map(function(id){return $('#'+id);});
+    var previous=buttons.map(function(b){return b.disabled;});
+    buttons.forEach(function(b){b.disabled=true;});$('#prefixCancel').hidden=false;
+    try{
+      var count=Math.min(5000,Number($('#n').value)||5000);
+      status.textContent='Loading up to '+count+' closed candles…';
+      var bars=await candles($('#mkt').value,$('#tf').value,String(count));
+      bars=bars.slice(0,Math.floor(bars.length*(1-spec.oos/100)));
+      function unchanged(){
+        if(task.controller.signal.aborted)throw Error('Prefix audit cancelled.');
+        if(key!==fingerprint()||py!==isPy()||(py&&(src!==$('#pycode').value||!$('#pyTrust').checked)))throw Error('Settings or source changed. Audit again.');
+      }
+      unchanged();var pass=0;
+      var result=await auditSignals(async function(B){
+        unchanged();status.textContent='Checking signal prefix '+(++pass)+' of 6…';
+        await new Promise(function(resolve){setTimeout(resolve,0);});unchanged();
+        task.running=py;
+        try{return py?await window.CPPY.run(src,B):ST.RULES[spec.rule].sig(B,spec.p);}
+        finally{task.running=false;}
+      },bars,{signal:task.controller.signal});
+      unchanged();
+      status.textContent=(result.passed?'No differences detected':'Look-ahead or unstable signals detected')+' · '+bars.length+' training candles · '+result.compared+' comparisons · '+result.mismatches+' prefix differences · '+result.nondeterministic+' repeat differences. '+result.limitation+(result.findings.length?' First mismatch at candle '+(result.findings[0].index+1)+'.':'');
+    }catch(e){status.textContent=e.message;}
+    finally{prefixTask=null;buttons.forEach(function(b,i){b.disabled=previous[i];});$('#prefixCancel').hidden=true;}
+  };
+
   $('#searchRules').onclick = function () { return startResearch('compare'); };
   $('#walk').onclick = function () { return startResearch('walk'); };
   async function startResearch(mode) {
@@ -1921,7 +1993,7 @@ plot(ta.sma(close, 21))</textarea>
   var aiEpoch=0, aiProposal=null, aiReady=false;
   function clearAiCode(){
     aiEpoch++;aiProposal=null;$('#aiCodePreview').value='';$('#aiCodePreview').hidden=true;
-    $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=true;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=!aiReady;
+    $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=$('#aiPineCheck').hidden=$('#aiPineRepair').hidden=true;aiPineFailure=null;$('#aiPineCheckStatus').textContent='';$('#aiPineCheck').disabled=$('#aiPineRepair').disabled=false;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=!aiReady;
   }
   $('#aiDiscard').onclick=clearAiCode;
   ['aiOperation','aiTarget','aiInstructions','aiExisting','aiShare'].forEach(function(id){$('#'+id).addEventListener('input',clearAiCode);});
@@ -1939,7 +2011,7 @@ plot(ta.sma(close, 21))</textarea>
       if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>20000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
       $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.';
-      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';
+      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
   };
@@ -1957,6 +2029,46 @@ plot(ta.sma(close, 21))</textarea>
       $('#aiCodeStatus').textContent='Review by '+r.provider+': '+r.explanation+' · AI review is not proof of safety.';
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiVerify').disabled=false;}
+  };
+  // The bounded Pine interpreter can run on public synthetic fixtures. Never
+  // execute generated Python here; never send account data or candles to AI.
+  var aiPineFailure=null;
+  function checkPineDraft(d){
+    var B=Array.from({length:240},function(_,i){
+      var c=100+Math.sin(i/9)*3+i/100;
+      return {time:1700000040+i*60,open:c-.1,high:c+.4,low:c-.4,close:c};
+    });
+    var r=pineBacktest(d.code,B,ST.cleanSpec({rule:'signals',p:{},startBal:10000,riskPct:.25,atrN:14,stopK:1.5,targetR:2}),window.MS_SCRIPT,60);
+    if(!!r.data.strategy!==(d.kind==='strategy'))throw Error('The script declaration does not match the requested kind.');
+    if(d.kind==='indicator'&&!(r.data.plots||[]).some(function(p){return p.v.some(Number.isFinite);}))throw Error('The synthetic fixture produced no finite indicator values.');
+    return r;
+  }
+  function showPineCheck(d){
+    aiPineFailure=null;$('#aiPineRepair').hidden=true;
+    try{
+      var r=checkPineDraft(d);
+      $('#aiPineCheckStatus').textContent='Synthetic Pine smoke test passed · '+(r.result?r.result.trades.length+' simulated trades':r.data.plots.length+' plots')+' · Not proof of safety, profitability or platform parity.';
+      $('#aiApply').hidden=d.operation==='review';
+    }catch(e){
+      aiPineFailure=String(e.message||e).slice(0,400);
+      $('#aiPineCheckStatus').textContent='Synthetic test failed: '+aiPineFailure;
+      $('#aiPineRepair').hidden=d.operation==='review';$('#aiApply').hidden=true;
+    }
+  }
+  $('#aiPineCheck').onclick=function(){if(aiProposal&&aiProposal.language==='pine')showPineCheck(aiProposal);};
+  $('#aiPineRepair').onclick=async function(){
+    var d=aiProposal,epoch=aiEpoch,error=aiPineFailure;
+    if(!d||!error||d.language!=='pine'||d.operation==='review'||!window.confirm('Share this draft and synthetic error with the configured AI provider for one repair attempt? This uses AI allowance.'))return;
+    $('#aiPineRepair').disabled=$('#aiPineCheck').disabled=$('#aiVerify').disabled=true;$('#aiPineCheckStatus').textContent='Requesting one repair…';
+    try{
+      var r=await api({action:'aiCode',operation:'debug',language:'pine',kind:d.kind,prompt:'Repair this script for Athos Pine subset. Preserve its intended logic. Synthetic fixture error: '+error,source:d.code,shareSource:true});
+      if(epoch!==aiEpoch||aiProposal!==d)return;
+      if(r.requiresReview!==true||r.language!=='pine'||r.kind!==d.kind||r.operation!=='debug'||typeof r.code!=='string'||!r.code.trim()||r.code.length>20000)throw Error('Invalid repair response.');
+      aiProposal=r;$('#aiCodePreview').value=r.code;$('#aiCodeStatus').textContent=String(r.explanation||'')+' · Repaired draft requires review.';
+      $('#aiVerify').hidden=!r.provider;showPineCheck(r);
+      // No automatic retry, no application to the editor, and no live orders.
+    }catch(e){if(epoch===aiEpoch)$('#aiPineCheckStatus').textContent=e.message;}
+    finally{if(epoch===aiEpoch)$('#aiPineRepair').disabled=$('#aiPineCheck').disabled=$('#aiVerify').disabled=false;}
   };
   $('#aiApply').onclick=function(){
     var d=aiProposal;if(!d||d.operation==='review'||$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)return;
