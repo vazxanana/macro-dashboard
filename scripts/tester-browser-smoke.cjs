@@ -72,6 +72,14 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#aiGenerate').click();assert.match(await q('#aiCodeStatus').textContent(),/confirm sharing/);
  await q('#rule').selectOption('cross');await q('#aiCodePanel > summary').click();
 
+ await q('#pythonIndicator > summary').click();
+ await q('#pyIndRun').click();assert.match(await q('#pyIndStatus').textContent(),/trust box/);
+ await page.evaluate(()=>{window.CPPY.run=async(_code,B,mode)=>{if(mode!=='indicator')throw Error('wrong runtime mode');return {plots:[{title:'Fixture close',values:B.map(b=>b.close)}]};};});
+ await q('#pyIndTrust').check();await q('#pyIndRun').click();
+ await q('#pyIndStatus').filter({hasText:'strategy results unchanged'}).waitFor();
+ assert.match(await q('#pyIndPlots').textContent(),/Fixture close/);
+ await q('#pyIndSource').fill('changed');assert.equal(await q('#pyIndTrust').isChecked(),false);
+ await q('#pythonIndicator > summary').click();
  await q('#run').click();await q('#dlCsv').waitFor();
  await q('#limits summary').click();await q('#challenge').click();assert.match(await q('#challengeStatus').textContent(),/active days/);
  await q('[data-replay]').first().click();await q('#exitBar').click();

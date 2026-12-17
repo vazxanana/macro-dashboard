@@ -283,7 +283,7 @@
             <button class="btn" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button>
             <p class="meta" role="status" id="aiCodeStatus"></p>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
-            <button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button>
+            <button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button>
           </details>
         </details>
         <details class="work-section" id="advanced">
@@ -393,6 +393,14 @@
     <div id="pinePlots"></div>
     <small>Plots show the last 180 candles. Indicator runs leave strategy results unchanged. Save versions applies to Setup. Download your Pine source separately.</small>
   </details>
+    <details class="work-section" id="pythonIndicator"><summary>Python indicator editor</summary>
+      <p class="meta">Use only independently reviewed code. The worker is not a security sandbox. Indicator results do not change strategy results.</p>
+      <label class="fl">Python indicator source<textarea id="pyIndSource" rows="8" maxlength="20000" spellcheck="false">def indicator(bars):
+    return {"overlay": True, "plots": [{"title": "Close", "values": [b["close"] for b in bars]}]}</textarea></label>
+      <label class="fl"><span><input type="checkbox" id="pyIndTrust"> I independently reviewed and trust this exact code.</span></label>
+      <button class="btn" type="button" id="pyIndRun">Run indicator</button><button class="btn" type="button" id="pyIndCancel" hidden>Cancel indicator</button>
+      <p class="meta" id="pyIndStatus" role="status"></p><div id="pyIndPlots"></div>
+    </details>
   <details class="work-section" id="indicatorEditor"><summary>Indicator editor · Pine subset</summary>
     <p class="meta">Two plots using ta.ema or ta.sma on close. The first crossing above the second signals long, crossing below signals short. Uses Edge Lab averages and the current risk settings. Only complete UTC intervals count. Unsupported statements are rejected.</p>
     <textarea id="plotSource" rows="4" maxlength="1500" aria-label="Indicator source">//@version=6
@@ -831,8 +839,8 @@ plot(ta.sma(close, 21))</textarea>
     });
     return {data:data,result:r};
   }
-  function pinePlots(data){
-    var host=$('#pinePlots');host.replaceChildren();
+  function pinePlots(data,host){
+    host=host||$('#pinePlots');host.replaceChildren();
     (data.plots||[]).slice(0,8).forEach(function(p,i){
       var values=p.v.slice(-180),valid=values.filter(Number.isFinite);
       if(!valid.length)return;
@@ -879,6 +887,26 @@ plot(ta.sma(close, 21))</textarea>
       pineInfo.textContent=market+' · '+tf+' · '+B.length+' candles · '+(r?r.trades.length+' simulated trades · '+(r.skipped||0)+' skipped':data.plots.length+' plots · strategy results unchanged')+' · '+(data.notes||[]).join(' ');
     }catch(e){pineInfo.textContent=e.message;}
     finally{this.disabled=$('#run').disabled=$('#runQuotes').disabled=false;}
+  };
+  $('#pyIndSource').addEventListener('input',function(){$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();});
+  $('#pyIndCancel').onclick=function(){window.CPPY.cancel();};
+  $('#pyIndRun').onclick=async function(){
+    var status=$('#pyIndStatus'),source=$('#pyIndSource').value,stamp=fingerprint(),market=$('#mkt').value,tf=$('#tf').value;
+    if(!$('#pyIndTrust').checked){status.textContent='Review the code and check the trust box first.';return;}
+    var buttons=['run','optRun','pineRun','runQuotes','pyIndRun'].map(function(id){return $('#'+id);});
+    if(buttons.some(function(b){return b.disabled;})){status.textContent='Wait for the current test.';return;}
+    buttons.forEach(function(b){b.disabled=true;});$('#pyIndCancel').hidden=false;$('#pyIndPlots').replaceChildren();
+    status.textContent='Loading candles…';
+    try{
+      var B=(await candles(market,tf,String(Math.min(20000,Number($('#n').value)||20000)))).slice(-20000);
+      if(stamp!==fingerprint()||source!==$('#pyIndSource').value||!$('#pyIndTrust').checked)throw Error('Settings or source changed. Run again.');
+      status.textContent='Running reviewed Python indicator…';
+      var d=await window.CPPY.run(source,B,'indicator');
+      if(stamp!==fingerprint()||source!==$('#pyIndSource').value||!$('#pyIndTrust').checked)throw Error('Settings or source changed. Run again.');
+      pinePlots({plots:d.plots.map(function(p){return {title:p.title,v:p.values};})},$('#pyIndPlots'));
+      status.textContent=d.plots.length+' plots · '+B.length+' candles · strategy results unchanged';
+    }catch(e){status.textContent=e.message;}
+    finally{buttons.forEach(function(b){b.disabled=false;});$('#pyIndCancel').hidden=true;}
   };
   function study(source,B,base,sec){
     if(!base||sec<base||sec%base)throw Error('Choose a multiple of the test timeframe.');
@@ -1163,7 +1191,7 @@ plot(ta.sma(close, 21))</textarea>
   var aiEpoch=0, aiProposal=null, aiReady=false;
   function clearAiCode(){
     aiEpoch++;aiProposal=null;$('#aiCodePreview').value='';$('#aiCodePreview').hidden=true;
-    $('#aiDownload').hidden=$('#aiApply').hidden=true;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=!aiReady;
+    $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=true;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=!aiReady;
   }
   $('#aiDiscard').onclick=clearAiCode;
   ['aiOperation','aiTarget','aiInstructions','aiExisting','aiShare'].forEach(function(id){$('#'+id).addEventListener('input',clearAiCode);});
@@ -1181,8 +1209,7 @@ plot(ta.sma(close, 21))</textarea>
       if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>20000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
       $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.';
-      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review'||(target[0]==='python'&&target[1]==='indicator');
-      if(target[0]==='python'&&target[1]==='indicator')$('#aiCodeStatus').textContent+=' Python indicator drafts can be downloaded; this page has no Python indicator editor.';
+      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
   };
@@ -1190,11 +1217,23 @@ plot(ta.sma(close, 21))</textarea>
     if(!aiProposal)return;var a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([aiProposal.code],{type:'text/plain'}));a.download='athos-draft.'+(aiProposal.language==='python'?'py':'pine');a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
   };
+  $('#aiVerify').onclick=async function(){
+    var d=aiProposal,epoch=aiEpoch;if(!d||!d.provider||!window.confirm('Send this draft to a different configured provider for independent review? This may use AI allowance.'))return;
+    $('#aiVerify').disabled=true;$('#aiCodeStatus').textContent='Requesting independent review…';
+    try{
+      var r=await api({action:'aiCode',operation:'verify',language:d.language,kind:d.kind,prompt:'Review the draft for correctness, future-data bias, safety and runtime compatibility. Return unchanged source.',source:d.code,shareSource:true,generatedBy:d.provider});
+      if(epoch!==aiEpoch)return;
+      if(r.independent!==true||r.code!==d.code||!r.provider||r.provider===d.provider)throw Error('Independent review could not be verified.');
+      $('#aiCodeStatus').textContent='Review by '+r.provider+': '+r.explanation+' · AI review is not proof of safety.';
+    }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
+    finally{if(epoch===aiEpoch)$('#aiVerify').disabled=false;}
+  };
   $('#aiApply').onclick=function(){
     var d=aiProposal;if(!d||d.operation==='review'||$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)return;
-    if(d.language==='python'&&d.kind!=='strategy')return;
     if(!window.confirm('Replace the editor with this unexecuted draft? Review before running.'))return;
-    if(d.language==='python'){
+    if(d.language==='python'&&d.kind==='indicator'){
+      $('#pyIndSource').value=d.code;$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();$('#pyIndStatus').textContent='Review before running.';$('#pythonIndicator').open=true;$('#pyIndSource').focus();
+    }else if(d.language==='python'){
       PYCODE=d.code;$('#rule').value=PY;S=readForm();paramsFill();axisChoices();$('#pyTrust').checked=false;
       last=null;LAST_OPT=null;OPT_ROWS=[];$('#optOut').textContent='';$('#out').textContent='AI draft applied. Independently review and trust this exact code before testing.';$('#pycode').focus();
     }else{setPine(d.code);$('#pineLab').open=true;$('#pineSource').focus();}
