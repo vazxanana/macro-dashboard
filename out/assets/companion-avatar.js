@@ -35,6 +35,7 @@ function make(saturn){
  '<radialGradient id="'+id+'r"><stop offset=".3" stop-color="'+hot+'" stop-opacity="0"/><stop offset=".57" stop-color="'+b+'" stop-opacity=".72"/><stop offset=".72" stop-color="'+c+'" stop-opacity=".18"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>'+
  '<linearGradient id="'+id+'d" x1="0%" y1="10%" x2="100%" y2="90%"><stop stop-color="'+hot+'"/><stop offset=".23" stop-color="'+a+'"/><stop offset=".5" stop-color="'+c+'" stop-opacity=".38"/><stop offset=".74" stop-color="'+b+'"/><stop offset="1" stop-color="'+a+'"/></linearGradient>'+
  '</defs>'+
+ '<g class="ac-vortex-field">'+
  '<circle class="ac-corona" cx="50" cy="50" r="49" fill="url(#'+id+'a)"/>'+
  '<g class="ac-tides" fill="none" stroke="'+b+'"><ellipse cx="50" cy="50" rx="46" ry="24" transform="rotate(-28 50 50)" stroke-width=".32" stroke-dasharray="1 5" opacity=".5"/><ellipse cx="50" cy="50" rx="41" ry="33" transform="rotate(34 50 50)" stroke-width=".25" opacity=".38"/></g>'+
  '<g class="ac-ripple-field" fill="none" stroke="'+a+'" stroke-width=".45"><circle class="ac-ripple" cx="50" cy="50" r="46"/><circle class="ac-ripple ac-ripple-late" cx="50" cy="50" r="46"/></g>'+
@@ -45,16 +46,18 @@ function make(saturn){
  '<circle class="ac-inner-halo" cx="50" cy="50" r="25" fill="url(#'+id+'r)"/>'+
  '<g class="ac-disk" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'d)"><ellipse cx="50" cy="50" rx="37" ry="14" opacity=".2" stroke-width="6"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".68" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".95" stroke-width=".68"/><path class="ac-disk-current" d="M16 50A34 12.8 0 1 1 84 50A34 12.8 0 1 1 16 50" stroke-width="1.5" stroke-dasharray="3 16 5 10" pathLength="100"/></g>'+
  '<path class="ac-lens" d="M23 47Q28 22 50 26Q72 23 77 47" stroke="'+b+'" stroke-width="1.5" opacity=".48" fill="none"/><path d="M29 42Q50 23 71 42" stroke="'+a+'" stroke-width=".6" opacity=".8" fill="none"/>'+
+ '</g><g class="ac-core">'+
  '<circle cx="50" cy="50" r="13.8" fill="url(#'+id+'h)" stroke="'+b+'" stroke-width=".62"/>'+
  '<circle class="ac-photon" cx="50" cy="50" r="13.9" fill="none" stroke="'+a+'" stroke-width="1.4" stroke-dasharray="20 67.34" transform="rotate(-22 50 50)"/>'+
  '<circle cx="50" cy="50" r="11.4" fill="#010103"/>'+
  // The eyes remain upright while the accretion disk rotates around them.
  '<g class="ac-eyes" stroke-linecap="round" stroke-linejoin="round"><g class="ac-eye-left"><path d="M41.6 46.5Q45.2 44.7 47.8 47.6L47.2 51Q44.7 53.8 42.3 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M41.9 46.6Q45.1 45.3 47.6 47.6L47 50.8Q44.7 53 42.5 50.7Z" fill="'+a+'"/><path d="M44.7 47.6L44.9 50.4" stroke="'+c+'" stroke-width=".95"/></g><g class="ac-eye-right"><path d="M52.2 47.6Q54.8 44.7 58.4 46.5L57.7 51Q55.3 53.8 52.8 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M52.4 47.6Q54.9 45.3 58.1 46.6L57.5 50.7Q55.3 53 53 50.8Z" fill="'+a+'"/><path d="M55.1 47.6L55.3 50.4" stroke="'+c+'" stroke-width=".95"/></g></g>'+
 
+ '</g><g class="ac-vortex-foreground">'+
  '<path class="ac-front-lens" d="M19 63Q50 70 81 37" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".37"/>'+
  '<path d="M24 62Q31 62 36 60M64 42Q73 38 78 34" fill="none" stroke="'+hot+'" stroke-width=".8" stroke-linecap="round" opacity=".8"/>'+
  '<g class="ac-flare" stroke="'+a+'" fill="none" stroke-linecap="round"><path d="M10 69L38 56M62 44L90 31" stroke-width=".65" opacity=".68"/><path d="M15 67L38 56M62 44L85 33" stroke-width=".23"/></g>'+
- '<g class="ac-sparks" stroke="'+hot+'" stroke-width=".5" stroke-linecap="round"><path d="M33 27l-1.3 -2.4 1.5 .6 -1.2 -2.8M74 57l3.3 .8 -1 .8 3.1 .7M39 77l-.4 3.7 -1.3 -1.1 -.6 3.4"/></g></svg>';
+ '<g class="ac-sparks" stroke="'+hot+'" stroke-width=".5" stroke-linecap="round"><path d="M33 27l-1.3 -2.4 1.5 .6 -1.2 -2.8M74 57l3.3 .8 -1 .8 3.1 .7M39 77l-.4 3.7 -1.3 -1.1 -.6 3.4"/></g></g></svg>';
 }
 window.AureumCompanionAvatar=Object.freeze({make});
 })();

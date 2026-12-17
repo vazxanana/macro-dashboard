@@ -11,9 +11,9 @@
 @keyframes acFlow{to{stroke-dashoffset:-100}}
 @keyframes acFall{0%{transform:rotate(0) scale(1);opacity:0}12%{opacity:1}82%{opacity:.9}100%{transform:rotate(150deg) scale(.24);opacity:0}}
 #aureumCompanion{--ac-ink:#e5e6ec;--ac-line:#393a43;position:fixed;left:18px;bottom:18px;z-index:2147482000;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px;pointer-events:none;font:500 13px/1.5 system-ui,sans-serif;color:var(--ac-ink)}
-#aureumCompanion .ac-pet{width:195px;height:195px;border:0!important;background:transparent!important;box-shadow:none!important;padding:2px;pointer-events:auto;cursor:pointer;border-radius:50%;display:grid;place-items:center}
+#aureumCompanion .ac-pet{width:98px;height:98px;border:0!important;background:transparent!important;box-shadow:none!important;padding:2px;pointer-events:auto;cursor:pointer;border-radius:50%;display:grid;place-items:center}
 #aureumCompanion .ac-pet svg{filter:drop-shadow(0 4px 12px #0009)}
-#aureumCompanion .ac-console{pointer-events:auto;width:min(410px,calc(100vw - 36px));max-height:min(620px,calc(100dvh - 235px));overflow:auto;display:flex;flex-direction:column;gap:10px;border:1px solid var(--ac-line);border-radius:13px;padding:12px;background:#1b1c20;box-shadow:0 15px 45px #0008;box-sizing:border-box;overscroll-behavior:contain}
+#aureumCompanion .ac-console{pointer-events:auto;width:min(410px,calc(100vw - 36px));max-height:min(620px,calc(100dvh - 138px));overflow:auto;display:flex;flex-direction:column;gap:10px;border:1px solid var(--ac-line);border-radius:13px;padding:12px;background:#1b1c20;box-shadow:0 15px 45px #0008;box-sizing:border-box;overscroll-behavior:contain}
 #aureumCompanion .ac-console[hidden]{display:none!important}
 #aureumCompanion .ac-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #aureumCompanion .ac-head strong{font-size:14px;letter-spacing:.12em}
@@ -30,7 +30,7 @@
 #aureumCompanion button:focus-visible{outline:2px solid #bcaaff;outline-offset:3px}
 #aureumCompanion .ac-shortcuts{display:flex;flex-wrap:wrap;gap:6px}
 #aureumCompanion .ac-status{font-size:11px;color:#b7bdca;overflow-wrap:anywhere}
-@media(max-width:640px){#aureumCompanion{left:10px;bottom:70px}#aureumCompanion .ac-pet{width:145px;height:145px}#aureumCompanion .ac-console{width:min(410px,calc(100vw - 20px));max-height:calc(100dvh - 240px)}}
+@media(max-width:640px){#aureumCompanion{left:10px;bottom:70px}#aureumCompanion .ac-pet{width:73px;height:73px}#aureumCompanion .ac-console{width:min(410px,calc(100vw - 20px));max-height:calc(100dvh - 168px)}}
 @media(prefers-reduced-motion:reduce){.ac-swirl,.ac-stream,.ac-infall{animation:none!important}}
 
 /* Cinematic vortex: independent accretion layers, smoothly accelerated during work. */
@@ -77,3 +77,13 @@
 @keyframes acEyeFocus{0%,100%{transform:scaleY(.76)}50%{transform:scaleY(.94)}}
 @keyframes acEyeGlow{0%,100%{opacity:.82}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.ac-eyes,.ac-eye-light{animation:none!important}}
+
+/* Hyperion manifests the accretion vortex only while a real request is running. */
+[data-companion=hyperion] .ac-vortex-field,[data-companion=hyperion] .ac-vortex-foreground{opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s linear .5s}
+[data-companion=hyperion] .ac-vortex-field *,[data-companion=hyperion] .ac-vortex-foreground *{animation-play-state:paused}
+[data-companion=hyperion] .ac-core{transform-origin:50px 50px;transform:scale(2.1);transition:transform .55s cubic-bezier(.2,.7,.25,1)}
+[data-companion=hyperion]:not([data-working=true]) .ac-photon{animation-play-state:paused;opacity:.28}
+[data-companion=hyperion][data-working=true] .ac-vortex-field,[data-companion=hyperion][data-working=true] .ac-vortex-foreground{opacity:1;visibility:visible;transition:opacity .4s ease,visibility 0s}
+[data-companion=hyperion][data-working=true] .ac-vortex-field *,[data-companion=hyperion][data-working=true] .ac-vortex-foreground *{animation-play-state:running}
+[data-companion=hyperion][data-working=true] .ac-core{transform:scale(1.1)}
+@media(prefers-reduced-motion:reduce){[data-companion=hyperion] .ac-core,[data-companion=hyperion] .ac-vortex-field,[data-companion=hyperion] .ac-vortex-foreground{transition:none!important}}
