@@ -213,6 +213,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await tool('ideaPanel');await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
  await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
  await tool('aiCodePanel');
+ await q('#aiTarget').selectOption('python:strategy');
  await q('#aiInstructions').fill('Generate a test strategy');
  await q('#aiGenerate').click();await q('#aiCodePreview').waitFor();
  assert.match(await q('#aiCodePreview').inputValue(),/def signals/);
