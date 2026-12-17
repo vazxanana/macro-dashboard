@@ -218,8 +218,36 @@
     BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;
     BR.brokerBar = function () { pending(); checkExits(B[BR.bar]); };
     return BR; }
+  // Version-pinned source linking: never fetch or execute remote JavaScript, never invent missing library functions.
+  function linkLibraries(code, librarySources){
+    const imports=[],prefix='__pine_lib_';
+    if(new RegExp('\\b'+prefix).test(code))throw fail('Reserved library linker identifier');
+    code=code.replace(/^import\s+([A-Za-z_][\w-]*\/[A-Za-z_]\w*\/\d+)(?:\s+as\s+([A-Za-z_]\w*))?\s*(?:\/\/[^\n]*)?$/gm,(_,id,alias)=>{imports.push({id,alias:alias||id.split('/')[1]});return '';});
+    if(!imports.length)return pineParse(code);
+    if(imports.length>16)throw fail('At most 16 library dependencies per run');
+    const aliases=new Map(),linked=[],exports=new Map();let total=0;
+    for(const item of imports){
+      if(aliases.has(item.alias)||['ta','math','strategy','array','map','matrix','request','str','color','input'].includes(item.alias))throw fail('Duplicate or reserved library alias '+item.alias);
+      aliases.set(item.alias,item.id);
+      const source=librarySources&&Object.prototype.hasOwnProperty.call(librarySources,item.id)?librarySources[item.id]:null;
+      if(typeof source!=='string'||!source.trim())throw fail('Library import '+item.id+' requires its exact version source. Add it to Pine library dependencies.');
+      total+=source.length;if(total>500000)throw fail('Library dependencies exceed 500,000 characters');
+      if(new RegExp('\\b'+prefix).test(source))throw fail('Reserved library linker identifier');
+      const names=new Set(),raw=source.replace(/^export\s+(?=[A-Za-z_]\w*\s*\()/gm,line=>{return line.replace(/^export\s+/,'');});
+      for(const match of source.matchAll(/^export\s+([A-Za-z_]\w*)\s*\(/gm))names.add(match[1]);
+      const ast=pineParse(raw),functions=ast.filter(x=>x.k==='fn');
+      if(ast.some(x=>x.k!=='fn'&&!(x.k==='expr'&&x.e.k==='call'&&x.e.f.v==='library')))throw fail('Library '+item.id+' currently supports function-only modules; globals, exported types and nested imports need additional support');
+      if(!names.size||[...names].some(n=>!functions.some(f=>f.name===n)))throw fail('Library '+item.id+' has no supported exported functions');
+      const local=new Map(functions.map(f=>[f.name,prefix+item.alias+'_'+f.name]));
+      function rename(node){if(!node||typeof node!=='object')return;if(node.k==='call'&&node.f&&local.has(node.f.v))node.f.v=local.get(node.f.v);for(const key of Object.keys(node))rename(node[key]);}
+      for(const fn of functions){const name=fn.name;rename(fn);fn.name=local.get(name);linked.push(fn);if(names.has(name))exports.set(item.alias+'.'+name,fn.name);}
+    }
+    const main=pineParse(code);
+    function resolve(node){if(!node||typeof node!=='object')return;if(node.k==='call'&&node.f&&typeof node.f.v==='string'){const name=node.f.v;if(exports.has(name))node.f.v=exports.get(name);else if(aliases.has(name.split('.')[0]))throw fail('Library export not found: '+name,node.ln);}for(const key of Object.keys(node))resolve(node[key]);}
+    resolve(main);return linked.concat(main);
+  }
   function pineRun(code, B, opts) {
-    var prog = pineParse(code), n = B.length, steps = 0, bar = 0; opts = opts || {};
+    opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
     var baseSec=opts.baseSec||B.slice(1).reduce(function(m,b,i){var delta=b.time-B[i].time;return delta>0?Math.min(m,delta):m;},Infinity);
     var timeFormats=Object.create(null);
     function localParts(t,z){
