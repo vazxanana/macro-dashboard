@@ -12,12 +12,13 @@ function compare(fixture){
  const elapsedMs=performance.now()-started;
  if(fixture.reference.plots){check('plot count',result.plots.length,fixture.reference.plots.length);fixture.reference.plots.forEach((expected,i)=>{const actual=result.plots[i]?.v||[];check('plot '+i+' length',actual.length,expected.length);expected.forEach((v,j)=>check('plot '+i+' bar '+j,actual[j],v));});}
  if(fixture.reference.trades){const actual=result.strategy?.trades||[];check('trade count',actual.length,fixture.reference.trades.length);fixture.reference.trades.forEach((expected,i)=>{for(const k of Object.keys(expected))check('trade '+i+' '+k,actual[i]?.[k],expected[k]);});}
+ if(fixture.reference.openPositions){const actual=result.strategy?.openPositions||[];check('open position count',actual.length,fixture.reference.openPositions.length);fixture.reference.openPositions.forEach((expected,i)=>{for(const k of Object.keys(expected))check('open position '+i+' '+k,actual[i]?.[k],expected[k]);});}
  if(!checks)throw Error('No reference assertions');
  return {id:fixture.id,origin:fixture.provenance.origin,referenceKind:fixture.provenance.kind||'unspecified',sourceSHA256:crypto.createHash('sha256').update(fixture.source).digest('hex'),barsSHA256:crypto.createHash('sha256').update(JSON.stringify(fixture.bars)).digest('hex'),checks,mismatches,passed:mismatches===0,elapsedMs,diffs};
 }
 if(require.main===module){
  const filenames=process.argv.slice(2);if(!filenames.length){console.error('Usage: node scripts/pine-conformance.cjs authorized-fixture.json [...]');process.exitCode=2;}
  const results=[];for(const filename of filenames){try{const fixture=JSON.parse(fs.readFileSync(filename,'utf8'));results.push(compare(fixture));}catch(e){results.push({file:filename,passed:false,error:String(e.message||e)});}}
- console.log(JSON.stringify({fixtures:results.length,passed:results.filter(x=>x.passed).length,referenceParityVerified:false,results},null,2));if(results.some(x=>!x.passed))process.exitCode=1;
+ console.log(JSON.stringify({fixtures:results.length,passed:results.filter(x=>x.passed).length,referenceParityVerified:false,referenceExportsCompared:results.filter(x=>x.referenceKind==='tradingview-export').length,referenceExportsPassed:results.filter(x=>x.referenceKind==='tradingview-export'&&x.passed).length,results},null,2));if(results.some(x=>!x.passed))process.exitCode=1;
 }
 module.exports={compare};
