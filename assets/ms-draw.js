@@ -113,11 +113,12 @@
         x.font = '600 12px Inter, system-ui, sans-serif'; x.fillStyle = col; x.fillText(`+1 ATR ${cx.fmt(d.price + d.hw)}`, 8, g.yt - 4); x.fillText(`−1 ATR ${cx.fmt(d.price - d.hw)}`, 8, g.yb + 14); x.fillText(`ATR ${cx.fmt(d.hw)}`, 8, g.y1 - 4); }
       else if (g.type === 'x') { x.setLineDash([]); x.font = `600 ${g.fs}px Inter, system-ui, sans-serif`; x.fillStyle = col; x.textBaseline = 'alphabetic'; x.fillText(d.text, g.x1 + 4, g.y1 - 5);
         if (sel || hov) { x.lineWidth = 1; x.strokeRect(g.x1 + 0.5, g.y2 + 0.5, g.x2 - g.x1, g.y1 - g.y2); } }
-      else if (g.type === 'f') { const lw = x.lineWidth; x.font = '600 12px Inter, system-ui, sans-serif';
-        for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = k % 2 ? 0.07 : 0.12; x.fillStyle = fcol; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
-        x.globalAlpha = 1; for (const [r, yy] of g.lv) { x.lineWidth = lw; x.beginPath(); x.moveTo(g.fx1, yy); x.lineTo(g.fx2, yy); x.stroke();
-          const pr = d.p2 + (d.p1 - d.p2) * r, lab = `${String(parseFloat(r.toFixed(3)))} (${cx.fmt(pr)})`; x.fillStyle = col; x.fillText(lab, g.fx1 + 4, yy - 4); }
-        x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); }
+      else if (g.type === 'f') { const lw=x.lineWidth, f=d.fib; x.save(); x.font='600 '+(f?.font||12)+'px Inter, system-ui, sans-serif';
+        if(!f||f.fill)for(let k=0;k+1<g.lv.length;k++){x.globalAlpha=f?f.opacity:(k%2?.07:.12);x.fillStyle=HEX.test(d.fc||'')?d.fc:(g.lv[k][2]?.color||fcol);x.fillRect(g.fx1,Math.min(g.lv[k][1],g.lv[k+1][1]),g.fx2-g.fx1,Math.abs(g.lv[k+1][1]-g.lv[k][1]));}
+        x.globalAlpha=1;for(const [r,yy,q] of g.lv){const color=q?.color||col;x.strokeStyle=color;x.fillStyle=color;x.lineWidth=q?.width||lw;const style=q?.style||d.ls;x.setLineDash(style==='dash'?[6,4]:style==='dot'?[2,3]:[]);x.beginPath();x.moveTo(g.fx1,yy);x.lineTo(g.fx2,yy);x.stroke();
+          const labels=f?.labels||'ratio', price=BT().fibPrice(d,r), ratio=labels==='none'?'':labels==='custom'?(q?.label||''):labels==='percent'?String(+(r*100).toFixed(6))+'%':String(+r.toFixed(8));const pr=(!f||f.prices)?cx.fmt(price):'';const lab=ratio&&pr?ratio+' ('+pr+')':ratio||pr;
+          if(lab){x.textAlign=f?.align||'left';const lx=x.textAlign==='right'?g.fx2-4:x.textAlign==='center'?(g.fx1+g.fx2)/2:g.fx1+4;x.fillText(lab,lx,yy-4);}}
+        if(!f||f.trend){x.strokeStyle=col;x.setLineDash([4,4]);x.lineWidth=1;x.beginPath();x.moveTo(g.x1,g.y1);x.lineTo(g.x2,g.y2);x.stroke();}x.restore(); }
       else if (g.type === 'a') { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); const an = Math.atan2(g.y2 - g.y1, g.x2 - g.x1), hl = 10 + (d.w || 1) * 2;
         x.setLineDash([]); x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 - hl * Math.cos(an - 0.45), g.y2 - hl * Math.sin(an - 0.45)); x.lineTo(g.x2 - hl * Math.cos(an + 0.45), g.y2 - hl * Math.sin(an + 0.45)); x.closePath(); x.fillStyle = col; x.fill(); }
       else if (g.type === 'cl') { x.beginPath(); x.moveTo(0, g.y1); x.lineTo(W, g.y1); x.moveTo(g.x1, 0); x.lineTo(g.x1, H); x.stroke(); x.beginPath(); x.arc(g.x1, g.y1, 3, 0, Math.PI * 2); x.fillStyle = col; x.fill(); }
@@ -268,9 +269,9 @@
   // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
   // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
   const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
-  const styOf = (d) => { const o = {}; if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
+  const styOf = (d) => { const o = {}; if(d.type==='f'&&d.fib)o.fib=BT().fibSettings(d.fib); if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
   const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); ls.set(STYK, JSON.stringify(STY)); };
-  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
+  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if(d.type==='f'&&!d.fib&&st.fib)d.fib=BT().fibSettings(st.fib); if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
   // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
   // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
   const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
@@ -388,7 +389,7 @@
       + `<span class="cgrp">${sw('line', 'Line', lineC)}${fillable ? sw('fill', 'Fill', HEX.test(d.fc || '') ? d.fc : 'transparent', !HEX.test(d.fc || '')) : ''}${pal}</span>`
       + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w} px"${on((d.w || 1) === w)}>${w}</button>`).join('') + `</span>`
       + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on(d.ls === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
-      + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
+      + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.fib?d.fib.right:d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
       + (d.type === 'x' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
       + (d.type === 't' || d.type === 'r' ? `<button type="button" data-lbl title="Label: price change, %, bars"${on(d.lbl)}>Label</button>` : '')
       + (PRICEF(d).length ? `<span class="sep"></span>` + PRICEF(d).map(([k, lab]) => `<label class="dpx" title="Type the exact price, then Enter. Arrow keys nudge it (Shift: ten ticks)">${lab} <input type="text" inputmode="decimal" data-px="${k}" aria-label="${lab} price" autocomplete="off" spellcheck="false" value="${priceStr(d, k)}"${d.lock ? ' disabled' : ''}></label>`).join('') : '')
@@ -434,8 +435,8 @@
     else if (b.dataset.col) { delete d.cc; if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; BOPEN = null; }
     else if (b.dataset.w) { if (+b.dataset.w === 1) delete d.w; else d.w = +b.dataset.w; }
     else if (b.hasAttribute('data-ls')) { if (d.ls) delete d.ls; else d.ls = 'dash'; }
-    else if (b.hasAttribute('data-fx')) { if (d.fx) delete d.fx; else d.fx = true; }
-    else if (b.hasAttribute('data-ext')) { if (d.ext) delete d.ext; else d.ext = true; }
+    else if (b.hasAttribute('data-fx')) { if(d.fib){openSettings(mk,SEL.i);return;} if (d.fx) delete d.fx; else d.fx = true; }
+    else if (b.hasAttribute('data-ext')) { if(d.fib&&d.type==='f'){d.fib={...d.fib,right:!d.fib.right};d.ext=d.fib.right;remember(d);}else if (d.ext) delete d.ext; else d.ext = true; }
     else if (b.hasAttribute('data-lbl')) { if (d.lbl) delete d.lbl; else d.lbl = true; }
     else if (b.hasAttribute('data-set')) { openSettings(mk, SEL.i); return; }
     else if (b.hasAttribute('data-lock')) { if (d.lock) delete d.lock; else d.lock = true; }
@@ -456,7 +457,7 @@
   let SETS = jlist(SETK).filter((t) => t && typeof t.n === 'string' && Array.isArray(t.s)).slice(0, 30);
   const tpSave = () => { ls.set(TPK, JSON.stringify(TPLS)); ls.set(SETK, JSON.stringify(SETS)); };
   const tpName = async (label, v, ok) => { const s = window.msAsk ? await window.msAsk(label, v, { title: label, ok, max: 40 }) : prompt(label, v); const n = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); return n || null; };
-  function applyTpl(d, s) { delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
+  function applyTpl(d, s) { if(d.type==='f'&&s.fib)d.fib=BT().fibSettings(s.fib); delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
     if (/^(up|dn|gold|ink)$/.test(s.col || '')) d.col = s.col; if (HEX.test(s.cc || '')) d.cc = s.cc.toLowerCase(); if (FILLT[d.type] && HEX.test(s.fc || '')) d.fc = s.fc.toLowerCase();
     if ([2, 3].includes(s.w)) d.w = s.w; if (s.ls === 'dash') d.ls = 'dash';
     if ((d.type === 'lp' || d.type === 'sp') && s.acc > 0) d.acc = s.acc; if ((d.type === 'lp' || d.type === 'sp') && s.rp > 0) d.rp = s.rp; d.editedAt = Math.floor(Date.now() / 1000); }
@@ -499,6 +500,14 @@
   const fmtUTC = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
   const parseT = (v) => { const m = /^\s*(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})\s*$/.exec(String(v || '')); if (!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 1000; return Number.isFinite(t) && +m[2] >= 1 && +m[2] <= 12 && +m[4] < 24 && +m[5] < 60 ? t : null; };
   let SETD = null;
+  function fibDraft(d){return BT().fibSettings(d.fib||{levels:BT().fibLevels(d),right:!!d.ext});}
+  function fibControls(d,locked){
+    const f=fibDraft(d),ck=(v)=>v?' checked':'',opt=(values,current)=>values.map(v=>'<option value="'+v+'"'+(v===current?' selected':'')+'>'+v+'</option>').join('');
+    const global=['reverse','left','right','fill','prices','trend','log'].map(k=>'<label class="ck"><input type="checkbox" data-fglobal="'+k+'"'+ck(f[k])+locked+'> '+({left:'Extend left',right:'Extend right',prices:'Show prices',trend:'Trend line',log:'Logarithmic'}[k]||k)+'</label>').join('');
+    const rows=f.levels.map((q,j)=>'<div class="fib-level-row"><input aria-label="Show level '+j+'" type="checkbox" data-fi="'+j+'" data-flevel="on"'+ck(q.on)+locked+'><input aria-label="Ratio '+j+'" type="number" step="any" min="-1000" max="1000" data-fi="'+j+'" data-flevel="r" value="'+q.r+'"'+locked+'><input aria-label="Colour '+j+'" type="color" data-fi="'+j+'" data-flevel="color" value="'+(q.color||d.cc||'#2962ff')+'"'+locked+'><input aria-label="Label '+j+'" type="text" maxlength="60" data-fi="'+j+'" data-flevel="label" value="'+esc(q.label||'')+'"'+locked+'><select aria-label="Line style '+j+'" data-fi="'+j+'" data-flevel="style"'+locked+'>'+opt(['solid','dash','dot'],q.style||'solid')+'</select><select aria-label="Width '+j+'" data-fi="'+j+'" data-flevel="width"'+locked+'>'+opt([1,2,3,4,5],q.width||1)+'</select><button type="button" data-fremove="'+j+'" aria-label="Remove level '+j+'"'+locked+'>×</button></div>').join('');
+    return '<div class="fib-settings"><h4>Fibonacci levels</h4><div class="ds">'+global+'</div><div class="ds"><label>Labels<select data-fglobal="labels"'+locked+'>'+opt(['ratio','percent','custom','none'],f.labels)+'</select></label><label>Align<select data-fglobal="align"'+locked+'>'+opt(['left','center','right'],f.align)+'</select></label><label>Font<input type="number" data-fglobal="font" min="8" max="24" value="'+f.font+'"'+locked+'></label><label>Fill opacity<input type="number" data-fglobal="opacity" min="0" max="1" step="0.05" value="'+f.opacity+'"'+locked+'></label></div><div class="fib-level-row fib-level-head"><span>On</span><span>Ratio</span><span>Colour</span><span>Label</span><span>Style</span><span>Width</span><span></span></div>'+rows+'<div class="ds"><button type="button" data-fadd'+locked+'>+ Add level</button><button type="button" data-freset'+locked+'>Reset levels</button></div></div>';
+  }
+  function commitFib(mk,d,f){d.fib=BT().fibSettings(f);d.ext=d.fib.right;d.editedAt=Math.floor(Date.now()/1000);remember(d);save(mk);bar();paintAll();}
   function openSettings(mk, i) { const d = load(mk)[i]; if (!d) return; const cx = SELC && SELC.visible() ? SELC : CX.find((c) => c.visible()), dec = (() => { try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } })();
     if (!SETD) { SETD = document.createElement('div'); SETD.id = 'ms-dset'; SETD.className = 'ms-dset'; SETD.setAttribute('role', 'dialog'); SETD.setAttribute('aria-label', 'Drawing settings'); SETD.addEventListener('pointerdown', (e) => e.stopPropagation());
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SETD && !SETD.hidden) { SETD.hidden = true; e.stopPropagation(); } }, true); }
@@ -509,21 +518,29 @@
       <div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>
       <table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
       ${d.type === 'lp' || d.type === 'sp' ? `<div class="ds pos"><label>Account<input type="text" inputmode="decimal" data-ss="acc" value="${d.acc > 0 ? d.acc : 10000}" aria-label="Account size, for the position size" autocomplete="off"${locked}></label><label>Risk (% of account)<input type="text" inputmode="decimal" data-ss="rp" value="${d.rp > 0 ? d.rp : 1}" aria-label="Share of the account risked" autocomplete="off"${locked}></label></div><p class="fine">The size is what you risk divided by the stop distance, in the market's own units (ounces of gold, currency units of a pair, index points). Check your broker's contract size.</p>` : ''}
+      ${d.type==='f'?fibControls(d,locked):''}
       <p class="fine">${d.lock ? 'Locked: unlock it in the style bar to change it.' : 'A field changes the drawing when you leave it.'}</p>`;
     SETD.hidden = false; const r = cx ? cx.el.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, w = Math.min(SETD.offsetWidth || 400, innerWidth - 16), h = SETD.offsetHeight || 300;
     SETD.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + 70)))}px)`;
     const first = SETD.querySelector('input[data-sf]:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
   document.addEventListener('click', (e) => { if (SETD && !SETD.hidden && e.target.closest && e.target.closest('#ms-dset [data-x]')) SETD.hidden = true; });
   document.addEventListener('change', (e) => { const t = e.target; if (!SETD || SETD.hidden || !t.closest || !t.closest('#ms-dset')) return; const mk = SETD.dataset.mk, d = load(mk)[+SETD.dataset.i]; if (!d || d.lock) return; const F = SETF(d);
+    if(d.type==='f'&&(t.dataset.fglobal||t.dataset.flevel)){
+      const f=fibDraft(d),k=t.dataset.fglobal||t.dataset.flevel, q=t.dataset.fglobal?f:f.levels[+t.dataset.fi];if(!q)return;
+      let value=t.type==='checkbox'?t.checked:['r','font','opacity','width'].includes(k)?Number(t.value):t.value;
+      if(k==='r'&&(!t.value.trim()||!Number.isFinite(value)||Math.abs(value)>1000||f.levels.some(v=>v!==q&&v.r===value))){note('Use a unique ratio between -1000 and 1000.');t.value=q.r;return;}
+      q[k]=value;commitFib(mk,d,f);return;
+    }
     if (t.dataset.sf) { const f = F[+t.dataset.k]; if (t.dataset.sf === 't') { const v = parseT(t.value); if (v == null) { note('Write the time as YYYY-MM-DD HH:MM (UTC).'); t.value = fmtUTC(d[f.t]); return; } d[f.t] = v; } else { const v = parsePrice(t.value); if (v == null) { note('Type a price above zero.'); t.value = (+d[f.p]).toFixed(2); return; } d[f.p] = v; delete d.fired; } }
     else if (t.dataset.ss === 'cc') { d.cc = t.value.toLowerCase(); delete d.col; remember(d); }
     else if (t.dataset.ss === 'w') { if (t.value) d.w = +t.value; else delete d.w; remember(d); }
     else if (t.dataset.ss === 'ls') { if (t.checked) d.ls = 'dash'; else delete d.ls; remember(d); }
-    else if (t.dataset.ss === 'ext') { if (t.checked) d.ext = true; else delete d.ext; }
+    else if (t.dataset.ss === 'ext') { if(d.type==='f'&&d.fib){d.fib.right=t.checked;remember(d);} if (t.checked) d.ext = true; else delete d.ext; }
     else if (t.dataset.ss === 'acc') { const v = Number(String(t.value).replace(/[,\s$]/g, '')); if (!Number.isFinite(v) || v < 1 || v > 1e9) { note('Type an account size of at least 1.'); t.value = d.acc > 0 ? d.acc : 10000; return; } d.acc = v; remember(d); }
     else if (t.dataset.ss === 'rp') { const v = Number(String(t.value).replace(/[,\s%]/g, '')); if (!Number.isFinite(v) || v <= 0 || v > 100) { note('Type a risk between 0 and 100 per cent.'); t.value = d.rp > 0 ? d.rp : 1; return; } d.rp = v; remember(d); }
     else if (t.dataset.ss === 'off') { const v = Number(String(t.value).replace(/[,\s]/g, '')); if (!Number.isFinite(v) || v === 0) { note('Type a width in price, not zero.'); t.value = (+d.off).toFixed(2); return; } d.off = v; }
     d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll(); });
+  document.addEventListener('click',e=>{const b=e.target.closest?.('#ms-dset [data-fadd],#ms-dset [data-fremove],#ms-dset [data-freset]');if(!b||!SETD||SETD.hidden)return;const mk=SETD.dataset.mk,i=+SETD.dataset.i,d=load(mk)[i];if(!d||d.lock||d.type!=='f')return;let f=fibDraft(d);if(b.hasAttribute('data-fadd')){if(f.levels.length>=64){note('Maximum 64 levels.');return;}let r=0;while(f.levels.some(q=>q.r===r))r++;f.levels.push({r,on:true});}else if(b.hasAttribute('data-fremove'))f.levels.splice(+b.dataset.fremove,1);else f=BT().fibSettings({levels:BT().FIB_LEVELS.map(r=>({r,on:true})),right:!!d.ext});commitFib(mk,d,f);openSettings(mk,i);});
   // ---- right-click menu ----
   function menu(cx, ev) { if (!BT()) return; ev.preventDefault(); if (TOOL) { setTool(null); return; } const r = cx.el.getBoundingClientRect(), xp = ev.clientX - r.left, yp = ev.clientY - r.top, h = hitAt(cx, xp, yp), mk = mkOf(cx), L = load(mk);
     if (h) { SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); }
