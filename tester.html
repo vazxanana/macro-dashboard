@@ -3154,10 +3154,12 @@ async function auditSignals(run,bars,options={}){
       var R=chartData.trades.filter(function(t){return t.why!=='end'&&Number.isFinite(t.R);}).map(function(t){return t.R;});
       if(!R.length)throw Error('No completed trades to analyse.');
       var n=R.length,total=R.reduce(function(a,b){return a+b;},0),wins=R.filter(function(x){return x>0;}).length;
-      var mc=ST.monte(R,Math.max(20,Math.min(500,Math.floor(1000000/n))),12345);
+      var runs=Math.max(1,Math.min(500,Math.floor(1000000/n))),mc=ST.monte(R,runs,12345);
+      var boot=n>=20&&n*runs<=2000000?ST.bootstrapRisk(R,runs,Math.min(5,n),12345):null;
+      var bootstrapText=boot?' Block bootstrap ('+boot.runs+' historical resamples, '+boot.block+'-trade blocks): terminal R 5th/50th/95th percentiles '+boot.totalP05.toFixed(2)+' / '+boot.totalMedian.toFixed(2)+' / '+boot.totalP95.toFixed(2)+'; loss frequency '+(100*boot.lossFraction).toFixed(1)+'%; 95th-percentile drawdown '+boot.ddP95.toFixed(2)+' R.':' Block bootstrap requires at least 20 completed trades and a bounded workload.';
       var report=document.createElement('article'),h=document.createElement('strong'),p=document.createElement('p');
       h.textContent='Quantitative analysis · '+(chartData.market||'Current market');
-      p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.';
+      p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.'+bootstrapText;
       report.append(h,p);$('#hyperionNotes').append(report);
     }
     pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();$('#hyperionPrompt').focus();}};
