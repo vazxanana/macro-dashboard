@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
 const { fetchRetry, fetched } = require('./shared.cjs');
 const PORT = process.env.PORT || 8766, H = 'http://127.0.0.1:' + PORT;
 const CDATA = 'https://raw.githubusercontent.com/vazxanana/macro-dashboard/council-data/';
-const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.html', '/edge-lab.html', '/offline.html', '/charts-pro.html'];
+const PAGES = ['/', '/market-structure.html', '/macro-desk.html', '/backtest.html', '/edge-lab.html', '/offline.html', '/charts-pro.html', '/markets.html'];
 // Inner views a page only draws when they are opened (the Desk's Council panes run their render functions on first show):
 // as the owner, each is opened by its hash on the loaded page and must not throw either. Council → Systems once threw
 // "sn is not defined" there, unseen by a check that only loaded the page.
@@ -42,11 +42,19 @@ const calmer = (p) => { let last = Date.now(); p.on('load', () => { last = Date.
 const ev = async (p, calm, fn, arg) => { for (let i = 0; ; i++) { try { return await p.evaluate(fn, arg); } catch (e) { if (i >= 2 || !/context was destroyed|navigat/i.test(e.message)) throw e; await p.waitForLoadState('load').catch(() => {}); await calm(); } } };
 
 async function wire(ctx, account, seen) {
+  const { build } = await import('../../cloudflare/build-page-scripts.mjs');
+  const scripts = build();
   await ctx.routeWebSocket(/.*/, (ws) => ws.close()).catch(() => {});
   await ctx.route(/.*/, async (r) => {
     const u = new URL(r.request().url());
     if (u.origin !== H) return ALLOW.test(u.href) ? r.continue() : r.abort('internetdisconnected');
     const p = u.pathname;
+    // Exercise the same approved script list as production without changing the audit's network stubs.
+    const key = p === '/' ? '/index.html' : p;
+    if (r.request().resourceType() === 'document' && Object.hasOwn(scripts, key)) {
+      const response = await r.fetch();
+      return r.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': scripts[key] } });
+    }
     if (/^\/api\/me$/.test(p)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account }) });
     if (/^\/api\/sounds$/.test(p)) return r.fulfill({ status: 200, contentType: 'application/json', body: '{"sl":null,"tp":null}' });
     if (/^\/api\//.test(p) || p === '/md/stream') return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
@@ -71,6 +79,10 @@ async function wire(ctx, account, seen) {
     for (const [pi, path] of pages.entries()) {
       const p = await ctx.newPage(), errs = [], calm = calmer(p); seen.length = 0;
       p.on('framenavigated', (f) => { if (f === p.mainFrame()) seen.length = 0; });   // a reload (the first /api/me answer signs the owner in) is a new load
+      p.on('console', msg => {
+        if (msg.type() === 'error' && /content security policy/i.test(msg.text()) && /script-src|inline script/i.test(msg.text()))
+          errs.push('Script blocked by CSP: ' + msg.text().slice(0, 150));
+      });
       p.on('pageerror', (e) => errs.push(e.message.split('\n')[0]));
       p.on('crash', () => errs.push('page crashed'));
       const res = await p.goto(H + path, { waitUntil: 'load', timeout: 30000 }).catch((e) => { errs.push('load: ' + e.message.split('\n')[0]); return null; });

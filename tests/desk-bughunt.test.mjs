@@ -88,14 +88,14 @@ test('a drawing let go outside its chart is let go', () => {
 
 test('full screen: the floating parts are made, moved and shown inside the full-screen element (the browser\'s and the page\'s own)', () => {
   assert.match(DRAW, /const fsHost = \(\) => document\.fullscreenElement \|\| document\.querySelector\('#v-charts\.ch-fake-fs'\) \|\| document\.body;/);
-  assert.equal((DRAW.match(/fsHost\(\)\.appendChild\(/g) || []).length, 3, 'the style bar, the right-click menu and the drawings list, made on first use');
+  assert.equal((DRAW.match(/fsHost\(\)\.appendChild\(/g) || []).length, 5, 'the style bar, the right-click menu, the drawings list, the settings dialog and the templates panel (15 Dec 2026), made on first use');
   assert.doesNotMatch(DRAW, /document\.body\.appendChild\((el|m)\)/);
-  assert.match(DRAW, /for \(const id of \['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist'\]\)/);
+  assert.match(DRAW, /for \(const id of \['ms-dsel', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]\)/);
   assert.match(DRAW, /document\.addEventListener\('fullscreenchange', fsMove\); document\.addEventListener\('ms:fs', fsMove\);/);
   assert.match(PAGE, /document\.dispatchEvent\(new Event\('ms:fs'\)\);/, 'the page\'s own full screen says so');
   // the rule that hides everything else in full screen leaves them alone
   const rule = /:is\(#v-charts:fullscreen, #v-charts\.ch-fake-fs\) > :not\(\.sec-h\)[^{]*\{ display: none !important; \}/.exec(PAGE)[0];
-  for (const k of [':not(.ms-dsel)', ':not(.ms-cmenu)', ':not(.ph-menu)', ':not(#ms-toasts)']) assert.ok(rule.includes(k), k);
+  for (const k of [':not(.ms-dsel)', ':not(.ms-favbar)', ':not(.ms-dset)', ':not(.ms-cmenu)', ':not(.ph-menu)', ':not(#ms-toasts)']) assert.ok(rule.includes(k), k);
   assert.match(PAGE, /const openMenu = \(pn, btn\) => \{ if \(forBtn === btn && !MENU\.hidden\) \{ close\(\); return; \} menuHost\(\);/);
   assert.match(PAGE, /const openMk = \(pn, btn\) => \{ if \(forBtn === btn && !MENU\.hidden\) \{ close\(\); return; \} menuHost\(\);/);
   assert.match(PAGE, /const openMarket = \(\) => \{ if \(leaveFs\(openMarket\)\) return;/, 'the market list is in the page header: full screen is left for it');

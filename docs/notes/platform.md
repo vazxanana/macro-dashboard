@@ -921,6 +921,16 @@ whole site to look like it, with a choice of colours.
   fill), as its onboarding pass already did. Its pinned body colours are the Haze ones (dark `rgb(13, 19, 33)`, midnight
   `rgb(8, 10, 14)`).
 - Not changed: the Desk's chart canvas keeps its paper look ("Paper look on the Charts", charts.md).
+- **Black (13 Dec 2026, owner: "add the colour black to the colour option in the profile")**: a sixth colour, `black` in `scripts/haze-tints.mjs` `TINTS` (`[0, 0]`: the sage palette with the colour taken out, so every shade
+  keeps its lightness and the contrast test still passes), with its darkest shades pushed to black (`BLACK`: the dark theme's background is `#0a0a0a`, midnight `#000000`, the accent and primary in the light theme near black).
+  Added to the Profile's Colour row (`market-structure.html`), the early tag in `scripts/pwa.mjs` and the 404 / offline pages' own lists; `node scripts/haze-tints.mjs --write` regenerates `assets/soft.css`, `404.html`
+  and `offline.html`. Test: `tests/haze-tints.test.mjs`.
+- **Red (13 Dec 2026, owner: "Add red")**: a seventh colour, `red` in `TINTS` (`[2, 1.9]`: the sage palette turned to hue 2 and made more vivid): a soft red page (`#efe0df`) with a deep red accent (`#770704`) in the
+  light theme, deep maroon (`#220c0c`) in the dark. Same four places as Black (Profile row, `pwa.mjs` tag, the 404 / offline lists, the generated blocks); the row is Sage, Gold, Blue, Lilac, Rose, Red, Black. One thing to know: the loss colour
+  is red too, so on this colour a falling number is less set apart from the page than on the others (it stays readable: the contrast test covers the inks and accent, and the loss ink is darker or lighter than the page by the theme).
+- **Deep check of all seven colours (13 Dec 2026)**: every visible piece of text on the Desk, Markets (one market and the monitor), Macro desk, Charts Pro, ChronosTrade and the 404 page, in light and dark, measured against its real
+  background (about 2,000 pieces a colour): every colour has the same findings as Sage (63, all the same elements: the top bar's frosted pills the measure cannot read, and a few badges), none of its own.
+
 
 ## Light by default, and the planet mark (4 Dec 2026)
 - Owner: "the main one will be the white one". With no saved theme every page opens light: `scripts/pwa.mjs` adds `#mx-light`
@@ -1354,3 +1364,135 @@ the repository for committed secrets and the headers the Worker sends.
 - **Left for the owner** (not a code change): `/md/bars` and `/md/stream` are open to anyone by design (guests use the charts) and each stream holds an
   OANDA connection for 4.5 minutes, so a script could use up the token's stream allowance. Cloudflare's own rate-limiting rule on `/md/stream`
   and Bot Fight Mode (owner task: Workers Builds settings and Bot Fight Mode) are the fix.
+
+## Security headers: CSP, COOP and security.txt (10 Dec 2026)
+The owner sent an outside scan report of aureumdesk.co.uk (11 findings: 1 critical, 2 important, 8 for information). What it said and
+what was done:
+- **No Content Security Policy (critical)**: `vercel.json`'s site-wide block (the Worker applies it to every answer, pages and
+  functions) now sends `Content-Security-Policy`: `default-src 'self'`; scripts from the site and `cdn.jsdelivr.net` (the chart
+  library's fallback copy); styles and fonts from the site only (fonts are self-hosted at build); images from the site, `data:`,
+  `blob:` and any https address (members' photos, logos); `connect-src 'self' https: wss:` because the pages read keyless public
+  APIs straight from the browser (Kraken, Binance, Bitstamp, gold-api, Yahoo, the economic calendar, GitHub, Telegram alerts);
+  `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`, `upgrade-insecure-requests`.
+  **`'unsafe-inline'` stays for scripts and styles**: every page carries inline scripts, styles and handlers, and taking it away
+  means hashing or moving all of them (a larger, separate change). So the policy stops outside scripts, plugins, a rewritten base
+  address, forms posted elsewhere and framing by other sites; it does not stop an injected inline script. The pages escape what they
+  draw (`esc()`), which stays the first defence. Checked in a browser: every page (Desk views, /pro, /markets, Macro desk,
+  ChronosTrade, Edge lab, /live, offline, 404) as owner and as guest loads with no violation; an injected outside script and an
+  `<object>` are blocked. A new outside script or stylesheet in a page fails `tests/security-headers.test.mjs` until the policy names it.
+- **No Cross-Origin-Opener-Policy**: `same-origin` on every answer. The one window the pages open (/pro's pop-out) is the same site.
+- **No security.txt**: `security.txt` (RFC 9116) at `/security.txt` and `/.well-known/security.txt` (a rewrite). Its contact is the
+  repository's private vulnerability report form, not a personal address (the repository is public). **Renew `Expires` before
+  10 Dec 2027.**
+- **Technology stack revealed**: the only such header is `server: cloudflare`, set by Cloudflare's edge; a Worker cannot remove it.
+  Nothing to do.
+- **SPF, DMARC, DKIM, CAA missing**: false. The zone has had SPF (`v=spf1 include:_spf.mx.cloudflare.net -all`), DMARC
+  (`p=reject`) and DKIM (selector `cf-bounce`, which a scanner cannot guess) since November, and CAA records since 08:51 UTC on
+  10 Dec, before the scan. **MTA-STS**: the domain receives no mail on its own name (only the `cf-bounce` bounce address has MX), so
+  it does not apply. DNS was left as it is.
+- SSL valid and the CDN seen: nothing to do.
+
+## Security pass: server side (10 Dec 2026)
+A read of every function under `api/` and of `cloudflare/src/` (Worker, router, adapter, battle rooms) for ways in: sign-in and
+sessions, who may read what, cross-site requests, guessing limits, secrets in answers, outside fetches, file paths, request sizes.
+Three things fixed, each with a test in `tests/security-api.test.mjs`; the rest checked and left, with the reason.
+- **Fixed, medium: any member could read the `owner/` files through /cdata.** `/cdata` kept `live/` for the owner but served every
+  other signed-in file to every member, so a member could read `owner/member-settings/<another member>.json` (that member's risk,
+  rule switches and news mode), `owner/live-settings.json` (the owner's live switches, with the Obsidian rule ids item 67 keeps
+  from members) and `owner/demo-settings.json`. No page reads them through /cdata (the Live page and the Profile use
+  `/api/live-settings`, `/api/demo-settings`, `/api/member-settings`, which check who asks). `api/data.js` `OWNER_ONLY`
+  (`^(live|owner)/`) now answers not found to anyone but the owner. `tests/live-account-card.test.mjs` pins the new line.
+- **Fixed, low: `/api/ctrader-link?trade-status=<member>` answered anyone.** A visitor could learn which usernames exist and which
+  members gave the bots trading access, and when. It now needs that member's own session or the owner's (401 without one, 404 for
+  another member); the Profile card asks for its own account, so nothing changes for it.
+- **Fixed, low: no request size limit on Cloudflare.** The adapter read the whole body before any handler (up to Cloudflare's own
+  100 MB), then parsed it. `cloudflare/src/adapter.mjs` `MAX_BODY` (8 MB, counted as the body arrives, chunked bodies too) answers
+  413 before the handler runs. The largest real body is a Mosha lesson screenshot (1.5 MB, about 2.1 MB as base64 JSON).
+- **Checked, sound**: session tokens (HMAC-SHA256, constant-time compare, tied to the password hash, current role re-read each
+  call); the cookie is `HttpOnly; Secure; SameSite=Lax`; every cookie-authenticated POST refuses a foreign Origin; every password,
+  bearer, ticket and key compare is constant time; the client IP on Cloudflare comes from `cf-connecting-ip` and the adapter drops
+  a client's `x-forwarded-host`; `/cdata` paths are a strict character set with no `..` or dot segments, `users.json` and every
+  `ctrader/tokens*.json` are never served, the Obsidian cut and the guest cut are unchanged; no function fetches an address taken
+  from the request (market keys go through null-prototype tables); redirects go to fixed paths only; CORS `*` only on public guest
+  files, candles and the connector (which takes a key, never a cookie); error answers carry no stack or secret (ctrader-link
+  scrubs its tokens; the adapter answers "Server error"); battle sockets check Origin and a two-minute signed ticket; the sign-up
+  and reset flows answer the same for known and unknown emails.
+- **Left, for the owner** (`docs/owner-decisions.md` if wanted):
+  - Passwords are stored as plain SHA-256 (no salt, no slow hash) and the Users page accepts 4 characters (sign-ups need 10). A
+    leaked user list would give up short passwords quickly. A move to a slow salted hash needs every member to sign in once more.
+  - The guessing limits (`api/_guard.js`: 10 failed checks an IP in 10 minutes) live in memory per Worker instance; Cloudflare
+    runs many, so a spread attack gets more tries. A Cloudflare rate-limiting rule on `/api/login`, `/api/passkey`,
+    `/api/signup`, `/api/ctrader-link`, `/api/mcp` and `/api/eqx-bridge` would hold across instances (a Cloudflare setting, not
+    changed here).
+  - A session stays valid until it expires (30 days, renewed daily) even after "Sign out" on another device; a password change
+    ends them all. Server-side revocation would need a session list.
+  - The cTrader link's OAuth return carries no `state` value; it relies on the 15-minute `ct_link` cookie set when the member
+    pressed Connect. Someone who got a member to open a crafted return address inside those 15 minutes could link their own
+    cTrader account to that member's profile. Low; worth a `state` check if cTrader returns one.
+  - `/md/bars` and `/md/stream` are open to guests by design (the charts); each stream holds an OANDA connection for 4.5 minutes,
+    so many open streams could use up the OANDA allowance. A per-IP cap would need a shared counter.
+  - The Obsidian MT5 feed (`/api/eqx-bridge?feed=obsidian`) is open to every member the owner has not refused, whatever the
+    Obsidian switch says (item 67 already names it); and the council-data branch is in a public repository, so whatever /cdata
+    keeps back is still readable there (item 67).
+  - The connector's browser origin list still names `meridianx.dev`, a domain the site no longer holds. It only matters to a
+    browser page and every call still needs the member's key; drop it when the connector is next touched.
+
+## Security pass: pages (10 Dec 2026)
+A browser-side audit of the pages (Desk, Charts Pro, Markets, Macro desk, ChronosTrade, Edge lab, /live, offline, 404) and their
+scripts: every value that can come from another person, a pasted script, a shared file, the address bar or an outside feed was
+traced from its source to the place it enters markup. The server side (`api/`, `cloudflare/`) was audited separately. Each fix is
+pinned by `tests/security-pages.test.mjs`. No visual change.
+
+**Found and fixed**
+| Severity | Where | Problem | Fix |
+|---|---|---|---|
+| Medium | `assets/ms-script.js` (run's result) → `assets/charts-pro.js` legend (`style="--c:…"`) | A member's Pine / MetaTrader script chooses its colours as strings (`color="…"`, `SetIndexStyle(…, "…")`); the Pine check only looked at the first character and MQL had none, and the legend wrote the colour into a style attribute. A script pasted from a forum could close the attribute and run code in the member's signed-in page, against the file's promise that a script "cannot reach the page". | The interpreter lets only a plain colour out (`safeCol`: `#hex`, `rgb()/rgba()` of numbers, or a colour word; otherwise none, and the page's default colour is used); the two legend sinks also `esc()` it. |
+| Medium | `backtest.html` session import | A session file (made to be exported and shared) went into storage as it was, and the page writes a session's id into `<option value="…">`, a trade's side into a `data-tip`, a chart picture into `<img src="…">`. A crafted file ran code on import. | `cleanSession` on the way in: every text loses `<` `>` `"` (shown as ‹ › ”), the id must be a plain word (else a new one), the market a plain code, a picture a JPEG / PNG / WebP data address; `__proto__`-style keys are dropped. |
+| Low | `assets/bt-review.js` tooltips | The shared tooltip reads `data-tip` back with `innerHTML`, so a text escaped once for the attribute came back as markup: a setup tag named `<img …>` ran on hover (the member's own tag, or one in an imported file). | Text inside `data-tip` (tag / group name, gauge label and note) is escaped twice (`tipTx`). |
+| Low | `assets/ms-draw.js` drawings list | A text drawing's words went into the list's markup raw (the member's own typing, this browser only). | Escaped. |
+| Low | `macro-desk.html` central-bank news | The link of a central-bank news item (the strategist passes the feed's link through) became an `<a href>` with no scheme check, so a `javascript:` link in a feed would have been clickable. The press list below already checked. | Only `http(s)://` links become links. |
+| Low (depth) | Desk account photo (`market-structure.html`, the account menu) | The photo cached in this browser went into `<img src="…">` unchecked; the server only takes image data addresses, but the cache is written into markup. | Checked against the same image data-address rule before use. |
+| Low (depth) | ICT desk (`market-structure.html`) | The tracker's size and break-even numbers went into markup raw; the ICT edge's code can be changed by the outside helper without the owner's review (CLAUDE.md rule 3's exception). | Escaped. |
+
+**Looked at, nothing to change**: battles (the room strips `<` `>` from names, chat and status; the page escapes them); notifications,
+Message the desk, the Users page and sign-up requests, the Profile's names; Mosha lessons and desk; the cTrader dialogs (the `why`
+parameter goes to `textContent` / `esc`); address parameters (`?s=` is checked against the instrument tables, `#battle=`,
+`#reset=` and the Edge lab's `#topic` by pattern); the Macro desk library and Edge lab reports (Markdown escaped first, only
+absolute http links); press headlines (https only); the structure assistant (`textContent`); `/live`, Markets, the styled dialogs.
+Members' scripts stay in this browser's storage (`ms-scripts-<member>`), are never sent or shared, and are parsed and walked (no
+`eval`, no `Function`). No page listens for window messages; the service worker answers same-origin clients only, never caches
+pages, `/api`, `/cdata` or `/md`; the one `window.open` is /pro's same-site pop-out.
+
+**Storage**: no password is kept. Left as they are: the cTrader link session (a 30-day token proving the member's password,
+`ms-ct-sess-<member>`, needed for the Profile's trading card) is removed at sign-out; the owner's Telegram bot token and chat id
+(`msTg`) stay in the owner's browser by design and are not removed at sign-out (owner's decision whether they should be).
+
+**CSP readiness** (`script-src` without `'unsafe-inline'`), counted on the built pages in `out/`:
+| Page | Inline script blocks | Inline script, KB | `on…=` in the markup | `on…=` in script-built markup | `eval` / `Function` |
+|---|---|---|---|---|---|
+| Desk (`market-structure.html`) | 72 | 1,138 | 1 (the offline notice's close button) | 0 | 0 |
+| ChronosTrade (`backtest.html`) | 6 | 309 | 0 | 1 (Print in the report window, written with `document.write`) | 0 |
+| Macro desk | 4 | 248 | 0 | 0 | 0 |
+| Charts Pro | 7 | 61 | 0 | 0 | 0 |
+| Edge lab | 4 | 52 | 0 | 0 | 0 |
+| /live | 4 | 26 | 0 | 0 | 0 |
+| Markets | 3 | 1 | 0 | 0 | 0 |
+| offline, 404 | 2 each | 1 each | 0 | 0 | 0 |
+
+The pages are close on handlers (two to move to `addEventListener`) and far on blocks: 104 inline blocks, about 1.8 MB, most in
+the Desk. Dropping `'unsafe-inline'` needs either those blocks moved into files under `assets/` (the build already versions asset
+addresses) or a hash per block written by the build (any edit changes the hash, so the build must write the policy) or a nonce added
+by the Worker on each answer. The early blocks in each head (theme and sign-in state before the first paint, added by
+`scripts/pwa.mjs`) must stay first in order either way. Not attempted: a separate decision for the owner.
+
+## Bounded requests and early-response security headers (11 Dec 2026)
+- The adapter retains the 8 MiB request ceiling from the server security pass. Its shared reader now cancels a declared-oversized upload before reading, releases reader locks on success and failure, and counts actual bytes for chunked or understated bodies. `bodyOf(request, max)` and `MAX_BODY` stay compatible.
+- The battle inbox uses that reader with a 4 KiB byte ceiling instead of buffering an unlimited body before checking string length.
+- The public Worker handler adds the existing security headers to early battle and method errors. Unexpected dispatch failures return a generic, non-cacheable 500 without logging request data or exception text. Cache policies, cookies, redirects, streaming bodies and WebSocket upgrades are preserved.
+- Tests: `tests/request-boundary.test.mjs` exercises cancellation, byte limits, reader cleanup, early response statuses, generic errors, streams, upgrades and the inbox. No trading rules, DNS or CSP script allowances change. Scanner scores need a fresh production scan.
+
+## Page script hashes (14 Dec 2026)
+
+Wrangler runs cloudflare/build-page-scripts.mjs before bundling. It reads the committed out/*.html files and writes an ignored JSON manifest for the Worker. The Worker substitutes exact script hashes for the inline script allowance on HTML, using the rewritten path, including 304 and the dedicated 404 page. Never generate hashes from a request or user content. The only inline actions allowed are the offline notice close button on the Desk and the report print button on ChronosTrade. The chart fallback is scoped to its versioned file. Inline styles still use the existing policy.
+
+Run node --test tests/page-policy.test.mjs after build changes. Recheck the sign-in screen, navigation, chart loading and report printing when the page scripts change. For direct bundling outside Wrangler run node cloudflare/build-page-scripts.mjs first.

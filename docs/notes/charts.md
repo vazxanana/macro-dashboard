@@ -1357,3 +1357,403 @@ Round 20 of the Charts Pro passes. Display only.
     after a scroll.
 - No order, stop or paper-account code; `ms-draw.js` and `soft.css` untouched. Test: `tests/charts-pro.test.mjs` "round 20". The
   round 14 pin now reads round 14's own block, not the round 20 one after it.
+
+## Drawings: a line's own colour and its exact price (15 Dec 2026, owner: "I can't change its colour or manually edit the price coordinates")
+The style bar of a selected drawing (`ms-draw.js`, shared by the Desk and Charts Pro) gained two controls:
+- **A colour picker** beside the five named colours: any colour, shown as a round swatch. The line follows the picker as it moves
+  and is saved when it closes. Stored as `cc` (a `#rrggbb`, kept by `drawNorm` only when it is exactly that); a named colour clears it.
+- **A Price box** on a horizontal line, a horizontal ray and an ATR band: type the exact price (commas allowed), press Enter or leave
+  the box; Esc puts the old price back; zero, negative or text is refused with a note. A fired alert is re-armed by the new price.
+  Trend lines, boxes and the like have two prices and stay as they were (drag the handles).
+- A locked drawing disables both. The style bar now stays inside the screen when a typed price lands off it.
+- Display only: nothing here places or changes an order or a stop. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at
+  1366 and 390 px on Charts Pro.
+
+## Charts Pro: the Long / Short position tool, and copy-paste for drawings (15 Dec 2026, owner: "a crazy improvement on charts pro, learn from TradingView")
+- **Long position (Alt+U) and Short position (Alt+S)** in the drawing rail (shared `ms-draw.js`, shapes `lp` / `sp` in
+  `backtest-engine.js`). One click places a plan at the price: the stop one ATR(14) away, the target two ATRs away, 24 candles wide.
+  The reward zone is shaded in the up colour and the risk zone in the down colour; labels give the target and stop price with the
+  percent move, and the middle line says "reward 2.00 : risk 1". If the stop and target are on the wrong sides the label says so.
+- Handles: the entry (moves the plan's start and entry price), the target, the stop, and the right edge (width). The style bar has Entry,
+  Stop and Target price boxes to type exact prices (with the earlier Price box and colour picker). Moving the whole plan keeps its stop.
+- **Ctrl+C / Ctrl+V** copies the selected drawing and pastes it a little off, unlocked and with its alert off.
+- A plan is a drawing: it places no order, moves no stop and sends nothing. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser
+  at 1366 and 390 px.
+
+## Charts Pro: faster level editing (15 Dec 2026, owner: "more improvement on charts pro, focus on user friendly")
+- **Double-click** a horizontal line, ray, ATR band or position plan: it is selected and its price box takes focus with the number
+  selected, so a typed price replaces it at once (a double-click on a text still edits its words; a locked drawing is left alone).
+- **Arrow keys**: with such a drawing selected, Up and Down move its price by one tick of the market, Shift by ten (a plan moves
+  whole, stop and target with it). Nothing moves while a tool is on, in a text box, or on a locked drawing.
+- The price boxes' tooltip says so. Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser on Charts Pro.
+- **Ellipse (Alt+O)** (loop round 1, 15 Dec 2026): a new drawing in the rail, `o` in `backtest-engine.js`: the box's four corners and edges
+  as handles, drawn as an ellipse inside them (colour, width, dash, lock, clone as any drawing). Never Alt+E (the browser's menu).
+
+## Drawings: the style bar stands away and can be moved (15 Dec 2026, owner: "the bar that shows up (colors label etc) is very annoying, make it a bit far away from the drawing and we should be allowed to move it")
+- The style bar of a selected drawing no longer sits on top of it. It docks in the chart's top strip, or its bottom strip when the drawing is up there.
+- A **grip** (⋮⋮) at its left: drag it anywhere on the screen (the place is kept as an offset inside the chart, in this browser, `ms-dsel-pos`);
+  the arrow keys move it by 10 px (Shift: 40) when the grip has focus; a double-click on the grip sends it back to its dock.
+- Drawing itself is unchanged: pick a tool, move the pointer freely, a click puts the first point (a press and drag draws at once), a second click ends it.
+- Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px (dock, drag).
+
+## Charts Pro: a cleaner chart, and favourites (15 Dec 2026, owner: "an option to hide the OHLC levels and the pair watermark ... favourites for drawing tools and timeframes")
+- **Candles menu**: two new switches, "Open, high, low, close readout" (the O H L C line at the top of each chart, `S.lg`) and "Market name behind
+  the candles" (the watermark, `S.wm`), both on by default and kept with the chart's other settings. The old "Previous day high / low, day open" switch
+  (the dashed levels with their tags) is now worded "Previous day's levels (high, low, open)" so it is found as the OHLC levels.
+- **Favourite timeframes**: the timeframe list (the 1h button) has a star on each timeframe (up to eight). Starred ones show as small buttons
+  beside the chart's timeframe, and as the phone's timeframe row (instead of the fixed 1m to W row). Kept in `cp-state` (`favTf`).
+- **Favourite drawing tools** (shared `ms-draw.js`): a right-click (a long press on a phone) on a tool in the rail stars it (a gold dot); the
+  starred tools also stand in a small bar at the foot of the chart. Kept in this browser (`ms-dr-fav`).
+- Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 and 390 px.
+- **Fibonacci "Targets"** (loop round 3, 15 Dec 2026): a switch in the style bar of a Fibonacci drawing adds the levels past the second point
+  (-0.272, -0.618, -1; `fx` in `backtest-engine.js`), the targets traders read off a retracement. Test: `tests/draw-level-edit.test.mjs`.
+- **More chart types** (loop round 3, 15 Dec 2026, after the owner asked to test the chart and find what is missing): the Candles menu adds
+  **Bars** (open, high, low, close), **Step line** and **Baseline** (green above, red below the close 200 bars before the last). They are drawn
+  by a series of their own over the hidden candles, like Line and Area (`OVER`, `overData` in `charts-pro.js`; `TYPES` in `cp-core.js`; saved
+  in a member's sets as before). The Keys card now names Alt+O, Alt+U / S, Ctrl+Y, Ctrl+C / V, the double-click on a level, favourite tools and the style bar's handle.
+  Audit notes for later rounds (still missing against TradingView): pitchfork, price label / note and brush drawings, a price-scale menu
+  (invert, auto-fit), alerts as a list, Renko / range bars, a dedicated undo / redo button, indicator templates.
+
+## Charts Pro: indicator settings like TradingView (15 Dec 2026, the owner's notes: "indicator settings options must be editable like TradingView")
+- **Open them from the chart**: a double-click on an indicator's line in the legend (the values under the readout) opens the Indicators sheet with that
+  indicator's settings unfolded.
+- **New settings**: **Source** (close, open, high, low, (H+L)/2, (H+L+C)/3, (O+H+L+C)/4) for the averages, Bollinger Bands, Hull, RSI and MACD
+  (`SRC_OK` in `cp-core.js`; the others have no source input); **Style** (solid, dotted, dashed); **Show on** (every timeframe, minutes only, hours only,
+  days and longer); **Copy** (a second one with the same settings, up to eight) and **Reset** (back to the indicator's defaults). Length / width inputs, each
+  line's colour and width, the background of a band and the eye were already there.
+- Kept in the chart's state and the member's sets (`cleanInd` keeps `src`, `ls`, `tfs`; a bad value is dropped). Display only.
+  Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px.
+
+## Charts Pro: drawings remember their style, the favourites bar moves (15 Dec 2026, the owner's list of notes)
+The owner's notes (a forwarded message): indicator settings editable like TradingView; a drag feature for favourite tools; drawing tools must remember their
+previous colour and width; a strategy tester built on indicators. This round:
+- **A drawing starts from the last style of its kind**: the colour (a preset or a picked one), width and dash a member last gave a trend line, box,
+  Fibonacci and so on are the start of the next one of that kind (`ms-dr-sty`, this browser). Clones, pastes and older drawings are not touched.
+- **The favourites bar has a handle** (⋮⋮): drag it anywhere, arrow keys on the handle move it, a double-click on it sends it back to the foot of the
+  chart (`ms-favbar-pos`, kept as an offset inside the chart).
+- Still to do from the list: indicator settings like TradingView (source, line style, reset, copy, show on some timeframes, opened from the legend) and the
+  strategy tester. Display only. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px.
+
+## Charts Pro: the strategy tester (15 Dec 2026, the owner's notes: "a strategy tester based on indicators ... the final result based on the indicator's setups on backtested data")
+Tools, "Strategy tester…" (`assets/cp-strategy.js`, pure; the panel is `openStrat` in `charts-pro.js`). It runs a rule over the candles of the chart in use.
+- **Entry rules** built on indicators: two averages cross; RSI back from an extreme; MACD crosses its signal line; back inside the Bollinger Bands;
+  breakout of the last N highs / lows. Buys, sells or both.
+- **Every trade has a stop** (an ATR(14) multiple, there is no test without one), a target in R and an end after N candles. A signal is read on a candle's
+  close and the trade enters at the NEXT candle's open; in a candle that holds both the stop and the target the stop counts; a gap through the stop fills at
+  the open. A cost (a share of the stop distance, 5 % by default) comes off every trade, so every R shown is net.
+- **The result** is n, won, average R, total R, profit factor, t of the average, the worst drawdown and a running-total curve, for all the candles, the
+  earlier part and the last part kept unseen (30 % by default). In words it says when n is too small, when t is below 2, and always that a test on candles already
+  seen is not an edge (repository rule 4). It counts the rule settings tried on this chart and warns that enough tries make a t of 2 turn up by luck.
+- **On the chart**: the trades as arrows (entry) and dots (exit), the last 120. The trade list shows the last 40.
+- The chart holds a few hundred to a few thousand candles (500 on the 1h chart; ask for a longer timeframe for years). Display only: no order, no live rule, nothing
+  saved beyond the visit. Not done yet: the member's own Pine / MetaTrader indicators as the rule, and the chart's own indicator lines as entry rules.
+  Tests: `tests/cp-strategy.test.mjs` (entry on the next open, stop first, gap fill, time exit, costs, no look-ahead, the words). Checked in a browser at 1366 px.
+- **Your own strategy in Pine Script** (loop round 4, 15 Dec 2026, the owner: "the strategy tester must be in pine code and or mq5/mq4 language"): the
+  Pine interpreter (`assets/ms-script.js`) now runs `strategy(…)` scripts. `strategy.entry` / `order`, `strategy.exit` (`stop`, `limit`, `profit`, `loss` in
+  ticks), `strategy.close`, `close_all`, `cancel`, `cancel_all` are recorded and filled by a small broker, one candle at a time, with the tester's rules: an order
+  given on a candle's close fills at the NEXT open (limit / stop entries when the candle reaches them), a stop counts before a target in the same candle, a gap fills
+  at the open, an opposite entry reverses, one position at a time (no pyramiding). `strategy.position_size`, `position_avg_price`, `netprofit`, `equity`,
+  `opentrades`, `closedtrades` and `syminfo.mintick` read back. **Every trade has a stop**: the script's own, else the tester's safety stop (ATR × the panel's number);
+  a trade that can have neither is not opened (counted as skipped). The tester (Tools, Strategy tester, "My own strategy") takes any saved Pine script with a
+  `strategy(` line, shows the same table, curve, words and trades on the chart, and counts the settings tried. The editor has a "Strategy example" button
+  (an EMA cross with its own stops and targets). **Still to do: MetaTrader (MQL4 / MQL5) expert advisors** (OnTick, OrderSend, CTrade): next round.
+  Tests: `tests/cp-strategy.test.mjs` (the broker's fills, the stop rules, reversal, position size, the example end to end).
+- **MetaTrader expert advisors, MQL4 and MQL5** (loop round 5, 15 Dec 2026): the same tester takes an expert advisor (a script with `OnTick`, `start`, `OrderSend` or `CTrade` is told
+  apart from an indicator). The MQL interpreter runs `OnTick` / `start` once per candle, at its open, on the SHARED broker (`makeBroker` in `assets/ms-script.js`, which the Pine
+  strategies use too): a market order fills at that open, a limit / stop order when a candle reaches it, a stop counts before a target, a gap fills at the open, an opposite order
+  reverses, one position at a time, and every trade has a stop (the order's sl, else the tester's safety stop; none possible, no trade).
+  **No look-ahead**: shift 0 of a price (iClose / iHigh / iLow / iVolume, High[0] …) or of an indicator (iMA, iATR, CopyBuffer start 0 …) stops the run with a plain message; Open[0],
+  Time[0], iOpen and iTime at 0 are known at the open and allowed. MQL4: `OrderSend` (market, limit, stop types), `OrdersTotal`, `OrderSelect`, `OrderType`, `OrderLots`,
+  `OrderOpenPrice`, `OrderStopLoss`, `OrderTakeProfit`, `OrderTicket`, `OrderProfit`, `OrderClose`, `OrderModify`, `OrderDelete`, `MarketInfo`, `AccountBalance`, `Bid` / `Ask` (the open).
+  MQL5: `CTrade` (`Buy`, `Sell`, `BuyLimit` …, `PositionClose`, `PositionModify`), `PositionsTotal`, `PositionSelect`, `PositionGetDouble` / `Integer`, `SymbolInfoDouble`, `AccountInfoDouble`,
+  `iMA` handles with `CopyBuffer` (start 1 and older). The editor's "Strategy example" loads an MQL4 EMA-cross advisor in MetaTrader mode. Not supported: hedging (several open orders at
+  once), `OnTimer`, objects other than `CTrade`, `MqlRates` / `CopyRates`. Tests: `tests/cp-strategy.test.mjs`.
+- **Undo and redo buttons** (loop round 6, 15 Dec 2026; from the audit list): two buttons at the foot of the drawing rail (`data-ud` / `data-rd` in `ms-draw.js`), greyed while there is nothing to undo or redo,
+  because a phone has no Ctrl+Z. They are the same 100-step, memory-only history as Ctrl+Z / Ctrl+Y and the right-click menu. Test: `tests/draw-level-edit.test.mjs`.
+- **The price scale's own menu** (loop round 7, 15 Dec 2026; owner: "focus on charts features"): a right-click on the price scale (not on the chart) opens a menu: fit the price to the
+  candles, **invert the scale** (kept in the chart's state as `inv`, applied to every chart), percent scale, logarithmic scale (the same switches as the toolbar), and a horizontal line
+  or an alert at the price under the pointer (`window.msDrawLevel` in `ms-draw.js`). A right-click on the chart itself keeps the drawing menu. Test: `tests/draw-level-edit.test.mjs`.
+- **The alerts list** (loop round 7, 15 Dec 2026): Tools, "Alerts…" lists every line / ray / trend-line alert of every market (`window.msAlerts` in `ms-draw.js` reads the per-market drawings): its market and price,
+  "On" or when it fired; turn it off (the line stays), switch it on again, delete it with its line, or open its market on the chart in use. An alert still watches the live price only while this page is
+  open and the market is on a chart (the honest line is in the panel); alerts that reach a phone while the page is closed need a server and are the owner's decision. Test: `tests/draw-level-edit.test.mjs`.
+- **A settings dialog for every drawing** (loop round 9, 15 Dec 2026; "more chart features"): a gear in the style bar, or a double-click on any drawing that is not a level or a text, opens its settings: the exact date and time
+  (UTC, `YYYY-MM-DD HH:MM`) and price of every point (two for a line, a box or a Fibonacci; three for a pitchfork; entry, target, stop and right edge for a position plan; the width of a channel), colour, width, dashed,
+  extend right. A field changes the drawing when it is left; a bad time or price is refused with a note and the old value stays; a locked drawing is read only. Levels keep the quicker double-click into their price box.
+  Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px.
+
+- **Pitchfork (Alt+Y) and Price label (Alt+Z)** (loop round 8, 15 Dec 2026; "more chart features"): the drawing rail gains two tools (`pf`, `pl` in `backtest-engine.js`). The **Andrews pitchfork** takes three clicks:
+  the handle, then the ends of the two tines; it draws the median line from the handle through the middle of the tines and the two lines through the tines parallel to it, with the band between shaded (three
+  handles, move, clone, colour, width, dash, lock as any drawing; the hint bar names each step). The **price label** is a flag at a candle that names the price (a Price box in its style bar moves it to an exact price).
+  Not done from the list: the freehand brush. Tests: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px.
+
+## Charts Pro: an indicator on a higher timeframe (15 Dec 2026)
+Owner: "More improvement on charts pro". In an indicator's settings, "Timeframe" runs it on 1 hour, 4 hours, 1 day or 1 week while the chart shows a lower one (a 4-hour average on an hourly chart). The candles are folded into UTC buckets (`C.resample`; a week starts on Monday), the indicator runs on those, and each candle reads the value of the last WHOLE bucket before its own (`C.htfValues`), so the line steps, never repaints and never looks ahead. A timeframe not above the chart's own is ignored. Such an indicator is worked out in full on each tick (the tail shortcut is off for it); the legend names it with the timeframe. Saved as `htf` (`cleanInd`). Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px. Not done: Renko / range bars (their bricks have no time of their own, so drawings, alerts and indicators would not line up); saved setups already exist (Tools, "Save the charts as a setup").
+
+## Charts Pro: compact lists with a mouse (15 Dec 2026)
+Owner: "make some stuff more compact, I don't like these too bulky / big view of items". With a mouse (`pointer: fine`, 701 px and wider) the menus, the indicator dialog (add buttons 36 to 28 px, rows and group headings tighter) and the watchlist rows (40 to 32 px) are a size smaller; a touch screen keeps its 44 px targets. One CSS block at the end of `assets/charts-pro.css`. Checked in a browser at 1366 px. Other pages' lists were not changed.
+
+## Charts Pro: the indicator dialog as chips (15 Dec 2026)
+Owner, with a screenshot of the dialog: "More compressed / simple". With a mouse the indicators to add are small chips that wrap (the whole list in a few rows, no two columns of bars), the dialog is 440 px wide and an open indicator's settings sit closer. A phone and a touch screen keep their lists. CSS only (end of `assets/charts-pro.css`). Checked in a browser at 1366 px.
+
+## Charts Pro: a script's inputs as fields, and setups from your own indicator (15 Dec 2026)
+Owner (again, with the strategy tester): "indicator settings must be editable like TradingView (code)", and "an indicator that gives us real setups, then a backtest on those setups".
+- **Inputs**: a member's own indicator lists the numbers and switches its code declares (Pine `input.int(9, "Fast")`, `input.float`, `input.bool`, `input(5)`; MetaTrader `input int Period = 5;`) as fields in its row of the Indicators dialog. Change them there and the code stays as written. The values are kept as `x.in` of that indicator on the chart (`cleanInd`, 24 at most); an int is rounded and every value held inside `minval` / `maxval`. The interpreter takes `opts.inputs` and returns the list as `out.inputs` (`assets/ms-script.js` `pineInput`, MQL `declare`); `CPS.calc(B, id, over)` and `CPS.inputs(B, id)` (`assets/cp-scripts.js`). Strings, colours and sources are not offered as fields.
+- **Setups from my own indicator** (strategy tester, "Test" menu): the shapes the indicator draws (`plotshape`) are the signals. A plot titled buy / long / up / bull is a buy, sell / short / down / bear a sell; otherwise a shape at a candle's low is a buy and at its high a sell (`signalsOf` in `assets/cp-strategy.js`). Each trade then follows the tester's own rules: entry at the next open, a stop of ATR x the setting, the target in R, the cost, the last part unseen, n, mean R and t, and the same warnings about luck and about the settings tried. If the indicator is on the chart with changed inputs, those inputs are used. An indicator with no shape says so instead of showing an empty result.
+- Tests: `tests/cp-strategy.test.mjs`. Checked in a browser at 1366 px (the editor's example indicator: its Fast / Slow fields, 13 trades from its crossings).
+- **Finding it** (15 Dec 2026, owner: "Cannot find indicator strategy test"): the setups test was only a choice inside Tools, "Strategy tester". Now an indicator of your own has a **Backtest its setups** button in its row of the Indicators dialog and a **Backtest** button in the My indicators list; either opens the tester already set to that indicator (`data-bt`). The Tools entry is named "Strategy tester" with a line saying what it can test.
+
+## Charts Pro: the strategy tester shows its trades (15 Dec 2026)
+Owner: "the strategy tester needs to be more detailed, show the trades and entry and exits on chart". On the chart (while "Show the trades on the chart" is on): an arrow at each entry and a dot at each exit, a dashed line from the entry to the exit (green a win, red a loss), and for the last 40 trades the entry price ("Buy 3,712.79") and the result ("+1.9R") written beside them; the newest 150 trades are drawn. In the panel: a side table (buys and sells, a win and a loss, the best and worst trade, the longest run of losses, how many candles a trade lasts, how they ended: `detail` in `assets/cp-strategy.js`) and EVERY trade as a row with its stop and target; selecting a row moves the chart to that trade and draws its entry, stop and target lines over the candles it lived through. Lines are chart series removed on every redraw; nothing is stored. Tests: `tests/cp-strategy.test.mjs`. Checked in a browser at 1366 px (a 10-candle breakout rule, 29 trades).
+- **Audit of the tester, round 2** (15 Dec 2026, owner: "do extra work on the strategy tester, check the flaws and improve it"). Flaws found and what changed:
+  - *Too few candles*: a test on the 500 on the chart gives a dozen trades, too few to say anything. "Test on" now offers the last 2,000 or 5,000 candles; the chart loads older candles the way scrolling left does (a thousand a read) and the test runs on them. On 1-hour gold 2,000 candles gave 169 trades.
+  - *A signal on the candle a trade ended on was lost* (the next candle was the first one looked at). It is taken now, entering at the next open, with the position already flat.
+  - *R alone says little about an account*: "Risk a trade (% of account)" gives the same trades as a compounding account, its return and its worst fall from a peak.
+  - *One order of the trades is one roll of the dice*: the same trades are shuffled 1,000 times (seeded, so the answer does not move): the typical and the one-in-twenty drawdown (`monte`).
+  - *A result that lives at one setting is luck*: "Check the settings next to these" runs half, three quarters, a quarter more and half more of each number, and the stop and target, and says how many still make money after costs (`neighbours`). Those runs count among the settings tried.
+  - *No way to take the trades away*: "Download the trades (CSV file)".
+  Tests: `tests/cp-strategy.test.mjs`. Checked in a browser at 1366 px.
+
+## Charts Pro: a design pass on the buttons and menus (15 Dec 2026)
+Owner: "improve the aesthetics, organise the buttons and options, more eye comfort and easy to reach; the design needs a lot of work, specially buttons and options". What changed, all with a mouse on a laptop or wider (from 1101 px); a phone and a tablet keep their own layouts:
+- **Toolbar**: Candles, Indicators, Markup, Colours, Replay and Tools carry a small icon (a CSS mask in the text colour, so light, dark and every tint work; the label stays for screen readers). Every button has the same states: hover, pressed (a short press), a keyboard focus ring, and no motion under reduced motion.
+- **Tools menu** in four groups with a heading and a line between them: Chart (picture, candles file, go to a date), Alerts and testing (alerts, strategy tester, paper account), Analysis (structure assistant, market phase), Setups. An icon on every line, the grey explanation under the name where there is one.
+- **Drawing rail** in groups with a hairline between them: cursor, lines, shapes, fibonacci / pitchfork / channel / measured move, notes, measuring, positions. The order is the order of `NAME` in `assets/ms-draw.js`; the pin in `tests/desk-draw.test.mjs` that read the old order was changed to read the two pairs that still sit together.
+- **Eye comfort**: two quiet colour looks in Colours, "Soft" (a warm light chart with muted green and rose candles) and "Dim" (a dark grey chart, low glare). Nothing is the default; the member picks.
+Checked in a browser at 1366, 900 and 390 px. Not changed: the Markup, Indicators and Colours menus beyond the earlier passes, the phone's bottom bar.
+- **Opening an indicator's settings from the chart** (15 Dec 2026, owner: "not able to open settings properly on my indicators which I have added on charts"): the lines of the chart's legend opened the settings only on a double-click, which a touch screen does not give and nobody finds. One click or tap on a line (the price legend and the oscillator panes' lines) opens the Indicators dialog with that indicator's row open; a small gear on each line says so, larger on a touch screen.
+
+## Charts Pro: a phone audit of the newer panels (15 Dec 2026)
+Owner: "keep improving the charts pro". The panels of the last rounds were checked only at laptop width; at 390 px (a touch phone) the strategy tester was cramped and partly off the screen. Fixed: each field is a label over its box again, two to a row, 44 px tall (the generic phone menu rule had made each one a single line, so a label took three lines and a menu was cut to "Both wa"); the panel is one column that may shrink (a table wider than the phone had widened the column and pushed every field and the Run button past the edge); the side table (buys, sells, a win and a loss, longest run of losses) stacks under its row's name. The More sheet gains two lines, **Alerts on your lines** and **Strategy tester**, so neither is two taps deep behind Tools. Checked in a browser at 390 px with a touch screen: the Indicators sheet, the More sheet, the tester's form and its result. Not changed: the level tag that can sit over the price line of the legend on a phone.
+
+## Charts Pro: one set of form controls (15 Dec 2026)
+Owner: "the boxes, buttons, text fields, all of them need improvement, it looks like basic HTML with no CSS". Each panel had styled its own boxes a little differently and the browser's own look showed through (the square tick boxes, the rectangular colour well, the menus' native arrows, the number boxes' spin arrows, the plain links beside the script editor). One block at the end of `assets/charts-pro.css` now styles every panel of Charts Pro the same way (popovers, the drawing settings, the style bar, the script editor, the tester): a soft filled box with a hairline and one radius, a clear hover and a ring when the keyboard is on it; menus with a drawn chevron; round tick boxes and radio buttons in the accent; round colour swatches; a thin slider with a round thumb; secondary and primary buttons. Colours come from the panel's own surface and ink, so every tint and the dark theme follow. 44 px boxes on a touch screen, no motion under reduced motion. The `:not(#cpk)` in its selectors only raises its weight over the older per-panel rules. The script editor's code box keeps its own monospace font. Checked in a browser at 1366 px (light and dark) and 390 px: the drawing settings, the indicator settings, the script editor, the strategy tester, the name dialog.
+- **The Chart type menu** (15 Dec 2026, "more improvement"): a heading over each group (Chart type, On the chart, Price scale, Reading, Look) instead of hairlines, and each chart type has its own small icon and a grey line saying what it is (Heikin-Ashi: smoothed candles; Baseline: above and below the price 200 candles ago).
+
+## Charts Pro: the other panels in the tester's design (15 Dec 2026, owner: "the same for the rest of the charts")
+- Indicators, Colours, Alerts, Tools, Chart type and Keys share one sticky header with a small icon chip. On / off choices in the Chart type and Colours menus are switches. The Alerts list is a set of cards (name and price, state, turn off, remove). The Keys card shows each key as a keycap beside its meaning.
+- Fix: the form kit's primary-button style no longer reaches the Alerts list's name buttons (`button.go[data-go]`), which it had turned navy.
+- **The strategy tester's design** (15 Dec 2026, owner: "strategy tester design needs improvement", then "proper design improvement, it looks made with html"). The panel was a long page of plain form rows and tables. Now: a header with an icon and a chip for the market and timeframe; the setup in cards that fold to one line (rule, numbers, stop, target) once a test has run; a segmented switch for the few choices (what to test, which side, how many candles) and number boxes with steppers; a verdict with its sign (a caution, "about equal", a tick or a cross) in words; six figures, the average a trade tinted green or red; the running total as a filled line with its end marked; the unseen part set against the earlier part in two bars either side of zero ("does it hold on candles it never saw?"); more numbers, the account, the nearby settings and the explanation in folding sections; each trade a card with its side, its prices, how it ended and its result as a chip; the Run button stays at the foot of the panel; on a phone the panel is a sheet with 44 px boxes. On the dark theme the ink on the accent is dark. Checked in a browser at 1366 px (light and dark) and 390 px. The pins that read the old wording (`My own strategy (Pine Script or MetaTrader)`, the verdict arrays) were moved to the new.
+
+## Charts Pro: the position tool shows its size (15 Dec 2026)
+"More improvement", from what helps a trade. The Long / Short position tool already showed the target, the stop and the reward-to-risk. It now also shows the size the stop allows: what is risked (a share of an account, 1 % of 10,000 by default) divided by the distance to the stop, in the market's own units ("Risk $100 (1%) · size 8.33 units": ounces of gold, currency units of a pair, index points). The account and the share are two boxes in the drawing's settings (double-click the tool); they are kept with the drawing and the last ones are the next drawing's (`acc` and `rp`, `drawNorm`, remembered like the colour). It only shows; nothing is sent anywhere, and the dialog says to check the broker's contract size. Test: `tests/draw-level-edit.test.mjs`. Checked in a browser at 1366 px.
+
+## Charts Pro: Shift aligns a drawing as it is placed (15 Dec 2026, owner: "it must have all the keys of TradingView, like pressing Shift to align when placing a tool")
+- Holding Shift while the second point of a line, ray, arrow, Fibonacci, channel or price range goes down (and while the preview follows the mouse) keeps it level, upright or at 45° from the first point, whichever is nearest. A box or an ellipse becomes a square or a circle. It works in screen pixels, so it looks true on any price scale. The Keys card lists it. The pitchfork is left free.
+
+## Charts Pro: a compact style bar, a fill colour, templates and drawing sets (15 Dec 2026, owner: "organise it compact, allow 2 colours and a 3rd to choose; we can save the drawings and use the template later like TradingView")
+- The style bar is one tidy row (two on a phone): a **Line** and a **Fill** colour (the fill only for a box, ellipse, Fibonacci, channel or pitchfork, kept as `fc`; "same as the line" is the default), each opening a small palette of five colours and a **colour of your own**; the width as one segmented control; dash, extend, alert, settings, lock, clone and delete as icons.
+- **Templates** (the bar's Templates button, or the right-click menu's "Templates and sets…"): save a drawing's style under a name and apply it to any drawing later; **drawing sets**: keep every drawing of a market under a name and add them back to any chart. Both are kept in this browser (`ms-tpl`, `ms-sets`; not read as a market's drawings). A saved set carries no alert state or lock.
+- **A fast drag keeps its grip** (15 Dec 2026, owner: "when I pull the favourites too quick it loses the grip"): the favourites bar and the style bar listened for the drag on their grip, and a quick pull outran it (or the bar was redrawn under the pointer). The drag now listens on the whole page and finds the bar again at each move.
+- **Style bar alignment** (15 Dec 2026, owner: "make sure everything is aligned and centred and following the theme"): the page's form-control kit gave every bar button a 13 px side padding that pushed the icons off centre. Every bar control is now centred in a box of one height (32 px, 40 px on touch), the icon buttons carry no side padding, and the icons keep their size.
+- **A 360 pass, the Markup panel and the account menu** (15 Dec 2026, "I want a 360 upgrade"): the Markup panel's tick boxes are switches (the Markup master switch large, in an accent card), its headings quieter; the account menu has icons on its places and the sign-out apart in red.
+- **Indicator settings: line width and style as segmented choices** (15 Dec 2026, "keep improving the Charts Pro"): Thin / Medium / Thick and Solid / Dotted / Dashed are radio groups drawn as one segmented control, not drop-downs; the saved values and the handler are the same.
+
+## Charts Pro: an app look (15 Dec 2026)
+Owner: "Charts Pro design improvements too, needs to look like an app, not a cheap HTML site". The watchlist rows carry a coloured badge (one hue a market) and the day change as a tinted pill, the selected market is an accent tile, and the explanation under the list is out of sight (still read by a screen reader). The drawing rail's tools are rounded tiles with an accent state; an open menu in the toolbar is an accent tile instead of an underline; the time ranges are one segmented switch; the toolbar floats on a soft shadow; a phone's legend sits on a blurred backing so a level's tag no longer runs through the prices. The watchlist is 292 px wide from 1101 px so whole names still fit.
+## Charts Pro: chart keys like TradingView (15 Dec 2026)
+Owner: "it must have all the keys of TradingView". Besides Shift for aligned drawings, the chart now answers ← → (a candle; Shift: ten), + and − (zoom, the right edge stays), Home (the first candle loaded), End (the latest) and Alt+R (reset the view: fit the candles and the price scale). They act only when no menu, field or button has the keys, and a selected drawing keeps the arrows (they nudge it). All are on the Keys card.
+- **Replay dock and Ctrl+D** (15 Dec 2026, "keep improving the Charts Pro"): the replay bar's back, play / pause and forward are drawn icons (the play button in the accent), the speed and the exit are pills; Ctrl+D duplicates the selected drawing (without its lock or alert). Both on the Keys card where they are keys.
+- **XAUCNH, gold in offshore yuan** (16 Dec 2026, owner: "Add XAUCNH"): OANDA's own list has no such instrument, so the candle service works it out, `XAU_USD x USD_CNH`, candle by candle on the times both have (`api/_oanda.js` writes it `XAU_USD*USD_CNH`; `api/bars.js` `synth`). Two decimals, the metal group, named "Gold in yuan (offshore)" in Charts Pro; no tick stream (the page reads it every few seconds, as it does crypto: `C.noStream`); Fred's ICT lab and `/md/stream` skip it. Charts Pro only (the Desk's and the Markets page's own catalogues are unchanged).
+- **Cross line and triangle** (16 Dec 2026, "see what's missing"): two more drawing tools from TradingView's set. The cross line (Alt+K) is a level and a time in one click; the triangle (Alt+N) is three corners with a fill of its own colour, placed in three clicks like the pitchfork. Both are kept, moved, resized, saved in templates and sets, and listed in the drawings list. Still not here: Fibonacci extension and time zones, Gann, Elliott and chart-pattern tools, brush, icons and notes with a box.
+- **Alerts you cannot miss, and the price in the tab** (16 Dec 2026, "find critical stuff missing that changes the user experience"): a line alert that fires now also plays a soft two-note chime (a switch in the Alerts panel, kept in the page's saved state, on by default) and, when the tab is in the background, the tab's title flashes the message until you come back (the browser notice and the toast are unchanged). The tab's title carries the chart's last price with an up or down arrow ("▲ 3,716.400 XAU/USD · Charts Pro"), refreshed every two seconds, so a glance at the tab bar is enough. Still page-open only: an alert that reaches a phone while the page is closed needs a server (owner's decision).
+- **"Latest" and a watchlist that reorders** (16 Dec 2026, "critical stuff missing"): scrolled back in history, a round "Latest" button sits on the chart above the time axis and brings you to the newest candle (End does the same); it shows only while the latest candle is out of view. The watchlist's rows can be picked up and dropped in a new place with a mouse; the order is kept in the page's saved state (a touch screen keeps its order: no drag there yet).
+
+## Charts Pro: a fixes batch from the study (16 Dec 2026, owner: "do all", then "merge deploy")
+- **Ctrl+D is gone.** The browser reserves it for bookmarks, and the duplicate key had blocked that on this page. Duplicating a drawing is now "Duplicate the selected drawing" in the drawing's right-click menu (no lock, no alert, a little further along). The Keys card no longer lists it.
+- **Alerts idle when none is set.** The 1.5 s alert check does no market work while no drawing has an alert; the price memory is cleared so an alert set later does not fire on an old price.
+- **Fewer repaints of unchanged text.** The countdown on each chart and the page title are written only when their text changes.
+- Not in this batch (recorded in a suggestions list of 200 in the study): sharing one poll per market between cells, the single keyboard dispatcher, indicator caching, and the CSS reduction.
+
+## Strategy tester page, saved on the account (16 Dec 2026, owner: "the strategy tester will be outside the chARTS pro ... macro and me"; "account server store")
+- **A page of its own**: `/tester` (`tester.html`, `vercel.json` rewrite, built by `scripts/build.sh`). It reads `/api/me` and shows its
+  content only to the owner's account and the `macro` account; anyone else reads one line saying so.
+- **Saved on the account**: `api/tester.js` keeps each account's strategies in the Blob store (`tester/<account>.json`), at most 50.
+  A save keeps only numbers and short words in the spec (the rule, its parameters, the sides, the stop, target, costs, slippage,
+  the unseen part, risk and starting account); the engine (`assets/cp-strategy.js`) cleans it again when it runs. A write from
+  another site is refused. Registered in `cloudflare/src/worker.mjs`. Tests: `tests/tester-api.test.mjs`, `tests/tester-page.test.mjs`.
+- **The page** uses the same engine as Charts Pro: pick a market and timeframe, the rule and its inputs, and run on 1,000, 2,000
+  or 5,000 candles from `/md/bars`. The result says the same things: the verdict, the account against buying and holding, long,
+  short and all, every trade with the reading the rule gave on its signal candle, and what the numbers cannot say.
+- **Python in the browser** (16 Dec 2026, owner: "Python in the browser first"): the tester's "My Python code" rule runs a script that
+  defines `signals(bars)` (one value per candle: 1 buy, -1 sell, 0 nothing). It runs in `assets/py-worker.js`, a module Web Worker that
+  imports Pyodide 314.0.8 from jsDelivr (published 13 Nov 2026, pinned). The page asks for it only when a Python rule runs, so a visit
+  that does not use Python loads nothing. `assets/py-run.js` (`window.CPPY.run`) checks the count of values and stops a run after 15 s
+  (the worker is stopped too). The code is saved on the account with the strategy (20 KB at most). The script runs only in the
+  visitor's own browser, with no access to the page or the account.
+- **The policy**: the tester's script tag carries `data-py-runtime`; `cloudflare/build-page-scripts.mjs` then allows jsDelivr and
+  `'wasm-unsafe-eval'` for that page only (no JavaScript `unsafe-eval`). Test: `tests/py-runtime.test.mjs`.
+- **Checked**: the harness in Pyodide (Node, the same package): a missing `signals`, a Python error and a wrong count are each said in
+  words. In a browser with the real policy and worker (Pyodide answered from the package), the tester ran the example script and drew
+  its trades at 1366 and 390 px. Not yet checked: the live jsDelivr path from a real visitor's browser, and C#.
+- **Not yet**: Charts Pro does not run a saved strategy or a Python indicator (the picker comes next). The market and timeframe a
+  strategy was run on are not saved with it yet.
+- **Layout**: the setup and the saved list sit beside the result on a laptop and stack on a phone; tables scroll inside their own
+  box, so a phone shows no sideways scroll (checked at 1366 and 390 px).
+
+## Fill model, round 1 of the match to TradingView and cTrader (21 Dec 2026, owner: "start with the fill model")
+- **What the engine does now**: a stop and a target are checked inside each candle (the stop first when one candle holds both, a gap
+  fills at the open); commission and slippage come off each trade in R; the **spread** is now paid once per round trip, in price
+  (`spreadPts`, R falls by spread / risk); the **size** is in units: the risk share of the account over the stop distance (`units`,
+  `money` on each trade); a **margin check** at the leverage (`leverage`, default 30): a signal whose margin does not fit the account is
+  skipped and counted (`skippedMargin`) and the result line says so.
+- **Not yet**: a spread that varies with the time of day, partial fills, contract sizes per market, the broker's own margin rules.
+- **Checked**: 29 engine tests (spread, units, margin); the tester page at 1366 and 390 px (no sideways scroll).
+
+## Optimisation, round 2 of the match (21 Dec 2026, owner: "go ahead with optimisation")
+- **What it does**: the tester's Optimise panel varies up to two settings (the stop, the target, or a parameter of the rule) over a range
+  with a step, runs every combination, and ranks them by average R, total R, profit factor or the smallest worst fall. The table shows
+  each setting's trades, average R, total R, profit factor, worst fall and its **unseen** average R. A click loads a row's settings and
+  runs the test on them.
+- **Limits**: at most 200 combinations (`MAX_RUNS`); a bigger grid is refused and the message says so. The words say that the best of
+  many looks good partly by chance; the unseen column is the honest reading.
+- **Engine**: `optimise(B, spec, axes, rank)` in `assets/cp-strategy.js`; the page calls it with the candles in use.
+- **Not yet**: saving an optimisation's results on the account; optimisation on Charts Pro; a correction for the number of settings tried.
+- **Checked**: 32 engine tests (every combination, the ranking, the limit, the parameter of a rule); the page at 1366 and 390 px: five
+  rows from a range of three values, a click sets the target to the best row, the verdict shows, no sideways scroll, no page errors.
+
+## Reports, round 3 of the match (21 Dec 2026, owner: "go ahead with reports")
+- **What it does**: `report(run)` in `assets/cp-strategy.js` builds the summary a platform report gives: trades, won and lost, win
+  rate, gross profit and loss in R, costs in R (commission, slippage, spread), net R, average trade, profit factor, average win and
+  loss, largest win and loss, average candles held, the starting and ending account, the return, the worst fall in % and money,
+  buying and holding over the same candles, and the signals skipped for margin. Each trade row carries the running money equity.
+- **The download**: `reportHtml()` writes a standalone HTML page (no script, no link out, every name escaped). The tester page offers
+  "Download the report (HTML)" under each result.
+- **Costs per trade**: each trade now records `costR` (commission + slippage + spread in R), so the summary's costs are exact.
+- **Not yet**: a PDF, the broker's own report layout, per-period breakdowns (by month or by session), and the equity curve in the file.
+- **Checked**: 34 engine tests (the summary against the trades, the running equity against the account, the costs, and the HTML
+  escaping); the page's test suite.
+
+## Closing the gaps to TradingView and cTrader (21 Dec 2026, owner: "do the Missing, in rough priority")
+The gap list given to the owner, item by item. Each item: what changed, how it was checked, what is still missing.
+- **1. Longer history**: the tester page pages backwards through the candle service (at most 5,000 candles a call): 1,000 to 20,000
+  candles, or **Since 2020** (rule 4's start, 1 Jan 2020 UTC). `olderWindow` / `mergeBars` / `TF_SEC` / `SINCE_2020` in
+  `assets/cp-strategy.js`; the run button counts the candles read. At most 40 older windows. Checked in a browser with a mocked feed
+  holding H1 from mid-2019: "Since 2020" gave 61,101 candles from 2020-01-01 00:00 in 13 calls, "20,000" exactly 20,000; no sideways
+  scroll at 390 px. **Still missing**: tick data (the feed has none; a tick source is the owner's decision), and history before the
+  broker's own start for a market.
+- **2-3. Order types and stop management**: the entry is at the next open, or a **limit** (a pullback of `entryK` x ATR from the
+  signal's close) or a **stop** (the same distance in the trade's direction) that waits at most `entryWait` candles; it fills at its
+  price or at a better open after a gap; an order never filled is counted (`unfilled`) and the result line says so. The stop and target
+  are set from the fill. **Break-even** (`beR`): the stop moves to the entry once the best price reaches that R. **Trailing stop**
+  (`trailK` x ATR behind the best price). Both are worked out at a candle's close and **only ever move the stop toward the price**
+  (rule 1); the stop is still checked first in a candle. **Partial close** (`partialPct` % at `partialR` R); the rest goes to the exit.
+  Exits are named stop, breakeven, trail, target, time, end. Tests: limit and stop fills and an unfilled order, break-even at 0 R, the
+  trail tightening, the partial's arithmetic, and a sweep over all settings that every trade keeps a stop that never moved away.
+  Checked in a browser at 1366 and 390 px. **Still missing**: the path inside a candle (we assume the worst case), partial fills,
+  pyramiding (more than one position), a spread that changes by the hour, and slippage that depends on volume.
+- **9. Broker costs**: **financing** at a yearly rate for buys (`swapLong`) and sells (`swapShort`), on the position's value for each
+  UTC midnight held (a negative rate is a credit); it comes off R (`finR`, `nights` on each trade) and the report shows it apart.
+  **Stop-out** (`stopOutPct`): the margin level at which the broker closes a position; it decides only when its price is nearer than
+  the stop (a large risk share on low leverage), and it is then the first stop, so rule 1 holds. Tests: 0.1 % a night at 36.5 % a year,
+  a credit, no charge on a same-day trade, a stop-out before the stop and the stop when the margin is roomy. **Still missing**: the
+  triple charge on Wednesdays, rates that change over time, and the broker's own rate table per market.
+- **5. Optimisation**: up to **three** settings at once, chosen from the stop, target, trail, break-even, entry offset, partial close
+  (R and %), time limit and the rule's own inputs. Each row says whether it **clears the bar**: t above the Bonferroni value for the
+  number tried (`tNeeded(m)`: 1.96 for one, 3.02 for 20, 3.66 for 200; `zq` is Acklam's normal quantile), at least 30 trades and a
+  positive unseen part. **Saved results** on the account (`api/tester.js` actions `saveOpt` / `deleteOpt`, at most 20, numbers and
+  setting names only); View redraws a saved table. Fixed on the way: the server's list of saved settings predated the fill model, so a
+  saved strategy dropped its spread, leverage, entry type, trail, break-even, partial, financing and stop-out; it keeps them all now,
+  and saving one list never drops the other. Checked in a browser at both widths (12 combinations: bar t > 2.87; save, view, delete).
+  **Still missing**: a genetic or random search for large grids (cTrader has one), walk-forward optimisation, and more than 200 runs.
+- **6. Reports**: the report adds a **by month** table (by the exit's month) and a **by session** table (the entry's UTC hour: Asia
+  0-7, London 7-13, New York 13-21, late 21-24), and draws the **account, trade by trade** as an inline SVG line (no script) in the
+  downloaded file. **Download as CSV** (`reportCsv`): the summary as measure / value, the months, then every trade, with commas and
+  quotes in a reading kept whole. Tests: the months and sessions add up to the whole; the file has the curve and no script; the CSV's
+  quoting and trade count. Both downloads checked in a browser at both widths. **Still missing**: a PDF, and the broker's own layout.
+- **7. Several markets**: the tester's market list grows to 17 (metals, indices, oil, majors and two yen crosses), and a **Several
+  markets** panel runs the same settings on each ticked market, then puts every trade in **one book** in the order they closed
+  (`portfolio()`): a row a market (trades, average R, total R, profit factor, t, unseen average R), a market that fails to load listed
+  with its reason, a row for the whole book, and the book as one account at the risk share. The words say how many markets made money
+  with the same settings. Checked in a browser at both widths with one market failing. **Still missing**: shared margin across
+  positions open at once (overlapping trades are counted one after another), currency conversion for an account not in dollars, and a
+  strategy that trades several markets from one script.
+- **8. Charts Pro**: **Python indicators**: the indicator editor has a Python language; a script defines `indicator(bars)` and returns
+  `{"plots": [{"title", "values", "hist", "color"}], "overlay": bool}`. `CPS.calc` asks the Python worker in the background and answers
+  from a cache per candle set (a Python line moves to a new candle, not on each tick); when the answer comes the charts redraw (event
+  `cps-ready`). The editor's Check and Save run it in the worker first. Charts Pro loads `assets/py-run.js` with `data-py-runtime`, so
+  /pro's script policy allows jsDelivr and `'wasm-unsafe-eval'`. The tester's "My indicator" choice runs a Python script's
+  `signals(bars)`. **Saved strategies on the chart**: for the owner and the macro account the tester's "What to test" row has
+  **Saved**: a GET of `/api/tester` lists the strategies saved on the tester page, and Run runs the chosen one (a Python one too) on the
+  chart's candles, its trades drawn as for any test. The page-guard test allows that one read (no order, no broker). Checked: the
+  harness in Pyodide (Node) in both modes; in a browser, `CPS.calc` returned the Python line about 4 s after the first call. A full browser run
+  (21 Dec 2026, after the fix below) drew the Python line on the chart at 1366 and 390 px with no page error. **Not yet verified**: the
+  Saved choice in a browser. **Still missing**: a Python line that updates on each tick, inputs for a Python script, and drawing a saved strategy without
+  opening the tester.
+- **10. A side-by-side check against TradingView or cTrader**: not done here. It needs the same rule run on their platforms on the
+  same candles and the two trade lists compared; this session cannot reach either platform's tester.
+- **Language coverage (4)**: unchanged; the Pine Script and MetaTrader readers are subsets, and a function they do not know stops with an
+  error rather than a wrong result. C# is the owner's open decision.
+- **Fix, Python lines on the chart** (21 Dec 2026): a full browser run showed the page failing with "reading setData of undefined" once a
+  Python answer landed: Charts Pro makes an indicator's line series once per setting, and the Python indicator had drawn with no line
+  before its answer. The indicator signature now counts the Python answers (`CPS.pyStamp`), so the lines are made again when one lands,
+  and a line with no series is skipped instead of failing.
+
+## The owner's Quant Lab brief: the split leak and the draft schema (21 Dec 2026, owner: the "AureumDesk AI Quant Lab" brief)
+The brief (kept outside the repository, as it asks) is a programme in milestones A-F: AI-drafted strategies with a strict schema, a rule
+language with a visual editor, a leakage-safe research engine, persistent jobs and tick data. Done in this round, in its order:
+- **The split leak (section 8), fixed in `finish`**: a trade was placed in the earlier or the unseen part by its entry alone, so one opened
+  just before the cut and closed after it put an unseen price into the earlier figures (the brief's fixture: cut 70, entry 69, exit 70,
+  +1.95 R counted as earlier). Now a trade is earlier only if it opened AND closed before the cut, unseen if it opened at or after it;
+  one that straddles the cut is in neither and is counted (`straddle`). **Optimisation ranks on the earlier candles only**: each setting
+  runs on `B.slice(0, cut)` (a trade still open at the end of that part is left out of its score, `openAtCut`), and the unseen column comes
+  from a full run. Test: changing every candle after the cut leaves the rows, their order and their earlier figures unchanged; only the
+  unseen column moves. The tester's table says "(earlier)" on those columns.
+- **The draft schema (section 4)**: `assets/cp-quant-schema.js` (`window.CPQUANT`, also a Node module): version 1, three branches (ready
+  with a native spec, clarify with questions, unsupported with what is missing). `validateDraft` rejects rather than rewrites: extra or
+  prototype keys at any depth, numeric strings, non-finite numbers, nulls, missing inputs, out-of-range or fractional values, fast not
+  below slow, script signals; a valid spec must read the same through the engine's `cleanSpec`. `parseRaw` refuses a key given twice in
+  raw model text (JSON.parse keeps the last silently) and oversize text. `describe` builds the plain words from the checked spec. Its rule
+  list is tested against `CPSTRAT.RULES` (no drift). The brief's EMA 9/21 fixture passes. Tests: `tests/cp-quant-schema.test.mjs`.
+- **Not started, and why**: the AI drafting endpoint (milestone B) needs the owner's budget settings and a check of the language-model
+  binding; it will ship switched off (QUANT_AI_ENABLED off) until then. The rule language, the walk-forward research runner, persistent
+  jobs and tick data (C-E) are later milestones; each needs its own gate in the brief.
+
+## Charts Pro: a dashboard look, stat cards above the chart (16 Dec 2026, owner: "improve the charts pro with this style" and a Dribbble analytics-dashboard link)
+The reference page could not be opened from here (it answers a bot check), so the look follows the genre: calm cards, big tabular numbers,
+soft pill chips, one accent, all on the page's own theme tokens (same surface, line, radius, shadow, buy / sell colours and accent as the other panels, in every tint and in dark). Desktop only (701 px and up).
+- **Four stat cards** (`#cp-kpi`, a new `kpi` grid row above the chart, between the drawing rail and the watchlist): the price with its day
+  change and a sparkline of the last 60 closes; the day's range with a marker for where price sits; a normal day (today's range against
+  the average, a progress bar); the previous close and the open's gap from it. They read the chart in use, redraw from `clock()` and
+  `stat()` only when their text changes (`kpi()` in `charts-pro.js`), and follow replay. Hidden on a phone, in focus mode and below 720 px height.
+- Watchlist change chips are soft pills; the range buttons (1D to All) are a segmented track with a raised active chip. `C.spark` (`cp-core.js`) is the pure path builder.
+- Test: `tests/cp-dashboard.test.mjs`. No text under 12 px (the page test).
+- **The handoff design on all of Charts Pro** (same day, owner: "the design of all chart should be as the zip"): in the light theme the root tokens are the handoff's (canvas `#F0F0F0`, white panels, `#DEDEDF` lines, ink `#161516`, green `#217242`, red `#C3232A`, teal `#547C81`), so the toolbar, rail, watchlist, status bar, panels and the candles all follow; 12 px panels, 7 px controls, a near-flat shadow, no blur, a teal focus ring. The dark theme keeps its colours and takes the flat shape. Last block of `charts-pro.css`.
+- **The packs on the rest, not the candles** (21 Dec 2026, owner: "make sure charts pro matches this theme design and effects", with the
+  two financial-dashboard packs, then "not the candles but the rest"): a browser audit (light and dark at 1440 px, a phone at 390 px)
+  found three gaps, now closed in a second block at the end of `charts-pro.css`: the **dark theme** was the old navy with a blue ring,
+  now a neutral dark from the same palette (canvas `#121213`, panels `#1B1B1D`, lines `#2E2E31`, ink `#EDEDEE`, teal `#86AAAF`); the
+  **watchlist badges** had a hue per market, now neutral; the **indicator lines** defaulted to orange and blue, now a restrained palette
+  from the theme (`--cp-ind-1..8`: teal, ink, greys, one blue, one amber; `IND_COL` reads it through `LK.ind`, a member's own line colour
+  still wins); and a **phone** kept a glass blur on the top bar, timeframes, legend and tabs, now solid. **The candles keep the theme's own
+  colours**: `look()` reads them from `--au-gain` / `--au-loss`, which no design block sets; the packs' green and red are for the price
+  chips, the stat cards and the rest of the page. The audit after: canvas, ink, Inter, a teal 2 px focus ring, no blur, no radius above
+  14 px on a panel, no heavy shadow, no page error, in all three views. Test: `tests/cp-dashboard.test.mjs`.
+- **The owner's video, in the packs' shapes** (21 Dec 2026, owner sent a chart-app concept video, then chose "Packs plus features"): the
+  legend's indicator lines are quiet chips side by side, each with an **eye** that hides or shows the line without opening its settings
+  (the chip itself still opens them); a hidden line stays in the legend, faded and struck through, under its short name (EMA 20) with a
+  crossed eye to bring it back (`data-lgeye`, `shortName` in `legend()`); 32 px eyes on a touch screen. Panels, the palette, the script
+  editor and the style bar ease in with a 0.16 s fade and rise, none with reduced motion. **Left out, and why**: the video's pill shapes
+  and blur transitions (the packs rule them out), the event row under the volume (Charts Pro has no calendar feed and reads only its own
+  sources), Buy / Sell buttons in the header (paper orders already sit in the paper account panel). The dashed crosshair was already in.
+  Checked at 1440 and 390 px: hide, show, settings, no page error.
+## The lab's look (21 Dec 2026, owner: "the design for the lab", with a reference image)
+The tester page (`/tester`) in the reference's look, all in its own `<style id="lab-css">` (tokens for light and, under the media query and
+`data-theme="dark"`, dark; the site is light by default, so dark shows when the member chooses it): a soft grey frame with a large radius;
+the places as round icon buttons (Desk, Macro desk, Charts, Lab), only the current one with its name; a large "Lab" title; cards with a
+round icon chip in the heading and, on the result, a dark square button that downloads the report. The result: the share won as a
+270-degree gauge with numbers every ten, four tiles in two columns, buys / sells / all as bars (the share won filled, the rest hatched),
+the account against buying and holding as a solid and a dashed line with dot legends, tables with a rounded header and dotted rows. A t
+above 999 (trades with almost no spread) reads "over 999". The header has its own classes (`lab-top`, `lab-brand`): the shared page
+styles give `.top` and `.brand` a sticky header and capitals. Checked at 1366 px (light and dark) and 390 px: no sideways scroll, no page
+error. Test: `tests/tester-page.test.mjs`.
+
+## Charts Pro: the favourites bar in the dashboard look (16 Dec 2026, owner: "restyle the existing bar")
+The movable bar of starred drawing tools now wears the page's panel look on Charts Pro: the surface, 1 px line, radius and flat shadow of the other panels, 7 px buttons, the accent for the hover and the pressed tool, a visible focus ring. Last block of `charts-pro.css`, scoped to `body.cp`: the Desk's own copy of the bar (`market-structure.html`) is unchanged, and the drag, favourite and position logic in `ms-draw.js` is untouched.
+
+## Charts Pro: effects on the dashboard look (16 Dec 2026, owner: "dont miss the effects")
+Quiet and short, as the handoff asks, and all of them behind `prefers-reduced-motion: no-preference`: the stat cards rise in once (staggered), the sparkline draws and the markers settle; a card lifts a little under the pointer; the price flashes green or red when it ticks (a short background wash, the numbers never animate); the range buttons, the favourites bar, its buttons and the watchlist pills ease their colours; a favourites button presses in. Nothing loops. Last block of `charts-pro.css`; `kpi()` marks the first draw with the class `in` and a tick with `fl-up` / `fl-dn`.
+
+
+## Charts Pro: compact floating favourites (16 December 2026)
+
+Charts Pro's floating drawing favourites stay as a small cursor capsule until hovered or opened with the cursor button (tap, Enter or Space). The expanded pills retain favourite order and the existing drag grip, including keyboard movement and double-click reset. The current tool and hovered or keyboard-focused item share one circular marker. Escape or an outside tap closes the tray, and dragging keeps the tray open until the grip is released. Reduced-motion preferences bypass the glide and width transitions. The Desk drawing bar is unchanged.

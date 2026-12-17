@@ -33,10 +33,10 @@ function marketOf(key, E) {
   const k = String(key || '').toLowerCase().trim();
   if (E.MARKETS[k]) return { key: k, M: E.MARKETS[k], sym: DESK[k], kind: 'desk' };
   if (E.SHADOW_MARKETS[k]) return { key: k, M: E.SHADOW_MARKETS[k], sym: DESK[k] || E.SHADOW_MARKETS[k].md, kind: 'paper' };
-  if (SYM[k]) { const dec = DEC[k]; return { key: k, M: { label: SYM[k], short: k.toUpperCase(), tick: +(10 ** -dec).toFixed(dec), dec }, sym: k, kind: 'other' }; }
+  if (SYM[k] && !SYM[k].includes('*')) { const dec = DEC[k]; return { key: k, M: { label: SYM[k], short: k.toUpperCase(), tick: +(10 ** -dec).toFixed(dec), dec }, sym: k, kind: 'other' }; }
   return null;
 }
-const symOf = (key) => { const k = String(key || '').toLowerCase().trim(); return DESK[k] || (SYM[k] ? k : null); };
+const symOf = (key) => { const k = String(key || '').toLowerCase().trim(); return DESK[k] || (SYM[k] && !SYM[k].includes('*') ? k : null); };   // a market worked out from two instruments (xaucnh) has no candles of its own at OANDA
 const costOf = (mk, price) => COST[mk.key] ?? (GROUP[mk.sym] === 'fx' ? (/jpy/.test(mk.sym) ? 0.015 : 0.00015) : price * 0.0001);
 
 // ---- candles ----

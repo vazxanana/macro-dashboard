@@ -9,7 +9,7 @@ const G = require('./_guard');
 // hold hundreds open. Charts Pro opens one per chart on screen (up to four) and overlaps the next before the old one closes; several tabs or a shared address add up, so the ceilings are roomy.
 const OPEN = new Map(), MAX_OPEN = 16, PER_10MIN = 240;
 module.exports = async (req, res) => {
-  const inst = SYM[String((req.query && req.query.sym) || '')], tok = process.env.OANDA_TOKEN;
+  const inst0 = SYM[String((req.query && req.query.sym) || '')], inst = inst0 && !inst0.includes('*') ? inst0 : undefined, tok = process.env.OANDA_TOKEN;
   if (!inst) return res.status(400).json({ error: 'unknown sym' });
   if (!tok) return res.status(503).json({ error: 'OANDA_TOKEN not set' });
   const live = process.env.OANDA_ENV === 'live', api = live ? 'api-fxtrade.oanda.com' : 'api-fxpractice.oanda.com', st = live ? 'stream-fxtrade.oanda.com' : 'stream-fxpractice.oanda.com';

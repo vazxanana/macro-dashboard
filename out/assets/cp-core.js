@@ -6,7 +6,7 @@
   'use strict';
   // [key, decimals, group]: the candle service's own list (api/_oanda.js LIST; tests/charts-pro.test.mjs compares them)
   const RAW = [
-    ['xau', 3, 'metal'], ['xag', 4, 'metal'], ['xpt', 3, 'metal'], ['xpd', 3, 'metal'], ['xcu', 5, 'metal'], ['xaueur', 3, 'metal'], ['xaugbp', 3, 'metal'], ['xauxag', 3, 'metal'],
+    ['xau', 3, 'metal'], ['xag', 4, 'metal'], ['xpt', 3, 'metal'], ['xpd', 3, 'metal'], ['xcu', 5, 'metal'], ['xaueur', 3, 'metal'], ['xaugbp', 3, 'metal'], ['xauxag', 3, 'metal'], ['xaucnh', 2, 'metal'],
     ['nas100', 1, 'index'], ['spx500', 1, 'index'], ['us30', 1, 'index'], ['us2000', 2, 'index'], ['de40', 1, 'index'], ['uk100', 1, 'index'], ['eu50', 1, 'index'], ['fr40', 1, 'index'],
     ['ch20', 1, 'index'], ['nl25', 2, 'index'], ['es35', 1, 'index'], ['jp225', 1, 'index'], ['au200', 1, 'index'], ['hk33', 1, 'index'], ['cn50', 1, 'index'], ['sg30', 1, 'index'], ['in50', 1, 'index'],
     ['bco', 3, 'energy'], ['wtico', 3, 'energy'], ['natgas', 3, 'energy'],
@@ -21,7 +21,7 @@
     // crypto (5 Dec 2026, step 1c): Kraken's candles through the site's own candle service (/md/bars?src=kraken), as the Desk had them
     ['btc', 1, 'crypto'], ['eth', 2, 'crypto'], ['sol', 2, 'crypto'], ['xrp', 4, 'crypto'],
   ];
-  const NAMES = { btc: 'Bitcoin', eth: 'Ether', sol: 'Solana', xrp: 'XRP', xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', xaueur: 'Gold in euros', xaugbp: 'Gold in pounds', xauxag: 'Gold / silver ratio',
+  const NAMES = { btc: 'Bitcoin', eth: 'Ether', sol: 'Solana', xrp: 'XRP', xau: 'Gold', xag: 'Silver', xpt: 'Platinum', xpd: 'Palladium', xcu: 'Copper', xaueur: 'Gold in euros', xaugbp: 'Gold in pounds', xaucnh: 'Gold in yuan (offshore)', xauxag: 'Gold / silver ratio',
     nas100: 'Nasdaq 100', spx500: 'S&P 500', us30: 'Dow Jones 30', us2000: 'Russell 2000', de40: 'DAX 40', uk100: 'FTSE 100', eu50: 'Euro Stoxx 50', fr40: 'CAC 40', ch20: 'Swiss 20', nl25: 'Netherlands 25',
     es35: 'Spain 35', jp225: 'Nikkei 225', au200: 'Australia 200', hk33: 'Hong Kong 33', cn50: 'China A50', sg30: 'Singapore 30', in50: 'India 50',
     bco: 'Brent crude oil', wtico: 'WTI crude oil', natgas: 'Natural gas', usb02y: 'US 2-year note', usb05y: 'US 5-year note', usb10y: 'US 10-year note', usb30y: 'US 30-year bond',
@@ -36,6 +36,7 @@
   const MARKETS = RAW.map(([k, dec, group]) => ({ k, dec, group, label: labelOf(k), name: NAMES[k] || ((CCY[k.slice(0, 3)] || k.slice(0, 3).toUpperCase()) + ' / ' + (CCY[k.slice(3)] || k.slice(3).toUpperCase())) }));
   const BY = Object.create(null); for (const m of MARKETS) BY[m.k] = m;
   // a crypto market has Kraken's own timeframes only (720 candles a read, no older window, no live stream)
+  const NOSTREAM_X = new Set(['xaucnh']);   // worked out from two markets: no tick stream, read every few seconds like crypto (16 Dec 2026)
   const CRYPTO = new Set(['btc', 'eth', 'sol', 'xrp']), CRYPTO_TF = ['1m', '5m', '15m', '1h', '4h', '1d'];
   const tfOk = (k, tf) => !CRYPTO.has(k) || CRYPTO_TF.includes(tf);
   // a session: 0 = weekend closed; metals and indices also pause 17:00-18:00 New York (not modelled per market here)
@@ -88,6 +89,21 @@
     const time = last.time + Math.floor((t - last.time) / sec) * sec;
     bars.push({ time, open: px, high: px, low: px, close: px, volume: 0 }); return true;
   }
+  // a higher timeframe on a lower chart (15 Dec 2026): the candles are folded into buckets of `sec` seconds (UTC), an indicator is
+  // worked out on those, and each lower candle reads the value of the last WHOLE bucket before its own, so nothing repaints and
+  // nothing looks ahead. up[j] = the bucket a candle j sits in.
+  const HTF = { h1: 3600, h4: 14400, d1: 86400, w1: 604800 };
+  function resample(bars, sec) {
+    const out = [], up = new Array(bars.length); let key = null;
+    for (let j = 0; j < bars.length; j++) {
+      const b = bars[j], k = Math.floor((b.time + (sec === 604800 ? 345600 : 0)) / sec);   // a week starts on Monday (the epoch was a Thursday)
+      if (k !== key) { out.push({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }); key = k; }
+      else { const a = out[out.length - 1]; if (b.high > a.high) a.high = b.high; if (b.low < a.low) a.low = b.low; a.close = b.close; a.volume += b.volume || 0; }
+      up[j] = out.length - 1;
+    }
+    return { bars: out, up };
+  }
+  function htfValues(v, up) { const r = new Array(up.length); for (let j = 0; j < up.length; j++) { const k = up[j] - 1; r[j] = k >= 0 ? v[k] : null; } return r; }
   function heikin(bars) {
     const out = []; let po = null, pc = null;
     for (const b of bars) {
@@ -179,8 +195,8 @@
     // the Desk's volume profile (assets/ms-vprof.js draws it over the chart for the candles in view): no line of its own here
     vprof: { name: 'Volume profile (visible range)', on: 'price', cum: true, vp: 1, p: [['rows', 'Rows', 60, 10, 200], ['va', 'Value area %', 70, 10, 99]], out: () => [] },
     // a member's own script (assets/cp-scripts.js, window.CPS): on the price, or in a pane of its own
-    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid) : []) },
-    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid) : []) },
+    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in) : []) },
+    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in) : []) },
   };
   // the Desk's other studies (4 Dec 2026, "the charts and chart pro should be one"): its own library, copied into the built page as
   // window.MS_IND_DEF (scripts/charts-pro-page.mjs, "@ms-ind"), one source. Each becomes a Pro indicator: the Desk's settings are its
@@ -210,6 +226,8 @@
     { id: 'classic', name: 'Green / red', col: { up: '#26a69a', dn: '#ef5350' } },
     { id: 'paper', name: 'Paper', col: { up: '#9aa0a8', dn: '#16181b', bUp: '#16181b', bDn: '#16181b', wUp: '#16181b', wDn: '#16181b', bg: '#f7f8fa' } },
     { id: 'blue', name: 'Blue / orange', col: { up: '#4c9be8', dn: '#f08a3c' } },
+    { id: 'soft', name: 'Soft', col: { up: '#5f9f8f', dn: '#c4807a', bUp: '#5f9f8f', bDn: '#c4807a', wUp: '#7aa89d', wDn: '#cc9a95', bg: '#f1f0ec' } },
+    { id: 'dim', name: 'Dim', col: { up: '#58a595', dn: '#b8736d', bUp: '#58a595', bDn: '#b8736d', wUp: '#6f9c92', wDn: '#a8847f', bg: '#15181d' } },
     { id: 'night', name: 'Night', col: { up: '#e6e9ee', dn: '#5b6472', bUp: '#e6e9ee', bDn: '#8a93a1', wUp: '#b4bac4', wDn: '#8a93a1', bg: '#0b0c0e' } },
   ];
   // how many of the newest candles a study needs for its LAST value to equal the value from the whole history (to float noise):
@@ -220,6 +238,8 @@
     out.push({ name, ind: cleanInd(x.ind), col: cleanCol(x.col), type: TYPES.includes(x.type) ? x.type : 'candles' }); } return out; }
   // the candles as CSV text (UTC times), for a spreadsheet
   function csv(B, dec) { const f = (v) => (+v).toFixed(dec); return 'time_utc,open,high,low,close,volume\n' + B.map((b) => `${new Date(b.time * 1000).toISOString().slice(0, 19).replace('T', ' ')},${f(b.open)},${f(b.high)},${f(b.low)},${f(b.close)},${Math.round(b.volume || 0)}`).join('\n') + '\n'; }
+  // TradingView-style settings (15 Dec 2026): the price an average or oscillator reads (source), its line style, and the timeframes it shows on
+  const SRC_LIST = ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'], SRC_OK = new Set(['sma', 'ema', 'wma', 'bb', 'hma', 'rsi', 'macd']);
   function cleanInd(a) {
     const out = [];
     for (const x of Array.isArray(a) ? a : []) {
@@ -232,6 +252,11 @@
       if (d.fill && x.fill && hexOk(x.fill.c)) { const a = +x.fill.a; o.fill = { c: x.fill.c.toLowerCase(), a: fin(a) && a >= 0.02 && a <= 0.6 ? Math.round(a * 100) / 100 : 0.12 }; }
       if (x.off === true) o.off = true;   // kept in the list, not drawn
       if (x.w === 2 || x.w === 3) o.w = x.w;   // line width (1 = thin, the default)
+      if (SRC_OK.has(x.t) && SRC_LIST.includes(x.src) && x.src !== 'close') o.src = x.src;
+      if (x.ls === 'dot' || x.ls === 'dash') o.ls = x.ls;
+      if (d.mine && x.in && typeof x.in === 'object') { const m = {}; let n = 0; for (const k of Object.keys(x.in)) { const v = x.in[k]; if (n < 24 && k.length <= 41 && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)))) { m[k] = v; n++; } } if (n) o.in = m; }   // the member's own values for the script's inputs
+      if (x.htf in HTF) o.htf = x.htf;   // worked out on a higher timeframe
+      if (x.tfs === 'm' || x.tfs === 'h' || x.tfs === 'd') o.tfs = x.tfs;   // show on minutes only / hours only / days and longer only
       out.push(o);
     }
     return out;
@@ -280,10 +305,10 @@
     if (o && o.time === t) { o.high = Math.max(o.high, b.high); o.low = Math.min(o.low, b.low); o.close = b.close; o.volume = (o.volume || 0) + (b.volume || 0); }
     else out.push({ time: t, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }); }
     return m0 > 0 ? out.slice(1) : out; }   // a first year read from mid-year is a part year: left out, never merged over the whole one
-  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false,
+  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, favTf: [],
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
-  const TYPES = ['candles', 'hollow', 'heikin', 'line', 'area'];
+  const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline'];   // bars (OHLC), step line and baseline added 15 Dec 2026
   // the Desk's chart markups (assets/cp-markup.js): on / off and the Desk's switches, each a boolean (4 Dec 2026)
   const MK_KEYS = ['bo', 'hist', 'ibos', 'origin', 'cf', 'vr', 'htf', 'zones', 'cycle', 'mosha', 'next', 'detail', 'clean', 'ict', 'sess', 'news', 'kl', 'piv', 'ct'];
   function cleanMk(m) { const o = { on: false, show: {} }; if (!m || typeof m !== 'object') return o; o.on = m.on === true;
@@ -294,7 +319,8 @@
     if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; });
     s.cells.forEach((c) => { if (!tfOk(c.k, c.tf)) c.tf = '1h'; });
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
-    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba', 'say']) if (typeof r[k] === 'boolean') s[k] = r[k];   // say: the price read out (round 19)
+    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba', 'say', 'asnd', 'lg', 'wm', 'inv']) if (typeof r[k] === 'boolean') s[k] = r[k];   // lg: the open / high / low / close readout, wm: the market's name behind the candles (15 Dec 2026)
+    if (Array.isArray(r.favTf)) s.favTf = [...new Set(r.favTf.filter((t) => TF[t]))].slice(0, 8);   // favourite timeframes   // say: the price read out (round 19)
     if (s.log && s.pct) s.pct = false;   // one price-scale mode
     if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.cmp] && c.cmp !== s.cells[i].k) s.cells[i].cmp = c.cmp; });   // a compare line
     if (TYPES.includes(r.type)) s.type = r.type;
@@ -313,7 +339,14 @@
   // and a switch between them (6 Dec 2026). gridH: the grid's height plus the switch's own when it shows.
   const PHONE_MAX = 2, STACK_MIN_H = 300;
   const phoneOne = (n, gridH) => n > 1 && gridH > 0 && gridH < Math.min(n, PHONE_MAX) * STACK_MIN_H;
-  const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState };
+  const noStream = (k) => CRYPTO.has(k) || NOSTREAM_X.has(k);
+  // a small line of the closes as an SVG path, for the stat cards (dashboard look); null with fewer than two numbers
+  function spark(vals, w = 120, h = 34, pad = 2) {
+    const v = (vals || []).filter(fin); if (v.length < 2) return null;
+    const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+    return v.map((y, i) => (i ? 'L' : 'M') + (pad + (w - 2 * pad) * i / (v.length - 1)).toFixed(1) + ' ' + (pad + (h - 2 * pad) * (1 - (y - lo) / r)).toFixed(1)).join('');
+  }
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

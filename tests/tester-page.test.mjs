@@ -1,0 +1,40 @@
+// node --test tests/tester-page.test.mjs: the strategy tester page (tester.html, /tester, 16 Dec 2026). Offline: the page's source, the
+// build and the route. Only the owner and the macro account see it; the engine and the saved list come from the shared files.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const page = rd('tester.html'), build = rd('scripts/build.sh'), vercel = JSON.parse(rd('vercel.json'));
+
+test('built and routed: scripts/build.sh copies the page to out/, and /tester rewrites to it', () => {
+  assert.match(build, /cp live\.html tester\.html out\//);
+  assert.ok(vercel.rewrites.some((r) => r.source === '/tester' && r.destination === '/tester.html'));
+});
+
+test('gated to the owner and the macro account; anyone else is told so, and nothing loads for them', () => {
+  assert.match(page, /u !== 'owner' && u !== 'macro'/);
+  assert.match(page, /This page is for the owner and the macro account/);
+  assert.match(page, /\$\('#app'\)\.hidden = false/);
+});
+
+test('uses the shared engine and the account store; no model names, no keys', () => {
+  assert.match(page, /<script src="\/assets\/cp-strategy\.js"><\/script>/);
+  assert.match(page, /fetch\('\/api\/tester'/);
+  assert.match(page, /fetch\('\/md\/bars\?/);
+  assert.doesNotMatch(page, /claude|haiku|sonnet|opus|api[_-]?key|token\s*[:=]/i);
+});
+
+test('every trade is shown with its reading and every number is said in words', () => {
+  assert.match(page, /t\.read \? ' · ' \+ esc\(t\.read\)/);
+  assert.match(page, /What the numbers can and cannot say/);
+  assert.match(page, /Long, short and all/);
+});
+
+test('the lab’s look (21 Dec 2026, the owner’s reference): tokens for light and dark, icon places with names, a gauge, no sticky shared header', () => {
+  assert.match(page, /<style id="lab-css">/); assert.match(page, /:root\[data-theme="dark"\] \{ --lab-bg:/); assert.match(page, /<body class="lab">/);
+  for (const n of ['Desk', 'Macro desk', 'Charts']) assert.match(page, new RegExp('aria-label="' + n + '"'), n);
+  assert.match(page, /<a href="\/tester" class="on" aria-current="page" title="Lab">/);
+  assert.match(page, /<header class="lab-top">/); assert.doesNotMatch(page, /<header class="mx-top"/);
+  assert.match(page, /function gauge\(p, label\)/); assert.match(page, /id="dlRep" type="button" title="Download the report \(HTML\)" aria-label="Download the report \(HTML\)"/);
+  assert.match(page, /var tx = function \(v\) \{/, 'a huge t reads "over 999"');
+});

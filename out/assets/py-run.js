@@ -1,0 +1,112 @@
+/* Run reviewed Python only. This same-origin Worker keeps the UI responsive;
+   it does not isolate scripts from the application's origin. */
+(function (root) {
+  'use strict';
+  var LIMIT = 15000, LOAD_LIMIT = 45000, MAX_CODE = 20000, MAX_BARS = 50000;
+  var MAX_QUEUE = 32, MAX_PENDING_BARS = 200000, MAX_PLOTS = 16, MAX_PLOT_VALUES = 200000;
+  var W = null, active = null, seq = 0, queue = [], pendingBars = 0;
+  // A freshly deployed loader must not pick up an older cached runtime.
+  var workerPath = '/assets/py-worker.js';
+  var scriptSource = root.document && root.document.currentScript && root.document.currentScript.src || '';
+  var stamp = /[?&]v=([0-9a-f]{10})(?:&|$)/.exec(scriptSource);
+  if (stamp) workerPath += '?v=' + stamp[1];
+  function discardWorker() {
+    var old = W; W = null;
+    if (old) { try { old.terminate(); } catch (x) {} }
+  }
+  function finish(error, data, reset) {
+    var p = active;
+    if (!p) return;
+    active = null; clearTimeout(p.t); pendingBars -= p.bars.length;
+    if (reset) discardWorker();
+    if (error) p.no(new Error(error)); else p.ok(data);
+    pump();
+  }
+  function cancel() {
+    var aborted = queue; queue = [];
+    if (active) { clearTimeout(active.t); aborted.unshift(active); active = null; }
+    pendingBars = 0; discardWorker();
+    aborted.forEach(function (p) { p.no(new Error('Python cancelled.')); });
+  }
+  function worker() {
+    if (W) return W;
+    var w = new Worker(workerPath, { type: 'module' }); W = w;
+    function fatal() {
+      if (W !== w) return;
+      if (active) finish('The Python worker stopped unexpectedly. Try again.', null, true);
+      else discardWorker();
+    }
+    w.onerror = fatal; w.onmessageerror = fatal;
+    w.onmessage = function (e) {
+      var d = e.data || {}, p = active;
+      if (W !== w || !p || d.id !== p.id) return;
+      if (d.ready) {
+        if (p.ready) return;
+        p.ready = true; clearTimeout(p.t);
+        p.t = setTimeout(function () {
+          if (active === p) finish('The script ran past 15 seconds and was stopped.', null, true);
+        }, LIMIT);
+        return;
+      }
+      if (d.ok && p.ready) {
+        try { finish(null, result(d, p)); }
+        catch (err) { finish(err.message, null, true); }
+      } else if (!d.ok && typeof d.error === 'string' && d.error) {
+        finish(d.error.slice(0, 400), null, !p.ready);
+      } else finish('The Python worker returned an invalid response.', null, true);
+    };
+    return w;
+  }
+  function pump() {
+    if (active || !queue.length) return;
+    var p = queue.shift(); active = p;
+    p.t = setTimeout(function () {
+      if (active === p) finish('The Python runtime did not become ready. Check the connection and try again.', null, true);
+    }, LOAD_LIMIT);
+    try { worker().postMessage({ id: p.id, code: p.code, bars: p.bars, mode: p.mode }); }
+    catch (x) { finish('The Python runtime could not start. Check the connection and try again.', null, true); }
+  }
+  function result(d, p) {
+    var n = p.bars.length;
+    if (p.mode === 'indicator') {
+      var plots = d.plots;
+      if (!Array.isArray(plots) || plots.length > MAX_PLOTS || plots.length * n > MAX_PLOT_VALUES)
+        throw new Error('The indicator returned too many plots or values.');
+      return { overlay: d.overlay !== false, plots: Array.from(plots, function (q) {
+        if (!q || !Array.isArray(q.values) || q.values.length !== n) throw new Error('Each plot needs one value per candle.');
+        if (Array.from(q.values).some(function (v) { return v !== null && !Number.isFinite(v); }))
+          throw new Error('Plot values must be finite numbers or null.');
+        return { title: typeof q.title === 'string' ? q.title.slice(0, 40) : 'Line', values: q.values,
+          hist: q.hist === true, color: typeof q.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(q.color) ? q.color : null };
+      }) };
+    }
+    if (!Array.isArray(d.values) || d.values.length !== n) throw new Error('signals must return one value per candle.');
+    if (Array.from(d.values).some(function (v) { return v !== -1 && v !== 0 && v !== 1; }))
+      throw new Error('Signals must be -1, 0 or 1.');
+    return d.values;
+  }
+  // Copy only candle primitives. Reject invalid shapes before loading Pyodide.
+  function candle(b) {
+    if (!b || !['time','open','high','low','close'].every(function (k) { return Number.isFinite(b[k]); }))
+      throw new Error('Python needs finite time, open, high, low and close for each candle.');
+    var c = { time: b.time, open: b.open, high: b.high, low: b.low, close: b.close };
+    if (Number.isFinite(b.volume)) c.volume = b.volume;
+    return c;
+  }
+  function run(code, bars, mode) {
+    if (typeof code !== 'string' || !code.trim()) return Promise.reject(new Error('Write the script first.'));
+    if (code.length > MAX_CODE) return Promise.reject(new Error('Python source exceeds 20,000 characters.'));
+    if (!Array.isArray(bars) || bars.length < 2) return Promise.reject(new Error('No candles to run the script on.'));
+    if (bars.length > MAX_BARS) return Promise.reject(new Error('Choose at most 50,000 candles for a Python run.'));
+    if (queue.length + (active ? 1 : 0) >= MAX_QUEUE || pendingBars + bars.length > MAX_PENDING_BARS)
+      return Promise.reject(new Error('The Python queue is full. Wait for a run to finish.'));
+    var snapshot;
+    try { snapshot = Array.from(bars, candle); } catch (err) { return Promise.reject(err); }
+    return new Promise(function (ok, no) {
+      pendingBars += snapshot.length;
+      queue.push({ id: ++seq, ok: ok, no: no, code: code, bars: snapshot, mode: mode === 'indicator' ? 'indicator' : 'signals' });
+      pump();
+    });
+  }
+  root.CPPY = { run: run, cancel: cancel, limit: LIMIT };
+})(window);

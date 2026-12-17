@@ -15,12 +15,12 @@
   const COLS = { draw: '--accent', up: '--buy', dn: '--sell', gold: '#d4a72c', ink: '--ink' };
   const KEY = (mk) => 'ms-dr-' + mk, MAGK = 'ms-dr-mag';
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
-  const toChart = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2']) if (fin(o[k])) o[k] += TZ; return o; };
-  const toUTC = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2']) if (fin(o[k])) o[k] -= TZ; return o; };
+  const toChart = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3']) if (fin(o[k])) o[k] += TZ; return o; };
+  const toUTC = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3']) if (fin(o[k])) o[k] -= TZ; return o; };
   const api = { COLS, toChart, toUTC };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
-  window.MSDraw = api; api.tool = (t, stay) => setTool(t || null, stay); api.state = () => ({ tool: TOOL, stay: STAY, draft: !!DRAFT, hint: (document.getElementById('ms-dhint') || {}).hidden === false ? document.getElementById('ms-dhint').textContent : '' }); api.undo = () => back(UNDO, REDO);
+  window.MSDraw = api; api.tool = (t, stay) => setTool(t || null, stay); api.state = () => ({ tool: TOOL, stay: STAY, draft: !!DRAFT, hint: (document.getElementById('ms-dhint') || {}).hidden === false ? document.getElementById('ms-dhint').textContent : '' }); api.undo = () => back(UNDO, REDO); api.parsePrice = (v) => parsePrice(v);
 
   const BT = () => window.BT;
   const CX = [];   // the registered charts
@@ -30,9 +30,10 @@
   // undo / redo (27 Nov 2026): every save keeps the market's previous saved drawings; memory only, 100 steps, cleared on a reload
   const SAVED = {}, UNDO = [], REDO = [];
   const savedOf = (mk) => (mk in SAVED ? SAVED[mk] : (SAVED[mk] = ls.get(KEY(mk)) || '[]'));
-  const save = (mk) => { const now = JSON.stringify(ST[mk] || []), prev = savedOf(mk); if (prev !== now) { UNDO.push([mk, prev]); if (UNDO.length > 100) UNDO.shift(); REDO.length = 0; } SAVED[mk] = now; ls.set(KEY(mk), now); if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
+  const save = (mk) => { const now = JSON.stringify(ST[mk] || []), prev = savedOf(mk); if (prev !== now) { UNDO.push([mk, prev]); if (UNDO.length > 100) UNDO.shift(); REDO.length = 0; } SAVED[mk] = now; ls.set(KEY(mk), now); udState(); if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
   function back(from, to) { const it = from.pop(); if (!it) { note(from === UNDO ? 'Nothing to undo.' : 'Nothing to redo.'); return false; } const [mk, s] = it; to.push([mk, savedOf(mk)]);
-    let a = []; try { a = JSON.parse(s); } catch (e) {} ST[mk] = BT() ? BT().drawNorm(a) : a; SAVED[mk] = s; ls.set(KEY(mk), s); SEL = null; HOV = null; GES = null; bar(); paintAll(); return true; }
+    let a = []; try { a = JSON.parse(s); } catch (e) {} ST[mk] = BT() ? BT().drawNorm(a) : a; SAVED[mk] = s; ls.set(KEY(mk), s); SEL = null; HOV = null; GES = null; bar(); paintAll(); udState(); return true; }
+  const udState = () => { const u = document.querySelector('#ms-dr-bar [data-ud]'), r = document.querySelector('#ms-dr-bar [data-rd]'); if (u) u.disabled = !UNDO.length; if (r) r.disabled = !REDO.length; };   // undo / redo as buttons (15 Dec 2026): a phone has no Ctrl+Z
   let HIDE = false;   // "Hide drawings" (27 Nov 2026): memory only, a new tool or a new drawing shows them again
   function setHide(on) { HIDE = !!on; if (HIDE) { SEL = null; HOV = null; } document.documentElement.toggleAttribute('data-dr-hidden', HIDE); const hb = document.querySelector('#ms-dr-bar [data-dh]'); if (hb) { hb.setAttribute('aria-pressed', String(HIDE)); hb.title = HIDE ? 'Show drawings (Alt+Shift+H)' : 'Hide all drawings (Alt+Shift+H)'; } bar(); paintAll(); note(HIDE ? 'Drawings hidden (Alt+Shift+H shows them).' : 'Drawings shown.'); }
   let SELC = null, TOOL = null, MAG = ls.get(MAGK) == null ? 1 : +(ls.get(MAGK) || 0) || 0,   /* the weak magnet is the default: a point lands on a candle's high, low, open or close when it is near one */
@@ -40,7 +41,8 @@
   // a see-through token (the soft look's rgba surfaces and lines) is flattened onto the page colour: a canvas needs a solid colour
   const auSolid = (function () { var R = /^rgba\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)[,\s\/]+([\d.]+)\s*\)$/; return function (v) { var m = R.exec(v || ''); if (!m || +m[4] >= 1 || +m[4] < 0.4) return v;   /* tints, grids and bands stay see-through */ var b = getComputedStyle(document.documentElement).getPropertyValue('--au-bg').trim(), h = /^#([0-9a-f]{6})$/i.exec(b), q = h ? [0, 2, 4].map(function (i) { return parseInt(h[1].substr(i, 2), 16); }) : (document.documentElement.getAttribute('data-theme') === 'light' ? [238, 240, 244] : [18, 19, 21]), a = +m[4]; return '#' + [1, 2, 3].map(function (i) { return ('0' + Math.round(+m[i] * a + q[i - 1] * (1 - a)).toString(16)).slice(-2); }).join(''); }; })();
   const css = (n) => auSolid(getComputedStyle(document.documentElement).getPropertyValue(n).trim());
-  const colOf = (d) => { const c = COLS[d.col || 'draw']; return c.startsWith('--') ? css(c) || '#2962ff' : c; };
+  const HEX = /^#[0-9a-f]{6}$/i;   // a colour of the member's own (15 Dec 2026, d.cc), beside the five named ones
+  const colOf = (d) => { if (HEX.test(d.cc || '')) return d.cc; const c = COLS[d.col || 'draw']; return c.startsWith('--') ? css(c) || '#2962ff' : c; };
   const mkOf = (cx) => cx.market();
   const view = (cx) => { const B = cx.bars() || []; return { bars: B, n: B.length, sec: cx.sec() }; };
   // the chart library places whole indexes only (a fractional one comes back as 0): a time inside a candle, or on a chart of another
@@ -51,6 +53,19 @@
   const Y = (cx, p) => { try { return cx.series.priceToCoordinate(p); } catch (e) { return null; } };
   const T = (cx, x) => { const v = view(cx), lg = x2l(cx, x); return lg == null ? null : BT().tfTimeAt(v.bars, v.n, v.sec, lg); };
   const P = (cx, y) => { try { return cx.series.coordinateToPrice(y); } catch (e) { return null; } };
+  // Shift while placing the second point (TradingView's rule): a line goes level, upright or at 45 degrees from its first point,
+  // a box or an ellipse becomes a square / circle. Works in screen pixels, then goes back to time and price.
+  const SQ = { r: 1, o: 1 };
+  const P3 = (t) => t === 'pf' || t === 'tri';   // the three-point drawings: placed in three clicks
+  function aligned(cx, d, a, ev) {
+    if (!ev || !ev.shiftKey || !d || d.t1 == null || d.p1 == null) return a;
+    const x1 = X(cx, d.t1 + cx.TZ), y1 = Y(cx, d.p1); if (x1 == null || y1 == null) return a;
+    let dx = a.x - x1, dy = a.y - y1; const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (SQ[d.type]) { const m = Math.max(ax, ay); dx = (dx < 0 ? -1 : 1) * m; dy = (dy < 0 ? -1 : 1) * m; }
+    else if (ay < ax * 0.4142) dy = 0; else if (ax < ay * 0.4142) dx = 0; else { const m = (ax + ay) / 2; dx = (dx < 0 ? -1 : 1) * m; dy = (dy < 0 ? -1 : 1) * m; }
+    const t = T(cx, x1 + dx), p = P(cx, y1 + dy); if (t == null || p == null) return a;
+    return { x: x1 + dx, y: y1 + dy, t, p };
+  }
   const size = (cx) => { const ts = cx.chart.timeScale(); let th = 26; try { th = ts.height(); } catch (e) {} let H = Math.max(0, cx.el.clientHeight - th); if (cx.paneH) { try { const p = cx.paneH(); if (p > 0) H = Math.min(H, p); } catch (e) {} } return { W: ts.width(), H }; };
   const geo = (cx, d) => { const { W, H } = size(cx); return BT().drawGeom(toChart(d, cx.TZ), (t) => X(cx, t), (p) => Y(cx, p), W, H); };
   const barAt = (cx, t) => { const v = view(cx); return BT().closedBarAt(v.bars, v.n, v.sec, t, Infinity); };
@@ -64,12 +79,23 @@
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); if (!cx.visible()) return;
     const mk = mkOf(cx), L = load(mk), { W, H } = size(cx); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
     const list = HIDE ? [] : L.map((d, i) => [d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
-    for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = SEL && SEL.mk === mk && SEL.i === i, hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d);
+    for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = SEL && SEL.mk === mk && SEL.i === i, hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d), fcol = HEX.test(d.fc || '') ? d.fc : col;
       x.strokeStyle = col; x.lineWidth = (d.w || 1) + (hov && !sel ? 0.5 : 0); x.setLineDash(d.ls === 'dash' ? [6, 4] : []);
       if (g.type === 'c') { const ex = g.xe != null ? g.xe : g.x2, ey = g.ye != null ? g.ye : g.y2, eyo = g.yeo != null ? g.yeo : g.y2o;
-        x.fillStyle = col + '18'; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.lineTo(ex, eyo); x.lineTo(g.x1, g.y1o); x.closePath(); x.fill();
+        x.fillStyle = fcol + '18'; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.lineTo(ex, eyo); x.lineTo(g.x1, g.y1o); x.closePath(); x.fill();
         x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.moveTo(g.x1, g.y1o); x.lineTo(ex, eyo); x.stroke();
         x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, (g.y1 + g.y1o) / 2); x.lineTo(ex, (ey + eyo) / 2); x.stroke(); }
+      else if (g.type === 'lp' || g.type === 'sp') { const buy = css('--buy') || '#26a269', sell = css('--sell') || '#c01c28', lx = Math.min(g.x1, g.x2), pw = Math.abs(g.x2 - g.x1), tp = d.p2 - d.p1, rk = d.p1 - d.sl, rr = rk !== 0 ? Math.abs(tp / rk) : 0, bad = rk * tp <= 0;   /* a long has its stop below the entry and its target above (a short the reverse) */
+        x.setLineDash([]); x.globalAlpha = 0.16; x.fillStyle = buy; x.fillRect(lx, Math.min(g.y1, g.yt), pw, Math.abs(g.yt - g.y1)); x.fillStyle = sell; x.fillRect(lx, Math.min(g.y1, g.ys), pw, Math.abs(g.ys - g.y1)); x.globalAlpha = 1;
+        x.lineWidth = 1; x.strokeStyle = buy; x.beginPath(); x.moveTo(lx, g.yt); x.lineTo(lx + pw, g.yt); x.stroke(); x.strokeStyle = sell; x.beginPath(); x.moveTo(lx, g.ys); x.lineTo(lx + pw, g.ys); x.stroke();
+        x.strokeStyle = col; x.lineWidth = (d.w || 1) + 0.5; x.setLineDash(d.ls === 'dash' ? [6, 4] : []); x.beginPath(); x.moveTo(lx, g.y1); x.lineTo(lx + pw, g.y1); x.stroke(); x.setLineDash([]);
+        const pc = (v) => (d.p1 ? (v - d.p1) / d.p1 * 100 : 0), sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : ''), pill = (s, px, py, c) => { x.font = '600 12px Inter, system-ui, sans-serif'; const w = x.measureText(s).width + 10; x.fillStyle = c; x.fillRect(px, py - 9, w, 18); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(s, px + 5, py); x.textBaseline = 'alphabetic'; };
+        const mx = lx + 6, ty = g.yt + (g.yt < g.y1 ? 12 : -12), sy = g.ys + (g.ys < g.y1 ? 12 : -12);
+        pill(`Target ${cx.fmt(d.p2)} · ${sgn(tp)}${Math.abs(pc(d.p2)).toFixed(2)}%`, mx, ty, buy); pill(`Stop ${cx.fmt(d.sl)} · ${sgn(-rk)}${Math.abs(pc(d.sl)).toFixed(2)}%`, mx, sy, sell);
+        // the size the stop allows (15 Dec 2026): what is risked (the account's share) over the stop distance, in the market's own units; shown, never sent anywhere
+        { const acc = d.acc > 0 ? d.acc : 10000, rsh = d.rp > 0 ? d.rp : 1, amt = acc * rsh / 100, sz = !bad && rk !== 0 ? amt / Math.abs(rk) : 0;
+          if (sz > 0) { const money = '$' + Math.round(amt).toLocaleString('en-US'), nums = sz >= 100 ? Math.round(sz).toLocaleString('en-US') : sz >= 1 ? sz.toFixed(2) : sz.toFixed(4); pill(`Risk ${money} (${rsh}%) · size ${nums} units`, mx, g.y1 + (g.yt < g.y1 ? -36 : 36), col); } }
+        pill(bad ? 'Check the stop and target sides' : `${d.type === 'lp' ? 'Long' : 'Short'} · reward ${rr.toFixed(2)} : risk 1`, mx, g.y1 + (g.yt < g.y1 ? -14 : 14), bad ? sell : col); }
       else if (g.type === 'm') { const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1), up = d.p2 >= d.p1, mc = css(up ? '--buy' : '--sell') || col;
         x.fillStyle = mc + '22'; x.fillRect(rx, ry, rw, rh); x.strokeStyle = mc; x.lineWidth = 1; x.beginPath(); x.moveTo(g.x2, g.y1); x.lineTo(g.x2, g.y2); x.moveTo(g.x1, g.y2); x.lineTo(g.x2, g.y2); x.stroke();
         const v = view(cx), dd = toChart(d, cx.TZ), nb = BT().barsBetween(v.bars, v.n, v.sec, dd.t1, dd.t2), span = Math.abs(d.t2 - d.t1), dur = span >= 86400 ? `${(span / 86400).toFixed(1)} d` : span >= 3600 ? `${Math.floor(span / 3600)} h ${Math.round(span % 3600 / 60)} m` : `${Math.round(span / 60)} m`;
@@ -88,13 +114,23 @@
       else if (g.type === 'x') { x.setLineDash([]); x.font = `600 ${g.fs}px Inter, system-ui, sans-serif`; x.fillStyle = col; x.textBaseline = 'alphabetic'; x.fillText(d.text, g.x1 + 4, g.y1 - 5);
         if (sel || hov) { x.lineWidth = 1; x.strokeRect(g.x1 + 0.5, g.y2 + 0.5, g.x2 - g.x1, g.y1 - g.y2); } }
       else if (g.type === 'f') { const lw = x.lineWidth; x.font = '600 12px Inter, system-ui, sans-serif';
-        for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = k % 2 ? 0.07 : 0.12; x.fillStyle = col; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
+        for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = k % 2 ? 0.07 : 0.12; x.fillStyle = fcol; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
         x.globalAlpha = 1; for (const [r, yy] of g.lv) { x.lineWidth = lw; x.beginPath(); x.moveTo(g.fx1, yy); x.lineTo(g.fx2, yy); x.stroke();
-          const pr = d.p2 + (d.p1 - d.p2) * r, lab = `${r === 0 || r === 1 ? r : r.toFixed(3).replace(/0+$/, '')} (${cx.fmt(pr)})`; x.fillStyle = col; x.fillText(lab, g.fx1 + 4, yy - 4); }
+          const pr = d.p2 + (d.p1 - d.p2) * r, lab = `${String(parseFloat(r.toFixed(3)))} (${cx.fmt(pr)})`; x.fillStyle = col; x.fillText(lab, g.fx1 + 4, yy - 4); }
         x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); }
       else if (g.type === 'a') { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); const an = Math.atan2(g.y2 - g.y1, g.x2 - g.x1), hl = 10 + (d.w || 1) * 2;
         x.setLineDash([]); x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 - hl * Math.cos(an - 0.45), g.y2 - hl * Math.sin(an - 0.45)); x.lineTo(g.x2 - hl * Math.cos(an + 0.45), g.y2 - hl * Math.sin(an + 0.45)); x.closePath(); x.fillStyle = col; x.fill(); }
-      else if (g.type === 'r') { x.fillStyle = col + '22'; const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillRect(rx, ry, rw, rh); x.strokeRect(rx, ry, rw, rh); }
+      else if (g.type === 'cl') { x.beginPath(); x.moveTo(0, g.y1); x.lineTo(W, g.y1); x.moveTo(g.x1, 0); x.lineTo(g.x1, H); x.stroke(); x.beginPath(); x.arc(g.x1, g.y1, 3, 0, Math.PI * 2); x.fillStyle = col; x.fill(); }
+      else if (g.type === 'tri') { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.lineTo(g.x3, g.y3); x.closePath(); x.save(); x.globalAlpha = 0.14; x.fillStyle = fcol; x.fill(); x.restore(); x.stroke(); }
+      else if (g.type === 'pf') { const mx = (g.x2 + g.x3) / 2, my = (g.y2 + g.y3) / 2, dx = mx - g.x1, dy = my - g.y1, k = Math.max(W, 1200) / (Math.hypot(dx, dy) || 1);
+        x.save(); x.globalAlpha = 0.09; x.fillStyle = fcol; x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 + dx * k, g.y2 + dy * k); x.lineTo(g.x3 + dx * k, g.y3 + dy * k); x.lineTo(g.x3, g.y3); x.closePath(); x.fill(); x.restore();
+        const ray = (px, py) => { x.beginPath(); x.moveTo(px, py); x.lineTo(px + dx * k, py + dy * k); x.stroke(); };
+        x.lineWidth = (d.w || 1) + 0.5; ray(g.x1, g.y1); x.lineWidth = d.w || 1; ray(g.x2, g.y2); ray(g.x3, g.y3);
+        x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x3, g.y3); x.stroke(); }
+      else if (g.type === 'pl') { const lab = cx.fmt(d.p1); x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(lab).width + 12; x.setLineDash([]); x.fillStyle = col; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x1 + 6, g.y1 - 6); x.lineTo(g.x1 + 6, g.y1 - 10); x.lineTo(g.x1 + 6 + tw, g.y1 - 10); x.lineTo(g.x1 + 6 + tw, g.y1 - 28); x.lineTo(g.x1 + 6, g.y1 - 28); x.lineTo(g.x1 + 6, g.y1 - 14); x.closePath(); x.fill();
+        x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(lab, g.x1 + 12, g.y1 - 19); x.textBaseline = 'alphabetic'; }
+      else if (g.type === 'o') { const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillStyle = fcol + '22'; x.beginPath(); x.ellipse(rx + rw / 2, ry + rh / 2, Math.max(1, rw / 2), Math.max(1, rh / 2), 0, 0, Math.PI * 2); x.fill(); x.stroke(); }
+      else if (g.type === 'r') { x.fillStyle = fcol + '22'; const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillRect(rx, ry, rw, rh); x.strokeRect(rx, ry, rw, rh); }
       else { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.xe != null ? g.xe : g.x2, g.ye != null ? g.ye : g.y2); x.stroke(); }
       x.setLineDash([]);
       if (d.type === 'h' || d.type === 'hr') { const lab = cx.fmt(d.type === 'h' ? d.price : d.p1); x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(lab).width + 10; x.fillStyle = col; x.fillRect(W - tw - 2, g.y1 - 9, tw, 18); x.fillStyle = '#fff'; x.fillText(lab, W - tw + 3, g.y1 + 4); }
@@ -111,7 +147,7 @@
   // repaint when a chart's scales move (scroll, zoom, a new candle that rescales, a resize): a cheap key per chart each frame
   (function watch() { for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } let k = ''; try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
         k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length].join('|'); } catch (e) {}
-      if (k !== cx.k) { cx.k = k; paint(cx); } } requestAnimationFrame(watch); })();
+      if (k !== cx.k) { cx.k = k; paint(cx); favs(); } } requestAnimationFrame(watch); })();
 
   // ---- what is under the pointer ----
   function hitAt(cx, xp, yp) { const mk = mkOf(cx), L = load(mk), touch = matchMedia('(pointer: coarse)').matches, hT = touch ? 22 : 9, tol = touch ? 12 : 8;
@@ -123,6 +159,11 @@
     if (TOOL === 'hr') return commit(mk, { type: 'hr', t1: a.t - cx.TZ, p1: a.p }); if (TOOL === 'v') return commit(mk, { type: 'v', t1: a.t - cx.TZ });
     if (TOOL === 'w') return commit(mk, { type: 'w', t1: a.t - cx.TZ, p1: a.p });
     if (TOOL === 'b') { const hw = atrOf(cx); if (!(hw > 0)) { note('Not enough candles for an ATR yet.'); return; } return commit(mk, { type: 'b', price: a.p, hw }); }
+    if (TOOL === 'lp' || TOOL === 'sp') { const at = atrOf(cx); if (!(at > 0)) { note('Not enough candles for an ATR yet.'); return; } const sg = TOOL === 'lp' ? 1 : -1;
+      return commit(mk, { type: TOOL, t1: a.t - cx.TZ, p1: a.p, t2: a.t - cx.TZ + 24 * (cx.sec() || 3600), p2: a.p + sg * 2 * at, sl: a.p - sg * at }); }
+    if (TOOL === 'pl') return commit(mk, { type: 'pl', t1: a.t - cx.TZ, p1: a.p });
+    if (TOOL === 'cl') return commit(mk, { type: 'cl', t1: a.t - cx.TZ, p1: a.p });
+    if (P3(TOOL)) { const t = a.t - cx.TZ; DRAFT = { mk, d: { type: TOOL, t1: t, p1: a.p, t2: t, p2: a.p, t3: t, p3: a.p }, cx, stage: 1 }; hint(); return; }
     if (TOOL === 'x') { const t1 = a.t - cx.TZ, p1 = a.p, st = STAY; setTool(null); STAY = st; askText('').then((s) => { if (s) commit(mk, { type: 'x', t1, p1, text: s }); }); return; }
     DRAFT = { mk, d: { type: TOOL, t1: a.t - cx.TZ, p1: a.p, t2: a.t - cx.TZ, p2: a.p }, cx }; hint(); }
   // ATR(14) of the chart's closed candles (Wilder): the ATR band's half width, and the parallel channel's first width
@@ -131,25 +172,28 @@
   async function askText(v) { const s = window.msAsk ? await window.msAsk('Text on the chart', v, { title: v ? 'Edit text' : 'Add text', ok: v ? 'Save' : 'Add', max: 120 }) : prompt('Text on the chart', v);
     return s == null ? null : BT().drawNorm([{ type: 'x', t1: 0, p1: 0, text: s }]).map((o) => o.text)[0] || null; }
   function commit(mk, d) { if (d.type === 'c' && !d.off) { const cx = LASTCX, w2 = cx && atrOf(cx); d.off = w2 > 0 ? -2 * w2 : -(Math.abs(d.p2 - d.p1) || 1) / 2; }
-    const L = load(mk), at = Math.floor(Date.now() / 1000); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
+    const L = load(mk), at = Math.floor(Date.now() / 1000); applySty(d); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
   function lock(cx, on) { try { cx.chart.applyOptions({ handleScroll: !on, handleScale: !on }); } catch (e) {} }
-  let LASTCX = null;
-  function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || ev.shiftKey || !cx.visible()) return; const a = pt(cx, ev); if (a.t == null || a.p == null) return;
-    if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { DRAFT.d.t2 = a.t - cx.TZ; DRAFT.d.p2 = a.p; return commit(DRAFT.mk, DRAFT.d); }
-      place(cx, a); if (DRAFT) { GES = { cx, kind: 'draft', x0: a.x, y0: a.y }; lock(cx, true); } return; }
+  let LASTCX = null, CLIP = null;
+  function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
+    if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { const dd = DRAFT.d; if (!P3(dd.type)) a = aligned(cx, dd, a, ev);
+        if (P3(dd.type) && DRAFT.stage === 1) { dd.t2 = dd.t3 = a.t - cx.TZ; dd.p2 = dd.p3 = a.p; DRAFT.stage = 2; hint(); return; }
+        if (P3(dd.type)) { dd.t3 = a.t - cx.TZ; dd.p3 = a.p; return commit(DRAFT.mk, dd); }
+        dd.t2 = a.t - cx.TZ; dd.p2 = a.p; return commit(DRAFT.mk, dd); }
+      place(cx, a); if (DRAFT && !P3(DRAFT.d.type)) { GES = { cx, kind: 'draft', x0: a.x, y0: a.y }; lock(cx, true); } return; }
     const h = hitAt(cx, a.x, a.y); if (!h) { if (SEL) { SEL = null; bar(); paintAll(); } return; }
     ev.preventDefault(); ev.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); const d = load(h.mk)[h.i];
     if (!d.lock) { GES = { cx, kind: h.part === 'body' ? 'move' : 'size', part: h.part, d0: { ...d }, a }; lock(cx, true); } paintAll(); }
   function move(cx, ev) { if (!BT()) return;
     // a mouse that comes back with no button down let go somewhere else (outside the window: no pointerup reaches the page)
     if (GES && ev.pointerType === 'mouse' && ev.buttons === 0) up(GES.cx);
-    const a = pt(cx, ev);
-    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { DRAFT.d.t2 = a.t - cx.TZ; DRAFT.d.p2 = a.p; } paint(cx); return; }
+    let a = pt(cx, ev);
+    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if (!P3(dd.type)) a = aligned(cx, dd, a, ev); if (P3(dd.type)) { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
       if (GES.kind === 'size') L[i] = BT().drawResize(GES.d0, GES.part, a.t - cx.TZ, a.p);
       else { const dx = a.x - GES.a.x, dy = a.y - GES.a.y, d0 = toChart(GES.d0, cx.TZ);
         const fT = (t) => { const xx = X(cx, t); const r = xx == null ? null : T(cx, xx + dx); return r == null ? t : r; }, fP = (p) => { const yy = Y(cx, p), r = yy == null ? null : P(cx, yy + dy); return r == null ? p : r; };
-        let m = BT().drawMove(d0, fT, fP); if (MAG && fin(m.t1)) { const k = fin(m.p1) ? 'p1' : 'price', sp = fin(m[k]) ? snap(cx, m.t1, m[k]) : null; if (sp != null && fin(m[k])) { const dp = sp - m[k]; for (const kk of ['p1', 'p2', 'price']) if (fin(m[kk])) m[kk] += dp; } }
+        let m = BT().drawMove(d0, fT, fP); if (MAG && fin(m.t1)) { const k = fin(m.p1) ? 'p1' : 'price', sp = fin(m[k]) ? snap(cx, m.t1, m[k]) : null; if (sp != null && fin(m[k])) { const dp = sp - m[k]; for (const kk of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(m[kk])) m[kk] += dp; } }
         L[i] = toUTC(m, cx.TZ); }
       L[i].editedAt = Math.floor(Date.now() / 1000); paintAll(); return; }
     const h = hitAt(cx, a.x, a.y), was = HOV ? HOV.mk + ':' + HOV.i : ''; HOV = h ? { mk: h.mk, i: h.i } : null; cx.el.dataset.dcur = h ? (load(h.mk)[h.i].lock ? 'lock' : h.part === 'body' ? 'move' : 'size') : '';
@@ -159,37 +203,57 @@
     save(mkOf(cx)); bar(); }
 
   // ---- the strip of tools (in the charts toolbar) and the style bar ----
-  const ICON = { '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
+  const ICON = { '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
     f: '<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>', a: '<path d="M5 19L18 6"/><path d="M11 6h7v7"/>', x: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
     c: '<path d="M3 15L15 5M9 19L21 9"/>', m: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 8v8M9 13l3 3 3-3"/>', w: '<path d="M4 18c4-1 5-8 9-9s5 3 7 1"/><circle cx="4" cy="18" r="1.8"/>',
-    p: '<path d="M4 18L11 9M11 9l7 4" /><path d="M14 5h6M14 9h6" stroke-dasharray="2 2"/>', b: '<path d="M3 12h18"/><path d="M3 7h18M3 17h18" stroke-dasharray="3 3"/>' };
-  const NAME = { '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', r: 'Box (Alt+R)', f: 'Fibonacci retracement (Alt+F)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', c: 'Parallel channel (Alt+C)', m: 'Price and date range (Alt+G)', w: 'Anchored VWAP (Alt+W)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', b: 'ATR band: the typical move around a price (Alt+B)' };
+    p: '<path d="M4 18L11 9M11 9l7 4" /><path d="M14 5h6M14 9h6" stroke-dasharray="2 2"/>', b: '<path d="M3 12h18"/><path d="M3 7h18M3 17h18" stroke-dasharray="3 3"/>',
+    pf: '<path d="M4 18L20 6M4 10l16-6M10 20L20 12" /><circle cx="4" cy="18" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="20" r="1.4"/>', pl: '<path d="M5 19l4-4h10V5H9v6" /><path d="M9 15l-4 4"/>', cl: '<path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="1.6"/>', tri: '<path d="M5 18L12 5l7 13z"/><circle cx="5" cy="18" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="19" cy="18" r="1.4"/>',
+    lp: '<rect x="4" y="4" width="16" height="8" rx="1" opacity=".5"/><rect x="4" y="12" width="16" height="6" rx="1"/>', sp: '<rect x="4" y="6" width="16" height="6" rx="1"/><rect x="4" y="12" width="16" height="8" rx="1" opacity=".5"/>' };
+  // the rail's order is its grouping (15 Dec 2026): cursor | lines | shapes | fibonacci, pitchfork, channel, measured move | notes | measuring | positions
+  const NAME = { '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   function strip() { const host = document.getElementById('ms-dr-bar'); if (!host || host.dataset.done) return; host.dataset.done = '1';
     host.innerHTML = Object.keys(NAME).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
       + `<button type="button" data-dl title="Drawings list (Alt+L)" aria-label="Drawings list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>`
-      + `<button type="button" data-dh aria-pressed="false" title="Hide all drawings (Alt+Shift+H)" aria-label="Hide all drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="dh-x" d="M4 4l16 16"/></svg></button>`;
-    host.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-mag')) { setMag((MAG + 1) % 3); return; } if (b.hasAttribute('data-dl')) { if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } if (b.hasAttribute('data-dh')) { setHide(!HIDE); return; } const t = b.dataset.dt; setTool(t && TOOL !== t ? t : null); });
+      + `<button type="button" data-dh aria-pressed="false" title="Hide all drawings (Alt+Shift+H)" aria-label="Hide all drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="dh-x" d="M4 4l16 16"/></svg></button>`
+      + `<button type="button" data-ud title="Undo the last drawing change (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>`
+      + `<button type="button" data-rd title="Redo (Ctrl+Y)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>`;
+    host.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.held) { delete b.dataset.held; return; } if (b.hasAttribute('data-mag')) { setMag((MAG + 1) % 3); return; } if (b.hasAttribute('data-dl')) { if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } if (b.hasAttribute('data-dh')) { setHide(!HIDE); return; } if (b.hasAttribute('data-ud')) { back(UNDO, REDO); return; } if (b.hasAttribute('data-rd')) { back(REDO, UNDO); return; } const t = b.dataset.dt; setTool(t && TOOL !== t ? t : null); });
     host.addEventListener('dblclick', (e) => { const b = e.target.closest('button[data-dt]'); if (b && b.dataset.dt) setTool(b.dataset.dt, true); });
-    setMag(MAG); setTool(null); }
+    host.addEventListener('contextmenu', (e) => { const b = e.target.closest('button[data-dt]'); if (b && b.dataset.dt) { e.preventDefault(); toggleFav(b.dataset.dt); } });
+    let lp = null; host.addEventListener('pointerdown', (e) => { const b = e.target.closest('button[data-dt]'); if (!b || !b.dataset.dt || e.pointerType === 'mouse') return; lp = setTimeout(() => { lp = null; b.dataset.held = '1'; toggleFav(b.dataset.dt); }, 650); });
+    const lpx = () => { if (lp) { clearTimeout(lp); lp = null; } }; host.addEventListener('pointerup', lpx); host.addEventListener('pointercancel', lpx); host.addEventListener('pointerleave', lpx);
+    setMag(MAG); setTool(null); favMark(); udState(); }
   function setTool(t, stay) { if (t && HIDE) setHide(false); TOOL = t || null; STAY = !!(TOOL && stay); DRAFT = null; if (TOOL) SEL = null; document.documentElement.toggleAttribute('data-drawing', !!TOOL);
     document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => { b.setAttribute('aria-pressed', String((b.dataset.dt || null) === TOOL)); b.toggleAttribute('data-stay', STAY && b.dataset.dt === TOOL); });
-    CX.forEach((cx) => { cx.ring = null; }); bar(); paintAll(); hint(); }
+    CX.forEach((cx) => { cx.ring = null; }); bar(); paintAll(); hint(); favs(); }
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
-  const STEPS = { t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
-    c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'] };
+  const STEPS = { t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
+    c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
-  function hintText() { const st = STEPS[TOOL] || [''], two = st.length > 1, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
-    return DRAFT ? `${v} ${st[1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
+  function hintText() { const st = STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
+    return DRAFT ? `${v} ${st[DRAFT.stage === 2 && st[2] ? 2 : 1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
   function hint() { let el = document.getElementById('ms-dhint'); if (!TOOL) { HINTCX = null; if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-dhint'; el.className = 'ms-dhint'; el.setAttribute('role', 'status'); el.innerHTML = '<b></b><span></span><button type="button" data-k aria-pressed="false" title="Keep this tool on after each drawing">Keep on</button><button type="button" data-x title="Stop drawing (Esc)">Cancel</button>';
       el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) setTool(null); else { STAY = !STAY; setTool(TOOL, STAY); } }); }
     const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
     const cx = (DRAFT && DRAFT.cx) || (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); HINTCX = cx || null; if (!cx) { el.hidden = true; return; }
     el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY)); el.hidden = false;
-    const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 260; el.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(innerWidth <= 640 ? Math.max(8, r.bottom - (el.offsetHeight || 48) - 40) : Math.max(8, r.top + 8))}px)`; }   /* a phone: at the foot of the chart, clear of the price legend */
+    const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 260, h = el.offsetHeight || 48;
+    const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2));
+    let y = innerWidth <= 640 ? Math.max(8, r.bottom - h - 40) : Math.max(8, r.top + 8);
+    // Keep the drawing instruction from obscuring the favourite buttons, including after a drag.
+    const fav = document.body.classList.contains('cp') && document.getElementById('ms-favbar');
+    if (fav && !fav.hidden) {
+      const f = fav.getBoundingClientRect();
+      if (x < f.right && x + w > f.left && y < f.bottom + 8 && y + h > f.top - 8) {
+        if (f.top - h - 8 >= 8) y = f.top - h - 8;
+        else if (f.bottom + h + 8 <= innerHeight) y = f.bottom + 8;
+      }
+    }
+    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; }
   addEventListener('resize', () => { if (TOOL) hint(); });
   function setMag(m) { MAG = m; ls.set(MAGK, String(m)); const b = document.querySelector('#ms-dr-bar [data-mag]'); if (!b) return; const w = ['off', 'weak', 'strong'][m];
     b.setAttribute('aria-pressed', String(m > 0)); b.title = `Magnet: ${w} (Alt+M)`; b.querySelector('small').textContent = m ? (m === 1 ? 'W' : 'S') : ''; }
@@ -199,34 +263,266 @@
   const fsHost = () => document.fullscreenElement || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const FILLT = { r: 1, o: 1, f: 1, c: 1, pf: 1, tri: 1 };   // the drawings that have a fill of their own colour (d.fc)
+  // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
+  // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
+  const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
+  const styOf = (d) => { const o = {}; if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
+  const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); ls.set(STYK, JSON.stringify(STY)); };
+  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
+  // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
+  // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
+  const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
+  const favMark = () => { document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => { const k = b.dataset.dt, on = !!k && FAV.includes(k); b.toggleAttribute('data-fav', on); const nm = NAME[k] || ''; b.title = k ? nm + (on ? ' · favourite (right-click removes)' : ' · right-click to favourite') : nm; }); };
+
+  // Charts Pro keeps a compact cursor at rest. Hover reveals the tray on desktop; the same
+  // labelled button is an explicit toggle for keyboard and touch. The shared Desk stays unchanged.
+  const favCursor = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M6 3v15l4-4 3 6 2-1-3-6 6-1Z"/></svg>';
+  function favMotion(el) {
+    const cursor = () => el.querySelector('[data-fav-cursor]');
+    const tray = () => el.querySelector('.fav-tray');
+    const selected = () => tray().querySelector('[aria-pressed="true"]') || cursor();
+    const glide = (button = selected()) => {
+      const l = el.getBoundingClientRect(), r = button.getBoundingClientRect();
+      // Scrollable rows on small screens can hide the active drawing tool; keep the bubble inside.
+      const b = r.left < l.left || r.right > l.right ? cursor().getBoundingClientRect() : r;
+      el.style.setProperty('--fav-x', Math.round(b.left - l.left - el.clientLeft) + 'px');
+      el.style.setProperty('--fav-y', Math.round(b.top - l.top - el.clientTop) + 'px');
+      el.style.setProperty('--fav-w', Math.round(b.width) + 'px');
+      el.style.setProperty('--fav-h', Math.round(b.height) + 'px');
+      el.classList.add('has-glide');
+    };
+    let hover = false, pinned = false, dismissed = false, dragging = false;
+    const sync = (focus = document.activeElement) => {
+      const row = tray(), toggle = cursor();
+      const open = pinned || dragging || (!dismissed && (hover || row.contains(focus)));
+      el.classList.toggle('fav-open', open);
+      row.inert = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      const focused = open && row.contains(focus) && focus.matches('button[data-dt]:focus-visible') ? focus : null;
+      glide(open ? focused || (hover && row.querySelector('button[data-dt]:hover')) || selected() : toggle);
+    };
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { hover = true; dismissed = false; sync(); } });
+    el.addEventListener('pointerover', (e) => {
+      const b = e.target.closest('button[data-dt], [data-fav-cursor]');
+      if (e.pointerType !== 'touch' && b && el.classList.contains('fav-open')) glide(b);
+    });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { hover = false; dismissed = false; sync(); } });
+    el.addEventListener('focusin', (e) => sync(e.target));
+    el.addEventListener('focusout', (e) => sync(e.relatedTarget));
+    // The rail binds pointer capture in the document's capture phase; leaving its bounds must
+    // not collapse the tray during that gesture.
+    el.addEventListener('fav-drag', (e) => { dragging = e.detail; sync(); });
+    el.addEventListener('scroll', () => sync(), true);
+    const close = () => {
+      pinned = false; dismissed = true;
+      if (tray().contains(document.activeElement)) cursor().focus({ preventScroll: true });
+      sync();
+    };
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && el.classList.contains('fav-open')) { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    el.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-fav-cursor]')) return;
+      if (pinned || (hover && el.classList.contains('fav-open') && e.detail)) close();
+      else { pinned = true; dismissed = false; sync(); }
+    });
+    document.addEventListener('pointerdown', (e) => { if (pinned && !el.contains(e.target)) close(); }, true);
+    return sync;
+  }
+  function favs() { let el = document.getElementById('ms-favbar');
+    if (!FAV.length) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'ms-favbar'; el.className = 'ms-favbar'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Favourite drawing tools'); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('click', (e) => { const b = e.target.closest('button[data-dt]'); if (b) setTool(TOOL === b.dataset.dt ? null : b.dataset.dt); }); }
+    const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
+    const cp = document.body.classList.contains('cp'), signature = JSON.stringify(FAV);
+    if (!cp || el.dataset.signature !== signature) {
+      el.dataset.signature = signature;
+      const tools = `<span class="grip" data-fgrip role="button" tabindex="0" title="Drag to move your favourite tools (double-click: back to the foot of the chart)" aria-label="Move the favourite tools: drag, or use the arrow keys">⋮⋮</span>` + FAV.map((k) => `<button type="button" data-dt="${k}" aria-pressed="${TOOL === k}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('');
+      el.innerHTML = cp ? '<span class="fav-glide" aria-hidden="true"></span><button type="button" data-fav-cursor aria-label="Favourite tools" aria-expanded="false" aria-controls="ms-fav-tray" title="Show or hide favourite tools">' + favCursor + '</button><div class="fav-tray" id="ms-fav-tray" inert>' + tools + '</div>' : tools;
+      if (cp && !el.favMotion) el.favMotion = favMotion(el);
+    }
+    el.querySelectorAll('button[data-dt]').forEach(b => b.setAttribute('aria-pressed', String(TOOL === b.dataset.dt)));
+    const cx = (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); if (!cx || HIDE) { el.hidden = true; return; }
+    el.hidden = false;
+    // Centre the full tray once and keep its cursor anchored as the pill opens/closes.
+    const tray = cp && el.querySelector('.fav-tray'), cursor = cp && el.querySelector('[data-fav-cursor]');
+    if (cp) {
+      el.style.setProperty('--fav-tray-w', tray.scrollWidth + 'px');
+      el.favMotion();
+    }
+    const r = cx.el.getBoundingClientRect(), h = el.offsetHeight || 40;
+    const w = cp ? Math.min(innerWidth - 16, cursor.offsetWidth + tray.scrollWidth + 10) : el.offsetWidth || 120;
+    let fx = r.left + (r.width - w) / 2, fy = r.bottom - h - 44; if (FPOS) { fx = r.left + FPOS.px; fy = r.top + FPOS.py; }
+    fx = Math.max(8, Math.min(innerWidth - w - 8, fx)); fy = Math.max(8, Math.min(innerHeight - h - 8, fy)); el.style.transform = `translate(${Math.round(fx)}px, ${Math.round(fy)}px)`; el.dataset.x = Math.round(fx); el.dataset.y = Math.round(fy); }
+  // the favourites bar can be dragged by its handle (15 Dec 2026, owner: "add the drag feature for fav tools"); kept as an offset inside the chart
+  const FPK = 'ms-favbar-pos'; let FPOS = null; try { FPOS = JSON.parse(ls.get(FPK) || 'null'); if (!FPOS || !fin(FPOS.px) || !fin(FPOS.py)) FPOS = null; } catch (e) { FPOS = null; }
+  document.addEventListener('pointerdown', (e) => { const gr = e.target.closest && e.target.closest('#ms-favbar [data-fgrip]'); if (!gr) return; const el0 = document.getElementById('ms-favbar'), el = el0; e.preventDefault(); e.stopPropagation();
+    if (el.favMotion) el.dispatchEvent(new CustomEvent('fav-drag', { detail: true }));
+    const x0 = e.clientX, y0 = e.clientY, ox = +el.dataset.x || 0, oy = +el.dataset.y || 0; try { gr.setPointerCapture(e.pointerId); } catch (x) {}
+    const mv = (m) => { const el = document.getElementById('ms-favbar') || el0; if (!el) return; const nx = Math.max(0, Math.min(innerWidth - el.offsetWidth, ox + m.clientX - x0)), ny = Math.max(0, Math.min(innerHeight - el.offsetHeight, oy + m.clientY - y0)); el.style.transform = `translate(${Math.round(nx)}px, ${Math.round(ny)}px)`; el.dataset.x = Math.round(nx); el.dataset.y = Math.round(ny); };
+    const up = () => { document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true); const el = document.getElementById('ms-favbar') || el0; const cx = LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible()), r = cx && cx.el.getBoundingClientRect(); if (r) { FPOS = { px: Math.round(+el.dataset.x - r.left), py: Math.round(+el.dataset.y - r.top) }; ls.set(FPK, JSON.stringify(FPOS)); } if (el.favMotion) { el.dispatchEvent(new CustomEvent('fav-drag', { detail: false })); favs(); if (TOOL) hint(); } };
+    document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true); }, true);
+  document.addEventListener('dblclick', (e) => { if (e.target.closest && e.target.closest('#ms-favbar [data-fgrip]')) { FPOS = null; ls.set(FPK, 'null'); favs(); } });
+  document.addEventListener('keydown', (e) => { if (!(e.target.matches && e.target.matches('#ms-favbar [data-fgrip]')) || !/^Arrow/.test(e.key)) return; e.preventDefault(); const el = document.getElementById('ms-favbar'), cx = LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible()), r = cx && cx.el.getBoundingClientRect(); if (!r) return; const st = e.shiftKey ? 40 : 10, dx = e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, dy = e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0;
+    FPOS = { px: Math.round(+el.dataset.x - r.left + dx), py: Math.round(+el.dataset.y - r.top + dy) }; ls.set(FPK, JSON.stringify(FPOS)); favs(); const g = document.querySelector('#ms-favbar [data-fgrip]'); if (g) g.focus({ preventScroll: true }); });
+  function toggleFav(k) { if (!k || !NAME[k]) return; const i = FAV.indexOf(k); if (i >= 0) FAV.splice(i, 1); else FAV.push(k); ls.set(FAVK, JSON.stringify(FAV)); favMark(); favs(); note(i >= 0 ? `${NAMES[k]} removed from your favourites.` : `${NAMES[k]} added to your favourites: it stands at the foot of the chart.`); }
+  addEventListener('resize', () => favs()); addEventListener('scroll', () => favs(), { passive: true });
+  // the exact price of a one-price drawing (horizontal line, ray, ATR band), typed in the style bar (15 Dec 2026)
+  const PRICEF = (d) => (d.type === 'h' || d.type === 'b' ? [['price', 'Price']] : d.type === 'hr' || d.type === 'pl' ? [['p1', 'Price']] : d.type === 'lp' || d.type === 'sp' ? [['p1', 'Entry'], ['sl', 'Stop'], ['p2', 'Target']] : []);
+  const decOf = () => { const cx = SELC || CX.find((c) => c.visible()); try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } };
+  const priceStr = (d, k) => (k && fin(d[k]) ? (+d[k]).toFixed(decOf()) : '');
+  const parsePrice = (v) => { const n = Number(String(v || '').replace(/[,\s]/g, '')); return Number.isFinite(n) && n > 0 ? n : null; };
+  let BOPEN = null, BOPENFOR = '';   // which colour palette the style bar has open (line or fill)
   function bar() { let el = document.getElementById('ms-dsel'); if (!SEL) { if (el) el.hidden = true; return; } const L = load(SEL.mk), d = L[SEL.i]; if (!d) { SEL = null; if (el) el.hidden = true; return; }
-    if (!el) { el = document.createElement('div'); el.id = 'ms-dsel'; el.className = 'ms-dsel'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawing'); fsHost().appendChild(el); el.addEventListener('click', selAct); el.addEventListener('pointerdown', (e) => e.stopPropagation()); }
+    if (!el) { el = document.createElement('div'); el.id = 'ms-dsel'; el.className = 'ms-dsel'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawing'); fsHost().appendChild(el); el.addEventListener('click', selAct); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('input', selIn); el.addEventListener('change', selIn); el.addEventListener('keydown', (e) => { if (e.target.matches && e.target.matches('input[data-px]')) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'Escape') { e.target.value = priceStr(load(SEL.mk)[SEL.i] || {}, e.target.dataset.px); e.target.blur(); } } }); }
     const on = (b) => (b ? ' aria-pressed="true"' : ' aria-pressed="false"');
-    el.innerHTML = CHIP.map((c) => `<button type="button" class="dc" data-col="${c}" title="Colour"${on((d.col || 'draw') === c)} style="--c:${COLS[c].startsWith('--') ? `var(${COLS[c]})` : COLS[c]}"><i></i></button>`).join('')
-      + `<span class="sep"></span>` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w}"${on((d.w || 1) === w)}>${w}px</button>`).join('')
-      + `<button type="button" data-ls title="Dashed"${on(d.ls === 'dash')}>- -</button>` + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" data-ext title="Extend to the right"${on(d.ext)}>→</button>` : '')
+    const bkey = SEL.mk + ':' + SEL.i; if (BOPENFOR !== bkey) { BOPEN = null; BOPENFOR = bkey; }
+    const lineC = HEX.test(d.cc || '') ? d.cc : (COLS[d.col || 'draw'].startsWith('--') ? `var(${COLS[d.col || 'draw']})` : COLS[d.col || 'draw']), fillable = !!FILLT[d.type];
+    const sw = (slot, lab, c, auto) => `<button type="button" class="cs" data-slot="${slot}" title="${lab} colour" aria-label="${lab} colour" aria-expanded="${BOPEN === slot}"${d.lock ? ' disabled' : ''}><i${auto ? ' class="auto"' : ''} style="--c:${c}"></i><span>${lab}</span></button>`;
+    const preset = (attr) => CHIP.map((c) => `<button type="button" class="dc" ${attr}="${c}" title="${c === 'draw' ? 'Accent' : c === 'up' ? 'Green' : c === 'dn' ? 'Red' : c === 'gold' ? 'Gold' : 'Ink'}" aria-label="${c === 'draw' ? 'Accent' : c === 'up' ? 'Green' : c === 'dn' ? 'Red' : c === 'gold' ? 'Gold' : 'Ink'}" style="--c:${COLS[c].startsWith('--') ? `var(${COLS[c]})` : COLS[c]}"><i></i></button>`).join('');
+    const pal = BOPEN === 'line' ? `<div class="pal" role="group" aria-label="Line colour">${preset('data-col')}<label class="dc dcc" title="Choose any colour"><input type="color" data-cc aria-label="Choose any colour" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"></label></div>`
+      : BOPEN === 'fill' ? `<div class="pal" role="group" aria-label="Fill colour"><button type="button" class="dc auto" data-fcol="" title="Same as the line" aria-label="Fill: same as the line"><i></i></button>${preset('data-fcol')}<label class="dc dcc" title="Choose any colour"><input type="color" data-fc aria-label="Choose any fill colour" value="${HEX.test(d.fc || '') ? d.fc : '#2962ff'}"></label></div>` : '';
+    const ic = (b) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+    el.innerHTML = `<span class="grip" data-grip role="button" tabindex="0" title="Drag to move this bar (double-click: back to its place)" aria-label="Move the style bar: drag, or use the arrow keys">⋮⋮</span>`
+      + `<span class="cgrp">${sw('line', 'Line', lineC)}${fillable ? sw('fill', 'Fill', HEX.test(d.fc || '') ? d.fc : 'transparent', !HEX.test(d.fc || '')) : ''}${pal}</span>`
+      + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w} px"${on((d.w || 1) === w)}>${w}</button>`).join('') + `</span>`
+      + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on(d.ls === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
+      + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
       + (d.type === 'x' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
       + (d.type === 't' || d.type === 'r' ? `<button type="button" data-lbl title="Label: price change, %, bars"${on(d.lbl)}>Label</button>` : '')
-      + (['h', 'hr', 't'].includes(d.type) ? `<span class="sep"></span><button type="button" data-alert title="Tell me when price crosses this line (while this page is open)"${on(d.alert)}>${d.alert ? 'Alert on' : 'Alert'}</button>` : '')
-      + `<span class="sep"></span><button type="button" data-lock title="${d.lock ? 'Unlock' : 'Lock'}"${on(d.lock)}>${d.lock ? 'Locked' : 'Lock'}</button><button type="button" data-clone title="Clone">Clone</button><button type="button" data-del title="Delete (Del)" class="del">Delete</button>`;
+      + (PRICEF(d).length ? `<span class="sep"></span>` + PRICEF(d).map(([k, lab]) => `<label class="dpx" title="Type the exact price, then Enter. Arrow keys nudge it (Shift: ten ticks)">${lab} <input type="text" inputmode="decimal" data-px="${k}" aria-label="${lab} price" autocomplete="off" spellcheck="false" value="${priceStr(d, k)}"${d.lock ? ' disabled' : ''}></label>`).join('') : '')
+      + (['h', 'hr', 't'].includes(d.type) ? `<button type="button" class="ib" data-alert title="Tell me when price crosses this line (while this page is open)" aria-label="${d.alert ? 'Alert on' : 'Alert'}"${on(d.alert)}>${ic('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>')}</button>` : '')
+      + `<span class="sep"></span><span class="acts">`
+      + `<button type="button" class="ib" data-set title="Settings: the exact date, time and price of each point, colour, width and dash" aria-label="Settings">${ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')}</button>`
+      + `<button type="button" class="ib" data-lock title="${d.lock ? 'Unlock' : 'Lock'}" aria-label="${d.lock ? 'Unlock' : 'Lock'}"${on(d.lock)}>${ic(d.lock ? '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' : '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>')}</button>`
+      + `<button type="button" class="ib" data-clone title="Clone" aria-label="Clone">${ic('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>')}</button>`
+      + `<button type="button" class="ib del" data-del title="Delete (Del)" aria-label="Delete">${ic('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>')}</button></span>`
+      + `<button type="button" class="tpb" data-tpl title="Templates: save this style, or save the drawings of this market and use them later" aria-haspopup="dialog">${ic('<path d="M5 4h14v16l-7-4-7 4z"/>')}<span>Templates</span></button>`;
     el.hidden = false; const cx = SELC && SELC.visible() && mkOf(SELC) === SEL.mk ? SELC : CX.find((c) => c.visible() && mkOf(c) === SEL.mk), g = cx && geo(cx, d), r = cx && cx.el.getBoundingClientRect();
-    const bw = el.offsetWidth || 360; let lx = r ? r.left + (g ? Math.min(g.x1, g.x2 != null ? g.x2 : g.x1) : 8) : 16, ty = r ? r.top + (g ? Math.min(g.y1, g.y2 != null ? g.y2 : g.y1) : 8) - Math.max(48, (el.offsetHeight || 40) + 8) : 80;
-    lx = Math.max(8, Math.min(innerWidth - bw - 8, lx)); ty = Math.max(8, ty); el.style.transform = `translate(${Math.round(lx)}px, ${Math.round(ty)}px)`; }
+    placeBar(el, cx, g, r); }
+  // where the style bar stands (15 Dec 2026, owner: "the bar ... is very annoying, make it a bit far away from the drawing and we should be
+  // allowed to move it"): it no longer sits on the drawing. By default it docks in the chart's top strip, or the bottom one when the
+  // drawing is there; a drag on its grip puts it anywhere (kept, as an offset inside the chart, in this browser); a double-click on the
+  // grip sends it back.
+  const POSK = 'ms-dsel-pos'; let BPOS = null; try { BPOS = JSON.parse(ls.get(POSK) || 'null'); if (!BPOS || !fin(BPOS.px) || !fin(BPOS.py)) BPOS = null; } catch (e) { BPOS = null; }
+  function placeBar(el, cx, g, r) { const bw = el.offsetWidth || 360, bh = el.offsetHeight || 40; let lx, ty;
+    if (!r) { lx = 16; ty = 80; }
+    else if (BPOS) { lx = r.left + BPOS.px; ty = r.top + BPOS.py; }
+    else { const ys = g ? [g.y1, g.y2, g.yt, g.yb, g.ys, g.y1o, g.y2o].filter(fin) : [], lo = ys.length ? Math.min(...ys) : -1e9, hi = ys.length ? Math.max(...ys) : -1e9, top = 54, bot = r.height - bh - 70;
+      lx = r.left + Math.max(8, (r.width - bw) / 2 - 20); ty = r.top + (hi + 28 < top || lo > top + bh + 28 ? top : bot); }
+    lx = Math.max(8, Math.min(innerWidth - bw - 8, lx)); ty = Math.max(8, Math.min(innerHeight - bh - 8, ty)); el.style.transform = `translate(${Math.round(lx)}px, ${Math.round(ty)}px)`; el.dataset.x = Math.round(lx); el.dataset.y = Math.round(ty); }
+  (function gripWire() { document.addEventListener('pointerdown', (e) => { const gr = e.target.closest && e.target.closest('#ms-dsel [data-grip]'); if (!gr) return; const el0 = document.getElementById('ms-dsel'), el = el0; e.preventDefault(); e.stopPropagation();
+      const x0 = e.clientX, y0 = e.clientY, ox = +el.dataset.x || 0, oy = +el.dataset.y || 0; try { gr.setPointerCapture(e.pointerId); } catch (x) {}
+      const mv = (m) => { const el = document.getElementById('ms-dsel') || el0; if (!el) return; const bw = el.offsetWidth, bh = el.offsetHeight, nx = Math.max(0, Math.min(innerWidth - bw, ox + m.clientX - x0)), ny = Math.max(0, Math.min(innerHeight - bh, oy + m.clientY - y0)); el.style.transform = `translate(${Math.round(nx)}px, ${Math.round(ny)}px)`; el.dataset.x = Math.round(nx); el.dataset.y = Math.round(ny); };
+      const up = () => { document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', up, true); const el = document.getElementById('ms-dsel') || el0; const cx = SELC && SELC.visible() ? SELC : CX.find((c) => c.visible()), r = cx && cx.el.getBoundingClientRect(); if (r) { BPOS = { px: Math.round((+el.dataset.x) - r.left), py: Math.round((+el.dataset.y) - r.top) }; ls.set(POSK, JSON.stringify(BPOS)); } };
+      document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true); }, true);
+    document.addEventListener('dblclick', (e) => { if (e.target.closest && e.target.closest('#ms-dsel [data-grip]')) { BPOS = null; ls.set(POSK, 'null'); bar(); } });
+    document.addEventListener('keydown', (e) => { if (!(e.target.matches && e.target.matches('#ms-dsel [data-grip]')) || !/^Arrow/.test(e.key)) return; e.preventDefault(); const el = document.getElementById('ms-dsel'), cx = SELC && SELC.visible() ? SELC : CX.find((c) => c.visible()), r = cx && cx.el.getBoundingClientRect(); if (!r) return; const st = e.shiftKey ? 40 : 10, dx = e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, dy = e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0;
+      BPOS = { px: Math.round((+el.dataset.x) - r.left + dx), py: Math.round((+el.dataset.y) - r.top + dy) }; ls.set(POSK, JSON.stringify(BPOS)); bar(); const gr = document.querySelector('#ms-dsel [data-grip]'); if (gr) gr.focus({ preventScroll: true }); }); })();
+  // the colour picker and the price box (15 Dec 2026, owner: "I can't change its colour or manually edit the price"): the colour
+  // follows the picker as it moves and is saved when it closes; a price is read on Enter or when the box loses focus
+  function selIn(e) { const t = e.target; if (!SEL || !t.matches) return; const mk = SEL.mk, d = load(mk)[SEL.i]; if (!d || d.lock) return;
+    if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
+    if (t.matches('input[data-fc]')) { if (!HEX.test(t.value)) return; d.fc = t.value.toLowerCase(); d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
+    if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
+      if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
   function selAct(e) { const b = e.target.closest('button'); if (!b || !SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return;
-    if (b.dataset.col) { if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; }
+    if (b.dataset.slot) { BOPEN = BOPEN === b.dataset.slot ? null : b.dataset.slot; bar(); return; }
+    if (b.hasAttribute('data-tpl')) { openTpl(b); return; }
+    if (b.hasAttribute('data-fcol')) { const c = b.dataset.fcol; if (!c) delete d.fc; else { const v = COLS[c] && (COLS[c].startsWith('--') ? css(COLS[c]) : COLS[c]); if (HEX.test(v || '')) d.fc = v.toLowerCase(); } BOPEN = null; }
+    else if (b.dataset.col) { delete d.cc; if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; BOPEN = null; }
     else if (b.dataset.w) { if (+b.dataset.w === 1) delete d.w; else d.w = +b.dataset.w; }
     else if (b.hasAttribute('data-ls')) { if (d.ls) delete d.ls; else d.ls = 'dash'; }
+    else if (b.hasAttribute('data-fx')) { if (d.fx) delete d.fx; else d.fx = true; }
     else if (b.hasAttribute('data-ext')) { if (d.ext) delete d.ext; else d.ext = true; }
     else if (b.hasAttribute('data-lbl')) { if (d.lbl) delete d.lbl; else d.lbl = true; }
+    else if (b.hasAttribute('data-set')) { openSettings(mk, SEL.i); return; }
     else if (b.hasAttribute('data-lock')) { if (d.lock) delete d.lock; else d.lock = true; }
     else if (b.hasAttribute('data-alert')) { if (d.alert) { delete d.alert; note('Alert off.'); } else { d.alert = true; delete d.fired; note('Alert on: you are told when price crosses this line while this page is open.'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (x) {} } }
-    else if (b.hasAttribute('data-clone')) { const c = { ...d }; delete c.lock; for (const k of ['p1', 'p2', 'price']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; }
+    else if (b.hasAttribute('data-clone')) { const c = { ...d }; delete c.lock; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; }
     else if (b.hasAttribute('data-del')) { remove(mk, SEL.i); return; }
     else if (b.hasAttribute('data-txt')) { const i = SEL.i; askText(d.text).then((s) => { if (s && L[i] === d) { d.text = s; d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll(); } }); return; }
+    if (b.dataset.col || b.dataset.w || b.hasAttribute('data-ls') || b.hasAttribute('data-fcol')) remember(d);
     save(mk); bar(); paintAll(); }
   function remove(mk, i) { const L = load(mk), d = L[i]; if (!d) return false; if (d.lock) { note('Locked: unlock it first.'); return false; } L.splice(i, 1); save(mk); SEL = null; HOV = null; bar(); paintAll(); return true; }
   const note = (s) => { if (window.msToast) try { window.msToast(s); return; } catch (e) {} const n = document.getElementById('ms-dr-note'); if (n) { n.textContent = s; clearTimeout(n._t); n._t = setTimeout(() => { n.textContent = ''; }, 2500); } };
 
+  // ---- templates and drawing sets (15 Dec 2026, owner: "we can save the drawings and use the template later like TradingView").
+  // A template is a drawing's style (colour, fill, width, dash; a position's account and risk) kept under a name, applied to any drawing
+  // later. A drawing set is every drawing of a market kept under a name, added back to any chart later. Both stay in this browser.
+  const TPK = 'ms-tpl', SETK = 'ms-sets', jlist = (k) => { try { const a = JSON.parse(ls.get(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  let TPLS = jlist(TPK).filter((t) => t && typeof t.n === 'string' && t.s && typeof t.s === 'object').slice(0, 40);
+  let SETS = jlist(SETK).filter((t) => t && typeof t.n === 'string' && Array.isArray(t.s)).slice(0, 30);
+  const tpSave = () => { ls.set(TPK, JSON.stringify(TPLS)); ls.set(SETK, JSON.stringify(SETS)); };
+  const tpName = async (label, v, ok) => { const s = window.msAsk ? await window.msAsk(label, v, { title: label, ok, max: 40 }) : prompt(label, v); const n = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); return n || null; };
+  function applyTpl(d, s) { delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
+    if (/^(up|dn|gold|ink)$/.test(s.col || '')) d.col = s.col; if (HEX.test(s.cc || '')) d.cc = s.cc.toLowerCase(); if (FILLT[d.type] && HEX.test(s.fc || '')) d.fc = s.fc.toLowerCase();
+    if ([2, 3].includes(s.w)) d.w = s.w; if (s.ls === 'dash') d.ls = 'dash';
+    if ((d.type === 'lp' || d.type === 'sp') && s.acc > 0) d.acc = s.acc; if ((d.type === 'lp' || d.type === 'sp') && s.rp > 0) d.rp = s.rp; d.editedAt = Math.floor(Date.now() / 1000); }
+  let TPL = null, TPLA = null;
+  const tpSwatch = (s) => { const c = HEX.test(s.cc || '') ? s.cc : (s.col && COLS[s.col] ? (COLS[s.col].startsWith('--') ? `var(${COLS[s.col]})` : COLS[s.col]) : 'var(--accent)'); return `<i style="--c:${c}"></i>`; };
+  const tpNote = (t) => [NAMES[t.ty] || '', t.s.w ? t.s.w + ' px' : '', t.s.ls === 'dash' ? 'dashed' : '', HEX.test(t.s.fc || '') ? 'filled' : ''].filter(Boolean).join(' · ');
+  function tpDraw() { if (!TPL || TPL.hidden) return; const cx = LASTCX || CX.find((c) => c.visible()), mk = cx ? mkOf(cx) : null, n = mk ? load(mk).length : 0, d = SEL ? load(SEL.mk)[SEL.i] : null;
+    TPL.innerHTML = `<div class="dl-h"><b>Templates</b><span>kept in this browser</span><button type="button" class="dl-ic" data-x aria-label="Close">✕</button></div>`
+      + `<h4>Style</h4>` + (d ? `<button type="button" class="tp-add" data-tp="savestyle">Save this ${esc((NAMES[d.type] || 'drawing').toLowerCase())}'s style…</button>` : `<p class="dl-e">Select a drawing to save its style or to apply a template to it.</p>`)
+      + (TPLS.length ? `<ul class="tp-l">${TPLS.map((t, i) => `<li><button type="button" class="tp-go" data-tp="apply" data-i="${i}"${d && !d.lock ? '' : ' disabled'} title="${d ? 'Apply to the selected drawing' : 'Select a drawing first'}"><span class="tp-sw">${tpSwatch(t.s)}</span><b>${esc(t.n)}</b><small>${esc(tpNote(t))}</small></button><button type="button" class="tp-rm" data-tp="rmtpl" data-i="${i}" aria-label="Delete the template ${esc(t.n)}">✕</button></li>`).join('')}</ul>` : `<p class="dl-e">No templates yet.</p>`)
+      + `<h4>Drawing sets</h4><button type="button" class="tp-add" data-tp="saveset"${n ? '' : ' disabled'}>Save the ${n} drawing${n === 1 ? '' : 's'} on ${esc(String(mk || '').toUpperCase())}…</button>`
+      + (SETS.length ? `<ul class="tp-l">${SETS.map((t, i) => `<li><button type="button" class="tp-go" data-tp="addset" data-i="${i}"${mk ? '' : ' disabled'} title="Add these drawings to this chart"><b>${esc(t.n)}</b><small>${t.s.length} drawing${t.s.length === 1 ? '' : 's'} · ${esc(String(t.mk || '').toUpperCase())}</small></button><button type="button" class="tp-rm" data-tp="rmset" data-i="${i}" aria-label="Delete the set ${esc(t.n)}">✕</button></li>`).join('')}</ul>` : `<p class="dl-e">No sets yet. A set keeps every drawing of a market so you can bring them back on any chart.</p>`); }
+  function openTpl(anchor) { if (!TPL) { TPL = document.createElement('div'); TPL.id = 'ms-tpl'; TPL.className = 'ms-tpl'; TPL.setAttribute('role', 'dialog'); TPL.setAttribute('aria-label', 'Drawing templates');
+      TPL.addEventListener('pointerdown', (e) => e.stopPropagation());
+      TPL.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) { TPL.hidden = true; return; }
+        const k = b.dataset.tp, i = +b.dataset.i, cx = LASTCX || CX.find((c) => c.visible()), mk = cx ? mkOf(cx) : null;
+        if (k === 'savestyle') { const d = SEL && load(SEL.mk)[SEL.i]; if (!d) return; const n = await tpName('Template name', (NAMES[d.type] || 'Style'), 'Save'); if (!n) return; TPLS = TPLS.filter((t) => t.n !== n); TPLS.unshift({ n, ty: d.type, s: styOf(d) }); TPLS = TPLS.slice(0, 40); tpSave(); note('Template saved: ' + n); }
+        else if (k === 'apply') { const t = TPLS[i], d = SEL && load(SEL.mk)[SEL.i]; if (!t || !d || d.lock) return; applyTpl(d, t.s); remember(d); save(SEL.mk); bar(); paintAll(); note('Applied: ' + t.n); }
+        else if (k === 'rmtpl') { TPLS.splice(i, 1); tpSave(); }
+        else if (k === 'saveset') { if (!mk) return; const L = load(mk).slice(0, 300); if (!L.length) return; const n = await tpName('Name this set of drawings', String(mk).toUpperCase() + ' drawings', 'Save'); if (!n) return; SETS = SETS.filter((t) => t.n !== n); SETS.unshift({ n, mk, at: Math.floor(Date.now() / 1000), s: L.map((d) => { const c = { ...d }; delete c.alert; delete c.fired; delete c.lock; return c; }) }); SETS = SETS.slice(0, 30); tpSave(); note('Saved ' + L.length + ' drawing' + (L.length === 1 ? '' : 's') + ': ' + n); }
+        else if (k === 'addset') { const t = SETS[i]; if (!t || !mk) return; const L = load(mk), add = BT().drawNorm(t.s), at = Math.floor(Date.now() / 1000); if (L.length + add.length > 400) { note('That would pass 400 drawings on this market: delete some first.'); return; } for (const d of add) L.push(Object.assign(d, { at })); save(mk); paintAll(); bar(); note('Added ' + add.length + ' drawing' + (add.length === 1 ? '' : 's') + ' from ' + t.n + '.'); }
+        else if (k === 'rmset') { SETS.splice(i, 1); tpSave(); }
+        tpDraw(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && TPL && !TPL.hidden) { TPL.hidden = true; e.stopPropagation(); } }, true); }
+    if (TPL.parentNode !== fsHost()) fsHost().appendChild(TPL); TPLA = anchor || null; TPL.hidden = false; tpDraw();
+    const r = anchor && anchor.getBoundingClientRect(), w = TPL.offsetWidth || 320, h = TPL.offsetHeight || 300;
+    let x = r ? r.right - w : (innerWidth - w) / 2, y = r ? r.bottom + 8 : 80; if (r && y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
+    x = Math.max(8, Math.min(innerWidth - w - 8, x)); y = Math.max(8, Math.min(innerHeight - h - 8, y)); TPL.style.left = Math.round(x) + 'px'; TPL.style.top = Math.round(y) + 'px'; }
+  window.msDrawTemplates = () => openTpl(null);
+
+  // ---- the settings dialog of a drawing (15 Dec 2026, from the audit against TradingView): the exact date, time and price of every point, colour, width and dash.
+  // It changes the drawing as each field is left; times are UTC (what is stored), prices are the chart's own.
+  const SETF = (d) => { const T = d.type;
+    if (T === 'h' || T === 'b') return [{ l: 'Price', p: 'price' }]; if (T === 'v') return [{ l: 'Time', t: 't1' }];
+    if (T === 'hr' || T === 'w' || T === 'pl' || T === 'cl' || T === 'x') return [{ l: 'Point', t: 't1', p: 'p1' }];
+    if (T === 'tri') return [{ l: 'Corner 1', t: 't1', p: 'p1' }, { l: 'Corner 2', t: 't2', p: 'p2' }, { l: 'Corner 3', t: 't3', p: 'p3' }];
+    if (T === 'pf') return [{ l: 'Handle', t: 't1', p: 'p1' }, { l: 'Tine 1', t: 't2', p: 'p2' }, { l: 'Tine 2', t: 't3', p: 'p3' }];
+    if (T === 'lp' || T === 'sp') return [{ l: 'Entry', t: 't1', p: 'p1' }, { l: 'Target', p: 'p2' }, { l: 'Stop', p: 'sl' }, { l: 'Right edge', t: 't2' }];
+    return [{ l: 'Start', t: 't1', p: 'p1' }, { l: 'End', t: 't2', p: 'p2' }]; };
+  const fmtUTC = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  const parseT = (v) => { const m = /^\s*(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})\s*$/.exec(String(v || '')); if (!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 1000; return Number.isFinite(t) && +m[2] >= 1 && +m[2] <= 12 && +m[4] < 24 && +m[5] < 60 ? t : null; };
+  let SETD = null;
+  function openSettings(mk, i) { const d = load(mk)[i]; if (!d) return; const cx = SELC && SELC.visible() ? SELC : CX.find((c) => c.visible()), dec = (() => { try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } })();
+    if (!SETD) { SETD = document.createElement('div'); SETD.id = 'ms-dset'; SETD.className = 'ms-dset'; SETD.setAttribute('role', 'dialog'); SETD.setAttribute('aria-label', 'Drawing settings'); SETD.addEventListener('pointerdown', (e) => e.stopPropagation());
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SETD && !SETD.hidden) { SETD.hidden = true; e.stopPropagation(); } }, true); }
+    if (SETD.parentNode !== fsHost()) fsHost().appendChild(SETD); SETD.dataset.mk = mk; SETD.dataset.i = i;
+    const locked = d.lock ? ' disabled' : '', F = SETF(d), nm = NAMES[d.type] || d.type;
+    const rows = F.map((f, k) => `<tr><th scope="row">${f.l}</th><td>${f.t ? `<input type="text" data-sf="t" data-k="${k}" value="${fmtUTC(d[f.t])}" placeholder="YYYY-MM-DD HH:MM" aria-label="${f.l} date and time, UTC" autocomplete="off" spellcheck="false"${locked}>` : ''}</td><td>${f.p ? `<input type="text" inputmode="decimal" data-sf="p" data-k="${k}" value="${(+d[f.p]).toFixed(dec)}" aria-label="${f.l} price" autocomplete="off" spellcheck="false"${locked}>` : ''}</td></tr>`).join('');
+    SETD.innerHTML = `<div class="dh"><b>${esc(nm)}</b><button type="button" data-x aria-label="Close">✕</button></div>
+      <div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>
+      <table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
+      ${d.type === 'lp' || d.type === 'sp' ? `<div class="ds pos"><label>Account<input type="text" inputmode="decimal" data-ss="acc" value="${d.acc > 0 ? d.acc : 10000}" aria-label="Account size, for the position size" autocomplete="off"${locked}></label><label>Risk (% of account)<input type="text" inputmode="decimal" data-ss="rp" value="${d.rp > 0 ? d.rp : 1}" aria-label="Share of the account risked" autocomplete="off"${locked}></label></div><p class="fine">The size is what you risk divided by the stop distance, in the market's own units (ounces of gold, currency units of a pair, index points). Check your broker's contract size.</p>` : ''}
+      <p class="fine">${d.lock ? 'Locked: unlock it in the style bar to change it.' : 'A field changes the drawing when you leave it.'}</p>`;
+    SETD.hidden = false; const r = cx ? cx.el.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, w = Math.min(SETD.offsetWidth || 400, innerWidth - 16), h = SETD.offsetHeight || 300;
+    SETD.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + 70)))}px)`;
+    const first = SETD.querySelector('input[data-sf]:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
+  document.addEventListener('click', (e) => { if (SETD && !SETD.hidden && e.target.closest && e.target.closest('#ms-dset [data-x]')) SETD.hidden = true; });
+  document.addEventListener('change', (e) => { const t = e.target; if (!SETD || SETD.hidden || !t.closest || !t.closest('#ms-dset')) return; const mk = SETD.dataset.mk, d = load(mk)[+SETD.dataset.i]; if (!d || d.lock) return; const F = SETF(d);
+    if (t.dataset.sf) { const f = F[+t.dataset.k]; if (t.dataset.sf === 't') { const v = parseT(t.value); if (v == null) { note('Write the time as YYYY-MM-DD HH:MM (UTC).'); t.value = fmtUTC(d[f.t]); return; } d[f.t] = v; } else { const v = parsePrice(t.value); if (v == null) { note('Type a price above zero.'); t.value = (+d[f.p]).toFixed(2); return; } d[f.p] = v; delete d.fired; } }
+    else if (t.dataset.ss === 'cc') { d.cc = t.value.toLowerCase(); delete d.col; remember(d); }
+    else if (t.dataset.ss === 'w') { if (t.value) d.w = +t.value; else delete d.w; remember(d); }
+    else if (t.dataset.ss === 'ls') { if (t.checked) d.ls = 'dash'; else delete d.ls; remember(d); }
+    else if (t.dataset.ss === 'ext') { if (t.checked) d.ext = true; else delete d.ext; }
+    else if (t.dataset.ss === 'acc') { const v = Number(String(t.value).replace(/[,\s$]/g, '')); if (!Number.isFinite(v) || v < 1 || v > 1e9) { note('Type an account size of at least 1.'); t.value = d.acc > 0 ? d.acc : 10000; return; } d.acc = v; remember(d); }
+    else if (t.dataset.ss === 'rp') { const v = Number(String(t.value).replace(/[,\s%]/g, '')); if (!Number.isFinite(v) || v <= 0 || v > 100) { note('Type a risk between 0 and 100 per cent.'); t.value = d.rp > 0 ? d.rp : 1; return; } d.rp = v; remember(d); }
+    else if (t.dataset.ss === 'off') { const v = Number(String(t.value).replace(/[,\s]/g, '')); if (!Number.isFinite(v) || v === 0) { note('Type a width in price, not zero.'); t.value = (+d.off).toFixed(2); return; } d.off = v; }
+    d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll(); });
   // ---- right-click menu ----
   function menu(cx, ev) { if (!BT()) return; ev.preventDefault(); if (TOOL) { setTool(null); return; } const r = cx.el.getBoundingClientRect(), xp = ev.clientX - r.left, yp = ev.clientY - r.top, h = hitAt(cx, xp, yp), mk = mkOf(cx), L = load(mk);
     if (h) { SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); }
@@ -234,7 +530,7 @@
     const last = [...L.keys()].reverse().find((i) => !L[i].lock);
     m.innerHTML = `<button type="button" role="menuitem" data-m="reset">Reset chart view</button>` + (h ? `<button type="button" role="menuitem" data-m="del">Delete this drawing</button>` : '')
       + `<button type="button" role="menuitem" data-m="last"${last == null ? ' disabled' : ''}>Remove the last drawing</button><button type="button" role="menuitem" data-m="all"${L.length ? '' : ' disabled'}>Delete all drawings</button>`
-      + `<button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">Drawings list <kbd>Alt+L</kbd></button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
+      + `<button type="button" role="menuitem" data-m="dup"${SEL ? '' : ' disabled'}>Duplicate the selected drawing</button><button type="button" role="menuitem" data-m="hide">${HIDE ? 'Show drawings' : 'Hide drawings'} <kbd>Alt+Shift+H</kbd></button><button type="button" role="menuitem" data-m="list">Drawings list <kbd>Alt+L</kbd></button><button type="button" role="menuitem" data-m="tpl">Templates and sets…</button><button type="button" role="menuitem" data-m="undo"${UNDO.length ? '' : ' disabled'}>Undo <kbd>Ctrl+Z</kbd></button><button type="button" role="menuitem" data-m="redo"${REDO.length ? '' : ' disabled'}>Redo <kbd>Ctrl+Y</kbd></button>`
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0)) return ''; menu.lv = p; const t = cx.fmt ? cx.fmt(p) : p.toFixed(2);   // a level from the menu (27 Nov 2026)
         return `<hr class="cm-sep"><button type="button" role="menuitem" data-m="hl">Horizontal line at ${t}</button><button type="button" role="menuitem" data-m="al">Alert at ${t}</button>`; })()
       + (() => { let p = null; try { p = cx.series.coordinateToPrice(yp); } catch (x) {} if (!(p > 0) || !window.msPaperDraftAt || !window.msPaperMarket || window.msPaperMarket() !== mk) return '';   // paper orders from the chart (19 Nov 2026)
@@ -247,7 +543,7 @@
       if (k === 'last' && last != null) remove(mk, last);
       if ((k === 'hl' || k === 'al') && menu.lv > 0) { LASTCX = cx; const d = { type: 'h', price: menu.lv }; if (k === 'al') d.alert = true; commit(mk, d);
         if (k === 'al') { note('Alert on: you are told when price crosses this line while this page is open.'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } }
-      if (k === 'list') openList(cx); if (k === 'hide') setHide(!HIDE);
+      if (k === 'dup') dupSel(); if (k === 'list') openList(cx); if (k === 'tpl') { LASTCX = cx; openTpl(null); } if (k === 'hide') setHide(!HIDE);
       if (k === 'undo') back(UNDO, REDO); if (k === 'redo') back(REDO, UNDO);
       if (k === 'all') { const ok = window.msConfirm ? await window.msConfirm(`Delete all ${L.filter((d) => !d.lock).length} drawings on this market? Locked ones stay.`, { title: 'Delete all drawings', ok: 'Delete all', danger: true }) : confirm('Delete all drawings?');
         if (ok) { ST[mk] = L.filter((d) => d.lock); save(mk); SEL = null; bar(); paintAll(); } } };
@@ -256,19 +552,26 @@
   // ---- keys ----
   document.addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || document.querySelector('dialog[open]') || !CX.some((c) => c.visible())) return;
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); setHide(!HIDE); return; }
-    if (e.altKey && !e.ctrlKey && !e.metaKey) { const t = { KeyT: 't', KeyH: 'h', KeyJ: 'hr', KeyV: 'v', KeyR: 'r', KeyF: 'f', KeyA: 'a', KeyX: 'x', KeyC: 'c', KeyG: 'm', KeyW: 'w', KeyP: 'p', KeyB: 'b' }[e.code]; if (t) { e.preventDefault(); setTool(TOOL === t ? null : t); return; } if (e.code === 'KeyM') { e.preventDefault(); setMag((MAG + 1) % 3); return; } if (e.code === 'KeyL') { e.preventDefault(); if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } }
+    if (e.altKey && !e.ctrlKey && !e.metaKey) { const t = { KeyT: 't', KeyH: 'h', KeyJ: 'hr', KeyV: 'v', KeyR: 'r', KeyO: 'o', KeyF: 'f', KeyA: 'a', KeyX: 'x', KeyC: 'c', KeyG: 'm', KeyW: 'w', KeyP: 'p', KeyB: 'b', KeyU: 'lp', KeyS: 'sp', KeyY: 'pf', KeyZ: 'pl', KeyK: 'cl', KeyN: 'tri' }[e.code]; if (t) { e.preventDefault(); setTool(TOOL === t ? null : t); return; } if (e.code === 'KeyM') { e.preventDefault(); setMag((MAG + 1) % 3); return; } if (e.code === 'KeyL') { e.preventDefault(); if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } }
     if (e.key === 'Escape' && (TOOL || SEL || GES)) { if (GES) { if (SEL && GES.d0) load(SEL.mk)[SEL.i] = GES.d0; GES.cx && lock(GES.cx, false); GES = null; } setTool(null); SEL = null; bar(); paintAll(); }
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && SEL && !TOOL && !e.ctrlKey && !e.metaKey && !e.altKey) { const L = load(SEL.mk), d = L[SEL.i]; if (d && !d.lock && PRICEF(d).length) { e.preventDefault(); const st = Math.pow(10, -decOf()) * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
+      for (const [k] of PRICEF(d)) if (fin(d[k]) && d[k] + st > 0) d[k] = +(d[k] + st).toFixed(decOf() + 2); d.editedAt = Math.floor(Date.now() / 1000); delete d.fired; save(SEL.mk); bar(); paintAll(); return; } }   // arrow keys nudge a level by one tick, Shift by ten (15 Dec 2026)
+    // (Ctrl+D is the browser's bookmark key: duplicating is in the right-click menu, 16 Dec 2026)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyC' && SEL) { const d = load(SEL.mk)[SEL.i]; if (d) { CLIP = { ...d }; note('Drawing copied: Ctrl+V pastes it.'); } return; }   // copy and paste, as on TradingView (15 Dec 2026)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyV' && CLIP) { e.preventDefault(); const cx = LASTCX || CX.find((c) => c.visible()); if (!cx) return; const mk = mkOf(cx), L = load(mk), c = { ...CLIP }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); delete c.editedAt; L.push(c); SEL = { mk, i: L.length - 1 }; SELC = cx; save(mk); bar(); paintAll(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && SEL && !e.ctrlKey && !e.metaKey) { e.preventDefault(); remove(SEL.mk, SEL.i); }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) { e.preventDefault(); back(e.code === 'KeyY' || e.shiftKey ? REDO : UNDO, e.code === 'KeyY' || e.shiftKey ? UNDO : REDO); } });
   // ---- the drawings list (27 Nov 2026): every drawing of the market on the chart, newest first; a row selects it and brings it into
   // view, with lock and delete. Opened from the right-click menu or Alt+L. Nothing new is stored.
-  const NAMES = { h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band' };
+  const NAMES = { cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
   let LIST = null, LISTCX = null;
   const fmtP = (cx, p) => (p > 0 ? (cx && cx.fmt ? cx.fmt(p) : (+p).toFixed(2)) : '');
   const fmtT = (t) => { if (!(t > 0)) return ''; const d = new Date(t * 1000); return d.toISOString().slice(5, 16).replace('T', ' ') + ' UTC'; };
+  // Security pass (10 Dec 2026): a text drawing's words are the member's own typing: escaped before they go into the list's markup
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function rowsOf(cx) { const mk = mkOf(cx), L = load(mk);
-    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1, what = d.type === 'x' ? '“' + String(d.text || '').slice(0, 24) + '”' : fmtP(cx, pr);
-      return `<li${SEL && SEL.mk === mk && SEL.i === i ? ' class="on"' : ''}><button type="button" class="dl-go" data-i="${i}"><b>${NAMES[d.type] || d.type}</b><span>${what}${d.t1 ? ' · ' + fmtT(d.t1) : ''}${d.alert ? ' · alert' : ''}</span></button>`
+    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1, what = d.type === 'x' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
+      return `<li${SEL && SEL.mk === mk && SEL.i === i ? ' class="on"' : ''}><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${what}${d.t1 ? ' · ' + fmtT(d.t1) : ''}${d.alert ? ' · alert' : ''}</span></button>`
         + `<button type="button" class="dl-ic" data-lk="${i}" aria-pressed="${!!d.lock}" aria-label="${d.lock ? 'Unlock' : 'Lock'} ${NAMES[d.type] || ''}">${d.lock ? 'Locked' : 'Lock'}</button>`
         + `<button type="button" class="dl-ic" data-rm="${i}" title="Delete" aria-label="Delete ${NAMES[d.type] || ''}"${d.lock ? ' disabled' : ''}>✕</button></li>`; }).join(''); }
   function listDraw() { if (!LIST || LIST.hidden || !LISTCX) return; const n = load(mkOf(LISTCX)).length;
@@ -285,16 +588,26 @@
         if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; SEL = { mk, i }; SELC = LISTCX; focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) LIST.hidden = true; }); }
     if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; listDraw(); }
+  // a level from the price scale's menu (Charts Pro): a horizontal line, with an alert when asked
+  window.msDrawLevel = (cx, price, alert) => { if (!BT() || !(price > 0)) return; LASTCX = cx; const d = { type: 'h', price }; if (alert) d.alert = true; commit(mkOf(cx), d);
+    if (alert) { note('Alert on: you are told when price crosses this line while this page is open.'); try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} } };
+  // the alerts of every market, for the page's alerts list (15 Dec 2026): a line, ray or trend line marked "Alert" (on) or one that has fired
+  window.msAlerts = () => { const out = []; try { for (let q = 0; q < localStorage.length; q++) { const key = localStorage.key(q); if (!key || key.indexOf('ms-dr-') !== 0) continue; const mk = key.slice(6); if (/^(mag|fav|sty)$/.test(mk)) continue;
+        load(mk).forEach((d, i) => { if (!d.alert && !d.fired) return; const now = Math.floor(Date.now() / 1000); out.push({ mk, i, type: d.type, price: d.type === 'h' ? d.price : d.type === 'hr' ? d.p1 : (d.type === 't' ? levelNow(d, now) : null), on: !!d.alert, fired: d.fired || 0, lock: !!d.lock }); }); } } catch (e) {} return out; };
+  window.msAlertSet = (mk, i, on) => { const d = load(mk)[i]; if (!d) return false; if (on) { d.alert = true; delete d.fired; } else delete d.alert; save(mk); bar(); paintAll(); return true; };
+  window.msAlertRemove = (mk, i) => remove(mk, i);
   window.msDrawList = openList; window.msDrawHide = (on) => setHide(on == null ? !HIDE : on);
   window.msDrawUndo = () => back(UNDO, REDO); window.msDrawRedo = () => back(REDO, UNDO);
   addEventListener('scroll', () => { if (SEL) bar(); }, { passive: true });
 
   // ---- charts: the page registers each one ----
-  function attach(cx) { if (CX.includes(cx)) return; CX.push(cx); strip();
+  function attach(cx) { if (CX.includes(cx)) return; CX.push(cx); strip(); favs();
     const el = cx.el; el.addEventListener('pointerdown', (e) => down(cx, e), true); el.addEventListener('pointermove', (e) => move(cx, e), true);
     el.addEventListener('pointerleave', () => { cx.ring = null; if (HOV) { HOV = null; paintAll(); } });
     el.addEventListener('contextmenu', (e) => menu(cx, e));
     el.addEventListener('dblclick', (e) => { if (!BT() || TOOL) return; const r = el.getBoundingClientRect(), h = hitAt(cx, e.clientX - r.left, e.clientY - r.top); if (!h) return; const L = load(h.mk), d = L[h.i];
+      if (d && d.type !== 'x' && PRICEF(d).length && !d.lock) { e.preventDefault(); e.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); const f = document.querySelector('#ms-dsel input[data-px]'); if (f) { f.focus({ preventScroll: true }); f.select(); } return; }   // a double-click on a level goes straight to its price box (15 Dec 2026)
+      if (d && d.type !== 'x' && !d.lock && !PRICEF(d).length) { e.preventDefault(); e.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); openSettings(h.mk, h.i); return; }   // a double-click on any other drawing opens its settings
       if (!d || d.type !== 'x' || d.lock) return; e.preventDefault(); e.stopPropagation(); askText(d.text).then((s) => { if (s && L[h.i] === d) { d.text = s; d.editedAt = Math.floor(Date.now() / 1000); save(h.mk); bar(); paintAll(); } }); }, true);
     paint(cx); }
   // a gesture ends wherever the pointer is let go (20 Nov 2026): the listeners were on each chart, so a drawing dragged off its
@@ -306,7 +619,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', strip); else strip();
   // a full-screen element hides everything outside it: the style bar and the menu move into it, and back (18 Nov 2026)
   // 20 Nov 2026: each chart's timeframe menu and the page's toasts (a line alert) move with them
-  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } hint(); setTimeout(paintAll, 120); };
+  const fsMove = () => { const host = fsHost(); for (const id of ['ms-dsel', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset']) { const el = document.getElementById(id); if (el && el.parentNode !== host) host.appendChild(el); } hint(); favs(); setTimeout(paintAll, 120); };
   document.addEventListener('fullscreenchange', fsMove); document.addEventListener('ms:fs', fsMove);
   // ---- line alerts (19 Nov 2026): a horizontal line, ray or trend line marked "Alert" tells you once when the live price crosses
   // it while the page is open (a note on the page, and a browser notification when allowed); then the alert switches itself off.
@@ -314,19 +627,31 @@
   const LASTPX = {};
   function levelNow(d, t) { if (d.type === 'h') return d.price; if (d.type === 'hr') return t >= d.t1 ? d.p1 : null;
     if (d.type === 't') { const a = Math.min(d.t1, d.t2), b = Math.max(d.t1, d.t2); if (t < a || (t > b && !d.ext) || d.t1 === d.t2) return null; return BT().lineAt(d, t); } return null; }
-  function alertCheck() { if (!BT()) return; const t = Math.floor(Date.now() / 1000), done = new Set();
+  // duplicate the selected drawing (one place for the menu and any future key): no lock, no alert, a little further along
+  function dupSel() { if (!SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return; const c = { ...d }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; save(mk); bar(); paintAll(); note('Drawing duplicated.'); }
+  function alertCheck() { if (!BT()) return; if (!Object.values(ST).some((L) => L && L.some((d) => d.alert))) { for (const k of Object.keys(LASTPX)) delete LASTPX[k]; return; } const t = Math.floor(Date.now() / 1000), done = new Set();
     for (const cx of CX) { const mk = mkOf(cx); if (done.has(mk)) continue; const B = cx.bars() || []; if (!B.length) continue; done.add(mk);
       const px = B[B.length - 1].close, prev = LASTPX[mk]; LASTPX[mk] = px; if (!fin(prev) || !fin(px) || prev === px) continue; let ch = false;
       for (const d of load(mk)) { if (!d.alert) continue; const lv = levelNow(d, t); if (!fin(lv) || (prev - lv) * (px - lv) > 0) continue;
         delete d.alert; d.fired = t; ch = true; const I = window.msPaperHost && window.msPaperHost.insts && window.msPaperHost.insts[mk], name = (I && I.label) || mk.toUpperCase();
-        const what = d.type === 'h' ? 'line' : d.type === 'hr' ? 'ray' : 'trend line', msg = `${name} ${px > prev ? 'rose through' : 'fell through'} your ${what} at ${cx.fmt(lv)}.`; alertToast(msg);
+        const what = d.type === 'h' ? 'line' : d.type === 'hr' ? 'ray' : 'trend line', msg = `${name} ${px > prev ? 'rose through' : 'fell through'} your ${what} at ${cx.fmt(lv)}.`; alertToast(msg); alertCue(msg);
         try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Line alert', { body: msg, tag: 'ms-line-' + mk + '-' + t, icon: '/icons/icon-192.png' }); } catch (e) {} }
       if (ch) { save(mk); bar(); paintAll(); } } }
+  // an alert you cannot miss (16 Dec 2026, "critical stuff that changes the user experience"): besides the toast and the system notice, a soft two-note chime
+  // (off with the switch in the Alerts panel) and, when the tab is in the background, the tab's title flashes the message until you come back
+  function alertCue(msg) {
+    const on = window.msAlertSnd !== false;   // Charts Pro keeps the switch in its own saved state and sets this
+    if (on) try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const ctx = (alertCue.c = alertCue.c || new A()); if (ctx.state === 'suspended') ctx.resume(); const t0 = ctx.currentTime;
+      [[880, 0], [1175, 0.16]].forEach(([f, dt]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.22, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.32); o.connect(g); g.connect(ctx.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.34); }); } } catch (e) {}
+    if (document.hidden) { clearInterval(alertCue.t); const base = document.title.replace(/^🔔 /, ''); window.msAlertFlash = '🔔 ' + msg; let flip = true; document.title = window.msAlertFlash;
+      alertCue.t = setInterval(() => { document.title = flip ? base : window.msAlertFlash; flip = !flip; }, 1000);
+      const stop = () => { if (document.hidden) return; clearInterval(alertCue.t); window.msAlertFlash = null; document.title = base; document.removeEventListener('visibilitychange', stop); }; document.addEventListener('visibilitychange', stop); } }
   function alertToast(msg) { const box = document.getElementById('ms-toasts'); if (!box) { note(msg); return; } const el = document.createElement('div'); el.className = 'ms-toast'; el.setAttribute('role', 'status');
     el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = 'Line alert'; el.querySelector('span').textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 12000); }
   setInterval(alertCheck, 1500);
   window.msLineAlerts = () => Object.fromEntries(Object.entries(ST).map(([k, v]) => [k, { on: v.filter((d) => d.alert).length, fired: v.filter((d) => d.fired).length }]));
   // read-only view for the audit
+  window.msDrawSettings = (mk, i) => openSettings(mk, i);
   window.msDrawState = () => ({ tool: TOOL, mag: MAG, sel: SEL, charts: CX.length, shapes: Object.fromEntries(Object.entries(ST).map(([k, v]) => [k, v.length])), geo: CX.filter((c) => c.visible()).map((c) => ({ id: c.id, mk: mkOf(c), g: load(mkOf(c)).map((d) => geo(c, d)) })) });
   window.msDrawRepaint = paintAll;
   window.msChartX = (cx, t) => X(cx, t);   // a time (chart time) to x on that chart, between candles too: used by the paper account (19 Nov 2026)

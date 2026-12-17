@@ -811,3 +811,418 @@ of the market: what moves it, the bank and how often it meets, the institutions,
 halving reading), the newest headlines naming it and, for gold, the desk's own readings. Data: `GET /api/desk-facts?market=` (`api/desk-facts.js`),
 which only quotes `api/_desk-knowledge.js` and the news wire / veteran files; no language model, no cost. Background and news, never advice
 or a forecast. "Where it stands" comes from the desk's own files: the next rate decision with its expected figure (`macro/events.json`: the Fed, BoE, RBA, RBNZ, BoC and SNB; the ECB and BoJ are not in that calendar, so no line), positioning (`macro/cot.json`: who, net contracts, percentile of three years, change on the week; no edge claim is shown) and the US 2-year, 10-year and real yields (`macro/cache.json`, shown for USD and gold). Not yet: ECB and BoJ rates and meeting dates.
+
+## Markets
+10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take decisions if
+he wants to invest, buy or sell; the theme for that is on the zip file" (a Liquid Glass dashboard: dark glass on a warm room backdrop,
+lime accent). `markets.html` (`/markets`, built by `scripts/build.sh`, rewrite in `vercel.json`) with `assets/markets.js`. The page first
+kept its own look; since 10 Dec 2026 it wears the site's (see "The site's look" below); it is linked from Home's places ("Markets") and
+every page's header switch.
+- **The list**: 37 forex pairs (majors, crosses, dollar exotics), five metals, eleven index CFDs, three energies, all keys of
+  `api/_oanda.js`; a search matches names and currency names ("yen", "euro"). `?s=<key>` picks one; the last choice is kept per viewer.
+- **Everyone** (candles from `/md/bars`, quotes from `/md/stream`): live bid / ask / spread, today's change and range, a candle chart
+  (1H / 4H / 1D / 1W with the 20, 50 and 200 averages), performance from a day to ten years, trend, RSI, the normal day's range,
+  volatility against the year's usual, the year's range, key levels (previous day / week / month, 52-week, averages) with the distance
+  in daily ranges, the month-by-month history since 2006, and "Before you act": a stop 1.5 normal days away, the room to the next
+  level, what the spread costs, the next high-impact release.
+- **Members** (`/cdata/macro/forecast.json`, `cot.json`, `week-ahead.json`): the strategist's next-day chance and drivers where it
+  covers the market (gold, EUR/USD, USD/JPY, Nasdaq, S&P), the dollar's lean for other dollar pairs, COT positioning of each currency
+  (the quote currency's positioning read the other way), the week's releases per currency, and the next event's scenarios.
+- **The reading** counts signs (trend averages, a month's momentum, RSI; for "Months to years" the year, the 10-month average, three
+  years, the 50-day slope) and the strategist's lean; COT extremes and the year's range are shown as context with no weight. It says
+  "Leans buy / Leans sell / Mixed: wait" with the words "not advice and not a tested edge"; the desk has no tested rule of this kind.
+- **Fundamentals** (same day, owner: "use the fundamental info that is important for the chosen currency"): one panel per currency
+  of the pair (an asset: its own drivers, then its currency's). For everyone, what moves it (`PROF`: three drivers each, e.g. the yen's
+  US-Japan yield gap, the Bank of Japan, haven flows and intervention) and the releases to watch. For members, the numbers: the US
+  from official series (`macro/cache.json` `release` and `fred`, `macro/hard-data.json`: the Fed's range, CPI / core CPI / core PCE a
+  year, unemployment, jobs added, GDP, GDPNow, the 2-year, 10-year and real yields); the euro's 2-year yield (`ECB2Y`); the others from
+  the economic calendar the council keeps (`cache.cal` + `week-ahead.json`), which carries the consensus and the previous print but not
+  the result, so a past release reads "expected for the 1 Dec release; before 4.0%".
+- **Central bank rates** (same day, owner: "add the central bank rates for every currency"): `council/cbrates.mjs` reads the BIS
+  policy-rate series (WS_CBPOL, keyless, stats.bis.org) of 16 central banks every 6th loop round and writes `macro/cbrates.json`
+  (rate, its day, the last change in bp, the rate a year ago, 24 month-ends; the Fed as its range). A failed fetch keeps the last good
+  file; under 10 banks parsed writes nothing. Each currency panel opens with a "Central bank rate" tile (the last move, a year ago,
+  and a decision the calendar holds after the BIS day with its consensus, since the BIS adds a decision a few days late; else the
+  next decision). Under the panels, every rate highest first with a bar and ▲ / ▼ against a year ago, the pair's two legs marked, and
+  for a pair the rate gap in points. Singapore has no policy rate (the MAS steers its dollar in a band). FRED's OECD policy-rate
+  series stop in 2023, which is why the BIS is the source. Until the first run the page shows the calendar's rate tiles as before.
+  `tests/cbrates.test.mjs` pins the parser, the summary and the page's wording.
+- **Currency strength** (same day, owner: "keep improving the markets page"): a card under the fundamentals ranks the eight majors over
+  1 day, 1 week, 1 month or 3 months (`mkSp` keeps the choice). From the seven dollar pairs' daily closes (public candles, loaded once
+  a visit): each currency's log change in dollars, then its average change against the other seven, `(8 r - sum) / 7`. The pair's
+  currencies are marked; a line names the strongest and weakest (with a link to that pair) and where the chosen market's currencies
+  rank. Said as what has been strong, not a tested edge. Same pass: the event plan shows only a release of the market's own
+  currencies (it had shown a GBP release on USD/JPY), the COT report date in words, the two fundamentals panels share the full width,
+  "−0.00%" and "1 pips" are gone, and a trade that starts at a level says it has little room.
+- **In the header** (same day, owner: "it should be the link on the top"): every page's header switch (`nav.hdr-sw`: the Desk,
+  Macro desk, ChronosTrade, Edge lab, Live) carries Markets after Charts, a main place (not `hdr-x`), so it shows at every width; on
+  a phone it is one of the switch's dots, with its title.
+- **Crypto** (same day, owner: "u forgot crypto"): Bitcoin, Ether, Solana and XRP, the coins Charts Pro has, in a Crypto group. Candles
+  are Kraken's through the site's candle service (`/md/bars?src=kraken`, 720 a read); `api/bars.js` now also gives Kraken's weekly
+  candles (`1w`), and the page builds months from them (`months()`) for the long performance figures and the month-by-month history.
+  The live quote is Kraken's public ticker read from the browser every 10 seconds (bid, ask, last trade). Crypto trades every day,
+  so its Sunday candles stay. Each coin has its drivers (Fed and dollar liquidity, risk appetite, fund flows, the halving for bitcoin).
+- **Macro check** (same day, owner: "use this skill to improve the markets", the macro-fundamentals skill the owner uploaded; only its
+  SKILL.md came, not its reference guides): a members' card under the fundamentals. It runs the skill's weekly review in its order,
+  each line with its source: the dollar's trend (FRED broad dollar index against its 50-day average and its month), US 2- and 10-year
+  yields and their gap, inflation expectations and the real yield, the VIX and its term shape, the council's backdrop and GDPNow as the
+  cycle, the next US CPI / payrolls / Fed and the market's own central bank (else the high-impact releases left this week: the
+  calendar covers the current week only). Then one bias from the reading with what proves it wrong (days to weeks: a daily close
+  through last week's high or low; months: a weekly close through the 200-day average). "How it has moved with them": the
+  correlation of daily changes with two to four links per market over a year, with n and whether the last six months are weaker,
+  measured in the browser (`corr()`, at least 40 days). "Tested on 2013-2026 data": the skill's findings as it states them (gold and
+  the dollar, gold and the 10-year, oil and CAD, the yen and yields, yen repatriation, the trend filter). The drivers those findings
+  weaken carry a "tested" note. The card says it is context and never an entry signal.
+- The same PR fixed the macro desk on a phone (CI's smoke test, red on main with that day's data): a level crossed since the close wrote
+  "broken since the close" past a 390 px screen (now "broken" where the label has under 180 px), and a batch release's scenario names,
+  sentences kept on one line, ran 440 px wide (a name over 14 characters now wraps).
+- `tests/markets.test.mjs` pins the route, the keys and the wording. `/?signin=markets` opens the Desk's sign-in and comes back.
+- **The site's look** (10 Dec 2026, owner: "use the normal theme of the other pages"): the Liquid Glass look is gone. The page loads
+  `assets/mx-page.css` (tokens, header, switch) and then `assets/soft.css` (the Haze finish), takes light or dark from `msPrefs.theme`
+  like the side pages, and carries `header.top` with the standard `nav.hdr-sw` (Markets `on`, `aria-current="page"`; Charts keeps the id
+  `lk-chart` and opens the chosen market on `/pro`). The page's short colour names (`--text`, `--muted`, `--up`, `--down` …) point at the
+  shared tokens; no colour is written as a literal. The chart reads its colours from the tokens when it is made (`theme()` in
+  `assets/markets.js`). The performance tiles are `.pt`, not `.tile`: the Haze sheet lifts every `.tile` like a card. The live line sits
+  in the header beside the switch and is hidden up to 600 px, as on the Edge lab. Checked in light and dark at 1440 px and 390 px.
+- **One currency at a time** (10 Dec 2026, owner: "i dont want cross currencies i want one currency only and the stats and fundamentals
+  about them"): the list no longer holds pairs. It shows **Major currencies** (USD, EUR, GBP, JPY, AUD, NZD, CAD, CHF) and **Other
+  currencies** (MXN, ZAR, SEK, NOK, SGD, HKD, CNH, TRY, PLN), then metals, indices, crypto and energy. A currency is drawn as an
+  **equal-weight index** of its value against the major currencies (itself left out: seven for a major, eight for the others), built
+  in the browser from the dollar pairs' candles (`pairBars`, `buildIdx`, `indexBars` in `assets/markets.js`); **100 = its close at the
+  end of 2019** (the monthly candle that starts before 25 Dec 2019, `idxBase`). The open and close are exact; the high and low are
+  estimates (the currency's own extreme against the basket's closes; for the dollar, the basket's extremes), and the page says so where
+  it uses them. Every card reads the index: price, chart, performance, trend, levels, history, the reading, the macro check. The hero's
+  three tiles become its dollar pair (EUR/USD for the dollar) and the major it did best and worst against over a month (`crossMoves`).
+  The live price is the index from the pairs' last one-minute closes, every 30 seconds (the desk's stream carries one market a
+  connection). Fundamentals, the central bank rate, positioning and the week's events are that currency's only; the rate gap is against
+  the dollar. The strategist's call is read for the euro (EUR/USD), the yen (USD/JPY turned round) and the dollar (its index). Distances
+  are in percent; "Before you act" says a currency is traded in a pair and puts the stop in its dollar pair's pips. Charts opens the
+  currency's dollar pair on /pro. An old `?s=<pair>` address or saved choice opens the pair's non-dollar currency (`legacy`).
+
+## Markets: where each number comes from (10 Dec 2026)
+The owner asked for the useful parts of four data sites (a crypto dashboard, a market-data vendor, an open-data API, a crypto
+fundamentals explorer). Read on 10 Dec 2026; only one idea fits the page as it is: the crypto dashboard states its sources and how
+fresh each one is. `markets.html` now has a folded panel above the footer, "Where each number comes from, and how fresh it is": the
+live quote (OANDA stream, crypto from Kraken), candles, central bank rates (BIS, read about hourly), official US numbers (FRED), COT
+(weekly, a few days old) and the calendar and the strategist's read. Test: `tests/markets-sources.test.mjs`. Not adopted, with
+reasons: the vendor's free plan is 20 calls a day with a key and its terms bar displaying the data (its cheapest licence that could
+is not free); the crypto fundamentals explorer's REST API is a custom-priced plan, and its free tier is CSV, Sheets and an assistant
+connector (nothing a Worker can call); the open-data API needs a key and its free-plan limits and display terms could not be
+read (its pages draw in the browser; only its endpoint list was readable), and what it offers (rates, market status, news, calendar)
+the page already has from OANDA, BIS, FRED and the council's calendar.
+
+## Markets: what the options market expects (11 Dec 2026)
+Owner: "use all data available to improve markets" and "use CondorEdge MCP as well". CondorEdge's site lists its options-surface
+feeds as keyless (zero-auth) and its terms of use ask for the source to be credited; its MCP server is keyless for 3 calls a day and
+15 with a free account, too few for a page, so the job reads the same data from the keyless feeds instead. `council/options-vol.mjs`
+(every 6th loop round, a file under 55 minutes old is kept, one feed at a time with a pause) reads 18 of them and writes
+`macro/options.json`: per Markets key the at-the-money implied volatility, the 25-delta risk reversal as call minus put (a minus sign
+means puts cost more; the index feed gives put minus call and is turned round), the tenor, the feed's own time and its basis (quotes,
+end-of-day settlement, or CondorEdge's model for FX). Covered: EUR, GBP, JPY, AUD, CAD (through their dollar pair), gold, silver,
+copper, WTI, Brent, natural gas, S&P 500, Nasdaq 100, Russell 2000, Bitcoin, Ether, Solana, XRP. **Trap**: an FX pair the feed does not
+support (NZD, CHF, NOK, SEK, MXN) silently answers with EUR/USD data, so `distil` drops an answer whose pair is not the one asked for.
+The index and crypto answers are 1-4 MB; only a few fields are kept (the file is about 4 KB).
+`markets.html` has a card, "What the options market expects" (`#opcard`, hidden until there is data; members only, because the
+file loads with the council's): the expected day (implied volatility over the square root of 252), the options against the last 20
+days' realised volatility from the page's own candles (rougher / calmer / level, at 1.25 and 0.8), and which side costs more (the
+risk reversal over the implied volatility, lines at 5 % and 15 %; for a currency whose pair has the dollar first the sign is turned
+round). It says which feed, its time and its basis, links the source, and says "not advice and not a tested edge". Open question for
+the owner: the terms say data is for "professional and educational use" with credit; public display is not mentioned either way, and
+a "commercial verification" tier exists, so this stays behind sign-in and credited. Tests: `tests/options-vol.test.mjs`. Not used:
+EODHD (free plan 20 calls a day; its terms bar display), Financial Modeling Prep (its key did not reach this session; its terms
+could not be read).
+
+## Markets: headlines for each market (11 Dec 2026)
+Owner: "each market should have headlines, important news of the chosen coin", and "use the full functionality of the 3 API". What
+each could really give, tried on 11 Dec: **EODHD** has a news endpoint, but a call costs 5 of the free plan's 20 a day (four searches
+a day for ~40 markets), its key lives in the owner's environment and not in the repository's secrets, and its terms bar displaying the
+data; **Financial Modeling Prep**'s key did not reach this session, so its news could not be tried; **CondorEdge** has no news
+(its options feeds are the card above). So the headlines come from sources the desk can run every hour for nothing.
+`council/market-news.mjs` (round 4 of every 6, kept 25 minutes) pools the last three days of the FT, CNBC, MarketWatch, BBC, Guardian
+and FXStreet feeds (`PRESS` in `council/macro.mjs`), the Fed, ECB, Bank of Japan, Bank of England, RBA and Bank of Canada feeds, CoinDesk,
+Cointelegraph, Decrypt and OilPrice, and Finnhub's forex, general and crypto news when the loop holds `FINNHUB_KEY` (owner decision
+68). A story is filed under every market whose name or driver its TITLE mentions (`TAGS`: "bullion", "OPEC", "Lagarde", "ECB" and so
+on, whole words only, so "Goldman" is not gold); at most six a market, two an outlet, one row a story. A market the feeds leave short
+(under three) gets GDELT's keyless news search (`GQ`, up to 24 searches a run, 5.2 s apart; a refusal ends the round). Written to
+`macro/market-news.json`; a source that fails is skipped (named in `sources`); under 30 stories in all keeps the last file.
+`markets.html` has a "Headlines" card (`#nwcard`, members only like the council's other files): title (a link to the outlet, new tab),
+outlet and age, and a line that the desk does not read, score or trade on headlines. A market with none says so. Not verified from the
+build machine (its network allows few hosts): the live feeds themselves; the filing, the window, the caps and the GDELT fallback are
+tested offline (`tests/market-news.test.mjs`), and the first loop run's `sources` line shows which feeds answered.
+
+## Markets: what each market moves with (11 Dec 2026)
+`council/correlations.mjs` (round 2 of every 6; reads files only, no fetch; a file under 20 hours old is kept) correlates the daily moves of
+every market the page lists with every other, over the last 60 days and the last 250, from the council's own daily candles
+(council-data `research/daily/<key>.json`, kept up to date by `daily-cache.yml`). A currency is its value in dollars (its dollar pair,
+turned round where the dollar comes first). A market is not compared with its own family (equity indices, the four precious metals, the
+two crudes), which would only list its twin. Written to `macro/correlations.json`: per market up to three that move with it and three
+against it (a correlation of 0.3 or more either way) over 60 days, the 250-day figure beside each. A market with no daily file (crypto, and
+the dollar, which has no pair) has no entry. Checked on the real files on 11 Dec: the euro with sterling and the Swedish krona, gold with
+copper and the Australian market and against crude oil, the yen against the Japanese and US stock indices. `markets.html` has a card,
+"What <market> moves with" (`#crcard`, members only like the other council files): two lists, each name a link to that market, the
+60-day figure and the year beside it, and a line that moving together is not one causing the other. A market with a file but no clear link
+says so. Test: `tests/correlations.test.mjs`.
+
+## Markets: the backdrop (11 Dec 2026)
+Owner: "use the full functionality of the 3 API ... it was hard to get the API so make sure u use it to the fullest". **CondorEdge** is
+the one of the three that can be used in full and for nothing. `council/backdrop.mjs` (round 5 of every 6, kept 55 minutes) reads ten of
+its keyless macro feeds (`/api/canonical/*`, one shape: name, value, regime, change_1d, change_1w, interpretation): the Fed's rate
+pricing, the 10Y-2Y curve, the dollar, 5-year breakeven inflation, global risk appetite, US breadth, the VIX, the equity risk premium,
+BBB credit spreads and global central bank liquidity; and makes ONE call a day (at most every 11 hours; the keyless allowance is
+limited per day) to its MCP server (`POST /api/mcp`, Streamable HTTP, no key, `initialize` then `tools/call`) for
+`central_bank_probabilities` with bank ALL: the next three meetings of ten central banks with the futures curve's cut / hold / hike odds.
+Seven map to Markets currencies (Fed, ECB, BoE, BoJ, BoC, RBA, Bank of Mexico). Written to `macro/backdrop.json`. The page's "The backdrop"
+card (`#bdcard`, members only) shows, for a currency, its bank (rate, theme, the next three meetings' odds) and for every market the
+readings that sit around it (`bdPick`: the dollar and the Fed for currencies; the Fed, dollar, inflation and risk for metals; risk, VIX,
+breadth, equity risk premium and credit for the US indices; liquidity, risk, dollar and the Fed for crypto), each credited to CondorEdge.
+The MCP server has 45 tools; the others (market wrap, correlation matrix, economic calendar, futures positioning, commodity and crypto
+dashboards, surprise map, signal engine) need more than the keyless 3 calls a day. A free CondorEdge account is 15 calls a day (an OAuth
+sign-in or a `ce_free_*` key): with that key as a repository secret the job could read several of them each day; not done, no key.
+**EODHD** (free plan, key works through the environment's proxy only): a call to its sentiment endpoint costs 5 of the plan's calls per
+market (6 markets cost 30 of the one-time 500 bonus), the plan allows 20 calls a day, and its terms bar displaying the data: not used on
+the page. **FMP**'s key did not reach the session. Tests: `tests/backdrop.test.mjs`.
+
+## Markets: what drives each one in particular (11 Dec 2026)
+Owner: "keep looking on internet stuff that got effects in each currency differently and add to the markets". A card after the backdrop
+(`#drcard`, grid area `drv`) names, for a currency, gold, silver, copper, platinum or crude, the two to four markets the standard
+references tie to it, and reads how it has really moved with each: the correlation of daily moves over the last 60 days and the
+driver's change over 21 trading days, with a word (moving as expected, moving the opposite way lately, not linked lately, judged
+against the sign the link is expected to have). The map is `DRV` in `assets/markets.js`: Australian dollar with copper, gold, stocks and
+its home index; Canadian dollar with WTI and US stocks; krone with Brent; yen and franc against stocks, with gold; rand with gold and
+platinum; yuan with copper; peso with stocks and crude; and so on. It is a plain choice from published sources (Saxo's and CME's
+commodity-currency guides, among others), not a tested rule: the page says a link can fade for months. Dairy for the New Zealand dollar
+and yield gaps for the yen have no keyless daily series here, so they stay in the written profile (`PROF`). Public candles through
+`/md/bars` only: no council file, so guests see it too. Added later the same day: bitcoin (with the Nasdaq, the dollar, gold), ether, Solana and XRP (with bitcoin and ether), and the Nasdaq and S&P 500 (with bitcoin or copper, and the yen). Pegged currencies (HKD, SGD), the lira and the other indices get no card.
+Tests: `tests/drivers.test.mjs`.
+
+Then ("I need more individual currency drivers"): every currency now has four to six drivers, not two or three (`DRV`). New series: the
+US 2- and 10-year bonds, German Bunds and UK gilts (CFD prices, so a price that rises is a yield that falls and the expected signs run
+the other way: the yen and euro with US bond prices, the dollar against them), China 50, Singapore 30, Swiss 20 and India 50, plus
+gas, the Dow, Brent beside WTI, and palladium. Those without a page of their own are named in `DX` and shown without a link. The card
+opens with "N of M usual links are holding". Soybeans, wheat, corn and sugar are in `DX` for later; dairy still has no daily series.
+
+## Markets: the country's numbers (11 Dec 2026)
+Owner: "I need data that is actually important". Before this, the eight majors had inflation, jobs and growth from the economic
+calendar, and every other currency (peso, rand, krona, krone, zloty, yuan, lira, Singapore and Hong Kong dollars) had only its policy
+rate. `council/world-data.mjs` (loop round i%6 == 3, kept 20 h, keyless) writes `macro/world.json` for all 17: inflation year on year
+(BIS `WS_LONG_CPI`, unit 771, monthly, fresh to the month before last), the real effective exchange rate (BIS `WS_EER`, broad basket,
+real, monthly) set against its own ten-year average, the ten-year government yield (FRED, OECD monthly `IRLTLT01<area>M156N`; the
+euro's is Germany's) and unemployment (FRED `LRHUTTTT<area>M156S`, `UNRATE` for the US) where FRED has a current series. FRED's own
+CPI, GDP and exchange-rate series for these countries stopped in 2024-25 and are not used; the World Bank's API is not reachable from
+the build machine, so no annual series either. The page (`worldTiles` in `assets/markets.js`) adds tiles to each currency's
+Fundamentals: inflation (only where the calendar gave none), the real policy rate (rate less inflation), dear or cheap (the real
+effective rate against its ten-year mean; within 2.5 % is "near fair value"), the ten-year yield against the US one, and
+unemployment (only where the calendar gave none). Members only (council data). Dairy, current accounts, reserves and debt stay out:
+no keyless monthly source found. Tests: `tests/world-data.test.mjs`.
+
+## Markets: the crucial numbers (11 Dec 2026)
+Owner: "I want crucial data for each one". `council/crucial.mjs` (loop round i%6 == 0, kept 5 h, keyless) reads 17 FRED series, each checked
+from the build machine on 11 Dec 2026 and current: daily the US 10-year real yield, the 10-year breakeven, the broad dollar, the VIX, the
+high-yield and investment-grade credit spreads, the 10-year less 2-year curve and Henry Hub gas; weekly the St. Louis financial stress and
+Chicago financial conditions indexes; monthly the IMF's iron ore, copper, aluminium, nickel, wheat and the European and Japanese gas
+prices. Per series: the latest value and date, changes over about a week, a month, three months and a year (points for rates, per cent for
+prices), and its place in the last year's range. The card (`#kdcard`, grid area `kd`; first put after the backdrop, then moved up the same day to sit right under the hero and the read, because on a phone the page is 14,000 px tall and the card was at 11,000; `KD` in `assets/markets.js`)
+gives each market two to four of them with the reason on each line: gold with real yields, inflation expectations, the dollar and stress;
+the Australian dollar with iron ore, copper and the VIX; the stock indices with the VIX, credit spreads, the curve, real yields and
+financial conditions; the rand with iron ore, copper, the VIX and credit; gas with Henry Hub, Europe's and Japan's price; crypto with the
+dollar, real yields, the VIX and financial conditions; every one of the 17 currencies and the metals, crude and indices has a list. The pairing is a plain choice from
+standard references, not a tested rule, and the card says so. Members only (council data). Not found keyless: weekly US oil and gas
+inventories (EIA's host is not open here and FRED no longer carries them), dairy prices. Tests: `tests/crucial.test.mjs`.
+
+## Markets: who is positioned (11 Dec 2026)
+Owner: "more more more". The COT desk (`council/cot.mjs`, the Macro desk's COT tab) covers gold, silver, six currencies and the two US index
+futures, with signals and tests. Twelve more markets on the Markets page have a futures contract in the same CFTC reports, so
+`council/positioning.mjs` (loop round i%6 == 3, kept 20 h, keyless) writes `macro/positioning.json`: WTI crude (also shown on Brent, with a
+note), natural gas, copper, platinum, palladium (disaggregated report, managed money), bitcoin, ether, the peso, the rand, the dollar index,
+the Russell 2000 and the Dow (financial futures, leveraged funds). Per market: net position, its share of open interest, its percentile
+over three years, the last week's and four weeks' change, 26 weeks of history. It reuses `parseRow` and `features` from `cot.mjs`; it adds no
+signal and no test and claims no edge, and the card says so. A contract is accepted only when the report's own contract name matches what
+the code is meant to be (`name` in `MARKETS`), so a wrong code shows no card, never another market's numbers. The codes were written from
+memory of the CFTC's list and could not be checked from the build machine (the CFTC host is not open there): the first loop run's log line
+`positioning: N markets` shows which came back; any missing one shows no card. The card (`#pscard`, grid area `ps`, after the drivers) is
+members only (council data). Tests: `tests/positioning.test.mjs`.
+
+First live run of the headlines job (11 Dec 2026, 15:08 UTC; fix the same day): 72 hours of the free feeds gave headlines for only 13 of
+the 40 markets (gold, silver, copper, most currencies and stock indices had none); the Guardian, FXStreet and the Bank of Canada answered
+403, CoinDesk 429, Finnhub was skipped (no key in that step's environment) and GDELT refused its first search, which ends its round. The
+job now also searches Google News' keyless RSS (`fillGnews`, one search a market the feeds left short, at most 34 a run, 1.2 s apart, the
+outlet taken from the " - Name" Google puts on a title); GDELT still runs after it for what is left. The page's sources line names both.
+Tests: `tests/market-news.test.mjs`.
+
+## Weekly oil and gas inventories (11 Dec 2026)
+Owner: "try to find where to get the inventory". Earlier this day they were listed as "not
+found keyless": the EIA's release files on `ir.eia.gov` answer "access restricted" outside the release window (Wednesday 10:30 New York for
+petroleum, Thursday for gas) and FRED dropped the weekly series. The EIA's own history pages on `www.eia.gov/dnav` do work, keyless, at any
+hour: `/dnav/pet/hist/LeafHandler.ashx?n=PET&s=<series>&f=W` and `/dnav/ng/hist/nw2_epg0_swo_r48_bcfw.htm` are HTML tables of every week, a row
+a month with up to five (week-ending, value) pairs. `council/inventories.mjs` (loop round i%6 == 0, kept 4 h) reads 11 of them (US crude
+stocks, Cushing, gasoline, distillate, the SPR, refinery use, crude production, imports, exports, gasoline demand, and Lower-48 gas in
+storage) into `macro/inventories.json`: the latest week, the change on the week and four weeks, a year earlier, and the five-year average for
+the same week with the gap to it. The crucial-numbers card merges the file with `crucial.json`: oil leads with crude, Cushing, gasoline and
+refinery use, gas with storage, and the Canadian dollar and krone with crude. The sandbox needed `www.eia.gov` allowed (it was added to the
+environment's hosts). Checked live on 11 Dec 2026: crude 424.6 million bbl (3.3 below the five-year average), gas 3,811 Bcf (177 above).
+Tests: `tests/inventories.test.mjs`.
+
+## Markets: the page in tabs (12 Dec 2026)
+Owner: "now the markets i want more organised". The page had grown to about eighteen cards in one column, 14,000 px tall on a phone
+(the crucial numbers at 11,000 px). The hero and the reading stay on top; under them a tab bar (`#mk-tabs`, `role="tablist"`, arrow keys,
+Home / End) and four tabs, each showing only its own cards (`data-t` on the card; `.grid[data-tab]` and the CSS rule that hides the
+others): **Overview** (crucial numbers, chart, plan, the council's read), **Fundamentals** (the country's numbers and rates, the macro
+check, drivers, backdrop, positioning), **Technicals** (currency strength, performance, indicators, levels, history), **News** (headlines,
+options, correlations). Each tab has its own `grid-template-areas` at desktop, tablet and phone widths, so a hidden card leaves no gap. A
+tab is 3,000 to 7,500 px on a phone (it was 14,000): Overview 4,100, Technicals 4,500, News 3,000, Fundamentals 7,400 (the Fundamentals card
+alone is 2,200). The choice is kept per viewer (`mkTab` in localStorage) and a saved name that is not a tab is ignored. The cards' draw
+functions are unchanged and still draw into hidden cards (the chart uses `autoSize`, so it fits when its tab is shown). **A new card
+needs a `data-t`, a grid area and a place in all four templates of its tab at all three widths** (`tests/markets-tabs.test.mjs` checks).
+The earlier layout notes in this file (grid areas in one list) are history. Tests: `tests/markets-tabs.test.mjs`.
+
+First live run of the positioning job (12 Dec 2026): nine of the twelve markets came back (crude, gas, copper, platinum, palladium, bitcoin,
+ether, the peso, the Dow). The rand, the dollar index and the Russell 2000 returned nothing: the contract name check dropped the rand
+(the CFTC writes "SO AFRICAN RAND") and the dollar index ("USD INDEX"), and the Russell's code was wrong (the E-mini is 239742, not
+23977A). Fixed from knowledge of the CFTC's list, not checked against the live report (its host is not open from the build machine); when
+a code returns rows under a name the check does not accept, the job now logs that name, so the next loop's log says what to change.
+Tests: `tests/positioning.test.mjs`.
+
+## Markets: the monitor, and the road to a terminal (12 Dec 2026)
+Owner: "goal is to become like bloomberg terminal". The standing goal for the Markets page (and the pages beside it). What a terminal has that
+the desk lacks, in the order it is worth building with free data, and where each stands:
+1. **Monitor** (done, this section): every market in one table, with the change over a day, week, month, three months, the year so far and a
+   year, the 52-week range, the trend and a 40-day chart; heat-coloured, sortable, a click opens the market.
+2. **Command bar** (next): one keyboard-first box ("gold", "eurusd", "eco", "cal", "curve"): jump to a market or a view with no pointing.
+3. **Heat map** by group and **movers** (biggest changes today, this week).
+4. **Economic calendar for every currency** as its own view (the council already keeps the calendar; it is only shown inside each currency).
+5. **Rates monitor**: central bank rates, 2- and 10-year yields, curves and spreads for the countries the page covers (BIS, FRED, the council).
+6. **Top news** across markets (the headline job already files 38 markets) with a market filter.
+7. **Watchlists and alerts**: a member's own list of markets and price or change alerts, kept per member.
+8. **Multi-panel workspace**: two or three views side by side (monitor, chart, news), saved per member.
+Not available free and not to be faked: real-time depth, company fundamentals and estimates, credit and loan data, messaging.
+The monitor (`#mk-mon`, mode switch `#mode-one` / `#mode-mon` in the top bar, `?view=monitor`): `monStats` reads 300 daily candles of each
+market (`bars(k, '1d', 300)`, five at a time, drawn as they arrive; the 17 currency indexes share the pairs' candles), the 52-week range is
+the last 252 candles and the trend arrow compares the 50- and 200-day averages. A currency row is its index against the other majors, not a
+pair. Sorting: a first click on a heading sorts high to low (Market: A to Z), a second reverses, a third returns to the groups. Public data
+only, so guests see it. Tests: `tests/markets-monitor.test.mjs`.
+
+## Markets: the command bar (12 Dec 2026, step 2 of the road to a terminal)
+"/" (when no field has the focus) or Ctrl+K / Cmd+K opens a box on the Markets page, as a terminal's command line does; the "Jump to…" button beside the
+view switch does the same. Type a market ("gold", "eurusd", "btc", "oil", "nasdaq": names, codes, a trader's word, or an old pair link), a view
+("monitor", "news", "levels", "options", "positioning": the tab that holds it) or a place ("pro", "macro", "cal"), move with the arrow keys, Enter goes, Escape closes
+and gives the focus back. Matching is `cmdFind` in `assets/markets.js` (pure; `CMD_ALIAS` and `CMD_VIEWS` are its tables), up to eight results, an empty box lists the
+views. Markup: `#cmd` dialog with a combobox and a listbox. Test: `tests/markets-command-bar.test.mjs`. Next on the road: heat map and movers, a calendar
+of all currencies, a rates monitor, top news across markets, watchlists and alerts, a multi-panel workspace.
+
+## Markets: the movers (12 Dec 2026, step 3 of the road to a terminal)
+Above the monitor's table: the five markets that rose most and the five that fell most (`monMovers`, pure; `drawMovers`, chips that open the market). The period follows the sorted
+column when it is a change column (1D, 1W, 1M, 3M, YTD, 1Y), 1D otherwise; markets that did not move are left out and nothing shows before six markets have loaded. The table's own
+heat colouring is the heat map. Test: `tests/markets-monitor.test.mjs`. Next: a calendar of all currencies, a rates monitor, top news across markets, watchlists and alerts, a multi-panel workspace.
+
+## Markets: the economic calendar (12 Dec 2026, step 4 of the road to a terminal)
+Under the monitor's table: every currency's releases in one list (`calAll`, pure; `drawCal`). It reads `macro/cache.json` `cal`, the weekly Forex Factory feed the macro job
+already keeps (no new job, no new host): the next seven days by day with time, currency, name, forecast and previous, and what was released in the last two days with its
+actual. "High impact" (default) or "High and medium". At the weekend the next week's list is not published yet, so the card says so. The command bar's "cal" and "eco" open it.
+The same pass fixed a bug from the monitor: its state object was also called `MON`, the month names, so every date read "undefined" for the month (now `MONS`).
+Test: `tests/markets-monitor.test.mjs`. Next: a rates monitor, top news across markets, watchlists and alerts, a multi-panel workspace.
+
+## Markets: the rates monitor (12 Dec 2026, step 5 of the road to a terminal)
+On the monitor, above the calendar: one row for every currency with its policy rate, the change over a year, the ten-year yield, the yield less the policy rate (the slope), inflation and
+the real policy rate (rate less inflation), highest rate first (`ratesMon`, pure; `drawRates`). Built from `macro/cbrates.json` and `macro/world.json` already on the page; a row opens the
+currency. The command bar's "rates", "yields" and "inflation" open it. Test: `tests/markets-monitor.test.mjs`. Next: top news across markets, watchlists and alerts, a multi-panel workspace.
+
+## Markets: top news across markets (12 Dec 2026, step 6 of the road to a terminal)
+On the monitor, above the rates: the fifteen top stories of every market's headlines (`macro/market-news.json`, already read by the page). `newsAll` (pure) lists a story once
+with every market it names, the widest first (a story that touches several markets matters more) and then the newest; each market is a button that opens it. The command bar's
+"wire", "top" and "stories" open it. Test: `tests/markets-monitor.test.mjs`. Next: watchlists and alerts, a multi-panel workspace.
+
+## Markets: the watchlist (12 Dec 2026, step 7 of the road to a terminal)
+A star beside each market's name puts it in the viewer's own watchlist (`localStorage` `mkWatch`, up to 60 markets, never sent anywhere; `watchParse` drops anything unknown). The list shows
+first in the sidebar ("Your watchlist"), and the monitor has an "All markets / My watchlist" switch (an empty list says how to add one). The command bar's "watchlist", "watch" and
+"favourites" open the monitor on it. `tests/markets.test.mjs` and `tests/markets-monitor.test.mjs` now allow `mkWatch` among the few keys the page keeps. Next: price alerts, a multi-panel workspace.
+
+## Markets: price alerts (12 Dec 2026, step 8 of the road to a terminal)
+In the market's top card: "Price alert", at or above / at or below a price, "Set alert". Up to 20 alerts, kept in the browser only (`localStorage` `mkAlerts`, never sent anywhere;
+`alertParse` drops bad entries, `alertHit` is the rule). They are checked while the page is open: the open market on every tick (`paintQuote`), the other markets about once a minute
+from their latest one-minute candle (`alertPoll`; a currency's index is only checked while it is open, because it is built from seven pairs). A fired alert shows in a banner at the top
+(with "Open") and is removed. No push or e-mail: that needs a server and a member's address, which is the owner's decision. Test: `tests/markets-monitor.test.mjs`. Next: a multi-panel workspace.
+
+## Markets: the panels (12 Dec 2026, step 9 of the road to a terminal, the last)
+A third view beside "One market" and "Monitor": "Panels", four panels side by side (two by two on a laptop, one column on a phone), each on a market of its own choosing from a list
+inside the panel: price, change, a 120-day line, the 1-week / 1-month / 3-month / year-to-date changes, the 52-week range, the trend, the latest headline and the next high-impact release
+of the market's currency; "Open" goes to the market. The four are kept in the browser (`mkPanels`) and start with the open market, gold, the euro and the Nasdaq. `?view=panels`;
+command bar: "panels", "workspace". `panelDefaults` and `panelLine` are pure. Test: `tests/markets-monitor.test.mjs`.
+**The roadmap above is now built**: monitor, command bar, movers, calendar, rates, top news, watchlist, alerts and panels (PRs 1659 to this one). Not built, and why: push or e-mail alerts
+(needs a server and a member's address: the owner's decision), a live bond-price curve and futures curves (no keyless source of the prices), a per-minute server watchlist.
+
+## Markets: the market regime (12 Dec 2026, owner: "More features like bloomberg terminal, make sure it's critical features or info that help decision making")
+On the monitor, above the top news: the few numbers that say whether markets are calm or stressed, from `macro/crucial.json` (each carries its one-year percentile). `regimeRead` (pure) takes
+the average percentile of the VIX, the high-yield credit spread and the St. Louis stress index: 80 and over "Stressed", 60 "Nervous", 30 "Normal", below "Calm", each with one plain sentence about
+what it means for size and swings. Nine rows follow (VIX, high-yield and investment-grade spreads, financial stress, financial conditions, the broad dollar, the 10-year real yield, the
+inflation priced in, the 10-year less 2-year curve), each with its value and a bar for where today sits in the year's range. The dollar, real yield and curve are shown, not judged good or bad.
+Command bar: "regime", "risk", "vix", "credit". Test: `tests/markets-monitor.test.mjs`. This batch's other parts: the position-size planner, the correlation matrix and the volatility column.
+
+## Markets: the risk planner (12 Dec 2026, owner: features that help decisions)
+In the market's top card, a folded "Risk planner": account, the share of it to risk, entry (the last price when empty), **stop (required)** and an optional target. It answers how many units to buy
+or sell, what is lost if the stop is hit, the stop distance in price and percent, the stop against a normal day's move (14-day average range: under half a day "tight", over three "wide"), the position
+value as a share of the account (above 100 % it says the trade needs leverage), the 1R, 2R and 3R prices and the reward against the risk of the target. A trade cannot be sized without a stop
+(CLAUDE.md rule 1). A currency is an index that cannot be bought, so there the card says to size the pair on Charts Pro. Only the account and the risk share are kept in the browser (`mkRisk`).
+`riskCalc` is pure; test: `tests/markets-monitor.test.mjs`. A planning aid on paper and demo accounts, never an order.
+
+## Markets: what moves together, and the typical day (12 Dec 2026, owner: features that help decisions)
+Two additions on the monitor, both from the daily candles the monitor already loads (kept in `MONS.ser`, 260 days a market).
+- **Typical day** (a column): the average daily move of the last 20 days (`v20`, absolute close-to-close change) with a mark when it is 1.3 times the year's usual or more (hot, ▲) or 0.7 or less
+  (quiet, ▼); sortable. Use it to size: a market with a typical day of 3 % needs a smaller position than one with 0.3 %.
+- **What moves together** (`corrMatrix`, `corrPairs`, pure): the correlation of daily returns over the last 60 days both markets traded, for the watchlist when it holds three or more markets, else a default eight
+  (gold, euro, yen, pound, Nasdaq 100, S&P 500, Bitcoin, WTI). Two sentences name the pairs that move together (0.7 or more: "holding both is mostly one bet") and opposite (-0.4 or less: they offset). Past behaviour, not a forecast.
+Also: the regime list's class was renamed `rgl` because `.rg` is the monitor's 52-week bar. Test: `tests/markets-monitor.test.mjs`.
+
+## Markets: the Now strip (13 Dec 2026, owner: features that help decisions)
+In the market's top card, above the risk planner: one or two lines of timing. **Sessions** (`sessionNow`, pure, with each city's own clock so summer time is right): Sydney, Tokyo, London and New York
+open 08:00 to 17:00 local (Tokyo 09:00 to 18:00); the line says which are open, calls London with New York "the most liquid hours of the day", a lone session "quieter", none "thin trading, wide spreads", and says the forex
+week is closed from Friday 22:00 UTC to Sunday 22:00 UTC. Crypto says it trades around the clock. **Next release** (`nextEvent`, pure): the soonest high-impact release in the next 24 hours for the market's
+currencies (from `macro/cache.json` `cal`, the same calendar as the monitor's), with a countdown; under two hours it adds that prices often jump and spreads widen so many traders stand aside, and shows in the
+down colour. Redrawn every minute. Test: `tests/markets-monitor.test.mjs`.
+
+## Markets: Before you act, with how busy it is and the mood (13 Dec 2026, owner: features that help decisions)
+The "Before you act" card (stop, room to the next level, spread, event risk) gained two rows: **How busy it is** (the last 20 days' average daily move against the year's usual, from `monStats`: 1.3 times or more "busier:
+expect wider swings, so a smaller size or a wider stop keeps the loss the same", 0.7 or less "quieter ... often end with a bigger one") and **Market mood** (the regime read, for members, from `regimeRead`). Test:
+`tests/markets-monitor.test.mjs`.
+
+## Markets: what stands out (13 Dec 2026, owner: "keep improving", decision-critical features)
+On the monitor, above the movers: a scan of every market for what is worth a look today (`standOut`, pure), strongest first, up to ten, each a button that opens the market. Five kinds, each from the daily
+candles the monitor loads: an **outsized move** (today's change at least 2.5 times the market's own typical day and at least 0.4 %), a market **at the top or bottom of its 52-week range** (97 % or 3 %), a
+**busy spell** (the last 20 days at least 1.6 times the year's usual), and a **fresh trend flip** (the 50-day average crossed the 200-day in the last ten candles; `tr10` in `monStats`). When nothing
+qualifies it says so. Command bar: "scan", "unusual", "signals". Test: `tests/markets-monitor.test.mjs`. No coloured side stripes: a small dot marks the kind.
+
+## Markets: my trade ideas (13 Dec 2026, owner: "keep improving", decision-critical features)
+The risk planner gained "Save as an idea" (only when it has a stop, so every idea has one): the market, side, entry, stop, target (optional) and units go into the viewer's browser
+(`localStorage` `mkIdeas`, up to 20, never sent anywhere; `ideaParse` drops anything with a stop on the wrong side). The monitor's "My trade ideas" table follows each in **R**, the multiple of the
+risk taken (1 R is the stop distance): +1 R is a gain as big as the loss at the stop. `ideaStatus` (pure) judges an idea on the latest price and on the daily closes since it was saved, in order, so a close
+through the stop (-1 R, "Stop reached") or the target (its R, "Target reached") counts, the first one winning; the text says it is not judged on every tick in between. A row opens the market, the cross removes the idea.
+Command bar: "ideas", "blotter", "journal". Paper and demo planning log, never an order. Test: `tests/markets-monitor.test.mjs`.
+- **Markets: the day's range, forecast** (13 Dec 2026, owner: "do your best", after the Nasdaq time and behaviour study in the session of 10-13 Dec):
+  the plan section ("Before you act") has a card "Today's expected range" (or "Expected range of the next full day" when the market's last
+  candle is a complete day). `rangeFit(D, now)` in `assets/markets.js` fits, on the market's own daily candles (a year or more, holidays and
+  flat candles left out), the log range of a day against the log range of the day before and the mean of the last 5 and the last 22 days
+  (least squares, no weekday terms), and reports the forecast, a usual band (one residual sd), how far from the open a stop would have
+  needed to sit to be hit on 1 day in 4 and 1 day in 10 (that market's own record, in units of the forecast), how much of the day's range is
+  already done, and how often the first box's stop (1.5 x the 14-day ATR) would have been hit. A candle younger than a day is today's: it
+  is left out of the fit. For a currency index the figures are percentages. What backs it: on the Nasdaq 100, fitted on 2007-2019 and scored
+  on 2020 onwards, the same model explained about 29 % of the next day's log range (out of sample), typical error a third; "the same as
+  yesterday" scored below a constant. Stops sized to the forecast kept the stop-out rate even across calm, middle and wild days (28 / 27 /
+  20 %) where a fixed stop did not (16 / 25 / 34 %). **A planning aid, not a signal**: it says how big a day to expect, never which way.
+  Test: `tests/markets.test.mjs` "the range forecast" (synthetic days with known persistence).
+
+## Markets: today in four lines (13 Dec 2026, owner: "keep going", decision-critical features)
+The top of the monitor says in four lines what to know first: **Mood** (the regime word and sentence, for members), **Next 24 hours** (the next three high-impact releases of any currency from the
+calendar on the page, releases of one currency at the same minute grouped, `briefEvents`, pure, with a countdown), **Stands out** (the three strongest from the scan) and **Yours** (open trade ideas and ones at
+their stop or target, price alerts and watchlist markets). It reuses the cards below it, so nothing new is fetched. Command bar: "brief", "today", "morning". Test: `tests/markets-monitor.test.mjs`.
+
+## Markets: open to every visitor (15 Dec 2026, owner: "Markets should be available for all users")
+- `/markets` always answered without a sign-in, but a guest had no way to it: the Desk hides its header switch from the public role and
+  the Markets page hid its own switch until sign-in. Now the guest page (`#v-guest`) opens with a "Markets" and a "Charts" link
+  (`.g-places`), and the Markets header switch shows to everyone with Desk, Charts and Markets; Macro, ChronosTrade and Profile stay
+  members' only (`data-mx-members`, set by `assets/mx-nav.js`); Live stays the owner's.
+- No permission gates Markets (there is no `markets` key in `MS_PERM_KEYS`). What is still members' only is the council's own files
+  behind `/cdata` (a guest's cards say "Members see more here"): candles, quotes, the monitor, movers, regime, risk planner, alerts,
+  watchlist and trade ideas (kept in the browser) all work for a guest. Opening the council's files to guests is the owner's decision.
+- Test: `tests/markets.test.mjs`. Checked at 1366 and 390 px as a guest: three places in the switch, no overflow, no page error.
+
+## Markets: 44 px taps on a touch screen (15 Dec 2026)
+A sitewide audit at 390 px (owner and guest, mocked data) found the Markets view, range and alert buttons at 29 px and the "Open in Charts Pro" link at 17 px. On `pointer: coarse` they are 44 px high now. The other flags of that audit were checked and left: the Edge lab's wide table already sits in a scrolling wrapper, ChronosTrade's quick-start row is a deliberate sideways strip on a phone, and the Desk's chart-settings block is in the hidden charts view.

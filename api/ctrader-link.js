@@ -21,6 +21,7 @@ const crypto = require('node:crypto');
 
 const ACC = require('./_accounts');
 const G = require('./_guard');
+const SES = require('./_session');
 const OWNER_HASH = ACC.OWNER_HASH;
 const HOSTS = { demo: 'wss://demo.ctraderapi.com:5036', live: 'wss://live.ctraderapi.com:5036' };
 const PT = { APP_AUTH_REQ: 2100, APP_AUTH_RES: 2101, ACCOUNT_AUTH_REQ: 2102, ACCOUNT_AUTH_RES: 2103, ASSET_LIST_REQ: 2112, ASSET_LIST_RES: 2113,
@@ -403,12 +404,12 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
   const secrets = [env.CTRADER_CLIENT_SECRET, env.CTRADER_CLIENT_ID, env.CTRADER_LINK_KEY, env.BLOB_READ_WRITE_TOKEN];
   try {
     if (req.method === 'GET' && (req.query || {})['trade-status']) {   // whether a member's trading approval is stored (yes / no and when; nothing else)
-      // 9 Dec 2026 (security pass): this answered anyone, signed in or not, for any member's name: it told a stranger who may trade live and
-      // when each approved. It now needs the site's sign-in and answers for the member's own name (the owner may ask for any).
+      // security pass, 10 Dec 2026: the member's own session (or the owner's) only. It used to answer anyone, so a visitor could
+      // learn which usernames exist and which members gave the bots trading access, and when.
       const u = String(req.query['trade-status']).toLowerCase();
-      const who = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env), { cacheMs: 60e3 })))(req).catch(() => null);
-      if (!who) return res.status(401).json({ error: 'sign in first' });
-      if (who.u !== 'owner' && who.u !== u) return res.status(403).json({ error: 'not allowed' });
+      const me = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);
+      if (!me) return res.status(401).json({ error: 'sign in first' });
+      if (me.u !== u && me.u !== 'owner') return res.status(404).json({ error: 'unknown' });
       if (!(await tradeTail(deps, u))) return res.status(404).json({ error: 'unknown' });
       const rec = await deps.store.get('trade-' + u); return res.status(200).json({ approved: !!(rec && rec.box), at: rec && rec.box ? rec.box.at : null });
     }
@@ -596,3 +597,56 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
 module.exports._t = { liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+
+// Called only by the authenticated, allowlisted tester endpoint. No order messages.
+async function testerTicks(env,u,symbol,from,WS=globalThis.WebSocket){
+  const end=from+90*60000;
+  if(typeof symbol!=='string'||!/^[A-Za-z0-9_.-]{1,32}$/.test(symbol)||!Number.isSafeInteger(from)||from%60000||from<1577836800000||end>Date.now())throw Error('window');
+  const rec=await freshTokens(env,{store:store(env),fetch},u);
+  if(!rec)return {error:'Connect a read-only cTrader account first.'};
+  const accounts=await readAccounts(WS,rec.accessToken,env);
+  const acc=accounts.find(a=>a.live)||accounts[0];
+  if(!acc)return {error:'No linked account is available.'};
+  const s=session(WS,acc.live?HOSTS.live:HOSTS.demo),ctidTraderAccountId=Number(acc.id);
+  try{
+    await s.send(PT.APP_AUTH_REQ,{clientId:env.CTRADER_CLIENT_ID,clientSecret:env.CTRADER_CLIENT_SECRET});
+    await s.send(PT.ACCOUNT_AUTH_REQ,{ctidTraderAccountId,accessToken:rec.accessToken});
+    const list=await s.send(PT.SYMBOLS_LIST_REQ,{ctidTraderAccountId});
+    const item=(list.symbol||[]).find(v=>String(v.symbolName).toUpperCase()===symbol.toUpperCase());
+    if(!item)return {error:'Use the exact symbol name from your first linked live account, or demo if no live account is linked.'};
+    const events=[];
+    let count=0;
+    async function page(type,a,b){
+      if(++count>48)throw Error('limit');
+      if(count>1)await new Promise(resolve=>setTimeout(resolve,260));
+      const r=await s.send(PT.GET_TICKDATA_REQ,{ctidTraderAccountId,symbolId:Number(item.symbolId),type,fromTimestamp:a,toTimestamp:b});
+      if(r.hasMore){
+        if(a>=b)throw Error('truncated');
+        const mid=Math.floor((a+b)/2);
+        await page(type,a,mid);await page(type,mid+1,b);return;
+      }
+      let time=0,price=0;
+      for(const d of r.tickData||[]){
+        time+=Number(d.timestamp);price+=Number(d.tick);
+        if(!Number.isSafeInteger(time)||time<a||time>b||!Number.isSafeInteger(price)||price<=0||events.length>=200000)throw Error('bad tick');
+        events.push([time,type,price]);
+      }
+    }
+    for(const type of [1,2])await page(type,from-60000,end-1);
+    const csv=pairTicks(events,from);
+    return {csv,symbol:item.symbolName,source:acc.live?'Live':'Demo'};
+  }finally{s.close();}
+}
+function pairTicks(events,from){
+  events.sort((a,b)=>a[0]-b[0]);
+  const rows=['time_ms,bid,ask'],sides=[];
+  for(let i=0;i<events.length;i++){
+    const [time,type,price]=events[i];sides[type]=price;
+    if(events[i+1]?.[0]===time||time<from||!sides[1]||!sides[2])continue;
+    if(sides[1]>sides[2])throw Error('crossed quote');
+    rows.push([time,sides[1]/100000,sides[2]/100000].join(','));
+  }
+  return rows.join('\n');
+}
+module.exports.testerTicks=testerTicks;
+module.exports.pairTicks=pairTicks;

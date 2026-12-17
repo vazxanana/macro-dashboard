@@ -38,10 +38,29 @@ test('404 and offline follow the member\'s colour from their own generated block
     assert.equal(splicePage(html), html, f);
     for (const name of Object.keys(TINTS)) assert.ok(html.includes(`:root[data-tint="${name}"][data-theme="dark"]`), f + ' ' + name);
     // the colour is read the way the other pages read it, inside try / catch, blue when none is saved
-    assert.match(html, /R\.dataset\.tint = 'blue'; try \{ var c = localStorage\.getItem\('mxTint'\); if \(\/\^\(sage\|gold\|blue\|lilac\|rose\)\$\/\.test\(c\)\) R\.dataset\.tint = c; \} catch \(e\) \{\}/, f);
+    assert.match(html, /R\.dataset\.tint = 'blue'; try \{ var c = localStorage\.getItem\('mxTint'\); if \(\/\^\(sage\|gold\|blue\|lilac\|rose\|red\|black\)\$\/\.test\(c\)\) R\.dataset\.tint = c; \} catch \(e\) \{\}/, f);
     assert.doesNotMatch(html, /<link\b[^>]*rel=["']stylesheet/i, f + ': self-contained, it must draw offline');
   }
   // the blue rule is the hand-written default the page shows without script
   const blue = palette('blue');
   assert.ok(readFileSync(new URL('offline.html', root), 'utf8').includes(`--bg: ${blue['L-bg']};`));
+});
+
+test('Black (13 Dec 2026): a colour of the Profile with no hue, black in the dark theme, the same readable palette', async () => {
+  assert.ok('black' in TINTS);
+  const p = palette('black'), grey = (h) => { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return r === g && g === b; };
+  for (const k of ['L-bg', 'L-ink', 'L-accent', 'D-bg', 'D-ink', 'D-accent', 'M-bg']) assert.ok(grey(p[k]), k + ' is a grey: ' + p[k]);
+  assert.equal(p['D-bg'], '#0a0a0a'); assert.equal(p['M-bg'], '#000000');
+  const html = readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
+  assert.match(html, /<button type="button" role="radio" aria-checked="false" data-tint="black" title="Black"/, 'the Profile offers it');
+  assert.ok(css.includes(':root:root:root[data-tint="black"]'), 'soft.css carries it');
+});
+
+test('Red (13 Dec 2026): a colour of the Profile, a deep red accent on a soft red page, the readable palette', () => {
+  assert.ok('red' in TINTS);
+  const p = palette('red'), hue = (h) => { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return r > g && r > b; };
+  for (const k of ['L-bg', 'L-accent', 'L-primary', 'D-bg', 'D-accent']) assert.ok(hue(p[k]), k + ' leans red: ' + p[k]);
+  const html = readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
+  assert.match(html, /data-tint="red" title="Red"/); assert.ok(css.includes(':root:root:root[data-tint="red"]'));
+  assert.ok(html.indexOf('data-tint="red"') < html.indexOf('data-tint="black"'), 'red before black in the row');
 });

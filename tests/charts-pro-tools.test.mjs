@@ -98,15 +98,17 @@ test('crypto on /pro: Kraken candles through the site candle service, its own ti
   assert.equal(C.normState({ cells: [{ k: 'eth', tf: '1w' }] }).cells[0].tf, '1h', 'a saved crypto chart on a timeframe Kraken lacks opens on 1h');
   for (const tf of C.CRYPTO_TF) assert.ok(C.TF[tf], tf);
   const src = rd('api/bars.js'), m = /KI = Object\.assign\(Object\.create\(null\), (\{[^}]*\})\)/.exec(src); assert.ok(m); const KI = new Function('return ' + m[1])();
-  assert.equal(JSON.stringify(Object.keys(KI).sort()), JSON.stringify(C.CRYPTO_TF.slice().sort()), 'the timeframes the service has for Kraken'); assert.match(src, /btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD'/);
-  const js = rd('assets/charts-pro.js'); assert.match(js, /const src = C\.CRYPTO\.has\(k\) \? 'src=kraken&' : ''/); assert.match(js, /filter\(\(k\) => !C\.CRYPTO\.has\(k\)\)/, 'no stream for crypto');
+  assert.equal(JSON.stringify(Object.keys(KI).filter((t) => t !== '1w').sort()), JSON.stringify(C.CRYPTO_TF.slice().sort()), 'the timeframes the service has for Kraken (1w: the Markets page\'s monthly history)'); assert.match(src, /btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD'/);
+  const js = rd('assets/charts-pro.js'); assert.match(js, /const src = C\.CRYPTO\.has\(k\) \? 'src=kraken&' : ''/); assert.match(js, /filter\(\(k\) => !C\.noStream\(k\)\)/, 'no stream for crypto (or gold in yuan)'); assert.match(rd('assets/cp-core.js'), /const noStream = \(k\) => CRYPTO\.has\(k\) \|\| NOSTREAM_X\.has\(k\);/);
 });
 
 test('guests on /pro: candles, indicators and drawings; markups, paper, phase and the assistant behind a sign-in', () => {
   const js = rd('assets/charts-pro.js'), h = rd('out/charts-pro.html'), ms = rd('market-structure.html');
   assert.match(js, /if \(j && !j\.account\) \{ GUEST = true; document\.documentElement\.dataset\.role = 'public'; S\.mk\.on = false;/, 'a guest is the public role, markups off');
   assert.match(js, /function openMk\(anchor\) \{\n\s*if \(GUEST\) \{ signPrompt\(anchor, 'Markups'\); return; \}/);
-  assert.match(js, /GUEST \? '<h4>For members<\/h4>/, 'Tools: the assistant, the phase and the paper account are locked');
+  assert.match(js, /<h4>\$\{GUEST \? 'For members' : 'Analysis'\}<\/h4>/, 'Tools: the assistant, the phase and the paper account are locked');   // the 15 Dec 2026 grouping gave the heading its two names
+  assert.match(js, /GUEST \? '' : `<button type="button" data-t="pp"/, 'a guest has no live paper switch');
+  assert.match(js, /<button type="button" data-t="lock" class="lk">Structure assistant<small>Sign in to use it/, 'and the locked lines say to sign in');
   assert.match(js, /href="\/\?signin=pro"/); assert.match(h, /id="cp-b-in" href="\/\?signin=pro" hidden/);
   assert.match(rd('assets/ms-paper.js'), /document\.documentElement\.dataset\.role === 'public'\) return; load\(\);/, 'the paper account never starts for the public role');
   assert.match(h, /html\[data-role="public"\] :is\(#ms-sa-btn, #ms-sa\) \{ display: none !important; \}/, 'the assistant is hidden for the public role');

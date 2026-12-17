@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<title>Athos</title>
+<meta name="description" content="The strategy tester: test an indicator rule on candles, after costs and slippage, and save it to your account.">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=3ca586dd42">
+<link rel="stylesheet" href="/assets/mx-page.css?v=ffbf3f5e1c">
+<style>.hdr-sw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}.hdr-sw a{display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:999px;text-decoration:none;color:var(--ink-dim);font:600 13px/1 var(--sans)}.hdr-sw a.on{color:var(--ink);background:var(--panel-raised)}</style>
+<link rel="stylesheet" href="/assets/aureum-mark.css?v=a4c4a6bc44">
+<style id="lab-css">
+  /* The lab's look (21 Dec 2026, the owner's reference image): soft grey, one dark slate accent, round icon chips, large radii,
+     hatched remainders, dashed comparison lines. Tokens first; dark under the media query and data-theme. */
+  /* The graphite look (17 Dec 2026, owner: "the /tester", the mix from the Edge Lab design images): one dark palette in both modes,
+     neutral panels, a teal accent, green and red for the results. Tokens only; the layout is unchanged. */
+  :root, :root[data-theme="light"], :root[data-theme="dark"] { --lab-bg: #121213; --lab-frame: #1B1B1D; --lab-card: #1B1B1D; --lab-tile: #222225; --lab-ink: #EDEDEE; --lab-dim: #8E8E93;
+    --lab-line: #2E2E31; --lab-acc: #86AAAF; --lab-acc-ink: #121213; --lab-up: #3FA36A; --lab-dn: #E2575D; --lab-hatch: #3A3A3F; --lab-bar: #6B6B70;
+    --lab-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.35); }
+  body.lab { background: var(--lab-bg); color: var(--lab-ink); margin: 0; }
+  .lab .frame { max-width: 1320px; margin: 16px auto; background: var(--lab-frame); border-radius: 28px; box-shadow: var(--lab-shadow); padding: 18px 22px 28px; }
+  @media (max-width: 700px) { .lab .frame { margin: 0; border-radius: 0; padding: 12px 14px 24px; } }
+  .lab .lab-top { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .lab .lab-brand { text-transform: none; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 10px; font: 700 18px/1 var(--sans); color: var(--lab-ink); text-decoration: none; }
+  .lab .lab-brand img { width: 28px; height: 28px; }
+  .lab .places { display: flex; gap: 8px; }
+  .lab .places a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 14px;
+    background: var(--lab-tile); border: 1px solid var(--lab-line); color: var(--lab-dim); text-decoration: none; font: 600 14px/1 var(--sans); box-shadow: var(--lab-shadow); }
+  .lab .places a svg { width: 18px; height: 18px; }
+  .lab .places a.on { color: var(--lab-ink); padding: 0 16px 0 12px; }
+  .lab .places a .t { display: none; } .lab .places a.on .t { display: inline; }
+  .lab .places a:focus-visible, .lab .ibtn:focus-visible, .lab .btn:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: 2px; }
+  .lab .tt { max-width: none; padding: 0; }
+  .lab h1 { margin: 26px 0 6px; font: 600 28px/1.1 var(--sans); letter-spacing: -0.01em; color: var(--lab-ink); text-wrap: balance; }
+  .lab h1 b { font-size: 48px; font-weight: 800; margin-right: 10px; letter-spacing: -0.03em; }
+  .lab .sub { color: var(--lab-dim); max-width: 70ch; margin: 0 0 22px; }
+  .lab .grid { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 960px) { .lab .grid { grid-template-columns: minmax(0, 1fr); } }
+  .lab .card { background: var(--lab-card); border: 1px solid var(--lab-line); border-radius: 24px; padding: 16px; box-shadow: var(--lab-shadow); }
+  .lab .card .card { background: transparent; box-shadow: none; border-radius: 18px; }
+  .lab .ch { display: flex; align-items: center; gap: 12px; font: 600 17px/1.2 var(--sans); color: var(--lab-ink); margin: 0 0 14px; }
+  .lab .chip { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--lab-tile); border: 1px solid var(--lab-line); color: var(--lab-ink); }
+  .lab .chip svg { width: 18px; height: 18px; }
+  .lab .ch .sp { flex: 1; }
+  .lab .ibtn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--lab-acc); color: var(--lab-acc-ink); cursor: pointer; }
+  .lab .ibtn svg { width: 18px; height: 18px; }
+  .lab .fl > span { color: var(--lab-dim); }
+  .lab .fl input, .lab .fl select, .lab textarea { background: var(--lab-tile) !important; border: 1px solid var(--lab-line) !important; border-radius: 12px !important; color: var(--lab-ink) !important; min-height: 42px; }
+  .lab .btn { border-radius: 14px; background: var(--lab-tile); border: 1px solid var(--lab-line); color: var(--lab-ink); min-height: 44px; }
+  .lab .btn.go { background: var(--lab-acc); color: var(--lab-acc-ink); border-color: transparent; }
+  .lab .meta, .lab .msg, .lab .words li { color: var(--lab-dim); }
+  .lab .up { color: var(--lab-up); } .lab .dn { color: var(--lab-dn); }
+  /* the result: a gauge and tiles beside the chart, bars with a hatched remainder */
+  .lab .res { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 1100px) { .lab .res { grid-template-columns: minmax(0, 1fr); } }
+  .lab .gauge { display: block; width: 100%; max-width: 260px; margin: 0 auto; }
+  .lab .gauge .trk { stroke: var(--lab-line); } .lab .gauge .val { stroke: var(--lab-acc); } .lab .gauge .tk { fill: var(--lab-dim); font: 500 11px var(--sans); }
+  .lab .gauge .knob { fill: var(--lab-frame); stroke: var(--lab-acc); } .lab .gauge .ctr { fill: var(--lab-tile); stroke: var(--lab-line); }
+  .lab .gauge .big { fill: var(--lab-ink); font: 700 30px var(--sans); } .lab .gauge .lb { fill: var(--lab-dim); font: 500 13px var(--sans); }
+  .lab .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lab .tile { background: var(--lab-tile); border: 1px solid var(--lab-line); border-radius: 16px; padding: 12px; }
+  .lab .tile span { font: 500 12px/1.2 var(--sans); color: var(--lab-dim); }
+  .lab .tile b { font: 700 20px/1.3 var(--sans); } .lab .tile b em { font: 500 12px var(--sans); color: var(--lab-dim); font-style: normal; margin-left: 4px; }
+  .lab .bars { display: grid; gap: 12px; margin-top: 14px; }
+  .lab .bar .r { display: flex; justify-content: space-between; gap: 8px; font: 500 14px/1.3 var(--sans); }
+  .lab .bar .r em { font-style: normal; color: var(--lab-dim); font-size: 12px; margin-left: 4px; }
+  .lab .bar .tr { height: 10px; border-radius: 999px; margin-top: 6px; overflow: hidden; background: repeating-linear-gradient(-55deg, var(--lab-hatch) 0 2px, transparent 2px 6px); }
+  .lab .bar .tr i { display: block; height: 100%; border-radius: 999px; background: var(--lab-bar); }
+  .lab .verdict { font: 600 16px/1.35 var(--sans); }
+  .lab .lg { display: flex; gap: 16px; flex-wrap: wrap; font: 500 13px var(--sans); color: var(--lab-dim); margin: 4px 0 6px; }
+  .lab .lg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--lab-acc); }
+  .lab .lg i.h { background: transparent; border: 2px dashed var(--lab-dim); width: 7px; height: 7px; }
+  .lab .eq { height: 180px; } .lab .eq polyline { stroke: var(--lab-acc); stroke-width: 2; } .lab .eq .bh { stroke: var(--lab-dim); stroke-dasharray: 5 4; opacity: 1; } .lab .eq line { stroke: var(--lab-line); stroke-dasharray: 2 4; }
+  .lab table thead th { background: var(--lab-tile); font-weight: 500; color: var(--lab-dim); }
+  .lab table thead th:first-child { border-radius: 10px 0 0 10px; } .lab table thead th:last-child { border-radius: 0 10px 10px 0; }
+  .lab th, .lab td { border-bottom: 1px dotted var(--lab-line); }
+  .lab .tl button { border-bottom: 1px dotted var(--lab-line); color: var(--lab-ink); }
+  .lab .gate { color: var(--lab-dim); }
+  .lab #optbox .row2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .lab .lab-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+  .lab .lab-jumps a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 13px; border-radius: 12px; border: 1px solid var(--lab-line); background: var(--lab-tile); color: var(--lab-ink); font: 600 13px var(--sans); text-decoration: none; }
+  .lab .lab-jumps a:hover { border-color: var(--lab-acc); }
+  .lab .lab-jumps a:focus-visible, .lab .work-section summary:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: 2px; }
+  .lab .lab-stack { display: grid; gap: 14px; min-width: 0; }
+  .lab #setup { grid-area: setup; }
+  .lab .lab-results { grid-area: results; }
+  .lab #strategies { grid-area: saved; }
+  .lab .grid { grid-template-areas: "setup results" "saved results"; grid-template-rows: auto 1fr; }
+  .lab #setup, .lab #out, .lab #trades, .lab #advanced, .lab #strategies { scroll-margin-top: 20px; min-width: 0; }
+  .lab .work-section { border-top: 1px solid var(--lab-line); margin-top: 12px; }
+  .lab .work-section summary { min-height: 44px; line-height: 1.35; padding: 12px 0; box-sizing: border-box; cursor: pointer; color: var(--lab-ink); font-weight: 650; }
+  .lab .work-section summary::marker { color: var(--lab-dim); }
+  .lab .work-section .sub-section { border-top: 1px solid var(--lab-line); }
+  .lab .work-section > :last-child { margin-bottom: 10px; }
+  .lab .run-main { margin-top: 8px; }
+  .lab .run-main .meta { margin: 8px 0 0; }
+  .lab .setup-group { margin: 14px 0 0; padding: 0; min-width: 0; border: 0; }
+  .lab .setup-group legend { color: var(--lab-ink); padding: 0 0 8px; font: 650 14px var(--sans); }
+  .lab .row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab .saved > div { flex-wrap: wrap; }
+  .lab .saved > div > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .lab .saved-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .lab .saved-actions .btn { min-height: 42px; }
+  .lab .saved > div > span:last-child { display: flex; gap: 5px; flex-wrap: wrap; }
+  .lab .history-panel { margin-top: 12px; overflow-wrap: anywhere; }
+  .lab .history-panel li { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .lab .history-panel ul { list-style: none; padding: 0; margin: 0; }
+  .lab .history-panel li p { margin: 4px 0; }
+  .lab .history-panel li .btn { margin: 3px 4px 3px 0; }
+  .lab .res .card { min-width: 0; }
+  @media (max-width: 960px) { .lab .grid { grid-template-areas: "setup" "results" "saved"; grid-template-rows: auto; } }
+  @media (max-width: 400px) {
+    .lab .places { gap: 4px; }
+    .lab .places a { padding: 0 9px; }
+    .lab .places a.on { padding: 0 10px; }
+    .lab .lab-jumps a { padding-inline: 9px; }
+    .lab .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lab h1 b { display: block; font-size: 38px; margin-bottom: 4px; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .lab .gauge .val { transition: stroke-dasharray .6s cubic-bezier(.22,1,.36,1); } }
+  /* the four steps under the heading (17 Dec 2026, graphite look) */
+  .lab .lab-steps { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--lab-line); border-radius: 16px; background: var(--lab-card); overflow: hidden; }
+  .lab .lab-steps li { padding: 14px 16px; border-right: 1px solid var(--lab-line); }
+  .lab .lab-steps li:last-child { border-right: 0; }
+  .lab .lab-steps i { font: 700 12px var(--sans); font-style: normal; color: var(--lab-acc); }
+  .lab .lab-steps b { display: block; margin: 4px 0 3px; font: 600 14px/1.25 var(--sans); color: var(--lab-ink); }
+  .lab .lab-steps small { display: block; color: var(--lab-dim); font: 400 12.5px/1.4 var(--sans); }
+  @media (max-width: 760px) { .lab .lab-steps { grid-template-columns: minmax(0, 1fr); } .lab .lab-steps li { border-right: 0; border-bottom: 1px solid var(--lab-line); } .lab .lab-steps li:last-child { border-bottom: 0; } }
+</style>
+<style>
+  .tt { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
+  .tt h1 { font: 700 22px/1.2 var(--sans); margin: 6px 0 4px; }
+  .tt .sub { color: var(--ink-dim); font: 400 14px/1.5 var(--sans); margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .card h2 { font: 700 14px/1.3 var(--sans); margin: 0 0 10px; color: var(--ink); }
+  .fl { display: grid; gap: 4px; margin-bottom: 10px; }
+  .fl > span { font: 600 12px/1.3 var(--sans); color: var(--ink-dim); }
+  .fl input, .fl select { font: 500 14px/1.2 var(--sans); color: var(--ink); background: var(--bg, transparent); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; min-height: 40px; width: 100%; box-sizing: border-box; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { font: 600 14px/1 var(--sans); min-height: 42px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-raised); color: var(--ink); cursor: pointer; }
+  .btn.go { background: var(--accent, #2962ff); color: #fff; border-color: transparent; width: 100%; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.small { min-height: 34px; padding: 0 10px; font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
+  .tile { background: var(--panel-raised); border-radius: 10px; padding: 10px; }
+  .tile span { display: block; font: 600 11px/1.2 var(--sans); color: var(--ink-dim); }
+  .tile b { display: block; font: 700 18px/1.3 var(--sans); color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tile small { color: var(--ink-dim); font: 500 11px/1.3 var(--sans); }
+  .up { color: #26a69a; } .dn { color: #ef5350; }
+  .verdict { font: 600 15px/1.4 var(--sans); margin: 0 0 4px; }
+  .meta, .words li { color: var(--ink-dim); font: 400 13px/1.5 var(--sans); }
+  .words { padding-left: 18px; margin: 6px 0 0; }
+  table { display: block; max-width: 100%; overflow-x: auto; width: 100%; border-collapse: collapse; font: 500 13px/1.4 var(--sans); }
+  th, td { text-align: right; padding: 6px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  .tl button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px 4px; color: var(--ink); font: 500 13px/1.4 var(--sans); cursor: pointer; }
+  .tl small { display: block; color: var(--ink-dim); font-size: 12px; }
+  .eq { width: 100%; height: 110px; display: block; }
+  .eq polyline { fill: none; stroke: var(--accent, #2962ff); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .eq .bh { stroke-dasharray: 4 3; opacity: .7; }
+  .eq line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .saved { display: grid; gap: 6px; }
+  .saved div { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .msg { min-height: 1.4em; color: var(--ink-dim); font: 500 13px/1.4 var(--sans); }
+  .gate { text-align: center; padding: 40px 16px; }
+
+  #setupModel[hidden]{display:none!important}
+  .performance,#candles {background:var(--lab-card);color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:12px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04);font:12px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  .performance{--series:#547c81;--compare:var(--lab-dim);--grid:var(--lab-line)}
+  .lab .lg i{background:#547c81}.lab .lg i.h{border-color:var(--lab-dim)}
+  .performance .plot{position:relative;height:clamp(200px,27vh,330px);margin:22px 4px 8px 62px;cursor:crosshair;touch-action:pan-y}
+  .performance .plot:focus-visible{outline:2px solid #315f78;outline-offset:5px}
+  .lab .performance .eq{position:absolute;inset:0;height:100%;overflow:visible}
+  .lab .performance .eq .acc{stroke:var(--series);stroke-width:2.5}
+  .lab .performance .eq .bh,.lab .performance .eq line{stroke:var(--compare)}
+  .performance .gridrow{position:absolute;width:100%;border-top:1px solid var(--grid)}
+  .performance .gridrow span{position:absolute;right:calc(100% + 7px);transform:translateY(-50%);font-size:11px}
+  .performance .cursorLine{position:absolute;height:100%;border-left:1px dashed var(--compare);pointer-events:none}
+  .performance .cursorLine b{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--series);border:2px solid white;transform:translate(-55%,-50%)}
+  .performance .cursorLine b+b{background:var(--compare)}
+  .performance .dates{display:flex;justify-content:space-between;margin-left:60px;color:var(--compare)}
+  .performance .readout{background:var(--lab-tile);border-radius:8px;padding:9px 12px;font-weight:600}
+  .performance small{display:block;margin-top:12px;color:var(--compare);font-size:11px}
+  @media(prefers-reduced-motion:no-preference){.performance .cursorLine b{transition:box-shadow .16s}.performance .plot:is(:hover,:focus) b{box-shadow:0 0 0 5px #547c8130}}
+
+.lab .tt{max-width:1600px}
+.lab #studio{background:var(--lab-card);color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04);min-width:0;--lab-ink:var(--lab-ink);--lab-dim:var(--lab-dim);--lab-line:var(--lab-line);--ink:var(--lab-ink);--muted:var(--lab-dim);color-scheme:light}
+#studio .meta,#studio .fl,#studio summary{color:#414747}
+#studio input,#studio textarea,#studio select{max-width:100%;background:var(--lab-card);color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:8px;padding:8px;box-sizing:border-box}
+#studio .btn{color:white;background:#315f78}
+#studio .btn:hover{background:#214258}
+#studio .btn:disabled{opacity:.55}
+#plotSource,#deskCursor{width:100%;accent-color:#547c81}
+#plotSource{font:13px/1.6 monospace}
+.deskTitle,.deskMetrics{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.deskTitle strong{font-size:19px}
+.deskTitle span,.deskMetrics span{font-size:12px;color:var(--lab-dim)}
+.deskMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0}
+.deskMetrics span{padding:12px;background:var(--lab-tile);border-radius:10px}
+.deskMetrics b{display:block;color:#161516;font-size:clamp(16px,1.4vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#priceDesk{min-height:180px;background:repeating-linear-gradient(0deg,var(--lab-line) 0 1px,transparent 1px 45px);display:grid;place-items:center;color:var(--lab-dim)}
+#priceDesk svg{width:100%;display:block}
+.deskLinks{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.deskLinks button{cursor:pointer;padding:9px 13px;background:var(--lab-card);border:1px solid var(--lab-line);color:var(--lab-ink);border-radius:8px}
+.deskLinks button:is(:hover,:focus-visible){background:#315f78;color:white}
+@media(max-width:680px){.deskMetrics{grid-template-columns:1fr 1fr}.lab #studio{padding:12px}}
+</style>
+<!-- app tags: scripts/pwa.mjs -->
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#121315">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aureum Desk">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="/assets/pwa.js?v=9cf723945c" defer></script>
+<script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
+<script src="/assets/desk-chat.js?v=7b045b1d03" defer></script>
+<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
+<script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
+</head>
+<body class="lab">
+<div class="frame">
+<header class="lab-top">
+  <a class="lab-brand" href="/"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28">Aureum</a>
+  <nav class="places" aria-label="Places">
+    <a href="/" title="Desk" aria-label="Desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span class="t">Desk</span></a><a href="/macro-desk" title="Macro desk" aria-label="Macro desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg><span class="t">Macro</span></a><a href="/pro" title="Charts" aria-label="Charts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4v16M17 4v16"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="6" width="4" height="9" rx="1"/></svg><span class="t">Charts</span></a><a href="/tester" class="on" aria-current="page" title="Lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span class="t">Lab</span></a>
+  </nav>
+</header>
+<main class="tt" id="tt">
+  <div class="gate" id="gate">Checking your sign-in…</div>
+  <div id="app" hidden>
+    <h1><b>Athos</b></h1>
+    <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
+    <ol class="lab-steps" aria-label="How a test runs">
+      <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
+      <li><i>2</i><b>Run on history</b><small>Every trade counted, net of costs</small></li>
+      <li><i>3</i><b>Check the unseen part</b><small>Walk-forward and the reserve period</small></li>
+      <li><i>4</i><b>Read the verdict</b><small>Trades, n and t before you trust a number</small></li>
+    </ol>
+    <nav class="lab-jumps" aria-label="Tester sections">
+      <a href="#setup">Setup</a><a href="#out">Results</a><a href="#strategies">Saved strategies</a><a href="#advanced">Advanced</a><a href="/edge-lab.html">Research studies</a>
+    </nav>
+    <nav class="deskLinks" aria-label="Lab tools"><button type="button" data-panel="setup">Builder</button><button type="button" data-panel="studio">Chart</button><button type="button" data-panel="pineLab">Pine</button><button type="button" data-panel="indicatorEditor">Crossovers</button><button type="button" data-panel="ideaPanel">AI</button><button type="button" data-panel="openPython">Python</button><button type="button" data-panel="optbox">Optimise</button><button type="button" data-panel="brokerLab">cTrader</button><button type="button" data-panel="limits">Challenge</button><button type="button" data-panel="strategies">Saved</button></nav>
+    <div class="grid">
+      <section class="card" id="setup" aria-label="Setup">
+        <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
+        <div class="row2">
+          <label class="fl"><span>Market</span><select id="mkt"></select></label>
+          <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
+        </div>
+        <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
+        <p class="meta" id="what"></p>
+        <div class="row2" id="params"></div>
+        <div id="pybox" hidden>
+          <p class="meta">Run only code you wrote or independently reviewed and trust. The browser worker is not a security sandbox. Never paste secrets into scripts.</p>
+          <label class="fl" style="display:flex;gap:8px;align-items:start"><input id="pyTrust" type="checkbox"> <span>I reviewed and trust this exact Python code.</span></label>
+          <button class="btn" type="button" id="savePyFile">Download editor .py</button>
+          <label class="fl"><span>Python code (define signals(bars): one value per candle, 1 buy, -1 sell, 0 nothing)</span>
+          <textarea id="pycode" rows="12" spellcheck="false" style="font:500 13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;width:100%;box-sizing:border-box;min-height:200px"></textarea></label>
+          <p class="meta">Use only code you have reviewed. It runs in the browser with a 15-second timeout, not in an isolated sandbox. The first run loads the Python runtime (about 10 MB).</p>
+        </div>
+        <div class="row2">
+          <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
+          <label class="fl"><span>Candles to test</span><select id="n"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="since2020">Since 2020</option></select></label>
+        </div>
+        <div class="row2">
+          <label class="fl"><span>Stop (ATR ×)</span><input id="stopK" type="number" step="0.1" min="0.3" max="10"></label>
+          <label class="fl" id="targetModeField" hidden><span>Target method</span><select id="targetMode"><option value="fixed-r">Fixed reward-to-risk</option><option value="m15-extreme">Original M15 engulfing high / low (next-open entry)</option></select></label>
+          <label class="fl"><span>Target (R)</span><input id="targetR" type="number" step="0.1" min="0.3" max="20"></label>
+          <label class="fl"><span>Leave after (candles)</span><input id="maxBars" type="number" step="1" min="1" max="1000"></label>
+          <label class="fl"><span>Commission (% of stop)</span><input id="costPct" type="number" step="1" min="0" max="100"></label>
+          <label class="fl"><span>Slippage (% of stop, each fill)</span><input id="slipPct" type="number" step="1" min="0" max="100"></label>
+          <label class="fl"><span>Reserved candles (%)</span><input id="oos" type="number" step="5" min="10" max="60"></label>
+          <label class="fl"><span>Risk a trade (% of account)</span><input id="riskPct" type="number" step="0.01" min="0.1" max="5"></label>
+          <label class="fl"><span>Starting account</span><input id="startBal" type="number" step="500" min="100"></label>
+        </div>
+        <div class="run-main">
+        <button class="btn go" id="run" type="button">Run the test</button>
+          <button class="btn" id="cancelPythonRun" type="button" hidden>Cancel Python test</button>
+           <p class="meta">Your settings will stay here while you review <a href="#out">Results</a>.</p>
+        </div>
+        <details class="work-section" id="ideaPanel">
+          <summary>Generate with AI</summary>
+          <p class="meta">Describe one EMA cross, RSI, MACD, Bollinger, breakout, engulfing, liquidity sweep or M15/M5/M1 sequence. Keep account details out of the prompt. The server option sends the description to the configured provider. The device option uses a model already available in your browser.</p>
+          <label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
+          <p class="meta" id="aiState" role="status">Checking available engines…</p>
+          <button type="button" class="btn" id="setupModel" hidden>Set up on-device AI</button>
+          <label class="fl"><span>Strategy idea</span><textarea id="idea" rows="4" maxlength="1500" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
+          <button class="btn" id="draft" type="button" disabled>Generate draft</button>
+          <button class="btn" id="discard" type="button" hidden>Discard</button>
+          <p class="meta" id="preview" role="status"></p>
+          <button class="btn go" id="applyDraft" type="button" hidden>Apply to setup</button>
+        </details>
+        <details class="work-section" id="advanced">
+          <summary>Advanced tools</summary>
+          <fieldset class="setup-group"><legend>Execution settings</legend>
+        <label class="fl"><span>Higher timeframe trend · EMA 20</span>
+          <select id="trend"><option value="0">Off</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option></select>
+        </label>
+        <p class="meta">Use a timeframe above the entry chart. Buy above the EMA and sell below it, using the latest complete UTC candle. This filter stays in the tester when exporting Python.</p>
+            <div class="row2">
+          <label class="fl"><span>Entry</span><select id="entryType"><option value="market">At the next open</option><option value="limit">Limit (on a pullback)</option><option value="stop">Stop (on the way through)</option></select></label>
+          <label class="fl"><span>Entry offset (ATR ×)</span><input id="entryK" type="number" step="0.05" min="0.05" max="5"></label>
+          <label class="fl"><span>Order waits (candles)</span><input id="entryWait" type="number" step="1" min="1" max="100"></label>
+          <label class="fl"><span>Trailing stop (ATR ×, 0 off)</span><input id="trailK" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Stop to entry at (R, 0 off)</span><input id="beR" type="number" step="0.1" min="0" max="10"></label>
+          <label class="fl"><span>Take part at (R, 0 off)</span><input id="partialR" type="number" step="0.1" min="0" max="20"></label>
+          <label class="fl"><span>Part taken (%)</span><input id="partialPct" type="number" step="5" min="0" max="90"></label>
+          <label class="fl"><span>Financing, buys (% a year)</span><input id="swapLong" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Financing, sells (% a year)</span><input id="swapShort" type="number" step="0.1" min="-100" max="100"></label>
+          <label class="fl"><span>Stop-out (margin level %, 0 off)</span><input id="stopOutPct" type="number" step="5" min="0" max="100"></label>
+          <label class="fl"><span>Spread (price units, per trade)</span><input id="spreadPts" type="number" step="0.01" min="0" max="1000000"></label>
+          <label class="fl"><span>Leverage (margin check)</span><input id="leverage" type="number" step="1" min="1" max="1000"></label>
+        </div>
+          </fieldset>
+          <details class="work-section sub-section"><summary>Python, combined rules and exports</summary>
+        <div id="exportBox" class="export-tools">
+          <details>
+            <summary>Combine two entry rules</summary>
+            <p class="meta">Start with the rule above. Select the second rule and review its default inputs before opening the combined Python code. Both run on the entry chart.</p>
+            <label class="fl"><span>Relationship</span><select id="joinRules"><option value="then">First, then a later confirmation</option><option value="both">Both on the same candle</option><option value="either">Either rule, ignore conflicts</option></select></label>
+            <label class="fl"><span>Second rule</span><select id="secondRule"></select></label>
+            <div class="row2" id="secondParams"></div>
+            <label class="fl" id="joinWindow"><span>Confirmation within candles</span><input id="within" type="number" min="1" max="200" value="5"></label>
+            <button class="btn" type="button" id="combine">Open combined Python</button>
+          </details>
+          <button type="button" class="btn" id="openPython">Edit as Python</button>
+          <button type="button" class="btn" id="downloadPython">Download .py</button>
+          <button type="button" class="btn" id="downloadCSharp">cTrader .cs</button>
+          <p class="meta">cTrader exports a closed-bar cBot that logs entry signals for this timeframe. It places no orders. Turn off the additional trend filter to export.</p>
+          <p class="meta">Includes entry signals and Charts Pro indicator plots. Direction, costs, stops and targets stay in the tester.</p>
+        </div>
+          </details>
+        <details class="work-section sub-section" id="research">
+          <summary>Discover strategies</summary>
+          <p class="meta">Compare five built-in rules at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. Requires 30 completed trades, at least five and positive average R in each block. The reserved period stays hidden.</p>
+          <button class="btn" type="button" id="searchRules">Compare 15 setups</button>
+          <button class="btn" type="button" id="walk">Walk forward</button>
+          <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. With the M15 extreme target, only the three stops are compared. Needs 1,200 training candles. The final reserve stays separate.</p>
+          <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
+          <p id="researchStatus" class="meta" role="status"></p>
+          <div id="candidates"></div>
+        </details>
+        <details class="work-section sub-section">
+          <summary>Replay bid and ask CSV</summary>
+          <p class="meta">Local file only. Header <code>time_ms,bid,ask</code> with UTC epoch milliseconds in ascending order. Use at least 62 consecutive intervals for the selected timeframe. The first and last intervals are discarded. Up to 250,000 quotes or 12 MB.</p>
+          <p class="meta">Signals use bid candles. Longs buy at ask and sell at bid. Shorts do the reverse. Use market entries, fixed stops and targets, and set extra spread to zero. Search, grid and portfolio still use chart data.</p>
+          <input type="file" accept=".csv,text/csv" id="quotes" aria-label="Local bid and ask CSV" style="max-width:100%">
+          <button class="btn" type="button" id="runQuotes">Test local quotes</button>
+        </details>
+        <div class="card" style="margin-top:14px;background:transparent" id="optbox">
+          <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i>Optimise</h2>
+          <p class="meta">Compare up to three settings on completed training trades only. Load a row before running the full test.</p>
+          <div class="row2">
+            <label class="fl"><span>Setting A</span><select id="axA"></select></label>
+            <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="aFrom" type="number" step="any" aria-label="Setting A from"><input id="aTo" type="number" step="any" aria-label="Setting A to"><input id="aStep" type="number" step="any" aria-label="Setting A step"></div></label>
+          </div>
+          <div class="row2">
+            <label class="fl"><span>Setting B (optional)</span><select id="axB"></select></label>
+            <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="bFrom" type="number" step="any" aria-label="Setting B from"><input id="bTo" type="number" step="any" aria-label="Setting B to"><input id="bStep" type="number" step="any" aria-label="Setting B step"></div></label>
+          </div>
+          <div class="row2">
+            <label class="fl"><span>Setting C (optional)</span><select id="axC"></select></label>
+            <label class="fl"><span>From · to · step</span><div class="row2" style="grid-template-columns:1fr 1fr 1fr"><input id="cFrom" type="number" step="any" aria-label="Setting C from"><input id="cTo" type="number" step="any" aria-label="Setting C to"><input id="cStep" type="number" step="any" aria-label="Setting C step"></div></label>
+          </div>
+          <label class="fl"><span>Rank by</span><select id="rankBy"><option value="mean">Average R a trade</option><option value="total">Total R</option><option value="pf">Profit factor</option><option value="dd">Smallest worst fall</option></select></label>
+          <p class="meta">For reviewed Python, mark numeric assignments like <code>period = 14  # @input</code> to vary them. Use letters only for names. Signals are calculated on training candles only. Scripts can look ahead within that period.</p>
+          <button class="btn" type="button" hidden id="cancelGrid">Cancel grid</button>
+          <button class="btn" id="optRun" type="button" style="width:100%">Run the optimisation</button>
+          <p class="msg" id="optMsg" role="status"></p>
+          <div id="optOut"></div>
+          <div class="row2" id="optSaveRow" hidden><label class="fl"><span>Name these results</span><input id="optName" maxlength="60" placeholder="e.g. Cross, stop and target sweep"></label><div style="align-self:end"><button class="btn" id="optSave" type="button">Save results</button></div></div>
+          <h2 style="margin-top:12px">Saved results</h2><div class="saved" id="optSaved"></div>
+        </div>
+        <div class="card" style="margin-top:14px;background:transparent" id="pfbox">
+          <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 3 2.5 13 0 16M12 4c-2.5 3-2.5 13 0 16"/></svg></i>Several markets</h2>
+          <p class="meta">The same settings on each ticked market, then all the trades as one book.</p>
+          <div id="pfList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px;margin-bottom:10px"></div>
+          <button class="btn" id="pfRun" type="button" style="width:100%">Run on the ticked markets</button>
+          <p class="msg" id="pfMsg" role="status"></p>
+          <div id="pfOut"></div>
+        </div>
+        </details>
+      </section>
+      <div class="lab-stack lab-results"><section class="card" id="studio">
+  <div class="deskTitle"><strong>Market replay</strong><span id="seriesName">Last completed test</span></div>
+  <div class="deskMetrics" id="deskMetrics"><span>Trades <b>—</b></span><span>Return <b>—</b></span><span>Win rate <b>—</b></span><span>Drawdown <b>—</b></span></div>
+  <div id="priceDesk">Run a test to inspect candles, entries and exits.</div>
+  <div id="deskInfo" class="meta"></div>
+  <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
+  <details class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
+    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One position at a time, with an ATR safety stop. Returns use Setup risk, commission and slippage. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
+    <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
+    <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
+    <textarea aria-label="Pine source" id="pineSource" spellcheck="false" maxlength="20000" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea>
+    <button type="button" id="pineRun" class="btn">Run Pine</button>
+    <p id="pineInfo" role="status" class="meta"></p>
+    <div id="pinePlots"></div>
+    <small>Plots show the last 180 candles. Indicator runs leave strategy results unchanged. Save versions applies to Setup. Download your Pine source separately.</small>
+  </details>
+  <details class="work-section" id="indicatorEditor"><summary>Indicator editor · Pine subset</summary>
+    <p class="meta">Two plots using ta.ema or ta.sma on close. The first crossing above the second signals long, crossing below signals short. Uses Edge Lab averages and the current risk settings. Only complete UTC intervals count. Unsupported statements are rejected.</p>
+    <textarea id="plotSource" rows="4" maxlength="1500" aria-label="Indicator source">//@version=6
+indicator("Trend pair", overlay=true)
+plot(ta.ema(close, 9))
+plot(ta.sma(close, 21))</textarea>
+    <label class="fl">Signal timeframe<select id="plotFrame"><option value="">Test timeframe</option><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option></select></label>
+    <button type="button" class="btn" id="plotTest">Test crossover on last candles</button>
+    <p class="meta" id="plotStatus" role="status"></p>
+  </details>
+  <details class="work-section" id="brokerLab"><summary>cTrader · Historical ticks and comparison</summary>
+    <p class="meta">First linked live account, otherwise demo. Select 1m in Setup and a continuous 90-minute session. Equal millisecond updates use the final bid and ask. Set extra spread to zero for recorded quotes.</p>
+    <div class="row2"><label class="fl">Broker symbol<input id="brokerSymbol" value="XAUUSD" maxlength="32"></label><label class="fl">Start in UTC<input id="brokerTime" type="datetime-local"></label></div>
+    <button type="button" class="btn" id="brokerTest">Fetch and test ticks</button>
+    <p id="brokerStatus" class="meta" role="status"></p>
+    <label class="fl">Compare fills in chronological order · CSV header time_ms,side,entry,exit · buy or sell<input type="file" id="fillFile" accept=".csv"></label>
+    <p class="meta" role="status" id="fillStatus"></p>
+  </details>
+</section>
+      <section class="card" aria-label="Results" aria-live="polite" id="out"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Results</h2><p class="meta">Run a test to see the summary. The trade list and exports appear here when the run finishes.</p></section>
+      <details class="card work-section" id="limits">
+        <summary>Challenge simulator · closed balance and equity</summary><label class="fl">Monitor<select id="monitorMode"><option value="closed">Closed balance</option><option value="equity">Floating equity at candle closes</option></select></label><p class="meta">Equity mode checks each candle close and exit against the daily opening balance and fixed or peak equity floor. Uses bar timestamps and estimates accrued costs. Intrabar breaches may be missed. Full exits only.</p>
+        <p class="meta">Illustrative rules only. Limits are percentages of starting capital. Daily loss resets at local midnight. The overall floor can follow peak closed balance. Counts entry days on completed trades. Skips forced end exits. Intrabar losses and firm-specific rules are outside this check.</p>
+        <div class="row2">
+          <label class="fl"><span>Daily loss %</span><input type="number" id="dailyCap" value="5" step="any"></label>
+          <label class="fl"><span>Overall loss %</span><input type="number" id="totalCap" value="10" step="any"></label>
+          <label class="fl"><span>Profit target %</span><input type="number" id="goalPct" value="10" step="any"></label>
+          <label class="fl"><span>Minimum days</span><input type="number" id="minDays" value="4"></label>
+          <label class="fl"><span>Reset zone</span><select id="zone"><option>UTC</option><option>Europe/London</option><option>Europe/Prague</option><option>America/New_York</option></select></label>
+          <label class="fl"><span>Overall floor</span><select id="floorType"><option value="fixed">Fixed</option><option value="trail">Trailing</option></select></label>
+        </div>
+        <button class="btn" id="challenge" type="button">Check last result</button>
+        <p class="meta" id="challengeStatus" role="status"></p>
+      </details>
+      </div>
+      <section class="card" id="strategies" aria-labelledby="strategies-title">
+          <h2 class="ch" id="strategies-title"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-6-4-6 4z"/></svg></i>Saved strategies</h2>
+          <label class="fl"><span>Name</span><input id="name" maxlength="60" placeholder="e.g. Cross 20/50, gold"></label>
+          <div class="saved-actions"><button class="btn" id="save" type="button">Save as new strategy</button>
+            <button class="btn" id="saveRevision" type="button" hidden>Save new version</button></div>
+          <p class="meta" id="editingVersion" hidden></p>
+          <div class="saved" id="saved"></div>
+          <section class="history-panel card" id="history" aria-labelledby="historyTitle" hidden>
+            <div class="saved-actions"><h2 id="historyTitle">Version history</h2><button class="btn small" id="closeHistory" type="button">Close history</button></div>
+            <p class="meta" id="historyStatus" role="status"></p>
+            <ul id="historyList"></ul>
+          </section>
+          <p class="msg" id="msg" role="status"></p>
+      </section>
+    </div>
+  </div>
+</main>
+</div>
+<script src="/assets/ms-script.js?v=0840a593e2"></script>
+<script src="/assets/cp-strategy.js?v=04b392a6cc"></script>
+<script src="/assets/cp-quant-schema.js?v=8807396c9a"></script>
+<script src="/assets/py-run.js?v=f27698730c" data-py-runtime></script>
+<script src="/assets/mx-nav.js?v=678fb49374" defer></script>
+<script>
+(function () {
+  'use strict';
+  var ST = window.CPSTRAT, $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var MARKETS = [['xau', 'Gold (XAU/USD)'], ['xag', 'Silver (XAG/USD)'], ['nas100', 'Nasdaq 100'], ['spx500', 'S&P 500'], ['us30', 'Dow 30'], ['de40', 'DAX 40'], ['uk100', 'FTSE 100'], ['wtico', 'WTI crude'], ['eurusd', 'EUR/USD'], ['gbpusd', 'GBP/USD'], ['usdjpy', 'USD/JPY'], ['audusd', 'AUD/USD'], ['usdcad', 'USD/CAD'], ['usdchf', 'USD/CHF'], ['nzdusd', 'NZD/USD'], ['eurjpy', 'EUR/JPY'], ['gbpjpy', 'GBP/JPY']];
+  var TFS = [['1m','1 minute'],['5m','5 minutes'],['15m', '15 minutes'], ['1h', '1 hour'], ['4h', '4 hours'], ['1d', 'Daily']];
+  var RULES = Object.keys(ST.RULES).filter(function (k) { return k !== 'signals'; });
+  var PY_EXAMPLE = [
+    '# bars: list of dicts with time, open, high, low, close (oldest first).',
+    '# Return one value per candle: 1 = buy on this candle\'s close, -1 = sell, 0 = nothing.',
+    '# The trade enters at the next candle\'s open, with a stop.',
+    'def signals(bars):',
+    '    closes = [b["close"] for b in bars]',
+    '    out = []',
+    '    for i, c in enumerate(closes):',
+    '        if i < 20:',
+    '            out.append(0)',
+    '            continue',
+    '        avg = sum(closes[i - 20:i]) / 20',
+    '        prev = closes[i - 1]',
+    '        if c > avg and prev <= avg:',
+    '            out.append(1)',
+    '        elif c < avg and prev >= avg:',
+    '            out.append(-1)',
+    '        else:',
+    '            out.append(0)',
+    '    return out'
+  ].join('\n');
+  var PY = 'py';
+  var S = ST.cleanSpec({}), saved = [], last = null, ME = null, PYCODE = PY_EXAMPLE;
+  var isPy = function () { return $('#rule').value === PY; };
+  var tx = function (v) { return v == null || !Number.isFinite(v) ? '–' : Math.abs(v) > 999 ? (v > 0 ? 'over 999' : 'under −999') : v.toFixed(2); };
+  var fx = function (v, d) { d = d === undefined ? 2 : d; return v == null || !Number.isFinite(v) ? '–' : v.toFixed(d); };
+  var sgn = function (v, d) { d = d === undefined ? 2 : d; return v == null || !Number.isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d); };
+  var mon = function (v) { return v == null || !Number.isFinite(v) ? '–' : Math.round(v).toLocaleString('en-GB'); };
+  var day = function (t) { return new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' '); };
+  var msg = function (t) { $('#msg').textContent = t || ''; };
+
+  function fill() {
+    $('#mkt').innerHTML = MARKETS.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('');
+    $('#tf').innerHTML = TFS.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('');
+    $('#rule').innerHTML = RULES.map(function (k) { return '<option value="' + k + '">' + esc(ST.RULES[k].name) + '</option>'; }).join('') + '<option value="' + PY + '">My Python code</option>';
+    $('#rule').value = S.rule; $('#side').value = S.side; $('#entryType').value = S.entryType || 'market'; $('#n').value = '1000'; $('#tf').value = '1h';
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { $('#' + k).value = S[k]; });
+    $('#trend').value = String(S.trendSec || 0);
+    $('#targetMode').value = S.targetMode === 'm15-extreme' ? S.targetMode : 'fixed-r';
+    if (S.baseSec) $('#tf').value = TFS.find(function(t){return ST.TF_SEC[t[0]]===S.baseSec;})[0];
+    if (S.rule==='sequence') $('#tf').value='1m';
+    paramsFill();
+  }
+  function updateTargetMode() {
+    var sequence = $('#rule').value === 'sequence';
+    var atExtreme = sequence && $('#targetMode').value === 'm15-extreme';
+    $('#targetModeField').hidden = !sequence;
+    if (atExtreme) $('#entryType').value = 'market';
+    $('#targetR').disabled = atExtreme;
+    $('#entryType').disabled = atExtreme;
+  }
+  function paramsFill() {
+    updateTargetMode(); $('#pyTrust').checked = false;
+    var py = isPy();
+    if (!py && S.rule==='sequence') $('#tf').value='1m';
+    $('#exportBox').hidden = py;
+    $('#pybox').hidden = !py; $('#params').hidden = py;
+    $('#pycode').value = PYCODE;
+    if (py) { $('#what').textContent = 'Your Python code decides each candle. Trades use the stop, the target and the costs below.'; $('#params').innerHTML = ''; return; }
+    var R = ST.RULES[S.rule];
+    $('#what').textContent = R.what;
+    $('#params').innerHTML = R.p.map(function (x) { return '<label class="fl"><span>' + esc(x[1]) + '</span><input data-p="' + x[0] + '" type="number" step="any" min="' + x[3] + '" max="' + x[4] + '" value="' + S.p[x[0]] + '"></label>'; }).join('');
+  }
+  function readForm() {
+    var o = { rule: isPy() ? 'signals' : $('#rule').value, side: $('#side').value, entryType: $('#entryType').value, p: {} };
+    if (o.rule === 'sequence' && $('#targetMode').value === 'm15-extreme') o.targetMode = 'm15-extreme';
+    document.querySelectorAll('[data-p]').forEach(function (i) { o.p[i.dataset.p] = i.value; });
+    ['stopK', 'targetR', 'maxBars', 'costPct', 'slipPct', 'spreadPts', 'leverage', 'entryK', 'entryWait', 'trailK', 'beR', 'partialR', 'partialPct', 'swapLong', 'swapShort', 'stopOutPct', 'oos', 'riskPct', 'startBal'].forEach(function (k) { o[k] = $('#' + k).value; });
+    if (+$('#trend').value) { o.trendSec = +$('#trend').value; o.baseSec = ST.TF_SEC[$('#tf').value]; }
+    return ST.cleanSpec(o);
+  }
+  // one call of the candle service; then, for more than 5,000 candles or "Since 2020", windows further back, one at a time (21 Dec 2026)
+  function fetchBars(q) {
+    return fetch('/md/bars?' + q, { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error('The candles could not be read (' + r.status + '). Try again in a moment.');
+      return r.json();
+    }).then(function (j) {
+      return (j.bars || []).map(function (b) { return { time: b.time > 1e12 ? Math.floor(b.time / 1000) : b.time, open: +b.open, high: +b.high, low: +b.low, close: +b.close }; })
+        .filter(function (b) { return Number.isFinite(b.open) && Number.isFinite(b.close); });
+    });
+  }
+  function candles(sym, tf, n, onPage) {
+    var base = 'sym=' + encodeURIComponent(sym) + '&tf=' + encodeURIComponent(tf), sec = ST.TF_SEC[tf] || 3600;
+    var since = n === 'since2020', want = since ? Infinity : Math.max(1, +n || 1000), stopAt = since ? ST.SINCE_2020 : 0, MAXP = 40;
+    return fetchBars(base + '&n=' + Math.min(5000, want)).then(function (first) {
+      var pages = [first], have = ST.mergeBars(pages), k = 0;
+      function more() {
+        if (!have.length || k >= MAXP || (!since && have.length >= want) || (since && have[0].time <= stopAt)) return Promise.resolve();
+        var w = ST.olderWindow(have[0].time, sec); if (since && w.to <= stopAt) return Promise.resolve();
+        k++; if (onPage) onPage(have.length);
+        return fetchBars(base + '&from=' + Math.max(w.from, stopAt || 1) + '&to=' + w.to).then(function (pg) {
+          if (!pg.length) return; pages.push(pg); have = ST.mergeBars(pages); return more();
+        });
+      }
+      return more().then(function () { var out = ST.mergeBars(pages); if (since) out = out.filter(function (b) { return b.time >= stopAt; }); else if (out.length > want) out = out.slice(out.length - want); var closed = out.filter(function (bar) { return bar.time + sec <= Date.now()/1000; });
+        if (closed.some(function(b,i){return !Number.isSafeInteger(b.time) || !Number.isFinite(b.high) || !Number.isFinite(b.low) || b.high<Math.max(b.open,b.close) || b.low>Math.min(b.open,b.close) || (i && b.time-closed[i-1].time<sec);})) throw Error('Invalid or overlapping market candles.');
+        if (closed.length>1 && !closed.some(function(b,i){return i && b.time-closed[i-1].time===sec;})) throw Error('No data for the requested timeframe. Choose another interval.');
+        return closed; });
+    });
+  }
+  var job = null;
+  function stopResearch(message) {
+    if (job && job.worker) job.worker.terminate();
+    if (job) clearTimeout(job.timer);
+    job = null;
+    $('#walk').disabled = $('#searchRules').disabled = false; $('#stopSearch').hidden = true;
+    $('#candidates').textContent = ''; $('#researchStatus').textContent = message || '';
+  }
+  $('#stopSearch').onclick = function () { stopResearch('Search cancelled.'); };
+  function fingerprint() {
+    return JSON.stringify([readForm(),$('#mkt').value,$('#tf').value,$('#n').value]);
+  }
+  $('#app').addEventListener('input', function () {
+    if (job || $('#candidates').firstChild) stopResearch('Settings changed. Search again.');
+  });
+  $('#searchRules').onclick = function () { return startResearch('compare'); };
+  $('#walk').onclick = function () { return startResearch('walk'); };
+  async function startResearch(mode) {
+    stopResearch();
+    if (isPy()) { stopResearch('Choose a built-in rule to compare the five native families.'); return; }
+    if ($('#n').value === 'since2020') { stopResearch('Choose at most 20,000 candles.'); return; }
+    if (mode==='compare' && readForm().targetMode==='m15-extreme') { stopResearch('Compare 15 setups uses fixed-R targets. Use Walk forward for the M15 extreme.'); return; }
+    var task = {key:fingerprint()}, spec = readForm();
+    job = task; $('#walk').disabled = $('#searchRules').disabled = true; $('#stopSearch').hidden = false;
+    $('#researchStatus').textContent = 'Loading closed candles…';
+    task.timer = setTimeout(function () { if (job === task) stopResearch('Timed out. Try fewer candles.'); }, 60000);
+    try {
+      var bars = await candles($('#mkt').value,$('#tf').value,$('#n').value);
+      if (job !== task) return;
+      var url = new URL(document.querySelector('script[src*="cp-strategy.js"]').src);
+      url.searchParams.set('discovery','1');
+      var worker = task.worker = new Worker(url);
+      $('#researchStatus').textContent = mode==='walk' ? 'Validating three forward blocks…' : 'Testing 15 setups in three blocks…';
+      worker.onerror = function () { if (job === task) stopResearch('The search worker could not run.'); };
+      worker.onmessage = function (event) {
+        if (job !== task) return;
+        if (task.key !== fingerprint()) return stopResearch('Settings changed. Search again.');
+        var r = event.data;
+        if (r.error) return stopResearch(r.error);
+        if (mode==='walk') {
+          stopResearch('Walk-forward validation · ' + r.stats.n + ' completed trades · ' + (r.stats.n ? r.stats.total.toFixed(2)+'R net' : 'Insufficient evidence') + ' · Final reserve excluded.');
+          r.folds.forEach(function(f){
+            var p=document.createElement('p'); p.className='meta';
+            p.textContent=day(bars[f.start].time)+' to '+day(bars[f.end-1].time)+' · '+(f.pick ?
+              f.pick.stopK+' ATR stop, '+(spec.targetMode==='m15-extreme' ? 'M15 extreme target' : f.pick.targetR+'R target')+' · '+f.validation.n+' trades · '+(f.validation.n ? f.validation.total.toFixed(2)+'R' : 'No completed trade') :
+              'No positive training setup with 20 completed trades.');
+            $('#candidates').appendChild(p);
+          });
+          return;
+        }
+        stopResearch(r.rows.length ? r.rows.length + ' of 15 passed on ' + r.cut + ' training candles. Ranked by median block average. Select one to review. These are exploratory results.' : 'No qualifying setup in 15 trials. The reserved period was not tested.');
+        r.rows.forEach(function (row) {
+          var btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'btn';
+          btn.textContent = ST.RULES[row.rule].name + ' · ' + row.targetR + 'R · ' + row.n + ' trades · ' + row.score.toFixed(2) + 'R median';
+          btn.onclick = function () {
+            if (task.key !== fingerprint()) return stopResearch('Settings changed. Search again.');
+            if ($('#run').disabled || $('#optRun').disabled) return;
+            S = ST.cleanSpec(Object.assign({}, spec, {rule:row.rule,p:ST.defaults(row.rule),targetR:row.targetR}));
+            $('#rule').value = S.rule; $('#targetR').value = S.targetR; $('#targetMode').value = 'fixed-r';
+            paramsFill(); axisChoices(); resetDraft(); last = null; LAST_OPT = null; OPT_ROWS = [];
+            $('#optOut').textContent = ''; $('#out').textContent = 'Candidate loaded. Running a full test reveals the reserved period.';
+            stopResearch('Candidate loaded for review.');
+          };
+          $('#candidates').appendChild(btn);
+        });
+      };
+      worker.postMessage({bars:bars,spec:spec,mode:mode});
+    } catch (e) { if (job === task) stopResearch(e.message); }
+  };
+  function chart(q) {
+    if (!q || q.length < 2) return '';
+    return '<div class="performance"><div class="readout"></div><div class="plot" role="slider" tabindex="0" aria-label="Inspect returns by date" aria-valuemin="0" aria-valuemax="'+(q.length-1)+'"></div><div class="dates"></div><small>Returns at trade exits and endpoints · Move, tap or use arrow keys</small></div>';
+  }
+  function bindReturns(q,bars) {
+    var root=$('.performance');
+    if (!root) return;
+    var plot=root.querySelector('.plot'), info=root.querySelector('.readout');
+    var n=q[q.length-1].x||1, lo=0, hi=0;
+    q.forEach(function(p){lo=Math.min(lo,p.acc,p.bh);hi=Math.max(hi,p.acc,p.bh);});
+    var pad=(hi-lo)*.08||.01;
+    hi+=pad;lo-=pad;
+    function x(p){return 100*p.x/n;}
+    function y(v){return 100*(hi-v)/(hi-lo);}
+    function pct(v){return (v*100).toFixed(4)+'%';}
+    function stamp(p){return day(bars[p.x].time);}
+    var html='';
+    for(var i=0;i<=4;i++){
+      var v=hi-(hi-lo)*i/4;
+      html+='<div class="gridrow" style="top:'+i*25+'%"><span>'+Number((v*100).toPrecision(3))+'%</span></div>';
+    }
+    html+='<svg class="eq" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">';
+    html+='<line x2="100" y1="'+y(0)+'" y2="'+y(0)+'"/>';
+    ['bh','acc'].forEach(function(key){
+      html+='<polyline class="'+key+'" points="'+q.map(function(p){return x(p)+','+y(p[key]);}).join(' ')+'"/>';
+    });
+    plot.innerHTML=html+'</svg><div class="cursorLine"><b></b><b></b></div>';
+    root.querySelector('.dates').innerHTML='<span>'+stamp(q[0]).slice(0,10)+'</span><span>'+stamp(q[q.length-1]).slice(0,10)+'</span>';
+    var cursor=plot.querySelector('.cursorLine'), index;
+    function select(k){
+      index=Math.max(0,Math.min(q.length-1,k));
+      var p=q[index];
+      cursor.style.left=x(p)+'%';
+      cursor.children[0].style.top=y(p.acc)+'%';
+      cursor.children[1].style.top=y(p.bh)+'%';
+      info.textContent=stamp(p)+' UTC · Account '+pct(p.acc)+' · Buy & hold '+pct(p.bh);
+      plot.setAttribute('aria-valuenow',index);
+      plot.setAttribute('aria-valuetext',info.textContent);
+    }
+    plot.onpointerdown=plot.onpointermove=function(e){
+      var rect=plot.getBoundingClientRect(), target=100*(e.clientX-rect.left)/rect.width;
+      var a=0,b=q.length-1;
+      while(a<b){var mid=(a+b)>>1;if(x(q[mid])<target)a=mid+1;else b=mid;}
+      select(a && Math.abs(x(q[a-1])-target)<Math.abs(x(q[a])-target)?a-1:a);
+    };
+    plot.onkeydown=function(e){
+      var keys={ArrowLeft:index-1,ArrowRight:index+1,ArrowUp:index+1,ArrowDown:index-1,Home:0,End:q.length-1};
+      if(typeof keys[e.key]==='number'){e.preventDefault();select(keys[e.key]);}
+    };
+    select(q.length-1);
+  }
+  // the win rate as a gauge (21 Dec 2026, the lab's look): a 270-degree track, numbers every ten, the share won as the dark arc and a knob
+  function gauge(p, label) {
+    var cx = 120, cy = 120, R = 92, C = 2 * Math.PI * R, sweep = 0.75, v = p == null ? 0 : Math.max(0, Math.min(1, p)), tk = '';
+    for (var n = 0; n <= 100; n += 10) { var ang = (135 + n * 2.7) * Math.PI / 180; tk += '<text class="tk" x="' + (cx + 72 * Math.cos(ang)).toFixed(1) + '" y="' + (cy + 72 * Math.sin(ang) + 4).toFixed(1) + '" text-anchor="middle">' + n + '</text>'; }
+    var ka = (135 + v * 270) * Math.PI / 180;
+    return '<svg class="gauge" viewBox="0 0 240 230" role="img" aria-label="' + esc(label) + '">' +
+      '<circle class="trk" cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * sweep).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(135 ' + cx + ' ' + cy + ')"/>' +
+      '<circle class="val" cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (C * sweep * v).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(135 ' + cx + ' ' + cy + ')"/>' +
+      tk + '<circle class="ctr" cx="' + cx + '" cy="' + cy + '" r="46"/>' +
+      '<text class="big" x="' + cx + '" y="' + (cy + 6) + '" text-anchor="middle">' + (p == null ? '–' : Math.round(v * 100) + '%') + '</text><text class="lb" x="' + cx + '" y="' + (cy + 26) + '" text-anchor="middle">Won</text>' +
+      '<circle class="knob" cx="' + (cx + R * Math.cos(ka)).toFixed(1) + '" cy="' + (cy + R * Math.sin(ka)).toFixed(1) + '" r="7" stroke-width="3"/></svg>';
+  }
+  var IC = { res: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg>',
+    dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+    acc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+    side: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4v16M17 4v16M4 8l3-4 3 4M14 16l3 4 3-4"/></svg>',
+    tr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14M5 12h14M5 18h9"/></svg>' };
+  var head = function (icon, title, extra) { return '<h2 class="ch"><i class="chip" aria-hidden="true">' + icon + '</i>' + title + '<span class="sp"></span>' + (extra || '') + '</h2>'; };
+  function replayTrade(index) {
+    if (!last || !last.bars || !last.trades[index]) return;
+    var t=last.trades[index], B=last.bars, box=$('#replay');
+    box.hidden=false;
+    box.innerHTML='<h2>Trade replay · '+(t.dir>0?'Long':'Short')+'</h2><p id="tradeWhy" class="meta"></p><div id="candles"></div>'+
+      '<label class="fl"><span id="barLabel"></span><input id="cursor" type="range" min="'+t.i+'" max="'+t.j+'" value="'+t.i+'"></label>'+
+      '<button class="btn" type="button" id="backBar">Previous</button> <button class="btn" type="button" id="nextBar">Next candle</button> <button class="btn" type="button" id="exitBar">Show exit</button><p id="replayStats" role="status" class="meta"></p>';
+    $('#tradeWhy').textContent=t.read || 'Signal from the selected entry rule.';
+    var slider=$('#cursor'), price=function(v){return Number(v.toPrecision(7));};
+    function draw() {
+      var end=+slider.value, start=Math.max(0,end-47), visible=B.slice(start,end+1);
+      var lo=Math.min(t.stop,t.target,...visible.map(function(b){return b.low;})),hi=Math.max(t.stop,t.target,...visible.map(function(b){return b.high;}));
+      var y=function(p){return (190-175*(p-lo)/(hi-lo||1)).toFixed(2);};
+      var svg='<svg viewBox="0 0 620 210" width="100%" role="img" aria-label="Candles through the selected time, entry, initial stop and target">';
+      [35,70,105,140,175].forEach(function(h){svg+='<path stroke="#2E2E31" d="M0 '+h+'H490"/>';});
+      visible.forEach(function(b,k){
+        var x=8+10*k, color=b.close>=b.open?'#217242':'#c3232a';
+        svg+='<path stroke="'+color+'" d="M'+x+' '+y(b.high)+'V'+y(b.low)+'"/><rect x="'+(x-3)+'" width="6" y="'+y(Math.max(b.open,b.close))+'" height="'+Math.max(1,Math.abs(y(b.open)-y(b.close)))+'" fill="'+color+'"/>';
+      });
+      [['Entry',t.entry,'currentColor'],['Stop',t.stop,'#c3232a'],['Target',t.target,'#217242']].forEach(function(line){
+        var h=y(line[1]);
+        svg+='<path stroke="'+line[2]+'" stroke-dasharray="4 3" d="M0 '+h+'H490"/><text x="495" y="'+(+h+4)+'" font-size="12" fill="'+line[2]+'">'+line[0]+' '+price(line[1])+'</text>';
+      });
+      $('#candles').innerHTML=svg+'</svg>';
+      $('#barLabel').textContent=day(B[end].time)+' UTC · Candle '+(end-t.i+1)+' of '+(t.j-t.i+1)+' · O '+price(B[end].open)+' H '+price(B[end].high)+' L '+price(B[end].low)+' C '+price(B[end].close);
+      $('#backBar').disabled=end===t.i; $('#nextBar').disabled=end===t.j;
+      $('#replayStats').textContent='Entry '+price(t.entry)+' · Initial stop '+price(t.stop)+' · Target '+price(t.target)+
+         (end===t.j?' · Exit '+price(t.exit)+' ('+t.why+') · Net '+sgn(t.R,2)+'R · Costs '+fx(t.costR,3)+'R':' · Close '+price(B[end].close));
+    }
+    slider.oninput=draw;
+    $('#backBar').onclick=function(){slider.value=+slider.value-1;draw();};
+    $('#nextBar').onclick=function(){slider.value=+slider.value+1;draw();};
+    $('#exitBar').onclick=function(){slider.value=t.j;draw();};
+    draw(); box.scrollIntoView({block:'nearest'});
+  }
+  function suggestChange() {
+    if (!last || last.spec.rule==='signals') return;
+    var s=last.spec, a=last.inSample;
+    var text='Propose a single parameter change to this '+s.rule+' rule. Preserve the rule, direction and risk. No performance claims. '+
+      JSON.stringify({rule:s.rule,p:s.p,side:s.side,riskPct:s.riskPct,stopK:s.stopK,targetR:s.targetR,maxBars:s.maxBars,
+      training:{completed:a.n,averageR:a.mean,drawdownR:a.maxDD}});
+    resetDraft(); $('#ideaPanel').open=true; $('#idea').value=text;
+    $('#preview').textContent='Review the training summary above. Generate draft shares only this text. Compare the proposed settings before applying.';
+    $('#idea').focus();
+  }
+  function floating(result,cfg){
+    ST.challenge({spec:result.spec,trades:[]},cfg);
+    var start=result.spec.startBal, bal=start, peak=start, opening=start, date='', maxDay=0, draw=0, active=new Set();
+    var fmt=new Intl.DateTimeFormat('en-GB',{timeZone:cfg.zone,day:'2-digit',month:'2-digit',year:'numeric'});
+    function summary(status,at,equity){return {status:status,at:at,balance:bal,equity:equity,maxDay:maxDay,draw:draw,days:active.size};}
+    function check(time,value){
+      var d=fmt.format(new Date(time*1000));
+      if(d!==date){date=d;opening=bal;}
+      peak=Math.max(peak,value);
+      var daily=100*(opening-value)/start,total=100*((cfg.trailing?peak:start)-value)/start;
+      maxDay=Math.max(maxDay,daily);draw=Math.max(draw,total);
+      if(daily>=cfg.daily||total>=cfg.overall)return summary(daily>=cfg.daily?'Daily equity limit reached':'Overall equity limit reached',day(time)+' UTC',value);
+    }
+    for(var t of result.trades){
+      if(t.partial||!Number.isFinite(t.money)||!Number.isFinite(t.costR)||!(Math.abs(t.entry-t.stop)>0))throw Error('Use full exits with a defined initial stop for floating equity.');
+      active.add(fmt.format(new Date(t.t0*1000)));
+      var unit=bal*result.spec.riskPct/100, risk=Math.abs(t.entry-t.stop);
+      for(var k=t.i;k<=t.j;k++){
+        var bar=result.bars[k],end=k===t.j, value;
+        if(end)value=bal+t.money;
+        else {
+          var nights=Math.floor(bar.time/86400)-Math.floor(t.t0/86400);
+          var swap=(t.dir>0?result.spec.swapLong:result.spec.swapShort)/36500*nights*t.entry/risk;
+          value=bal+unit*(t.dir*(bar.close-t.entry)/risk-t.costR+t.finR-swap);
+        }
+        if(!Number.isFinite(value))throw Error('Missing position size or cost information.');
+        var breach=check(end?t.t1:bar.time,value);
+        if(breach)return breach;
+        if(end&&t.why==='end')return summary('Open at data end',null,value);
+        if(end)bal=value;
+      }
+      if(bal>=start*(1+cfg.target/100)&&active.size>=cfg.days)return summary('Target reached on closed trades',day(t.t1)+' UTC',bal);
+    }
+    return summary('Target pending',null,bal);
+  }
+  $('#challenge').onclick=function(){
+    var out=$('#challengeStatus');
+    if(!last){out.textContent='Run a test first.';return;}
+    try {
+      var a=($('#monitorMode').value==='equity'?floating:ST.challenge)(last,{daily:+$('#dailyCap').value,overall:+$('#totalCap').value,target:+$('#goalPct').value,days:+$('#minDays').value,zone:$('#zone').value,trailing:$('#floorType').value==='trail'});
+      out.textContent=a.status+(a.at?' · '+a.at:'')+' · '+a.days+' active days · Balance '+mon(a.balance)+(a.equity==null?'':' · Equity '+mon(a.equity))+' · Worst daily loss '+fx(a.maxDay)+'% · Worst overall loss '+fx(a.draw)+'%';
+    }catch(e){out.textContent=e.message;}
+  };
+  $('#limits').addEventListener('input',function(){ $('#challengeStatus').textContent=''; });
+  function render(r) {
+    $('#challengeStatus').textContent='';
+    var pathRisk = ST.monte(r.trades.filter(function(t){return t.why!=='end';}).map(function(t){return t.R;}), 500, 12345);
+    var a = r.stats, A = r.account, d = ST.detail(r.trades), tone = a.n < 30 ? ['', 'Too few trades to say anything'] : a.t == null || Math.abs(a.t) < 2 ? ['', 'Cannot be told from luck'] : a.t >= 2 ? ['up', 'Promising, on candles already seen'] : ['dn', 'Loses after costs'];
+    var row = function (n, x) { return '<tr><th>' + n + '</th><td>' + x.n + '</td><td>' + (x.winRate == null ? '–' : Math.round(x.winRate * 100) + '%') + '</td><td class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.mean) + '</td><td>' + sgn(x.total, 1) + '</td><td>' + fx(x.pf) + '</td><td>' + fx(x.maxDD, 1) + '</td><td>' + tx(x.t) + '</td></tr>'; };
+    var arrow = function (v) { return v > 0 ? '↑ ' : v < 0 ? '↓ ' : ''; };
+    var bar = function (n, x) { var w = x.winRate == null ? 0 : Math.round(x.winRate * 100); return '<div class="bar"><div class="r"><span>' + n + '<em>' + x.n + ' trade' + (x.n === 1 ? '' : 's') + '</em></span><b class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.total, 1) + '<em>R</em></b></div><div class="tr" title="' + w + '% won"><i style="width:' + w + '%"></i></div></div>'; };
+    $('#out').innerHTML =
+      head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
+      '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
+      '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
+      '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
+      '<div class="tiles"><div class="tile"><span>Trades</span><b>' + a.n + '<em>' + a.wins + ' won</em></b></div><div class="tile"><span>Avg a trade</span><b class="' + (a.mean > 0 ? 'up' : 'dn') + '">' + arrow(a.mean) + sgn(a.mean) + '<em>R</em></b></div>' +
+      '<div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '<em>t ' + tx(a.t) + '</em></b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + '<em>R' + (A ? ' · ' + (A.maxDD * 100).toFixed(1) + '%' : '') + '</em></b></div></div>' +
+      '<div class="bars">' + bar('Buys', d.sides.long) + bar('Sells', d.sides.short) + bar('All', d.sides.all) + '</div></div>' +
+      '<div>' + (A ? '<div class="card">' + head(IC.acc, 'Your account against buying and holding') + '<div class="lg"><span><i></i>Your account ' + sgn(A.ret * 100, 1) + '%</span><span><i class="h"></i>Buying and holding ' + sgn(A.bh * 100, 1) + '%</span></div>' + chart(A.curve, 640, 180) + '</div>' : '') +
+      '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.unfilled ? ' · ' + r.unfilled + ' order' + (r.unfilled === 1 ? '' : 's') + ' never filled' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + (r.spec.targetMode === 'm15-extreme' ? ' · Target: original M15 engulfing high / low' : '') + (r.skippedTarget ? ' · ' + r.skippedTarget + ' skipped: M15 target already reached or invalid at entry' : '') + '</p>' +
+      '<div class="card">' + head(IC.side, 'Long, short and all') + '<table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table></div></div></div>' +
+      '<h2 style="margin-top:14px">Training and reserved results</h2><p class="meta">Training ' + r.inSample.n + ' trades · ' + sgn(r.inSample.total,2) + 'R · Reserved ' + r.outSample.n + ' trades · ' + sgn(r.outSample.total,2) + 'R. ' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p>' +
+      (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
+      (r.spec.rule==='signals' || r.spec.targetMode==='m15-extreme' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
+      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
+        return '<button type="button" data-replay="'+(r.trades.length-1-i)+'"><b class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b> ' + fx(t.entry, 2) + ' → ' + fx(t.exit, 2) + ' <span class="' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span> <i>' + esc(t.why) + '</i><small>' + day(t.t0) + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
+      }).join('') + '</div></section>' +
+      '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
+  }
+  function pineBacktest(source,bars,settings,parser){
+    if(!parser)throw Error('Pine engine unavailable. Reload the page.');
+    if(!source.trim()||source.length>20000)throw Error('Use 1–20,000 characters.');
+    if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
+    var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
+    if(/\b(?:request\.|security\s*\(|volume\b|barmerge\.|strategy\.(?:risk\.|order\s*\()|pyramiding\s*=|process_orders_on_close\s*=)/.test(code))throw Error('External series, volume, pyramiding and advanced order settings are unsupported.');
+    var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
+    var data=parser.run('pine',source,bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0});
+    if(!data.strategy)return {data:data};
+    var r=ST.fromScript(bars,spec,data);
+    if(r.error)throw Error(r.error);
+    var bal=spec.startBal;
+    r.trades.forEach(function(t){
+      t.finR=0;t.costR=t.gross-t.R;t.money=bal*spec.riskPct/100*t.R;
+      bal+=t.money;
+    });
+    return {data:data,result:r};
+  }
+  function pinePlots(data){
+    var host=$('#pinePlots');host.replaceChildren();
+    (data.plots||[]).slice(0,8).forEach(function(p,i){
+      var values=p.v.slice(-180),valid=values.filter(Number.isFinite);
+      if(!valid.length)return;
+      var low=Math.min(...valid),high=Math.max(...valid),path='',drawing=false;
+      values.forEach(function(v,k){
+        if(!Number.isFinite(v)){drawing=false;return;}
+        path+=(drawing?'L':'M')+(k*600/Math.max(1,values.length-1))+' '+(high===low?40:75-70*(v-low)/(high-low));
+        drawing=true;
+      });
+      var title=document.createElement('div'),panel=document.createElement('div');
+      title.textContent=(p.title||'Plot '+(i+1))+' · Last valid '+valid[valid.length-1].toPrecision(6)+' · Range '+low.toPrecision(5)+' – '+high.toPrecision(5);
+      panel.innerHTML='<svg aria-hidden="true" width="100%" viewBox="0 0 600 80"><path d="'+path+'" stroke="'+(i%2?'#9a6700':'#315f78')+'" stroke-width="2" fill="none"/></svg>';
+      host.append(title,panel);
+    });
+  }
+  var pineText=$('#pineSource'),pineInfo=$('#pineInfo');
+  function setPine(code){pineText.value=code;pineInfo.textContent='';$('#pinePlots').replaceChildren();}
+  if(window.MS_SCRIPT)setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);
+  $('#pineStrategy').onclick=function(){setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);};
+  $('#pineRSI').onclick=function(){setPine('//@version=5\nindicator("Relative strength", overlay=false)\nperiod = input.int(14, "Period")\nplot(ta.rsi(close, period), "RSI")');};
+  $('#pineFile').onchange=async function(){
+    var f=this.files[0];this.value='';if(!f)return;
+    if(f.size>80000){pineInfo.textContent='File too large.';return;}
+    try{var source=await f.text();if(source.length>20000)throw Error('Maximum 20,000 characters.');setPine(source);}catch(e){pineInfo.textContent=e.message;}
+  };
+  $('#pineDownload').onclick=function(){
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pineText.value],{type:'text/plain'}));a.download='edge-lab.pine';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  };
+  $('#pineRun').onclick=async function(){
+    if($('#run').disabled||$('#optRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return;}
+    var market=$('#mkt').value,tf=$('#tf').value,n=Math.min(5000,Number($('#n').value)||5000),key=fingerprint(),code=pineText.value,settings=readForm();
+    this.disabled=$('#run').disabled=$('#runQuotes').disabled=true;
+    pineInfo.textContent='Loading candles…';$('#pinePlots').replaceChildren();
+    try{
+      var B=(await candles(market,tf,String(n))).slice(-5000);
+      if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
+      var runData=pineBacktest(code,B,settings,window.MS_SCRIPT),data=runData.data,r=runData.result;
+      pinePlots(data);
+      if(r){
+        Object.assign(r,{bars:B,market:'Pine · '+market,frame:tf,t0:B[0].time,t1:B[B.length-1].time,overlays:data.overlay?data.plots.slice(0,2).map(function(p){return p.v.map(function(v){return Number.isFinite(v)?v:null;});}):[]});
+        last=r;render(r);paintDesk(r);if(r.account)bindReturns(r.account.curve,B);
+        $('#challengeStatus').textContent='';$('#plotStatus').textContent='';
+      }
+      pineInfo.textContent=market+' · '+tf+' · '+B.length+' candles · '+(r?r.trades.length+' simulated trades · '+(r.skipped||0)+' skipped':data.plots.length+' plots · strategy results unchanged')+' · '+(data.notes||[]).join(' ');
+    }catch(e){pineInfo.textContent=e.message;}
+    finally{this.disabled=$('#run').disabled=$('#runQuotes').disabled=false;}
+  };
+  function study(source,B,base,sec){
+    if(!base||sec<base||sec%base)throw Error('Choose a multiple of the test timeframe.');
+    var defs=[];
+    for(var raw of source.split(/\r?\n/)){
+      var line=raw.trim();
+      if(!line||line.startsWith('//')||/^indicator\("[^"]{1,80}"\s*,\s*overlay\s*=\s*true\)$/.test(line))continue;
+      var m=/^plot\(\s*ta\.(ema|sma)\(\s*close\s*,\s*(\d{1,3})\s*\)\s*\)$/.exec(line);
+      if(!m||+m[2]<2||+m[2]>500||defs.length>=2)throw Error('Use two plot(ta.ema(close, 9)) or ta.sma lines with lengths 2–500.');
+      defs.push([m[1],+m[2]]);
+    }
+    if(defs.length!==2)throw Error('Two plots are required.');
+    var ends=[],closes=[],count=0;
+    B.forEach(function(b,i){
+      if(b.time%sec===0)count=1;
+      else if(i&&b.time-B[i-1].time===base&&count)count++;
+      else count=0;
+      if(count===sec/base){ends.push(i);closes.push(b.close);count=0;}
+    });
+    if(closes.length<=Math.max(defs[0][1],defs[1][1]))throw Error('Load more bars or reduce the timeframe or periods.');
+    var series=defs.map(function(d){return ST[d[0]](closes,d[1]);});
+    var signals=B.map(function(){return 0;}), lines=[[],[]], k=-1;
+    B.forEach(function(b,i){
+      if(ends[k+1]===i){
+        k++;
+        var a=series[0],c=series[1];
+        if(k>0&&a[k-1]!=null&&c[k-1]!=null)
+          signals[i]=a[k]>c[k]&&a[k-1]<=c[k-1]?1:a[k]<c[k]&&a[k-1]>=c[k-1]?-1:0;
+      }
+      lines[0].push(k<0?null:series[0][k]);lines[1].push(k<0?null:series[1][k]);
+    });
+    return {signals:signals,lines:lines};
+  }
+  function paintDesk(r){
+    var B=r.bars,A=r.account,T=r.trades,slider=$('#deskCursor');
+    $('#seriesName').textContent=r.market+' · '+r.frame+' · '+B.length+' candles';
+    $('#deskMetrics').innerHTML=[['Trades',T.length],['Return',A?(A.ret*100).toFixed(2)+'%':'—'],['Win rate',T.length?(100*T.filter(function(t){return t.R>0;}).length/T.length).toFixed(1)+'%':'—'],['Drawdown',A?(100*A.maxDD).toFixed(2)+'%':'—']].map(function(d){return '<span>'+d[0]+'<b>'+d[1]+'</b></span>';}).join('');
+    $('#fillStatus').textContent='';
+    slider.hidden=false;slider.min=0;slider.max=B.length-1;slider.value=B.length-1;
+    slider.oninput=function(){
+      var end=+slider.value, W=Math.max(260,$('#priceDesk').clientWidth),H=280,n=Math.min(110,Math.floor((W-74)/7)),start=Math.max(0,end-n+1);
+      var part=B.slice(start,end+1),prices=part.flatMap(function(b){return [b.low,b.high];});
+      (r.overlays||[]).forEach(function(line){prices.push(...line.slice(start,end+1).filter(Number.isFinite));});
+      var lo=Math.min(...prices),hi=Math.max(...prices),range=hi-lo||1;
+      var dx=(W-74)/n,X=function(i){return (i-start+.5)*dx;},Y=function(p){return 22+236*(hi-p)/range;};
+      var svg='<svg role="img" aria-label="Price candles and simulated fills" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="white"/>';
+      for(var j=0;j<=4;j++){
+        var v=hi-(hi-lo)*j/4;
+        svg+='<path stroke="#2E2E31" d="M0 '+Y(v)+'H'+(W-73)+'"/><text x="'+(W-69)+'" y="'+(Y(v)+4)+'" font-size="11" fill="#8E8E93">'+v.toPrecision(6)+'</text>';
+      }
+      part.forEach(function(b,i){
+        var x=X(start+i),color=b.close>=b.open?'#217242':'#c3232a';
+        svg+='<path d="M'+x+' '+Y(b.high)+'V'+Y(b.low)+'" stroke="'+color+'"/><rect x="'+(x-dx*.31)+'" y="'+Y(Math.max(b.open,b.close))+'" width="'+dx*.62+'" height="'+Math.max(1,Math.abs(Y(b.open)-Y(b.close)))+'" fill="'+color+'"/>';
+      });
+      (r.overlays||[]).forEach(function(line,index){
+        var points=part.map(function(_,i){var v=line[start+i];return v==null?'':X(start+i)+','+Y(v);});
+        svg+='<polyline stroke="'+(index?'#9a6700':'#315f78')+'" fill="none" stroke-width="2" points="'+points.join(' ')+'"/>';
+      });
+      T.forEach(function(t){
+        if(t.i>=start&&t.i<=end)svg+='<text text-anchor="middle" x="'+X(t.i)+'" y="'+(Y(B[t.i].low)+14)+'" fill="#315f78">'+(t.dir>0?'▲':'▼')+'</text>';
+        if(t.j>=start&&t.j<=end)svg+='<text text-anchor="middle" x="'+X(t.j)+'" y="'+(Y(B[t.j].high)-4)+'" fill="#161516">×</text>';
+      });
+      $('#priceDesk').innerHTML=svg+'</svg>';
+      var bar=B[end];
+      $('#deskInfo').textContent=day(bar.time)+' UTC · O '+bar.open+' H '+bar.high+' L '+bar.low+' C '+bar.close+' · ▲ Buy  ▼ Sell  × Exit';
+    };
+    slider.oninput();
+  }
+  $('#plotTest').onclick=function(){
+    var status=$('#plotStatus');
+    try{
+      if(!last||!last.bars)throw Error('Run a test first.');
+      if(last.tickSource)throw Error('Use a candle test for custom indicators.');
+      var B=last.bars,frame=$('#plotFrame').value||last.frame;
+      var studyResult=study($('#plotSource').value,B,ST.TF_SEC[last.frame],ST.TF_SEC[frame]);
+      var r=ST.run(B,Object.assign({},readForm(),{rule:'signals',p:{},targetMode:'fixed-r'}),studyResult.signals);
+      if(r.error)throw Error(r.error);
+      Object.assign(r,{bars:B,market:last.market,frame:last.frame,n:B.length,t0:B[0].time,t1:B[B.length-1].time,overlays:studyResult.lines});
+      last=r;render(r);paintDesk(r);if(r.account)bindReturns(r.account.curve,B);
+      $('#challengeStatus').textContent='';
+      status.textContent='Crossover · '+frame+' · first line blue, second amber. Results use this temporary study. Save and export still use Setup.';
+    }catch(e){status.textContent=e.message;}
+  };
+  $('#brokerTime').value=new Date(Date.now()-7200000).toISOString().slice(0,16);
+  $('#brokerTest').onclick=async function(){
+    var info=$('#brokerStatus'),symbol=$('#brokerSymbol').value.trim(),from=Date.parse($('#brokerTime').value+'Z'),old=fingerprint();
+    if($('#tf').value!=='1m'||!Number.isFinite(from)||from+5400000>Date.now()){info.textContent='Select 1m and a 90-minute window in the past.';return;}
+    this.disabled=true;info.textContent='Loading historical quotes…';
+    try{
+      var data=await api({action:'ticks',symbol:symbol,from:from});
+      if(old!==fingerprint()||$('#run').disabled)throw Error('Setup changed or another test started. Retry.');
+      var parsed=ST.readQuotes(data.csv,60);
+      if(parsed.bars.length!==88)throw Error('Incomplete 90-minute session. Choose an active market window.');
+      info.textContent=data.source+' · '+data.symbol+' · '+day(from/1000)+' UTC · 88 complete minutes after trimming edges.';
+      run(new File([data.csv],'broker.csv',{type:'text/csv'}),'cTrader '+data.source+' · '+data.symbol);
+    }catch(e){info.textContent=e.message;}finally{this.disabled=false;}
+  };
+  $('#fillFile').onchange=async function(){
+    var file=this.files[0],info=$('#fillStatus'),r=last;
+    if(!file)return;
+    this.value='';
+    try{
+      if(!r||!r.trades.length)throw Error('Run a test with completed trades first.');
+      if(file.size>5000000)throw Error('Use a CSV under 5 MB.');
+      var rows=(await file.text()).trim().split(/\r?\n/);
+      if(last!==r)return;
+      if(rows.shift().trim().toLowerCase()!=='time_ms,side,entry,exit')throw Error('Expected time_ms,side,entry,exit');
+      var maxEntry=0,maxExit=0,different=0,first=0;
+      rows.forEach(function(row,i){
+        var fields=row.split(',').map(function(x){return x.trim().toLowerCase();}),t=r.trades[i];
+        if(fields.length!==4||!/^\d{13}$/.test(fields[0])||!['buy','sell'].includes(fields[1])||!fields.slice(2).every(function(x){return Number.isFinite(+x)&&+x>0;}))throw Error('Invalid CSV line '+(i+2));
+        if(!t)return;
+        var de=Math.abs(+fields[2]-t.entry),dx=Math.abs(+fields[3]-t.exit);
+        maxEntry=Math.max(maxEntry,de);maxExit=Math.max(maxExit,dx);
+        if(de>1e-9||dx>1e-9||+fields[0]!==Math.round(t.t0*1000)||fields[1]!== (t.dir>0?'buy':'sell')){different++;if(!first)first=i+1;}
+      });
+      info.textContent='Compared '+Math.min(rows.length,r.trades.length)+' rows · '+different+' differences'+(first?' starting at trade '+first:'')+' · '+Math.abs(rows.length-r.trades.length)+' unmatched · max entry / exit price differences '+maxEntry.toPrecision(5)+' / '+maxExit.toPrecision(5)+'. Costs and exit times excluded.';
+    }catch(e){info.textContent=e.message;}
+  };
+  document.querySelectorAll('.deskLinks button[data-panel]').forEach(function(btn){
+    btn.onclick=function(){
+      var el=document.getElementById(btn.dataset.panel);
+      for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+      el.scrollIntoView({block:'start'});
+    };
+  });
+  function run(file,brokerLabel) {
+    if (!(file instanceof File)) file=null;
+    S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value;
+    if (py && !$('#pyTrust').checked) { $('#out').textContent = 'Review the Python code, then check the trust box before running it.'; $('#pyTrust').focus(); return; }
+    if ($('#optRun').disabled) { $('#out').textContent = 'Wait for the optimisation to finish or cancel it first.'; return; }
+    var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…';
+    if (isPy()) PYCODE = $('#pycode').value;
+    var groups=null;
+    var input=file ? file.text().then(function(text){var parsed=ST.readQuotes(text,ST.TF_SEC[tf]);groups=parsed.groups;return parsed.bars;}) : candles($('#mkt').value, $('#tf').value, $('#n').value, function (got) { b.textContent = 'Reading older candles… ' + got.toLocaleString('en-GB'); });
+    input.then(function (B) {
+      if (!py) return { B: B, r: ST.run(B, snap, null, groups) };
+      b.textContent = 'Running your Python…'; $('#cancelPythonRun').hidden = false;
+      return window.CPPY.run(code, B).then(function (sigs) { return { B: B, r: ST.run(B, snap, sigs, groups) }; });
+    }).then(function (o) {
+      if(key!==fingerprint() || (py && code!==$('#pycode').value)) throw Error('Setup changed. Run the test again.');
+      var B = o.B, r = o.r;
+      r.bars=B; r.tickSource=!!file; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
+      if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; render(r); paintDesk(r); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+    }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
+      .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; });
+  }
+  $('#cancelPythonRun').onclick=function(){ window.CPPY.cancel(); };
+  $('#runQuotes').onclick=function(){
+    var file=$('#quotes').files[0];
+    if(!file || file.size>12000000){$('#out').textContent='Choose a CSV up to 12 MB.';return;}
+    run(file);
+  };
+  var editing = null, openedHistory = null, historyEpoch = 0, historyRows = [], writing = false;
+  function versionOf(item) { return Number.isSafeInteger(item.revision) && item.revision > 0 ? item.revision : 1; }
+  function findSaved(id) { return saved.find(function (item) { return item.id === id; }); }
+  function syncSavedControls() {
+    $('#save').disabled = writing;
+    $('#saveRevision').disabled = writing;
+    $('#saveRevision').hidden = $('#editingVersion').hidden = !editing;
+    $('#editingVersion').textContent = editing ? 'Editing version ' + editing.revision + ' of “' + editing.name + '”. A new version keeps the saved history; a new strategy makes a separate copy.' : '';
+    $('#strategies').querySelectorAll('[data-load],[data-history],[data-del],[data-restore]').forEach(function (b) { b.disabled = writing; });
+  }
+  function listSaved() {
+    $('#saved').innerHTML = saved.length ? saved.map(function (s) {
+      var id = esc(s.id);
+      return '<div><span><span>' + esc(s.name) + '</span> <small class="meta">v' + versionOf(s) + '</small></span><span><button class="btn small" type="button" data-load="' + id + '">Load</button><button class="btn small" type="button" data-history="' + id + '">History</button><button class="btn small" type="button" data-del="' + id + '">Delete</button></span></div>';
+    }).join('') : '<p class="meta">Nothing saved yet.</p>';
+    syncSavedControls();
+  }
+  function closeHistory() {
+    openedHistory = null; historyRows = []; historyEpoch++;
+    $('#history').hidden = true; $('#historyList').textContent = ''; $('#historyStatus').textContent = '';
+  }
+  function historyList(data, id) {
+    var s = findSaved(id); if (!s) { closeHistory(); return; }
+    $('#historyTitle').textContent = 'Version history: ' + s.name;
+    historyRows = Array.isArray(data.revisions) ? data.revisions : [];
+    $('#historyStatus').textContent = historyRows.length ? 'Restoring makes a new version and keeps the versions already saved.' : 'No versions were returned.';
+    $('#historyList').innerHTML = historyRows.map(function (version) {
+      var v = versionOf(version), time = new Date(version.at || ''), spec = version.spec || {}, rule = ST.RULES[spec.rule];
+      var facts = [rule ? rule.name : spec.rule === PY ? 'Python' : '',
+        MARKETS.find(function (m) { return m[0] === spec.market; })?.[1] || '', spec.frame || '', spec.candles === 'since2020' ? 'Since 2020' : spec.candles ? spec.candles + ' candles' : '',
+        Number.isFinite(spec.riskPct) ? spec.riskPct + '% risk' : '',
+        Number.isFinite(spec.stopK) ? spec.stopK + ' × ATR stop' : '',
+        spec.targetMode === 'm15-extreme' ? 'M15 high / low target' : Number.isFinite(spec.targetR) ? spec.targetR + 'R target' : ''].filter(Boolean);
+      return '<li data-version="' + v + '"><strong>Version ' + v + ' · ' + esc(version.name) + '</strong><p class="meta">' +
+        esc([Number.isFinite(time.valueOf()) ? time.toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '',
+          version.restoredFrom ? 'Restored from version ' + version.restoredFrom : '', v === data.revision ? 'Current' : ''].filter(Boolean).join(' · ')) +
+        '</p><p class="meta">' + esc(facts.join(' · ')) + '</p>' +
+        (v === data.revision ? '' : '<button class="btn small" type="button" data-restore="' + v + '">Restore version ' + v + '</button>') + '</li>';
+    }).join('');
+    syncSavedControls();
+  }
+  async function showHistory(id) {
+    var s = findSaved(id); if (!s) return;
+    var ticket = ++historyEpoch; openedHistory = id; historyRows = [];
+    $('#history').hidden = false; $('#historyTitle').textContent = 'Version history: ' + s.name;
+    $('#historyStatus').textContent = 'Loading versions…'; $('#historyList').textContent = '';
+    try {
+      var data = await api({action:'history',id:id});
+      if (ticket === historyEpoch) historyList(data,id);
+    } catch (e) { if (ticket === historyEpoch) $('#historyStatus').textContent = e.message; }
+  }
+  async function writeSaved(body, success) {
+    if (writing) return;
+    writing = true; syncSavedControls();
+    try {
+      var j = await api(body);
+      saved = j.strategies || []; listSaved();
+      success(j);
+    } catch (e) {
+      msg(e.status === 409 ? 'This strategy changed in another tab. Load its latest version before writing again. Your setup has not been changed.' : e.message);
+      if (e.status === 409) {
+        try { var fresh = await api(); saved = fresh.strategies || []; listSaved(); if (openedHistory) showHistory(openedHistory); } catch (_) {}
+      }
+    } finally { writing = false; syncSavedControls(); }
+  }
+  function api(body) {
+    return fetch('/api/tester', { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var error = new Error(j.error || 'Could not reach the saved list.'); error.status = r.status; throw error; } return j; }); });
+  }
+  // The draft is inert until applied. Keep the chart, costs and account settings.
+  var generation = 0, proposal = null, deviceSession=null;
+  var modelBusy=false, engineCheck=0;
+  async function engines(server) {
+    var selector=$('#draftEngine'), status='unavailable', check=++engineCheck;
+    try { if(window.LanguageModel) status=await window.LanguageModel.availability(); } catch(e){}
+    if(check!==engineCheck || modelBusy) return;
+    var available=status==='available', setup=$('#setupModel');
+    setup.hidden=status!=='downloadable' && status!=='downloading';
+    setup.textContent=status==='downloading'?'Check model download':'Download local AI model (several GB)';
+    setup.onclick=async function(){
+      if(modelBusy) return;
+      modelBusy=true;
+      setup.disabled=true;
+      var label=$('#aiState'), session, failed=false;
+      label.textContent='Preparing the browser model on this device…';
+      try {
+        session=await window.LanguageModel.create({monitor:function(m){
+          m.addEventListener('downloadprogress',function(e){
+            if(modelBusy) label.textContent='Preparing local AI · '+Math.round(e.loaded*100)+'%';
+          });
+        }});
+      } catch(e){failed=true;}
+      finally {
+        modelBusy=false;
+        setup.disabled=false;
+        if(session) session.destroy();
+      }
+      await engines(server);
+      if(failed) label.textContent+=' · Local setup failed. Check free space and browser permissions.';
+    };
+    selector.options[0].disabled=!server;
+    selector.options[1].disabled=!available;
+    selector.value=available?'device':server?'server':'';
+    selector.disabled=!server && !available;
+    $('#draft').disabled=selector.disabled;
+    $('#aiState').textContent=available?'On-device ready':!setup.hidden?
+      'The browser can prepare a local model. This uses storage and network data. No prompt is sent during setup.':
+      (server?'Server configured. ':'No AI engine is enabled. ')+'Local AI unavailable in this browser. You can still build rules below and export Python or C#.';
+  }
+  async function deviceDraft(prompt,id) {
+    var tools=ST.draftTools(), session=await window.LanguageModel.create({initialPrompts:[{role:'system',content:tools.system}]});
+    if(id!==generation){session.destroy();throw Error('Discarded');}
+    deviceSession=session;
+    try {
+      var result=window.CPQUANT.parseRaw(await session.prompt(prompt));
+      if(result.ok && tools.exact(result.value,['question']) && typeof result.value.question==='string') throw Error(result.value.question.slice(0,240));
+      if(!result.ok || !tools.validate(result.value)) throw Error('The on-device draft did not pass validation. No settings changed.');
+      return {draft:result.value};
+    } finally { if(deviceSession===session){deviceSession=null;session.destroy();} }
+  }
+  function resetDraft() {
+    generation++; proposal = null;
+    if(deviceSession){ deviceSession.destroy(); deviceSession=null; }
+    $('#applyDraft').hidden = $('#discard').hidden = true;
+    $('#draft').disabled = $('#draftEngine').disabled; $('#preview').textContent = '';
+  }
+  $('#discard').onclick = resetDraft;
+  $('#idea').oninput = resetDraft;
+  $('#draftEngine').onchange=resetDraft;
+  $('#draft').onclick = async function () {
+    resetDraft();
+    var id = generation, prompt = $('#idea').value.trim();
+    if (!prompt) { $('#preview').textContent = 'Describe one entry rule first.'; return; }
+    $('#draft').disabled = true; $('#discard').hidden = false;
+    $('#preview').textContent = 'Preparing your draft…';
+    try {
+      var reply = $('#draftEngine').value==='device' ? await deviceDraft(prompt,id) : await api({ action:'draft', prompt:prompt });
+      if (generation !== id) return;
+      var d = reply.draft, rule = ST.RULES[d.rule];
+      var values = rule.p.map(function (p) { return p[1] + ' ' + d.p[p[0]]; }).join(', ');
+      $('#preview').textContent = [rule.name, values, d.side, 'next open', d.stopK + ' × ATR(14) stop',
+        d.targetR + 'R target', d.riskPct + '% risk', d.maxBars + ' bars',
+        'Replaces entry and exits. Turns off trailing, break-even and partial exits. Keeps costs, balance, market and timeframe.'].join(' · ');
+      proposal = d; $('#applyDraft').hidden = false;
+    } catch (e) { if (generation === id) $('#preview').textContent = e.message; }
+    finally { if (generation === id) $('#draft').disabled = false; }
+  };
+  $('#applyDraft').onclick = function () {
+    if (!proposal || $('#run').disabled || $('#optRun').disabled) return;
+    if (isPy()) PYCODE = $('#pycode').value;
+    var d = proposal;
+    S = ST.cleanSpec(Object.assign(readForm(), d, {entryType:'market',targetMode:'fixed-r',atrN:14,trailK:0,beR:0,partialR:0,partialPct:0}));
+    $('#targetMode').value = 'fixed-r';
+    ['rule','side','entryType','stopK','targetR','riskPct','maxBars','trailK','beR','partialR','partialPct'].forEach(function (k) { $('#'+k).value = S[k]; });
+    paramsFill(); axisChoices(); resetDraft();
+    last = null; LAST_OPT = null; OPT_ROWS = [];
+    $('#optOut').textContent = ''; $('#out').textContent = 'Draft applied. Review the setup and run the test.';
+    $('#rule').focus();
+  };
+  function loadSpec(id) {
+    resetDraft();
+    var s = findSaved(id); if (!s) return;
+    stopResearch();
+    var py = s.spec && s.spec.rule === PY; S = ST.cleanSpec(py ? Object.assign({}, s.spec, { rule: 'signals' }) : s.spec);
+    if (py) { PYCODE = String(s.spec.py || PY_EXAMPLE); }
+    fill();
+    if (MARKETS.some(function(m){return m[0]===s.spec.market;})) $('#mkt').value=s.spec.market;
+    if (TFS.some(function(t){return t[0]===s.spec.frame;})) $('#tf').value=s.spec.frame;
+    if ([...$('#n').options].some(function (o) { return o.value === s.spec.candles; })) $('#n').value = s.spec.candles;
+    if (py) $('#rule').value = PY; paramsFill(); axisChoices();
+    last = null; LAST_OPT = null; OPT_ROWS = []; $('#out').textContent = 'Run a test to see results for this version.';
+    $('#optOut').textContent = ''; $('#optSaveRow').hidden = true; $('#challengeStatus').textContent = '';
+    editing = {id:s.id,revision:versionOf(s),name:s.name}; $('#name').value = s.name; syncSavedControls();
+    msg('Loaded version ' + editing.revision + ' of “' + s.name + '”.');
+  }
+
+  $('#closeHistory').onclick = closeHistory;
+  $('#strategies').addEventListener('click', function (e) {
+    var l = e.target.closest('[data-load]'), h = e.target.closest('[data-history]'),
+      d = e.target.closest('[data-del]'), b = e.target.closest('[data-restore]');
+    if (writing) return;
+    if (l) { loadSpec(l.dataset.load); return; }
+    if (h) { showHistory(h.dataset.history); return; }
+    if (b) {
+      var selected = findSaved(openedHistory), version = +b.dataset.restore;
+      if (!selected || !historyRows.some(function (v) { return versionOf(v) === version; })) return;
+      var current = historyRows.length ? versionOf(historyRows[0]) : versionOf(selected);
+      if (!window.confirm('Restore version ' + version + ' of “' + selected.name + '” as a new version?')) return;
+      msg('Restoring…');
+      writeSaved({action:'restore',id:selected.id,revision:version,expectedRevision:current},function () {
+        loadSpec(selected.id); showHistory(selected.id);
+        msg('Version ' + version + ' restored as version ' + editing.revision + '.');
+      });
+      return;
+    }
+    if (d) {
+      var item = findSaved(d.dataset.del);
+      if (!item || !window.confirm('Delete “' + item.name + '” and its version history? This cannot be undone.')) return;
+      msg('Deleting…');
+      writeSaved({action:'delete',id:item.id,expectedRevision:versionOf(item)},function () {
+        if (openedHistory === item.id) closeHistory();
+        if (editing && editing.id === item.id) { editing = null; syncSavedControls(); }
+        msg('Deleted.');
+      });
+    }
+  });
+  $('#run').addEventListener('click', run);
+  $('#out').addEventListener('click', function (e) {
+    var replay=e.target.closest('[data-replay]');
+    if(replay){ replayTrade(+replay.dataset.replay); return; }
+    if(e.target.closest('#improve')){ suggestChange(); return; }
+    var csv = e.target.closest('#dlCsv');
+    if (csv && last) { var rp = ST.report(last, {}); if (rp.error) return; var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([ST.reportCsv(rp)], { type: 'text/csv' })); a2.download = 'strategy-report.csv'; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(function () { URL.revokeObjectURL(a2.href); }, 4000); return; }
+    if (!e.target.closest('#dlRep') || !last) return;
+    var rep = ST.report(last, { name: last.name || '', market: last.market + ' · ' + last.frame });
+    if (rep.error) return;
+    var html = ST.reportHtml(rep, 'Strategy report · ' + (last.name || 'test'));
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'strategy-report.html';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  });
+  function secondInputs(){
+    var p=ST.RULES[$('#secondRule').value].p;
+    $('#secondParams').innerHTML=p.map(function(x){return '<label class="fl"><span>'+esc(x[1])+'</span><input data-second="'+x[0]+'" type="number" step="any" value="'+x[2]+'" min="'+x[3]+'" max="'+x[4]+'"></label>';}).join('');
+  }
+  $('#secondRule').innerHTML=RULES.map(function(k){return '<option value="'+k+'">'+esc(ST.RULES[k].name)+'</option>';}).join('');
+  $('#secondRule').value='engulf'; secondInputs();
+  $('#secondRule').onchange=secondInputs;
+  $('#joinRules').onchange=function(){ $('#joinWindow').hidden=this.value!=='then'; };
+  $('#combine').onclick=function(){exportRule('combine');};
+  function exportRule(edit) {
+    if (isPy() || $('#run').disabled || $('#optRun').disabled) return;
+    var rule = $('#rule').value, p = {};
+    document.querySelectorAll('[data-p]').forEach(function (i) {
+      p[i.dataset.p] = i.value.trim() ? Number(i.value) : NaN;
+    });
+    var source;
+    var cs=edit==='csharp';
+    if (readForm().targetMode==='m15-extreme') { msg('M15 extreme exits are tester-only. Select a fixed-R setup before exporting or converting entry signals.'); return; }
+    try {
+      if(edit==='combine'){
+        var other={rule:$('#secondRule').value,p:{}};
+        document.querySelectorAll('[data-second]').forEach(function(i){other.p[i.dataset.second]=i.valueAsNumber;});
+        if ((rule==='sequence'||other.rule==='sequence') && $('#tf').value!=='1m') throw Error('Select 1 minute for this combination.');
+        source=ST.composePython({rule:rule,p:p},other,$('#joinRules').value,+$('#within').value);
+      } else source = cs ? ST.cTraderSource(Object.assign(readForm(),{rule:rule,p:p}),$('#tf').value) : ST.pythonSource({rule:rule, p:p}); }
+    catch (e) { msg(e.message); return; }
+    if (!edit || cs) {
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([source], {type:'text/plain;charset=utf-8'}));
+      link.download = cs ? 'Aureum'+rule[0].toUpperCase()+rule.slice(1)+'Signals.cs' : 'aureum-' + rule + '.py';
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 30000);
+      return;
+    }
+    if (PYCODE !== PY_EXAMPLE && PYCODE !== source &&
+        !window.confirm('Replace the Python editor contents? Unsaved Python edits will be lost.')) return;
+    resetDraft();
+    PYCODE = source;
+    $('#rule').value = PY;
+    S = readForm();
+    paramsFill(); axisChoices();
+    last = null; LAST_OPT = null; OPT_ROWS = [];
+    $('#optOut').textContent = '';
+    $('#out').textContent = 'Python ready. Check the code, then run the test.';
+    $('#pycode').focus();
+  }
+  $('#savePyFile').onclick=function(){
+    var a=document.createElement('a');
+    a.download='aureum-strategy.py'; a.href=URL.createObjectURL(new Blob([$('#pycode').value],{type:'text/plain'})); a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},30000);
+  };
+  $('#openPython').onclick = function () { exportRule(true); };
+  $('#downloadCSharp').onclick = function () { exportRule('csharp'); };
+  $('#downloadPython').onclick = function () { exportRule(false); };
+  $('#rule').addEventListener('change', function () { if (!isPy()) S = ST.cleanSpec(Object.assign(readForm(), { rule: $('#rule').value, p: ST.defaults($('#rule').value) })); paramsFill(); axisChoices(); });
+  $('#targetMode').addEventListener('change', function () { updateTargetMode(); axisChoices(); resetDraft(); });
+  $('#pycode').addEventListener('input', function () { PYCODE = $('#pycode').value; $('#pyTrust').checked = false; });
+  $('#pycode').addEventListener('change',axisChoices);
+  function saveSetup(asVersion) {
+    var name = $('#name').value.trim(); if (!name || writing) { if (!writing) msg('Give it a name first.'); return; }
+    var version = asVersion ? editing : null;
+    if (asVersion && !version) return;
+    S = readForm(); msg('Saving…');
+    if (isPy()) PYCODE = $('#pycode').value;
+    var spec = Object.assign({}, S, {market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value}, isPy() ? { rule: PY, py: PYCODE } : {});
+    var knownIds = new Set(saved.map(function (s) { return s.id; }));
+    writeSaved(Object.assign({action:'save',name:name,spec:spec}, version ? {id:version.id,expectedRevision:version.revision} : {}),function () {
+      var item = version ? findSaved(version.id) : saved.find(function (s) { return !knownIds.has(s.id); });
+      if (!item) { msg('Saved. Reload the list to see the version number.'); return; }
+      editing = {id:item.id,revision:versionOf(item),name:item.name}; syncSavedControls();
+      if (openedHistory === item.id) showHistory(item.id);
+      msg('Saved version ' + editing.revision + ' of “' + item.name + '”.');
+    });
+  }
+  $('#save').onclick = function () { saveSetup(false); };
+  $('#saveRevision').onclick = function () { saveSetup(true); };
+
+  // optimisation (21 Dec 2026): the settings to vary, the ranges from the boxes, and the table of the best; a click on a row loads its settings
+  var OPT_ROWS = [];
+  function axisChoices() {
+    var R = ST.RULES[S.rule] || { p: [] }, opts = [['stopK', 'Stop (ATR ×)'], ['targetR', 'Target (R)'], ['trailK', 'Trailing stop (ATR ×)'], ['beR', 'Stop to entry at (R)'], ['entryK', 'Entry offset (ATR ×)'], ['partialR', 'Take part at (R)'], ['partialPct', 'Part taken (%)'], ['maxBars', 'Leave after (candles)']].concat(R.p.map(function (x) { return ['p.' + x[0], x[1]]; }));
+    if (readForm().targetMode==='m15-extreme') opts=opts.filter(function(x){return x[0]!=='targetR';});
+    if (isPy()) {
+      opts=opts.filter(function(x){return !x[0].startsWith('p.');});
+      try { Object.keys(ST.pythonInputs($('#pycode').value)).forEach(function(k){opts.push(['p.'+k,'Python · '+k]);}); }
+      catch(e){ $('#optMsg').textContent=e.message; }
+    }
+    var none = '<option value="">None</option>';
+    $('#axA').innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
+    $('#axB').innerHTML = none + opts.map(function (o) { return '<option value="' + o[0] + '">' + esc(o[1]) + '</option>'; }).join('');
+    $('#axC').innerHTML = $('#axB').innerHTML; $('#axB').value = ''; $('#axC').value = ''; var d = { stopK: [1, 2, 0.5], targetR: [1, 3, 1] };
+    var a = $('#axA').value; $('#aFrom').value = (d[a] || [1, 3, 0.5])[0]; $('#aTo').value = (d[a] || [1, 3, 0.5])[1]; $('#aStep').value = (d[a] || [1, 3, 0.5])[2];
+  }
+  function rangeVals(from, to, step) { var out = [], f = +from, t = +to, st = +step; if (!(st > 0) || !(t >= f) || !Number.isFinite(f) || !Number.isFinite(t)) return null; for (var v = f, k = 0; v <= t + st / 1e6 && k < 200; v += st, k++) out.push(+v.toFixed(6)); return out; }
+  var gridId=0;
+  $('#cancelGrid').onclick=function(){gridId++;window.CPPY.cancel();$('#optMsg').textContent='Cancelling the grid…';};
+  function runOpt() {
+    var msgEl = $('#optMsg'); msgEl.textContent = '';
+    if ($('#run').disabled) { msgEl.textContent = 'Wait for the test to finish or cancel it first.'; return; }
+    if (isPy() && !$('#pyTrust').checked) { msgEl.textContent = 'Review the Python code, then check the trust box before optimising it.'; $('#pyTrust').focus(); return; }
+    var A = $('#axA').value, B2 = $('#axB').value, axes = [];
+    var va = rangeVals($('#aFrom').value, $('#aTo').value, $('#aStep').value); if (!va) { msgEl.textContent = 'Give setting A a range: from, to (not below from) and a step above 0.'; return; }
+    axes.push({ key: A, values: va });
+    if (B2) { var vb = rangeVals($('#bFrom').value, $('#bTo').value, $('#bStep').value); if (!vb) { msgEl.textContent = 'Give setting B a range, or choose None.'; return; } axes.push({ key: B2, values: vb }); }
+    var C2 = $('#axC').value; if (C2) { var vc = rangeVals($('#cFrom').value, $('#cTo').value, $('#cStep').value); if (!vc) { msgEl.textContent = 'Give setting C a range, or choose None.'; return; } axes.push({ key: C2, values: vc }); }
+    if (new Set(axes.map(function (a) { return a.key; })).size !== axes.length) { msgEl.textContent = 'Choose a different setting for each of A, B and C.'; return; }
+    var total = axes.reduce(function (n, a) { return n * a.values.length; }, 1);
+    if (total > ST.MAX_RUNS) { msgEl.textContent = total + ' combinations is more than ' + ST.MAX_RUNS + ': narrow the range or take one setting.'; return; }
+    var b = $('#optRun'); b.disabled = true; b.textContent = 'Reading the candles…';
+    var snapshot=readForm(), py=isPy(), code=$('#pycode').value, stamp=fingerprint(), id=++gridId, rank=$('#rankBy').value;
+    function valid(){return id===gridId && stamp===fingerprint() && (!py || code===$('#pycode').value);}
+    $('#cancelGrid').hidden=!py; $('#optOut').textContent=''; LAST_OPT=null; OPT_ROWS=[]; $('#optSaveRow').hidden=true;
+    candles($('#mkt').value, $('#tf').value, $('#n').value).then(async function (B) {
+      if(!valid())throw Error('Grid cancelled or setup changed.');
+      if(py)b.textContent='Testing Python on training candles…';
+      var res=py ? await ST.optimisePython(B,snapshot,axes,rank,code,function(src,bars){return window.CPPY.run(src,bars);},valid) : ST.optimise(B,snapshot,axes,rank);
+      if(!valid())throw Error('Grid cancelled or setup changed.');
+      if (res.error) throw new Error(res.error);
+      OPT_ROWS = res.rows.slice(0, 20); LAST_OPT = { axes: axes, rank: res.rank, tried: res.tried, tCrit: res.tCrit, rows: OPT_ROWS, spec: snapshot, market: $('#mkt').value + ' · ' + $('#tf').value }; $('#optSaveRow').hidden = false;
+      var NAMES = { stopK: 'Stop', targetR: 'Target', trailK: 'Trail', beR: 'Break-even', entryK: 'Entry offset', partialR: 'Part at', partialPct: 'Part %', maxBars: 'Leave after' }, lab = function (k) { return NAMES[k] || k.slice(2); };
+      $('#optOut').innerHTML = optTable(res.words, lab);
+    }).catch(function (e) { msgEl.textContent = e.message || String(e); })
+      .then(function () { $('#cancelGrid').hidden=true; b.disabled = false; b.textContent = 'Run the optimisation'; });
+  }
+  var LAST_OPT = null;
+  function optTable(words, lab) {
+    return '<p class="meta">' + words.map(esc).join(' ') + '</p><table><thead><tr><th>Settings</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>Training screen</th></tr></thead><tbody>' +
+        OPT_ROWS.map(function (r, i) {
+          var name = Object.keys(r.over).map(function (k) { return lab(k) + ' ' + r.over[k]; }).join(', ');
+          return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + fx(r.maxDD, 1) + '</td><td>' + (r.clears ? 'Yes' : 'No') + '</td></tr>';
+        }).join('') + '</tbody></table><p class="meta">Click a row to load its settings. Running the full test reveals the reserved period.</p>';
+  }
+  var OPTS = [];
+  function listOpts() {
+    $('#optSaved').innerHTML = OPTS.length ? OPTS.map(function (o) { return '<div><span>' + esc(o.name) + ' <small class="meta">' + esc(o.market || '') + ', ' + (o.tried || 0) + ' tried</small></span><span><button class="btn small" type="button" data-oview="' + esc(o.id) + '">View</button> <button class="btn small" type="button" data-odel="' + esc(o.id) + '">Delete</button></span></div>'; }).join('') : '<p class="meta">No saved results yet.</p>';
+  }
+  $('#optSave').addEventListener('click', function () {
+    var name = $('#optName').value.trim(), m = $('#optMsg'); if (!LAST_OPT) return; if (!name) { m.textContent = 'Give the results a name first.'; return; }
+    api({ action: 'saveOpt', name: name, opt: LAST_OPT }).then(function (j) { OPTS = j.opts || []; listOpts(); $('#optName').value = ''; m.textContent = 'Saved “' + name + '” to your account.'; }).catch(function (x) { m.textContent = x.message; });
+  });
+  $('#optSaved').addEventListener('click', function (e) {
+    var v = e.target.closest('[data-oview]'), d = e.target.closest('[data-odel]');
+    if (v) { var o = OPTS.find(function (x) { return x.id === v.dataset.oview; }); if (!o) return; OPT_ROWS = o.rows || [];
+      var NAMES = { stopK: 'Stop', targetR: 'Target', trailK: 'Trail', beR: 'Break-even', entryK: 'Entry offset', partialR: 'Part at', partialPct: 'Part %', maxBars: 'Leave after' };
+      $('#optOut').innerHTML = optTable(['Saved (older runs may use all candles) “' + o.name + '”, ' + (o.tried || 0) + ' tried on ' + (o.market || 'a market') + '; a result needed t above ' + (o.tCrit != null ? o.tCrit.toFixed(2) : '–') + '.'], function (k) { return NAMES[k] || k.slice(2); }); }
+    if (d) api({ action: 'deleteOpt', id: d.dataset.odel }).then(function (j) { OPTS = j.opts || []; listOpts(); });
+  });
+  function applyRow(i) {
+    var r = OPT_ROWS[i]; if (!r) return;
+    if(isPy()){
+      var values={};
+      Object.keys(r.over).forEach(function(k){if(k.startsWith('p.'))values[k.slice(2)]=r.over[k];});
+      try { PYCODE=ST.pythonVariant($('#pycode').value,values); $('#pycode').value=PYCODE; $('#pyTrust').checked=false; }
+      catch(e){$('#optMsg').textContent=e.message;return;}
+    }
+    Object.keys(r.over).forEach(function (k) {
+      if (k.indexOf('p.') !== 0) { var f = document.getElementById(k); if (f) f.value = r.over[k]; }
+      else { var inp = document.querySelector('[data-p="' + k.slice(2) + '"]'); if (inp) inp.value = r.over[k]; }
+    });
+    $('#optMsg').textContent = 'Settings loaded. Run the test to view the full period.';
+  }
+  $('#optRun').addEventListener('click', runOpt);
+  $('#optOut').addEventListener('click', function (e) { var tr = e.target.closest('[data-row]'); if (tr) applyRow(+tr.dataset.row); });
+  $('#optOut').addEventListener('keydown', function (e) { var tr = e.target.closest('[data-row]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); applyRow(+tr.dataset.row); } });
+  $('#axA').addEventListener('change', function () { var d = { stopK: [1, 2, 0.5], targetR: [1, 3, 1] }, a = $('#axA').value, v = d[a] || [1, 3, 0.5]; $('#aFrom').value = v[0]; $('#aTo').value = v[1]; $('#aStep').value = v[2]; });
+  $('#rule').addEventListener('change', function () { setTimeout(axisChoices, 0); });
+
+  // several markets (21 Dec 2026, item 7): one market after another with the same settings, then the book of all their trades
+  function pfFill() { $('#pfList').innerHTML = MARKETS.map(function (m, i) { return '<label style="display:flex;gap:6px;align-items:center;font:500 13px/1.3 var(--sans)"><input type="checkbox" value="' + m[0] + '"' + (i < 4 ? ' checked' : '') + '> ' + esc(m[1]) + '</label>'; }).join(''); }
+  function runPf() {
+    var m = $('#pfMsg'), picks = [].slice.call(document.querySelectorAll('#pfList input:checked')).map(function (x) { return x.value; });
+    if (isPy()) { m.textContent = 'Several markets run the built-in rules; a Python script runs one market at a time.'; return; }
+    if (picks.length < 2) { m.textContent = 'Tick at least two markets.'; return; }
+    S = readForm(); var b = $('#pfRun'), runs = [], k = 0; b.disabled = true;
+    function next() {
+      if (k >= picks.length) return Promise.resolve();
+      var key = picks[k++]; b.textContent = 'Testing ' + k + ' of ' + picks.length + '…';
+      return candles(key, $('#tf').value, $('#n').value).then(function (B) { runs.push({ market: key, run: ST.run(B, S) }); }, function (e) { runs.push({ market: key, run: { error: e.message } }); }).then(next);
+    }
+    next().then(function () {
+      var pf = ST.portfolio(runs, S), nm = function (k2) { var f = MARKETS.find(function (x) { return x[0] === k2; }); return f ? f[1] : k2; };
+      var row = function (name, x) { return '<tr><th>' + esc(name) + '</th><td>' + x.n + '</td><td class="' + (x.mean > 0 ? 'up' : 'dn') + '">' + sgn(x.mean) + '</td><td>' + sgn(x.total, 1) + '</td><td>' + fx(x.pf) + '</td><td>' + fx(x.t) + '</td><td>' + (x.oosN ? sgn(x.oosMean) : '–') + '</td></tr>'; };
+      $('#pfOut').innerHTML = '<p class="meta">' + esc(pf.words[0]) + '</p><table><thead><tr><th>Market</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>t</th><th>Unseen avg R</th></tr></thead><tbody>' +
+        pf.per.map(function (p) { return p.error ? '<tr><th>' + esc(nm(p.market)) + '</th><td colspan="6">' + esc(p.error) + '</td></tr>' : row(nm(p.market), p); }).join('') +
+        row('All, as one book', Object.assign({ oosN: 0 }, pf.all)) + '</tbody></table><p class="meta">As one account at ' + S.riskPct + '% a trade: ' + sgn(pf.account.ret * 100, 1) + '%, worst fall ' + (pf.account.maxDD * 100).toFixed(1) + '% (' + mon(pf.account.money) + '). Trades that overlap are counted one after another.</p>';
+      m.textContent = '';
+    }).catch(function (e) { m.textContent = e.message || String(e); }).then(function () { b.disabled = false; b.textContent = 'Run on the ticked markets'; });
+  }
+  $('#pfRun').addEventListener('click', runPf);
+
+  function gate(me) {
+    var u = me && me.account && me.account.u;
+    if (u !== 'owner' && u !== 'macro') { $('#gate').textContent = 'This page is for the owner and the macro account. Sign in with one of them to use the tester.'; return false; }
+    $('#gate').hidden = true; $('#app').hidden = false; return true;
+  }
+  if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
+  fill(); axisChoices(); pfFill();
+  fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
+    ME = me; if (!gate(me)) return;
+    return api().then(function (j) { engines(j.draftEnabled===true); saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
+  }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
+})();
+</script>
+</body>
+</html>

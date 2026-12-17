@@ -11,12 +11,18 @@ const G = require('./_guard');
 // candle request, so a script could burn the broker's request budget for everyone. A generous per-IP ceiling (a busy page asks for a
 // few dozen a minute); in memory per instance, a second layer under the firewall's own limit.
 const PER_MIN = 600;
+// price = first x second, candle by candle on the times both have (16 Dec 2026): open and close multiply, high and low are the products' extremes kept outside the body
+function synth(A, B) {
+  const m = new Map(B.map((b) => [b.time, b])), out = [];
+  for (const a of A) { const b = m.get(a.time); if (!b) continue; const o = a.open * b.open, c = a.close * b.close; out.push({ time: a.time, open: o, high: Math.max(o, c, a.high * b.high), low: Math.min(o, c, a.low * b.low), close: c, volume: a.volume, ...(a.live || b.live ? { live: true } : {}) }); }
+  return out;
+}
 module.exports = async (req, res) => {
   const q = req.query || {};
   { const slow = G.hit('bars', G.ipOf(req), PER_MIN, 60e3); if (slow) { res.setHeader('Retry-After', String(slow)); res.setHeader('Cache-Control', 'no-store'); return res.status(429).json({ error: 'too many requests' }); } }
   // src=kraken (7 Nov): the exact candles the council trader reads (Kraken OHLC; gold = PAXG), to compare with OANDA
   if (q.src === 'kraken') {
-    const KP = Object.assign(Object.create(null), { xau: 'PAXGUSD', btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD', eurusd: 'EURUSD', gbpusd: 'GBPUSD', audusd: 'AUDUSD', usdcad: 'USDCAD', usdchf: 'USDCHF' }), KI = Object.assign(Object.create(null), { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240, '1d': 1440 });
+    const KP = Object.assign(Object.create(null), { xau: 'PAXGUSD', btc: 'XBTUSD', eth: 'ETHUSD', sol: 'SOLUSD', xrp: 'XRPUSD', eurusd: 'EURUSD', gbpusd: 'GBPUSD', audusd: 'AUDUSD', usdcad: 'USDCAD', usdchf: 'USDCHF' }), KI = Object.assign(Object.create(null), { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240, '1d': 1440, '1w': 10080 });
     const pair = KP[String(q.sym || '')], iv = KI[String(q.tf || '')]; if (!pair || !iv) return res.status(400).json({ error: 'unknown sym or tf for kraken' });
     try { const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=${iv}`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) { res.setHeader('Cache-Control', 's-maxage=5'); return res.status(502).json({ error: `Kraken ${r.status}` }); }
       const j = await r.json();
@@ -26,7 +32,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ src: 'Kraken', inst: pair, tf: q.tf, bars });
     } catch (e) { res.setHeader('Cache-Control', 's-maxage=5'); return res.status(502).json({ error: String(e.message || e) }); }
   }
-  const inst = SYM[String(q.sym || '')], tf = TF[String(q.tf || '')];
+  const inst = SYM[String(q.sym || '')], legs = inst && inst.includes('*') ? inst.split('*') : null, tf = TF[String(q.tf || '')];
   if (!inst || !tf) return res.status(400).json({ error: 'unknown sym or tf' });
   const tok = process.env.OANDA_TOKEN; if (!tok) { res.setHeader('Cache-Control', 's-maxage=60'); return res.status(503).json({ error: 'OANDA_TOKEN not set' }); }
   const host = process.env.OANDA_ENV === 'live' ? 'api-fxtrade.oanda.com' : 'api-fxpractice.oanda.com', now = Math.floor(Date.now() / 1000);
@@ -39,11 +45,17 @@ module.exports = async (req, res) => {
     p.set('from', String(fromC)); p.set('to', String(to)); hist = to < now - 2 * tf[1];
   } else p.set('count', String(Math.max(1, Math.min(5000, Math.floor(+q.n) || 500))));
   try {
-    const r = await fetch(`https://${host}/v3/instruments/${inst}/candles?${p}`, { headers: { Authorization: `Bearer ${tok}`, 'Accept-Datetime-Format': 'UNIX' }, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) { res.setHeader('Cache-Control', 's-maxage=5'); return res.status(502).json({ error: `OANDA ${r.status}: ${(await r.text()).slice(0, 160)}` }); }
-    const j = await r.json(), bars = (j.candles || []).filter((c) => c.mid).map((c) => ({ time: Math.floor(+c.time), open: +c.mid.o, high: +c.mid.h, low: +c.mid.l, close: +c.mid.c, volume: c.volume, ...(c.complete ? {} : { live: true }) }));
+    // one leg's candles; a synthetic market (gold in yuan) asks for two and multiplies them
+    const leg = async (name) => {
+      const r = await fetch(`https://${host}/v3/instruments/${name}/candles?${p}`, { headers: { Authorization: `Bearer ${tok}`, 'Accept-Datetime-Format': 'UNIX' }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) { const e = new Error(`OANDA ${r.status}: ${(await r.text()).slice(0, 160)}`); e.status = 502; throw e; }
+      const j = await r.json();
+      return (j.candles || []).filter((c) => c.mid).map((c) => ({ time: Math.floor(+c.time), open: +c.mid.o, high: +c.mid.h, low: +c.mid.l, close: +c.mid.c, volume: c.volume, ...(c.complete ? {} : { live: true }) }));
+    };
+    const bars = legs ? synth(...(await Promise.all(legs.map(leg)))) : await leg(inst);
     res.setHeader('Cache-Control', hist ? 'public, max-age=300, s-maxage=86400' : `public, max-age=0, s-maxage=${tf[2]}, stale-while-revalidate=${tf[2] * 3}`);
     res.setHeader('Access-Control-Allow-Origin', '*');
     return res.status(200).json({ src: 'OANDA', inst, tf: q.tf, bars });
   } catch (e) { res.setHeader('Cache-Control', 's-maxage=5'); return res.status(502).json({ error: String(e.message || e) }); }
 };
+module.exports.synth = synth;

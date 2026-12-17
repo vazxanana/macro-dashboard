@@ -1,0 +1,169 @@
+// Run from repo root with Playwright and Chrome. All requests use local fixtures.
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const api=require('../api/tester.js');
+const values=new Map(),store={get:async k=>values.get(k),put:async(k,v)=>values.set(k,v)};
+const legacySpec={rule:'cross',p:{fast:9,slow:21}};
+values.set('owner',{strategies:[{id:'legacy',name:'Legacy strategy',spec:legacySpec,at:'2026-12-01T12:00:00Z'}],opts:[]});
+const env={ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_MODEL:'test',ACADEMY_LLM_KEY:'test',TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
+function goldCandles(){
+ const changes=[[14,100,101,97,98],[15,97,98,96,98],[16,100,110,99,100],[29,102,104,101,103],[30,103,104,99,100],[34,100,101,98,99],[35,98,100,97,99],[39,103,105,102,104],[40,102,105,101,104],[41,105,106,100,101],[42,103,108,102,107],[43,107,110.2,106.9,110]];
+ const bars=Array.from({length:180},(_,i)=>({time:1609459200+60*i,open:100,high:100.5,low:99.5,close:100}));
+ for(const [i,open,high,low,close] of changes) Object.assign(bars[i],{open,high,low,close});
+ return bars;
+}
+const idea={rule:'cross',p:{fast:9,slow:21},side:'long',stopK:1.5,targetR:3,riskPct:.25,maxBars:50};
+async function main(){
+const root=process.env.TEST_BUILT==='1'?'out/':'';
+const html=fs.readFileSync(root+'tester.html','utf8');
+const {scriptPolicy}=await import('../cloudflare/build-page-scripts.mjs');
+const browser=await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}),headless:true});
+try {
+for(const width of [1366,390]){
+ const page=await browser.newPage({viewport:{width,height:860},serviceWorkers:'block'});page.setDefaultTimeout(15000);
+ let viewer='owner', privateRequests=0;
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',async route=>{
+  const request=route.request(),url=new URL(request.url()),p=url.pathname;
+  if(p==='/api/me')return route.fulfill({headers:{'Cache-Control':'no-store'},json:{account:viewer ? {u:viewer} : null}});
+  if(p==='/api/tester'){
+    privateRequests++;
+    const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
+    await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
+       {env,store,draftStore:{},deps:{},account:viewer ? {u:viewer} : null,complete:async()=>({text:JSON.stringify(idea)})});
+    return route.fulfill({status:out.code,headers:{'Cache-Control':'no-store'},json:out.body});
+  }
+  if(p==='/md/bars'){
+    const step={'1m':60,'5m':300,'15m':900,'1h':3600}[url.searchParams.get('tf')]||3600;
+    if(step===60 && url.searchParams.get('sym')==='xau')return route.fulfill({json:{bars:goldCandles()}});
+    const bars=Array.from({length:5000},(_,i)=>{const c=100+Math.sin(i/12)*8;return {time:1609459200+i*step,open:c-.1,close:c,high:c+.2,low:c-.2}});
+    return route.fulfill({json:{bars}});
+  }
+  if(p==='/tester')return route.fulfill({body:html,headers:{'Content-Security-Policy':scriptPolicy('tester.html',html),'Cache-Control':'no-store'},contentType:'text/html; charset=utf-8'});
+  if(/^\/assets\/[\w.-]+$/.test(p)&&fs.existsSync(root+'.'+p))return route.fulfill({path:root+'.'+p});
+  return route.fulfill({status:204});
+ });
+ await page.goto('https://tester.fixture.invalid/tester');
+ const q=s=>page.locator(s);
+ await q('#run').waitFor();
+ if(width===1366){
+   const legacy=q('#saved').getByText('Legacy strategy',{exact:true}).locator('../..');
+   await legacy.getByRole('button',{name:'History'}).click();
+   await q('#historyList').getByText('Version 1 · Legacy strategy',{exact:true}).waitFor();
+   await q('#closeHistory').click();
+ }
+await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
+ await q('[data-panel="pineLab"]').click();
+ await q('#pineRun').click();
+ await q('#pineInfo').filter({hasText:'simulated trades'}).waitFor();
+ await q('#pineRSI').click();await q('#pineRun').click();
+ await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
+ assert.match(await q('#pinePlots').innerText(),/RSI/);
+ await q('#pineLab summary').click();
+ await q('#ideaPanel summary').click();await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
+ await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
+ await q('#run').click();await q('#dlCsv').waitFor();
+ await q('#limits summary').click();await q('#challenge').click();assert.match(await q('#challengeStatus').textContent(),/active days/);
+ await q('[data-replay]').first().click();await q('#exitBar').click();
+ assert.match(await q('#replayStats').textContent(),/Exit/);
+ await q('#improve').click();assert.match(await q('#idea').inputValue(),/training/);
+ await q('#advanced > summary').click();await q('#research summary').click();await q('#walk').click();await page.waitForFunction(()=>document.querySelector('#researchStatus').textContent.includes('Walk-forward'));
+ await q('#searchRules').click();await page.waitForFunction(()=>!document.querySelector('#searchRules').disabled);
+ console.log(width,await q('#researchStatus').textContent());
+ assert.ok(/15/.test(await q('#researchStatus').textContent()));
+ await page.getByText('Python, combined rules and exports',{exact:true}).click();
+ const download=page.waitForEvent('download');
+ await q('#downloadCSharp').click();
+ assert.equal((await download).suggestedFilename(),'AureumCrossSignals.cs');
+ await q('#openPython').click();assert.match(await q('#pycode').inputValue(),/def indicator/);
+ await page.evaluate(()=>{
+   window.CPPY.run=async (code,B)=>{
+     window.fixtureLength=B.length;
+     return B.map((b,i)=>i%30===0?1:0);
+   };
+ });
+ await q('#optRun').click();assert.match(await q('#optMsg').textContent(),/trust box/);
+ await q('#pyTrust').check();await q('#optRun').click();await q('#optOut [data-row]').first().waitFor();
+ assert.equal(await page.evaluate(()=>window.fixtureLength),3500);
+ await q('#name').fill('Example'+width);await q('#save').click();await q('#saved').getByText('Example'+width,{exact:false}).first().waitFor();
+ await q('#saved').getByText('Example'+width,{exact:true}).locator('../..').getByRole('button',{name:'Load'}).click();
+ assert.equal(await q('#rule').inputValue(),'py');
+ assert.match(await q('#pycode').inputValue(),/def indicator/);
+ assert.equal(await q('#pyTrust').isChecked(),false);
+ await q('#rule').selectOption('sequence');assert.equal(await q('#tf').inputValue(),'1m');
+ await q('#targetMode').selectOption('m15-extreme');await q('#mkt').selectOption('xau');await q('#n').selectOption('1000');
+ assert.equal(await q('#targetR').isDisabled(),true);
+ assert.equal(await q('#entryType').isDisabled(),true);
+ assert.equal(await q('#axA option[value=targetR]').count(),0);
+ await q('#name').fill('Gold sequence '+width);await q('#save').click();
+ const gold=q('#saved').getByText('Gold sequence '+width,{exact:true}).locator('../..');
+ await gold.getByRole('button',{name:'Load'}).click();
+ assert.equal(await q('#targetMode').inputValue(),'m15-extreme');
+ assert.equal(await q('#riskPct').inputValue(),'0.25');
+ await q('#run').click();await q('#run:enabled').waitFor();
+ assert.match(await q('#out').textContent(),/Target: original M15 engulfing high/);
+ assert.equal(await q('[data-replay]').count(),1);
+ assert.match(await q('[data-replay]').textContent(),/107\.00 → 110\.00/);
+ await q('[data-replay]').click();assert.match(await q('#replayStats').textContent(),/Entry/);
+ await q('#riskPct').fill('0.5');await q('#n').selectOption('2000');
+ await q('#saveRevision').click();
+ await page.waitForFunction(()=>document.querySelector('#msg').textContent.includes('Saved version 2'));
+ await gold.getByRole('button',{name:'History'}).click();
+ await q('#historyList [data-version="2"]').waitFor();
+ assert.match(await q('#historyList [data-version="2"]').textContent(),/0.5% risk/);
+ assert.match(await q('#historyList [data-version="2"]').textContent(),/2000 candles/);
+ await page.reload();
+ try { await gold.getByRole('button',{name:'History'}).click(); }
+ catch (error) { console.error('Tester fixture did not restore the saved list on reload:', {gate:await q('#gate').textContent(),status:await q('#msg').textContent(),requests:privateRequests,errors}); throw error; }
+ await q('#historyList [data-version="2"]').waitFor();
+ page.once('dialog',d=>d.accept());
+ await q('#historyList').getByRole('button',{name:'Restore version 1'}).click();
+ await q('#historyList [data-version="3"]').waitFor();
+ assert.match(await q('#historyList [data-version="3"]').textContent(),/Restored from version 1/);
+ assert.equal(await q('#riskPct').inputValue(),'0.25');
+ assert.equal(await q('#n').inputValue(),'1000');
+ assert.equal(await q('#targetMode').inputValue(),'m15-extreme');
+ assert.equal(await q('#dlCsv').count(),0);
+ await q('#closeHistory').click();
+ await q('#advanced > summary').click();
+ await page.getByText('Python, combined rules and exports',{exact:true}).click();
+ await q('#rule').selectOption('cross');
+ await q('#combine').evaluate(e=>e.closest('details').open=true);
+ page.once('dialog', d=>d.accept()); await q('#combine').click();assert.match(await q('#pycode').inputValue(),/second_rule/);
+ await q('#rule').selectOption('cross');
+ await q('#quotes').evaluate(e=>e.closest('details').open=true);
+ const csv=['time_ms,bid,ask'];
+ for(let i=0;i<500;i++){const bid=100+Math.sin(i/8)*6;csv.push([1609459200000+i*60000,bid,bid+.1].join(','))}
+ await q('#quotes').setInputFiles({name:'test.csv',mimeType:'text/csv',buffer:Buffer.from(csv.join('\n'))});
+ await q('#runQuotes').click();await page.waitForFunction(()=>document.querySelector('#out').textContent.includes('Local bid/ask CSV'));
+ console.log('overflow',await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'errors',errors);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+ assert.deepEqual(errors,[]);
+ if(width===390){
+   env.TESTER_AI='off';
+   await page.addInitScript(()=>{if(!window.__fixtureModel)Object.defineProperty(window,'LanguageModel',{configurable:true,value:undefined});});
+   await page.reload();await page.waitForFunction(()=>document.querySelector('#aiState').textContent.includes('No AI engine'));
+   assert.ok(await q('#draft').isDisabled());
+   await q('#run').click();await q('#dlCsv').waitFor();
+   await page.addInitScript(data=>{window.__fixtureModel=true;Object.defineProperty(window,'LanguageModel',{configurable:true,value:{
+     availability:async()=>'available',create:async()=>({prompt:async()=>JSON.stringify(data),destroy(){}})
+   }});},idea);
+   await page.reload();await page.waitForFunction(()=>document.querySelector('#draftEngine').value==='device');
+   await q('#ideaPanel summary').click();await q('#idea').fill('EMA 9/21 long');
+   await q('#draft').click();await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
+   assert.deepEqual(errors,[]);
+   viewer='macro'; await page.reload();
+   await q('#saved').getByText('Nothing saved yet.').waitFor();
+   assert.equal(await q('#saved').getByText('Gold sequence '+width,{exact:true}).count(),0);
+   for (const identity of ['member',null]) {
+     viewer=identity;
+     const before=privateRequests;
+     await page.reload();
+     await page.waitForFunction(()=>document.querySelector('#gate').textContent.includes('owner and the macro account'));
+     assert.equal(await q('#app').isVisible(),false);
+     assert.equal(privateRequests,before);
+   }
+ }
+ await page.close();
+}
+}finally{await browser.close()}}
+main().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+function lgamma(x) { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const k of c) s += k / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+function betacf(a, b, x) { let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d; for (let m = 1; m <= 200; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-12) break; } return h; }
+function ibeta(x, a, b) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+const pT = (t, df) => (df > 0 && isFinite(t) ? ibeta(df / (df + t * t), df / 2, .5) : 1);   // two-sided
+const tOf = (a) => { const n = a.length; if (n < 3) return { n, m: n ? mean(a) : NaN, t: NaN, p: 1 }; const m = mean(a), s = sd(a), t = s > 0 ? m / (s / Math.sqrt(n)) : 0; return { n, m, t, p: pT(t, n - 1) }; };
+const rank = (a) => { const idx = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]), r = new Array(a.length); for (let i = 0; i < idx.length;) { let j = i; while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++; const rk = (i + j) / 2 + 1; for (let k = i; k <= j; k++) r[idx[k][1]] = rk; i = j + 1; } return r; };
+const pear = (x, y) => { const mx = mean(x), my = mean(y); let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < x.length; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) ** 2; syy += (y[i] - my) ** 2; } return sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0; };
+const spear = (x, y) => { const n = x.length; if (n < 8) return { n, r: NaN, t: NaN, p: 1 }; const r = pear(rank(x), rank(y)), t = r * Math.sqrt((n - 2) / (1 - r * r)); return { n, r, t, p: pT(t, n - 2) }; };
+const holm = (ps) => { const o = ps.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]), out = new Array(ps.length); let mx = 0; o.forEach(([p, i], k) => { mx = Math.max(mx, Math.min(1, p * (ps.length - k))); out[i] = mx; }); return out; };
+const bh = (ps) => { const m = ps.length, o = ps.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]), out = new Array(m); let mn = 1; for (let k = m - 1; k >= 0; k--) { mn = Math.min(mn, o[k][0] * m / (k + 1)); out[o[k][1]] = mn; } return out; };
+
+
+const T = JSON.parse(fs.readFileSync('bookO-trades.json', 'utf8')); const f = (v, d = 3) => (v == null || !isFinite(v) ? '—' : v.toFixed(d));
+const fmt = (tz) => new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }); const NYf = fmt('America/New_York'), LDf = fmt('Europe/London');
+for (const x of T) { const d = new Date(x.ts * 1000); x.u = d.getUTCHours(); x.ny = +NYf.format(d); x.ld = +LDf.format(d); x.dst = (x.u - x.ny + 24) % 24 === 4; x.y = d.getUTCFullYear(); }
+const row = (a) => (a.length ? `${f(mean(a.map((x) => x.net)), 2)} (n${a.length})` : '—');
+console.log('L8 only: net R/trade by UTC hour, split by US daylight time (summer = EDT)'); for (const h of [6, 7, 8, 9, 10, 11]) console.log(` ${h} UTC: summer ${row(T.filter((x) => x.rule === 'L8' && x.u === h && x.dst))} | winter ${row(T.filter((x) => x.rule === 'L8' && x.u === h && !x.dst))}`);
+console.log('\nAll rules at New York hour 5 (05:00-05:59 NY) by season:'); console.log(`  summer (09 UTC) ${row(T.filter((x) => x.ny === 5 && x.dst))} | winter (10 UTC) ${row(T.filter((x) => x.ny === 5 && !x.dst))}`);
+console.log('All rules at London hour 10 (10:00-10:59 London): summer(09 UTC)', row(T.filter((x) => x.ld === 10 && x.dst)), '| winter (10 UTC)', row(T.filter((x) => x.ld === 10 && !x.dst)));
+console.log('All rules at 09 UTC: summer', row(T.filter((x) => x.u === 9 && x.dst)), '| winter', row(T.filter((x) => x.u === 9 && !x.dst)));
+console.log('\nL8 at 09 UTC by year:', [2020, 2021, 2022, 2023, 2024, 2025, 2026].map((y) => `${y}: ${row(T.filter((x) => x.rule === 'L8' && x.u === 9 && x.y === y))}`).join(' | '));
+const a = T.filter((x) => x.rule === 'L8' && x.u === 9), b1 = a.filter((x) => x.y <= 2022).map((x) => x.net), b2 = a.filter((x) => x.y >= 2023).map((x) => x.net); console.log('L8 at 09 UTC: 2020-22', f(mean(b1)), 't', f(tOf(b1).t, 2), 'n', b1.length, '| 2023-26', f(mean(b2)), 't', f(tOf(b2).t, 2), 'n', b2.length);
+// what dropping the L8 09 UTC hour (and, separately, every rule's 09 UTC hour) does to the whole book
+const tot = (arr) => arr.reduce((s, x) => s + x.net, 0); const per = (arr, y0, y1) => tot(arr.filter((x) => x.y >= y0 && x.y <= y1));
+for (const [name, keep] of [['skip all rules at 09 UTC', (x) => x.u !== 9], ['skip L8 only at 09 UTC', (x) => !(x.rule === 'L8' && x.u === 9)]]) { const k = T.filter(keep); console.log(`\n${name}: removes ${T.length - k.length} of ${T.length} trades | total net R ${f(tot(T), 1)} -> ${f(tot(k), 1)} | 2020-23 ${f(per(T, 2020, 2023), 1)} -> ${f(per(k, 2020, 2023), 1)} | 2024 ${f(per(T, 2024, 2024), 1)} -> ${f(per(k, 2024, 2024), 1)} | 2025-26 ${f(per(T, 2025, 2026), 1)} -> ${f(per(k, 2025, 2026), 1)}`); }

@@ -121,6 +121,23 @@ test('every call shape the api/ modules use works on D1: put (overwrite, refusal
   await assert.rejects(blobApi({ real: { copy: async () => 'vercel' }, env }).copy('a', 'b', T), /copy\(\) is not available on the Cloudflare store/);
 });
 
+test('tester conditional writes across two stores reject stale updates without dropping data', async () => {
+  const env = await freshEnv(), a = blobApi({env}), b = blobApi({env});
+  const path = 'tester/owner.json', original = await a.put(path, 'first', T);
+  const options = {...T,allowOverwrite:true,ifMatch:original.etag};
+  const writes = await Promise.allSettled([a.put(path,'second',options), b.put(path,'other',options)]);
+  assert.equal(writes.filter(r=>r.status==='fulfilled').length,1);
+  const failed = writes.find(r=>r.status==='rejected');
+  assert.equal(failed.reason.name,'BlobPreconditionFailedError');
+  assert.equal(failed.reason.status,412);
+  const latest = await a.head(path,T);
+  const value = writes[0].status==='fulfilled' ? 'second' : 'other';
+  assert.equal(await (await a.answer(latest.url,'GET',new Headers({authorization:'Bearer tok'}))).text(),value);
+  await assert.rejects(a.put('tester/macro.json','unchecked',options),{name:'BlobPreconditionFailedError'});
+  await assert.rejects(a.head('tester/macro.json',T),/does not exist/);
+});
+
+
 test('list pages with limit and cursor, prefix matching is literal (no % or _ wildcards)', async () => {
   const env = await freshEnv(), a = blobApi({ real: V.real, env });
   for (const p of ['push/a/d.json', 'push/b/d.json', 'push/c/d.json', 'push/d/d.json', 'push/e/d.json', 'pusher.json', 'p%sh/x.json', 'p_sh/y.json']) await a.put(p, '{}', T);
@@ -350,7 +367,7 @@ test('wiring: the binding and aliases, the switch loads before any handler, the 
 test('coverage: the api/ modules use only list, put and del of @vercel/blob, with options the D1 store takes, and store no blob URL', () => {
   const files = fs.readdirSync('api').filter((f) => /\.m?js$/.test(f)).filter((f) => fs.readFileSync(`api/${f}`, 'utf8').includes("require('@vercel/blob')"));
   // 15 until 17 Nov 2026; run.js, status.js (runner reports), tv-webhook.js and _alerts.js (price alerts) were removed
-  assert.equal(files.length, 17, files.join(' '));   // 17 since 6 Dec 2026: trade-journal.js (the members' trade journal); 16 since 1 Dec 2026: contact.js (messages to the owner); 13 since 17 Nov 2026: api/passkey.js (Face ID sign-in), signup.js (sign-up requests, reset tokens); 14 since 20 Nov: _seen.js (last seen); 15 since 23 Nov: journal.js (decision journal)
+  assert.equal(files.length, 18, files.join(' '));   // 18 since 16 Dec 2026: tester.js (17 before it: trade-journal.js, the members' trade journal, 6 Dec 2026); tester.js (the strategy tester's saved strategies, owner and macro); 16 since 1 Dec 2026: contact.js (messages to the owner); 13 since 17 Nov 2026: api/passkey.js (Face ID sign-in), signup.js (sign-up requests, reset tokens); 14 since 20 Nov: _seen.js (last seen); 15 since 23 Nov: journal.js (decision journal)
   const used = new Set(), opts = new Set();
   for (const f of files) {
     const t = fs.readFileSync(`api/${f}`, 'utf8');

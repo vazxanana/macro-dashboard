@@ -59,12 +59,12 @@
 })();
 </script>
 <script src="/assets/ms-dialog.js?v=a6bbabd421"></script>
-<script src="/assets/backtest-engine.js?v=80d92442a3" defer></script>
-<script src="/assets/ms-draw.js?v=f5c51c043d" defer></script>
+<script src="/assets/backtest-engine.js?v=087b835013" defer></script>
+<script src="/assets/ms-draw.js?v=beb1a9ac72" defer></script>
 <script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
-<script src="/assets/ms-script.js?v=9d795c801f" defer></script>
+<script src="/assets/ms-script.js?v=0840a593e2" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
@@ -1398,6 +1398,8 @@ window.msFetchUsers = function () {
   // Charts Pro's "Sign in" (5 Dec 2026): /?signin=pro opens the sign-in card even after "Continue as guest", and once signed in
   // (the card reloads the page) the member goes back to Charts Pro
   var toPro = /[?&]signin=pro\b/.test(location.search); if (toPro && (owner || R)) { location.replace('/pro'); return; } if (toPro) guest = null;
+  // the Markets page's "Sign in" (10 Dec 2026): the same, back to /markets
+  var toMk = /[?&]signin=markets\b/.test(location.search); if (toMk && (owner || R)) { location.replace('/markets'); return; } if (toMk) guest = null;
   if (!owner && !R && !guest) document.documentElement.dataset.gate = '1'; if (guest && !owner && !R) document.documentElement.dataset.guest = '1'; })();
 /* ms-data:start */
 // Council data, one request per file (11 Nov 2026, desk load pass). Every reader of council-data on this page asks through
@@ -1575,7 +1577,9 @@ document.addEventListener('DOMContentLoaded', function () {
       const up = {}; if (!srv.photo && lp && !('photo' in wait)) up.photo = lp; if (!srv.name && ln && !('name' in wait)) up.name = ln; if (Object.keys(up).length) pushProfile(up);
       if (changed) { paint(); if ($('v-profile') && !$('v-profile').hidden && window.msProfile) window.msProfile(); } }).catch(() => {}); }
   function paint() {
-    const photo = get('photo'), name = get('name') || defName;
+    // Security pass (10 Dec 2026): the photo goes into an <img> only as a JPEG / PNG / WebP data address (the server takes no other;
+    // this browser's copy is checked too, as it is written into markup)
+    const ph0 = get('photo'), photo = typeof ph0 === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ph0) ? ph0 : null, name = get('name') || defName;
     ['ms-me-av', 'ms-me-av2'].forEach((id, n) => { const el = $(id); if (el) el.innerHTML = photo ? `<img src="${photo}" alt="">` : svg(n); });
     if ($('ms-me-greet')) $('ms-me-greet').textContent = greet();
     if ($('ms-me-name')) $('ms-me-name').textContent = name;
@@ -2736,7 +2740,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   window.msThemeMeta();
 })();
 </script>
-<link rel="stylesheet" href="/assets/soft.css?v=c7c1b0367a">
+<link rel="stylesheet" href="/assets/soft.css?v=eb9b9ec184">
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -2951,7 +2955,7 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
          the whole view goes full screen; the charts share the height that is left, in whatever view is on (All, Split, Layout, one chart) */
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) { background: var(--bg); padding: 10px 14px; overflow: hidden; display: flex !important; flex-direction: column; gap: 6px; }
       /* 20 Nov 2026: the floating parts that are moved in here (a drawing's style bar, the right-click menu, a chart's timeframe menu, the toasts) are not hidden with the rest */
-      :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > :not(.sec-h):not(.ch-row):not(#ms-sp-bar):not(#ms-pp):not(.ms-fav):not(.ms-dsel):not(.ms-dhint):not(.ms-cmenu):not(.ms-qk):not(.ms-dlist):not(.ph-menu):not(#ms-toasts):not(.ch-fs-x):not(.ch-fs-tb) { display: none !important; }
+      :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > :not(.sec-h):not(.ch-row):not(#ms-sp-bar):not(#ms-pp):not(.ms-fav):not(.ms-dsel):not(.ms-dhint):not(.ms-favbar):not(.ms-dset):not(.ms-cmenu):not(.ms-qk):not(.ms-dlist):not(.ph-menu):not(#ms-toasts):not(.ch-fs-x):not(.ch-fs-tb) { display: none !important; }
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > .ch-row { flex: 1 1 0; min-height: 0; display: flex; align-items: stretch; } :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) .ch-row > .ch-col { flex: 1 1 auto; }   /* a phone has no rail: the column still takes the full height (20 Nov 2026) */ :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) .ch-col { display: flex; flex-direction: column; min-height: 0; } :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) .ch-col > .mm { display: none !important; }
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > .sec-h > :is(h1, h2, .wl, .wl-wrap, .adr, .mtf, .cycle) { display: none !important; }
       :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > #ms-pp { margin: 0; padding: 6px 10px; } :is(#v-charts:fullscreen, #v-charts.ch-fake-fs) > #ms-pp .pp-ttl small { display: none; }
@@ -3145,6 +3149,25 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
       .ms-dsel button:hover { background: var(--panel-hover, rgba(127,127,127,.12)); } .ms-dsel button[aria-pressed="true"] { border-color: var(--accent); }
       .ms-dsel .dc { width: 28px; padding: 0; display: grid; place-items: center; } .ms-dsel .dc i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
       .ms-dsel .del { color: var(--sell); }
+      .ms-dset { position: fixed; left: 0; top: 0; z-index: 62; width: min(430px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--au-solid, var(--panel)); color: var(--ink); box-shadow: 0 14px 40px rgba(0,0,0,.28); font: 500 13px var(--sans); }
+      .ms-dset[hidden] { display: none; } .ms-dset .dh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .ms-dset .dh b { font: 700 14px var(--sans); } .ms-dset .dh button { width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; } .ms-dset .dh button:hover { background: var(--panel-hover, rgba(127,127,127,.14)); }
+      .ms-dset .ds { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 8px; } .ms-dset label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-faint); font-weight: 600; } .ms-dset label.ck { color: var(--ink); } .ms-dset .dco { display: flex; margin-top: 8px; justify-content: space-between; }
+      .ms-dset input[type=text], .ms-dset select { min-height: 30px; box-sizing: border-box; padding: 0 7px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--ink); font: 600 12.5px var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; } .ms-dset input[type=color] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+      .ms-dset table.dp { width: 100%; border-collapse: collapse; } .ms-dset .dp th { padding: 4px 4px; text-align: left; font-weight: 600; color: var(--ink-faint); font-size: 12px; } .ms-dset .dp tbody th { color: var(--ink); } .ms-dset .dp td { padding: 3px 4px; } .ms-dset .dp td input { width: 100%; }
+      .ms-dset .fine { margin: 8px 0 0; font-size: 12px; color: var(--ink-faint); } .ms-dset :is(input, select, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      #ms-dr-bar button:disabled { opacity: .35; cursor: default; }
+      .ms-dsel .grip { display: grid; place-items: center; width: 22px; min-height: 28px; color: var(--ink-faint); cursor: grab; touch-action: none; user-select: none; letter-spacing: -2px; font-size: 14px; border-radius: 6px; }
+      .ms-dsel .grip:hover { background: var(--panel-hover, rgba(127,127,127,.12)); color: var(--ink); } .ms-dsel .grip:active { cursor: grabbing; } .ms-dsel .grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .ms-favbar { position: fixed; left: 0; top: 0; z-index: 55; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+      .ms-favbar[hidden] { display: none; } .ms-favbar button { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
+      .ms-favbar button:hover { background: var(--panel-hover, rgba(127,127,127,.12)); } .ms-favbar button[aria-pressed="true"] { border-color: var(--accent); }
+      .ms-favbar .grip { display: grid; place-items: center; width: 20px; min-height: 32px; color: var(--ink-faint); cursor: grab; touch-action: none; user-select: none; letter-spacing: -2px; font-size: 14px; border-radius: 6px; } .ms-favbar .grip:hover { background: var(--panel-hover, rgba(127,127,127,.12)); color: var(--ink); } .ms-favbar .grip:active { cursor: grabbing; } .ms-favbar .grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .ms-favbar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      #ms-dr-bar [data-dt][data-fav] { position: relative; } #ms-dr-bar [data-dt][data-fav]::after { content: ""; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #e0a526; }
+      .ms-dsel .dcc { position: relative; cursor: pointer; } .ms-dsel .dcc input[type=color] { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+      .ms-dsel .dcc input[type=color]::-webkit-color-swatch-wrapper { padding: 0; } .ms-dsel .dcc input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; } .ms-dsel .dcc input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+      .ms-dsel .dpx { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 600; } .ms-dsel .dpx input { width: 92px; min-height: 28px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg, transparent); color: var(--ink); font: 600 12px var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
+      .ms-dsel .dpx input:focus-visible, .ms-dsel .dcc input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
       /* what to do next while a drawing tool is on (1 Dec 2026) */
       .ms-dhint { position: fixed; left: 0; top: 0; z-index: 59; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--au-bg, var(--panel)); box-shadow: 0 6px 20px rgba(0,0,0,.22); font: 500 12.5px var(--sans, Inter, sans-serif); color: var(--ink); }
       .ms-dhint[hidden] { display: none; } .ms-dhint b { font-weight: 650; white-space: nowrap; } .ms-dhint span { color: var(--ink-dim, inherit); min-width: 0; }
@@ -3193,7 +3216,7 @@ html[data-motion="off"] .go-lock { display: none; } html[data-motion="off"] .go-
       .ms-grid4.ms-grid4[data-view="lay"]:is([data-lay-n="3"], [data-lay-n="4"]) .ms-chart { height: max(240px, calc(50vh - 190px)) !important; min-height: 240px; }
       .ms-grid4.ms-grid4[data-view="lay"][data-lay-n="3"] .ms-pane[data-lay-i="0"] .ms-chart { height: max(560px, calc(100vh - 290px)) !important; }
       @media (max-width: 900px) { .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] { grid-template-columns: minmax(0, 1fr); } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-pane[data-lay-i] { grid-row: auto; } .ms-grid4.ms-grid4[data-view="lay"][data-lay-n] .ms-chart { height: min(52vh, 420px) !important; min-height: 280px; } }
-      @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
+      @media (pointer: coarse) { .dr-bar button { width: 44px; height: 44px; } .ms-dsel button { min-height: 44px; } .ms-favbar button { width: 44px; height: 44px; } .ms-dset input[type=text], .ms-dset select { min-height: 44px; font-size: 16px; } .ms-dset .dh button { width: 44px; height: 44px; } .ms-favbar .grip { width: 32px; min-height: 44px; } .ms-dsel .grip { width: 36px; min-height: 44px; } .ms-dsel .dc { width: 44px; } .ms-dsel .dpx input { min-height: 44px; font-size: 16px; } .ms-dsel .dcc input[type=color] { width: 30px; height: 30px; } .ms-cmenu button { min-height: 44px; } .lay-tfs select { min-height: 44px; } }
       </style>
 <style id="ms-clean-css">/* clean look (13 Nov 2026, owner: "too much labels"): only the charts with BO, VR and CF */
         html[data-clean="1"] #v-charts :is(#ms-cycle, #ms-adr, #ms-mtf, #ms-cx-tog, .ms-ro, .ms-role) { display: none !important; }</style>
@@ -4609,6 +4632,10 @@ html[data-role="public"] #v-charts::before { content: "Guest view: candles, your
 #v-guest .g-charts-btn small { display: block; font: 500 11.5px var(--sans); color: var(--ink-faint); } #v-guest .g-charts-btn svg { color: #e0a526; flex: none; }
 #v-guest .g-charts-btn:hover { transform: translateY(-1px); border-color: color-mix(in srgb, #e0a526 45%, var(--line)); }
 @media (max-width: 720px) { #v-guest .g-charts-btn { width: 100%; justify-content: center; } }
+#v-guest .g-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 14px; }
+#v-guest .g-places a { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 10px 14px; border-radius: 12px; text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); transition: transform .15s ease-out, border-color .15s ease-out; }
+#v-guest .g-places a b { font: 700 14px var(--sans); } #v-guest .g-places a small { font: 500 12px var(--sans); color: var(--ink-faint); }
+#v-guest .g-places a:hover { transform: translateY(-1px); border-color: var(--accent); } #v-guest .g-places a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 <style id="ms-guest2-css">
 /* ── Guest view refresh (8 Nov 2026, owner: "improve this"): the trade in words above the chart, named levels on the axis, the
@@ -6518,7 +6545,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=7b045b1d03" defer></script>
-<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
+<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -7075,7 +7102,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a><a href="#journal" data-go="journal" class="adm">Journal</a>
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
-    <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
+    <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" aria-label="Markets" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
     <a class="ms-botwarn" id="ms-botwarn" href="#council" hidden></a>
     <span class="ms-status"><i class="ms-live-dot" id="ms-live-dot"></i><span id="ms-live-txt">Connecting…</span><span id="ms-live-lag" class="ms-live-lag"></span><span class="upd"> · <span id="ms-updated">—</span></span></span>
     <div class="top-actions">
@@ -7170,6 +7197,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <!-- ─── Guest: one H4 gold chart with one trade setup ─── -->
   <section class="view" id="v-guest" aria-label="The desk's gold trade" hidden>
     <div class="g-head"><div><h1 class="h-head">The desk's gold trade <small class="g-live"><i aria-hidden="true"></i>paper</small></h1><p class="ms-note g-lede">The council's current gold trade, its results and the P&amp;L calendar. Paper trading only: no real money, losses are shown with the wins, and past results do not predict future ones.</p></div><a class="g-charts" href="/pro?s=xau">Open the gold chart</a></div>
+    <!-- Markets is for every visitor (15 Dec 2026, owner: "Markets should be available for all users"): a guest reaches it, and the gold chart, from here -->
+    <nav class="g-places" aria-label="Open"><a href="/markets"><b>Markets</b><small>Every currency and market: price, chart, levels, news, calendar</small></a><a href="/pro?s=xauusd"><b>Charts</b><small>The gold chart, with your own drawings</small></a></nav>
     <!-- the trade in words (8 Nov, owner: "improve this"; the chart itself is the charts grid above) -->
     <div class="card g-setup" id="g-setup"><p class="g-s-note" role="status">Loading the desk's gold trade…</p></div>
     <h2 class="g-h2">Results <small>the desk's main system · paper trades</small></h2>
@@ -7208,7 +7237,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <ul class="hs-list" id="hs-need-list"><li class="hs-none">Checking what waits on you…</li></ul>
           <a class="hs-link" id="hs-need-go" href="#council/week">Open this week</a></section>
       </div>
-      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="/pro" data-hs="charts">Charts</a><a href="#obsidian" data-hs="obsidian">Obsidian</a><a href="#council" data-hs="council" class="obs-not">Council</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="#journal" data-hs="journal" class="adm">Journal</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a></nav>
+      <nav class="hs-go" id="hs-go" aria-label="Places"><a href="/pro" data-hs="charts">Charts</a><a href="/markets" data-hs="markets">Markets</a><a href="#obsidian" data-hs="obsidian">Obsidian</a><a href="#council" data-hs="council" class="obs-not">Council</a><a href="#ict" class="dsk" data-desks data-hs="desks">Desks</a><a href="#journal" data-hs="journal" class="adm">Journal</a><a href="/macro-desk" data-hs="macro">Macro desk</a><a href="/backtest" data-hs="ct">ChronosTrade</a></nav>
       <button type="button" class="hs-more-t" id="hs-more-t" aria-expanded="false" aria-controls="hs-more-b"><span>More on the desk</span><small id="hs-more-s">Results by day, week and month, the markets, setup now, sessions, possible trades and the sections</small></button>
     </div>
     <div class="hs-more-b" id="hs-more-b">
@@ -7897,7 +7926,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-ct-h"><div><h2 id="ms-pf-look-t">How the desk looks</h2><div class="ct-sub">Kept on this device</div></div></div>
         <div class="pf-list pf-in">
           <button class="pf-row" type="button" id="ms-pf-theme" data-theme-set role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></i><span class="pf-tx"><b>Light theme</b><small>Easier to read in daylight</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button>
-          <div class="hz-tints" id="ms-pf-tint" role="radiogroup" aria-label="Colour of the site"><b>Colour</b><button type="button" role="radio" aria-checked="false" data-tint="sage" title="Sage green" style="--sw: linear-gradient(135deg, #e3ebe4, #7fa08d)"><span>Sage green</span></button><button type="button" role="radio" aria-checked="false" data-tint="gold" title="Champagne gold" style="--sw: linear-gradient(135deg, #f0e8d6, #b39a63)"><span>Champagne gold</span></button><button type="button" role="radio" aria-checked="false" data-tint="blue" title="Blue mist" style="--sw: linear-gradient(135deg, #e1e8f0, #7d97b8)"><span>Blue mist</span></button><button type="button" role="radio" aria-checked="false" data-tint="lilac" title="Lilac" style="--sw: linear-gradient(135deg, #e8e2f2, #9684c0)"><span>Lilac</span></button><button type="button" role="radio" aria-checked="false" data-tint="rose" title="Rose" style="--sw: linear-gradient(135deg, #f2e2e6, #c08494)"><span>Rose</span></button></div>
+          <div class="hz-tints" id="ms-pf-tint" role="radiogroup" aria-label="Colour of the site"><b>Colour</b><button type="button" role="radio" aria-checked="false" data-tint="sage" title="Sage green" style="--sw: linear-gradient(135deg, #e3ebe4, #7fa08d)"><span>Sage green</span></button><button type="button" role="radio" aria-checked="false" data-tint="gold" title="Champagne gold" style="--sw: linear-gradient(135deg, #f0e8d6, #b39a63)"><span>Champagne gold</span></button><button type="button" role="radio" aria-checked="false" data-tint="blue" title="Blue mist" style="--sw: linear-gradient(135deg, #e1e8f0, #7d97b8)"><span>Blue mist</span></button><button type="button" role="radio" aria-checked="false" data-tint="lilac" title="Lilac" style="--sw: linear-gradient(135deg, #e8e2f2, #9684c0)"><span>Lilac</span></button><button type="button" role="radio" aria-checked="false" data-tint="rose" title="Rose" style="--sw: linear-gradient(135deg, #f2e2e6, #c08494)"><span>Rose</span></button><button type="button" role="radio" aria-checked="false" data-tint="red" title="Red" style="--sw: linear-gradient(135deg, #f3dcda, #c0463f)"><span>Red</span></button><button type="button" role="radio" aria-checked="false" data-tint="black" title="Black" style="--sw: linear-gradient(135deg, #4a4a4a, #0a0a0a)"><span>Black</span></button></div>
           <button class="pf-row" type="button" id="ms-pf-pp" role="switch" aria-checked="false"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg></i><span class="pf-tx"><b>Paper account on the charts</b><small>Off: practise trades with play money</small></span><span class="pf-sw" aria-hidden="true"><i></i></span></button>
         </div>
       </section>
@@ -13941,7 +13970,7 @@ function msNextSetup(bars, A) {
   const fRn = (r) => (r == null || !isFinite(r) ? '—' : fR(r));
   const grL = (x) => (x.grade && x.grade.letter) || '—';
   const sideChip = (x) => `<span class="ms-chip ${x.side === 'sell' ? 'ms-chip-sell' : 'ms-chip-buy'}">${x.side === 'sell' ? 'SELL' : 'BUY'}</span>`;
-  const sizePill = (x) => (x.size != null && x.size !== 1 ? ` <span class="ict-pill" title="Position size: 1.5x with 2R+ room to the draw on liquidity, 0.5x without (skill §27); tight stops x0.5 (skill §25)">${x.size}× size</span>` : '');
+  const sizePill = (x) => (x.size != null && x.size !== 1 ? ` <span class="ict-pill" title="Position size: 1.5x with 2R+ room to the draw on liquidity, 0.5x without (skill §27); tight stops x0.5 (skill §25)">${esc(x.size)}× size</span>` : '');
   const ago = (t) => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const gcls = (l) => (/^A/.test(l) ? 'ga' : /^B/.test(l) ? 'gb' : 'gc');
   const TAGS = [['sweep', 'Clean sweep'], ['fvg', 'Obvious FVG'], ['dol', 'Clear DOL'], ['bias', 'With HTF bias'], ['pd', 'Right side of P/D'], ['time', 'Good time'], ['against', 'Against bias'], ['chop', 'Consolidation'], ['news', 'News'], ['late', 'Late entry'], ['nodol', 'No target liquidity'],
@@ -14285,10 +14314,10 @@ function msNextSetup(bars, A) {
     // the rule checklist of this market (script#ms-ict-lib checklist): the A-setup rule, the A+ / size extras, then context
     { const I = ICT.checklist(x), GR = [['model', 'Model'], ['rule', x.market === 'gc' ? 'Gold A-setup rule' : 'A-setup rule'], ['plus', 'A+ and size'], ['info', 'Context']];
       $('ict-tv-ck').innerHTML = GR.map(([k, n]) => { const L = I.filter((q) => q.grp === k); return L.length ? `<li class="h">${n}</li>` + L.map((q) => `<li class="${q.ok === true ? 'y' : q.ok === false ? 'n' : 'u'}"><span aria-hidden="true">${q.ok === true ? '✓' : q.ok === false ? '✕' : '?'}</span> ${esc(q.t)}<span class="trv-sr">${q.ok === true ? ': yes' : q.ok === false ? ': no' : ': not recorded'}</span></li>`).join('') : ''; }).join('')
-        + `<li class="v">${tier(x) === 'Other' ? 'Not an A-setup: tracked, not traded' : `${tier(x)}${x.size != null && x.size !== 1 ? ` · size ${x.size}×` : ''}`}</li>`
+        + `<li class="v">${tier(x) === 'Other' ? 'Not an A-setup: tracked, not traded' : `${tier(x)}${x.size != null && x.size !== 1 ? ` · size ${esc(x.size)}×` : ''}`}</li>`
         + (isA(x) && ['nq', 'es', 'ym', 'rty'].includes(x.market) ? `<li class="tip">Fred's entry (skill §30): wait up to 6 h for an M5 iFVG on the same side, enter on that candle's close, keep the H1 stop; no M5 signal = no trade</li>` : ''); }
     $('ict-tv-s').textContent = `${ICT.nyTime(x.signalAt, true)} ET · ${f.session || 'session n/a'} · bias ${f.bias || 'n/a'} · ${f.zone || 'n/a'}${f.pdSweep ? ' · prev-day level swept' : ''} · grade ${gp(g.total, 10)} (strength ${gp(g.strength, 4)}, speed ${gp(g.speed, 3)}, room ${gp(g.rr, 3)}) · `
-      + `${x.t1 != null ? `fixed target ${fx(x.t1, x.market)}` : (x.be ? `break-even at +${x.be}R, ` : '') + 'trail from +2R, 1.5R behind'}`;
+      + `${x.t1 != null ? `fixed target ${fx(x.t1, x.market)}` : (x.be ? `break-even at +${esc(x.be)}R, ` : '') + 'trail from +2R, 1.5R behind'}`;
     // the levels and the result at a glance
     { const sR = stopR(x), st = stopState(x), r = x.closed ? x.R : liveRs(x), per = x.closed ? x.Rraw : liveR(x), [lt, ls, lh] = x.closed ? ['', '', ''] : leftTxt(x);
       $('ict-tv-lv').innerHTML = lvl('Entry', fx(x.entry, x.market)) + lvl('First stop', fx(x.stop0 ?? x.stop, x.market), x.r0 ? `1R = ${fx(x.r0, x.market)}` : '')

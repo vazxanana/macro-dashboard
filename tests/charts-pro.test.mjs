@@ -83,8 +83,8 @@ test('the day range, sessions, and the saved layout is checked field by field', 
 
 test('the page: display only, one preference in the browser, the Desk\'s drawing styles, its own address and app', () => {
   const js = rd('assets/charts-pro.js'), core = rd('assets/cp-core.js'), html = rd('charts-pro.html'), built = rd('out/charts-pro.html'), v = JSON.parse(rd('vercel.json'));
-  for (const src of [js, core]) { assert.ok(!/\beval\(|new Function\(|method:\s*['"](POST|PUT|DELETE|PATCH)/.test(src)); assert.ok(!/NEW_ORDER|placeOrder|ctrader|\/api\/(?!me\b)/i.test(src), 'no order, broker or other API'); }
-  assert.deepEqual([...new Set([...js.matchAll(/fetch\((['`][^'`]*['`])/g)].map((m) => m[1]))].sort(), ["'/api/me'", '`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`'].sort(), 'it reads /api/me and the candle service, nothing else'); assert.equal((js.match(/fetch\(/g) || []).length, 2); assert.match(js, /new EventSource\(`\$\{MD\}stream\?sym=\$\{k\}`\)/);
+  for (const src of [js, core]) { assert.ok(!/\beval\(|new Function\(|method:\s*['"](POST|PUT|DELETE|PATCH)/.test(src)); assert.ok(!/NEW_ORDER|placeOrder|ctrader|\/api\/(?!me\b|tester')/i.test(src), 'no order, broker or other API (21 Dec 2026: a GET of the owner / macro saved tester settings)'); }
+  assert.deepEqual([...new Set([...js.matchAll(/fetch\((['`][^'`]*['`])/g)].map((m) => m[1]))].sort(), ["'/api/me'", "'/api/tester'", '`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`'].sort(), 'it reads /api/me and the candle service, nothing else'); assert.equal((js.match(/fetch\(/g) || []).length, 3);   // 21 Dec 2026: + the owner / macro saved tester settings (GET) assert.match(js, /new EventSource\(`\$\{MD\}stream\?sym=\$\{k\}`\)/);
   assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state'], 'one display preference');
   assert.ok(!/localStorage\.(setItem|getItem)\((?!k\b)/.test(js.replace(/const ls = \{[^\n]*\n/, '')), 'storage only through ls');
   assert.match(js, /if \(j\) start\(\)/, 'members and guests (limited, step 1d) once the sign-in check answers'); assert.match(js, /function auSolid\(/, 'tokens handed to a canvas are made solid');
@@ -304,7 +304,7 @@ test('round 8 (6 Dec 2026): the time axis names the day, and a phone\'s level ta
   assert.equal(run(t, 2), 'Fri 4 Dec'); assert.equal(run(t, 1), 'Dec 2026'); assert.equal(run(t, 0), '2026'); assert.equal(run(t, 3), '14:05'); assert.equal(run(t, 4), '14:05:09');
   assert.equal(run('2026-12-04', 2), null, 'a time the chart does not hand as a number keeps its own label'); assert.equal(run(t, 9), null);
   for (let d = 0; d < 7; d++) assert.ok(run(Date.UTC(2026, 11, 14 + d) / 1000, 2).length <= 10, 'every day label fits the spacing the axis is told');
-  assert.ok(core.includes('const TICK_CHARS = 10;') && /const api = \{ tickLabel, [^}]*TICK_CHARS,/.test(core), 'exported');
+  assert.ok(core.includes('const TICK_CHARS = 10;') && /const api = \{ noStream, tickLabel, [^}]*TICK_CHARS,/.test(core), 'exported');
   assert.ok(js.includes('tickMarkFormatter: C.tickLabel, tickMarkMaxCharacterLength: C.TICK_CHARS'), 'the axis uses it and spaces its labels for it');
   assert.ok(js.includes('axisLabelVisible: !ph') && js.includes("title: ph ? '' : title"), 'on a phone the level line keeps no scale label');
   assert.ok(js.includes("add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');"), 'short words, not letters');
@@ -325,7 +325,7 @@ test('round 9 (6 Dec 2026): the last price never half-hides a scale number on a 
   assert.deepEqual(run.scaleTicks(26640, 26960, 400), [26650, 26675, 26700, 26725, 26750, 26775, 26800, 26825, 26850, 26875, 26900, 26925, 26950], '2.5 times ten');
   for (const [lo, hi, px] of [[1.08, 1.09, 600], [0.5, 120000, 700], [3600, 3601, 640]]) { const k = run.scaleTicks(lo, hi, px); assert.ok(k.length && k.length <= px / 30 + 1, 'never closer than 30 px'); }
   assert.deepEqual(run.scaleTicks(5, 5, 100), []);
-  assert.ok(core.includes('const api = { tickLabel, crossLabel, scaleTicks, TICK_CHARS,'), 'exported');
+  assert.ok(core.includes('const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS,'), 'exported');
   assert.ok(js.includes('localization: { timeFormatter: (x) => C.crossLabel(x, t.sec) }'), 'the crosshair uses it for the timeframe in use');
   assert.ok(js.includes("const lpOwn = (c) => TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && S.type !== 'heikin' && !c.replay;"), 'a phone (either way up since round 13), candles on a plain price scale');
   assert.ok(js.includes("c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint });") && js.includes('lastValueVisible: own ? false : candleOpts().lastValueVisible'), 'the chart\'s own numbers and label give way, and come back on a wider screen');
@@ -369,7 +369,7 @@ test('round 11 (6 Dec 2026): the phone More sheet and the tablet More menu are o
   }
   for (const id of ['#cp-b-pop', '#cp-b-focus', '#cp-b-fs', '#cp-b-help', '#cp-b-theme', '#cp-b-sync', '#cp-b-rp', '#cp-b-shot', '#cp-b-look', '#cp-lay'])
     assert.ok(acts.some((x) => x.tb === id), id + ', hidden on a tablet, is in the list');
-  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['range', 'lay', 'mk', 'type', 'look', 'auto', 'shot', 'tools', 'log', 'sync', 'say', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order (round 19 adds say)');
+  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['range', 'lay', 'mk', 'type', 'look', 'auto', 'shot', 'alerts', 'strat', 'tools', 'log', 'sync', 'say', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order (round 19 adds say; 15 Dec 2026 adds alerts and the strategy tester)');
   assert.ok(js.includes('const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);'), 'both menus draw from it');
   assert.ok(js.includes('x.run(anchor, b);') && js.includes('x.change(e.target);'), 'each action runs its own handler');
   assert.ok(!/\/\/[^\n]*else if \(m === '/.test(js), 'no handler left behind a comment (Colours, Tools and Fit did nothing on a phone)');
@@ -505,8 +505,8 @@ test('round 18 (6 Dec 2026): the range in use, the script editor on a phone, arr
 test('round 19 (6 Dec 2026): the editor\'s example and Save, a compact draw strip, synced ranges, the chart for a screen reader', async () => {
   const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css'), html = rd('charts-pro.html'), sc = rd('assets/cp-scripts.js');
   // 1. the example left the Language group; 6. it asks before replacing code of one's own
-  assert.ok(sc.includes('<div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button></div><button type="button" class="ex" data-sc="ex">Load an example</button></div>'), 'its own place on the row');
-  assert.ok(sc.includes("if (!cur || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }") && sc.includes("'Replace your code with the example? Your code is not kept.'"), 'own code is not wiped without asking');
+  assert.ok(sc.includes('<div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button></span></div>'), 'its own place on the row (15 Dec 2026: a Strategy example button beside it)');
+  assert.ok(sc.includes("if (!cur || cur === PY_EX.trim() || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }") && sc.includes("'Replace your code with the example? Your code is not kept.'"), 'own code is not wiped without asking');
   // 2. Save in the accent
   assert.ok(css.includes('html:root:root:root body dialog.cp-sc .acts .pri:not(#hz-a):not(#hz-b):not(:disabled) {') && css.includes('background: var(--au-accent) !important;'), 'no white pill');
   // 3. the draw sheet on a narrow phone on its side is a strip at the foot, nine tools a row; full width upright
@@ -547,4 +547,15 @@ test('round 20 (6 Dec 2026): the Keys card for a screen reader, replay and the w
   assert.ok(sc.includes('g.style.fontSize = cs.fontSize; g.style.lineHeight = cs.lineHeight;'), 'numbers in step with the code\'s own type');
   assert.ok(r20.includes('.cp-sc .code textarea { display: block;') && r20.includes('white-space: pre;') && r20.includes('dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; }'), 'no wrapped lines; the phone layout keeps its room');
   for (const m of r20.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+m[1] >= 12, 'no text under 12 px: ' + m[0]);
+});
+
+test('the strategy tester panel: a setup that folds to one line, a verdict, six figures, sections, and a Run button kept at the foot (15 Dec 2026)', () => {
+  const js = rd('assets/charts-pro.js'), css = rd('assets/charts-pro.css');
+  for (const k of ['st-setup', 'st-foot', 'class="vd ', 'class="tiles"', 'class="tl2 ', 'details class="sec"', 'setupLine', 'UI.setupOpen = false', 'class="seg2"', 'data-step', 'class="cmpb"', 'class="eqd '])
+    assert.ok(js.includes(k), 'the page script has ' + k);
+  assert.match(js, /\['warn', '!', 'Too few trades to say anything'\]/, 'the verdict names a case with few trades');
+  assert.match(js, /\['neutral', '≈', 'Cannot be told from luck'\]/); assert.match(js, /\['bad', '✕', 'Loses after costs'\]/);
+  assert.match(js, /data-run>Run the test<\/button>/, 'the hook the click handler reads is still there');
+  for (const k of ['.strat .tiles', '.strat .vd.warn', '.strat .st-foot', 'position: sticky'])
+    assert.ok(css.includes(k), 'the style sheet has ' + k);
 });
