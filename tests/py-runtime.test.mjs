@@ -27,7 +27,7 @@ test('the runner: one value per candle or a clear error, the signs only, and a t
   assert.match(run, /Signals must be -1, 0 or 1/);
   assert.match(run, /var LIMIT = 15000/);
   assert.match(run, /old\.terminate\(\)/);
-  assert.match(run, /new Worker\(workerPath, \{ type: 'module' \}\)/);
+  assert.match(run, /new Worker\(workerPath,\s*\{\s*type:\s*'module'\s*\}\)/);
   assert.match(run, /workerPath = '\/assets\/py-worker\.js'/);
 });
 
@@ -120,7 +120,7 @@ test('startup failure, clone error and cancellation recover and clear every time
 
 test('bounded queue and input reject before loading extra workers', async () => {
   const h = harness();
-  await assert.rejects(h.api.run('x'.repeat(20001),bars),/20,000/);
+  await assert.rejects(h.api.run('x'.repeat(1000001),bars),/1,000,000/);
   await assert.rejects(h.api.run(code,[{},{}]),/finite/);
   await assert.rejects(h.api.run(code,Array(50001).fill(candle)),/50,000/);
   assert.equal(h.workers.length,0);
