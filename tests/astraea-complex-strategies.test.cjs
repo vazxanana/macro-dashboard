@@ -122,3 +122,17 @@ test('Pine pyramiding retains separate fills, average price and partial close qu
  const code='strategy("Pyramid",pyramiding=2)\nif bar_index == 20 or bar_index == 21 or bar_index == 22\n    strategy.entry("L",strategy.long,qty=2)\n    strategy.exit("X","L",stop=98)\nif bar_index == 23\n    strategy.close("L",qty=1)\nplot(strategy.position_size)\nplot(strategy.position_avg_price)';
  const q=P.run('pine',code,B,{scriptFirst:true,pointValue:1});assert.equal(q.plots[0].v[22],4);assert.equal(q.plots[1].v[22],100.5);assert.equal(q.plots[0].v[23],4);assert.equal(q.plots[0].v[24],3);assert.equal(q.strategy.trades.filter(t=>t.why==='script').reduce((n,t)=>n+t.qty,0),1);assert.equal(q.strategy.trades.reduce((n,t)=>n+t.qty,0),4);
 });
+
+test('nested exact-version libraries resolve shared dependencies and reject cycles',()=>{
+ const source='indicator("Dependencies")\nimport Owner/Top/1 as top\nplot(top.value(close))',librarySources={'Owner/Top/1':'library("Top")\nimport Owner/Bottom/2 as bottom\nexport value(float x) => bottom.twice(x)+1','Owner/Bottom/2':'library("Bottom")\nexport twice(float x) => x*2'};
+ const B=bars.slice(0,30),q=P.run('pine',source,B,{librarySources});assert.deepEqual(q.plots[0].v,B.map(b=>b.close*2+1));
+ assert.throws(()=>P.run('pine',source,B,{librarySources:{...librarySources,'Owner/Bottom/2':'library("Bottom")\nimport Owner/Top/1 as top\nexport twice(float x)=>top.value(x)'}}),/Circular library dependency/);
+});
+test('strategy.order reduces existing lots by specified quantity rather than reversing the entire position',()=>{
+ const B=executionFixture(),source='strategy("Net",pyramiding=1)\nif bar_index == 20\n    strategy.entry("L",strategy.long,qty=4)\n    strategy.exit("X","L",stop=98)\nif bar_index == 23\n    strategy.order("Reduce",strategy.short,qty=1)\nplot(strategy.position_size)';
+ const q=P.run('pine',source,B,{scriptFirst:true,pointValue:1});assert.equal(q.plots[0].v[24],3);assert.equal(q.strategy.trades.find(t=>t.why==='order').qty,1);
+});
+test('deterministic math and string built-ins',()=>{
+ const source='indicator("Builtins")\nplot(math.todegrees(math.pi))\nplot(str.tonumber(str.substring("AB123",2)))\nplot(str.length(str.replace_all("aba","a","xy")))\nplot(math.round_to_mintick(10.13))';
+ const q=P.run('pine',source,bars.slice(0,30),{mintick:.25});assert.deepEqual(q.plots.map(p=>p.v[0]),[180,123,5,10.25]);
+});
