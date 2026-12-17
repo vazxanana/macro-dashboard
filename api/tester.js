@@ -141,7 +141,7 @@ async function handle(req, res, d = {}) {
     });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
-    // Hyperion is exclusive to the authenticated macro account. Never trust a client account field.
+    // The companion is exclusive to authenticated owner and macro accounts. Never trust a client account field.
     if (typeof b.action === 'string' && b.action.startsWith('hyperion')) {
       const H = require('./_hyperion');
       if (!H.authorize(acct)) return res.status(404).json({error:'not found'});
