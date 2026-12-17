@@ -10,3 +10,18 @@ test('missing candle invalidates the higher timeframe bucket rather than leaking
 test('lookahead, other symbols, invalid intervals, and more than eight unique series stay rejected',()=>{for(const x of ['request.security(syminfo.tickerid,"60",close,lookahead=barmerge.lookahead_on)','request.security("DXY","60",close)','request.security(syminfo.tickerid,"7",close)'])assert.throws(()=>run('indicator("Invalid")\nplot('+x+')'));const x=Array.from({length:9},(_,i)=>'v'+i+' = request.security(syminfo.tickerid,"5",ta.ema(close,'+(i+2)+'))').join('\n');assert.throws(()=>run('indicator("Too many")\n'+x+'\nplot(v0)'),/eight/);});
 test('multi-timeframe momentum and breakout strategy with bracket exits preserves levels',()=>{const code='strategy("Complex bracket")\ntrend = request.security(syminfo.tickerid,"15",ta.ema(close,9))\nslow = request.security(syminfo.tickerid,"60",close)\nr = ta.rsi(close,14)\nh = ta.highest(high,12)\nif close > trend and close > slow and r > 50 and close > h[1] and strategy.position_size == 0\n    strategy.entry("L",strategy.long)\n    strategy.exit("XL","L",stop=close-1,limit=close+2)\nplot(trend)';const fixture=bars.map((b,i)=>{const jump=i%97===96?2.5:0;return {...b,close:b.close+jump,high:b.high+jump};});const r=run(code,fixture);assert.ok(r.strategy.trades.length>0,'Breakout fixture must actually produce a trade');assert.ok(r.strategy.trades.some(t=>Number.isFinite(t.target)));r.strategy.trades.forEach(t=>{assert.ok(t.j>=t.i);assert.ok(Number.isFinite(t.stop));assert.ok(Number.isFinite(t.finalStop));});const result=ST.fromScript(fixture,ST.cleanSpec({rule:'signals',p:{}}),r);assert.ok(!result.error);assert.ok(result.trades.some(t=>Number.isFinite(t.target)));});
 test('negative history index is rejected, rather than reading future candles',()=>assert.throws(()=>run('indicator("Future")\nplot(close[-1])'),/history index/));
+
+test('cross-market close and EMA align without leaking the next candle or carrying stale prices across gaps',()=>{
+ const external=bars.map((b,i)=>({...b,open:b.open+20,high:b.high+20,low:b.low+20,close:b.close+20})).filter((_,i)=>i!==120);
+ const source='indicator("Cross market")\na = request.security("eurusd","1",close)\nb = request.security("eurusd","1",ta.ema(close,9))\nplot(a)\nplot(b)';
+ assert.deepEqual(H.requirements(source),[{symbol:'eurusd',sec:60}]);
+ const p=H.prepare(source,bars,P,60,{'eurusd:60':external});
+ const r=P.run('pine',p.source,p.bars,{externalSeries:p.externalSeries});
+ assert.equal(r.plots[0].v[119],bars[119].close+20);
+ assert.equal(r.plots[0].v[120],null);
+ assert.equal(r.plots[0].v[121],bars[121].close+20);
+ const n=500,cut=H.prepare(source,bars.slice(0,n),P,60,{'eurusd:60':external});
+ const short=P.run('pine',cut.source,cut.bars,{externalSeries:cut.externalSeries});
+ short.plots.forEach((p,i)=>assert.deepEqual(p.v,r.plots[i].v.slice(0,n)));
+ assert.throws(()=>H.prepare(source,bars,P,60),/Load comparison candles/);
+});
