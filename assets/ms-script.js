@@ -377,7 +377,8 @@
       if(!Number.isFinite(sec)||sec<=0)throw fail('Unsupported time() timeframe');
       return Math.floor(now/(sec*1000))*sec*1000+(end?sec*1000:0);
     }
-    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [], historicalAlerts: [] }, plotOf = {}, hlineOf = {}, ignored = {};
+    var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [], historicalAlerts: [], drawings: [] }, plotOf = {}, hlineOf = {}, ignored = {};
+    var drawings={line:[],box:[],label:[]},drawingLimits={line:50,box:50,label:50},drawingSerial=0;
     var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     var S = function (node, key) { var id = path + '/' + node.id + (key || ''); return sites[id] || (sites[id] = {}); };
     var num = function (v) { return isNum(v) ? v : null; };
@@ -487,6 +488,7 @@
       for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) return e.v[name];
       if (Object.prototype.hasOwnProperty.call(G, name)) return G[name].v;
       if(name.includes('.')){var parts=name.split('.'),root=parts.shift(),obj;if(enums[root]&&parts.length===1&&Object.prototype.hasOwnProperty.call(enums[root],parts[0]))return enums[root][parts[0]];for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,root)){obj=e.v[root];break;}if(obj===undefined&&Object.prototype.hasOwnProperty.call(G,root))obj=G[root].v;if(obj&&obj.udt){for(var field of parts){if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,node.ln);obj=obj.fields[field];}return obj;}}
+      if(/^(line|box|label)\.all$/.test(name))return {collection:'array',v:drawings[name.split('.')[0]].slice()};
       var s = src0(name); if (s !== undefined) return s;
       if (name.indexOf('color.') === 0 && COLORS[name.slice(6)]) return COLORS[name.slice(6)];
       if (name === 'ta.tr') return ta('tr', null, env, node); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
@@ -516,7 +518,7 @@
     }
     function collection(f,c,a){
       const limit=10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
-      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&!(v&&(v.udt||v.enumType)))throw fail('Unsupported collection value',c.ln);return v;};
+      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&!(v&&(v.udt||v.enumType||v.drawing)))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
       const kind=f.split('.')[0],op=f.split('.')[1];
       if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
@@ -532,7 +534,40 @@
       if(kind==='matrix'){const ix=()=>integer(a(1),0,q.rows-1)*q.cols+integer(a(2),0,q.cols-1);switch(op){case 'rows':return q.rows;case 'columns':return q.cols;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(3));return null;case 'fill':charge(v.length);v.fill(scalar(a(1)));return null;case 'copy':charge(v.length);return {...q,v:v.slice()};}}
       throw fail(f+' is not supported',c.ln);
     }
-    function typeMatches(value,type){if(!type||value===null)return true;if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type);}
+    function drawing(f,c,a){
+      var parts=f.split('.'),kind=parts[0],op=parts[1],list=drawings[kind];
+      var names=kind==='line'?['x1','y1','x2','y2']:kind==='box'?['left','top','right','bottom']:['x','y'];
+      var coord=(name,value,xloc)=>{if(value===null)return null;if(!isNum(value))throw fail('Invalid drawing coordinate '+name,c.ln);if(['x','x1','x2','left','right'].includes(name)){if(!Number.isSafeInteger(value))throw fail('Drawing x coordinate must be an integer',c.ln);if(xloc==='xloc.bar_index'&&(value<bar-9999||value>bar+500))throw fail('Drawing bar index out of range',c.ln);}return value;};
+      var color=v=>{if(v!==null&&!okCol(v))throw fail('Invalid drawing color',c.ln);return v;};
+      var labelText=v=>{if(typeof v!=='string')throw fail('Drawing text must be a string',c.ln);return v.slice(0,4096);};
+      var add=o=>{o.id=++drawingSerial;list.push(o);if(list.length>drawingLimits[kind]){var oldest=list.shift();oldest.deleted=true;}return o;};
+      if(op==='new'){
+        var xloc=a(kind==='line'?4:kind==='box'?9:3,'xloc','xloc.bar_index');if(!['xloc.bar_index','xloc.bar_time'].includes(xloc))throw fail('Unsupported drawing xloc',c.ln);
+        var obj={drawing:kind,xloc,deleted:false};names.forEach((name,i)=>obj[name]=coord(name,a(i,name,null),xloc));
+        if(kind==='line'){obj.extend=a(5,'extend','extend.none');if(!['extend.none','extend.left','extend.right','extend.both'].includes(obj.extend))throw fail('Unsupported line extension',c.ln);obj.color=color(a(6,'color','#2196f3'));obj.style=a(7,'style','line.style_solid');obj.width=a(8,'width',1);}
+        if(kind==='box'){obj.color=color(a(4,'border_color','#2196f3'));obj.width=a(5,'border_width',1);obj.style=a(6,'border_style','line.style_solid');obj.bgcolor=color(a(10,'bgcolor','#2196f3'));obj.text=labelText(a(11,'text',''));}
+        if(kind==='label'){obj.text=labelText(a(2,'text',''));obj.yloc=a(4,'yloc','yloc.price');if(!['yloc.price','yloc.abovebar','yloc.belowbar'].includes(obj.yloc))throw fail('Unsupported label yloc',c.ln);obj.color=color(a(5,'color','#2196f3'));obj.style=a(6,'style','label.style_label_down');obj.textcolor=color(a(7,'textcolor','#ffffff'));}
+        if(obj.width!==undefined&&(!Number.isInteger(obj.width)||obj.width<1||obj.width>10))throw fail('Drawing width must be 1–10',c.ln);
+        return add(obj);
+      }
+      var obj=a(0,'id');if(obj===null)return null;if(!obj||obj.drawing!==kind)throw fail('Expected '+kind+' reference',c.ln);
+      if(op==='delete'){obj.deleted=true;var ix=list.indexOf(obj);if(ix>=0)list.splice(ix,1);return null;}
+      if(obj.deleted)return null;
+      if(op==='copy')return add({...obj,deleted:false});
+      if(op==='get_price'&&kind==='line'){if(obj.xloc!=='xloc.bar_index')throw fail('line.get_price requires bar_index coordinates',c.ln);var x=a(1,'x');if(![x,obj.x1,obj.x2,obj.y1,obj.y2].every(isNum)||obj.x1===obj.x2)return null;return obj.y1+(x-obj.x1)*(obj.y2-obj.y1)/(obj.x2-obj.x1);}
+      var field=op.slice(4);if(op.startsWith('get_')&&[...names,'text'].includes(field))return obj[field]??null;
+      if(op.startsWith('set_')){
+        if(names.includes(field)){obj[field]=coord(field,a(1,field),obj.xloc);return null;}
+        if((kind==='line'&&['xy1','xy2'].includes(field))||(kind==='label'&&field==='xy')||(kind==='box'&&['lefttop','rightbottom'].includes(field))){var xy=kind==='box'?(field==='lefttop'?['left','top']:['right','bottom']):kind==='label'?['x','y']:field==='xy1'?['x1','y1']:['x2','y2'];obj[xy[0]]=coord(xy[0],a(1,'x'),obj.xloc);obj[xy[1]]=coord(xy[1],a(2,'y'),obj.xloc);return null;}
+        if(['color','textcolor','bgcolor','border_color'].includes(field)){obj[field==='border_color'?'color':field]=color(a(1,field));return null;}
+        if(field==='text'&&kind!=='line'){obj.text=labelText(a(1,'text'));return null;}
+        if(field==='width'||field==='border_width'){var v=a(1,field);if(!Number.isInteger(v)||v<1||v>10)throw fail('Invalid drawing width',c.ln);obj.width=v;return null;}
+        if(field==='extend'&&kind==='line'){var v=a(1,'extend');if(!['extend.none','extend.left','extend.right','extend.both'].includes(v))throw fail('Unsupported extension',c.ln);obj.extend=v;return null;}
+        if(field==='style'||field==='border_style'){obj.style=a(1,field);return null;}
+      }
+      throw fail('Unsupported drawing operation '+f,c.ln);
+    }
+    function typeMatches(value,type){if(!type||value===null)return true;if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type||value.drawing===type);}
     function invoke(fn,c,env,receiver){
       var loc={v:Object.create(null),up:null},shift=receiver===undefined?0:1,params=fn.parameters||fn.params.map(name=>({name,type:null,defaultValue:null})),keep=path;
       if(c.args.length>params.length-shift||Object.keys(c.named).some(k=>!params.slice(shift).some(p=>p.name===k)))throw fail('Invalid arguments for '+fn.name,c.ln);
@@ -542,11 +577,13 @@
     function call(c, env) {
       var f = c.f.v, a = function (i, nm, d) { return arg(c, i, nm, env, d); };
       if(f==='astraea_htf_array'){var row=a(0);if(!Array.isArray(row))throw fail('Missing lower timeframe data',c.ln);steps+=row.length;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);return {collection:'array',v:row.slice()};}
+      if(f&&/^(line|box|label)\./.test(f))return drawing(f,c,a);
       if(f&&/^(array|map|matrix)\./.test(f))return collection(f,c,a);
       if(f&&/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(f)){
         var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
         if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
         if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodFn=methods[receiverType+'.'+method[1]];if(methodFn)return invoke(methodFn,c,env,receiver);}
+        if(receiver&&receiver.drawing)return drawing(receiver.drawing+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
         if(receiver&&receiver.collection)return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
       }
       if(f&&f.endsWith('.new')&&types[f.slice(0,-4)]){var type=types[f.slice(0,-4)],fields=Object.create(null);if(c.args.length>type.fields.length||Object.keys(c.named).some(k=>!type.fields.some(x=>x.name===k)))throw fail('Unknown constructor argument',c.ln);for(var i=0;i<type.fields.length;i++){var field=type.fields[i];var fv=a(i,field.name,field.e?ev(field.e,env):null);if(!typeMatches(fv,field.type))throw fail('Field '+field.name+' requires '+field.type,c.ln);fields[field.name]=fv;}return {udt:type.name,fields};}
@@ -565,7 +602,7 @@
         throw fail(f + ' is not supported', c.ln); }
       if (f.indexOf('color.') === 0) return color(f, c, env, c);
       switch (f) {
-        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if (f === 'strategy') { BR.on = true; if(bar===0){var py=a(-1,'pyramiding',1);if(!Number.isInteger(py)||py<0||py>100)throw fail('Pyramiding must be 0–100',c.ln);BR.pyramiding=Math.max(1,py);BR.processOnClose=a(-1,'process_orders_on_close',false)===true;var mag=a(-1,'use_bar_magnifier',opts.magnifierSec>0);if(typeof mag!=='boolean')throw fail('use_bar_magnifier must be a boolean',c.ln);if(mag){BR.enableMagnifier(baseSec);out.notes.push('Historical lower-candle broker replay; within each lower candle OHLC ordering remains approximate.');}}if(opts.scriptFirst&&bar===0){for(var key of ['calc_on_order_fills','calc_on_every_tick']){if(c.named[key]!==undefined){var val=ev(c.named[key],env);if(val!==0&&val!==false)throw fail('Script-first execution does not yet support strategy setting '+key+'; it will not silently override it.',c.ln);}} var ml=a(-1,'margin_long',0),ms=a(-1,'margin_short',0);if(!isNum(ml)||!isNum(ms)||ml<0||ms<0)throw fail('Invalid margin percentage',c.ln);if((ml||ms)&&(!(opts.pointValue>0)||!(opts.quantityStep>0)))throw fail('Margin requires verified point value and minimum quantity increment',c.ln);BR.marginLong=ml;BR.marginShort=ms;var fee=a(-1,'commission_value',0),ft=a(-1,'commission_type','strategy.commission.percent'),slip=a(-1,'slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=a(-1,'default_qty_type','strategy.fixed');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if(isNum(dq)&&dq>0)BR.qty=dq; } return null; }
+        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if(bar===0){for(var kind of ['line','box','label']){var count=a(-1,'max_'+kind+'s_count',50);if(!Number.isInteger(count)||count<1||count>500)throw fail('Drawing count must be 1–500',c.ln);drawingLimits[kind]=count;}} if (f === 'strategy') { BR.on = true; if(bar===0){var py=a(-1,'pyramiding',1);if(!Number.isInteger(py)||py<0||py>100)throw fail('Pyramiding must be 0–100',c.ln);BR.pyramiding=Math.max(1,py);BR.processOnClose=a(-1,'process_orders_on_close',false)===true;var mag=a(-1,'use_bar_magnifier',opts.magnifierSec>0);if(typeof mag!=='boolean')throw fail('use_bar_magnifier must be a boolean',c.ln);if(mag){BR.enableMagnifier(baseSec);out.notes.push('Historical lower-candle broker replay; within each lower candle OHLC ordering remains approximate.');}}if(opts.scriptFirst&&bar===0){for(var key of ['calc_on_order_fills','calc_on_every_tick']){if(c.named[key]!==undefined){var val=ev(c.named[key],env);if(val!==0&&val!==false)throw fail('Script-first execution does not yet support strategy setting '+key+'; it will not silently override it.',c.ln);}} var ml=a(-1,'margin_long',0),ms=a(-1,'margin_short',0);if(!isNum(ml)||!isNum(ms)||ml<0||ms<0)throw fail('Invalid margin percentage',c.ln);if((ml||ms)&&(!(opts.pointValue>0)||!(opts.quantityStep>0)))throw fail('Margin requires verified point value and minimum quantity increment',c.ln);BR.marginLong=ml;BR.marginShort=ms;var fee=a(-1,'commission_value',0),ft=a(-1,'commission_type','strategy.commission.percent'),slip=a(-1,'slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=a(-1,'default_qty_type','strategy.fixed');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if(isNum(dq)&&dq>0)BR.qty=dq; } return null; }
         case 'input': case 'input.int': case 'input.float': case 'input.bool': case 'input.string': case 'input.source': case 'input.color': case 'input.price': case 'input.time': case 'input.timeframe': case 'input.session': case 'input.symbol': return pineInput(f, c, a);
         case 'nz': { var v1 = a(0); return v1 == null || (typeof v1 === 'number' && !isFinite(v1)) ? a(1, 'replacement', 0) : v1; }
         case 'na': { var v2 = a(0); return v2 == null || (typeof v2 === 'number' && isNaN(v2)); }
@@ -708,7 +745,8 @@
     if (BR.on) { bar = n - 1; BR.bar = n - 1; for(var lot of BR.lots.slice()){BR.cur=lot;BR.closeAt(B[n-1].close,'end');} out.strategy = { trades: BR.trades, skipped: BR.skipped, ...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null}: {}) }; }
     out.plots.forEach(function (p, i) { if (!p.title) p.title = out.name + (out.plots.length > 1 ? ' ' + (i + 1) : ''); });
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');
-    if (!out.plots.length && !out.hlines.length && !BR.on) throw fail('The script draws nothing: add a plot(…) line');
+    out.drawings=Object.values(drawings).flat().filter(d=>!d.deleted).map(d=>({...d}));
+    if (!out.plots.length && !out.hlines.length && !out.drawings.length && !BR.on) throw fail('The script draws nothing: add a plot(…) line');
     return out;
   }
 
@@ -1026,6 +1064,7 @@
   function cleanOut(r) {
     (r.plots || []).forEach(function (p) { p.color = safeCol(p.color); if (p.cols) p.cols = p.cols.map(function (c) { return c == null ? c : safeCol(c); }); });
     (r.hlines || []).forEach(function (h) { h.color = safeCol(h.color); });
+    (r.drawings||[]).forEach(d=>{d.color=safeCol(d.color);if(d.bgcolor!==undefined)d.bgcolor=safeCol(d.bgcolor);if(d.textcolor!==undefined)d.textcolor=safeCol(d.textcolor);});
     return r;
   }
   var API = { run: run, EXAMPLES: EXAMPLES, STRATEGY_EXAMPLE: STRATEGY_EXAMPLE, M: M, safeCol: safeCol, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(|\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code || '') ? 'mql' : 'pine'; } };
