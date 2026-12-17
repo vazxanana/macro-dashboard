@@ -348,6 +348,25 @@
   .lab #strategies .setup-group legend + * { clear: both; }
   .lab .saved > div { padding: 8px 0; border-bottom: 1px solid var(--lab-line); } .lab .saved > div:last-child { border-bottom: 0; }
   .lab [hidden], .lab .btn[hidden], .lab button[hidden] { display: none !important; }
+
+  /* round 5 (17 Dec 2026): critique + dataviz + motion + accessibility passes. One segmented strip of five figures, not five icon cards (the
+     hero-metric template); sentence-case group labels, not tracked capitals; a short fade when a tab changes; Home / End on the tab bar. */
+  .lab .kpis { gap: 0; border: 1px solid var(--lab-line); border-radius: 14px; background: var(--lab-card); overflow: hidden; }
+  .lab .kpi { background: transparent; border: 0; border-radius: 0; border-right: 1px solid var(--lab-line); padding: 14px 18px 14px; }
+  .lab .kpi:last-child { border-right: 0; }
+  .lab .kpi .kt { order: 2; position: absolute; top: 14px; right: 16px; } .lab .kpi { position: relative; }
+  .lab .kpi .lb { margin-top: 0; font: 500 12.5px var(--sans); }
+  .lab .kpi .v { font-size: 26px; margin-top: 4px; }
+  @media (max-width: 1100px) { .lab .kpi { border-bottom: 1px solid var(--lab-line); } }
+  @media (max-width: 640px) { .lab .kpis { gap: 0; } .lab .kpi { padding: 12px 14px; border-right: 1px solid var(--lab-line); } .lab .kpi:nth-child(2n) { border-right: 0; } .lab .kpi:last-child { grid-column: 1 / -1; border-right: 0; border-bottom: 0; } }
+  .lab #setup .setup-group legend, .lab #strategies .setup-group legend { text-transform: none; letter-spacing: 0; font: 600 13px var(--sans); color: var(--lab-ink); }
+  .lab .runs h2 { text-transform: none; letter-spacing: 0; font: 600 13px var(--sans); }
+  .lab .at-sub:not([hidden])::before { text-transform: none; letter-spacing: 0; font: 600 12px var(--sans); }
+  @media (prefers-reduced-motion: no-preference) {
+    .lab #athosGrid.swap > [data-tab]:not([hidden]), .lab #athosGrid.swap .lab-stack > [data-tab]:not([hidden]) { animation: atIn 180ms cubic-bezier(.22, 1, .36, 1); }
+    @keyframes atIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .lab #out.fresh { animation: atIn 220ms cubic-bezier(.22, 1, .36, 1); }
+  }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="manifest" href="/app.webmanifest">
@@ -397,12 +416,12 @@
       </nav>
     </div>
     <p class="lead" id="lead" data-tab="test" role="status"></p>
-    <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-ret"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8M15 8h5v5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-win"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-pf"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-7"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-dd"><div class="kt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7l5 5 4-4 7 8M20 11v5h-5"/></svg></span><span class="dl" data-r="dl"></span></div><div class="lb">Worst fall</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div></section>
+    <section class="kpis" id="kpis" data-tab="test" aria-label="Last test at a glance" aria-live="polite"><div class="kpi" id="k-n"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Trades</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-ret"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Return</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-win"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Win rate</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-pf"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Profit factor</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div><div class="kpi" id="k-dd"><div class="kt"><span class="dl" data-r="dl"></span></div><div class="lb">Worst fall</div><div class="v" data-r="v">—</div><div class="pv" data-r="pv">Run a test</div></div></section>
     <section class="runs" id="runs" data-tab="test" aria-label="Recent runs"><h2>Recent runs</h2><div class="rl" id="runList"></div></section>
     <div class="grid" id="athosGrid" role="tabpanel" aria-labelledby="tab-test">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Setup</h2>
-        <fieldset class="setup-group"><legend>Market</legend>
+        <fieldset class="setup-group"><legend>What to test</legend>
         <div class="row2">
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
           <label class="fl"><span>Timeframe</span><select id="tf"></select></label>
@@ -410,7 +429,7 @@
           <label class="fl"><span>Trades</span><select id="side"><option value="both">Both ways</option><option value="long">Buys only</option><option value="short">Sells only</option></select></label>
         </div>
         </fieldset>
-        <fieldset class="setup-group"><legend>Entry rule</legend>
+        <fieldset class="setup-group"><legend>Rule</legend>
         <label class="fl"><span>Entry rule</span><select id="rule"></select></label>
         <p class="meta" id="what"></p>
         <div class="row2" id="params"></div>
@@ -1213,10 +1232,11 @@ plot(ta.sma(close, 21))</textarea>
   };
   // The tabs (17 Dec 2026): Test, Tools, Challenge, Saved. A tab hides the cards of the others; a sub-menu picks one view (Test) or opens one tool.
   var TABS=['test','tools','challenge','saved'], tabNow='test', subNow='setup', G=$('#athosGrid'), phone=window.matchMedia('(max-width: 960px)');
-  var urlSync=false;
+  var urlSync=false, prevTab='test';
   function athosGo(tab, sub, noScroll){
     if(TABS.indexOf(tab)<0)tab='test';
     tabNow=tab; if(tab==='test')subNow=sub||subNow;
+    if(tab!==prevTab){G.classList.remove('swap'); void G.offsetWidth; G.classList.add('swap');} prevTab=tab;
     $('#app').dataset.view=tab; G.dataset.sub=subNow;
     document.querySelectorAll('[data-tab]').forEach(function(el){if(el.getAttribute('role')==='tab')return; el.hidden=el.dataset.tab!==tab;});
     document.querySelectorAll('.at-main [role=tab]').forEach(function(b){var on=b.dataset.tab===tab;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1; if(on)G.setAttribute('aria-labelledby',b.id);});
@@ -1230,7 +1250,7 @@ plot(ta.sma(close, 21))</textarea>
   document.addEventListener('keydown',function(e){ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){var b=$('#run'); if(b&&!b.disabled&&tabNow==='test'){e.preventDefault(); b.click();}} });
   document.querySelectorAll('.at-main [role=tab]').forEach(function(b,i,all){
     b.onclick=function(){athosGo(b.dataset.tab);};
-    b.onkeydown=function(e){var k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(!k)return; var n=all[(i+k+all.length)%all.length]; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
+    b.onkeydown=function(e){var n; if(e.key==='Home')n=all[0]; else if(e.key==='End')n=all[all.length-1]; else {var k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(!k)return; n=all[(i+k+all.length)%all.length];} if(!n||n.tagName==='A')return; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
   });
   document.querySelectorAll('#sub-test button').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
   function openTool(id){
@@ -1263,7 +1283,7 @@ plot(ta.sma(close, 21))</textarea>
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { $('#out').innerHTML = '<p class="meta">' + esc(r.error) + '</p>'; return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); paintDesk(r); paintRuns(r); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function (e) { $('#out').innerHTML = '<p class="meta">' + esc(e.message || e) + '</p>'; })
       .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }

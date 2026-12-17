@@ -1798,3 +1798,8 @@ shows recent activity. Ids and behaviour of every control are unchanged.
 - **Athos, round 4 (17 Dec 2026)**: the Saved and Challenge tabs showed their card squeezed into a stray column (the Test layout's named grid areas followed
   the card; `.grid > *` is reset to the full width outside the Test tab). Saved is two labelled groups, "Save the current setup" and "Your strategies".
   A hidden button (Save new version) showed because `.btn` overrides the hidden attribute; `.lab [hidden]` is now `display: none`.
+- **Athos, round 5: critique, charts, motion and accessibility passes (17 Dec 2026, owner: "u can do better, use all the skills")**: the five icon cards became one
+  segmented strip of figures (the hero-metric template removed); the tracked capitals (group legends, Recent runs, menu captions) are sentence case; the setup
+  groups are "What to test", "Rule", "Exits", "Costs and risk" (no heading repeats its first label); a 180 ms fade-and-rise when a tab changes and 220 ms
+  when a run lands (opacity and transform only, off under reduced motion); Home / End on the tab bar. Kept on purpose: the win-rate gauge (the owner's
+  reference look), the candle colours (the marks and signs carry the direction, not colour alone).
