@@ -15,3 +15,19 @@ test('code drafts accept plain or fenced JSON without accepting arbitrary prose'
 test('shared response parser accepts fenced strategy plans and rejects malformed braces safely',()=>{const {parseRaw}=require('../assets/cp-quant-schema');assert.deepEqual(parseRaw('```json\n{"actions":[]}\n```'),{ok:true,value:{actions:[]}});assert.equal(parseRaw('}{"x":1}').ok,false);assert.equal(parseRaw('{"x":1,"x":2}').ok,false);});
 
 test('engulfing failure request uses the exact timeframe and risk-reward, not current generic setup',async()=>{const x=await H.plan('1 minute engulfing fail trade it and target 1:1',{});assert.equal(x.source,'local');assert.deepEqual(x.actions,[{type:'setup',rule:'engulffail',frame:'1m',targetR:1,expiry:5},{type:'backtest'}]);assert.match(x.reply,/opposite wick/);assert.throws(()=>H.validateAction({type:'setup',rule:'cross',frame:'1m',targetR:1,expiry:5}));});
+
+test('fast local chained commands configure exact market, timeframe, risk and then test',async()=>{
+ const r=await H.plan('switch market to gold; set timeframe to 5m; set risk to 0.25%; run backtest',{});assert.equal(r.source,'local');
+ assert.deepEqual(r.actions,[{type:'configure',settings:{market:'xau'}},{type:'configure',settings:{frame:'5m'}},{type:'configure',settings:{riskPct:.25}},{type:'backtest'}]);
+});
+test('native rule settings accept valid params and reject unknown or conflicting choices',()=>{
+ assert.deepEqual(H.validateAction({type:'configure',settings:{rule:'cross',p:{fast:9,slow:21},frame:'15m',targetR:3}}).settings.p,{fast:9,slow:21});
+ for(const settings of [{rule:'cross',p:{fast:100,slow:20}},{rule:'cross',p:{evil:1}},{rule:'sequence',frame:'1h'},{riskPct:50},{market:'unknown'},{side:'invalid'}])assert.throws(()=>H.validateAction({type:'configure',settings}));
+});
+test('review-only generation and navigation use deterministic supported actions',async()=>{
+ assert.equal((await H.plan('make a indicator that mark up break of structure on pine',{})).actions[0].type,'generateCode');
+ assert.deepEqual((await H.plan('show 4 charts',{})).actions,[{type:'layout',count:4}]);
+ assert.deepEqual((await H.plan('open pine editor',{})).actions,[{type:'openTool',tool:'pineLab'}]);
+ assert.throws(()=>H.validateAction({type:'openTool',tool:'arbitrary'}));assert.throws(()=>H.validateAction({type:'chart',settings:{fibColor:'url(x)'}}));
+ assert.equal(H.validateAction({type:'chart',settings:{fibColor:'#abcdef',fibWidth:3}}).settings.fibWidth,3);
+});
