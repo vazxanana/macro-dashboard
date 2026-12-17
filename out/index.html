@@ -7097,65 +7097,8 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     <a class="ms-botwarn" id="ms-botwarn" href="#council" hidden></a>
     <span class="ms-status"><i class="ms-live-dot" id="ms-live-dot"></i><span id="ms-live-txt">Connecting…</span><span id="ms-live-lag" class="ms-live-lag"></span><span class="upd"> · <span id="ms-updated">—</span></span></span>
     <div class="top-actions">
-      <a class="hdr-open" id="ms-hdr-open" href="#council" title="Open trades placed by the system. % = floating result in account terms at the sizing guide: 0.25% risk per NQ / gold trade, 0.5% per crypto trend trade">—</a>
-      <button type="button" class="ms-tbtn" id="ms-focus-btn" title="Focus mode: open trades, full screen (F)" aria-label="Focus mode" aria-keyshortcuts="F Shift+F">Focus</button><button type="button" class="ms-tbtn" id="ms-cmdk-btn" title="Search and jump (Ctrl K)" aria-label="Search and jump" aria-keyshortcuts="Control+K /">Search</button><button type="button" class="ms-tbtn" id="ms-alerts" aria-pressed="false" title="Price alerts off">Alerts off</button><button type="button" class="ms-tbtn ms-theme-q" id="ms-theme-q" data-theme-set title="Switch to the light theme">Light theme</button>
-      <details class="menu">
-        <summary class="ms-tbtn">Settings</summary>
-        <div class="menu-body">
-          <button type="button" class="menu-pa menu-br" id="ms-br-open">Broker bridge <small>MT5 / cTrader mirror of the council</small></button>
-          <div class="menu-h">Chart layers</div>
-          <div class="ms-lay" id="ms-lay" role="group" aria-label="Chart layout presets"><button type="button" data-lay="clean" title="Candles, structure lines and key levels only">Clean</button><button type="button" data-lay="full" title="Every layer on">Full</button><button type="button" data-lay="mine" title="Your saved layout">Mine</button><button type="button" data-lay="save" class="sv" title="Save the current layers as Mine">Save as Mine</button><button type="button" data-lay="wipe" class="sv" title="Remove your lines, trend lines, Fibonacci and position plans on this market">Clear drawings</button></div>
-          <div class="ms-tog ms-tog-g">
-            <div class="tog-g"><div class="tog-h">Meridian markup</div>
-            <label><input type="checkbox" id="ms-show-bo" data-show="bo" checked><i style="background:#f23645;height:2px"></i>BO lines</label>
-            <label><input type="checkbox" id="ms-show-ibos" data-show="ibos" checked><i style="border-top:1px dotted #089981;height:0;border-radius:0"></i>Internal breaks (iBO)</label>
-            <label><input type="checkbox" id="ms-show-hist" data-show="hist" checked><i style="border-top:1px dashed #f23645;height:0;border-radius:0"></i>Earlier breaks (BOS / ChoCh)</label>
-            <label><input type="checkbox" id="ms-show-origin" data-show="origin" checked><i style="background:rgba(242,54,69,.35);border:1px solid #b22833"></i>Origin</label>
-            <label><input type="checkbox" id="ms-show-cf" data-show="cf" checked><i style="background:rgba(242,54,69,.5)"></i>CF</label>
-            <label><input type="checkbox" id="ms-show-vr" data-show="vr" checked><i style="background:rgba(255,152,0,.4);border:1px solid #e08600"></i>VR</label>
-            <label><input type="checkbox" id="ms-show-htf" data-show="htf" checked><i style="border:1.5px dashed #2962ff"></i>HTF Origin</label>
-            <label><input type="checkbox" id="ms-show-cycle" data-show="cycle" checked><i style="background:#a64dc9;height:2px"></i>Market cycle</label>
-            <label><input type="checkbox" id="ms-show-zones" data-show="zones" checked><i style="background:rgba(41,98,255,.28);border:1px dashed #2962ff"></i>Fresh entry zones (OB after BO / iBO)</label>
-            <label><input type="checkbox" id="ms-show-mosha" data-show="mosha" checked><i style="background:#ff9800;height:2px"></i>Mosha storyline (BO, VR, CF, expected move)</label>
-            <label><input type="checkbox" id="ms-show-detail" data-show="detail"><i style="background:var(--ink-faint);height:6px"></i>Detailed labels</label></div>
-            <div class="tog-g"><div class="tog-h">Council</div>
-            <label><input type="checkbox" id="ms-show-ct" checked><i style="background:#2962ff;height:2px"></i>Trades + history</label>
-            <label><input type="checkbox" id="ms-show-next" data-show="next" checked><i style="background:#2962ff;height:2px"></i>Next setup</label>
-            <label><input type="checkbox" id="ms-show-plan" data-show="plan" checked><i style="background:#089981;height:2px"></i>Selected trade</label>
-            <label><input type="checkbox" id="ms-show-replica" data-show="replica" checked><i style="background:#7b61ff;height:2px"></i><span class="adm">Replica M5</span><span class="pubonly">Signals M5</span></label></div>
-            <div class="tog-g"><div class="tog-h">Levels and time</div>
-            <label><input type="checkbox" id="ms-show-kl" checked><i style="border-top:1.5px dotted #9aa4b2;height:0"></i>Key levels</label>
-            <label><input type="checkbox" id="ms-show-piv"><i style="border-top:1.5px dashed #9c27b0;height:0"></i>Daily pivots</label>
-            <label><input type="checkbox" id="ms-show-vwap"><i style="background:#00bcd4;height:2px"></i>VWAP (intraday)</label>
-            <label><input type="checkbox" id="ms-show-ema"><i style="background:linear-gradient(90deg,#2962ff 33%,#e0a526 33% 66%,#9c27b0 66%);height:2px"></i>EMAs 21/50/200</label>
-            <label><input type="checkbox" id="ms-show-sess" data-show="sess" checked><i style="border-left:1.5px dashed #2962ff;width:2px;height:12px;border-radius:0"></i>Session lines</label>
-            <label><input type="checkbox" id="ms-show-shade" checked><i style="background:linear-gradient(90deg,rgba(38,166,154,.4) 33%,rgba(41,98,255,.4) 33% 66%,rgba(156,39,176,.4) 66%)"></i>Session shading</label>
-            <label><input type="checkbox" id="ms-show-news" data-show="news" checked><i style="border-left:1.5px dotted #f0a500;width:2px;height:12px;border-radius:0"></i>News</label></div>
-            <div class="tog-g"><div class="tog-h">Chart</div>
-            <label><input type="checkbox" id="ms-show-vol" checked><i style="background:linear-gradient(90deg,rgba(8,153,129,.5) 50%,rgba(242,54,69,.5) 50%)"></i>Volume</label>
-            <label><input type="checkbox" id="ms-show-ha"><i style="background:linear-gradient(90deg,rgba(8,153,129,.8) 33%,rgba(8,153,129,.45) 33% 66%,rgba(242,54,69,.8) 66%)"></i>Heikin Ashi</label>
-            <label><input type="checkbox" id="ms-show-log"><i style="background:none;border-bottom:2px solid #8a94a8;border-radius:0 0 0 10px;height:8px"></i>Log scale</label>
-            <label class="cmp-row">Chart type <select id="ms-cs" aria-label="Chart type: candles, a line of closing prices, or both"><option value="candles">Candles</option><option value="line">Line (closes)</option><option value="both">Candles + line</option><option value="range">Line + ranges</option></select></label>
-            <label class="cmp-row">Compare with <select id="ms-cmp" aria-label="Compare with another market"><option value="">none</option></select></label></div>
-          </div>
-          <div class="menu-h">Display</div>
-          <div class="menu-row">
-            <button type="button" class="ms-tbtn" id="ms-theme">Light charts</button>
-            <button type="button" class="ms-tbtn" id="ms-fit">Reset view</button><button type="button" class="ms-tbtn" id="ms-motion" aria-pressed="true">Motion: on</button>
-            <label class="ms-tbtn own" for="ms-csv">Load CSV</label>
-            <input type="file" id="ms-csv" accept=".csv,text/csv" hidden>
-          </div>
-          <span class="ms-err" id="ms-csv-err" role="status"></span>
-          <details class="own tg-more"><summary class="menu-h own">Telegram alerts</summary>
-          <div class="ms-tg own">
-            <label for="ms-tg-token">Bot token</label><input id="ms-tg-token" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AA…">
-            <label for="ms-tg-chat">Chat ID</label><input id="ms-tg-chat" autocomplete="off" inputmode="numeric" placeholder="123456789">
-          </div>
-          <div class="menu-row own"><button type="button" class="ms-tbtn" id="ms-tg-test">Send test</button><span class="ms-err" id="ms-tg-msg" role="status"></span></div>
-          <p class="ms-note own" style="margin:0">In Telegram, message <b>@BotFather</b>, send /newbot and paste the token here. Send your new bot any message, then get your chat ID from <b>@userinfobot</b>. Both stay in this browser only. Alerts go out while this page is open and Alerts are on.</p>
-          </details>
-        </div>
-      </details>
+      <button type="button" class="ms-tbtn ms-theme-q" id="ms-theme-q" data-theme-set title="Switch to the light theme">Light theme</button>
+      
       <button type="button" class="nt-bell" id="nt-bell" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="nt-n" id="nt-n" hidden></b></button>
       <details class="me" id="ms-me">
         <summary aria-label="Account"><span class="me-hi"><small id="ms-me-greet">Hello</small><b id="ms-me-name">Guest</b></span><span class="me-av" id="ms-me-av" aria-hidden="true"></span></summary>
@@ -10936,11 +10879,11 @@ function msNextSetup(bars, A) {
       try { [GV.series, TV.series].forEach((s2) => { if (s2) s2.applyOptions(K); }); } catch (e) { /* trade viewers not set up yet */ } }
     if (typeof drawHLines === 'function') setTimeout(drawHLines, 0);
     if (window.msSplitTheme) window.msSplitTheme();
-    $('ms-theme').textContent = `Theme: ${{ dark: 'Dark', light: 'Light', midnight: 'Midnight', pro: 'Pro' }[G.theme] || 'Dark'}`; $('ms-theme').title = 'Switch theme: Dark, Light, Midnight, Pro';
+    if ($('ms-theme')) { $('ms-theme').textContent = `Theme: ${{ dark: 'Dark', light: 'Light', midnight: 'Midnight', pro: 'Pro' }[G.theme] || 'Dark'}`; $('ms-theme').title = 'Switch theme: Dark, Light, Midnight, Pro'; }
   }
   function applyAlertsBtn() {
-    const b = $('ms-alerts'); b.textContent = G.alerts ? 'Alerts on' : 'Alerts off'; b.title = G.alerts ? 'Price alerts on' : 'Price alerts off'; b.setAttribute('aria-pressed', String(G.alerts));
-    b.classList.toggle('is-on', !!G.alerts);
+    const b = $('ms-alerts'); if (b) { b.textContent = G.alerts ? 'Alerts on' : 'Alerts off'; b.title = G.alerts ? 'Price alerts on' : 'Price alerts off'; b.setAttribute('aria-pressed', String(G.alerts)); }
+    if (b) b.classList.toggle('is-on', !!G.alerts);
   }
   try {
     const pr = JSON.parse(localStorage.getItem('msPrefs') || '{}');
@@ -10957,11 +10900,11 @@ function msNextSetup(bars, A) {
   root.querySelectorAll('[data-show]').forEach((cb) => cb.addEventListener('change', () => {
     G.show[cb.dataset.show] = cb.checked; savePrefs(); Object.values(panes).forEach((p) => p.A && p.draw()); if (window.msSplitMarkup) window.msSplitMarkup();
   }));
-  $('ms-theme').addEventListener('click', () => { const order = ['dark', 'light', 'midnight', 'pro']; G.theme = order[(order.indexOf(G.theme) + 1) % order.length]; applyTheme(); savePrefs(); });
+  $('ms-theme')?.addEventListener('click', () => { const order = ['dark', 'light', 'midnight', 'pro']; G.theme = order[(order.indexOf(G.theme) + 1) % order.length]; applyTheme(); savePrefs(); });
   // shell (7 Nov): the header's light / dark switch and the account menu set a theme directly; save = false keeps following the device
   window.msSetTheme = (t, save) => { if (!THEMES[t]) return; G.theme = t; applyTheme(); if (save !== false) { delete document.documentElement.dataset.themeAuto; savePrefs(); } };
   $('ms-risk').addEventListener('input', () => { const v = +$('ms-risk').value; if (v > 0) { G.risk = v; savePrefs(); topDown(); } });
-  $('ms-alerts').addEventListener('click', async () => {
+  $('ms-alerts')?.addEventListener('click', async () => {
     G.alerts = !G.alerts; applyAlertsBtn(); savePrefs();
     if (G.alerts) {
       try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch (e) {}
@@ -10969,7 +10912,7 @@ function msNextSetup(bars, A) {
       notify('Alerts on', denied ? 'Desktop notifications are blocked in this browser, so alerts show here with a sound.' : 'You will get a notification and a sound when a step completes.');
     }
   });
-  $('ms-fit').addEventListener('click', () => Object.values(panes).forEach((p) => p.fit()));
+  $('ms-fit')?.addEventListener('click', () => Object.values(panes).forEach((p) => p.fit()));
   const picker = document.getElementById('ms-inst');
   if (picker) {
     const groups = {};
@@ -11535,7 +11478,7 @@ function msNextSetup(bars, A) {
     if (on) { card.classList.add('full'); b.textContent = 'Collapse'; b.setAttribute('aria-pressed', 'true'); card.scrollIntoView({ block: 'nearest' }); }
     setTimeout(() => panes[b.dataset.expand].fit(), 60);
   }));
-  $('ms-csv').addEventListener('change', (ev) => {
+  $('ms-csv')?.addEventListener('change', (ev) => {
     const f = ev.target.files[0]; if (!f) return;
     const rd = new FileReader();
     rd.onload = () => {
