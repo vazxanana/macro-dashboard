@@ -97,3 +97,28 @@ html:root body.lab #out .validation-stat b{letter-spacing:-.03em}
 html:root body.lab #toolWorkArea > details > summary:focus-visible{outline:2px solid var(--au-primary)}
 @media(min-width:1450px){html:root body.lab #athosGrid{grid-template-columns:320px minmax(0,1fr)}html:root body.lab #priceDesk{min-height:340px}}
 @media(max-width:480px){html:root body.lab #priceDesk .st-g{grid-template-columns:minmax(0,1fr)}html:root body.lab .workspace-mode{margin-left:0}html:root body.lab .context-info .context-chip{padding-left:7px}}
+
+/* Compact, theme-aware shared AI allowance battery; open for exact budget and reset details. */
+html:root body.lab .ai-allowance{position:relative;margin-left:auto;min-width:0;letter-spacing:0}
+html:root body.lab .ai-allowance+.workspace-mode{margin-left:0}
+html:root body.lab .ai-allowance>summary{display:flex;align-items:center;gap:9px;list-style:none;cursor:pointer;padding:7px 10px;border:1px solid var(--au-line-strong);border-radius:8px;background:var(--au-surface);color:var(--au-ink);font:500 12px var(--sans)}
+html:root body.lab .ai-allowance>summary::-webkit-details-marker{display:none}
+html:root body.lab .ai-allowance>summary:hover{border-color:var(--au-primary)}
+html:root body.lab .ai-allowance>summary:focus-visible{outline:2px solid var(--au-primary);outline-offset:2px}
+html:root body.lab .ai-battery{position:relative;display:block;width:26px;height:12px;padding:2px;box-sizing:border-box;border:1px solid var(--au-ink-2);border-radius:3px;color:var(--au-gain);flex:none}
+html:root body.lab .ai-battery::after{content:"";position:absolute;width:2px;height:6px;right:-4px;top:2px;background:var(--au-ink-2);border-radius:0 1px 1px 0}
+html:root body.lab .ai-battery i{display:block;width:0;height:100%;border-radius:1px;background:currentColor;transition:width .2s ease}
+html:root body.lab .ai-allowance[data-state="low"] .ai-battery{color:var(--au-loss)}
+html:root body.lab .ai-allowance[data-state="medium"] .ai-battery{color:var(--au-warn)}
+html:root body.lab .ai-allowance-text{display:grid;gap:3px}
+html:root body.lab .ai-allowance-text b{font:650 12px var(--sans);white-space:nowrap}
+html:root body.lab .ai-allowance-text small{font:500 10px var(--lab-mono);color:var(--au-ink-2);white-space:nowrap}
+html:root body.lab .ai-allowance-pop{position:absolute;z-index:15;right:0;top:calc(100% + 8px);width:min(320px,calc(100vw - 36px));box-sizing:border-box;padding:16px;border:1px solid var(--au-line-strong);border-radius:12px;background:var(--au-surface);box-shadow:0 12px 32px rgba(0,0,0,.18);font:500 13px var(--sans)}
+html:root body.lab .ai-allowance-pop>strong{font:650 14px var(--sans)}
+html:root body.lab .ai-allowance-pop dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:11px 8px;margin:14px 0}
+html:root body.lab .ai-allowance-pop dt{font:500 11.5px var(--sans);color:var(--au-ink-2)}
+html:root body.lab .ai-allowance-pop dd{margin:0;font:600 11.5px var(--lab-mono);text-align:right;color:var(--au-ink)}
+html:root body.lab .ai-allowance-pop .meta{font-size:11.5px;line-height:1.5}
+html:root body.lab .ai-allowance-pop .btn{min-height:34px}
+@media(max-width:600px){html:root body.lab .ai-allowance{margin-left:0}html:root body.lab .ai-allowance>summary{min-height:40px}html:root body.lab .ai-allowance-pop{right:auto;left:0}}
+@media(prefers-reduced-motion:reduce){html:root body.lab .ai-battery i{transition:none}}
