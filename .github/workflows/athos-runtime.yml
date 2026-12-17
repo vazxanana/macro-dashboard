@@ -39,7 +39,7 @@ jobs:
       - run: node scripts/tester-real-runtime.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
-      - name: Experimental opaque-origin worker boundary
+      - name: Experimental separate-origin worker boundary
         run: node scripts/athos-opaque-runtime.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
