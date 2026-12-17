@@ -691,7 +691,7 @@
     el.title = 'The high minus the low of today against the average of the complete days before it. A description of how far the market has moved, not a forecast.';
   }
   // ---- stat cards above the chart (dashboard look): price, the day's range, a normal day, the previous close ----
-  // 17 Dec 2026 (owner: "remove that 4 cards"): the four cards are no longer drawn; the section stays empty and hidden (:empty)
+  // owner, Dec 2026 ("remove that 4 cards"): the four cards are no longer drawn; the section stays empty and hidden (:empty)
   const KPI_ON = false;
   function kpi() {
     const el = $('#cp-kpi'); if (!KPI_ON || !el || PHONE.matches) return; const c = act(); if (!c) return; const B = shown(c), lb = B[B.length - 1], k = S.cells[c.i].k, m = mk(c), dec = m.dec, pv = PREV[k], d = DAYS[k] && DAYS[k].v;
