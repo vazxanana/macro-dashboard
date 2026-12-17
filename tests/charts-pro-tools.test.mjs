@@ -33,9 +33,13 @@ test('members\' scripts: kept with their id, the Desk store and interpreter, no 
   const C = proCore().CPC;
   assert.equal(JSON.stringify(C.cleanInd([{ t: 'custom', sid: 'stest1', p: {} }, { t: 'custom', p: {} }, { t: 'customosc', sid: '<x>', p: {} }]).map((x) => x.sid)), '["stest1"]');
   const src = rd('assets/cp-scripts.js');
-  assert.doesNotMatch(src, /fetch\(|XMLHttpRequest|\beval\(|new Function/, 'no network, no eval');
+  // Account save is the sole intentionally networked action, not interpreter execution.
+  const explicitSave = /fetch\('\/api\/tester',\{method:'POST',credentials:'same-origin',headers:\{'Content-Type':'application\/json'\},body:JSON\.stringify\(\{action:'pineSave',name,source:code\}\)\}\)/g;
+  assert.equal((src.match(explicitSave)||[]).length,1,'one explicit account save endpoint');
+  assert.doesNotMatch(src.replace(explicitSave,''), /fetch\(|XMLHttpRequest|\beval\(|new Function/, 'no other network, no eval');
+  assert.match(src,/if\(!confirm\('Save a new private account script named '/,'explicit save confirmation');
   assert.match(src, /'ms-scripts-' \+ who/, 'the Desk\'s own store');
-  const store = {}, ctx = { localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } }, setTimeout };
+  const store = {}, ctx = { localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } }, setTimeout, fetch: () => { throw Error('indicator evaluation must not make network requests'); } };
   ctx.window = ctx; vm.createContext(ctx); vm.runInContext(rd('assets/ms-script.js'), ctx); vm.runInContext(src, ctx);
   store['ms-scripts-owner'] = JSON.stringify([{ id: 'stest1', name: 'Two EMAs', lang: 'pine', code: '//@version=5\nindicator("Two EMAs", overlay=true)\nplot(ta.ema(close, 9))\nhline(100)', osc: false, at: 1 }]);
   ctx.CPS.setWho('owner'); const out = ctx.CPS.calc(bars(), 'stest1');

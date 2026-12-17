@@ -85,7 +85,7 @@ async function handle(req, res, d = {}) {
       });
     }
     // ---- everything else: the signed-in account's own passkeys ----
-    const acct = await S.fromRequest(req, env, deps); if (!acct) return res.status(401).json({ error: 'sign in first' });
+    const acct = await S.fromRequest(req, env, deps, { now }); if (!acct) return res.status(401).json({ error: 'sign in first' });
     const u = acct.u;
     if (op === 'list') { const db = norm(await store.get()); return res.status(200).json({ passkeys: listOf(db, u), max: MAX, rpId: rp }); }
     if (op === 'reg-options') {
