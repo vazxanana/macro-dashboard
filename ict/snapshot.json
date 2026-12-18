@@ -1,87 +1,105 @@
 {
- "at": "2026-12-18T04:48:09.476Z",
+ "at": "2026-12-18T05:24:09.331Z",
  "markets": {
   "nq": {
    "label": "Nasdaq 100",
    "short": "NQ",
    "src": "cnbc @ND.1",
-   "price": 27422,
-   "at": 1797569100,
+   "price": 27412.25,
+   "at": 1797571200,
    "lastSignal": {
     "side": "buy",
     "at": 1797390000,
     "entry": 26122,
     "grade": "A-"
    },
-   "pdh": 26646.25,
-   "pdl": 25811.5,
+   "pdh": 27668,
+   "pdl": 27371,
    "open": 0,
    "d1Roll": {
     "day": "2026-12-14",
-    "spread": 303.581
+    "spread": 303.382
    }
   },
   "es": {
    "label": "S&P 500",
    "short": "ES",
    "src": "cnbc @SP.1",
-   "price": 7230.5,
-   "at": 1797569100,
+   "price": 7230.75,
+   "at": 1797571200,
    "lastSignal": {
     "side": "sell",
     "at": 1797433200,
     "entry": 6964,
     "grade": "B"
    },
-   "pdh": 7058.5,
-   "pdl": 6922.25,
+   "pdh": 7260.75,
+   "pdl": 7218.5,
    "open": 0,
    "d1Roll": {
     "day": "2026-12-14",
-    "spread": 68.1
+    "spread": 68.08
+   }
+  },
+  "ym": {
+   "label": "Dow Jones",
+   "short": "YM",
+   "src": "cnbc @DJ.1",
+   "price": 49339,
+   "at": 1797571200,
+   "lastSignal": {
+    "side": "sell",
+    "at": 1797552000,
+    "entry": 49337,
+    "grade": "A-"
+   },
+   "pdh": 49412,
+   "pdl": 49224,
+   "open": 0,
+   "d1Roll": {
+    "day": "2026-12-14",
+    "spread": 422.93
    }
   },
   "rty": {
    "label": "Russell 2000",
    "short": "RTY",
    "src": "cnbc @TFS.1",
-   "price": 2683,
-   "at": 1797569100,
+   "price": 2683.7,
+   "at": 1797571200,
    "lastSignal": {
     "side": "sell",
     "at": 1797483600,
     "entry": 2630.7,
     "grade": "A+"
    },
-   "pdh": 2634.4,
-   "pdl": 2594.5,
+   "pdh": 2689.2,
+   "pdl": 2679.4,
    "open": 1,
    "d1Roll": {
     "day": "2026-12-14",
-    "spread": 22.4986
+    "spread": 22.4949
    }
   },
   "gc": {
    "label": "Gold",
    "short": "GC",
    "src": "cnbc @GC.1",
-   "price": 3689.8,
-   "at": 1797569100,
+   "price": 3695.9,
+   "at": 1797571200,
    "lastSignal": {
     "side": "buy",
     "at": 1797451200,
     "entry": 3666.2,
     "grade": "B+"
    },
-   "pdh": 3727.2,
-   "pdl": 3632.7,
+   "pdh": 3734.6,
+   "pdl": 3694.8,
    "open": 0,
    "d1Roll": null
   }
  },
- "errors": {
-  "ym": "Yahoo YM=F 60m unreachable"
- },
+ "errors": {},
  "model": {
   "piv": 3,
   "look": 96,
