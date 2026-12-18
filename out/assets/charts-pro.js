@@ -912,7 +912,7 @@
         <section class="st-card flat">${chart}<p class="meta">${last.name ? esc(last.name) + ' · ' : ''}${last.n} candles, ${day(last.t0)} to ${day(last.t1)} UTC · a commission of ${last.spec.costPct}% and slippage of ${last.spec.slipPct}% of the stop on each fill${last.skipped ? ` · ${last.skipped} entr${last.skipped === 1 ? 'y' : 'ies'} skipped: no stop could be set` : ''}</p></section>
         <section class="st-card"><h4 class="gh first">Does it hold on candles it never saw?</h4><div class="cmpb">${bar('Earlier part', i)}${bar('Last ' + last.spec.oos + '% (unseen)', o)}</div><p class="meta">The average a trade on the earlier candles against the newest ones, which nothing was fitted to. A rule that is only good on the first is fitted to the past.</p></section>
         ${tries > 1 ? `<p class="warn">You have tried ${tries} rule settings on this chart. Try enough and one will look good by luck: a t of 2 turns up by chance about one time in twenty.</p>` : ''}
-        <div class="acts3"><label class="ck"><input type="checkbox" data-show${show ? ' checked' : ''}> Trades on the chart</label>${UI.mode === 'script' || nb ? '' : '<button type="button" class="go2" data-nb>Check nearby settings</button>'}<button type="button" class="go2" data-csv>Download the trades (CSV)</button></div>
+        <div class="acts3"><label class="ck"><input type="checkbox" data-show${show ? ' checked' : ''}> Trades on the chart</label>${UI.mode === 'script' || nb ? '' : '<button type="button" class="go2" data-nb>Check nearby settings</button>'}<button type="button" class="go2" data-csv>Download the trades (CSV)</button>${last.receipt ? '<button type="button" class="go2" data-receipt>Download run receipt (JSON)</button>' : ''}</div>
         <details class="sec"><summary>More numbers</summary><table class="st cmp"><thead><tr><th>Part of the candles</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>t</th></tr></thead><tbody>${row('All', a)}${row('Earlier part', i)}${row('Last ' + last.spec.oos + '% (unseen)', o)}</tbody></table>
           <table class="st cmp side"><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>${srow('Buys', d.sides.long)}${srow('Sells', d.sides.short)}${srow('All', d.sides.all)}</tbody></table>
           <table class="st det"><tbody><tr><th scope="row">A win / a loss</th><td>${sgn(d.avgWin)} R</td><td>${sgn(d.avgLoss)} R</td></tr>
@@ -966,6 +966,17 @@
       if (sgb) { const nm = sgb.dataset.seg, v = sgb.dataset.v;
         if (nm === 'side') { sp.side = v; const h = pop.querySelector('input[data-f="side"]'); if (h) h.value = v; pop.querySelectorAll('[data-seg="side"]').forEach((b) => b.setAttribute('aria-checked', String(b === sgb))); return; }
         UI[nm] = nm === 'hist' ? +v : v; if (nm === 'mode') { if (v === 'sig') sp.rule = 'signals'; else if (sp.rule === 'signals') { sp.rule = 'cross'; sp.p = ST.defaults('cross'); } last = null; } const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; }
+      const receiptButton = e.target.closest('[data-receipt]'), receipt = last?.receipt;
+      if (receiptButton && receipt) {
+        receiptButton.disabled = true;
+        try {
+          const value = await receipt;
+          if (!value) { note('Run receipt unavailable. Run the test again.'); return; }
+          if (last?.receipt !== receipt || pop.hidden || !receiptButton.isConnected) return;
+          saveFile(JSON.stringify(value, null, 2) + '\n', 'charts-pro-run-receipt.json', 'application/json');
+        } finally { receiptButton.disabled = false; }
+        return;
+      }
       const nbb = e.target.closest('[data-nb]'), csv = e.target.closest('[data-csv]'); if (csv && last && last.trades) { const q = (v) => String(v), rows = ['side,entry time (UTC),entry,stop,target,exit time (UTC),exit,how it ended,gross R,R after costs and slippage,how the rule read the chart'].concat(last.trades.map((t) => [t.dir > 0 ? 'buy' : 'sell', day(t.t0), t.entry, t.stop == null ? '' : t.stop, t.target == null ? '' : t.target, day(t.t1), t.exit, t.why, (t.gross || 0).toFixed(3), t.R.toFixed(3), '"' + String(t.read || '').replace(/"/g, '""') + '"'].map(q).join(','))); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' })); a.download = 'strategy-test-trades.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return; }
       if (nbb && last && !last.error) { const c = act(), B = shown(c), keep = pop.scrollTop; try { last.nb = ST.neighbours(B, Object.assign({}, STRAT, UI.mode === 'sig' ? { rule: 'signals' } : {}), last.sigs); last.nb.rows.forEach((r) => TRIES.add(last.key + 'nb|' + r.label)); } catch (er) { last.nb = { rows: [], good: 0, of: 0 }; } paint(); pop.scrollTop = keep; return; }
       const tr = e.target.closest('[data-tr]'); if (tr) { focusTrade(+tr.dataset.tr); pop.querySelectorAll('[data-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b === tr))); return; } if (e.target.closest('[data-sw]') || e.target.closest('[data-se]')) { if (!window.CPS) return; const ed = e.target.closest('[data-se]'), sg = (ed || e.target.closest('[data-sw]')).dataset[ed ? 'se' : 'sw'] === 'sig'; closePop(); window.CPS.edit(ed ? (sg ? UI.sig : UI.script) : null, shown(act()), (rec) => { if (sg) { UI.mode = 'sig'; UI.sig = rec.id; sp.rule = 'signals'; } else if (isStrat(rec)) { UI.mode = 'script'; UI.script = rec.id; } openStrat(anchor); }, tfOf(act()).sec); return; } if (!e.target.closest('[data-run]')) return; await runHistorical(); };
@@ -975,7 +986,10 @@
       try {
         const modeAtStart = UI.mode, c = act(), runMarket = S.cells[c.i].k, runFrame = S.cells[c.i].tf; STRAT = Object.assign(sp, ST.cleanSpec(read())); let r, sid = ''; const go = pop.querySelector('[data-run]'); if (+UI.hist > shown(c).length) { if (go) { go.disabled = true; go.textContent = 'Loading more history…'; } await loadHistory(c, +UI.hist); if (go) { go.disabled = false; } } if (S.act !== c.i || S.cells[c.i].k !== runMarket || S.cells[c.i].tf !== runFrame || UI.mode !== modeAtStart ||
           pop.hidden || !pop.classList.contains('strat') || pop.chartBacktest !== runHistorical) return null;
-      let B = shown(c); const wasReplay = !!c.replay;
+      let B = shown(c), lowerForReceipt = null; const wasReplay = !!c.replay, runTime = new Date();
+      const evidence = { runAtUtc: runTime.toISOString(), market: runMarket, interval: runFrame,
+        frameSeconds: tfOf(c).sec, feed: C.CRYPTO.has(runMarket) ? 'Kraken via AureumDesk' : 'AureumDesk chart candle service',
+        replay: wasReplay, mode: modeAtStart };
       if (UI.mode === 'script') { let sc = window.CPS && window.CPS.get(UI.script); const shared=sharedSelection(); if(shared)sc=shared; if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
         try {
           const base=tfOf(c).sec, selected=pop.querySelector('[data-u="magnifier"]')?.value||'', scriptId=UI.script;
@@ -985,22 +999,26 @@
             UI.mode===modeAtStart&&UI.script===scriptId&&effectiveSource()===sc.code&&pinePointValues[key]===point&&JSON.stringify(STRAT)===setup&&
             !pop.hidden&&pop.classList.contains('strat')&&pop.chartBacktest===runHistorical&&(pop.querySelector('[data-u="magnifier"]')?.value||'')===selected;
           const options={atrN:14,stopK:STRAT.stopK,maxBars:STRAT.maxBars,mintick:Math.pow(10,-mk(c).dec),pointValue:point};
+          Object.assign(evidence, {language: sc.lang, minTick: options.mintick, pointValue: point});
           if(selected){
             if(!frame||sc.lang!=='pine')throw Error('Choose a supported lower timeframe for this Pine strategy.');
             B=B.filter(row=>row.time+base<=Math.floor(Date.now()/1000));
             if(go){go.disabled=true;go.textContent='Loading Bar Magnifier candles…';}
             const magnifierBars=await chartMagnifier(runMarket,frame,base,B,current).catch(e=>{if(current())throw e;return null;});if(!current()||!magnifierBars)return null;
             Object.assign(options,{magnifierSec:frame.sec,magnifierBars,executionModel:'tradingview-ohlc'});
+            evidence.lowerInterval = selected; lowerForReceipt = magnifierBars;
           }
           const data=C.runChartStrategy(window.MS_SCRIPT,window.AstraeaHTF,sc,B,base,options);
           if(selected&&!data.notes?.some(note=>note.startsWith('Historical lower-candle broker replay')))throw Error('This Pine strategy disables Bar Magnifier. Set use_bar_magnifier=true or remove the false declaration.');
           r=ST.fromScript(B,STRAT,data);r.name=sc.name; if(selected){r.name+=' · Bar Magnifier '+selected;sid+='magnifier:'+selected+'|';}
         } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
-        const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
+        evidence.language = sc.lang; const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
         try { if (sc.lang === 'python') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const go2 = pop.querySelector('[data-run]'); if (go2) go2.textContent = 'Running your Python…'; const sg2 = await window.CPPY.run(sc.code, B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg2); r.sigs = sg2; r.name = sc.name; } else {
           const res = C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, tfOf(c).sec, over ? { inputs: over } : undefined), sg = ST.signalsOf(B, res.plots); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); if (!q) { last = { error: 'Pick a saved strategy, or save one on the tester page first.' }; paint(); return; } sid = 'saved:' + q.id + ':' + q.at + '|';
-        try { const sp0 = q.spec || {}; if (sp0.rule === 'py') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const sg3 = await window.CPPY.run(sp0.py || '', B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, sp0, { rule: 'signals' }), sg3); r.sigs = sg3; } else r = ST.run(B, sp0); r.name = q.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
+        try { const sp0 = q.spec || {}; if (sp0.rule === 'py') { evidence.language = 'python'; if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const sg3 = await window.CPPY.run(sp0.py || '', B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, sp0, { rule: 'signals' }), sg3); r.sigs = sg3; } else r = ST.run(B, sp0); r.name = q.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
       if (!r.error) { r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.key = runMarket + '|' + runFrame + '|'; TRIES.add(r.key + sid + JSON.stringify(STRAT));
+        evidence.openCandleMayBeIncluded = (r.t1 + evidence.frameSeconds) * 1000 > runTime.getTime();
+        r.receipt = C.runReceipt(r, B, evidence, lowerForReceipt).catch(() => null);
         if (S.cells[c.i].k === runMarket && S.cells[c.i].tf === runFrame && wasReplay === !!c.replay) {
           COMPANION_CHART_RESULTS.set(c.i, {market:runMarket,frame:runFrame,replay:wasReplay,n:r.n,t0:r.t0,t1:r.t1,
             trades:r.trades.length,winRate:r.stats?.winRate,total:r.stats?.total,outTrades:r.outSample?.n,outMean:r.outSample?.mean});

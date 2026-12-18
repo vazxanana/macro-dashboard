@@ -353,7 +353,48 @@
     const ready = htf.prepare(script.code, bars, engine, baseSec);
     return engine.run('pine', ready.source, ready.bars, {...options, baseSec, externalSeries: ready.externalSeries});
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy };
+  // Local research receipt. Never include source, names, order ledger, or prices.
+  async function runReceipt(result, candles, context, lowerCandles) {
+    const n = value => Number.isFinite(value) ? value : null;
+    const iso = time => Number.isFinite(time) ? new Date(time * 1000).toISOString() : null;
+    const stats = sample => ({ ratedTrades: n(sample?.n), winRateFraction: n(sample?.winRate),
+      averageR: n(sample?.mean), totalR: n(sample?.total), worstDrawdownR: n(sample?.maxDD) });
+    async function coverage(rows) {
+      if (!Array.isArray(rows) || !rows.length) return null;
+      const snapshot = { count: rows.length, firstOpenUtc: iso(rows[0].time),
+        lastOpenUtc: iso(rows[rows.length - 1].time), sha256: null };
+      if (globalThis.crypto?.subtle) try {
+        const input = JSON.stringify(rows.map(b => [b.time,b.open,b.high,b.low,b.close,n(b.volume)]));
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+        snapshot.sha256 = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+      } catch { /* an unavailable fingerprint must not break reporting */ }
+      return snapshot;
+    }
+    const settings = {};
+    for (const key of ['atrN','stopK','targetR','maxBars','costPct','slipPct','spreadPts','leverage','entryK','entryWait',
+      'trailK','beR','partialR','partialPct','swapLong','swapShort','stopOutPct','oos','riskPct','startBal','trendSec','baseSec']) {
+      if (Number.isFinite(result.spec?.[key])) settings[key] = result.spec[key];
+    }
+    for (const key of ['rule','side','entryType','targetMode']) {
+      const value = result.spec?.[key]; if (typeof value === 'string' && /^[a-z0-9-]+$/.test(value)) settings[key] = value;
+    }
+    settings.parameters = Object.fromEntries(Object.entries(result.spec?.p || {}).filter(([k,v])=>/^[a-z0-9_]+$/i.test(k)&&Number.isFinite(v)));
+    const account = result.account ? { startBalance: n(result.account.startBal), returnFraction: n(result.account.ret),
+      worstDrawdownFraction: n(result.account.maxDD), assumedRiskPct: n(result.account.riskPct) } : null;
+    const receipt = { format: 'aureumdesk.charts-pro.receipt', version: 1, simulated: true, runAtUtc: context.runAtUtc,
+      chart: { market: context.market, interval: context.interval, seconds: n(context.frameSeconds),
+        feed: context.feed, replay: context.replay, openCandleMayBeIncluded: context.openCandleMayBeIncluded },
+      execution: { mode: context.mode, language: context.language || null, magnifierInterval: context.lowerInterval || null,
+        scriptFirst: result.scriptFirst === true, minimumTick: n(context.minTick), pointValue: n(context.pointValue) },
+      settingsScope: 'Chart tester settings; script declarations and inputs are not included.', settings, summary: { executions: n(result.executionCount ?? result.trades?.length),
+        withoutDefinedRisk: result.unratedTrades?.length || 0, skippedEntries: n(result.skipped),
+        all: stats(result.stats), earlier: stats(result.inSample), holdout: stats(result.outSample), account },
+      limits: ['Historical simulation only, not a forecast or a TradingView parity check.',
+        'Fingerprints identify ordered chart input candles, not feed equivalence; no source or raw candles are included.'] };
+    [receipt.chartCandles, receipt.magnifierCandles] = await Promise.all([coverage(candles),coverage(lowerCandles)]);
+    return receipt;
+  }
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, runReceipt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

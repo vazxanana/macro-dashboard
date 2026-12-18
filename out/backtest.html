@@ -738,7 +738,7 @@
     @media (prefers-reduced-motion: reduce) { html[data-phone="simple"] .ps-fold > i { transition: none; } }
   }
 </style>
-<script src="/assets/mx-nav.js?v=54bc541544" defer></script>
+<script src="/assets/mx-nav.js?v=cc71039760" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   // the tester is for the owner and the "macro" account only (api/tester.js ALLOWED); mx-nav.js sets window.MX_ME
@@ -1031,7 +1031,7 @@ html:root:root:root body #app .tb .dd { align-self: center; align-items: center;
 html:root:root:root body #app .ib :is(.ic-play, .ic-pause) { line-height: 0; }
 html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root body #app .ib.playing .ic-pause { display: grid; place-items: center; }
 </style>
-<link rel="stylesheet" href="/assets/mx-hdr.css?v=5401b965d3">
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=29f0f6038f">
 <style>
 /* ChronosTrade entry: give one preset the first-action slot and leave the custom setup intact. */
 #app #sess #quick .replay-preset {display:flex;flex:1 0 100%;min-width:0;box-sizing:border-box;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--neutral-ring,#586479);border-radius:11px}
@@ -1196,7 +1196,7 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
     <div id="mc-out"></div></div><button type="button" class="ps-only ps-all" aria-expanded="false" data-more="Show all statistics">Show all statistics</button></section>
   <section class="card tabp" id="tab-cal" hidden><div class="mo"><button class="btn sm" id="cal-prev">‹</button><b id="cal-title"></b><button class="btn sm" id="cal-next">›</button><span class="hint" id="cal-sum"></span></div><div class="cal" id="cal"></div></section>
   <section class="card tabp" id="tab-log" hidden><p class="ps-only ps-hl" id="ps-hl-l"></p><div id="pflog" class="hint"></div><button type="button" class="ps-only ps-all" aria-expanded="false" data-more="Show the day-by-day log">Show the day-by-day log</button></section>
-  <section class="card tabp" id="tab-data" hidden><div class="ctl" style="margin:0"><button class="btn" id="exp-json">Export session (JSON)</button><button class="btn" id="exp-csv">Export trades (CSV)</button><label class="btn" style="display:inline-flex;align-items:center">Import JSON<input type="file" id="imp" accept="application/json" hidden></label><button class="btn" id="del-sess">Delete this session</button></div><p class="note">Sessions are saved in this browser as you go. Export to keep them or move them to another device.</p></section>
+  <section class="card tabp" id="tab-data" hidden><div class="ctl" style="margin:0"><button class="btn" id="exp-json">Export session (JSON)</button><button class="btn" id="exp-csv">Export trades (CSV)</button><button type="button" class="btn" id="exp-candles" aria-describedby="exp-candles-note">Export replayed candles (CSV)</button><label class="btn" style="display:inline-flex;align-items:center">Import JSON<input type="file" id="imp" accept="application/json" hidden></label><button class="btn" id="del-sess">Delete this session</button></div><p class="note">Sessions are saved in this browser as you go. Export to keep them or move them to another device.</p><p class="note" id="exp-candles-note">Candle export includes completed candles through your replay position, including warm-up. It excludes forming and future candles, trades, and notes.</p><p id="exp-candles-msg" class="hint" role="status" aria-live="polite"></p></section>
   <div class="ps-sw" id="ps-sw" role="group" aria-label="Phone view"><span>Phone view</span><span class="ps-sw-b"><button type="button" data-v="simple" aria-pressed="true">Simple</button><button type="button" data-v="full" aria-pressed="false">Full</button></span></div>
 </main>
 <section class="gate card" id="gate" hidden><h1>ChronosTrade</h1><p>Sign in on the desk first, then come back here.</p><p><a href="/#home">Open the desk</a></p></section>
@@ -1207,6 +1207,7 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
 <script src="/assets/ms-dialog.js?v=a6bbabd421"></script>
 <script src="/assets/bt-fx.js?v=992a34f736"></script>
 <script src="/assets/backtest-engine.js?v=32615aadc1"></script>
+<script src="/assets/bt-replay-evidence.js?v=189cf641c0"></script>
 <script src="/assets/bt-review.js?v=217bcd5375"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <script>
@@ -2695,6 +2696,11 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
   $('del-sess').addEventListener('click', async () => { if (!S.id || !(await msConfirm('Its trades, journal and drawings are removed from this browser.', { title: 'Delete this session?', ok: 'Delete', danger: true }))) return; const A = all(); delete A[S.id]; delete SJ[S.id]; try { localStorage.removeItem(SKEY(S.id)); writeAll(); } catch (e) {} $('newsess').click(); });
   const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   $('exp-json').addEventListener('click', () => { if (!S.id) return; const db = crDebExport(); dl(`${sName().replace(/[^a-z0-9]+/gi, '-')}.json`, JSON.stringify({ ...all()[S.id], shots: S.shots || {}, ...(db ? { debrief: db } : {}) }, null, 1), 'application/json'); });
+  $('exp-candles').addEventListener('click', () => { const msg = $('exp-candles-msg'); try {
+    if (!S.bars.length) throw Error('Load a replay first.');
+    const out = window.BT_REPLAY_EVIDENCE.candleCSV({bars:S.bars,index:S.idx,partIndex:S.part?.i ?? null,cursor:mom(),interval:TFS[S.tf],symbol:S.sym,timeframe:S.tf});
+    dl(out.filename,out.text,'text/csv'); msg.textContent = out.count + ' completed candles exported (UTC).';
+  } catch(e) { msg.textContent = e.message; } });
   $('exp-csv').addEventListener('click', () => { const H = ['id', 'side', 'openedAt', 'closedAt', 'entry', 'stop', 'target', 'exit', 'reason', 'units', 'R', 'net', 'mfe', 'mae', 'tags', 'note']; dl('trades.csv', [H.join(',')].concat(S.acct.closed.map((t) => H.map((k) => { let v = t[k]; if (k === 'openedAt' || k === 'closedAt') v = new Date(v * 1000).toISOString(); if (k === 'tags') v = (v || []).join(';'); return /[",\n]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : (v ?? ''); }).join(','))).join('\n'), 'text/csv'); });
   // Security pass (10 Dec 2026): a session file can come from anyone (it is made to be shared), and the page writes a session's
   // id, names, tags and notes into its markup. On the way in: every text loses < > and " (shown as ‹ › ”), the id is a plain
