@@ -206,8 +206,8 @@
     var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, verifyTicks:0, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
     function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
     function exOf(c) { return pineOrders(c)[0] || BR.exits[c.id] || BR.exits['*'] || null; }
-    function effStop(c) { if (c.sl != null) return c.sl; var ex = exOf(c); if (ex) { if (ex.stop != null) return ex.stop; if (ex.loss != null) return c.entry - c.dir * ex.loss * BR.MT; } return c.safe; }
-    function effLimit(c) { if (c.tp != null) return c.tp; var ex = exOf(c); if (ex) { if (ex.limit != null) return ex.limit; if (ex.profit != null) return c.entry + c.dir * ex.profit * BR.MT; } return null; }
+    function effStop(c) { if(c.sl!=null)return c.sl;var ex=exOf(c);return (ex&&levels(c,ex).stop)??c.safe; }
+    function effLimit(c) { if(c.tp!=null)return c.tp;var ex=exOf(c);return ex?levels(c,ex).limit:null; }
     function feeFor(px,qty){if(!BR.fee)return 0;if(BR.feeType==='strategy.commission.cash_per_contract')return BR.fee*qty;if(BR.feeType==='strategy.commission.cash_per_order')return BR.fee;return Math.abs(px*qty*opts.pointValue)*BR.fee/100;}
     function closeAt(px, why, amount, ex, stop, target, noSlip) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
       if(why!=='target'&&!noSlip&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;BR.net+=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
@@ -215,7 +215,18 @@
       c.qty-=qty;if(c.qty<=1e-10){BR.lots=BR.lots.filter(l=>l!==c);BR.cur=null;for(var [id,x] of BR.pineExitOrders){if(x.states)x.states.delete(c.ticket);if((x.from===c.id||x.from==='*')&&!BR.lots.some(l=>x.from===l.id||x.from==='*'))BR.pineExitOrders.delete(id);}}
     }
     function pineOrders(c){return Array.from(BR.pineExitOrders.values()).filter(x=>x.from===c.id||x.from==='*').map(x=>{if(!x.states)x.states=new Map();var state=x.states.get(c.ticket);if(!state){state={ticket:c.ticket,filled:0,active:false,best:null};x.states.set(c.ticket,state);}Object.assign(state,{id:x.id,from:x.from,qty:x.qty,percent:x.percent,profit:x.profit,limit:x.limit,loss:x.loss,stop:x.stop,offset:x.offset,trailPrice:x.trailPrice,trailPoints:x.trailPoints});return state;});}
-    function levels(c,x){return {stop:x.stop!=null?x.stop:x.loss!=null?c.entry-c.dir*x.loss*BR.MT:null,limit:x.limit!=null?x.limit:x.profit!=null?c.entry+c.dir*x.profit*BR.MT:null};}
+    function levels(c,x){
+      // v5 uses absolute prices. In v6 choose the level reached first from
+      // this specific fill (including slippage), independently for each pair.
+      function pair(price,ticks,side){
+        if(ticks==null)return price??null;
+        var relative=c.entry+side*ticks*BR.MT;
+        if(price==null)return relative;
+        return BR.v6&&side*(relative-price)<0?relative:price;
+      }
+      return {stop:pair(x.stop,x.loss,-c.dir),limit:pair(x.limit,x.profit,c.dir),
+        activation:pair(x.trailPrice,x.trailPoints,c.dir)};
+    }
     function reservations(c){var remaining=c.qty,out=[];for(var x of pineOrders(c)){if(x.ticket!==c.ticket){x.ticket=c.ticket;x.filled=0;x.active=false;x.best=null;}var requested=x.qty!=null?x.qty:x.percent!=null?c.initialQty*x.percent/100:Infinity;var amount=Math.min(remaining,Math.max(0,requested-x.filled));if(amount>0){out.push({x,amount});remaining-=amount;}}return out;}
     // Optional documented historical OHLC path, not a reconstruction of live ticks.
     function limitTrigger(px,dir){return px+dir*BR.verifyTicks*BR.MT;}
@@ -228,13 +239,13 @@
         if(!BR.cur||BR.cur.ticket!==c.ticket||q.done)continue;
         var x=q.x,l=levels(c,x),st=l.stop,lim=l.limit,px=null,why='';
         if(x.active&&x.best!=null){var ts=x.best-d*x.offset*BR.MT;st=st==null?ts:d>0?Math.max(st,ts):Math.min(st,ts);}
-        if(phase===0&&!first){if(st!=null&&(d>0?b.open<=st:b.open>=st)){px=b.open;why='stop';}else if(lim!=null&&(d>0?b.open>=limitTrigger(lim,d):b.open<=limitTrigger(lim,d))){px=BR.verifyTicks?lim:b.open;why='target';}}
+        if(phase===0&&(!first||opts.scriptFirst&&!c.pendingIntrabar&&(st===c.entry||lim===c.entry))){if(st!=null&&(d>0?b.open<=st:b.open>=st)){px=b.open;why='stop';}else if(lim!=null&&(d>0?b.open>=limitTrigger(lim,d):b.open<=limitTrigger(lim,d))){px=BR.verifyTicks?lim:b.open;why='target';}}
         if(phase===1&&st!=null&&(d>0?b.low<=st:b.high>=st)){px=st;why='stop';}
         if(phase===2&&lim!=null&&(!first||!c.pendingIntrabar)&&(d>0?b.high>=limitTrigger(lim,d):b.low<=limitTrigger(lim,d))){px=lim;why='target';}
         if(px!=null){q.done=true;x.filled+=q.amount;closeAt(px,why,q.amount,x,st,lim);}
       }
       // A trail ratchets from a completed candle only. Do not assume intrabar ordering.
-      if(BR.cur&&BR.cur.ticket===c.ticket)for(var q of list){var x=q.x;if(q.done||x.offset==null||first&&c.pendingIntrabar)continue;var activation=x.trailPrice!=null?x.trailPrice:c.entry+d*x.trailPoints*BR.MT,extreme=d>0?b.high:b.low;if(!x.active&&(d>0?extreme>=activation:extreme<=activation)){x.active=true;x.best=extreme;}else if(x.active)x.best=d>0?Math.max(x.best,extreme):Math.min(x.best,extreme);}
+      if(BR.cur&&BR.cur.ticket===c.ticket)for(var q of list){var x=q.x;if(q.done||x.offset==null||first&&c.pendingIntrabar)continue;var activation=levels(c,x).activation,extreme=d>0?b.high:b.low;if(!x.active&&(d>0?extreme>=activation:extreme<=activation)){x.active=true;x.best=extreme;}else if(x.active)x.best=d>0?Math.max(x.best,extreme):Math.min(x.best,extreme);}
       if(BR.cur&&BR.cur.ticket===c.ticket&&!opts.scriptFirst&&opts.maxBars>0&&BR.bar-c.i+1>=opts.maxBars)closeAt(b.close,'time');
     }
     function equityAt(px){return BR.cap+BR.net+BR.lots.reduce((n,l)=>n+(px-l.entry)*l.dir*l.qty*(opts.pointValue||1)-(l.entryFee||0)*l.qty/l.initialQty,0);}
@@ -250,8 +261,8 @@
       if(o.limit==null&&BR.slipTicks)px+=o.dir*BR.slipTicks*BR.MT;
       var ratio=marginRatio(o.dir);if(ratio){if(!(px>0))throw fail('Margin simulation requires positive prices');var same=BR.lots.filter(l=>l.dir===o.dir).reduce((n,l)=>n+l.qty,0),quantity=o.qty||BR.qty,required=(same+quantity)*px*opts.pointValue*ratio;if(required+feeFor(px,quantity)>equityAt(px)+1e-8){BR.skipped++;return 0;}}
       var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: !opts.scriptFirst && a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
-      c.fillTime=BR.activeCandle?BR.activeCandle.time:BR.magnifier?B[BR.bar].time+BR.magnifier.base-BR.magnifier.sec:B[BR.bar].time;c.initialQty=c.qty;c.entryFee=feeFor(px,c.qty);var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst&&st==null)st=null;else { BR.skipped++; return 0; } }   // no stop, no trade
-      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = st==null?null:Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){for(var lot of BR.lots.slice()){BR.cur=lot;closeAt(rawPx,'reverse');}} BR.lots.push(c);BR.cur = c; return c.ticket; }
+      c.fillTime=BR.activeCandle?BR.activeCandle.time:BR.magnifier?B[BR.bar].time+BR.magnifier.base-BR.magnifier.sec:B[BR.bar].time;c.initialQty=c.qty;c.entryFee=feeFor(px,c.qty);var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst&&(st==null||st===px))st=null;else { BR.skipped++; return 0; } }   // no stop, no trade
+      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)&&!(opts.scriptFirst&&c.target0===px)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = st==null?null:Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){for(var lot of BR.lots.slice()){BR.cur=lot;closeAt(rawPx,'reverse');}} BR.lots.push(c);BR.cur = c; return c.ticket; }
     function fillAt(o, b) { var d = o.dir;
       if(o.stop!=null&&o.limit!=null&&!o.activated){if(d>0?b.high>=o.stop:b.low<=o.stop)o.activated=true;return null;} // conservative: no same-bar stop-limit fill without known tick order
       if (o.stop != null&&!o.activated) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
@@ -265,14 +276,107 @@
       else if (lm != null && (!first || !c.pendingIntrabar) && (d > 0 ? b.high >= limitTrigger(lm,d) : b.low <= limitTrigger(lm,d))) { px=lm; why='target'; }
       if (px == null && !opts.scriptFirst && opts.maxBars > 0 && BR.bar - c.i + 1 >= opts.maxBars) { px = b.close; why = 'time'; }
       if (px != null) closeAt(px, why); }
+    function closeOrder(o,price){
+      var matched=BR.lots.filter(l=>l.ticket<=o.through&&(o.all||l.id===o.id)),total=matched.reduce((n,l)=>n+l.qty,0),left=o.qty!=null?o.qty:o.percent!=null?total*o.percent/100:total;for(var lot of matched){if(left<=0)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(price,'script',amount);left-=amount;}BR.cur=BR.lots[0]||null;
+    }
+    function executeEntry(o,px,P){
+        var before=BR.trades.length,ticket=openAt(o,px),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
+        if(filled>0&&o.ocaName&&o.ocaType!=='strategy.oca.none')for(var sibling of P){if(sibling===o||sibling.cancelled||sibling.t!=='entry'||sibling.ocaName!==o.ocaName||sibling.ocaType!==o.ocaType)continue;if(o.ocaType==='strategy.oca.cancel')sibling.cancelled=true;else{if(sibling.qty==null&&BR.qtyType!=='strategy.fixed')throw fail('OCA reduce with cash/equity sizing requires explicit sibling quantity');var remaining=(sibling.qty||BR.qty)-filled;if(remaining<=1e-10)sibling.cancelled=true;else sibling.qty=remaining;}}
+    }
+    // Historical path mode only. Each monotone leg begins at the last actual
+    // trigger, not at a slipped fill price. No event can see an earlier extreme.
+    var pathWork=0;
+    function ratchet(lot,x,price,activation){
+      if(x.offset==null)return null;
+      if(!x.active&&lot.dir*(price-activation)>=0){x.active=true;x.best=price;}
+      if(!x.active)return null;
+      if(lot.dir*(price-x.best)>0)x.best=price;
+      return x.best-lot.dir*x.offset*BR.MT;
+    }
+    function historicalCandle(b){
+      if(!BR.pend.length&&!BR.lots.length)return;
+      // The documentation does not settle equal distances. Use low first on a tie.
+      var highFirst=b.high-b.open < b.open-b.low;
+      var points=highFirst?[b.open,b.high,b.low,b.close]:[b.open,b.low,b.high,b.close];
+      var here=b.open;
+      for(var end of points){
+        while(BR.pend.length||BR.lots.length){
+          var next=null;
+          const consider=(level,side,event)=>{
+            if(level==null)return;
+            var at=side*(here-level)>=0?here:level;
+            if(side*(end-at)<0&&at!==here)return;
+            var distance=Math.abs(at-here);
+            if(!next||distance<next.distance)next={at,distance,event};
+          };
+          // Stop-limit activation is a separate event. The limit cannot fill
+          // from a previous leg. Equal-price orders retain placement order.
+          for(var order of BR.pend){
+            if(order.t==='close'||order.marketStop||(order.stop==null&&order.limit==null)){
+              consider(here,1,{order});
+            }else if(order.stop!=null&&!order.activated){
+              consider(order.stop,order.dir,{order,activate:order.limit!=null});
+            }else{
+              consider(limitTrigger(order.limit,-order.dir),-order.dir,{order,limit:true});
+            }
+          }
+          pathWork+=1+BR.pend.length+BR.lots.length*(1+BR.pineExitOrders.size);
+          if(pathWork>20000000)throw fail('Historical order processing limit reached. Reduce the number of bars or orders.');
+          for(var lot of BR.lots){
+            var d=lot.dir,orders=reservations(lot);
+            if(!orders.length&&!pineOrders(lot).length){
+              var stop=effStop(lot),target=effLimit(lot);
+              consider(stop,-d,{lot,stop,target,why:'stop'});
+              if(target!=null)consider(limitTrigger(target,d),d,{lot,stop,target,why:'target'});
+            }
+            for(var q of orders){
+              var x=q.x,lv=levels(lot,x),stop=lv.stop,target=lv.limit;
+              var trail=ratchet(lot,x,here,lv.activation);
+              if(trail!=null&&(stop==null||d*(trail-stop)>0))stop=trail;
+              consider(stop,-d,{lot,q,stop,target,why:'stop'});
+              if(target!=null)consider(limitTrigger(target,d),d,{lot,q,stop,target,why:'target'});
+            }
+          }
+          if(!next)break;
+          here=next.at;
+          var e=next.event;
+          if(e.activate){e.order.activated=true;continue;}
+          if(e.order){
+            BR.pend.splice(BR.pend.indexOf(e.order),1);
+            if(e.order.t==='close')closeOrder(e.order,here);
+            else{
+              e.order.pendingIntrabar=here!==b.open;
+              executeEntry(e.order,e.limit&&BR.verifyTicks?e.order.limit:here,BR.pend);
+              BR.pend=BR.pend.filter(o=>!o.cancelled);
+            }
+          }else{
+            BR.cur=e.lot;
+            if(e.q)e.q.x.filled+=e.q.amount;
+            closeAt(e.why==='target'&&BR.verifyTicks?e.target:here,e.why,e.q?.amount,e.q?.x,e.stop,e.target);
+          }
+          BR.cur=BR.lots[0]||null;
+        }
+        here=end;
+      }
+      // A new trailing high/low at the close must carry into the next gap.
+      for(var lot of BR.lots.slice()){
+        for(var q of reservations(lot)){
+          var x=q.x;
+          if(x.offset!=null)ratchet(lot,x,here,levels(lot,x).activation);
+        }
+        if(!opts.scriptFirst&&opts.maxBars>0&&BR.bar-lot.i+1>=opts.maxBars){
+          BR.cur=lot;closeAt(b.close,'time');
+        }
+      }
+      BR.cur=BR.lots[0]||null;
+    }
     function pending(atClose) { var b = BR.activeCandle||B[BR.bar], P = BR.pend; BR.pend = [];
       P.forEach(function (o) {
         if(o.cancelled)return;
         if(atClose&&!BR.processOnClose&&!o.immediately){BR.pend.push(o);return;}var price=atClose?b.close:b.open;
-        if (o.t === 'close') { var matched=BR.lots.filter(l=>o.all||l.id===o.id),total=matched.reduce((n,l)=>n+l.qty,0),left=o.qty!=null?o.qty:o.percent!=null?total*o.percent/100:total;for(var lot of matched){if(left<=0)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(price,'script',amount);left-=amount;}BR.cur=BR.lots[0]||null;return; }
-        var px;if(o.limit==null&&o.stop==null)px=price;else if(atClose){if(o.stop!=null&&o.limit!=null&&!o.activated){if(o.dir>0?price>=o.stop:price<=o.stop)o.activated=true;px=null;}else if(o.stop!=null&&!o.activated)px=(o.dir>0?price>=o.stop:price<=o.stop)?price:null;else px=(o.dir>0?price<=limitTrigger(o.limit,-o.dir):price>=limitTrigger(o.limit,-o.dir))?(BR.verifyTicks?o.limit:price):null;}else px=fillAt(o,b);if(px==null){BR.pend.push(o);return;}o.pendingIntrabar=!!atClose||(o.limit!=null||o.stop!=null)&&px!==b.open;
-        var before=BR.trades.length,ticket=openAt(o,px),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
-        if(filled>0&&o.ocaName&&o.ocaType!=='strategy.oca.none')for(var sibling of P){if(sibling===o||sibling.cancelled||sibling.t!=='entry'||sibling.ocaName!==o.ocaName||sibling.ocaType!==o.ocaType)continue;if(o.ocaType==='strategy.oca.cancel')sibling.cancelled=true;else{if(sibling.qty==null&&BR.qtyType!=='strategy.fixed')throw fail('OCA reduce with cash/equity sizing requires explicit sibling quantity');var remaining=(sibling.qty||BR.qty)-filled;if(remaining<=1e-10)sibling.cancelled=true;else sibling.qty=remaining;}}
+        if(o.t==='close'){closeOrder(o,price);return;}
+        var px;if(o.marketStop||o.limit==null&&o.stop==null)px=price;else if(atClose){if(o.stop!=null&&o.limit!=null&&!o.activated){if(o.dir>0?price>=o.stop:price<=o.stop)o.activated=true;px=null;}else if(o.stop!=null&&!o.activated)px=(o.dir>0?price>=o.stop:price<=o.stop)?price:null;else px=(o.dir>0?price<=limitTrigger(o.limit,-o.dir):price>=limitTrigger(o.limit,-o.dir))?(BR.verifyTicks?o.limit:price):null;}else px=fillAt(o,b);if(px==null){BR.pend.push(o);return;}o.pendingIntrabar=!!atClose||(o.limit!=null||o.stop!=null)&&px!==b.open;
+        executeEntry(o,px,P);
       });BR.pend=BR.pend.filter(o=>!o.cancelled); }
     BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;BR.equityAt=equityAt;BR.defaultQty=defaultQty;BR.liquidationPrice=liquidationPrice;BR.marginAtClose=marginAtClose;
     BR.enableMagnifier=function(base){
@@ -288,7 +392,11 @@
     };
     BR.brokerBar = function () {
       var candles=BR.magnifier?BR.magnifier.groups[BR.bar]:[B[BR.bar]];
-      for(var candle of candles){BR.activeCandle=BR.magnifier?candle:null;pending(false);for(var lot of BR.lots.slice()){BR.cur=lot;checkExits(candle);}BR.cur=BR.lots[0]||null;marginAtClose(candle.close);}
+      for(var candle of candles){BR.activeCandle=BR.magnifier?candle:null;
+        if(opts.executionModel==='tradingview-ohlc')historicalCandle(candle);
+        else{pending(false);for(var lot of BR.lots.slice()){BR.cur=lot;checkExits(candle);}BR.cur=BR.lots[0]||null;}
+        marginAtClose(candle.close);
+      }
       BR.activeCandle=null;
     };
     return BR; }
@@ -405,6 +513,7 @@
     };
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
     var BR = makeBroker(B, opts), MT = BR.MT;
+    BR.v6=!!(versionMatch&&+versionMatch[1]>=6);
     function dirOf(v) { return v === 'strategy.long' || v === true || v === 'long' ? 1 : v === 'strategy.short' || v === false || v === 'short' ? -1 : 0; }
     function tradeField(name,index,node){
       var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
@@ -432,7 +541,9 @@
       if(/^(open|closed)trades\./.test(name))return tradeField(name,a(0,'trade_num'),c);
       switch (name) {
         case 'entry': case 'order': { if (!w) return null; var d = dirOf(a(1, 'direction')); if (!d) throw fail('strategy.' + name + ' needs strategy.long or strategy.short', c.ln);
-          var oca=a(6,'oca_type','strategy.oca.none'),ocaName=a(5,'oca_name',null);if(oca==null)oca='strategy.oca.none';if(!['strategy.oca.none','strategy.oca.cancel','strategy.oca.reduce'].includes(oca))throw fail('Unknown OCA type',c.ln);if(oca!=='strategy.oca.none'&&(typeof ocaName!=='string'||!ocaName))throw fail('OCA cancel/reduce requires a group name',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));if(BR.pend.length>=256)throw fail('Too many pending orders',c.ln);if(ocaName&&BR.pend.some(o=>o.ocaName===ocaName&&o.ocaType!==oca))throw fail('Use a consistent OCA type within each group',c.ln);BR.pend.push({t:'entry',id,dir:d,qty,limit,stop,ocaName,ocaType:oca,netting:name==='order',activated:!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
+          var oca=a(6,'oca_type','strategy.oca.none'),ocaName=a(5,'oca_name',null);if(oca==null)oca='strategy.oca.none';if(!['strategy.oca.none','strategy.oca.cancel','strategy.oca.reduce'].includes(oca))throw fail('Unknown OCA type',c.ln);if(oca!=='strategy.oca.none'&&(typeof ocaName!=='string'||!ocaName))throw fail('OCA cancel/reduce requires a group name',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));if(BR.pend.length>=256)throw fail('Too many pending orders',c.ln);if(ocaName&&BR.pend.some(o=>o.ocaName===ocaName&&o.ocaType!==oca))throw fail('Use a consistent OCA type within each group',c.ln);BR.pend.push({t:'entry',id,dir:d,qty,limit,stop,ocaName,ocaType:oca,netting:name==='order',
+            marketStop:opts.executionModel==='tradingview-ohlc'&&stop!=null&&limit==null&&d*(B[bar].close-stop)>=0,
+            activated:(opts.executionModel==='tradingview-ohlc'&&stop!=null&&limit!=null&&d*(B[bar].close-stop)>=0)||!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
         case 'exit': { if (!w) return null; var from=a(1,'from_entry'),id=String(a(0,'id')),key=JSON.stringify([from||'*',id]),old=BR.pineExitOrders.get(key),qty=num(a(2,'qty')),percent=num(a(3,'qty_percent')),offset=num(a(10,'trail_offset')),trailPrice=num(a(8,'trail_price')),trailPoints=num(a(9,'trail_points'));
           if(offset!=null&&(!(offset>0)||(trailPrice==null&&trailPoints==null)))throw fail('Trailing exit requires a positive offset and an activation price or points',c.ln);
           if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid exit quantity',c.ln);
@@ -440,10 +551,11 @@
           if(ex.stop==null&&ex.loss==null&&ex.limit==null&&ex.profit==null&&offset==null){if(!['stop','loss','limit','profit','trail_offset'].some(k=>c.named[k]!==undefined)&&c.args.length<5)throw fail('strategy.exit needs a stop, target or trailing order',c.ln);return null;}
           if(BR.pineExitOrders.size>=128&&!old)throw fail('Too many active exit orders',c.ln);
           BR.pineExitOrders.set(key,ex);return null; }
-        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);BR.pend.push({t:'close',id:String(a(0,'id')),qty,percent,immediately:a(-1,'immediately',false)===true});}return null;
-        case 'close_all': if(w)BR.pend.push({t:'close',all:true,immediately:a(-1,'immediately',false)===true});return null;
-        case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === cid); });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
-        case 'cancel_all': BR.pend = BR.pend.filter(function (o) { return o.t !== 'entry'; });BR.pineExitOrders.clear(); return null;
+        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);var entryId=String(a(0,'id')),now=a(4,'immediately',false)===true;
+          if(BR.lots.some(l=>l.id===entryId))BR.pend.push({t:'close',id:entryId,through:BR.ticket,qty,percent,immediately:now});}return null;
+        case 'close_all': if(w&&BR.lots.length)BR.pend.push({t:'close',all:true,through:BR.ticket,immediately:a(2,'immediately',false)===true});return null;
+        case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return o.id !== cid; });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
+        case 'cancel_all': BR.pend = [];BR.pineExitOrders.clear(); return null;
       }
       throw fail('Unsupported strategy function strategy.'+name,c.ln); }
     function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),net=BR.net;
