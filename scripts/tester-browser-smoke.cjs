@@ -469,10 +469,13 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  page.once('dialog', d=>d.accept()); await q('#combine').click();assert.match(await q('#pycode').inputValue(),/second_rule/);
  await TS();await q('#rule').selectOption('cross');
  await tool('quotePanel');
+ await q('#runQuotes').click();await q('#quoteReplayStatus').filter({hasText:'Choose a CSV'}).waitFor();
+ await q('#quotes').setInputFiles({name:'invalid.csv',mimeType:'text/csv',buffer:Buffer.from('date,price\n1,2')});
+ await q('#runQuotes').click();await q('#quoteReplayStatus').filter({hasText:'Required CSV header'}).waitFor();
  const csv=['time_ms,bid,ask'];
  for(let i=0;i<500;i++){const bid=100+Math.sin(i/8)*6;csv.push([1609459200000+i*60000,bid,bid+.1].join(','))}
  await q('#quotes').setInputFiles({name:'test.csv',mimeType:'text/csv',buffer:Buffer.from(csv.join('\n'))});
- await q('#runQuotes').click();await page.waitForFunction(()=>document.querySelector('#out').textContent.includes('Local bid/ask CSV'));
+ await q('#runQuotes').click();await q('#out').filter({hasText:'Local bid/ask CSV'}).waitFor({state:'visible'});
  console.log('overflow',await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),'errors',errors);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
  assert.deepEqual(errors,[]);

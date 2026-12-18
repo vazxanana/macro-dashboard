@@ -1250,7 +1250,7 @@ plot(ta.sma(close, 21))</textarea>
           <p class="meta">Local file only. Header <code>time_ms,bid,ask</code> with UTC epoch milliseconds in ascending order. Use at least 62 consecutive intervals for the selected timeframe. The first and last intervals are discarded. Up to 250,000 quotes or 12 MB.</p>
           <p class="meta">Signals use bid candles. Longs buy at ask and sell at bid. Shorts do the reverse. Use market entries, fixed stops and targets, and set extra spread to zero. Search, grid and portfolio still use chart data.</p>
           <input type="file" accept=".csv,text/csv" id="quotes" aria-label="Local bid and ask CSV" style="max-width:100%">
-          <button class="btn" type="button" id="runQuotes">Test local quotes</button>
+          <button class="btn" type="button" id="runQuotes">Test local quotes</button><p class="meta" role="status" id="quoteReplayStatus"></p>
         </details>
 <details hidden data-tool-pane class="work-section" id="brokerLab"><summary>cTrader · Historical ticks and comparison</summary>
     <p class="meta">First linked live account, otherwise demo. Select 1m in Setup and a continuous session (maximum 250,000 quotes or 12 MB). Equal millisecond updates use the final bid and ask. Set extra spread to zero for recorded quotes.</p>
@@ -2640,11 +2640,11 @@ async function auditSignals(run,bars,options={}){
   window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
   $('#applyDraft').addEventListener('click',function(){athosGo('test','setup');});
   var strategyPythonController = null;
-  function run(file,brokerLabel) {
+  function run(file,brokerLabel,quoteStatus) {
     if (!(file instanceof File)) file=null;
     S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value;
-    if (py && !$('#pyTrust').checked) { $('#out').textContent = 'Review the Python code, then check the trust box before running it.'; $('#pyTrust').focus(); return; }
-    if ($('#optRun').disabled) { $('#out').textContent = 'Wait for the optimisation to finish or cancel it first.'; return; }
+    if (py && !$('#pyTrust').checked) { const message='Review the Python code, then check the trust box before running it.'; (quoteStatus||$('#out')).textContent=message; if(!quoteStatus)$('#pyTrust').focus(); return; }
+    if ($('#optRun').disabled) { (quoteStatus||$('#out')).textContent = 'Wait for the optimisation to finish or cancel it first.'; return; }
     var b = $('#run'); $('#runQuotes').disabled = b.disabled = true; b.textContent = 'Reading the candles…'; $('#kpis').classList.add('busy'); $('#kpis').setAttribute('aria-busy','true'); hideRunErr(); window.__t0=performance.now(); paintStatus(null,true);
     if (isPy()){PYCODE = $('#pycode').value;clearScriptFailure('pycode');}
     var groups=null;
@@ -2658,16 +2658,21 @@ async function auditSignals(run,bars,options={}){
       if(key!==fingerprint() || (py && code!==$('#pycode').value)) throw Error('Setup changed. Run the test again.');
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.quoteGroups=groups; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
-      if (r.error) { runFail(r.error); return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; r.companionRun={engine:py?'python':'native',feed:file?'quotes':'chart',market:market}; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
-    }).catch(function (e) { if(py)recordScriptFailure('pycode',code,e.message||String(e));runFail(e.message || String(e)); })
+      if (r.error) { if(quoteStatus)quoteStatus.textContent=r.error;runFail(r.error); return; }
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; r.companionRun={engine:py?'python':'native',feed:file?'quotes':'chart',market:market}; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(quoteStatus){
+        quoteStatus.textContent='Results ready · '+(r.executionCount??r.trades.length)+' simulated executions.';
+        if(tabNow==='tools'&&!$('#quotePanel').hidden){athosGo('test','results'); const summary=$('#out h2'); if(summary){summary.tabIndex=-1;summary.focus({preventScroll:true});}}
+      }else if(tabNow==='test'&&phone.matches)athosGo('test','results',true);
+      $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+    }).catch(function (e) { if(py)recordScriptFailure('pycode',code,e.message||String(e));if(quoteStatus)quoteStatus.textContent=e.message||String(e);runFail(e.message || String(e)); })
       .then(function () { strategyPythonController = null; $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }
   $('#cancelPythonRun').onclick=function(){ if (strategyPythonController) strategyPythonController.abort(); };
   $('#runQuotes').onclick=function(){
-    var file=$('#quotes').files[0];
-    if(!file || file.size>12000000){$('#out').textContent='Choose a CSV up to 12 MB.';return;}
-    run(file);
+    var file=$('#quotes').files[0],status=$('#quoteReplayStatus');
+    if(!file || file.size>12000000){status.textContent='Choose a CSV up to 12 MB.';return;}
+    status.textContent='Reading local quotes…';
+    run(file,null,status);
   };
   var editing = null, openedHistory = null, historyEpoch = 0, historyRows = [], writing = false;
   function versionOf(item) { return Number.isSafeInteger(item.revision) && item.revision > 0 ? item.revision : 1; }
