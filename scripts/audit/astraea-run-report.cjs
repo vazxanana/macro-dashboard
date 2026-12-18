@@ -5,26 +5,34 @@ const fs=require('node:fs');
 const {chromium}=require('playwright');
 const root=process.env.TEST_BUILT==='1'?'out/':'';
 const html=fs.readFileSync(root+'tester.html','utf8');
+const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index == 0\n    strategy.entry("L", strategy.long, qty=2)\nif bar_index == 2\n    strategy.close("L")';
 (async()=>{
  const {scriptPolicy}=await import('../../cloudflare/build-page-scripts.mjs');
  const b=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{});
  try{
  for(const width of [1366,390]){
   const p=await b.newPage({viewport:{width,height:860},serviceWorkers:'block'});p.setDefaultTimeout(12000);
-  const errors=[];p.on('pageerror',e=>errors.push(e.message));let planCalls=0,rev=0,chatWrites=[];
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));let planCalls=0,rev=0,chatWrites=[],requests=[],candleCalls=0,releaseCandles=null,holdCandles=false;
   await p.route('**/*',async r=>{
-   const u=new URL(r.request().url()),path=u.pathname;
+   const u=new URL(r.request().url()),path=u.pathname;requests.push(r.request().url()+' '+(r.request().postData()||''));
    if(u.hostname!=='tester.fixture.invalid')return r.abort();
    if(path==='/api/me')return r.fulfill({json:{account:{u:'owner'}}});
    if(path==='/api/tester'){
     const a=JSON.parse(r.request().postData()||'{}');
     if(a.action==='hyperionPlan'||a.action==='aiCode')planCalls++;
+    if(a.action==='pineList')return r.fulfill({json:{scripts:[{id:'owner-library-record',name:'Fixture saved script',revision:2}]}});
+    if(a.action==='pineHistory'){
+     assert.equal(a.id,'owner-library-record');
+     return r.fulfill({json:{revisions:[{revision:2,at:1700006400000,name:'Fixture saved script',spec:{source:savedSource}},{revision:1,at:1699996400000,name:'Fixture saved script',spec:{source:savedSource}}]}});
+    }
     if(a.action==='companionList')return r.fulfill({json:{chats:[],files:[]}});
     if(a.action==='companionChatNew')return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:rev,messages:[]}}});
     if(a.action==='companionChatAppend'){chatWrites.push(...a.messages);return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:++rev,messages:a.messages}}});}
     return r.fulfill({json:{strategies:[],pine:[],actions:[],revision:0,history:[]}});
    }
    if(path==='/md/bars'){
+    candleCalls++;
+    if(holdCandles){holdCandles=false;await new Promise(resolve=>{releaseCandles=resolve;});}
     const {tf}=Object.fromEntries(u.searchParams),sec={ '1m':60,'5m':300,'15m':900,'1h':3600 }[tf]||3600;
     const bars=Array.from({length:5000},(_,i)=>{const c=100+Math.sin(i/12)*8;return {time:1609459200+i*sec,open:c-.1,close:c,high:c+.2,low:c-.2};});
     return r.fulfill({json:{bars}});
@@ -67,10 +75,65 @@ const html=fs.readFileSync(root+'tester.html','utf8');
   await q('#riskPct').evaluate(el=>{el.value='0.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await q('#hyperionPet').click();
   await ask('Show the latest Astraea backtest',/Current settings or Pine source differ from that run/);
+  await q('#hyperionClose').click();
+  await q('#tab-tools').click();
+  await q('#toolsGrid [data-open="pineHistory"]').click();
+  await q('#pineScripts').selectOption('owner-library-record');
+  await q('#pineOpen').waitFor();
+  await q('#pineOpen').click();
+  assert.equal(await q('#pineSource').inputValue(),savedSource);
+  await q('#hyperionPet').click();
+  const reviewSaved=()=>ask('Review Pine locally','Opened saved revision: Fixture saved script v2');
+  await reviewSaved();
+  const countBefore=candleCalls;
+  let dialogCount=0,dialogText='';
+  p.once('dialog',async dialog=>{dialogCount++;dialogText=dialog.message();await dialog.dismiss();});
+  await q('#petRunReviewedPine').click();
+  assert.equal(dialogCount,1);
+  assert.match(dialogText,/Fixture saved script.*v2.*historical candles.*No AI, source upload or live orders/);
+  assert.equal(candleCalls,countBefore);
+
+  await q('#hyperionClose').click();
+  await q('#pineVersions').selectOption('1');
+  await q('#pineOpen').click();
+  assert.equal(await q('#pineSource').inputValue(),savedSource); // same text, different revision
+  await q('#hyperionPet').click();
+  await q('#petRunReviewedPine').click();
+  assert.match(await q('#hyperionStatus').innerText(),/saved version or setup changed/);
+  assert.equal(candleCalls,countBefore);
+  await ask('Review Pine locally','Opened saved revision: Fixture saved script v1');
+  await q('#riskPct').evaluate(el=>{el.value='0.75';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await q('#petRunReviewedPine').click();
+  assert.match(await q('#hyperionStatus').innerText(),/saved version or setup changed/);
+  assert.equal(candleCalls,countBefore);
+
+  // The result is a one-shot, local report from the existing tester, not chat output from AI.
+  await ask('Review Pine locally','Opened saved revision: Fixture saved script v1');
+  p.once('dialog',dialog=>dialog.accept());
+  await q('#petRunReviewedPine').click();
+  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:/Reviewed Pine historical test completed:.*1 simulated trades/}).waitFor();
+  assert.equal(await q('#pineSource').inputValue(),savedSource);
+  assert.equal(await q('#runList button.rn').count(),3);
+  assert.equal(await q('#petRunReviewedPine').isVisible(),false);
+
+  // If cancelled while candles are pending, the engine must not publish stale results.
+  await ask('Review Pine locally','Opened saved revision: Fixture saved script v1');
+  holdCandles=true;
+  p.once('dialog',dialog=>dialog.accept());
+  await q('#petRunReviewedPine').click();
+  await q('button').filter({hasText:'Cancel remaining actions'}).click();
+  for(let i=0;i<100&&!releaseCandles;i++)await new Promise(resolve=>setTimeout(resolve,10));
+  assert.equal(typeof releaseCandles,'function');
+  releaseCandles();
+  await q('#hyperionTranscript [data-role=error]').filter({hasText:'Reviewed test cancelled'}).waitFor();
+  assert.equal(await q('#runList button.rn').count(),3);
+
   assert.equal(planCalls,0);
+  assert.doesNotMatch(requests.join('\n'),/PRIVATE_SAVED_SOURCE|strategy\.entry|action.*(?:pineSave|hyperionPlan|aiCode)/);
+  assert.doesNotMatch(JSON.stringify(chatWrites),/Opened saved revision|historical test completed|Reviewed test cancelled/);
   assert.doesNotMatch(JSON.stringify(chatWrites),/PRIVATE_FIXTURE_SOURCE|Position sizing controls/);
   assert.deepEqual(errors,[]);
-  console.log('PASS Astraea companion local Pine review, historical report and same-data comparison at '+width+'px');
+  console.log('PASS Astraea companion saved-version review, confirmed historical execution, cancellation and comparisons at '+width+'px');
   await p.close();
  }
  }finally{await b.close();}

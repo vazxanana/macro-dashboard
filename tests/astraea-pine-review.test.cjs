@@ -45,3 +45,10 @@ test('multiline literals do not create false positives or shift subsequent line 
  assert.doesNotMatch(R.review(source),/Exit calls/);
  assert.match(R.review(source),/Entry calls: 1 \(line 5\)/);
 });
+
+test('only nonempty bounded source can offer a reviewed historical run',()=>{
+ assert.equal(R.canReview('strategy("x")'),true);
+ assert.equal(R.canReview('  '),false);
+ assert.equal(R.canReview('x'.repeat(200001)),false);
+ assert.equal(R.canReview(null),false);
+});
