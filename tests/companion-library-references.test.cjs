@@ -19,14 +19,14 @@ async function plan(askedRefs,account={u:'macro'}){
   },'',account);
   return {data,paths,plans};
 }
-test('model references resolve only to evidence already retrieved from the authenticated library',async()=>{
+test('general chat sends no indexed excerpts without explicit sharing consent',async()=>{
   const {data,paths,plans}=await plan([1,1]);
-  assert.deepEqual(paths,['companion/macro/index.json']);
-  assert.match(plans[0],/"ref":1,"file":"macro-alpha.md"/);
-  assert.doesNotMatch(plans[0],/owner-alpha/);
-  assert.deepEqual(data.librarySources,['macro-alpha.md']);
+  assert.deepEqual(paths,[]);
+  assert.equal(plans.length,1);
+  assert.match(plans[0],/Explain the alpha hypothesis/);
+  assert.doesNotMatch(plans[0],/macro-alpha|owner-alpha|private owner-only|only accept a signal/);
+  assert.equal(data.librarySources,undefined);
   assert.equal(data.reply,'The rule uses three closes.');
-  assert.doesNotMatch(JSON.stringify(data),/after 3 closes/);
 });
 test('invented, mixed, and malformed citations do not expose any reference',async()=>{
   for(const refs of [[2],[1,99],['1'],0,'owner-alpha.md',['https://example.invalid'],[1,1,1,1,1,1]]){
