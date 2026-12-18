@@ -824,9 +824,15 @@
    "by": "coach-stats",
    "change": "News guard off for a re-test",
    "why": "21 days old: re-testing without it."
+  },
+  {
+   "at": "2026-12-18T09:57:56.000Z",
+   "by": "coach-backtest",
+   "change": "scalp: back to the first target (backtest)",
+   "why": "456 trades over the last 30 days: the second target -0.06R per trade versus the first (t = -0.5), +0.04R and -0.15R in the two halves."
   }
  ],
- "btAt": "2026-12-17T11:08:12.437Z",
+ "btAt": "2026-12-18T09:54:14.441Z",
  "beSrc": "backtest",
  "userRules": [
   "rintra-origin",
@@ -902,11 +908,9 @@
   "demo-risk-cut"
  ],
  "target": {
-  "scalp": "t2",
   "intraday": "t2"
  },
  "targetBy": {
-  "scalp": "backtest",
   "intraday": "backtest"
  },
  "entry": {},
@@ -920,8 +924,8 @@
    "why": "four losses in a row"
   },
   "scalp": {
-   "at": "2026-12-17T11:12:40.000Z",
-   "why": "backtest: 419 trades at -0.50R each"
+   "at": "2026-12-18T09:57:56.000Z",
+   "why": "backtest: 456 trades at -0.44R each"
   },
   "xau": {
    "at": "2026-12-04T00:02:14.000Z",
