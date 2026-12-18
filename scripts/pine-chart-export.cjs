@@ -1,0 +1,98 @@
+'use strict';
+// Local-only comparison of one TradingView chart export with its original Pine source.
+// No broker connection, clock inference, interpolation or generated reference data.
+const crypto=require('node:crypto'),fs=require('node:fs');
+const {compare}=require('./pine-conformance.cjs');
+function cells(line){
+ const row=[];let i=0;
+ for(;;){
+  if(line[i]==='"'){
+   let field='';i++;
+   for(;;){
+    if(i===line.length)throw Error('Unclosed quote in CSV');
+    if(line[i]!=='"'){field+=line[i++];continue;}
+    if(line[++i]!=='"')break;
+    field+='"';i++;
+   }
+   row.push(field.trim());
+  }else{
+   const start=i;
+   while(i<line.length&&line[i]!==','){
+    if(line[i]==='"')throw Error('Unexpected quote in CSV');
+    i++;
+   }
+   row.push(line.slice(start,i).trim());
+  }
+  if(i===line.length)return row;
+  if(line[i++]!==',')throw Error('Expected a comma in CSV');
+ }
+}
+function timestamp(raw){
+ if(/^\d{10,13}$/.test(raw)){
+  const time=Number(raw)/(raw.length===13?1000:1);
+  if(Number.isSafeInteger(time)&&(raw.length===10||raw.length===13))return time;
+ }
+ if(/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.000)?)?(?:Z|[+-]\d\d:\d\d)$/.test(raw)){
+  const time=Date.parse(raw)/1000;
+  if(Number.isSafeInteger(time))return time;
+ }
+ throw Error('Expected whole Unix seconds, milliseconds or an ISO timestamp with an explicit zone');
+}
+function number(raw,optional){
+ if(optional&&/^(?:na|nan|n\/a)?$/i.test(raw))return null;
+ if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)||!Number.isFinite(+raw))throw Error('Invalid numeric field');
+ return +raw;
+}
+function chartFixture(csv,source,spec){
+ if(typeof csv!=='string'||csv.length>32000000)throw Error('Use a chart export up to 32 million characters');
+ const {id,origin,baseSec,plots,options={},tolerance}=spec;
+ if(!id||!origin||!Number.isSafeInteger(baseSec)||baseSec<1)throw Error('Supply id, origin and the exact chart interval in seconds');
+ if(!Array.isArray(plots)||!plots.length||plots.length>24||new Set(plots).size!==plots.length)throw Error('Supply unique plot columns in script order');
+ const lines=csv.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+ if(lines.length<6||lines.length>50001)throw Error('Use 5 to 50,000 chart rows');
+ const headers=cells(lines.shift());
+ function column(name,optional=false){
+  const indices=headers.flatMap((h,i)=>h.toLowerCase()===name.toLowerCase()?[i]:[]);
+  if(indices.length===0&&optional)return -1;
+  if(indices.length!==1)throw Error('Missing or ambiguous column '+name);
+  return indices[0];
+ }
+ const required=['time','open','high','low','close'].map(k=>column(k));
+ const volume=column('volume',true),fields=plots.map(k=>column(k));
+ if(new Set(fields).size!==fields.length||fields.some(i=>required.includes(i)||i===volume))throw Error('Select independent numeric plot columns');
+ const bars=[],values=plots.map(()=>[]);
+ for(const [index,line] of lines.entries()){
+  try{
+   const row=cells(line);
+   if(row.length!==headers.length)throw Error('Wrong field count');
+   const [stamp,o,h,l,c]=required.map(i=>row[i]);
+   const b={time:timestamp(stamp),open:number(o),high:number(h),low:number(l),close:number(c)};
+   if(index&&b.time<=bars[index-1].time)throw Error('Duplicate or unordered candle');
+   if(b.high<Math.max(b.open,b.close)||b.low>Math.min(b.open,b.close))throw Error('Inconsistent OHLC');
+   if(volume>=0){
+    const v=number(row[volume],true);if(v!==null){if(v<0)throw Error('Negative volume');b.volume=v;}
+   }
+   bars.push(b);
+   fields.forEach((col,j)=>values[j].push(number(row[col],true)));
+  }catch(e){throw Error('CSV row '+(index+2)+': '+e.message);}
+ }
+ if(!values.some(v=>v.some(Number.isFinite)))throw Error('No numeric plot observations');
+ return {id,source,bars,baseSec,tolerance,options:{scriptFirst:true,executionModel:'tradingview-ohlc',...options},
+  reference:{plots:values},provenance:{kind:'chart-csv',origin}};
+}
+function checkChart(csv,source,spec){
+ const fixture=chartFixture(csv,source,spec);
+ const result=compare(fixture);
+ return {...result,columns:spec.plots,rows:fixture.bars.length,firstTime:fixture.bars[0].time,lastTime:fixture.bars.at(-1).time,
+  csvSHA256:crypto.createHash('sha256').update(csv).digest('hex'),referenceParityVerified:false};
+}
+if(require.main===module){
+ try{
+  const [chart,pine,config]=process.argv.slice(2);
+  if(!config)throw Error('Usage: node scripts/pine-chart-export.cjs chart.csv script.pine config.json');
+  const read=file=>fs.readFileSync(file,'utf8');
+  const result=checkChart(read(chart),read(pine),JSON.parse(read(config)));
+  console.log(JSON.stringify(result,null,2));if(!result.passed)process.exitCode=1;
+ }catch(e){console.error(e.message);process.exitCode=2;}
+}
+module.exports={chartFixture,checkChart};

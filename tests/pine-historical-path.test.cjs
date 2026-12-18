@@ -13,3 +13,99 @@ test('opening gaps are filled before an inferred path',()=>{
  assert.equal(run('long',112,'tradingview-ohlc').exit,112);
  assert.equal(run('short',88,'tradingview-ohlc').exit,88);
 });
+
+// Hand-calculated examples based on TradingView's historical broker rules.
+// https://www.tradingview.com/pine-script-docs/concepts/strategies/
+const replay=(lines,first,opts={},second={},version=6,settings='')=>{
+ const candles=Array.from({length:6},(_,i)=>({time:i*60,open:100,high:101,low:99,close:100,...(i===1?first:i===2?second:{})}));
+ const code='//@version='+version+'\nstrategy("Replay"'+settings+')\nif bar_index == 0\n    '+lines.join('\n    ')+'\nplot(strategy.position_size)';
+ return MS.run('pine',code,candles,{baseSec:60,scriptFirst:true,pointValue:1,mintick:1,executionModel:'tradingview-ohlc',...opts});
+};
+const go=(side='long',args='')=>'strategy.entry("E",strategy.'+side+',qty=1'+args+')';
+const exit=args=>'strategy.exit("X","E",'+args+')';
+const hi={open:100,high:106,low:90,close:100};
+const lo={open:100,high:110,low:94,close:100};
+const compact=r=>r.strategy.trades.map(t=>[t.i,t.entry,t.j,t.exit,t.why]);
+test('a later breakout cannot be stopped by the earlier low or high',()=>{
+ const long=replay([go('long',',stop=104'),exit('stop=96,limit=108')],lo);
+ assert.deepEqual(compact(long),[[1,104,1,108,'target']]);
+ const short=replay([go('short',',stop=96'),exit('stop=104,limit=92')],hi);
+ assert.deepEqual(compact(short),[[1,96,1,92,'target']]);
+});
+test('a pending limit can only use prices reached after the fill, including the final leg',()=>{
+ const src=[go('long',',limit=95'),exit('stop=85,limit=104')];
+ assert.deepEqual(compact(replay(src,lo)),[[1,95,1,104,'target']]);
+ assert.deepEqual(compact(replay(src,hi)),[[1,95,5,100,'end']]);
+ assert.deepEqual(compact(replay(src,{...hi,close:105})),[[1,95,1,104,'target']]);
+ assert.equal(replay(src,lo,{executionModel:'conservative'}).strategy.trades[0].why,'end');
+});
+test('stop-limit orders need a touch after activation and stay active across bars',()=>{
+ const src=[go('long',',stop=104,limit=96'),exit('stop=88,limit=103')];
+ assert.deepEqual(compact(replay(src,hi)),[[1,96,5,100,'end']]);
+ assert.deepEqual(compact(replay(src,lo)),[]);
+ assert.deepEqual(compact(replay(src,lo,{},hi)),[[2,96,5,100,'end']]);
+ assert.deepEqual(compact(replay(src,lo,{}, {open:95,low:94,high:105,close:100})),[[2,95,2,103,'target']]);
+ assert.deepEqual(compact(replay([go('short',',stop=96,limit=104')],lo)),[[1,104,5,100,'end']]);
+});
+test('the first price reached decides OCA cancellation regardless of source order',()=>{
+ const src=['strategy.entry("Far",strategy.long,limit=92,oca_name="G",oca_type=strategy.oca.cancel)',
+ 'strategy.entry("Near",strategy.long,limit=98,oca_name="G",oca_type=strategy.oca.cancel)'];
+ for(const lines of [src,src.slice().reverse()])assert.deepEqual(replay(lines,hi).strategy.trades.map(t=>t.id),['Near']);
+});
+test('marketable stops are triggered at creation before a gap away',()=>{
+ assert.equal(replay([go('long',',stop=98')],{open:90,high:93,low:89,close:91}).strategy.trades[0].entry,90);
+});
+test('verified limit fill uses the requested price but cannot reuse a prior extreme',()=>{
+ const src=[go('long',',limit=96'),exit('stop=89,limit=103')];
+ const r=replay(src,hi,{},lo,6,',backtest_fill_limits_assumption=2');
+ assert.deepEqual(compact(r),[[1,96,2,103,'target']]);
+});
+test('trailing stops ratchet only from prices reached since activation',()=>{
+ assert.deepEqual(compact(replay([go(),exit('trail_points=4,trail_offset=2')],hi)),[[1,100,1,104,'stop']]);
+ assert.deepEqual(compact(replay([go('short'),exit('trail_price=96,trail_offset=2')],lo)),[[1,100,1,96,'stop']]);
+ const src=[go('long',',limit=95'),exit('trail_price=104,trail_offset=2')];
+ assert.deepEqual(compact(replay(src,hi)),[[1,95,5,100,'end']]);
+ assert.deepEqual(compact(replay(src,{...hi,close:105})),[[1,95,2,100,'stop']]);
+});
+test('partial reservations close in price order, leaving only the remainder at risk',()=>{
+ const src=['strategy.entry("E",strategy.long,qty=4)','strategy.exit("Far","E",qty=1,limit=105)',
+ 'strategy.exit("Near","E",qty=1,limit=103)','strategy.exit("Runner","E",stop=95)'];
+ assert.deepEqual(replay(src,hi).strategy.trades.map(t=>[t.exitId,t.qty,t.exit]),[['Near',1,103],['Far',1,105],['Runner',2,95]]);
+});
+test('a close while flat cannot close a future entry and cancellation removes queued market exits',()=>{
+ for(const cmd of ['strategy.close("E")','strategy.close_all()']){
+  assert.equal(replay([go(),cmd],hi).plots[0].v[1],1);
+  const src=[go()+'\nif bar_index == 1\n    '+cmd+'\n    strategy.cancel_all()'];
+  assert.equal(replay(src,hi).plots[0].v[2],1);
+ }
+});
+test('Pine v6 picks the earlier paired exit while v5 keeps absolute prices',()=>{
+ const check=(side,bracket,candle)=>[5,6].map(v=>replay([go(side),exit(bracket)],candle,{}, {},v).strategy.trades[0].exit);
+ assert.deepEqual(check('long','profit=2,limit=105',hi),[105,102]);
+ assert.deepEqual(check('short','profit=2,limit=95',lo),[95,98]);
+ assert.deepEqual(check('long','loss=2,stop=95',lo),[95,98]);
+ assert.deepEqual(check('short','loss=2,stop=105',hi),[105,102]);
+ assert.deepEqual(check('long','profit=8,limit=105',hi),[105,105]);
+ assert.deepEqual(check('long','trail_price=109,trail_points=4,trail_offset=2',hi),[100,104]);
+ const immediate=replay([go(),exit('profit=0,limit=105,loss=0,stop=94')],hi).strategy.trades[0];
+ assert.deepEqual([immediate.i,immediate.j,immediate.exit,immediate.risk],[1,1,100,null]);
+});
+test('Bar Magnifier walks each lower candle and records the real subbar timestamp',()=>{
+ const magnifierBars=Array.from({length:12},(_,i)=>({time:i*30,open:100,high:101,low:99,close:100,...(i===3?lo:{})}));
+ const [t]=replay([go('long',',stop=104'),exit('stop=96,limit=108')],lo,{magnifierSec:30,magnifierBars}).strategy.trades;
+ assert.deepEqual([t.i,t.j,t.entry,t.exit,t.t0,t.t1],[1,1,104,108,90,90]);
+});
+test('reducing an OCA order before the farther fill preserves the requested total',()=>{
+ const orders=['strategy.order("Far",strategy.long,qty=5,limit=92,oca_name="G",oca_type=strategy.oca.reduce)',
+ 'strategy.order("Near",strategy.long,qty=2,limit=98,oca_name="G",oca_type=strategy.oca.reduce)'];
+ assert.deepEqual(replay(orders,hi).strategy.trades.map(t=>[t.id,t.qty]),[['Near',2],['Far',3]]);
+});
+test('a trailing stop activated on the final leg survives a gap without backfilling the previous low',()=>{
+ const [t]=replay([go('long',',limit=95'),exit('trail_points=8,trail_offset=2')],{...hi,close:105},{},{open:99,low:98,high:104,close:102}).strategy.trades;
+ assert.deepEqual([t.j,t.finalStop,t.exit],[2,103,99]);
+});
+test('close commands operate on existing lots only, even when a new entry shares the ID',()=>{
+ const r=replay([go()+'\nif bar_index == 1\n    '+go()+'\n    strategy.close_all()'],hi,{}, {},6,',pyramiding=2');
+ assert.deepEqual(r.plots[0].v,[0,1,1,1,1,1]);
+ assert.deepEqual(r.strategy.trades.map(t=>[t.i,t.j,t.why]),[[1,2,'script'],[2,5,'end']]);
+});
