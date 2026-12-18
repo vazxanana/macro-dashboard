@@ -58,6 +58,9 @@ const owner = { u: 'owner', name: 'Owner', role: 'owner' };
         await p.setViewportSize({ width: 1366, height: 900 });
         await b.waitFor({ state: 'hidden' });
         await n.waitFor();
+        // Responsive CSS can settle before the resize listener resets the
+        // disclosure. Do not assert the listener's state on that first frame.
+        await p.waitForFunction(()=>document.querySelector('header.top .mx-sections-toggle')?.getAttribute('aria-expanded')==='false');
         assert.equal(await b.getAttribute('aria-expanded'), 'false');
         if (currentPage) assert.equal((await n.locator('[aria-current="page"]').innerText()).trim(), currentPage);
         await p.setViewportSize({ width: 390, height: 900 });
