@@ -37,10 +37,11 @@
   const lines=Array.from(groups,([label,g])=>label+': '+g.count+' ('+(g.lines.length===1?'line ':'lines ')+g.lines.join(', ')+(g.omitted?' shown':'')+').');
   return [header,...(lines.length?lines:['No tracked features found by this scan.']),'Source was not sent, changed, or run. This report stays in this tab. The scan does not validate syntax, infer trading rules, or verify TradingView execution.'].join('\n');
  }
+ const canReview=source=>typeof source==='string'&&source.length<=MAX_SOURCE&&!!source.trim();
  function review(source){
   if(typeof source==='string'&&source.length>MAX_SOURCE)return 'The editor exceeds the 200,000-character local scan limit. No code was sent, changed, or run.';
   if(typeof source!=='string'||!source.trim())return 'Paste or load Pine source in the Astraea editor first. No code was sent or run.';
   return scan(source);
  }
- const api={command,review};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaPineReview=Object.freeze(api);
+ const api={canReview,command,review};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaPineReview=Object.freeze(api);
 })(typeof window==='object'?window:globalThis);
