@@ -44,15 +44,18 @@ const {chromium}=require('playwright');
     'plot(points.sum())',
     'plot(grid.get(0, 1))',
    ].join('\n');
+   const alertSource='//@version=6\nindicator("Alert audit")\nalert(str.tostring(close), alert.freq_once_per_bar_close)\nplot(close)';
+   const replayAlerts=engine.run('pine',alertSource,bars,options).replayAlertEvents.map(a=>[a.bar,a.update,a.message]);
    const collectionTrace=engine.run('pine',collections,bars,options).realtimeTrace.map(t=>t.values);
    let strategyError='';try{engine.run('pine','//@version=6\nstrategy("Not supported here")',bars,options);}catch(e){strategyError=e.message;}
-   return {trace,collectionTrace,strategyError};
+   return {trace,collectionTrace,replayAlerts,strategyError};
   });
   assert.deepEqual(result.trace,[
    [5,false,[6,1,104.03125]],[5,false,[6,2,106.03125]],[5,true,[6,3,103.53125]],
    [6,false,[7,1,103.765625]],[6,true,[7,2,105.265625]],
   ]);
   assert.deepEqual(result.collectionTrace,[[null,105],[null,109],[204,0],[204,0],[null,107]]);
+  assert.deepEqual(result.replayAlerts,[[5,2,"104"],[6,1,"107"]]);
   assert.match(result.strategyError,/does not yet support/);
   assert.deepEqual(errors,[]);
   console.log('PASS built Pine browser engine: provisional rollback, closing commits, varip, scalar collections and unsupported strategy guard');

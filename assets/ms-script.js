@@ -546,8 +546,8 @@
       // These effects and reference types need separate rollback and delivery semantics.
       function validateRealtime(node){
         if(!node||typeof node!=='object')return;
-        if(node.k==='type'||(node.k==='name'&&/^(strategy(?:\.|$)|line\.|label\.|box\.|table\.|request\.|alert(?:condition|\.|$)|log\.|str\.split$)/.test(node.v)))
-          throw fail('Realtime indicator replay does not yet support strategies, alerts, drawings, or user-defined objects',node.ln);
+        if(node.k==='type'||(node.k==='name'&&/^(strategy(?:\.|$)|line\.|label\.|box\.|table\.|request\.|alertcondition$|log\.)/.test(node.v)))
+          throw fail('Realtime indicator replay does not yet support strategies, alertcondition, drawings, or user-defined objects',node.ln);
         for(var key of Object.keys(node))validateRealtime(node[key]);
       }
       validateRealtime(prog);
@@ -1058,6 +1058,17 @@
           var message=f==='alert'?a(0,'message'):a(2,'message',''),title=f==='alertcondition'?a(1,'title',''):'',freq=f==='alert'?a(1,'freq','alert.freq_once_per_bar'):'condition';
           if(typeof message!=='string'||typeof title!=='string')throw fail('Alert title and message must be strings',c.ln);
           if(!['condition','alert.freq_once_per_bar','alert.freq_once_per_bar_close','alert.freq_all'].includes(freq))throw fail('Unsupported alert frequency',c.ln);
+          if(updatesByBar){
+            // Preserve simulated events outside transactional script state. No
+            // chart alert, notification, webhook or other delivery is created.
+            if(!tick||(freq==='alert.freq_once_per_bar_close'&&!tick.confirmed))return null;
+            var alertSite=path+'/'+c.id, alertBar=replayAlertBars.get(alertSite);
+            if(freq!=='alert.freq_all'&&alertBar===bar)return null;
+            if(out.replayAlertEvents.length>=10000)throw fail('Realtime replay alert event limit exceeded',c.ln);
+            replayAlertBars.set(alertSite,bar);
+            out.replayAlertEvents.push({bar,time:B[bar].time,update:tickIndex,confirmed:tick.confirmed,line:c.ln,message:message.slice(0,4096),frequency:freq});
+            return null;
+          }
           if(transient&&freq==='alert.freq_once_per_bar_close')return null;
           var state=S(c,'/historicalAlert');if(freq!=='alert.freq_all'&&state.last===bar)return null;state.last=bar;
           if(out.historicalAlerts.length>=10000)throw fail('Historical alert limit exceeded',c.ln);
@@ -1185,7 +1196,8 @@
       if(++fillPasses>128)throw fail('Exceeded 128 historical fill recalculations on one chart bar');
       uncommittedPass();
     };
-    if(updatesByBar)out.realtimeTrace=[];
+    var replayAlertBars=updatesByBar?new Map():null;
+    if(updatesByBar){out.realtimeTrace=[];out.replayAlertEvents=[];}
     for (bar=0;bar<n;bar++) {
       fillPasses=0;path='';
       if(bar>=realtimeStart){

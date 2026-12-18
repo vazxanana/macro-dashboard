@@ -59,7 +59,7 @@ test('rejects malformed, cross-market, and unsupported replay modes',()=>{
   assert.throws(()=>MS.run('pine',source,bars,{...options,realtimeTicks:any}),/Realtime|realtime/);
  assert.throws(()=>MS.run('pine',source,bars,{...options,realtimeTicks:realtimeTicks.slice(0,2)}),/match its chart candle/);
  assert.throws(()=>MS.run('pine',source,bars,{...options,externalSeries:{}}),/external data/);
- for(const body of ['strategy("test")','indicator("test")\nalert("x")','indicator("test")\nlabel.new(bar_index,close)'])
+ for(const body of ['strategy("test")','indicator("test")\nalertcondition(close > open, "up", "x")','indicator("test")\nlabel.new(bar_index,close)'])
   assert.throws(()=>MS.run('pine','//@version=6\n'+body,bars,options),/does not yet support/);
 });
 test('the browser engine global reports the same deterministic tick trace',()=>{
@@ -176,4 +176,47 @@ test('matrix fill and cell edits roll back across aliases, while copies are inde
 test('persistent intrabar maps and matrices are rejected instead of approximated',()=>{
  assert.throws(()=>replayArray('varip m = map.new<int, float>()\nplot(m.size())'),/varip map references/);
  assert.throws(()=>replayArray('varip m = 0\nm := matrix.new<float>(2, 2)\nplot(m.rows())'),/varip matrix references/);
+});
+
+test('replay alert events preserve provisional executions and respect call frequencies',()=>{
+ const r=replayArray([
+  'alert("default " + str.tostring(close))',
+  'alert("loop close " + str.tostring(close), alert.freq_once_per_bar_close)',
+  'if close > 104',
+  '    alert("above " + str.tostring(close), alert.freq_once_per_bar_close)',
+  '    for i = 1 to 2',
+  '        alert("tick " + str.tostring(i), alert.freq_all)',
+  'plot(close)',
+ ].join('\n'));
+ assert.deepEqual(r.historicalAlerts,[]);
+ assert.deepEqual(r.replayAlertEvents.map(x=>[x.bar,x.time,x.update,x.confirmed,x.message]),[
+  [5,300,0,false,'default 105'],[5,300,0,false,'tick 1'],[5,300,0,false,'tick 2'],
+  [5,300,1,false,'tick 1'],[5,300,1,false,'tick 2'],[5,300,2,true,'loop close 104'],
+  [6,360,0,false,'default 104'],[6,360,1,true,'loop close 107'],[6,360,1,true,'above 107'],
+  [6,360,1,true,'tick 1'],[6,360,1,true,'tick 2'],
+ ]);
+ assert.ok(r.replayAlertEvents.every(x=>Number.isInteger(x.line)&&x.line>0));
+});
+test('a tentative final bar never records close-only alerts',()=>{
+ const provisional=realtimeTicks.map(row=>({...row,confirmed:false}));
+ const r=MS.run('pine','//@version=6\nindicator("Replay alerts")\nalert("close", alert.freq_once_per_bar_close)\nplot(close)',bars,{baseSec:60,realtimeTicks:provisional});
+ assert.deepEqual(r.replayAlertEvents,[]);
+ assert.deepEqual(r.historicalAlerts,[]);
+});
+
+test('conformance compares replay alert messages, bar, update and empty streams exactly',()=>{
+ const {compare}=require('../scripts/pine-conformance.cjs');
+ const fixture={id:'offline-alert',source:'//@version=6\nindicator("Replay alerts")\nalert("close", alert.freq_once_per_bar_close)\nplot(close)',bars,baseSec:60,options,provenance:{origin:'documentation-derived'},reference:{
+  replayAlertEvents:[{bar:5,time:300,update:2,confirmed:true,line:3,message:'close',frequency:'alert.freq_once_per_bar_close'}],
+ }};
+ assert.equal(compare(fixture).checks,8);
+ assert.equal(compare(fixture).passed,true);
+ const wrong=structuredClone(fixture);wrong.reference.replayAlertEvents[0].update=1;
+ assert.equal(compare(wrong).firstMismatch.path,'replay alert 0 update');
+ wrong.reference.replayAlertEvents=[];
+ assert.equal(compare(wrong).passed,false);
+ wrong.options.realtimeTicks=wrong.options.realtimeTicks.map(t=>({...t,confirmed:false}));
+ assert.equal(compare(wrong).passed,true);
+ wrong.reference.replayAlertEvents=[{bar:5,message:'low evidence'}];
+ assert.throws(()=>compare(wrong),/replay alert reference/);
 });
