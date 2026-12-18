@@ -17,13 +17,15 @@ test('instant local help works without AI provider and cannot mutate workspace',
  for(const q of ['Does Astraea support DXY?','What is the Python strategy format?','Does Astraea support pyramiding?']){
    const r=await H.plan(q,{});assert.equal(r.source,'knowledge-local');assert.deepEqual(r.actions,[]);assert.ok(r.knowledge.length===1&&r.reply.length>50);
  }
- assert.match((await H.plan('Does Astraea support DXY?',{})).reply,/DXY is not available/);
+ assert.match((await H.plan('Does Astraea support DXY?',{})).reply,/DXY requires independently supplied comparison candles/);
  assert.equal(K.localHelp('delete all strategies'),null);
 });
 test('reference records distinguish local subset from upstream language and security limits',()=>{
  const by=id=>K.docs.find(d=>d.id===id).body;
  assert.match(by('pine-htf'),/not the standalone Pine parser/);
- assert.match(by('pine-orders'),/pyramiding is not implemented/);
+ assert.match(by('pine-orders'),/implements market, limit, stop and stop-limit orders, pyramiding, partial exits, trailing exits/);
+ assert.match(by('pine-orders'),/not verified native parity/);
+ assert.match(by('pine-core'),/Bounded array\/map\/matrix operations and user-defined types are implemented/);
  assert.match(by('runtime'),/production sandbox parity must be independently verified/);
  assert.match(by('workspace'),/not persistent training/);
 });

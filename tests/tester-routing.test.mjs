@@ -40,3 +40,18 @@ test('third provider succeeds after two explicit unbilled rejections; ambiguous 
  await completeRouted(routes,{}, {store:{},complete:async()=>{count++;return {status:503,error:'ambiguous',costEstimated:true};}},{});
  assert.equal(count,1);
 });
+
+
+test('fresh generation can advance past explicit route configuration or credit rejection, but source-bearing operations cannot',async()=>{
+ for(const status of [401,402,404]){
+  assert.equal(mayFallback({error:'rejected',status}),false);
+  assert.equal(mayFallback({error:'rejected',status},true),true);
+  const seen=[];
+  const out=await completeRouted(routes,{}, {store:{},configFallback:true,complete:async(q,d)=>{
+   seen.push(d.env.ACADEMY_LLM_PROVIDER);
+   return seen.length===1?{status,error:'rejected'}:{text:'ok'};
+  }},{});
+  assert.deepEqual(seen,['first','second']);assert.equal(out.routedProvider,'second');
+ }
+ for(const a of [{status:403,error:'denied'},{status:400,error:'bad input'},{status:404,error:'ambiguous',costEstimated:true},{status:401,error:'billed',usage:{tokensIn:1}},{status:503,error:'guard',guardUnavailable:true},{status:402,error:'refusal',stop:'refusal'}])assert.equal(mayFallback(a,true),false);
+});
