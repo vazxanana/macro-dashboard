@@ -239,20 +239,17 @@
   },
   "day": {
    "date": "2026-12-18",
-   "startBalance": 26.77,
-   "reset": "2026-12-18T07:04:47.000Z",
-   "lastBalance": 14.62,
-   "ids": [
-    "55343611"
-   ],
+   "startBalance": 1.11,
+   "reset": "2026-12-18T09:00:44.000Z",
+   "lastBalance": 1.11,
+   "ids": [],
    "oids": [],
-   "sent": false,
-   "cash": -62.81
+   "sent": false
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 14.62 · 0 open",
-  "balance": 14.62,
-  "lastRun": "2026-12-18T08:58:24.000Z",
+  "status": "ok · demo Fusion Markets · balance 1.11 · 0 open",
+  "balance": 1.11,
+  "lastRun": "2026-12-18T09:00:44.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -276,11 +273,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T11:16:47.000Z",
-   "msg": "not mirrored yet usdchf-intraday-1793978867: USDCHF market closed (paused until 11:26 UTC) (will retry)",
-   "trade": "usdchf-intraday-1793978867"
-  },
   {
    "at": "2026-11-08T11:16:47.000Z",
    "msg": "not mirrored yet usdchf-rscalp-1793978867: USDCHF market closed (paused until 11:26 UTC) (will retry)",
@@ -1692,6 +1684,10 @@
   {
    "at": "2026-12-18T07:46:13.000Z",
    "msg": "balance moved -11.09 with no position closed: read as a withdrawal, the day start moves with it"
+  },
+  {
+   "at": "2026-12-18T09:00:44.000Z",
+   "msg": "balance 1.11 against a day start of 26.77: read as an account reset, the day starts again"
   }
  ],
  "limits": {
