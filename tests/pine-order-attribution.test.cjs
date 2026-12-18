@@ -40,3 +40,13 @@ test('ANY attributes a named price bracket only to its own trade',()=>{
  const trades=bracket(',close_entries_rule="ANY"','target','tradingview-ohlc');
  assert.deepEqual(trades.map(t=>[t.id,t.qty,t.why]),[['New',8,'target'],['Old',5,'end'],['New',2,'end']]);
 });
+test('a single FIFO market close pays a cash-per-order execution fee once across split trade rows',()=>{
+ const r=run('strategy("Commission",pyramiding=2,commission_type=strategy.commission.cash_per_order,commission_value=2)\nif bar_index==0\n    strategy.entry("Old",strategy.long,qty=5)\nif bar_index==1\n    strategy.entry("New",strategy.long,qty=10)\nif bar_index==2\n    strategy.close("New")\nplot(strategy.position_size)');
+ assert.deepEqual(r.strategy.trades.map(t=>[t.id,t.qty,t.fees,t.pnl]),[['Old',5,3,-3],['New',5,2,-2],['New',5,3,-3]]);
+});
+test('close_all charges one exit fee for multiple trades; per-contract fees are not prorated',()=>{
+ for(const [type,fees] of [['cash_per_order',[2.5,3.5]],['cash_per_contract',[4,12]]]){
+  const r=run('strategy("Close all",pyramiding=2,commission_type=strategy.commission.'+type+',commission_value=2)\nif bar_index==0\n    strategy.entry("A",strategy.long,qty=1)\nif bar_index==1\n    strategy.entry("B",strategy.long,qty=3)\nif bar_index==2\n    strategy.close_all()\nplot(strategy.position_size)');
+  assert.deepEqual(r.strategy.trades.map(t=>t.fees),fees);
+ }
+});

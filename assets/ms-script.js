@@ -296,7 +296,12 @@
       var eligible=BR.lots.filter(l=>l.ticket<=o.through),matched=o.all?eligible:eligible.filter(l=>l.id===o.id);
       var total=matched.reduce((n,l)=>n+l.qty,0),left=o.qty!=null?Math.min(o.qty,total):o.percent!=null?total*o.percent/100:total;
       // The requested ID controls order size; FIFO controls which lots fill it.
-      for(var lot of BR.closeEntriesRule==='FIFO'?eligible:matched){if(left<=0)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(price,'script',amount);left-=amount;}BR.cur=BR.lots[0]||null;
+      var fillQty=left;
+      for(var lot of BR.closeEntriesRule==='FIFO'?eligible:matched){
+        if(left<=0)break;BR.cur=lot;var amount=Math.min(left,lot.qty);
+        closeAt(price,'script',amount,null,undefined,undefined,false,BR.feeType==='strategy.commission.cash_per_order'?amount/fillQty:1);
+        left-=amount;
+      }BR.cur=BR.lots[0]||null;
     }
     function executeEntry(o,px,P){
         var before=BR.trades.length,ticket=openAt(o,px),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
