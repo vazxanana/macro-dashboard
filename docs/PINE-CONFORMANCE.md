@@ -36,3 +36,19 @@ Conformance fixtures can assert `reference.realtimeTrace` alongside candle plots
 
 
 Offline indicator replay can also inspect `alert()` as a separate `replayAlertEvents` stream. Each event includes `{bar, time, update, confirmed, line, message, frequency}`: a zero-based bar and update index, candle opening UTC seconds, and a one-based Pine source line. The first call at each execution site is recorded for once-per-bar, a close-only site records only on the confirmed update, and all-calls sites record every execution. Provisional records are kept when later prices change. These are documentation-derived simulated events, not verified TradingView alert history. No webhooks or alerts are delivered and no source leaves the runner. `alertcondition()` subscriptions and strategy fill alerts remain unsupported in this mode. For conformance, list all expected event fields in order or supply an empty array to assert that no events occur.
+
+## Compare a TradingView chart and historical trade fills offline
+
+1. Set a standard time-based candle chart to the exact symbol/feed, session, time zone and interval; use UTC for timezone-free CSV timestamps. Match Pine source, inputs, available history and strategy properties (quantity, pyramiding, commission, slippage and fill recalculation). Keep Bar Magnifier and Deep Backtesting off for a basic historical OHLC comparison. Keep the last bar closed and use a window with no open trade.
+2. Follow TradingView's instructions to [export the chart and its plots](https://www.tradingview.com/support/solutions/43000537255-how-to-export-chart-data/) and [export the Strategy Report's trade list](https://www.tradingview.com/support/solutions/43000613680-how-to-export-strategy-data/) from the **same run**. Use explicit Pine plot titles (e.g. moving average, position size, cumulative closed trades); name them in source order in the chart config.
+3. Normalize the trade CSV locally before running the existing chart comparison, using files outside the public repository:
+
+   ```sh
+   # Run these from the root of the AureumDesk checkout. Do not commit the exports.
+   node scripts/pine-trade-export.cjs /private/trades.csv /private/trade-config.json > /private/fills.json &&
+   node scripts/pine-chart-export.cjs /private/chart.csv /private/strategy.pine /private/chart-config.json /private/fills.json
+   ```
+
+The trade config can be omitted for explicitly zoned timestamps and default column names. Example for an export captured in UTC with a different price header: `{"zone":"UTC","columns":{"price":"Price USD"}}`. The available column overrides are `id`, `type`, `time`, `price`, and `qty`; map headers as exported, rather than editing trade values. The supported row types are English entry/exit long/short. The normalizer rejects unmatched entries/exits, ambiguous columns, non-UTC timezone-free values, and inconsistent quantities or directions. Open-position rows, localized number formats, aggregate metrics, fees, and realized P/L are not asserted by this normalizer. It prints a digest of the original trade CSV to stderr. Keep that privately with the chart comparison report to track the exact inputs.
+
+Example chart config: `{"id":"historical-same-feed","origin":"TradingView Supercharts and same-run Strategy Report; [record exact feed/session/settings privately]","baseSec":900,"plots":["Moving average","Position size"],"options":{"pointValue":1,"mintick":0.01}}`. Replace example values with the instrument's verified settings. Chart/fill timestamps must designate the same candle openings, and the known trade-list window must agree with the chart history; the tool never silently rounds or drops observations. A zero-difference result is agreement only on the supplied candles, plots, and closed fills. It is not complete TradingView parity. The automated test file uses hand-calculated synthetic observations, not a native TradingView export.
