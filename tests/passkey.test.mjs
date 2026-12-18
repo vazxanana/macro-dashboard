@@ -123,6 +123,13 @@ test('registration: options need a session and ask for a discoverable credential
   // an RSA authenticator registers too
   const B = await authenticator({ alg: -257 }); assert.equal((await register(box, B)).code, 200); assert.equal(box.db.creds[B.id].pub.kty, 'RSA');
 });
+test('passkey listing rejects an expired signed-in session using the request clock', async () => {
+  const box = mkStore(), cookie = cookieFor('fred', FRED);
+  assert.equal((await call(box, 'GET', null, { cookie, now: T0 + S.TTL - 1 })).code, 200);
+  assert.equal((await call(box, 'GET', null, { cookie, now: T0 + S.TTL + 1 })).code, 401);
+  assert.equal(box.puts, 0);
+});
+
 test('registration refused: wrong origin, wrong RP ID, foreign challenge, another account\'s challenge, expired or reused challenge, no UV', async () => {
   const box = mkStore(), c = cookieFor('fred', FRED);
   const opts = async (cookie = c, now = T0) => (await call(box, 'POST', { op: 'reg-options' }, { cookie, now })).body.publicKey;
@@ -132,7 +139,7 @@ test('registration refused: wrong origin, wrong RP ID, foreign challenge, anothe
   assert.equal((await call(box, 'POST', { op: 'register', ...A.create(await opts(), { challenge: b64u(Buffer.from('made.up')) }) }, { cookie: c })).code, 400, 'challenge not ours');
   const lux = await opts(cookieFor('luxus', LUX));
   assert.equal((await call(box, 'POST', { op: 'register', ...A.create(lux) }, { cookie: c })).code, 400, 'another account\'s challenge');
-  const old = await opts(c, T0 - 6 * 60e3); assert.equal((await call(box, 'POST', { op: 'register', ...A.create(old) }, { cookie: c })).code, 400, 'expired');
+  const old = await opts(); assert.equal((await call(box, 'POST', { op: 'register', ...A.create(old) }, { cookie: c, now: T0 + 6 * 60e3 })).code, 400, 'expired');
   const N = await authenticator({ uv: false }); assert.equal((await call(box, 'POST', { op: 'register', ...N.create(await opts()) }, { cookie: c })).code, 400, 'user verification missing');
   assert.equal(box.db, null, 'nothing stored');
   const o = await opts(); assert.equal((await call(box, 'POST', { op: 'register', ...A.create(o) }, { cookie: c })).code, 200);

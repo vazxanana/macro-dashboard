@@ -211,6 +211,11 @@
       switch (name) { case 'strategy.position_size': return c ? c.dir * c.qty : 0; case 'strategy.position_avg_price': return c ? c.entry : null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.cap + net;
         case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return c ? 1 : 0; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
+    function trueRange(handleNa) {
+      var b = B[bar];
+      return bar ? Math.max(b.high - b.low, Math.abs(b.high - B[bar - 1].close), Math.abs(b.low - B[bar - 1].close))
+        : handleNa ? b.high - b.low : null;
+    }
     function ta(name, c, env, node) {
       var st = S(node), a = function (i, nm, d) { return arg(c, i, nm, env, d); }, b = B[bar], v, len, x, y;
       switch (name) {
@@ -226,8 +231,8 @@
         case 'change': case 'mom': case 'roc': { v = num(a(0, 'source')); len = a(1, 'length', 1); x = T.prev(st, v, len); if (v == null || x == null) return null; return name === 'roc' ? (x ? 100 * (v - x) / x : null) : v - x; }
         case 'rising': case 'falling': { v = num(a(0, 'source')); len = a(1, 'length', 1); var q4 = T.win(st, v, len + 1); if (q4.length < len + 1) return false; for (var r = 1; r < q4.length; r++) { if (q4[r] == null || q4[r - 1] == null || (name === 'rising' ? q4[r] <= q4[r - 1] : q4[r] >= q4[r - 1])) return false; } return true; }
         case 'rsi': { v = num(a(0, 'source')); len = a(1, 'length'); x = st.p; st.p = v; if (v == null || x == null) return null; var u = T.ema(T.sub(st, 'u'), Math.max(v - x, 0), len, 1 / len), dn = T.ema(T.sub(st, 'd'), Math.max(x - v, 0), len, 1 / len); return u == null || dn == null ? null : dn === 0 ? 100 : 100 - 100 / (1 + u / dn); }
-        case 'tr': return bar ? Math.max(b.high - b.low, Math.abs(b.high - B[bar - 1].close), Math.abs(b.low - B[bar - 1].close)) : b.high - b.low;
-        case 'atr': len = a(0, 'length'); return T.ema(st, ta('tr', c, env, node), len, 1 / len);
+        case 'tr': return trueRange(a(0, 'handle_na', false) === true);
+        case 'atr': len = a(0, 'length'); return T.ema(st, trueRange(true), len, 1 / len);
         case 'crossover': case 'crossunder': case 'cross': { x = num(a(0)); y = num(a(1)); var px = st.x, py = st.y; st.x = x; st.y = y; if (x == null || y == null || px == null || py == null) return false; var up = x > y && px <= py, dnn = x < y && px >= py; return name === 'crossover' ? up : name === 'crossunder' ? dnn : up || dnn; }
         case 'macd': { v = num(a(0, 'source')); var f = T.ema(T.sub(st, 'f'), v, a(1, 'fastlen')), sl = T.ema(T.sub(st, 's'), v, a(2, 'slowlen')), mc = f == null || sl == null ? null : f - sl, sg = mc == null ? null : T.ema(T.sub(st, 'g'), mc, a(3, 'siglen')); return [mc, sg, mc == null || sg == null ? null : mc - sg]; }
         case 'bb': { v = num(a(0, 'series')); len = a(1, 'length'); var mult = a(2, 'mult', 2), q5 = T.win(st, v, len); if (q5.length < len || q5.some(function (z) { return z == null; })) return [null, null, null]; var m5 = q5.reduce(function (s3, z) { return s3 + z; }, 0) / len, sd = Math.sqrt(q5.reduce(function (s3, z) { return s3 + (z - m5) * (z - m5); }, 0) / len); return [m5, m5 + mult * sd, m5 - mult * sd]; }
@@ -237,7 +242,7 @@
         case 'barssince': if (a(0)) st.c = 0; else if (st.c != null) st.c++; return st.c == null ? null : st.c;
         case 'valuewhen': { var occ = a(2, 'occurrence', 0), L2 = st.l || (st.l = []); if (a(0)) { L2.unshift(a(1)); if (L2.length > 50) L2.pop(); } return L2[occ] === undefined ? null : L2[occ]; }
         case 'vwap': { v = c ? num(arg(c, 0, 'source', env, (b.high + b.low + b.close) / 3)) : (b.high + b.low + b.close) / 3; var day = Math.floor(b.time / 86400); if (st.day !== day) { st.day = day; st.pv = 0; st.vv = 0; } var w = b.volume > 0 ? b.volume : 1; st.pv += v * w; st.vv += w; return st.pv / st.vv; }
-        case 'supertrend': { var fac = a(0, 'factor'); len = a(1, 'atrPeriod'); var atr = T.ema(T.sub(st, 'a'), ta('tr', c, env, node), len, 1 / len); if (atr == null) return [null, null]; var mid = (b.high + b.low) / 2, ub = mid + fac * atr, lb = mid - fac * atr, pc = bar ? B[bar - 1].close : b.close; if (st.ub != null) { ub = ub < st.ub || pc > st.ub ? ub : st.ub; lb = lb > st.lb || pc < st.lb ? lb : st.lb; } var dir = st.dir == null ? 1 : st.dir === 1 ? (b.close > ub ? -1 : 1) : (b.close < lb ? 1 : -1); st.ub = ub; st.lb = lb; st.dir = dir; return [dir === -1 ? lb : ub, dir]; }
+        case 'supertrend': { var fac = a(0, 'factor'); len = a(1, 'atrPeriod'); var atr = T.ema(T.sub(st, 'a'), trueRange(true), len, 1 / len); if (atr == null) return [null, null]; var mid = (b.high + b.low) / 2, ub = mid + fac * atr, lb = mid - fac * atr, pc = bar ? B[bar - 1].close : b.close; if (st.ub != null) { ub = ub < st.ub || pc > st.ub ? ub : st.ub; lb = lb > st.lb || pc < st.lb ? lb : st.lb; } var dir = st.dir == null ? 1 : st.dir === 1 ? (b.close > ub ? -1 : 1) : (b.close < lb ? 1 : -1); st.ub = ub; st.lb = lb; st.dir = dir; return [dir === -1 ? lb : ub, dir]; }
         case 'pivothigh': case 'pivotlow': { var three = c.args.length >= 3, lf = a(three ? 1 : 0, 'leftbars'), rt = a(three ? 2 : 1, 'rightbars'); v = three ? num(a(0)) : (name === 'pivothigh' ? b.high : b.low); var q7 = T.win(st, v, lf + rt + 1); if (q7.length < lf + rt + 1) return null; var mid2 = q7[lf]; if (mid2 == null) return null; for (var z2 = 0; z2 < q7.length; z2++) { if (z2 === lf) continue; if (q7[z2] == null || (name === 'pivothigh' ? q7[z2] >= mid2 : q7[z2] <= mid2)) return null; } return mid2; }
         case 'linreg': { len = a(1, 'length'); var off = a(2, 'offset', 0), q8 = T.win(st, num(a(0, 'source')), len); if (q8.length < len || q8.some(function (z) { return z == null; })) return null; var sx = 0, sy = 0, sxy = 0, sxx = 0; for (var u2 = 0; u2 < len; u2++) { sx += u2; sy += q8[u2]; sxy += u2 * q8[u2]; sxx += u2 * u2; } var slope = (len * sxy - sx * sy) / (len * sxx - sx * sx || 1), ic = (sy - slope * sx) / len; return ic + slope * (len - 1 - off); }
       }
@@ -253,11 +258,11 @@
       if (Object.prototype.hasOwnProperty.call(G, name)) return G[name].v;
       var s = src0(name); if (s !== undefined) return s;
       if (name.indexOf('color.') === 0 && COLORS[name.slice(6)]) return COLORS[name.slice(6)];
-      if (name === 'ta.tr') return ta('tr', null, env, node); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
+      if (name === 'ta.tr') return trueRange(false); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
       if (name === 'math.pi') return Math.PI; if (name === 'math.e') return Math.E;
       if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
       if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)) return name;
-      if (name === 'barstate.islast') return bar === n - 1; if (name === 'barstate.isfirst') return bar === 0; if (name === 'barstate.isconfirmed' || name === 'barstate.ishistory') return true; if (name === 'barstate.isnew' ) return true; if (name === 'barstate.isrealtime') return false;
+      if (name === 'barstate.islast' || name === 'barstate.islastconfirmedhistory') return bar === n - 1; if (name === 'barstate.isfirst') return bar === 0; if (name === 'barstate.isconfirmed' || name === 'barstate.ishistory') return true; if (name === 'barstate.isnew' ) return true; if (name === 'barstate.isrealtime') return false;
       throw fail('Unknown name "' + name + '"', node.ln);
     }
     // an input the member can change without touching the code (15 Dec 2026): a number or a switch is listed in out.inputs (its title is its

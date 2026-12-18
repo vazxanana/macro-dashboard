@@ -1091,11 +1091,11 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
 <link rel="stylesheet" href="/assets/astraea-terminal.css?v=9401199e36">
-<script src="/assets/ms-script.js?v=0840a593e2"></script>
+<script src="/assets/ms-script.js?v=95b3eeba9f"></script>
 <script src="/assets/cp-strategy.js?v=04b392a6cc"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/cp-quant-schema.js?v=8807396c9a"></script>
-<script src="/assets/py-run.js?v=5953ce76e9" data-py-runtime></script>
+<script src="/assets/py-run.js?v=22239b79e5" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=3657002144" defer></script>
 <script>
 (function () {
@@ -2309,6 +2309,7 @@ async function auditSignals(run,bars,options={}){
   function fromHash(){var h=(location.hash||'').slice(1),m=HASH[h];if(h.startsWith('tool-')){var id=h.slice(5);if(document.querySelector('#toolsGrid [data-open="'+CSS.escape(id)+'"]')){openTool(id,true);return;}}if(m){athosGo(m[0],m[1],true);if(h==='tools'){showToolOverview();return;}if(h==='advanced'||h==='research'){openTool(h,true);return;}var el=document.getElementById(h);if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;el.scrollIntoView({block:'start'});}}}
   window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
   $('#applyDraft').addEventListener('click',function(){athosGo('test','setup');});
+  var strategyPythonController = null;
   function run(file,brokerLabel) {
     if (!(file instanceof File)) file=null;
     S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value;
@@ -2321,7 +2322,8 @@ async function auditSignals(run,bars,options={}){
     input.then(function (B) {
       if (!py) return { B: B, r: ST.run(B, snap, null, groups) };
       b.textContent = 'Running your Python…'; $('#cancelPythonRun').hidden = false;
-      return window.CPPY.run(code, B).then(function (sigs) { return { B: B, r: ST.run(B, snap, sigs, groups) }; });
+      strategyPythonController = new AbortController();
+      return window.CPPY.run(code, B, 'signals', strategyPythonController.signal).then(function (sigs) { return { B: B, r: ST.run(B, snap, sigs, groups) }; });
     }).then(function (o) {
       if(key!==fingerprint() || (py && code!==$('#pycode').value)) throw Error('Setup changed. Run the test again.');
       var B = o.B, r = o.r;
@@ -2329,9 +2331,9 @@ async function auditSignals(run,bars,options={}){
       if (r.error) { runFail(r.error); return; }
       r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function (e) { runFail(e.message || String(e)); })
-      .then(function () { $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
+      .then(function () { strategyPythonController = null; $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }
-  $('#cancelPythonRun').onclick=function(){ window.CPPY.cancel(); };
+  $('#cancelPythonRun').onclick=function(){ if (strategyPythonController) strategyPythonController.abort(); };
   $('#runQuotes').onclick=function(){
     var file=$('#quotes').files[0];
     if(!file || file.size>12000000){$('#out').textContent='Choose a CSV up to 12 MB.';return;}

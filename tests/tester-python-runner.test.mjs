@@ -53,3 +53,57 @@ test('cancel terminates outstanding Python and a fresh test can recover', async 
   x.workers[1].respond({ ok: true, values: [0, true] });
   await reject;
 });
+
+test('aborting one queued Python strategy preserves an unrelated active indicator and next run', async () => {
+  const x = harness(), controller = new AbortController();
+  const indicator = x.run('indicator', bars, 'indicator');
+  const strategy = x.run('strategy', bars, 'signals', controller.signal);
+  const next = x.run('next strategy', bars);
+  const rejected = assert.rejects(strategy, /Python cancelled/);
+  controller.abort();
+  await rejected;
+  const w = x.workers[0];
+  assert.equal(w.stopped, undefined);
+  w.respond({ ready: true });
+  w.respond({ ok: true, plots: [] });
+  assert.equal((await indicator).plots.length, 0);
+  assert.equal(w.msg.code, 'next strategy');
+  w.respond({ ready: true });
+  w.respond({ ok: true, values: [0, 1] });
+  assert.deepEqual(await next, [0, 1]);
+  assert.equal(x.timers.size, 0);
+});
+
+test('scoped abort of an active run starts the next job in a new worker', async () => {
+  const x = harness(), controller = new AbortController();
+  const first = x.run('first', bars, undefined, controller.signal);
+  const next = x.run('next', bars);
+  const rejected = assert.rejects(first, /Python cancelled/);
+  controller.abort();
+  await rejected;
+  assert.equal(x.workers[0].stopped, true);
+  assert.equal(x.workers[1].msg.code, 'next');
+  x.workers[0].respond({ ready: true });
+  x.workers[0].respond({ ok: true, values: [1, 0] });
+  x.workers[1].respond({ ready: true });
+  x.workers[1].respond({ ok: true, values: [0, 1] });
+  assert.deepEqual(await next, [0, 1]);
+  assert.equal(x.timers.size, 0);
+});
+
+test('pre-aborted Python never starts a worker; abort after success leaves later runs alone', async () => {
+  const x = harness(), stopped = new AbortController(), live = new AbortController();
+  stopped.abort();
+  await assert.rejects(x.run('ignored', bars, undefined, stopped.signal), /Python cancelled/);
+  assert.equal(x.workers.length, 0);
+  const p = x.run('first', bars, undefined, live.signal), w = x.workers[0];
+  w.respond({ ready: true });
+  w.respond({ ok: true, values: [0, 0] });
+  await p;
+  const next = x.run('next', bars);
+  live.abort();
+  assert.equal(w.stopped, undefined);
+  w.respond({ ready: true });
+  w.respond({ ok: true, values: [1, 0] });
+  assert.deepEqual(await next, [1, 0]);
+});

@@ -63,6 +63,7 @@
     var p = active;
     if (!p) return;
     active = null; clearTimeout(p.t); pendingBars -= p.bars.length;
+    p.detach();
     if (reset || (W && W.isolated)) discardWorker();
     if (error) p.no(new Error(error)); else p.ok(data);
     pump();
@@ -71,7 +72,14 @@
     var aborted = queue; queue = [];
     if (active) { clearTimeout(active.t); aborted.unshift(active); active = null; }
     pendingBars = 0; discardWorker();
-    aborted.forEach(function (p) { p.no(new Error('Python cancelled.')); });
+    aborted.forEach(function (p) { p.detach(); p.no(new Error('Python cancelled.')); });
+  }
+  function abortOne(p) {
+    if (active === p) { finish('Python cancelled.', null, true); return; }
+    var index = queue.indexOf(p);
+    if (index === -1) return;
+    queue.splice(index, 1); pendingBars -= p.bars.length;
+    p.detach(); p.no(new Error('Python cancelled.'));
   }
   function worker() {
     if (W) return W;
@@ -138,7 +146,8 @@
     if (Number.isFinite(b.volume)) c.volume = b.volume;
     return c;
   }
-  function run(code, bars, mode) {
+  function run(code, bars, mode, signal) {
+    if (signal && signal.aborted) return Promise.reject(new Error('Python cancelled.'));
     if (typeof code !== 'string' || !code.trim()) return Promise.reject(new Error('Write the script first.'));
     if (code.length > MAX_CODE) return Promise.reject(new Error('Python source exceeds 20,000 characters.'));
     if (!Array.isArray(bars) || bars.length < 2) return Promise.reject(new Error('No candles to run the script on.'));
@@ -148,9 +157,15 @@
     var snapshot;
     try { snapshot = Array.from(bars, candle); } catch (err) { return Promise.reject(err); }
     return new Promise(function (ok, no) {
-      pendingBars += snapshot.length;
-      queue.push({ id: ++seq, ok: ok, no: no, code: code, bars: snapshot, mode: mode === 'indicator' ? 'indicator' : 'signals' });
-      pump();
+      var p = { id: ++seq, ok: ok, no: no, code: code, bars: snapshot, mode: mode === 'indicator' ? 'indicator' : 'signals', detach: function () {} };
+      if (signal) {
+        var abort = function () { abortOne(p); };
+        signal.addEventListener('abort', abort, { once: true });
+        p.detach = function () { signal.removeEventListener('abort', abort); };
+      }
+      pendingBars += snapshot.length; queue.push(p);
+      if (signal && signal.aborted) abortOne(p);
+      else pump();
     });
   }
   root.CPPY = { run: run, cancel: cancel, limit: LIMIT };
