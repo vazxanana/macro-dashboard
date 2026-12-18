@@ -19,6 +19,7 @@ test('paired evidence checks ordered sizes, prices, timestamps and P/L in the sa
  const wrong=checkChart(csv,source,spec,JSON.stringify([{...fill,t1:fill.t1+1}]));
  assert.equal(wrong.mismatches,1);
  assert.equal(wrong.diffs[0].path,'trade 0 t1');
+ assert.equal(wrong.firstMismatch.time,fill.t1);
  assert.equal(checkChart(csv,source,spec,'[]').passed,false);
 });
 test('paired evidence rejects invalid records instead of performing a count-only check',()=>{

@@ -2,9 +2,31 @@
 // Compare only authorized, same-feed reference exports. Never use the local engine to create expected values.
 const fs=require('node:fs'),crypto=require('node:crypto'),{performance}=require('node:perf_hooks');
 const MS=require('../assets/ms-script'),HTF=require('../assets/astraea-htf');
+const tradeFields=new Set(['i','j','t0','t1','ticket','dir','entry','exit','qty','fees','pnl','id','why','stop','risk','target']);
+const exactTradeFields=new Set(['i','j','t0','t1','ticket','dir']);
+const stringTradeFields=new Set(['id','why']);
+function validateReference(reference,barCount){
+ if(!reference||typeof reference!=='object'||Array.isArray(reference))throw Error('Expected reference outputs');
+ if(Object.keys(reference).some(k=>k!=='plots'&&k!=='trades'))throw Error('Unknown reference output');
+ const {plots,trades}=reference;
+ if(plots===undefined&&trades===undefined)throw Error('No reference assertions');
+ if(plots!==undefined&&(!Array.isArray(plots)||!plots.length||plots.length>24||plots.some(p=>
+  !Array.isArray(p)||p.length!==barCount||p.some(x=>x!==null&&!Number.isFinite(x)))))
+  throw Error('Each reference plot must contain one number or null per candle');
+ if(trades!==undefined&&(!Array.isArray(trades)||trades.length>50000||trades.some(t=>{
+  if(!t||typeof t!=='object'||Array.isArray(t)||!Object.keys(t).length)return true;
+  return Object.entries(t).some(([k,v])=>!tradeFields.has(k)||
+   (stringTradeFields.has(k)?typeof v!=='string'||!v.length:
+    exactTradeFields.has(k)?!Number.isSafeInteger(v):
+    (v===null&&!['stop','risk','target'].includes(k))||(v!==null&&!Number.isFinite(v))));
+ })))throw Error('Each reference trade must contain supported, explicit expected values');
+}
+
 function compare(fixture){
  if(!fixture||typeof fixture.id!=='string'||typeof fixture.source!=='string'||!Array.isArray(fixture.bars)||!fixture.reference||!fixture.provenance?.origin)throw Error('Fixture requires source, candles, reference outputs and origin');
  if(fixture.bars.length<5||fixture.bars.length>50000||fixture.source.length>1000000)throw Error('Fixture exceeds lab bounds');
+ validateReference(fixture.reference,fixture.bars.length);
+ const barAtTime=new Map(fixture.bars.map((bar,i)=>[bar.time,i]));
  const tolerance=fixture.tolerance??1e-8;if(!Number.isFinite(tolerance)||tolerance<0||tolerance>0.001)throw Error('Invalid tolerance');
  const diffs=[];let checks=0,mismatches=0,firstMismatch=null;
  const check=(path,actual,expected,bar,exact=false)=>{
@@ -37,8 +59,9 @@ function compare(fixture){
   check('trade count',actual.length,fixture.reference.trades.length,null,true);
   fixture.reference.trades.forEach((expected,i)=>{
    for(const k of Object.keys(expected)){
-    const bar=['i','entry','t0'].includes(k)?expected.i:expected.j;
-    check('trade '+i+' '+k,actual[i]?.[k],expected[k],bar,['i','j','t0','t1','ticket','dir'].includes(k));
+    const entrySide=['i','entry','t0'].includes(k);
+    const bar=entrySide?(expected.i??barAtTime.get(expected.t0)??actual[i]?.i):(expected.j??barAtTime.get(expected.t1)??actual[i]?.j);
+    check('trade '+i+' '+k,actual[i]?.[k],expected[k],bar,exactTradeFields.has(k));
    }
   });
  }

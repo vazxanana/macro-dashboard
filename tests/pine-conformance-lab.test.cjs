@@ -38,3 +38,9 @@ test('an exported position path catches a stop that happened before the entry',(
  const wrong=checkChart(chart,code,{...options,options:{executionModel:'conservative'}});
  assert.equal(wrong.firstMismatch.time,1700006460);
 });
+test('reference reports cannot pass with empty or malformed expected trade and plot rows',()=>{
+ const fixture={id:'non-vacuous',source:'indicator("Test")\nplot(close)',bars:B,baseSec:60,provenance:{origin:'Analytic fixture'}};
+ for(const reference of [{},{plots:[]},{plots:[[1]]},{plots:[B.map(()=>NaN)]},{trades:[{}]},{trades:[{notAField:2}]},{trades:[{qty:null}]}]){
+  assert.throws(()=>compare({...fixture,reference}),/reference/i);
+ }
+});
