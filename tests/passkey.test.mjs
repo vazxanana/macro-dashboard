@@ -132,7 +132,8 @@ test('registration refused: wrong origin, wrong RP ID, foreign challenge, anothe
   assert.equal((await call(box, 'POST', { op: 'register', ...A.create(await opts(), { challenge: b64u(Buffer.from('made.up')) }) }, { cookie: c })).code, 400, 'challenge not ours');
   const lux = await opts(cookieFor('luxus', LUX));
   assert.equal((await call(box, 'POST', { op: 'register', ...A.create(lux) }, { cookie: c })).code, 400, 'another account\'s challenge');
-  const old = await opts(c, T0 - 6 * 60e3); assert.equal((await call(box, 'POST', { op: 'register', ...A.create(old) }, { cookie: c })).code, 400, 'expired');
+  const old = await opts(c, T0); assert.equal((await call(box, 'POST', { op: 'register', ...A.create(old) }, { cookie: c, now: T0 + 6 * 60e3 })).code, 400, 'expired challenge with a still-valid session');
+  assert.equal((await call(box, 'POST', { op: 'reg-options' }, { cookie: c, now: T0 - 6 * 60e3 })).code, 401, 'future-issued session refused');
   const N = await authenticator({ uv: false }); assert.equal((await call(box, 'POST', { op: 'register', ...N.create(await opts()) }, { cookie: c })).code, 400, 'user verification missing');
   assert.equal(box.db, null, 'nothing stored');
   const o = await opts(); assert.equal((await call(box, 'POST', { op: 'register', ...A.create(o) }, { cookie: c })).code, 200);

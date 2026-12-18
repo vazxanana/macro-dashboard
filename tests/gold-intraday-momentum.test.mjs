@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { nyUtc, priceAt, indexBars, tradingDays, trade, aboveMedian, setups, dailyAtr, holm, MED_N } from '../research/edge/gold-intraday-momentum/run.mjs';
 
-const nyClock = (t) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(t * 1000));
+// One formatter for all fixture candles: repeated ICU allocation killed the offline test on small runners.
+const nyFormatter = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const nyClock = (t) => nyFormatter.format(new Date(t * 1000));
 
 test('New York clock times convert to UTC correctly around the DST switches', () => {
   // 2026: DST from 8 Mar to 1 Nov; 2007: from 11 Mar to 4 Nov
@@ -68,12 +70,13 @@ function synth(days, futureShock) {
 
 test('no look-ahead: changing every candle after a day leaves that day\'s signals, ATR and T3 choice unchanged', () => {
   const days = tradingDays('2014-01-01', '2016-03-31'), cut = '2016-02-01';
-  const A = setups(synth(days), days).out, B = setups(synth(days, cut), days).out;
+  const bars = synth(days), shocked = synth(days, cut);
+  const A = setups(bars, days).out, B = setups(shocked, days).out;
   for (const k of ['T1', 'T2', 'T3']) {
     const a = A[k].filter((u) => u.date < cut), b = B[k].filter((u) => u.date < cut);
     assert.ok(a.length > 50, `${k} has trades`); assert.deepEqual(a, b, k);
   }
-  const at1 = dailyAtr(synth(days), days).atr, at2 = dailyAtr(synth(days, cut), days).atr, i = days.findIndex((d) => d.date === cut);
+  const at1 = dailyAtr(bars, days).atr, at2 = dailyAtr(shocked, days).atr, i = days.findIndex((d) => d.date === cut);
   assert.deepEqual(at1.slice(0, i + 1), at2.slice(0, i + 1), 'ATR of the cut day uses the days before it only');
 });
 

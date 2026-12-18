@@ -1,0 +1,51 @@
+'use strict';
+// Run after scripts/build.sh with out/ served locally. Uses only synthetic candles and account responses.
+
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const host='http://127.0.0.1:'+(process.env.PORT||8766);
+const t=Date.parse('2026-03-02T00:00:00Z')/1000;
+const bars=Array.from({length:240},(_,i)=>({time:t+i*900,open:100+i/10,high:101+i/10,low:99+i/10,close:100.5+i/10,volume:10}));
+const htf='request.security(syminfo.tickerid, "60", close[1], lookahead=barmerge.lookahead_on)';
+const indicator=['//@version=6','indicator("Confirmed hourly test", overlay=true)','if timeframe.period != "15"','    runtime.error("Expected M15")','hourly='+htf,'plot(hourly, "Confirmed hourly test")','plotshape(bar_index == 12, "Buy", location=location.belowbar)'].join('\n');
+const strategy=['//@version=6','strategy("Fixture account strategy")','if timeframe.period != "15"','    runtime.error("Expected M15")','previous='+htf,'if bar_index == 12 and previous > 0','    strategy.entry("E", strategy.long, qty=4 / syminfo.pointvalue)','    strategy.exit("Stop", "E", stop=90)','if bar_index == 24','    strategy.close("E")','plot(previous)'].join('\n');
+(async()=>{
+ const b=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}: {});
+ try{
+  const p=await b.newPage({viewport:{width:Number(process.env.VIEWPORT_WIDTH)||1500,height:950},serviceWorkers:'block'});p.setDefaultTimeout(7500);
+  const errors=[];p.on('pageerror',e=>errors.push(String(e.message)));
+  await p.addInitScript(()=>localStorage.setItem('cp-state',JSON.stringify({n:1,cells:[{k:'xau',tf:'15m'}]})));
+  await p.route('**/*',r=>{
+   const u=new URL(r.request().url());if(u.origin!==host)return r.abort();
+   if(u.pathname==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
+   if(u.pathname==='/api/tester')return r.fulfill({json:{strategies:[],pine:[{id:'p1',name:'Fixture account strategy',revision:1,at:'2026-03-02T00:00:00Z',spec:{source:strategy}}]}});
+   if(u.pathname==='/md/bars')return r.fulfill({json:{bars}});
+   if(u.pathname.startsWith('/api/')||u.pathname.startsWith('/md/'))return r.fulfill({json:{}});
+   return r.continue();
+  });
+  await p.goto(host+'/charts-pro.html',{waitUntil:'domcontentloaded'});
+  await p.getByRole('region',{name:/15m chart, last price/}).waitFor();
+  await p.locator('#cp-b-ind').click(); await p.locator('[data-scnew]').click();
+  await p.getByRole('textbox',{name:'Code',exact:true}).fill(indicator);
+  await p.getByRole('button',{name:'Check compatibility'}).click();
+  assert.match(await p.locator('#cp-sc-msg').textContent(),/It runs: 2 lines/);
+  await p.getByRole('button',{name:'Save and show'}).click();
+  await p.locator('.cp-il').getByText(/Confirmed hourly test/).first().waitFor();
+  console.log('PASS editor check and rendered confirmed HTF indicator');
+  await p.locator('#cp-b-ind').click();
+  await p.locator('.sc').filter({hasText:'Confirmed hourly test'}).getByRole('button',{name:'Backtest',exact:true}).click();
+  await p.getByRole('button',{name:'Run the test'}).click();
+  await p.locator('#cp-pop .vd').waitFor();
+  console.log('PASS indicator signals ran through Strategy Tester');
+  if (await p.locator('details.st-setup').getAttribute('open') === null) await p.locator('details.st-setup summary').click();
+  await p.getByRole('radio',{name:'My strategy',exact:true}).click();
+  await p.getByRole('combobox',{name:'Which of your strategies to test'}).selectOption({label:'Fixture account strategy · Account v1'});
+  await p.getByRole('spinbutton',{name:/Instrument value/}).fill('2');
+  await p.getByRole('spinbutton',{name:/Instrument value/}).press('Tab');
+  await p.getByRole('button',{name:'Run the test'}).click();
+  await p.locator('#cp-pop .vd').waitFor();
+  assert.match(await p.locator('#cp-pop .meta').first().textContent(),/Fixture account strategy/);
+  assert.deepEqual(errors,[]);
+  console.log('PASS private account strategy ran with confirmed HTF data and explicit point value');
+ }finally{await b.close();}
+})().catch(e=>{console.error(e.message);process.exitCode=1;});

@@ -14,6 +14,7 @@
     macd: { p: { fast: [2, 100, 1], slow: [3, 200, 1], sig: [2, 100, 1] }, order: ['fast', 'slow'] },
     bb: { p: { n: [5, 200, 1], k: [0.5, 5, 0] } },
     engulf: { p: {} },
+    engulffail: { p: { expiry: [1, 50, 1] } },
     sweep: { p: { n: [3, 300, 1] } },
     sequence: { p: { expiry: [10, 240, 1] } },
     donch: { p: { n: [3, 300, 1] } },
@@ -77,18 +78,21 @@
   // raw model text: parse it, refusing duplicate keys (JSON.parse keeps the last one silently) and anything over the size limit
   function parseRaw(text, maxBytes = 32768) {
     if (typeof text !== 'string') return { ok: false, errors: ['answer: not text'] };
+    text = text.trim();
+    const fenced = /^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(text);
+    if (fenced) text = fenced[1].trim();
     if (text.length > maxBytes) return { ok: false, errors: ['answer: too long'] };
     const dup = /"((?:[^"\\]|\\.)*)"\s*:/g; let m; const stack = [new Set()];
     for (let i = 0; i < text.length; i++) { const ch = text[i];
       if (ch === '"') { dup.lastIndex = i; m = dup.exec(text); if (m && m.index === i) { const k = m[1]; if (stack[stack.length - 1].has(k)) return { ok: false, errors: [`answer: the key "${k}" appears twice`] }; stack[stack.length - 1].add(k); i = dup.lastIndex - 1; continue; }
         let j = i + 1; while (j < text.length && text[j] !== '"') { if (text[j] === '\\') j++; j++; } i = j; continue; }
-      if (ch === '{') stack.push(new Set()); else if (ch === '}') stack.pop(); }
+      if (ch === '{') stack.push(new Set()); else if (ch === '}') { if (stack.length <= 1) return { ok: false, errors: ['answer: unmatched brace'] }; stack.pop(); } }
     try { return { ok: true, value: JSON.parse(text) }; } catch (e) { return { ok: false, errors: ['answer: not JSON'] }; }
   }
   // the plain words of a ready spec, built from the checked structure (so the words cannot describe a different test)
   function describe(spec) {
     const p = spec.p, side = { long: 'Buys only', short: 'Sells only', both: 'Buys and sells' }[spec.side];
-    const entry = { cross: `the ${p.fast}-candle average crosses the ${p.slow}-candle average`, rsi: `RSI(${p.n}) comes back from below ${p.lo} or above ${p.hi}`, macd: `MACD(${p.fast}, ${p.slow}) crosses its ${p.sig}-candle signal line`, bb: `the close comes back inside the ${p.n}-candle bands at ${p.k} deviations`, donch: `the close breaks the highest high or lowest low of the last ${p.n} candles` }[spec.rule];
+    const entry = { cross: `the ${p.fast}-candle average crosses the ${p.slow}-candle average`, rsi: `RSI(${p.n}) comes back from below ${p.lo} or above ${p.hi}`, macd: `MACD(${p.fast}, ${p.slow}) crosses its ${p.sig}-candle signal line`, bb: `the close comes back inside the ${p.n}-candle bands at ${p.k} deviations`, donch: `the close breaks the highest high or lowest low of the last ${p.n} candles`, engulf: 'the current candle body engulfs the opposite prior body', engulffail: `the most recent engulfing setup fails beyond its opposite wick within ${p.expiry} candles`, sweep: `a prior ${p.n}-candle range extreme is swept and price closes back inside without sweeping both sides`, sequence: `the M15 tap, M5 engulf and opposite M1 break sequence completes within ${p.expiry} minutes on a one-minute chart` }[spec.rule];
     return [`${side}, when ${entry}, entering at the next candle's open.`, `Stop ${spec.stopK} x ATR(${spec.atrN}) from the entry; target ${spec.targetR} R; out after ${spec.maxBars} candles at most.`, `Cost ${spec.costPct}% of the stop distance on every trade; ${spec.riskPct}% of the account risked a trade; the newest ${spec.oos}% of candles kept unseen.`];
   }
   const api = { VERSION, RULES, SPEC, SIDES, validateDraft, validateSpec: (s, o) => { const e = []; validateSpec(s, e); return { ok: !e.length, errors: e }; }, parseRaw, describe };

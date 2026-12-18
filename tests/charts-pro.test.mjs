@@ -543,7 +543,7 @@ test('round 20 (6 Dec 2026): the Keys card for a screen reader, replay and the w
   // 4. line numbers beside the code, scrolled with it; "Go to line N" and a tap on a number select the line
   assert.ok(sc.includes('<div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off"'), 'a gutter, hidden from a reader');
   assert.ok(sc.includes("$('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);") && sc.includes('g.scrollTop = ta.scrollTop;'), 'scrolls with the code');
-  assert.ok(sc.includes("b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line;") && sc.includes("if (a === 'go') { toLine(+t.dataset.ln); return; }") && sc.includes('msg(String((e && e.message) || e), true, e && e.line); if (e && e.line) toLine(e.line);'), 'an error line is one tap away');
+  assert.ok(sc.includes("b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line;") && sc.includes("if (a === 'go') { toLine(+t.dataset.ln); return; }") && sc.includes('true, e && e.line); if (e && e.line) toLine(e.line);'), 'an error line is one tap away');
   assert.ok(sc.includes('g.style.fontSize = cs.fontSize; g.style.lineHeight = cs.lineHeight;'), 'numbers in step with the code\'s own type');
   assert.ok(r20.includes('.cp-sc .code textarea { display: block;') && r20.includes('white-space: pre;') && r20.includes('dialog.cp-sc .code { flex: 1 1 auto; min-height: 96px; }'), 'no wrapped lines; the phone layout keeps its room');
   for (const m of r20.matchAll(/font-size:\s*([\d.]+)px/g)) assert.ok(+m[1] >= 12, 'no text under 12 px: ' + m[0]);
@@ -558,4 +558,39 @@ test('the strategy tester panel: a setup that folds to one line, a verdict, six 
   assert.match(js, /data-run>Run the test<\/button>/, 'the hook the click handler reads is still there');
   for (const k of ['.strat .tiles', '.strat .vd.warn', '.strat .st-foot', 'position: sticky'])
     assert.ok(css.includes(k), 'the style sheet has ' + k);
+});
+
+test('Charts Pro prepares account Pine strategies on the chart timeframe without guessing point value', () => {
+  const M = require('../assets/ms-script.js'), H = require('../assets/astraea-htf.js');
+  const candles = Array.from({length: 48}, (_, i) => ({time: i * 900, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i}));
+  const code = [
+    '//@version=6', 'strategy("HTF fixture")', 'if timeframe.period != "15"', '    runtime.error("15m only")',
+    '[a, b] = request.security(syminfo.tickerid, "60", [close[1], open[1]], lookahead=barmerge.lookahead_on)',
+    'plot(a)', 'plot(b)', 'plot(syminfo.pointvalue)',
+  ].join('\n');
+  const sc = {lang:'pine', code};
+  assert.throws(() => C.runChartStrategy(M, H, sc, candles, 900, {}), /contract point value/);
+  const r = C.runChartStrategy(M, H, sc, candles, 900, {pointValue: 20});
+  assert.deepEqual(r.plots.slice(0, 3).map(p => p.v.slice(0, 5)), [[null,null,null,null,104], [null,null,null,null,100], [20,20,20,20,20]]);
+  assert.equal(sc.code, code);
+  const mql = {lang:'mql',code:'fixture'}, opts={mintick:0.01};
+  assert.deepEqual(C.runChartStrategy({run: (...args) => args}, null, mql, candles, 900, opts), ['mql','fixture',candles,opts]);
+  assert.match(rd('charts-pro.html'), /astraea-htf\.js[\s\S]*charts-pro\.js/);
+  assert.match(rd('assets/charts-pro.js'), /C\.runChartStrategy\(window\.MS_SCRIPT, window\.AstraeaHTF/);
+});
+
+test('Charts Pro Pine overlays run confirmed requests and isolate market candle caches', () => {
+  const {runInNewContext}=require('node:vm');
+  const code='//@version=6\nindicator("Private fixture", overlay=true)\nplot(request.security(syminfo.tickerid, "60", close[1], lookahead=barmerge.lookahead_on))';
+  const w={CPC:C, MS_SCRIPT:require('../assets/ms-script.js'), AstraeaHTF:require('../assets/astraea-htf.js')};
+  const items=[{id:'p',code,lang:'pine',at:1},{id:'bad',code:code.replace('close[1]','close'),lang:'pine',at:1}];
+  runInNewContext(rd('assets/cp-scripts.js'), {window:w,localStorage:{getItem:()=>JSON.stringify(items)}});
+  const bars=Array.from({length:48},(_,i)=>({time:i*900,open:100+i,high:102+i,low:99+i,close:101+i}));
+  const second=bars.map((b,i)=>i===bars.length-1 ? b : {...b,open:b.open+10,high:b.high+10,low:b.low+10,close:b.close+10});
+  assert.equal(w.CPS.calc(bars,'p',null,900)[0].v[3],null);
+  assert.equal(w.CPS.calc(bars,'p',null,900)[0].v[4],104);
+  assert.equal(w.CPS.calc(second,'p',null,900)[0].v[4],114);
+  assert.match(w.CPS.error(bars,'bad',null,900),/lookahead/);
+  assert.match(rd('assets/charts-pro.js'),/const res = C\.runChartStrategy\(/);
+  assert.match(rd('assets/cp-scripts.js'),/run\(\{lang: ED\.lang, code:/);
 });

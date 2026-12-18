@@ -111,7 +111,7 @@ test('the strategy example in the editor runs and trades; the tester page wires 
   const B = (() => { const rnd = (() => { let x = 5; return () => (x = (x * 16807) % 2147483647) / 2147483647; })(); let p = 100; return Array.from({ length: 900 }, (_, i) => { const o = p, c = p + (rnd() - 0.5) * 2, h = Math.max(o, c) + rnd(), l = Math.min(o, c) - rnd(); p = c; return bar(i, o, h, l, c); }); })();
   const r = MS.run('pine', MS.STRATEGY_EXAMPLE.pine, B, OPT); assert.ok(r.strategy.trades.length > 10); assert.ok(r.plots.length === 2, 'its plots still draw');
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), sc = fs.readFileSync('assets/cp-scripts.js', 'utf8');
-  assert.match(pro, /\['script', 'My strategy'\]/, 'the three choices of what to test are one segmented switch (15 Dec 2026)'); assert.match(pro, /strategy\.entry \/ exit \/ close in Pine Script, OrderSend or CTrade in a MetaTrader expert advisor/, 'and the panel still says what a strategy is'); assert.match(pro, /window\.MS_SCRIPT\.run\(sc\.lang, sc\.code, B, \{ atrN: 14, stopK: STRAT\.stopK/); assert.match(pro, /ST\.fromScript\(B, STRAT,/);
+  assert.match(pro, /\['script', 'My strategy'\]/, 'the three choices of what to test are one segmented switch (15 Dec 2026)'); assert.match(pro, /strategy\.entry \/ exit \/ close in Pine Script, OrderSend or CTrade in a MetaTrader expert advisor/, 'and the panel still says what a strategy is'); assert.match(pro, /C\.runChartStrategy\(window\.MS_SCRIPT, window\.AstraeaHTF, sc, B, tfOf\(c\)\.sec, \{ atrN: 14, stopK: STRAT\.stopK/); assert.match(pro, /ST\.fromScript\(B, STRAT,/);
   assert.match(sc, /data-sc="exs">Strategy example/); assert.match(sc, /It runs as a strategy:/);
 });
 
@@ -493,3 +493,39 @@ test('M15 extreme walk-forward keeps the same selected settings when the reserve
   const altered=B.map((b,i)=>i<base.cut ? b : {...b,open:200,close:200,high:201,low:199});
   assert.deepEqual(S.walkForward(altered,options),base);
 });
+
+test('rolling bands agree with the direct population-variance reference, including high-offset prices',()=>{
+ for(const n of [1,2,14,200]){
+  for(const base of [100,1e9]){
+   const prices=Array.from({length:3000},(_,i)=>base+Math.sin(i*.07)*.03+i*.00001);
+   const a=S.bands(prices,n,2),m=S.sma(prices,n);
+   for(let i=n-1;i<prices.length;i++){
+    const sd=Math.sqrt(prices.slice(i-n+1,i+1).reduce((x,v)=>x+(v-m[i])**2,0)/n);
+    assert.ok(Math.abs(a.up[i]-(m[i]+2*sd))<=Math.max(1e-8,base*1e-14));
+    assert.ok(Math.abs(a.dn[i]-(m[i]-2*sd))<=Math.max(1e-8,base*1e-14));
+   }
+  }
+ }
+});
+test('block bootstrap varies return, is deterministic, bounded, and handles one-sided samples',()=>{
+ const R=Array.from({length:40},(_,i)=>i%3===0?-1:2),a=S.bootstrapRisk(R,500,5,7);
+ assert.deepEqual(a,S.bootstrapRisk(R,500,5,7));
+ assert.ok(a.totalP05<a.totalP95&&a.lossFraction>=0&&a.lossFraction<=1);
+ assert.equal(S.bootstrapRisk(Array(20).fill(1),100,5).lossFraction,0);
+ assert.equal(S.bootstrapRisk(Array(20).fill(-1),100,5).ddP95,20);
+ assert.equal(S.bootstrapRisk([1,-1]),null);
+ assert.throws(()=>S.bootstrapRisk(R,2001,5),/out of bounds/);
+});
+
+test('parallel grid partitions preserve sequential rankings and global multiple-testing penalty',()=>{
+ const B=Array.from({length:900},(_,i)=>{const c=100+Math.sin(i/9)*5+i*.001;return bar(i,c,c+.5,c-.5,c);});
+ const settings=spec({rule:'cross',p:{fast:4,slow:15}}),axes=[{key:'stopK',values:[1,1.5,2,2.5,3]},{key:'targetR',values:[1,2,3]}];
+ for(const rank of ['mean','total','pf','dd']){
+  const single=S.optimise(B,settings,axes,rank);
+  const jobs=S.splitGrid(axes,4);
+  const merged=S.mergeGrid(jobs.map(a=>S.optimise(B,settings,a,rank)),settings,rank);
+  assert.deepEqual(merged,single);
+ }
+});
+
+test('Python optimisation evaluates independent variants concurrently and preserves rankings',async()=>{const B=quiet(200),settings=spec({rule:'signals'}),axes=[{key:'p.speed',values:[1,2,3,4]}],code='speed = 1 # @input';let active=0,peak=0;const evaluate=async(src,bars)=>{active++;peak=Math.max(peak,active);await Promise.resolve();active--;return bars.map((_,i)=>i%20===0?1:0);};const parallel=await S.optimisePython(B,settings,axes,'mean',code,evaluate,()=>true,2);assert.equal(peak,2);const serial=await S.optimisePython(B,settings,axes,'mean',code,evaluate);assert.deepEqual(parallel,serial);});

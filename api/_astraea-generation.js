@@ -1,0 +1,9 @@
+'use strict';
+const BOS='//@version=5\nindicator("Confirmed break of structure", overlay=true)\nlength = input.int(3, "Swing length", minval=1, maxval=20)\nph = ta.pivothigh(high, length, length)\npl = ta.pivotlow(low, length, length)\nvar float swingHigh = na\nvar float swingLow = na\nvar bool highBroken = false\nvar bool lowBroken = false\nif not na(ph)\n    swingHigh := ph\n    highBroken := false\nif not na(pl)\n    swingLow := pl\n    lowBroken := false\nbull = not na(swingHigh) and not highBroken and close > swingHigh\nbear = not na(swingLow) and not lowBroken and close < swingLow\nif bull\n    highBroken := true\nif bear\n    lowBroken := true\nplot(swingHigh, "Confirmed swing high", color=color.green)\nplot(swingLow, "Confirmed swing low", color=color.red)\nplotshape(bull, title="Bullish BOS", location=location.belowbar, color=color.green)\nplotshape(bear, title="Bearish BOS", location=location.abovebar, color=color.red)\n';
+function template(prompt,language,kind){
+ if(language!=='pine'||kind!=='indicator')return null;
+ const p=String(prompt||'').toLowerCase().trim().replace(/[.!?]+$/,'');
+ if(!/^(?:(?:make|create|generate|write|build)\s+)?(?:(?:a|an)\s+)?(?:(?:pine(?: script)?)\s+)?(?:indicator\s+(?:(?:that\s+)?(?:marks?\s*(?:up\s+)?|shows?\s+|plots?\s+|detects?\s+))?)?(?:break(?:s)? of structure|bos)(?:\s+indicator)?(?:\s+(?:on|in|using)\s+pine(?: script)?)?$/.test(p))return null;
+ return {code:BOS,explanation:'Local starter: confirmed 3-left/3-right swing pivots; mark the first close beyond each confirmed swing. This is a simple wick-level break definition, not trend-classified BOS versus CHoCH. Adjust swing length as needed. Review before use.',language,kind,operation:'generate',provider:null,requiresReview:true,independent:false,knowledge:[{id:'pine-core',source:'assets/ms-script.js'}],source:'local-template'};
+}
+module.exports={template,BOS};

@@ -275,9 +275,17 @@
   const srcBars = (B, s) => (s && s !== 'close' ? B.map((b) => ({ ...b, close: s === 'open' ? b.open : s === 'high' ? b.high : s === 'low' ? b.low : s === 'hl2' ? (b.high + b.low) / 2 : s === 'hlc3' ? (b.high + b.low + b.close) / 3 : (b.open + b.high + b.low + b.close) / 4 })) : B);
   const tfHide = (x, c) => { const sec = tfOf(c).sec; return x.tfs === 'm' ? sec >= 3600 : x.tfs === 'h' ? sec < 3600 || sec >= 86400 : x.tfs === 'd' ? sec < 86400 : false; };
   // worked out on a higher timeframe: the candles are folded, the indicator runs on those, each candle reads the last whole bucket
-  const htfOuts = (d, B, sec, x) => { const R = C.resample(B, sec); return d.out(srcBars(R.bars, x.src), x.p, x).map((o) => ({ ...o, v: C.htfValues(o.v, R.up) })); };
+  const htfOuts = (d, B, sec, x) => { const R = C.resample(B, sec); return d.out(srcBars(R.bars, x.src), x.p, x, sec).map((o) => ({ ...o, v: C.htfValues(o.v, R.up) })); };
   function inds(c, lastOnly) {
-    const B = shown(c), sig = JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5) + '|' + tfOf(c).sec + '|' + (window.CPS && window.CPS.pyStamp ? window.CPS.pyStamp() : 0);
+    const B = shown(c), customOuts = new Map();
+    if (B.length >= 5) for (const x of S.ind) {
+      const d = C.IND[x.t]; if (!d.mine || x.off || tfHide(x, c)) continue;
+      const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0;
+      customOuts.set(x, hs ? htfOuts(d, B, hs, x) : d.out(srcBars(B, x.src), x.p, x, tfOf(c).sec));
+    }
+    // A script may become runnable once more history arrives; rebuild the chart series when its outputs appear or disappear.
+    const customShape = JSON.stringify([...customOuts.values()].map(lines => lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col])));
+    const sig = customShape + '|' + JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5) + '|' + tfOf(c).sec + '|' + (window.CPS && window.CPS.pyStamp ? window.CPS.pyStamp() : 0);
     c.fills = S.ind.some((x) => x.fill && !x.off);
     if (c.indSig !== sig) { for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
     c.rows = []; c.series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: S.vol ? 0.14 : 0.06 } }); if (B.length < 5) return;
@@ -290,11 +298,11 @@
       if (isOsc && !osc.includes(x)) continue;
       // on a tick only the last value is needed: it is worked out from the newest candles (C.tailOf), and the full arrays of the last
       // whole compute are kept and patched, so twelve thousand candles are not recomputed four times a second
-      const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0, tn = !hs && lastOnly && c.indCache ? C.tailOf(x) : null, T = tn && B.length > tn ? B.slice(B.length - tn) : B, part = T !== B;
-      const pane = isOsc ? 1 + band : 0, outs = hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d }; let oi = 0;
+      const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0, tn = !d.mine && !hs && lastOnly && c.indCache ? C.tailOf(x) : null, T = tn && B.length > tn ? B.slice(B.length - tn) : B, part = T !== B;
+      const pane = isOsc ? 1 + band : 0, outs = d.mine ? customOuts.get(x) : hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x, tfOf(c).sec), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d }; let oi = 0;
       for (const o of outs) {
         const own = x.c && x.c[oi++], color = own || o.col || (o.dim ? alpha(IND_COL[col % 8], 0.5) : IND_COL[col % 8]); if (!o.dim) col++;
-        if (part) { const keep = c.indCache[n]; if (keep && keep.length === B.length) { keep[L] = o.v[T.length - 1]; o.v = keep; } else o.v = d.out(srcBars(B, x.src), x.p, x)[oi - 1].v; }
+        if (part) { const keep = c.indCache[n]; if (keep && keep.length === B.length) { keep[L] = o.v[T.length - 1]; o.v = keep; } else o.v = d.out(srcBars(B, x.src), x.p, x, tfOf(c).sec)[oi - 1].v; }
         cache.push(o.v);
         const pt = (j) => (o.hist ? { time: B[j].time + TZ, value: o.v[j], color: o.v[j] >= 0 ? up : dn } : { time: B[j].time + TZ, value: o.v[j] });
         let m = meta[n];
@@ -591,11 +599,11 @@
   }
   const EYE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg>', EYE_OFF = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l14 14M8.3 5c.6-.3 1.100-.5 1.700-.5 5 0 8 5.500 8 5.500s-.8 1.500-2.300 2.900M12 14.900c-.6.4-1.300.6-2 .6-5 0-8-5.500-8-5.500s1.100-2 3.100-3.600"/></svg>';
   function openInd(anchor, at) {
-    const lineCols = (x) => { let col = 0; const before = S.ind.slice(0, S.ind.indexOf(x)); for (const y of before) col += C.IND[y.t].out([], y.p, y).filter((o) => !o.dim).length; return C.IND[x.t].out(shown(CELLS[S.act]) || [], x.p, x).map((o, k) => { const def = IND_COL[col % 8]; if (!o.dim) col++; return { t: o.t, hist: o.hist, lv: !!(o.dim && o.col), k, v: (x.c && x.c[k]) || def }; }); };
+    const lineCols = (x) => { let col = 0; const before = S.ind.slice(0, S.ind.indexOf(x)); for (const y of before) col += C.IND[y.t].out([], y.p, y).filter((o) => !o.dim).length; return C.IND[x.t].out(shown(CELLS[S.act]) || [], x.p, x, tfOf(CELLS[S.act]).sec).map((o, k) => { const def = IND_COL[col % 8]; if (!o.dim) col++; return { t: o.t, hist: o.hist, lv: !!(o.dim && o.col), k, v: (x.c && x.c[k]) || def }; }); };
     // each indicator on the charts is one row (its colour, name and settings in short) that opens to its fields (6 Dec 2026)
     const sumOf = (x) => { const d = C.IND[x.t]; return d.p.map(([key]) => x.p[key]).filter((v) => v != null && v !== '').join(', '); };
     // the inputs the script itself declares (input.int(9, "Fast") ...) as fields: change them here, the code stays as written (15 Dec 2026)
-    const inputRows = (x, j) => { const B = shown(CELLS[S.act]) || [], L = window.CPS && B.length ? window.CPS.inputs(B, x.sid) : []; return L.map((q) => { const v = x.in && x.in[q.k] != null ? x.in[q.k] : q.def;
+    const inputRows = (x, j) => { const B = shown(CELLS[S.act]) || [], L = window.CPS && B.length ? window.CPS.inputs(B, x.sid, tfOf(CELLS[S.act]).sec) : []; return L.map((q) => { const v = x.in && x.in[q.k] != null ? x.in[q.k] : q.def;
       return q.kind === 'bool' ? `<label class="wd"><input type="checkbox" data-j="${j}" data-in="${esc(q.k)}"${v ? ' checked' : ''}> ${esc(q.k)}</label>` : `<label>${esc(q.k)}<input type="number"${q.min != null ? ` min="${q.min}"` : ''}${q.max != null ? ` max="${q.max}"` : ''} step="${q.step || (q.kind === 'int' ? 1 : 'any')}" value="${v}" data-j="${j}" data-in="${esc(q.k)}"></label>`; }).join(''); };
     const rows = () => S.ind.map((x, j) => { const d = C.IND[x.t], op = openJ.has(j), lc = lineCols(x).find((o) => !o.hist && !o.lv), sm = sumOf(x);
       return `<li class="${x.off ? 'hid' : ''}${op ? ' open' : ''}"><button type="button" class="hd" data-open="${j}" aria-expanded="${op}" title="${op ? 'Fold' : 'Open'} the settings of ${esc(indName(x))}"><i class="dot" style="background:${lc ? hex6(lc.v) : 'transparent'}" aria-hidden="true"></i><b>${esc(indName(x))}</b>${sm ? `<small>${esc(sm)}</small>` : ''}</button><span class="acts"><button type="button" data-eye="${j}" aria-pressed="${!x.off}" title="${x.off ? 'Show on the charts' : 'Hide from the charts (kept in the list)'}" aria-label="${x.off ? 'Show' : 'Hide'} ${esc(d.name)}">${x.off ? EYE_OFF : EYE}</button><button type="button" data-del="${j}" title="Remove" aria-label="Remove ${esc(d.name)}">×</button></span><div class="set">${d.mine ? `<button type="button" class="ed" data-sced="${esc(x.sid)}">Edit code</button><button type="button" class="ed" data-bt="${esc(x.sid)}" title="Run its buy and sell shapes through the strategy tester">Backtest its setups</button>` : ''}${d.mine ? inputRows(x, j) : ''}${d.p.map(([key, lab, , mn = 1, mx = 500, dc]) => `<label>${lab}<input type="number" min="${mn}" max="${mx}" step="${dc != null ? 1 / 10 ** dc : key === 'k' ? 0.1 : 1}" value="${x.p[key]}" data-j="${j}" data-k="${key}"></label>`).join('')}
@@ -617,8 +625,11 @@
     const scShow = (rec) => { S.ind = S.ind.map((x) => (x.sid === rec.id ? { ...x, t: rec.osc ? 'customosc' : 'custom' } : x)); if (!S.ind.some((x) => x.sid === rec.id)) { if (S.ind.length >= 8) { note('Eight indicators at most: remove one first.'); } else S.ind.push({ t: rec.osc ? 'customosc' : 'custom', sid: rec.id, p: {} }); } CELLS.forEach((c) => { c.indSig = null; }); apply(); if (!pop.hidden) paint(); };
     const scClick = async (e) => { const n = e.target.closest('[data-scnew]'), ed = e.target.closest('[data-sced]'), ad = e.target.closest('[data-scadd]'), dl = e.target.closest('[data-scdel]'); if (!window.CPS || !(n || ed || ad || dl)) return false;
       const B = shown(CELLS[S.act]) || [];
-      if (n) { closePop(); window.CPS.edit(null, B, scShow); } else if (ed) { closePop(); window.CPS.edit(ed.dataset.sced, B, scShow); }
-      else if (ad) { const q = window.CPS.get(ad.dataset.scadd); if (q) scShow(q); }
+      if (n) { closePop(); window.CPS.edit(null, B, scShow, tfOf(CELLS[S.act]).sec); } else if (ed) { closePop(); window.CPS.edit(ed.dataset.sced, B, scShow, tfOf(CELLS[S.act]).sec); }
+      else if (ad) { const q = window.CPS.get(ad.dataset.scadd); if (q) {
+        const error = window.CPS.error(B, q.id, null, tfOf(CELLS[S.act]).sec);
+        if (error) note(error); else scShow(q);
+      } }
       else if (dl) { const q = window.CPS.get(dl.dataset.scdel); if (q && (window.msConfirm ? await window.msConfirm(`Delete "${q.name}"? Its code is removed from this device.`, { title: 'Delete this indicator', ok: 'Delete', danger: true }) : confirm(`Delete "${q.name}"?`))) { window.CPS.del(q.id); S.ind = S.ind.filter((x) => x.sid !== q.id); apply(); paint(); } }
       return true; };
     pop.onclick = async (e) => { const bt = e.target.closest('[data-bt]'); if (bt) { STRATUI = Object.assign(STRATUI || { script: '' }, { mode: 'sig', sig: bt.dataset.bt }); STRAT = Object.assign({}, STRAT || {}, { rule: 'signals' }); closePop(); openStrat(anchor); return; } if (await scClick(e)) return; const o = e.target.closest('[data-open]'); if (o) { const j = +o.dataset.open; if (openJ.has(j)) openJ.delete(j); else openJ.add(j); paint(); return; } const ic = e.target.closest('[data-icopy]'), ir = e.target.closest('[data-ireset]'); if (ic) { if (S.ind.length >= 8) { note('Eight indicators at most: remove one first.'); return; } const x0 = S.ind[+ic.dataset.j]; S.ind.push(JSON.parse(JSON.stringify(x0))); apply(); paint(); return; } if (ir) { const x0 = S.ind[+ir.dataset.j]; for (const k of ['c', 'w', 'ls', 'tfs', 'src', 'fill', 'off']) delete x0[k]; x0.p = {}; apply(); paint(); return; } const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'), f = e.target.closest('[data-foff]'), y = e.target.closest('[data-eye]'); if (y) { const x = S.ind[+y.dataset.eye]; if (x.off) delete x.off; else x.off = true; apply(); paint(); } else if (a) { if (S.ind.length >= 8) { note('Eight indicators at most: remove one first.'); return; } S.ind.push({ t: a.dataset.add, p: {} }); apply(); paint(); } else if (d) { S.ind.splice(+d.dataset.del, 1); openJ.clear(); apply(); paint(); } else if (f) { delete S.ind[+f.dataset.j].fill; apply(); paint(); } };
@@ -777,15 +788,31 @@
   const TRIES = new Set(); let STRAT = null, STRATUI = null, SAVED = null;
   // the strategies saved on the tester page (21 Dec 2026, owner and macro only): read once a visit from the account's store
   const savedOk = () => ACCT_U === 'owner' || ACCT_U === 'macro' || ACCT_U === 'fred';
-  const loadSaved = () => (SAVED ? Promise.resolve(SAVED) : fetch('/api/tester', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : { strategies: [] })).then((j) => (SAVED = (j && j.strategies) || [])).catch(() => (SAVED = [])));
+  let SAVED_PINE=[];
+  const loadSaved = (force=false) => (!force && SAVED ? Promise.resolve(SAVED) : fetch('/api/tester', { credentials: 'same-origin' }).then(r=>{if(!r.ok)throw Error('Account library unavailable');return r.json();}).then(j=>{SAVED_PINE=Array.isArray(j.pine)?j.pine:[];return SAVED=Array.isArray(j.strategies)?j.strategies:[];}));
   function openStrat(anchor) {
     const ST = window.CPSTRAT; if (!ST) { note('The strategy tester did not load: reload the page.'); return; }
     const sp = STRAT || (STRAT = ST.cleanSpec({})), UI = STRATUI || (STRATUI = { mode: 'rule', script: '' });
+    // Contract specifications are per market and never inferred from price display precision.
+    const pinePointValues = UI.pinePointValues || (UI.pinePointValues = Object.create(null));
+    const pineContractKey = (c) => mk(c).k;
     const fx = (v, d = 2) => (v == null || !Number.isFinite(v) ? (v === Infinity ? '∞' : '–') : v.toFixed(d));
     const day = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
     const isStrat = (q) => q && ((q.lang === 'pine' && /\bstrategy\s*\(/.test(q.code || '')) || (q.lang === 'mql' && /\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(q.code || '')));
     const indScripts = () => ((window.CPS && window.CPS.list()) || []).filter((q) => !isStrat(q));
-    const scripts = () => ((window.CPS && window.CPS.list()) || []).filter(isStrat);
+    let accountPine=[],accountPineState=savedOk()?'loading':'unavailable';
+    const scripts = () => ((window.CPS && window.CPS.list()) || []).filter(isStrat).concat(accountPine);
+    const sharedSelection=()=>accountPine.find(q=>q.id===UI.script);
+    const refreshAccountPine=async()=>{
+      if(!savedOk())return;
+      accountPineState='loading';
+      try{
+        await loadSaved(true);
+        accountPine=SAVED_PINE.filter(q=>isStrat({lang:'pine',code:q.spec?.source})).map(q=>({id:'account-pine:'+q.id,accountId:q.id,name:q.name+' · Account v'+q.revision,at:q.at,lang:'pine',code:q.spec.source}));
+        accountPineState='ready';
+      }catch(e){accountPine=[];accountPineState='error';}
+      if(!pop.hidden&&pop.classList.contains('strat')){const keep=pop.scrollTop;paint();pop.scrollTop=keep;}
+    };
     // the panel's design (15 Dec 2026, second pass): a segmented switch for the few choices, number boxes with steppers, the setup in cards that fold to one
     // line once a test has run, a verdict with its sign, six figures, a running total with its end marked, the unseen part set against the earlier part in two bars, then sections
     const seg = (name, val, opts, label) => `<div class="seg2" role="radiogroup" aria-label="${esc(label)}">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${String(v) === String(val)}" data-seg="${name}" data-v="${v}">${l}</button>`).join('')}</div>`;
@@ -804,10 +831,11 @@
         ${fld('Risk a trade (% of account)', num('step="0.1" min="0.1" max="5" data-f="riskPct"', sp.riskPct, 'Share of the account risked on each trade, for the account line'))}
         ${fld('Starting account', num('step="500" min="100" max="1000000000" data-f="startBal"', sp.startBal, 'Starting account in money, for the money fall'))}</div></section>`;
     const fields = () => { const R = ST.RULES[sp.rule], L = scripts(), head = `<section class="st-card"><h4 class="gh first">What to test</h4>${seg('mode', UI.mode, [['rule', 'An indicator rule'], ['sig', 'My indicator'], ['script', 'My strategy']].concat(savedOk() ? [['saved', 'Saved']] : []), 'What to test')}`;
-      if (UI.mode === 'script') { if (!L.some((q) => q.id === UI.script)) UI.script = L.length ? L[0].id : '';
+      if (UI.mode === 'script') { if (!L.some((q) => q.id === UI.script) && !(accountPineState==='loading'&&String(UI.script).startsWith('account-pine:'))) UI.script = L.length ? L[0].id : '';
         return head + `<p class="what">Your strategy places its own orders: strategy.entry / exit / close in Pine Script, OrderSend or CTrade in a MetaTrader expert advisor (MQL4 / MQL5). It runs candle by candle: an order given on a candle's close fills at the next open (an expert advisor runs at each candle's open: read shift 1 and older). A trade whose script gives no stop gets the safety stop below, so every trade has one.</p>
           ${fld('Strategy', `<select data-u="script" aria-label="Which of your strategies to test">${L.length ? L.map((q) => `<option value="${esc(q.id)}"${q.id === UI.script ? ' selected' : ''}>${esc(q.name)}</option>`).join('') : '<option value="">None saved yet</option>'}</select>`)}
-          <div class="g2 bt2"><button type="button" data-sw>Write a strategy</button><button type="button" data-se${UI.script ? '' : ' disabled'}>Edit it</button></div></section>${common()}`; }
+          ${L.find((q) => q.id === UI.script)?.lang === 'pine' ? fld('Verified contract point value', num('step="any" min="0" data-pine-point', pinePointValues[pineContractKey(act())] || '', 'Instrument value for a full price point; enter only if verified')) : ''}
+          <div class="g2 bt2"><button type="button" data-sw>Write a strategy</button><button type="button" data-se${UI.script && !sharedSelection() ? '' : ' disabled'}>Edit it</button></div>${savedOk()?`<p class="what">${accountPineState==='loading'?'Reading your private Pine library…':accountPineState==='error'?'Account Pine library unavailable.':'Account strategies are shared with Astraea. Edit and version them there.'} <button type="button" data-pine-refresh>Refresh library</button> <a href="/tester#tool-pineLab">Open Astraea ↗</a></p>`:''} </section>${common()}`; }
       if (UI.mode === 'saved') { const L = SAVED || []; if (!L.some((q) => q.id === UI.saved)) UI.saved = L.length ? L[0].id : '';
         return head + `<p class="what">${SAVED == null ? 'Reading your saved strategies…' : L.length ? 'A strategy saved on the tester page, with all its settings, run on the candles of this chart.' : 'Nothing saved yet: save a strategy on the tester page first.'}</p>
           ${fld('Strategy', `<select data-u="saved" aria-label="Which saved strategy to run">${L.length ? L.map((q) => `<option value="${esc(q.id)}"${q.id === UI.saved ? ' selected' : ''}>${esc(q.name)}</option>`).join('') : '<option value="">None saved yet</option>'}</select>`)}</section>`; }
@@ -886,23 +914,28 @@
         <p class="fine">A test on candles already seen is not an edge. It shows what a rule would have done here, after costs, with a stop on every trade.</p>
         <div class="st-foot"><button type="button" class="go" data-run>Run the test</button></div>`; };
     if (pop.stT) pop.removeEventListener('toggle', pop.stT, true); pop.stT = (e) => { if (e.target.classList && e.target.classList.contains('st-setup')) UI.setupOpen = e.target.open; }; pop.addEventListener('toggle', pop.stT, true);
-    openPop('', anchor, 'menu strat'); paint();
-    if (savedOk() && SAVED == null) loadSaved().then(() => { if (!pop.hidden && pop.classList.contains('strat')) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } });
+    openPop('', anchor, 'menu strat'); paint(); refreshAccountPine();
+
     const read = () => { const rf = pop.querySelector('[data-f="rule"]'), o = { rule: rf ? rf.value : sp.rule, p: rf ? {} : Object.assign({}, sp.p) }; pop.querySelectorAll('[data-p]').forEach((i) => { o.p[i.dataset.p] = i.value; }); pop.querySelectorAll('[data-f]').forEach((i) => { if (i.dataset.f !== 'rule') o[i.dataset.f] = i.value; }); return o; };
-    pop.onchange = (e) => { const t = e.target; if (t.matches('[data-u]')) { UI[t.dataset.u] = t.value; if (t.dataset.u === 'mode') { if (t.value === 'sig') sp.rule = 'signals'; else if (sp.rule === 'signals') { sp.rule = 'cross'; sp.p = ST.defaults('cross'); } } last = null; const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; } if (t.matches('[data-show]')) { show = t.checked; marks(); return; } if (!t.matches('[data-f],[data-p]')) return; const was = sp.rule, n = read(); if (n.rule !== was) n.p = {}; STRAT = Object.assign(sp, ST.cleanSpec(n)); if (n.rule !== was) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } };
-    pop.onclick = async (e) => { const sgb = e.target.closest('[data-seg]'), stb = e.target.closest('[data-step]');
+    pop.onchange = (e) => { const t = e.target; if (t.matches('[data-pine-point]')) {
+      const value = Number(t.value), key = pineContractKey(act());
+      if (Number.isFinite(value) && value > 0) pinePointValues[key] = value;
+      else { delete pinePointValues[key]; t.value = ''; }
+      last = null; pop.querySelector('.out').innerHTML = result(); return;
+    } if (t.matches('[data-u]')) { UI[t.dataset.u] = t.value; if (t.dataset.u === 'mode') { if (t.value === 'sig') sp.rule = 'signals'; else if (sp.rule === 'signals') { sp.rule = 'cross'; sp.p = ST.defaults('cross'); } } last = null; const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; } if (t.matches('[data-show]')) { show = t.checked; marks(); return; } if (!t.matches('[data-f],[data-p]')) return; const was = sp.rule, n = read(); if (n.rule !== was) n.p = {}; STRAT = Object.assign(sp, ST.cleanSpec(n)); if (n.rule !== was) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } };
+    pop.onclick = async (e) => { if(e.target.closest('[data-pine-refresh]')){await refreshAccountPine();return;} const sgb = e.target.closest('[data-seg]'), stb = e.target.closest('[data-step]');
       if (stb) { const inp = stb.parentNode.querySelector('input'); if (inp) { const stp = parseFloat(inp.step) || 1, mn = inp.min === '' ? -Infinity : +inp.min, mxv = inp.max === '' ? Infinity : +inp.max, dc = (String(inp.step).split('.')[1] || '').length; let v = (parseFloat(inp.value) || 0) + (+stb.dataset.step) * stp; v = Math.min(mxv, Math.max(mn, v)); inp.value = v.toFixed(Math.max(dc, 0)).replace(/\.0+$/, ''); inp.dispatchEvent(new Event('change', { bubbles: true })); } return; }
       if (sgb) { const nm = sgb.dataset.seg, v = sgb.dataset.v;
         if (nm === 'side') { sp.side = v; const h = pop.querySelector('input[data-f="side"]'); if (h) h.value = v; pop.querySelectorAll('[data-seg="side"]').forEach((b) => b.setAttribute('aria-checked', String(b === sgb))); return; }
         UI[nm] = nm === 'hist' ? +v : v; if (nm === 'mode') { if (v === 'sig') sp.rule = 'signals'; else if (sp.rule === 'signals') { sp.rule = 'cross'; sp.p = ST.defaults('cross'); } last = null; } const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; }
       const nbb = e.target.closest('[data-nb]'), csv = e.target.closest('[data-csv]'); if (csv && last && last.trades) { const q = (v) => String(v), rows = ['side,entry time (UTC),entry,stop,target,exit time (UTC),exit,how it ended,gross R,R after costs and slippage,how the rule read the chart'].concat(last.trades.map((t) => [t.dir > 0 ? 'buy' : 'sell', day(t.t0), t.entry, t.stop == null ? '' : t.stop, t.target == null ? '' : t.target, day(t.t1), t.exit, t.why, (t.gross || 0).toFixed(3), t.R.toFixed(3), '"' + String(t.read || '').replace(/"/g, '""') + '"'].map(q).join(','))); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' })); a.download = 'strategy-test-trades.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return; }
       if (nbb && last && !last.error) { const c = act(), B = shown(c), keep = pop.scrollTop; try { last.nb = ST.neighbours(B, Object.assign({}, STRAT, UI.mode === 'sig' ? { rule: 'signals' } : {}), last.sigs); last.nb.rows.forEach((r) => TRIES.add(last.key + 'nb|' + r.label)); } catch (er) { last.nb = { rows: [], good: 0, of: 0 }; } paint(); pop.scrollTop = keep; return; }
-      const tr = e.target.closest('[data-tr]'); if (tr) { focusTrade(+tr.dataset.tr); pop.querySelectorAll('[data-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b === tr))); return; } if (e.target.closest('[data-sw]') || e.target.closest('[data-se]')) { if (!window.CPS) return; const ed = e.target.closest('[data-se]'), sg = (ed || e.target.closest('[data-sw]')).dataset[ed ? 'se' : 'sw'] === 'sig'; closePop(); window.CPS.edit(ed ? (sg ? UI.sig : UI.script) : null, shown(act()), (rec) => { if (sg) { UI.mode = 'sig'; UI.sig = rec.id; sp.rule = 'signals'; } else if (isStrat(rec)) { UI.mode = 'script'; UI.script = rec.id; } openStrat(anchor); }); return; } if (!e.target.closest('[data-run]')) return; const c = act(); STRAT = Object.assign(sp, ST.cleanSpec(read())); let r, sid = ''; const go = pop.querySelector('[data-run]'); if (+UI.hist > shown(c).length) { if (go) { go.disabled = true; go.textContent = 'Loading more history…'; } await loadHistory(c, +UI.hist); if (go) { go.disabled = false; } } const B = shown(c);
-      if (UI.mode === 'script') { const sc = window.CPS && window.CPS.get(UI.script); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
-        try { r = ST.fromScript(B, STRAT, window.MS_SCRIPT.run(sc.lang, sc.code, B, { atrN: 14, stopK: STRAT.stopK, maxBars: STRAT.maxBars, mintick: Math.pow(10, -mk(c).dec) })); r.name = sc.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
+      const tr = e.target.closest('[data-tr]'); if (tr) { focusTrade(+tr.dataset.tr); pop.querySelectorAll('[data-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b === tr))); return; } if (e.target.closest('[data-sw]') || e.target.closest('[data-se]')) { if (!window.CPS) return; const ed = e.target.closest('[data-se]'), sg = (ed || e.target.closest('[data-sw]')).dataset[ed ? 'se' : 'sw'] === 'sig'; closePop(); window.CPS.edit(ed ? (sg ? UI.sig : UI.script) : null, shown(act()), (rec) => { if (sg) { UI.mode = 'sig'; UI.sig = rec.id; sp.rule = 'signals'; } else if (isStrat(rec)) { UI.mode = 'script'; UI.script = rec.id; } openStrat(anchor); }, tfOf(act()).sec); return; } if (!e.target.closest('[data-run]')) return; const c = act(); STRAT = Object.assign(sp, ST.cleanSpec(read())); let r, sid = ''; const go = pop.querySelector('[data-run]'); if (+UI.hist > shown(c).length) { if (go) { go.disabled = true; go.textContent = 'Loading more history…'; } await loadHistory(c, +UI.hist); if (go) { go.disabled = false; } } const B = shown(c);
+      if (UI.mode === 'script') { let sc = window.CPS && window.CPS.get(UI.script); const shared=sharedSelection(); if(shared)sc=shared; if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
+        try { r = ST.fromScript(B, STRAT, C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, tfOf(c).sec, { atrN: 14, stopK: STRAT.stopK, maxBars: STRAT.maxBars, mintick: Math.pow(10, -mk(c).dec), pointValue: pinePointValues[pineContractKey(c)] })); r.name = sc.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
         const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
         try { if (sc.lang === 'python') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const go2 = pop.querySelector('[data-run]'); if (go2) go2.textContent = 'Running your Python…'; const sg2 = await window.CPPY.run(sc.code, B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg2); r.sigs = sg2; r.name = sc.name; } else {
-          const res = window.MS_SCRIPT.run(sc.lang, sc.code, B, over ? { inputs: over } : undefined), sg = ST.signalsOf(B, res.plots); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); if (!q) { last = { error: 'Pick a saved strategy, or save one on the tester page first.' }; paint(); return; } sid = 'saved:' + q.id + ':' + q.at + '|';
+          const res = C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, tfOf(c).sec, over ? { inputs: over } : undefined), sg = ST.signalsOf(B, res.plots); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); if (!q) { last = { error: 'Pick a saved strategy, or save one on the tester page first.' }; paint(); return; } sid = 'saved:' + q.id + ':' + q.at + '|';
         try { const sp0 = q.spec || {}; if (sp0.rule === 'py') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const sg3 = await window.CPPY.run(sp0.py || '', B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, sp0, { rule: 'signals' }), sg3); r.sigs = sg3; } else r = ST.run(B, sp0); r.name = q.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
       if (!r.error) { r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.key = S.cells[c.i].k + '|' + S.cells[c.i].tf + '|'; TRIES.add(r.key + sid + JSON.stringify(STRAT)); } sel = -1; last = r; if (!r.error) UI.setupOpen = false; paint(); marks(); const o = pop.querySelector('.out'); if (o && !r.error) { try { o.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) {} } };
   }
@@ -1231,6 +1264,23 @@
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
     let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }
+  // Explicit display-only bridge for the global companion. No arbitrary selectors or trading actions.
+  window.AureumPageCompanion=Object.freeze({
+    context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout']};},
+    async execute(a){
+      if(!CELLS[S.act])throw Error('Charts Pro has not finished loading.');
+      if(a.type==='configure'){
+        const v=a.settings;if(!v||Object.keys(v).some(k=>!['market','frame'].includes(k)))throw Error('This page supports market and timeframe changes only.');
+        const market=v.market||S.cells[S.act].k,frame=v.frame||S.cells[S.act].tf;
+        if(!C.BY[market]||!C.TF[frame]||!C.tfOk(market,frame))throw Error('Unsupported chart market/timeframe.');
+        if(v.market&&v.market!==S.cells[S.act].k)setMarket(S.act,v.market);
+        if(v.frame&&v.frame!==S.cells[S.act].tf)setTf(S.act,v.frame);
+        return 'Chart selection updated: '+C.labelOf(S.cells[S.act].k)+' · '+S.cells[S.act].tf+'. Historical candles are loading.';
+      }
+      if(a.type==='layout'&&[1,2,3,4].includes(a.count)){layout(a.count);return 'Chart layout updated to '+S.n+' charts.';}
+      return null;
+    }
+  });
   window.cpState = () => ({ n: S.n, act: S.act, type: S.type, sync: S.sync, cells: CELLS.map((c) => ({ k: S.cells[c.i].k, tf: S.cells[c.i].tf, bars: c.bars.length, shown: shown(c).length, replay: !!c.replay, inds: c.inds.length, last: c.bars.length ? c.bars[c.bars.length - 1].close : null, hidden: c.el.hidden })), phone: PHONE.matches, standalone: standalone(), pop: POP, theme: S.theme || '', panes: CELLS.map((c) => { try { return c.chart.panes().length; } catch (e) { return 0; } }), streams: Object.keys(ES), watch: S.watch.slice(), ind: S.ind.map((x) => x.t) });
   // the account menu (5 Dec 2026, owner: "when i sign in from a normal account and go to charts pro im unable to log off or go to main
   // dashboard"): every signed-in visitor gets the desk, their profile and sign out at the right of the bar, on a phone too. Signing
@@ -1248,7 +1298,7 @@
   }
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((j) => {
-    if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); }
+    if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); window.CPS.setAccount?.(A.u); }
     if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); }
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; S.mk.on = false; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; const mb = $('#cp-b-mk'); if (mb) mb.classList.add('lk'); }
     if (j) start(); else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }

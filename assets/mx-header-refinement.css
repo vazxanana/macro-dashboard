@@ -1,0 +1,117 @@
+/* Rotate a separate painted ring; the avatar and its shadow stay stationary. */
+html:root body header.top :is(.mx-me .me-av,#ms-me-av){
+ width:40px;height:40px;box-sizing:border-box;aspect-ratio:1;
+ border-radius:50%;padding:2px;flex:none;overflow:hidden;position:relative;isolation:isolate;
+ background:#6963db!important;
+ box-shadow:0 0 0 1px #b0a2ff44,0 0 10px #9577ff55,0 0 18px #6ecaff22!important;
+ transition:box-shadow .22s ease;
+}
+html:root body header.top :is(.mx-me .me-av,#ms-me-av)::before{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:conic-gradient(#6963db,#b1e8ff,#edf1ff,#8260e9,#384f9a,#6963db);
+ animation:mxAuraOrbit 7s linear infinite;
+}
+html:root body header.top :is(.mx-me .me-av,#ms-me-av)>*{position:relative;z-index:1}
+html:root body header.top :is(.mx-me:hover .me-av,#ms-me>summary:hover #ms-me-av){
+ box-shadow:0 0 0 2px #c5afff88,0 0 13px #aa8affbb,0 0 24px #65caff66!important;
+}
+@keyframes mxAuraOrbit{from{transform:rotate(0turn)}to{transform:rotate(1turn)}}
+@media(max-width:700px){html:root body header.top :is(.mx-me .me-av,#ms-me-av){width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){
+ html:root body header.top :is(.mx-me .me-av,#ms-me-av){transition:none}
+ html:root body header.top :is(.mx-me .me-av,#ms-me-av)::before{animation:none}
+}
+/* Keep legacy controls available to scripts and the command palette, but out of the visual header. */
+html:root body header.top .brand #ms-mk-btn,
+html:root body header.top #ms-hdr-open,
+html:root body header.top .top-actions>#ms-focus-btn,
+html:root body header.top .top-actions>#ms-alerts,
+html:root body #v-home .tj-conn{display:none!important}
+/* Reclaim the width previously used by the chart selector and result pill. */
+html:root:not(.mk-sheet) body header.top .brand #ms-mk{display:none!important}
+html:root body header.top .brand #ms-inst-name{display:none!important}
+html:root.mk-sheet body header.top #ms-mk{display:block}
+html:root body header.top #ms-me-av{margin:3px}
+html:root body #tj-strip:has(>.tj-conn:only-child){display:none!important}
+/* Shared surfaces follow the member's tint, including light, midnight and black. */
+html:root body {
+ --mx-edge:color-mix(in srgb,var(--au-ink) 12%,transparent);
+ --mx-key:var(--au-accent,var(--accent));
+ --mx-pane:color-mix(in srgb,var(--au-solid) 94%,var(--au-bg));
+ --mx-wash:color-mix(in srgb,var(--mx-key) 8%,transparent);
+ --mx-lift:inset 0 1px 0 #ffffff08,0 1px 2px #070d1610,0 8px 26px -18px #070d1638;
+}
+html:root body :is(header.top,.btab,nav.side,.cp-bar){
+ background-color:color-mix(in srgb,var(--au-bg) 92%,var(--au-solid))!important;
+ border-color:var(--mx-edge)!important;
+}
+html:root body header.top nav.hdr-sw {
+ background:color-mix(in srgb,var(--au-ink) 4%,var(--au-bg))!important;
+ border-color:var(--mx-edge)!important;
+ box-shadow:inset 0 1px 3px #0000000a;
+}
+html:root body header.top nav.hdr-sw a:focus-visible,
+.mx-context-nav a:focus-visible {outline:2px solid var(--mx-key);outline-offset:-2px}
+html:root body header.top nav.hdr-sw a:hover:not([aria-current]):not(.mx-context-parent-current) span{color:var(--au-ink);text-decoration:underline;text-underline-offset:4px}
+html:root body:not([data-astraea-native]) main :is(.card,.mx-card,.pos-card,.pf-box,.hs-card,.tile,.ict-m,.tile-s,.vc):not(.chartc):not(:has(canvas)){
+ border-radius:15px;
+ border-color:var(--mx-edge)!important;
+ box-shadow:var(--mx-lift);
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+ background-color:var(--mx-pane);
+}
+html:root body:not([data-astraea-native]) main :is(.card,.mx-card,.story) .tile{border-radius:11px;box-shadow:none}
+html:root body main :is(h1,h2,h3){text-wrap:balance;letter-spacing:-.025em;font-weight:600!important}
+html:root body main :is(.num,.tabular,td,.metric,time),html:root body #app :is(td,.metric){font-variant-numeric:tabular-nums lining-nums}
+html:root body main :is(input[type=text],input[type=number],input[type=search],select,textarea):not([hidden]){border-radius:8px}
+html:root body main table tbody tr:focus-within{outline:1px solid var(--mx-key);outline-offset:-1px}
+html:root body main table tbody tr:hover:not([aria-selected=true]):not(.on){background-color:var(--mx-wash)}
+html:root body.cp .cp-bar,html:root body[data-astraea-native] header.top {box-shadow:inset 0 -1px 0 var(--mx-edge)}
+html:root body[data-astraea-native] #app :is(.panel,.card):not(:has(canvas)){border-radius:12px;box-shadow:var(--mx-lift)}
+@media(max-width:700px){
+ html:root body header.top>.wrap:has(>nav.hdr-sw){grid-template-columns:auto minmax(0,1fr) auto}
+ html:root body header.top>.wrap>nav.hdr-sw{max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;box-sizing:border-box}
+ html:root body header.top>.wrap>nav.hdr-sw a{flex:none}
+}
+@media(min-width:1180px){
+ html:root body header.top nav.hdr-sw>a.mx-context-child{display:none!important}
+ html:root body header.top nav.hdr-sw>a.mx-context-parent-current,
+ html:root body header.top nav.hdr-sw>a.mx-context-parent-current span{background:var(--hz-on,var(--au-surface-2))!important;color:var(--hz-on-ink,var(--au-ink))!important}
+ html:root body header.top nav.hdr-sw>a.mx-context-parent-current{box-shadow:var(--hz-on-shadow,none)!important}
+}
+.mx-context-nav{
+ display:flex;align-items:center;gap:6px;max-width:100%;width:fit-content;
+ padding:3px;margin:0 0 16px;box-sizing:border-box;
+ border:1px solid var(--mx-edge);border-radius:12px;background:var(--mx-pane);box-shadow:var(--mx-lift)
+}
+.mx-context-nav[hidden]{display:none!important}
+.mx-context-nav a{
+ display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;
+ font:600 13px/1.3 var(--au-font-ui,system-ui),sans-serif;text-decoration:none;
+ color:var(--au-ink-2,var(--ink-dim));border-radius:9px
+}
+.mx-context-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.mx-context-nav a:hover{background:var(--mx-wash);color:var(--au-ink)}
+.mx-context-nav a[aria-current="page"]{background:var(--au-primary,var(--hz-on));color:var(--au-on-primary,var(--hz-on-ink));box-shadow:0 2px 6px #0001}
+@media(prefers-reduced-motion:no-preference){
+ .mx-context-nav a,header.top .hdr-sw a{transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
+ .mx-context-nav:not([hidden]){animation:mxReveal .17s ease-out}
+ @keyframes mxReveal{from{opacity:0;transform:translateY(-3px)}}
+}
+@media(max-width:1179px){.mx-context-nav{display:none!important}}
+@media(forced-colors:active){.mx-context-nav a[aria-current]{outline:2px solid Highlight;outline-offset:-3px}}
+
+/* The common drawing settings panel is shared by Charts Pro and the Desk. */
+#ms-dset:has(.fib-config){width:min(640px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box}
+#ms-dset .fib-config{margin:12px 0;border-top:1px solid var(--line,#444);padding-top:10px;display:grid;gap:10px}
+#ms-dset .fib-config h3{margin:0;font-size:14px}
+#ms-dset .fib-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ms-dset .fib-options label{display:flex;align-items:center;gap:5px}
+#ms-dset .fib-rows{display:grid;gap:4px;max-height:220px;overflow:auto}
+#ms-dset .fib-row{display:grid;grid-template-columns:24px minmax(60px,1fr) 40px minmax(70px,1.3fr) minmax(78px,1fr) minmax(68px,1fr) 32px;align-items:center;gap:6px}
+#ms-dset .fib-row input:not([type=checkbox]),#ms-dset .fib-row select{width:100%;min-width:0;box-sizing:border-box}
+#ms-dset .fib-row input[type=color]{width:36px;height:30px}
+#ms-dset .fib-actions{display:flex;flex-wrap:wrap;gap:6px}
+#ms-dset .fib-actions button,#ms-dset .fib-row button{min-height:32px;padding:4px 9px;border:1px solid var(--line,#444);border-radius:6px;background:var(--panel-raised,#222);color:var(--ink,#eee);cursor:pointer}
+
+@media(max-width:520px){#ms-dset .fib-row{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 32px;padding-bottom:5px;border-bottom:1px solid var(--line,#444)}#ms-dset .fib-row [data-frow="label"]{grid-column:1/3;min-width:0}#ms-dset .fib-row [data-fremove]{grid-column:4;grid-row:1}}

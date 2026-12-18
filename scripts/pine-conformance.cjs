@@ -1,0 +1,91 @@
+'use strict';
+// Compare only authorized, same-feed reference exports. Never use the local engine to create expected values.
+const fs=require('node:fs'),crypto=require('node:crypto'),{performance}=require('node:perf_hooks');
+const MS=require('../assets/ms-script'),HTF=require('../assets/astraea-htf');
+const tradeFields=new Set(['i','j','t0','t1','ticket','dir','entry','exit','qty','fees','pnl','id','why','stop','risk','target']);
+const exactTradeFields=new Set(['i','j','t0','t1','ticket','dir']);
+const stringTradeFields=new Set(['id','why']);
+function referenceIdentity(provenance){
+ if(provenance.kind!=='independent-engine')return {referenceKind:provenance.kind||'unspecified'};
+ const {engine,version}=provenance;
+ if(!['pinets','degenview'].includes(engine))throw Error('Independent reference engine must be pinets or degenview');
+ if(typeof version!=='string'||!/^(?:[a-f0-9]{40}|v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.test(version))
+  throw Error('Independent reference requires a pinned version or full commit SHA');
+ return {referenceKind:'independent-engine',referenceEngine:engine,referenceVersion:version,referenceParityVerified:false};
+}
+function ordered(value){
+ if(Array.isArray(value))return value.map(ordered);
+ if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,ordered(value[key])]));
+ return value;
+}
+const sha256=(value)=>crypto.createHash('sha256').update(value).digest('hex');
+function validateReference(reference,barCount){
+ if(!reference||typeof reference!=='object'||Array.isArray(reference))throw Error('Expected reference outputs');
+ if(Object.keys(reference).some(k=>k!=='plots'&&k!=='trades'))throw Error('Unknown reference output');
+ const {plots,trades}=reference;
+ if(plots===undefined&&trades===undefined)throw Error('No reference assertions');
+ if(plots!==undefined&&(!Array.isArray(plots)||!plots.length||plots.length>24||plots.some(p=>
+  !Array.isArray(p)||p.length!==barCount||p.some(x=>x!==null&&!Number.isFinite(x)))))
+  throw Error('Each reference plot must contain one number or null per candle');
+ if(trades!==undefined&&(!Array.isArray(trades)||trades.length>50000||trades.some(t=>{
+  if(!t||typeof t!=='object'||Array.isArray(t)||!Object.keys(t).length)return true;
+  return Object.entries(t).some(([k,v])=>!tradeFields.has(k)||
+   (stringTradeFields.has(k)?typeof v!=='string'||!v.length:
+    exactTradeFields.has(k)?!Number.isSafeInteger(v):
+    (v===null&&!['stop','risk','target'].includes(k))||(v!==null&&!Number.isFinite(v))));
+ })))throw Error('Each reference trade must contain supported, explicit expected values');
+}
+
+function compare(fixture){
+ if(!fixture||typeof fixture.id!=='string'||typeof fixture.source!=='string'||!Array.isArray(fixture.bars)||!fixture.reference||!fixture.provenance?.origin)throw Error('Fixture requires source, candles, reference outputs and origin');
+ if(fixture.bars.length<5||fixture.bars.length>50000||fixture.source.length>1000000)throw Error('Fixture exceeds lab bounds');
+ const identity=referenceIdentity(fixture.provenance);
+ validateReference(fixture.reference,fixture.bars.length);
+ const barAtTime=new Map(fixture.bars.map((bar,i)=>[bar.time,i]));
+ const tolerance=fixture.tolerance??1e-8;if(!Number.isFinite(tolerance)||tolerance<0||tolerance>0.001)throw Error('Invalid tolerance');
+ const diffs=[];let checks=0,mismatches=0,firstMismatch=null;
+ const check=(path,actual,expected,bar,exact=false)=>{
+  checks++;
+  // Never apply relative floating-point tolerance to time, counts or bar IDs.
+  const equal=typeof expected==='number'&&!exact?
+    Number.isFinite(actual)&&Math.abs(actual-expected)<=tolerance*Math.max(1,Math.abs(expected)):actual===expected;
+  if(equal)return;
+  mismatches++;
+  const diff={path,actual,expected};
+  if(Number.isInteger(bar)){
+   diff.bar=bar;diff.time=fixture.bars[bar]?.time;
+   if(!firstMismatch||bar<firstMismatch.bar)firstMismatch=diff;
+  }
+  if(diffs.length<100)diffs.push(diff);
+ };
+ const started=performance.now(),p=HTF.prepare(fixture.source,fixture.bars,MS,fixture.baseSec,fixture.external),result=MS.run('pine',p.source,p.bars,{...fixture.options,externalSeries:p.externalSeries,baseSec:fixture.baseSec});
+ const elapsedMs=performance.now()-started;
+ if(fixture.reference.plots){
+  check('plot count',result.plots.length,fixture.reference.plots.length,null,true);
+  fixture.reference.plots.forEach((expected,i)=>{
+   const actual=result.plots[i]?.v||[];
+   check('plot '+i+' length',actual.length,expected.length,null,true);
+   expected.forEach((v,j)=>check('plot '+i+' bar '+j,actual[j],v,j,Number.isInteger(v)&&Math.abs(v)>=1e9));
+  });
+ }
+ if(fixture.reference.trades){
+  if(!result.strategy)throw Error('Trade references require a strategy');
+  const actual=result.strategy.trades;
+  check('trade count',actual.length,fixture.reference.trades.length,null,true);
+  fixture.reference.trades.forEach((expected,i)=>{
+   for(const k of Object.keys(expected)){
+    const entrySide=['i','entry','t0'].includes(k);
+    const bar=entrySide?(expected.i??barAtTime.get(expected.t0)??actual[i]?.i):(expected.j??barAtTime.get(expected.t1)??actual[i]?.j);
+    check('trade '+i+' '+k,actual[i]?.[k],expected[k],bar,exactTradeFields.has(k));
+   }
+  });
+ }
+ if(!checks)throw Error('No reference assertions');
+ return {id:fixture.id,origin:fixture.provenance.origin,...identity,sourceSHA256:sha256(fixture.source),barsSHA256:sha256(JSON.stringify(fixture.bars)),settingsSHA256:sha256(JSON.stringify(ordered({baseSec:fixture.baseSec,options:fixture.options??{},external:fixture.external??{}}))),checks,mismatches,passed:mismatches===0,elapsedMs,firstMismatch,diffs};
+}
+if(require.main===module){
+ const filenames=process.argv.slice(2);if(!filenames.length){console.error('Usage: node scripts/pine-conformance.cjs authorized-fixture.json [...]');process.exitCode=2;}
+ const results=[];for(const filename of filenames){try{const fixture=JSON.parse(fs.readFileSync(filename,'utf8'));results.push(compare(fixture));}catch(e){results.push({file:filename,passed:false,error:String(e.message||e)});}}
+ console.log(JSON.stringify({fixtures:results.length,passed:results.filter(x=>x.passed).length,referenceParityVerified:false,results},null,2));if(results.some(x=>!x.passed))process.exitCode=1;
+}
+module.exports={compare};

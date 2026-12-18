@@ -136,14 +136,61 @@ async function handle(req, res, d = {}) {
     if (!ALLOWED.has(acct.u)) return res.status(404).json({ error: 'not found' });
     const u = acct.u;
     const read = async () => (await store.get(u)) || { strategies: [] };
-    if (req.method === 'GET') return res.status(200).json({
-      ...writeResponse(await read()), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-providers.js').configurations(env).length>0 && require('./_tester-draft.js').enabled(env),
+    if (req.method === 'GET') {
+      const cur=await read();
+      return res.status(200).json({
+      ...writeResponse(cur), pine:(cur.pine||[]).map(publicStrategy), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-providers.js').configurations(env).length>0 && require('./_tester-draft.js').enabled(env),
     });
+    }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
+    if (typeof b.action==='string' && b.action.startsWith('companion')) {
+      try { return res.status(200).json(await require('./_companion-library').service(acct,b,env,d)); }
+      catch(e){return res.status([400,403,404,409,413,503].includes(e.status)?e.status:503).json({error:e.status?e.message:'Companion storage unavailable'});}
+    }
+    // Atassa reuses the existing ICT connector's schema validation, rate limits,
+    // permission rechecks, apply allowlist and guarded PR workflow. Session identity only.
+    if(b.action==='atassaTools'||b.action==='atassaTool'){
+      if(u!=='fred')return res.status(404).json({error:'not found'});
+      const result=await require('./_atassa-ict').run(acct,b,req.headers?.host,env);
+      return res.status(result.status).json(result.body);
+    }
+    // Companions are private to their authenticated account; no client identity accepted.
+    if (typeof b.action === 'string' && b.action.startsWith('hyperion')) {
+      const H = require('./_hyperion');
+      if (!H.authorize(acct)) return res.status(404).json({error:'not found'});
+      const empty = () => ({revision:0, actions:[], history:[]});
+      if (b.action === 'hyperionRead') return res.status(200).json((await read()).hyperion || empty());
+      if (b.action === 'hyperionPlan') {
+        try {
+          return res.status(200).json(await H.plan(b.prompt,env,d,b.context,acct));
+        } catch (e) { return res.status([400,422,429,503].includes(e.status)?e.status:400).json({error:e.message}); }
+      }
+      if (!['hyperionSave','hyperionUndo'].includes(b.action)) return res.status(400).json({error:'Unsupported Hyperion action'});
+      if (!Number.isSafeInteger(b.expectedRevision) || b.expectedRevision < 0) return res.status(400).json({error:'Invalid revision'});
+      let actions;
+      if (b.action === 'hyperionSave') {
+        try {
+          actions = H.validatePlan(b.actions);
+          if (actions.some(a => !['chart','focus','note','riskWidget'].includes(a.type))) throw Error('Only reversible workspace settings can be saved');
+        } catch (e) { return res.status(400).json({error:e.message}); }
+      }
+      return await serialWrite(u, async () => {
+        const cur = await read(), old = cur.hyperion || empty();
+        if (old.revision !== b.expectedRevision) return res.status(409).json({error:'Workspace changed; reload first'});
+        const history = Array.isArray(old.history) ? old.history : [];
+        if (b.action === 'hyperionUndo' && !history.length) return res.status(400).json({error:'No previous workspace'});
+        const next = {revision:old.revision+1,
+          actions:b.action==='hyperionUndo'?history[0].actions:actions,
+          history:b.action==='hyperionUndo'?history.slice(1):[{actions:old.actions,revision:old.revision},...history].slice(0,10)};
+        if (byteSize(next)>128*1024) return res.status(400).json({error:'Workspace too large'});
+        await store.put(u,{...cur,hyperion:next},cur);
+        return res.status(200).json(next);
+      });
+    }
     // Pine is source-only, private to this account, and never evaluated on the server.
     if (b.action === 'pineList' || b.action === 'pineHistory' || b.action === 'pineSave') {
-      const index = (records) => records.map(({id,name,at,revision}) => ({id,name,at,revision}));
+      const index = (records) => records.map(({id,name,at,revision,spec}) => ({id,name,at,revision,kind:/\bstrategy\s*\(/.test(spec?.source||'')?'strategy':'script'}));
       if (b.action !== 'pineSave') {
         const records = (await read()).pine || [];
         if (b.action === 'pineList') return res.status(200).json({scripts:index(records)});

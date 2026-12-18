@@ -18,7 +18,28 @@
       if (i <= n) { g += up; l += dn; if (i === n) { g /= n; l /= n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } return o; }
   function atr(B, n) { const o = new Array(B.length).fill(null); let a = null; for (let i = 1; i < B.length; i++) { const b = B[i], tr = Math.max(b.high - b.low, Math.abs(b.high - B[i - 1].close), Math.abs(b.low - B[i - 1].close));
       if (i <= n) { a = (a || 0) + tr; if (i === n) { a /= n; o[i] = a; } } else { a = (a * (n - 1) + tr) / n; o[i] = a; } } return o; }
-  function bands(c, n, k) { const m = sma(c, n), up = new Array(c.length).fill(null), dn = up.slice(); for (let i = n - 1; i < c.length; i++) { let s = 0; for (let j = i - n + 1; j <= i; j++) s += (c[j] - m[i]) ** 2; const sd = Math.sqrt(s / n); up[i] = m[i] + k * sd; dn[i] = m[i] - k * sd; } return { m, up, dn }; }
+  // Rolling centred moments: O(N) normally, with periodic rebasing and a
+  // direct variance calculation whenever subtraction risks losing precision.
+  function bands(c,n,k) {
+    const m=sma(c,n),up=new Array(c.length).fill(null),dn=up.slice();
+    let origin=0,sum=0,sq=0;
+    for(let i=n-1;i<c.length;i++){
+      if(i===n-1||(i-n+1)%n===0){
+        origin=c[i-n+1];sum=0;sq=0;
+        for(let j=i-n+1;j<=i;j++){const d=c[j]-origin;sum+=d;sq+=d*d;}
+      }else{
+        const old=c[i-n]-origin,next=c[i]-origin;
+        sum+=next-old;sq+=next*next-old*old;
+      }
+      const offset=m[i]-origin;
+      let variance=sq-2*offset*sum+n*offset*offset;
+      if(variance<0 || (sq>0&&variance<sq*1e-10)){
+        variance=0;for(let j=i-n+1;j<=i;j++)variance+=(c[j]-m[i])**2;
+      }
+      const sd=Math.sqrt(variance/n);up[i]=m[i]+k*sd;dn[i]=m[i]-k*sd;
+    }
+    return {m,up,dn};
+  }
 
   // ---- the entry rules: each returns, for every candle, 1 (a buy signal on its close), -1 (a sell) or 0 ----
   const RULES = {
@@ -92,6 +113,13 @@
   }
   RULES.engulf = {name:'Body engulfing',p:[],what:'A bullish body covers the prior bearish body, or the reverse for shorts.',
     sig:B=>B.map((b,i)=>i?engulf(B[i-1],b):0)};
+  RULES.engulffail = {name:'Engulfing failure',p:[['expiry','Failure window (candles)',5,1,50]],
+    what:'Reverse a body engulfing after a later close beyond the opposite wick within the failure window. Most recent engulfing replaces the setup; enter next open, with configured stop and target.',
+    sig:(B,p)=>{let setup=null;return B.map((b,i)=>{if(!i)return 0;
+      if(setup&&i-setup.i>p.expiry)setup=null;
+      if(setup&&(setup.dir>0?b.close<setup.low:b.close>setup.high)){const d=-setup.dir;setup=null;return d;}
+      const d=engulf(B[i-1],b);if(d)setup={dir:d,i,low:b.low,high:b.high};return 0;
+    });}};
   RULES.sweep = {name:'Liquidity sweep and reclaim',p:[['n','Prior candles',20,3,300]],
     what:'Sweep a prior range extreme and close back inside. Ignore candles sweeping both sides.',
     sig:(B,p)=>B.map((b,i)=>{
@@ -252,10 +280,22 @@
       out.account = { ret: eq - 1, maxDD: dd, riskPct: s.riskPct, startBal: s.startBal, money: s.startBal * dd, bh: bh(last), curve }; }
     out.words = verdict(out); return out; }
   // a member's Pine strategy: the interpreter (assets/ms-script.js) ran it candle by candle with a small broker and gives its trades; here they get their R, net of the cost
-  function fromScript(B, spec, res) { const s = cleanSpec(spec), out = { spec: s, trades: [], n: B.length }, cost = s.costPct / 100, slip = 2 * s.slipPct / 100;
+  function fromScript(B, spec, res) { const scriptFirst=res?.strategy?.scriptFirst===true, s = cleanSpec(scriptFirst?{...spec,costPct:0,slipPct:0}:spec), out = { spec: s, trades: [], unratedTrades: [], n: B.length }, cost = s.costPct / 100, slip = 2 * s.slipPct / 100;
     if (!res || !res.strategy) { out.error = 'This script has no strategy(…) line, so it places no trades. Write a strategy, or use one of the rules above.'; return out; }
-    for (const t of res.strategy.trades) { if (!(t.risk > 0)) continue; const gross = t.dir * (t.exit - t.entry) / t.risk; out.trades.push({ i: t.i, j: t.j, dir: t.dir, entry: t.entry, stop: t.stop, target: null, exit: t.exit, why: t.why, gross, R: gross - cost - slip, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
-    out.skipped = res.strategy.skipped || 0; return finish(B, out); }
+    for (const t of res.strategy.trades) { if (!(t.risk > 0)) { if(scriptFirst)out.unratedTrades.push({...t,R:null,gross:null,read:'No defined initial stop; R is unavailable.'}); continue; } const fraction=t.entryQty>0?t.qty/t.entryQty:1,gross = fraction*t.dir * (t.exit - t.entry) / t.risk,feeR=scriptFirst&&res.strategy.pointValue>0?(t.fees||0)/(t.risk*(t.entryQty||t.qty)*res.strategy.pointValue):0; out.trades.push({ i: t.i, j: t.j, dir: t.dir, qty:t.qty,entryQty:t.entryQty,ticket:t.ticket,exitId:t.exitId,entry: t.entry, stop: t.stop, finalStop: t.finalStop, target: t.target, finalTarget: t.finalTarget, exit: t.exit, why: t.why, gross, R: gross - fraction*(cost + slip)-feeR,fees:t.fees,pnl:t.pnl, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
+    out.skipped = res.strategy.skipped || 0; finish(B,out);
+    if(scriptFirst){
+      out.scriptFirst=true;out.executionCount=out.trades.length+out.unratedTrades.length;const initial=res.strategy.initialCapital,pv=res.strategy.pointValue;
+      // R metrics remain meaningful, but no fictitious fixed-risk account is reported.
+      out.account=null;out.words=out.unratedTrades.length&&!out.trades.length?[]:verdict(out);
+      if(Number.isFinite(initial)&&initial>0&&Number.isFinite(pv)&&pv>0){
+        let eq=initial,peak=initial,dd=0;const c0=B[0].close,last=B.length-1,bh=i=>B[i].close/c0-1,curve=[{x:0,acc:0,bh:0}];
+        const all=out.trades.concat(out.unratedTrades).sort((a,b)=>a.j-b.j||a.t1-b.t1);all.forEach(t=>{t.money=Number.isFinite(t.pnl)?t.pnl:(t.exit-t.entry)*t.dir*t.qty*pv;eq+=t.money;peak=Math.max(peak,eq);dd=Math.max(dd,1-eq/peak);curve.push({x:t.j,acc:eq/initial-1,bh:bh(t.j)});});
+        curve.push({x:last,acc:eq/initial-1,bh:bh(last)});out.account={ret:eq/initial-1,maxDD:dd,riskPct:null,startBal:initial,money:initial*dd,bh:bh(last),curve};
+      }else out.words.unshift('Account return unavailable: supply verified contract point value. No workspace risk percentage was applied.');
+      if(out.unratedTrades.length)out.words.unshift(out.unratedTrades.length+' closed executions have no defined initial risk. R-based statistics and R-based rankings exclude them; account returns, when available, include all executions.');
+    }
+    return out; }
 
   // more detail on a list of trades: each side, the average win and loss, the best and worst, the longest run of losses, how long a trade lasts, how they ended
   function detail(trades) {
@@ -280,6 +320,30 @@
     dds.sort((x, y) => x - y); const pc = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(p * arr.length))];
     return { runs, ddMid: pc(dds, 0.5), ddBad: pc(dds, 0.95), total: R.reduce((a, v) => a + v, 0) }; }
   // the settings next to the chosen ones (half, three quarters, a quarter more, half more of each number): a result that only exists at exactly one setting is luck
+  // Circular block bootstrap: unlike permutation, sampling with replacement
+  // varies total return and retains short-range dependence within each block.
+  // These are historical resampling scenarios, not forecasts.
+  function bootstrapRisk(R,runs=500,block=5,seed=12345){
+    if(!Array.isArray(R)||R.length<20||R.some(v=>!Number.isFinite(v)))return null;
+    const n=R.length;
+    if(!Number.isInteger(runs)||runs<1||runs>2000||!Number.isInteger(block)||block<1||block>n||n*runs>2000000)throw Error('Bootstrap workload out of bounds.');
+    let state=seed>>>0;
+    const rnd=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+    const totals=[],dds=[];let losses=0;
+    for(let r=0;r<runs;r++){
+      let q=0,peak=0,dd=0,j=0;
+      while(j<n){
+        const start=Math.floor(rnd()*n);
+        for(let k=0;k<block&&j<n;k++,j++){
+          q+=R[(start+k)%n];peak=Math.max(peak,q);dd=Math.max(dd,peak-q);
+        }
+      }
+      totals.push(q);dds.push(dd);if(q<0)losses++;
+    }
+    totals.sort((a,b)=>a-b);dds.sort((a,b)=>a-b);
+    const pct=(arr,p)=>arr[Math.min(arr.length-1,Math.floor(p*arr.length))];
+    return {runs,block,n,lossFraction:losses/runs,totalP05:pct(totals,.05),totalMedian:pct(totals,.5),totalP95:pct(totals,.95),ddP95:pct(dds,.95)};
+  }
   function neighbours(B, spec, sigs) {
     const s = cleanSpec(spec), rows = [], R = RULES[s.rule], seen = new Set(), add = (label, sp) => { const k = JSON.stringify(sp); if (seen.has(k)) return; seen.add(k); const r = run(B, sp, sigs); if (r.error || !r.stats) return; rows.push({ label, n: r.stats.n, mean: r.stats.mean, t: r.stats.t, total: r.stats.total }); };
     seen.add(JSON.stringify(s));
@@ -333,7 +397,7 @@
     for(const [name,v] of Object.entries(values)) if(!Object.hasOwn(fields,name) || !Number.isFinite(v)) throw Error('Python settings changed. Run the grid again.');
     return code.replace(pyInputPattern,(line,indent,name,eq,old,tag)=>Object.hasOwn(values,name)?indent+name+eq+String(values[name])+tag:line);
   }
-  async function optimisePython(B, spec, axes, rank, code, evaluate, active=()=>true) {
+  async function optimisePython(B, spec, axes, rank, code, evaluate, active=()=>true,parallelism=1) {
     const inputs=axes.filter(x=>x.key.startsWith('p.'));
     const count=axes.reduce((n,a)=>n*a.values.length,1);
     if(!axes.length || axes.length>3 || !count || count>MAX_RUNS) throw Error('Choose 1 to 200 combinations.');
@@ -343,12 +407,21 @@
     for(const a of inputs) variants=variants.flatMap(p=>a.values.map(v=>({...p,[a.key.slice(2)]:v})));
     if(variants.length*train.length>2000000) throw Error('Reduce candles or Python inputs to stay under two million signal values.');
     const cache=new Map();
-    for(const values of variants){
-      if(!active()) throw Error('Settings changed. Run the grid again.');
-      const signals=await evaluate(pythonVariant(code,values),train);
-      if(!Array.isArray(signals)||signals.length!==train.length||signals.some(v=>![-1,0,1].includes(v))) throw Error('Python must return one -1, 0 or 1 per training candle.');
-      cache.set(JSON.stringify(values),signals);
+    let cursor=0,failure=null;
+    async function lane(){
+      while(!failure&&cursor<variants.length){
+        const values=variants[cursor++];
+        try{
+          if(!active())throw Error('Settings changed. Run the grid again.');
+          const signals=await evaluate(pythonVariant(code,values),train);
+          if(!active())throw Error('Settings changed. Run the grid again.');
+          if(!Array.isArray(signals)||signals.length!==train.length||signals.some(v=>![-1,0,1].includes(v)))throw Error('Python must return one -1, 0 or 1 per training candle.');
+          cache.set(JSON.stringify(values),signals);
+        }catch(e){failure=failure||e;}
+      }
     }
+    await Promise.all(Array.from({length:Math.max(1,Math.min(2,parallelism|0,variants.length))},lane));
+    if(failure)throw failure;
     if(!active()) throw Error('Settings changed. Run the grid again.');
     return optimise(B,{...spec,rule:'signals'},axes,rank,cache);
   }
@@ -371,11 +444,30 @@
       const a = stats(completed.map((t) => t.R));
       rows.push({ over, n: a.n, mean: a.mean, total: a.total, pf: a.pf, maxDD: a.maxDD, t: a.t, excluded: r.trades.length - completed.length });
     }
+    return rankGrid(rows,total,rank,base.oos);
+  }
+  function rankGrid(rows,total,rank,oos) {
     const key = { mean: (r) => (r.mean == null ? -Infinity : r.mean), total: (r) => (r.total == null ? -Infinity : r.total), pf: (r) => (r.pf == null ? -Infinity : Math.min(r.pf, 1e6)), dd: (r) => -(r.maxDD == null ? Infinity : r.maxDD) }[rank] || ((r) => r.mean);
     rows.sort((x, y) => Number(y.n > 0) - Number(x.n > 0) || key(y) - key(x));
     const tCrit = tNeeded(total); rows.forEach((r) => { r.clears = r.t != null && r.t >= tCrit && r.n >= 30; });
     const nClear = rows.filter((r) => r.clears).length;
-    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: only completed training trades count. The last ${base.oos}% was left out.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 completed training trades to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
+    return { rows, tried: total, ran: rows.length, rank, tCrit, nClear, words: [`${rows.length} of ${total} combinations ran. The best of ${total} looks good partly by chance: only completed training trades count. The last ${oos}% was left out.`, `With ${total} tried, a result needs t above ${tCrit.toFixed(2)} (not 2), at least 30 completed training trades to be worth a second look: ${nClear} ${nClear === 1 ? 'does' : 'do'}.`] };
+  }
+
+  // Split only the leading axis, preserving original combination order for stable ties.
+  function splitGrid(axes,workers=4){
+    if(!Array.isArray(axes)||!axes.length||axes.some(a=>!Array.isArray(a.values)||!a.values.length))throw Error('Invalid grid axes.');
+    const count=axes.reduce((n,a)=>n*a.values.length,1);
+    if(count>MAX_RUNS||axes.length>3)throw Error('Grid exceeds the combination limit.');
+    const first=axes[0],size=Math.ceil(first.values.length/Math.max(1,Math.min(4,Math.floor(workers)||1)));
+    const jobs=[];for(let i=0;i<first.values.length;i+=size)jobs.push([{...first,values:first.values.slice(i,i+size)},...axes.slice(1)]);
+    return jobs;
+  }
+  function mergeGrid(parts,spec,rank){
+    const bad=parts.find(p=>!p||p.error||!Array.isArray(p.rows));if(bad)return {error:bad.error||'Grid worker failed.',rows:[]};
+    const tried=parts.reduce((n,p)=>n+p.tried,0);
+    if(!tried||tried>MAX_RUNS)return {error:'Invalid combined grid size.',rows:[]};
+    return rankGrid(parts.flatMap(p=>p.rows),tried,rank,cleanSpec(spec).oos);
   }
 
   // reports (21 Dec 2026, round 3 of the match): the summary a platform report gives (profit and loss gross and net, costs, the account's
@@ -447,7 +539,7 @@
   // still controls direction, stops, exits, costs and sizing for both paths.
   function pythonSource(spec) {
     const {rule, p} = spec;
-    if (!['cross','macd','rsi','bb','donch','engulf','sweep','sequence'].includes(rule) || !p) throw Error('Choose a built-in rule.');
+    if (!['cross','macd','rsi','bb','donch','engulf','engulffail','sweep','sequence'].includes(rule) || !p) throw Error('Choose a built-in rule.');
     const args = RULES[rule].p.map(([key,,,min,max]) => {
       const v = p[key];
       if (!Number.isFinite(v) || v < min || v > max || (key !== 'k' && !Number.isInteger(v)))
@@ -540,7 +632,7 @@
         elif c[i] < low[i]:
             events[i] = -1
     return events, [('Prior high', high), ('Prior low', low)]`;
-    if (rule==='engulf' || rule==='sequence') body = `
+    if (rule==='engulf' || rule==='engulffail' || rule==='sequence') body = `
     def engulf(a, b):
         x, y = a['open'], a['close']
         u, v = b['open'], b['close']
@@ -552,6 +644,19 @@
 ` + (rule==='engulf' ? `
     for i in range(1, len(bars)):
         events[i] = engulf(bars[i-1], bars[i])
+` : rule==='engulffail' ? `
+    setup = None
+    for i in range(1,len(bars)):
+        b = bars[i]
+        if setup and i-setup[0]>expiry:
+            setup = None
+        if setup and (b['close']<setup[2] if setup[1]>0 else b['close']>setup[3]):
+            events[i] = -setup[1]
+            setup = None
+            continue
+        d = engulf(bars[i-1], b)
+        if d:
+            setup = (i,d,b['low'],b['high'])
 ` : `
     if bars and not any(bars[i]['time']-bars[i-1]['time']==60 for i in range(1,len(bars))):
         raise ValueError('Use 1-minute candles')
@@ -701,7 +806,7 @@ def indicator(bars):
   if (typeof DedicatedWorkerGlobalScope !== 'undefined' && root instanceof DedicatedWorkerGlobalScope &&
       root.location.search.includes('discovery=1')) {
     root.onmessage = ({data}) => {
-      try { root.postMessage((data.mode==='walk'?walkForward:discover)(data.bars,data.spec)); }
+      try { root.postMessage(data.mode==='grid'?optimise(data.bars,data.spec,data.axes,data.rank):data.mode==='suite'?{discovery:discover(data.bars,data.spec),validation:walkForward(data.bars,data.spec)}:(data.mode==='walk'?walkForward:discover)(data.bars,data.spec)); }
       catch { root.postMessage({error:'Unable to evaluate these candles.'}); }
     };
   }
@@ -742,6 +847,12 @@ def indicator(bars):
                 lower=mean-w;upper=mean+w;
             }`,
       engulf:`for(int i=1;i<c.Length;i++) events[i]=Engulf(o[i-1],c[i-1],o[i],c[i]);`,
+      engulffail:`int start=0,dir=0;double low=0,high=0;
+            for(int i=1;i<c.Length;i++){
+                if(dir!=0 && i-start>${p.expiry})dir=0;
+                if(dir!=0 && (dir>0?c[i]<low:c[i]>high)){events[i]=-dir;dir=0;continue;}
+                int d=Engulf(o[i-1],c[i-1],o[i],c[i]);if(d!=0){dir=d;start=i;low=l[i];high=h[i];}
+            }`,
       sequence:`int step=0,start=0,dir=0,since=0;
             double mid=0,trigger=0;
             for(int i=0;i<c.Length;i++){
@@ -902,6 +1013,6 @@ def indicator(bars):
     return {status,at,balance,maxDay,draw,days:active.size};
   }
 
-  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, splitGrid, mergeGrid, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);
