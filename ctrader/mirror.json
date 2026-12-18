@@ -239,20 +239,22 @@
   },
   "day": {
    "date": "2026-12-18",
-   "startBalance": 2303.35,
-   "lastBalance": 2303.35,
+   "startBalance": 1052.86,
+   "reset": "2026-12-18T03:26:53.000Z",
+   "lastBalance": 1052.86,
    "ids": [
-    "55333393",
-    "55333395",
-    "55333396"
+    "55343611",
+    "55343636",
+    "55343639",
+    "55343690"
    ],
    "oids": [],
    "sent": false
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 2303.35 · 0 open",
-  "balance": 2303.35,
-  "lastRun": "2026-12-18T03:24:18.000Z",
+  "status": "ok · demo Fusion Markets · balance 1052.86 · 0 open",
+  "balance": 1052.86,
+  "lastRun": "2026-12-18T03:26:53.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -276,11 +278,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T11:16:47.000Z",
-   "msg": "not mirrored yet xau-position-1793783465: XAUUSD market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
-   "trade": "xau-position-1793783465"
-  },
   {
    "at": "2026-11-08T11:16:47.000Z",
    "msg": "not mirrored yet gbpusd-intraday-1793805393: GBPUSD market closed (paused until 11:26 UTC) (will retry)",
@@ -1702,6 +1699,10 @@
   {
    "at": "2026-12-16T15:58:44.000Z",
    "msg": "balance 2315.1 against a day start of 9553.78: read as an account reset, the day starts again"
+  },
+  {
+   "at": "2026-12-18T03:26:53.000Z",
+   "msg": "balance 1052.86 against a day start of 2303.35: read as an account reset, the day starts again"
   }
  ],
  "limits": {
