@@ -47,3 +47,16 @@ test('Pine counts executions without a stop but labels the rated subset',()=>{
  assert.match(text,/3 simulated trades.*script-controlled risk.*R metrics cover 1 trades with defined initial risk/);
  assert.doesNotMatch(text,/configured risk/);
 });
+
+test('Astraea coverage uses stored input candles and distinguishes gaps from missing feed coverage',()=>{
+ const r=run({frame:'15m',key:'older',bars:[{time:t,volume:0},{time:t+900,volume:10},{time:t+3600}]});
+ assert.deepEqual(R.command('Show Astraea data coverage'),{type:'astraeaRunReport',topic:'coverage'});
+ assert.equal(R.command('Show Astraea data coverage and run another test'),null);
+ const text=R.report('coverage',{runs:[r],currentKey:'new'});
+ assert.match(text,/3 input candles from workspace candles/);
+ assert.match(text,/1 interval gap longer than 15m \(largest: 45 min\)/);
+ assert.match(text,/2 of 3 candles contain volume.*Current setup differs/);
+ assert.match(text,/does not verify feed completeness, intrabar coverage, or TradingView parity.*No new data was fetched/);
+ assert.match(R.report('coverage',{runs:[]}),/No inspectable candle inputs/);
+ assert.match(R.report('coverage',{runs:[{...r,bars:r.bars.slice().reverse()}]}),/strictly ordered/);
+});

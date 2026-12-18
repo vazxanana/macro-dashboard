@@ -16,7 +16,7 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
    if(path==='/api/tester'){
     const b=r.request().postDataJSON()||{};
     if(b.action==='companionList')return r.fulfill({json:{chats:chat?[chat]:[],files:[],resumed:b.resume===chat?.id?chat:null}});
-    if(b.action==='companionChatNew'){creates++;assert.equal(b.initialMessage,'Explain the market workspace in more detail');chat={id:'fixture',title:'Draft',revision:1,messages:[{role:'user',text:b.initialMessage}]};return r.fulfill({json:{chat}});}
+    if(b.action==='companionChatNew'){creates++;assert.ok(['Explain the market workspace in more detail','open Macro Desk'].includes(b.initialMessage));chat={id:'fixture',title:'Draft',revision:1,messages:[{role:'user',text:b.initialMessage}]};return r.fulfill({json:{chat}});}
     if(b.action==='companionChatAppend'){writes++;assert.equal(b.revision,chat.revision);chat.messages.push(...b.messages);chat.title='New';chat.revision++;return r.fulfill({json:{chat}});}
     if(b.action==='hyperionPlan'){plans++;assert.doesNotMatch(b.context,/What can you see/);return r.fulfill({json:{reply:'Fixture market workspace explanation.',actions:[]}});}
    }
@@ -65,9 +65,16 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
    assert.equal(await page.locator('header.top .mx-context-child:visible,.mx-context-nav:visible').count(),0);
    if(path==='/markets'||path==='/macro-desk'){
     const nav=page.locator('header.top .hdr-sw');
+    const sections=page.getByRole('button',{name:'Sections',exact:true});
+    await sections.waitFor();
+    assert.equal(await sections.getAttribute('aria-expanded'),'false');
+    assert.equal(await nav.isVisible(),false);
+    await sections.click();
     await nav.waitFor();
-    assert.ok(await nav.evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1));
+    assert.ok(await nav.evaluate(n=>{const box=n.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth+1;}));
     assert.ok(await nav.locator('a[href="/macro-desk"]').isVisible());
+    await page.keyboard.press('Escape');
+    await nav.waitFor({state:'hidden'});
    }
   }
   // Review the actual avatars on the same plain background at high resolution.
@@ -91,8 +98,24 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
    });
    await page.waitForTimeout(720);await page.screenshot({path:dir+'/companion-states.png'});
   }
+  // A collapsed, authorised mobile menu must not turn a simple local
+  // navigation command into a model request.
+  await page.setViewportSize({width:390,height:844});await visit('/markets');
+  const collapsedSections=page.getByRole('button',{name:'Sections',exact:true});
+  await collapsedSections.waitFor();
+  assert.equal(await collapsedSections.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.locator('header.top .hdr-sw').isVisible(),false);
+  const plansBeforeMobileNavigation=plans;
+  await page.locator('#aureumCompanion .ac-pet').click();
+  await page.locator('#aureumCompanion textarea').fill('open Macro Desk');
+  await page.locator('#aureumCompanion textarea').press('Enter');
+  await page.waitForURL('**/macro-desk');
+  assert.equal(plans,plansBeforeMobileNavigation);
   member={role:'viewer',u:'viewer',perms:{macro:false}};
   await visit('/markets');await page.waitForFunction(()=>document.documentElement.dataset.signed==='in');
+  const viewerSections=page.getByRole('button',{name:'Sections',exact:true});
+  await viewerSections.click();
+  await page.locator('header.top .hdr-sw').waitFor();
   assert.equal(await page.locator('#mx-markets-context:visible,#aureumCompanion,header.top a[href="/macro-desk"]:visible').count(),0);
   console.log('Built routes, permissions, keyboard, transient local reply and persisted planner reply passed');
  }finally{await browser.close();}

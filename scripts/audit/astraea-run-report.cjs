@@ -12,7 +12,7 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
  try{
  for(const width of [1366,390]){
   const p=await b.newPage({viewport:{width,height:860},serviceWorkers:'block'});p.setDefaultTimeout(12000);
-  const errors=[];p.on('pageerror',e=>errors.push(e.message));let planCalls=0,rev=0,chatWrites=[],requests=[],candleCalls=0,releaseCandles=null,holdCandles=false,denyChatWrites=true,deniedChatRequests=0;
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));let planCalls=0,rev=0,chatWrites=[],requests=[],candleCalls=0,releaseCandles=null,holdCandles=false,failNextCandles=false,denyChatWrites=true,deniedChatRequests=0;
   await p.route('**/*',async r=>{
    const u=new URL(r.request().url()),path=u.pathname;requests.push(r.request().url()+' '+(r.request().postData()||''));
    if(u.hostname!=='tester.fixture.invalid')return r.abort();
@@ -33,6 +33,7 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
    }
    if(path==='/md/bars'){
     candleCalls++;
+    if(failNextCandles){failNextCandles=false;return r.fulfill({status:503,json:{error:'Fixture candles unavailable'}});}
     if(holdCandles){holdCandles=false;await new Promise(resolve=>{releaseCandles=resolve;});}
     const {tf}=Object.fromEntries(u.searchParams),sec={ '1m':60,'5m':300,'15m':900,'1h':3600 }[tf]||3600;
     const bars=Array.from({length:5000},(_,i)=>{const c=100+Math.sin(i/12)*8;return {time:1609459200+i*sec,open:c-.1,close:c,high:c+.2,low:c-.2};});
@@ -60,15 +61,36 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   await ask('status','No task has been started in this session.');
   await ask('What is my setup?',/Astraea.*Setup panel.*Risk/);
   await ask('Show the latest Astraea backtest','No completed historical backtest');
+  await ask('Show Astraea data coverage','No inspectable candle inputs');
   assert.equal(deniedChatRequests,0,'explicit local review, status, setup and completed-run reads do not need chat storage');denyChatWrites=false;
   await ask('Show the latest Astraea backtest','No completed historical backtest');
   await q('#hyperionClose').click();
+  const workflow=q('.run-workflow'),workflowRun=q('#workflowRun'),workflowStatus=q('#workflowStatus');
+  assert.match(await workflowStatus.innerText(),/No results yet/);
+  assert.ok(await workflow.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'workflow fits without horizontal scrolling');
+  assert.ok((await workflowRun.boundingBox()).height>=(width===390?44:40),'run button has a comfortable target');
   async function run(expectedCount){
-   await q('#terminalRun').click();
+   await workflowRun.click();
    await p.waitForFunction(count=>document.querySelectorAll('#runList button.rn').length===count,expectedCount);
   }
-  await run(1);await run(2);
+  holdCandles=true;
+  const firstRun=run(1);
+  await workflowStatus.filter({hasText:'Backtest running'}).waitFor();
+  assert.equal(await workflowRun.isDisabled(),true);
+  assert.equal(await workflowRun.getAttribute('aria-busy'),'true');
+  for(let i=0;i<100&&!releaseCandles;i++)await new Promise(resolve=>setTimeout(resolve,10));
+  assert.equal(typeof releaseCandles,'function');releaseCandles();releaseCandles=null;
+  await firstRun;
+  await workflowStatus.filter({hasText:'Results ready to review'}).waitFor();
+  const results=workflow.getByRole('button',{name:'Results',exact:true});
+  await results.click();
+  assert.equal(await results.getAttribute('aria-pressed'),'true');
+  assert.equal(await q('#out').isVisible(),true);
+  await run(2);
   await q('#hyperionPet').click();
+  const priorCandleCalls=candleCalls;
+  await ask('Show Astraea data coverage',/Latest Astraea backtest data:.*input candles.*0 interval gaps.*No new data was fetched/);
+  assert.equal(candleCalls,priorCandleCalls);
   await ask('Show the latest Astraea backtest',/Latest completed historical backtest:.*Built-in rule/);
   await ask('Compare the last two Astraea backtests',/Same candles and cost, risk, account and holdout assumptions.*Latest minus previous:/);
   await q('#hyperionClose').click();
@@ -77,7 +99,12 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   await q('#hyperionPet').click();
   await ask('Show the latest Astraea backtest',/currently open in Astraea is not this latest run/);
   await q('#hyperionClose').click();
+  failNextCandles=true;
+  await workflowRun.click();
+  await workflowStatus.filter({hasText:'Run failed · previous result kept'}).waitFor();
+  assert.equal(await q('#runList button.rn').count(),2);
   await q('#riskPct').evaluate(el=>{el.value='0.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.equal(await q('#staleBar').isVisible(),true);
   await q('#hyperionPet').click();
   await ask('Show the latest Astraea backtest',/Current settings or Pine source differ from that run/);
   await q('#hyperionClose').click();

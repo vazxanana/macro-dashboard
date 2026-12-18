@@ -97,14 +97,29 @@ function normalizedFills(raw){
   return fill;
  });
 }
+// Chart exports cover only loaded candles. Check a separately recorded range
+// before running the strategy, so an accidentally truncated export cannot pass.
+function checkWindow(window,bars){
+ if(window===undefined)return false;
+ if(!window||typeof window!=='object'||Array.isArray(window)||
+  Object.keys(window).length!==3||
+  !['firstTime','lastTime','rows'].every(k=>Object.hasOwn(window,k)&&Number.isSafeInteger(window[k]))||
+  window.firstTime>=window.lastTime||window.rows<5||window.rows>50000)
+  throw Error('chartWindow requires firstTime, lastTime (Unix seconds), and rows');
+ const actual={firstTime:bars[0].time,lastTime:bars.at(-1).time,rows:bars.length};
+ for(const k of Object.keys(actual))if(actual[k]!==window[k])
+  throw Error('Chart window mismatch: '+k+' expected '+window[k]+', exported '+actual[k]);
+ return true;
+}
 function checkChart(csv,source,spec,rawFills){
  const fixture=chartFixture(csv,source,spec);
+ const chartWindowMatched=checkWindow(spec.chartWindow,fixture.bars);
  if(rawFills!==undefined){
   fixture.reference.trades=normalizedFills(rawFills);
   fixture.provenance.kind='chart-csv-and-normalized-fills';
  }
  const result=compare(fixture);
- return {...result,columns:spec.plots,rows:fixture.bars.length,firstTime:fixture.bars[0].time,lastTime:fixture.bars.at(-1).time,
+ return {...result,chartWindowMatched,columns:spec.plots,rows:fixture.bars.length,firstTime:fixture.bars[0].time,lastTime:fixture.bars.at(-1).time,
   csvSHA256:crypto.createHash('sha256').update(csv).digest('hex'),
   configSHA256:crypto.createHash('sha256').update(JSON.stringify(spec)).digest('hex'),
   ...(rawFills===undefined?{}:{fills:fixture.reference.trades.length,fillsSHA256:crypto.createHash('sha256').update(rawFills).digest('hex')}),

@@ -52,3 +52,27 @@ Offline indicator replay can also inspect `alert()` as a separate `replayAlertEv
 The trade config can be omitted for explicitly zoned timestamps and default column names. Example for an export captured in UTC with a different price header: `{"zone":"UTC","columns":{"price":"Price USD"}}`. The available column overrides are `id`, `type`, `time`, `price`, and `qty`; map headers as exported, rather than editing trade values. The supported row types are English entry/exit long/short. The normalizer rejects unmatched entries/exits, ambiguous columns, non-UTC timezone-free values, and inconsistent quantities or directions. Open-position rows, localized number formats, aggregate metrics, fees, and realized P/L are not asserted by this normalizer. It prints a digest of the original trade CSV to stderr. Keep that privately with the chart comparison report to track the exact inputs.
 
 Example chart config: `{"id":"historical-same-feed","origin":"TradingView Supercharts and same-run Strategy Report; [record exact feed/session/settings privately]","baseSec":900,"plots":["Moving average","Position size"],"options":{"pointValue":1,"mintick":0.01}}`. Replace example values with the instrument's verified settings. Chart/fill timestamps must designate the same candle openings, and the known trade-list window must agree with the chart history; the tool never silently rounds or drops observations. A zero-difference result is agreement only on the supplied candles, plots, and closed fills. It is not complete TradingView parity. The automated test file uses hand-calculated synthetic observations, not a native TradingView export.
+
+## Reproduce the broker and intrabar checks
+
+From the repository root, run the two public, hand-calculated fixtures together:
+
+```sh
+node scripts/pine-conformance.cjs tests/fixtures/pine/broker-timing-costs.json tests/fixtures/pine/magnifier-short-limit.json
+```
+
+The timing/cost fixture covers next-open and immediate market exits, adverse slippage and cash-per-order commissions. The intrabar fixture keeps the same 3-minute chart candles but varies the sequence of the underlying 1-minute candles. In the expected path, a short limit entry and its target fill inside one chart candle; disabling Bar Magnifier or putting the low before the entry shifts the exit one chart candle later.
+
+For a native intrabar comparison, record the exact underlying intervals, coverage window, feed, time zone and sessions. [TradingView's Bar Magnifier interval table](https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/) is not the same as a manual selection of an available lower interval. A comparison using different lower intervals or partial coverage is not like-for-like. These two fixtures do not use TradingView's runtime or market data.
+
+In Charts Pro, open Strategy Tester, select **My strategy** and a saved Pine strategy, then choose a **Bar Magnifier lower timeframe**. The default **Off (chart candles)** does not fetch lower data. Available lower intervals depend on the selected feed and must divide the chart interval evenly. The result names the interval used. An explicit magnified test stops on incompatible or incomplete lower candles instead of returning ordinary chart-candle fills under a magnified label.
+
+### Bar Magnifier interval verification boundary
+
+TradingView [maps each chart interval to a particular lower interval](https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/). The 5-minute/30-second and 30-minute/5-minute pairs match hand-calculated broker expectations in the offline harness with supplied synthetic candles. This does not establish that the AureumDesk chart feed offers the interval or that native executions match. The synthetic 3-minute/1-minute sequencing fixture does not test TradingView's interval selection.
+
+The documented 15-minute/2-minute mapping is **not supported** by the current exact-divisor candle validation in AureumDesk. Do not compare it against either 15-minute/1-minute or 15-minute/3-minute data and report parity. A 2-minute candle can span the 15-minute boundary on an aligned session (e.g. 10:14 to 10:16). Before accepting this pair, obtain authorized same-run evidence of how TradingView assigns that boundary and resolves fills there. Do not silently duplicate a crossing candle or reconstruct its two sides from OHLC extrema. Also keep automatic interval selection and behavior outside available lower history separate from the verified synthetic cases.
+
+### Preflight the loaded chart window
+
+Record the first and last **candle-opening** timestamps and total candle count from the reference run, including warm-up. Put those independently recorded values in the chart config, for example `"chartWindow":{"firstTime":1700006400,"lastTime":1700010000,"rows":61}`. If an export clips the chart or omits candles, the CLI reports the first field that differs and exits with status 2 before running Pine. The JSON flag `chartWindowMatched` is true only when the configured bounds and count match; absent bounds produce false. This checks coverage metadata, not feed identity, strategy properties, or actual TradingView execution. Different candle sets may still share bounds and count, so retain the report's candle and settings digests for comparison.
