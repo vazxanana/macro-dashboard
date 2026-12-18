@@ -46,12 +46,17 @@ function synthetic(pages=1,{scan=false,long=false}={}){
  const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||process.env.CHROMIUM_PATH||undefined});
  try{
   for(const [width,height] of [[1366,860],[390,860]]){
-   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'}),calls=[],remote=[],errors=[];
+   // Playwright's 'block' injects a navigator.serviceWorker shim into every frame,
+   // which throws in the intentionally opaque PDF sandbox. Disable fixture PWA
+   // registration at the asset boundary instead; keep all page errors fatal.
+   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'allow'}),calls=[],remote=[],errors=[];
    let identity='owner';
    page.setDefaultTimeout(11000);page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',async r=>{
     const u=new URL(r.request().url()),p=u.pathname;
     if(u.origin!==origin){remote.push(u.origin);return r.abort();}
+    if(p==='/assets/pwa.js')return r.fulfill({body:'/* PWA is outside this fixture. */',contentType:'text/javascript'});
+    if(p==='/sw.js')return r.fulfill({status:404});
     if(p==='/tester')return r.fulfill({body:html,contentType:'text/html',headers:{'Content-Security-Policy':scriptPolicy('tester.html',html)}});
     if(p==='/assets/saturn-pdf-sandbox.html')return r.fulfill({body:sandboxHtml,contentType:'text/html',headers:{'Content-Security-Policy':SATURN_PDF_CSP}});
     if(p==='/api/me')return r.fulfill({json:{account:{u:identity}}});
@@ -105,6 +110,7 @@ function synthetic(pages=1,{scan=false,long=false}={}){
    identity='macro';await page.goto(origin+'/tester?macro=1#saturn-library');await page.locator('#app').waitFor();
    assert.equal(await panel.isHidden(),true);
    assert.equal(calls.filter(([u,a])=>u==='macro'&&a.action==='companionList').length,0);
+   assert.deepEqual(page.context().serviceWorkers(),[]);
    assert.deepEqual(remote,[]);assert.deepEqual(errors,[]);
    console.log(width+'px: isolated PDF text preview, consent, account privacy, no OCR, page/byte/text bounds and no remote requests passed.');
    await page.close();
