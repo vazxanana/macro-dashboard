@@ -1,0 +1,176 @@
+{
+  "id": "synthetic-magnifier-short-limit",
+  "source": "//@version=6\nstrategy(\"Short limit sequencing\",use_bar_magnifier=true)\nif bar_index==0\n    strategy.entry(\"S\",strategy.short,qty=1,limit=105)\n    strategy.exit(\"X\",\"S\",stop=115,limit=95)",
+  "bars": [
+    {
+      "time": 1700006400,
+      "open": 100,
+      "high": 100,
+      "low": 100,
+      "close": 100
+    },
+    {
+      "time": 1700006580,
+      "open": 100,
+      "high": 112,
+      "low": 89,
+      "close": 100
+    },
+    {
+      "time": 1700006760,
+      "open": 100,
+      "high": 100,
+      "low": 93,
+      "close": 100
+    },
+    {
+      "time": 1700006940,
+      "open": 100,
+      "high": 100,
+      "low": 100,
+      "close": 100
+    },
+    {
+      "time": 1700007120,
+      "open": 100,
+      "high": 100,
+      "low": 100,
+      "close": 100
+    }
+  ],
+  "baseSec": 180,
+  "options": {
+    "scriptFirst": true,
+    "executionModel": "tradingview-ohlc",
+    "pointValue": 1,
+    "mintick": 0.25,
+    "magnifierSec": 60,
+    "magnifierBars": [
+      {
+        "time": 1700006400,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      },
+      {
+        "time": 1700006460,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      },
+      {
+        "time": 1700006520,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      },
+      {
+        "time": 1700006580,
+        "open": 100,
+        "high": 112,
+        "low": 100,
+        "close": 108
+      },
+      {
+        "time": 1700006640,
+        "open": 108,
+        "high": 108,
+        "low": 89,
+        "close": 95
+      },
+      {
+        "time": 1700006700,
+        "open": 95,
+        "high": 100,
+        "low": 95,
+        "close": 100
+      },
+      {
+        "time": 1700006760,
+        "open": 100,
+        "high": 100,
+        "low": 93,
+        "close": 97
+      },
+      {
+        "time": 1700006820,
+        "open": 97,
+        "high": 100,
+        "low": 97,
+        "close": 100
+      },
+      {
+        "time": 1700006880,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      },
+      {
+        "time": 1700006940,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      },
+      {
+        "time": 1700007000,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      },
+      {
+        "time": 1700007060,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      },
+      {
+        "time": 1700007120,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      },
+      {
+        "time": 1700007180,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      },
+      {
+        "time": 1700007240,
+        "open": 100,
+        "high": 100,
+        "low": 100,
+        "close": 100
+      }
+    ]
+  },
+  "provenance": {
+    "kind": "analytic",
+    "origin": "Synthetic lower candles demonstrate sequencing; TradingView Bar Magnifier description https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/"
+  },
+  "reference": {
+    "trades": [
+      {
+        "i": 1,
+        "j": 1,
+        "t0": 1700006580,
+        "t1": 1700006640,
+        "dir": -1,
+        "qty": 1,
+        "entry": 105,
+        "exit": 95,
+        "pnl": 10,
+        "why": "target"
+      }
+    ]
+  }
+}
