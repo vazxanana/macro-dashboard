@@ -21,9 +21,14 @@ function ordered(value){
 const sha256=(value)=>crypto.createHash('sha256').update(value).digest('hex');
 function validateReference(reference,barCount){
  if(!reference||typeof reference!=='object'||Array.isArray(reference))throw Error('Expected reference outputs');
- if(Object.keys(reference).some(k=>k!=='plots'&&k!=='trades'))throw Error('Unknown reference output');
- const {plots,trades}=reference;
- if(plots===undefined&&trades===undefined)throw Error('No reference assertions');
+ if(Object.keys(reference).some(k=>!['plots','trades','realtimeTrace'].includes(k)))throw Error('Unknown reference output');
+ const {plots,trades,realtimeTrace}=reference;
+ if(plots===undefined&&trades===undefined&&realtimeTrace===undefined)throw Error('No reference assertions');
+ if(realtimeTrace!==undefined&&(!Array.isArray(realtimeTrace)||!realtimeTrace.length||realtimeTrace.length>512||realtimeTrace.some(t=>{
+  if(!t||typeof t!=='object'||Array.isArray(t)||Object.keys(t).some(k=>!['bar','time','confirmed','values'].includes(k)))return true;
+  if(!Number.isSafeInteger(t.bar)||t.bar<0||t.bar>=barCount||!Number.isSafeInteger(t.time)||typeof t.confirmed!=='boolean')return true;
+  return !Array.isArray(t.values)||!t.values.length||t.values.length>24||t.values.some(x=>x!==null&&!Number.isFinite(x));
+ })))throw Error('Each realtime reference row requires bar, time, confirmation, and explicit plot values');
  if(plots!==undefined&&(!Array.isArray(plots)||!plots.length||plots.length>24||plots.some(p=>
   !Array.isArray(p)||p.length!==barCount||p.some(x=>x!==null&&!Number.isFinite(x)))))
   throw Error('Each reference plot must contain one number or null per candle');
@@ -80,8 +85,19 @@ function compare(fixture){
    }
   });
  }
+ if(fixture.reference.realtimeTrace){
+  if(!result.realtimeTrace)throw Error('Realtime references require explicit replay updates');
+  const actual=result.realtimeTrace;
+  check('realtime update count',actual.length,fixture.reference.realtimeTrace.length,null,true);
+  fixture.reference.realtimeTrace.forEach((expected,i)=>{
+   const row=actual[i],prefix='realtime update '+i+' ';
+   for(const k of ['bar','time','confirmed'])check(prefix+k,row?.[k],expected[k],expected.bar,true);
+   check(prefix+'plot count',row?.values.length,expected.values.length,expected.bar,true);
+   expected.values.forEach((v,j)=>check(prefix+'plot '+j,row?.values[j],v,expected.bar,Number.isInteger(v)&&Math.abs(v)>=1e9));
+  });
+ }
  if(!checks)throw Error('No reference assertions');
- return {id:fixture.id,origin:fixture.provenance.origin,...identity,sourceSHA256:sha256(fixture.source),barsSHA256:sha256(JSON.stringify(fixture.bars)),settingsSHA256:sha256(JSON.stringify(ordered({baseSec:fixture.baseSec,options:fixture.options??{},external:fixture.external??{}}))),checks,mismatches,passed:mismatches===0,elapsedMs,firstMismatch,diffs};
+ return {id:fixture.id,origin:fixture.provenance.origin,...identity,sourceSHA256:sha256(fixture.source),barsSHA256:sha256(JSON.stringify(fixture.bars)),settingsSHA256:sha256(JSON.stringify(ordered({baseSec:fixture.baseSec,options:fixture.options??{},external:fixture.external??{}}))),referenceSHA256:sha256(JSON.stringify(ordered(fixture.reference))),checks,mismatches,passed:mismatches===0,elapsedMs,firstMismatch,diffs};
 }
 if(require.main===module){
  const filenames=process.argv.slice(2);if(!filenames.length){console.error('Usage: node scripts/pine-conformance.cjs authorized-fixture.json [...]');process.exitCode=2;}
