@@ -5,36 +5,57 @@ const MARKETS=[["xau","XAU_USD"],["xag","XAG_USD"],["xpt","XPT_USD"],["xpd","XPD
 const marketMap=new Map();for(const [key,inst] of MARKETS){marketMap.set(key,key);if(!inst.includes('*')){marketMap.set(inst.toLowerCase(),key);marketMap.set(inst.replace(/_/g,'').toLowerCase(),key);marketMap.set('oanda:'+inst.toLowerCase(),key);marketMap.set('oanda:'+inst.replace(/_/g,'').toLowerCase(),key);}}
 for(const key of ['dxy','tvc:dxy','iceus:dxy'])marketMap.set(key,'dxy');
 function resolveMarket(value){const key=marketMap.get(value.toLowerCase());if(!key)throw Error('No exact historical feed for '+value+'; choose an available instrument or supply licensed candles.');return key;}
+// Historical merge options only. Never accept a positional lookahead in the
+// gaps slot or silently ignore a request option that the adapter cannot honor.
+function mergeOptions(tail){
+  var slots=['gaps','lookahead'],result={gaps:false,lookahead:false},seen=new Set(),named=false;
+  var at=0;
+  function space(){while(at<tail.length&&/\s/.test(tail[at]))at++;}
+  for(var i=0;;i++){
+    space();
+    if(tail[at]===')'){result.length=at+1;break;}
+    if(i>=2||tail[at++]!==',')return null;
+    space();
+    var p=/^(?:(gaps|lookahead)\s*=\s*)?barmerge\.(gaps|lookahead)_(on|off)/.exec(tail.slice(at));
+    if(!p||(!p[1]&&named)||p[2]!== (p[1]||slots[i])||seen.has(p[2]))return null;
+    if(p[1])named=true;
+    seen.add(p[2]);result[p[2]]=p[3]==='on';at+=p[0].length;
+  }
+  result.hasOptions=seen.size>0;
+  return result;
+}
 function inspect(source){
       var mask=source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,function(x){return ' '.repeat(x.length);});
       if(/\b(?:obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
       if(/\bastraea_htf_(?:\d+|array)\b/.test(mask))throw Error('Reserved internal higher timeframe identifier.');
 
       var calls=[],cache=new Map();
-      function previousSeries(frame,part){
+      function previousSeries(frame,part,gaps){
         var formula=part.replace(/\s+/g,'').replace(/\[1\]$/,'');
-        var key='self:'+frame+':previous:'+formula;
-        if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:null,previous:true});}
+        var key='self:'+frame+':previous:'+formula+(gaps?':gaps':'');
+        if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:null,previous:true,gaps:gaps});}
         return cache.get(key).name;
       }
       var names=/\b(?:request|security)\b/g,match;
-      var supported=/^request\.security\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*(?:,\s*lookahead\s*=\s*barmerge\.lookahead_off\s*)?\)/;
+      var supported=/^request\.security\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))/;
       while((match=names.exec(mask))){
         // TradingView's non-repainting tuple idiom: every expression is offset [1].
         // Compute the previous complete higher-timeframe candle, never the in-progress candle.
-        var tuple=/^request\.security\s*\(\s*syminfo\.tickerid\s*,\s*["']([1-9]\d{0,3}|D|1D)["']\s*,\s*\[\s*((?:(?:open|high|low|close|hl2|hlc3|ohlc4)\s*\[1\]|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)\s*\[1\])(?:\s*,\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*\[1\]|\s*,\s*ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)\s*\[1\])*)\s*\]\s*,\s*lookahead\s*=\s*barmerge\.lookahead_on\s*\)/.exec(source.slice(match.index));
-        if(tuple){
+        var tuple=/^request\.security\s*\(\s*syminfo\.tickerid\s*,\s*["']([1-9]\d{0,3}|D|1D)["']\s*,\s*\[\s*((?:(?:open|high|low|close|hl2|hlc3|ohlc4)\s*\[1\]|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)\s*\[1\])(?:\s*,\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*\[1\]|\s*,\s*ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)\s*\[1\])*)\s*\]/.exec(source.slice(match.index));
+        var opt=tuple&&mergeOptions(source.slice(match.index+tuple[0].length));
+        if(opt&&opt.lookahead){
           var parts=tuple[2].match(/(?:ta\.(?:ema|sma|rsi)\([^)]*\)|(?:open|high|low|close|hl2|hlc3|ohlc4))\s*\[1\]/g)||[];
           var frame=/D$/.test(tuple[1])?86400:Number(tuple[1])*60;
-          var ids=parts.map(function(part){return previousSeries(frame,part);});
-          names.lastIndex=match.index+tuple[0].length;
+          var ids=parts.map(function(part){return previousSeries(frame,part,opt.gaps);});
+          names.lastIndex=match.index+tuple[0].length+opt.length;
           calls.push([match.index,names.lastIndex,'['+ids.join(',')+']']);continue;
         }
         // A single offset expression has the same closed-bar semantics as the tuple form.
-        var scalar=/^request\.security\s*\(\s*syminfo\.tickerid\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\1\s*,\s*((?:(?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*\[1\])\s*,\s*lookahead\s*=\s*barmerge\.lookahead_on\s*\)/.exec(source.slice(match.index));
-        if(scalar){
-          names.lastIndex=match.index+scalar[0].length;
-          calls.push([match.index,names.lastIndex,previousSeries(/D$/.test(scalar[2])?86400:Number(scalar[2])*60,scalar[3])]);continue;
+        var scalar=/^request\.security\s*\(\s*syminfo\.tickerid\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\1\s*,\s*((?:(?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*\[1\])/.exec(source.slice(match.index));
+        opt=scalar&&mergeOptions(source.slice(match.index+scalar[0].length));
+        if(opt&&opt.lookahead){
+          names.lastIndex=match.index+scalar[0].length+opt.length;
+          calls.push([match.index,names.lastIndex,previousSeries(/D$/.test(scalar[2])?86400:Number(scalar[2])*60,scalar[3],opt.gaps)]);continue;
         }
         // A tuple returns parallel arrays from the same closed lower candles.
         var lowerTuple=/^request\.security_lower_tf\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3})\2\s*,\s*\[\s*((?:open|high|low|close|hl2|hlc3|ohlc4|time)(?:\s*,\s*(?:open|high|low|close|hl2|hlc3|ohlc4|time))+)\s*\]\s*\)/.exec(source.slice(match.index));
@@ -52,13 +73,15 @@ function inspect(source){
         }
         var arrayCall=/^request\.security_lower_tf\s*\(/.test(source.slice(match.index));
         var hit=arrayCall?supported.exec(source.slice(match.index).replace(/^request\.security_lower_tf/,'request.security')):supported.exec(source.slice(match.index));
-        if(!hit)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
+        var headLength=hit?hit[0].length+(arrayCall?9:0):0;
+        opt=hit&&mergeOptions(source.slice(match.index+headLength));
+        if(!opt||opt.lookahead)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
+        if(arrayCall&&opt.hasOptions)throw Error('gaps and lookahead are not security_lower_tf arguments.');
         var symbol=hit[1]==='syminfo.tickerid'?null:hit[1].slice(1,-1).toLowerCase(),frame=/D$/.test(hit[3])?86400:Number(hit[3])*60,formula=hit[4].replace(/\s+/g,'');
         if(symbol)symbol=resolveMarket(symbol);
-        var key=(symbol||'self')+':'+frame+':'+formula+(arrayCall?':array':'');
-        if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:symbol,array:arrayCall});}
-        names.lastIndex=match.index+hit[0].length+(arrayCall?9:0);
-        if(arrayCall&&/lookahead\s*=/.test(hit[0]))throw Error('lookahead is not a security_lower_tf argument.');
+        var key=(symbol||'self')+':'+frame+':'+formula+(arrayCall?':array':'')+(opt.gaps?':gaps':'');
+        if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:symbol,array:arrayCall,gaps:opt.gaps});}
+        names.lastIndex=match.index+headLength+opt.length;
         calls.push([match.index,names.lastIndex,arrayCall?'astraea_htf_array('+cache.get(key).name+')':cache.get(key).name]);
       }
 
@@ -104,7 +127,9 @@ if(!calls.length)return {source,bars};
       if(spec.array){var cursor=0;series[spec.name]=bars.map(b=>{var arr=[];while(cursor<higher.length&&higher[cursor].time<b.time)cursor++;while(cursor<higher.length&&higher[cursor].time+sec<=b.time+baseSec){var v=values[cursor++];arr.push(Number.isFinite(v)?v:null);if(arr.length>10000)throw Error('Intrabar array exceeds 10,000 values.');}return arr;});continue;}
       var index=-1;
       series[spec.name]=bars.map(function(b,i){
+        var prior=index;
         if(independent){var cutoff=spec.previous?b.time:b.time+baseSec;while(higher[index+1]&&higher[index+1].time+sec<=cutoff)index++;if(index<0||(lower?higher[index].time<b.time:cutoff-higher[index].time-sec>=sec))return null;}else if(spec.previous){while(ends[index+1]!==undefined&&ends[index+1]<i)index++;}else if(ends[index+1]===i)index++;
+        if(spec.gaps&&index===prior)return null;
         var v=values[index];return Number.isFinite(v)?v:null;
       });
       }
