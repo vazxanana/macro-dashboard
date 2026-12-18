@@ -25,7 +25,7 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
      assert.equal(a.id,'owner-library-record');
      return r.fulfill({json:{revisions:[{revision:2,at:1700006400000,name:'Fixture saved script',spec:{source:savedSource}},{revision:1,at:1699996400000,name:'Fixture saved script',spec:{source:savedSource}}]}});
     }
-    if(a.action==='companionList')return r.fulfill({json:{chats:[],files:[]}});
+    if(a.action==='companionList')return denyChatWrites?r.fulfill({status:503,json:{error:'Fixture vault unavailable'}}):r.fulfill({json:{chats:[],files:[]}});
     if(denyChatWrites&&['companionChatNew','companionChatAppend'].includes(a.action)){deniedChatRequests++;return r.fulfill({status:503,json:{error:'Fixture chat storage unavailable'}});}
     if(a.action==='companionChatNew')return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:rev,messages:[]}}});
     if(a.action==='companionChatAppend'){chatWrites.push(...a.messages);return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:++rev,messages:a.messages}}});}
@@ -57,7 +57,10 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   assert.equal(await q('#pineSource').inputValue(),source);
   assert.equal(await q('#runList button.rn').count(),0);
   assert.doesNotMatch(await q('#hyperionTranscript').innerText(),/PRIVATE_FIXTURE_SOURCE/);
-  assert.equal(deniedChatRequests,0,'explicit local review does not need chat storage');denyChatWrites=false;
+  await ask('status','No task has been started in this session.');
+  await ask('What is my setup?',/Astraea.*Setup panel.*Risk/);
+  await ask('Show the latest Astraea backtest','No completed historical backtest');
+  assert.equal(deniedChatRequests,0,'explicit local review, status, setup and completed-run reads do not need chat storage');denyChatWrites=false;
   await ask('Show the latest Astraea backtest','No completed historical backtest');
   await q('#hyperionClose').click();
   async function run(expectedCount){
