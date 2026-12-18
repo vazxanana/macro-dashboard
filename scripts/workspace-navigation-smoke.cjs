@@ -51,6 +51,10 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
    }
    if(dir)await page.screenshot({path:dir+'/workspace-'+routes[path]+'.png'});
    await page.setViewportSize({width:390,height:844});
+   // The CSS breakpoint and the MatchMedia change listener need not settle on
+   // the same frame. Verify the app has switched to the actual mobile state.
+   await page.waitForFunction(()=>matchMedia('(max-width:1179px)').matches
+     && !document.querySelector('header.top .mx-context-child,header.top .mx-context-parent-current,.mx-context-nav:not([hidden])'));
    assert.equal(await page.locator('header.top .mx-context-child:visible,.mx-context-nav:visible').count(),0);
    if(path==='/markets'||path==='/macro-desk'){
     const nav=page.locator('header.top .hdr-sw');
