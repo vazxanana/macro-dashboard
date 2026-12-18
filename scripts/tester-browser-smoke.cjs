@@ -57,10 +57,10 @@ for(const width of [1366,390]){
  await page.goto('https://tester.fixture.invalid/tester');
  const q=s=>page.locator(s);
  const tool=async n=>{await q('#tab-tools').click();await q('#toolsGrid [data-open="'+n+'"]').click();assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);};
- const T=n=>q('#tab-'+n).click(), V=n=>width===390?q('#sub-test [data-sub="'+n+'"]').click():Promise.resolve(), TS=async()=>{await T('test');await V('setup')};
+ const T=n=>q('#tab-'+n).click(), V=n=>width!==390&&n==='setup'?q('#contextSetup').click():q('#sub-test [data-sub="'+n+'"]').click(), TS=async()=>{await T('test');await V('setup')};
  await q('#run').waitFor();
  assert.equal(await q('body').evaluate(e=>getComputedStyle(e).getPropertyValue('--au-bg').trim()),'#121212');
- assert.equal(await q('#terminalRun').isVisible(),true);
+ assert.equal(await q(width===390?'#terminalRun':'#workflowRun').isVisible(),true);
  assert.ok(await q('.terminal-heading h1').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))<=28,'Observatory title remains compact');
  assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
  assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
@@ -158,7 +158,7 @@ assert.equal(await q('#aureumCompanion').count(),0);
  const large='// '+ 'x'.repeat(50000)+'\\nplot(close)';await q('#pineSource').evaluate((el,code)=>{el.value=code;el.dispatchEvent(new Event('input',{bubbles:true}));},large);assert.equal(await q('#pineSource').inputValue(),large);
 
  await q('#hyperionClose').click();assert.equal(await q('#hyperionConsole').isVisible(),false);
- await q('#sub-test [data-sub=setup]').click();
+ await V('setup');
  assert.equal(await q('#aiAllowance').isVisible(),true);
  await q('#commandOpen').click();await q('#commandSearch').fill('Pine editor');assert.equal(await q('#commandResults button').count(),1);await q('#commandClose').click();
  assert.equal(await q('#commandDialog').isVisible(),false);
@@ -174,15 +174,13 @@ assert.equal(await q('#aureumCompanion').count(),0);
    assert.ok(expanded.width>chart.width+200,'focus mode frees inspector space');
    await q('#inspectorToggle').click();
    assert.equal(await q('#setup').isVisible(),true);
-   const header=await q('.astraea-pagehead').boundingBox(),metrics=await q('#kpis').boundingBox();
+   const header=await q('.astraea-pagehead').boundingBox();
    assert.ok(header.height<85,'compact command bar');
-   assert.ok(metrics.height<135,'Observatory metrics retain compact height');
-
-   assert.equal(await q('.metric-icon:visible').count(),5);
+   assert.equal(await q('#kpis').isVisible(),false,'no empty metrics beneath the setup');
  }
  if(process.env.ASTRAEA_SCREENSHOTS){fs.mkdirSync(process.env.ASTRAEA_SCREENSHOTS,{recursive:true});await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/backtest-'+width+'.png',animations:'disabled'});}
 
- const riskGroup=q('#setup [data-section=risk]');await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),false);await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),true);
+ const riskGroup=q('#setup [data-section=risk]');if(!(await riskGroup.evaluate(el=>el.open)))await riskGroup.locator('summary').click();await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),false);await riskGroup.locator('summary').click();assert.equal(await q('#riskPct').isVisible(),true);
  await q('#aiAllowanceLabel').filter({hasText:'100% left'}).waitFor();
  assert.match(await q('#aiAllowanceLabel').textContent(),/Energy/);assert.equal(await q('#aiEnergyFill').getAttribute('stroke-dasharray'),'100 0');assert.equal(await q('.ai-battery').count(),0);assert.match(await q('#aiResetLabel').textContent(),/Recharge in/);
  await q('#aiAllowance > summary').click();
@@ -355,7 +353,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#pyIndStatus').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pyIndPlots').textContent(),/Fixture close/);
  await q('#pyIndSource').fill('changed');assert.equal(await q('#pyIndTrust').isChecked(),false);
- await TS();await q('#terminalRun').click();await q('#dlCsv').waitFor();
+ await TS();await q(width===390?'#terminalRun':'#workflowRun').click();await q('#dlCsv').waitFor({state:'attached'});
  assert.equal(await q('#validationResults .validation-stat').count(),2);
  // Indicator styling is display-only: the recorded trade result must not change.
  await V('chart');
@@ -393,13 +391,15 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.equal(await q('#out').textContent(),resultsBefore);
  await V('results');
 
- await q('#out [data-go=trades]').click();assert.equal(await q('#trades').isVisible(),true);assert.equal(await q('#validationResults').isVisible(),false);await q('#out [data-go=top]').click();assert.equal(await q('#validationResults').isVisible(),true);
+ await q('#out [data-go=trades]').click();assert.equal(await q('#trades').isVisible(),true);assert.equal(await q('#validationResults').isVisible(),false);await (width===390?q('#out [data-go=top]'):q('#sub-test [data-sub=results]')).click();assert.equal(await q('#validationResults').isVisible(),true);
  if(process.env.ASTRAEA_SCREENSHOTS)await page.screenshot({path:process.env.ASTRAEA_SCREENSHOTS+'/result-'+width+'.png',animations:'disabled'});
 
  await T('challenge');await q('#limits summary').click();await q('#challenge').click();assert.match(await q('#challengeStatus').textContent(),/active days/);
  await T('test');
+ if(width!==390)await V('trades');
  await q('[data-replay]').first().click();await q('#exitBar').click();
  assert.match(await q('#replayStats').textContent(),/Exit/);
+ if(width!==390)await V('results');
  await q('#improve').click();assert.match(await q('#idea').inputValue(),/training/);
  await tool('research');await q('#walk').click();await page.waitForFunction(()=>document.querySelector('#researchStatus').textContent.includes('Walk-forward'));
  await q('#prefixAudit').click();
@@ -428,6 +428,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.match(await q('#pycode').inputValue(),/def indicator/);
  assert.equal(await q('#pyTrust').isChecked(),false);
  await q('#rule').selectOption('sequence');assert.equal(await q('#tf').inputValue(),'1m');
+ if(width!==390)await q('#setup [data-section=exits] summary').click();
  await q('#targetMode').selectOption('m15-extreme');await q('#mkt').selectOption('xau');await q('#n').selectOption('1000');
  assert.equal(await q('#targetR').isDisabled(),true);
  assert.equal(await q('#entryType').isDisabled(),true);
@@ -441,8 +442,9 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.match(await q('#out').textContent(),/Target: original M15 engulfing high/);
  assert.equal(await q('[data-replay]').count(),1);
  assert.match(await q('[data-replay]').textContent(),/107 → 110/);
+ if(width!==390)await V('trades');
  await q('[data-replay]').click();assert.match(await q('#replay').textContent(),/Entry fill107/);assert.match(await q('#replay').textContent(),/Take profit110/);assert.equal(await q('#candles [data-entry-candle]').count(),1);assert.equal(await q('#candles [data-trade-level=SL]').count(),1);assert.equal(await q('#candles [data-trade-level=TP]').count(),1);assert.equal(await q('#tradeOHLC .trade-field').count(),4);await q('#exitBar').click();assert.equal(await q('#candles [data-exit-candle]').count(),1);assert.match(await q('#replayStats').textContent(),/Exit recorded: 110/);
- await V('setup');await q('#riskPct').fill('0.5');await q('#n').selectOption('2000');
+ await V('setup');if(!(await q('#riskPct').isVisible()))await q('#setup [data-section=risk] summary').click();await q('#riskPct').fill('0.5');await q('#n').selectOption('2000');
  await T('saved');await q('#saveRevision').click();
  await page.waitForFunction(()=>document.querySelector('#msg').textContent.includes('Saved version 2'));
  await gold.getByRole('button',{name:'History'}).click();
