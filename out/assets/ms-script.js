@@ -546,8 +546,13 @@
         if(aliases.has(alias)||['ta','math','strategy','array','map','matrix','request','str','color','input'].includes(alias))throw fail('Duplicate or reserved library alias '+alias);
         aliases.set(alias,load(dep));return '';
       });
-      const exports=new Set(),exportMethods=new Set();
+      const exports=new Set(),exportMethods=new Set(),exportConstants=new Set();
       if(id){
+        source=source.replace(/^export[ \t]+const[ \t]+(int|float|bool|string|color)[ \t]+([A-Za-z_]\w*)(?=[ \t]*=)/gm,(_,kind,name)=>{
+          if(!/^\s*\/\/@version\s*=\s*6\b/m.test(source))throw fail('Exported constants require a Pine v6 library');
+          if(exportConstants.has(name))throw fail('Duplicate library constant export '+name);
+          exportConstants.add(name);return 'const '+kind+' '+name;
+        });
         source=source.replace(/^export\s+(type|enum)\s+([A-Za-z_]\w*)\s*$/gm,(_,kind,name)=>{exports.add(name);return kind+' '+name;});
         source=source.replace(/^export\s+method\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exportMethods.add(name);return 'method '+name;});
         source=source.replace(/^export\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exports.add(name);return name;});
@@ -557,18 +562,25 @@
         const topCall=(stmt)=>stmt.k==='expr'&&stmt.e.k==='call'?stmt.e.f.v:null;
         if(ast.filter(s=>topCall(s)==='library').length!==1)throw fail('Library '+id+' needs exactly one library() declaration');
         const examples=new Set(['library','plot','plotchar','plotshape','plotarrow','plotbar','plotcandle','hline','fill','bgcolor','barcolor']);
+        const compileConstants=new Map();
+        for(const [alias,items] of aliases)for(const [name,item] of items){
+          if(item.constant)compileConstants.set(alias+'.'+name,item.value);
+        }
         for(const decl of ast){
           if(['fn','type','enum'].includes(decl.k)||examples.has(topCall(decl)))continue;
           if(decl.k!=='decl'||!/^(?:const(?: (?:int|float|bool|string|color))?|int|float|bool|string|color)?$/.test(decl.declarationType))throw fail('Library '+id+' supports only immutable scalar globals',decl.ln);
           if(constants.has(decl.name))throw fail('Duplicate library definition '+decl.name,decl.ln);
           if(++constantCount>512)throw fail('At most 512 immutable library constants per script',decl.ln);
-          const v=libraryConstantValue(decl.e,constants),kind=decl.declarationType.split(' ').at(-1);
+          const v=libraryConstantValue(decl.e,compileConstants),kind=decl.declarationType.split(' ').at(-1);
           if(v!==null&&((kind==='int'&&!Number.isSafeInteger(v))||(kind==='float'&&!isNum(v))||(kind==='bool'&&typeof v!=='boolean')||(['string','color'].includes(kind)&&typeof v!=='string')))throw fail('Library constant '+decl.name+' does not match its declared type',decl.ln);
-          constants.set(decl.name,v);
+          constants.set(decl.name,v);compileConstants.set(decl.name,v);
+        }
+        for(const name of exportConstants)if(!constants.has(name)||exports.has(name)||exportMethods.has(name)){
+          throw fail('Invalid or duplicate library constant export '+name);
         }
         const namespace=prefix+(++serial)+'_';
         for(const def of definitions){if(def.methodType)continue;if(constants.has(def.name)||local.has(def.name)&&(def.k!=='fn'||typeNames.has(def.name)))throw fail('Duplicate library definition '+def.name);local.set(def.name,namespace+def.name);if(def.k==='type'||def.k==='enum'){typeNames.add(def.name);if(exports.has(def.name))publicTypes.add(def.name);}}
-        if((!exports.size&&!exportMethods.size)||[...exports].some(n=>!local.has(n)))throw fail('Library '+id+' has no supported exported definitions');
+        if((!exports.size&&!exportMethods.size&&!exportConstants.size)||[...exports].some(n=>!local.has(n)))throw fail('Library '+id+' has no supported exported definitions');
         for(const m of definitions.filter(d=>d.methodType)){
           if(!publicTypes.has(m.methodType)||!exportMethods.has(m.name))throw fail('Library methods currently require an exported receiver type and explicit export: '+m.name);
           if(local.has(m.name)||constants.has(m.name))throw fail('Duplicate library definition '+m.name,m.ln);
@@ -587,13 +599,26 @@
         return name;
       }
       function resolveType(type,node){if(!type)return type;return type.replace(/[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?/g,name=>resolveName(name,node));}
+      function importedConstant(name){
+        const parts=name.split('.');
+        if(parts.length!==2)return null;
+        const item=aliases.get(parts[0])?.get(parts[1]);
+        return item?.constant?item:null;
+      }
       function resolve(node){
         if(!node||typeof node!=='object')return;
         if(node.k==='name'&&typeof node.v==='string'){
           if(constants.has(node.v))node.libraryConstant={value:constants.get(node.v)};
-          else node.v=resolveName(node.v,node);
+          else {
+            const constant=importedConstant(node.v);
+            if(constant)node.libraryConstant={value:constant.value};
+            else node.v=resolveName(node.v,node);
+          }
         }
-        if(typeof node.name==='string'&&node.op&&node.op!=='='&&constants.has(node.name.split('.')[0]))node.libraryConstWrite=true;
+        if(typeof node.name==='string'&&node.op&&node.op!=='='){
+          if(importedConstant(node.name))throw fail('Cannot reassign immutable library constant '+node.name,node.ln);
+          if(constants.has(node.name.split('.')[0]))node.libraryConstWrite=true;
+        }
         if(node.k==='fn'){if(node.parameters)for(const p of node.parameters)p.type=resolveType(p.type,node);if(node.methodType)node.methodType=resolveType(node.methodType,node);}
         if(node.k==='type')for(const field of node.fields)field.type=resolveType(field.type,node);
         for(const key of Object.keys(node))resolve(node[key]);
@@ -601,7 +626,7 @@
       resolve(ast);
       if(!id)return ast;
       for(const def of definitions){if(!def.methodType)def.name=local.get(def.name);linked.push(def);}
-      return new Map([...namedMethods,...[...exports].map(name=>[name,{name:local.get(name),isType:typeNames.has(name)}])]);
+      return new Map([...namedMethods,...[...exports].map(name=>[name,{name:local.get(name),isType:typeNames.has(name)}]),...[...exportConstants].map(name=>[name,{name,constant:true,value:constants.get(name)}])]);
     }
     function load(id){
       if(modules.has(id))return modules.get(id);
