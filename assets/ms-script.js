@@ -209,7 +209,14 @@
     function effStop(c) { if(c.sl!=null)return c.sl;var ex=exOf(c);return (ex&&levels(c,ex).stop)??c.safe; }
     function effLimit(c) { if(c.tp!=null)return c.tp;var ex=exOf(c);return ex?levels(c,ex).limit:null; }
     function feeFor(px,qty){if(!BR.fee)return 0;if(BR.feeType==='strategy.commission.cash_per_contract')return BR.fee*qty;if(BR.feeType==='strategy.commission.cash_per_order')return BR.fee;return Math.abs(px*qty*opts.pointValue)*BR.fee/100;}
+    // The native historical market broker quantizes off-grid feed prices to
+    // the known instrument tick; keep raw prices in Pine OHLC expressions.
+    // Do not guess a tick for a contract with no supplied metadata.
+    var nativeAccounting=opts.scriptFirst&&opts.executionModel==='tradingview-ohlc';
+    function markAt(px){return nativeAccounting&&opts.mintick>0?Math.round(px/BR.MT)*BR.MT:px;}
+    function activeEntryFees(){return BR.lots.reduce((n,l)=>n+(l.entryFee||0)*l.qty/l.initialQty,0);}
     function closeAt(px, why, amount, ex, stop, target, noSlip, exitFeeShare) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
+      if(why==='script'||why==='reverse'||why==='order'&&!noSlip)px=markAt(px);
       if(why!=='target'&&!noSlip&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty)*(exitFeeShare??1),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;var realized=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
       BR.net+=realized;
       if(realized>0){BR.outcome.wins++;BR.outcome.gain+=realized;}
@@ -267,7 +274,7 @@
       if(BR.cur&&BR.cur.ticket===c.ticket)for(var q of list){var x=q.x;if(q.done||x.offset==null||first&&c.pendingIntrabar)continue;var activation=levels(c,x).activation,extreme=d>0?b.high:b.low;if(!x.active&&(d>0?extreme>=activation:extreme<=activation)){x.active=true;x.best=extreme;}else if(x.active)x.best=d>0?Math.max(x.best,extreme):Math.min(x.best,extreme);}
       if(BR.cur&&BR.cur.ticket===c.ticket&&!opts.scriptFirst&&opts.maxBars>0&&BR.bar-c.i+1>=opts.maxBars)closeAt(b.close,'time');
     }
-    function equityAt(px){return BR.cap+BR.net+BR.lots.reduce((n,l)=>n+(px-l.entry)*l.dir*l.qty*(opts.pointValue||1)-(l.entryFee||0)*l.qty/l.initialQty,0);}
+    function equityAt(px){px=markAt(px);return BR.cap+BR.net+BR.lots.reduce((n,l)=>n+(px-l.entry)*l.dir*l.qty*(opts.pointValue||1)-(l.entryFee||0)*l.qty/l.initialQty,0);}
     function marginRatio(dir){return (dir>0?BR.marginLong:BR.marginShort)/100;}
     function liquidationPrice(){if(!BR.lots.length)return null;var dir=BR.lots[0].dir,r=marginRatio(dir),pv=opts.pointValue,qty=BR.lots.reduce((n,l)=>n+l.qty,0);if(!r||!(pv>0)||!qty||r===dir)return null;var avg=BR.lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty,fees=BR.lots.reduce((n,l)=>n+(l.entryFee||0)*l.qty/l.initialQty,0),p=(BR.cap+BR.net-fees-dir*avg*qty*pv)/((r-dir)*qty*pv);return Number.isFinite(p)&&p>0?p:null;}
     function marginAtClose(px){if(!BR.lots.length)return;var dir=BR.lots[0].dir,r=marginRatio(dir),pv=opts.pointValue;if(!r)return;if(!(px>0))throw fail('Margin simulation requires positive prices');var qty=BR.lots.reduce((n,l)=>n+l.qty,0),required=qty*px*pv*r,deficit=required-equityAt(px);if(deficit<=0)return;var step=opts.quantityStep,amount=Math.min(qty,4*Math.floor((deficit/(px*pv*r))/step+1e-10)*step);if(!(amount>0))return;for(var lot of BR.lots.slice()){if(amount<=1e-10)break;BR.cur=lot;var q=Math.min(amount,lot.qty);closeAt(px,'margin',q,null,undefined,undefined,true);amount-=q;}BR.cur=BR.lots[0]||null;}
@@ -287,6 +294,7 @@
       }
       if(o.netting&&BR.cur&&BR.cur.dir!==o.dir){var left=o.qty||BR.qty;for(var lot of BR.lots.slice()){if(left<=1e-10)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(px,'order',amount,null,undefined,undefined,o.limit!=null);left-=amount;}BR.cur=BR.lots[0]||null;if(left<=1e-10)return 0;o=Object.assign({},o,{qty:left});}
       if(BR.cur&&BR.cur.dir===o.dir&&BR.lots.length>=(o.netting?100:BR.pyramiding))return 0;
+      if(o.limit==null&&o.stop==null)px=markAt(px);
       var rawPx=px;
       if(o.limit==null&&BR.slipTicks)px+=o.dir*BR.slipTicks*BR.MT;
       var ratio=marginRatio(o.dir);if(ratio){if(!(px>0))throw fail('Margin simulation requires positive prices');var same=BR.lots.filter(l=>l.dir===o.dir).reduce((n,l)=>n+l.qty,0),quantity=o.qty||BR.qty,required=(same+quantity)*px*opts.pointValue*ratio;if(required+feeFor(px,quantity)>equityAt(px)+1e-8){BR.skipped++;return 0;}}
@@ -465,7 +473,7 @@
         var px;if(o.marketStop||o.limit==null&&o.stop==null)px=price;else if(atClose){if(o.stop!=null&&o.limit!=null&&!o.activated){if(o.dir>0?price>=o.stop:price<=o.stop)o.activated=true;px=null;}else if(o.stop!=null&&!o.activated)px=(o.dir>0?price>=o.stop:price<=o.stop)?price:null;else px=(o.dir>0?price<=limitTrigger(o.limit,-o.dir):price>=limitTrigger(o.limit,-o.dir))?(BR.verifyTicks?o.limit:price):null;}else px=fillAt(o,b);if(px==null){BR.pend.push(o);return;}o.pendingIntrabar=!!atClose||(o.limit!=null||o.stop!=null)&&px!==b.open;
         executeEntry(o,px,P);
       });BR.pend=BR.pend.filter(o=>!o.cancelled); }
-    BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;BR.equityAt=equityAt;BR.defaultQty=defaultQty;BR.liquidationPrice=liquidationPrice;BR.marginAtClose=marginAtClose;
+    BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;BR.equityAt=equityAt;BR.defaultQty=defaultQty;BR.liquidationPrice=liquidationPrice;BR.marginAtClose=marginAtClose;BR.nativeAccounting=nativeAccounting;BR.markAt=markAt;BR.activeEntryFees=activeEntryFees;BR.feeFor=feeFor;
     BR.enableMagnifier=function(base){
       var sec=opts.magnifierSec,rows=opts.magnifierBars;
       if(!Number.isSafeInteger(base)||!Number.isSafeInteger(sec)||sec<=0||sec>=base||base%sec||!Array.isArray(rows))throw fail('Bar Magnifier needs a selected lower timeframe that divides the chart interval and real historical candles');
@@ -726,8 +734,8 @@
     function tradeField(name,index,node){
       var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
       if(!['entry_id','entry_price','entry_bar_index','entry_time','size','profit','profit_percent','commission'].concat(closed?['exit_id','exit_price','exit_bar_index','exit_time']:[]).includes(field))throw fail('Unsupported trade inspection function strategy.'+name,node.ln);
-      if(!Number.isInteger(index)||index<0||index>=list.length)return null;
-      var t=list[index],price=closed?t.exit:B[bar].close,fee=closed?t.fees:(t.entryFee||0)*t.qty/t.initialQty;
+      if(!Number.isInteger(index)||index<0||index>=list.length)return BR.nativeAccounting&&!list.length&&(!closed&&index===0&&['profit','profit_percent','commission'].includes(field)||closed&&index===-1&&field==='profit')?0:null;
+      var t=list[index],price=closed?t.exit:BR.markAt(B[bar].close),fee=closed?t.fees:(t.entryFee||0)*t.qty/t.initialQty;
       switch(field){
         case 'entry_id':return t.id;
         case 'entry_price':return t.entry;
@@ -741,8 +749,10 @@
         case 'commission':return fee;
         case 'profit':case 'profit_percent':
           if(!(opts.pointValue>0))throw fail('Trade profit inspection requires verified contract point value',node.ln);
-          var profit=closed?t.pnl:(price-t.entry)*t.dir*t.qty*opts.pointValue-fee;
-          return field==='profit'?profit:100*profit/Math.abs(t.entry*t.qty*opts.pointValue);
+          // Native open-trade profit estimates the complete round-trip fees;
+          // strategy.openprofit, in contrast, is the gross mark-to-market P/L.
+          var profit=closed?t.pnl:(price-t.entry)*t.dir*t.qty*opts.pointValue-fee-(BR.nativeAccounting?BR.feeFor(price,t.qty):0);
+          return field==='profit'?profit:100*profit/(Math.abs(t.entry*t.qty*opts.pointValue)+(!closed&&BR.nativeAccounting?fee:0));
       }
     }
     function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
@@ -778,7 +788,10 @@
           if(ex.stop==null&&ex.loss==null&&ex.limit==null&&ex.profit==null&&offset==null){if(!['stop','loss','limit','profit','trail_offset'].some(k=>c.named[k]!==undefined)&&c.args.length<5)throw fail('strategy.exit needs a stop, target or trailing order',c.ln);return null;}
           if(BR.pineExitOrders.size>=128&&!old)throw fail('Too many active exit orders',c.ln);
           BR.pineExitOrders.set(key,ex);return null; }
-        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);var entryId=String(a(0,'id')),now=a(4,'immediately',false)===true;
+        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);var entryId=String(a(0,'id')),alertMessage=a(4,'alert_message',null),immediate=a(5,'immediately',false);
+          if(BR.v6&&alertMessage!==null&&typeof alertMessage!=='string')throw fail('strategy.close alert_message must be a string',c.ln);
+          if(BR.v6&&typeof immediate!=='boolean')throw fail('strategy.close immediately must be a boolean',c.ln);
+          var now=immediate===true;
           if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);
           if(BR.lots.some(l=>l.id===entryId))BR.pend.push({t:'close',defer:BR.defer,id:entryId,through:BR.ticket,qty,percent,immediately:now});}return null;
         case 'close_all': if(w&&BR.lots.length){var now=a(2,'immediately',false)===true;if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);BR.pend.push({t:'close',defer:BR.defer,all:true,through:BR.ticket,immediately:now});}return null;
@@ -798,19 +811,28 @@
         case 'cancel_all': BR.pend = [];BR.pineExitOrders.clear(); return null;
       }
       throw fail('Unsupported strategy function strategy.'+name,c.ln); }
-    function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),net=BR.net,o=BR.outcome,pv=opts.pointValue>0;
-      // Break down closed fills on the existing accounting basis. Do not
-      // expose currency stats for an instrument with no verified point value.
+    function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),o=BR.outcome,pv=opts.pointValue>0,entryFees=BR.nativeAccounting&&pv?BR.activeEntryFees():0,net=BR.net-entryFees,loss=o.loss+entryFees;
+      // Native Pine books open-entry commission in net/gross loss before
+      // close. The broker's closed ledger still includes complete round-trip
+      // fees; subtract only the unallocated fees of remaining open lots here.
       if(name==='strategy.wintrades')return o.wins;
       if(name==='strategy.losstrades')return o.losses;
       if(name==='strategy.eventrades')return o.even;
       if(name==='strategy.grossprofit')return pv?o.gain:null;
-      if(name==='strategy.grossloss')return pv?o.loss:null;
+      if(name==='strategy.grossloss')return pv?loss:null;
+      // Closed percentages use initial capital; open P/L uses realized equity.
+      if(name==='strategy.netprofit_percent')return pv&&BR.cap>0?100*net/BR.cap:null;
+      if(name==='strategy.grossprofit_percent')return pv&&BR.cap>0?100*o.gain/BR.cap:null;
+      if(name==='strategy.grossloss_percent')return pv&&BR.cap>0?100*loss/BR.cap:null;
+      if(name==='strategy.openprofit_percent'){
+        var realized=BR.cap+net;
+        return pv&&realized>0?100*(BR.equityAt(B[bar].close)-realized)/realized:null;
+      }
       if(name==='strategy.avg_trade')return pv&&BR.trades.length?net/BR.trades.length:null;
       if(name==='strategy.avg_winning_trade')return pv&&o.wins?o.gain/o.wins:null;
-      if(name==='strategy.avg_losing_trade')return pv&&o.losses?o.loss/o.losses:null;
+      if(name==='strategy.avg_losing_trade')return pv&&o.losses?loss/o.losses:null;
       switch (name) { case 'strategy.position_size': return lots.length?lots[0].dir*qty:0; case 'strategy.position_avg_price': return qty?lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty:null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.equityAt(B[bar].close);
-        case 'strategy.margin_liquidation_price': return BR.liquidationPrice(); case 'strategy.openprofit': return BR.equityAt(B[bar].close)-BR.cap-BR.net; case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
+        case 'strategy.margin_liquidation_price': return BR.liquidationPrice(); case 'strategy.openprofit': return BR.equityAt(B[bar].close)-BR.cap-net; case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
     function trueRange(handleNa){var b=B[bar];return bar?Math.max(b.high-b.low,Math.abs(b.high-B[bar-1].close),Math.abs(b.low-B[bar-1].close)):handleNa?b.high-b.low:null;}
     // Extrema and pivots take an optional leading source. Resolve named or
@@ -1341,7 +1363,15 @@
         case 'str.pos': {var str=a(0),needle=a(1);if(typeof str!=='string'||typeof needle!=='string')return null;var idx=str.indexOf(needle);return idx<0?null:idx;}
         case 'str.replace_all': {var str=a(0),needle=a(1),repl=a(2);if([str,needle,repl].some(v=>typeof v!=='string')||!needle.length)throw fail('Invalid replacement arguments',c.ln);var pieces=str.split(needle);if(str.length+pieces.length*repl.length>1000000)throw fail('String size limit exceeded',c.ln);return pieces.join(repl);}
         case 'runtime.error': throw fail(String(a(0,'message','Pine runtime error')),c.ln);
-        case 'timestamp': {var raw=a(0);if(typeof raw==='string'&&c.args.length===1){var str=raw;if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(str))str+=(str.includes('T')?'Z':'T00:00:00Z');var t=Date.parse(str);if(!Number.isFinite(t))throw fail('Invalid timestamp',c.ln);return t;}throw fail('Use a literal ISO timestamp string (UTC or explicit offset)',c.ln);}
+        case 'timestamp': {var raw=a(0);if(typeof raw==='string'&&c.args.length===1&&!Object.keys(c.named).length){var str=raw;if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(str))str+=(str.includes('T')?'Z':'T00:00:00Z');var t=Date.parse(str);if(!Number.isFinite(t))throw fail('Invalid timestamp',c.ln);return t;}
+          // Native-observed explicit UTC numeric overload. Reject unsupported
+          // timezone/DST cases rather than infer the exchange's timezone.
+          if(raw==='UTC'||raw==='Etc/UTC'){
+            var values=[a(1,'year'),a(2,'month'),a(3,'day'),a(4,'hour'),a(5,'minute'),a(6,'second',0)];
+            if(!values.every(Number.isInteger)||values[0]<100||values[0]>9999||values[1]<1||values[1]>12||values[2]<1||values[2]>31||values[3]<0||values[3]>23||values[4]<0||values[4]>59||values[5]<0||values[5]>59)throw fail('Invalid UTC timestamp components',c.ln);
+            var t=Date.UTC(values[0],values[1]-1,values[2],values[3],values[4],values[5]);if(new Date(t).getUTCDate()!==values[2])throw fail('Invalid UTC timestamp date',c.ln);return t;
+          }
+          throw fail('Use an ISO timestamp string (UTC or explicit offset) or explicit UTC numeric components',c.ln);}
         case 'timeframe.change': {
           var tf = a(0, 'timeframe');
           if (typeof tf !== 'string') throw fail('Expected a timeframe string', c.ln);

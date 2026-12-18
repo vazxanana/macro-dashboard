@@ -25,7 +25,7 @@ An expected rejection is a guard test, not successful execution of that mode.
 | T05 | Exact 2 long to 3 short with per-unit fees reconciled; reversal transaction quantity inferred from matched lots, not a first-class order event. |
 | T06 | Exact partials +6/−6 gross, 6 in allocated fees and −6 net. |
 | T07 | Exact slippage fills 20000.25/20004.75, gross 90, net 86, equity 10086. |
-| T08 | Separate strategy/Chronos stats fixtures exist; not a complete Pine metric formula cross-check. |
+| T08 | Separate strategy/Chronos stats fixtures exist. `strategy.netprofit_percent`, `grossprofit_percent`, `grossloss_percent` and `openprofit_percent` now have documentation-derived fixture checks, including realized equity denominator, costs, no fabricated contract metadata, and prefix invariance. Three private native historical market-order probes confirmed the commission accounting and tick-quantized market fills for the recorded inputs; no independent feed comparison or comprehensive native parity is claimed. A synthetic public regression covers the observed accounting mechanism. |
 | T09 | Closing-equity analogues exist; separate native intrabar drawdown definition is not verified. |
 | T10 | `pine-limit-verification` verifies touch/penetration and retained requested limit price in local cases. |
 | T11 | `pine-multi-clock-strategy` and `pine-confirmed-htf-gap` cover confirmed HTF values and gaps; not a calendar/rollover matrix. |
@@ -43,7 +43,7 @@ An expected rejection is a guard test, not successful execution of that mode.
 | T23 | Lower-TF scalar and OHLC tuple array tests cover ordering, empties and alignment; restricted to supported contexts. |
 | T24 | Distinct declaration/request calculation windows vs history-buffer behavior not verified. |
 | T25 | No evidence for point-in-time daily currency conversion parity. |
-| T26 | Immediate close vs delayed close is locally tested; complete close_all and flag interactions remain unverified. |
+| T26 | Immediate close vs delayed close is tested locally and with a private native historical probe on matched captured inputs; the sixth positional argument and fifth argument type were also verified by the TradingView compiler. Complete close_all and flag interactions remain unverified. |
 | T27 | Target delay units/options and eligibility interactions need native observation. |
 | T28 | Pinned dependency resolution and overload tests exist; no durable shared artifact isolation/invalidation proof. |
 | T29 | No durable run/event sequence reconnect deduplication evidence. |
