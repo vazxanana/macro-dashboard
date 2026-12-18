@@ -863,7 +863,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #aiAllowance .ai-allowance-text b{font-variant-numeric:tabular-nums;letter-spacing:.015em}
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
-<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=577873b0a3"><script src="/assets/companion-avatar.js?v=d7d74e65a5" defer></script>
+<script src="/assets/saturn-pdf.js?v=20332503c0" defer></script>
+<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=35164fb405"><script src="/assets/companion-avatar.js?v=d7d74e65a5" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -877,7 +878,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<script src="/assets/companion-library.js?v=59de0f0277" defer></script>
+<script src="/assets/companion-library.js?v=49af4b8f62" defer></script>
 <script src="/assets/global-companion.js?v=a3ad694cbc" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
@@ -2689,7 +2690,7 @@ async function auditSignals(run,bars,options={}){
   // The tabs (17 Dec 2026): Test, Tools, Challenge, Saved. A tab hides the cards of the others; a sub-menu picks one view (Test) or opens one tool.
   var TABS=['test','tools','challenge','saved','saturn-library'], tabNow='test', subNow='setup', G=$('#athosGrid'), phone=window.matchMedia('(max-width: 960px)');
   var urlSync=false, prevTab='test', workflowLayout=false, deskMode='chart', resultSection=null;
-  var saturnLibraryReturn='test',saturnLibraryRequest=0;
+  var saturnLibraryReturn='test',saturnLibraryRequest=0,saturnLibraryMount=null;
   var workflow=$('.run-workflow'), evidence=$('#studioEvidence'), runMain=$('#setup .run-main');
   var desktopMounts=[
     [workflow,$('#deskWorkflowAnchor').parentElement,$('#deskWorkflowAnchor').nextElementSibling],
@@ -2721,13 +2722,13 @@ async function auditSignals(run,bars,options={}){
   // Start with the frequent inputs expanded; touch layouts retain the original form.
   if(!phone.matches)document.querySelectorAll('#setup :is([data-section=exits],[data-section=risk])').forEach(function(d){d.open=false;});
   phone.addEventListener('change',applyDesktopLayout);
-  function dropSaturnLibrary(){saturnLibraryRequest++;$('#saturnLibraryFiles').replaceChildren();$('#saturnLibraryError').hidden=true;}
+  function dropSaturnLibrary(){saturnLibraryRequest++;saturnLibraryMount?.dispose();saturnLibraryMount=null;$('#saturnLibraryFiles').replaceChildren();$('#saturnLibraryError').hidden=true;}
   function loadSaturnLibrary(){
     if(ME?.account?.u!=='owner'||tabNow!=='saturn-library')return;
     dropSaturnLibrary();
     const request=saturnLibraryRequest,host=$('#saturnLibraryFiles'),error=$('#saturnLibraryError');
     const canRead=()=>request===saturnLibraryRequest&&tabNow==='saturn-library'&&ME?.account?.u==='owner';
-    const library=window.AureumCompanionLibrary?.mountFiles({panel:host,api,name:'Saturn',account:'owner',canRead});
+    const library=saturnLibraryMount=window.AureumCompanionLibrary?.mountFiles({panel:host,api,name:'Saturn',account:'owner',canRead});
     if(!library){error.hidden=false;error.textContent='The private library did not load. Reload Astraea to try again.';return;}
     library.load().catch(function(e){if(!canRead())return;host.replaceChildren();error.hidden=false;error.textContent=e.status===401||e.status===403?'Sign in again to open your private library.':'The private library could not be loaded. Select Refresh documents to try again.';});
   }
