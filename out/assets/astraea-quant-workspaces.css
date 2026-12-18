@@ -1,0 +1,296 @@
+/* Astraea desktop research surfaces. Scoped to evidence, review and editor panels. */
+@media (min-width: 961px) {
+  html:root body[data-astraea-native] #app :is(#out,#kpis,#desktopDiagnostics,#desktopTradesEmpty,#desktopResultHeadline,#researchBaseline,#aiRunReview,#strategies,#tools,#pybox) {
+    --qw-canvas: var(--qs-canvas,#0d1014);
+    --qw-panel: var(--qs-panel,#151a22);
+    --qw-raised: var(--qs-raised,#1b222c);
+    --qw-rule: var(--qs-line,#2b3542);
+    --qw-edge: var(--qs-edge,#425062);
+    --qw-ink: var(--qs-ink,#edf0f4);
+    --qw-muted: var(--qs-muted,#a7b3c2);
+    --qw-data: var(--qs-data,#80d5e7);
+    --qw-action: var(--au-accent,#ff632e);
+    --qw-plus: #89d3a9;
+    --qw-minus: #ffa49a;
+    --qw-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--qw-ink);
+  }
+
+  html:root body[data-astraea-native] #app :is(#out,#desktopDiagnostics,#desktopTradesEmpty,#researchBaseline,#aiRunReview,#strategies,#tools) {
+    background: var(--qw-canvas) !important;
+    border: 1px solid var(--qw-rule) !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    min-width: 0;
+    padding: clamp(16px,1.7vw,28px);
+  }
+  html:root body[data-astraea-native] #app :is(#out,#desktopDiagnostics,#desktopTradesEmpty,#researchBaseline,#aiRunReview,#strategies,#tools,#pybox) :is(.meta,.library-facts,.editor-caption) {
+    color: var(--qw-muted);
+  }
+  html:root body[data-astraea-native] #app :is(#out,#strategies,#tools) > .ch {
+    border-bottom: 1px solid var(--qw-rule);
+    margin: 0 0 16px;
+    padding: 0 0 13px;
+    color: var(--qw-ink);
+    font-size: clamp(20px,1.65vw,27px);
+    font-weight: 640;
+    letter-spacing: -.025em;
+  }
+  html:root body[data-astraea-native] #app :is(#out,#strategies,#tools) > .ch .chip { display: none; }
+  html:root body[data-astraea-native] #app :is(#desktopResultHeadline,#desktopDiagnostics,#desktopTradesEmpty) .desk-kicker {
+    color: var(--qw-muted);
+    font: 600 10px/1.5 var(--qw-mono);
+    letter-spacing: .13em;
+  }
+  html:root body[data-astraea-native] #app #desktopReviewContext {
+    color: var(--qw-data);
+    font: 500 11px/1.5 var(--qw-mono);
+  }
+  html:root body[data-astraea-native] #app :is(#out,#kpis,#desktopDiagnostics) :is(.up,.dn) { font-variant-numeric: tabular-nums; }
+  html:root body[data-astraea-native] #app :is(#out,#kpis,#desktopDiagnostics) .up { color: var(--qw-plus) !important; }
+  html:root body[data-astraea-native] #app :is(#out,#kpis,#desktopDiagnostics) .dn { color: var(--qw-minus) !important; }
+
+  /* Results: a judgment header then one continuous rail for evidence. */
+  html:root body[data-astraea-native] #app #kpis {
+    gap: 0;
+    border: 1px solid var(--qw-rule);
+    border-radius: 6px;
+    background: var(--qw-canvas);
+    overflow: hidden;
+  }
+  html:root body[data-astraea-native] #app #kpis > * {
+    box-shadow: none !important;
+    border: 0;
+    border-inline-start: 1px solid var(--qw-rule);
+    border-radius: 0 !important;
+    background: var(--qw-panel) !important;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  html:root body[data-astraea-native] #app #kpis > :first-child { border-inline-start: none; }
+  html:root body[data-astraea-native] #app #out .verdict {
+    background: var(--qw-panel);
+    border: 1px solid var(--qw-rule);
+    border-inline-start: 3px solid var(--qw-edge);
+    border-radius: 4px;
+    padding: 13px 15px;
+    color: var(--qw-ink);
+    font-size: 15px;
+    font-weight: 640;
+  }
+  html:root body[data-astraea-native] #app #out .verdict.up { border-inline-start-color: var(--qw-plus); }
+  html:root body[data-astraea-native] #app #out .verdict.dn { border-inline-start-color: var(--qw-minus); }
+  html:root body[data-astraea-native] #app #out .rj { border: 0; border-block: 1px solid var(--qw-rule); border-radius: 0; background: var(--qw-canvas); padding: 5px 0; }
+  html:root body[data-astraea-native] #app #out .rj button { min-height: 34px; }
+  html:root body[data-astraea-native] #app #out .rj button[aria-pressed=true] {
+    background: var(--qw-panel) !important;
+    color: var(--qw-ink) !important;
+    box-shadow: inset 0 -2px var(--qw-action) !important;
+  }
+  html:root body[data-astraea-native] #app #out .res { gap: clamp(16px,1.7vw,28px); }
+  html:root body[data-astraea-native] #app #out .res .tiles,
+  html:root body[data-astraea-native] #app #out .validation-grid {
+    gap: 0;
+    background: var(--qw-panel);
+    border: 1px solid var(--qw-rule);
+    border-radius: 6px;
+  }
+  html:root body[data-astraea-native] #app #out :is(.tiles,.validation-grid) > * { box-shadow: none; background: none; border: 0; border-radius: 0; padding: 11px 12px; }
+  html:root body[data-astraea-native] #app #out :is(.tiles,.validation-grid) > :nth-child(even) { border-inline-start: 1px solid var(--qw-rule); }
+  html:root body[data-astraea-native] #app #out .tiles > :nth-child(n+3) { border-block-start: 1px solid var(--qw-rule); }
+  html:root body[data-astraea-native] #app #out :is(.tile,.validation-stat) b { font-family: var(--qw-mono); color: var(--qw-data); font-variant-numeric: tabular-nums; }
+  html:root body[data-astraea-native] #app #out :is(.tile,.validation-stat) :is(span,em,small) { color: var(--qw-muted); }
+  html:root body[data-astraea-native] #app #out :is(.res,.research-validation) .card,
+  html:root body[data-astraea-native] #app #out :is(.research-validation,#runEvidence,#pineTerminalLedger) {
+    background: var(--qw-panel) !important;
+    border: 1px solid var(--qw-rule);
+    border-radius: 6px;
+    box-shadow: none !important;
+  }
+  html:root body[data-astraea-native] #app #out .res .card { overflow-x: auto; }
+  html:root body[data-astraea-native] #app #out table :is(th,td) { border-color: var(--qw-rule); }
+  html:root body[data-astraea-native] #app #out table td { font-family: var(--qw-mono); font-variant-numeric: tabular-nums; }
+  html:root body[data-astraea-native] #app #out #runEvidence dl {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr));
+    gap: 0;
+    border-top: 1px solid var(--qw-rule);
+  }
+  html:root body[data-astraea-native] #app #out #runEvidence dl > div {
+    padding: 12px;
+    border-bottom: 1px solid var(--qw-rule);
+  }
+  html:root body[data-astraea-native] #app #out #runEvidence dt { color: var(--qw-muted); font: 500 10px/1.5 var(--qw-mono); text-transform: uppercase; }
+  html:root body[data-astraea-native] #app #out #runEvidence dd { color: var(--qw-ink); font: 500 12px/1.55 var(--qw-mono); }
+
+  /* Trade ledger, pricing ruler and selected fill. Side is not P/L. */
+  html:root body[data-astraea-native] #app #athosGrid[data-desk-mode=trades] #out:has(#trades) {
+    padding: 0;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  html:root body[data-astraea-native] #app #out #trades {
+    padding: clamp(16px,1.6vw,24px);
+    background: var(--qw-canvas) !important;
+    border: 1px solid var(--qw-rule) !important;
+    border-radius: 6px;
+    box-shadow: none !important;
+  }
+  html:root body[data-astraea-native] #app #trades .execution-controls { padding: 12px; background: var(--qw-panel); border: 1px solid var(--qw-rule); border-radius: 6px; }
+  html:root body[data-astraea-native] #app #trades .th { background: var(--qw-panel); border-block: 1px solid var(--qw-rule); color: var(--qw-muted); font: 600 10px/1.5 var(--qw-mono); text-transform: uppercase; }
+  html:root body[data-astraea-native] #app #trades #executionRows > button {
+    background: var(--qw-canvas) !important;
+    color: var(--qw-ink);
+    border: 0;
+    border-bottom: 1px solid var(--qw-rule);
+    border-radius: 0;
+    box-shadow: none;
+    min-height: 44px;
+  }
+  html:root body[data-astraea-native] #app #trades #executionRows > button:nth-child(even) { background: var(--qw-panel) !important; }
+  html:root body[data-astraea-native] #app #trades #executionRows > button:is(:hover,[aria-current=true]) { background: var(--qw-raised) !important; }
+  html:root body[data-astraea-native] #app #trades #executionRows > button[aria-current=true] { box-shadow: inset 3px 0 var(--qw-action); }
+  html:root body[data-astraea-native] #app #trades #executionRows :is(.side,.px,.rr,small) { font-family: var(--qw-mono); font-variant-numeric: tabular-nums; }
+  html:root body[data-astraea-native] #app #trades #executionRows .side:is(.up,.dn) { color: var(--qw-ink) !important; }
+  html:root body[data-astraea-native] #app #trades #executionRows .px { color: var(--qw-data); }
+  html:root body[data-astraea-native] #app #trades #executionRows small { color: var(--qw-muted); }
+  html:root body[data-astraea-native] #app #trades #replay { background: var(--qw-panel); border: 1px solid var(--qw-rule); border-radius: 6px; }
+  html:root body[data-astraea-native] #app #trades #replay .trade-field-grid { gap: 1px; border-block: 1px solid var(--qw-rule); background: var(--qw-rule); }
+  html:root body[data-astraea-native] #app #trades #replay .trade-field-grid > * { border: 0; border-radius: 0; background: var(--qw-canvas); padding: 10px; min-width: 0; }
+  html:root body[data-astraea-native] #app #trades #replay .trade-field-grid :is(dd,strong) { font-family: var(--qw-mono); color: var(--qw-data); overflow-wrap: anywhere; }
+
+  /* Diagnostics: report sheet with scan lines, no status inferred from colour alone. */
+  html:root body[data-astraea-native] #app #desktopDiagnostics .studio-metrics { gap: 0; border-block: 1px solid var(--qw-rule); }
+  html:root body[data-astraea-native] #app #desktopDiagnostics .studio-metrics div { border: 0; border-inline-start: 1px solid var(--qw-rule); border-radius: 0; background: var(--qw-panel); }
+  html:root body[data-astraea-native] #app #desktopDiagnostics .studio-metrics :first-child { border-inline-start: 0; }
+  html:root body[data-astraea-native] #app #desktopDiagnostics .studio-metrics dd { color: var(--qw-data); }
+  html:root body[data-astraea-native] #app #aiRunReviewEvidence:not(:empty) { padding: 12px; background: var(--qw-panel); border-inline-start: 2px solid var(--qw-edge); }
+
+  /* Strategy Library: one register, paired metadata and actions. */
+  html:root body[data-astraea-native] #app #strategies .library-intro { align-items: baseline; border-bottom: 1px solid var(--qw-rule); padding-bottom: 12px; }
+  html:root body[data-astraea-native] #app #strategies #libraryCount { color: var(--qw-data); font: 500 11px/1.5 var(--qw-mono); white-space: nowrap; }
+  html:root body[data-astraea-native] #app #strategies :is(.setup-group,#history) { background: var(--qw-panel) !important; border: 1px solid var(--qw-rule) !important; border-radius: 6px !important; box-shadow: none !important; }
+  html:root body[data-astraea-native] #app #strategies legend { color: var(--qw-muted); font: 600 10px/1.5 var(--qw-mono); letter-spacing: .10em; text-transform: uppercase; }
+  html:root body[data-astraea-native] #app #strategies #saved { margin-top: 14px; gap: 0; border-top: 1px solid var(--qw-rule); }
+  html:root body[data-astraea-native] #app #strategies #saved > div {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 10px 24px;
+    padding: 12px 8px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--qw-rule);
+    border-radius: 0;
+  }
+  html:root body[data-astraea-native] #app #strategies #saved > div > span:first-child { overflow-wrap: anywhere; }
+  html:root body[data-astraea-native] #app #strategies #saved > div > span:last-child { display: flex; flex-wrap: wrap; gap: 5px; }
+  html:root body[data-astraea-native] #app #strategies #saved > div > span > small,
+  html:root body[data-astraea-native] #app #strategies .library-facts { font: 500 11px/1.6 var(--qw-mono); }
+  html:root body[data-astraea-native] #app #strategies #saved > div > span > small { color: var(--qw-data); }
+  html:root body[data-astraea-native] #app #strategies #historyList > li { background: transparent; border: 0; border-top: 1px solid var(--qw-rule); border-radius: 0; }
+  html:root body[data-astraea-native] #app #strategies #historyList .meta { font-family: var(--qw-mono); }
+
+  /* Research: indexed command list and a dedicated source-writing surface. */
+  html:root body[data-astraea-native] #app #tools .research-workbench { gap: 18px; }
+  html:root body[data-astraea-native] #app #tools #researchDirectory { background: var(--qw-panel) !important; padding: 10px; border: 1px solid var(--qw-rule); border-radius: 6px; min-width: 0; }
+  html:root body[data-astraea-native] #app #tools :is(.catalogue-heading h3,.tool-group > h3,.research-breadcrumb > span,.research-eyebrow) { color: var(--qw-muted); font-family: var(--qw-mono); }
+  html:root body[data-astraea-native] #app #tools #toolsGrid .tt-tile { border-radius: 4px; background: transparent !important; box-shadow: none; }
+  html:root body[data-astraea-native] #app #tools #toolsGrid .tt-tile:is(:hover,[aria-pressed=true]) { background: var(--qw-raised) !important; }
+  html:root body[data-astraea-native] #app #tools #toolsGrid .tt-tile[aria-pressed=true] { box-shadow: inset 2px 0 var(--qw-action); }
+  html:root body[data-astraea-native] #app #tools .research-breadcrumb { border-bottom: 1px solid var(--qw-rule); padding: 0 0 8px; }
+  html:root body[data-astraea-native] #app #tools .research-welcome { background: var(--qw-panel) !important; border: 1px solid var(--qw-rule); border-radius: 6px; }
+  html:root body[data-astraea-native] #app #tools .research-shortcuts { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; }
+  html:root body[data-astraea-native] #app #tools .research-shortcuts button {
+    display: grid;
+    grid-template-columns: minmax(100px,.65fr) minmax(115px,1fr) minmax(0,1.3fr);
+    gap: 5px 12px;
+    align-items: baseline;
+    padding: 11px 4px;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--qw-rule);
+    border-radius: 0;
+  }
+  html:root body[data-astraea-native] #app #tools .research-shortcuts button:hover { background: var(--qw-raised); }
+  html:root body[data-astraea-native] #app #tools .research-shortcuts button span { color: var(--qw-muted); }
+  html:root body[data-astraea-native] #app #tools #toolWorkArea > details > summary { color: var(--qw-ink); border-color: var(--qw-rule); font-size: clamp(20px,1.6vw,26px); }
+  html:root body[data-astraea-native] #app #tools #pineLab .editor-shell { border: 1px solid var(--qw-edge) !important; border-radius: 6px; box-shadow: none; }
+  html:root body[data-astraea-native] #app #tools #pineLab .editor-toolbar { background: var(--qw-panel); border-color: var(--qw-rule); }
+  html:root body[data-astraea-native] #app #tools #pineLab :is(.editor-title,.editor-lines) { color: var(--qw-ink); font: 550 11px/1.6 var(--qw-mono); }
+  html:root body[data-astraea-native] #app #tools #pineLab .native-code { background: var(--qw-canvas); }
+  html:root body[data-astraea-native] #app #tools #pineLab .line-gutter { background: var(--qw-panel); border-color: var(--qw-rule); color: var(--qw-muted); }
+  html:root body[data-astraea-native] #app :is(#tools,#pybox) :is(#pineSource,#pyIndSource,#plotSource,#pycode) {
+    background: var(--qw-canvas) !important;
+    color: var(--qw-ink) !important;
+    caret-color: var(--qw-action);
+    font-family: var(--qw-mono) !important;
+    font-variant-ligatures: none;
+    tab-size: 4;
+  }
+  html:root body[data-astraea-native] #app :is(#tools,#pybox) :is(#pyIndSource,#plotSource,#pycode) {
+    border: 1px solid var(--qw-edge) !important;
+    border-radius: 6px !important;
+    padding: 14px !important;
+    font-size: 13px !important;
+    line-height: 1.65;
+  }
+
+  html:root body[data-astraea-native] #app #tools #pythonIndicator label:has(#pyIndTrust) {
+    background: var(--qw-panel);
+    border-inline-start: 2px solid var(--qw-edge);
+    padding: 9px 11px;
+  }
+  html:root body[data-astraea-native] #app #tools #pythonIndicator label:has(#pyIndTrust) > span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--qw-ink);
+  }
+  html:root body[data-astraea-native] #app #tools #pythonIndicator #pyIndTrust {
+    flex: none;
+    width: 16px !important;
+    height: 16px !important;
+    min-height: 0 !important;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--qw-action);
+  }
+  html:root body[data-astraea-native] #app #out #stats {
+    background: var(--qw-panel) !important;
+    border: 1px solid var(--qw-rule);
+    border-radius: 6px;
+    box-shadow: none !important;
+  }
+  html:root body[data-astraea-native] #app #out #stats .qg {
+    background: var(--qw-canvas) !important;
+    border: 1px solid var(--qw-rule);
+    border-radius: 4px;
+  }
+  html:root body[data-astraea-native] #app #out #stats .qr {
+    padding-block: 7px;
+    border-bottom: 1px solid var(--qw-rule);
+  }
+  html:root body[data-astraea-native] #app #out #stats .qr:last-child { border-bottom: 0; }
+  html:root body[data-astraea-native] #app #out #stats .qr b { font-family: var(--qw-mono); color: var(--qw-data); }
+
+  html:root body[data-astraea-native] #app :is(#out,#desktopDiagnostics,#researchBaseline,#aiRunReview,#strategies,#tools) :is(button,input,select,textarea,summary,a):focus-visible {
+    outline: 2px solid var(--qw-action) !important;
+    outline-offset: 2px;
+  }
+  html:root body[data-astraea-native] #app :is(#out,#strategies,#tools) :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=file])) {
+    background: var(--qw-canvas) !important;
+    border: 1px solid var(--qw-edge) !important;
+    border-radius: 4px !important;
+    color: var(--qw-ink);
+  }
+  html:root body[data-astraea-native] #app :is(#out,#desktopDiagnostics,#researchBaseline,#aiRunReview,#strategies,#tools) .btn {
+    border-radius: 4px !important;
+    box-shadow: none !important;
+  }
+  html:root body[data-astraea-native] #app :is(#strategies #save,#tools #pineRun,#tools #pyIndRun) {
+    background: var(--qw-action) !important;
+    color: #14171c !important;
+    border-color: var(--qw-action) !important;
+    font-weight: 700;
+  }
+}

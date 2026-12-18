@@ -1,0 +1,81 @@
+/* Astraea risk workbench: keep the simulation honest and the form separate from its evidence. */
+#limits .challenge-kicker,
+#limits .challenge-summary-note,
+#limits .challenge-panel-head,
+#limits .challenge-source{display:none}
+#limits .challenge-workspace,
+#limits .challenge-config,
+#limits .challenge-check{display:contents}
+#limits .challenge-method{margin-top:9px}
+#limits .challenge-method h3{margin:0;font-size:12px}
+#limits .challenge-rule-notes{padding:8px 0 0}
+@media(min-width:961px){
+  html:root body[data-astraea-native] #app #limits{
+    --risk-base:var(--au-surface,#151a22);--risk-inset:var(--au-surface-2,#191f28);
+    --risk-text:var(--au-ink,#edf1f7);--risk-secondary:var(--au-ink-2,#a1aab8);
+    --risk-edge:var(--au-line,#323b47);--risk-signal:var(--au-accent,#ff632e);
+    width:auto;padding:0;gap:0;box-shadow:none;background:var(--risk-base);border:1px solid var(--risk-edge);
+    border-radius:7px;overflow:clip
+  }
+  html:root body[data-astraea-native][data-astraea-mode=precision] #app #limits{
+    --risk-base:#12171f;--risk-inset:#0e131a;--risk-text:#edf1f7;--risk-secondary:#a1aab8;
+    --risk-edge:#333c49;--risk-signal:#ff632e
+  }
+  html:root body[data-astraea-native] #app #limits>summary{
+    display:grid;grid-template-columns:1fr auto;column-gap:12px;row-gap:6px;align-items:center;
+    padding:20px 24px;color:var(--risk-text);border:0;list-style:none;background:transparent
+  }
+  #limits>summary::-webkit-details-marker{display:none}
+  #limits>summary::after{
+    content:"";width:6px;height:6px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;
+    transform:rotate(45deg);align-self:center;justify-self:end
+  }
+  #limits[open]>summary::after{transform:rotate(225deg)}
+  #limits .challenge-kicker{display:block;grid-column:1/-1;color:var(--risk-signal);font:600 10px/1.3 ui-monospace,monospace;letter-spacing:.13em}
+  #limits .challenge-title{font-size:clamp(20px,1.8vw,26px);font-weight:680;line-height:1.05;letter-spacing:-.03em}
+  #limits .challenge-summary-note{display:block;grid-row:3;grid-column:1/-1;color:var(--risk-secondary);font:500 12px/1.35 system-ui}
+  #limits[open] .challenge-workspace{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);border-top:1px solid var(--risk-edge)}
+  #limits .challenge-config,#limits .challenge-check{display:block;min-width:0;padding:20px 24px}
+  #limits .challenge-check{border-inline-start:1px solid var(--risk-edge)}
+  #limits .challenge-panel-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  #limits .challenge-panel-head span{font:600 11px/1.2 ui-monospace,monospace;color:var(--risk-signal)}
+  #limits .challenge-panel-head h2{margin:0;color:var(--risk-text);font-size:15px;letter-spacing:-.01em}
+  #limits .challenge-config .row2{display:grid;gap:11px 12px}
+  #limits .challenge-monitor{margin-bottom:13px}
+  #limits label.fl :is(input,select){
+    background:var(--risk-inset);border:1px solid var(--risk-edge);color:var(--risk-text);border-radius:4px;
+    min-height:35px;font-size:12px;font-variant-numeric:tabular-nums
+  }
+  #limits .challenge-config label.fl{color:var(--risk-secondary)}
+  #limits .challenge-source{display:block;margin:0 0 12px;color:var(--risk-secondary);font-size:12px;line-height:1.55}
+  #limits #challenge{margin:0;min-height:34px;border-radius:4px}
+  #limits #challengeStatus:not(:empty){
+    margin:14px 0 0;padding:12px 12px 12px 14px;border:1px solid var(--risk-edge);border-inline-start:2px solid var(--risk-signal);
+    border-radius:4px;color:var(--risk-text);font-size:12px;line-height:1.55;font-variant-numeric:tabular-nums
+  }
+  #limits .challenge-method{margin-top:16px;border-top:1px solid var(--risk-edge)}
+  #limits .challenge-method h3{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0 0;
+    color:var(--risk-secondary);font-size:12px;font-weight:600
+  }
+  #limits .challenge-rule-notes .meta{color:var(--risk-secondary);font-size:11px;line-height:1.55}
+  #limits :is(input,select,button,summary):focus-visible{outline:2px solid var(--risk-signal);outline-offset:3px}
+}
+@media(min-width:961px) and (max-width:1160px){
+  #limits[open] .challenge-workspace{grid-template-columns:minmax(0,1fr)}
+  #limits .challenge-check{border-inline-start:0;border-top:1px solid var(--risk-edge)}
+}
+#limits .challenge-result-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#limits .challenge-result-head span{font-size:11px;opacity:.82}
+#limits .challenge-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0 0;gap:1px}
+#limits .challenge-stats>div{min-width:0;padding:7px 5px}
+#limits .challenge-stats :is(dt,dd){margin:0}
+#limits .challenge-stats dt{font-size:11px;opacity:.82}
+#limits .challenge-stats dd{font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(min-width:961px){
+  #limits .challenge-result-head[data-state=hit]{color:#79d6b7}
+  #limits .challenge-result-head[data-state=limit]{color:#ff979d}
+  #limits .challenge-stats{gap:0;margin-inline:-4px}
+  #limits .challenge-stats>div{border-top:1px solid var(--risk-edge);padding:8px 4px 3px}
+  #limits .challenge-stats dd{font:650 13px/1.35 ui-monospace,monospace}
+}

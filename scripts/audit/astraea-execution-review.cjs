@@ -29,9 +29,18 @@ const html=fs.readFileSync('out/tester.html','utf8');
   await q('#pineRun').click();
   await q('#pineInfo').filter({hasText:/closed execution/}).waitFor();
   await q('#tab-test').click();await q('.run-workflow').getByRole('button',{name:'Results',exact:true}).click();
-  await q('#runEvidence summary').click();assert.match(await q('#runEvidence').innerText(),/Pine · script first.*Chart candle feed.*200.*2021-01-01T00:00:00.000Z/s);
-  assert.match(await q('#runEvidence').innerText(),/Requested history.*1000 candles · shorter window used.*No gaps/s);
-  assert.match(await q('#runEvidence').innerText(),/Run duration.*[0-9]+\.[0-9]{2} s/s);
+  await q('#runEvidence summary').click();
+  // Evidence values are semantic; CSS may render the labels in all caps.
+  const evidence=await q('#runEvidence dl > div').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[
+   row.querySelector('dt').textContent.trim(),row.querySelector('dd').textContent.trim()
+  ])));
+  assert.equal(evidence.Engine,'Pine · script first');
+  assert.equal(evidence['Data source'],'Chart candle feed');
+  assert.equal(evidence['Actual candle count'],'200');
+  assert.equal(evidence['First candle (UTC)'],'2021-01-01T00:00:00.000Z');
+  assert.equal(evidence['Requested history'],'1000 candles · shorter window used');
+  assert.equal(evidence['Interval gaps'],'No gaps between consecutive candle timestamps.');
+  assert.match(evidence['Run duration'],/^[0-9]+\.[0-9]{2} s$/);
   await q('#out [data-go="trades"]').click();
   assert.match(await q('#tfCount').innerText(),/50 of 50/);
   assert.equal(await q('#executionRows button').count(),35);
