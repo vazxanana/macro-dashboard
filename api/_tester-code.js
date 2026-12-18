@@ -29,7 +29,7 @@ async function code(body,env,res,deps={}){
  if(!operations.has(operation)||!languages.has(language)||!kinds.has(kind)||typeof prompt!=='string'||!prompt.trim()||prompt.length>4000)return fail(400,'Invalid AI code request.');
  if(operation!=='generate'&&(typeof source!=='string'||!source.trim()||source.length>20000||body.shareSource!==true))return fail(400,'Explicit source sharing consent and up to 20,000 characters of code are required.');
  const starter=operation==='generate'?require('./_astraea-generation').template(prompt,language,kind):null;
- if(starter)return res.status(200).json(starter);
+ if(starter&&kind==='indicator')return res.status(200).json(starter);
  let routes=configurations(env);
  if(body.freeOnly===true){
   // A request can opt out of all paid models. The browser cannot provide
@@ -62,9 +62,15 @@ async function code(body,env,res,deps={}){
  if(a?.stop==='length')return fail(503,'AI output was truncated. Request a smaller script or increase the configured output allowance.');
  if(a?.stop==='refusal')return fail(422,'The AI provider declined this request. No code was returned or applied.');
  if(a?.stop==='other')return fail(422,'The AI provider stopped before completing a code draft. No code was applied.');
+ if(a?.costEstimated){
+  const fault=a.errorType==='timeout'?(a.transportPhase==='body'?'The AI provider started responding but timed out before completing the reply.':'The AI provider did not respond before the timeout.'):'The AI provider returned an interrupted or unreadable reply.';
+  const retry=' No automatic provider retry was made because billing is uncertain.';
+  if(starter)return res.status(200).json({...starter,explanation:fault+retry+' '+starter.explanation});
+  return fail(503,fault+retry);
+ }
  if(!a||a.error||a.fake||a.available===false){
   // Fixed messages only; never reflect provider response bodies or credentials.
-  const reason=a?.guardUnavailable?'The shared AI credit guard is unavailable. No provider request was sent.':a?.status===401||a?.status===403?'A configured AI provider rejected authentication or access. Check its credentials and permissions.':a?.status===402?'A configured AI provider rejected the request for insufficient provider credits. Local Energy does not measure provider credit.':a?.status===404?'A configured AI provider could not find the endpoint or model. Check the model configuration.':a?.status===429?'AI provider rate or quota limit reached. Local Energy does not measure provider quota. Try again later.':a?.costEstimated?'AI provider response was interrupted or unreadable. No automatic retry was made because billing is uncertain.':'AI provider did not return a usable response. Check the AI provider and allowance settings.';
+  const reason=a?.guardUnavailable?'The shared AI credit guard is unavailable. No provider request was sent.':a?.status===401||a?.status===403?'A configured AI provider rejected authentication or access. Check its credentials and permissions.':a?.status===402?'A configured AI provider rejected the request for insufficient provider credits. Local Energy does not measure provider credit.':a?.status===404?'A configured AI provider could not find the endpoint or model. Check the model configuration.':a?.status===429?'AI provider rate or quota limit reached. Local Energy does not measure provider quota. Try again later.':'AI provider did not return a usable response. Check the AI provider and allowance settings.';
   return fail(a?.status===429?429:503,reason);
  }
  const draft=decodeDraft(a.text,operation,source);

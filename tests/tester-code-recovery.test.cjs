@@ -91,3 +91,29 @@ test('source-bearing reviews neither cache nor coalesce and refusals are never d
  assert.equal(r2.statusCode,200);assert.equal(r3.statusCode,200);assert.equal(seen.length,3);
  assert.deepEqual((await store.get(LLM.CACHE_KEY,{rows:[]})).rows,[]);
 });
+test('timeout after request sends no second provider call; exact prompt gets a labelled local starter',async()=>{
+ const exact={...sample,prompt:'market structure mapping and trade supply and demand'};
+ for(const phase of ['headers','body']){
+  const res=record(),store=memoryStore(),calls=[];
+  const complete=(q,d)=>LLM.complete(q,{...d,fetch:async url=>{
+    calls.push(url);
+    const slow=()=>{throw new DOMException('private fixture detail','TimeoutError');};
+    if(phase==='headers')return slow();
+    return {ok:true,status:200,json:slow};
+  }});
+  await code(exact,env,res,{draftStore:store,complete});
+  assert.equal(res.statusCode,200);assert.equal(res.body.source,'local-template');assert.equal(res.body.provider,null);
+  assert.equal(res.body.requiresReview,true);assert.match(res.body.code,/strategy\(/);
+  assert.match(res.body.explanation,phase==='body'?/started responding but timed out/:/did not respond before the timeout/);
+  assert.match(res.body.explanation,/No automatic provider retry/);
+  assert.doesNotMatch(res.body.explanation,/private fixture detail/);assert.equal(calls.length,1);
+  const ledger=await store.get(LLM.COST_KEY,{});
+  assert.equal(ledger.total.requests,1);assert.equal(ledger.total.unconfirmed,1);
+ }
+});
+test('a custom strategy request is not replaced with the fixed starter and errors stay actionable',async()=>{
+ const seen=[],r=record();
+ await code({...sample,prompt:'market structure mapping and trade supply and demand with a 15m filter'},env,r,
+  {draftStore:memoryStore(),complete:(q,d)=>LLM.complete(q,{...d,fetch:async url=>{seen.push(url);return new Response('bad json',{status:200});}})});
+ assert.equal(r.statusCode,503);assert.match(r.body.error,/unreadable reply/);assert.equal(seen.length,1);assert.equal(r.body.code,undefined);
+});

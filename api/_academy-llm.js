@@ -251,13 +251,13 @@ async function send(C, rq, d, sink) {
     try { r = await F(C.url, { method: 'POST', headers: rq.headers, body: rq.body, signal: AbortSignal.timeout(Math.max(500, left())) }); }
     catch (e) {
       const timeout = !!e && (e.name === 'TimeoutError' || e.name === 'AbortError');
-      last = { ok: false, status: 0, type: timeout ? 'timeout' : 'network', message: null, retryAfterS: null, billed: timeout, timeout };   // a request that timed out was sent: it may be billed
+      last = { ok: false, status: 0, type: timeout ? 'timeout' : 'network', phase:'headers', message: null, retryAfterS: null, billed: timeout, timeout };   // a request that timed out was sent: it may be billed
       if (timeout) break;
       if (n < C.retries) await sleep(Math.min(RETRY_WAIT_MS * 2 ** n, Math.max(0, left() - 500)));
       continue;
     }
     if (r && r.ok && sink) return { ...(await readStream(r, sink, t0)), attempts, requestId: header(r, 'request-id') || header(r, 'x-request-id') };
-    if (r && r.ok) { try { return { ok: true, j: await r.json(), attempts, requestId: header(r, 'request-id') || header(r, 'x-request-id') }; } catch (e) { return { ok: false, status: r.status || 200, type: 'unreadable', message: null, retryAfterS: null, billed: true, timeout: false, attempts }; } }
+    if (r && r.ok) { try { return { ok: true, j: await r.json(), attempts, requestId: header(r, 'request-id') || header(r, 'x-request-id') }; } catch (e) { const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError'; return { ok: false, status: r.status || 200, type: timeout ? 'timeout' : 'unreadable', phase:'body', message: null, retryAfterS: null, billed: true, timeout, attempts }; } }
     let j = null; try { j = r && typeof r.json === 'function' ? await r.json() : null; } catch (e) { j = null; }
     const err = errorOf(j), status = (r && r.status) || 0, ra = parseFloat(header(r, 'retry-after'));
     last = { ok: false, status, type: err.type, message: err.message, retryAfterS: Number.isFinite(ra) && ra >= 0 ? ra : null, billed: false, timeout: false, requestId: header(r, 'request-id') || header(r, 'x-request-id') || (j && typeof j.request_id === 'string' ? j.request_id : null) };
@@ -348,7 +348,7 @@ async function run(C, q, d, sink, t00) {
   }
   if (!out0.ok) {
     const more = { ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) };
-    const base = { available: true, status: out0.status, ...(out0.type ? { errorType: clean(out0.type) } : {}), ...(out0.message ? { detail: clean(out0.message) } : {}), ...(out0.retryAfterS != null ? { retryAfterS: out0.retryAfterS } : {}), ...(out0.requestId ? { requestId: clean(out0.requestId) } : {}), attempts: out0.attempts, provider };   // requestId: the provider's own id of the failed request, for its support
+    const base = { available: true, status: out0.status, ...(out0.phase ? { transportPhase:out0.phase } : {}), ...(out0.type ? { errorType: clean(out0.type) } : {}), ...(out0.message ? { detail: clean(out0.message) } : {}), ...(out0.retryAfterS != null ? { retryAfterS: out0.retryAfterS } : {}), ...(out0.requestId ? { requestId: clean(out0.requestId) } : {}), attempts: out0.attempts, provider };   // requestId: the provider's own id of the failed request, for its support
     if (out0.billed) {   // sent, and its cost is not known: the estimate stays in the ledger rather than under-counting
       await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { errors: 1, unconfirmed: 1, ...more }));
       return { ...base, error: out0.timeout ? 'the language-model call timed out' : 'the language model returned an answer that could not be read', costUsd: est, costEstimated: true, ...msOf(null) };
