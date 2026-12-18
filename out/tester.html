@@ -950,6 +950,12 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <div class="grid" id="athosGrid" role="tabpanel" aria-labelledby="tab-test">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Experiment settings</h2>
+        <section id="chartContext" class="note-bar" aria-label="Chart setup from Charts Pro" hidden>
+          <div><b>From Charts Pro</b><p id="chartContextText" role="status"></p></div>
+          <button type="button" class="btn small" id="chartContextApply">Use in setup</button>
+          <button type="button" class="btn small" id="chartContextClose">Dismiss</button>
+        </section>
+        <p id="chartContextResult" class="meta" role="status"></p>
         <details class="inspector-section" data-section="data" open><summary>Market &amp; dataset</summary><fieldset class="setup-group" aria-label="Market &amp; dataset">
         <div class="row2">
           <label class="fl"><span>Market</span><select id="mkt"></select></label>
@@ -1321,6 +1327,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-replay-export.js?v=d7ef8ee28d"></script>
 <link rel="stylesheet" href="/assets/astraea-private-review.css?v=63b3cdf024">
 <script src="/assets/astraea-private-review.js?v=10ef217bca"></script>
+<script src="/assets/astraea-chart-context.js?v=1e65e8eebc"></script>
 <script src="/assets/astraea-review-evidence.js?v=4bc3f2c664"></script>
 <script src="/assets/astraea-portfolio.js?v=4cdba49a9a"></script>
 <script src="/assets/astraea-baseline.js?v=712e8220c7"></script>
@@ -3767,6 +3774,32 @@ async function auditSignals(run,bars,options={}){
     }});
     render();
   }
+  function incomingChartContext() {
+    var hash=location.hash;
+    if(new URLSearchParams(location.search).has('replay')||!hash.startsWith('#chart-context='))return;
+    // Remove the public handoff from this history entry once observed. Reload
+    // and Back must never replay a previously accepted or dismissed change.
+    try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
+    var context=window.AstraeaChartContext?.read(hash);
+    var market=$('#mkt'),frame=$('#tf'),section=$('#chartContext'),desc=$('#chartContextText'),message=$('#chartContextResult');
+    if(!context){section.hidden=true;return;}
+    var mk=Array.from(market.options).find(function(o){return o.value===context.market;});
+    var tf=Array.from(frame.options).find(function(o){return o.value===context.frame;});
+    if(!mk||!tf)return;
+    var apply=$('#chartContextApply');section.hidden=false;
+    desc.textContent=mk.textContent+' · '+tf.textContent+'. Only market and timeframe will change. No test will run.';
+    $('#chartContextClose').onclick=function(){section.hidden=true;message.textContent='Chart context dismissed. Your setup did not change.';market.focus();};
+    apply.onclick=function(){
+      if($('#executionEngine').value==='native'&&$('#rule').value==='sequence'&&context.frame!=='1m'){
+        desc.textContent='This strategy requires a 1-minute chart. Change the rule or dismiss this handoff. No settings have changed.';
+        return;
+      }
+      market.value=context.market;frame.value=context.frame;
+      market.dispatchEvent(new Event('change',{bubbles:true}));frame.dispatchEvent(new Event('change',{bubbles:true}));
+      updateContext();updateStale();
+      section.hidden=true;message.textContent='Applied '+mk.textContent+' · '+tf.textContent+' to the current setup. Start the backtest when ready.';market.focus();
+    };
+  }
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
@@ -3951,7 +3984,7 @@ async function auditSignals(run,bars,options={}){
   function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));syncWorkflow();if(researchBaseline)researchBaseline.refresh();syncAiRunReview();}
   new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
-    ME = me; window.AstraeaPrivateReview?.showIncoming(me); if (!gate(me)) return; if(researchBaseline)researchBaseline.refresh(); syncAiRunReview(); restoreComparisons(); refreshAIUsage();
+    ME = me; window.AstraeaPrivateReview?.showIncoming(me); if (!gate(me)) return; incomingChartContext(); window.addEventListener('hashchange',incomingChartContext); if(researchBaseline)researchBaseline.refresh(); syncAiRunReview(); restoreComparisons(); refreshAIUsage();
     if(['macro','owner','fred'].includes(me.account.u))mountHyperion().catch(function(e){console.warn('Hyperion unavailable');});
     return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { window.AstraeaPrivateReview?.showIncoming(null); $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
