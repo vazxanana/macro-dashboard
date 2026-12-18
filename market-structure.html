@@ -45,7 +45,22 @@
     setTimeout(function () { if (R.dataset.vt === 'swap') delete R.dataset.vt; }, 1500); }
 } catch (e) {}
   window.MS_SWAP_IN = ok;
-  try { addEventListener('pagereveal', function (e) { if (e.viewTransition && !ok) e.viewTransition.skipTransition(); }); } catch (e) {}
+  // The browser rejects ready when a cross-document animation is skipped or
+  // the next page has not opted in. That must never interrupt normal navigation.
+  function watchTransition(t) {
+    if (t && t.ready) t.ready.catch(function () {});
+    return t;
+  }
+  addEventListener('pageswap', function (e) {
+    var t = watchTransition(e.viewTransition), next = e.activation && e.activation.entry && e.activation.entry.url;
+    if (!t || !next) return;
+    var target = new URL(next, location.href);
+    if (target.origin === location.origin && target.pathname === '/tester' && target.searchParams.has('replay')) t.skipTransition();
+  });
+  addEventListener('pagereveal', function (e) {
+    var t = watchTransition(e.viewTransition);
+    if (t && !ok) t.skipTransition();
+  });
 })();
 </script>
 <script src="/assets/ms-dialog.js"></script>
