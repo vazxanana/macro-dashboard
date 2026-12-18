@@ -1,5 +1,5 @@
 {
- "at": "2026-12-18T07:42:01.319Z",
+ "at": "2026-12-18T07:44:19.755Z",
  "accounts": [
   {
    "account": {
@@ -10,9 +10,9 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 48.86,
-   "floating": -41.36,
-   "equity": 7.5,
+   "balance": 37.86,
+   "floating": -31.58,
+   "equity": 6.28,
    "open": [
     {
      "id": "55343611",
@@ -26,29 +26,43 @@
      "openedAt": "2026-12-18T03:25:41.085Z",
      "swap": 0,
      "commission": -0.08,
-     "pnl": -20.36,
-     "pnlGross": -20.28,
+     "pnl": -20.84,
+     "pnlGross": -20.76,
      "label": null
     },
     {
      "id": "55343636",
      "symbol": "XAUUSD",
      "side": "buy",
-     "lots": 0.02,
-     "units": 2,
+     "lots": 0.01,
+     "units": 1,
      "entry": 3678.46,
      "sl": null,
      "tp": null,
      "openedAt": "2026-12-18T03:25:48.052Z",
      "swap": 0,
-     "commission": -0.08,
-     "pnl": -21,
-     "pnlGross": -20.92,
+     "commission": -0.04,
+     "pnl": -10.74,
+     "pnlGross": -10.7,
      "label": null
     }
    ],
    "orders": [],
    "history": [
+    {
+     "id": "30756681",
+     "positionId": "55343636",
+     "symbol": "XAUUSD",
+     "side": "buy",
+     "lots": 0.01,
+     "entry": 3678.46,
+     "exit": 3667.54,
+     "closedAt": "2026-12-18T07:42:58.231Z",
+     "gross": -10.92,
+     "swap": 0,
+     "commission": -0.08,
+     "net": -11
+    },
     {
      "id": "30756607",
      "positionId": "55343611",
@@ -1815,7 +1829,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:41:51.637Z",
+   "at": "2026-12-18T07:44:09.707Z",
    "books": [
     "council",
     "replica",
@@ -6735,7 +6749,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:41:51.637Z",
+   "at": "2026-12-18T07:44:09.707Z",
    "books": [
     "ict"
    ],
@@ -12430,7 +12444,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:41:51.637Z",
+   "at": "2026-12-18T07:44:09.707Z",
    "books": [
     "shadow",
     "lit"
@@ -14052,7 +14066,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:41:51.637Z",
+   "at": "2026-12-18T07:44:09.707Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
