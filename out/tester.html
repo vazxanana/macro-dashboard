@@ -875,7 +875,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<script src="/assets/companion-library.js?v=27d682be6b" defer></script>
+<script src="/assets/companion-library.js?v=16b55ac5df" defer></script>
 <script src="/assets/global-companion.js?v=41fb38af30" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
@@ -3216,7 +3216,12 @@ async function auditSignals(run,bars,options={}){
     if(atassa&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);
     var moods=window.AureumCompanionAvatar?.attach(root,pet,panel);
     var dialogHistory=[],vault=null,dialogKey='aureum-companion-dialog-v1:'+ME.account.u;
-    function message(role,body,remember=true){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
+    var transcriptScrollQueued=false;
+    function scrollTranscript(){
+      if(transcriptScrollQueued)return;transcriptScrollQueued=true;
+      requestAnimationFrame(()=>{transcriptScrollQueued=false;transcript.scrollTop=transcript.scrollHeight;});
+    }
+    function message(role,body,remember=true,transient=false){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;if(transient)el.dataset.transient='true';label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();scrollTranscript();}
     try{var stored=JSON.parse(sessionStorage.getItem(dialogKey)||'[]');if(Array.isArray(stored)){dialogHistory=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));dialogHistory.forEach(x=>message(x.role,x.text,false));}}catch(e){}
     function dropReviewedRun(){reviewedRun=null;runReviewedButton.hidden=true;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
@@ -3442,7 +3447,7 @@ async function auditSignals(run,bars,options={}){
       if(pineReview?.command(request)){
         // This local tool needs no chat session or server roundtrip. Neither the
         // request nor its findings should enter saved chat or the model context.
-        message('user',request,false);$('#hyperionPrompt').value='';
+        message('user',request,false,true);$('#hyperionPrompt').value='';
         dropReviewedRun();
         var source=pineText.value,scan=pineReview.review(source);
         if(pineReview.canReview(source)){
@@ -3450,7 +3455,7 @@ async function auditSignals(run,bars,options={}){
           runReviewedButton.hidden=false;
           if(openedPineVersion)scan='Opened saved revision: '+openedPineVersion.name+' v'+openedPineVersion.revision+'.\n'+scan;
         }
-        moods?.outcome('success');message('assistant',scan,false);status.textContent='Ready';return;
+        moods?.outcome('success');message('assistant',scan,false,true);status.textContent='Ready';return;
       }
       const report=window.AstraeaRunReport?.command(request);
       const isStatus=/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request);
@@ -3463,8 +3468,8 @@ async function auditSignals(run,bars,options={}){
         });
       if(local){
         // Read-only workspace replies are transient and independent of private chat storage.
-        message('user',request,false);$('#hyperionPrompt').value='';
-        moods?.outcome('success');message('assistant',local,false);status.textContent='Ready';return;
+        message('user',request,false,true);$('#hyperionPrompt').value='';
+        moods?.outcome('success');message('assistant',local,false,true);status.textContent='Ready';return;
       }
       busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
       var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
@@ -3561,7 +3566,18 @@ async function auditSignals(run,bars,options={}){
       }catch(e){status.textContent=e.message||'Request failed.';lastTask={message:'Request failed: '+status.textContent};message('error',status.textContent);}finally{working(false);}
     };
     undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';moods?.outcome('success');}catch(e){status.textContent=e.message;moods?.outcome('error');}finally{working(false);}};
-    vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:ME.account.u,isBusy:()=>busy,onLoad:rows=>{dropReviewedRun();dialogHistory=[];transcript.replaceChildren();lastTask=null;$('#hyperionNotes').replaceChildren();for(const row of rows){message(row.role,row.text,false);dialogHistory.push({role:row.role,text:row.text.slice(0,600)});}dialogHistory=dialogHistory.slice(-8);}});
+    vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:ME.account.u,isBusy:()=>busy,onLoad:(rows,{restoring=false}={})=>{
+      // A late initial vault response must not erase the local work just done in this tab.
+      // An explicit switch/new chat still clears the transcript and pending reviewed run.
+      const transient=restoring?Array.from(transcript.querySelectorAll('[data-transient=true]')):[];
+      if(!restoring){dropReviewedRun();lastTask=null;$('#hyperionNotes').replaceChildren();}
+      transcript.replaceChildren();dialogHistory=[];
+      for(const row of rows){message(row.role,row.text,false);dialogHistory.push({role:row.role,text:row.text.slice(0,600)});}
+      dialogHistory=dialogHistory.slice(-8);
+      transcript.append(...transient);
+      while(transcript.children.length>40)transcript.firstChild.remove();
+      scrollTranscript();
+    }});
     render();
   }
   function gate(me) {
