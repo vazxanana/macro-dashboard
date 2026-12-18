@@ -4,7 +4,7 @@
  "minRisk": 1.1,
  "be": null,
  "fresh": 12,
- "newsGuard": true,
+ "newsGuard": false,
  "maxUsd": 2,
  "paused": {},
  "pausedMarkets": {},
@@ -818,6 +818,12 @@
    "by": "coach-backtest",
    "change": "intraday: \"only a continuation BO as the confirming break\" dropped (backtest)",
    "why": "+0.06R each over 100, the excluded side +0.09R over 144: the filter no longer helps."
+  },
+  {
+   "at": "2026-12-18T00:02:53.000Z",
+   "by": "coach-stats",
+   "change": "News guard off for a re-test",
+   "why": "21 days old: re-testing without it."
   }
  ],
  "btAt": "2026-12-17T11:08:12.437Z",
@@ -1113,7 +1119,6 @@
  "gotobi": {
   "risk": 0.01
  },
- "newsSince": "2026-11-27T00:00:28.000Z",
  "live": {
   "on": true,
   "account": "*7653",
