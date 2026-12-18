@@ -239,21 +239,21 @@
   },
   "day": {
    "date": "2026-12-18",
-   "startBalance": 69.62,
+   "startBalance": 59.21,
    "reset": "2026-12-18T07:04:47.000Z",
-   "lastBalance": 69.62,
+   "lastBalance": 59.21,
    "ids": [
     "55343611",
     "55343636"
    ],
    "oids": [],
    "sent": false,
-   "cash": -19.96
+   "cash": -30.37
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 69.62 · 0 open",
-  "balance": 69.62,
-  "lastRun": "2026-12-18T07:23:49.000Z",
+  "status": "ok · demo Fusion Markets · balance 59.21 · 0 open",
+  "balance": 59.21,
+  "lastRun": "2026-12-18T07:25:54.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
   "wait": {
    "usdcad-scalp-1793689919": {
@@ -277,11 +277,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T11:16:47.000Z",
-   "msg": "not mirrored yet audusd-intraday-1793949765: AUDUSD market closed (paused until 11:26 UTC) (will retry)",
-   "trade": "audusd-intraday-1793949765"
-  },
   {
    "at": "2026-11-08T11:16:47.000Z",
    "msg": "not mirrored yet usdchf-scalp-1793955902: USDCHF market closed (paused until 11:26 UTC) (will retry)",
@@ -1696,6 +1691,10 @@
   {
    "at": "2026-12-18T07:21:25.000Z",
    "msg": "balance moved -19.96 with no position closed: read as a withdrawal, the day start moves with it"
+  },
+  {
+   "at": "2026-12-18T07:25:54.000Z",
+   "msg": "balance moved -10.41 with no position closed: read as a withdrawal, the day start moves with it"
   }
  ],
  "limits": {
