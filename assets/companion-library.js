@@ -34,9 +34,12 @@ function mount({panel,api,name,account,onLoad,isBusy}){
   })();
   try{await loading;}finally{loading=null;}
  }
- async function create(){await ensure();await writing;const j=await api({action:'companionChatNew'});apply(j);setActive(j.chat);say('New conversation');}
- // First user message creates a session before planning; subsequent messages are serialized.
- async function begin(){if(busy)throw Error('Wait for the current library operation to finish');await ensure();if(!active)await create();}
+ async function create(initialMessage){await ensure();await writing;const j=await api(initialMessage?{action:'companionChatNew',initialMessage}:{action:'companionChatNew'});apply(j);
+  const saved=Boolean(initialMessage&&j.chat?.revision===1&&j.chat.messages?.length===1&&j.chat.messages[0].role==='user');
+  // The caller renders this first message once; keep the server revision for later appends.
+  setActive(saved?{...j.chat,messages:[]}:j.chat);say('New conversation');return saved;
+ }
+ async function begin(initialMessage){if(busy)throw Error('Wait for the current library operation to finish');await ensure();return active?false:create(initialMessage);}
  // Coalesce synchronous messages. Serialise batches with the revision from the previous write.
  let pending=null;
  function record(role,text){

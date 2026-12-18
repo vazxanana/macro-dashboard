@@ -24,8 +24,8 @@ async function start(){
  // Per-tab, account-scoped continuity. No code or account records are stored here.
  const key='aureum-companion-dialog-v1:'+who.u;
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true){const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;
- if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault)vault.record(role,text).catch(()=>{});else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
+ function message(role,value,remember=true,persist=true){const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;
+ if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false));
  function visibleText(selector){
   const n=document.querySelector(selector);
@@ -47,7 +47,7 @@ async function start(){
  for(const [label,cmd] of [['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  const clear=element('button','','New chat');clear.type='button';clear.onclick=()=>vault?vault.newChat():(history=[],log.replaceChildren(),lastTask='');shortcuts.append(clear);
  async function ask(q){
-  if(busy||!q.trim())return;q=q.trim();working(true);try{await vault?.begin();}catch(e){status.textContent=e.message;working(false);return;}const recent=history.slice(-6);message('user',q);input.value='';
+  if(busy||!q.trim())return;q=q.trim();working(true);let firstSaved=false;try{firstSaved=await vault?.begin(q);}catch(e){status.textContent=e.message;working(false);return;}const recent=history.slice(-6);message('user',q,true,!firstSaved);input.value='';
   if(/^(?:done|status|finished)[?!. ]*$/i.test(q)){message('assistant',lastTask||'No verified task has completed on this page.');await vault?.flush();working(false);return;}
   const current=context();
   const reply=window.AureumCompanionLibrary?.quickAnswer?.(q,current);

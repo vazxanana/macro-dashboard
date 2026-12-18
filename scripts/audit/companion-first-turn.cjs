@@ -1,0 +1,62 @@
+'use strict';
+// Standalone browser regression: fixture account, in-memory private store, and mocked planner.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {chromium} = require('playwright');
+const {service} = require('../../api/_companion-library');
+const path = require('node:path');
+
+(async()=>{
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+    ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE} : {});
+  try {
+    for (const [label, legacy, expected] of [['atomic first message',false,2], ['older-server fallback',true,3]]) {
+      const ctx = await browser.newContext(), page = await ctx.newPage(), requests = [], writes = [], errors = [];
+      const store = {
+        values:new Map(),
+        async get(p) {return this.values.has(p)?structuredClone(this.values.get(p)):null;},
+        async put(p,value,prior) {assert.equal(this.values.get(p)?.etag,prior?.etag);writes.push(p);this.values.set(p,{etag:'"'+writes.length+'"',value:structuredClone(value)});},
+      };
+      page.on('pageerror', e=>errors.push(e.message));
+      await page.route('https://pet-fixture.invalid/**', async route=>{
+        const url=new URL(route.request().url());
+        if (url.pathname==='/pro') return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Companion test</title><body></body>'});
+        if (url.pathname!=='/api/tester') return route.abort();
+        const b=route.request().postDataJSON();requests.push(b);
+        if (b.action==='hyperionPlan') {
+          await new Promise(resolve=>setTimeout(resolve,80));
+          return route.fulfill({json:{reply:'I found the historical run.',actions:[]}});
+        }
+        const request = {...b};
+        if (legacy && request.action==='companionChatNew') delete request.initialMessage;
+        try {return route.fulfill({json:await service({u:'macro'},request,{}, {companionStore:store})});}
+        catch(e) {return route.fulfill({status:e.status||500,json:{error:e.message}});}
+      });
+      await page.goto('https://pet-fixture.invalid/pro');
+      await page.evaluate(()=>{
+        window.MX_ME=Promise.resolve({u:'macro'});
+        window.AureumCompanionAvatar={make:()=>'',attach:()=>({start(){},finish(){},outcome(){}})};
+        window.AureumPageCompanion={context:()=>({market:'XAU/USD',frame:'15m'})};
+      });
+      for(const asset of ['companion-library','global-companion']) {
+        await page.addScriptTag({content:fs.readFileSync(path.resolve(__dirname,'../../assets',asset+'.js'),'utf8')});
+      }
+      await page.getByRole('button',{name:'Open Hyperion assistant'}).click();
+      const input=page.getByRole('textbox',{name:'Ask Hyperion'});
+      await input.fill('Compare the last research output with my scenario');
+      await input.press('Enter');
+      await page.getByText('I found the historical run.').waitFor();
+      await page.waitForFunction(()=>document.querySelector('.ac-vault-title')?.textContent?.startsWith('Compare'));
+      for(let i=0;i<60&&store.values.get('companion/macro/index.json')?.value?.chats[0]?.messages.length!==2;i++) await new Promise(r=>setTimeout(r,20));
+      const data=store.values.get('companion/macro/index.json').value.chats[0];
+      assert.deepEqual(data.messages.map(x=>x.role),['user','assistant']);
+      assert.equal(await page.locator('.ac-message[data-role="user"]').count(),1);
+      assert.equal(writes.length,expected);
+      assert.equal(requests.filter(b=>b.action==='hyperionPlan').length,1);
+      assert.equal(JSON.parse(requests.find(b=>b.action==='hyperionPlan').context).recent.length,0);
+      assert.deepEqual(errors,[]);
+      console.log(label, writes.length,requests.map(b=>b.action).join(' → '));
+      await ctx.close();
+    }
+  } finally {await browser.close();}
+})().catch(err=>{console.error(err);process.exit(1);});
