@@ -738,7 +738,7 @@
     @media (prefers-reduced-motion: reduce) { html[data-phone="simple"] .ps-fold > i { transition: none; } }
   }
 </style>
-<script src="/assets/mx-nav.js?v=3657002144" defer></script>
+<script src="/assets/mx-nav.js?v=54bc541544" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   // the tester is for the owner and the "macro" account only (api/tester.js ALLOWED); mx-nav.js sets window.MX_ME
@@ -1031,8 +1031,22 @@ html:root:root:root body #app .tb .dd { align-self: center; align-items: center;
 html:root:root:root body #app .ib :is(.ic-play, .ic-pause) { line-height: 0; }
 html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root body #app .ib.playing .ic-pause { display: grid; place-items: center; }
 </style>
-<link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
-<!-- app tags: scripts/pwa.mjs -->
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=5401b965d3">
+<style>
+/* ChronosTrade entry: give one preset the first-action slot and leave the custom setup intact. */
+#app #sess #quick .replay-preset {display:flex;flex:1 0 100%;min-width:0;box-sizing:border-box;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--neutral-ring,#586479);border-radius:11px}
+#app #sess #quick .replay-preset > div {display:grid;min-width:0;gap:3px}
+#app #sess #quick .replay-preset > div span {font-size:12px;color:var(--ink-dim)}
+#app #sess #quick .replay-gold {display:grid;justify-items:start;gap:2px;min-height:44px;text-align:left;white-space:normal;padding:7px 12px}
+#app #sess #quick .replay-gold small {font-size:11px;font-weight:500;line-height:1.2}
+#app #sess #strip-k {display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:9px}
+#app #sess .replay-state {font-weight:650}
+@media (max-width:560px) {
+  #app #sess #quick .replay-preset {align-items:stretch;flex-direction:column;gap:9px}
+  #app #sess #quick .replay-gold {width:100%}
+  html[data-phone="simple"] #app.ct-data #sess.folded #strip-k {display:flex}
+}
+</style>\n<!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
 <link rel="manifest" href="/app.webmanifest">
@@ -1074,11 +1088,11 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
 <main class="wrap" id="app" hidden>
   <h1 class="mx-vh">ChronosTrade: the replay lab</h1>
   <section class="card sess" id="sess">
-    <div class="sess-top"><div class="sess-sum" id="sess-sum"><b>New session</b><span class="hint">Replay real candles bar by bar: pick a market and a day, press Play, trade with a stop and read your result.</span></div><div class="sess-acts"><button type="button" class="btn sm bt-open" id="bt-open" title="Battle: replay the same chart live with up to 3 others and race on % profit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg>Battle</button><button class="btn sm" id="sess-toggle" aria-expanded="true">Hide</button></div></div>
+    <div class="sess-top"><div class="sess-sum" id="sess-sum"><b>Start a replay</b><span class="hint">Practice on historical candles without risking money. Load a preset or choose your own start date.</span></div><div class="sess-acts"><button type="button" class="btn sm bt-open" id="bt-open" title="Battle: replay the same chart live with up to 3 others and race on % profit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg>Battle</button><button class="btn sm" id="sess-toggle" aria-expanded="true">Hide</button></div></div>
     <div class="strip" id="strip" hidden><div class="prog" id="prog"><i></i></div><div class="strip-k" id="strip-k"></div></div>
     <ol class="fr" id="fr" hidden aria-label="Your first replay in three steps"><li data-fr="1"><b>Pick a market</b><span>a quick start, or a market and a day</span></li><li data-fr="2"><b>Press Play</b><span>the candles come in one by one</span></li><li data-fr="3"><b>Tap Buy or Sell</b><span>every trade gets a stop; the result shows when it closes</span></li></ol>
     <div id="sess-body">
-    <div class="quick" id="quick"><span class="hint">Quick start</span><button class="btn sm" data-q="xau,15m,30">Gold · 15m · last 30 days</button><button class="btn sm" data-q="nas100,5m,10">Nasdaq · 5m · last 10 days</button><button class="btn sm" data-q="eurusd,1h,60">EUR/USD · 1h · last 60 days</button><button class="btn sm" data-q="spx500,15m,30">S&amp;P 500 · 15m · last 30 days</button><button class="btn sm q-sur" id="q-surprise" type="button" title="A liquid market on a random recent weekday">Surprise me</button></div>
+    <div class="quick" id="quick"><div class="replay-preset"><div><b>Quick start</b><span>Open a chart with the dates already filled in.</span></div><button type="button" class="btn pri replay-gold" data-q="xau,15m,30"><strong>Load Gold replay</strong><small>15 min candles · last 30 days</small></button></div><button class="btn sm" data-q="nas100,5m,10">Nasdaq · 5m · last 10 days</button><button class="btn sm" data-q="eurusd,1h,60">EUR/USD · 1h · last 60 days</button><button class="btn sm" data-q="spx500,15m,30">S&amp;P 500 · 15m · last 30 days</button><button class="btn sm q-sur" id="q-surprise" type="button" title="A liquid market on a random recent weekday">Surprise me</button></div>
     <div class="setup">
       <label>Market<select id="sym"></select></label>
       <div class="tfpick"><label for="tf">Timeframe</label><select id="tf"><option value="15s">15 seconds</option><option value="30s">30 seconds</option><option value="1m">1 minute</option><option value="2m">2 minutes</option><option value="5m">5 minutes</option><option value="10m">10 minutes</option><option value="15m" selected>15 minutes</option><option value="30m">30 minutes</option><option value="1h">1 hour</option><option value="2h">2 hours</option><option value="4h">4 hours</option><option value="1d">1 day</option></select><div class="tfchips" id="tfchips" role="group" aria-label="Timeframe"></div><span class="hint tf-mid ps-x">During a session, change the timeframe from the chart's toolbar: the trades carry over.</span></div>
@@ -1086,7 +1100,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
       <label class="ps-x">Days to load<input type="number" id="days" value="20" min="1" max="120" style="width:90px"></label>
       <label class="ps-x">Session name<input id="sname" placeholder="e.g. Gold NY opens, Oct" style="width:200px"></label>
       <button class="btn pri" id="load">Load candles</button>
-      <button type="button" class="ps-only ps-sess-more" id="ps-sess-more" aria-expanded="false" data-more="More options">More options</button><span class="hint" id="loadmsg"></span>
+      <button type="button" class="ps-only ps-sess-more" id="ps-sess-more" aria-expanded="false" data-more="More options">More options</button><span class="hint" id="loadmsg" role="status" aria-live="polite"></span>
       <span class="sp" style="flex:1"></span>
       <label>Saved sessions<select id="sessions"></select></label><button class="btn" id="resume">Resume</button><button class="btn" id="newsess">New</button>
     </div>
@@ -1346,10 +1360,10 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
   let sessOpen = true; const sessShow = (open) => { sessOpen = open; $('sess-body').hidden = !open; $('sess').classList.toggle('folded', !open); $('sess-toggle').textContent = open ? 'Hide' : 'Change session'; $('sess-toggle').setAttribute('aria-expanded', String(open)); };
   $('sess-toggle').addEventListener('click', () => sessShow(!sessOpen));
   const setH = (el, h) => { if (typeof el === 'string') el = $(el); if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
-  function renderStrip() { const has = S.bars.length > 0; $('strip').hidden = !has; $('ch-empty').hidden = has; document.querySelector('.chartc').classList.toggle('nodata', !has); $('app').classList.toggle('ct-data', has); $('welcome').hidden = has || Object.keys(all()).length > 0; frSync(); if (!has) { setH('sess-sum', '<b>New session</b><span class="hint">Replay real candles bar by bar: pick a market and a day, press Play, trade with a stop and read your result.</span>'); return; }
+  function renderStrip() { const has = S.bars.length > 0; $('strip').hidden = !has; $('ch-empty').hidden = has; document.querySelector('.chartc').classList.toggle('nodata', !has); $('app').classList.toggle('ct-data', has); $('welcome').hidden = has || Object.keys(all()).length > 0; frSync(); if (!has) { setH('sess-sum', '<b>Start a replay</b><span class="hint">Practice on historical candles without risking money. Load a preset or choose your own start date.</span>'); return; }
     const m = MARKETS.find((x) => x[0] === S.sym), a = S.acct, p0 = px(), eq = p0 != null ? BT.equity(a, p0) : a.balance, net = eq - a.start, st0 = S.startAt || S.from, pct = S.sw && S.to > st0 ? Math.round(Math.min(1, Math.max(0, (mom() - st0) / (S.to - st0))) * 100) : Math.round(S.idx / S.bars.length * 100);   // after a timeframe switch the share is by time (each timeframe has its own bar count)
     setH('sess-sum', `<b>${esc(sName())}</b><span class="hint">${esc(m ? m[1] : S.sym)} · ${S.tf} · ${day(S.bars[0].time)} → ${day(S.bars[S.bars.length - 1].time)}</span>`);
-    const pw = pct + '%', pg = $('prog').firstElementChild; if (pg.style.width !== pw) pg.style.width = pw; setH('strip-k', `<span><b>${pct}%</b> replayed</span>`); void eq; void net; }   /* graphite pass (17 Nov 2026): equity, trades, the time and the challenge are on the same screen already (Account card, toolbar, challenge card): kept once */
+    const pw = pct + '%', pg = $('prog').firstElementChild; if (pg.style.width !== pw) pg.style.width = pw; setH('strip-k', `<span class="replay-state">${!S.part && S.idx >= S.bars.length ? 'Replay complete' : 'Replay loaded'}</span><span class="replay-share"><b>${pct}%</b> replayed</span>`); void eq; void net; }   /* graphite pass (17 Nov 2026): equity, trades, the time and the challenge are on the same screen already (Account card, toolbar, challenge card): kept once */
   // quick starts: a market, a timeframe and how far back; the start is placed that many days ago at 07:00 UTC
   document.querySelectorAll('#quick [data-q]').forEach((b) => b.addEventListener('click', () => { const [sym, tf, back] = b.dataset.q.split(','); $('sym').value = sym; $('tf').value = tf; const d = new Date(Date.now() - (+back) * 86400e3); d.setUTCHours(7, 0, 0, 0); $('start').value = d.toISOString().slice(0, 16); $('days').value = String(Math.min(120, +back + 1)); $('sname').value = ''; $('load').click(); }));
   // sparkline of the equity so far (closed trades)

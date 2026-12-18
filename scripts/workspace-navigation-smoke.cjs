@@ -65,9 +65,16 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
    assert.equal(await page.locator('header.top .mx-context-child:visible,.mx-context-nav:visible').count(),0);
    if(path==='/markets'||path==='/macro-desk'){
     const nav=page.locator('header.top .hdr-sw');
+    const sections=page.getByRole('button',{name:'Sections',exact:true});
+    await sections.waitFor();
+    assert.equal(await sections.getAttribute('aria-expanded'),'false');
+    assert.equal(await nav.isVisible(),false);
+    await sections.click();
     await nav.waitFor();
-    assert.ok(await nav.evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1));
+    assert.ok(await nav.evaluate(n=>{const box=n.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth+1;}));
     assert.ok(await nav.locator('a[href="/macro-desk"]').isVisible());
+    await page.keyboard.press('Escape');
+    await nav.waitFor({state:'hidden'});
    }
   }
   // Review the actual avatars on the same plain background at high resolution.
@@ -93,6 +100,9 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
   }
   member={role:'viewer',u:'viewer',perms:{macro:false}};
   await visit('/markets');await page.waitForFunction(()=>document.documentElement.dataset.signed==='in');
+  const viewerSections=page.getByRole('button',{name:'Sections',exact:true});
+  await viewerSections.click();
+  await page.locator('header.top .hdr-sw').waitFor();
   assert.equal(await page.locator('#mx-markets-context:visible,#aureumCompanion,header.top a[href="/macro-desk"]:visible').count(),0);
   console.log('Built routes, permissions, keyboard, transient local reply and persisted planner reply passed');
  }finally{await browser.close();}
