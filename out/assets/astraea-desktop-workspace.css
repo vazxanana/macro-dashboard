@@ -1,0 +1,63 @@
+/* Desktop Astraea: keep workflow, canvas and editable assumptions visually separate.
+   Smaller screens retain the current single-section flow. */
+.desk-only{display:none!important}
+@media(max-width:960px){.desktop-pine-results{display:none!important}}
+@media(min-width:961px){
+  html:root body[data-astraea-native] #app[data-view=test] .workspace-context{padding-block:7px!important}
+  html:root body.lab #app[data-view=test] :is(#runStudio,#terminalRun){display:none}
+  html:root body.lab #app[data-view=test] :is(.lead,#asof,#kpis,#runs){display:none}
+  html:root body.lab #app[data-view=test][data-desk-run=complete]:has(#athosGrid[data-desk-mode=results]) #kpis{display:grid}
+  html:root body.lab #app[data-view=test]:has(#athosGrid[data-desk-mode=diagnostics]) #runs.has{display:flex}
+  html:root body.lab #app[data-view=test][data-desk-run=complete] #desktopDiagnostics #asof{display:block;margin:10px 0 0;color:var(--au-ink-2)}
+  html:root body.lab #app[data-view=test][data-desk-run=complete] #athosGrid:is([data-desk-mode=results],[data-desk-mode=trades]) #desktopResultHeadline{display:flex!important;gap:12px;align-items:baseline;flex-wrap:wrap;padding:6px 0 0}
+  html:root body.lab #app #desktopResultHeadline :is(.desk-kicker,.meta){margin:0}
+  html:root body.lab #app[data-view=test]:not([data-desk-run=complete]) #whatif{display:none}
+  html:root body.lab #app[data-view=test] #athosGrid:not([data-desk-mode=chart]) :is(#studio,#whatif){display:none}
+  html:root body.lab #app[data-view=test] #athosGrid:is([data-desk-mode=chart],[data-desk-mode=diagnostics]) #out{display:none}
+  html:root body.lab #app[data-view=test] :is(#researchBaseline,#aiRunReview){display:none}
+  html:root body.lab #app[data-view=test] #athosGrid[data-desk-mode=diagnostics] :is(#researchBaseline,#aiRunReview){display:block;margin:0}
+  html:root body.lab #app[data-view=test] #athosGrid[data-desk-mode=diagnostics] #desktopDiagnostics{display:block!important}
+  html:root body.lab #app[data-view=test]:not([data-desk-run=complete]) #athosGrid[data-desk-mode=trades] #desktopTradesEmpty{display:block!important}
+  html:root body.lab #app[data-view=test]:not([data-desk-run=complete]) #athosGrid[data-desk-mode=trades] #out{display:none}
+  html:root body.lab #app[data-view=test] #athosGrid:not([data-desk-mode=trades]) #trades{display:none}
+  html:root body.lab #app[data-view=test] #athosGrid[data-desk-mode=trades] #out>h2.ch{display:none}
+  html:root body.lab #app[data-view=test] #athosGrid[data-desk-mode=trades] #trades{margin-top:0!important}
+  html:root body.lab #app #trades .trade-field-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,182px),1fr))}
+  html:root body.lab #app[data-view=test] #athosGrid[data-desk-mode=trades] #out>.rj{display:none}
+  html:root body.lab #app #out .rj{top:62px}
+  html:root body.lab #app[data-view=test] #athosGrid .run-workflow:not([hidden]){
+    position:sticky;top:7px;z-index:5;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;
+    padding:7px 9px;margin:0;gap:6px;border:1px solid var(--au-line-strong);border-radius:8px;
+    background:var(--au-surface);box-shadow:0 6px 15px #0005;
+  }
+  html:root body[data-astraea-native] #app #athosGrid #sub-test:not([hidden]){
+    display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:0;border:0!important;background:none;color:var(--au-ink);
+  }
+  html:root body.lab #app #athosGrid #sub-test .desk-only{display:inline-flex!important;align-items:center}
+  html:root body.lab #app #athosGrid #sub-test [data-sub="setup"]{display:none}
+  html:root body.lab #app #athosGrid #sub-test [data-sub="chart"]{margin-inline-start:0}
+  html:root body.lab #app #athosGrid #sub-test #workflowRun{margin-inline-start:4px;min-height:40px}
+  html:root body.lab #app[data-view=test] #athosGrid #setup{
+    position:sticky;top:7px;overflow:auto;max-height:calc(100dvh - 54px);scrollbar-width:thin;
+    padding:16px;background:var(--au-surface)!important;
+  }
+  html:root body.lab #app #setup .desk-kicker{display:block!important}
+  html:root body.lab #app .desk-kicker{margin:0 0 6px;color:var(--au-ink-2);font:650 10px/1.35 var(--lab-mono);letter-spacing:.11em;text-transform:uppercase}
+  html:root body.lab #app #setup>.ch{margin:0;padding:0 0 12px;border:0;font:650 17px/1.25 var(--sans)}
+  html:root body.lab #app #setup>.ch .chip{display:none}
+  html:root body.lab #app #setup .run-main{position:static;padding:0 0 10px;margin:0;border:0}
+  html:root body.lab #app #setup .run-main #run{color:var(--au-ink)!important;background:var(--au-surface-2)!important;border:1px solid var(--au-line-strong)}
+  html:root body.lab #app #setup .run-main p{margin:4px 0 0}
+  html:root body.lab #app #desktopDiagnostics h2,html:root body.lab #app #desktopTradesEmpty h2{margin:0 0 5px;font:650 19px/1.35 var(--sans)}
+  html:root body.lab #app #desktopDiagnostics .studio-evidence{display:grid;gap:8px;padding:14px 0 0;margin-top:12px;border:0;border-top:1px solid var(--au-line)}
+  html:root body.lab #app #desktopDiagnostics :is(.studio-window,.studio-section-label,.studio-check){margin:0;color:var(--au-ink-2);font-size:12px}
+  html:root body.lab #app #desktopDiagnostics .studio-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  html:root body.lab #app #desktopDiagnostics .studio-state{font-size:12px;color:var(--au-ink)}
+  html:root body.lab #app #desktopDiagnostics .studio-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:0}
+  html:root body.lab #app #desktopDiagnostics .studio-metrics div{padding:10px;border:1px solid var(--au-line);border-radius:7px;background:var(--au-surface-2);font:500 12px var(--sans)}
+  html:root body.lab #app #desktopDiagnostics .studio-metrics dd{margin:3px 0 0;font:650 18px var(--lab-mono)}
+  html:root body.lab #app #desktopDiagnostics .studio-review{display:flex;flex-wrap:wrap;gap:6px}
+  html:root body.lab #app #desktopDiagnostics .studio-review button{color:var(--au-ink);background:var(--au-surface-2);border-color:var(--au-line-strong)}
+  html:root body.lab #app:not([data-desk-run=complete]) #desktopDiagnostics :is(.studio-metrics,.studio-review){display:none}
+  html:root body.lab #app :is(#trades,#runEvidence,#researchBaseline,#out){scroll-margin-top:70px}
+}

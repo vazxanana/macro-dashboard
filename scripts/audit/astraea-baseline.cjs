@@ -32,7 +32,7 @@ const html=fs.readFileSync('out/tester.html','utf8');
     if(/^\/assets\/[\w.-]+$/.test(path)&&fs.existsSync('out'+path))return r.fulfill({path:'out'+path});
     return r.fulfill({status:204});
    });
-   const q=s=>page.locator(s), workflow=q('.run-workflow'),results=workflow.getByRole('button',{name:'Results',exact:true}),
+   const q=s=>page.locator(s), workflow=q('.run-workflow'),results=workflow.getByRole('button',{name:width>960?'Diagnostics':'Results',exact:true}),
      panel=q('#researchBaseline'),note=q('#baselineNote'),save=q('#baselineSave');
    const url='https://test-baseline.fixture.invalid/tester';
    await page.goto(url);await results.click();await panel.waitFor();
