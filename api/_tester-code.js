@@ -2,7 +2,7 @@
 const R=require('./_tester-reply.js');
 const LLM=require('./_academy-llm.js');
 const {testerStore}=require('./_tester-ledger.js');
-const {configurations}=require('./_tester-providers.js');
+const {configurations,publishedFree}=require('./_tester-providers.js');
 const operations=new Set(['generate','modify','debug','convert','review','verify']);
 const languages=new Set(['python','pine']);
 const kinds=new Set(['strategy','indicator']);
@@ -15,6 +15,12 @@ async function code(body,env,res,deps={}){
  const starter=operation==='generate'?require('./_astraea-generation').template(prompt,language,kind):null;
  if(starter)return res.status(200).json(starter);
  let routes=configurations(env);
+ if(body.freeOnly===true){
+  // A request can opt out of all paid models. The browser cannot provide
+  // a model, URL, price or credential, and operator routing/fences still apply.
+  routes=routes.filter(r=>{const id=r.ACADEMY_LLM_PROVIDER==='Requesty'?'requesty':r.ACADEMY_LLM_PROVIDER==='OpenRouter'?'openrouter':'';return publishedFree(id,r.ACADEMY_LLM_MODEL)&&Number(r.ACADEMY_LLM_USD_PER_MTOK_IN)===0&&Number(r.ACADEMY_LLM_USD_PER_MTOK_OUT)===0;});
+  if(!routes.length)return fail(503,'No configured published free AI model is available. No paid provider was contacted.');
+ }
  if(operation==='verify'){
   if(typeof body.generatedBy!=='string'||!routes.some(r=>r.ACADEMY_LLM_PROVIDER===body.generatedBy))return fail(400,'A configured original provider is required.');
   routes=routes.filter(r=>r.ACADEMY_LLM_PROVIDER!==body.generatedBy);

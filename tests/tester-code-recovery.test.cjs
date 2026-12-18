@@ -45,3 +45,15 @@ test('billed empty output never triggers another provider even on a zero-price c
  const {seen,deps}=setup([{body:{choices:[{message:{content:''},finish_reason:'stop'}],usage:{prompt_tokens:1,completion_tokens:1}}}]),r=record();
  await code(sample,env,r,deps);assert.equal(r.statusCode,503);assert.equal(seen.length,1);
 });
+test('free-only code generation cannot contact an incorrectly zero-priced or paid route',async()=>{
+ const {seen,deps,store}=setup([{status:429,body:{error:{message:'free quota'}}},{body:valid}]),r=record();
+ await code({...sample,freeOnly:true},{...env,TESTER_REQUESTY_MODEL:'google/gemma-4-31b-it',testeropenrouter:'fixture-o',TESTER_OPENROUTER_MODEL:'openrouter/free'},r,deps);
+ assert.equal(r.statusCode,200);assert.equal(r.body.provider,'OpenRouter');assert.equal(r.body.requiresReview,true);
+ assert.deepEqual(seen.map(x=>x.host),['router.requesty.ai','openrouter.ai']);
+ const ledger=await store.get('cost.json',{});assert.equal(ledger.total.usd,0);
+});
+test('free-only rejects missing published routes or nonzero operator prices without any request',async()=>{
+ for(const e of [env,{...env,TESTER_REQUESTY_MODEL:'google/gemma-4-31b-it',TESTER_REQUESTY_USD_PER_MTOK_OUT:'1'}]){
+  const {seen,deps}=setup([]),r=record();await code({...sample,freeOnly:true},e,r,deps);assert.equal(r.statusCode,503);assert.match(r.body.error,/No paid provider was contacted/);assert.equal(seen.length,0);
+ }
+});

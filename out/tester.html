@@ -1123,6 +1123,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <label class="fl">Existing source (for edit, debug, convert, review)<small class="meta">Paste full source without truncation. AI requests and server saves have separate size limits; use local editors for larger scripts.</small><textarea id="aiExisting" rows="5" spellcheck="false"></textarea></label>
             <button class="btn" type="button" id="aiReadPython">Copy Python editor</button><button class="btn" type="button" id="aiReadPine">Copy Pine editor</button> <button class="btn" type="button" id="aiSavePineSource">Save pasted Pine to library</button><p class="meta" id="aiSavePineStatus" role="status"></p>
             <label class="fl"><span><input type="checkbox" id="aiShare"> I agree to send the existing source to the configured AI provider.</span></label>
+            <label class="fl"><span><input type="checkbox" id="aiFreeOnly"> Use free models only for this code request (no paid fallback).</span></label>
             <div class="code-generation-actions"><button class="btn pri" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button></div>
             <p class="meta" role="status" id="aiCodeStatus"></p>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
@@ -3093,7 +3094,7 @@ async function auditSignals(run,bars,options={}){
     $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=$('#aiPineCheck').hidden=$('#aiPineRepair').hidden=true;aiPineFailure=null;$('#aiPineCheckStatus').textContent='';$('#aiPineCheck').disabled=$('#aiPineRepair').disabled=false;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=!aiReady;
   }
   $('#aiDiscard').onclick=clearAiCode;
-  ['aiOperation','aiTarget','aiInstructions','aiExisting','aiShare'].forEach(function(id){$('#'+id).addEventListener('input',clearAiCode);});
+  ['aiOperation','aiTarget','aiInstructions','aiExisting','aiShare','aiFreeOnly'].forEach(function(id){$('#'+id).addEventListener('input',clearAiCode);});
   $('#aiReadPython').onclick=function(){clearAiCode();$('#aiExisting').value=$('#pycode').value;$('#aiShare').checked=false;};
   $('#aiReadPine').onclick=function(){clearAiCode();$('#aiExisting').value=$('#pineSource').value;$('#aiShare').checked=false;};
   $('#aiSavePineSource').onclick=async function(){
@@ -3112,12 +3113,12 @@ async function auditSignals(run,bars,options={}){
     if(!prompt || (operation!=='generate'&&(!source.trim()||!share))){$('#aiCodeStatus').textContent='Enter instructions and, for existing source, confirm sharing.';return;}
     $('#aiGenerate').disabled=true;$('#aiCodeStatus').textContent='Requesting review-only code…';
     try{
-      var request={action:'aiCode',operation:operation,language:target[0],kind:target[1],prompt:prompt};
+      var request={action:'aiCode',operation:operation,language:target[0],kind:target[1],prompt:prompt,freeOnly:$('#aiFreeOnly').checked};
       if(operation!=='generate'){request.source=source;request.shareSource=true;}
       var reply=await api(request);if(epoch!==aiEpoch)return;
       if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
-      $('#aiCodeStatus').textContent=String(reply.explanation||'')+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
+      $('#aiCodeStatus').textContent=String(reply.explanation||'')+(reply.provider?' · Provider: '+reply.provider:reply.source==='local-template'?' · Local template':'')+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
       $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';if(reply.source==='local-template'&&reply.language==='pine')showPineCheck(reply);
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
@@ -3130,7 +3131,7 @@ async function auditSignals(run,bars,options={}){
     var d=aiProposal,epoch=aiEpoch;if(!d||!d.provider||!window.confirm('Send this draft to a different configured provider for independent review? This may use AI allowance.'))return;
     $('#aiVerify').disabled=true;$('#aiCodeStatus').textContent='Requesting independent review…';
     try{
-      var r=await api({action:'aiCode',operation:'verify',language:d.language,kind:d.kind,prompt:'Review the draft for correctness, future-data bias, safety and runtime compatibility. Return unchanged source.',source:d.code,shareSource:true,generatedBy:d.provider});
+      var r=await api({action:'aiCode',operation:'verify',language:d.language,kind:d.kind,prompt:'Review the draft for correctness, future-data bias, safety and runtime compatibility. Return unchanged source.',source:d.code,shareSource:true,generatedBy:d.provider,freeOnly:$('#aiFreeOnly').checked});
       if(epoch!==aiEpoch)return;
       if(r.independent!==true||r.code!==d.code||!r.provider||r.provider===d.provider)throw Error('Independent review could not be verified.');
       $('#aiCodeStatus').textContent='Review by '+r.provider+': '+r.explanation+' · AI review is not proof of safety.';
@@ -3170,7 +3171,7 @@ async function auditSignals(run,bars,options={}){
     if(!d||!error||d.language!=='pine'||d.operation==='review'||!window.confirm('Share this draft and synthetic error with the configured AI provider for one repair attempt? This uses AI allowance.'))return;
     $('#aiPineRepair').disabled=$('#aiPineCheck').disabled=$('#aiVerify').disabled=true;$('#aiPineCheckStatus').textContent='Requesting one repair…';
     try{
-      var r=await api({action:'aiCode',operation:'debug',language:'pine',kind:d.kind,prompt:'Repair this script for Athos Pine subset. Preserve its intended logic. Synthetic fixture error: '+error,source:d.code,shareSource:true});
+      var r=await api({action:'aiCode',operation:'debug',language:'pine',kind:d.kind,prompt:'Repair this script for Athos Pine subset. Preserve its intended logic. Synthetic fixture error: '+error,source:d.code,shareSource:true,freeOnly:$('#aiFreeOnly').checked});
       if(epoch!==aiEpoch||aiProposal!==d)return;
       if(r.requiresReview!==true||r.language!=='pine'||r.kind!==d.kind||r.operation!=='debug'||typeof r.code!=='string'||!r.code.trim()||r.code.length>1000000)throw Error('Invalid repair response.');
       aiProposal=r;$('#aiCodePreview').value=r.code;$('#aiCodeStatus').textContent=String(r.explanation||'')+' · Repaired draft requires review.';
