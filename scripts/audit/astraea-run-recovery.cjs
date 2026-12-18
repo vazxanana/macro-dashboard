@@ -53,6 +53,16 @@ const html=fs.readFileSync('out/tester.html','utf8');
   await page.evaluate(()=>{window.CPPY.run=async (_code,bars)=>bars.map((_,i)=>i===8?1:0);});
   await q('#pyTrust').check();await q('#run').click();await runReady();await q('#out .verdict').waitFor({state:'attached'});
   assert.equal(await q('#staleBar').isHidden(),true);
+  const pythonPrior=await q('#out .verdict').textContent();
+  await page.evaluate(()=>{window.CPPY.run=(_code,_bars,_mode,signal)=>new Promise((_,reject)=>{
+    window.syntheticPythonStarted=true;
+    signal.addEventListener('abort',()=>reject(Error('Fixture Python cancelled')),{once:true});
+  });});
+  await q('#run').click();await page.waitForFunction(()=>window.syntheticPythonStarted===true);
+  await q('#cancelPythonRun').click();await runReady();
+  assert.match(await q('#runCancelStatus').innerText(),/Test cancelled.*unchanged/);
+  assert.equal(await q('#out .verdict').textContent(),pythonPrior);
+
   await q('#pycode').fill('def signals(bars):\n    return [0 for b in bars]');
   await q('#staleBar').waitFor();const before=await q('#out .verdict').textContent();
   await q('#run').click();await q('#runErr').waitFor();assert.match(await q('#runErr').innerText(),/check the trust box/);
