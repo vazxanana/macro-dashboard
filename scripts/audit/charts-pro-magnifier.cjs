@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
 const {chromium}=require('playwright');
 const host='http://127.0.0.1:'+(process.env.PORT||8766),t=Date.parse('2026-03-02T00:00:00Z')/1000;
 const strategy=['//@version=6','strategy("Magnifier fixture")','if bar_index == 12','    strategy.entry("E", strategy.long, qty=4)','    strategy.exit("Stop", "E", stop=90)','if bar_index == 24','    strategy.close("E")','plot(close)'].join('\n');
@@ -56,9 +57,22 @@ const strategy=['//@version=6','strategy("Magnifier fixture")','if bar_index == 
   await p.locator('#cp-pop .meta').filter({hasText:exactResult}).waitFor();
   const windows=[];for(let start=t;start<end;start+=lowerSec*500)windows.push([start,Math.min(end,start+lowerSec*500)-1]);
   assert.deepEqual(reads.sort((a,b)=>a[0]-b[0]),windows);
+  const download= p.waitForEvent('download');
+  await p.getByRole('button',{name:'Download run receipt (JSON)'}).click();
+  const file=await download, raw=fs.readFileSync(await file.path(),'utf8'), receipt=JSON.parse(raw);
+  assert.equal(file.suggestedFilename(),'charts-pro-run-receipt.json');
+  assert.equal(receipt.chart.interval,baseId);assert.equal(receipt.chart.market,'xau');
+  assert.equal(receipt.execution.magnifierInterval,lowerId);
+  assert.equal(receipt.chartCandles.count,count);assert.equal(receipt.magnifierCandles.count,lower.length);
+  assert.match(receipt.chartCandles.sha256,/^[a-f0-9]{64}$/);assert.match(receipt.magnifierCandles.sha256,/^[a-f0-9]{64}$/);
+  assert.notEqual(receipt.chartCandles.sha256,receipt.magnifierCandles.sha256);
+  assert.doesNotMatch(raw,/Magnifier fixture|strategy\.entry|private|owner/);
+  assert.deepEqual(reads.sort((a,b)=>a[0]-b[0]),windows);
+
   missing=true;await openSetup();await run.click();
   await p.locator('#cp-pop .out').getByText(/Incomplete Bar Magnifier data.*no OHLC fallback/).waitFor();
   assert.equal(await p.locator('#cp-pop .meta').filter({hasText:exactResult}).count(),0);
+  assert.equal(await p.getByRole('button',{name:'Download run receipt (JSON)'}).count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS baseline, lower-candle replay, bounded ranges, and no incomplete-data fallback for '+baseId+' / '+lowerId+' at '+width+'px');
   await p.close();

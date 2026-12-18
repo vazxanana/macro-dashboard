@@ -36,6 +36,20 @@ function inspect(source){
           names.lastIndex=match.index+scalar[0].length;
           calls.push([match.index,names.lastIndex,previousSeries(/D$/.test(scalar[2])?86400:Number(scalar[2])*60,scalar[3])]);continue;
         }
+        // A tuple returns parallel arrays from the same closed lower candles.
+        var lowerTuple=/^request\.security_lower_tf\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3})\2\s*,\s*\[\s*((?:open|high|low|close|hl2|hlc3|ohlc4|time)(?:\s*,\s*(?:open|high|low|close|hl2|hlc3|ohlc4|time))+)\s*\]\s*\)/.exec(source.slice(match.index));
+        if(lowerTuple){
+          var symbol=lowerTuple[1]==='syminfo.tickerid'?null:resolveMarket(lowerTuple[1].slice(1,-1).toLowerCase()),frame=Number(lowerTuple[3])*60;
+          var fields=lowerTuple[4].split(',').map(p=>p.trim());
+          if(fields.length>40)throw Error('At most 40 lower timeframe tuple fields per request.');
+          var ids=fields.map(function(formula){
+            var key=(symbol||'self')+':'+frame+':'+formula+':closedTupleArray';
+            if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:symbol,array:true,closedTuple:true});}
+            return 'astraea_htf_array('+cache.get(key).name+')';
+          });
+          names.lastIndex=match.index+lowerTuple[0].length;
+          calls.push([match.index,names.lastIndex,'['+ids.join(',')+']']);continue;
+        }
         var arrayCall=/^request\.security_lower_tf\s*\(/.test(source.slice(match.index));
         var hit=arrayCall?supported.exec(source.slice(match.index).replace(/^request\.security_lower_tf/,'request.security')):supported.exec(source.slice(match.index));
         if(!hit)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
@@ -61,6 +75,10 @@ if(!calls.length)return {source,bars};
       var sec=spec.sec,expr=spec.expr;
       if(!(baseSec>0))throw Error('Invalid chart timeframe.');var lower=sec<baseSec;if(lower&&spec.previous)throw Error('Lower-timeframe lookahead tuples are not supported.');
       if(spec.array&&sec>baseSec)throw Error('security_lower_tf requires a timeframe no higher than the chart.');
+      if(spec.closedTuple){
+        if(!Number.isSafeInteger(baseSec)||baseSec%sec!==0)throw Error('Closed lower timeframe tuples require a timeframe that divides the chart timeframe.');
+        if(bars.some((b,i)=>!Number.isSafeInteger(b.time)||b.time%sec||(i&&b.time<bars[i-1].time+baseSec)))throw Error('Closed lower timeframe tuples require aligned, non-overlapping chart candles.');
+      }
       var independent=spec.array||lower||!!spec.symbol||sec%baseSec!==0,market=spec.symbol||'self';
       var higher=[],ends=[],head=null,count=0;
       if(independent){
@@ -79,7 +97,7 @@ if(!calls.length)return {source,bars};
         if(head&&count===sec/baseSec){higher.push(head);ends.push(i);head=null;}
       });
       }
-      if(spec.array&&higher.length<5&&/^(open|high|low|close|hl2|hlc3|ohlc4)$/.test(expr)){var values=higher.map(b=>expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr]);}else{
+      if(spec.closedTuple||spec.array&&higher.length<5&&/^(open|high|low|close|hl2|hlc3|ohlc4)$/.test(expr)){var values=higher.map(b=>expr==='time'?b.time*1000:expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr]);}else{
       if(higher.length<5)throw Error('Need at least five complete higher timeframe candles.');
       var values=parser.run('pine','indicator("Closed higher timeframe")\nplot('+expr+')',higher).plots[0].v;
       if(!spec.array&&!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');}

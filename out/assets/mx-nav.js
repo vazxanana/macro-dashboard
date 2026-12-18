@@ -95,3 +95,135 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enhance); else enhance();
 })();
+
+// Cross-page launcher for shared headers. Existing links remain the source of
+// routes and permission states; this never constructs a protected deep link.
+(function () {
+  'use strict';
+  const compact = matchMedia('(max-width: 1100px)');
+  const terms = {
+    Desk: 'home dashboard overview', Charts: 'charts pro candlestick indicators',
+    Markets: 'market assets forex gold indices crypto', Macro: 'macro desk economic rates news',
+    ChronosTrade: 'chronos trade replay paper backtest journal',
+    Astraea: 'pine editor strategy research backtest', Live: 'live account positions',
+    'Profile and accounts': 'profile settings accounts',
+  };
+  const pageActions = {
+    '/markets': ['#q', 'Find a market', 'gold symbol search prices'],
+    '/edge-lab': ['#flt-q', 'Find a study', 'strategy setups filter'],
+    '/backtest': ['#start', 'Choose a replay start date', 'chronos backtest setup'],
+  };
+  function awake() {
+    const nav = document.querySelector('header.top > .wrap > nav.hdr-sw');
+    const tools = nav?.parentElement.querySelector('.check');
+    if (!nav || !tools || nav.dataset.launcher) return;
+    nav.dataset.launcher = '1';
+    const sections = nav.parentElement.querySelector('.mx-sections-toggle');
+    const desktop = trigger('mx-launch-desktop'), mobile = trigger('mx-launch-mobile');
+    const dialog = document.createElement('dialog');
+    dialog.className = 'mx-launch'; dialog.id = 'mx-workspaces'; dialog.setAttribute('aria-labelledby', 'mx-launch-title');
+    dialog.innerHTML = '<header><h2 id="mx-launch-title">Find a workspace</h2><button type="button" class="mx-launch-close" aria-label="Close workspaces">×</button></header><label for="mx-launch-query">Search pages and actions</label><input id="mx-launch-query" type="search" autocomplete="off" placeholder="Try Pine, gold, or replay"><p class="mx-launch-count" role="status"></p><ul class="mx-launch-results" aria-label="Matching pages and actions"></ul>';
+    document.body.append(dialog); tools.prepend(desktop); nav.append(mobile);
+    const query = dialog.querySelector('input'), list = dialog.querySelector('ul'), count = dialog.querySelector('[role=status]');
+    let account = null, ready = false, opener = null, restore = true;
+    const path = location.pathname.replace(/\.html$|\/$/g, '') || '/';
+    function trigger(className) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'mx-launch-trigger ' + className; button.hidden = true;
+      button.dataset.mxLaunch = '1'; button.textContent = 'Workspaces';
+      button.setAttribute('aria-haspopup', 'dialog'); button.setAttribute('aria-controls', 'mx-workspaces');
+      button.setAttribute('aria-keyshortcuts', 'Alt+K');
+      return button;
+    }
+    function available(el, position) {
+      return !!el && !el.closest('[hidden],[aria-hidden="true"]') &&
+        getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' &&
+        (!position || !!el.getClientRects().length);
+    }
+    function permitted(url) {
+      if (url.pathname === '/pro') return !!account;
+      if (url.pathname === '/macro-desk') return !!account && account.role !== 'public' && account.perms?.macro !== false;
+      if (url.pathname === '/tester') return ['owner','macro','fred'].includes(account?.u);
+      if (url.pathname === '/live') return !!account && account.role === 'owner';
+      return true;
+    }
+    function options() {
+      if (!ready || nav.hidden) return [];
+      const links = Array.from(nav.querySelectorAll('a[href]'));
+      const profile = tools.querySelector('a.mx-me[href]');
+      if (profile) links.push(profile);
+      const result = [], seen = new Set();
+      links.forEach(a => {
+        if (!available(a)) return;
+        const url = new URL(a.href, location.href);
+        if (url.origin !== location.origin || !permitted(url) || seen.has(url.href)) return;
+        const label = a === profile ? 'Profile and accounts' : a.textContent.trim();
+        if (!label) return;
+        seen.add(url.href);
+        result.push({ label, detail: a.hasAttribute('aria-current') ? 'Current page' : 'Page', terms: terms[label], href: url.href });
+      });
+      const action = pageActions[path], target = action && document.querySelector(action[0]);
+      if (available(target, true)) result.push({ label: action[1], detail:'On this page', terms: action[2], target });
+      return result;
+    }
+    function render() {
+      const words = query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const matches = options().filter(o => words.every(w => (o.label + ' ' + (o.terms || '')).toLowerCase().includes(w)));
+      list.replaceChildren(...matches.map(item => {
+        const node = document.createElement('li'), control = document.createElement(item.href ? 'a' : 'button');
+        if (item.href) control.href = item.href; else control.type = 'button';
+        const text = document.createElement('span'), detail = document.createElement('small');
+        text.textContent = item.label; detail.textContent = item.detail; control.append(text,detail); node.append(control);
+        control.addEventListener('click', e => {
+          // A permission or view change between typing and choosing must not
+          // navigate with an obsolete match.
+          if (!options().some(o => item.href ? o.href === item.href : o.target === item.target)) {
+            e.preventDefault(); render(); query.focus(); return;
+          }
+          if (item.target) { restore = false; dialog.close(); item.target.focus(); }
+        });
+        return node;
+      }));
+      count.textContent = matches.length ? matches.length + (matches.length === 1 ? ' match' : ' matches') : 'No matching pages or actions.';
+    }
+    function refresh() {
+      const enabled = options().length > 0;
+      if (desktop.hidden === enabled) desktop.hidden = !enabled;
+      if (mobile.hidden === enabled) mobile.hidden = !enabled;
+      if (dialog.open) { if (enabled) render(); else dialog.close(); }
+    }
+    function open(from) {
+      if (!options().length || dialog.open || document.querySelector('dialog[open]')) return false;
+      opener = compact.matches ? sections : from;
+      restore = true; query.value = ''; render(); dialog.showModal(); query.focus(); return true;
+    }
+    desktop.addEventListener('click', () => open(desktop));
+    mobile.addEventListener('click', () => open(mobile));
+    dialog.querySelector('.mx-launch-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => { if (restore && available(opener, true)) opener.focus(); });
+    dialog.addEventListener('click', e => { if (e.target === dialog) { const b=dialog.getBoundingClientRect(); if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close(); } });
+    query.addEventListener('input', render);
+    dialog.addEventListener('keydown', e => {
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dialog.close(); return; }
+      const results = [...list.querySelectorAll('a,button')];
+      const i = results.indexOf(e.target);
+      if (e.key === 'Enter' && e.target === query && results.length) { e.preventDefault(); results[0].click(); }
+      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length && (e.target === query || i >= 0)) {
+        e.preventDefault();
+        if (e.key === 'ArrowUp' && i === 0) query.focus();
+        else results[i < 0 ? (e.key === 'ArrowDown' ? 0 : results.length - 1) : (i + (e.key === 'ArrowDown' ? 1 : -1)) % results.length].focus();
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (e.defaultPrevented || e.repeat || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.code !== 'KeyK' ||
+          e.target.closest?.('input,textarea,select,[contenteditable=true]')) return;
+      if (open(desktop)) e.preventDefault();
+    });
+    window.MX_ME.then(me => { account = me; ready = true; refresh(); });
+    new MutationObserver(changes => { if(changes.some(x => x.target !== mobile)) refresh(); })
+      .observe(nav, { subtree:true, attributes:true, attributeFilter:['hidden','href','aria-current'] });
+    compact.addEventListener('change', refresh);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', awake); else awake();
+})();
