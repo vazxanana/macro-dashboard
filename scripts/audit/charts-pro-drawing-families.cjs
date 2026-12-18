@@ -16,6 +16,11 @@ const rows=Array.from({length:360},(_,i)=>{
    const p=await browser.newPage({viewport:{width,height:900},hasTouch,serviceWorkers:'block',reducedMotion:'reduce'});
    const errors=[],writes=[];p.setDefaultTimeout(9000);p.on('pageerror',e=>errors.push(e.message));
    await p.addInitScript(()=>{
+     const paintText=CanvasRenderingContext2D.prototype.fillText;
+     CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+       if(typeof text==='string'&&/^-?\d+\.\d° on screen$/.test(text))window.__drawnTrendAngle=text;
+       return paintText.call(this,text,...args);
+     };
      if (!localStorage.getItem('cp-state')) localStorage.setItem('cp-state',JSON.stringify({n:1,sync:false,theme:'dark',cells:[{k:'xau',tf:'1h'}]}));
      if (!localStorage.getItem('ms-dr-fav')) localStorage.setItem('ms-dr-fav','["h","f"]');
    });
@@ -55,7 +60,7 @@ const rows=Array.from({length:360},(_,i)=>{
      all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
      await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    }
-   assert.equal(all.length,24);assert.equal(new Set(all).size,24);
+   assert.equal(all.length,26);assert.equal(new Set(all).size,26);
    await group('lines').click();
    const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
    assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');
@@ -84,12 +89,43 @@ const rows=Array.from({length:360},(_,i)=>{
    const actual=await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')));
    assert.deepEqual(actual.map(d=>d.type),['ray','extended','pr','dr']);
    for(const d of actual){assert.ok(d.t2>d.t1);assert.ok(d.p1>d.p2);}
+   await group('fib').click();await pop.locator('[data-draw-pick="fe"]').click();
+   await p.mouse.click(plot.x+plot.width*.39,plot.y+plot.height*.32);
+   assert.equal(await p.evaluate(()=>window.MSDraw.state().tool),'fe');
+   assert.match(await p.evaluate(()=>window.MSDraw.state().hint),/end of the move/);
+   await p.mouse.click(plot.x+plot.width*.50,plot.y+plot.height*.22);
+   assert.match(await p.evaluate(()=>window.MSDraw.state().hint),/end of the pullback/);
+   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).length),4);
+   await p.mouse.click(plot.x+plot.width*.61,plot.y+plot.height*.28);
+   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).some(d=>d.type==='fe'));
+   const project=()=>p.evaluate(()=>{
+     const d=JSON.parse(localStorage.getItem('ms-dr-xau')).find(d=>d.type==='fe');
+     return {d,levels:window.BT.fibRows(d).filter(v=>v.on).map(v=>[v.r,window.BT.fibPrice(d,v.r)])};
+   });
+   let fib=await project();assert.ok(fib.d.t1<fib.d.t2&&fib.d.t2<fib.d.t3);
+   assert.ok(fib.d.p1<fib.d.p3&&fib.d.p3<fib.d.p2);
+   assert.equal(fib.levels.find(([r])=>r===1)[1],fib.d.p3+(fib.d.p2-fib.d.p1));
+   await q('#ms-dsel').getByRole('button',{name:'Levels',exact:true}).click();
+   await q('#ms-dset input[aria-label="Pullback end (C) price"]').waitFor();
+   await q('#ms-dset input[data-fopt="fibLog"]').check();
+   const ratio=q('#ms-dset input[data-frow="r"][value="0.618"]');
+   await ratio.fill('0.7');await ratio.press('Tab');
+   await p.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem('ms-dr-xau')).find(d=>d.type==='fe');return d.fibLog&&d.fib?.some(v=>v.r===.7);});
+   fib=await project();
+   assert.ok(Math.abs(fib.levels.find(([r])=>r===.7)[1]-fib.d.p3*Math.pow(fib.d.p2/fib.d.p1,.7))<1e-9);
+   await q('#ms-dset [data-x]').click();
+   await group('lines').click();await pop.locator('[data-draw-pick="angle"]').click();
+   await p.mouse.click(plot.x+plot.width*.39,plot.y+plot.height*.51);
+   await p.mouse.click(plot.x+plot.width*.55,plot.y+plot.height*.38);
+   await p.waitForFunction(()=>window.__drawnTrendAngle&&JSON.parse(localStorage.getItem('ms-dr-xau')).some(d=>d.type==='angle'));
+   assert.ok(parseFloat(await p.evaluate(()=>window.__drawnTrendAngle))>0);
    await p.reload();await group('lines').waitFor();
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-fav'))),['h','f','ray']);
-   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).map(d=>d.type)),['ray','extended','pr','dr']);
+   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).map(d=>d.type)),['ray','extended','pr','dr','fe','angle']);
+   assert.deepEqual(await project(),fib,'three anchors, log mode and custom ratios persist');
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-   console.log('Charts Pro desktop: all 24 drawings grouped exactly once; four new drawings stored with two anchors; keyboard, stars, favourites order and drag/collapse, reload, zero app writes/errors.');
+   console.log('Charts Pro desktop: all 26 drawings grouped exactly once; four range/line placements, three ordered Fib anchors, exact edited log projection and screen-angle rendering; keyboard, stars, favourites order/drag, reload, zero app writes/errors.');
    await p.close();
    const mobile=await setup(390,true),m=mobile.p;
    await m.locator('[data-tab="draw"]').tap();

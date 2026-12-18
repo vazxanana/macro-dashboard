@@ -555,12 +555,13 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
   const fibLabel = (v) => textOf(v).slice(0,60);
   function fibRows(d) {
-    const defaults = (d.fx ? FIB_EXT.concat(FIB_LEVELS) : FIB_LEVELS).map(r => ({r,on:true}));
+    const defaults = (d.type === 'fe' ? FIB_PROJECTION_LEVELS : d.fx ? FIB_EXT.concat(FIB_LEVELS) : FIB_LEVELS).map(r => ({r,on:true}));
     if (!Array.isArray(d.fib)) return defaults;
     const rows = [], seen = new Set();
     for (const v of d.fib.slice(0,64)) {
@@ -574,15 +575,27 @@
     }
     return rows.sort((a,b)=>a.r-b.r);
   }
-  function fibPrice(d,r){const q=d.fibReverse?1-r:r;return d.fibLog&&d.p1>0&&d.p2>0?Math.exp(Math.log(d.p2)+(Math.log(d.p1)-Math.log(d.p2))*q):d.p2+(d.p1-d.p2)*q;}
+  function fibPrice(d,r){
+    if(d.type==='fe'){
+      const q=d.fibReverse?-r:r;
+      if(![d.p1,d.p2,d.p3,q].every(fin))return null;
+      if(q===0)return !d.fibLog||[d.p1,d.p2,d.p3].every(p=>p>0)?d.p3:null;
+      if(d.fibLog&&[d.p1,d.p2,d.p3].some(p=>p<=0))return null;
+      // Project the A→B move from C. A log projection uses the same
+      // move in log-price space, then converts its levels back to prices.
+      const v=d.fibLog?Math.exp(Math.log(d.p3)+q*(Math.log(d.p2)-Math.log(d.p1))):d.p3+q*(d.p2-d.p1);
+      return fin(v)&&(!d.fibLog||v>0)?v:null;
+    }
+    const q=d.fibReverse?1-r:r;return d.fibLog&&d.p1>0&&d.p2>0?Math.exp(Math.log(d.p2)+(Math.log(d.p1)-Math.log(d.p2))*q):d.p2+(d.p1-d.p2)*q;
+  }
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
-      const need = d.type === 'pf' || d.type === 'tri' ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
+      const need = ['pf','tri','fe'].includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
       const txt = d.type === 'x' ? textOf(d.text) : ''; if (d.type === 'x' && !txt) continue;
       const o = { type: d.type }; for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
       if (DRAW_COLS.includes(d.col) && d.col !== 'draw') o.col = d.col; if (typeof d.cc === 'string' && /^#[0-9a-f]{6}$/i.test(d.cc)) o.cc = d.cc.toLowerCase(); if (typeof d.fc === 'string' && /^#[0-9a-f]{6}$/i.test(d.fc)) o.fc = d.fc.toLowerCase(); if ([2, 3].includes(d.w)) o.w = d.w; if (d.ls === 'dash') o.ls = 'dash'; if (d.type === 'lp' || d.type === 'sp') { const ac = +d.acc, rp = +d.rp; if (Number.isFinite(ac) && ac >= 1 && ac <= 1e9) o.acc = ac; if (Number.isFinite(rp) && rp > 0 && rp <= 100) o.rp = rp; }   /* the position tool's account and risk share (15 Dec 2026), for its size */
-      if (d.ext === true && ['t', 'f', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
-      if (d.type === 'f') { if (d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
+      if (d.ext === true && ['t', 'f', 'fe', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
+      if (d.type === 'f' || d.type === 'fe') { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
     return out; }
   // a text shape's words: plain, one line, at most 120 characters
   function textOf(v) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : ''; }
@@ -608,7 +621,29 @@
     if (d.type === 'a' || d.type === 'p') { g.pts = [['a', x1, y1], ['b', x2, y2]]; return g; }
     if (d.type === 'c') { const y1o = Y(d.p1 + d.off), y2o = Y(d.p2 + d.off); if (y1o == null || y2o == null) return null; Object.assign(g, { y1o, y2o }); g.pts = [['a', x1, y1], ['b', x2, y2], ['o', (x1 + x2) / 2, (y1o + y2o) / 2]];
       if (d.ext && x2 !== x1) { const xe = x2 > x1 ? W : 0, k = (y2 - y1) / (x2 - x1); g.xe = xe; g.ye = y2 + k * (xe - x2); g.yeo = y2o + k * (xe - x2); } return g; }
-    if (d.type === 'f') { g.pts = [['a', x1, y1], ['b', x2, y2]]; g.fx1 = d.fibLeft ? Math.min(0,x1,x2) : Math.min(x1, x2); g.fx2 = d.ext ? Math.max(W, x1, x2) : Math.max(x1, x2); g.lv = fibRows(d).filter(v=>v.on).map(v=>{const y=Y(fibPrice(d,v.r));return v.label||v.width||v.style?[v.r,y,v.color,v]:v.color?[v.r,y,v.color]:[v.r,y];}).filter(v=>fin(v[1])); return g; }
+    if (d.type === 'f' || d.type === 'fe') {
+      g.pts=[['a',x1,y1],['b',x2,y2]];
+      let left=Math.min(x1,x2), right=Math.max(x1,x2);
+      if(d.type==='fe'){
+        const x3=X(d.t3),y3=Y(d.p3);
+        if(!fin(x3)||!fin(y3))return null;
+        Object.assign(g,{x3,y3,noTrend:!!d.fibNoTrend});
+        g.pts.push(['c',x3,y3]);left=x3;right=x3+Math.max(28,Math.abs(x2-x1));
+      }
+      g.fx1=d.fibLeft?Math.min(0,left):left;
+      g.fx2=d.ext?Math.max(W,right):right;
+      g.lv=fibRows(d).filter(v=>v.on).flatMap(v=>{
+        const price=fibPrice(d,v.r);if(!fin(price))return [];
+        const y=Y(price);if(!fin(y))return [];
+        return [v.label||v.width||v.style?[v.r,y,v.color,v]:v.color?[v.r,y,v.color]:[v.r,y]];
+      });
+      return g;
+    }
+    if(d.type==='angle'){
+      g.pts=[['a',x1,y1],['b',x2,y2]];
+      g.angle=x1===x2&&y1===y2?null:Math.atan2(y1-y2,x2-x1)*180/Math.PI;
+      return g;
+    }
     if (d.type === 'ray' || d.type === 'extended') {
       g.pts = [['a', x1, y1], ['b', x2, y2]];
       const dx = x2 - x1, dy = y2 - y1;
@@ -645,7 +680,11 @@
     if (g.type === 'pf') { const dx = (g.x2 + g.x3) / 2 - g.x1, dy = (g.y2 + g.y3) / 2 - g.y1, k = 80; for (const [px, py] of [[g.x1, g.y1], [g.x2, g.y2], [g.x3, g.y3]]) if (segD(xp, yp, px, py, px + dx * k, py + dy * k) <= tol) return 'body'; return segD(xp, yp, g.x2, g.y2, g.x3, g.y3) <= tol ? 'body' : null; }
     if (g.type === 'lp' || g.type === 'sp') return xp >= Math.min(g.x1, g.x2) - tol && xp <= Math.max(g.x1, g.x2) + tol && yp >= Math.min(g.y1, g.yt, g.ys) - tol && yp <= Math.max(g.y1, g.yt, g.ys) + tol ? 'body' : null;
     if (g.type === 'x') return xp >= g.x1 - tol && xp <= g.x2 + tol && yp >= g.y2 - tol && yp <= g.y1 + tol ? 'body' : null;
-    if (g.type === 'f') { if (xp >= g.fx1 - tol && xp <= g.fx2 + tol && g.lv.some(([, y]) => Math.abs(yp - y) <= tol)) return 'body'; return segD(xp, yp, g.x1, g.y1, g.x2, g.y2) <= tol ? 'body' : null; }
+    if (g.type === 'f' || g.type === 'fe') {
+      if (xp >= g.fx1 - tol && xp <= g.fx2 + tol && g.lv.some(([,y])=>Math.abs(yp-y)<=tol)) return 'body';
+      if (g.noTrend) return null;
+      return segD(xp,yp,g.x1,g.y1,g.x2,g.y2)<=tol || (g.type==='fe'&&segD(xp,yp,g.x2,g.y2,g.x3,g.y3)<=tol) ? 'body' : null;
+    }
     if (['r','m','o','pr','dr'].includes(g.type)) return xp >= Math.min(g.x1, g.x2) - tol && xp <= Math.max(g.x1, g.x2) + tol && yp >= Math.min(g.y1, g.y2) - tol && yp <= Math.max(g.y1, g.y2) + tol ? 'body' : null;
     const ex = g.xe != null ? g.xe : g.x2, ey = g.ye != null ? g.ye : g.y2; return segD(xp, yp, g.xs ?? g.x1, g.ys ?? g.y1, ex, ey) <= tol ? 'body' : null; }
   // drag a handle to (t, p): a trend line's or ray's end, a box corner (both coordinates) or edge (one), a vertical line's time
@@ -653,11 +692,11 @@
     if (d.type === 'h' || d.type === 'b') { if (fin(p)) o.price = p; return o; }
     if (d.type === 'c' && part === 'o') { if (fin(t) && fin(p)) o.off = p - lineAt(d, t); return o; } if (d.type === 'v') { if (fin(t)) o.t1 = t; return o; }
     if (d.type === 'lp' || d.type === 'sp') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'tp') { if (fin(p)) o.p2 = p; } else if (part === 'sl') { if (fin(p)) o.sl = p; } else if (part === 'e') { if (fin(t) && t > d.t1) o.t2 = t; } return o; }
-    if (d.type === 'pf' || d.type === 'tri') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c') { if (fin(t)) o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
+    if (['pf','tri','fe'].includes(d.type)) { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c') { if (fin(t)) o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
     if (d.type === 'pl' || d.type === 'cl') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; return o; }
     const set = (tk, pk) => { if (tk && fin(t)) o[tk] = t; if (pk && fin(p)) o[pk] = p; };
     if (d.type === 'dr') { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2',null); return o; }
-    if (['ray','extended','pr'].includes(d.type)) { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2','p2'); return o; }
+    if (['ray','extended','pr','angle'].includes(d.type)) { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2','p2'); return o; }
     if (['hr', 't', 'f', 'a', 'x', 'w', 'p', 'c'].includes(d.type)) { if (part === 'a') set('t1', 'p1'); else if (part === 'b' && ['t', 'f', 'a', 'p', 'c'].includes(d.type)) set('t2', 'p2'); return o; }
     ({ c11: () => set('t1', 'p1'), c22: () => set('t2', 'p2'), c12: () => set('t1', 'p2'), c21: () => set('t2', 'p1'), ep1: () => set(null, 'p1'), ep2: () => set(null, 'p2'), et1: () => set('t1', null), et2: () => set('t2', null) }[part] || (() => {}))(); return o; }
   // move the whole shape: every time through fT, every price through fP (the page maps them through pixels, so a move keeps

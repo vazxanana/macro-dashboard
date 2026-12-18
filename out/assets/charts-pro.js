@@ -1235,8 +1235,8 @@
   // ---- drawing tools made easy (1 Dec 2026): on a phone the Draw tab opens a sheet of NAMED tools (it was a row of 16 bare icons);
   // with a mouse a tool's name and key show at once beside the rail. Each entry presses the drawing layer's own button.
   const DRAW_FAMILIES = [
-    { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','h','hr','v','cl','c'] },
-    { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','pf'] },
+    { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','angle','h','hr','v','cl','c'] },
+    { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','pf'] },
     { id: 'forecast', name: 'Projection & volume', tools: ['p','w','b'] },
     { id: 'ranges', name: 'Ranges & positions', tools: ['m','pr','dr','lp','sp'] },
     { id: 'shapes', name: 'Shapes & arrows', tools: ['r','o','tri','a'] },
