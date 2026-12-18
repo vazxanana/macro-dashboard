@@ -1240,6 +1240,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-htf.js?v=34596b3926"></script>
 <script src="/assets/cp-strategy.js?v=b68848df70"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
+<script src="/assets/astraea-run-report.js?v=6a605d9d21"></script>
 <script src="/assets/cp-quant-schema.js?v=d4a931f62e"></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=3657002144" defer></script>
@@ -1853,7 +1854,7 @@ async function auditSignals(run,bars,options={}){
       pinePlots(data);
       if(r){
         Object.assign(r,{bars:B,market:'Pine · '+market,frame:tf,t0:B[0].time,t1:B[B.length-1].time,overlays:data.overlay?data.plots.slice(0,2).map(function(p){return p.v.map(function(v){return Number.isFinite(v)?v:null;});}):[]});
-        r.key=key;last=r;RUNS.unshift(r);RUNS=RUNS.slice(0,6);render(r);wireTradeFilters();paintDesk(r);paintRuns(r);paintStatus(r,false);if(r.account)bindReturns(r.account.curve,B);
+        r.key=key;r.companionRun={engine:'pine',feed:'chart',market:market};last=r;RUNS.unshift(r);RUNS=RUNS.slice(0,6);render(r);wireTradeFilters();paintDesk(r);paintRuns(r);paintStatus(r,false);if(r.account)bindReturns(r.account.curve,B);
         $('#challengeStatus').textContent='';$('#plotStatus').textContent='';
       }
       pineInfo.textContent=market+' · '+tf+' · '+B.length+' candles · '+(r?r.trades.length+' simulated trades · '+(r.skipped||0)+' skipped':data.plots.length+' plots · strategy results unchanged')+' · Comparison data '+Math.round(executeAt-fetchedAt)+' ms · Engine '+Math.round(renderAt-executeAt)+' ms · Render '+Math.round(performance.now()-renderAt)+' ms · '+(data.notes||[]).join(' ');
@@ -2561,7 +2562,7 @@ async function auditSignals(run,bars,options={}){
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.quoteGroups=groups; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { runFail(r.error); return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; r.companionRun={engine:py?'python':'native',feed:file?'quotes':'chart',market:market}; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function (e) { if(py)recordScriptFailure('pycode',code,e.message||String(e));runFail(e.message || String(e)); })
       .then(function () { strategyPythonController = null; $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }
@@ -3371,6 +3372,10 @@ async function auditSignals(run,bars,options={}){
       var f=scriptFailures.pineSource;
       return {title:title?title[1].slice(0,80):'Untitled Pine',version:version?version[1]:null,requiredMinutes:guard?Number(guard[1]):null,characters:source.length,features:flags,lastError:f&&f.source===source?String(f.error).slice(0,300):null};
     }
+    function readRunReport(action){
+      return window.AstraeaRunReport.report(action.topic,{runs:RUNS,selected:last,currentKey:fingerprint(),
+        running:$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled});
+    }
     function workspaceContext(){
       var current=readForm(),r=last?{market:last.market,frame:last.frame,n:last.n,trades:last.trades.length,netR:last.trades.reduce((v,t)=>v+(Number.isFinite(t.R)?t.R:0),0),returnPct:last.account?100*last.account.ret:null,stale:last.key!==fingerprint()}:null;
       return JSON.stringify({market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value,rule:$('#rule').value,parameters:current.p,riskPct:current.riskPct,targetR:current.targetR,stopK:current.stopK,side:current.side,entryType:current.entryType,view:tabNow,tool:selectedTool,pine:selectedTool==='pineLab'||selectedTool==='pineHistory'?pineSummary():null,chartSettings:chartPrefs,chartLayout:$('#multiChartLayout').value,lastResult:r,optimisation:LAST_OPT?{tried:LAST_OPT.tried,market:LAST_OPT.market}:null,lastTask:lastTask?.message||null});
@@ -3379,6 +3384,8 @@ async function auditSignals(run,bars,options={}){
       e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
       var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
       message('user',request);$('#hyperionPrompt').value='';
+      const report=window.AstraeaRunReport?.command(request);
+      if(report){moods?.outcome('success');message('assistant',readRunReport(report));status.textContent='Ready';return;}
       const local=window.AureumCompanionLibrary?.quickAnswer?.(request,{
         page:'Astraea',tester:true,market:$('#mkt').selectedOptions[0]?.textContent,frame:$('#tf').value,
         setup:['Setup panel', $('#rule').selectedOptions[0]?.textContent, $('#riskPct').value && 'Risk '+$('#riskPct').value+'%'].filter(Boolean).join(' · '),
@@ -3460,6 +3467,7 @@ async function auditSignals(run,bars,options={}){
             continue;
           }
           if(a.type==='setup'){applySetup(a);continue;}
+          if(a.type==='astraeaRunReport'){message('assistant',readRunReport(a));continue;}
           if(a.type==='analyseResults'){analyseCompleted();continue;}
           if(a.type==='researchSuite'){openTool('research',true);lastTask={message:'Running native discovery and walk-forward validation on the selected market.'};status.textContent=lastTask.message;var rr=await startResearch('suite');if(!rr||rr.error)throw Error(rr?.error||$('#researchStatus').textContent||'Research incomplete.');lastTask={message:'Research complete: '+rr.discovery.rows.length+' of '+rr.discovery.tried+' discovery candidates passed; current rule walk-forward '+rr.validation.stats.n+' completed trades, '+rr.validation.stats.total.toFixed(2)+' R. Final reserve excluded; no candidate applied.'};message('assistant',lastTask.message);continue;}
           if(a.type==='backtest'){
@@ -3475,7 +3483,7 @@ async function auditSignals(run,bars,options={}){
             var previousOpt=LAST_OPT;lastTask={message:'Optimisation running on '+$('#mkt').value+' · '+$('#tf').value+'.'};status.textContent=lastTask.message;await runOpt();if(!LAST_OPT||LAST_OPT===previousOpt)throw Error($('#optMsg').textContent||'Optimisation did not complete.');lastTask={message:'Optimisation completed: '+LAST_OPT.tried+' parameter combinations · '+LAST_OPT.rows.length+' displayed results. Training rankings are not out-of-sample proof.'};message('assistant',lastTask.message);
           }
         }
-        status.textContent='Ready';if(!cancelled)moods?.outcome('success');if(!plan.reply&&!plan.actions.some(a=>['backtest','optimise'].includes(a.type)))message('assistant',plan.actions.length?'Workspace updated.':'Ready for your next request.');context();
+        status.textContent='Ready';if(!cancelled)moods?.outcome('success');if(!plan.reply&&!plan.actions.some(a=>['backtest','optimise','astraeaRunReport'].includes(a.type)))message('assistant',plan.actions.length?'Workspace updated.':'Ready for your next request.');context();
       }catch(e){status.textContent=e.message||'Request failed.';lastTask={message:'Request failed: '+status.textContent};message('error',status.textContent);}finally{working(false);}
     };
     undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';moods?.outcome('success');}catch(e){status.textContent=e.message;moods?.outcome('error');}finally{working(false);}};

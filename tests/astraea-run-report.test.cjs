@@ -1,0 +1,49 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const R=require('../assets/astraea-run-report');
+const H=require('../api/_hyperion');
+const t=1700006400, bars=[{time:t,open:100,high:101,low:99,close:100,volume:22}];
+const spec={costPct:1,slipPct:0,spreadPts:2,leverage:1,swapLong:0,swapShort:0,stopOutPct:0,riskPct:.25,startBal:1000,oos:30};
+function run(over={}){
+ return {companionRun:{engine:'native',feed:'chart',market:'xau'},frame:'15m',n:1,t0:t,t1:t,bars,key:'settings-a',
+   spec:{...spec},trades:[{}],stats:{total:1,winRate:1},outSample:{n:0},...over};
+}
+test('exact Astraea requests are typed and local; arbitrary paths and raw run state are rejected',async()=>{
+ for(const [request,topic] of [['Show the latest Astraea backtest','latest'],['Compare my last two backtests','compare']]){
+  const expected={type:'astraeaRunReport',topic};
+  assert.deepEqual(R.command(request),expected);
+  assert.deepEqual(await H.plan(request,{}, {},null,{u:'owner'}),{actions:[expected],source:'local'});
+ }
+ assert.equal(R.command('Compare my last two backtests and download my trades'),null);
+ assert.throws(()=>H.validateAction({type:'astraeaRunReport',topic:'latest',account:'macro'}),/Unexpected/);
+ assert.throws(()=>H.validateAction({type:'astraeaRunReport',topic:'source'}),/Unsupported/);
+});
+test('latest completed is chronological, not the current selection or an unfinished run',()=>{
+ const old=run(), newest=run({key:'settings-b',trades:[{},{}]});
+ const text=R.report('latest',{runs:[newest,old],selected:old,currentKey:'settings-c',running:true});
+ assert.match(text,/Latest completed historical backtest:.*2 simulated trades/);
+ assert.match(text,/currently open.*not this latest run/);
+ assert.match(text,/Current settings or Pine source differ.*new run is still in progress/);
+ assert.match(text,/No new test was run/);
+ assert.match(R.report('latest',{running:true}),/No completed.*run is in progress/);
+});
+test('only equal native candle and cost/risk/account assumptions receive an arithmetic delta',()=>{
+ const old=run(), good=run({trades:[{},{}],stats:{total:2.5}});
+ assert.match(R.report('compare',{runs:[good,old]}),/Latest minus previous: \+1 simulated trade, \+1.50 R net/);
+ for(const variant of [
+  run({bars:[{...bars[0],close:100.1}]}),run({spec:{...spec,riskPct:.5}}),
+  run({companionRun:{engine:'pine',feed:'chart',market:'xau'}}),
+  run({companionRun:{engine:'native',feed:'quotes',market:'xau'}}),run({frame:'1m'}),
+ ]){
+  const text=R.report('compare',{runs:[variant,old]});
+  assert.match(text,/No like-for-like delta:/);
+  assert.doesNotMatch(text,/Latest minus previous/);
+ }
+});
+test('Pine counts executions without a stop but labels the rated subset',()=>{
+ const r=run({companionRun:{engine:'pine',feed:'chart',market:'xau'},scriptFirst:true,unratedTrades:[{},{}]});
+ const text=R.report('latest',{runs:[r],currentKey:r.key});
+ assert.match(text,/3 simulated trades.*script-controlled risk.*R metrics cover 1 trades with defined initial risk/);
+ assert.doesNotMatch(text,/configured risk/);
+});

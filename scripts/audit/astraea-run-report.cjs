@@ -1,0 +1,69 @@
+'use strict';
+// Browser entry-point audit: synthetic candles, in-memory private chat, no configured provider.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {chromium}=require('playwright');
+const root=process.env.TEST_BUILT==='1'?'out/':'';
+const html=fs.readFileSync(root+'tester.html','utf8');
+(async()=>{
+ const {scriptPolicy}=await import('../../cloudflare/build-page-scripts.mjs');
+ const b=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{});
+ try{
+ for(const width of [1366,390]){
+  const p=await b.newPage({viewport:{width,height:860},serviceWorkers:'block'});p.setDefaultTimeout(12000);
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));let planCalls=0,rev=0;
+  await p.route('**/*',async r=>{
+   const u=new URL(r.request().url()),path=u.pathname;
+   if(u.hostname!=='tester.fixture.invalid')return r.abort();
+   if(path==='/api/me')return r.fulfill({json:{account:{u:'owner'}}});
+   if(path==='/api/tester'){
+    const a=JSON.parse(r.request().postData()||'{}');
+    if(a.action==='hyperionPlan'||a.action==='aiCode')planCalls++;
+    if(a.action==='companionList')return r.fulfill({json:{chats:[],files:[]}});
+    if(a.action==='companionChatNew')return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:rev,messages:[]}}});
+    if(a.action==='companionChatAppend')return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:++rev,messages:a.messages}}});
+    return r.fulfill({json:{strategies:[],pine:[],actions:[],revision:0,history:[]}});
+   }
+   if(path==='/md/bars'){
+    const {tf}=Object.fromEntries(u.searchParams),sec={ '1m':60,'5m':300,'15m':900,'1h':3600 }[tf]||3600;
+    const bars=Array.from({length:5000},(_,i)=>{const c=100+Math.sin(i/12)*8;return {time:1609459200+i*sec,open:c-.1,close:c,high:c+.2,low:c-.2};});
+    return r.fulfill({json:{bars}});
+   }
+   if(path==='/tester')return r.fulfill({body:html,headers:{'Content-Security-Policy':scriptPolicy('tester.html',html)},contentType:'text/html; charset=utf-8'});
+   if(/^\/assets\/[\w.-]+$/.test(path)&&fs.existsSync(root+'.'+path))return r.fulfill({path:root+'.'+path});
+   return r.fulfill({status:204});
+  });
+  const q=(s)=>p.locator(s);
+  await p.goto('https://tester.fixture.invalid/tester');
+  await q('#hyperionPet').click();
+  async function ask(prompt,expected){
+   await q('#hyperionPrompt').fill(prompt);
+   await q('#hyperionForm button[type=submit]').click();
+   await q('#hyperionTranscript [data-role=assistant]').filter({hasText:expected}).last().waitFor();
+  }
+  await ask('Show the latest Astraea backtest','No completed historical backtest');
+  await q('#hyperionClose').click();
+  async function run(expectedCount){
+   await q('#terminalRun').click();
+   await p.waitForFunction(count=>document.querySelectorAll('#runList button.rn').length===count,expectedCount);
+  }
+  await run(1);await run(2);
+  await q('#hyperionPet').click();
+  await ask('Show the latest Astraea backtest',/Latest completed historical backtest:.*Built-in rule/);
+  await ask('Compare the last two Astraea backtests',/Same candles and cost, risk, account and holdout assumptions.*Latest minus previous:/);
+  await q('#hyperionClose').click();
+  // Select an older result without starting a new test, then read the chronological latest.
+  await q('#runList button.rn').nth(1).evaluate(el=>el.click());
+  await q('#hyperionPet').click();
+  await ask('Show the latest Astraea backtest',/currently open in Astraea is not this latest run/);
+  await q('#hyperionClose').click();
+  await q('#riskPct').evaluate(el=>{el.value='0.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await q('#hyperionPet').click();
+  await ask('Show the latest Astraea backtest',/Current settings or Pine source differ from that run/);
+  assert.equal(planCalls,0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS Astraea companion historical report and same-data comparison at '+width+'px');
+  await p.close();
+ }
+ }finally{await b.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});
