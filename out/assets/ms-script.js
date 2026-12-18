@@ -192,7 +192,7 @@
     validateFlow(program,0);return program;
   }
 
-  var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, atr: 1, stdev: 1, variance: 1, correlation: 1, highest: 1, lowest: 1, highestbars: 1, lowestbars: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
+  var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, mfi: 1, cmo: 1, atr: 1, stdev: 1, variance: 1, correlation: 1, highest: 1, lowest: 1, highestbars: 1, lowestbars: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
   var PINE_MATH = Object.assign(Object.create(null), { abs: Math.abs, sqrt: Math.sqrt, log: Math.log, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, sign: Math.sign, sin: Math.sin, cos: Math.cos, tan: Math.tan, log10: Math.log10, asin: Math.asin, acos: Math.acos, atan: Math.atan, todegrees: x=>x*180/Math.PI, toradians: x=>x*Math.PI/180 });
   var PINE_IGNORED = { bgcolor: 1, fill: 1, barcolor: 1, alertcondition: 1, alert: 1, plotchar: 1, plotarrow: 1, plotcandle: 1, plotbar: 1, 'label.new': 1, 'line.new': 1, 'box.new': 1, 'table.new': 1, 'log.info': 1 };
 
@@ -270,6 +270,16 @@
     function defaultQty(px){if(BR.qtyType==='strategy.fixed')return BR.qty;if(!(opts.pointValue>0&&px>0))throw fail('Cash and equity sizing require verified contract point value and positive execution price');var cash=BR.qtyType==='strategy.cash'?BR.qty:equityAt(px)*BR.qty/100;return Math.max(0,cash/(px*opts.pointValue));}
     function openAt(o, px) {
       if(o.qty==null){var amount=defaultQty(px);if(!(amount>0)){BR.skipped++;return 0;}o=Object.assign({},o,{qty:amount});}
+      if(!o.netting&&BR.maxPositionSize!=null){
+        var exposure=BR.lots.reduce((n,l)=>n+(l.dir===o.dir?l.qty:0),0);
+        var room=Math.max(0,BR.maxPositionSize-exposure);
+        if(o.qty>room||opts.quantityStep>0&&o.qty<opts.quantityStep){
+          var qty=Math.min(o.qty,room);
+          if(opts.quantityStep>0)qty=Math.floor(qty/opts.quantityStep+1e-10)*opts.quantityStep;
+          if(!(qty>1e-10)){BR.skipped++;return 0;}
+          o=Object.assign({},o,{qty});
+        }
+      }
       if(o.netting&&BR.cur&&BR.cur.dir!==o.dir){var left=o.qty||BR.qty;for(var lot of BR.lots.slice()){if(left<=1e-10)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(px,'order',amount,null,undefined,undefined,o.limit!=null);left-=amount;}BR.cur=BR.lots[0]||null;if(left<=1e-10)return 0;o=Object.assign({},o,{qty:left});}
       if(BR.cur&&BR.cur.dir===o.dir&&BR.lots.length>=(o.netting?100:BR.pyramiding))return 0;
       var rawPx=px;
@@ -727,6 +737,12 @@
           if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);
           if(BR.lots.some(l=>l.id===entryId))BR.pend.push({t:'close',defer:BR.defer,id:entryId,through:BR.ticket,qty,percent,immediately:now});}return null;
         case 'close_all': if(w&&BR.lots.length){var now=a(2,'immediately',false)===true;if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);BR.pend.push({t:'close',defer:BR.defer,all:true,through:BR.ticket,immediately:now});}return null;
+        case 'risk.max_position_size': {
+          var max=a(0,'contracts');
+          if(!isNum(max)||max<=0)throw fail('Maximum position size must be a positive number',c.ln);
+          if(BR.maxPositionSize!=null&&max!==BR.maxPositionSize)throw fail('The Pine maximum position size must not change during the run',c.ln);
+          BR.maxPositionSize=max;return null;
+        }
         case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return o.id !== cid; });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
         case 'cancel_all': BR.pend = [];BR.pineExitOrders.clear(); return null;
       }
@@ -788,6 +804,23 @@
           }
           v = num(sourceValue); len = a(1, 'length', 1); x = T.prev(st, v, len); if (v == null || x == null) return null; return name === 'roc' ? (x ? 100 * (v - x) / x : null) : v - x; }
         case 'rising': case 'falling': { v = num(a(0, 'source')); len = a(1, 'length', 1); var q4 = T.win(st, v, len + 1); if (q4.length < len + 1) return false; if(v==null)return false;for(var r=0;r<q4.length-1;r++){if(q4[r]==null||(name==='rising'?v<=q4[r]:v>=q4[r]))return false;}return true; }
+        case 'mfi': case 'cmo': {
+          v=num(a(0,'source'));len=a(1,'length');x=st.flowPrevious;
+          var sample=null;
+          if(v!==null){
+            st.flowPrevious=v;
+            if(x!=null){
+              var delta=v-x;
+              if(name==='cmo')sample=delta;
+              else if(isNum(b.volume)&&b.volume>=0&&v>=0){var flow=v*b.volume;if(isNum(flow))sample=delta===0?0:delta>0?flow:-flow;}
+            }
+          }
+          var flows=T.valid(st,sample,len);if(!flows)return null;
+          var upFlow=0,downFlow=0;
+          for(var flow of flows){if(flow>0)upFlow+=flow;else downFlow-=flow;}
+          var totalFlow=upFlow+downFlow;
+          return totalFlow>0&&isNum(totalFlow)?100*(name==='mfi'?upFlow:(upFlow-downFlow))/totalFlow:null;
+        }
         case 'rsi': { v = num(a(0, 'source')); len = a(1, 'length'); x = st.p; st.p = v; if (v == null || x == null) return null; var u = T.ema(T.sub(st, 'u'), Math.max(v - x, 0), len, 1 / len), dn = T.ema(T.sub(st, 'd'), Math.max(x - v, 0), len, 1 / len); return u == null || dn == null ? null : dn === 0 ? 100 : 100 - 100 / (1 + u / dn); }
         case 'tr': return trueRange(c? a(0,'handle_na',false)===true:false);
         case 'atr': len = a(0, 'length'); return T.ema(st, trueRange(true), len, 1 / len);
