@@ -14,7 +14,7 @@ const origin='https://chronos.fixture.invalid';
   await p.addInitScript(()=>localStorage.setItem('btLab:onb:owner','done'));
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   let held,release,shouldHold=false;
-  await p.route('**/*',async r=>{
+  const route=page=>page.route('**/*',async r=>{
     const u=new URL(r.request().url()),path=u.pathname;
     if(u.origin!==origin)return r.abort();
     if(path==='/backtest')return r.fulfill({body:html,contentType:'text/html',headers:{'Content-Security-Policy':scriptPolicy('backtest.html',html)}});
@@ -27,6 +27,7 @@ const origin='https://chronos.fixture.invalid';
     }
     try{return await r.fulfill({path:root+path.slice(1)});}catch{return r.fulfill({status:404});}
   });
+  await route(p);
   const q=s=>p.locator(s);
   await p.goto(origin+'/backtest');
   await p.getByRole('button',{name:/Load Gold replay/}).click();
@@ -84,6 +85,7 @@ const origin='https://chronos.fixture.invalid';
   await p.evaluate(()=>{Storage.prototype.setItem=window.realSet;delete window.realSet;});
   await q('#active-session-name').fill('Gold rehearsal'); await q('#active-session-rename').click();
   assert.match(await q('#session-store-status').innerText(),/renamed to Gold rehearsal/);
+
   shouldHold=true;
   const nas=q('[data-q^="nas100,"]');await nas.click();await p.waitForFunction(()=>document.getElementById('load').disabled);
   await q('#newsess').click();
@@ -91,6 +93,26 @@ const origin='https://chronos.fixture.invalid';
   shouldHold=false;
   const late=p.waitForResponse(r=>r.url().includes('sym=nas100'));release();await late;
   assert.match(await q('#sess-sum').innerText(),/New session/,'late chart response cannot restore a session after New');
+  const paper=await browser.newPage({viewport:{width:1366,height:900}});
+  paper.on('pageerror',e=>errors.push(e.message));
+  await paper.addInitScript(()=>localStorage.setItem('btLab:onb:owner','done'));
+  await route(paper);
+  await paper.goto(origin+'/backtest');
+  await paper.getByRole('button',{name:/Load Gold replay/}).click();
+  await paper.waitForFunction(()=>document.querySelector('.replay-state')?.textContent==='Replay loaded');
+  await paper.locator('#step').focus();
+  await paper.keyboard.press('Shift+B');
+  await paper.locator('#draft').waitFor();
+  await paper.locator('[data-sl="atr1.5"]').click();
+  assert.equal(await paper.evaluate(()=>document.activeElement?.id),'place');
+  await paper.locator('[data-tp="2"]').press('Enter');
+  assert.equal(await paper.evaluate(()=>document.activeElement?.dataset.tp),'2','keyboard activation stays on the preset');
+  assert.equal(await paper.locator('.pos-card').count(),0,'keyboard activation of a preset is not paper-order submission');
+  await paper.locator('[data-tp="2"]').click();
+  assert.equal(await paper.evaluate(()=>document.activeElement?.id),'place');
+  await paper.keyboard.press('Enter');
+  await paper.locator('#draft').waitFor({state:'hidden'});
+  assert.equal(await paper.locator('.pos-card').count(),1,'Enter after a pointer-applied preset explicitly confirms the paper draft');
   assert.equal(errors.length,0,JSON.stringify(errors));
   console.log('Chronos session UX: current cursor export, no empty trade CSV, visible jump validation, dialog-safe keys, focused Space, tab pause, validated copies, session rename/fork/search, storage failure feedback, stale load discarded.');
  }finally{await browser.close();}
