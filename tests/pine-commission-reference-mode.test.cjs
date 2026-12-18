@@ -65,3 +65,9 @@ test('observed reference-mode positional immediate versus delayed market close s
  const first=[1,bars[1].time*1000,bars[1].time*1000,100,95.01,-11.98],second=[2,bars[4].time*1000,bars[5].time*1000,102.01,99,4.02];
  compare(src,fields,[[0,null,null,null,null,0],[0,null,null,null,null,0],first,first,first,second,second,second],[[1,1,100,95.01,-11.98],[4,5,102.01,99,4.02]]);
 });
+
+test('reference-mode commission is zero before any trade has closed',()=>{
+ const src=header+losing+'\nplot(strategy.closedtrades.commission(strategy.closedtrades-1))';
+ const result=MS.run('pine',src,bars,opts);
+ assert.deepEqual(result.plots[0].v,[0,0,2,2,2,2,2,2]);
+});
