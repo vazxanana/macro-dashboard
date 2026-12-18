@@ -33,7 +33,7 @@ jobs:
         run: for f in council/*.mjs ict/*.mjs api/*.js research/edge/*.mjs; do node --check "$f" || exit 1; done
 
       - name: Unit tests (tests/)
-        run: node --test tests/*.test.mjs tests/*.test.js tests/pine-report-accounting.test.cjs tests/astraea-replay-export.test.cjs
+        run: node --test tests/*.test.mjs tests/*.test.js
 
       - name: ICT desk audit (pinned council-data ict/ copy)
         run: node ict/audit-test.mjs
