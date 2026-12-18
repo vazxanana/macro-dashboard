@@ -661,7 +661,28 @@
     var T = {
       win: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len) q.shift(); return q; },
       valid: function (st,v,len) { chargeWindow(len);var q=st.validValues||(st.validValues=[]);if(v!==null){var next=st.validNext||0;q[next]=v;st.validNext=(next+1)%5000;}if(q.length<len)return null;var end=st.validNext||0,out=new Array(len);for(var i=0;i<len;i++)out[i]=q[(end-len+i+5000)%5000];return out; },
-      sma: function (st, v, len) { var q = T.valid(st, v, len); if (!q) return null; var s = 0; for (var i = 0; i < len; i++) s += q[i]; return s / len; },
+      sma: function (st,v,len) {
+        windowLength(len);if(++steps>BUDGET)throw fail('The script takes too long to run');
+        var q=st.smaValues||(st.smaValues=[]), next=st.smaNext||0;
+        var ready=st.smaLength===len&&q.length>=len&&isNum(st.smaSum)&&isNum(st.smaCorrection);
+        function add(x){
+          var prior=st.smaSum, sum=prior+x;
+          st.smaCorrection+=Math.abs(prior)>=Math.abs(x)?(prior-sum)+x:(x-sum)+prior;
+          st.smaSum=sum;
+        }
+        if(v!==null){
+          // Remove the outgoing value before overwriting a full 5,000-slot ring.
+          if(ready){add(-q[(next-len+5000)%5000]);add(v);}
+          q[next]=v;next=(next+1)%5000;st.smaNext=next;
+        }
+        st.smaLength=len;
+        if(q.length<len)return null;
+        if(!ready){
+          chargeWindow(len);st.smaSum=0;st.smaCorrection=0;
+          for(var i=0;i<len;i++)add(q[(next-len+i+5000)%5000]);
+        }
+        return (st.smaSum+st.smaCorrection)/len;
+      },
       // Pine EMA starts at the first valid sample. The explicit smoothing
       // coefficient selects Wilder's RMA, which needs a full SMA seed.
       ema: function (st,v,len,alpha) {
