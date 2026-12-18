@@ -282,16 +282,21 @@
   // a member's Pine strategy: the interpreter (assets/ms-script.js) ran it candle by candle with a small broker and gives its trades; here they get their R, net of the cost
   function fromScript(B, spec, res) { const scriptFirst=res?.strategy?.scriptFirst===true, s = cleanSpec(scriptFirst?{...spec,costPct:0,slipPct:0}:spec), out = { spec: s, trades: [], unratedTrades: [], n: B.length }, cost = s.costPct / 100, slip = 2 * s.slipPct / 100;
     if (!res || !res.strategy) { out.error = 'This script has no strategy(…) line, so it places no trades. Write a strategy, or use one of the rules above.'; return out; }
-    for (const t of res.strategy.trades) { if (!(t.risk > 0)) { if(scriptFirst)out.unratedTrades.push({...t,R:null,gross:null,read:'No defined initial stop; R is unavailable.'}); continue; } const fraction=t.entryQty>0?t.qty/t.entryQty:1,gross = fraction*t.dir * (t.exit - t.entry) / t.risk,feeR=scriptFirst&&res.strategy.pointValue>0?(t.fees||0)/(t.risk*(t.entryQty||t.qty)*res.strategy.pointValue):0; out.trades.push({ i: t.i, j: t.j, dir: t.dir, qty:t.qty,entryQty:t.entryQty,ticket:t.ticket,exitId:t.exitId,entry: t.entry, stop: t.stop, finalStop: t.finalStop, target: t.target, finalTarget: t.finalTarget, exit: t.exit, why: t.why, gross, R: gross - fraction*(cost + slip)-feeR,fees:t.fees,pnl:t.pnl, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
+    for (const t of res.strategy.trades) { if (!(t.risk > 0)) { if(scriptFirst)out.unratedTrades.push({...t,R:null,gross:null,read:'No defined initial stop; R is unavailable.'}); continue; } const fraction=t.entryQty>0?t.qty/t.entryQty:1,gross = fraction*t.dir * (t.exit - t.entry) / t.risk,feeR=scriptFirst&&res.strategy.pointValue>0?(t.fees||0)/(t.risk*(t.entryQty||t.qty)*res.strategy.pointValue):0; out.trades.push({ i: t.i, j: t.j, dir: t.dir, qty:t.qty,entryQty:t.entryQty,ticket:t.ticket,exitId:t.exitId,entry: t.entry, stop: t.stop, finalStop: t.finalStop, target: t.target, finalTarget: t.finalTarget, exit: t.exit, why: t.why, gross, R: gross - fraction*(cost + slip)-feeR,costR:fraction*(cost + slip)+feeR,finR:0,fees:t.fees,pnl:t.pnl, read: 'The script placed this order on the candle\'s close', t0: t.t0, t1: t.t1 }); }
     out.skipped = res.strategy.skipped || 0; finish(B,out);
     if(scriptFirst){
-      out.scriptFirst=true;out.executionCount=out.trades.length+out.unratedTrades.length;const initial=res.strategy.initialCapital,pv=res.strategy.pointValue;
+      out.scriptFirst=true;out.scriptCosts=res.strategy.costs||null;out.executionCount=out.trades.length+out.unratedTrades.length;const initial=res.strategy.initialCapital,pv=res.strategy.pointValue;
       // R metrics remain meaningful, but no fictitious fixed-risk account is reported.
       out.account=null;out.words=out.unratedTrades.length&&!out.trades.length?[]:verdict(out);
       if(Number.isFinite(initial)&&initial>0&&Number.isFinite(pv)&&pv>0){
-        let eq=initial,peak=initial,dd=0;const c0=B[0].close,last=B.length-1,bh=i=>B[i].close/c0-1,curve=[{x:0,acc:0,bh:0}];
-        const all=out.trades.concat(out.unratedTrades).sort((a,b)=>a.j-b.j||a.t1-b.t1);all.forEach(t=>{t.money=Number.isFinite(t.pnl)?t.pnl:(t.exit-t.entry)*t.dir*t.qty*pv;eq+=t.money;peak=Math.max(peak,eq);dd=Math.max(dd,1-eq/peak);curve.push({x:t.j,acc:eq/initial-1,bh:bh(t.j)});});
-        curve.push({x:last,acc:eq/initial-1,bh:bh(last)});out.account={ret:eq/initial-1,maxDD:dd,riskPct:null,startBal:initial,money:initial*dd,bh:bh(last),curve};
+        let eq=initial,peak=initial,dd=0,ddMoney=0;const c0=B[0].close,last=B.length-1,bh=i=>B[i].close/c0-1,curve=[{x:0,acc:0,bh:0}];
+        const all=out.trades.concat(out.unratedTrades).sort((a,b)=>a.j-b.j||a.t1-b.t1);
+        all.forEach(t=>{
+          t.money=Number.isFinite(t.pnl)?t.pnl:(t.exit-t.entry)*t.dir*t.qty*pv;
+          eq+=t.money;peak=Math.max(peak,eq);dd=Math.max(dd,1-eq/peak);ddMoney=Math.max(ddMoney,peak-eq);
+          curve.push({x:t.j,acc:eq/initial-1,bh:bh(t.j)});
+        });
+        curve.push({x:last,acc:eq/initial-1,bh:bh(last)});out.account={ret:eq/initial-1,maxDD:dd,riskPct:null,startBal:initial,money:ddMoney,bh:bh(last),curve};
       }else out.words.unshift('Account return unavailable: supply verified contract point value. No workspace risk percentage was applied.');
       if(out.unratedTrades.length)out.words.unshift(out.unratedTrades.length+' closed executions have no defined initial risk. R-based statistics and R-based rankings exclude them; account returns, when available, include all executions.');
     }
@@ -473,31 +478,59 @@
   // reports (21 Dec 2026, round 3 of the match): the summary a platform report gives (profit and loss gross and net, costs, the account's
   // worst fall in % and money, trade counts, averages, the best and worst trade, time in the market) and the trade list with the running
   // money equity; reportHtml is a standalone page (no script, no network) that the page downloads. Names are escaped.
+  function executionCostText(r) {
+    if (!r.scriptFirst) {
+      return 'a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct
+        + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '');
+    }
+    const c = r.scriptCosts;
+    if (!c) return 'Script first: costs are controlled by Pine; workspace cost settings were not applied.';
+    const types = {'strategy.commission.percent':'% of order value',
+      'strategy.commission.cash_per_contract':' per contract per order side',
+      'strategy.commission.cash_per_order':' per order'};
+    const fee = c.commissionValue === 0 ? 'no commission'
+      : 'commission ' + c.commissionValue + (types[c.commissionType] || ' (script setting)');
+    const slip = c.slippageTicks === 0 ? 'no slippage'
+      : 'slippage ' + c.slippageTicks + (c.slippageTicks === 1 ? ' tick' : ' ticks') + ' on eligible fills'
+        + (c.tickSize ? ' (tick size ' + c.tickSize + ')' : '');
+    return 'Script first: ' + fee + ' · ' + slip + '. Workspace cost settings were not applied.';
+  }
   function report(r, meta) {
     if (!r || r.error || !r.trades) return { error: (r && r.error) || 'No trades to report.' };
     const T = r.trades, A = r.account || {}, st = r.stats || stats(T.map((t) => t.R)), W = T.filter((t) => t.R > 0), L = T.filter((t) => t.R <= 0);
     const sum = (q, f) => q.reduce((a, t) => a + f(t), 0), gp = sum(W, (t) => t.R), gl = -sum(L, (t) => t.R);
     const finR = sum(T, (t) => t.finR || 0), costR = sum(T, (t) => t.costR || 0), grossR = sum(T, (t) => t.gross || 0);
     const bars = T.length ? sum(T, (t) => t.j - t.i + 1) / T.length : null;
-    let eq = (r.spec && r.spec.startBal) || 10000; const rows = T.map((t, k) => { eq += t.money || 0; return { n: k + 1, side: t.dir > 0 ? 'Buy' : 'Sell', t0: t.t0, t1: t.t1, entry: t.entry, exit: t.exit, stop: t.stop, target: t.target, why: t.why, units: t.units, gross: t.gross, costR: t.costR, R: t.R, money: t.money, equity: eq, read: t.read || '' }; });
-    const summary = { trades: T.length, wins: W.length, losses: L.length, winRate: st.winRate, grossProfitR: gp, grossLossR: gl, netR: st.total, grossR: grossR, costR, financingR: finR, stopouts: T.filter((t) => t.why === 'stopout').length, expectancyR: st.mean, profitFactor: st.pf, avgWinR: W.length ? gp / W.length : null, avgLossR: L.length ? -gl / L.length : null, largestWinR: T.length ? Math.max(...T.map((t) => t.R)) : null, largestLossR: T.length ? Math.min(...T.map((t) => t.R)) : null, avgBars: bars, returnPct: A.ret != null ? A.ret * 100 : null, worstFallPct: A.maxDD != null ? A.maxDD * 100 : null, worstFallMoney: A.money != null ? A.money : null, startBal: (r.spec && r.spec.startBal) || null, endEquity: eq, buyHoldPct: A.bh != null ? A.bh * 100 : null, skippedMargin: r.skippedMargin || 0, candles: r.n || null, t0: r.t0 || null, t1: r.t1 || null };
-    // by month of the exit and by the session the trade was entered in (UTC hours: Asia 0-7, London 7-13, New York 13-21, late 21-24)
-    const group = (keyOf) => { const m = new Map(); for (const t of T) { const k = keyOf(t); const g = m.get(k) || { key: k, n: 0, wins: 0, netR: 0, money: 0 }; g.n++; if (t.R > 0) g.wins++; g.netR += t.R; g.money += t.money || 0; m.set(k, g); } return [...m.values()]; };
+    const unrated = r.scriptFirst ? (r.unratedTrades || []) : [];
+    const all = unrated.length ? T.concat(unrated).sort((a,b)=>a.j-b.j||a.t1-b.t1) : T;
+    const startBal = r.scriptFirst ? (A.startBal ?? null) : (A.startBal ?? r.spec?.startBal ?? null);
+    let eq = startBal;
+    const rows = all.map((t, k) => {
+      if (eq != null) eq = Number.isFinite(t.money) ? eq + t.money : null;
+      return { n: k + 1, side: t.dir > 0 ? 'Buy' : 'Sell', t0: t.t0, t1: t.t1,
+        entry: t.entry, exit: t.exit, stop: t.stop, target: t.target, why: t.why,
+        units: r.scriptFirst ? t.qty : t.units, gross: t.gross, costR: t.costR, R: t.R,
+        money: t.money, equity: eq, read: t.read || '' };
+    });
+    const summary = { trades: all.length, wins: W.length, losses: L.length, winRate: st.winRate, grossProfitR: gp, grossLossR: gl, netR: st.total, grossR: grossR, costR, financingR: finR, stopouts: all.filter((t) => t.why === 'stopout').length, expectancyR: st.mean, profitFactor: st.pf, avgWinR: W.length ? gp / W.length : null, avgLossR: L.length ? -gl / L.length : null, largestWinR: T.length ? Math.max(...T.map((t) => t.R)) : null, largestLossR: T.length ? Math.min(...T.map((t) => t.R)) : null, avgBars: bars, returnPct: A.ret != null ? A.ret * 100 : null, worstFallPct: A.maxDD != null ? A.maxDD * 100 : null, worstFallMoney: A.money != null ? A.money : null, startBal, endEquity: eq, buyHoldPct: A.bh != null ? A.bh * 100 : null, skippedMargin: r.skippedMargin || 0, candles: r.n || null, t0: r.t0 || null, t1: r.t1 || null };
+    if (r.scriptFirst) Object.assign(summary, { rRatedTrades: T.length, unratedTrades: unrated.length, executionCosts: executionCostText(r) });
+    // Group all closed fills; win count and net R only include executions with defined initial risk.
+    const group = (keyOf) => { const m = new Map(); for (const t of all) { const k = keyOf(t); const g = m.get(k) || { key: k, n: 0, wins: 0, netR: 0, money: startBal == null ? null : 0 }; g.n++; if (t.R > 0) g.wins++; g.netR += t.R ?? 0; if (g.money != null) g.money = Number.isFinite(t.money) ? g.money + t.money : null; m.set(k, g); } return [...m.values()]; };
     const month = (t) => new Date(t.t1 * 1000).toISOString().slice(0, 7), sess = (t) => { const h = new Date(t.t0 * 1000).getUTCHours(); return h < 7 ? 'Asia' : h < 13 ? 'London' : h < 21 ? 'New York' : 'Late'; };
     const months = group(month).sort((a, b) => (a.key < b.key ? -1 : 1)), sessions = ['Asia', 'London', 'New York', 'Late'].map((k) => group(sess).find((g) => g.key === k) || { key: k, n: 0, wins: 0, netR: 0, money: 0 });
     return { summary, rows, months, sessions, meta: meta || {} };
   }
   // the summary and the trades as one CSV file (a key,value block, an empty line, then one row a trade)
   function reportCsv(rep) {
-    const q = (v) => { const x = v == null ? '' : String(v); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }, S = rep.summary, lines = ['measure,value'];
+    const q = (v) => { const x = v == null ? '' : String(v); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }, fmt = (v, d) => Number.isFinite(v) ? v.toFixed(d) : '', S = rep.summary, lines = ['measure,value'];
     for (const [k, v] of Object.entries(S)) lines.push(q(k) + ',' + q(typeof v === 'number' ? +v.toFixed(6) : v));
-    lines.push('', 'month,trades,won,net R,money'); for (const g of rep.months || []) lines.push([g.key, g.n, g.wins, g.netR.toFixed(4), g.money.toFixed(2)].map(q).join(','));
+    lines.push('', 'month,trades,won,net R,money'); for (const g of rep.months || []) lines.push([g.key, g.n, g.wins, g.netR.toFixed(4), fmt(g.money, 2)].map(q).join(','));
     lines.push('', 'n,side,entry time,entry,stop,exit time,exit,how it ended,units,R net,money,equity,reading');
-    for (const x of rep.rows) lines.push([x.n, x.side, new Date(x.t0 * 1000).toISOString(), x.entry, x.stop, new Date(x.t1 * 1000).toISOString(), x.exit, x.why, x.units == null ? '' : x.units.toFixed(4), x.R.toFixed(4), x.money == null ? '' : x.money.toFixed(2), x.equity.toFixed(2), x.read].map(q).join(','));
+    for (const x of rep.rows) lines.push([x.n, x.side, new Date(x.t0 * 1000).toISOString(), x.entry, x.stop, new Date(x.t1 * 1000).toISOString(), x.exit, x.why, fmt(x.units, 4), fmt(x.R, 4), fmt(x.money, 2), fmt(x.equity, 2), x.read].map(q).join(','));
     return lines.join('\n') + '\n';
   }
   // the running money equity as an inline SVG line (no script), with the starting balance as a dashed base line
-  function eqSvg(rep) { const S = rep.summary, E = [S.startBal || 0].concat(rep.rows.map((x) => x.equity)); if (E.length < 2) return '<p class="meta">Too few trades for a curve.</p>';
+  function eqSvg(rep) { const S = rep.summary, E = [S.startBal].concat(rep.rows.map((x) => x.equity)); if (!E.every(Number.isFinite)) return '<p class="meta">Money equity is not available for this run.</p>'; if (E.length < 2) return '<p class="meta">Too few trades for a curve.</p>';
     const W = 800, H = 200, lo = Math.min(...E), hi = Math.max(...E), rg = hi - lo || 1, X = (k) => (k / (E.length - 1) * W).toFixed(1), Y = (v) => (10 + (H - 20) * (1 - (v - lo) / rg)).toFixed(1);
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="200" role="img" aria-label="Account from ${Math.round(E[0])} to ${Math.round(E[E.length - 1])}"><line x1="0" x2="${W}" y1="${Y(E[0])}" y2="${Y(E[0])}" stroke="#999" stroke-dasharray="4 4"/><polyline fill="none" stroke="#2962ff" stroke-width="2" points="${E.map((v, k) => X(k) + ',' + Y(v)).join(' ')}"/></svg>`; }
   function reportHtml(rep, title) {
@@ -506,11 +539,13 @@
     const row = (k, v) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`;
     const body = `<h1>${esc(title || 'Strategy report')}</h1>
 <p class="meta">${esc(rep.meta.name || '')}${rep.meta.market ? ' · ' + esc(rep.meta.market) : ''} · ${S.candles || '–'} candles${S.t0 ? ', ' + day(S.t0) + ' to ' + day(S.t1) + ' UTC' : ''}. A test on candles already seen is not an edge.</p>
-<h2>Summary</h2><table class="kv">${[row('Trades', S.trades), row('Won / lost', S.wins + ' / ' + S.losses), row('Win rate', S.winRate == null ? '–' : Math.round(S.winRate * 100) + '%'), row('Gross profit (R)', f(S.grossProfitR)), row('Gross loss (R)', f(-S.grossLossR)), row('Costs in R (commission, slippage, spread)', f(-S.costR)), row('Of which financing (R)', f(-S.financingR)), row('Net (R)', f(S.netR)), row('Closed by the stop-out', S.stopouts), row('Average trade (R)', f(S.expectancyR)), row('Profit factor', f(S.profitFactor)), row('Average win / loss (R)', f(S.avgWinR) + ' / ' + f(S.avgLossR)), row('Largest win / loss (R)', f(S.largestWinR) + ' / ' + f(S.largestLossR)), row('Average candles held', f(S.avgBars, 1)), row('Starting account', f(S.startBal, 0)), row('Ending account', f(S.endEquity, 0)), row('Return on the account', S.returnPct == null ? '–' : f(S.returnPct, 1) + '%'), row('Worst fall', S.worstFallPct == null ? '–' : f(S.worstFallPct, 1) + '% (' + f(S.worstFallMoney, 0) + ')'), row('Buying and holding over the same candles', S.buyHoldPct == null ? '–' : f(S.buyHoldPct, 1) + '%'), row('Signals skipped for margin', S.skippedMargin)].join('')}</table>
+${S.executionCosts ? '<p class="meta">' + esc(S.executionCosts) + '</p>' : ''}
+${S.unratedTrades ? '<p class="meta">R and win statistics cover ' + S.rRatedTrades + ' of ' + S.trades + ' closed fills. Money totals, when available, include all fills.</p>' : ''}
+<h2>Summary</h2><table class="kv">${[row('Trades', S.trades), row('Won / lost', S.wins + ' / ' + S.losses), row('Win rate', S.winRate == null ? '–' : Math.round(S.winRate * 100) + '%'), row('Gross profit (R)', f(S.grossProfitR)), row('Gross loss (R)', f(-S.grossLossR)), row('Costs in R (commission, slippage, spread)', f(-S.costR)), row('Of which financing (R)', f(-S.financingR)), row('Net (R)', f(S.netR)), row('Closed by the stop-out', S.stopouts), row('Average trade (R)', f(S.expectancyR)), row('Profit factor', f(S.profitFactor)), row('Average win / loss (R)', f(S.avgWinR) + ' / ' + f(S.avgLossR)), row('Largest win / loss (R)', f(S.largestWinR) + ' / ' + f(S.largestLossR)), row('Average candles held', f(S.avgBars, 1)), row('Starting account', f(S.startBal)), row('Ending account', f(S.endEquity)), row('Return on the account', S.returnPct == null ? '–' : f(S.returnPct, 1) + '%'), row('Worst fall', S.worstFallPct == null ? '–' : f(S.worstFallPct, 1) + '% (' + f(S.worstFallMoney) + ')'), row('Buying and holding over the same candles', S.buyHoldPct == null ? '–' : f(S.buyHoldPct, 1) + '%'), row('Signals skipped for margin', S.skippedMargin)].join('')}</table>
 <h2>The account, trade by trade</h2>${eqSvg(rep)}
-<h2>By month</h2><table class="tl"><thead><tr><th>Month</th><th>Trades</th><th>Won</th><th>Net R</th><th>Money</th></tr></thead><tbody>${(rep.months || []).map((g) => `<tr><td>${esc(g.key)}</td><td>${g.n}</td><td>${g.wins}</td><td>${f(g.netR)}</td><td>${f(g.money, 0)}</td></tr>`).join('')}</tbody></table>
-<h2>By session of the entry (UTC)</h2><table class="tl"><thead><tr><th>Session</th><th>Trades</th><th>Won</th><th>Net R</th><th>Money</th></tr></thead><tbody>${(rep.sessions || []).map((g) => `<tr><td>${esc(g.key)}</td><td>${g.n}</td><td>${g.wins}</td><td>${f(g.netR)}</td><td>${f(g.money, 0)}</td></tr>`).join('')}</tbody></table>
-<h2>Trades</h2><table class="tl"><thead><tr><th>#</th><th>Side</th><th>Entry (UTC)</th><th>Entry</th><th>Stop</th><th>Exit (UTC)</th><th>Exit</th><th>How it ended</th><th>Units</th><th>R net</th><th>Money</th><th>Equity</th><th>The reading</th></tr></thead><tbody>${rep.rows.map((x) => `<tr><td>${x.n}</td><td>${esc(x.side)}</td><td>${day(x.t0)}</td><td>${f(x.entry, 4)}</td><td>${f(x.stop, 4)}</td><td>${day(x.t1)}</td><td>${f(x.exit, 4)}</td><td>${esc(x.why)}</td><td>${f(x.units, 2)}</td><td>${f(x.R)}</td><td>${f(x.money, 0)}</td><td>${f(x.equity, 0)}</td><td>${esc(x.read)}</td></tr>`).join('')}</tbody></table>
+<h2>By month</h2><table class="tl"><thead><tr><th>Month</th><th>Trades</th><th>Won</th><th>Net R</th><th>Money</th></tr></thead><tbody>${(rep.months || []).map((g) => `<tr><td>${esc(g.key)}</td><td>${g.n}</td><td>${g.wins}</td><td>${f(g.netR)}</td><td>${f(g.money)}</td></tr>`).join('')}</tbody></table>
+<h2>By session of the entry (UTC)</h2><table class="tl"><thead><tr><th>Session</th><th>Trades</th><th>Won</th><th>Net R</th><th>Money</th></tr></thead><tbody>${(rep.sessions || []).map((g) => `<tr><td>${esc(g.key)}</td><td>${g.n}</td><td>${g.wins}</td><td>${f(g.netR)}</td><td>${f(g.money)}</td></tr>`).join('')}</tbody></table>
+<h2>Trades</h2><table class="tl"><thead><tr><th>#</th><th>Side</th><th>Entry (UTC)</th><th>Entry</th><th>Stop</th><th>Exit (UTC)</th><th>Exit</th><th>How it ended</th><th>Units</th><th>R net</th><th>Money</th><th>Equity</th><th>The reading</th></tr></thead><tbody>${rep.rows.map((x) => `<tr><td>${x.n}</td><td>${esc(x.side)}</td><td>${day(x.t0)}</td><td>${f(x.entry, 4)}</td><td>${f(x.stop, 4)}</td><td>${day(x.t1)}</td><td>${f(x.exit, 4)}</td><td>${esc(x.why)}</td><td>${f(x.units, 2)}</td><td>${f(x.R)}</td><td>${f(x.money)}</td><td>${f(x.equity)}</td><td>${esc(x.read)}</td></tr>`).join('')}</tbody></table>
 <p class="meta">Generated in the browser from the tester's own run. Display only: nothing here places an order.</p>`;
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title || 'Strategy report')}</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:20px}h2{font-size:15px;margin-top:22px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:5px 6px;text-align:right}th{text-align:left}.kv th{width:55%}.tl th,.tl td{font-size:12px}.meta{color:#555}@media (max-width:700px){.tl{display:block;overflow-x:auto}}</style></head><body>${body}</body></html>`;
   }
@@ -1013,6 +1048,6 @@ def indicator(bars):
     return {status,at,balance,maxDay,draw,days:active.size};
   }
 
-  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, splitGrid, mergeGrid, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, splitGrid, mergeGrid, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, executionCostText, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

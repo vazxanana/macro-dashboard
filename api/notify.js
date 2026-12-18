@@ -5,6 +5,7 @@
 //   POST /api/notify { title, body, email: true }  also emails it to the owner and every member with an address on file (25 Nov 2026,
 //     owner: "Email them"): the sign-up senders (signup.js mailer), at most 60 addresses, addresses never logged or returned, counts only;
 //     an unreadable member list or a failing sender never loses the notice (answer `email: { ok: 0, why }`).
+//   POST /api/notify { title, body, recipient }     exact active member username; in-app only.
 // Stored privately in the Blob store as notices/list.json (100 kept). Read/unread is kept per browser and account (localStorage).
 // 19 Nov 2026: api/daily.js posts ONE notice a day for the daily reports (`dailyNotice`: id `daily-<day>`, `perm: 'macro'`, `link`).
 // A notice with `perm` is shown only to accounts that have that permission (owner: all; a member: unless `perms.macro === false`,
@@ -12,6 +13,12 @@
 const S = require('./_session.js');
 const A = require('./_accounts.js');
 const U = require('./users.js');
+const { createHash } = require('node:crypto');
+const has = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+const activeUsers = (env,d) => d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))();
+const member = (users,u) => users && has(users,u) && users[u] && !users[u].disabled && /^[0-9a-f]{64}$/.test(users[u].hash || '') ? users[u] : null;
+const binding = (name,rec) => createHash('sha256').update('desk-notice-v1\0'+name+'\0'+rec.hash).digest('hex');
+const publicItem = ({id,at,title,body,link,perm}) => ({id,at,title,body,...(link?{link}:{}),...(perm?{perm}:{})});
 const DAILY_LATE = 3 * 3600e3;   // a report found more than 3 h after its publish time is not announced (a late build never wakes everyone)
 // effective permission of a signed-in account, as the page's msPerms reads it (only macro is used today)
 function allowed(acct, perm) { if (!perm) return true; if (!acct) return false; if (acct.u === 'owner') return true;
@@ -26,6 +33,12 @@ function dailyNotice(file, list, now) {
   return { id, at: new Date(now).toISOString(), title: `Daily reports · ${day}`, body: `World economy: ${lead(r.world)}\nMarkets: ${lead(r.markets)}`, perm: 'macro', link: '/macro-desk#s-daily' };
 }
 const KEEP = 100, SHOW = 50;
+function append(list,item) {
+  // Allocate separate retention slots so personal sends cannot evict broadcasts.
+  const next = list.concat(item), scope = has(item,'recipient');
+  let kept = 0;
+  return next.reverse().filter(x => has(x,'recipient') !== scope || kept++ < KEEP).reverse();
+}
 // Reads ask the Blob ORIGIN (`?cache=0`), never the CDN copy: the file is overwritten in place, and the CDN serves an overwritten
 // file with its old bytes for up to a minute, so another function instance would show old data and its next save would drop
 // what was stored in between (11 Nov 2026, the Academy store's bug; same fix).
@@ -63,7 +76,7 @@ async function announce(env, d, store) {
     let users; try { users = await (d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))()); } catch (e) { out.push({ id: X.id, why: 'member list unreadable' }); continue; }
     const to = addresses(users, env.OWNER_EMAIL || env.GMAIL_USER), send = d.send || require('./signup.js').mailer(env, {});
     if (!send || !to.length) { out.push({ id: X.id, why: 'no mail sender or no address' }); continue; }
-    await store.put(list.concat({ id: X.id, at: new Date(now).toISOString(), title: X.title, body: X.body, link: X.link }).slice(-KEEP));
+    await store.put(append(list,{ id: X.id, at: new Date(now).toISOString(), title: X.title, body: X.body, link: X.link }));
     const text = AN.text(X), html = AN.html(X); let ok = 0, failed = 0; for (const a of to) { try { await send(a, X.subject, text, html); ok++; } catch (e) { failed++; } }
     out.push({ id: X.id, ok, failed, recipients: to.length });
   }
@@ -82,14 +95,35 @@ async function handle(req, res, d = {}) {
     if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
     const acct = await who(req); if (!acct) return res.status(401).json({ error: 'sign in first' });
     const list = await store.get();
-    if (req.method === 'GET') return res.status(200).json({ items: list.filter((x) => allowed(acct, x.perm)).slice(-SHOW).reverse() });
+    if (req.method === 'GET') {
+      let key = null;
+      if (acct.u !== 'owner' && list.some(x => x.recipient === acct.u)) {
+        // Fail closed on directory trouble, password changes and username reuse,
+        // without blocking ordinary broadcasts.
+        const users = await activeUsers(env,d).catch(() => null);
+        const rec = member(users,acct.u);
+        // Bind the live session to the same fresh record used for the notice.
+        // A still-cached old session cannot read notices for a rotated account.
+        if (rec && (d.who || await S.fromRequest(req,env,{users}))) key = binding(acct.u,rec);
+      }
+      return res.status(200).json({ items: list.filter(x => allowed(acct,x.perm) &&
+        (!has(x,'recipient') || (key && x.recipient === acct.u && x.recipientKey === key))).slice(-SHOW).reverse().map(publicItem) });
+    }
     if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner sends notifications' });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     b = b || {};
     if (b.remove) { const next = list.filter((x) => x.id !== String(b.remove)); await store.put(next); return res.status(200).json({ ok: true, removed: list.length - next.length }); }
+    let recipient;
+    if (has(b,'recipient')) {
+      if (typeof b.recipient !== 'string' || !/^[a-z0-9-]{1,24}$/.test(b.recipient) || b.recipient === 'owner') return res.status(400).json({ error: 'enter an exact active member username' });
+      if (b.email === true) return res.status(400).json({ error: 'personal notifications are in-app only' });
+      const rec = member(await activeUsers(env,d),b.recipient);
+      if (!rec) return res.status(400).json({ error: 'enter an exact active member username' });
+      recipient = { recipient:b.recipient, recipientKey:binding(b.recipient,rec) };
+    }
     const title = clean(b.title, 80), body = clean(b.body, 1000); if (!title && !body) return res.status(400).json({ error: 'write a title or a message' });
     const at = new Date(d.now || Date.now()).toISOString(), item = { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title: title || 'Message from the desk', body };
-    const next = list.concat(item).slice(-KEEP); await store.put(next);
+    await store.put(append(list,{ ...item, ...recipient }));
     let email;
     if (b.email === true) email = await emailAll(env, d, item).catch(() => ({ ok: 0, failed: 0, why: 'the email could not be sent' }));
     return res.status(200).json({ ok: true, item, ...(email ? { email } : {}) });
@@ -101,3 +135,4 @@ module.exports.blobStore = blobStore;
 module.exports.dailyNotice = dailyNotice;
 module.exports.allowed = allowed;
 module.exports.announce = announce;
+module.exports.append = append;
