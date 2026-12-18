@@ -1,19 +1,26 @@
-/* Astral profile halo. The photo stays still; only the outer energy rotates. */
-@property --mx-aura-angle { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+/* Rotate a separate painted ring; the avatar and its shadow stay stationary. */
 html:root body header.top :is(.mx-me .me-av,#ms-me-av){
- --mx-aura-angle:0deg; width:40px;height:40px;box-sizing:border-box;aspect-ratio:1;
- border-radius:50%;padding:2px;flex:none;overflow:hidden;
- background:conic-gradient(from var(--mx-aura-angle),#6963db,#b1e8ff,#edf1ff,#8260e9,#384f9a,#6963db)!important;
+ width:40px;height:40px;box-sizing:border-box;aspect-ratio:1;
+ border-radius:50%;padding:2px;flex:none;overflow:hidden;position:relative;isolation:isolate;
+ background:#6963db!important;
  box-shadow:0 0 0 1px #b0a2ff44,0 0 10px #9577ff55,0 0 18px #6ecaff22!important;
- animation:mxAuraOrbit 7s linear infinite;
  transition:box-shadow .22s ease;
 }
+html:root body header.top :is(.mx-me .me-av,#ms-me-av)::before{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:conic-gradient(#6963db,#b1e8ff,#edf1ff,#8260e9,#384f9a,#6963db);
+ animation:mxAuraOrbit 7s linear infinite;
+}
+html:root body header.top :is(.mx-me .me-av,#ms-me-av)>*{position:relative;z-index:1}
 html:root body header.top :is(.mx-me:hover .me-av,#ms-me>summary:hover #ms-me-av){
  box-shadow:0 0 0 2px #c5afff88,0 0 13px #aa8affbb,0 0 24px #65caff66!important;
 }
-@keyframes mxAuraOrbit{to{--mx-aura-angle:360deg}}
+@keyframes mxAuraOrbit{from{transform:rotate(0turn)}to{transform:rotate(1turn)}}
 @media(max-width:700px){html:root body header.top :is(.mx-me .me-av,#ms-me-av){width:34px;height:34px}}
-@media(prefers-reduced-motion:reduce){html:root body header.top :is(.mx-me .me-av,#ms-me-av){animation:none;transition:none}}
+@media(prefers-reduced-motion:reduce){
+ html:root body header.top :is(.mx-me .me-av,#ms-me-av){transition:none}
+ html:root body header.top :is(.mx-me .me-av,#ms-me-av)::before{animation:none}
+}
 /* Keep legacy controls available to scripts and the command palette, but out of the visual header. */
 html:root body header.top .brand #ms-mk-btn,
 html:root body header.top #ms-hdr-open,
