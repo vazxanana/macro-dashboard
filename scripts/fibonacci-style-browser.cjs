@@ -20,14 +20,14 @@ const root = path.join(__dirname, '..');
         window.fibPaint = [];
         const p=CanvasRenderingContext2D.prototype, stroke=p.stroke, fillText=p.fillText;
         p.stroke=function(){window.fibPaint.push(['line',this.lineWidth,this.getLineDash()]);return stroke.call(this);};
-        p.fillText=function(t,x,y,...args){window.fibPaint.push(['text',t,x,y,this.font]);return fillText.call(this,t,x,y,...args);};
+        p.fillText=function(t,x,y,...args){window.fibPaint.push(['text',t,x,y,this.font,this.measureText(t).width]);return fillText.call(this,t,x,y,...args);};
         const el=document.querySelector('#chart'), ts={width:()=>el.clientWidth,height:()=>0,logicalToCoordinate:i=>50+i*100};
         window.msCharts.add({el,TZ:0,chart:{timeScale:()=>ts},series:{priceToCoordinate:y=>y},visible:()=>true,market:()=>'test',bars:()=>[60,120,180].map(time=>({time})),sec:()=>60,dec:()=>2,fmt:v=>v.toFixed(2)});
         window.msDrawSettings('test',0);
       });
       const d = page.getByRole('dialog',{name:'Drawing settings'});
       const label = d.getByRole('textbox',{name:'Level 0 label'});
-      await label.fill('TP "one" <x>');
+      await label.fill('T"<x>');
       await label.press('Tab');
       await d.getByLabel('Level 0 width').selectOption('4');
       await d.getByLabel('Level 0 style').selectOption('dot');
@@ -41,22 +41,29 @@ const root = path.join(__dirname, '..');
         defaults:JSON.parse(localStorage.getItem('ms-dr-sty')).f,
         lastLabel:window.fibPaint.filter(p=>p[0]==='text').at(-1),
         dotted:window.fibPaint.some(p=>p[0]==='line'&&p[1]===4&&p[2].join(',')==='1,3'),
-        labelTextWidth:(()=>{const x=document.querySelector('#chart canvas').getContext('2d');x.font='600 17px Inter, system-ui, sans-serif';return x.measureText('TP "one" <x> (75.00)').width;})(),
         htmlUnchecked:!!document.querySelector('#ms-dset x'),
         panelWidth:document.querySelector('#ms-dset').getBoundingClientRect().width
       }));
       for (const d of [state.draw,state.defaults]) {
-        assert.deepEqual(d.fib,[{r:.5,on:true,label:'TP "one" <x>',width:4,style:'dot'}]);
+        assert.deepEqual(d.fib,[{r:.5,on:true,label:'T"<x>',width:4,style:'dot'}]);
         assert.equal(d.fibFont,17);assert.equal(d.fibAlign,'center');
       }
-      assert.equal(state.lastLabel[1],'TP "one" <x> (75.00)');
+      assert.equal(state.lastLabel[1],'T"<x> (75.00)');
       assert.equal(state.lastLabel[4],'600 17px Inter, system-ui, sans-serif');
-      assert.ok(Math.abs(state.lastLabel[2]-(150-state.labelTextWidth/2))<.2);
+      // Compare against the browser's real font metrics at the instant of painting;
+      // keep this sample short enough that centering cannot enter the clamp path.
+      assert.ok(state.lastLabel[5]>0 && state.lastLabel[5]<192, 'Short fixture label must fit the 192 px span');
+      assert.ok(Math.abs(state.lastLabel[2]+state.lastLabel[5]/2-150)<.2, JSON.stringify(state.lastLabel));
       assert.equal(state.dotted,true);
       assert.ok(state.panelWidth<=width-16);
       await page.evaluate(() => window.msDrawSettings('test',0));
-      assert.equal(await label.inputValue(),'TP "one" <x>');
+      assert.equal(await label.inputValue(),'T"<x>');
       assert.equal(state.htmlUnchecked,false);
+      await label.fill('Wide '.repeat(11));
+      await label.press('Tab');
+      const longLabel = await page.evaluate(() => window.fibPaint.filter(p=>p[0]==='text').at(-1));
+      assert.ok(longLabel[5]>192, 'Long fixture label must exceed the 192 px span');
+      assert.ok(Math.abs(longLabel[2]-54)<.2, JSON.stringify(longLabel));
       await d.getByText('Reset defaults',{exact:true}).click();
       const reset = await page.evaluate(() => JSON.parse(localStorage.getItem('ms-dr-test'))[0]);
       assert.equal(reset.fib,undefined);assert.equal(reset.fibAlign,undefined);assert.equal(reset.fibFont,undefined);
