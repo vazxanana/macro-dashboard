@@ -140,3 +140,12 @@ html:root body .mx-launch-results .mx-launch-star {
   flex:0 0 44px; justify-content:center; width:44px; padding:0; font-size:1.35rem;
 }
 html:root body .mx-launch-results .mx-launch-star[aria-pressed="true"] { color:var(--au-accent,currentColor); }
+
+html:root body .mx-launch-filters [hidden],
+html:root body .mx-launch-recent-tools[hidden] { display:none !important; }
+html:root body .mx-launch-recent-tools { margin-top:5px; }
+html:root body .mx-launch-clear {
+  min-height:36px; border:1px solid var(--line); padding:4px 10px;
+  border-radius:8px; background:var(--panel-raised); color:inherit; font:inherit;
+}
+html:root body .mx-launch-clear:disabled { opacity:.55; }
