@@ -115,6 +115,9 @@ function quickAnswer(question,info){
    case 'price': case 'quote': return info.quote||'No quote is visible on this page.';
   }
  }
+ if(/^(?:(?:show(?: me)?|tell me|what is) )?(?:(?:the|my|this) )?(?:current |visible )?(?:(?:chart )?(?:market|symbol) and (?:chart )?timeframe|(?:chart )?timeframe and (?:chart )?(?:market|symbol))$/.test(q)){
+  return [info.market?'Market: '+info.market:'No market is visible on this page.', info.frame?'Timeframe: '+info.frame:'No timeframe is visible on this page.'].join(' · ');
+ }
  const where=/^(where am i|what (page|screen) am i on|what (can you|do you) see|summari[sz]e (this|my|the) (screen|page|workspace)|what(?:'s| is) on (my |this |the )?screen)$/.test(q);
  const result=/^(?:(?:show|summari[sz]e|recap|what (?:was|were|are)) )?(?:(?:the|my) )?(?:last (?:run|test|backtest|results?)|backtest results?)(?: results?)?$/.test(q);
  const setup=/^(?:(?:show|summari[sz]e|what(?:'s| is)) )?(?:(?:my|the|this) )?(?:current )?(?:setup|settings|timeframe|market|risk per trade|risk settings)$/.test(q);
