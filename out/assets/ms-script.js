@@ -778,7 +778,10 @@
           if(ex.stop==null&&ex.loss==null&&ex.limit==null&&ex.profit==null&&offset==null){if(!['stop','loss','limit','profit','trail_offset'].some(k=>c.named[k]!==undefined)&&c.args.length<5)throw fail('strategy.exit needs a stop, target or trailing order',c.ln);return null;}
           if(BR.pineExitOrders.size>=128&&!old)throw fail('Too many active exit orders',c.ln);
           BR.pineExitOrders.set(key,ex);return null; }
-        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);var entryId=String(a(0,'id')),now=a(4,'immediately',false)===true;
+        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);var entryId=String(a(0,'id')),alertMessage=a(4,'alert_message',null),immediate=a(5,'immediately',false);
+          if(BR.v6&&alertMessage!==null&&typeof alertMessage!=='string')throw fail('strategy.close alert_message must be a string',c.ln);
+          if(BR.v6&&typeof immediate!=='boolean')throw fail('strategy.close immediately must be a boolean',c.ln);
+          var now=immediate===true;
           if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);
           if(BR.lots.some(l=>l.id===entryId))BR.pend.push({t:'close',defer:BR.defer,id:entryId,through:BR.ticket,qty,percent,immediately:now});}return null;
         case 'close_all': if(w&&BR.lots.length){var now=a(2,'immediately',false)===true;if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);BR.pend.push({t:'close',defer:BR.defer,all:true,through:BR.ticket,immediately:now});}return null;

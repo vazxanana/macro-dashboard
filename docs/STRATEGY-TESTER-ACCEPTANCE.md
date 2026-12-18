@@ -43,7 +43,7 @@ An expected rejection is a guard test, not successful execution of that mode.
 | T23 | Lower-TF scalar and OHLC tuple array tests cover ordering, empties and alignment; restricted to supported contexts. |
 | T24 | Distinct declaration/request calculation windows vs history-buffer behavior not verified. |
 | T25 | No evidence for point-in-time daily currency conversion parity. |
-| T26 | Immediate close vs delayed close is locally tested; complete close_all and flag interactions remain unverified. |
+| T26 | Immediate close vs delayed close is locally tested; the sixth positional argument and fifth argument type were verified by the TradingView compiler. Complete close_all and flag interactions remain unverified. |
 | T27 | Target delay units/options and eligibility interactions need native observation. |
 | T28 | Pinned dependency resolution and overload tests exist; no durable shared artifact isolation/invalidation proof. |
 | T29 | No durable run/event sequence reconnect deduplication evidence. |
