@@ -43,11 +43,8 @@ function number(raw,optional){
  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)||!Number.isFinite(+raw))throw Error('Invalid numeric field');
  return +raw;
 }
-function chartFixture(csv,source,spec){
+function readChartColumns(csv,plots=[]){
  if(typeof csv!=='string'||csv.length>32000000)throw Error('Use a chart export up to 32 million characters');
- const {id,origin,baseSec,plots,options={},tolerance,external}=spec;
- if(!id||!origin||!Number.isSafeInteger(baseSec)||baseSec<1)throw Error('Supply id, origin and the exact chart interval in seconds');
- if(!Array.isArray(plots)||!plots.length||plots.length>24||new Set(plots).size!==plots.length)throw Error('Supply unique plot columns in script order');
  const lines=csv.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
  if(lines.length<6||lines.length>50001)throw Error('Use 5 to 50,000 chart rows');
  const headers=cells(lines.shift());
@@ -76,6 +73,13 @@ function chartFixture(csv,source,spec){
    fields.forEach((col,j)=>values[j].push(number(row[col],true)));
   }catch(e){throw Error('CSV row '+(index+2)+': '+e.message);}
  }
+ return {bars,values};
+}
+function chartFixture(csv,source,spec){
+ const {id,origin,baseSec,plots,options={},tolerance,external}=spec;
+ if(!id||!origin||!Number.isSafeInteger(baseSec)||baseSec<1)throw Error('Supply id, origin and the exact chart interval in seconds');
+ if(!Array.isArray(plots)||!plots.length||plots.length>24||new Set(plots).size!==plots.length)throw Error('Supply unique plot columns in script order');
+ const {bars,values}=readChartColumns(csv,plots);
  if(!values.some(v=>v.some(Number.isFinite)))throw Error('No numeric plot observations');
  return {id,source,bars,baseSec,tolerance,external,options:{scriptFirst:true,executionModel:'tradingview-ohlc',...options},
   reference:{plots:values},provenance:{kind:'chart-csv',origin}};
@@ -134,4 +138,4 @@ if(require.main===module){
   console.log(JSON.stringify(result,null,2));if(!result.passed)process.exitCode=1;
  }catch(e){console.error(e.message);process.exitCode=2;}
 }
-module.exports={chartFixture,checkChart,cells,number,timestamp};
+module.exports={chartFixture,checkChart,cells,number,timestamp,readChartColumns};
