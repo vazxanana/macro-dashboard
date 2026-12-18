@@ -370,7 +370,7 @@
   .gd { position: fixed; inset: auto auto 16px 16px; margin: 0; z-index: 55; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--panel); color: var(--ink); padding: 0; width: min(360px, calc(100vw - 32px)); box-shadow: 0 18px 48px rgba(0,0,0,.32); }
   /* The global floating companion must never cover the nonmodal first-run controls. */
   body.ct-guide-open #aureumCompanion { visibility: hidden; pointer-events: none; }
-  html:root body:has(#guide[open]) header.top :is(.mx-me .me-av, #ms-me-av)::before { animation: none; }
+  html:root body.ct-guide-open header.top :is(.mx-me .me-av, #ms-me-av)::before { animation: none; }
   body.ct-guide-open #aureumCompanion :is(.ac-vortex, .ac-vortex *) { animation: none !important; }
   @media (max-width: 640px) {
     html:root body.ct-tb-bottom #aureumCompanion { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }

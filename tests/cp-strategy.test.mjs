@@ -111,7 +111,7 @@ test('the strategy example in the editor runs and trades; the tester page wires 
   const B = (() => { const rnd = (() => { let x = 5; return () => (x = (x * 16807) % 2147483647) / 2147483647; })(); let p = 100; return Array.from({ length: 900 }, (_, i) => { const o = p, c = p + (rnd() - 0.5) * 2, h = Math.max(o, c) + rnd(), l = Math.min(o, c) - rnd(); p = c; return bar(i, o, h, l, c); }); })();
   const r = MS.run('pine', MS.STRATEGY_EXAMPLE.pine, B, OPT); assert.ok(r.strategy.trades.length > 10); assert.ok(r.plots.length === 2, 'its plots still draw');
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), sc = fs.readFileSync('assets/cp-scripts.js', 'utf8');
-  assert.match(pro, /\['script', 'My strategy'\]/, 'the three choices of what to test are one segmented switch (15 Dec 2026)'); assert.match(pro, /strategy\.entry \/ exit \/ close in Pine Script, OrderSend or CTrade in a MetaTrader expert advisor/, 'and the panel still says what a strategy is'); assert.match(pro, /window\.MS_SCRIPT\.run\(sc\.lang, sc\.code, B, \{ atrN: 14, stopK: STRAT\.stopK/); assert.match(pro, /ST\.fromScript\(B, STRAT,/);
+  assert.match(pro, /\['script', 'My strategy'\]/, 'the three choices of what to test are one segmented switch (15 Dec 2026)'); assert.match(pro, /strategy\.entry \/ exit \/ close in Pine Script, OrderSend or CTrade in a MetaTrader expert advisor/, 'and the panel still says what a strategy is'); assert.match(pro, /C\.runChartStrategy\(window\.MS_SCRIPT, window\.AstraeaHTF, sc, B, tfOf\(c\)\.sec, \{ atrN: 14, stopK: STRAT\.stopK/); assert.match(pro, /ST\.fromScript\(B, STRAT,/);
   assert.match(sc, /data-sc="exs">Strategy example/); assert.match(sc, /It runs as a strategy:/);
 });
 

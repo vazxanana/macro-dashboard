@@ -40,7 +40,7 @@ test('members\' scripts: kept with their id, the Desk store and interpreter, no 
   assert.match(src,/if\(!confirm\('Save a new private account script named '/,'explicit save confirmation');
   assert.match(src, /'ms-scripts-' \+ who/, 'the Desk\'s own store');
   const store = {}, ctx = { localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } }, setTimeout, fetch: () => { throw Error('indicator evaluation must not make network requests'); } };
-  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(rd('assets/ms-script.js'), ctx); vm.runInContext(src, ctx);
+  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(rd('assets/ms-script.js'), ctx); vm.runInContext(rd('assets/astraea-htf.js'), ctx); vm.runInContext(rd('assets/cp-core.js'), ctx); vm.runInContext(src, ctx);
   store['ms-scripts-owner'] = JSON.stringify([{ id: 'stest1', name: 'Two EMAs', lang: 'pine', code: '//@version=5\nindicator("Two EMAs", overlay=true)\nplot(ta.ema(close, 9))\nhline(100)', osc: false, at: 1 }]);
   ctx.CPS.setWho('owner'); const out = ctx.CPS.calc(bars(), 'stest1');
   assert.equal(out.length, 2); assert.equal(out[1].dash, 1, 'a level as a dashed line');
