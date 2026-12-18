@@ -555,7 +555,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg', 'info'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -588,6 +588,27 @@
     }
     const q=d.fibReverse?1-r:r;return d.fibLog&&d.p1>0&&d.p2>0?Math.exp(Math.log(d.p2)+(Math.log(d.p1)-Math.log(d.p2))*q):d.p2+(d.p1-d.p2)*q;
   }
+  const INFO_METRICS = ['infoHidePrice','infoHidePercent','infoHideBars','infoHideTime','infoHideAngle'];
+  function infoLine(d,bars,n,sec,ta,tb,angle,dec=2) {
+    const sign = (n) => n>0?'+':n<0?'−':'', signed = (n,p) => sign(n)+Math.abs(n).toFixed(p);
+    const span=Math.round(Math.abs(d.t2-d.t1)), delta=d.p2-d.p1, price=[];
+    if(!d.infoHidePrice&&fin(delta))price.push('Δ '+signed(delta,dec));
+    if(!d.infoHidePercent&&d.p1!==0&&fin(delta/d.p1*100))price.push(signed(delta/d.p1*100,2)+'%');
+    const time=[];
+    if(!d.infoHideBars){
+      const exact=n>0&&sec>0&&Math.min(ta,tb)>=bars[0].time&&Math.max(ta,tb)<=bars[n-1].time;
+      const count=exact?barsBetween(bars,n,sec,ta,tb):null;
+      time.push(count===null?'Bars unavailable':count+(count===1?' bar':' bars'));
+    }
+    if(!d.infoHideTime&&fin(span)){
+      let left=span;const parts=[];
+      for(const [unit,label] of [[86400,'d'],[3600,'h'],[60,'m'],[1,'s']]){
+        const value=Math.floor(left/unit);left%=unit;if(value)parts.push(value+label);
+      }
+      time.push(parts.join(' ')||'0s');
+    }
+    return [price.join(' · '),time.join(' · '),!d.infoHideAngle&&fin(angle)?angle.toFixed(1)+'° on screen':''].filter(Boolean);
+  }
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
       const need = ['pf','tri','fe'].includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
@@ -595,6 +616,7 @@
       const o = { type: d.type }; for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
       if (DRAW_COLS.includes(d.col) && d.col !== 'draw') o.col = d.col; if (typeof d.cc === 'string' && /^#[0-9a-f]{6}$/i.test(d.cc)) o.cc = d.cc.toLowerCase(); if (typeof d.fc === 'string' && /^#[0-9a-f]{6}$/i.test(d.fc)) o.fc = d.fc.toLowerCase(); if ([2, 3].includes(d.w)) o.w = d.w; if (d.ls === 'dash') o.ls = 'dash'; if (d.type === 'lp' || d.type === 'sp') { const ac = +d.acc, rp = +d.rp; if (Number.isFinite(ac) && ac >= 1 && ac <= 1e9) o.acc = ac; if (Number.isFinite(rp) && rp > 0 && rp <= 100) o.rp = rp; }   /* the position tool's account and risk share (15 Dec 2026), for its size */
       if (d.ext === true && ['t', 'f', 'fe', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
+      if(d.type==='info') for(const key of INFO_METRICS)if(d[key]===true)o[key]=true;
       if(d.type==='reg'){
         if(REG_SOURCES.includes(d.regSource))o.regSource=d.regSource;
         for(const key of ['regUp','regDn'])if(fin(d[key])&&d[key]>=0&&d[key]<=20)o[key]=d[key];
@@ -699,7 +721,7 @@
       });
       return g;
     }
-    if(d.type==='angle'){
+    if(d.type==='angle'||d.type==='info'){
       g.pts=[['a',x1,y1],['b',x2,y2]];
       g.angle=x1===x2&&y1===y2?null:Math.atan2(y1-y2,x2-x1)*180/Math.PI;
       return g;
@@ -763,7 +785,7 @@
     const set = (tk, pk) => { if (tk && fin(t)) o[tk] = t; if (pk && fin(p)) o[pk] = p; };
     if (d.type==='ft'||d.type==='reg') { if (part==='a')set('t1',null);else if(part==='b')set('t2',null);return o; }
     if (d.type === 'dr') { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2',null); return o; }
-    if (['ray','extended','pr','angle'].includes(d.type)) { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2','p2'); return o; }
+    if (['ray','extended','pr','angle','info'].includes(d.type)) { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2','p2'); return o; }
     if (['hr', 't', 'f', 'a', 'x', 'w', 'p', 'c'].includes(d.type)) { if (part === 'a') set('t1', 'p1'); else if (part === 'b' && ['t', 'f', 'a', 'p', 'c'].includes(d.type)) set('t2', 'p2'); return o; }
     ({ c11: () => set('t1', 'p1'), c22: () => set('t2', 'p2'), c12: () => set('t1', 'p2'), c21: () => set('t2', 'p1'), ep1: () => set(null, 'p1'), ep2: () => set(null, 'p2'), et1: () => set('t1', null), et2: () => set('t2', null) }[part] || (() => {}))(); return o; }
   // move the whole shape: every time through fT, every price through fP (the page maps them through pixels, so a move keeps
@@ -860,6 +882,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

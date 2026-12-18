@@ -19,6 +19,7 @@ const rows=Array.from({length:360},(_,i)=>{
      const paintText=CanvasRenderingContext2D.prototype.fillText;
      CanvasRenderingContext2D.prototype.fillText=function(text,...args){
        if(typeof text==='string'&&/^-?\d+\.\d° on screen$/.test(text))window.__drawnTrendAngle=text;
+       if(typeof text==='string'&&text.startsWith('Δ ')&&this.fillStyle==='#f5f7fd')window.__drawnInfoLine=text;
        return paintText.call(this,text,...args);
      };
      if (!localStorage.getItem('cp-state')) localStorage.setItem('cp-state',JSON.stringify({n:1,sync:false,theme:'dark',cells:[{k:'xau',tf:'1h'}]}));
@@ -60,7 +61,7 @@ const rows=Array.from({length:360},(_,i)=>{
      all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
      await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    }
-   assert.equal(all.length,28);assert.equal(new Set(all).size,28);
+   assert.equal(all.length,29);assert.equal(new Set(all).size,29);
    await group('lines').click();
    const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
    assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');
@@ -138,15 +139,26 @@ const rows=Array.from({length:360},(_,i)=>{
    await q('#ms-dset [data-reg="regRight"]').check();
    await p.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem('ms-dr-xau')).find(d=>d.type==='reg');return d.regSource==='hl2'&&d.regUp===3.25&&d.regHideDn&&d.regRight;});
    await q('#ms-dset [data-x]').click();
+   await group('lines').click();await pop.locator('[data-draw-pick="info"]').click();
+   await p.mouse.click(plot.x+plot.width*.35,plot.y+plot.height*.57);
+   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).some(d=>d.type==='info')),false);
+   await p.mouse.click(plot.x+plot.width*.60,plot.y+plot.height*.35);
+   await p.waitForFunction(()=>window.__drawnInfoLine&&JSON.parse(localStorage.getItem('ms-dr-xau')).some(d=>d.type==='info'&&d.t1<d.t2&&d.p1<d.p2));
+   assert.match(await p.evaluate(()=>window.__drawnInfoLine),/^Δ \+.*%$/);
+   await q('#ms-dsel').getByRole('button',{name:'Settings',exact:true}).click();
+   await q('#ms-dset [data-info="infoHidePercent"]').uncheck();
+   await p.waitForFunction(()=>window.__drawnInfoLine&&!window.__drawnInfoLine.includes('%'));
+   await q('#ms-dset [data-x]').click();
    await p.reload();await group('lines').waitFor();
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-fav'))),['h','f','ray']);
-   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).map(d=>d.type)),['ray','extended','pr','dr','fe','angle','ft','reg']);
+   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).map(d=>d.type)),['ray','extended','pr','dr','fe','angle','ft','reg','info']);
    const fit=await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).find(d=>d.type==='reg'));
    assert.deepEqual([fit.regSource,fit.regUp,fit.regHideDn,fit.regRight],['hl2',3.25,true,true]);
+   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).find(d=>d.type==='info').infoHidePercent),true);
    assert.deepEqual(await project(),fib,'three anchors, log mode and custom ratios persist');
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-   console.log('Charts Pro desktop: all 28 drawings grouped exactly once; real Fib/time-zone/regression/angle placements, regression settings and refusal of a one-bar fit, keyboard, stars, favourites order/drag, reload, zero app writes/errors.');
+   console.log('Charts Pro desktop: all 29 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, regression settings and refusal of a one-bar fit, keyboard, stars, favourites order/drag, reload, zero app writes/errors.');
    await p.close();
    const mobile=await setup(390,true),m=mobile.p;
    await m.locator('[data-tab="draw"]').tap();
@@ -154,9 +166,14 @@ const rows=Array.from({length:360},(_,i)=>{
    await section.locator('summary').tap();
    await section.locator('[data-draw-pick="dr"]').tap();
    assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'dr');
+   await m.locator('[data-tab="draw"]').tap();
+   const lines=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Lines & channels'});
+   if(!(await lines.evaluate(el=>el.open)))await lines.locator('summary').tap();
+   await lines.locator('[data-draw-pick="info"]').tap();
+   assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'info');
    assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    assert.deepEqual(mobile.errors,[]);assert.deepEqual(mobile.writes,[]);
-   console.log('Charts Pro mobile: named family and Date Range available through Draw sheet, no overflow or app writes/errors.');
+   console.log('Charts Pro mobile: named families with Date Range and Info Line available through Draw sheet, no overflow or app writes/errors.');
    await m.close();
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

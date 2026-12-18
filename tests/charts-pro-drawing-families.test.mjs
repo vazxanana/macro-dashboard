@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 28 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,28);
-  assert.equal(new Set(codes).size,28);
+test('six real drawing families expose each of the 29 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,29);
+  assert.equal(new Set(codes).size,29);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -43,4 +43,17 @@ test('price and date measurements have distinct anchors, readouts and persistenc
   assert.deepEqual(BT.drawInfo(price,99,null),'+10.00 (+14.29%)');
   assert.deepEqual(BT.drawResize(price,'b',170,100),{...price,t2:170,p2:100});
   assert.deepEqual(BT.drawNorm([date,price,{type:'pr',t1:1,p1:2}]),[date,price]);
+});
+
+test('Info Line reports true loaded bar spacing, calendar duration and separate opt-out metrics',()=>{
+  const day=86400, first=Date.parse('2024-04-12T10:00Z')/1000;
+  const bars=[0,60,3*day,3*day+60].map(t=>({time:first+t}));
+  const d={type:'info',t1:first,t2:first+3*day+60,p1:125,p2:120};
+  assert.deepEqual(BT.infoLine(d,bars,bars.length,60,d.t1,d.t2,-18.234),['Δ −5.00 · −4.00%','3 bars · 3d 1m','-18.2° on screen']);
+  assert.deepEqual(BT.infoLine({...d,infoHidePrice:true,infoHideTime:true,infoHideAngle:true},bars,bars.length,60,d.t1,d.t2,-18.234),['−4.00%','3 bars']);
+  assert.deepEqual(BT.infoLine({...d,p1:0},bars,bars.length,60,d.t1,d.t2+day,null),['Δ +120.00','Bars unavailable · 3d 1m']);
+  assert.deepEqual(BT.drawNorm([{...d,infoHidePrice:true,infoHidePercent:'not a Boolean'}]),[{...d,infoHidePrice:true}]);
+  const g=geom({type:'info',...seed});
+  assert.equal(BT.drawHit(g,125,125),'body');
+  assert.deepEqual(BT.drawResize({type:'info',...seed},'b',170,85),{type:'info',...seed,t2:170,p2:85});
 });
