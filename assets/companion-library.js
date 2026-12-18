@@ -35,10 +35,10 @@ function mount({panel,api,name,account,onLoad,isBusy}){
  const say=s=>{status.textContent=s;};
  const blocked=()=>busy||isBusy?.();
  async function run(fn){if(blocked())return;busy=true;try{await fn();}catch(e){say(e.message||'Private storage unavailable');}finally{busy=false;}}
- function setActive(c){clearEvidence();active=c?.id||null;revision=c?.revision||0;label.textContent=c?.title||'New conversation';try{if(active)sessionStorage.setItem(key,active);else sessionStorage.removeItem(key);}catch{}onLoad?.(c?.messages||[]);}
+ function setActive(c,restoring=false){clearEvidence();active=c?.id||null;revision=c?.revision||0;label.textContent=c?.title||'New conversation';try{if(active)sessionStorage.setItem(key,active);else sessionStorage.removeItem(key);}catch{}onLoad?.(c?.messages||[],{restoring});}
  function apply(j){clearEvidence();if(Array.isArray(j.files))files=j.files;if(Array.isArray(j.chats))chats=j.chats;draw();}
  async function refresh(){apply(await api({action:'companionList'}));}
- async function openChat(id){await writing;const j=await api({action:'companionChatRead',id});setActive(j.chat);draw();}
+ async function openChat(id,restoring=false){await writing;const j=await api({action:'companionChatRead',id});setActive(j.chat,restoring);draw();}
  async function ensure(){
   if(loaded)return;
   if(loading)return loading;
@@ -46,9 +46,9 @@ function mount({panel,api,name,account,onLoad,isBusy}){
    let resume;try{resume=sessionStorage.getItem(key);}catch{}
    const j=await api({action:'companionList',resume});
    apply(j);
-   if(resume&&j.resumed?.id===resume)setActive(j.resumed);
-   else if(resume&&chats.some(c=>c.id===resume))await openChat(resume);
-   else setActive(null);
+   if(resume&&j.resumed?.id===resume)setActive(j.resumed,true);
+   else if(resume&&chats.some(c=>c.id===resume))await openChat(resume,true);
+   else setActive(null,true);
    loaded=true;say('Private · '+files.length+' documents · '+chats.length+' conversations');
   })();
   try{await loading;}finally{loading=null;}
