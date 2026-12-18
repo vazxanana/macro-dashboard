@@ -7,14 +7,34 @@ The keys are `TESTER_GEMINI_API_KEY`, `testernvidia`, `testeropenrouter`,
 and `testerrequesty`. Model IDs and current prices must be checked against the
 provider account. Do not put credentials in GitHub or prompt text.
 
-Set each provider's `TESTER_<PROVIDER>_USD_PER_MTOK_IN` and `..._OUT` to its
-verified prices. Only explicitly zero-priced configurations qualify for
-`TESTER_AI_FREE_FIRST=on`; this is an ordering hint, not an upstream charge
-guarantee. Default local allowance is $0.10/day, $1/month, 50 calls/day.
-Use a provider-side limit too: the shared ledger locks only within one Worker
-isolate, so it cannot guarantee a global hard cap under distributed concurrency.
-`TESTER_AI=off` disables the feature. No live connectivity claims until an
-authenticated request succeeds against an actual model.
+Astraea permits approved hosted paid routes only. For Gemini, verify in
+Google AI Studio that the existing key belongs to a billing-enabled Paid
+Services project and that the exact stable text model is available to that
+project. [Gemini's product terms](https://aistudio.google.com/docs/terms#use-restrictions)
+require Paid Services for API clients made available to users in the UK, EEA,
+or Switzerland. Do not activate billing or place an inference request just
+to check the tier. A key, model name, or available free quota is not evidence
+of Paid Services.
+
+For each approved provider, set both `TESTER_<PROVIDER>_MODEL` and
+`TESTER_<PROVIDER>_PAID_MODEL` to that exact model ID. Set
+`TESTER_<PROVIDER>_USD_PER_MTOK_IN` and `..._OUT` to the verified finite,
+nonnegative rates, with at least one rate above zero. For Gemini the prefix
+is `TESTER_GEMINI`; the Developer API endpoint is fixed in source. For
+Gemini-only routing, use `TESTER_AI_PROVIDER=gemini` (no fallback); when
+the credit fence is enabled, include `gemini` in
+`TESTER_AI_FUNDED_ROUTES` and set the shared limits documented in [LLM
+operations](llm.md#astraea-shared-credit-reservations-cloudflare).
+
+The default local estimated allowance is $0.10/day, $1/month, and 50
+calls/day. It is not Google's quota or a provider billing cap. Require the
+shared credit fence for an atomic cross-Worker reservation limit, and apply
+provider-side limits too. Keep `TESTER_AI=off` until the project, model,
+pricing and allowance are verified. No local or free generative fallback is
+enabled. Authenticated `aiStatus` reports configuration only; it performs
+no network check and does not verify key access, tier, balance, or live
+inference. A separately authorized synthetic call is required for the last
+of those checks.
 
 ## Reproducible validation
 
