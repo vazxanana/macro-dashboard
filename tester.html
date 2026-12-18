@@ -675,6 +675,22 @@ html:root body.lab .context-info > b { font:650 14px var(--sans); overflow-wrap:
 html:root body.lab .context-info .context-chip { display:inline-flex; align-items:center; min-height:25px; padding:3px 8px; border:1px solid var(--au-line-strong); border-radius:6px; font:600 11.5px var(--lab-mono); color:var(--au-ink-2); }
 html:root body.lab .context-actions { display:flex; flex-wrap:wrap; gap:7px; }
 html:root body.lab .context-actions button { min-height:36px; }
+html:root body.lab .run-workflow:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); align-items:center; gap:8px 14px; flex:1 0 100%; min-width:0; border-top:1px solid var(--au-line-strong); padding-top:9px; }
+html:root body.lab #app .run-workflow #sub-test { margin:0; display:flex; flex-wrap:wrap; gap:5px; min-width:0; }
+html:root body.lab #app .run-workflow #sub-test button { min-height:40px; padding:6px 12px; }
+html:root body.lab #app .run-workflow #sub-test [data-sub="chart"] { margin-inline-start:5px; }
+html:root body.lab .workflow-progress { min-width:0; display:flex; align-items:center; gap:7px; color:var(--au-ink-2); font:600 12px var(--sans); }
+html:root body.lab .workflow-dot { flex:none; width:7px; height:7px; border-radius:50%; background:currentColor; }
+html:root body.lab .run-workflow[data-state="complete"] .workflow-dot { background:#35a585; }
+html:root body.lab .run-workflow[data-state="changed"] .workflow-dot,html:root body.lab .run-workflow[data-state="failed"] .workflow-dot { background:#c78943; }
+html:root body.lab #app #workflowRun { min-width:106px; white-space:nowrap; }
+@media(max-width:600px) {
+ html:root body.lab .run-workflow:not([hidden]) { grid-template-columns:minmax(0,1fr); padding-top:8px; }
+ html:root body.lab #app .run-workflow #sub-test { display:grid; grid-template-columns:.9fr 1.24fr 1fr .8fr; }
+ html:root body.lab #app .run-workflow #sub-test button { min-height:44px; padding-inline:5px; }
+ html:root body.lab #app .run-workflow #sub-test [data-sub="chart"] { margin-inline-start:0; }
+ html:root body.lab #app #workflowRun { min-width:0; }
+}
 html:root body.lab .catalogue-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
 html:root body.lab .catalogue-heading h3 { margin:0; font:650 15px var(--sans); }
 html:root body.lab #toolsGrid .tool-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
@@ -883,9 +899,13 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     </div>
     <section class="workspace-context" id="workspaceContext" aria-label="Current strategy setup">
       <div class="context-info"><b id="contextRule">Current strategy</b><span class="context-chip" id="contextMarket">Market —</span><span class="context-chip" id="contextFrame">Timeframe —</span><span class="context-chip" id="contextRisk">Risk —</span></div>
-      <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test views">
-        <button type="button" data-sub="setup" aria-pressed="true">Setup</button><button type="button" data-sub="chart" aria-pressed="false">Chart</button><button type="button" data-sub="results" aria-pressed="false">Results</button>
-      </nav><div class="context-actions"><button class="btn small" id="contextSetup" type="button">Edit setup</button><button class="btn small" id="contextSaved" type="button">Strategy library</button></div>
+      <div class="context-actions"><button class="btn small" id="contextSetup" type="button">Edit setup</button><button class="btn small" id="contextSaved" type="button">Strategy library</button></div>
+      <div class="run-workflow" data-tab="test" aria-label="Backtest workflow">
+        <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test workflow">
+          <button type="button" data-sub="setup" aria-pressed="true" aria-controls="setup">Setup</button><button class="btn pri workflow-run" type="button" id="workflowRun" aria-describedby="workflowStatus">Run backtest</button><button type="button" data-sub="results" aria-pressed="false" aria-controls="out" aria-describedby="workflowStatus">Results</button><button type="button" data-sub="chart" aria-pressed="false" aria-controls="studio">Chart</button>
+        </nav>
+        <div class="workflow-progress"><span class="workflow-dot" aria-hidden="true"></span><span id="workflowStatus" role="status">No results yet</span></div>
+      </div>
     </section>
     <p class="lead" id="lead" data-tab="test" role="status"></p>
     <div class="note-bar stale-bar" id="staleBar" role="status" hidden><b>Out of date.</b><span>Setup has changed since this result.</span><button type="button" class="btn small" id="staleRun">Run again</button></div>
@@ -2135,12 +2155,13 @@ async function auditSignals(run,bars,options={}){
   }
   // Honest states (17 Dec 2026, from the owner's financial-dashboard spec): a result says when it is out of date, a failed run keeps the last
   // good result and says why, and every figure's source and time are on the page.
+  var workflowFailed=false;
   function updateStale(){
     var bar=$('#staleBar'); if(!bar)return;
     var stale=!!(last&&last.key&&fingerprint()!==last.key);
-    bar.hidden=!stale; $('#kpis').classList.toggle('stale',stale); $('#out').classList.toggle('stale',stale);
+    bar.hidden=!stale; $('#kpis').classList.toggle('stale',stale); $('#out').classList.toggle('stale',stale); syncWorkflow(stale);
   }
-  function hideRunErr(){ var e=$('#runErr'); if(e)e.hidden=true; }
+  function hideRunErr(){ workflowFailed=false;var e=$('#runErr'); if(e)e.hidden=true; }
   // Last actual interpreter failure, scoped to the exact source and editor.
   var scriptFailures=Object.create(null);
   function recordScriptFailure(id,source,error){
@@ -2151,6 +2172,7 @@ async function auditSignals(run,bars,options={}){
   }
   function clearScriptFailure(id){delete scriptFailures[id];}
   function runFail(msg){
+    workflowFailed=true;
     if(last){ $('#runErrMsg').textContent=msg; $('#runErr').hidden=false; }
     else { $('#out').innerHTML='<div class="err-card" role="alert"><b>The test could not run.</b><p class="meta">'+esc(msg)+'</p><button type="button" class="btn" id="errRetry">Try again</button></div>'; $('#errRetry').onclick=function(){ $('#run').click(); }; }
   }
@@ -2410,7 +2432,7 @@ async function auditSignals(run,bars,options={}){
     document.querySelectorAll('[data-tab]').forEach(function(el){if(el.getAttribute('role')==='tab')return; el.hidden=el.dataset.tab!==tab;});
     document.querySelectorAll('.at-main [role=tab]').forEach(function(b){var on=b.dataset.tab===tab;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1; if(on)G.setAttribute('aria-labelledby',b.id);});
     document.querySelectorAll('.at-sub').forEach(function(n){n.hidden=n.dataset.for!==tab;});
-    document.querySelectorAll('#sub-test button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sub===subNow);});
+    document.querySelectorAll('#sub-test button[data-sub]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sub===subNow);});
     if(tab==='test'&&sub&&!noScroll&&!phone.matches){var t=document.querySelector('[data-tab=test][data-sub='+subNow+']'); if(t)t.scrollIntoView({block:'start',behavior:'smooth'});}
     if(urlSync){try{history.replaceState(null,'',tab==='test'?(subNow==='setup'?location.pathname+location.search:'#'+subNow):tab==='tools'&&selectedTool?'#tool-'+selectedTool:'#'+tab);}catch(e){}}
     if(!noScroll&&phone.matches)window.scrollTo({top:Math.max(0,$('#athosTabs').getBoundingClientRect().top+window.scrollY-8)});
@@ -2426,7 +2448,7 @@ async function auditSignals(run,bars,options={}){
     b.onclick=function(){athosGo(b.dataset.tab);};
     b.onkeydown=function(e){var n; if(e.key==='Home')n=all[0]; else if(e.key==='End')n=all[all.length-1]; else {var k=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0; if(!k)return; n=all[(i+k+all.length)%all.length];} if(!n||n.tagName==='A')return; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
   });
-  document.querySelectorAll('#sub-test button').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
+  document.querySelectorAll('#sub-test button[data-sub]').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
   var selectedTool=null;
   document.querySelectorAll('#toolWorkArea > details').forEach(function(p){p.addEventListener('toggle',function(){if(!p.hidden&&!p.open)p.open=true;});});
   function openTool(id,quiet){
@@ -2524,6 +2546,7 @@ async function auditSignals(run,bars,options={}){
   commandDialog.addEventListener('close',function(){if(commandPrevious&&commandPrevious.isConnected)commandPrevious.focus();});
   document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#app').hidden){e.preventDefault();showCommands();}});
   $('#terminalRun').onclick=function(){athosGo('test','setup',true);$('#run').click();};
+  $('#workflowRun').onclick=function(){if(!$('#run').disabled)$('#terminalRun').click();};
   $('#contextSetup').onclick=function(){setInspector(true);athosGo('test','setup');};
   $('#contextSaved').onclick=function(){athosGo('saved');};
   ['mkt','rule','tf','riskPct'].forEach(function(id){['input','change'].forEach(function(event){$('#'+id).addEventListener(event,updateContext);});});
@@ -3547,7 +3570,19 @@ async function auditSignals(run,bars,options={}){
   setInterval(function(){if(!document.hidden&&pineEditor.getClientRects().length)updatePineGutter();},500);
   updatePineGutter();
   var terminalRun=$('#terminalRun'),runButton=$('#run');
-  function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));}
+  function syncWorkflow(stale){
+    var button=$('#workflowRun'),run=$('#run'),state=$('#workflowStatus'),phase=button.closest('.run-workflow');
+    var inFlight=run.disabled,pine=$('#executionEngine').value==='pine',f=typeof scriptFailures==='object'?scriptFailures.pineSource:null;
+    var failed=pine?f?.source===$('#pineSource').value:workflowFailed;
+    var outOfDate=typeof stale==='boolean'?stale:!$('#staleBar').hidden;
+    var kind=inFlight?'running':failed?'failed':outOfDate?'changed':last?'complete':'empty';
+    phase.dataset.state=kind;
+    var text={running:'Backtest running…',failed:last?'Run failed · previous result kept':'Run failed · no result',changed:'Setup changed · rerun to update',complete:'Results ready to review',empty:'No results yet'}[kind];
+    if(state.textContent!==text)state.textContent=text;
+    button.disabled=inFlight;button.setAttribute('aria-busy',String(inFlight));
+    button.textContent=inFlight?'Running…':pine?'Run Pine':'Run backtest';
+  }
+  function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));syncWorkflow();}
   new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return; restoreComparisons(); refreshAIUsage();
