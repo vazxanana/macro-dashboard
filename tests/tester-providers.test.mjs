@@ -36,3 +36,15 @@ test('published free routes receive zero reservation pricing and 250 shared loca
  assert.equal(configurations({...e,TESTER_AI_MAX_CALLS_DAY:'12'})[0].TESTER_AI_MAX_CALLS_DAY,'12');
  assert.equal(configurations({...e,TESTER_REQUESTY_USD_PER_MTOK_IN:'10'})[0].ACADEMY_LLM_PROVIDER,'OpenRouter');
 });
+
+
+test('credit fence routes only explicitly approved free or funded providers; no Academy fallback',()=>{
+ const {testerConfig,enabled}=require('../api/_tester-draft.js');
+ const fenced={...env,TESTER_AI:'on',TESTER_AI_CREDIT_FENCE:'on'};
+ assert.deepEqual(configurations(fenced),[]);
+ assert.deepEqual(configurations({...fenced,TESTER_AI_FUNDED_ROUTES:'gemini,unknown'}),[]);
+ assert.deepEqual(configurations({...fenced,TESTER_AI_FUNDED_ROUTES:'gemini',TESTER_AI_PROVIDER:'openrouter'}),[]);
+ assert.deepEqual(configurations({...fenced,TESTER_AI_FUNDED_ROUTES:'requesty, openrouter'}).map(x=>x.ACADEMY_LLM_PROVIDER),['Requesty','OpenRouter']);
+ assert.equal(testerConfig({TESTER_AI:'on',TESTER_AI_CREDIT_FENCE:'on',ACADEMY_LLM_KEY:'should-not-fallback'}).TESTER_AI,'off');
+ assert.equal(enabled(fenced),false);
+});

@@ -394,7 +394,47 @@
     [receipt.chartCandles, receipt.magnifierCandles] = await Promise.all([coverage(candles),coverage(lowerCandles)]);
     return receipt;
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, runReceipt };
+  // Compare only local receipts on proven identical closed inputs; different
+  // strategies are allowed, but a matched data window is not a parity claim.
+  const hashOK = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  function runCanPin(r) {
+    return r?.version === 1 && r.chart?.openCandleMayBeIncluded === false &&
+      hashOK(r.chartCandles?.sha256) && (!r.execution?.magnifierInterval || hashOK(r.magnifierCandles?.sha256));
+  }
+  function compareRunReceipts(baseline, latest) {
+    if (!baseline || !latest) return null;
+    const reasons = [], a = baseline.summary || {}, b = latest.summary || {};
+    const fields = (a,b,keys) => keys.every(k => a?.[k] === b?.[k]);
+    const coverage = (a,b) => hashOK(a?.sha256) && fields(a,b,['sha256','count','firstOpenUtc','lastOpenUtc']);
+    if (!fields(baseline.chart, latest.chart,['market','interval','seconds','feed','replay'])) reasons.push('The chart, feed or replay mode changed.');
+    if (baseline.chart?.openCandleMayBeIncluded !== false || latest.chart?.openCandleMayBeIncluded !== false) reasons.push('At least one run can include an open chart candle.');
+    if (!hashOK(baseline.chartCandles?.sha256) || !hashOK(latest.chartCandles?.sha256)) reasons.push('A chart candle fingerprint is unavailable.');
+    else if (!coverage(baseline.chartCandles, latest.chartCandles)) reasons.push('The ordered chart candles differ.');
+    const x = baseline.execution || {}, y = latest.execution || {};
+    if (x.magnifierInterval !== y.magnifierInterval ||
+        ((x.magnifierInterval || y.magnifierInterval) && !coverage(baseline.magnifierCandles,latest.magnifierCandles)))
+      reasons.push('The magnifier setting or lower candles differ.');
+    if (!fields(x,y,['mode','language','minimumTick','pointValue','scriptFirst'])) reasons.push('The execution mode or contract assumptions changed.');
+    const matched = reasons.length === 0;
+    const sameHoldout = Number.isFinite(baseline.settings?.oos) && baseline.settings.oos === latest.settings?.oos;
+    const sameAccount = a.account && b.account && fields(a.account,b.account,['startBalance','assumedRiskPct']);
+    const allRated = a.withoutDefinedRisk === 0 && b.withoutDefinedRisk === 0 && a.all?.ratedTrades > 0 && b.all?.ratedTrades > 0;
+    const stable = (o) => Object.entries(o || {}).sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => [k,v && typeof v === 'object' ? stable(v) : v]);
+    const settingsChanged = JSON.stringify(stable(baseline.settings)) !== JSON.stringify(stable(latest.settings));
+    const metric = (label, av, bv, unit, compare = true) => {
+      const first=Number.isFinite(av)?av:null, second=Number.isFinite(bv)?bv:null;
+      return { label, baseline:first, latest:second, unit, delta:matched&&compare&&first!==null&&second!==null?second-first:null };
+    };
+    return { matched, reasons, settingsChanged, sameHoldout, allRated, sameAccount:!!sameAccount, rows: [
+      metric('Executions',a.executions,b.executions,'count'),
+      metric('Rated trades',a.all?.ratedTrades,b.all?.ratedTrades,'count'),
+      metric('Total rated R',a.all?.ratedTrades ? a.all.totalR : null,b.all?.ratedTrades ? b.all.totalR : null,'R',allRated),
+      metric('Holdout avg R',a.holdout?.averageR,b.holdout?.averageR,'R',sameHoldout&&allRated),
+      metric('Worst rated drawdown',a.all?.ratedTrades ? a.all.worstDrawdownR : null,b.all?.ratedTrades ? b.all.worstDrawdownR : null,'R',allRated),
+      metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
+    ] };
+  }
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, runReceipt, runCanPin, compareRunReceipts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

@@ -230,6 +230,7 @@ async function handle(req, res, d = {}) {
     }
     if (b.action === 'aiUsage') return res.status(200).json(await require('./_tester-usage.js').usage(env,d));
     if (b.action === 'aiStatus') return res.status(200).json({providers:require('./_tester-providers.js').diagnostics(env),networkChecked:false});
+    if (b.action === 'aiRunReview') return await require('./_tester-run-review.js').review(b,env,res,d);
     if (b.action === 'aiCode') return await require('./_tester-code.js').code(b, env, res, d);
     if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);
     if (b.action === 'history') {

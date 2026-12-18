@@ -27,8 +27,13 @@ async function usage(env,deps={}){
  const primary=configurations(env)[0];
  const freePrimary=!!primary&&Number(primary.ACADEMY_LLM_USD_PER_MTOK_IN)===0&&Number(primary.ACADEMY_LLM_USD_PER_MTOK_OUT)===0;
  const overMoney=[daily,monthly,lifetime].some(b=>b.used>b.limit+1e-12);
- const blocked=s.budgets.stop||calls.remaining<=0||(freePrimary?overMoney:[daily,monthly,lifetime].some(b=>b.remaining<=0));
- const percent=blocked?0:Math.floor(100*(freePrimary?ratio(calls):Math.min(ratio(daily),ratio(monthly),ratio(lifetime),ratio(calls))));
- return {...base,state:blocked?'exhausted':'ready',percent,daily,monthly,lifetime,calls,batteryBasis:freePrimary?'local-requests':'tightest-local-limit'};
+ const sharedFence=env.TESTER_AI_CREDIT_FENCE==='on' ? await deps.creditFence?.status(route) || {state:'unavailable'} : null;
+ if(sharedFence?.state==='unavailable')return {...base,state:'unavailable',sharedFence};
+ const fenceLeft=sharedFence?Math.min(sharedFence.dailyReservedUsdLeft,sharedFence.monthlyReservedUsdLeft,sharedFence.lifetimeReservedUsdLeft):null;
+ const blocked=sharedFence?.state==='limit'||(sharedFence&&!freePrimary&&fenceLeft<=0)||s.budgets.stop||calls.remaining<=0||(freePrimary?overMoney:[daily,monthly,lifetime].some(b=>b.remaining<=0));
+ const legacyPercent=Math.floor(100*(freePrimary?ratio(calls):Math.min(ratio(daily),ratio(monthly),ratio(lifetime),ratio(calls))));
+ const sharedPercent=sharedFence?(freePrimary?sharedFence.callPercent:sharedFence.combinedPercent):100;
+ const percent=blocked?0:Math.min(legacyPercent,sharedPercent);
+ return {...base,state:blocked?'exhausted':'ready',percent,daily,monthly,lifetime,calls,...(sharedFence?{sharedFence}:{}),batteryBasis:freePrimary?'local-requests':'tightest-local-limit'};
 }
 module.exports={usage};

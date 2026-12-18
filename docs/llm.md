@@ -351,3 +351,41 @@ after it started keeps its estimate as billed). It may be tuned without touching
 
 A provider that refuses the request itself (an effort or a model id it does not take) is shown on the page in words with the
 provider's own reason.
+
+### Astraea: shared credit reservations (Cloudflare)
+
+Astraea can use an already-funded, configured model key. The site does not read
+provider balances, buy credits, or manage auto-recharge. Disable auto-recharge
+and overage billing at the provider before relying on a prepaid balance.
+
+An optional cross-Worker reservation ceiling supplements the existing estimated
+usage ledger. To require it, configure the Worker with:
+
+- `TESTER_AI_CREDIT_FENCE=on`
+- `TESTER_AI_FUNDED_ROUTES` as a comma-separated list of operator-approved
+  provider ids (`gemini`, `requesty`, `nvidia`, `openrouter`, `openai`). List only
+  free or funded providers verified not to auto-recharge or bill overages.
+  Absent, invalid or unlisted routes are blocked; Academy fallback is blocked.
+- `TESTER_AI_FENCE_DAILY_USD`, `TESTER_AI_FENCE_MONTHLY_USD`, and
+  `TESTER_AI_FENCE_LIFETIME_USD` as explicit positive decimals with at most six fractional digits.
+- `TESTER_AI_FENCE_CALLS_DAY` as a positive integer.
+
+Use the existing `STORE_DB` D1 binding. One atomic SQL update checks all four
+limits before the provider call. The fence does not record prompts, keys, or
+account identity. It starts counting when enabled and does not import historical
+provider usage. UTC day/month rollover does not reset lifetime. Missing or
+unavailable storage/configuration blocks network AI (not local research).
+Cached completed answers do not reserve again. Calls attempted against providers,
+including zero-priced routes and explicit provider failures, use the fence's
+request quota. Estimated reservations are not refunded on provider failure or
+corrected to actual provider charges; the existing Energy ledger still reports
+estimated usage, and its API exposes the separate shared fence status. This guard
+applies to Astraea's routed model calls (drafts, code and Hyperion), not to other
+apps or direct use of the credential. Provider billing limits are still required.
+
+With the shared fence enabled, the optional **AI second opinion** in Astraea
+Results lets the user inspect and manually send a rounded numerical summary
+to the first configured funded route. It sends no market identifier, source,
+candles, exact dates, account identifiers, notes or trade ledger. The model
+can only rank two applicable, predefined research checks. Local diagnostics
+remain available without it. It cannot change settings or run a test.

@@ -108,6 +108,14 @@
     Astraea: 'pine editor strategy research backtest', Live: 'live account positions',
     'Profile and accounts': 'profile settings accounts',
   };
+  // Store only allowlisted destination IDs, never a URL, query, label, or action.
+  // Search continues to use the current header links (including dynamic market links).
+  const shortcutPaths = new Map([
+    ['/', 'desk'], ['/pro', 'charts'], ['/markets', 'markets'],
+    ['/macro-desk', 'macro'], ['/backtest', 'replay'], ['/tester', 'astraea'],
+    ['/live', 'live'],
+  ]);
+  const shortcutIds = new Set(shortcutPaths.values());
   const pageActions = {
     '/markets': ['#q', 'Find a market', 'gold symbol search prices'],
     '/edge-lab': ['#flt-q', 'Find a study', 'strategy setups filter'],
@@ -122,10 +130,35 @@
     const desktop = trigger('mx-launch-desktop'), mobile = trigger('mx-launch-mobile');
     const dialog = document.createElement('dialog');
     dialog.className = 'mx-launch'; dialog.id = 'mx-workspaces'; dialog.setAttribute('aria-labelledby', 'mx-launch-title');
-    dialog.innerHTML = '<header><h2 id="mx-launch-title">Find a workspace</h2><button type="button" class="mx-launch-close" aria-label="Close workspaces">×</button></header><label for="mx-launch-query">Search pages and actions</label><input id="mx-launch-query" type="search" autocomplete="off" placeholder="Try Pine, gold, or replay"><p class="mx-launch-count" role="status"></p><ul class="mx-launch-results" aria-label="Matching pages and actions"></ul>';
+    dialog.innerHTML = '<header><h2 id="mx-launch-title">Find a workspace</h2><button type="button" class="mx-launch-close" aria-label="Close workspaces">×</button></header><label for="mx-launch-query">Search pages and actions</label><input id="mx-launch-query" type="search" autocomplete="off" placeholder="Try Pine, gold, or replay"><div class="mx-launch-filters" hidden role="group" aria-label="Workspace shortcut filter"><button type="button" aria-pressed="true" data-mx-filter="all">All</button><button type="button" aria-pressed="false" data-mx-filter="starred">Starred</button><small>Saved on this device</small></div><p class="mx-launch-feedback" role="status"></p><p class="mx-launch-count" role="status"></p><ul class="mx-launch-results" aria-label="Matching pages and actions"></ul>';
     document.body.append(dialog); tools.prepend(desktop); nav.append(mobile);
     const query = dialog.querySelector('input'), list = dialog.querySelector('ul'), count = dialog.querySelector('[role=status]');
-    let account = null, ready = false, opener = null, restore = true;
+    const filterBar = dialog.querySelector('.mx-launch-filters');
+    const filters = [...filterBar.querySelectorAll('button')];
+    const feedback = dialog.querySelector('.mx-launch-feedback');
+    let account = null, ready = false, opener = null, restore = true, starredOnly = false;
+    let storageKey = null, starred = [];
+    function readStars() {
+      if (!storageKey) return [];
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw || raw.length > 512) return [];
+        const ids = JSON.parse(raw);
+        return Array.isArray(ids) ? [...new Set(ids.filter(id => shortcutIds.has(id)))] : [];
+      } catch (_) { return []; }
+    }
+    function writeStars(next) {
+      if (!storageKey) return false;
+      try {
+        if (next.length) localStorage.setItem(storageKey, JSON.stringify(next));
+        else localStorage.removeItem(storageKey);
+        starred = next; return true;
+      } catch (_) { return false; }
+    }
+    function showStarred(only) {
+      starredOnly = only;
+      filters.forEach(button => button.setAttribute('aria-pressed', String((button.dataset.mxFilter === 'starred') === only)));
+    }
     const path = location.pathname.replace(/\.html$|\/$/g, '') || '/';
     function trigger(className) {
       const button = document.createElement('button');
@@ -160,17 +193,23 @@
         const label = a === profile ? 'Profile and accounts' : a.textContent.trim();
         if (!label) return;
         seen.add(url.href);
-        result.push({ label, detail: a.hasAttribute('aria-current') ? 'Current page' : 'Page', terms: terms[label], href: url.href });
+        result.push({ label, detail: a.hasAttribute('aria-current') ? 'Current page' : 'Page', terms: terms[label], href: url.href, id: shortcutPaths.get(url.pathname) });
       });
       const action = pageActions[path], target = action && document.querySelector(action[0]);
       if (available(target, true)) result.push({ label: action[1], detail:'On this page', terms: action[2], target });
       return result;
     }
-    function render() {
+    function render(retainStar) {
       const words = query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-      const matches = options().filter(o => words.every(w => (o.label + ' ' + (o.terms || '')).toLowerCase().includes(w)));
+      const matches = options().filter(o =>
+        (!starredOnly || starred.includes(o.id)) &&
+        words.every(w => (o.label + ' ' + (o.terms || '')).toLowerCase().includes(w))
+      );
+      // Stable sort preserves normal header ordering within both groups.
+      matches.sort((a, b) => Number(starred.includes(b.id)) - Number(starred.includes(a.id)));
       list.replaceChildren(...matches.map(item => {
         const node = document.createElement('li'), control = document.createElement(item.href ? 'a' : 'button');
+        control.className = 'mx-launch-result';
         if (item.href) control.href = item.href; else control.type = 'button';
         const text = document.createElement('span'), detail = document.createElement('small');
         text.textContent = item.label; detail.textContent = item.detail; control.append(text,detail); node.append(control);
@@ -182,9 +221,39 @@
           }
           if (item.target) { restore = false; dialog.close(); item.target.focus(); }
         });
+        if (storageKey && item.id) {
+          const pin = document.createElement('button');
+          const selected = starred.includes(item.id);
+          pin.type = 'button'; pin.className = 'mx-launch-star'; pin.dataset.mxStar = item.id;
+          pin.textContent = selected ? '★' : '☆';
+          pin.setAttribute('aria-label', 'Star ' + item.label);
+          pin.setAttribute('aria-pressed', String(selected));
+          pin.title = selected ? 'Remove from starred workspaces' : 'Add to starred workspaces';
+          pin.addEventListener('click', () => {
+            if (!options().some(o => o.id === item.id && o.href === item.href)) {
+              render(); filters[starredOnly ? 1 : 0].focus(); return;
+            }
+            const previous = readStars();
+            const wasStarred = previous.includes(item.id);
+            const next = wasStarred ? previous.filter(id => id !== item.id) : [...previous, item.id];
+            if (!writeStars(next)) {
+              feedback.textContent = 'This browser could not save workspace shortcuts.';
+              return;
+            }
+            feedback.textContent = item.label + (wasStarred ? ' removed from Starred.' : ' added to Starred.');
+            render(item.id);
+          });
+          node.append(pin);
+        }
         return node;
       }));
-      count.textContent = matches.length ? matches.length + (matches.length === 1 ? ' match' : ' matches') : 'No matching pages or actions.';
+      count.textContent = matches.length ? matches.length + (matches.length === 1 ? ' match' : ' matches')
+        : starredOnly ? (words.length ? 'No matching starred workspaces.' : 'No starred workspaces available here. Open All to add one.')
+        : 'No matching pages or actions.';
+      if (typeof retainStar === 'string') {
+        const button = list.querySelector('[data-mx-star="' + retainStar + '"]');
+        (button || filters[starredOnly ? 1 : 0]).focus();
+      }
     }
     function refresh() {
       const enabled = options().length > 0;
@@ -195,18 +264,26 @@
     function open(from) {
       if (!options().length || dialog.open || document.querySelector('dialog[open]')) return false;
       opener = compact.matches ? sections : from;
-      restore = true; query.value = ''; render(); dialog.showModal(); query.focus(); return true;
+      restore = true; query.value = ''; feedback.textContent = ''; showStarred(false); starred = readStars(); render(); dialog.showModal(); query.focus(); return true;
     }
     desktop.addEventListener('click', () => open(desktop));
     mobile.addEventListener('click', () => open(mobile));
     dialog.querySelector('.mx-launch-close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => { if (restore && available(opener, true)) opener.focus(); });
     dialog.addEventListener('click', e => { if (e.target === dialog) { const b=dialog.getBoundingClientRect(); if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close(); } });
-    query.addEventListener('input', render);
+    query.addEventListener('input', () => render());
+    filters.forEach(button => button.addEventListener('click', () => {
+      showStarred(button.dataset.mxFilter === 'starred'); feedback.textContent = ''; render();
+    }));
+    window.addEventListener('storage', e => {
+      if (!storageKey || (e.key !== storageKey && e.key !== null)) return;
+      const activeId = list.contains(document.activeElement) && document.activeElement.dataset.mxStar;
+      starred = readStars(); if (dialog.open) render(activeId);
+    });
     dialog.addEventListener('keydown', e => {
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dialog.close(); return; }
-      const results = [...list.querySelectorAll('a,button')];
+      const results = [...list.querySelectorAll('.mx-launch-result')];
       const i = results.indexOf(e.target);
       if (e.key === 'Enter' && e.target === query && results.length) { e.preventDefault(); results[0].click(); }
       else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length && (e.target === query || i >= 0)) {
@@ -220,7 +297,16 @@
           e.target.closest?.('input,textarea,select,[contenteditable=true]')) return;
       if (open(desktop)) e.preventDefault();
     });
-    window.MX_ME.then(me => { account = me; ready = true; refresh(); });
+    window.MX_ME.then(me => {
+      account = me; ready = true;
+      // Use the canonical principal from /api/me, never a client hint or a shared guest bucket.
+      if (typeof me?.u === 'string' && /^[A-Za-z0-9._@+-]{1,120}$/.test(me.u)) {
+        storageKey = 'mx.workspace-stars.v1:' + me.u;
+        starred = readStars();
+        filterBar.hidden = false;
+      }
+      refresh();
+    });
     new MutationObserver(changes => { if(changes.some(x => x.target !== mobile)) refresh(); })
       .observe(nav, { subtree:true, attributes:true, attributeFilter:['hidden','href','aria-current'] });
     compact.addEventListener('change', refresh);

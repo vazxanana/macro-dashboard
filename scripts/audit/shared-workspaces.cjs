@@ -68,5 +68,68 @@ const host='http://127.0.0.1:'+(process.env.PORT||8766);
   console.log('PASS',path,width,account?.role||'guest','search, keyboard/touch, and permission gate');
   await p.close();
  }
+ // One browser is shared across fresh GET /api/me responses for different accounts.
+ const context=await browser.newContext({viewport:{width:390,height:900},hasTouch:true,serviceWorkers:'block'});
+ const page=await context.newPage();
+ let me={u:'owner',role:'owner'};
+ let writes=0;
+ await page.route('**/*',r=>{
+  const u=new URL(r.request().url());
+  if(u.origin!==host)return r.abort();
+  if(u.pathname==='/api/me')return r.fulfill({json:{account:me}});
+  if(u.pathname.startsWith('/api/')){if(r.request().method()==='POST')writes++;return r.fulfill({json:{}});}
+  if(u.pathname.startsWith('/md/'))return r.fulfill({json:{}});
+  return r.continue();
+ });
+ const modal=page.locator('#mx-workspaces');
+ const list=modal.locator('ul');
+ const all=modal.getByRole('button',{name:'All',exact:true});
+ const starred=modal.getByRole('button',{name:'Starred',exact:true});
+ const star=name=>list.getByRole('button',{name:'Star '+name,exact:true});
+ async function go(path){
+  await page.goto(host+'/'+path,{waitUntil:'domcontentloaded'});
+  await page.locator('html[data-signed="'+(me?'in':'out')+'"]').waitFor({state:'attached'});
+  await page.locator('.mx-sections-toggle').tap();
+  await page.locator('.mx-launch-mobile').tap();
+  await modal.waitFor();
+ }
+ await go('edge-lab.html');
+ const astraea=star('Astraea');
+ const tapTarget=await astraea.evaluate(e=>[e.offsetWidth,e.offsetHeight]);
+ assert.ok(tapTarget.every(size=>size>=44),JSON.stringify(tapTarget));
+ await astraea.tap();
+ assert.equal(await astraea.getAttribute('aria-pressed'),'true');
+ assert.equal(await astraea.evaluate(e=>document.activeElement===e),true);
+ await star('Markets').tap();
+ await starred.tap();
+ assert.equal(await list.getByRole('link').count(),2);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('mx.workspace-stars.v1:owner')),'["astraea","markets"]');
+ await go('markets.html');
+ await starred.tap();
+ assert.equal(await list.getByRole('link').count(),2);
+ // A saved destination cannot override a current link permission.
+ await page.locator('[data-tester]').first().evaluate(a=>{a.hidden=true;});
+ await astraea.waitFor({state:'detached'});
+ assert.equal(await list.getByRole('link').count(),1);
+ await star('Markets').tap();
+ assert.equal(await list.getByRole('link').count(),0);
+ assert.equal(await starred.evaluate(e=>document.activeElement===e),true);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('mx.workspace-stars.v1:owner')),'["astraea"]');
+ me={u:'fred',role:'reviewer'};
+ await go('markets.html');
+ // Fred can open Astraea, but cannot see the previous user's choice.
+ await starred.tap();
+ await modal.getByText('No starred workspaces available here.',{exact:false}).waitFor();
+ await all.tap();
+ assert.equal(await astraea.getAttribute('aria-pressed'),'false');
+ await star('Desk').tap();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('mx.workspace-stars.v1:fred')),'["desk"]');
+ me=null;
+ await go('markets.html');
+ assert.equal(await starred.count(),0);
+ assert.equal(await list.locator('.mx-launch-star').count(),0);
+ assert.equal(writes,0);
+ await context.close();
+ console.log('PASS cross-page workspace shortcuts persist by verified account; guest, permission changes and focus are safe');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

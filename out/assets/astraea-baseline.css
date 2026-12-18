@@ -1,0 +1,19 @@
+#researchBaseline{padding:16px;margin-block:12px;min-width:0}
+#researchBaseline .baseline-kicker{margin:0 0 4px;color:#a6c7f5;font-weight:650;font-size:.73rem;letter-spacing:.06em;text-transform:uppercase}
+#researchBaseline h2{margin:0;font-size:1.04rem}
+#researchBaseline .baseline-intro,#baselineNote,#baselineCoverage{font-size:.82rem;line-height:1.5;overflow-wrap:anywhere}
+#researchBaseline .baseline-intro,#baselineCoverage{color:inherit;opacity:.86}
+#researchBaseline .baseline-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:10px}
+#researchBaseline .baseline-actions .btn{min-height:44px}
+#baselineMetrics{width:100%;margin-block:8px;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#baselineMetrics [scope=row],#baselineMetrics [scope=col]:first-child{text-align:left;width:34%}
+#baselineMetrics :is(th,td){text-align:right;padding:8px 4px;overflow-wrap:anywhere;white-space:normal;font-size:.77rem}
+#baselineMetrics thead{border-bottom:1px solid rgba(126,161,205,.36)}
+#baselineMetrics tbody tr:nth-child(even){background:rgba(126,161,205,.09)}
+#baselineState:not(:empty){font-size:.82rem;font-weight:650;margin-block:8px}
+#baselineCoverage p{margin:4px 0}
+#researchBaseline summary{min-height:36px;cursor:pointer}
+@media(max-width:500px){
+  #researchBaseline{padding:12px}
+  #baselineMetrics :is(th,td){font-size:.72rem;padding-inline:3px}
+}
