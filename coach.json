@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-18T12:01:50.000Z",
+  "at": "2026-12-18T18:01:52.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-18T12"
+  "slot": "2026-12-18T18"
  },
  "book": {
-  "at": "2026-12-18T12:01:50.000Z",
+  "at": "2026-12-18T18:01:52.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -578,27 +578,27 @@
    "note": "Expect the clean-half numbers, not the 2018-26 ones: a Sharpe of about 0.3 a year and drawdowns of about 81-189R at this book's budget of 9R (9-21R per 1R of budget)."
   },
   "cost": "after costs: trades.json Rnet; ICT the CME micro round trip (digest.mjs merNet / ictNet)",
-  "nTrades": 60,
+  "nTrades": 62,
   "nDays": 24,
   "ictReplay": 11,
   "ictForward": 27,
   "live": {
-   "R": 24.38,
+   "R": 22.38,
    "dd": 9.3,
    "ddCur": 0,
-   "sharpe": 4.29,
+   "sharpe": 4.05,
    "worstDay": -4.06,
    "bestDay": 11.63
   },
   "proposed": {
-   "R": 49.35,
+   "R": 45.75,
    "dd": 15.67,
    "ddCur": 0,
-   "sharpe": 4.77,
+   "sharpe": 4.55,
    "worstDay": -7.3,
    "bestDay": 20.94
   },
-  "diff": 24.97,
+  "diff": 23.37,
   "corr": 1,
   "byIdea": [
    {
@@ -679,11 +679,11 @@
     "desk": "Meridian",
     "gold": false,
     "streams": 1,
-    "n": 5,
+    "n": 7,
     "w": 0.2,
     "m": 1.8,
-    "live": 3.76,
-    "prop": 6.77
+    "live": 1.76,
+    "prop": 3.17
    },
    {
     "id": "ict-a",
@@ -897,17 +897,17 @@
    },
    {
     "d": "2026-12-18",
-    "n": 2,
-    "live": 6.472,
-    "prop": 11.649,
-    "cumLive": 24.379,
-    "cumProp": 49.345
+    "n": 4,
+    "live": 4.472,
+    "prop": 8.049,
+    "cumLive": 22.379,
+    "cumProp": 45.745
    }
   ],
-  "slot": "2026-12-18T12"
+  "slot": "2026-12-18T18"
  },
  "expect": {
-  "at": "2026-12-18T12:01:50.000Z",
+  "at": "2026-12-18T18:01:52.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1637,10 +1637,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-18T12"
+  "slot": "2026-12-18T18"
  },
  "forward": {
-  "at": "2026-12-18T12:01:50.000Z",
+  "at": "2026-12-18T18:01:52.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1684,7 +1684,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 1.2,
+   "months": 1.21,
    "from": "2026-11-12",
    "path": [
     [
@@ -1694,10 +1694,10 @@
    ]
   },
   "band": {
-   "months": 1.1992204730397749,
-   "p5": -1.46,
+   "months": 1.2074347859152788,
+   "p5": -1.47,
    "p50": 0.24,
-   "p95": 3.44,
+   "p95": 3.46,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -2263,7 +2263,7 @@
   "alerts": [
    "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 54 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-18T12"
+  "slot": "2026-12-18T18"
  },
  "ledger": [
   {
@@ -3558,10 +3558,10 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 13.5,
+    "days": 13.75,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-18T12:01:50.000Z"
+    "at": "2026-12-18T18:01:52.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
@@ -3632,7 +3632,7 @@
    }
   }
  ],
- "ledgerSlot": "2026-12-18T12",
+ "ledgerSlot": "2026-12-18T18",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-12-18",
  "at": "2026-12-18T00:02:53.000Z",
@@ -3764,7 +3764,7 @@
    "Against the D1 trend (11×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-12-18T12",
+ "fslot": "2026-12-18T18",
  "notes": [
   "News guard off for a re-test: 21 days old: re-testing without it.",
   "scalp: back to the first target (backtest): 456 trades over the last 30 days: the second target -0.06R per trade versus the first (t = -0.5), +0.04R and -0.15R in the two halves."
