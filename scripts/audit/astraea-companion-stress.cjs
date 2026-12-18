@@ -61,6 +61,9 @@ const resume='11111111-1111-4111-8111-111111111111';
    return {ms:performance.now()-start,count:document.querySelector('#hyperionTranscript').children.length};
   });
   assert.equal(burst.count,40);
+  const distanceFromTail=()=>p.evaluate(()=>{const body=document.querySelector('#hyperionConsole .pet-body');return body.scrollHeight-body.scrollTop-body.clientHeight;});
+  await p.waitForFunction(()=>{const b=document.querySelector('#hyperionConsole .pet-body');return b.scrollHeight-b.scrollTop-b.clientHeight<=24;},null,{timeout:1600});
+
   await q('#pineSource').evaluate(el=>{el.value='//@version=6\nstrategy("Stress fixture")\nstrategy.entry("L", strategy.long)';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await q('[data-prompt="Review Pine locally"]').click();
   assert.equal(await q('#petRunReviewedPine').isVisible(),true);
@@ -69,6 +72,17 @@ const resume='11111111-1111-4111-8111-111111111111';
   assert.equal(await q('#hyperionTranscript .pet-message').count(),40,'resuming must preserve the newest bounded local replies');
   assert.match(await q('#hyperionTranscript .pet-message').last().innerText(),/Local Pine review/);
   assert.equal(await q('#petRunReviewedPine').isVisible(),true,'resume must not invalidate an exact staged local review');
+  const jump=q('#petJumpLatest');if(await jump.isVisible())await jump.click();
+  await q('#hyperionConsole .pet-body').evaluate(el=>{el.scrollTop=el.scrollHeight/4;el.dispatchEvent(new Event('scroll'));});
+  await jump.waitFor();
+  await p.evaluate(()=>{document.querySelector('#hyperionPrompt').value='Show Astraea data coverage';document.querySelector('#hyperionForm').requestSubmit();});
+  await p.waitForFunction(()=>document.querySelector('#hyperionTranscript .pet-message:last-child')?.textContent.includes('No inspectable candle inputs'));
+  assert.ok(await distanceFromTail()>200,'incoming local reply should not pull the reader away from earlier messages');
+  await jump.click();
+  await p.waitForFunction(()=>{const b=document.querySelector('#hyperionConsole .pet-body');return b.scrollHeight-b.scrollTop-b.clientHeight<=24;});
+  assert.equal(await jump.isVisible(),false);
+  assert.equal(await q('#hyperionPrompt').evaluate(el=>document.activeElement===el),true);
+
 
   p.once('dialog',d=>d.accept());await q('#petRunReviewedPine').click();await candleRequest;
   await p.evaluate(()=>{const form=document.querySelector('#hyperionForm'),i=document.querySelector('#hyperionPrompt');for(let n=0;n<16;n++){i.value='timeframe';form.requestSubmit();}});
