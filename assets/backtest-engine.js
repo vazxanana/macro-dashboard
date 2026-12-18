@@ -555,7 +555,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -595,6 +595,11 @@
       const o = { type: d.type }; for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
       if (DRAW_COLS.includes(d.col) && d.col !== 'draw') o.col = d.col; if (typeof d.cc === 'string' && /^#[0-9a-f]{6}$/i.test(d.cc)) o.cc = d.cc.toLowerCase(); if (typeof d.fc === 'string' && /^#[0-9a-f]{6}$/i.test(d.fc)) o.fc = d.fc.toLowerCase(); if ([2, 3].includes(d.w)) o.w = d.w; if (d.ls === 'dash') o.ls = 'dash'; if (d.type === 'lp' || d.type === 'sp') { const ac = +d.acc, rp = +d.rp; if (Number.isFinite(ac) && ac >= 1 && ac <= 1e9) o.acc = ac; if (Number.isFinite(rp) && rp > 0 && rp <= 100) o.rp = rp; }   /* the position tool's account and risk share (15 Dec 2026), for its size */
       if (d.ext === true && ['t', 'f', 'fe', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
+      if(d.type==='reg'){
+        if(REG_SOURCES.includes(d.regSource))o.regSource=d.regSource;
+        for(const key of ['regUp','regDn'])if(fin(d[key])&&d[key]>=0&&d[key]<=20)o[key]=d[key];
+        for(const key of ['regHideUp','regHideDn','regLeft','regRight'])if(d[key]===true)o[key]=true;
+      }
       if (d.type === 'f' || d.type === 'fe') { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
     return out; }
   // a text shape's words: plain, one line, at most 120 characters
@@ -605,8 +610,63 @@
   function drawSnap(bar, price, Y, mode, tol = 12) { if (!mode || !bar || !fin(price)) return price; const yp = Y(price); if (yp == null) return price; let best = null, bd = Infinity;
     for (const v of [bar.open, bar.high, bar.low, bar.close]) { const yy = Y(v); if (yy == null) continue; const dd = Math.abs(yy - yp); if (dd < bd) { bd = dd; best = v; } }
     return best != null && (mode >= 2 || bd <= tol) ? best : price; }
+  const FIB_TIME_STEPS = Object.freeze([0,1,2,3,5,8,13,21,34,55,89,144,233,377,610,987,1597]);
+  const REG_SOURCES = Object.freeze(['open','high','low','close','hl2','hlc3','ohlc4']);
+  function fibTimeIndices(a,b){
+    if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a===b)return [];
+    return FIB_TIME_STEPS.map(r=>[r,a+r*(b-a)]).filter(([,i])=>Number.isSafeInteger(i));
+  }
+  // Least squares on candle index, with a centred x for numerical stability.
+  // Width is population standard deviation of residuals, never raw-price
+  // volatility. It excludes all candles outside the explicit A/B interval.
+  function regressionTrend(bars,a,b,source='close'){
+    if(!Array.isArray(bars)||!REG_SOURCES.includes(source)||!Number.isSafeInteger(a)||!Number.isSafeInteger(b))return null;
+    const first=Math.min(a,b),last=Math.max(a,b),n=last-first+1;
+    if(first<0||last>=bars.length||n<3||n>5000)return null;
+    const sample=[];
+    for(let i=first;i<=last;i++){
+      const q=bars[i];if(!q)return null;
+      const value=source==='hl2'?(q.high+q.low)/2:source==='hlc3'?(q.high+q.low+q.close)/3:source==='ohlc4'?(q.open+q.high+q.low+q.close)/4:q[source];
+      if(!fin(value))return null;sample.push(value);
+    }
+    const mid=(n-1)/2; let mean=0, sxy=0, sxx=0;
+    for(let i=0;i<n;i++)mean+=(sample[i]-mean)/(i+1);
+    for(let i=0;i<n;i++){const x=i-mid;sxy+=x*(sample[i]-mean);sxx+=x*x;}
+    const slope=sxy/sxx,at=i=>mean+slope*(i-first-mid);
+    let sum=0;
+    for(let i=0;i<n;i++){const residual=sample[i]-at(first+i);sum+=residual*residual;}
+    const deviation=Math.sqrt(sum/n);
+    return [mean,slope,deviation].every(fin)?{first,last,n,slope,deviation,at}:null;
+  }
   // pixel geometry of a shape: X maps a time to x, Y a price to y, W / H the price pane. null when a point is off the scales.
-  function drawGeom(d, X, Y, W, H) { const g = { type: d.type, pts: [] };
+  function drawGeom(d, X, Y, W, H, scale) { const g = { type: d.type, pts: [] };
+    if(d.type==='ft'||d.type==='reg'){
+      if(!scale)return null;
+      const a=Math.round(scale.toIndex(d.t1)??NaN),b=Math.round(scale.toIndex(d.t2)??NaN),x1=scale.toX(a),x2=scale.toX(b);
+      if(![a,b,x1,x2].every(fin))return null;
+      if(d.type==='ft'){
+        g.x1=x1;g.x2=x2;g.y1=g.y2=H/2;g.H=H;
+        g.pts=[['a',x1,g.y1],['b',x2,g.y2]];
+        g.timeLevels=fibTimeIndices(a,b).map(([r,i])=>[r,scale.toX(i)]).filter(([,x])=>fin(x)&&x>=0&&x<=W);
+        return g;
+      }
+      const fit=regressionTrend(scale.bars,a,b,d.regSource||'close');
+      if(!fit){
+        // Before the second anchor or outside loaded coverage, render only the two
+        // time markers rather than pretending the fit exists.
+        g.x1=x1;g.x2=x2;g.y1=g.y2=H/2;g.pts=[['a',x1,g.y1],['b',x2,g.y2]];g.regUnavailable=true;return g;
+      }
+      g.x1=x1;g.x2=x2;g.y1=Y(fit.at(a));g.y2=Y(fit.at(b));g.regN=fit.n;
+      if(!fin(g.y1)||!fin(g.y2))return null;
+      g.pts=[['a',x1,g.y1],['b',x2,g.y2]];
+      const from=d.regLeft?Math.min(fit.first,scale.visibleFirst??fit.first):fit.first, to=d.regRight?Math.max(fit.last,scale.visibleLast??fit.last):fit.last;
+      const steps=Math.min(40,Math.ceil(to-from));
+      g.regPath=Array.from({length:steps+1},(_,j)=>{
+        const i=from+j*(to-from)/steps,mid=fit.at(i),x=scale.toX(i);
+        return [x,Y(mid),d.regHideUp?null:Y(mid+fit.deviation*(d.regUp??2)),d.regHideDn?null:Y(mid-fit.deviation*(d.regDn??2))];
+      });
+      return g;
+    }
     if (d.type === 'h') { const y = Y(d.price); if (y == null) return null; Object.assign(g, { x1: 0, y1: y, x2: W, y2: y }); g.pts = [['a', W / 2, y]]; return g; }
     if (d.type === 'b') { const y = Y(d.price), yt = Y(d.price + d.hw), yb = Y(d.price - d.hw); if (y == null || yt == null || yb == null) return null; Object.assign(g, { x1: 0, y1: y, x2: W, y2: y, yt, yb }); g.pts = [['a', W / 2, y]]; return g; }
     if (d.type === 'v') { const x = X(d.t1); if (x == null) return null; Object.assign(g, { x1: x, y1: 0, x2: x, y2: H }); g.pts = [['a', x, H / 2]]; return g; }
@@ -666,6 +726,12 @@
   // 'et2') within hTol px, else the body (the line, the box's inside or outline) within tol px, else null
   function drawHit(g, xp, yp, tol = 6, hTol = 7) { if (!g) return null; let best = null, bd = Infinity;
     for (const [k, x, y] of g.pts) { const dd = Math.hypot(xp - x, yp - y); if (dd <= hTol && dd < bd) { bd = dd; best = k; } } if (best) return best;
+    if(g.type==='ft')return yp>=0&&yp<=g.H&&g.timeLevels.some(([,x])=>Math.abs(xp-x)<=tol)?'body':null;
+    if(g.type==='reg'){
+      if(!g.regPath)return null;
+      for(let i=1;i<g.regPath.length;i++){const a=g.regPath[i-1],b=g.regPath[i];for(let n=1;n<=3;n++)if([a[0],b[0],a[n],b[n]].every(fin)&&segD(xp,yp,a[0],a[n],b[0],b[n])<=tol)return 'body';}
+      return null;
+    }
     if (g.type === 'h') return Math.abs(yp - g.y1) <= tol ? 'body' : null;
     if (g.type === 'v') return Math.abs(xp - g.x1) <= tol && yp >= 0 && yp <= g.y2 ? 'body' : null;
     if (g.type === 'w') return null;   // the anchor's handle only (above): the curve is the page's
@@ -695,6 +761,7 @@
     if (['pf','tri','fe'].includes(d.type)) { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c') { if (fin(t)) o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
     if (d.type === 'pl' || d.type === 'cl') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; return o; }
     const set = (tk, pk) => { if (tk && fin(t)) o[tk] = t; if (pk && fin(p)) o[pk] = p; };
+    if (d.type==='ft'||d.type==='reg') { if (part==='a')set('t1',null);else if(part==='b')set('t2',null);return o; }
     if (d.type === 'dr') { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2',null); return o; }
     if (['ray','extended','pr','angle'].includes(d.type)) { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2','p2'); return o; }
     if (['hr', 't', 'f', 'a', 'x', 'w', 'p', 'c'].includes(d.type)) { if (part === 'a') set('t1', 'p1'); else if (part === 'b' && ['t', 'f', 'a', 'p', 'c'].includes(d.type)) set('t2', 'p2'); return o; }
@@ -793,6 +860,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, FIB_LEVELS, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
