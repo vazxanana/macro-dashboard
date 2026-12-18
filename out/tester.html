@@ -1293,11 +1293,12 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-mission-control.js?v=e17d2c32e7" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
-<script src="/assets/ms-script.js?v=24cdddac62"></script>
+<script src="/assets/ms-script.js?v=5c9e6c31dc"></script>
 <script src="/assets/astraea-htf.js?v=2ff7c3af2f"></script>
-<script src="/assets/cp-strategy.js?v=b68848df70"></script>
+<script src="/assets/cp-strategy.js?v=1dd7c1fa53"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/astraea-run-report.js?v=1b87d12de3"></script>
+<script src="/assets/astraea-replay-export.js?v=3672f63089"></script>
 <script src="/assets/astraea-review-evidence.js?v=4bc3f2c664"></script>
 <script src="/assets/astraea-portfolio.js?v=4cdba49a9a"></script>
 <script src="/assets/astraea-baseline.js?v=712e8220c7"></script>
@@ -1790,6 +1791,7 @@ async function auditSignals(run,bars,options={}){
     $('#out').innerHTML =
       head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
       '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
+      ((r.executionCount??a.n)>0?'<p class="meta"><button class="btn small" id="dlReplay" type="button">Download candle replay (HTML)</button> <span id="dlReplayStatus" role="status">Offline chart with trade markers. No script source or account balance.</span></p>':'')+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
       '<div class="tf rj" role="group" aria-label="Jump within the results"><button type="button" data-go="top" aria-pressed="true">Summary</button><button type="button" data-go="acc">Equity</button><button type="button" data-go="sides">Long and short</button><button type="button" data-go="stats">Statistics</button><button type="button" data-go="validation">Validation</button><button type="button" data-go="trades">Trades</button></div>' +
       '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
@@ -1797,7 +1799,7 @@ async function auditSignals(run,bars,options={}){
       '<div class="tile"><span>Profit factor</span><b>' + fx(a.pf) + '<em>t ' + tx(a.t) + '</em></b></div><div class="tile"><span>Worst fall</span><b>' + fx(a.maxDD, 1) + '<em>R' + (A ? ' · ' + (A.maxDD * 100).toFixed(1) + '%' : '') + '</em></b></div></div>' +
       '<div class="bars">' + bar('Buys', d.sides.long) + bar('Sells', d.sides.short) + bar('All', d.sides.all) + '</div></div>' +
       '<div>' + (A ? '<div class="card">' + head(IC.acc, 'Your account against buying and holding') + '<div class="lg"><span><i></i>Your account ' + sgn(A.ret * 100, 1) + '%</span><span><i class="h"></i>Buying and holding ' + sgn(A.bh * 100, 1) + '%</span></div>' + chart(A.curve, 640, 180) + '</div>' : '') +
-      '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · a commission of ' + r.spec.costPct + '% and slippage of ' + r.spec.slipPct + '% of the stop on each fill' + (r.spec.spreadPts ? ' · a spread of ' + r.spec.spreadPts + ' per trade' : '') + (r.unfilled ? ' · ' + r.unfilled + ' order' + (r.unfilled === 1 ? '' : 's') + ' never filled' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + (r.spec.targetMode === 'm15-extreme' ? ' · Target: original M15 engulfing high / low' : '') + (r.skippedTarget ? ' · ' + r.skippedTarget + ' skipped: M15 target already reached or invalid at entry' : '') + '</p>' +
+      '<p class="meta">' + r.n + ' candles, ' + day(r.t0) + ' to ' + day(r.t1) + ' UTC · ' + esc(ST.executionCostText(r)) + (r.unfilled ? ' · ' + r.unfilled + ' order' + (r.unfilled === 1 ? '' : 's') + ' never filled' : '') + (r.skippedMargin ? ' · ' + r.skippedMargin + ' signal' + (r.skippedMargin === 1 ? '' : 's') + ' skipped: the margin at ' + r.spec.leverage + 'x did not fit the account' : '') + (r.spec.targetMode === 'm15-extreme' ? ' · Target: original M15 engulfing high / low' : '') + (r.skippedTarget ? ' · ' + r.skippedTarget + ' skipped: M15 target already reached or invalid at entry' : '') + '</p>' +
       '<div class="card">' + head(IC.side, 'Long, short and all') + '<table><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>' + row('Buys', d.sides.long) + row('Sells', d.sides.short) + row('All', d.sides.all) + '</tbody></table></div></div></div>' +
       quantHtml(r) + '<section class="research-validation" id="validationResults" aria-label="Training and reserved results"><h2>Training and reserved results</h2><div class="validation-grid"><div class="validation-stat"><span>Training · development</span><b>' + sgn(r.inSample.total,2) + 'R</b><small>' + r.inSample.n + ' completed trades</small></div><div class="validation-stat"><span>Reserved · evaluation</span><b>' + sgn(r.outSample.total,2) + 'R</b><small>' + r.outSample.n + ' completed trades</small></div></div><p class="meta">' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p></section>' +
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
@@ -3062,6 +3064,16 @@ async function auditSignals(run,bars,options={}){
       const csv=['entry_utc,exit_utc,side,quantity,entry_price,exit_price,net_r',...fills.map(t=>[new Date(t.t0*1000).toISOString(),new Date(t.t1*1000).toISOString(),t.dir>0?'buy':'sell',t.qty,t.entry,t.exit,Number.isFinite(t.R)?t.R:''].join(','))].join('\n')+'\n';
       const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));link.download='pine-closed-fills.csv';
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);return;
+    }
+    if(e.target.closest('#dlReplay')&&last){
+      const status=$('#dlReplayStatus');
+      try{
+        if(!window.AstraeaReplayExport)throw Error('Replay export unavailable. Reload the page before running again.');
+        const file=window.AstraeaReplayExport.build(last),link=document.createElement('a');
+        const url=URL.createObjectURL(new Blob([file.html],{type:'text/html'}));link.href=url;link.download=file.filename;
+        document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+        status.textContent='Prepared '+file.tradeCount+' closed '+(file.tradeCount===1?'trade':'trades')+' for offline review.';
+      }catch(error){status.textContent=error.message||'Replay export failed.';}return;
     }
     var csv = e.target.closest('#dlCsv');
     if (csv && last) { var rp = ST.report(last, {}); if (rp.error) return; var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([ST.reportCsv(rp)], { type: 'text/csv' })); a2.download = 'strategy-report.csv'; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(function () { URL.revokeObjectURL(a2.href); }, 4000); return; }
