@@ -864,7 +864,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #aiAllowance .ai-allowance-text b{font-variant-numeric:tabular-nums;letter-spacing:.015em}
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
-<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=984f0c95a7"><script src="/assets/companion-avatar.js?v=173549c353" defer></script>
+<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=9ec2375e69"><script src="/assets/companion-avatar.js?v=d7d74e65a5" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -878,7 +878,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<script src="/assets/companion-library.js?v=4e87ce3c2b" defer></script>
+<script src="/assets/companion-library.js?v=9b9a00dd5a" defer></script>
 <script src="/assets/global-companion.js?v=a3ad694cbc" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
@@ -3831,6 +3831,12 @@ async function auditSignals(run,bars,options={}){
     }
     form.onsubmit=async function(e){
       e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
+      if(vault?.reviewRequest&&window.AureumCompanionLibrary?.documentCommand(request)){
+        $('#hyperionPrompt').value='';
+        status.textContent='Review in the private Library. No AI model used.';
+        await vault.reviewRequest();
+        return;
+      }
       const pineReview=window.AstraeaPineReview;
       if(pineReview?.command(request)){
         // This local tool needs no chat session or server roundtrip. Neither the
@@ -3906,7 +3912,7 @@ async function auditSignals(run,bars,options={}){
         var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
 
-        if(plan.reply)message('assistant',window.AureumCompanionLibrary?.withSources?.(plan.reply,plan.librarySources)||plan.reply);
+        if(plan.reply)message('assistant',plan.reply); // Private Library evidence stays in the account-scoped drawer.
         if(Array.isArray(plan.knowledge)&&plan.knowledge.length){var badge=document.createElement('small');badge.className='pet-knowledge';badge.textContent='Engine references · '+plan.knowledge.map(x=>x.id).join(' · ');transcript.append(badge);}
         for(var a of plan.actions){
           if(cancelled)throw Error('Remaining actions cancelled.');

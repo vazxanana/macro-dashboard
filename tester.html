@@ -3814,6 +3814,12 @@ async function auditSignals(run,bars,options={}){
     }
     form.onsubmit=async function(e){
       e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
+      if(vault?.reviewRequest&&window.AureumCompanionLibrary?.documentCommand(request)){
+        $('#hyperionPrompt').value='';
+        status.textContent='Review in the private Library. No AI model used.';
+        await vault.reviewRequest();
+        return;
+      }
       const pineReview=window.AstraeaPineReview;
       if(pineReview?.command(request)){
         // This local tool needs no chat session or server roundtrip. Neither the
@@ -3889,7 +3895,7 @@ async function auditSignals(run,bars,options={}){
         var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
 
-        if(plan.reply)message('assistant',window.AureumCompanionLibrary?.withSources?.(plan.reply,plan.librarySources)||plan.reply);
+        if(plan.reply)message('assistant',plan.reply); // Private Library evidence stays in the account-scoped drawer.
         if(Array.isArray(plan.knowledge)&&plan.knowledge.length){var badge=document.createElement('small');badge.className='pet-knowledge';badge.textContent='Engine references · '+plan.knowledge.map(x=>x.id).join(' · ');transcript.append(badge);}
         for(var a of plan.actions){
           if(cancelled)throw Error('Remaining actions cancelled.');

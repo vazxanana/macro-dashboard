@@ -168,6 +168,60 @@ function sky(svg,kind){
  }
  draw(layer,'circle',{class:'ac-wave',cx:50,cy:50,r:41,'stroke-width':1.4});
 }
+// The Astraea desk keeps the existing scrolling body as the transcript owner.
+// Moving, rather than cloning, the controls preserves their listeners, drafts and private vault.
+function mountSaturnDesk(root,pet,panel,mood){
+ if(root.id!=='hyperionPanel'||root.dataset.companion!=='saturn')return ()=>{};
+ const body=panel.querySelector('.pet-body'),form=panel.querySelector('#hyperionForm'),footer=panel.querySelector('.pet-footer');
+ const context=panel.querySelector('#hyperionContext'),actions=panel.querySelector('.pet-actions'),status=panel.querySelector('#hyperionStatus');
+ if(!body||!form||!footer||!context||!actions||!status)return ()=>{};
+ const desktop=window.matchMedia('(min-width:961px) and (min-height:620px)');
+ const make=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
+ const tools=make('div','saturn-desk-tools'),line=make('div','saturn-desk-line'),composer=make('div','saturn-desk-composer');
+ const more=make('details','saturn-desk-more'),summary=make('summary','saturn-desk-summary'),options=make('div','saturn-desk-options');
+ const extra=make('div','saturn-desk-extra');
+ const core=new Set(['petDiagnoseRun','petRunReviewedPine']);
+ const secondary=[...actions.children].filter(b=>!core.has(b.id)&&b.dataset.prompt!=='Review Pine locally');
+ const repair=panel.querySelector('#petDebugOpen');if(repair)secondary.push(repair);
+ summary.textContent='Tools & pet';more.append(summary,options);line.append(more);tools.append(line);options.append(extra);
+ const destinations=[[context,line],[actions,tools],[status,tools],[form,composer],[footer,composer],[mood,options],...secondary.map(b=>[b,extra])];
+ const slots=destinations.map(([node,to])=>{const home=document.createComment('Saturn mobile layout');node.before(home);return {node,to,home};});
+ let active=false;
+ function apply(){
+  if(active===desktop.matches)return;
+  const focused=document.activeElement,wasTail=body.scrollHeight-body.scrollTop-body.clientHeight<=24;
+  active=desktop.matches;
+  if(active){
+   body.before(tools);body.after(composer);
+   slots.forEach(({node,to})=>{if(node===context)to.prepend(node);else to.append(node);});
+   body.setAttribute('tabindex','0');body.setAttribute('role','region');body.setAttribute('aria-label','Conversation and response details');
+   panel.dataset.saturnDesk='true';
+  }else{
+   more.open=false;
+   slots.forEach(({node,home})=>home.after(node));tools.remove();composer.remove();
+   body.removeAttribute('tabindex');body.removeAttribute('role');body.removeAttribute('aria-label');delete panel.dataset.saturnDesk;
+  }
+  if(focused?.isConnected&&panel.contains(focused)&&focused.offsetParent)focused.focus({preventScroll:true});
+  if(wasTail&&!panel.hidden)requestAnimationFrame(()=>{body.scrollTop=body.scrollHeight;});
+ }
+ function closeFocus(){requestAnimationFrame(()=>{if(active&&panel.hidden&&document.activeElement===document.body)pet.focus({preventScroll:true});});}
+ function escape(e){
+  if(!active||e.key!=='Escape'||e.defaultPrevented)return;
+  const expanded=panel.querySelector('.ac-vault-bar [aria-expanded=true]');
+  if(more.open){more.open=false;summary.focus({preventScroll:true});}
+  else if(expanded&&!expanded.disabled){expanded.click();expanded.focus({preventScroll:true});}
+  else{pet.click();pet.focus({preventScroll:true});}
+  e.preventDefault();e.stopPropagation();
+ }
+ extra.addEventListener('click',e=>{
+  const button=e.target.closest('button:not(:disabled)');if(!active||!button)return;
+  more.open=false;
+  if(!panel.hidden)panel.querySelector(button===repair?'#petRepairTarget':'#hyperionPrompt')?.focus({preventScroll:true});
+ });
+ const close=panel.querySelector('#hyperionClose');close?.addEventListener('click',closeFocus);
+ panel.addEventListener('keydown',escape);desktop.addEventListener('change',apply);apply();
+ return ()=>{close?.removeEventListener('click',closeFocus);panel.removeEventListener('keydown',escape);desktop.removeEventListener('change',apply);};
+}
 function attach(root,pet,panel){
  if(!root||!pet||!panel||root.dataset.moodBound)return null;
  root.dataset.moodBound='true';
@@ -199,6 +253,7 @@ function attach(root,pet,panel){
  position(right);
  dock.onclick=()=>{position(root.dataset.petSide!=='right');try{localStorage.setItem(sideKey,root.dataset.petSide);}catch{}};
  badge.append(label,greet,play,rest,motion,dock);(panel.querySelector('.pet-body')||panel).prepend(badge);
+ const disposeDesk=mountSaturnDesk(root,pet,panel,badge);
  const effects=pet.querySelector('svg');
  if(effects){
   const ns='http://www.w3.org/2000/svg',fx=document.createElementNS(ns,'g');fx.setAttribute('class','ac-reactive-fx');fx.setAttribute('fill','none');fx.setAttribute('aria-hidden','true');
@@ -238,7 +293,7 @@ function attach(root,pet,panel){
  const panelObserver=new MutationObserver(()=>{if(!panel.hidden&&!working&&sleeping)wake();arm();});panelObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
  function visibility(){visible=!document.hidden;root.dataset.petVisible=String(visible);if(!visible){clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);raf=0;}else arm();}
  document.addEventListener('visibilitychange',visibility);visibility();set('idle');arm();
- return {start,finish,outcome,react,dispose(){clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
+ return {start,finish,outcome,react,dispose(){disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
 }
 window.AureumCompanionAvatar=Object.freeze({make,attach});
 })();

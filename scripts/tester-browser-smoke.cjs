@@ -102,7 +102,9 @@ for(const width of [1366,390]){
 assert.equal(await q('#aureumCompanion').count(),0);
  assert.equal(await q('#hyperionPanel').getAttribute('data-companion'),'saturn');
  assert.equal(await q('#hyperionPanel').getAttribute('data-mood'),'idle');
- await q('#hyperionPet').click();await q('#hyperionConsole .ac-mood-play').click();
+ await q('#hyperionPet').click();
+ if(width>960)await q('#hyperionConsole .saturn-desk-summary').click();
+ await q('#hyperionConsole .ac-mood-play').click();
  assert.equal(await q('#hyperionPanel').getAttribute('data-mood'),'happy');
  assert.equal(await q('#hyperionPet .ac-react-ring').count(),3);
  assert.equal(await q('#hyperionPet .ac-react-ring').first().evaluate(el=>getComputedStyle(el).animationName),'acCelestial');
@@ -117,6 +119,7 @@ assert.equal(await q('#aureumCompanion').count(),0);
  await dock.click();
  assert.ok(await q('#hyperionPet').evaluate(n=>innerWidth-n.getBoundingClientRect().right<35));
  await dock.click();
+ if(width>960)await q('#hyperionConsole .saturn-desk-summary').click();
  await q('#hyperionClose').click();
 
  await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
