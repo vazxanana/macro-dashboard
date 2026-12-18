@@ -55,6 +55,7 @@ const fredFile={...ownerFile,name:'Fred-only fixture.txt',text:'Fred account pri
    assert.equal(await q('#hyperionConsole').isHidden(),true,'no floating chat opens');
    assert.ok(page.url().endsWith('/tester#saturn-library'));
    await panel.locator('.ac-vault-file strong').getByText('Owner strategy notes.txt',{exact:true}).waitFor();
+   assert.equal(await panel.getByRole('button',{name:'Re-index',exact:true}).count(),0,'no unapproved AI conversion action');
    assert.doesNotMatch(await panel.innerText(),/Macro-only|Fred-only/);
    await panel.getByRole('searchbox',{name:'Filter documents'}).fill('nonexistent');
    assert.match(await panel.innerText(),/No documents match that search/);

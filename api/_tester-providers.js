@@ -2,7 +2,7 @@
 // Fixed destinations: credentials never travel to a caller-supplied URL.
 // Model identifiers are deployment configuration, not arbitrary client inputs.
 // Gemini and Requesty completed live inference and fallback on 17 Dec 2026.
-// Prefer explicitly zero-priced routes and published free model IDs. Other routes retain conservative cost guards.
+// AureumDesk inference uses explicitly attested paid routes only.
 const providers=[
  ['gemini','Google Gemini','TESTER_GEMINI_API_KEY','TESTER_GEMINI_MODEL','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'],
  ['requesty','Requesty','testerrequesty','TESTER_REQUESTY_MODEL','https://router.requesty.ai/v1/chat/completions'],
@@ -25,6 +25,16 @@ function fundedRoutes(env){
  const supported=new Set(providers.map(p=>p[0]));
  return names.every(name=>supported.has(name))?new Set(names):new Set();
 }
+// A reservation estimate is not an entitlement or a verified price. A model
+// must be explicitly operator-attested with its exact ID and explicitly priced for inference.
+function paidRoute(env,id,model,prefix){
+ const canonical=model.toLowerCase();
+ if(publishedFree(id,canonical)||/^(?:auto|openrouter\/auto)$/.test(canonical)||/(?:^|[/:@._-])free(?:$|[/:@._-])/.test(canonical)||
+  (id==='requesty'&&/^google\/gemma-4-31b-it(?:[:@]|$)/.test(canonical)))return false;
+ if(String(env[prefix+'_PAID_MODEL']||'').trim()!==model)return false;
+ const prices=['IN','OUT'].map(side=>String(env[prefix+'_USD_PER_MTOK_'+side]??'').trim());
+ return prices.every(v=>v!==''&&Number.isFinite(Number(v))&&Number(v)>=0)&&prices.some(v=>Number(v)>0);
+}
 function configurations(env){
  if(env.TESTER_AI==='off')return [];
  const requested=String(env.TESTER_AI_PROVIDER||'auto').toLowerCase();
@@ -34,23 +44,14 @@ function configurations(env){
   const e={...env};
   for(const k of Object.keys(e))if(k.startsWith('ACADEMY_LLM_')&&!retained.has(k))delete e[k];
   const prefix='TESTER_'+id.toUpperCase();
-  // Conservative reservation defaults, not a statement of actual provider prices.
-  const free=publishedFree(id,String(env[model]).trim());
-  const inPrice=env[prefix+'_USD_PER_MTOK_IN']??(free?'0':id==='openai'?'0.05':'10');
-  const outPrice=env[prefix+'_USD_PER_MTOK_OUT']??(free?'0':id==='openai'?'0.40':'50');
-  if([inPrice,outPrice].some(v=>String(v).trim()===''||!Number.isFinite(Number(v))||Number(v)<0))return [];
+  const exact=String(env[model]).trim();
+  if(!paidRoute(env,id,exact,prefix))return [];
+  const inPrice=env[prefix+'_USD_PER_MTOK_IN'],outPrice=env[prefix+'_USD_PER_MTOK_OUT'];
   return [Object.assign(e,{TESTER_AI:'on',TESTER_AI_DAILY_USD:env.TESTER_AI_DAILY_USD??'0.10',TESTER_AI_MONTHLY_USD:env.TESTER_AI_MONTHLY_USD??'1',TESTER_AI_MAX_CALLS_DAY:env.TESTER_AI_MAX_CALLS_DAY??'50',
-   ACADEMY_LLM_KEY:env[key],ACADEMY_LLM_MODEL:String(env[model]).trim(),ACADEMY_LLM_PROVIDER:label,ACADEMY_LLM_URL:url,ACADEMY_LLM_FORMAT:'chat',
+   ACADEMY_LLM_KEY:env[key],ACADEMY_LLM_MODEL:exact,ACADEMY_LLM_PAID_MODEL:exact,ACADEMY_LLM_PROVIDER:label,ACADEMY_LLM_URL:url,ACADEMY_LLM_PAID_URL:url,ACADEMY_LLM_FORMAT:'chat',
    ACADEMY_LLM_MAX_TOKENS_FIELD:id==='openai'?'max_completion_tokens':'max_tokens',ACADEMY_LLM_BODY:id==='openai'?'{"reasoning_effort":"minimal","store":false}':'{}',
    ACADEMY_LLM_USD_PER_MTOK_IN:String(inPrice),ACADEMY_LLM_USD_PER_MTOK_OUT:String(outPrice),ACADEMY_LLM_RETRIES:'0'})];
  });
- // Published free models get priority automatically; explicit zero pricing on
- // other routes still requires the operator's free-first switch.
- const zero=r=>Number(r.ACADEMY_LLM_USD_PER_MTOK_IN)===0&&Number(r.ACADEMY_LLM_USD_PER_MTOK_OUT)===0;
- const knownFree=r=>zero(r)&&publishedFree(r.ACADEMY_LLM_PROVIDER==='Requesty'?'requesty':r.ACADEMY_LLM_PROVIDER==='OpenRouter'?'openrouter':'',r.ACADEMY_LLM_MODEL);
- const hasFree=routes.some(knownFree);
- if(hasFree&&env.TESTER_AI_MAX_CALLS_DAY==null)for(const r of routes)r.TESTER_AI_MAX_CALLS_DAY='250';
- if(env.TESTER_AI_FREE_FIRST==='on'||(hasFree&&env.TESTER_AI_FREE_FIRST!=='off'))routes.sort((a,b)=>Number(!(Number(a.ACADEMY_LLM_USD_PER_MTOK_IN)===0&&Number(a.ACADEMY_LLM_USD_PER_MTOK_OUT)===0))-Number(!(Number(b.ACADEMY_LLM_USD_PER_MTOK_IN)===0&&Number(b.ACADEMY_LLM_USD_PER_MTOK_OUT)===0)));
  return routes;
 }
 // Configuration-only diagnostic. Never return keys, secret values, prompts,
@@ -61,7 +62,8 @@ function diagnostics(env){
   const r=routes.find(x=>x.ACADEMY_LLM_PROVIDER===label);
   const hasKey=!!String(env[key]||'').trim(),hasModel=!!String(env[model]||'').trim();
   return {id,label,configured:!!r,hasKey,hasModel,liveVerified:false,
-   state:r?'configured':funded&&!funded.has(id)?'not-credit-approved':!hasKey?'missing-key':!hasModel?'missing-model':'disabled-or-invalid'};
+   state:r?'configured':funded&&!funded.has(id)?'not-credit-approved':!hasKey?'missing-key':!hasModel?'missing-model':'paid-model-not-approved-or-disabled'};
  });
 }
-module.exports={configurations,diagnostics,publishedFree};
+const paidCodeConfigurations=configurations;
+module.exports={configurations,paidCodeConfigurations,diagnostics,publishedFree};

@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {probe,handle}=require('../api/_tester-live-probe.js');
 const guard=require('../api/_guard.js');
-const env={TESTER_GEMINI_API_KEY:'fake-gemini-key',TESTER_GEMINI_MODEL:'test-model',testernvidia:'fake-nvidia-key',TESTER_NVIDIA_MODEL:'test-model',ATHOS_PROBE_TOKEN:'operator-test-secret',ATHOS_PROBE_EXPIRES_MS:String(Date.now()+600000)};
+const env={TESTER_GEMINI_API_KEY:'fake-gemini-key',TESTER_GEMINI_MODEL:'test-model',TESTER_GEMINI_PAID_MODEL:'test-model',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1',testernvidia:'fake-nvidia-key',TESTER_NVIDIA_MODEL:'test-model',TESTER_NVIDIA_PAID_MODEL:'test-model',TESTER_NVIDIA_USD_PER_MTOK_IN:'1',TESTER_NVIDIA_USD_PER_MTOK_OUT:'1',ATHOS_PROBE_TOKEN:'operator-test-secret',ATHOS_PROBE_EXPIRES_MS:String(Date.now()+600000)};
 const response=()=>({setHeader(){},status(s){this.code=s;return this},json(x){this.data=x;return this}});
 test('fixed synthetic prompts are fresh, bounded, and use the shared ledger with real secondary routing',async()=>{
  const calls=[],store={};
@@ -35,7 +35,7 @@ test('operator probe is POST-only, authenticated, and rate limited',async()=>{
 });
 
 test('default probe verifies the deployed primary pair only; optional providers are not marked verified',async()=>{
- const e={...env,testerrequesty:'fake-requesty',TESTER_REQUESTY_MODEL:'test-model',testeropenrouter:'fake-router',TESTER_OPENROUTER_MODEL:'test-model'};
+ const e={...env,testerrequesty:'fake-requesty',TESTER_REQUESTY_MODEL:'test-model',TESTER_REQUESTY_PAID_MODEL:'test-model',TESTER_REQUESTY_USD_PER_MTOK_IN:'1',TESTER_REQUESTY_USD_PER_MTOK_OUT:'1',testeropenrouter:'fake-router',TESTER_OPENROUTER_MODEL:'test-model',TESTER_OPENROUTER_PAID_MODEL:'test-model',TESTER_OPENROUTER_USD_PER_MTOK_IN:'1',TESTER_OPENROUTER_USD_PER_MTOK_OUT:'1'};
  const calls=[];
  const r=await probe(e,{draftStore:{},complete:async(q,d)=>{calls.push(d.env.ACADEMY_LLM_PROVIDER);return {text:'OK'}}});
  assert.equal(r.passed,true);assert.equal(r.allProvidersVerified,false);

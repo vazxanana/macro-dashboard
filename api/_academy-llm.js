@@ -61,7 +61,7 @@ const CACHE_KEY = 'llm-cache.json', COST_KEY = 'cost.json', CACHE_MAX = 200, PRO
 const API_VERSION = '2026-10-21', VERSION_HEADER = 'anthropic-version';   // the 'messages' wire format needs a version header on every request
 const RETRY_STATUS = [408, 429, 500, 502, 503, 504, 529], RETRY_WAIT_MS = 400, RETRY_AFTER_MAX_S = 8;
 const OUT_CEILING = 16000;   // the most output a 'feature' caller may ask for in one call
-const RESERVED_BODY = ['model', 'messages', 'system', 'stream', 'max_tokens', 'max_completion_tokens', 'n'];
+const RESERVED_BODY = ['model', 'messages', 'system', 'stream', 'max_tokens', 'max_completion_tokens', 'n', 'models', 'fallbacks', 'route', 'routing'];
 const FAKE_PROVIDER = 'fake-test';   // reserved: only a dependency injected by the local dev server or a test may carry this label
 const INFLIGHT = new Map();   // prompt hash -> the promise of the one call in flight
 const pos = (v, d) => { const x = Number(v); return v != null && v !== '' && Number.isFinite(x) && x >= 0 ? x : d; };
@@ -71,13 +71,27 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const on = (v) => /^(1|true|yes|on)$/i.test(String(v || ''));
 const estimateTokens = (s) => Math.ceil(String(s == null ? '' : s).length / 4);
 
+function paidRoute(env, url, model) {
+  let endpoint; try { endpoint=new URL(url); } catch { return false; }
+  const name=model.toLowerCase();
+  if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||endpoint.hash||
+    endpoint.hostname==='workers-ai.invalid'||/^(?:free|auto|openrouter\/(?:free|auto))$/i.test(name)||
+    /(?:^|[:/._-])free(?:$|[:/._-])/i.test(name)||
+    (endpoint.hostname==='router.requesty.ai'&&name==='google/gemma-4-31b-it'))return false;
+  if(String(env.ACADEMY_LLM_PAID_MODEL||'').trim()!==model||
+    String(env.ACADEMY_LLM_PAID_URL||'').trim()!==url)return false;
+  const rates=[env.ACADEMY_LLM_USD_PER_MTOK_IN,env.ACADEMY_LLM_USD_PER_MTOK_OUT];
+  return rates.every(n=>n!=null&&String(n).trim()!==''&&Number.isFinite(Number(n))&&Number(n)>=0)&&rates.some(n=>Number(n)>0);
+}
+
 function config(env = process.env) {
   const json = (v) => { try { const j = v ? JSON.parse(v) : {}; return isObj(j) ? j : {}; } catch (e) { return {}; } };
   const key = String(env.ACADEMY_LLM_KEY || '').trim(), url = String(env.ACADEMY_LLM_URL || '').trim(), model = String(env.ACADEMY_LLM_MODEL || '').trim();
   const format = env.ACADEMY_LLM_FORMAT === 'messages' ? 'messages' : 'chat', inPrice = pos(env.ACADEMY_LLM_USD_PER_MTOK_IN, 10);
   let host = ''; try { host = new URL(url).hostname; } catch (e) { host = ''; }
   const label = String(env.ACADEMY_LLM_PROVIDER || '').replace(/[^\w .:/-]/g, '').trim().slice(0, 60);
-  return { key, url, model, enabled: !!(key && /^https:\/\//i.test(url) && model), format,
+  const paid=paidRoute(env,url,model);
+  return { key, url, model, paid, enabled: !!(key && paid), format,
     authHeader: String(env.ACADEMY_LLM_AUTH_HEADER || (format === 'messages' ? 'x-api-key' : 'Authorization')).trim() || 'Authorization', extra: json(env.ACADEMY_LLM_HEADERS), body: json(env.ACADEMY_LLM_BODY),
     apiVersion: format === 'messages' ? String(env.ACADEMY_LLM_API_VERSION || API_VERSION).trim() : '',
     tokensField: format === 'chat' && env.ACADEMY_LLM_MAX_TOKENS_FIELD === 'max_completion_tokens' ? 'max_completion_tokens' : 'max_tokens',
@@ -94,6 +108,7 @@ function unavailable(C) {
   if (!C.key) return 'no language-model key configured';
   if (!C.url || !C.model) return 'the language-model endpoint or model name is not configured';
   if (!/^https:\/\//i.test(C.url)) return 'the language-model endpoint must be an https address';
+  if (!C.paid) return 'no approved paid language model is configured; no provider request was sent';
   return null;
 }
 // the label shown beside an answer: the injected one (the local fake), else the configured one
@@ -141,6 +156,7 @@ function request(C, q, legacyPrompt, legacyMaxOut) {
   headers[C.authHeader] = /^authorization$/i.test(C.authHeader) ? `Bearer ${C.key}` : C.key;
   if (C.apiVersion && !Object.keys(headers).some((h) => h.toLowerCase() === VERSION_HEADER)) headers[VERSION_HEADER] = C.apiVersion;
   const more = { ...(C.body || {}) }; for (const k of RESERVED_BODY) delete more[k];
+  if (new URL(C.url).hostname==='openrouter.ai') more.provider={...(isObj(more.provider)?more.provider:{}),allow_fallbacks:false};
   let body;
   if (C.format === 'messages') {
     // cacheSystem: the fixed system text as one block marked for the provider's prompt cache (a repeated call reads it from the
@@ -248,7 +264,7 @@ async function send(C, rq, d, sink) {
     if (left() < 500) break;
     attempts++;
     let r;
-    try { r = await F(C.url, { method: 'POST', headers: rq.headers, body: rq.body, signal: AbortSignal.timeout(Math.max(500, left())) }); }
+    try { r = await F(C.url, { method: 'POST', redirect: 'manual', headers: rq.headers, body: rq.body, signal: AbortSignal.timeout(Math.max(500, left())) }); }
     catch (e) {
       const timeout = !!e && (e.name === 'TimeoutError' || e.name === 'AbortError');
       last = { ok: false, status: 0, type: timeout ? 'timeout' : 'network', phase:'headers', message: null, retryAfterS: null, billed: timeout, timeout };   // a request that timed out was sent: it may be billed
@@ -298,7 +314,7 @@ function prep(req, d) {
   if (system.length + prompt.length > limit) return { early: { available: true, skipped: 'too-long', limitChars: limit } };
   const top = req && req.cap === 'analyst' ? C.analystMaxOut : req && req.cap === 'feature' ? OUT_CEILING : C.maxOut, maxOut = Math.max(16, Math.min(top, Math.round(pos(req && req.maxTokens, top))));
   const schema = req && isObj(req.schema) ? req.schema : null;
-  const h = crypto.createHash('sha256').update(JSON.stringify([C.url, C.model, C.format, system, prompt, maxOut, schema && C.jsonSchema ? 1 : 0])).digest('hex').slice(0, 40);
+  const h = crypto.createHash('sha256').update(JSON.stringify(['paid-only-v1', C.url, C.model, C.format, system, prompt, maxOut, schema && C.jsonSchema ? 1 : 0,...(req?.cacheScope?[req.cacheScope]:[])])).digest('hex').slice(0, 40);
   return { C, q: { system, prompt, maxOut, h, schema, schemaName: req && req.schemaName, fresh: !!(req && req.fresh), noCache: !!(req && req.noCache), acceptReply: req && typeof req.acceptReply === 'function' ? req.acceptReply : null, cacheSystem: !!(req && req.cacheSystem) } };
 }
 // stream(req, d, onText): the same call as complete(), with the answer's text handed to onText(piece) as the provider writes it

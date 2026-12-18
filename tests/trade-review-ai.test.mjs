@@ -12,7 +12,7 @@ const R = require('../api/_trade-review.js'), H = require('../api/trade-review.j
 const FX = new URL('./fixtures/trade-review/', import.meta.url).pathname, NOW = 1794700800;
 const src = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const FILE = () => { const r = T.main(FX, { dry: true, now: NOW }); r.J.hash = T.hashOf(r.J); return r.J; };
-const KEY_ENV = { BLOB_READ_WRITE_TOKEN: 'x', CRON_SECRET: 'cron-secret-123456', ACADEMY_LLM_KEY: 'k-test', ACADEMY_LLM_URL: 'https://llm.invalid/v1', ACADEMY_LLM_MODEL: 'm-test' };
+const KEY_ENV = { BLOB_READ_WRITE_TOKEN: 'x', CRON_SECRET: 'cron-secret-123456', ACADEMY_LLM_KEY: 'k-test', ACADEMY_LLM_URL: 'https://llm.invalid/v1', ACADEMY_LLM_MODEL: 'm-test', ACADEMY_LLM_PAID_URL:'https://llm.invalid/v1', ACADEMY_LLM_PAID_MODEL:'m-test', ACADEMY_LLM_USD_PER_MTOK_IN:'10', ACADEMY_LLM_USD_PER_MTOK_OUT:'50' };
 function res() { const o = { code: 0, body: null, h: {} }; return Object.assign(o, { setHeader: (k, v) => { o.h[k] = v; }, status: (c) => { o.code = c; return o; }, json: (b) => { o.body = b; return o; } }); }
 const readFile = (file) => async (p) => (p === 'research/trade-review.json' && file ? { status: 200, ok: true, buf: Buffer.from(JSON.stringify(file)) } : { status: 404, ok: false });
 const answer = (J) => {

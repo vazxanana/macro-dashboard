@@ -6,7 +6,7 @@ const {usage}=require('../api/_tester-usage.js');
 const {memoryStore}=require('../api/_academy-store.js');
 const LLM=require('../api/_academy-llm.js');
 const api=require('../api/tester.js');
-const env={TESTER_GEMINI_API_KEY:'fixture-secret',TESTER_GEMINI_MODEL:'fixture-model',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
+const env={TESTER_GEMINI_API_KEY:'fixture-secret',TESTER_GEMINI_MODEL:'fixture-model',TESTER_GEMINI_PAID_MODEL:'fixture-model',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
 const now=()=>Date.parse('2026-12-31T23:59:00Z');
 function deps(usd=0,requests=0){const L=LLM.emptyLedger();L.days['2026-12-31']={usd,requests};L.months['2026-12']={usd,requests};L.total.usd=usd;return {now,draftStore:memoryStore({[LLM.COST_KEY]:L})};}
 test('shared battery reads actual ledger and resets on UTC boundaries',async()=>{
@@ -38,10 +38,10 @@ test('usage endpoint remains private and same-origin',async()=>{
  }
 });
 
-test('free-first battery represents local request capacity rather than paid dollar reservation',async()=>{
+test('a configured free model neither raises limits nor overrides the paid-dollar battery',async()=>{
  const e={...env,TESTER_AI_MAX_CALLS_DAY:'250',testerrequesty:'fixture-r',TESTER_REQUESTY_MODEL:'google/gemma-4-31b-it'};
  const r=await usage(e,deps(.04836,9));
- assert.equal(r.batteryBasis,'local-requests');assert.equal(r.percent,96);assert.equal(r.calls.remaining,241);
- const atLimit=await usage(e,deps(.1,10));assert.equal(atLimit.state,'ready');assert.equal(atLimit.percent,96);
- const over=await usage(e,deps(.11,10));assert.equal(over.state,'exhausted');assert.equal(over.percent,0);
+ assert.equal(r.batteryBasis,'tightest-local-limit');assert.equal(r.percent,51);assert.equal(r.calls.remaining,241);
+ const atLimit=await usage(e,deps(.1,10));assert.equal(atLimit.state,'exhausted');assert.equal(atLimit.percent,0);
+ assert.equal((await usage({...e,TESTER_GEMINI_PAID_MODEL:undefined},deps())).state,'disabled');
 });

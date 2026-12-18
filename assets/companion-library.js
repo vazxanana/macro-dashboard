@@ -145,13 +145,10 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  async function flush(){await writing;}
  async function upload(f){
   if(!f)return;if(f.size>4*1024*1024)throw Error('Maximum 4 MB per document');
-  const conversion=/\.(pdf|png|jpe?g|webp)$/i.test(f.name);
-  const index=conversion&&confirm('Send “'+f.name+'” to Cloudflare for text extraction and make the result searchable? This may use AI allowance. Cancel stores the original privately without conversion.');
   say('Uploading '+f.name+'…');const bytes=new Uint8Array(await f.arrayBuffer());if(!allowed())return;
-  const j=await api({action:'companionUpload',name:f.name,data:encode(bytes),index});
+  const j=await api({action:'companionUpload',name:f.name,data:encode(bytes),index:false});
   apply(j);
-  say(j.file.indexed?'Indexed '+j.file.name:j.extraction==='no-text'?'Saved '+j.file.name+' · no searchable text extracted; add notes':
-   ['unavailable','failed'].includes(j.extraction)?'Saved '+j.file.name+' · conversion unavailable or failed; retry or add notes':'Saved '+j.file.name+' without conversion · add searchable notes at any time');
+  say(j.file.indexed?'Indexed '+j.file.name:'Saved '+j.file.name+' · add notes to make this file searchable');
  }
  const picker=el('input');picker.type='file';picker.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
   if(!recoveryTools){for(const f of picker.files)await upload(f);picker.value='';return;}
@@ -174,12 +171,12 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
  row.append(button('Delete',()=>run(async()=>{if(!confirm('Delete this saved conversation?'))return;await writing;apply(await api({action:'companionChatDelete',id:c.id}));if(active===c.id)setActive(null);say('Conversation deleted');}),'ac-vault-delete'));body.append(row);}
  if(!body.children.length)body.append(el('p','ac-vault-empty',recoveryTools&&q?'No conversations match that search.':'No saved conversations yet.'));
  }else{
- tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','','PDF · images · text/code · 4 MB each'));
+ tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','','PDF · images · text/code · 4 MB each. Add notes to search PDF and image contents.'));
  const matchedFiles=files.filter(f=>f.name.toLowerCase().includes(q));
  if((recoveryTools||filesOnly)&&q)tools.append(el('small','',matchedFiles.length+' matching '+(matchedFiles.length===1?'document':'documents')));
  for(const f of matchedFiles){const row=el('article','ac-vault-file'),h=el('strong','',f.name),info=el('small','',Math.ceil(f.size/1024)+' KB · '+(f.indexed?'Searchable':'Stored · not indexed'));row.append(h,info);const acts=el('div','ac-vault-tools');
  if(filesOnly){const preview=button('Preview indexed text',()=>run(async()=>{scope.value=f.id;term.value='';await showEvidence();}));preview.disabled=!f.indexed;acts.append(preview);}
- acts.append(button('Download',()=>run(async()=>{const j=await api({action:'companionFileRead',id:f.id});if(!allowed())return;const raw=atob(j.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=el('a');a.href=url;a.download=j.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})),button('Re-index',()=>run(async()=>{if(!confirm('Send “'+f.name+'” to Cloudflare for text extraction? This may use AI allowance.'))return;say('Converting '+f.name+'…');await api({action:'companionReindex',id:f.id,index:true});await refresh();say('Document re-indexed');})),button('Add searchable notes',()=>run(async()=>{const text=prompt('Add document text or an image description. This replaces the current search index.');if(!text?.trim())return;await api({action:'companionIndex',id:f.id,text});await refresh();say('Search index updated');})),button('Delete',()=>run(async()=>{if(!confirm('Delete this private document?'))return;apply(await api({action:'companionFileDelete',id:f.id}));say('Document deleted');}),'ac-vault-delete'));row.append(acts);body.append(row);}
+ acts.append(button('Download',()=>run(async()=>{const j=await api({action:'companionFileRead',id:f.id});if(!allowed())return;const raw=atob(j.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=el('a');a.href=url;a.download=j.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})),button('Add searchable notes',()=>run(async()=>{const text=prompt('Add document text or an image description. This replaces the current search index.');if(!text?.trim())return;await api({action:'companionIndex',id:f.id,text});await refresh();say('Search index updated');})),button('Delete',()=>run(async()=>{if(!confirm('Delete this private document?'))return;apply(await api({action:'companionFileDelete',id:f.id}));say('Document deleted');}),'ac-vault-delete'));row.append(acts);body.append(row);}
  if(!body.children.length)body.append(el('p','ac-vault-empty',(recoveryTools||filesOnly)&&q?'No documents match that search.':'Upload research, strategy PDFs, screenshots or code. Searchable contents are available in every conversation.'));
  }}
  function drawerState(){

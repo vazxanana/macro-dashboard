@@ -49,6 +49,6 @@ test('cTrader sources include only signals and reject unsupported contexts',()=>
 });
 test('server status needs a configured adapter, explicit activation and positive limits',()=>{
  const {enabled}=require('../api/_tester-draft.js');
- const env={TESTER_AI:'on',TESTER_AI_DAILY_USD:1,TESTER_AI_MONTHLY_USD:5,TESTER_AI_MAX_CALLS_DAY:2,ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_KEY:'test',ACADEMY_LLM_MODEL:'test'};
+ const env={TESTER_AI:'on',TESTER_AI_DAILY_USD:1,TESTER_AI_MONTHLY_USD:5,TESTER_AI_MAX_CALLS_DAY:2,TESTER_GEMINI_API_KEY:'test',TESTER_GEMINI_MODEL:'test',TESTER_GEMINI_PAID_MODEL:'test',TESTER_GEMINI_USD_PER_MTOK_IN:'0.01',TESTER_GEMINI_USD_PER_MTOK_OUT:'0.01'};
  assert.ok(enabled(env));assert.ok(!enabled({...env,TESTER_AI_DAILY_USD:0}));assert.ok(!enabled({...env,ACADEMY_LLM_STOP:'on'}));
 });
