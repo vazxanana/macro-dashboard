@@ -119,6 +119,8 @@ jobs:
           node scripts/audit/astraea-reference-execution.cjs
           node scripts/audit/targeted-notify.cjs
           node scripts/audit/astraea-private-review.cjs
+          node scripts/audit/astraea-chart-context.cjs
+          node --test tests/astraea-chart-context.test.cjs
           node --test tests/pine-report-accounting.test.cjs tests/astraea-replay-export.test.cjs
           node scripts/audit/astraea-portfolio.cjs
           TEST_BUILT=1 node scripts/audit/astraea-companion-stress.cjs
