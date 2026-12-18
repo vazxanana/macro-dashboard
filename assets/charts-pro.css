@@ -1225,3 +1225,13 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
   html:root body.cp .ms-favbar { --fav-size:44px; }
   html:root body.cp .ms-favbar.fav-open .fav-tray { overflow-x:auto; }
 }
+
+/* Accessible, narrow-panel comparison; use signs for deltas, not trading colors. */
+.cp-pop.strat .rc-compare { margin-bottom:12px; }
+.cp-pop.strat .rc-compare .meta { overflow-wrap:anywhere; }
+.cp-pop.strat .rc-actions { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; }
+.cp-pop.strat .rc-actions button { min-height:44px; }
+.cp-pop.strat .rc-table { table-layout:fixed; width:100%; border-collapse:collapse; text-align:right; font-size:12px; }
+.cp-pop.strat .rc-table tr > :first-child { width:35%; text-align:left; }
+.cp-pop.strat .rc-table :is(th,td) { padding:6px 3px; border-bottom:1px solid var(--au-line); overflow-wrap:anywhere; }
+.cp-pop.strat .rc-table td { font-variant-numeric:tabular-nums; }

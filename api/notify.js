@@ -5,6 +5,7 @@
 //   POST /api/notify { title, body, email: true }  also emails it to the owner and every member with an address on file (25 Nov 2026,
 //     owner: "Email them"): the sign-up senders (signup.js mailer), at most 60 addresses, addresses never logged or returned, counts only;
 //     an unreadable member list or a failing sender never loses the notice (answer `email: { ok: 0, why }`).
+//   POST /api/notify { title, body, recipient }     exact active member username; in-app only.
 // Stored privately in the Blob store as notices/list.json (100 kept). Read/unread is kept per browser and account (localStorage).
 // 19 Nov 2026: api/daily.js posts ONE notice a day for the daily reports (`dailyNotice`: id `daily-<day>`, `perm: 'macro'`, `link`).
 // A notice with `perm` is shown only to accounts that have that permission (owner: all; a member: unless `perms.macro === false`,
@@ -12,6 +13,12 @@
 const S = require('./_session.js');
 const A = require('./_accounts.js');
 const U = require('./users.js');
+const { createHash, randomUUID } = require('node:crypto');
+const has = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+const activeUsers = (env,d) => d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))();
+const member = (users,u) => users && has(users,u) && users[u] && !users[u].disabled && /^[0-9a-f]{64}$/.test(users[u].hash || '') ? users[u] : null;
+const binding = (name,rec) => createHash('sha256').update('desk-notice-v1\0'+name+'\0'+rec.hash).digest('hex');
+const publicItem = ({id,at,title,body,link,perm}) => ({id,at,title,body,...(link?{link}:{}),...(perm?{perm}:{})});
 const DAILY_LATE = 3 * 3600e3;   // a report found more than 3 h after its publish time is not announced (a late build never wakes everyone)
 // effective permission of a signed-in account, as the page's msPerms reads it (only macro is used today)
 function allowed(acct, perm) { if (!perm) return true; if (!acct) return false; if (acct.u === 'owner') return true;
@@ -26,6 +33,47 @@ function dailyNotice(file, list, now) {
   return { id, at: new Date(now).toISOString(), title: `Daily reports · ${day}`, body: `World economy: ${lead(r.world)}\nMarkets: ${lead(r.markets)}`, perm: 'macro', link: '/macro-desk#s-daily' };
 }
 const KEEP = 100, SHOW = 50;
+const REPLAY_LIFE = 7 * 86400e3, REPLAY_LIMIT = 8, REPLAY_BYTES = 128 * 1024;
+const REPLAY_ID = /^replay-[0-9a-f-]{36}$/;
+const TIMEFRAME = /^(?:(?:5|10|15|30)s|(?:1|2|3|5|10|15|20|30|45)m|(?:1|2|3|4|6|8|12)h|1[dwM])$/;
+const timeOk = t => Number.isSafeInteger(t) && t >= 0 && t <= 4102444800;
+const priceOk = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e15;
+const alive = (x,now) => !!x.replay && Number.isSafeInteger(x.replayExpires) && now < x.replayExpires;
+const withoutExpired = (list,now) => list.filter(x => !has(x,'replay') || alive(x,now));
+function replaySnapshot(r) {
+  if (!r || typeof r !== 'object' || typeof r.market !== 'string' || !/^[a-z0-9_-]{1,24}$/.test(r.market) ||
+      typeof r.timeframe !== 'string' || !TIMEFRAME.test(r.timeframe) ||
+      !Array.isArray(r.candles) || r.candles.length < 1 || r.candles.length > 1000 ||
+      !Array.isArray(r.fills) || r.fills.length < 1 || r.fills.length > 100) return null;
+  let previous = -1;
+  const candles = [];
+  for (const c of r.candles) {
+    if (!c || !timeOk(c.time) || c.time <= previous || ![c.open,c.high,c.low,c.close].every(priceOk) ||
+        c.high < Math.max(c.open,c.close) || c.low > Math.min(c.open,c.close)) return null;
+    const {time,open,high,low,close} = c;
+    candles.push({time,open,high,low,close}); previous = time;
+  }
+  const fills = [];
+  const sec = Number.parseInt(r.timeframe,10)*({s:1,m:60,h:3600,d:86400,w:604800,M:31*86400}[r.timeframe.slice(-1)]);
+  const end = candles[candles.length-1].time + sec;
+  for (const f of r.fills) {
+    if (!f || !timeOk(f.entryTime) || !timeOk(f.exitTime) || f.entryTime > f.exitTime ||
+        f.entryTime < candles[0].time || f.exitTime >= end ||
+        !['buy','sell'].includes(f.side) || (f.quantity !== null && (!priceOk(f.quantity) || f.quantity <= 0)) ||
+        !priceOk(f.entryPrice) || !priceOk(f.exitPrice)) return null;
+    const {entryTime,exitTime,side,quantity,entryPrice,exitPrice} = f;
+    fills.push({entryTime,exitTime,side,quantity,entryPrice,exitPrice});
+  }
+  const snapshot = {market:r.market,timeframe:r.timeframe,candles,fills};
+  return Buffer.byteLength(JSON.stringify(snapshot)) <= REPLAY_BYTES ? snapshot : null;
+}
+function append(list,item) {
+  // Allocate separate retention slots so personal sends cannot evict broadcasts.
+  const scopeOf = x => has(x,'replay') ? 'replay' : has(x,'recipient') ? 'personal' : 'broadcast';
+  const next = withoutExpired(list,Date.parse(item.at) || Date.now()).concat(item), scope = scopeOf(item);
+  let kept = 0;
+  return next.reverse().filter(x => scopeOf(x) !== scope || kept++ < (scope === 'replay' ? REPLAY_LIMIT : KEEP)).reverse();
+}
 // Reads ask the Blob ORIGIN (`?cache=0`), never the CDN copy: the file is overwritten in place, and the CDN serves an overwritten
 // file with its old bytes for up to a minute, so another function instance would show old data and its next save would drop
 // what was stored in between (11 Nov 2026, the Academy store's bug; same fix).
@@ -63,7 +111,7 @@ async function announce(env, d, store) {
     let users; try { users = await (d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))()); } catch (e) { out.push({ id: X.id, why: 'member list unreadable' }); continue; }
     const to = addresses(users, env.OWNER_EMAIL || env.GMAIL_USER), send = d.send || require('./signup.js').mailer(env, {});
     if (!send || !to.length) { out.push({ id: X.id, why: 'no mail sender or no address' }); continue; }
-    await store.put(list.concat({ id: X.id, at: new Date(now).toISOString(), title: X.title, body: X.body, link: X.link }).slice(-KEEP));
+    await store.put(append(list,{ id: X.id, at: new Date(now).toISOString(), title: X.title, body: X.body, link: X.link }));
     const text = AN.text(X), html = AN.html(X); let ok = 0, failed = 0; for (const a of to) { try { await send(a, X.subject, text, html); ok++; } catch (e) { failed++; } }
     out.push({ id: X.id, ok, failed, recipients: to.length });
   }
@@ -81,15 +129,58 @@ async function handle(req, res, d = {}) {
     if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
     if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
     const acct = await who(req); if (!acct) return res.status(401).json({ error: 'sign in first' });
-    const list = await store.get();
-    if (req.method === 'GET') return res.status(200).json({ items: list.filter((x) => allowed(acct, x.perm)).slice(-SHOW).reverse() });
+    const now = d.now ?? Date.now(), list = withoutExpired(await store.get(),now);
+    if (req.method === 'GET') {
+      let key = null;
+      if (acct.u !== 'owner' && list.some(x => x.recipient === acct.u)) {
+        // Fail closed on directory trouble, password changes and username reuse,
+        // without blocking ordinary broadcasts.
+        const users = await activeUsers(env,d).catch(() => null);
+        const rec = member(users,acct.u);
+        // Bind the live session to the same fresh record used for the notice.
+        // A still-cached old session cannot read notices for a rotated account.
+        if (rec && (d.who || await S.fromRequest(req,env,{users}))) key = binding(acct.u,rec);
+      }
+      const visible = x => allowed(acct,x.perm) && (!has(x,'recipient') || (key && x.recipient === acct.u && x.recipientKey === key));
+      const params = new URL(req.url || '/', 'https://x').searchParams;
+      const replayId = req.query && has(req.query,'replay') ? req.query.replay : params.get('replay');
+      if (replayId != null) {
+        const item = typeof replayId === 'string' && REPLAY_ID.test(replayId) &&
+          list.find(x => x.id === replayId && has(x,'recipient') && alive(x,now) && visible(x));
+        if (!item) return res.status(404).json({ error: 'replay unavailable' });
+        return res.status(200).json({ replay:item.replay, expiresAt:new Date(item.replayExpires).toISOString() });
+      }
+      if (params.get('handoffs') === '1') {
+        if (acct.u !== 'owner' || (!d.who && !await S.fromRequest(req,env,S.defaultDeps(env)))) return res.status(403).json({ error:'not available' });
+        return res.status(200).json({ handoffs:list.filter(x=>alive(x,now)).slice(-REPLAY_LIMIT).reverse().map(x=>({
+          id:x.id, at:x.at, title:x.title, recipient:x.recipient, expiresAt:new Date(x.replayExpires).toISOString()
+        })) });
+      }
+      return res.status(200).json({ items: list.filter(visible).slice(-SHOW).reverse().map(publicItem) });
+    }
     if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner sends notifications' });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     b = b || {};
     if (b.remove) { const next = list.filter((x) => x.id !== String(b.remove)); await store.put(next); return res.status(200).json({ ok: true, removed: list.length - next.length }); }
+    let recipient;
+    if (has(b,'recipient')) {
+      if (typeof b.recipient !== 'string' || !/^[a-z0-9-]{1,24}$/.test(b.recipient) || b.recipient === 'owner') return res.status(400).json({ error: 'enter an exact active member username' });
+      if (b.email === true) return res.status(400).json({ error: 'personal notifications are in-app only' });
+      const rec = member(await activeUsers(env,d),b.recipient);
+      if (!rec) return res.status(400).json({ error: 'enter an exact active member username' });
+      recipient = { recipient:b.recipient, recipientKey:binding(b.recipient,rec) };
+    }
+    let replay;
+    if (has(b,'replay')) {
+      if (!recipient) return res.status(400).json({ error:'a private replay requires one active member' });
+      if (!(replay = replaySnapshot(b.replay))) return res.status(400).json({ error:'invalid or oversized replay' });
+      if (list.filter(x => alive(x,now)).length >= REPLAY_LIMIT) return res.status(409).json({ error:'the desk has eight active handoffs; remove one or wait for expiry' });
+    }
     const title = clean(b.title, 80), body = clean(b.body, 1000); if (!title && !body) return res.status(400).json({ error: 'write a title or a message' });
-    const at = new Date(d.now || Date.now()).toISOString(), item = { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title: title || 'Message from the desk', body };
-    const next = list.concat(item).slice(-KEEP); await store.put(next);
+    const at = new Date(now).toISOString(), item = { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title: title || 'Message from the desk', body };
+    if (replay) { item.id = 'replay-' + randomUUID(); item.link = '/tester?replay=' + item.id; }
+    // Snapshot and notification commit together; no separate delivery write.
+    await store.put(append(list,{ ...item, ...recipient, ...(replay ? {replay,replayExpires:now+REPLAY_LIFE} : {}) }));
     let email;
     if (b.email === true) email = await emailAll(env, d, item).catch(() => ({ ok: 0, failed: 0, why: 'the email could not be sent' }));
     return res.status(200).json({ ok: true, item, ...(email ? { email } : {}) });
@@ -101,3 +192,4 @@ module.exports.blobStore = blobStore;
 module.exports.dailyNotice = dailyNotice;
 module.exports.allowed = allowed;
 module.exports.announce = announce;
+module.exports.append = append;

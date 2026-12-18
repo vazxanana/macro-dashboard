@@ -353,7 +353,88 @@
     const ready = htf.prepare(script.code, bars, engine, baseSec);
     return engine.run('pine', ready.source, ready.bars, {...options, baseSec, externalSeries: ready.externalSeries});
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy };
+  // Local research receipt. Never include source, names, order ledger, or prices.
+  async function runReceipt(result, candles, context, lowerCandles) {
+    const n = value => Number.isFinite(value) ? value : null;
+    const iso = time => Number.isFinite(time) ? new Date(time * 1000).toISOString() : null;
+    const stats = sample => ({ ratedTrades: n(sample?.n), winRateFraction: n(sample?.winRate),
+      averageR: n(sample?.mean), totalR: n(sample?.total), worstDrawdownR: n(sample?.maxDD) });
+    async function coverage(rows) {
+      if (!Array.isArray(rows) || !rows.length) return null;
+      const snapshot = { count: rows.length, firstOpenUtc: iso(rows[0].time),
+        lastOpenUtc: iso(rows[rows.length - 1].time), sha256: null };
+      if (globalThis.crypto?.subtle) try {
+        const input = JSON.stringify(rows.map(b => [b.time,b.open,b.high,b.low,b.close,n(b.volume)]));
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+        snapshot.sha256 = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+      } catch { /* an unavailable fingerprint must not break reporting */ }
+      return snapshot;
+    }
+    const settings = {};
+    for (const key of ['atrN','stopK','targetR','maxBars','costPct','slipPct','spreadPts','leverage','entryK','entryWait',
+      'trailK','beR','partialR','partialPct','swapLong','swapShort','stopOutPct','oos','riskPct','startBal','trendSec','baseSec']) {
+      if (Number.isFinite(result.spec?.[key])) settings[key] = result.spec[key];
+    }
+    for (const key of ['rule','side','entryType','targetMode']) {
+      const value = result.spec?.[key]; if (typeof value === 'string' && /^[a-z0-9-]+$/.test(value)) settings[key] = value;
+    }
+    settings.parameters = Object.fromEntries(Object.entries(result.spec?.p || {}).filter(([k,v])=>/^[a-z0-9_]+$/i.test(k)&&Number.isFinite(v)));
+    const account = result.account ? { startBalance: n(result.account.startBal), returnFraction: n(result.account.ret),
+      worstDrawdownFraction: n(result.account.maxDD), assumedRiskPct: n(result.account.riskPct) } : null;
+    const receipt = { format: 'aureumdesk.charts-pro.receipt', version: 1, simulated: true, runAtUtc: context.runAtUtc,
+      chart: { market: context.market, interval: context.interval, seconds: n(context.frameSeconds),
+        feed: context.feed, replay: context.replay, openCandleMayBeIncluded: context.openCandleMayBeIncluded },
+      execution: { mode: context.mode, language: context.language || null, magnifierInterval: context.lowerInterval || null,
+        scriptFirst: result.scriptFirst === true, minimumTick: n(context.minTick), pointValue: n(context.pointValue) },
+      settingsScope: 'Chart tester settings; script declarations and inputs are not included.', settings, summary: { executions: n(result.executionCount ?? result.trades?.length),
+        withoutDefinedRisk: result.unratedTrades?.length || 0, skippedEntries: n(result.skipped),
+        all: stats(result.stats), earlier: stats(result.inSample), holdout: stats(result.outSample), account },
+      limits: ['Historical simulation only, not a forecast or a TradingView parity check.',
+        'Fingerprints identify ordered chart input candles, not feed equivalence; no source or raw candles are included.'] };
+    [receipt.chartCandles, receipt.magnifierCandles] = await Promise.all([coverage(candles),coverage(lowerCandles)]);
+    return receipt;
+  }
+  // Compare only local receipts on proven identical closed inputs; different
+  // strategies are allowed, but a matched data window is not a parity claim.
+  const hashOK = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  function runCanPin(r) {
+    return r?.version === 1 && r.chart?.openCandleMayBeIncluded === false &&
+      hashOK(r.chartCandles?.sha256) && (!r.execution?.magnifierInterval || hashOK(r.magnifierCandles?.sha256));
+  }
+  function compareRunReceipts(baseline, latest) {
+    if (!baseline || !latest) return null;
+    const reasons = [], a = baseline.summary || {}, b = latest.summary || {};
+    const fields = (a,b,keys) => keys.every(k => a?.[k] === b?.[k]);
+    const coverage = (a,b) => hashOK(a?.sha256) && fields(a,b,['sha256','count','firstOpenUtc','lastOpenUtc']);
+    if (!fields(baseline.chart, latest.chart,['market','interval','seconds','feed','replay'])) reasons.push('The chart, feed or replay mode changed.');
+    if (baseline.chart?.openCandleMayBeIncluded !== false || latest.chart?.openCandleMayBeIncluded !== false) reasons.push('At least one run can include an open chart candle.');
+    if (!hashOK(baseline.chartCandles?.sha256) || !hashOK(latest.chartCandles?.sha256)) reasons.push('A chart candle fingerprint is unavailable.');
+    else if (!coverage(baseline.chartCandles, latest.chartCandles)) reasons.push('The ordered chart candles differ.');
+    const x = baseline.execution || {}, y = latest.execution || {};
+    if (x.magnifierInterval !== y.magnifierInterval ||
+        ((x.magnifierInterval || y.magnifierInterval) && !coverage(baseline.magnifierCandles,latest.magnifierCandles)))
+      reasons.push('The magnifier setting or lower candles differ.');
+    if (!fields(x,y,['mode','language','minimumTick','pointValue','scriptFirst'])) reasons.push('The execution mode or contract assumptions changed.');
+    const matched = reasons.length === 0;
+    const sameHoldout = Number.isFinite(baseline.settings?.oos) && baseline.settings.oos === latest.settings?.oos;
+    const sameAccount = a.account && b.account && fields(a.account,b.account,['startBalance','assumedRiskPct']);
+    const allRated = a.withoutDefinedRisk === 0 && b.withoutDefinedRisk === 0 && a.all?.ratedTrades > 0 && b.all?.ratedTrades > 0;
+    const stable = (o) => Object.entries(o || {}).sort(([a],[b]) => a.localeCompare(b)).map(([k,v]) => [k,v && typeof v === 'object' ? stable(v) : v]);
+    const settingsChanged = JSON.stringify(stable(baseline.settings)) !== JSON.stringify(stable(latest.settings));
+    const metric = (label, av, bv, unit, compare = true) => {
+      const first=Number.isFinite(av)?av:null, second=Number.isFinite(bv)?bv:null;
+      return { label, baseline:first, latest:second, unit, delta:matched&&compare&&first!==null&&second!==null?second-first:null };
+    };
+    return { matched, reasons, settingsChanged, sameHoldout, allRated, sameAccount:!!sameAccount, rows: [
+      metric('Executions',a.executions,b.executions,'count'),
+      metric('Rated trades',a.all?.ratedTrades,b.all?.ratedTrades,'count'),
+      metric('Total rated R',a.all?.ratedTrades ? a.all.totalR : null,b.all?.ratedTrades ? b.all.totalR : null,'R',allRated),
+      metric('Holdout avg R',a.holdout?.averageR,b.holdout?.averageR,'R',sameHoldout&&allRated),
+      metric('Worst rated drawdown',a.all?.ratedTrades ? a.all.worstDrawdownR : null,b.all?.ratedTrades ? b.all.worstDrawdownR : null,'R',allRated),
+      metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
+    ] };
+  }
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, runReceipt, runCanPin, compareRunReceipts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();
