@@ -49,3 +49,62 @@ test('v6 diagnoses direct literal history; normal variable history still works',
  const variable=run(6,'indicator("History")\nlevel=10\nplot(level[1])');
  assert.deepEqual(variable.plots[0].v,[null,...Array(11).fill(10)]);
 });
+
+// https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/#dynamic-for-loop-boundaries
+const loopLib=version=>`//@version=${version}
+library("Loop")
+export risingCount(int bound) =>
+    end = bound
+    total = 0
+    for i = 0 to end
+        total += 1
+        end -= 1
+    total
+export fallingCount(int bound) =>
+    end = 0
+    total = 0
+    for i = bound to end
+        total += 1
+        end += 1
+    total`;
+test('a mixed-version script uses its library loop boundaries for growing and shrinking counters',()=>{
+ const source=`indicator("Loop versions")
+import demo/Old/1 as old
+import demo/Modern/1 as modern
+plot(old.risingCount(6))
+plot(modern.risingCount(6))
+plot(old.fallingCount(6))
+plot(modern.fallingCount(6))`;
+ const r=run(6,source,{}, {'demo/Old/1':loopLib(5),'demo/Modern/1':loopLib(6)});
+ assert.deepEqual(r.plots.map(p=>p.v),[7,4,7,4].map(x=>Array(12).fill(x)));
+});
+
+test('negative collection indices use the owner of the operation, not the array or script owner',()=>{
+ const lib=(version,method)=>`//@version=${version}
+library("Index")
+export tail(array<float> values, int at) => ${method?'values.get(at)':'array.get(values,at)'}`;
+ const source=`indicator("Index versions")
+import demo/OldIndex/1 as old
+import demo/NewIndex/1 as modern
+values = array.from(5.0,7.0,9.0)
+plot(modern.tail(values,-1))
+plot(old.tail(values,1))
+plot(values.get(-2))`;
+ const deps={'demo/OldIndex/1':lib(5,true),'demo/NewIndex/1':lib(6,false)};
+ assert.deepEqual(run(6,source,{},deps).plots.map(p=>p.v),[9,7,7].map(x=>Array(12).fill(x)));
+ assert.throws(()=>run(6,source.replace('old.tail(values,1)','old.tail(values,-1)'),{},deps),/Collection index or size out of bounds/);
+});
+
+test('boolean history in ta.change follows the calling expression version inside each library',()=>{
+ const lib=version=>`//@version=${version}
+library("Signal")
+export flip(bool signal) => ta.change(signal) ? 1 : 0`;
+ const source=`indicator("Boolean history")
+import demo/OldSignal/1 as old
+import demo/NewSignal/1 as modern
+plot(old.flip(barstate.isfirst))
+plot(modern.flip(barstate.isfirst))
+plot(ta.change(barstate.isfirst) ? 1 : 0)`;
+ const r=run(6,source,{}, {'demo/OldSignal/1':lib(5),'demo/NewSignal/1':lib(6)});
+ assert.deepEqual(r.plots.map(p=>p.v.slice(0,4)),[[0,1,0,0],[1,1,0,0],[1,1,0,0]]);
+});

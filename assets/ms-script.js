@@ -632,6 +632,9 @@
       }
       function resolve(node){
         if(!node||typeof node!=='object')return;
+        // Linked functions keep the syntax and runtime rules of the module
+        // they came from, not whichever version called them.
+        if(node.k==='for'||node.k==='call')node.pineVersion=version??5;
         if(version!==null){
           if((node.k==='and'||node.k==='or')&&version<=5)node.eagerBoolean=true;
           if(node.k==='name'&&node.v==='timeframe.period')node.pineVersion=version;
@@ -682,7 +685,7 @@
   }
   function pineRun(code, B, opts) {
     opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
-    var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),dynamicFor=!!(versionMatch&&+versionMatch[1]>=6),loopBreak={},loopContinue={};
+    var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),loopBreak={},loopContinue={};
     var baseSec=opts.baseSec||B.slice(1).reduce(function(m,b,i){var delta=b.time-B[i].time;return delta>0?Math.min(m,delta):m;},Infinity);
     // Deterministic indicator replay. Do not infer realtime updates from final OHLC.
     var updatesByBar=opts.realtimeBars, tick=null, tickIndex=-1, realtimeStart=n;
@@ -1102,7 +1105,7 @@
           var sourceValue = a(0,'source');
           if (name === 'change' && typeof sourceValue === 'boolean') {
             var prior = T.prev(st, sourceValue, a(1,'length',1));
-            return prior === null ? (dynamicFor ? sourceValue : null) : sourceValue !== prior;
+            return prior === null ? (c.pineVersion>=6 ? sourceValue : null) : sourceValue !== prior;
           }
           v = num(sourceValue); len = a(1, 'length', 1); x = T.prev(st, v, len); if (v == null || x == null) return null; return name === 'roc' ? (x ? 100 * (v - x) / x : null) : v - x; }
         case 'rising': case 'falling': { v = num(a(0, 'source')); len = a(1, 'length', 1); var q4 = T.win(st, v, len + 1); if (q4.length < len + 1) return false; if(v==null)return false;for(var r=0;r<q4.length-1;r++){if(q4[r]==null||(name==='rising'?v<=q4[r]:v>=q4[r]))return false;}return true; }
@@ -1319,7 +1322,7 @@
           return null;
         }
         const ix=(insert=false)=>{
-          const index=integer(a(1),BR.v6?-v.length:0,v.length-(insert?0:1));
+          const index=integer(a(1),c.pineVersion>=6?-v.length:0,v.length-(insert?0:1));
           return index<0?v.length+index:index;
         };
         switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(ix(true),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':case 'min':case 'max':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:op==='avg'?total/z.length:Math[op](...z);}}
@@ -1746,7 +1749,7 @@
                 var direction=a<=b?1:-1,delta=step*direction;
                 for(var q=a;isNum(b)&&(direction>0?q<=b:q>=b)&&!stopLoop;q+=delta){
                   var loc={v:Object.create(null),up:env};loc.v[s.v]=q;iterate(loc);
-                  if(dynamicFor&&!stopLoop)b=ev(s.b,env);
+                  if(s.pineVersion>=6&&!stopLoop)b=ev(s.b,env);
                 }
               }
             }else if(s.k==='forin'){

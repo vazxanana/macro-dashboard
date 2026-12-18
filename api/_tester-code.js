@@ -3,6 +3,8 @@ const R=require('./_tester-reply.js');
 const LLM=require('./_academy-llm.js');
 const {testerStore}=require('./_tester-ledger.js');
 const {configurations,publishedFree}=require('./_tester-providers.js');
+const routing=require('./_tester-routing');
+const generationHealth=routing.timeoutHealth();
 const operations=new Set(['generate','modify','debug','convert','review','verify']);
 const languages=new Set(['python','pine']);
 const kinds=new Set(['strategy','indicator']);
@@ -56,7 +58,7 @@ async function code(body,env,res,deps={}){
  try{
   const store=testerStore(env,deps);
   const limits=Object.fromEntries(['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY'].map(k=>['ACADEMY_LLM_'+k,local['ACADEMY_LLM_'+k]]));
-  a=await require('./_tester-routing.js').completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,noCache:operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,configFallback:operation==='generate'},limits);
+  a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,noCache:operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,configFallback:operation==='generate',routeHealth:operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
  }catch{return fail(503,'AI code assistant unavailable.');}
  if(a?.skipped==='budget')return fail(429,a.reason==='ceiling'?R.CEILING:'AI allowance reached.');
  if(a?.stop==='length')return fail(503,'AI output was truncated. Request a smaller script or increase the configured output allowance.');
