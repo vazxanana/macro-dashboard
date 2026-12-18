@@ -9,7 +9,7 @@ const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u0008\u000b\u000c\u00
 const idOk=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
 const meta=f=>({id:f.id,name:f.name,type:f.type,size:f.size,at:f.at,indexed:!!f.text,characters:f.text?.length||0});
 const chatMeta=c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.messages.length});
-const tokens=s=>[...new Set(String(s).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[])].slice(0,40);
+const tokens=s=>[...new Set(String(s).toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[])].slice(0,40);
 function contentType(b){
  if(b.subarray(0,5).toString()==='%PDF-')return 'application/pdf';
  if(b.length>=8&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return 'image/png';
@@ -27,10 +27,34 @@ function parseFile(b){
  return {name,type,size:bytes.length,bytes,text:clean(text,MAX_TEXT)};
 }
 function selectEvidence(files,prompt,limit=7000){
- const qs=tokens(prompt),rank=[];
- for(const f of files){if(!f.text)continue;const body=f.text;for(let at=0;at<body.length;at+=1000){const chunk=body.slice(at,at+1400),low=chunk.toLowerCase(),name=f.name.toLowerCase();let score=0;for(const q of qs){if(low.includes(q))score+=2;if(name.includes(q))score+=3;}if(score)rank.push({name:f.name,at,chunk,score});}}
- rank.sort((a,b)=>b.score-a.score||a.at-b.at);let used=0,out=[];
- for(const h of rank){const entry={file:h.name,offset:h.at,excerpt:h.chunk};const size=JSON.stringify(entry).length;if(used+size>limit)continue;used+=size;out.push(entry);if(out.length===5)break;}
+ // Whole tokens retain short market symbols (NQ, ES, M1) without matching substrings.
+ const stop=new Set('the this that with what when how for and from are my your can you about please show explain does did have there which library file files document documents search find'.split(' '));
+ const qs=tokens(prompt).filter(t=>!stop.has(t));
+ if(!qs.length)return [];
+ const rank=[],phrase=qs.join(' ');
+ for(const f of files){
+  if(!f.text)continue;
+  const filename=new Set(tokens(f.name));
+  const titleHits=qs.filter(q=>filename.has(q)).length;
+  const lower=f.text.toLowerCase();
+  for(let at=0;at<lower.length;at+=1000){
+   const chunk=lower.slice(at,at+1400);
+   const words=new Set(chunk.match(/[\p{L}\p{N}]{2,}/gu)||[]);
+   const hits=qs.filter(q=>words.has(q)).length;
+   if(!hits&&(!titleHits||at))continue;
+   const score=hits*4+titleHits*2+(qs.length>1&&chunk.includes(phrase)?6:0);
+   rank.push({f,at,score});
+  }
+ }
+ rank.sort((a,b)=>b.score-a.score||a.at-b.at);
+ const out=[],seen=new Set();let used=0;
+ for(const {f,at} of rank){
+  const excerpt=f.text.slice(at,at+1400).trim();
+  if(!excerpt||seen.has(excerpt))continue;
+  const entry={file:f.name,offset:at,excerpt},size=JSON.stringify(entry).length;
+  if(used+size>limit)continue;
+  seen.add(excerpt);used+=size;out.push(entry);if(out.length===5)break;
+ }
  return out;
 }
 function defaultStore(env,d={}){
@@ -51,7 +75,12 @@ async function service(account,b,env,d={}){
  const read=async()=>{const prior=await store.get(path);return {prior,data:prior?.value||empty()};};
  const filePath=id=>prefix+'files/'+id+'.json';
  const listing=data=>({files:data.files.map(meta),chats:data.chats.map(chatMeta).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),limits:{maxFile:MAX_FILE,maxFiles:MAX_FILES,maxTotal:MAX_TOTAL,maxChats:MAX_CHATS}});
- if(b.action==='companionList')return listing((await read()).data);
+ if(b.action==='companionList'){
+  const {data}=await read(),result=listing(data);
+  // Resolve only within the authenticated account's snapshot.
+  if(idOk(b.resume))result.resumed=data.chats.find(c=>c.id===b.resume)||null;
+  return result;
+ }
  if(b.action==='companionEvidence'){const {data}=await read();return {references:selectEvidence(data.files,clean(b.prompt,2000)),files:data.files.map(meta)};}
  if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
  if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}

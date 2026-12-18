@@ -3360,8 +3360,14 @@ async function auditSignals(run,bars,options={}){
     }
     form.onsubmit=async function(e){
       e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
-      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text).join('\n');
+      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
       message('user',request);$('#hyperionPrompt').value='';
+      const local=window.AureumCompanionLibrary?.quickAnswer?.(request,{
+        page:'Astraea',tester:true,market:$('#mkt').selectedOptions[0]?.textContent,frame:$('#tf').value,
+        setup:['Setup panel', $('#rule').selectedOptions[0]?.textContent, $('#riskPct').value && 'Risk '+$('#riskPct').value+'%'].filter(Boolean).join(' · '),
+        result:last?((last.key!==fingerprint()?'Settings changed since this run. ':'')+resultText(last)):null
+      });
+      if(local){moods?.outcome('success');message('assistant',local);status.textContent='Ready';return;}
       if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
         message('assistant',lastTask?lastTask.message:$('#run').disabled||$('#optRun').disabled?'A workspace task is currently running.':chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.');return;
       }
@@ -3405,7 +3411,7 @@ async function auditSignals(run,bars,options={}){
       }
       working(true);status.textContent='Planning…';
       try{
-        var ctx=workspaceContext()+'\nRecent dialogue:\n'+recent;
+        var ctx=workspaceContext()+'\nRecent dialogue:\n';ctx+=recent.slice(-Math.max(1,3500-ctx.length));
         var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
 

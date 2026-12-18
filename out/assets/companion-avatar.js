@@ -122,6 +122,52 @@ const personalities={
  saturn:{idle:'Stable orbit',curious:'Adjusting orbit',happy:'Celestial harmony',thinking:'Mapping the orbital field',success:'Constellation aligned',error:'Orbit disrupted',sleeping:'Resting in orbit',greeting:'Rings illuminated',greet:'Saturn online. Let us bring order to your research.'},
  atassa:{idle:'Steady plasma',curious:'Tracking your signal',happy:'Plasma flare',thinking:'Energising the jets',success:'Quasar burst',error:'Energy fluctuation',sleeping:'Low-energy pulse',greeting:'Quasar awakening',greet:'Atassa online. Ready to explore the ICT desk.'}
 };
+// SVG coordinates follow the 100-unit avatar. Keep the centre clear for the eyes.
+function sky(svg,kind){
+ const draw=(parent,tag,attrs)=>{
+  const n=document.createElementNS(svg.namespaceURI,tag);
+  for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+  parent.append(n);return n;
+ };
+ const layer=draw(svg,'g',{class:'ac-sky','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-linecap':'round'});
+ const arc=(parent,d,cls,width=1)=>draw(parent,'path',{d,class:cls,'stroke-width':width,pathLength:100});
+ if(kind==='saturn'){
+  // Two moons track a tilted ellipse. The rear arc passes behind the luminous core.
+  const orbit=draw(layer,'g',{transform:'rotate(-24 50 50)'});
+  const track='M5 50A45 16 0 1 1 95 50A45 16 0 1 1 5 50';
+  arc(orbit,track,'ac-rail',.55);
+  for(const offset of [0,57]){
+   const moon=draw(orbit,'g',{class:'ac-satellite',style:'--phase:'+offset});
+   arc(moon,track,'ac-tail',1.65);
+   arc(moon,track,'ac-pearl',offset?2.7:4);
+  }
+  arc(orbit,'M7 54Q26 75 78 62','ac-glint',1.25);
+ }else if(kind==='atassa'){
+  // Paired magnetic arcs return to the axis above and below the quasar.
+  for(const angle of [0,180]){
+   const pole=draw(layer,'g',{transform:'rotate('+angle+' 50 50)'});
+   for(const side of [-1,1]){
+    const d='M50 7Q'+(50+side*2)+' 21 '+(50+side*14)+' 25T'+(50+side*26)+' 43';
+    arc(pole,d,'ac-rail',.6);
+    arc(pole,d,'ac-plasma-arc',1.25);
+   }
+   arc(pole,'M50 39L50 5','ac-outflow',2.2);
+  }
+ }else{
+  const well=draw(layer,'g',{class:'ac-well'});
+  for(let i=0;i<3;i++){
+   const arm=draw(well,'g',{transform:'rotate('+(i*120)+' 50 50)'});
+   const d='M3 47C5 12 54 1 72 26S65 74 47 67';
+   arc(arm,d,'ac-rail',.6);arc(arm,d,'ac-gravity-line',1.5);
+  }
+  arc(layer,'M15 50A35 35 0 1 1 85 50A35 35 0 1 1 15 50','ac-rim',1.05);
+ }
+ const burst=draw(layer,'g',{class:'ac-sky-stars'});
+ for(const [x,y,size] of [[17,28,1],[77,20,.75],[87,65,1],[28,82,.65]]){
+  draw(burst,'path',{transform:'translate('+x+' '+y+') scale('+size+')',d:'M0 -6Q.6 -.6 4 0Q.6 .6 0 6Q-.6 .6 -4 0Q-.6 -.6 0 -6',fill:'currentColor',stroke:'none'});
+ }
+ draw(layer,'circle',{class:'ac-wave',cx:50,cy:50,r:41,'stroke-width':1.4});
+}
 function attach(root,pet,panel){
  if(!root||!pet||!panel||root.dataset.moodBound)return null;
  root.dataset.moodBound='true';
@@ -134,7 +180,25 @@ function attach(root,pet,panel){
  const greet=document.createElement('button');greet.type='button';greet.className='ac-mood-greet';greet.textContent='Greet';
  const play=document.createElement('button');play.type='button';play.className='ac-mood-play';play.textContent='Play';
  const rest=document.createElement('button');rest.type='button';rest.className='ac-mood-rest';rest.textContent='Rest';
- badge.append(label,greet,play,rest);(panel.querySelector('.pet-body')||panel).prepend(badge);
+ const motion=document.createElement('button');motion.type='button';motion.className='ac-motion';
+ const key='aureum.pet.motion.v1';
+ function effectsMode(quiet){
+  root.dataset.petMotion=quiet?'quiet':'full';
+  motion.setAttribute('aria-pressed',String(quiet));motion.textContent='Quiet FX';
+ }
+ let quiet=false;try{quiet=localStorage.getItem(key)==='quiet';}catch{}
+ effectsMode(quiet);
+ motion.onclick=()=>{effectsMode(root.dataset.petMotion!=='quiet');try{localStorage.setItem(key,root.dataset.petMotion);}catch{}};
+ const dock=document.createElement('button');dock.type='button';dock.className='ac-dock';
+ const sideKey='aureum.pet.side.v1';
+ function position(right){
+  root.dataset.petSide=right?'right':'left';
+  dock.textContent=right?'Move left':'Move right';
+ }
+ let right=false;try{right=localStorage.getItem(sideKey)==='right';}catch{}
+ position(right);
+ dock.onclick=()=>{position(root.dataset.petSide!=='right');try{localStorage.setItem(sideKey,root.dataset.petSide);}catch{}};
+ badge.append(label,greet,play,rest,motion,dock);(panel.querySelector('.pet-body')||panel).prepend(badge);
  const effects=pet.querySelector('svg');
  if(effects){
   const ns='http://www.w3.org/2000/svg',fx=document.createElementNS(ns,'g');fx.setAttribute('class','ac-reactive-fx');fx.setAttribute('fill','none');fx.setAttribute('aria-hidden','true');
@@ -149,6 +213,7 @@ function attach(root,pet,panel){
    for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:17+i*11,ry:6+i*4,transform:'rotate(-17 50 50)','stroke-width':.8});
    for(let i=0;i<6;i++)add('path',{class:'ac-react-ray',d:'M50 50 Q'+(38+i*4)+' 28 '+(47+i)+' 2 M50 50 Q'+(62-i*4)+' 72 '+(53-i)+' 98','stroke-width':.6});
   }
+  sky(effects,root.dataset.companion);
   effects.append(fx);
  }
  function set(m){if(current===m&&root.dataset.mood===m)return;current=m;root.dataset.mood=m;text.textContent=p[m];rest.textContent=m==='sleeping'?'Wake':'Rest';pet.title=(root.getAttribute('aria-label')||'Companion')+' · '+p[m];}
@@ -164,7 +229,7 @@ function attach(root,pet,panel){
  play.onclick=()=>react('happy',2200);
  rest.onclick=()=>{if(working)return;clear();if(sleeping){wake();return;}sleeping=true;clearTimeout(sleep);set('sleeping');};
  pet.addEventListener('pointerenter',()=>{if(sleeping)wake();if(!working&&current==='idle')react('curious',1600);});
- pet.addEventListener('pointermove',e=>{if(working||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;lastMove=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const b=pet.getBoundingClientRect();if(!b.width||!b.height||!lastMove)return;root.style.setProperty('--ac-gaze-x',Math.max(-1,Math.min(1,(lastMove.clientX-b.left)/b.width*2-1)).toFixed(2));root.style.setProperty('--ac-gaze-y',Math.max(-1,Math.min(1,(lastMove.clientY-b.top)/b.height*2-1)).toFixed(2));});},{passive:true});
+ pet.addEventListener('pointermove',e=>{if(working||root.dataset.petMotion==='quiet'||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;lastMove=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const b=pet.getBoundingClientRect();if(!b.width||!b.height||!lastMove)return;root.style.setProperty('--ac-gaze-x',Math.max(-1,Math.min(1,(lastMove.clientX-b.left)/b.width*2-1)).toFixed(2));root.style.setProperty('--ac-gaze-y',Math.max(-1,Math.min(1,(lastMove.clientY-b.top)/b.height*2-1)).toFixed(2));});},{passive:true});
  pet.addEventListener('pointerleave',()=>{if(raf)cancelAnimationFrame(raf);raf=0;root.style.setProperty('--ac-gaze-x','0');root.style.setProperty('--ac-gaze-y','0');});
  pet.addEventListener('click',()=>{if(!working){if(sleeping)wake();react('greeting',1600);}});
  panel.addEventListener('input',input,{passive:true});
