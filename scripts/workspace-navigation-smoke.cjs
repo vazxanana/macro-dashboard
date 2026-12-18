@@ -16,7 +16,7 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
    if(path==='/api/tester'){
     const b=r.request().postDataJSON()||{};
     if(b.action==='companionList')return r.fulfill({json:{chats:chat?[chat]:[],files:[],resumed:b.resume===chat?.id?chat:null}});
-    if(b.action==='companionChatNew'){creates++;assert.equal(b.initialMessage,'Explain the market workspace in more detail');chat={id:'fixture',title:'Draft',revision:1,messages:[{role:'user',text:b.initialMessage}]};return r.fulfill({json:{chat}});}
+    if(b.action==='companionChatNew'){creates++;assert.ok(['Explain the market workspace in more detail','open Macro Desk'].includes(b.initialMessage));chat={id:'fixture',title:'Draft',revision:1,messages:[{role:'user',text:b.initialMessage}]};return r.fulfill({json:{chat}});}
     if(b.action==='companionChatAppend'){writes++;assert.equal(b.revision,chat.revision);chat.messages.push(...b.messages);chat.title='New';chat.revision++;return r.fulfill({json:{chat}});}
     if(b.action==='hyperionPlan'){plans++;assert.doesNotMatch(b.context,/What can you see/);return r.fulfill({json:{reply:'Fixture market workspace explanation.',actions:[]}});}
    }
@@ -98,6 +98,19 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
    });
    await page.waitForTimeout(720);await page.screenshot({path:dir+'/companion-states.png'});
   }
+  // A collapsed, authorised mobile menu must not turn a simple local
+  // navigation command into a model request.
+  await page.setViewportSize({width:390,height:844});await visit('/markets');
+  const collapsedSections=page.getByRole('button',{name:'Sections',exact:true});
+  await collapsedSections.waitFor();
+  assert.equal(await collapsedSections.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.locator('header.top .hdr-sw').isVisible(),false);
+  const plansBeforeMobileNavigation=plans;
+  await page.locator('#aureumCompanion .ac-pet').click();
+  await page.locator('#aureumCompanion textarea').fill('open Macro Desk');
+  await page.locator('#aureumCompanion textarea').press('Enter');
+  await page.waitForURL('**/macro-desk');
+  assert.equal(plans,plansBeforeMobileNavigation);
   member={role:'viewer',u:'viewer',perms:{macro:false}};
   await visit('/markets');await page.waitForFunction(()=>document.documentElement.dataset.signed==='in');
   const viewerSections=page.getByRole('button',{name:'Sections',exact:true});
