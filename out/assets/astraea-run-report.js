@@ -6,6 +6,7 @@
   const q=String(prompt||'').trim().toLowerCase().replace(/^please\s+/,'').replace(/[.!? ]+$/,'').replace(/\s+/g,' ');
   if(/^(?:(?:show(?: me)?|report|summari[sz]e) )?(?:(?:the|my) )?(?:latest|most recent) (?:astraea )?(?:historical )?backtest(?: report| results?)?$/.test(q))return {type:'astraeaRunReport',topic:'latest'};
   if(/^compare (?:(?:the|my) )?(?:last|latest) two (?:astraea )?(?:historical )?(?:backtests|runs)$/.test(q))return {type:'astraeaRunReport',topic:'compare'};
+  if(/^(?:show|report|inspect) (?:the )?(?:latest )?astraea (?:data|candle) coverage$/.test(q))return {type:'astraeaRunReport',topic:'coverage'};
   return null;
  }
  function snapshot(r){
@@ -44,7 +45,31 @@
   if(!a.spec||!b.spec||!sameAssumptions.every(k=>Number.isFinite(a.spec[k])&&a.spec[k]===b.spec[k]))return 'cost, risk, account, or holdout settings differ or are unavailable';
   return null;
  }
+ function coverage(run,currentKey,running){
+  const m=snapshot(run), bars=run?.bars;
+  if(!m||!Array.isArray(bars)||!bars.length||bars.length>100000)
+   return 'No inspectable candle inputs from a completed Astraea run are kept in this tab.'+(running?' A run is in progress.':'');
+  const secs=/^(\d+)([mhdw])$/.exec(run.frame),interval=secs?Number(secs[1])*({m:60,h:3600,d:86400,w:604800}[secs[2]]):null;
+  let previous=null,gaps=0,longest=0,withVolume=0;
+  for(const bar of bars){
+   const t=bar?.time;
+   if(!Number.isSafeInteger(t)||Math.abs(t)>8640000000000||previous!==null&&t<=previous)
+    return 'The latest completed Astraea run does not have strictly ordered, valid candle timestamps. No coverage summary was inferred.';
+   if(previous!==null&&interval>0&&t-previous>interval){gaps++;longest=Math.max(longest,t-previous);}
+   if(Number.isFinite(bar.volume)&&bar.volume>=0)withVolume++;
+   previous=t;
+  }
+  let text='Latest Astraea backtest data: '+m.market+' · '+run.frame+' · '+bars.length+' input candles from '+(m.feed==='quotes'?'imported bid/ask quotes':'workspace candles')+' · '+stamp(bars[0].time)+' to '+stamp(previous)+' (candle opens).';
+  if(interval>0&&bars.length>1){
+   text+=' '+gaps+' interval '+(gaps===1?'gap':'gaps')+' longer than '+run.frame+(gaps?' (largest: '+(longest/60).toFixed(longest%60?2:0)+' min)':'')+'.';
+  }
+  text+=' '+withVolume+' of '+bars.length+' candles contain volume.';
+  if(currentKey!==run.key)text+=' Current setup differs from the completed run.';
+  if(running)text+=' A new run is still in progress.';
+  return text+' Gaps can include normal market closures; this does not verify feed completeness, intrabar coverage, or TradingView parity. No new data was fetched.';
+ }
  function report(topic,{runs=[],selected=null,currentKey=null,running=false}={}){
+  if(topic==='coverage')return coverage(runs[0],currentKey,running);
   if(!['latest','compare'].includes(topic))throw Error('Unsupported Astraea report.');
   const latest=runs[0],previous=runs[1];
   if(!snapshot(latest)||!Array.isArray(latest.trades))return 'No completed historical backtest is recorded in this tab.'+(running?' A run is in progress.':'');
