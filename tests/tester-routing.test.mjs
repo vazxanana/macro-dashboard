@@ -17,7 +17,7 @@ test('ambiguous billing, malformed output, refusal and authentication never trig
  for(const x of [{error:'timeout',costEstimated:true,status:503},{error:'failed',status:503,costUsd:.01},{error:'auth',status:401},{text:'malformed'},{stop:'length'},{fake:true,status:429,error:'fake'}])assert.equal(mayFallback(x),false);
 });
 
-const priced={ACADEMY_LLM_KEY:'fixture',ACADEMY_LLM_URL:'https://fixture.invalid/chat',ACADEMY_LLM_MODEL:'fixture',ACADEMY_LLM_DAILY_USD:'0.10',ACADEMY_LLM_MONTHLY_USD:'1',ACADEMY_LLM_USD_PER_MTOK_IN:'10',ACADEMY_LLM_USD_PER_MTOK_OUT:'50'};
+const priced={ACADEMY_LLM_KEY:'fixture',ACADEMY_LLM_URL:'https://fixture.invalid/chat',ACADEMY_LLM_MODEL:'fixture',ACADEMY_LLM_PAID_MODEL:'fixture',ACADEMY_LLM_PAID_URL:'https://fixture.invalid/chat',ACADEMY_LLM_DAILY_USD:'0.10',ACADEMY_LLM_MONTHLY_USD:'1',ACADEMY_LLM_USD_PER_MTOK_IN:'10',ACADEMY_LLM_USD_PER_MTOK_OUT:'50'};
 test('4000 requested tokens fit conservative pricing and the configured absolute ceiling',()=>{
  const q={system:'system',prompt:'x'.repeat(4000),maxTokens:4000,cap:'feature'};
  const a=fitRequest(q,priced);assert.ok(a.maxTokens>=256&&a.maxTokens<2000);assert.equal(q.maxTokens,4000);
@@ -26,8 +26,8 @@ test('4000 requested tokens fit conservative pricing and the configured absolute
 });
 test('an unaffordable input skips the paid provider without issuing a request',async()=>{
  const seen=[],q={prompt:'x'.repeat(4000),maxTokens:4000};
- const out=await completeRouted([{...priced,ACADEMY_LLM_PROVIDER:'expensive',ACADEMY_LLM_DAILY_USD:'0.001'},{...priced,ACADEMY_LLM_PROVIDER:'free',ACADEMY_LLM_USD_PER_MTOK_IN:'0',ACADEMY_LLM_USD_PER_MTOK_OUT:'0'}],q,{store:{},complete:async(r,d)=>{seen.push(d.env.ACADEMY_LLM_PROVIDER);assert.equal(r.maxTokens,4000);return {text:'ok'};}},{});
- assert.deepEqual(seen,['free']);assert.equal(out.routedProvider,'free');
+ const out=await completeRouted([{...priced,ACADEMY_LLM_PROVIDER:'expensive',ACADEMY_LLM_DAILY_USD:'0.001'},{...priced,ACADEMY_LLM_PROVIDER:'less expensive',ACADEMY_LLM_USD_PER_MTOK_IN:'0.01',ACADEMY_LLM_USD_PER_MTOK_OUT:'0.01'}],q,{store:{},complete:async(r,d)=>{seen.push(d.env.ACADEMY_LLM_PROVIDER);assert.equal(r.maxTokens,4000);return {text:'ok'};}},{});
+ assert.deepEqual(seen,['less expensive']);assert.equal(out.routedProvider,'less expensive');
 });
 
 test('third provider succeeds after two explicit unbilled rejections; ambiguous failure stops immediately',async()=>{

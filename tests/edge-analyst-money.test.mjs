@@ -42,7 +42,7 @@ const trade = (i, at, o = {}) => ({ id: `xau-replica-b-${i}`, k: 'replica', mark
 
 function rig({ env = {}, trades = [], research = [], prov = provider(), store = ST.memoryStore(), clock = { t: T0 }, playbook = [] } = {}) {
   const files = { 'trades.json': trades, 'research.json': research, 'macro/forecast.json': { playbook } };
-  const E0 = { CRON_SECRET: 'cron-secret-xyz', EDGE_ANALYST: 'on', OANDA_TOKEN: 'oanda-tok', ACADEMY_LLM_KEY: KEY, ACADEMY_LLM_URL: PURL, ACADEMY_LLM_MODEL: 'm', ACADEMY_LLM_RETRIES: '0', ...env };
+  const E0 = { CRON_SECRET: 'cron-secret-xyz', EDGE_ANALYST: 'on', OANDA_TOKEN: 'oanda-tok', ACADEMY_LLM_KEY: KEY, ACADEMY_LLM_URL:PURL,ACADEMY_LLM_MODEL:'m',ACADEMY_LLM_PAID_URL:PURL,ACADEMY_LLM_PAID_MODEL:'m',ACADEMY_LLM_USD_PER_MTOK_IN:'10',ACADEMY_LLM_USD_PER_MTOK_OUT:'50', ACADEMY_LLM_RETRIES: '0', ...env };
   const readFile = async (p) => (files[p] ? { ok: true, status: 200, buf: Buffer.from(JSON.stringify(files[p])) } : { ok: false, status: 404 });
   const d = { store, env: E0, readFile, fetch: oanda(), now: () => clock.t, complete: (req, o) => LLM.complete(req, { ...o, fetch: prov.fetch, sleep: async () => {} }) };
   return { d, files, prov, store, clock, env: E0 };
@@ -214,7 +214,7 @@ test('a record with no opening risk whose stop has trailed is not studied with t
 
 // ---- the read endpoint ---------------------------------------------------------------------------------------------------
 test('GET: owner and reviewers only; never the key, a cron or OANDA secret, the endpoint or a token', async () => {
-  const R = rig({ trades: [trade(1, T0 / 1000)], env: { BLOB_READ_WRITE_TOKEN: 'blob-tok-secret', ACADEMY_LLM_URL: 'https://llm.example.invalid/v1/chat?key=urlsecret' } });
+  const R = rig({ trades: [trade(1, T0 / 1000)], env: { BLOB_READ_WRITE_TOKEN: 'blob-tok-secret', ACADEMY_LLM_URL:'https://llm.example.invalid/v1/chat?key=urlsecret',ACADEMY_LLM_PAID_URL:'https://llm.example.invalid/v1/chat?key=urlsecret' } });
   await R.store.put('state.json', { since: T0 / 1000 - 10 }); R.clock.t = T0 + 60e3;
   R.d.complete = (req, o) => LLM.complete(req, { ...o, fetch: async (url, x) => R.prov.fetch(PURL, x), sleep: async () => {} });
   await scanOnce(R);

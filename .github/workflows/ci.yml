@@ -117,6 +117,8 @@ jobs:
           node scripts/audit/shared-workspaces.cjs
           node scripts/audit/chronos-evidence.cjs
           node scripts/audit/companion-first-turn.cjs
+          node scripts/audit/astraea-saturn-desk.cjs
+          node scripts/audit/astraea-saturn-library.cjs
           TEST_BUILT=1 node scripts/audit/companion-local-throughput.cjs
           TEST_BUILT=1 node scripts/audit/astraea-run-report.cjs
           node scripts/audit/astraea-reference-execution.cjs

@@ -139,7 +139,7 @@ async function handle(req, res, d = {}) {
     if (req.method === 'GET') {
       const cur=await read();
       return res.status(200).json({
-      ...writeResponse(cur), pine:(cur.pine||[]).map(publicStrategy), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-providers.js').configurations(env).length>0 && require('./_tester-draft.js').enabled(env),
+      ...writeResponse(cur), pine:(cur.pine||[]).map(publicStrategy), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-code.js').enabled(env),
     });
     }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }

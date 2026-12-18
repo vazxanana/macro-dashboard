@@ -4,7 +4,7 @@ const store=()=>{const m=new Map();let n=0;return {async get(p){return m.has(p)?
 const env={BLOB_READ_WRITE_TOKEN:'fixture'},data=s=>Buffer.from(s).toString('base64');
 const call=(st,u,b,extra={})=>C.service({u},b,env,{companionStore:st,...extra});
 test('three accounts have isolated durable libraries, retrieval and download',async()=>{const st=store();const a=await call(st,'owner',{action:'companionUpload',name:'research.txt',data:data('Engulfing failure evidence: close beyond opposite wick.')});const id=a.file.id;assert.equal(a.file.indexed,true);assert.equal((await call(st,'owner',{action:'companionEvidence',prompt:'engulfing wick'})).references[0].file,'research.txt');for(const u of ['fred','macro']){assert.equal((await call(st,u,{action:'companionList'})).files.length,0);await assert.rejects(call(st,u,{action:'companionFileRead',id}),{status:404});await assert.rejects(call(st,u,{action:'companionFileDelete',id}),{status:404});}assert.equal((await call(st,'owner',{action:'companionFileRead',id})).data,data('Engulfing failure evidence: close beyond opposite wick.'));await call(st,'owner',{action:'companionFileDelete',id});assert.equal((await call(st,'owner',{action:'companionList'})).files.length,0);assert.equal(st.m.size,1);});
-test('PDF and image extraction is explicit; failures retain the original without fake index',async()=>{const st=store(),pdf=data('%PDF-1.7 fixture');const a=await call(st,'fred',{action:'companionUpload',name:'ICT.pdf',data:pdf,index:true},{extractCompanion:async(_,type)=>{assert.equal(type,'application/pdf');return 'ICT fair value gap liquidity';}});assert.equal(a.file.indexed,true);const b=await call(st,'fred',{action:'companionUpload',name:'unindexed.pdf',data:pdf,index:true},{extractCompanion:async()=>{throw Error('offline')}});assert.equal(b.file.indexed,false);await call(st,'fred',{action:'companionReindex',id:b.file.id},{extractCompanion:async()=> 'London session sweep'});assert.ok((await call(st,'fred',{action:'companionEvidence',prompt:'London sweep'})).references.length);await assert.rejects(call(st,'fred',{action:'companionUpload',name:'evil.html',data:data('<script>bad</script>')}),{status:400});});
+test('PDF and image extraction is explicit; failures retain the original without fake index',async()=>{const st=store(),pdf=data('%PDF-1.7 fixture');const a=await call(st,'fred',{action:'companionUpload',name:'ICT.pdf',data:pdf,index:true},{extractCompanion:async(_,type)=>{assert.equal(type,'application/pdf');return 'ICT fair value gap liquidity';}});assert.equal(a.file.indexed,true);const b=await call(st,'fred',{action:'companionUpload',name:'unindexed.pdf',data:pdf,index:true},{extractCompanion:async()=>{throw Error('offline')}});assert.equal(b.file.indexed,false);await call(st,'fred',{action:'companionReindex',id:b.file.id,index:true},{extractCompanion:async()=> 'London session sweep'});assert.ok((await call(st,'fred',{action:'companionEvidence',prompt:'London sweep'})).references.length);await assert.rejects(call(st,'fred',{action:'companionUpload',name:'evil.html',data:data('<script>bad</script>')}),{status:400});});
 test('chat history, title, revision and delete survive new sessions without cross-account access',async()=>{const st=store();let a=await call(st,'macro',{action:'companionChatNew'}),id=a.chat.id;let b=await call(st,'macro',{action:'companionChatAppend',id,revision:0,messages:[{role:'user',text:'Review gold'},{role:'assistant',text:'Research ready'}]});assert.equal(b.chat.title,'Review gold');assert.equal(b.chat.revision,1);await assert.rejects(call(st,'macro',{action:'companionChatAppend',id,revision:0,messages:[{role:'user',text:'Stale'}]}),{status:409});await call(st,'macro',{action:'companionChatNew'});assert.equal((await call(st,'macro',{action:'companionList'})).chats.length,2);assert.equal((await call(st,'macro',{action:'companionChatRead',id})).chat.messages.length,2);await assert.rejects(call(st,'owner',{action:'companionChatRead',id}),{status:404});await call(st,'macro',{action:'companionChatDelete',id});await assert.rejects(call(st,'macro',{action:'companionChatRead',id}),{status:404});});
 test('tester authorization and origin checks cover companion operations',async()=>{const st=store(),res=()=>({code:200,setHeader(){},status(n){this.code=n;return this},json(b){this.body=b;return this}});for(const [account,origin,code] of [[null,'https://aureumdesk.co.uk',401],[{u:'other'},'https://aureumdesk.co.uk',404],[{u:'owner'},'https://evil.example',403],[{u:'owner'},'https://aureumdesk.co.uk',200]]){const out=res();await T.handle({method:'POST',headers:{origin,host:'aureumdesk.co.uk'},body:{action:'companionList'}},out,{env,account,store:{},companionStore:st,deps:{}});assert.equal(out.code,code);}});
 
@@ -40,4 +40,36 @@ test('local pet answers are read-only and scoped to exact requests',()=>{
  assert.equal(ask('my setup',{tester:true,setup:'Risk 0.25%'}),'Risk 0.25%');
  assert.equal(ask('last backtest',{page:'Markets'}),null);
  assert.equal(ask('show my setup and run it',{tester:true}),null);
+});
+
+test('selected-document preview and search are bounded and strictly account scoped',async()=>{
+ const st=store(),put=(account,name,text)=>call(st,account,{action:'companionUpload',name,data:data(text)});
+ const a=await put('fred','Original Notes.pdf.txt','Risk example: first three closes. '.repeat(100));
+ await put('fred','Alternate strategy.md','Risk is unrelated to three closes.');
+ const owner=await put('owner','Private owner.txt','Risk owner only');
+ const preview=await call(st,'fred',{action:'companionEvidence',fileId:a.file.id,prompt:''});
+ assert.equal(preview.state,'matched');assert.deepEqual(preview.scope,{files:1,indexed:1});
+ assert.deepEqual(preview.references.map(x=>[x.file,x.offset,x.excerpt.length]),[['Original Notes.pdf.txt',0,1400]]);
+ const hits=await call(st,'fred',{action:'companionEvidence',fileId:a.file.id,prompt:'risk'});
+ assert.equal(hits.state,'matched');assert.ok(hits.references.every(x=>x.file==='Original Notes.pdf.txt'));
+ const no=await call(st,'fred',{action:'companionEvidence',fileId:a.file.id,prompt:'unmatched'});
+ assert.equal(no.state,'no-match');assert.deepEqual(no.references,[]);
+ await assert.rejects(call(st,'fred',{action:'companionEvidence',fileId:owner.file.id}),{status:404});
+ await assert.rejects(call(st,'fred',{action:'companionEvidence',fileId:'../../owner/index.json'}),{status:400});
+ assert.equal((await call(st,'macro',{action:'companionEvidence',prompt:'risk'})).state,'empty');
+});
+test('PDF conversion requires explicit opt-in and distinguishes stored, empty and failed extraction',async()=>{
+ const st=store(),pdf=data('%PDF-1.7 fixture');let touches=0;
+ const provider={extractCompanion:async()=>{touches++;return 'First text';}};
+ const upload=(name,index,d=provider)=>call(st,'fred',{action:'companionUpload',name,data:pdf,index},d);
+ const stored=await upload('Stored.pdf',false);
+ assert.equal(stored.extraction,'not-requested');assert.equal(touches,0);
+ assert.equal((await call(st,'fred',{action:'companionEvidence',fileId:stored.file.id})).state,'unindexed');
+ await assert.rejects(call(st,'fred',{action:'companionReindex',id:stored.file.id},provider),{status:403});assert.equal(touches,0);
+ const index=await call(st,'fred',{action:'companionReindex',id:stored.file.id,index:true},provider);
+ assert.equal(index.file.indexed,true);assert.equal(touches,1);
+ assert.equal((await upload('Empty.pdf',true,{extractCompanion:async()=>''})).extraction,'no-text');
+ assert.equal((await upload('Failed.pdf',true,{extractCompanion:async()=>{throw Error('synthetic failure');}})).extraction,'failed');
+ await assert.rejects(call(st,'fred',{action:'companionReindex',id:stored.file.id,index:true},{extractCompanion:async()=>''}),{status:400});
+ assert.equal((await call(st,'fred',{action:'companionEvidence',fileId:stored.file.id})).references[0].excerpt,'First text');
 });

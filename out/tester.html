@@ -174,7 +174,6 @@
   .msg { min-height: 1.4em; color: var(--ink-dim); font: 500 13px/1.4 var(--sans); }
   .gate { text-align: center; padding: 40px 16px; }
 
-  #setupModel[hidden]{display:none!important}
   .performance,#candles {background:var(--lab-card);color:var(--lab-ink);border:1px solid var(--lab-line);border-radius:12px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04);font:12px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
   .performance{--series:var(--lab-acc);--compare:var(--lab-dim);--grid:var(--lab-line)}
   .lab .lg i{background:var(--lab-acc)}.lab .lg i.h{border-color:var(--lab-dim)}
@@ -864,7 +863,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #aiAllowance .ai-allowance-text b{font-variant-numeric:tabular-nums;letter-spacing:.015em}
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
-<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=984f0c95a7"><script src="/assets/companion-avatar.js?v=173549c353" defer></script>
+<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=577873b0a3"><script src="/assets/companion-avatar.js?v=d7d74e65a5" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -878,7 +877,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<script src="/assets/companion-library.js?v=4e87ce3c2b" defer></script>
+<script src="/assets/companion-library.js?v=59de0f0277" defer></script>
 <script src="/assets/global-companion.js?v=a3ad694cbc" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
@@ -910,6 +909,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         <button type="button" role="tab" id="tab-tools" data-tab="tools" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>Research</button>
         <button type="button" role="tab" id="tab-challenge" data-tab="challenge" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0zM9 20h6M12 14v6M4 5h2M18 5h2"/></svg>Challenge</button>
         <button type="button" role="tab" id="tab-saved" data-tab="saved" aria-controls="athosGrid" aria-selected="false" tabindex="-1"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4h10v16l-5-3-5 3z"/></svg>Library</button>
+        <button type="button" role="tab" id="tab-saturn-library" data-tab="saturn-library" aria-controls="athosGrid" aria-selected="false" tabindex="-1" hidden><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3-1 4 13-3 1z"/></svg>Saturn Library</button>
         <a class="at-link" href="/edge-lab.html"><svg class="at-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3v6L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3M8 3h8"/></svg>Research studies</a>
       </div>
 
@@ -1104,10 +1104,9 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <button type="button" data-open="optbox"><span>03 / REFINE</span><b>Optimise parameters</b><small>Training-only rankings and saved results</small></button></div><p class="research-footnote">Historical simulations only. Review code and validate on unseen data.</p></div>
 <div id="toolWorkArea" aria-label="Selected research tool"><details hidden data-tool-pane class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
-          <p class="meta">Describe a strategy or indicator. Auto selects a native setup or a Pine/Python code draft. Review generated code before running it. Keep credentials and account details out of prompts. On-device AI is available for native setups.</p>
-          <div class="generation-inputs"><label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Server AI</option><option value="device">On-device AI</option></select></label>
+          <p class="meta">Describe a strategy or indicator. Auto selects a native setup or a Pine/Python code draft. Review generated code before running it. Keep credentials and account details out of prompts. Only approved paid AI is used for drafts.</p>
+          <div class="generation-inputs"><label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Paid server AI</option></select></label>
           <label class="fl"><span>Output</span><select id="draftOutput"><option value="auto">Auto-detect</option><option value="native">Native strategy setup</option><option value="pine:indicator">Pine indicator</option><option value="pine:strategy">Pine strategy</option><option value="python:indicator">Python indicator</option><option value="python:strategy">Python strategy</option></select></label></div><p class="meta" id="aiState" role="status">Checking available engines…</p>
-          <button type="button" class="btn" id="setupModel" hidden>Set up on-device AI</button>
           <label class="fl"><span>Strategy or indicator idea</span><textarea id="idea" rows="4" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
           <div class="generation-actions"><button class="btn pri" id="draft" type="button" disabled>Generate draft</button>
           <button class="btn" id="discard" type="button" hidden>Discard</button></div>
@@ -1123,7 +1122,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <label class="fl">Existing source (for edit, debug, convert, review)<small class="meta">Paste full source without truncation. AI requests and server saves have separate size limits; use local editors for larger scripts.</small><textarea id="aiExisting" rows="5" spellcheck="false"></textarea></label>
             <button class="btn" type="button" id="aiReadPython">Copy Python editor</button><button class="btn" type="button" id="aiReadPine">Copy Pine editor</button> <button class="btn" type="button" id="aiSavePineSource">Save pasted Pine to library</button><p class="meta" id="aiSavePineStatus" role="status"></p>
             <label class="fl"><span><input type="checkbox" id="aiShare"> I agree to send the existing source to the configured AI provider.</span></label>
-            <label class="fl"><span><input type="checkbox" id="aiFreeOnly"> Use free models only for this code request (no paid fallback).</span></label>
+            <p class="meta" id="aiCodePolicy">Code assistance uses approved paid models only. No free fallback.</p>
             <div class="code-generation-actions"><button class="btn pri" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button></div>
             <p class="meta" role="status" id="aiCodeStatus"></p>
             <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=be28677197"></template>
@@ -1311,6 +1310,15 @@ plot(ta.sma(close, 21))</textarea>
             <ul id="historyList"></ul>
           </section>
           <p class="msg" id="msg" role="status"></p>
+      </section>
+      <section class="card" id="saturnLibraryWorkspace" data-tab="saturn-library" aria-labelledby="saturnLibraryTitle" hidden>
+        <div class="saturn-library-heading">
+          <div><p class="saturn-library-label">ASTRAEA / PRIVATE DOCUMENTS</p><h2 id="saturnLibraryTitle" tabindex="-1">Saturn Library</h2></div>
+          <div class="saturn-library-actions"><button class="btn small" id="saturnLibraryReload" type="button">Refresh documents</button><button class="btn small" id="saturnLibraryClose" type="button">Close library</button></div>
+        </div>
+        <p class="meta">Your research documents, scripts, and notes for Saturn. These are the same private files available in Saturn chat, separate from saved strategies. Reviewing indexed text here does not use a model.</p>
+        <div id="saturnLibraryFiles"></div>
+        <p class="meta" role="status" id="saturnLibraryError" hidden></p>
       </section>
     </div>
   </div>
@@ -2679,8 +2687,9 @@ async function auditSignals(run,bars,options={}){
     }catch(e){info.textContent=e.message;}
   };
   // The tabs (17 Dec 2026): Test, Tools, Challenge, Saved. A tab hides the cards of the others; a sub-menu picks one view (Test) or opens one tool.
-  var TABS=['test','tools','challenge','saved'], tabNow='test', subNow='setup', G=$('#athosGrid'), phone=window.matchMedia('(max-width: 960px)');
+  var TABS=['test','tools','challenge','saved','saturn-library'], tabNow='test', subNow='setup', G=$('#athosGrid'), phone=window.matchMedia('(max-width: 960px)');
   var urlSync=false, prevTab='test', workflowLayout=false, deskMode='chart', resultSection=null;
+  var saturnLibraryReturn='test',saturnLibraryRequest=0;
   var workflow=$('.run-workflow'), evidence=$('#studioEvidence'), runMain=$('#setup .run-main');
   var desktopMounts=[
     [workflow,$('#deskWorkflowAnchor').parentElement,$('#deskWorkflowAnchor').nextElementSibling],
@@ -2712,13 +2721,26 @@ async function auditSignals(run,bars,options={}){
   // Start with the frequent inputs expanded; touch layouts retain the original form.
   if(!phone.matches)document.querySelectorAll('#setup :is([data-section=exits],[data-section=risk])').forEach(function(d){d.open=false;});
   phone.addEventListener('change',applyDesktopLayout);
+  function dropSaturnLibrary(){saturnLibraryRequest++;$('#saturnLibraryFiles').replaceChildren();$('#saturnLibraryError').hidden=true;}
+  function loadSaturnLibrary(){
+    if(ME?.account?.u!=='owner'||tabNow!=='saturn-library')return;
+    dropSaturnLibrary();
+    const request=saturnLibraryRequest,host=$('#saturnLibraryFiles'),error=$('#saturnLibraryError');
+    const canRead=()=>request===saturnLibraryRequest&&tabNow==='saturn-library'&&ME?.account?.u==='owner';
+    const library=window.AureumCompanionLibrary?.mountFiles({panel:host,api,name:'Saturn',account:'owner',canRead});
+    if(!library){error.hidden=false;error.textContent='The private library did not load. Reload Astraea to try again.';return;}
+    library.load().catch(function(e){if(!canRead())return;host.replaceChildren();error.hidden=false;error.textContent=e.status===401||e.status===403?'Sign in again to open your private library.':'The private library could not be loaded. Select Refresh documents to try again.';});
+  }
   function athosGo(tab, sub, noScroll){
-    if(TABS.indexOf(tab)<0)tab='test';
+    if(TABS.indexOf(tab)<0||(tab==='saturn-library'&&ME?.account?.u!=='owner'))tab='test';
+    const entering=tab==='saturn-library'&&tabNow!==tab;
+    if(entering)saturnLibraryReturn=tabNow;
+    if(tabNow==='saturn-library'&&tab!=='saturn-library')dropSaturnLibrary();
     tabNow=tab; if(tab==='test')subNow=sub||subNow;
     $('#inspectorToggle').hidden=tab!=='test';
     if(tab==='test'&&sub==='setup')setInspector(true);
     updateContext();
-    $('#workspaceView').textContent={test:'Backtest workspace',tools:'Research and development',challenge:'Challenge',saved:'Strategy library'}[tab];
+    $('#workspaceView').textContent={test:'Backtest workspace',tools:'Research and development',challenge:'Challenge',saved:'Strategy library','saturn-library':'Saturn Library'}[tab];
     if(tab!==prevTab){G.classList.remove('swap'); void G.offsetWidth; G.classList.add('swap');} prevTab=tab;
     $('#app').dataset.view=tab; G.dataset.sub=subNow;
     document.querySelectorAll('[data-tab]').forEach(function(el){if(el.getAttribute('role')==='tab')return; el.hidden=el.dataset.tab!==tab;});
@@ -2738,6 +2760,7 @@ async function auditSignals(run,bars,options={}){
         $('.astraea-pagehead').scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'});
       }
     }
+    if(entering)loadSaturnLibrary();
     if(urlSync){try{history.replaceState(null,'',tab==='test'?(subNow==='setup'?location.pathname+location.search:'#'+subNow):tab==='tools'&&selectedTool?'#tool-'+selectedTool:'#'+tab);}catch(e){}}
     if(!noScroll&&phone.matches)window.scrollTo({top:Math.max(0,$('#athosTabs').getBoundingClientRect().top+window.scrollY-8)});
   }
@@ -2748,9 +2771,17 @@ async function auditSignals(run,bars,options={}){
   window.athosGo=athosGo;
   buildWhatIf();
   document.addEventListener('keydown',function(e){ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey){var b=$('#run'); if(b&&!b.disabled&&tabNow==='test'){e.preventDefault(); b.click();}} });
-  document.querySelectorAll('.at-main [role=tab]').forEach(function(b,i,all){
-    b.onclick=function(){athosGo(b.dataset.tab);};
-    b.onkeydown=function(e){var n; if(e.key==='Home')n=all[0]; else if(e.key==='End')n=all[all.length-1]; else {var k=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0; if(!k)return; n=all[(i+k+all.length)%all.length];} if(!n||n.tagName==='A')return; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
+  function closeSaturnLibrary(){
+    if(tabNow!=='saturn-library')return;
+    athosGo(saturnLibraryReturn,null,true);
+    $('#tab-'+saturnLibraryReturn)?.focus({preventScroll:true});
+  }
+  $('#saturnLibraryClose').onclick=closeSaturnLibrary;
+  $('#saturnLibraryReload').onclick=loadSaturnLibrary;
+  $('#saturnLibraryWorkspace').addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeSaturnLibrary();}});
+  document.querySelectorAll('.at-main [role=tab]').forEach(function(b,_,tabs){
+    b.onclick=function(){athosGo(b.dataset.tab);if(b.id==='tab-saturn-library'&&tabNow==='saturn-library')$('#saturnLibraryTitle').focus();};
+    b.onkeydown=function(e){const all=Array.from(tabs).filter(x=>!x.hidden),i=all.indexOf(b);var n; if(e.key==='Home')n=all[0]; else if(e.key==='End')n=all[all.length-1]; else {var k=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0; if(!k)return; n=all[(i+k+all.length)%all.length];} if(!n||n.tagName==='A')return; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
   });
   document.querySelectorAll('#sub-test button[data-sub]').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
   $('#openPineRunResults').onclick=function(){athosGo('test','results',true);$('#sub-test [data-sub=results]').focus();};
@@ -2857,7 +2888,7 @@ async function auditSignals(run,bars,options={}){
   $('#contextSaved').onclick=function(){athosGo('saved');};
   ['mkt','rule','tf','riskPct'].forEach(function(id){['input','change'].forEach(function(event){$('#'+id).addEventListener(event,updateContext);});});
 
-  var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test',phone.matches?'results':'trades'],diagnostics:['test',phone.matches?'results':'diagnostics'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved']};
+  var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test',phone.matches?'results':'trades'],diagnostics:['test',phone.matches?'results':'diagnostics'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved'],'saturn-library':['saturn-library']};
   function fromHash(){var h=(location.hash||'').slice(1),m=HASH[h];if(h.startsWith('tool-')){var id=h.slice(5);if(document.querySelector('#toolsGrid [data-open="'+CSS.escape(id)+'"]')){openTool(id,true);return;}}if(m){athosGo(m[0],h==='trades'||h==='diagnostics'?(phone.matches?'results':h):m[1],true);if(h==='tools'){showToolOverview();return;}if(h==='advanced'||h==='research'){openTool(h,true);return;}var el=document.getElementById(h);if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;el.scrollIntoView({block:'start'});}}}
   applyDesktopLayout(); window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
   $('#applyDraft').addEventListener('click',function(){athosGo('test','setup');});
@@ -3011,12 +3042,12 @@ async function auditSignals(run,bars,options={}){
       }
     }
     var target=u.dailyReset,kind='Recharge in';
-    if(u.lifetime.remaining<=0&&u.batteryBasis!=='local-requests'){reset.textContent='Safety cap reached';$('#aiUsageNote').textContent='Lifetime safety cap has no automatic reset.';return;}
-    if(u.monthly.remaining<=0&&u.batteryBasis!=='local-requests'){target=u.monthlyReset;kind='Monthly recharge in';}
+    if(u.lifetime.remaining<=0){reset.textContent='Safety cap reached';$('#aiUsageNote').textContent='Lifetime safety cap has no automatic reset.';return;}
+    if(u.monthly.remaining<=0){target=u.monthlyReset;kind='Monthly recharge in';}
     var ms=Date.parse(target)-(Date.now()+aiUsageClock),mins=Math.max(0,Math.ceil(ms/60000));
     var days=Math.floor(mins/1440),hours=Math.floor(mins%1440/60),minutes=mins%60;
     reset.textContent=kind+' '+(days?days+'d ':'')+hours+'h '+minutes+'m';
-    if(!fence)$('#aiUsageNote').textContent=u.batteryBasis==='local-requests'?'Free model first. Energy shows the shared local request allowance; upstream rate limits and free-model availability are separate. Paid safety limits still apply.':'Energy shows the tightest remaining shared limit. A request may need more budget than remains.';
+    if(!fence)$('#aiUsageNote').textContent='Energy shows the tightest remaining shared limit. A request may need more budget than remains.';
   }
   async function refreshAIUsage(){
     if(aiUsagePending||$('#app').hidden)return;
@@ -3032,59 +3063,14 @@ async function auditSignals(run,bars,options={}){
   setInterval(function(){if(!document.hidden&&!$('#app').hidden){paintAIUsage();}},30000);
   setInterval(function(){if(!document.hidden)refreshAIUsage();},60000);
   // The draft is inert until applied. Keep the chart, costs and account settings.
-  var generation = 0, proposal = null, deviceSession=null;
-  var modelBusy=false, engineCheck=0;
-  async function engines(server) {
-    var selector=$('#draftEngine'), status='unavailable', check=++engineCheck;
-    try { if(window.LanguageModel) status=await window.LanguageModel.availability(); } catch(e){}
-    if(check!==engineCheck || modelBusy) return;
-    var available=status==='available', setup=$('#setupModel');
-    setup.hidden=status!=='downloadable' && status!=='downloading';
-    setup.textContent=status==='downloading'?'Check model download':'Download local AI model (several GB)';
-    setup.onclick=async function(){
-      if(modelBusy) return;
-      modelBusy=true;
-      setup.disabled=true;
-      var label=$('#aiState'), session, failed=false;
-      label.textContent='Preparing the browser model on this device…';
-      try {
-        session=await window.LanguageModel.create({monitor:function(m){
-          m.addEventListener('downloadprogress',function(e){
-            if(modelBusy) label.textContent='Preparing local AI · '+Math.round(e.loaded*100)+'%';
-          });
-        }});
-      } catch(e){failed=true;}
-      finally {
-        modelBusy=false;
-        setup.disabled=false;
-        if(session) session.destroy();
-      }
-      await engines(server);
-      if(failed) label.textContent+=' · Local setup failed. Check free space and browser permissions.';
-    };
-    selector.options[0].disabled=!server;
-    selector.options[1].disabled=!available;
-    selector.value=available?'device':server?'server':'';
-    selector.disabled=!server && !available;
-    $('#draft').disabled=selector.disabled;
-    $('#aiState').textContent=available?'On-device ready':!setup.hidden?
-      'The browser can prepare a local model. This uses storage and network data. No prompt is sent during setup.':
-      (server?'Server configured. ':'No AI engine is enabled. ')+'Local AI is off in this browser. To turn it on, use desktop Chrome: open chrome://flags, search for "Prompt API" and "on device model", set them to Enabled, restart Chrome, then reload this page and press the download button that appears (several GB, once). You can still build rules below and export Python or C#.';
-  }
-  async function deviceDraft(prompt,id) {
-    var tools=ST.draftTools(), session=await window.LanguageModel.create({initialPrompts:[{role:'system',content:tools.system}]});
-    if(id!==generation){session.destroy();throw Error('Discarded');}
-    deviceSession=session;
-    try {
-      var result=window.CPQUANT.parseRaw(await session.prompt(prompt));
-      if(result.ok && tools.exact(result.value,['question']) && typeof result.value.question==='string') throw Error(result.value.question.slice(0,240));
-      if(!result.ok || !tools.validate(result.value)) throw Error('The on-device draft did not pass validation. No settings changed.');
-      return {draft:result.value};
-    } finally { if(deviceSession===session){deviceSession=null;session.destroy();} }
+  var generation = 0, proposal = null;
+  function engines(server) {
+    $('#draftEngine').disabled=!server;
+    $('#draft').disabled=!server;
+    $('#aiState').textContent=server?'Approved paid server AI configured.':'No approved paid AI engine is enabled. You can still build and test rules manually.';
   }
   function resetDraft() {
     generation++; proposal = null;
-    if(deviceSession){ deviceSession.destroy(); deviceSession=null; }
     $('#applyDraft').hidden = $('#discard').hidden = true;
     $('#draft').disabled = $('#draftEngine').disabled; $('#preview').textContent = '';
   }
@@ -3095,7 +3081,7 @@ async function auditSignals(run,bars,options={}){
     $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=$('#aiPineCheck').hidden=$('#aiPineRepair').hidden=true;aiPineFailure=null;$('#aiPineCheckStatus').textContent='';$('#aiPineCheck').disabled=$('#aiPineRepair').disabled=false;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=!aiReady;
   }
   $('#aiDiscard').onclick=clearAiCode;
-  ['aiOperation','aiTarget','aiInstructions','aiExisting','aiShare','aiFreeOnly'].forEach(function(id){$('#'+id).addEventListener('input',clearAiCode);});
+  ['aiOperation','aiTarget','aiInstructions','aiExisting','aiShare'].forEach(function(id){$('#'+id).addEventListener('input',clearAiCode);});
   $('#aiReadPython').onclick=function(){clearAiCode();$('#aiExisting').value=$('#pycode').value;$('#aiShare').checked=false;};
   $('#aiReadPine').onclick=function(){clearAiCode();$('#aiExisting').value=$('#pineSource').value;$('#aiShare').checked=false;};
   $('#aiSavePineSource').onclick=async function(){
@@ -3112,14 +3098,14 @@ async function auditSignals(run,bars,options={}){
     clearAiCode();var epoch=aiEpoch, operation=$('#aiOperation').value, target=$('#aiTarget').value.split(':'),prompt=$('#aiInstructions').value.trim();
     var source=$('#aiExisting').value,share=$('#aiShare').checked;
     if(!prompt || (operation!=='generate'&&(!source.trim()||!share))){$('#aiCodeStatus').textContent='Enter instructions and, for existing source, confirm sharing.';return;}
-    $('#aiGenerate').disabled=true;$('#aiCodeStatus').textContent='Requesting review-only code…';
+    $('#aiGenerate').disabled=true;$('#aiCodeStatus').textContent='Requesting a draft from a paid model…';
     try{
-      var request={action:'aiCode',operation:operation,language:target[0],kind:target[1],prompt:prompt,freeOnly:$('#aiFreeOnly').checked};
+      var request={action:'aiCode',operation:operation,language:target[0],kind:target[1],prompt:prompt};
       if(operation!=='generate'){request.source=source;request.shareSource=true;}
       var reply=await api(request);if(epoch!==aiEpoch)return;
-      if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
+      if(reply.requiresReview!==true||!reply.provider||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
-      $('#aiCodeStatus').textContent=String(reply.explanation||'')+(reply.provider?' · Provider: '+reply.provider:reply.source==='local-template'?' · Local template':'')+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
+      $('#aiCodeStatus').textContent=String(reply.explanation||'')+(' · Paid provider: '+reply.provider)+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
       $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review'||reply.language==='pine';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';if(reply.language==='pine'&&operation!=='review')showPineCheck(reply);
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
@@ -3130,9 +3116,9 @@ async function auditSignals(run,bars,options={}){
   };
   $('#aiVerify').onclick=async function(){
     var d=aiProposal,epoch=aiEpoch;if(!d||!d.provider||!window.confirm('Send this draft to a different configured provider for independent review? This may use AI allowance.'))return;
-    $('#aiVerify').disabled=true;$('#aiCodeStatus').textContent='Requesting independent review…';
+    $('#aiVerify').disabled=true;$('#aiCodeStatus').textContent='Requesting independent review from another paid provider…';
     try{
-      var r=await api({action:'aiCode',operation:'verify',language:d.language,kind:d.kind,prompt:'Review the draft for correctness, future-data bias, safety and runtime compatibility. Return unchanged source.',source:d.code,shareSource:true,generatedBy:d.provider,freeOnly:$('#aiFreeOnly').checked});
+      var r=await api({action:'aiCode',operation:'verify',language:d.language,kind:d.kind,prompt:'Review the draft for correctness, future-data bias, safety and runtime compatibility. Return unchanged source.',source:d.code,shareSource:true,generatedBy:d.provider});
       if(epoch!==aiEpoch)return;
       if(r.independent!==true||r.code!==d.code||!r.provider||r.provider===d.provider)throw Error('Independent review could not be verified.');
       $('#aiCodeStatus').textContent='Review by '+r.provider+': '+r.explanation+' · AI review is not proof of safety.';
@@ -3197,9 +3183,9 @@ async function auditSignals(run,bars,options={}){
     if(!d||!error||d.language!=='pine'||d.operation==='review'||!window.confirm('Share this draft and synthetic error with the configured AI provider for one repair attempt? This uses AI allowance.'))return;
     $('#aiPineRepair').disabled=$('#aiPineCheck').disabled=$('#aiVerify').disabled=true;$('#aiPineCheckStatus').textContent='Requesting one repair…';
     try{
-      var r=await api({action:'aiCode',operation:'debug',language:'pine',kind:d.kind,prompt:'Repair this script for Athos Pine subset. Preserve its intended logic. Synthetic fixture error: '+error,source:d.code,shareSource:true,freeOnly:$('#aiFreeOnly').checked});
+      var r=await api({action:'aiCode',operation:'debug',language:'pine',kind:d.kind,prompt:'Repair this script for Athos Pine subset. Preserve its intended logic. Synthetic fixture error: '+error,source:d.code,shareSource:true});
       if(epoch!==aiEpoch||aiProposal!==d)return;
-      if(r.requiresReview!==true||r.language!=='pine'||r.kind!==d.kind||r.operation!=='debug'||typeof r.code!=='string'||!r.code.trim()||r.code.length>1000000)throw Error('Invalid repair response.');
+      if(r.requiresReview!==true||!r.provider||r.language!=='pine'||r.kind!==d.kind||r.operation!=='debug'||typeof r.code!=='string'||!r.code.trim()||r.code.length>1000000)throw Error('Invalid repair response.');
       aiProposal=r;$('#aiCodePreview').value=r.code;$('#aiCodeStatus').textContent=String(r.explanation||'')+' · Repaired draft requires review.';
       $('#aiVerify').hidden=!r.provider;showPineCheck(r);
       // No automatic retry, no application to the editor, and no live orders.
@@ -3227,13 +3213,12 @@ async function auditSignals(run,bars,options={}){
     var output=$('#draftOutput').value;
     if(output==='auto'){var p=prompt.toLowerCase(),python=/\b(?:python|pyodide)\b|\.py\b/.test(p),pine=/\b(?:pine(?:script)?|tradingview)\b/.test(p),indicator=/\b(?:indicator|plot|mark\s*up|draw|overlay|visuali[sz]e)\b/.test(p),native=/\b(?:ema|sma|rsi|macd|bollinger|breakout|engulfing|liquidity sweep|m15|m5|m1)\b/.test(p)&&!/\b(?:code|script|custom|bos|break of structure|choch|order block|fair value gap)\b/.test(p);output=python||pine||indicator?(python?'python':'pine')+':'+(indicator?'indicator':'strategy'):native?'native':'pine:strategy';}
     if(output!=='native'){
-      if($('#draftEngine').value==='device'&&!window.confirm('Source-code generation uses the server or a built-in local template, not the browser model. Continue?'))return;
       openTool('aiCodePanel',true);$('#aiOperation').value='generate';$('#aiTarget').value=output;$('#aiInstructions').value=prompt;$('#aiExisting').value='';$('#aiShare').checked=false;await $('#aiGenerate').onclick();return;
     }
     $('#draft').disabled = true; $('#discard').hidden = false;
     $('#preview').textContent = 'Preparing your draft…';
     try {
-      var reply = $('#draftEngine').value==='device' ? await deviceDraft(prompt,id) : await api({ action:'draft', prompt:prompt });
+      var reply = await api({ action:'draft', prompt:prompt });
       if (generation !== id) return;
       var d = reply.draft, rule = ST.RULES[d.rule];
       var values = rule.p.map(function (p) { return p[1] + ' ' + d.p[p[0]]; }).join(', ');
@@ -3857,6 +3842,12 @@ async function auditSignals(run,bars,options={}){
     }
     form.onsubmit=async function(e){
       e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
+      if(vault?.reviewRequest&&window.AureumCompanionLibrary?.documentCommand(request)){
+        $('#hyperionPrompt').value='';
+        status.textContent='Review in the private Library. No AI model used.';
+        await vault.reviewRequest();
+        return;
+      }
       const pineReview=window.AstraeaPineReview;
       if(pineReview?.command(request)){
         // This local tool needs no chat session or server roundtrip. Neither the
@@ -3932,7 +3923,7 @@ async function auditSignals(run,bars,options={}){
         var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
 
-        if(plan.reply)message('assistant',window.AureumCompanionLibrary?.withSources?.(plan.reply,plan.librarySources)||plan.reply);
+        if(plan.reply)message('assistant',plan.reply); // Private Library evidence stays in the account-scoped drawer.
         if(Array.isArray(plan.knowledge)&&plan.knowledge.length){var badge=document.createElement('small');badge.className='pet-knowledge';badge.textContent='Engine references · '+plan.knowledge.map(x=>x.id).join(' · ');transcript.append(badge);}
         for(var a of plan.actions){
           if(cancelled)throw Error('Remaining actions cancelled.');
@@ -4023,7 +4014,7 @@ async function auditSignals(run,bars,options={}){
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
-    $('#gate').hidden = true; $('#app').hidden = false; return true;
+    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=u!=='owner'; return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
@@ -4207,9 +4198,9 @@ async function auditSignals(run,bars,options={}){
   function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));syncWorkflow();if(researchBaseline)researchBaseline.refresh();syncAiRunReview();}
   new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
-    ME = me; window.AstraeaPrivateReview?.showIncoming(me); if (!gate(me)) return; incomingChartContext(); window.addEventListener('hashchange',incomingChartContext); if(researchBaseline)researchBaseline.refresh(); syncAiRunReview(); restoreComparisons(); refreshAIUsage();
+    ME = me; window.AstraeaPrivateReview?.showIncoming(me); if (!gate(me)) return; if(location.hash==='#saturn-library')athosGo('saturn-library',null,true); incomingChartContext(); window.addEventListener('hashchange',incomingChartContext); if(researchBaseline)researchBaseline.refresh(); syncAiRunReview(); restoreComparisons(); refreshAIUsage();
     if(['macro','owner','fred'].includes(me.account.u))mountHyperion().catch(function(e){console.warn('Hyperion unavailable');});
-    return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
+    return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; $('#aiCodePolicy').textContent=aiReady?'Code assistance uses approved paid models only. No free fallback.':'Code assistance is unavailable. An approved paid model must be configured and enabled; no free fallback.'; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { window.AstraeaPrivateReview?.showIncoming(null); $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
 })();
 </script>

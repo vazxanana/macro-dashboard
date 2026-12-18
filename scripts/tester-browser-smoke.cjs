@@ -8,7 +8,7 @@ const privateValues=new Map();let privateRevision=0;
 const companionStore={async get(k){return privateValues.has(k)?structuredClone(privateValues.get(k)):null;},async put(k,v,prior){assert.equal(privateValues.get(k)?.etag,prior?.etag);privateValues.set(k,{value:structuredClone(v),etag:'"'+(++privateRevision)+'"'});},async del(k){privateValues.delete(k);}};
 const legacySpec={rule:'cross',p:{fast:9,slow:21}};
 values.set('owner',{strategies:[{id:'legacy',name:'Legacy strategy',spec:legacySpec,at:'2026-12-01T12:00:00Z'}],opts:[]});
-const env={TESTER_GEMINI_API_KEY:'fixture-only',TESTER_GEMINI_MODEL:'fixture-model',ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_MODEL:'test',ACADEMY_LLM_KEY:'test',TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
+const env={TESTER_GEMINI_API_KEY:'fixture-only',TESTER_GEMINI_MODEL:'fixture-model',TESTER_GEMINI_PAID_MODEL:'fixture-model',TESTER_GEMINI_USD_PER_MTOK_IN:'0.01',TESTER_GEMINI_USD_PER_MTOK_OUT:'0.01',ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_MODEL:'test',ACADEMY_LLM_KEY:'test',TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.1',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
 function goldCandles(){
  const changes=[[14,100,101,97,98],[15,97,98,96,98],[16,100,110,99,100],[29,102,104,101,103],[30,103,104,99,100],[34,100,101,98,99],[35,98,100,97,99],[39,103,105,102,104],[40,102,105,101,104],[41,105,106,100,101],[42,103,108,102,107],[43,107,110.2,106.9,110]];
  const bars=Array.from({length:180},(_,i)=>({time:1609459200+60*i,open:100,high:100.5,low:99.5,close:100}));
@@ -39,7 +39,9 @@ for(const width of [1366,390]){
     await api.handle({method:request.method(),headers:{origin:url.origin,host:url.host},body:request.postData()},out,
        {env,store,draftStore,companionStore,deps:{},account:viewer ? {u:viewer} : null,complete:async(q)=>{
  const ai=q.system.includes('offline backtesting code assistant');let result=idea;
- if(ai){const req=JSON.parse(q.prompt);result={code:req.language==='pine'?(req.operation==='debug'?'//@version=5\nindicator("Fixture")\nplot(close)':'//@version=5\nindicator("Broken")\nplot(not_defined)'):'def signals(bars): return [0]*len(bars)',explanation:'Fixture draft'};}
+ if(ai){const req=JSON.parse(q.prompt);
+ if(req.language==='pine'&&req.operation==='generate'&&/break of structure/i.test(req.prompt))result={code:'//@version=6\nindicator("Confirmed break of structure", overlay=true)\nplot(ta.highest(high,5)[1])',explanation:'Paid provider fixture for the structure indicator'};
+ else result={code:req.language==='pine'?(req.operation==='debug'?'//@version=5\nindicator("Fixture")\nplot(close)':'//@version=5\nindicator("Broken")\nplot(not_defined)'):'def signals(bars): return [0]*len(bars)',explanation:'Fixture draft'};}
  return {text:JSON.stringify(result)};
 }});
     return route.fulfill({status:out.code,headers:{'Cache-Control':'no-store'},json:out.body});
@@ -102,7 +104,9 @@ for(const width of [1366,390]){
 assert.equal(await q('#aureumCompanion').count(),0);
  assert.equal(await q('#hyperionPanel').getAttribute('data-companion'),'saturn');
  assert.equal(await q('#hyperionPanel').getAttribute('data-mood'),'idle');
- await q('#hyperionPet').click();await q('#hyperionConsole .ac-mood-play').click();
+ await q('#hyperionPet').click();
+ if(width>960)await q('#hyperionConsole .saturn-desk-summary').click();
+ await q('#hyperionConsole .ac-mood-play').click();
  assert.equal(await q('#hyperionPanel').getAttribute('data-mood'),'happy');
  assert.equal(await q('#hyperionPet .ac-react-ring').count(),3);
  assert.equal(await q('#hyperionPet .ac-react-ring').first().evaluate(el=>getComputedStyle(el).animationName),'acCelestial');
@@ -117,6 +121,7 @@ assert.equal(await q('#aureumCompanion').count(),0);
  await dock.click();
  assert.ok(await q('#hyperionPet').evaluate(n=>innerWidth-n.getBoundingClientRect().right<35));
  await dock.click();
+ if(width>960)await q('#hyperionConsole .saturn-desk-summary').click();
  await q('#hyperionClose').click();
 
  await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
@@ -483,16 +488,14 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.deepEqual(errors,[]);
  if(width===390){
    env.TESTER_AI='off';
-   await page.addInitScript(()=>{if(!window.__fixtureModel)Object.defineProperty(window,'LanguageModel',{configurable:true,value:undefined});});
-   await page.reload();await page.waitForFunction(()=>document.querySelector('#aiState').textContent.includes('No AI engine'));
+   await page.addInitScript(()=>{window.__browserModelCalls=0;Object.defineProperty(window,'LanguageModel',{configurable:true,value:{
+     availability:async()=>{window.__browserModelCalls++;return 'available';},create:async()=>{window.__browserModelCalls++;throw Error('unapproved model');}
+   }});});
+   await page.reload();await page.waitForFunction(()=>document.querySelector('#aiState').textContent.includes('No approved paid AI engine'));
    assert.ok(await q('#draft').isDisabled());
+   assert.equal(await q('#draftEngine option[value=device]').count(),0);
    await TS();await q('#run').click();await q('#dlCsv').waitFor();
-   await page.addInitScript(data=>{window.__fixtureModel=true;Object.defineProperty(window,'LanguageModel',{configurable:true,value:{
-     availability:async()=>'available',create:async()=>({prompt:async()=>JSON.stringify(data),destroy(){}})
-   }});},idea);
-   await page.reload();await page.waitForFunction(()=>document.querySelector('#draftEngine').value==='device');
-   await tool('ideaPanel');await q('#idea').fill('EMA 9/21 long');
-   await q('#draft').click();await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
+   assert.equal(await page.evaluate(()=>window.__browserModelCalls),0);
    assert.deepEqual(errors,[]);
    viewer='macro'; await page.reload();await T('saved');
    await q('#hyperionPanel[data-companion=hyperion]').waitFor();

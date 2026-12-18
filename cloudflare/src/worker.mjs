@@ -52,9 +52,7 @@ import tradeReview from '../../api/trade-review.js';
 import tradeJournal from '../../api/trade-journal.js';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
-import { useAi, installAiFetch } from './ai-binding.mjs';
 import { testerCreditFence } from './tester-credit-fence.mjs';
-installAiFetch(globalThis);
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
@@ -86,13 +84,9 @@ async function api(name, request, url, env, ctx) {
   if (name === 'og') return Response.redirect(new URL('/icons/og-card.png', url).href, 302);
   const h = Object.hasOwn(HANDLERS, name) ? HANDLERS[name] : null;   // its own list only: /api/constructor is a 404, not Object()
   if (!h) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
-  if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),extractCompanion:async(bytes,type,filename)=>{
-    if(!env.AI||typeof env.AI.toMarkdown!=='function')throw Error('Document conversion unavailable');
-    const result=await env.AI.toMarkdown({name:filename,blob:new Blob([bytes],{type})});
-    const item=Array.isArray(result)?result[0]:result;
-    if(!item||!['markdown','text'].includes(item.format)||typeof item.data!=='string')throw Error('Document conversion failed');
-    return item.data;
-  }}),request,url,ctx);
+  // The generic Workers AI binding has no proof of paid-only operation. Keep uploads and
+  // deterministic text indexing, but do not hand its inference or conversion API to Astraea.
+  if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB)}),request,url,ctx);
   if(name==='status'&&url.searchParams.get('job')==='athos-provider-probe')
     return run((req,res)=>status(req,res,{creditFence:testerCreditFence(env.STORE_DB)}),request,url,ctx);
   return run(h, request, url, ctx);
@@ -164,7 +158,6 @@ async function battleInbox(request, env, url) {
 
 async function dispatch(request, env, ctx) {
   signup.useMail(env && env.EMAIL);
-  useAi(env && env.AI);
   battle.useRooms(!!(env && env.BATTLE));
   const orig = new URL(request.url);
   if (orig.pathname === '/api/battle-ws') return battleWs(request, env, orig);
