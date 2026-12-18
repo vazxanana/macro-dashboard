@@ -1,0 +1,16 @@
+.astraea-private-review{box-sizing:border-box;width:min(960px,calc(100% - 32px));max-height:calc(100dvh - 40px);padding:clamp(16px,3vw,26px);border:1px solid #536985;border-radius:14px;background:#111e30;color:#f2f6fe;overflow:auto;box-shadow:0 16px 70px #0008;font:inherit}
+.astraea-private-review::backdrop{background:#07101bd9}
+.astraea-private-review h2{margin:0 0 .45rem;font-size:1.55rem;color:inherit}
+.astraea-private-review p{margin:.5rem 0;color:#c1d0e4}
+.astraea-private-review .review-fields{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,2fr);gap:10px 14px;margin:12px 0}
+.astraea-private-review .review-note{grid-column:1/-1}
+.astraea-private-review label{display:grid;gap:4px;font-weight:600}
+.astraea-private-review input,.astraea-private-review textarea{box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid #536985;border-radius:7px;background:#081324;color:#fff;font:inherit}
+.astraea-private-review iframe{display:block;width:100%;height:min(55dvh,520px);border:1px solid #536985;border-radius:8px;background:#f4f7fb}
+.astraea-private-review [hidden]{display:none!important}
+.astraea-private-review .review-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}
+.astraea-private-review .review-buttons button{border:1px solid #607c9f;border-radius:7px;padding:7px 12px;background:#23394f;color:#fff;font:inherit;cursor:pointer}
+.astraea-private-review .review-buttons button[type=submit]{background:#184e96}
+.astraea-private-review button:focus-visible,.astraea-private-review input:focus-visible,.astraea-private-review textarea:focus-visible{outline:2px solid #b1dbff;outline-offset:3px}
+.astraea-private-review button:disabled{opacity:.55;cursor:wait}
+@media(max-width:500px){.astraea-private-review .review-fields{grid-template-columns:minmax(0,1fr)}}

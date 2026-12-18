@@ -7997,6 +7997,12 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <label class="pf-nt-em"><input type="checkbox" id="ms-nt-email"> Also email it to everyone who has an email address on file</label>
           <div class="pf-nt-a"><button type="submit" class="ms-tbtn pri" id="ms-nt-send">Send to everyone</button><small id="ms-nt-msg" aria-live="polite"></small></div></form>
         <ul class="pf-nt-l" id="ms-nt-sent"></ul>
+        <details id="ms-review-sent">
+          <summary>Manage private chart reviews</summary>
+          <p class="ct-sub">Pending access expires after seven days. Revoke a chart to stop future views.</p>
+          <p id="ms-review-sent-status" class="ct-sub" role="status"></p>
+          <ul class="pf-nt-l" id="ms-review-sent-list"></ul>
+        </details>
       </section>
       <section class="card pf-ct pf-snd" id="ms-pf-snd" aria-labelledby="ms-pf-snd-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-snd-t">ChronosTrade sounds</h2><div class="ct-sub">What everyone hears in the backtest lab when a trade hits its target or its stop. Only you can change them.</div></div></div>
@@ -15987,7 +15993,7 @@ function msNextSetup(bars, A) {
   var bell = $('nt-bell'); if (!bell || !API) return;
   // a notice may carry a link inside the site (the daily reports, 19 Nov 2026) and a body of several lines
   var body = function (x) { return esc(x.body).replace(/\n/g, '<br>'); };
-  var go = function (x) { return x.link && /^\/[\w\-./#?=&]*$/.test(x.link) ? '<a class="nt-go" href="' + esc(x.link) + '">Open the reports</a>' : ''; };
+  var go = function (x) { return x.link && /^\/[\w\-./#?=&]*$/.test(x.link) ? '<a class="nt-go" href="' + esc(x.link) + '">' + (/^\/tester\?replay=[a-z0-9_-]+$/i.test(x.link) ? 'Review the trade chart' : 'Open the reports') + '</a>' : ''; };
   var items = [], pop = null, esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var who = function () { var A = window.MS_ACCT; return A && A.u ? A.u : window.MS_WHO === 'owner' ? 'owner' : null; };
   var key = function () { return 'ms-nt-seen-' + who(); }, seen = function () { try { return localStorage.getItem(key()) || ''; } catch (e) { return ''; } };
@@ -16027,7 +16033,7 @@ function msNextSetup(bars, A) {
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   // the owner's profile: send to everyone, list and delete what was sent
   var card = $('ms-pf-nt'); if (!card) return;
-  function own() { card.hidden = window.MS_WHO !== 'owner'; }
+  function own() { card.hidden = window.MS_WHO !== 'owner'; if (card.hidden && reviews) { reviews.open = false; refreshReviews(); } }
   // one answer shape for send and delete: { ok, st, j }; st 0 = no answer at all. Each failure names its reason.
   function post(body) { return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, st: r.status, j: j || {} }; }); }).catch(function () { return { ok: false, st: 0, j: {} }; }); }
   function why(x) { return x.st === 401 || x.st === 403 ? 'your owner session has ended. Sign in again, then try once more.' : !x.st ? (navigator.onLine === false ? 'you are offline. Connect and try again.' : 'the server could not be reached. Check your connection and try again.') : x.st >= 500 ? 'the server could not save it (error ' + x.st + '). Try again in a minute.' : (x.j.error || 'error ' + x.st) + '.'; }
@@ -16051,6 +16057,32 @@ function msNextSetup(bars, A) {
     var m = $('ms-nt-msg'), li = b.closest('li'), nx = li && (li.nextElementSibling || li.previousElementSibling), nid = nx && nx.querySelector('[data-del]') ? nx.querySelector('[data-del]').dataset.del : null; b.disabled = true; b.textContent = 'Deleting…';
     post({ remove: b.dataset.del }).then(function (x) { if (!x.ok) { b.disabled = false; b.textContent = 'Delete'; m.textContent = 'Not deleted: ' + why(x); window.msAlert(why(x).replace(/^./, function (c) { return c.toUpperCase(); }) + ' The notification is still there.', { title: 'Not deleted' }); return; }
       m.textContent = 'Deleted for everyone.'; items = items.filter(function (i) { return i.id !== b.dataset.del; }); window.msNotices(items); badge(); var t = (nid && document.querySelector('#ms-nt-sent [data-del="' + nid + '"]')) || $('ms-nt-title'); if (t) t.focus({ preventScroll: true }); load(); }); }); });
+  var reviews = $('ms-review-sent'), reviewList = $('ms-review-sent-list'), reviewStatus = $('ms-review-sent-status'), reviewSeq = 0;
+  function refreshReviews() {
+    var seq = ++reviewSeq;
+    if (!reviews.open || window.MS_WHO !== 'owner') { reviewList.replaceChildren(); reviewStatus.textContent = ''; return; }
+    reviewStatus.textContent = 'Loading active reviews…';
+    fetch(API + '?handoffs=1', { cache:'no-store', credentials:'same-origin' }).then(function (r) {
+      if (!r.ok) throw Error(); return r.json();
+    }).then(function (j) {
+      if (seq !== reviewSeq || !reviews.open || window.MS_WHO !== 'owner') return;
+      var handoffs = Array.isArray(j.handoffs) ? j.handoffs : [];
+      reviewStatus.textContent = handoffs.length ? handoffs.length + ' active private ' + (handoffs.length === 1 ? 'review.' : 'reviews.') : 'No active private chart reviews.';
+      reviewList.innerHTML = handoffs.map(function (x) { return '<li><div><b>' + esc(x.title) + '</b><small>To ' + esc(x.recipient) + ' · available until ' + esc(when(x.expiresAt)) + '</small></div><button type="button" class="ms-tbtn" data-revoke="' + esc(x.id) + '" aria-label="Revoke review for ' + esc(x.recipient) + '">Revoke</button></li>'; }).join('');
+    }).catch(function () { if (seq === reviewSeq && reviews.open && window.MS_WHO === 'owner') reviewStatus.textContent = 'Could not load active reviews. Close and reopen to retry.'; });
+  }
+  reviews.addEventListener('toggle', refreshReviews);
+  reviewList.addEventListener('click', async function (e) {
+    var button = e.target.closest('button[data-revoke]');
+    if (!button || window.MS_WHO !== 'owner') return;
+    if (!await window.msConfirm('Revoke access to this private chart?', {title:'Revoke review',ok:'Revoke',danger:true}) || window.MS_WHO !== 'owner') return;
+    button.disabled = true;
+    var receipt = await post({remove:button.dataset.revoke});
+    if (window.MS_WHO !== 'owner') return;
+    if (!receipt.ok) { button.disabled = false; reviewStatus.textContent = 'Access was not confirmed revoked: ' + why(receipt); return; }
+    await refreshReviews();
+    reviews.querySelector('summary').focus();
+  });
   document.addEventListener('DOMContentLoaded', own); own();
 })();
 </script>

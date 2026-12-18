@@ -120,3 +120,99 @@ test('a session accepted by the stale session cache cannot read a notice bound t
     assert.deepEqual(await read(fresh),[notice.body.item]);
   } finally { Object.assign(S._cache,oldCache); }
 });
+
+test('private handoff stores and returns only whitelisted chart data; delivery, expiry and revoke are isolated', async () => {
+  const s = mk();
+  const users = { fred:{hash:'a'.repeat(64),email:'test@example.invalid'}, other:{hash:'b'.repeat(64)} };
+  const now=Date.UTC(2026,0,1), lifetime=7*86400e3;
+  const candles=[{time:100,open:90,high:100,low:80,close:95},{time:160,open:95,high:110,low:90,close:100}];
+  const fills=[{entryTime:110,exitTime:165,side:'buy',quantity:null,entryPrice:95,exitPrice:100}];
+  const replay={market:'xau',timeframe:'1m',candles,fills};
+  const post=(body,who=OWNER,extra={})=>call(s,'POST',who,body,{users,now,...extra});
+  const get=async (id,who,extra={})=>{
+    const out={}, res={setHeader(k,v){out[k]=v;},status(c){out.code=c;return this;},json(b){out.body=b;}};
+    await handle({method:'GET',url:'/api/notify?replay='+id},res,{env:{},store:s,who:async()=>who,users,now,...extra});return out;
+  };
+  const base={title:'Synthetic replay',recipient:'fred',replay};
+  assert.equal((await post(base,FRED)).code,403);
+  assert.equal((await post({...base,recipient:'missing'})).code,400);
+  assert.equal((await post({...base,recipient:undefined})).code,400);
+  assert.equal((await post({title:'No broadcast',replay})).code,400);
+  assert.equal((await post({...base,email:true})).code,400);
+  assert.equal((await post({...base,replay:{...replay,candles:candles.slice().reverse()}})).code,400);
+  assert.equal((await post({...base,replay:{...replay,candles:Array(1001).fill(candles[0])}})).code,400);
+  assert.equal((await post({...base,replay:{...replay,fills:[{...fills[0],exitTime:220}]}})).code,400);
+  assert.equal(s.peek().length,0);
+  const x = await post({...base,replay:{...replay,source:'cannot follow',equity:[0],account:{email:'test@example.invalid'},
+    candles:candles.map(c=>({...c,secret:'drop'})),fills:fills.map(f=>({...f,netProfit:4000}))}});
+  assert.equal(x.code,200);
+  const {id,link}=x.body.item;
+  assert.equal(link,'/tester?replay='+id);
+  assert.deepEqual(s.peek()[0].replay,replay);
+  assert.deepEqual(Object.keys(x.body.item).sort(),['at','body','id','link','title']);
+  const list=await call(s,'GET',FRED,null,{users,now});
+  assert.deepEqual(list.body.items,[x.body.item]);
+  const read=await get(id,FRED);
+  assert.equal(read['Cache-Control'],'private, no-store');
+  assert.deepEqual(read.body,{replay,expiresAt:new Date(now+lifetime).toISOString()});
+  for (const who of [OWNER,{u:'other'}]) assert.deepEqual((await get(id,who)).body,{error:'replay unavailable'});
+  assert.equal((await get(id,null)).code,401);
+  assert.equal((await get(id,FRED,{now:now+lifetime})).code,404);
+  assert.deepEqual((await call(s,'GET',FRED,null,{users,now:now+lifetime})).body.items,[]);
+  users.fred.hash='f'.repeat(64);
+  assert.equal((await get(id,FRED)).code,404);
+  users.fred.hash='a'.repeat(64);
+  assert.equal((await post({remove:id})).body.removed,1);
+  assert.equal((await get(id,FRED)).code,404);
+  assert.deepEqual(s.peek(),[]);
+});
+
+test('private handoff refuses ninth live replay and daily or ordinary notices do not evict snapshots', async () => {
+  const s=mk(), now=Date.UTC(2026,0,1), users={fred:{hash:'a'.repeat(64)}};
+  const replay={market:'xau',timeframe:'1m',candles:[{time:100,open:90,high:100,low:80,close:95}],
+    fills:[{entryTime:110,exitTime:130,side:'buy',quantity:1,entryPrice:95,exitPrice:98}]};
+  const send=(deps={})=>call(s,'POST',OWNER,{title:'Fixture',recipient:'fred',replay},{users,now,...deps});
+  for(let i=0;i<8;i++) assert.equal((await send()).code,200);
+  assert.equal((await send()).code,409);
+  const {append}=createRequire(import.meta.url)('../api/notify.js');
+  let list=s.peek();
+  for(let i=0;i<102;i++) list=append(list,{id:'ordinary'+i,at:new Date(now).toISOString(),recipient:'fred'});
+  assert.equal(list.filter(x=>x.replay).length,8);
+  assert.equal((await send({now:now+7*86400e3})).code,200);
+  assert.equal(s.peek().filter(x=>x.replay).length,1);
+});
+
+test('Cloudflare adapter handles private replay through the HTTP request and no-store response boundary', async () => {
+  const { run } = await import('../cloudflare/src/adapter.mjs');
+  const store=mk(), now=Date.UTC(2026,0,1), users={fred:{hash:'a'.repeat(64)}};
+  const invoke=(path,who,init)=> {
+    const url=new URL(path,'https://aureumdesk.example');
+    const req=new Request(url,init);
+    return run((q,res)=>handle(q,res,{store,env:{},who:async()=>who,sameOrigin:()=>true,users,now}),req,url,{waitUntil(){}});
+  };
+  const replay={market:'xau',timeframe:'1m',candles:[{time:100,open:90,high:100,low:80,close:95}],
+    fills:[{entryTime:110,exitTime:130,side:'buy',quantity:1,entryPrice:95,exitPrice:98}]};
+  const write=await invoke('/api/notify',OWNER,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:'Fixture',recipient:'fred',replay})});
+  assert.equal(write.status,200);
+  const {item}=await write.json();
+  const url='/api/notify?replay='+item.id;
+  const read=await invoke(url,FRED);
+  assert.equal(read.status,200);
+  assert.equal(read.headers.get('cache-control'),'private, no-store');
+  assert.deepEqual((await read.json()).replay,replay);
+  assert.equal((await invoke(url,{u:'other'})).status,404);
+});
+
+test('owner can inventory active chart reviews for revocation without receiving candle or fill data',async()=>{
+  const s=mk(),now=Date.UTC(2026,0,1),users={fred:{hash:'a'.repeat(64)}};
+  const replay={market:'xau',timeframe:'1m',candles:[{time:100,open:90,high:100,low:80,close:95}],
+    fills:[{entryTime:110,exitTime:130,side:'buy',quantity:1,entryPrice:95,exitPrice:98}]};
+  const sent=await call(s,'POST',OWNER,{title:'Fixture private review',body:'private note',recipient:'fred',replay},{users,now});
+  async function inventory(who,time=now){
+    const out={},res={setHeader(){},status(c){out.code=c;return this;},json(b){out.body=b;}};
+    await handle({method:'GET',url:'/api/notify?handoffs=1'},res,{env:{},store:s,who:async()=>who,users,now:time});return out;
+  }
+  assert.deepEqual((await inventory(OWNER)).body,{handoffs:[{id:sent.body.item.id,at:sent.body.item.at,recipient:'fred',title:sent.body.item.title,expiresAt:new Date(now+7*86400e3).toISOString()}]});
+  assert.equal((await inventory(FRED)).code,403);
+  assert.deepEqual((await inventory(OWNER,now+7*86400e3)).body,{handoffs:[]});
+});

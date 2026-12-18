@@ -13,7 +13,7 @@
 const S = require('./_session.js');
 const A = require('./_accounts.js');
 const U = require('./users.js');
-const { createHash } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const has = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
 const activeUsers = (env,d) => d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))();
 const member = (users,u) => users && has(users,u) && users[u] && !users[u].disabled && /^[0-9a-f]{64}$/.test(users[u].hash || '') ? users[u] : null;
@@ -33,11 +33,46 @@ function dailyNotice(file, list, now) {
   return { id, at: new Date(now).toISOString(), title: `Daily reports · ${day}`, body: `World economy: ${lead(r.world)}\nMarkets: ${lead(r.markets)}`, perm: 'macro', link: '/macro-desk#s-daily' };
 }
 const KEEP = 100, SHOW = 50;
+const REPLAY_LIFE = 7 * 86400e3, REPLAY_LIMIT = 8, REPLAY_BYTES = 128 * 1024;
+const REPLAY_ID = /^replay-[0-9a-f-]{36}$/;
+const TIMEFRAME = /^(?:(?:5|10|15|30)s|(?:1|2|3|5|10|15|20|30|45)m|(?:1|2|3|4|6|8|12)h|1[dwM])$/;
+const timeOk = t => Number.isSafeInteger(t) && t >= 0 && t <= 4102444800;
+const priceOk = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e15;
+const alive = (x,now) => !!x.replay && Number.isSafeInteger(x.replayExpires) && now < x.replayExpires;
+const withoutExpired = (list,now) => list.filter(x => !has(x,'replay') || alive(x,now));
+function replaySnapshot(r) {
+  if (!r || typeof r !== 'object' || typeof r.market !== 'string' || !/^[a-z0-9_-]{1,24}$/.test(r.market) ||
+      typeof r.timeframe !== 'string' || !TIMEFRAME.test(r.timeframe) ||
+      !Array.isArray(r.candles) || r.candles.length < 1 || r.candles.length > 1000 ||
+      !Array.isArray(r.fills) || r.fills.length < 1 || r.fills.length > 100) return null;
+  let previous = -1;
+  const candles = [];
+  for (const c of r.candles) {
+    if (!c || !timeOk(c.time) || c.time <= previous || ![c.open,c.high,c.low,c.close].every(priceOk) ||
+        c.high < Math.max(c.open,c.close) || c.low > Math.min(c.open,c.close)) return null;
+    const {time,open,high,low,close} = c;
+    candles.push({time,open,high,low,close}); previous = time;
+  }
+  const fills = [];
+  const sec = Number.parseInt(r.timeframe,10)*({s:1,m:60,h:3600,d:86400,w:604800,M:31*86400}[r.timeframe.slice(-1)]);
+  const end = candles[candles.length-1].time + sec;
+  for (const f of r.fills) {
+    if (!f || !timeOk(f.entryTime) || !timeOk(f.exitTime) || f.entryTime > f.exitTime ||
+        f.entryTime < candles[0].time || f.exitTime >= end ||
+        !['buy','sell'].includes(f.side) || (f.quantity !== null && (!priceOk(f.quantity) || f.quantity <= 0)) ||
+        !priceOk(f.entryPrice) || !priceOk(f.exitPrice)) return null;
+    const {entryTime,exitTime,side,quantity,entryPrice,exitPrice} = f;
+    fills.push({entryTime,exitTime,side,quantity,entryPrice,exitPrice});
+  }
+  const snapshot = {market:r.market,timeframe:r.timeframe,candles,fills};
+  return Buffer.byteLength(JSON.stringify(snapshot)) <= REPLAY_BYTES ? snapshot : null;
+}
 function append(list,item) {
   // Allocate separate retention slots so personal sends cannot evict broadcasts.
-  const next = list.concat(item), scope = has(item,'recipient');
+  const scopeOf = x => has(x,'replay') ? 'replay' : has(x,'recipient') ? 'personal' : 'broadcast';
+  const next = withoutExpired(list,Date.parse(item.at) || Date.now()).concat(item), scope = scopeOf(item);
   let kept = 0;
-  return next.reverse().filter(x => has(x,'recipient') !== scope || kept++ < KEEP).reverse();
+  return next.reverse().filter(x => scopeOf(x) !== scope || kept++ < (scope === 'replay' ? REPLAY_LIMIT : KEEP)).reverse();
 }
 // Reads ask the Blob ORIGIN (`?cache=0`), never the CDN copy: the file is overwritten in place, and the CDN serves an overwritten
 // file with its old bytes for up to a minute, so another function instance would show old data and its next save would drop
@@ -94,7 +129,7 @@ async function handle(req, res, d = {}) {
     if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
     if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
     const acct = await who(req); if (!acct) return res.status(401).json({ error: 'sign in first' });
-    const list = await store.get();
+    const now = d.now ?? Date.now(), list = withoutExpired(await store.get(),now);
     if (req.method === 'GET') {
       let key = null;
       if (acct.u !== 'owner' && list.some(x => x.recipient === acct.u)) {
@@ -106,8 +141,22 @@ async function handle(req, res, d = {}) {
         // A still-cached old session cannot read notices for a rotated account.
         if (rec && (d.who || await S.fromRequest(req,env,{users}))) key = binding(acct.u,rec);
       }
-      return res.status(200).json({ items: list.filter(x => allowed(acct,x.perm) &&
-        (!has(x,'recipient') || (key && x.recipient === acct.u && x.recipientKey === key))).slice(-SHOW).reverse().map(publicItem) });
+      const visible = x => allowed(acct,x.perm) && (!has(x,'recipient') || (key && x.recipient === acct.u && x.recipientKey === key));
+      const params = new URL(req.url || '/', 'https://x').searchParams;
+      const replayId = req.query && has(req.query,'replay') ? req.query.replay : params.get('replay');
+      if (replayId != null) {
+        const item = typeof replayId === 'string' && REPLAY_ID.test(replayId) &&
+          list.find(x => x.id === replayId && has(x,'recipient') && alive(x,now) && visible(x));
+        if (!item) return res.status(404).json({ error: 'replay unavailable' });
+        return res.status(200).json({ replay:item.replay, expiresAt:new Date(item.replayExpires).toISOString() });
+      }
+      if (params.get('handoffs') === '1') {
+        if (acct.u !== 'owner' || (!d.who && !await S.fromRequest(req,env,S.defaultDeps(env)))) return res.status(403).json({ error:'not available' });
+        return res.status(200).json({ handoffs:list.filter(x=>alive(x,now)).slice(-REPLAY_LIMIT).reverse().map(x=>({
+          id:x.id, at:x.at, title:x.title, recipient:x.recipient, expiresAt:new Date(x.replayExpires).toISOString()
+        })) });
+      }
+      return res.status(200).json({ items: list.filter(visible).slice(-SHOW).reverse().map(publicItem) });
     }
     if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner sends notifications' });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
@@ -121,9 +170,17 @@ async function handle(req, res, d = {}) {
       if (!rec) return res.status(400).json({ error: 'enter an exact active member username' });
       recipient = { recipient:b.recipient, recipientKey:binding(b.recipient,rec) };
     }
+    let replay;
+    if (has(b,'replay')) {
+      if (!recipient) return res.status(400).json({ error:'a private replay requires one active member' });
+      if (!(replay = replaySnapshot(b.replay))) return res.status(400).json({ error:'invalid or oversized replay' });
+      if (list.filter(x => alive(x,now)).length >= REPLAY_LIMIT) return res.status(409).json({ error:'the desk has eight active handoffs; remove one or wait for expiry' });
+    }
     const title = clean(b.title, 80), body = clean(b.body, 1000); if (!title && !body) return res.status(400).json({ error: 'write a title or a message' });
-    const at = new Date(d.now || Date.now()).toISOString(), item = { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title: title || 'Message from the desk', body };
-    await store.put(append(list,{ ...item, ...recipient }));
+    const at = new Date(now).toISOString(), item = { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title: title || 'Message from the desk', body };
+    if (replay) { item.id = 'replay-' + randomUUID(); item.link = '/tester?replay=' + item.id; }
+    // Snapshot and notification commit together; no separate delivery write.
+    await store.put(append(list,{ ...item, ...recipient, ...(replay ? {replay,replayExpires:now+REPLAY_LIFE} : {}) }));
     let email;
     if (b.email === true) email = await emailAll(env, d, item).catch(() => ({ ok: 0, failed: 0, why: 'the email could not be sent' }));
     return res.status(200).json({ ok: true, item, ...(email ? { email } : {}) });

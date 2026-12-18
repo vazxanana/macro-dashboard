@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const ST=require('../assets/cp-strategy.js');
 const SCRIPT=require('../assets/ms-script.js');
-const { build }=require('../assets/astraea-replay-export.js');
+const { build,capture,preview }=require('../assets/astraea-replay-export.js');
 const T0=1760000000;
 const bars=(n=120)=>Array.from({length:n},(_,i)=>({time:T0+i*900,open:100+i/20,high:101+i/20,low:99+i/20,close:100.2+i/20}));
 const tr=(i,j,fields={})=>({i,j,dir:1,entry:101.75,exit:106.25,t0:T0+i*900,t1:T0+j*900,R:0.5,...fields});
@@ -76,4 +76,59 @@ test('matches the actual Pine tester result shape and exports through the browse
   const {html,tradeCount}=context.AstraeaReplayExport.build(r);
   assert.equal(tradeCount,1); assert.match(html,/Nasdaq 100/); assert.match(html,/Not rated/);
   assert.doesNotMatch(html,/Synthetic replay/);
+});
+
+test('private capture is a deeply frozen canonical snapshot, with no arbitrary report fields',()=>{
+  const base=run({market:'Pine · nas100',name:'PRIVATE ID',source:'secret',account:{equity:999999999},companionRun:{market:'nas100'}});
+  base.trades[0].qty=2;
+  base.bars[8].volume=123456;
+  const P=capture(base);
+  assert.deepEqual(Object.keys(P),['market','timeframe','candles','fills']);
+  assert.deepEqual(P.fills,[{entryTime:T0+8*900,exitTime:T0+10*900,side:'buy',quantity:2,entryPrice:101.75,exitPrice:106.25}]);
+  assert.deepEqual(Object.keys(P.candles[0]),['time','open','high','low','close']);
+  assert.ok(Object.isFrozen(P)&&Object.isFrozen(P.candles)&&Object.isFrozen(P.candles[0])&&Object.isFrozen(P.fills)&&Object.isFrozen(P.fills[0]));
+  const before=JSON.stringify(P);
+  base.trades[0].qty=17;
+  assert.equal(JSON.stringify(P),before);
+  assert.doesNotMatch(before,/PRIVATE ID|secret|999999999|123456/);
+});
+
+test('private preview needs no browser URL, input source or external assets; gaps remain explicit',()=>{
+  const P=capture(run({trades:[tr(8,105)],unratedTrades:[tr(16,16,{R:4.2,dir:-1,units:1.75})]}));
+  const split=preview(JSON.parse(JSON.stringify(P)));
+  assert.equal(split.tradeCount,2);
+  assert.match(split.html,/Middle candles omitted/);
+  assert.match(split.html,/breaks are not filled or interpolated/);
+  assert.match(split.html,/Recorded quantity<\/dt><dd>Not recorded/);
+  assert.match(split.html,/Recorded quantity<\/dt><dd>1\.75/);
+  assert.equal((split.html.match(/<svg /g)||[]).length,3);
+  assert.doesNotMatch(split.html,/<script\b|\bsrc=|https?:|<form\b|4\.200 R/i);
+});
+
+test('private capture squeezes context rather than silently dropping distant fills',()=>{
+  const distant=bars(5000), many=Array.from({length:100},(_,i)=>tr(i*48+6,i*48+26,{qty:1}));
+  const P=capture(run({bars:distant,trades:many}));
+  assert.equal(P.fills.length,100);
+  assert.ok(P.candles.length<=1000);
+  assert.ok(JSON.stringify(P).length<=128*1024);
+  assert.equal(preview(P).tradeCount,100);
+  assert.throws(()=>capture(run({bars:distant,trades:[...many,tr(4900,4901)]})),/no more than 100/);
+});
+
+test('private capture refuses missing, fractional, and wrong-window timestamps without estimating',()=>{
+  assert.throws(()=>capture(run({trades:[tr(8,10,{t0:null})]})),/whole-second fill times/);
+  assert.throws(()=>capture(run({trades:[tr(8,10,{t0:T0+8*900+.5})]})),/whole-second fill times/);
+  assert.throws(()=>capture(run({trades:[tr(8,10,{t0:T0+7*900})]})),/does not match its candle/);
+  const P=capture(run({trades:[tr(8,10,{t0:T0+8*900+31,t1:T0+10*900+29})]}));
+  assert.equal(P.fills[0].entryTime,T0+8*900+31);
+  assert.match(preview(P).html,/class="entry"><title>Entry candle/);
+});
+
+test('private preview rejects altered chronological ordering and missing candle windows',()=>{
+  const P=JSON.parse(JSON.stringify(capture(run())));
+  const copy={...P,candles:[...P.candles].reverse()};
+  assert.throws(()=>preview(copy),/strictly ascending/);
+  assert.throws(()=>preview({...P,fills:[{...P.fills[0],entryTime:1}]}),/outside its captured candle windows/);
+  assert.throws(()=>preview({...P,candles:[,P.candles[1]]}),/invalid time or OHLC/);
+  assert.throws(()=>preview({...P,fills:[{...P.fills[0],quantity:0}]}),/invalid or unrecorded/);
 });
