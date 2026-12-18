@@ -7,9 +7,9 @@
   "currency": "USD",
   "leverage": 500
  },
- "balance": 238.06,
- "floating": -159.29,
- "equity": 78.77,
+ "balance": 157.15,
+ "floating": -116.66,
+ "equity": 40.49,
  "open": [
   {
    "id": "55343611",
@@ -23,40 +23,24 @@
    "openedAt": "2026-12-18T03:25:41.085Z",
    "swap": 0,
    "commission": -0.12,
-   "pnl": -19.02,
-   "pnlGross": -18.9,
+   "pnl": -22.53,
+   "pnlGross": -22.41,
    "label": null
   },
   {
    "id": "55343636",
    "symbol": "XAUUSD",
    "side": "buy",
-   "lots": 0.08,
-   "units": 8,
+   "lots": 0.07,
+   "units": 7,
    "entry": 3678.46,
    "sl": null,
    "tp": null,
    "openedAt": "2026-12-18T03:25:48.052Z",
    "swap": 0,
-   "commission": -0.32,
-   "pnl": -53.28,
-   "pnlGross": -52.96,
-   "label": null
-  },
-  {
-   "id": "55343639",
-   "symbol": "XAUUSD",
-   "side": "buy",
-   "lots": 0.08,
-   "units": 8,
-   "entry": 3678.49,
-   "sl": null,
-   "tp": null,
-   "openedAt": "2026-12-18T03:25:48.558Z",
-   "swap": 0,
-   "commission": -0.32,
-   "pnl": -53.52,
-   "pnlGross": -53.2,
+   "commission": -0.28,
+   "pnl": -54.81,
+   "pnlGross": -54.53,
    "label": null
   },
   {
@@ -71,13 +55,41 @@
    "openedAt": "2026-12-18T03:26:02.121Z",
    "swap": 0,
    "commission": -0.22,
-   "pnl": -33.47,
-   "pnlGross": -33.25,
+   "pnl": -39.32,
+   "pnlGross": -39.1,
    "label": null
   }
  ],
  "orders": [],
  "history": [
+  {
+   "id": "30754859",
+   "positionId": "55343636",
+   "symbol": "XAUUSD",
+   "side": "buy",
+   "lots": 0.01,
+   "entry": 3678.46,
+   "exit": 3669.58,
+   "closedAt": "2026-12-18T07:03:27.310Z",
+   "gross": -8.88,
+   "swap": 0,
+   "commission": -0.08,
+   "net": -8.96
+  },
+  {
+   "id": "30754857",
+   "positionId": "55343639",
+   "symbol": "XAUUSD",
+   "side": "buy",
+   "lots": 0.08,
+   "entry": 3678.49,
+   "exit": 3669.58,
+   "closedAt": "2026-12-18T07:03:27.281Z",
+   "gross": -71.28,
+   "swap": 0,
+   "commission": -0.67,
+   "net": -71.95
+  },
   {
    "id": "30750161",
    "positionId": "55343636",
@@ -1718,7 +1730,7 @@
   }
  ],
  "days": 30,
- "at": "2026-12-18T07:00:52.024Z",
+ "at": "2026-12-18T07:03:31.966Z",
  "books": [
   "council",
   "replica",
