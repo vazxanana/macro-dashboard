@@ -1285,6 +1285,26 @@ plot(ta.sma(close, 21))</textarea>
 </main>
 <footer class="sbar" id="sbar" role="status" aria-label="Run status"><span class="dot" aria-hidden="true"></span><span id="sbState">Ready</span><span class="sep" aria-hidden="true"></span><span id="sbSeries">No test yet</span><span class="sep" aria-hidden="true"></span><span id="sbData">no data loaded</span><span class="sp"></span><span id="sbRun"></span><span class="sep" aria-hidden="true"></span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</footer>
 </div>
+<dialog class="astraea-private-review" id="privateReviewSend" aria-labelledby="privateReviewSendTitle">
+  <h2 id="privateReviewSendTitle">Send a private chart review</h2>
+  <p>One exact member username. The review includes the candle windows shown below and simulated fills, not the strategy code, account balance or live orders.</p>
+  <form id="privateReviewForm">
+    <div class="review-fields">
+      <label>Member username<input id="privateReviewRecipient" maxlength="24" pattern="[a-z0-9\-]{1,24}" required autocomplete="off" spellcheck="false"></label>
+      <label>Notification title<input id="privateReviewTitle" maxlength="80" value="Astraea chart ready to review" required></label>
+      <label class="review-note">Note (optional)<textarea id="privateReviewNote" maxlength="1000" rows="2"></textarea></label>
+    </div>
+    <p id="privateReviewStatus" role="status"></p>
+    <div id="privateReviewPreviewSlot"></div>
+    <div class="review-buttons"><button id="privateReviewCancel" type="button">Close</button><button id="privateReviewConfirm" type="submit" hidden>Send private review</button></div>
+  </form>
+</dialog>
+<dialog class="astraea-private-review" id="privateReviewView" aria-labelledby="privateReviewViewTitle">
+  <h2 id="privateReviewViewTitle">Private chart review</h2>
+  <p id="privateReviewViewStatus" role="status" aria-live="polite"></p>
+  <div id="privateReviewFrameSlot"></div>
+  <div class="review-buttons"><button id="privateReviewViewClose" type="button" autofocus>Close</button></div>
+</dialog>
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=0fa44c6a5b">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
@@ -1298,7 +1318,9 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/cp-strategy.js?v=1dd7c1fa53"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/astraea-run-report.js?v=1b87d12de3"></script>
-<script src="/assets/astraea-replay-export.js?v=3672f63089"></script>
+<script src="/assets/astraea-replay-export.js?v=d7ef8ee28d"></script>
+<link rel="stylesheet" href="/assets/astraea-private-review.css?v=63b3cdf024">
+<script src="/assets/astraea-private-review.js?v=10ef217bca"></script>
 <script src="/assets/astraea-review-evidence.js?v=4bc3f2c664"></script>
 <script src="/assets/astraea-portfolio.js?v=4cdba49a9a"></script>
 <script src="/assets/astraea-baseline.js?v=712e8220c7"></script>
@@ -1791,7 +1813,7 @@ async function auditSignals(run,bars,options={}){
     $('#out').innerHTML =
       head(IC.res, 'Results', '<button class="ibtn" id="dlRep" type="button" title="Download the report (HTML)" aria-label="Download the report (HTML)">' + IC.dl + '</button>') +
       '<p class="meta">'+esc(r.market+' · '+r.frame+' · '+(ST.RULES[r.spec.rule] || {}).name)+' · <a href="#trades">Jump to trades</a></p>'+
-      ((r.executionCount??a.n)>0?'<p class="meta"><button class="btn small" id="dlReplay" type="button">Download candle replay (HTML)</button> <span id="dlReplayStatus" role="status">Offline chart with trade markers. No script source or account balance.</span></p>':'')+
+      ((r.executionCount??a.n)>0?'<p class="meta"><button class="btn small" id="dlReplay" type="button">Download candle replay (HTML)</button> '+(ME?.account?.u==='owner'?'<button class="btn small" id="sendPrivateReview" type="button">Send private chart review</button> ':'')+'<span id="dlReplayStatus" role="status">Offline chart with trade markers. No script source or account balance.</span></p>':'')+
       '<p class="verdict ' + tone[0] + '">' + esc(tone[1]) + '</p><p class="meta">' + esc(r.words[0] || '') + '</p>' +
       '<div class="tf rj" role="group" aria-label="Jump within the results"><button type="button" data-go="top" aria-pressed="true">Summary</button><button type="button" data-go="acc">Equity</button><button type="button" data-go="sides">Long and short</button><button type="button" data-go="stats">Statistics</button><button type="button" data-go="validation">Validation</button><button type="button" data-go="trades">Trades</button></div>' +
       '<div class="res"><div>' + gauge(a.winRate, 'Won ' + (a.winRate == null ? 'no' : Math.round(a.winRate * 100) + '% of') + ' ' + a.n + ' trades') +
@@ -3065,6 +3087,11 @@ async function auditSignals(run,bars,options={}){
       const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));link.download='pine-closed-fills.csv';
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);return;
     }
+    if(e.target.closest('#sendPrivateReview')&&ME?.account?.u==='owner'&&last){
+      const completed=last;
+      window.AstraeaPrivateReview?.prepare(completed,()=>last===completed&&(!completed.key||fingerprint()===completed.key));
+      return;
+    }
     if(e.target.closest('#dlReplay')&&last){
       const status=$('#dlReplayStatus');
       try{
@@ -3924,10 +3951,10 @@ async function auditSignals(run,bars,options={}){
   function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));syncWorkflow();if(researchBaseline)researchBaseline.refresh();syncAiRunReview();}
   new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
-    ME = me; if (!gate(me)) return; if(researchBaseline)researchBaseline.refresh(); syncAiRunReview(); restoreComparisons(); refreshAIUsage();
+    ME = me; window.AstraeaPrivateReview?.showIncoming(me); if (!gate(me)) return; if(researchBaseline)researchBaseline.refresh(); syncAiRunReview(); restoreComparisons(); refreshAIUsage();
     if(['macro','owner','fred'].includes(me.account.u))mountHyperion().catch(function(e){console.warn('Hyperion unavailable');});
     return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
-  }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
+  }).catch(function () { window.AstraeaPrivateReview?.showIncoming(null); $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
 })();
 </script>
 </body>
