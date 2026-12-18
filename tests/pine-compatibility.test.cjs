@@ -90,3 +90,24 @@ test('local persistent conditional expression integrates with ordinary persisten
  const source='//@version=6\nindicator("Local conditional")\ncount() =>\n    var int x = if close > 0\n        1\n    else\n        0\n    x += 2\n    x\nplot(count())\nplot(count())';
  assert.deepEqual(MS.run('pine',source,B).plots.map(p=>p.v),[[3,5,7,9,11,13],[3,5,7,9,11,13]]);
 });
+
+test('offset scalar HTF request preserves the chart guard and uses only completed candles', () => {
+  const B = bars(0, 48, 900);
+  const src = [
+    '//@version=6', 'indicator("Confirmed scalar")', 'if timeframe.period != "15"', '    runtime.error("wrong timeframe")',
+    'c = request.security(syminfo.tickerid, "60", close[1], lookahead=barmerge.lookahead_on)',
+    'm = request.security(syminfo.tickerid, "60", ta.ema(close, 2)[1], lookahead=barmerge.lookahead_on)',
+    'plot(c)', 'plot(m)',
+  ].join('\n');
+  const run = (series) => {
+    const p = HTF.prepare(src, series, MS, 900);
+    return MS.run('pine', p.source, p.bars, {baseSec:900,externalSeries:p.externalSeries}).plots.map(o => o.v);
+  };
+  const full = run(B);
+  assert.deepEqual(full[0].slice(0, 12), [null,null,null,null,104,104,104,104,108,108,108,108]);
+  const emaAfterTwoHours = 104 + (108 - 104) * 2 / 3;
+  const emaAfterThreeHours = emaAfterTwoHours + (112 - emaAfterTwoHours) * 2 / 3;
+  assert.ok(Math.abs(full[1][12] - emaAfterThreeHours) < 1e-10);
+  assert.deepEqual(run(B.slice(0, 27)), full.map(v => v.slice(0, 27)));
+  assert.throws(() => HTF.prepare(src.replace('close[1]', 'close'), B, MS, 900), /lookahead/);
+});
