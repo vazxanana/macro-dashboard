@@ -22,6 +22,9 @@ const NET = [];   // candle requests that failed after three tries: named at the
 // sign-in (9 Nov): the page asks /api/me (the session cookie lives on the server); the audit stubs the answer
 const me = (p, account) => p.route(/\/api\/me(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account }) }));
 const OWNER = { u: 'owner', name: 'Owner', role: 'owner' };
+// Replay shortcuts act on the chart/page, not on the last focused toolbar button.
+const chartKeys = (p) => p.locator('#chart').evaluate((e) => { e.setAttribute('tabindex', '-1'); e.focus({ preventScroll: true }); });
+const playing = (p) => p.$eval('#play', (e) => e.getAttribute('aria-label') === 'Pause');
 const barN = async (p) => +((await p.$eval('#now', (e) => e.textContent)).match(/bar (\d+)/) || [0, 0])[1];
 const txt = (p, sel) => p.$eval(sel, (e) => e.textContent).catch(() => '');
 const vis = (p, sel) => p.$eval(sel, (e) => !!(e.offsetParent || getComputedStyle(e).position === 'fixed') && !e.hidden).catch(() => false);
@@ -448,8 +451,12 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     await q.keyboard.press(','); await q.waitForFunction(() => !ctTf().busy && ctTf().tf === '1h', null, { timeout: 60000 }).catch(() => {}); const t10 = await st();
     check('keys . and , step the timeframe up and down (same moment, same account); Help lists them', t9.tf === '2h' && t10.tf === '1h' && t9.mom === t7.mom && t10.mom === t7.mom && acctKey(t9) === acctKey(t7) && acctKey(t10) === acctKey(t7) && /timeframe lower \/ higher/.test(await q.$eval('#hk', (e) => e.textContent)), JSON.stringify([t9.tf, t10.tf]));
     // ---- playing through a forming candle, then a day candle cut on finer candles: stops and targets inside it are taken once
-    await q.click('.speed [data-sp="80"]'); await q.keyboard.press(' '); await q.waitForFunction((i) => ctTf().idx >= i + 2, t10.idx, { timeout: 20000 }).catch(() => {}); await q.keyboard.press(' '); await q.waitForTimeout(300);
-    { const t11 = await st(); check('Play runs through the forming candle and on', !t11.forming && t11.idx >= t10.idx + 2 && t11.closedEnd === t11.mom, JSON.stringify([t11.idx, t10.idx, !!t11.forming]));
+    await q.locator('.speed [data-sp="80"]:visible').press('Space');
+    check('Space on a focused speed button selects speed without starting replay', !await playing(q) && await q.$eval('#speed', e => e.value) === '80');
+    await q.locator('#play').press('Space');
+    check('Space activates the focused Play button', await playing(q));
+    await chartKeys(q); await q.waitForFunction((i) => ctTf().idx >= i + 2, t10.idx, { timeout: 20000 }).catch(() => {}); await q.keyboard.press('Space'); await q.waitForTimeout(300);
+    { const t11 = await st(); check('Play runs through the forming candle and on', !await playing(q) && !t11.forming && t11.idx >= t10.idx + 2 && t11.closedEnd === t11.mom, JSON.stringify([t11.idx, t10.idx, !!t11.forming]));
       const t12 = await sw('1d'), f12 = t12.forming, n0 = t12.acct.closed + t12.acct.positions.length + t12.acct.orders.length;
       check('→ 1 day: the day shows only what has been replayed of it; every trade keeps its stop', !!f12 && same(t12.shownLast, f12.formed) && t12.mom === t11.mom && acctKey(t12) === acctKey(t11) && t12.acct.positions.every((x) => x.stop > 0) && t12.acct.orders.every((x) => x.stop > 0) && (f12.full.high > f12.formed.high || f12.full.low < f12.formed.low || f12.rest > 0), JSON.stringify(f12 && { formed: f12.formed, full: f12.full, rest: f12.rest }));
       await q.keyboard.press('ArrowRight'); await q.waitForTimeout(400); const t13 = await st();
@@ -514,15 +521,17 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
       const t1 = await sw(q, '15m'), f = t1.forming, A1 = (await full(q)).acct, rest = f ? await raw(q, '5m', t1.mom, f.start + 900) : []; let c15 = [];
       if (mode === 'Jump') { const target = f.start + 900 + 8 * 900; c15 = (await raw(q, '15m', f.start + 900, target + 900)).filter((x) => x.time <= target);
         await q.click('#jumpdd summary'); await q.fill('#jumpto', iso(f.start + 60)); await q.click('#jump'); await q.waitForTimeout(200); const tb = await st(q);
-        check('Jump to a time already replayed inside the forming candle is refused: nothing moves', tb.mom === t1.mom && !!tb.forming && /Jump forward only/.test(await txt(q, '#loadmsg')), await txt(q, '#loadmsg'));
-        await q.click('#jumpdd summary'); await q.fill('#jumpto', iso(target)); await q.click('#jump'); }
+        const msg = q.locator('#jumpmsg');
+        check('Invalid backward jump leaves the panel open, explains the refusal inline, and preserves replay state', await q.$eval('#jumpdd', e => e.open) && await msg.isVisible() && /Jump forward only/.test(await msg.innerText()) && JSON.stringify(tb) === JSON.stringify(t1) && proj((await full(q)).acct, null) === proj(A1, null), await msg.innerText());
+        await q.fill('#jumpto', iso(target)); await q.click('#jump');
+        check('Corrected forward jump closes the panel and clears the inline error', !await q.$eval('#jumpdd', e => e.open) && !await msg.textContent()); }
       else { const day = iso(f.start).slice(0, 10), all = await raw(q, '15m', f.start + 900, f.start + 4 * 86400), k = all.findIndex((x) => iso(x.time).slice(0, 10) !== day); c15 = all.slice(0, k + 1); await q.click('#skipday'); }
       await q.waitForTimeout(500); const t2 = await st(q), A2 = (await full(q)).acct, ref = clone(A1); BTN.advance(ref, null, rest.concat(c15));
       check(`${mode} from a forming candle: it is completed first, then whole candles; the moment is the end of the last one, the chart holds no more`, !!f && c15.length > 0 && !t2.forming && t2.mom === c15[c15.length - 1].time + 900 && t2.closedEnd === t2.mom && t2.shown === t2.idx, JSON.stringify([t2.mom, c15.length && c15[c15.length - 1].time + 900, t2.shown, t2.idx]));
       check(`${mode} from a forming candle: the account equals the engine fed the rest of the candle (5m) and then the 15m candles, each once`, proj(A2, null) === proj(ref, null), diff(proj(A2, null), proj(ref, null)));
-      await q.keyboard.press('ArrowLeft'); await q.waitForTimeout(300); const t3 = await st(q);
+      await chartKeys(q); await q.keyboard.press('ArrowLeft'); await q.waitForTimeout(300); const t3 = await st(q);
       check(`${mode}: one Undo brings back the forming candle and the account`, !!t3.forming && t3.mom === t1.mom && proj((await full(q)).acct, null) === proj(A1, null));
-      await q.keyboard.press('ArrowRight'); await q.waitForTimeout(150); await q.click('.speed [data-sp="1000"]'); await q.keyboard.press(' '); await q.waitForTimeout(450);   // a candle half drawn by the animation
+      await q.keyboard.press('ArrowRight'); await q.waitForTimeout(150); await q.click('.speed [data-sp="1000"]'); await q.locator('#play').press('Space'); await q.waitForTimeout(450);   // a candle half drawn by the animation
       const tB = await st(q); if (mode === 'Jump') { await q.click('#jumpdd summary'); await q.fill('#jumpto', iso(tB.mom + 4 * 900)); await q.click('#jump'); } else await q.click('#skipday');
       await q.waitForTimeout(400); const t5 = await st(q), lastRaw = (await raw(q, '15m', t5.mom - 900, t5.mom))[0];
       check(`${mode} in the middle of an animated candle: playback stops, the chart holds exactly the replayed candles and the last one is the real candle`, !(await q.$eval('#play', (e) => e.classList.contains('playing'))) && t5.shown === t5.idx && t5.closedEnd === t5.mom && !!lastRaw && same(t5.shownLast, lastRaw) && t5.shownLast.time === lastRaw.time, JSON.stringify([t5.shown, t5.idx, t5.shownLast, lastRaw]));
@@ -531,7 +540,7 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
     { const { cx, q } = await open(); await toMid(q, 3600, 300); await q.keyboard.press('b'); await q.waitForTimeout(200);
       const t0 = await sw(q, '1h'), f = t0.forming, G = f ? f.g : 300, A0 = (await full(q)).acct, fine = f ? await raw(q, tfOf(G), f.start, f.start + 3600) : [], u0 = t0.undo;
       await q.evaluate(() => { window.__s = []; window.__on = true; const fr = () => { if (!window.__on) return; const t = ctTf(); window.__s.push({ mom: t.mom, forming: !!t.forming, formed: t.forming && t.forming.formed, last: t.shownLast, shown: t.shown, idx: t.idx, acct: ctAcct().acct, px: document.getElementById('px-now').textContent }); requestAnimationFrame(fr); }; requestAnimationFrame(fr); });
-      await q.keyboard.press(' '); await q.waitForFunction(() => !ctTf().forming, null, { timeout: 20000 }).catch(() => {}); await q.keyboard.press(' '); await q.waitForTimeout(200);
+      await chartKeys(q); await q.keyboard.press('Space'); await q.waitForFunction(() => !ctTf().forming, null, { timeout: 20000 }).catch(() => {}); await q.keyboard.press(' '); await q.waitForTimeout(200);
       const smp = await q.evaluate(() => { window.__on = false; return window.__s; }), moms = [...new Set(smp.filter((x) => x.forming).map((x) => x.mom))]; let bad = null;
       for (const x of smp) { if (!x.forming || bad) continue; const seen = ohlc(fine.filter((c) => c.time + G <= x.mom)), acc = clone(A0); BTN.advance(acc, null, fine.filter((c) => c.time >= t0.mom && c.time < x.mom));
         if (!same(x.last, seen) || !same(x.formed, seen) || x.last.time !== f.start || x.shown !== x.idx) bad = 'chart at ' + x.mom + ' ' + JSON.stringify([x.last, seen]); else if (proj(acc, null) !== proj(x.acct, null)) bad = 'account at ' + x.mom + ' ' + diff(proj(x.acct, null), proj(acc, null)); else if (!x.px.replace(/,/g, '').includes(seen.close.toFixed(1))) bad = 'price readout ' + x.px + ' vs ' + seen.close; }
@@ -574,7 +583,7 @@ await q.click('#tb-more'); await q.waitForTimeout(120);
       const panes = async () => { await q.waitForFunction(() => ctSplit().panes.length === 3 && ctSplit().panes.every((P) => !/Loading/.test(P.title)), null, { timeout: 60000 }).catch(() => {}); await q.waitForTimeout(350); const sp = await q.evaluate(() => ctSplit()), out = [];
         for (const P of sp.panes) { const ok = !P.last ? /Too many .* candles/.test(P.title) : P.rel === 'lower' ? await lowerOk(P, sp) : P.rel === 'same' ? (P.last.time === sp.now && P.last.close === sp.close) : (P.last.close === sp.close && P.last.time <= sp.now && Math.abs(P.last.high - P.hi) < 1e-9 && Math.abs(P.last.low - P.lo) < 1e-9); if (!ok) out.push(`${sp.tf}${sp.forming ? '(forming)' : ''}>${P.tf}:${P.rel}:${JSON.stringify(P.last)}@${sp.mom}`); } return out; };
       { const bad = []; let n = 0; for (const tf of ['5m', '1h', '15m', '1d', '10m']) { await sw(q, tf); bad.push(...await panes()); await q.keyboard.press('ArrowRight'); bad.push(...await panes()); n += 2; if (tf === '1h') await q.screenshot({ path: OUT + 'ct-polish-split.png' }); }
-        await q.click('.speed [data-sp="200"]'); await q.keyboard.press(' '); await q.waitForTimeout(1500); await q.keyboard.press(' '); bad.push(...await panes());
+        await q.click('.speed [data-sp="200"]'); await q.locator('#play').press('Space'); await q.waitForTimeout(1500); await q.locator('#play').press('Space'); bad.push(...await panes());
         check(`split view (2m, 15m, 4h beside the first chart) across five switches, a step after each and playback: ${n + 1} looks, every pane right for the moment`, !bad.length, bad.slice(0, 3).join(' | ')); }
       await cx.close(); }
     // 32. a prop-firm challenge across switches, against a reference kept apart (the engine in Node on candles fetched apart).

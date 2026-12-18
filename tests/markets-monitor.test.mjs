@@ -18,16 +18,16 @@ const series = (n, f) => Array.from({ length: n }, (_, i) => { const c = f(i); r
 
 test('the statistics: last, the changes over 1 day, 1 week, 1 month, 3 months and a year, the year so far, the 52-week range and the trend', () => {
   const D = series(400, (i) => 100 + i), s = M.monStats(D), last = 499;
-  assert.equal(s.last, last); assert.ok(Math.abs(s.d1 - (499 / 498 - 1)) < 1e-12); assert.ok(Math.abs(s.w1 - (499 / 494 - 1)) < 1e-12);
-  assert.ok(Math.abs(s.m1 - (499 / 478 - 1)) < 1e-12); assert.ok(Math.abs(s.m3 - (499 / 436 - 1)) < 1e-12); assert.ok(Math.abs(s.y1 - (499 / 247 - 1)) < 1e-12);
+  assert.equal(s.last, last); assert.ok(Math.abs(s.d1 - (499 / 498 - 1)) < 1e-12); assert.ok(Math.abs(s.w1 - (499 / 492 - 1)) < 1e-12);
+  assert.ok(Math.abs(s.m1 - (499 / 469 - 1)) < 1e-12); assert.ok(Math.abs(s.m3 - (499 / 408 - 1)) < 1e-12); assert.ok(Math.abs(s.y1 - (499 / 134 - 1)) < 1e-12);
   assert.equal(s.trend, 1); assert.ok(s.pos > 0.97 && s.pos <= 1); assert.equal(s.sp.length, 40);
   const yrStart = D.filter((b) => new Date(b.time * 1000).getUTCFullYear() < new Date(D[399].time * 1000).getUTCFullYear()).pop().close; assert.ok(Math.abs(s.ytd - (499 / yrStart - 1)) < 1e-12);
   assert.equal(M.monStats(series(400, (i) => 500 - i)).trend, -1);
 });
 
-test('too few candles give nothing, a short history gives a trend of none and a year-to-date from its first candle', () => {
+test('too few candles give nothing, a short history gives a trend of none and unavailable returns when the necessary history is missing', () => {
   assert.equal(M.monStats(series(10, () => 1)), null); assert.equal(M.monStats(null), null);
-  const s = M.monStats(series(40, (i) => 50 + i)); assert.equal(s.trend, 0); assert.equal(s.y1, null); assert.ok(Math.abs(s.ytd - (89 / 50 - 1)) < 1e-12);
+  const s = M.monStats(series(40, (i) => 50 + i)); assert.equal(s.trend, 0); assert.equal(s.y1, null); assert.equal(s.ytd,null); assert.equal(s.pos,null);
 });
 
 test('the sparkline is one path inside its box, green up and red down, and the heat grows with the move up to a cap', () => {
@@ -172,7 +172,7 @@ test('what stands out: an outsized move against the market\'s own typical day, 5
   assert.equal(r[0].k, 'a'); assert.match(r[0].text, /rose 4\.0% today, 4\.0 times a typical day/);
   assert.ok(kinds.includes('b:high') && kinds.includes('c:low') && kinds.includes('d:busy') && kinds.includes('e:flip')); assert.ok(!kinds.includes('f:move'), '2 typical days is not outsized');
   assert.match(r.find((x) => x.k === 'e').text, /crossed below its 200-day/); assert.equal(so({ a: { err: true }, b: { ...base } }, mk).length, 0); assert.deepEqual(so({}, mk), []);
-  assert.match(html, /id="mon-so"/); assert.match(js, /drawCorr\(\); drawStand\(\);/); assert.match(js, /tr10: e50\.length/);
+  assert.match(html, /id="mon-so"/); assert.match(js, /drawCorr\(\); drawStand\(\);/); assert.match(js, /tr10:n >= 210/);
 });
 
 test('trade ideas: read back with bad entries dropped (a stop on the wrong side is not an idea); followed in R, with a close through the stop or the target counting', () => {
@@ -194,4 +194,39 @@ test('today\'s brief: the next high-impact releases of any currency in the next 
     { title: 'Past', country: 'EUR', at: now - H, impact: 'High' }, { title: 'C', country: 'ALL', at: now + 6 * H, impact: 'High' }, { title: 'D', country: 'CAD', at: now + 7 * H, impact: 'High' }, { title: 'D2', country: 'CAD', at: now + 7 * H, impact: 'High' }, { title: 'D3', country: 'CAD', at: now + 7 * H, impact: 'High' }];
   const r = be(cal, now, 3); assert.deepEqual(r.map((x) => x.title), ['A', 'B', 'C']); assert.equal(r[2].ccy, ''); assert.equal(be(cal, now, 5).length, 4); assert.equal(be(cal, now, 5)[3].more, 2, 'three releases at one time are one line'); assert.deepEqual(be(null, now, 3), []);
   assert.match(html, /id="mon-br"/); assert.match(js, /drawIdeas\(\); drawBrief\(\);/); assert.match(one('drawBrief'), /standOut\(MONS\.rows, MK\)/);
+});
+
+test('market monitor filters combine and keep unavailable values last in either direction', () => {
+  const { monScope,monSortRows } = new Function(one('monScope')+one('monSortRows')+'return {monScope,monSortRows};')();
+  const btc={ k:'btc', name:'Bitcoin', grp:'Crypto', tag:'BTC' }, eth={k:'eth',name:'Ether',grp:'Crypto',tag:'ETH'}, xau={k:'xau',name:'Gold',grp:'Metals',tag:'XAU'};
+  const list=[btc,eth,xau], rows={btc:{last:5},eth:{err:true},xau:{last:2}};
+  assert.deepEqual(monScope(list,['btc','xau'],true,'Crypto','BÍTC'),[btc]);
+  assert.deepEqual(monScope(list,['btc'],true,'Metals',''),[]);
+  assert.deepEqual(monSortRows(list,rows,'last',1),[xau,btc,eth]);
+  assert.deepEqual(monSortRows(list,rows,'last',-1),[btc,xau,eth]);
+});
+
+test('out-of-order daily data cannot drive a market reading, and a long gap cannot masquerade as a daily move', () => {
+  const dup=series(35,(i)=>100+i); dup[34].time=dup[33].time;
+  assert.equal(M.monStats(dup),null);
+  const gap=series(35,(i)=>100+i); gap[34].time+=20*day;
+  const r=M.monStats(gap);
+  assert.equal(r.d1,null);assert.equal(r.w1,null);assert.equal(r.at,gap[34].time);
+  const flat=M.monStats(series(220,()=>100)); assert.equal(flat.trend,0);
+});
+
+test('visible monitor CSV has calendar timestamp and named feed, without inventing failed-row values', () => {
+  const f=new Function(one('monSource')+one('monCSV')+'return monCSV;')();
+  const mk=[{k:'btc',name:'Bitcoin',tag:'BTC',grp:'Crypto',kr:'XBTUSD'},{k:'xau',name:'Gold',tag:'XAU',grp:'Metals'}];
+  const csv=f(mk,{btc:{at:T0,last:200,d1:0},xau:{err:true}});
+  assert.match(csv,/last daily UTC/);
+  assert.match(csv,/"Kraken","available","2025-01-02T00:00:00.000Z","200","0"/);
+  assert.match(csv,/"OANDA","unavailable","","",""/);
+});
+
+test('monitor excludes an active or explicitly unfinished daily candle',()=>{
+  const f=new Function(one('monClosed')+'return monClosed;')();
+  const D=[{time:0},{time:day,live:true},{time:2*day,confirmed:false},{time:3*day,complete:false},{time:4*day}];
+  assert.deepEqual(f(D,4*day+1),[D[0]]);
+  assert.deepEqual(f(D,5*day),[D[0],D[4]]);
 });

@@ -203,14 +203,18 @@
   // neither is not opened (counted in .skipped). Display only: nothing here reaches an order.
   function makeBroker(B, opts) {
     opts = opts || {};
-    var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, verifyTicks:0, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
+    var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, verifyTicks:0, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, outcome:{wins:0,losses:0,even:0,gain:0,loss:0}, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
     function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
     function exOf(c) { return pineOrders(c)[0] || BR.exits[c.id] || BR.exits['*'] || null; }
     function effStop(c) { if(c.sl!=null)return c.sl;var ex=exOf(c);return (ex&&levels(c,ex).stop)??c.safe; }
     function effLimit(c) { if(c.tp!=null)return c.tp;var ex=exOf(c);return ex?levels(c,ex).limit:null; }
     function feeFor(px,qty){if(!BR.fee)return 0;if(BR.feeType==='strategy.commission.cash_per_contract')return BR.fee*qty;if(BR.feeType==='strategy.commission.cash_per_order')return BR.fee;return Math.abs(px*qty*opts.pointValue)*BR.fee/100;}
     function closeAt(px, why, amount, ex, stop, target, noSlip, exitFeeShare) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
-      if(why!=='target'&&!noSlip&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty)*(exitFeeShare??1),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;BR.net+=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
+      if(why!=='target'&&!noSlip&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty)*(exitFeeShare??1),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;var realized=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
+      BR.net+=realized;
+      if(realized>0){BR.outcome.wins++;BR.outcome.gain+=realized;}
+      else if(realized<0){BR.outcome.losses++;BR.outcome.loss-=realized;}
+      else BR.outcome.even++;
       BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, exitId:ex?ex.id:null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: c.fillTime==null?B[c.i].time:c.fillTime, t1: BR.activeCandle?BR.activeCandle.time:B[BR.bar].time });
       c.qty-=qty;if(c.qty<=1e-10){BR.lots=BR.lots.filter(l=>l!==c);BR.cur=null;for(var [id,x] of BR.pineExitOrders){if(x.states)x.states.delete(c.ticket);if((x.from===c.id||x.from==='*')&&!BR.lots.some(l=>x.from===l.id||x.from==='*'))BR.pineExitOrders.delete(id);}}
     }
@@ -744,6 +748,14 @@
     function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
       if(/^(open|closed)trades\./.test(name))return tradeField(name,a(0,'trade_num'),c);
       switch (name) {
+        case 'default_entry_qty': {
+          var price=a(0,'fill_price');
+          if(price===null)return null;
+          if(!isNum(price)||price<=0)throw fail('strategy.default_entry_qty needs a positive fill price',c.ln);
+          // Reports the configured entry quantity, not existing exposure,
+          // pyramiding headroom, or the turnover of a reversing order.
+          return BR.defaultQty(price);
+        }
         case 'entry': case 'order': { if (!w) return null; var d = dirOf(a(1, 'direction')); if (!d) throw fail('strategy.' + name + ' needs strategy.long or strategy.short', c.ln);
           if(name==='entry'&&BR.allowedEntryDirection&&BR.allowedEntryDirection!==d){
             // A restricted opposite strategy.entry closes the existing
@@ -786,7 +798,17 @@
         case 'cancel_all': BR.pend = [];BR.pineExitOrders.clear(); return null;
       }
       throw fail('Unsupported strategy function strategy.'+name,c.ln); }
-    function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),net=BR.net;
+    function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),net=BR.net,o=BR.outcome,pv=opts.pointValue>0;
+      // Break down closed fills on the existing accounting basis. Do not
+      // expose currency stats for an instrument with no verified point value.
+      if(name==='strategy.wintrades')return o.wins;
+      if(name==='strategy.losstrades')return o.losses;
+      if(name==='strategy.eventrades')return o.even;
+      if(name==='strategy.grossprofit')return pv?o.gain:null;
+      if(name==='strategy.grossloss')return pv?o.loss:null;
+      if(name==='strategy.avg_trade')return pv&&BR.trades.length?net/BR.trades.length:null;
+      if(name==='strategy.avg_winning_trade')return pv&&o.wins?o.gain/o.wins:null;
+      if(name==='strategy.avg_losing_trade')return pv&&o.losses?o.loss/o.losses:null;
       switch (name) { case 'strategy.position_size': return lots.length?lots[0].dir*qty:0; case 'strategy.position_avg_price': return qty?lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty:null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.equityAt(B[bar].close);
         case 'strategy.margin_liquidation_price': return BR.liquidationPrice(); case 'strategy.openprofit': return BR.equityAt(B[bar].close)-BR.cap-BR.net; case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
@@ -833,6 +855,72 @@
           var q = T.win(st, name === 'vwma' ? (v == null || !isNum(b.volume) || b.volume < 0 ? null : [v, b.volume]) : v, len); if (q.length < len) return null; var s = 0, d = 0;
           for (var i = 0; i < len; i++) { if (q[i] == null) return null; if (name === 'vwma') { s += q[i][0] * q[i][1]; d += q[i][1]; } else { s += q[i] * (i + 1); d += i + 1; } } return d ? s / d : null; }
         case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
+        case 'kc': case 'kcw': {
+          v=num(a(0,'series'));len=a(1,'length');
+          var multiple=num(a(2,'mult')), useTr=a(3,'useTrueRange',true);
+          if(typeof useTr!=='boolean')throw fail('Keltner range selector must be a bool',node.ln);
+          var center=T.ema(T.sub(st,'basis'),v,len);
+          var span=T.ema(T.sub(st,'span'),useTr?trueRange(false):b.high-b.low,len);
+          var band=span===null||multiple===null?null:span*multiple;
+          return name==='kc'?[center,center===null||band===null?null:center+band,center===null||band===null?null:center-band]:
+            center===null||center===0||band===null?null:2*band/center;
+        }
+        case 'cog': {
+          var values=T.valid(st,num(a(0,'source')),a(1,'length'));
+          if(!values)return null;
+          var weightedTotal=0,total=0;
+          for(var j=0;j<values.length;j++){total+=values[j];weightedTotal+=(values.length-j)*values[j];}
+          return total===0?null:num(-weightedTotal/total);
+        }
+        case 'percentrank': {
+          v=num(a(0,'source'));len=chargeWindow(a(1,'length'));
+          var ranks=T.pushHistory(st,v);
+          if(ranks.length<=len||v===null)return null;
+          var rank=0;
+          for(var j=2;j<=len+1;j++){
+            var earlier=ranks[(st.historyNext-j+5001)%5001];
+            if(earlier===null)return null;
+            if(earlier<=v)rank++;
+          }
+          return 100*rank/len;
+        }
+        case 'median': case 'mode': case 'percentile_nearest_rank': case 'percentile_linear_interpolation': {
+          v=num(a(0,'source'));len=a(1,'length');
+          if(name==='mode'){
+            var counts=new Map(),modeValues=T.valid(st,v,len);
+            if(!modeValues)return null;
+            var count=0,best=null;
+            for(var item of modeValues){
+              var frequency=(counts.get(item)||0)+1;counts.set(item,frequency);
+              if(frequency>count||(frequency===count&&item<best)){count=frequency;best=item;}
+            }
+            return best;
+          }
+          var percentile=name==='median'?50:num(a(2,'percentage'));
+          if(percentile===null||percentile<0||percentile>100)
+            throw fail('Percentile must be a number from 0 to 100',node.ln);
+          var samples;
+          if(name==='percentile_linear_interpolation'){
+            chargeWindow(len);
+            var history=T.pushHistory(st,v);
+            if(history.length<len)return null;
+            samples=[];
+            for(var j=len;j>=1;j--){
+              var item=history[(st.historyNext-j+5001)%5001];
+              if(item===null)return null;
+              samples.push(item);
+            }
+          }else samples=T.valid(st,v,len);
+          if(!samples)return null;
+          steps+=len*Math.ceil(Math.log2(len));
+          if(steps>BUDGET)throw fail('The script takes too long to run');
+          samples.sort(function(x,y){return x-y;});
+          if(name==='percentile_nearest_rank')return samples[Math.max(0,Math.ceil(len*percentile/100)-1)];
+          var position=(len-1)*percentile/100, lower=Math.floor(position), upper=Math.ceil(position);
+          if(lower===upper)return samples[lower];
+          var fraction=position-lower;
+          return num(samples[lower]*(1-fraction)+samples[upper]*fraction);
+        }
         case 'correlation': {len=a(2,'length');x=num(a(0,'source1'));y=num(a(1,'source2'));var pairs=T.valid(st,x===null||y===null?null:[x,y],len);if(!pairs)return null;var mx=0,my=0;for(var pair of pairs){mx+=pair[0];my+=pair[1];}mx/=len;my/=len;var xx=0,yy=0,xy=0;for(var pair of pairs){var dx=pair[0]-mx,dy=pair[1]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}return xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;}
         case 'highest': case 'lowest': case 'highestbars': case 'lowestbars': { var one = !optionalSource(c,['length'],name), high=name.startsWith('highest'); len = one ? a(0, 'length') : a(1, 'length'); v = one ? (high ? b.high : b.low) : num(a(0, 'source')); return T.extreme(st,v,len,high,name.endsWith('bars')); }
         case 'change': case 'mom': case 'roc': {
@@ -879,6 +967,12 @@
           var spread = mult * Math.sqrt(Math.max(0, m2 / len));
           // The Pine function returns a ratio, not the percentage displayed by the chart study.
           return name === 'bbw' ? (mean === 0 ? null : 2 * spread / mean) : [mean, mean + spread, mean - spread];
+        }
+        case 'wpr': {
+          len=a(0,'length');
+          var hi=T.extreme(T.sub(st,'hi'),b.high,len,true,false);
+          var lo=T.extreme(T.sub(st,'lo'),b.low,len,false,false);
+          return hi===null||lo===null||hi===lo?null:-100*(hi-b.close)/(hi-lo);
         }
         case 'stoch': { v = num(a(0)); len = a(3, 'length'); var qh = T.win(T.sub(st, 'h'), num(a(1)), len), ql = T.win(T.sub(st, 'l'), num(a(2)), len); if (qh.length < len || v == null) return null; var hi = Math.max.apply(null, qh), lo = Math.min.apply(null, ql); return hi > lo ? 100 * (v - lo) / (hi - lo) : 0; }
         case 'cci': { v = num(a(0, 'source')); len = a(1, 'length'); var q6 = T.win(st, v, len); if (q6.length < len || q6.some(function (z) { return z == null; })) return null; var m6 = q6.reduce(function (s3, z) { return s3 + z; }, 0) / len, d6 = q6.reduce(function (s3, z) { return s3 + Math.abs(z - m6); }, 0) / len; return d6 ? (v - m6) / (0.015 * d6) : 0; }
@@ -930,6 +1024,7 @@
       if (name.indexOf('color.') === 0 && COLORS[name.slice(6)]) return COLORS[name.slice(6)];
       if (name === 'ta.tr') return trueRange(false); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
       if (name === 'math.pi') return Math.PI; if (name === 'math.e') return Math.E;
+      if(name==='order.ascending'||name==='order.descending')return name;
       if(['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(name))return name;if(name==='timeframe.period')return baseSec===86400?'D':baseSec%60===0?String(baseSec/60):String(baseSec)+'S'; if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
       if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)) return name;
       if(name.startsWith('barstate.')){var bs=barState(name,bar);if(bs!==undefined)return bs;}
@@ -962,25 +1057,137 @@
       if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
       if(kind==='map'&&/^new(?:_|$)/.test(op))return {collection:'map',v:new Map()};
       if(kind==='matrix'&&/^new(?:_|$)/.test(op)){let rows=integer(a(0,'rows',0),0,limit),cols=integer(a(1,'columns',0),0,limit);if(rows*cols>limit)throw fail('Matrix size limit exceeded',c.ln);charge(rows*cols);return {collection:'matrix',rows,cols,v:Array(rows*cols).fill(scalar(a(2,'initial_value',null)))};}
-      const q=a(0);if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
+      const q=a(0,['put_all','sum','diff'].includes(op)&&kind!=='array'?'id1':'id');if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
       const v=q.v;
       if(realtimeCollectionUndo&&!realtimeCollectionUndo.has(q)){
-        const mutates=kind==='array'?['set','push','unshift','pop','shift','clear','insert','remove','concat','reverse'].includes(op):
-          kind==='map'?['put','remove','clear'].includes(op):['set','fill'].includes(op);
+        const mutates=kind==='array'?['set','push','unshift','pop','shift','clear','insert','remove','concat','reverse','sort','fill'].includes(op):
+          kind==='map'?['put','remove','clear','put_all'].includes(op):['set','fill'].includes(op);
         if(mutates){
           charge((kind==='map'?v.size:v.length)+1);
           realtimeCollectionUndo.set(q,kind==='map'?new Map(v):v.slice());
         }
       }
       if(kind==='array'){
+        // Choose bounded numeric statistics and stable numeric rankings. An
+        // array statistic ignores missing observations, unlike a bar window.
+        function numbers(){
+          charge(v.length);
+          if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);
+          return v.filter(isNum);
+        }
+        function sortCost(){charge(Math.max(1,v.length)*Math.max(1,Math.ceil(Math.log2(v.length+1))));}
+        if(op==='lastindexof'){
+          charge(v.length);
+          return v.lastIndexOf(a(1,'value'));
+        }
+        if(op==='fill'){
+          const value=scalar(a(1,'value'));
+          const from=integer(a(2,'index_from',0),0,v.length);
+          const to=integer(a(3,'index_to',v.length),from,v.length);
+          charge(to-from);v.fill(value,from,to);
+          return null;
+        }
+        if(op==='abs'){
+          numbers();
+          return {collection:'array',v:v.map(x=>x===null?null:Math.abs(x))};
+        }
+        if(op==='median'||op==='mode'||op==='range'){
+          const values=numbers();
+          if(!values.length)return null;
+          if(op==='range'){
+            let low=values[0],high=low;
+            for(const x of values){if(x<low)low=x;if(x>high)high=x;}
+            return high-low;
+          }
+          if(op==='mode'){
+            const counts=new Map();
+            for(const x of values)counts.set(x,(counts.get(x)||0)+1);
+            let best=null,frequency=0;
+            for(const [x,count] of counts)if(count>frequency||(count===frequency&&x<best)){best=x;frequency=count;}
+            return best;
+          }
+          sortCost();values.sort((x,y)=>x-y);
+          const mid=Math.floor(values.length/2);
+          return values.length%2?values[mid]:values[mid-1]/2+values[mid]/2;
+        }
+        if(op==='sort'||op==='sort_indices'){
+          const order=a(1,'order','order.ascending');
+          if(order!=='order.ascending'&&order!=='order.descending')throw fail('Invalid array sort order',c.ln);
+          sortCost();numbers();
+          const dir=order==='order.ascending'?1:-1;
+          const indices=v.map((_,i)=>i);
+          indices.sort((i,j)=>{
+            const x=v[i],y=v[j];
+            // Pine places missing values last ascending and first descending.
+            return x===null?(y===null?i-j:dir):y===null?-dir:dir*(x-y)||i-j;
+          });
+          if(op==='sort_indices')return {collection:'array',v:indices};
+          const sorted=indices.map(i=>v[i]);
+          for(let i=0;i<sorted.length;i++)v[i]=sorted[i];
+          return null;
+        }
         const ix=(insert=false)=>{
           const index=integer(a(1),BR.v6?-v.length:0,v.length-(insert?0:1));
           return index<0?v.length+index:index;
         };
         switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(ix(true),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':case 'min':case 'max':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:op==='avg'?total/z.length:Math[op](...z);}}
       }
-      if(kind==='map'){const k=()=>scalar(a(1));switch(op){case 'size':return v.size;case 'contains':return v.has(k());case 'get':return v.has(k())?v.get(k()):null;case 'put':{const key=k();if(!v.has(key)&&v.size>=limit)throw fail('Map size limit exceeded',c.ln);v.set(key,scalar(a(2)));return null;}case 'remove':{const key=k(),old=v.has(key)?v.get(key):null;v.delete(key);return old;}case 'clear':v.clear();return null;case 'keys':case 'values':charge(v.size);return {collection:'array',v:Array.from(v[op]())};}}
-      if(kind==='matrix'){const ix=()=>integer(a(1),0,q.rows-1)*q.cols+integer(a(2),0,q.cols-1);switch(op){case 'rows':return q.rows;case 'columns':return q.cols;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(3));return null;case 'fill':charge(v.length);v.fill(scalar(a(1)));return null;case 'copy':charge(v.length);return {...q,v:v.slice()};}}
+      if(kind==='map'){
+        if(op==='copy'){
+          charge(v.size);
+          return {collection:'map',v:new Map(v)};
+        }
+        if(op==='put_all'){
+          const other=a(1,'id2');
+          if(!other||other.collection!=='map')throw fail('Expected second map reference',c.ln);
+          charge(other.v.size*2);
+          let total=v.size;
+          for(const key of other.v.keys())if(!v.has(key))total++;
+          if(total>limit)throw fail('Map size limit exceeded',c.ln);
+          for(const [key,value] of other.v)v.set(key,value);
+          return null;
+        }
+        const k=()=>scalar(a(1));switch(op){case 'size':return v.size;case 'contains':return v.has(k());case 'get':return v.has(k())?v.get(k()):null;case 'put':{const key=k();if(!v.has(key)&&v.size>=limit)throw fail('Map size limit exceeded',c.ln);v.set(key,scalar(a(2)));return null;}case 'remove':{const key=k(),old=v.has(key)?v.get(key):null;v.delete(key);return old;}case 'clear':v.clear();return null;case 'keys':case 'values':charge(v.size);return {collection:'array',v:Array.from(v[op]())};}}
+      if(kind==='matrix'){
+        if(op==='row'||op==='col'){
+          const row=op==='row',n=integer(a(1,row?'row':'column'),0,(row?q.rows:q.cols)-1);
+          charge(row?q.cols:q.rows);
+          const values=row?v.slice(n*q.cols,(n+1)*q.cols):Array.from({length:q.rows},(_,i)=>v[i*q.cols+n]);
+          return {collection:'array',v:values};
+        }
+        if(op==='transpose'){
+          charge(v.length);
+          const values=new Array(v.length);
+          if(values.length)for(let i=0;i<q.rows;i++)for(let j=0;j<q.cols;j++)values[j*q.rows+i]=v[i*q.cols+j];
+          return {collection:'matrix',rows:q.cols,cols:q.rows,v:values};
+        }
+        if(op==='sum'||op==='diff'){
+          const right=a(1,'id2'),matrix=right&&right.collection==='matrix';
+          if(matrix&&(right.rows!==q.rows||right.cols!==q.cols))throw fail('Matrix dimensions must match',c.ln);
+          if(!matrix&&right!==null&&!isNum(right))throw fail('Expected a numeric matrix or scalar',c.ln);
+          charge(v.length);
+          const values=v.map((left,i)=>{
+            const r=matrix?right.v[i]:right;
+            if(left===null||r===null)return null;
+            if(!isNum(left)||!isNum(r))throw fail('Numeric matrix required',c.ln);
+            const value=op==='sum'?left+r:left-r;
+            return isNum(value)?value:null;
+          });
+          return {collection:'matrix',rows:q.rows,cols:q.cols,v:values};
+        }
+        if(op==='trace'){
+          if(q.rows!==q.cols)throw fail('Matrix trace requires a square matrix',c.ln);
+          charge(q.rows);
+          let sum=0;
+          for(let i=0;i<q.rows;i++){
+            const element=v[i*(q.cols+1)];
+            if(element===null)return null;
+            if(!isNum(element))throw fail('Numeric matrix required',c.ln);
+            sum+=element;
+          }
+          return isNum(sum)?sum:null;
+        }
+        const ix=()=>integer(a(1),0,q.rows-1)*q.cols+integer(a(2),0,q.cols-1);switch(op){case 'rows':return q.rows;case 'columns':return q.cols;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(3));return null;case 'fill':charge(v.length);v.fill(scalar(a(1)));return null;case 'copy':charge(v.length);return {...q,v:v.slice()};}}
       throw fail(f+' is not supported',c.ln);
     }
     function drawing(f,c,a){
