@@ -7,24 +7,24 @@
   "currency": "USD",
   "leverage": 500
  },
- "balance": 1052.86,
- "floating": -662.44,
- "equity": 390.42,
+ "balance": 868.05,
+ "floating": -323.4,
+ "equity": 544.65,
  "open": [
   {
    "id": "55343611",
    "symbol": "XAUUSD",
    "side": "buy",
-   "lots": 1,
-   "units": 100,
+   "lots": 0.69,
+   "units": 69,
    "entry": 3678.14,
    "sl": null,
    "tp": null,
    "openedAt": "2026-12-18T03:25:41.085Z",
    "swap": 0,
-   "commission": -4.41,
-   "pnl": -446.41,
-   "pnlGross": -442,
+   "commission": -3.03,
+   "pnl": -186.57,
+   "pnlGross": -183.54,
    "label": null
   },
   {
@@ -39,8 +39,8 @@
    "openedAt": "2026-12-18T03:25:48.052Z",
    "swap": 0,
    "commission": -0.88,
-   "pnl": -95.68,
-   "pnlGross": -94.8,
+   "pnl": -60.48,
+   "pnlGross": -59.6,
    "label": null
   },
   {
@@ -55,8 +55,8 @@
    "openedAt": "2026-12-18T03:25:48.558Z",
    "swap": 0,
    "commission": -0.88,
-   "pnl": -96.28,
-   "pnlGross": -95.4,
+   "pnl": -61.08,
+   "pnlGross": -60.2,
    "label": null
   },
   {
@@ -71,13 +71,55 @@
    "openedAt": "2026-12-18T03:26:02.121Z",
    "swap": 0,
    "commission": -0.22,
-   "pnl": -24.07,
-   "pnlGross": -23.85,
+   "pnl": -15.27,
+   "pnlGross": -15.05,
    "label": null
   }
  ],
  "orders": [],
  "history": [
+  {
+   "id": "30749183",
+   "positionId": "55343611",
+   "symbol": "XAUUSD",
+   "side": "buy",
+   "lots": 0.26,
+   "entry": 3678.14,
+   "exit": 3672.22,
+   "closedAt": "2026-12-18T04:05:51.074Z",
+   "gross": -153.92,
+   "swap": 0,
+   "commission": -2.3,
+   "net": -156.22
+  },
+  {
+   "id": "30749177",
+   "positionId": "55343611",
+   "symbol": "XAUUSD",
+   "side": "buy",
+   "lots": 0.03,
+   "entry": 3678.14,
+   "exit": 3672.5,
+   "closedAt": "2026-12-18T04:05:45.154Z",
+   "gross": -16.92,
+   "swap": 0,
+   "commission": -0.27,
+   "net": -17.19
+  },
+  {
+   "id": "30749175",
+   "positionId": "55343611",
+   "symbol": "XAUUSD",
+   "side": "buy",
+   "lots": 0.02,
+   "entry": 3678.14,
+   "exit": 3672.53,
+   "closedAt": "2026-12-18T04:05:45.032Z",
+   "gross": -11.22,
+   "swap": 0,
+   "commission": -0.18,
+   "net": -11.4
+  },
   {
    "id": "30748305",
    "positionId": "55333393",
@@ -1396,7 +1438,7 @@
   }
  ],
  "days": 30,
- "at": "2026-12-18T04:04:27.714Z",
+ "at": "2026-12-18T04:07:01.308Z",
  "books": [
   "council",
   "replica",
