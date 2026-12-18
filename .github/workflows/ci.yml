@@ -109,6 +109,8 @@ jobs:
           node scripts/audit/charts-pro-pine.cjs
           VIEWPORT_WIDTH=390 node scripts/audit/charts-pro-pine.cjs
           node scripts/audit/charts-pro-magnifier.cjs
+          node scripts/audit/shared-sections.cjs
+          node scripts/audit/chronos-entry.cjs
           node scripts/audit/companion-first-turn.cjs
           TEST_BUILT=1 node scripts/audit/companion-local-throughput.cjs
           TEST_BUILT=1 node scripts/audit/astraea-run-report.cjs
