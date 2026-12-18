@@ -7,7 +7,7 @@ if(/\/(?:tester(?:\.html)?|offline\.html|404\.html)$/.test(route)||!/^https?:$/.
 const pages={'/':'Equinox','/index.html':'Equinox','/equinox':'Equinox','/market-structure.html':'Equinox','/pro':'Charts Pro','/charts':'Charts Pro','/charts-pro.html':'Charts Pro','/macro':'Macro Desk','/macro-desk':'Macro Desk','/macro-desk.html':'Macro Desk','/markets':'Markets','/markets.html':'Markets','/live':'Live','/live.html':'Live','/edge-lab.html':'Edge Lab','/backtest':'Chronos','/backtest.html':'Chronos'};
 const destinations=new Set(['/','/tester','/pro','/equinox','/macro-desk','/markets','/live','/edge-lab.html','/backtest']);
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
-async function api(body){const r=await fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'Assistant unavailable.');return j;}
+async function api(body,signal){const r=await fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});const j=await r.json();if(!r.ok)throw Error(j.error||'Assistant unavailable.');return j;}
 async function start(){
  if(document.getElementById('aureumCompanion')||document.getElementById('hyperionPanel'))return;
  let who;try{if(window.MX_ME)who=await window.MX_ME;else{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}}catch{return;}
@@ -18,14 +18,29 @@ async function start(){
  const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name.toUpperCase()),element('small','','AUREUM / WORKSPACE INTELLIGENCE'));head.append(title,close);
  const ctx=element('div','ac-context'),log=element('div','ac-log');log.setAttribute('role','log');log.setAttribute('aria-label','Conversation');
  const status=element('div','ac-status','Ready');status.setAttribute('role','status');
- const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑');
- input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';form.append(input,submit);
- let busy=false,history=[],lastTask='',moods=null,vault=null;
+ const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','','Stop planning');
+ input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(input,submit,stop);
+ let busy=false,history=[],lastTask='',moods=null,vault=null,planning=null;
+ stop.onclick=()=>planning?.abort();
+ async function getPlan(payload){
+  const controller=new AbortController();planning=controller;stop.hidden=false;
+  let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
+  try{
+   const plan=await api(payload,controller.signal);
+   if(controller.signal.aborted)throw Error('Planning stopped');
+   return plan;
+  }catch(error){
+   if(!controller.signal.aborted)throw error;
+   if(timedOut)throw Error('Planning timed out. No workspace actions were applied.');
+   return null;
+  }finally{clearTimeout(timer);planning=null;stop.hidden=true;}
+ }
  // Per-tab, account-scoped continuity. No code or account records are stored here.
  const key='aureum-companion-dialog-v1:'+who.u;
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true){const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;
- if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault)vault.record(role,text).catch(()=>{});else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
+ function message(role,value,remember=true,persist=true){const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;
+ if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false));
  function visibleText(selector){
   const n=document.querySelector(selector);
@@ -46,21 +61,38 @@ async function start(){
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  for(const [label,cmd] of [['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  const clear=element('button','','New chat');clear.type='button';clear.onclick=()=>vault?vault.newChat():(history=[],log.replaceChildren(),lastTask='');shortcuts.append(clear);
+ function chartReport(q){
+  if(!['/pro','/charts','/charts-pro.html'].includes(route))return null;
+  const text=q.toLowerCase().replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
+  const topic=/^(?:please )?(?:show|summari[sz]e|review) (?:me )?(?:the )?(?:last|latest) chart backtest$/.test(text)?'backtest':
+   /^(?:please )?(?:show|summari[sz]e|inspect) (?:me )?(?:the )?chart (?:candles|data coverage)$/.test(text)?'candles':null;
+  if(!topic)return null;
+  return window.AureumPageCompanion?.readReport?.(topic)||'Charts Pro is still loading. No report was run.';
+ }
  async function ask(q){
-  if(busy||!q.trim())return;q=q.trim();working(true);try{await vault?.begin();}catch(e){status.textContent=e.message;working(false);return;}const recent=history.slice(-6);message('user',q);input.value='';
-  if(/^(?:done|status|finished)[?!. ]*$/i.test(q)){message('assistant',lastTask||'No verified task has completed on this page.');await vault?.flush();working(false);return;}
+  if(busy||!q.trim())return;q=q.trim();
   const current=context();
-  const reply=window.AureumCompanionLibrary?.quickAnswer?.(q,current);
-  if(reply){moods?.outcome('success');message('assistant',reply);status.textContent='Ready';working(false);return;}
+  const isStatus=/^(?:done|status|finished)[?!. ]*$/i.test(q);
+  const local=isStatus?(lastTask||'No verified task has completed on this page.'):
+   chartReport(q)||window.AureumCompanionLibrary?.quickAnswer?.(q,current);
+  if(local){
+   // A display-only answer must not wait for, create, or get appended to a saved chat.
+   message('user',q,false);message('assistant',local,false);input.value='';status.textContent='Ready';moods?.outcome('success');return;
+  }
+  working(true);let firstSaved=false;
+  try{firstSaved=await vault?.begin(q);}catch(e){status.textContent=e.message;working(false);return;}
+  const recent=history.slice(-6);message('user',q,true,!firstSaved);input.value='';
   const nav=/^(?:please +)?(?:open|go to|switch to|take me to) (?:the )?(astraea|charts pro|charts|macro desk|macro|markets|chronostrade|home)[.!]?$/i.exec(q);
   const target=nav&&({'astraea':'/tester','charts pro':'/pro','charts':'/pro','macro desk':'/macro-desk','macro':'/macro-desk','markets':'/markets','chronostrade':'/backtest','home':'/'})[nav[1].toLowerCase()];
   const permitted=target&&Array.from(document.querySelectorAll('header.top nav.hdr-sw a[href],.mx-context-nav a[href]')).some(a=>a.origin===location.origin&&a.pathname===target&&a.getClientRects().length&&!a.closest('[hidden]'));
   status.textContent='Planning…';
   try{
    const p=permitted?{actions:[{type:'page',route:target}]}:
-    await api({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
+    await getPlan({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
+   if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask);status.textContent='Ready';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
    // Actual action outcomes, not the model's claimed results, are authoritative.
+   // General plans do not retrieve private Library evidence. Ignore citation metadata from older responses.
    if(p.reply)message('assistant',p.reply);
    let unsupported=[];
    for(const a of p.actions){

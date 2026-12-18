@@ -114,7 +114,12 @@ async function service(account,b,env,d={}){
   }
   if(b.action==='companionChatNew'){
    if(data.chats.length>=MAX_CHATS)throw bad('Chat limit reached; delete an old chat',413);
-   const c={id:uid(),title:clean(b.title,80)||'New chat',updatedAt:new Date().toISOString(),messages:[],revision:0};data.chats.push(c);await store.put(path,data,prior);return {chat:c,...listing(data)};
+   const hasInitial=Object.hasOwn(b,'initialMessage'),text=hasInitial&&clean(b.initialMessage,2000);
+   if(hasInitial&&(typeof b.initialMessage!=='string'||b.initialMessage.length>2000||!text))throw bad('Invalid first message');
+   const now=new Date().toISOString();
+   const c={id:uid(),title:clean(b.title,80)||(text?text.replace(/\s+/g,' ').slice(0,80):'New chat'),updatedAt:now,messages:text?[{role:'user',text,at:now}]:[],revision:text?1:0};
+   if(text&&Buffer.byteLength(JSON.stringify([...data.chats,c]))>MAX_CHAT_BYTES)throw bad('Saved conversation storage full; delete older chats',413);
+   data.chats.push(c);await store.put(path,data,prior);return {chat:c,...listing(data)};
   }
   if(b.action==='companionChatDelete'){
    if(!data.chats.some(c=>c.id===b.id))throw bad('Chat not found',404);data.chats=data.chats.filter(c=>c.id!==b.id);await store.put(path,data,prior);return listing(data);

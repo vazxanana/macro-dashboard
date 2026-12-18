@@ -119,4 +119,4 @@ if(require.main===module){
   console.log(JSON.stringify(result,null,2));if(!result.passed)process.exitCode=1;
  }catch(e){console.error(e.message);process.exitCode=2;}
 }
-module.exports={chartFixture,checkChart};
+module.exports={chartFixture,checkChart,cells,number,timestamp};

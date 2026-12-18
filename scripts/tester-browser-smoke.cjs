@@ -120,7 +120,10 @@ assert.equal(await q('#aureumCompanion').count(),0);
  await q('#hyperionClose').click();
 
  await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
- assert.equal(await q('#hyperionConsole [data-prompt]').count(),3);
+ const starters=q('#hyperionConsole [data-prompt]');
+ assert.deepEqual((await starters.evaluateAll(nodes=>nodes.map(el=>el.dataset.prompt))).sort(),
+  ['Add a 200 EMA','Review Pine locally','analyse results','run backtest'].sort());
+ assert.equal(await q('#hyperionConsole [data-prompt="Review Pine locally"]').isVisible(),true);
  await q('#hyperionPrompt').fill('how are you?');
  await q('#hyperionForm button[type=submit]').click();
  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'ready to help'}).waitFor();
