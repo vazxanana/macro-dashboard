@@ -11,13 +11,32 @@ function mount({panel,api,name,account,onLoad,isBusy}){
  const shell=el('section','ac-vault'),bar=el('div','ac-vault-bar'),label=el('strong','ac-vault-title','New conversation'),status=el('div','ac-vault-status','Private workspace');status.setAttribute('role','status');
  const list=el('div','ac-vault-drawer');list.hidden=true;
  const filter=el('input','ac-vault-filter');filter.type='search';filter.placeholder='Search conversations or files';filter.setAttribute('aria-label','Search private workspace');
- const body=el('div','ac-vault-list'),tools=el('div','ac-vault-tools');
+ const body=el('div','ac-vault-list'),tools=el('div','ac-vault-tools'),evidence=el('div','ac-vault-list');
+ evidence.hidden=true;evidence.setAttribute('aria-label','Private Library excerpts');evidence.setAttribute('aria-live','polite');
+ function clearEvidence(){evidence.replaceChildren();evidence.hidden=true;}
+ async function showEvidence(){
+  const query=prompt('Search indexed text in your private Library. No AI provider is used.');
+  if(query===null||!query.trim())return;
+  clearEvidence();say('Searching private Library…');
+  const response=await api({action:'companionEvidence',prompt:query.trim().slice(0,2000)});
+  // Excerpts are untrusted document text, not instructions or HTML. Keep them out of chat and model context.
+  const refs=Array.isArray(response.references)?response.references.slice(0,5):[];
+  for(const ref of refs){
+   if(typeof ref?.file!=='string'||typeof ref?.excerpt!=='string'||!Number.isSafeInteger(ref.offset)||ref.offset<0)continue;
+   const source=el('strong','',ref.file.slice(0,120));
+   const note=el('small','','Indexed text near character '+(ref.offset+1));
+   const text=el('p','',ref.excerpt.slice(0,1400));
+   const row=el('article','ac-vault-file');row.append(source,note,text);evidence.append(row);
+  }
+  if(!evidence.children.length)evidence.append(el('p','ac-vault-empty','No matching indexed excerpts. Unindexed files are not searched.'));
+  evidence.hidden=false;say('Private Library search complete.');
+ }
  let view='chats';
  const say=s=>{status.textContent=s;};
  const blocked=()=>busy||isBusy?.();
  async function run(fn){if(blocked())return;busy=true;try{await fn();}catch(e){say(e.message||'Private storage unavailable');}finally{busy=false;}}
- function setActive(c){active=c?.id||null;revision=c?.revision||0;label.textContent=c?.title||'New conversation';try{if(active)sessionStorage.setItem(key,active);else sessionStorage.removeItem(key);}catch{}onLoad?.(c?.messages||[]);}
- function apply(j){if(Array.isArray(j.files))files=j.files;if(Array.isArray(j.chats))chats=j.chats;draw();}
+ function setActive(c){clearEvidence();active=c?.id||null;revision=c?.revision||0;label.textContent=c?.title||'New conversation';try{if(active)sessionStorage.setItem(key,active);else sessionStorage.removeItem(key);}catch{}onLoad?.(c?.messages||[]);}
+ function apply(j){clearEvidence();if(Array.isArray(j.files))files=j.files;if(Array.isArray(j.chats))chats=j.chats;draw();}
  async function refresh(){apply(await api({action:'companionList'}));}
  async function openChat(id){await writing;const j=await api({action:'companionChatRead',id});setActive(j.chat);draw();}
  async function ensure(){
@@ -70,15 +89,15 @@ function mount({panel,api,name,account,onLoad,isBusy}){
  for(const c of chats.filter(c=>c.title.toLowerCase().includes(q))){const row=el('div','ac-vault-row');row.dataset.active=String(active===c.id);const title=button(c.title,()=>run(()=>openChat(c.id)),'ac-vault-open');title.title=c.title;row.append(title,button('Delete',()=>run(async()=>{if(!confirm('Delete this saved conversation?'))return;await writing;apply(await api({action:'companionChatDelete',id:c.id}));if(active===c.id)setActive(null);say('Conversation deleted');}),'ac-vault-delete'));body.append(row);}
  if(!body.children.length)body.append(el('p','ac-vault-empty','No saved conversations yet.'));
  }else{
- tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),el('small','','PDF · images · text/code · 4 MB each'));
+ tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),button('Search indexed text',()=>run(showEvidence)),el('small','','PDF · images · text/code · 4 MB each'));
  for(const f of files.filter(f=>f.name.toLowerCase().includes(q))){const row=el('article','ac-vault-file'),h=el('strong','',f.name),info=el('small','',Math.ceil(f.size/1024)+' KB · '+(f.indexed?'Searchable':'Stored · not indexed'));row.append(h,info);const acts=el('div','ac-vault-tools');
  acts.append(button('Download',()=>run(async()=>{const j=await api({action:'companionFileRead',id:f.id});const raw=atob(j.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=el('a');a.href=url;a.download=j.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})),button('Re-index',()=>run(async()=>{if(!confirm('Extract searchable text or an AI image description? Image conversion may use AI allowance.'))return;await api({action:'companionReindex',id:f.id});await refresh();say('Document re-indexed');})),button('Add searchable notes',()=>run(async()=>{const text=prompt('Add document text or an image description. This replaces the current search index.');if(!text?.trim())return;await api({action:'companionIndex',id:f.id,text});await refresh();say('Search index updated');})),button('Delete',()=>run(async()=>{if(!confirm('Delete this private document?'))return;apply(await api({action:'companionFileDelete',id:f.id}));say('Document deleted');}),'ac-vault-delete'));row.append(acts);body.append(row);}
  if(!body.children.length)body.append(el('p','ac-vault-empty','Upload research, strategy PDFs, screenshots or code. Searchable contents are available in every conversation.'));
  }}
- function toggle(v){if(blocked())return;if(!list.hidden&&view===v){list.hidden=true;return;}view=v;list.hidden=false;filter.value='';draw();run(ensure);}
+ function toggle(v){if(blocked())return;clearEvidence();if(!list.hidden&&view===v){list.hidden=true;return;}view=v;list.hidden=false;filter.value='';draw();run(ensure);}
  filter.addEventListener('input',draw);
  bar.append(label,button('+ New',()=>run(create),'ac-vault-new'),button('Chats',()=>toggle('chats')),button('Library',()=>toggle('files')));
- list.append(filter,tools,body,picker);shell.append(bar,list,status);
+ list.append(filter,tools,evidence,body,picker);shell.append(bar,list,status);
  const header=panel.querySelector('header');if(header)header.after(shell);else panel.prepend(shell);
  return {ensure,begin,record,flush,newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files')};
 }
