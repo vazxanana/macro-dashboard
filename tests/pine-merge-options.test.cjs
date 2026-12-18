@@ -58,6 +58,6 @@ test('merge options never permit future HTF data or invalid signatures',()=>{
     ', gaps=barmerge.gaps_on, barmerge.lookahead_off',
     ', gap=barmerge.gaps_on',
     ', gaps=barmerge.gaps_on_extra',
-  ]) assert.throws(()=>run(indicator('plot('+request('close',tail)+')')), /supported market ID without lookahead/);
+  ]) assert.throws(()=>run(indicator('plot('+request('close',tail)+')')), /supported market ID without lookahead|Lookahead requires an explicit/);
   assert.throws(()=>run(indicator('plot(request.security_lower_tf(syminfo.tickerid,"1",close,gaps=barmerge.gaps_off))')), /not security_lower_tf/);
 });

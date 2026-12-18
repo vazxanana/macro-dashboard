@@ -24,38 +24,62 @@ function mergeOptions(tail){
   result.hasOptions=seen.size>0;
   return result;
 }
+const scalarRequest=/^request\.security\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,/;
+const fields='(?:open|high|low|close|hl2|hlc3|ohlc4|time)';
+const projection=new RegExp(fields+'|ta\\.(?:ema|sma|rsi)\\(\\s*'+fields+'\\s*,\\s*[1-9]\\d{0,2}\\s*\\)|ta\\.atr\\(\\s*[1-9]\\d{0,2}\\s*\\)','y');
+function parseProjection(text,start){
+  var at=start,parts=[];
+  function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
+  space();
+  var tuple=text[at]==='[';
+  if(tuple)at++;
+  for(;;){
+    space();projection.lastIndex=at;
+    var field=projection.exec(text);
+    if(!field)return null;
+    at=projection.lastIndex;space();
+    var offset=/^\[\s*1\s*\]/.exec(text.slice(at));
+    var previous=!!offset;
+    if(previous){at+=offset[0].length;space();}
+    parts.push({expr:field[0].replace(/\s+/g,''),previous:previous});
+    if(parts.length>MAX_SERIES)throw Error('At most 40 higher timeframe tuple fields per request.');
+    if(!tuple)break;
+    if(text[at]===']'){at++;break;}
+    if(text[at++]!==',')return null;
+  }
+  var opts=mergeOptions(text.slice(at));
+  return opts?{parts,tuple,opts,end:at+opts.length}:null;
+}
 function inspect(source){
       var mask=source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,function(x){return ' '.repeat(x.length);});
       if(/\b(?:obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
       if(/\bastraea_htf_(?:\d+|array)\b/.test(mask))throw Error('Reserved internal higher timeframe identifier.');
 
       var calls=[],cache=new Map();
-      function previousSeries(frame,part,gaps){
-        var formula=part.replace(/\s+/g,'').replace(/\[1\]$/,'');
-        var key='self:'+frame+':previous:'+formula+(gaps?':gaps':'');
-        if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:null,previous:true,gaps:gaps});}
+      function reserve(frame,symbol,expr,array,previous,gaps,closedTuple){
+        var key=(symbol||'self')+':'+frame+':'+expr+(array?':array':'')+(previous?':previous':'')+(gaps?':gaps':'')+(closedTuple?':closedTuple':'');
+        if(!cache.has(key)){
+          if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');
+          cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr,symbol,array,previous,gaps,closedTuple});
+        }
         return cache.get(key).name;
       }
       var names=/\b(?:request|security)\b/g,match;
-      var supported=/^request\.security\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))/;
       while((match=names.exec(mask))){
-        // TradingView's non-repainting tuple idiom: every expression is offset [1].
-        // Compute the previous complete higher-timeframe candle, never the in-progress candle.
-        var tuple=/^request\.security\s*\(\s*syminfo\.tickerid\s*,\s*["']([1-9]\d{0,3}|D|1D)["']\s*,\s*\[\s*((?:(?:open|high|low|close|hl2|hlc3|ohlc4)\s*\[1\]|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)\s*\[1\])(?:\s*,\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*\[1\]|\s*,\s*ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)\s*\[1\])*)\s*\]/.exec(source.slice(match.index));
-        var opt=tuple&&mergeOptions(source.slice(match.index+tuple[0].length));
-        if(opt&&opt.lookahead){
-          var parts=tuple[2].match(/(?:ta\.(?:ema|sma|rsi)\([^)]*\)|(?:open|high|low|close|hl2|hlc3|ohlc4))\s*\[1\]/g)||[];
-          var frame=/D$/.test(tuple[1])?86400:Number(tuple[1])*60;
-          var ids=parts.map(function(part){return previousSeries(frame,part,opt.gaps);});
-          names.lastIndex=match.index+tuple[0].length+opt.length;
-          calls.push([match.index,names.lastIndex,'['+ids.join(',')+']']);continue;
-        }
-        // A single offset expression has the same closed-bar semantics as the tuple form.
-        var scalar=/^request\.security\s*\(\s*syminfo\.tickerid\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\1\s*,\s*((?:(?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*\[1\])/.exec(source.slice(match.index));
-        opt=scalar&&mergeOptions(source.slice(match.index+scalar[0].length));
-        if(opt&&opt.lookahead){
-          names.lastIndex=match.index+scalar[0].length+opt.length;
-          calls.push([match.index,names.lastIndex,previousSeries(/D$/.test(scalar[2])?86400:Number(scalar[2])*60,scalar[3],opt.gaps)]);continue;
+        var text=source.slice(match.index),req=scalarRequest.exec(text);
+        if(req){
+          var input=parseProjection(text,req[0].length);
+          if(!input)throw Error('Use request.security(syminfo.tickerid, "60", close), a supported market ID without lookahead, or a supported candle tuple.');
+          var {parts,tuple,opts,end}=input;
+          // Ordinary expressions align at the chart close that confirms the source
+          // bar. Offset expressions align from the next chart open; both paths
+          // use closed source candles only, including across requested markets.
+          if(parts.some(p=>p.previous!==opts.lookahead))throw Error('Lookahead requires an explicit [1] on every requested expression; without lookahead use unshifted fields.');
+          var frame=/D$/.test(req[3])?86400:Number(req[3])*60;
+          var symbol=req[1]==='syminfo.tickerid'?null:resolveMarket(req[1].slice(1,-1));
+          var ids=parts.map(p=>reserve(frame,symbol,p.expr,false,p.previous,opts.gaps,false));
+          names.lastIndex=match.index+end;
+          calls.push([match.index,names.lastIndex,tuple?'['+ids.join(',')+']':ids[0]]);continue;
         }
         // A tuple returns parallel arrays from the same closed lower candles.
         var lowerTuple=/^request\.security_lower_tf\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3})\2\s*,\s*\[\s*((?:open|high|low|close|hl2|hlc3|ohlc4|time)(?:\s*,\s*(?:open|high|low|close|hl2|hlc3|ohlc4|time))+)\s*\]\s*\)/.exec(source.slice(match.index));
@@ -63,26 +87,21 @@ function inspect(source){
           var symbol=lowerTuple[1]==='syminfo.tickerid'?null:resolveMarket(lowerTuple[1].slice(1,-1).toLowerCase()),frame=Number(lowerTuple[3])*60;
           var fields=lowerTuple[4].split(',').map(p=>p.trim());
           if(fields.length>40)throw Error('At most 40 lower timeframe tuple fields per request.');
-          var ids=fields.map(function(formula){
-            var key=(symbol||'self')+':'+frame+':'+formula+':closedTupleArray';
-            if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:symbol,array:true,closedTuple:true});}
-            return 'astraea_htf_array('+cache.get(key).name+')';
-          });
+          var ids=fields.map(formula=>'astraea_htf_array('+reserve(frame,symbol,formula,true,false,false,true)+')');
           names.lastIndex=match.index+lowerTuple[0].length;
           calls.push([match.index,names.lastIndex,'['+ids.join(',')+']']);continue;
         }
-        var arrayCall=/^request\.security_lower_tf\s*\(/.test(source.slice(match.index));
-        var hit=arrayCall?supported.exec(source.slice(match.index).replace(/^request\.security_lower_tf/,'request.security')):supported.exec(source.slice(match.index));
-        var headLength=hit?hit[0].length+(arrayCall?9:0):0;
-        opt=hit&&mergeOptions(source.slice(match.index+headLength));
-        if(!opt||opt.lookahead)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
-        if(arrayCall&&opt.hasOptions)throw Error('gaps and lookahead are not security_lower_tf arguments.');
-        var symbol=hit[1]==='syminfo.tickerid'?null:hit[1].slice(1,-1).toLowerCase(),frame=/D$/.test(hit[3])?86400:Number(hit[3])*60,formula=hit[4].replace(/\s+/g,'');
-        if(symbol)symbol=resolveMarket(symbol);
-        var key=(symbol||'self')+':'+frame+':'+formula+(arrayCall?':array':'')+(opt.gaps?':gaps':'');
-        if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:symbol,array:arrayCall,gaps:opt.gaps});}
-        names.lastIndex=match.index+headLength+opt.length;
-        calls.push([match.index,names.lastIndex,arrayCall?'astraea_htf_array('+cache.get(key).name+')':cache.get(key).name]);
+        var lowerPrefix=/^request\.security_lower_tf(?=\s*\()/.exec(text);
+        req=lowerPrefix&&scalarRequest.exec(text.replace(/^request\.security_lower_tf/,'request.security'));
+        if(!req)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
+        input=parseProjection(text,req[0].length+9);
+        if(!input||input.tuple)throw Error('Use a single supported lower timeframe expression or a tuple of lower timeframe candle fields.');
+        if(input.opts.hasOptions||input.parts[0].previous)throw Error('gaps and lookahead are not security_lower_tf arguments.');
+        frame=/D$/.test(req[3])?86400:Number(req[3])*60;
+        symbol=req[1]==='syminfo.tickerid'?null:resolveMarket(req[1].slice(1,-1));
+        var id=reserve(frame,symbol,input.parts[0].expr,true,false,false,false);
+        names.lastIndex=match.index+input.end;
+        calls.push([match.index,names.lastIndex,'astraea_htf_array('+id+')']);
       }
 
 return {calls,cache,needsVolume:/\b(?:volume|vwma|vwap)\b/i.test(mask)};}
@@ -93,7 +112,9 @@ if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume
   throw Error('Volume data is unavailable or incomplete for this series. Select candles with reported volume.');
 }
 if(!calls.length)return {source,bars};
+if(!bars.length)throw Error('Load historical chart candles before requesting comparison data.');
       if(!baseSec)baseSec=bars.reduce(function(a,b,i){return i?Math.min(a,b.time-bars[i-1].time):a;},Infinity);
+      var contexts=new Map();
       for(var spec of cache.values()){
       var sec=spec.sec,expr=spec.expr;
       if(!(baseSec>0))throw Error('Invalid chart timeframe.');var lower=sec<baseSec;if(lower&&spec.previous)throw Error('Lower-timeframe lookahead tuples are not supported.');
@@ -103,6 +124,8 @@ if(!calls.length)return {source,bars};
         if(bars.some((b,i)=>!Number.isSafeInteger(b.time)||b.time%sec||(i&&b.time<bars[i-1].time+baseSec)))throw Error('Closed lower timeframe tuples require aligned, non-overlapping chart candles.');
       }
       var independent=spec.array||lower||!!spec.symbol||sec%baseSec!==0,market=spec.symbol||'self';
+      var contextKey=market+':'+sec+':'+independent,context=contexts.get(contextKey);
+      if(!context){
       var higher=[],ends=[],head=null,count=0;
       if(independent){
         var rows=external&&external[market+':'+sec];
@@ -120,9 +143,12 @@ if(!calls.length)return {source,bars};
         if(head&&count===sec/baseSec){higher.push(head);ends.push(i);head=null;}
       });
       }
-      if(spec.closedTuple||spec.array&&higher.length<5&&/^(open|high|low|close|hl2|hlc3|ohlc4)$/.test(expr)){var values=higher.map(b=>expr==='time'?b.time*1000:expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr]);}else{
+      context={higher,ends};contexts.set(contextKey,context);
+      }
+      var {higher,ends}=context;
+      if(spec.closedTuple||/^(open|high|low|close|hl2|hlc3|ohlc4|time)$/.test(expr)){var values=higher.map(b=>expr==='time'?b.time*1000:expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr]);}else{
       if(higher.length<5)throw Error('Need at least five complete higher timeframe candles.');
-      var values=parser.run('pine','indicator("Closed higher timeframe")\nplot('+expr+')',higher).plots[0].v;
+      var values=parser.run('pine','indicator("Closed higher timeframe")\nplot('+expr+')',higher,{baseSec:sec}).plots[0].v;
       if(!spec.array&&!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');}
       if(spec.array){var cursor=0;series[spec.name]=bars.map(b=>{var arr=[];while(cursor<higher.length&&higher[cursor].time<b.time)cursor++;while(cursor<higher.length&&higher[cursor].time+sec<=b.time+baseSec){var v=values[cursor++];arr.push(Number.isFinite(v)?v:null);if(arr.length>10000)throw Error('Intrabar array exceeds 10,000 values.');}return arr;});continue;}
       var index=-1;

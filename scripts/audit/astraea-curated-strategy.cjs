@@ -58,6 +58,17 @@ plot(inSession ? pivot : na, "Pivots")
     .replace('"0000-0430:2"','rules.SESSION').replace('ta.rci(close, 4)','ta.rci(close, rules.RANK_LENGTH)');
   await run(withLibrary,/[1-9]\d* closed execution/);
   console.log('Exported v6 constants reached real Pine editor inputs and produced simulated fills.');
+  const migrationCase='strategy("Version-sensitive trade")\nif bar_index % 2 == 0 and ta.cum(1) > 4 and strategy.position_size == 0\n    strategy.entry("E", strategy.long)\nif strategy.position_size > 0\n    strategy.close("E")';
+  for(const [version,first] of [[5,'01:15'],[6,'02:15']]){
+   await run('//@version='+version+'\n'+migrationCase,/[1-9]\d* closed execution/);
+   await result();
+   const e=page.waitForEvent('download');await q('#dlAllPineFills').click();
+   const rows=fs.readFileSync(await (await e).path(),'utf8').split('\n');
+   assert.ok(rows[1].startsWith('2024-01-01T'+first),rows[1]);
+   await editor();
+  }
+  await run('//@version=6\nstrategy("Removed argument")\nif false\n    strategy.entry("L", strategy.long, when=true)',/when argument is not available in Pine v6/);
+  console.log('Built Pine editor: version-specific rolling logic changed simulated entries as expected, and removed v6 parameters were diagnosed.');
   assert.deepEqual(errors,[]);assert.ok(!calls.some(a=>['aiCode','aiRunReview','hyperionPlan','draft','ticks'].includes(a)));
   console.log('Curated strategy in built Pine editor: '+report.trim());
  }finally{await b.close();}

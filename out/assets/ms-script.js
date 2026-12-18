@@ -175,7 +175,15 @@
         }
         if(s.k==='type'){
           if(ind!==0)throw fail('Type declarations must be top-level',s.ln);
-          while(pos<lines.length&&lines[pos].ind===ind+1){var line=lines[pos++],ft=line.toks,eq=topAssign(ft),lhs=eq<0?ft:ft.slice(0,eq);if(lhs.length!==2||lhs.some(t=>t.t!=='id')||s.fields.some(f=>f.name===lhs[1].v))throw fail('Expected unique typed field',line.ln);s.fields.push({type:lhs[0].v,name:lhs[1].v,e:eq<0?null:P(ft.slice(eq+1)).expr()});}
+          s.varipFields=Object.create(null);
+          while(pos<lines.length&&lines[pos].ind===ind+1){
+            var line=lines[pos++],ft=line.toks,eq=topAssign(ft),lhs=eq<0?ft:ft.slice(0,eq),varip=lhs[0]?.v==='varip';
+            if(varip)lhs=lhs.slice(1);
+            if(lhs.length!==2||lhs.some(t=>t.t!=='id')||s.fields.some(f=>f.name===lhs[1].v))throw fail('Expected unique typed field',line.ln);
+            if(varip&&!['int','float','bool','string','color'].includes(lhs[0].v))throw fail('varip object fields currently require a scalar type',line.ln);
+            if(varip)s.varipFields[lhs[1].v]=lhs[0].v;
+            s.fields.push({type:lhs[0].v,name:lhs[1].v,e:eq<0?null:P(ft.slice(eq+1)).expr()});
+          }
           if(!s.fields.length||s.fields.length>128)throw fail('Type requires 1–128 fields',s.ln);
         }
         if(s.k==='switch'){
@@ -557,6 +565,7 @@
         source=source.replace(/^export\s+method\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exportMethods.add(name);return 'method '+name;});
         source=source.replace(/^export\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exports.add(name);return name;});
       }
+      const declared=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(source),version=declared?Number(declared[1]):null;
       const ast=pineParse(source),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),constants=new Map(),namedMethods=new Map(),typeNames=new Set(),publicTypes=new Set();
       if(id){
         const topCall=(stmt)=>stmt.k==='expr'&&stmt.e.k==='call'?stmt.e.f.v:null;
@@ -607,6 +616,15 @@
       }
       function resolve(node){
         if(!node||typeof node!=='object')return;
+        if(version!==null){
+          if((node.k==='and'||node.k==='or')&&version<=5)node.eagerBoolean=true;
+          if(node.k==='name'&&node.v==='timeframe.period')node.pineVersion=version;
+          if(version>=6&&node.k==='idx'&&node.a.k==='lit')throw fail('Pine v6 cannot use a history index on a literal. Assign it to a variable first.',node.ln);
+          if(version>=6&&node.k==='call'&&node.named.when!==undefined&&
+             /^strategy\.(?:entry|order|exit|close|close_all|cancel|cancel_all)$/.test(node.f.v)){
+            throw fail('The when argument is not available in Pine v6. Wrap the strategy call in an if block.',node.ln);
+          }
+        }
         if(node.k==='name'&&typeof node.v==='string'){
           if(constants.has(node.v))node.libraryConstant={value:constants.get(node.v)};
           else {
@@ -674,8 +692,8 @@
       // These effects and reference types need separate rollback and delivery semantics.
       function validateRealtime(node){
         if(!node||typeof node!=='object')return;
-        if(node.k==='type'||(node.k==='name'&&/^(strategy(?:\.|$)|line\.|label\.|box\.|table\.|request\.|alertcondition$|log\.)/.test(node.v)))
-          throw fail('Realtime indicator replay does not yet support strategies, alertcondition, drawings, or user-defined objects',node.ln);
+        if(node.k==='name'&&/^(strategy(?:\.|$)|line\.|label\.|box\.|table\.|request\.|alertcondition$|log\.)/.test(node.v))
+          throw fail('Realtime indicator replay does not yet support strategies, alertcondition, drawings, requests, or logging',node.ln);
         for(var key of Object.keys(node))validateRealtime(node[key]);
       }
       validateRealtime(prog);
@@ -721,12 +739,12 @@
     var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     // On a fill, fork only the call sites actually used. Do not copy entire
     // series histories. The close is the single committed sample per bar.
-    var transient=null,realtimeCollectionUndo=null;
+    var transient=null,realtimeCollectionUndo=null,realtimeObjectUndo=null;
     function forkState(value){
       if(!value||typeof value!=='object')return value;
-      // Preserve object identity across global and local aliases; rollback the
-      // underlying scalar collection once instead of cloning each reference.
-      if(realtimeCollectionUndo&&value.collection)return value;
+      // Keep aliases to the same object/collection across call sites. Mutation
+      // is journaled on the reference, not by cloning each local value.
+      if(realtimeCollectionUndo&&(value.collection||value.udt))return value;
       if(Array.isArray(value)){
         steps+=value.length;
         if(steps>BUDGET)throw fail('The script takes too long to run');
@@ -1164,7 +1182,7 @@
       if (name === 'ta.tr') return trueRange(false); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
       if (name === 'math.pi') return Math.PI; if (name === 'math.e') return Math.E;
       if(name==='order.ascending'||name==='order.descending')return name;
-      if(['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(name))return name;if(name==='timeframe.period')return baseSec===86400?'D':baseSec%60===0?String(baseSec/60):String(baseSec)+'S'; if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
+      if(['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(name))return name;if(name==='timeframe.period')return baseSec===86400?((node.pineVersion??(BR.v6?6:5))>=6?'1D':'D'):baseSec%60===0?String(baseSec/60):String(baseSec)+'S'; if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
       if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)) return name;
       if(name.startsWith('barstate.')){var bs=barState(name,bar);if(bs!==undefined)return bs;}
       throw fail('Unknown name "' + name + '"', node.ln);
@@ -1594,8 +1612,12 @@
         case 'name': return lookup(x.v, env, x);
         case 'neg': { var a = ev(x.a, env); return isNum(a) ? -a : null; }
         case 'not': return !ev(x.a, env);
-        case 'and': return !!ev(x.a, env) && !!ev(x.b, env);
-        case 'or': return !!ev(x.a, env) || !!ev(x.b, env);
+        case 'and': case 'or': {
+          var left=!!ev(x.a,env);
+          if(!x.eagerBoolean&&((x.k==='and'&&!left)||(x.k==='or'&&left)))return left;
+          var right=!!ev(x.b,env);
+          return x.k==='and'?left&&right:left||right;
+        }
         case 'tern': return ev(x.c, env) ? ev(x.a, env) : ev(x.b, env);
         case 'tuple': return x.items.map(function (q) { return ev(q, env); });
         case 'bin': return pineBinary(x.o,ev(x.a,env),ev(x.b,env));
@@ -1615,7 +1637,17 @@
         throw fail('Realtime indicator replay does not yet support varip '+v.collection+' references',ln);
       return v;
     }
-    function setVar(name, v, env, ln, libraryConstWrite) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop();if(libraryConstWrite){var localRoot=false;for(var scope=env;scope;scope=scope.up)if(Object.prototype.hasOwnProperty.call(scope.v,parts[0])){localRoot=true;break;}if(!localRoot)throw fail('Cannot reassign immutable library constant '+parts[0],ln);}var obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);obj.fields[field]=v;return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; if(e.persistent&&Object.prototype.hasOwnProperty.call(e.persistent,name))e.persistent[name].value=checkVaripReplay(e.persistent[name].replayVarip,v,ln); return; } if(libraryConstWrite)throw fail('Cannot reassign immutable library constant '+name,ln); if (G[name]) { G[name].v = checkVaripReplay(G[name].isVarip,v,ln); return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
+    function writeObjectField(obj,field,value,ln){
+      var persistentType=types[obj.udt]?.varipFields[field];
+      if(persistentType&&!typeMatches(value,persistentType))throw fail('varip field '+field+' requires '+persistentType,ln);
+      if(realtimeObjectUndo&&!persistentType){
+        var originals=realtimeObjectUndo.get(obj);
+        if(!originals){originals=new Map();realtimeObjectUndo.set(obj,originals);}
+        if(!originals.has(field))originals.set(field,obj.fields[field]);
+      }
+      obj.fields[field]=value;
+    }
+    function setVar(name, v, env, ln, libraryConstWrite) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop();if(libraryConstWrite){var localRoot=false;for(var scope=env;scope;scope=scope.up)if(Object.prototype.hasOwnProperty.call(scope.v,parts[0])){localRoot=true;break;}if(!localRoot)throw fail('Cannot reassign immutable library constant '+parts[0],ln);}var obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);writeObjectField(obj,field,v,ln);return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; if(e.persistent&&Object.prototype.hasOwnProperty.call(e.persistent,name))e.persistent[name].value=checkVaripReplay(e.persistent[name].replayVarip,v,ln); return; } if(libraryConstWrite)throw fail('Cannot reassign immutable library constant '+name,ln); if (G[name]) { G[name].v = checkVaripReplay(G[name].isVarip,v,ln); return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
     function conditionalAssign(target,value,env,ln,stmt){
       if(!target)return value;
       if(target.names){
@@ -1638,7 +1670,7 @@
         var s = body[i]; if (++steps > BUDGET) throw fail('The script takes too long to run');
         switch (s.k) {
           case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}last=conditionalAssign(s.target,result,env,s.ln,s);break;}
-          case 'type': if(transient)throw fail('Historical fill recalculation cannot roll back user-defined objects',s.ln);types[s.name]=s;break;
+          case 'type': if(transient&&!tick)throw fail('Historical fill recalculation cannot roll back user-defined objects',s.ln);types[s.name]=s;break;
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
           case 'fn': if(s.methodType){var key=s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
           case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,ev(s.e,env),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,ev(s.e,env),s.ln); g.init = true; } last = g.v; } break;
@@ -1685,12 +1717,16 @@
       G=Object.create(null);
       for(var name in committed)G[name]=committed[name].isVarip?committed[name]:{...committed[name]};
       transient=Object.create(null);
-      if(tick)realtimeCollectionUndo=new Map();
+      if(tick){realtimeCollectionUndo=new Map();realtimeObjectUndo=new Map();}
       try{
         run(prog,null);
         for(var name in G)if(G[name].isVarip)committed[name]=G[name];
       }finally{
         if(realtimeCollectionUndo){for(var [ref,original] of realtimeCollectionUndo)ref.v=original;realtimeCollectionUndo=null;}
+        if(realtimeObjectUndo){
+          for(var [object,fields] of realtimeObjectUndo)for(var [field,original] of fields)object.fields[field]=original;
+          realtimeObjectUndo=null;
+        }
         G=committed;transient=null;
       }
     }
