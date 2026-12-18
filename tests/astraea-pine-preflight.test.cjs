@@ -31,3 +31,14 @@ test('wrong kind, syntax and missing dependency do not pass; finite evidence is 
  assert.throws(()=>preflight('//@version=6\nimport other/code/1 as lib\nindicator("Library")\nplot(close)','indicator'),/needs library/);
  assert.equal(preflight('//@version=6\nindicator("Volume")\nplot(volume)','indicator').finitePlots,2);
 });
+
+test('built worker packages the exact interpreter and adapter and uses one stamped URL',()=>{
+ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+ const root=path.resolve(__dirname,'..'), read=p=>fs.readFileSync(path.join(root,p),'utf8');
+ const worker=read('out/assets/astraea-pine-preflight-worker.js');
+ assert.ok(worker.includes(read('assets/ms-script.js')));
+ assert.ok(worker.includes(read('assets/astraea-htf.js')));
+ assert.doesNotMatch(worker,/\bimportScripts\s*\(/);
+ const hash=crypto.createHash('sha256').update(worker).digest('hex').slice(0,10);
+ assert.ok(read('out/tester.html').includes('data-worker-src="/assets/astraea-pine-preflight-worker.js?v='+hash+'"'));
+});

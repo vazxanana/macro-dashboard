@@ -50,10 +50,7 @@
  const api={normalize,check};
  if(typeof module==='object'&&module.exports)module.exports=api;
  else{
-  // ms-script exposes its API on window; this is a dedicated Worker, not a page.
-  root.window=root;
-  importScripts('./ms-script.js','./astraea-htf.js');
-  delete root.window;
+  // The build includes the engine and adapter in this same worker file.
   root.onmessage=event=>{
    try{root.postMessage({ok:true,result:check(event.data,root.MS_SCRIPT,root.AstraeaHTF)});}
    catch(error){root.postMessage({ok:false,error:String(error.message||error).slice(0,400),missingData:error.missingData===true});}
