@@ -494,7 +494,7 @@ test('round 18 (6 Dec 2026): the range in use, the script editor on a phone, arr
   assert.ok(css.includes('.cp-pop .row button { white-space: nowrap; }') && css.includes('.cp-pop.more .row[aria-label="Charts"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }'), 'two a line, unwrapped');
   // 3. the script editor on a phone: above the keyboard, the code takes the rest, Check and Save at its foot
   assert.ok(sc.includes("dlg.style.setProperty('--cp-vvh', Math.round(vv.height) + 'px')") && sc.includes("dlg.classList.toggle('kb', vv.height < innerHeight * 0.8 && document.activeElement === dlg.querySelector('#cp-sc-code'));"), 'sized by the visual viewport');
-  assert.ok(sc.includes("if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);"), 'no keyboard raised on open by touch');
+  assert.ok(sc.includes("if (!matchMedia('(pointer: coarse)').matches) textarea.focus();"), 'no keyboard raised on open by touch');
   assert.ok(sc.includes('spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code"'), 'a phone does not correct the code');
   const ph = css.slice(css.indexOf('@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {\n  dialog.cp-sc {'));
   assert.ok(ph.includes('height: var(--cp-vvh, 100dvh);') && ph.includes('dialog.cp-sc textarea { flex: 1 1 auto;') && ph.includes('dialog.cp-sc .acts { flex: none; position: sticky; bottom: 0;') && ph.includes('dialog.cp-sc.kb :is(.nm, .lrow) { display: none; }'), 'the code fills, the buttons stay');

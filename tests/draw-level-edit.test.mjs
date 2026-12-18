@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+const BT = createRequire(import.meta.url)('../assets/backtest-engine.js');
 const src = fs.readFileSync('assets/ms-draw.js', 'utf8'), eng = fs.readFileSync('assets/backtest-engine.js', 'utf8');
 
 test('the style bar has a free colour picker and a price box for one-price drawings', () => {
@@ -23,11 +24,11 @@ test('typed prices parse with commas and refuse nonsense', () => {
   assert.equal(g('2,345.60'), 2345.6); assert.equal(g(' 1.0842 '), 1.0842); assert.equal(g('abc'), null); assert.equal(g('0'), null); assert.equal(g('-3'), null);
 });
 test('the long / short position tool: engine and page', async () => {
-  assert.match(eng, /DRAW_TYPES = \['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri'\]/);
+  assert.ok(BT.DRAW_TYPES.includes('lp') && BT.DRAW_TYPES.includes('sp'));
   assert.match(eng, /: d\.type === 'lp' \|\| d\.type === 'sp' \? \['t1', 'p1', 't2', 'p2', 'sl'\]/);
   assert.match(src, /KeyU: 'lp', KeyS: 'sp'/); assert.match(src, /\['p1', 'Entry'\], \['sl', 'Stop'\], \['p2', 'Target'\]/);
   assert.match(src, /bad = rk \* tp <= 0;/); assert.match(src, /KeyC' && SEL/); assert.match(src, /KeyV' && CLIP/);
-  assert.ok(!/placeOrder|sendOrder|\/api\//.test(src.slice(src.indexOf("g.type === 'lp'"), src.indexOf("g.type === 'm'"))), 'a plan places no order');
+  assert.ok(!/placeOrder|sendOrder|\/api\//.test(src.slice(src.indexOf("g.type === 'lp'"), src.indexOf("else if (['pr','dr','m']"))), 'a plan places no order');
 });
 test('position shapes: kept whole, resized by their handles, moved with their stop', () => {
   const m = /function drawNorm\(list\)[\s\S]*?return out; \}/.exec(eng)[0], r = /function drawResize\(d, part, t, p\)[\s\S]*?\n  \/\/ move the whole shape/.exec(eng)[0].replace(/\n  \/\/ move the whole shape/, '');
@@ -43,7 +44,9 @@ test('a double-click on a level opens its price box, arrow keys nudge it', () =>
   assert.match(src, /\(e\.shiftKey \? 10 : 1\)/);
 });
 test('the ellipse tool (Alt+O): in the engine, the rail and the painter', () => {
-  assert.match(eng, /'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri'\]/); assert.match(eng, /g\.type === 'm' \|\| g\.type === 'o'\) return/);
+  assert.ok(BT.DRAW_TYPES.includes('o'));
+  const oval=BT.drawGeom({type:'o',t1:0,p1:0,t2:100,p2:100},t=>t,p=>p,300,300);
+  assert.equal(BT.drawHit(oval,50,50),'body');
   assert.match(src, /KeyO: 'o'/); assert.match(src, /x\.ellipse\(/); assert.match(src, /Ellipse \(Alt\+O\)/);
 });
 test('the style bar stands away from the drawing, and can be dragged (15 Dec 2026)', () => {

@@ -257,7 +257,8 @@
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=30a1f13b74">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=5726375fc2">
+<link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=3baafdaadf">
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
@@ -341,6 +342,7 @@
     <span class="grow"></span>
     <span class="cp-st-feed" id="cp-st-feed" role="status"></span>
     <span class="cp-st-clock" id="cp-st-clock"></span>
+    <button type="button" id="cp-b-pine" aria-expanded="false" title="Open the Pine Script editor">Pine Editor</button>
     <button type="button" id="cp-b-pct" aria-pressed="false" title="Percent price scale: each candle against the first one in view">%</button>
     <button type="button" id="cp-b-log" aria-pressed="false" title="Logarithmic price scale">Log</button>
     <button type="button" id="cp-b-auto" title="Fit the price scale and go to the latest candle">Auto</button>
@@ -364,8 +366,8 @@
 <div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
 <script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece"></script>
 <script src="/assets/ms-dialog.js?v=a6bbabd421" defer></script>
-<script src="/assets/backtest-engine.js?v=32615aadc1" defer></script>
-<script src="/assets/ms-draw.js?v=0d2ac63ff6" defer></script>
+<script src="/assets/backtest-engine.js?v=a53aef463b" defer></script>
+<script src="/assets/ms-draw.js?v=cd5ca3000d" defer></script>
 <script id="ms-engine">
 // @ms-engine:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
 // ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══
@@ -954,7 +956,8 @@ window.MS_INST = (function () { 'use strict';
 </script>
 <script src="/assets/ms-script.js?v=c08a52650c" defer></script>
 <script src="/assets/astraea-htf.js?v=2ff7c3af2f" defer></script>
-<script src="/assets/cp-scripts.js?v=4ecbdaee3e" defer></script>
+<script src="/assets/cp-pine-syntax.js?v=a84fb8c378" defer></script>
+<script src="/assets/cp-scripts.js?v=e16fbc0565" defer></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime defer></script>
 <script src="/assets/cp-core.js?v=d02ca685d4" defer></script>
 <script src="/assets/charts-pro-research.js?v=fc2edea4ed" defer></script>
@@ -963,7 +966,7 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
 <script src="/assets/cp-markup.js?v=537b63b199" defer></script>
 <script src="/assets/cp-strategy.js?v=1dd7c1fa53" defer></script>
-<script src="/assets/charts-pro.js?v=25d680fe79" defer></script>
+<script src="/assets/charts-pro.js?v=f868dc8bdc" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=47ff45c30f" defer></script>

@@ -1,0 +1,16 @@
+/* Do not change the editable source, scrolling, selection or keyboard handling. */
+.pine-syntax-mirror { display:none; }
+@media (forced-colors:none) {
+  .sc-docked .pine-syntax .pine-syntax-mirror { display:block;position:absolute;inset:0;overflow:hidden;margin:0;border:0;background:none;white-space:pre;pointer-events:none;color:#dde5fa; }
+  .pine-syntax-mirror code { display:block;width:max-content;font:inherit;letter-spacing:inherit;background:none;color:inherit; }
+  .sc-docked .pine-syntax textarea { position:relative;color:transparent;caret-color:#f1f5ff; }
+  .sc-docked .pine-syntax textarea::selection {color:transparent;background:rgba(114,150,246,.38);}
+  .pine-syntax .tok-directive { color:#b8a8fa; }
+  .pine-syntax .tok-comment { color:#929caf; }
+  .pine-syntax .tok-string { color:#a7d8a7; }
+  .pine-syntax .tok-number { color:#f2b791; }
+  .pine-syntax .tok-keyword { color:#e8a5d8; }
+  .pine-syntax .tok-variable { color:#f4c271; }
+  .pine-syntax .tok-call { color:#8dcfff; }
+  .pine-syntax .tok-constant { color:#91debd; }
+}

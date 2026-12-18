@@ -1,0 +1,105 @@
+'use strict';
+// Built /pro with a signed-in fixture. Every write remains in this Chromium
+// context; all candles are deterministic, and requests off the fixture are blocked.
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const html=fs.readFileSync('out/charts-pro.html','utf8'), origin='https://drawing-families.fixture.invalid';
+const start=Date.UTC(2026,2,1)/1000;
+const rows=Array.from({length:360},(_,i)=>{
+  const close=100+Math.sin(i/8)*4+i/30;
+  return {time:start+i*3600,open:close-.1,high:close+.5,low:close-.5,close,volume:20};
+});
+(async()=>{
+ const {scriptPolicy}=await import('../../cloudflare/build-page-scripts.mjs');
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});
+ async function setup(width,hasTouch=false){
+   const p=await browser.newPage({viewport:{width,height:900},hasTouch,serviceWorkers:'block',reducedMotion:'reduce'});
+   const errors=[],writes=[];p.setDefaultTimeout(9000);p.on('pageerror',e=>errors.push(e.message));
+   await p.addInitScript(()=>{
+     if (!localStorage.getItem('cp-state')) localStorage.setItem('cp-state',JSON.stringify({n:1,sync:false,theme:'dark',cells:[{k:'xau',tf:'1h'}]}));
+     if (!localStorage.getItem('ms-dr-fav')) localStorage.setItem('ms-dr-fav','["h","f"]');
+   });
+   await p.route('**/*',r=>{
+     const {origin:o,pathname:n}=new URL(r.request().url());
+     if(o!==origin)return r.abort();
+     if(r.request().method()!=='GET')writes.push(n);
+     if(n==='/pro')return r.fulfill({body:html,contentType:'text/html',headers:{'Content-Security-Policy':scriptPolicy('charts-pro.html',html)}});
+     if(n==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
+     if(n==='/api/tester')return r.fulfill({json:{strategies:[],pine:[]}});
+     if(n==='/md/bars')return r.fulfill({json:{bars:rows}});
+     if(n.startsWith('/md/')||n.startsWith('/api/'))return r.fulfill({json:{}});
+     if(/^\/(assets|fonts)\/[\w./-]+$/.test(n)&&fs.existsSync('out'+n))return r.fulfill({path:'out'+n});
+     return r.fulfill({status:204});
+   });
+   await p.goto(origin+'/pro');
+   await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
+   return {p,errors,writes};
+ }
+ try{
+   const {p,errors,writes}=await setup(1440);
+   const q=s=>p.locator(s),group=k=>q('#cp-rail [data-draw-family="'+k+'"]'),pop=q('#cp-pop'),fav=q('#ms-favbar'),cursor=q('#ms-favbar [data-fav-cursor]');
+   assert.equal(await q('#cp-rail [data-draw-family]:visible').count(),6);
+   assert.equal(await q('#ms-dr-bar > button[data-dt]:visible').count(),1,'only the cursor remains from individual desktop tools');
+   assert.ok((await q('#cp-rail').boundingBox()).width<=52);
+   assert.equal(await cursor.getAttribute('aria-expanded'),'false');
+   // Enter and Esc restore focus; the panel sits right beside the horizontal position of the rail.
+   await group('lines').focus();await p.keyboard.press('Enter');await pop.waitFor();
+   assert.equal(await group('lines').getAttribute('aria-expanded'),'true');
+   assert.equal(await pop.getAttribute('aria-label'),'Lines & channels');
+   assert.ok((await pop.boundingBox()).x>(await q('#cp-rail').boundingBox()).x+(await q('#cp-rail').boundingBox()).width);
+   await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
+   assert.ok(await group('lines').evaluate(el=>el===document.activeElement));
+   const all=[];
+   for(const k of ['lines','fib','forecast','ranges','shapes','notes']){
+     await group(k).click();await pop.waitFor();
+     all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
+     await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
+   }
+   assert.equal(all.length,24);assert.equal(new Set(all).size,24);
+   await group('lines').click();
+   const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
+   assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');
+   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-fav'))),['h','f','ray']);
+   await p.keyboard.press('Escape');
+   await cursor.hover();assert.equal(await cursor.getAttribute('aria-expanded'),'true');
+   assert.deepEqual(await fav.locator('[data-dt]').evaluateAll(els=>els.map(e=>e.dataset.dt)),['h','f','ray']);
+   const grip=await fav.locator('[data-fgrip]').boundingBox(),f0=await fav.boundingBox();
+   await p.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await p.mouse.down();
+   await p.mouse.move(grip.x+grip.width/2-85,grip.y+grip.height/2-45,{steps:5});
+   assert.equal(await cursor.getAttribute('aria-expanded'),'true','drag keeps the favourites expanded');
+   await p.mouse.up();
+   const f1=await fav.boundingBox();assert.ok(Math.abs(f1.x-f0.x)>50&&Math.abs(f1.y-f0.y)>20);
+   assert.deepEqual(await fav.locator('[data-dt]').evaluateAll(els=>els.map(e=>e.dataset.dt)),['h','f','ray']);
+   await p.mouse.move(20,25);assert.equal(await cursor.getAttribute('aria-expanded'),'false');
+   const plot=await q('.cp-host').first().boundingBox();
+   for(const [family,type,layer] of [['lines','ray',0],['lines','extended',1],['ranges','pr',2],['ranges','dr',3]]){
+     await group(family).click();await pop.locator('[data-draw-pick="'+type+'"]').click();await pop.waitFor({state:'hidden'});
+     assert.equal(await p.evaluate(()=>window.MSDraw.state().tool),type);
+     assert.equal(await group(family).getAttribute('data-group-active'),'');
+     await p.mouse.click(plot.x+Math.round(plot.width*.38),plot.y+Math.round(plot.height*(.21+layer*.09)));
+     assert.equal(await p.evaluate(()=>window.MSDraw.state().draft),true);
+     await p.mouse.click(plot.x+Math.round(plot.width*.58),plot.y+Math.round(plot.height*(.29+layer*.09)));
+     await p.waitForFunction((k)=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(x=>x.type===k),type);
+   }
+   const actual=await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')));
+   assert.deepEqual(actual.map(d=>d.type),['ray','extended','pr','dr']);
+   for(const d of actual){assert.ok(d.t2>d.t1);assert.ok(d.p1>d.p2);}
+   await p.reload();await group('lines').waitFor();
+   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-fav'))),['h','f','ray']);
+   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).map(d=>d.type)),['ray','extended','pr','dr']);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
+   console.log('Charts Pro desktop: all 24 drawings grouped exactly once; four new drawings stored with two anchors; keyboard, stars, favourites order and drag/collapse, reload, zero app writes/errors.');
+   await p.close();
+   const mobile=await setup(390,true),m=mobile.p;
+   await m.locator('[data-tab="draw"]').tap();
+   const section=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Ranges & positions'});
+   await section.locator('summary').tap();
+   await section.locator('[data-draw-pick="dr"]').tap();
+   assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'dr');
+   assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   assert.deepEqual(mobile.errors,[]);assert.deepEqual(mobile.writes,[]);
+   console.log('Charts Pro mobile: named family and Date Range available through Draw sheet, no overflow or app writes/errors.');
+   await m.close();
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});
