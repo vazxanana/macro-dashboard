@@ -1,0 +1,94 @@
+{
+  "id": "synthetic-market-close-timing-costs",
+  "source": "//@version=6\nstrategy(\"Synthetic broker timing controls\", slippage=2, commission_type=strategy.commission.cash_per_order, commission_value=2)\nif bar_index == 0\n    strategy.entry(\"First\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"First\", immediately=true)\nif bar_index == 3\n    strategy.entry(\"Second\", strategy.long, qty=1)\nif bar_index == 5\n    strategy.close_all()\n",
+  "baseSec": 60,
+  "bars": [
+    {
+      "time": 1700006400,
+      "open": 100,
+      "high": 106,
+      "low": 99,
+      "close": 105
+    },
+    {
+      "time": 1700006460,
+      "open": 110,
+      "high": 116,
+      "low": 109,
+      "close": 115
+    },
+    {
+      "time": 1700006520,
+      "open": 120,
+      "high": 126,
+      "low": 119,
+      "close": 125
+    },
+    {
+      "time": 1700006580,
+      "open": 130,
+      "high": 136,
+      "low": 129,
+      "close": 135
+    },
+    {
+      "time": 1700006640,
+      "open": 140,
+      "high": 146,
+      "low": 139,
+      "close": 145
+    },
+    {
+      "time": 1700006700,
+      "open": 150,
+      "high": 156,
+      "low": 149,
+      "close": 155
+    },
+    {
+      "time": 1700006760,
+      "open": 160,
+      "high": 166,
+      "low": 159,
+      "close": 165
+    }
+  ],
+  "options": {
+    "scriptFirst": true,
+    "executionModel": "tradingview-ohlc",
+    "pointValue": 1,
+    "mintick": 0.25
+  },
+  "provenance": {
+    "kind": "analytic",
+    "origin": "Synthetic OHLC; hand-calculated from TradingView strategy documentation (processing on close, slippage and commission): https://www.tradingview.com/pine-script-docs/concepts/strategies/#process_orders_on_close"
+  },
+  "reference": {
+    "trades": [
+      {
+        "i": 1,
+        "j": 2,
+        "t0": 1700006460,
+        "t1": 1700006520,
+        "dir": 1,
+        "entry": 110.5,
+        "exit": 124.5,
+        "qty": 1,
+        "fees": 4,
+        "pnl": 10
+      },
+      {
+        "i": 4,
+        "j": 6,
+        "t0": 1700006640,
+        "t1": 1700006760,
+        "dir": 1,
+        "entry": 140.5,
+        "exit": 159.5,
+        "qty": 1,
+        "fees": 4,
+        "pnl": 15
+      }
+    ]
+  }
+}
