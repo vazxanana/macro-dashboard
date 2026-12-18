@@ -3412,20 +3412,23 @@ async function auditSignals(run,bars,options={}){
         }
         moods?.outcome('success');message('assistant',scan,false);status.textContent='Ready';return;
       }
+      const report=window.AstraeaRunReport?.command(request);
+      const isStatus=/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request);
+      const local=report?readRunReport(report):isStatus?
+        (prefixTask||job||['run','optRun','pineRun','pfRun','runQuotes','pyIndRun'].some(id=>$('#'+id).disabled)?'A workspace task is currently running.':lastTask?.message||(chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.')):
+        window.AureumCompanionLibrary?.quickAnswer?.(request,{
+          page:'Astraea',tester:true,market:$('#mkt').selectedOptions[0]?.textContent,frame:$('#tf').value,
+          setup:['Setup panel', $('#rule').selectedOptions[0]?.textContent, $('#riskPct').value && 'Risk '+$('#riskPct').value+'%'].filter(Boolean).join(' · '),
+          result:last?((last.key!==fingerprint()?'Settings changed since this run. ':'')+resultText(last)):null
+        });
+      if(local){
+        // Read-only workspace replies are transient and independent of private chat storage.
+        message('user',request,false);$('#hyperionPrompt').value='';
+        moods?.outcome('success');message('assistant',local,false);status.textContent='Ready';return;
+      }
       busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
       var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
       message('user',request);$('#hyperionPrompt').value='';
-      const report=window.AstraeaRunReport?.command(request);
-      if(report){moods?.outcome('success');message('assistant',readRunReport(report));status.textContent='Ready';return;}
-      const local=window.AureumCompanionLibrary?.quickAnswer?.(request,{
-        page:'Astraea',tester:true,market:$('#mkt').selectedOptions[0]?.textContent,frame:$('#tf').value,
-        setup:['Setup panel', $('#rule').selectedOptions[0]?.textContent, $('#riskPct').value && 'Risk '+$('#riskPct').value+'%'].filter(Boolean).join(' · '),
-        result:last?((last.key!==fingerprint()?'Settings changed since this run. ':'')+resultText(last)):null
-      });
-      if(local){moods?.outcome('success');message('assistant',local);status.textContent='Ready';return;}
-      if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
-        message('assistant',lastTask?lastTask.message:$('#run').disabled||$('#optRun').disabled?'A workspace task is currently running.':chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.');return;
-      }
       if(/^(?:check|inspect|debug|repair|fix|find errors in) (?:the |my )?(?:pine|python|indicator|strategy|code|script)(?: (?:code|script|strategy|indicator|errors?))?[?!. ]*$/i.test(request)&&!(/^(?:check|inspect|debug|repair|fix)\b/i.test(request)&&(/pine/i.test(request)||selectedTool==='pineLab'||selectedTool==='pineHistory'))){var lower=request.toLowerCase();openRepair(lower.includes('pine')?'pineSource':lower.includes('python')&&lower.includes('indicator')?'pyIndSource':lower.includes('python')?'pycode':editorId());message('assistant','I can inspect the selected source and propose a repair. Click Check code or Suggest a fix in Code diagnostics.');return;}
       if(/\b(?:fix|repair|debug|correct)\b/i.test(request)&&(/\bpine\b/i.test(request)||selectedTool==='pineLab'||selectedTool==='pineHistory')){
         openRepair('pineSource');await suggestRepair();return;
