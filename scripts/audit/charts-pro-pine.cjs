@@ -78,7 +78,7 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   await p.getByRole('spinbutton',{name:/Instrument value/}).press('Tab');
   await p.getByRole('button',{name:'Run the test'}).click();
   await p.locator('#cp-pop .vd').waitFor();
-  assert.match(await p.locator('#cp-pop .meta').first().textContent(),/Fixture account strategy/);
+  assert.match(await p.locator('#cp-pop .st-card.flat > .meta').textContent(),/Fixture account strategy/);
   await p.keyboard.press('Escape');
   await pet.click();
   await ask('Summarize the last chart backtest',/Last completed historical simulation.*240 candles.*1 simulated trades?.*not a new test or a forecast/);
