@@ -55,3 +55,44 @@ test('fresh generation can advance past explicit route configuration or credit r
  }
  for(const a of [{status:403,error:'denied'},{status:400,error:'bad input'},{status:404,error:'ambiguous',costEstimated:true},{status:401,error:'billed',usage:{tokensIn:1}},{status:503,error:'guard',guardUnavailable:true},{status:402,error:'refusal',stop:'refusal'}])assert.equal(mayFallback(a,true),false);
 });
+
+test('an ambiguous timeout stops the request; only a new generation can prefer a healthy no-dearer route',async()=>{
+ const {timeoutHealth}=createRequire(import.meta.url)('../api/_tester-routing.js');
+ let now=1000;const health=timeoutHealth(()=>now),seen=[];
+ const first={...priced,ACADEMY_LLM_PROVIDER:'first'};
+ const expensive={...first,ACADEMY_LLM_PROVIDER:'expensive',ACADEMY_LLM_USD_PER_MTOK_OUT:'51'};
+ const cheap={...first,ACADEMY_LLM_PROVIDER:'cheap',ACADEMY_LLM_USD_PER_MTOK_OUT:'49'};
+ let timeout=true;
+ const deps={store:{},routeHealth:health,complete:async(q,d)=>{
+   seen.push(d.env.ACADEMY_LLM_PROVIDER);
+   return timeout?{error:'timeout',status:0,errorType:'timeout',costEstimated:true}:{text:'done',stop:'end'};
+ }};
+ const q={prompt:'new Pine generation',maxTokens:300};
+ await completeRouted([first,expensive,cheap],q,deps,{});
+ assert.deepEqual(seen,['first']);
+ timeout=false;
+ const next=await completeRouted([first,expensive,cheap],q,deps,{});
+ assert.equal(next.routedProvider,'cheap');
+ assert.deepEqual(seen,['first','cheap']);
+ assert.equal((await completeRouted([first,expensive],q,deps,{})).routedProvider,'first');
+ timeout=true;
+ await completeRouted([first],q,deps,{});
+ timeout=false;now+=60_001;
+ assert.equal((await completeRouted([first,cheap],q,deps,{})).routedProvider,'first');
+});
+
+test('known timeout cannot promote an unaffordable or disabled route or bypass the shared fence',async()=>{
+ const {timeoutHealth}=createRequire(import.meta.url)('../api/_tester-routing.js'),store={},seen=[];
+ const fenced={...priced,TESTER_AI_CREDIT_FENCE:'on',ACADEMY_LLM_PROVIDER:'fenced'};
+ const alternate={...fenced,ACADEMY_LLM_PROVIDER:'equal'};
+ const health=timeoutHealth(()=>100);
+ health.observe(fenced,{errorType:'timeout',costEstimated:true});
+ const out=await completeRouted([fenced,alternate],{maxTokens:256,prompt:'bounded'},{store,routeHealth:health,
+  creditFence:{reserve:async()=>({state:'unavailable'})},
+  complete:async(req,d)=>{seen.push(d.env.ACADEMY_LLM_PROVIDER);const r=await d.reserve({usd:.01});
+    return {error:'guard',guardUnavailable:r.state!=='reserved',status:503};
+  }},{});
+ assert.deepEqual(seen,['equal']);
+ assert.equal(out.guardUnavailable,true);
+ assert.deepEqual(health.order([fenced]),[fenced]);
+});
