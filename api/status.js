@@ -5,11 +5,11 @@
 //                                   or the ICT desk is stale, start .github/workflows/watchdog.yml so the "council stopped" alert is
 //                                   not left to GitHub's own timer (api/_watchdog-kick.js). Token: GH_DISPATCH_TOKEN (Actions write), else GH_TOKEN (20 Nov 2026: the deploy copies both; without Actions write the start is refused and nothing happens).
 const closed = (d) => { const w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 5 && h >= 21) || (w === 0 && h < 22); };   // gold/NQ weekend break (UTC)
-module.exports = async (req, res) => {
+module.exports = async (req, res, deps = {}) => {
   const now = new Date(), { readFile } = require('./data.js');   // straight from council-data (/cdata needs a session since 9 Nov)
   const atOf = async (p) => { try { const r = await readFile(p); if (!r.ok) return null; const at = JSON.parse(r.buf.toString('utf8')).at; return typeof at === 'string' ? at : null; } catch { return null; } };
   const q = (req && req.query) || {};
-  if (q.job === 'athos-provider-probe') return require('./_tester-live-probe.js').handle(req,res,process.env);
+  if (q.job === 'athos-provider-probe') return require('./_tester-live-probe.js').handle(req,res,process.env,deps);
   if (q.job === 'watchdog') {
     const G = require('./_guard.js'), K = require('./_watchdog-kick.js'), env = process.env;
     res.setHeader('Cache-Control', 'private, no-store');

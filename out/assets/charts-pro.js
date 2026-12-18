@@ -822,7 +822,7 @@
   // ---- strategy tester (15 Dec 2026, the owner's notes: "a strategy tester based on indicators"): pick an entry rule built on an indicator, a
   // stop, a target and costs; it runs over the candles of the chart in use (assets/cp-strategy.js) and says in words how far to trust the result.
   // Display only: no order is placed; the settings last for this visit.
-  const TRIES = new Set(), COMPANION_CHART_RESULTS = new Map(); let STRAT = null, STRATUI = null, SAVED = null, STRAT_BUSY = false;
+  const TRIES = new Set(), COMPANION_CHART_RESULTS = new Map(); let STRAT = null, STRATUI = null, SAVED = null, STRAT_BUSY = false, STRAT_BASELINE = null;
   // the strategies saved on the tester page (21 Dec 2026, owner and macro only): read once a visit from the account's store
   const savedOk = () => ACCT_U === 'owner' || ACCT_U === 'macro' || ACCT_U === 'fred';
   let SAVED_PINE=[];
@@ -895,6 +895,34 @@
       const X = (x) => ((x / n) * W).toFixed(1), Y = (v) => (PD + (H - 2 * PD) - ((v - lo) / rg) * (H - 2 * PD)).toFixed(1);
       return `<div class="eqw"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="eq" role="img" aria-label="Your account ${(A.ret * 100).toFixed(1)}% against buying and holding ${(A.bh * 100).toFixed(1)}%"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}"/><polyline points="${q.map((p) => `${X(p.x)},${Y(p.bh)}`).join(' ')}" style="stroke-dasharray:4 3;opacity:.7"/><polyline points="${q.map((p) => `${X(p.x)},${Y(p.acc)}`).join(' ')}"/></svg></div>
         <div class="eqk"><span>Your account (solid) against buying and holding (dashed), in %</span><b class="${A.ret >= A.bh ? 'up' : 'dn'}">${(A.ret * 100 >= 0 ? '+' : '−') + Math.abs(A.ret * 100).toFixed(1)}% · ${(A.bh * 100 >= 0 ? '+' : '−') + Math.abs(A.bh * 100).toFixed(1)}%</b></div>`; };
+    const comparison = () => {
+      const prior=STRAT_BASELINE, latest=last?.receiptValue, pending=last?.receiptPending;
+      if(!prior&&!latest&&!pending)return '';
+      const state=latest&&prior&&prior!==latest?C.compareRunReceipts(prior,latest):null;
+      const title=receipt=>receipt?esc(receipt.chart.market.toUpperCase()+' · '+receipt.chart.interval+' · '+receipt.chartCandles.count+' candles · '+(receipt.chartCandles.sha256?.slice(0,12)||'no fingerprint')):'—';
+      const val=(v,unit,delta=false)=>{
+        if(!Number.isFinite(v))return '—';
+        const number=unit==='pct'?v*100:v, suffix=unit==='pct'?(delta?' pp':'%'):unit==='R'?' R':'';
+        return (delta&&number>0?'+':'')+(unit==='count'?number.toFixed(0):number.toFixed(2))+suffix;
+      };
+      return `<section class="st-card rc-compare" aria-label="Run comparison">
+        <h4 class="gh first">Compare runs</h4>
+        ${prior?`<p class="meta"><b>Pinned:</b> ${title(prior)}</p>`:''}
+        ${latest?`<p class="meta"><b>Latest:</b> ${title(latest)}</p>`:''}
+        <div class="rc-actions">
+          ${C.runCanPin(latest)?`<button type="button" class="go2" data-baseline-pin>${prior?'Replace baseline with latest':'Pin latest as baseline'}</button>`:''}
+          ${prior?'<button type="button" class="go2" data-baseline-clear>Clear baseline</button>':''}
+        </div>
+        ${pending?'<p class="meta">Checking the candle fingerprint…</p>':latest&&!C.runCanPin(latest)?'<p class="meta">Pinning needs fingerprinted, closed chart candles and any lower candles used by the magnifier.</p>':''}
+        ${state?`<p class="${state.matched?'meta':'warn'}" data-comparison-state>${state.matched?'Same candle inputs and tester execution mode.':'Deltas unavailable. '+esc(state.reasons.join(' '))}</p>
+          ${state.settingsChanged?'<p class="meta">Tester settings differ. Strategy source and script inputs are not compared.</p>':''}
+          <table class="rc-table"><thead><tr><th scope="col">Metric</th><th scope="col">Baseline</th><th scope="col">Latest</th><th scope="col">Δ</th></tr></thead><tbody>${state.rows.map(row=>`<tr><th scope="row">${row.label}</th><td>${val(row.baseline,row.unit)}</td><td>${val(row.latest,row.unit)}</td><td>${val(row.delta,row.unit,true)}</td></tr>`).join('')}</tbody></table>
+          <p class="meta">${!state.sameHoldout?'Holdout split changed or is unavailable. ':''}${!state.allRated?'Some or all executions lack comparable rated R. ':''}${!state.sameAccount?'Account deltas need matching balance and risk assumptions. ':''}These are historical differences, not evidence that a variant will perform better.</p>`
+          :prior&&!pending?'<p class="meta">Run a new test to compare with this baseline.</p>':'<p class="meta">Pin this run, change a setting or strategy, then test again.</p>'}
+        <p class="meta">One baseline per visit. Source and candle prices are not kept.</p>
+      </section>`;
+    };
+    const refreshComparison=()=>{const el=pop.querySelector('[data-run-compare]');if(el)el.innerHTML=comparison();};
     const result = () => { if (!last) return '<div class="st-empty"><i class="ei" aria-hidden="true"></i><b>Set it up, then press Run.</b><span>Every trade enters at the next candle\'s open and carries a stop. The result says how far to trust it.</span></div>'; if (last.error) return `<p class="none">${esc(last.error)}</p>`;
       const a = last.stats, i = last.inSample, o = last.outSample, pc = (v) => (v == null ? '–' : Math.round(v * 100) + '%'), sgn = (v, d = 2) => (v == null || !Number.isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d)), dir = (v) => (v == null ? '' : v > 0 ? 'up' : v < 0 ? 'dn' : '');
       const tone = a.n < 30 ? ['warn', '!', 'Too few trades to say anything'] : a.t == null || Math.abs(a.t) < 2 ? ['neutral', '≈', 'Cannot be told from luck'] : a.t >= 2 ? ['good', '✓', 'Promising, on candles already seen'] : ['bad', '✕', 'Loses after costs'];
@@ -912,7 +940,7 @@
         <section class="st-card flat">${chart}<p class="meta">${last.name ? esc(last.name) + ' · ' : ''}${last.n} candles, ${day(last.t0)} to ${day(last.t1)} UTC · a commission of ${last.spec.costPct}% and slippage of ${last.spec.slipPct}% of the stop on each fill${last.skipped ? ` · ${last.skipped} entr${last.skipped === 1 ? 'y' : 'ies'} skipped: no stop could be set` : ''}</p></section>
         <section class="st-card"><h4 class="gh first">Does it hold on candles it never saw?</h4><div class="cmpb">${bar('Earlier part', i)}${bar('Last ' + last.spec.oos + '% (unseen)', o)}</div><p class="meta">The average a trade on the earlier candles against the newest ones, which nothing was fitted to. A rule that is only good on the first is fitted to the past.</p></section>
         ${tries > 1 ? `<p class="warn">You have tried ${tries} rule settings on this chart. Try enough and one will look good by luck: a t of 2 turns up by chance about one time in twenty.</p>` : ''}
-        <div class="acts3"><label class="ck"><input type="checkbox" data-show${show ? ' checked' : ''}> Trades on the chart</label>${UI.mode === 'script' || nb ? '' : '<button type="button" class="go2" data-nb>Check nearby settings</button>'}<button type="button" class="go2" data-csv>Download the trades (CSV)</button></div>
+        <div class="acts3"><label class="ck"><input type="checkbox" data-show${show ? ' checked' : ''}> Trades on the chart</label>${UI.mode === 'script' || nb ? '' : '<button type="button" class="go2" data-nb>Check nearby settings</button>'}<button type="button" class="go2" data-csv>Download the trades (CSV)</button>${last.receipt ? '<button type="button" class="go2" data-receipt>Download run receipt (JSON)</button>' : ''}</div>
         <details class="sec"><summary>More numbers</summary><table class="st cmp"><thead><tr><th>Part of the candles</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>t</th></tr></thead><tbody>${row('All', a)}${row('Earlier part', i)}${row('Last ' + last.spec.oos + '% (unseen)', o)}</tbody></table>
           <table class="st cmp side"><thead><tr><th>Side</th><th>Trades</th><th>Won</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>t</th></tr></thead><tbody>${srow('Buys', d.sides.long)}${srow('Sells', d.sides.short)}${srow('All', d.sides.all)}</tbody></table>
           <table class="st det"><tbody><tr><th scope="row">A win / a loss</th><td>${sgn(d.avgWin)} R</td><td>${sgn(d.avgLoss)} R</td></tr>
@@ -948,34 +976,58 @@
     const paint = () => { const c = act();
       pop.innerHTML = `<div class="st-top"><i class="ti" aria-hidden="true"></i><div><h3>Strategy tester</h3><small>Test a rule on the candles of this chart</small></div><span class="chip">${esc(mk(c).label)} · ${esc(tfOf(c).l)}</span></div>
         <details class="st-setup"${UI.setupOpen !== false ? ' open' : ''}><summary><b>Setup</b><em>${esc(setupLine())}</em></summary>${fields()}</details>
-        <div class="out" aria-live="polite">${result()}</div>
+        <div class="out" aria-live="polite"><div data-run-compare>${comparison()}</div><div data-run-result>${result()}</div></div>
         <p class="fine">A test on candles already seen is not an edge. It shows what a rule would have done here, after costs, with a stop on every trade.</p>
         <div class="st-foot"><button type="button" class="go" data-run>Run the test</button></div>`; };
     if (pop.stT) pop.removeEventListener('toggle', pop.stT, true); pop.stT = (e) => { if (e.target.classList && e.target.classList.contains('st-setup')) UI.setupOpen = e.target.open; }; pop.addEventListener('toggle', pop.stT, true);
     openPop('', anchor, 'menu strat'); paint(); if (readLibrary) refreshAccountPine();
 
     const read = () => { const rf = pop.querySelector('[data-f="rule"]'), o = { rule: rf ? rf.value : sp.rule, p: rf ? {} : Object.assign({}, sp.p) }; pop.querySelectorAll('[data-p]').forEach((i) => { o.p[i.dataset.p] = i.value; }); pop.querySelectorAll('[data-f]').forEach((i) => { if (i.dataset.f !== 'rule') o[i.dataset.f] = i.value; }); return o; };
+    pop.chartSettingsSnapshot=()=>ST.cleanSpec(read());
     pop.onchange = (e) => { const t = e.target; if (t.matches('[data-pine-point]')) {
       const value = Number(t.value), key = pineContractKey(act());
       if (Number.isFinite(value) && value > 0) pinePointValues[key] = value;
       else { delete pinePointValues[key]; t.value = ''; }
-      last = null; pop.querySelector('.out').innerHTML = result(); return;
+      last = null; pop.querySelector('[data-run-result]').innerHTML = result(); refreshComparison(); return;
     } if (t.matches('[data-u]')) { UI[t.dataset.u] = t.value; if (t.dataset.u === 'mode') { if (t.value === 'sig') sp.rule = 'signals'; else if (sp.rule === 'signals') { sp.rule = 'cross'; sp.p = ST.defaults('cross'); } } last = null; const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; } if (t.matches('[data-show]')) { show = t.checked; marks(); return; } if (!t.matches('[data-f],[data-p]')) return; const was = sp.rule, n = read(); if (n.rule !== was) n.p = {}; STRAT = Object.assign(sp, ST.cleanSpec(n)); if (n.rule !== was) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } };
     pop.onclick = async (e) => { if(e.target.closest('[data-pine-refresh]')){await refreshAccountPine();return;} const sgb = e.target.closest('[data-seg]'), stb = e.target.closest('[data-step]');
       if (stb) { const inp = stb.parentNode.querySelector('input'); if (inp) { const stp = parseFloat(inp.step) || 1, mn = inp.min === '' ? -Infinity : +inp.min, mxv = inp.max === '' ? Infinity : +inp.max, dc = (String(inp.step).split('.')[1] || '').length; let v = (parseFloat(inp.value) || 0) + (+stb.dataset.step) * stp; v = Math.min(mxv, Math.max(mn, v)); inp.value = v.toFixed(Math.max(dc, 0)).replace(/\.0+$/, ''); inp.dispatchEvent(new Event('change', { bubbles: true })); } return; }
       if (sgb) { const nm = sgb.dataset.seg, v = sgb.dataset.v;
         if (nm === 'side') { sp.side = v; const h = pop.querySelector('input[data-f="side"]'); if (h) h.value = v; pop.querySelectorAll('[data-seg="side"]').forEach((b) => b.setAttribute('aria-checked', String(b === sgb))); return; }
         UI[nm] = nm === 'hist' ? +v : v; if (nm === 'mode') { if (v === 'sig') sp.rule = 'signals'; else if (sp.rule === 'signals') { sp.rule = 'cross'; sp.p = ST.defaults('cross'); } last = null; } const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; }
+      if(e.target.closest('[data-baseline-pin]')&&C.runCanPin(last?.receiptValue)){
+        STRAT_BASELINE=last.receiptValue;refreshComparison();
+        pop.querySelector('[data-baseline-clear]')?.focus();return;
+      }
+      if(e.target.closest('[data-baseline-clear]')){
+        STRAT_BASELINE=null;refreshComparison();
+        (pop.querySelector('[data-baseline-pin]')||pop.querySelector('[data-run]'))?.focus();return;
+      }
+      const receiptButton = e.target.closest('[data-receipt]'), receipt = last?.receipt;
+      if (receiptButton && receipt) {
+        receiptButton.disabled = true;
+        try {
+          const value = await receipt;
+          if (!value) { note('Run receipt unavailable. Run the test again.'); return; }
+          if (last?.receipt !== receipt || pop.hidden || !receiptButton.isConnected) return;
+          saveFile(JSON.stringify(value, null, 2) + '\n', 'charts-pro-run-receipt.json', 'application/json');
+        } finally { receiptButton.disabled = false; }
+        return;
+      }
       const nbb = e.target.closest('[data-nb]'), csv = e.target.closest('[data-csv]'); if (csv && last && last.trades) { const q = (v) => String(v), rows = ['side,entry time (UTC),entry,stop,target,exit time (UTC),exit,how it ended,gross R,R after costs and slippage,how the rule read the chart'].concat(last.trades.map((t) => [t.dir > 0 ? 'buy' : 'sell', day(t.t0), t.entry, t.stop == null ? '' : t.stop, t.target == null ? '' : t.target, day(t.t1), t.exit, t.why, (t.gross || 0).toFixed(3), t.R.toFixed(3), '"' + String(t.read || '').replace(/"/g, '""') + '"'].map(q).join(','))); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' })); a.download = 'strategy-test-trades.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return; }
       if (nbb && last && !last.error) { const c = act(), B = shown(c), keep = pop.scrollTop; try { last.nb = ST.neighbours(B, Object.assign({}, STRAT, UI.mode === 'sig' ? { rule: 'signals' } : {}), last.sigs); last.nb.rows.forEach((r) => TRIES.add(last.key + 'nb|' + r.label)); } catch (er) { last.nb = { rows: [], good: 0, of: 0 }; } paint(); pop.scrollTop = keep; return; }
       const tr = e.target.closest('[data-tr]'); if (tr) { focusTrade(+tr.dataset.tr); pop.querySelectorAll('[data-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b === tr))); return; } if (e.target.closest('[data-sw]') || e.target.closest('[data-se]')) { if (!window.CPS) return; const ed = e.target.closest('[data-se]'), sg = (ed || e.target.closest('[data-sw]')).dataset[ed ? 'se' : 'sw'] === 'sig'; closePop(); window.CPS.edit(ed ? (sg ? UI.sig : UI.script) : null, shown(act()), (rec) => { if (sg) { UI.mode = 'sig'; UI.sig = rec.id; sp.rule = 'signals'; } else if (isStrat(rec)) { UI.mode = 'script'; UI.script = rec.id; } openStrat(anchor); }, tfOf(act()).sec); return; } if (!e.target.closest('[data-run]')) return; await runHistorical(); };
-    async function runHistorical() {
+    async function runHistorical(reviewStillCurrent) {
       if (STRAT_BUSY || pop.hidden || !pop.classList.contains('strat') || pop.chartBacktest !== runHistorical) return null;
       STRAT_BUSY = true;
       try {
         const modeAtStart = UI.mode, c = act(), runMarket = S.cells[c.i].k, runFrame = S.cells[c.i].tf; STRAT = Object.assign(sp, ST.cleanSpec(read())); let r, sid = ''; const go = pop.querySelector('[data-run]'); if (+UI.hist > shown(c).length) { if (go) { go.disabled = true; go.textContent = 'Loading more history…'; } await loadHistory(c, +UI.hist); if (go) { go.disabled = false; } } if (S.act !== c.i || S.cells[c.i].k !== runMarket || S.cells[c.i].tf !== runFrame || UI.mode !== modeAtStart ||
           pop.hidden || !pop.classList.contains('strat') || pop.chartBacktest !== runHistorical) return null;
-      let B = shown(c); const wasReplay = !!c.replay;
+      if(reviewStillCurrent&&!reviewStillCurrent())throw Error('Chart, replay position or setup changed while loading history. Prepare the backtest again.');
+      let B = shown(c), lowerForReceipt = null; const wasReplay = !!c.replay, runTime = new Date();
+      const evidence = { runAtUtc: runTime.toISOString(), market: runMarket, interval: runFrame,
+        frameSeconds: tfOf(c).sec, feed: C.CRYPTO.has(runMarket) ? 'Kraken via AureumDesk' : 'AureumDesk chart candle service',
+        replay: wasReplay, mode: modeAtStart };
       if (UI.mode === 'script') { let sc = window.CPS && window.CPS.get(UI.script); const shared=sharedSelection(); if(shared)sc=shared; if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
         try {
           const base=tfOf(c).sec, selected=pop.querySelector('[data-u="magnifier"]')?.value||'', scriptId=UI.script;
@@ -985,22 +1037,31 @@
             UI.mode===modeAtStart&&UI.script===scriptId&&effectiveSource()===sc.code&&pinePointValues[key]===point&&JSON.stringify(STRAT)===setup&&
             !pop.hidden&&pop.classList.contains('strat')&&pop.chartBacktest===runHistorical&&(pop.querySelector('[data-u="magnifier"]')?.value||'')===selected;
           const options={atrN:14,stopK:STRAT.stopK,maxBars:STRAT.maxBars,mintick:Math.pow(10,-mk(c).dec),pointValue:point};
+          Object.assign(evidence, {language: sc.lang, minTick: options.mintick, pointValue: point});
           if(selected){
             if(!frame||sc.lang!=='pine')throw Error('Choose a supported lower timeframe for this Pine strategy.');
             B=B.filter(row=>row.time+base<=Math.floor(Date.now()/1000));
             if(go){go.disabled=true;go.textContent='Loading Bar Magnifier candles…';}
             const magnifierBars=await chartMagnifier(runMarket,frame,base,B,current).catch(e=>{if(current())throw e;return null;});if(!current()||!magnifierBars)return null;
             Object.assign(options,{magnifierSec:frame.sec,magnifierBars,executionModel:'tradingview-ohlc'});
+            evidence.lowerInterval = selected; lowerForReceipt = magnifierBars;
           }
           const data=C.runChartStrategy(window.MS_SCRIPT,window.AstraeaHTF,sc,B,base,options);
           if(selected&&!data.notes?.some(note=>note.startsWith('Historical lower-candle broker replay')))throw Error('This Pine strategy disables Bar Magnifier. Set use_bar_magnifier=true or remove the false declaration.');
           r=ST.fromScript(B,STRAT,data);r.name=sc.name; if(selected){r.name+=' · Bar Magnifier '+selected;sid+='magnifier:'+selected+'|';}
         } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
-        const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
+        evidence.language = sc.lang; const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
         try { if (sc.lang === 'python') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const go2 = pop.querySelector('[data-run]'); if (go2) go2.textContent = 'Running your Python…'; const sg2 = await window.CPPY.run(sc.code, B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg2); r.sigs = sg2; r.name = sc.name; } else {
           const res = C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, tfOf(c).sec, over ? { inputs: over } : undefined), sg = ST.signalsOf(B, res.plots); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); if (!q) { last = { error: 'Pick a saved strategy, or save one on the tester page first.' }; paint(); return; } sid = 'saved:' + q.id + ':' + q.at + '|';
-        try { const sp0 = q.spec || {}; if (sp0.rule === 'py') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const sg3 = await window.CPPY.run(sp0.py || '', B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, sp0, { rule: 'signals' }), sg3); r.sigs = sg3; } else r = ST.run(B, sp0); r.name = q.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
+        try { const sp0 = q.spec || {}; if (sp0.rule === 'py') { evidence.language = 'python'; if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const sg3 = await window.CPPY.run(sp0.py || '', B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, sp0, { rule: 'signals' }), sg3); r.sigs = sg3; } else r = ST.run(B, sp0); r.name = q.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
       if (!r.error) { r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.key = runMarket + '|' + runFrame + '|'; TRIES.add(r.key + sid + JSON.stringify(STRAT));
+        evidence.openCandleMayBeIncluded = (r.t1 + evidence.frameSeconds) * 1000 > runTime.getTime();
+        r.receipt = C.runReceipt(r, B, evidence, lowerForReceipt).catch(() => null);
+        r.receiptPending=true;
+        r.receipt.then(value=>{
+          r.receiptPending=false;r.receiptValue=value;
+          if(last===r&&!pop.hidden&&pop.chartBacktest===runHistorical)refreshComparison();
+        });
         if (S.cells[c.i].k === runMarket && S.cells[c.i].tf === runFrame && wasReplay === !!c.replay) {
           COMPANION_CHART_RESULTS.set(c.i, {market:runMarket,frame:runFrame,replay:wasReplay,n:r.n,t0:r.t0,t1:r.t1,
             trades:r.trades.length,winRate:r.stats?.winRate,total:r.stats?.total,outTrades:r.outSample?.n,outMean:r.outSample?.mean});
@@ -1363,24 +1424,46 @@
     if (r.trades < 30) report += ' Small sample; treat it cautiously.';
     return report + ' This is the last run, not a new test or a forecast.';
   }
-  // Explicit display-only bridge for the global companion. No arbitrary selectors or trading actions.
+  function companionBuiltInPlan(allowRunning=false){
+    if(!CELLS[S.act]||!window.CPSTRAT)throw Error('Charts Pro is still loading.');
+    if(STRAT_BUSY&&!allowRunning)throw Error('A chart backtest is already running.');
+    if(STRATUI?.mode&&STRATUI.mode!=='rule')throw Error('Select “An indicator rule” in the Strategy tester first. No script or saved strategy was run.');
+    const c=CELLS[S.act],market=S.cells[c.i].k,frame=S.cells[c.i].tf,B=shown(c),ST=window.CPSTRAT;
+    const sp=!pop.hidden&&pop.classList.contains('strat')&&pop.chartSettingsSnapshot?pop.chartSettingsSnapshot():ST.cleanSpec(STRAT||{});
+    const label=ST.RULES[sp.rule]?.name,hist=+STRATUI?.hist||0;
+    if(!label||!B.length)throw Error('Load chart candles and select a built-in rule before preparing a run.');
+    const scopeKey=JSON.stringify([c.i,market,frame,c.replay?.at??null,hist,sp]);
+    const key=JSON.stringify([scopeKey,B.length,B[0].time,B[B.length-1].time]);
+    const data=hist>B.length?'load more history (target '+hist+' candles)':B.length+' currently loaded candles';
+    const summary=C.labelOf(market)+' · '+frame+' · '+label+' · '+data+' · '+sp.riskPct+'% risk · '+sp.costPct+'% commission · '+sp.slipPct+'% slippage (per fill). Historical simulation only.';
+    return {c,key,scopeKey,summary};
+  }
+  async function runApprovedChartBacktest(plan){
+    const active=plan.c,before=COMPANION_CHART_RESULTS.get(active.i);
+    if(pop.hidden||!pop.classList.contains('strat'))openStrat($('#cp-b-shot'),false);
+    if(pop.hidden||!pop.classList.contains('strat')||!pop.chartBacktest)throw Error('The chart Strategy tester is unavailable.');
+    const r=await pop.chartBacktest(()=>{try{const current=companionBuiltInPlan(true);return current.c===active&&current.scopeKey===plan.scopeKey;}catch{return false;}});
+    if(!r||r.error)throw Error(r?.error||'No new backtest result. The chart or panel may have changed.');
+    if(CELLS[S.act]!==active||COMPANION_CHART_RESULTS.get(active.i)===before)throw Error('The active chart changed; no matching new result to report.');
+    return 'Historical chart backtest completed. '+companionChartReport('backtest',active);
+  }
+  // Typed bridge. A plan returned by a provider cannot confirm a simulation.
   window.AureumPageCompanion=Object.freeze({
+    prepareBacktest(){
+      const plan=companionBuiltInPlan();let used=false;
+      return Object.freeze({summary:plan.summary,async run(){
+        if(used)throw Error('This review has already been used.');
+        used=true;
+        const now=companionBuiltInPlan();
+        if(now.c!==plan.c||now.key!==plan.key)throw Error('Chart, replay position or setup changed. Prepare the backtest again.');
+        return runApprovedChartBacktest(plan);
+      }});
+    },
     readReport(topic){return ['candles','backtest'].includes(topic)&&CELLS[S.act]?companionChartReport(topic,CELLS[S.act]):null;},
-    context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout','chartResearchReport: candles or backtest','runChartBacktest: run selected built-in setup on historical candles only']};},
+    context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout','chartResearchReport: candles or backtest','runChartBacktest: prepare a built-in historical test for explicit confirmation']};},
     async execute(a){
       if(!CELLS[S.act])throw Error('Charts Pro has not finished loading.');
-      if(a.type==='runChartBacktest'){
-        if(Object.keys(a).some(k=>k!=='type'))throw Error('Unexpected backtest field.');
-        if(STRAT_BUSY)throw Error('A chart backtest is already running.');
-        if(STRATUI?.mode && STRATUI.mode!=='rule')throw Error('Select “An indicator rule” in the Strategy tester first. No script or saved strategy was run.');
-        const active=CELLS[S.act], before=COMPANION_CHART_RESULTS.get(active.i);
-        if(pop.hidden || !pop.classList.contains('strat'))openStrat($('#cp-b-shot'), false);
-        if(pop.hidden || !pop.classList.contains('strat') || !pop.chartBacktest)throw Error('The chart Strategy tester is unavailable.');
-        const r=await pop.chartBacktest();
-        if(!r || r.error)throw Error(r?.error || 'No new backtest result. The chart or panel may have changed.');
-        if(CELLS[S.act]!==active || COMPANION_CHART_RESULTS.get(active.i)===before)throw Error('The active chart changed; no matching new result to report.');
-        return 'Historical chart backtest completed. '+companionChartReport('backtest',active);
-      }
+      if(a.type==='runChartBacktest')throw Error('Prepare the backtest for manual confirmation first.');
       if(a.type==='chartResearchReport'){
         if(Object.keys(a).some(k=>!['type','topic'].includes(k)))throw Error('Unexpected chart report field.');
         return companionChartReport(a.topic,CELLS[S.act]);

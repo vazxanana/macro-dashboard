@@ -10,7 +10,7 @@ function testerConfig(env) {
  const candidates=configurations(env);
  if(candidates.length)return candidates[0];
  // Explicitly configured tester credentials must never fall through to Academy.
- if(env.TESTER_AI==='off'||env.TESTER_AI_PROVIDER||['TESTER_GEMINI_API_KEY','testernvidia','testeropenrouter','testerrequesty','TESTER_OPENAI_KEY'].some(k=>env[k]))return {...env,TESTER_AI:'off'};
+ if(env.TESTER_AI==='off'||env.TESTER_AI_CREDIT_FENCE==='on'||env.TESTER_AI_PROVIDER||['TESTER_GEMINI_API_KEY','testernvidia','testeropenrouter','testerrequesty','TESTER_OPENAI_KEY'].some(k=>env[k]))return {...env,TESTER_AI:'off'};
  return env;
 }
 function enabled(env) {
@@ -39,7 +39,7 @@ async function draft(prompt, env, res, deps = {}) {
   const routes=candidates.length?candidates:[local];
   const limits=Object.fromEntries(['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY'].map(k=>['ACADEMY_LLM_'+k,local['ACADEMY_LLM_'+k]]));
   try {
-    a=await require('./_tester-routing.js').completeRouted(routes,{system,prompt:prompt.trim(),maxTokens:candidates.length?1200:400,cap:'feature',long:true},{store,complete:deps.complete||LLM.complete},limits);
+    a=await require('./_tester-routing.js').completeRouted(routes,{system,prompt:prompt.trim(),maxTokens:candidates.length?1200:400,cap:'feature',long:true},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete},limits);
   } catch { return fail(503,'Drafting unavailable. Your setup is unchanged.'); }
   if(!a)return fail(503,'Drafting unavailable. Your setup is unchanged.');
   if (a.skipped === 'budget') return fail(429,a.reason==='ceiling'?R.CEILING:'Draft allowance reached.');

@@ -56,3 +56,20 @@ test('the pure flow on a fake page: prefetch on the press, hand over on the clic
   stopped = false; handlers.click({ target: a('?s=xau#charts'), preventDefault() { stopped = true; } }); assert.ok(!stopped);
   assert.equal(win.msSwap().read.eurusd.done, 2);
 });
+
+test('private review navigation skips the page animation, but a normal market switch is untouched', () => {
+  const handlers = {}, location = new URL('https://desk.test/?s=xau#charts');
+  const ctx = { window:{}, location, URL, URLSearchParams, Date,
+    addEventListener(n,fn){handlers[n]=fn;},
+    sessionStorage:{getItem(){return null;},removeItem(){}}
+  };
+  new Function(...Object.keys(ctx),block('ms-swap-head'))(...Object.values(ctx));
+  const result={caught:0,skips:0};
+  const t={ready:{catch(){result.caught++;}},skipTransition(){result.skips++;}};
+  handlers.pageswap({viewTransition:t,activation:{entry:{url:'https://desk.test/?s=eurusd#charts'}}});
+  assert.deepEqual(result,{caught:1,skips:0});
+  handlers.pageswap({viewTransition:t,activation:{entry:{url:'https://desk.test/tester?replay=fixture'}}});
+  assert.deepEqual(result,{caught:2,skips:1});
+  handlers.pagereveal({viewTransition:t});
+  assert.deepEqual(result,{caught:3,skips:2});
+});

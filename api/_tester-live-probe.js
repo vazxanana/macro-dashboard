@@ -25,7 +25,7 @@ async function probe(env,deps={}){
  // providers can be tested separately and must not be labelled verified.
  const selected=env.ATHOS_PROBE_ALL==='yes'?routes:pair;
  for(const [i,route] of selected.entries()){
-  let a;try{a=await completeRouted([route],request('provider-'+i),{store,complete},limits)}catch{}
+  let a;try{a=await completeRouted([route],request('provider-'+i),{store,creditFence:deps.creditFence,complete},limits)}catch{}
   const ok=good(a);
   if(ok)healthy.push(route);
   results.push({provider:route.ACADEMY_LLM_PROVIDER,ok,status:Number.isInteger(a?.status)?a.status:null,budgetBlocked:a?.skipped==='budget',result:ok?'verified':a?.skipped==='budget'?'budget-blocked':a?.stop==='length'?'output-limit':'unverified'});
@@ -33,7 +33,7 @@ async function probe(env,deps={}){
  let calls=0,fallbackOK=false;
  if(pair.length===2&&pair.every(route=>healthy.includes(route))){
   try{
-   const a=await completeRouted(pair,request('fallback'),{store,complete:async(q,d)=>{
+   const a=await completeRouted(pair,request('fallback'),{store,creditFence:deps.creditFence,complete:async(q,d)=>{
     if(++calls===1)return {status:429,error:'synthetic rejection'};
     return complete(q,d);
    }},limits);
