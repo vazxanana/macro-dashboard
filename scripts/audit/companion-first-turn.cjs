@@ -24,8 +24,11 @@ const path = require('node:path');
         if (url.pathname!=='/api/tester') return route.abort();
         const b=route.request().postDataJSON();requests.push(b);
         if (b.action==='hyperionPlan') {
-          await new Promise(resolve=>setTimeout(resolve,80));
-          return route.fulfill({json:{reply:'I found the historical run.',actions:[],librarySources:['fixture-research.md']}});
+          const slow=b.prompt==='Plan a slow workspace change';
+          await new Promise(resolve=>setTimeout(resolve,slow?700:80));
+          const json=slow?{reply:'Late response',actions:[{type:'page',route:'/tester'}]}:
+            {reply:'I found the historical run.',actions:[],librarySources:['fixture-research.md']};
+          return route.fulfill({json}).catch(error=>{if(!slow)throw error;});
         }
         const request = {...b};
         if (legacy && request.action==='companionChatNew') delete request.initialMessage;
@@ -58,6 +61,20 @@ const path = require('node:path');
       assert.equal(JSON.parse(requests.find(b=>b.action==='hyperionPlan').context).recent.length,0);
       assert.deepEqual(errors,[]);
       console.log(label, writes.length,requests.map(b=>b.action).join(' → '));
+      if(!legacy){
+        await input.fill('Plan a slow workspace change');
+        await input.press('Enter');
+        await page.getByRole('button',{name:'Stop planning'}).click();
+        await page.getByText('Stopped planning. No workspace actions were applied.').waitFor();
+        await input.fill('Chart timeframe');
+        await input.press('Enter');
+        await page.getByText('Timeframe: 15m').waitFor();
+        await page.waitForTimeout(750);
+        assert.equal(page.url(),'https://pet-fixture.invalid/pro');
+        assert.equal(await page.getByText('Late response').count(),0);
+        assert.deepEqual(errors,[]);
+        console.log('cancelled planner stayed on the current chart and next local answer worked');
+      }
       await ctx.close();
     }
   } finally {await browser.close();}

@@ -47,6 +47,14 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   await pet.click();
   await ask('Show chart data coverage',/240 candles loaded in this chart.*not a check of feed completeness/);
   await ask('Summarize the last chart backtest',/no matching completed chart backtest/);
+  await ask('Run the current chart backtest',/Historical chart backtest completed.*240 candles.*simulated/);
+  await p.locator('#cp-pop .vd').waitFor();
+  if(p.viewportSize().width<=600){
+   assert.equal(companionPlans,3);
+   assert.deepEqual(errors,[]);
+   console.log('PASS mobile companion reported data coverage and ran the selected historical strategy');
+   return;
+  }
   await p.getByRole('button',{name:'Minimise',exact:true}).click();
   await p.locator('#cp-b-ind').click(); await p.locator('[data-scnew]').click();
   await p.getByRole('textbox',{name:'Code',exact:true}).fill(indicator);
@@ -71,7 +79,8 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   await p.keyboard.press('Escape');
   await pet.click();
   await ask('Summarize the last chart backtest',/Last completed historical simulation.*240 candles.*1 simulated trades?.*not a new test or a forecast/);
-  assert.equal(companionPlans,3);
+  await ask('Run the current chart backtest',/Select “An indicator rule”.*No script or saved strategy was run/);
+  assert.equal(companionPlans,5);
   assert.deepEqual(errors,[]);
   console.log('PASS private account strategy ran with confirmed HTF data and explicit point value');
  }finally{await b.close();}

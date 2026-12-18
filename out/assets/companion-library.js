@@ -34,9 +34,12 @@ function mount({panel,api,name,account,onLoad,isBusy}){
   })();
   try{await loading;}finally{loading=null;}
  }
- async function create(){await ensure();await writing;const j=await api({action:'companionChatNew'});apply(j);setActive(j.chat);say('New conversation');}
- // First user message creates a session before planning; subsequent messages are serialized.
- async function begin(){if(busy)throw Error('Wait for the current library operation to finish');await ensure();if(!active)await create();}
+ async function create(initialMessage){await ensure();await writing;const j=await api(initialMessage?{action:'companionChatNew',initialMessage}:{action:'companionChatNew'});apply(j);
+  const saved=Boolean(initialMessage&&j.chat?.revision===1&&j.chat.messages?.length===1&&j.chat.messages[0].role==='user');
+  // The caller renders this first message once; keep the server revision for later appends.
+  setActive(saved?{...j.chat,messages:[]}:j.chat);say('New conversation');return saved;
+ }
+ async function begin(initialMessage){if(busy)throw Error('Wait for the current library operation to finish');await ensure();return active?false:create(initialMessage);}
  // Coalesce synchronous messages. Serialise batches with the revision from the previous write.
  let pending=null;
  function record(role,text){
@@ -82,6 +85,17 @@ function mount({panel,api,name,account,onLoad,isBusy}){
 // These exact questions only read displayed data. No model request or tool execution.
 function quickAnswer(question,info){
  const q=question.trim().toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
+ // Answer specific read-only questions locally. Never mistake a compound request
+ // for a lookup or infer a value that the page adapter did not supply.
+ const field = /^(?:(?:show(?: me)?|tell me|what(?:'s| is)) )?(?:(?:the|my|this) )?(?:(?:current|chart|selected|displayed|active) )?(market|symbol|timeframe|section|price|quote)$/.exec(q);
+ if(field){
+  switch(field[1]){
+   case 'market': case 'symbol': return info.market?'Market: '+info.market:'No market is visible on this page.';
+   case 'timeframe': return info.frame?'Timeframe: '+info.frame:'No timeframe is visible on this page.';
+   case 'section': return info.section?'Section: '+info.section:'No active section is visible on this page.';
+   case 'price': case 'quote': return info.quote||'No quote is visible on this page.';
+  }
+ }
  const where=/^(where am i|what (page|screen) am i on|what (can you|do you) see|summari[sz]e (this|my|the) (screen|page|workspace)|what(?:'s| is) on (my |this |the )?screen)$/.test(q);
  const result=/^(?:(?:show|summari[sz]e|recap|what (?:was|were|are)) )?(?:(?:the|my) )?(?:last (?:run|test|backtest|results?)|backtest results?)(?: results?)?$/.test(q);
  const setup=/^(?:(?:show|summari[sz]e|what(?:'s| is)) )?(?:(?:my|the|this) )?(?:current )?(?:setup|settings|timeframe|market|risk per trade|risk settings)$/.test(q);
@@ -96,5 +110,11 @@ function quickAnswer(question,info){
   'Ask “what can you see?”, “open Markets” or “open Astraea”. Use Library to add private research.';
  return null;
 }
-window.AureumCompanionLibrary={mount,quickAnswer};
+// Keep source names as plain text in the same saved chat message, never executable links.
+function withSources(reply,sources){
+ if(typeof reply!=='string'||!reply.trim()||!Array.isArray(sources))return reply;
+ const names=[...new Set(sources.filter(x=>typeof x==='string').slice(0,5).map(x=>x.replace(/\s+/g,' ').trim().slice(0,120)).filter(Boolean))];
+ return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
+}
+window.AureumCompanionLibrary={mount,quickAnswer,withSources};
 })();
