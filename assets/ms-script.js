@@ -518,6 +518,43 @@
     opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
     var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),dynamicFor=!!(versionMatch&&+versionMatch[1]>=6),loopBreak={},loopContinue={};
     var baseSec=opts.baseSec||B.slice(1).reduce(function(m,b,i){var delta=b.time-B[i].time;return delta>0?Math.min(m,delta):m;},Infinity);
+    // Deterministic indicator replay. Do not infer realtime updates from final OHLC.
+    var ticks=opts.realtimeTicks, tick=null, tickIndex=-1;
+    if(ticks!==undefined){
+      if(!Array.isArray(ticks)||!ticks.length||ticks.length>512)throw fail('Realtime indicator replay needs 1–512 explicit updates of the last chart candle');
+      if(opts.externalSeries||opts.librarySources||opts.magnifierBars||opts.strategy)throw fail('Realtime indicator replay does not support external data, libraries, or broker settings');
+      if(B.some((row,i)=>!Number.isSafeInteger(row.time)||(i&&row.time<=B[i-1].time)||row.high<Math.max(row.open,row.close)||row.low>Math.min(row.open,row.close)||(row.volume!==undefined&&(!isNum(row.volume)||row.volume<0))))
+        throw fail('Realtime indicator replay requires ordered, valid chart candles');
+      var b=B[n-1],prev=null;
+      for(var i=0;i<ticks.length;i++){
+        var q=ticks[i];
+        if(!q||!['open','high','low','close'].every(k=>isNum(q[k]))||q.open!==b.open||q.high<Math.max(q.open,q.close)||q.low>Math.min(q.open,q.close)||
+           (q.volume!==undefined&&(!isNum(q.volume)||q.volume<0))||(prev&&(q.high<prev.high||q.low>prev.low||(q.volume||0)<(prev.volume||0)))||
+           typeof q.confirmed!=='boolean'||(q.confirmed&&i!==ticks.length-1))throw fail('Malformed realtime candle update sequence');
+        prev=q;
+      }
+      if(['high','low','close'].some(k=>prev[k]!==b[k])||(prev.volume||0)!==(b.volume||0))throw fail('Final realtime update must match its chart candle');
+      // These effects and reference types need separate rollback and delivery semantics.
+      function validateRealtime(node){
+        if(!node||typeof node!=='object')return;
+        if(node.k==='type'||(node.k==='name'&&/^(strategy(?:\.|$)|array\.|matrix\.|map\.|line\.|label\.|box\.|table\.|request\.|alert(?:condition|\.|$)|log\.|str\.split$)/.test(node.v)))
+          throw fail('Realtime indicator replay does not yet support strategies, alerts, drawings, collections, or user-defined objects',node.ln);
+        for(var key of Object.keys(node))validateRealtime(node[key]);
+      }
+      validateRealtime(prog);
+    }
+    function barState(name,index){
+      var rt=!!ticks&&index===n-1;
+      switch(name){
+        case 'barstate.isfirst':return index===0;
+        case 'barstate.islast':return index===n-1;
+        case 'barstate.islastconfirmedhistory':return index===(ticks?n-2:n-1);
+        case 'barstate.isnew':return !rt||tickIndex===0;
+        case 'barstate.ishistory':return !rt;
+        case 'barstate.isrealtime':return rt;
+        case 'barstate.isconfirmed':return !rt||tick.confirmed;
+      }
+    }
     var timeFormats=Object.create(null);
     function localParts(t,z){
       if(!timeFormats[z])timeFormats[z]=new Intl.DateTimeFormat('en-US',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',weekday:'short'});
@@ -761,7 +798,7 @@
       if (name === 'math.pi') return Math.PI; if (name === 'math.e') return Math.E;
       if(['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(name))return name;if(name==='timeframe.period')return baseSec===86400?'D':baseSec%60===0?String(baseSec/60):String(baseSec)+'S'; if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
       if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)) return name;
-      if (name === 'barstate.islast' || name === 'barstate.islastconfirmedhistory') return bar === n - 1; if (name === 'barstate.isfirst') return bar === 0; if (name === 'barstate.isconfirmed' || name === 'barstate.ishistory') return true; if (name === 'barstate.isnew' ) return true; if (name === 'barstate.isrealtime') return false;
+      if(name.startsWith('barstate.')){var bs=barState(name,bar);if(bs!==undefined)return bs;}
       throw fail('Unknown name "' + name + '"', node.ln);
     }
     // an input the member can change without touching the code (15 Dec 2026): a number or a switch is listed in out.inputs (its title is its
@@ -986,7 +1023,7 @@
           var val = a(0, 'series'), ttl = a(1, 'title'), col = c.named.color ? ev(c.named.color, env) : arg(c, 2, null, env, null), lw = arg(c, 3, 'linewidth', env, null), sty = arg(c, 4, 'style', env, null);
           if (f === 'plotshape') { var locn = c.named.location ? ev(c.named.location, env) : 'location.abovebar'; val = val ? (locn === 'location.belowbar' ? B[bar].low : locn === 'location.absolute' ? val : B[bar].high) : null; p.dots = true; col = c.named.color ? ev(c.named.color, env) : null; ttl = c.named.title ? ev(c.named.title, env) : ttl; }
           if (typeof val === 'boolean') val = val ? 1 : 0;
-          if(transient)return null;
+          if(transient&&!tick)return null;
           p.v[bar] = isNum(val) ? val : null; if (typeof ttl === 'string') p.title = ttl.slice(0, 40); if (isNum(lw)) p.w = Math.max(1, Math.min(4, lw));
           if (typeof sty === 'string') { if (/histogram|columns|area/.test(sty)) p.hist = true; if (/circles|cross/.test(sty)) p.dots = true; }
           if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
@@ -1029,6 +1066,7 @@
         case 'idx': { var k = ev(x.i, env); if (!isNum(k) || k < 0) throw fail('The history index must be 0 or more', x.ln); k = Math.round(k);
           if (x.a.k === 'name') { var nm = x.a.v, inEnv = false; for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, nm)) inEnv = true;
             if (!inEnv && G[nm]) return k === 0 ? G[nm].v : bar - k < 0 ? null : (G[nm].hist[bar - k] === undefined ? null : G[nm].hist[bar - k]);
+            if(!inEnv&&nm.startsWith('barstate.')){if(bar-k<0)return null;var bs=barState(nm,bar-k);if(bs!==undefined)return bs;}
             if (!inEnv && SERIES[nm]) { if (bar - k < 0) return null; var keep = bar; bar -= k; var v = src0(nm); bar = keep; return v; } }
           var cur = ev(x.a, env), H = x.histBy || (x.histBy = {}), hh = H[path] || (H[path] = []); hh[bar] = cur; return k === 0 ? cur : bar - k < 0 || hh[bar - k] === undefined ? null : hh[bar - k]; }
       }
@@ -1098,8 +1136,7 @@
       return isFn ? last : last;
     }
     var fillPasses=0;
-    BR.afterFill=function(){
-      if(++fillPasses>128)throw fail('Exceeded 128 historical fill recalculations on one chart bar');
+    function uncommittedPass(){
       var committed=G;
       G=Object.create(null);
       for(var name in committed)G[name]=committed[name].isVarip?committed[name]:{...committed[name]};
@@ -1108,8 +1145,32 @@
         run(prog,null);
         for(var name in G)if(G[name].isVarip)committed[name]=G[name];
       }finally{G=committed;transient=null;}
+    }
+    BR.afterFill=function(){
+      if(++fillPasses>128)throw fail('Exceeded 128 historical fill recalculations on one chart bar');
+      uncommittedPass();
     };
-    for (bar = 0; bar < n; bar++) { fillPasses=0; path = ''; if (BR.on) { BR.bar = bar; BR.brokerBar(); } run(prog, null); if(BR.on){if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);} for (var nm in G) G[nm].hist[bar] = G[nm].v; }
+    for (bar=0;bar<n;bar++) {
+      fillPasses=0;path='';
+      if(ticks&&bar===n-1){
+        var candle=B[bar];out.realtimeTrace=[];
+        try{
+          for(tickIndex=0;tickIndex<ticks.length;tickIndex++){
+            tick=ticks[tickIndex];
+            B[bar]={time:candle.time,open:tick.open,high:tick.high,low:tick.low,close:tick.close,volume:tick.volume};
+            for(var plot of out.plots){plot.v[bar]=null;if(plot.cols)plot.cols[bar]=null;}
+            if(tick.confirmed)run(prog,null);else uncommittedPass();
+            out.realtimeTrace.push({bar,time:candle.time,confirmed:tick.confirmed,values:out.plots.map(p=>p.v[bar])});
+          }
+        }finally{B[bar]=candle;tick=null;tickIndex=-1;}
+        if(!ticks[ticks.length-1].confirmed)continue;
+      }else {
+        if(BR.on){BR.bar=bar;BR.brokerBar();}
+        run(prog,null);
+        if(BR.on){if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);}
+      }
+      for(var nm in G)G[nm].hist[bar]=G[nm].v;
+    }
     if (BR.on) { bar = n - 1; BR.bar = n - 1; for(var lot of BR.lots.slice()){BR.cur=lot;BR.closeAt(B[n-1].close,'end');} out.strategy = { trades: BR.trades, skipped: BR.skipped, ...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null}: {}) }; }
     out.plots.forEach(function (p, i) { if (!p.title) p.title = out.name + (out.plots.length > 1 ? ' ' + (i + 1) : ''); });
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');
@@ -1420,6 +1481,8 @@
     if (code.length > 1000000) throw fail('The script is too long (1,000,000 characters at most)');
     var B = (bars || []).filter(function (b) { return b && isNum(b.open) && isNum(b.high) && isNum(b.low) && isNum(b.close); });
     if (B.length < 5) throw fail('No candles to run on yet');
+    if(lang==='mql'&&opts&&opts.realtimeTicks!==undefined)throw fail('Realtime replay is supported for Pine indicators only');
+    if(opts&&opts.realtimeTicks!==undefined&&B.length!==(bars||[]).length)throw fail('Realtime replay cannot drop malformed chart candles');
     var r; if (lang === 'mql' && /\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code) && !(opts && opts.strategy)) opts = Object.assign({ atrN: 14, stopK: 1.5, maxBars: 0 }, opts || {}, { strategy: true });
     try { r = lang === 'mql' ? mqlRun(code, B, opts) : pineRun(code, B, opts); }
     catch (e) { if (e && e.script) throw e; throw fail(e instanceof RangeError ? 'The script nests too deeply' : 'The script could not be run: ' + (e && e.message || e)); }
