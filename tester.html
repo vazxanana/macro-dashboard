@@ -1099,7 +1099,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
         </details>
 <details hidden data-tool-pane class="work-section" id="aiCodePanel"><summary>AI code assistant</summary>
-            <p class="meta">Server AI drafts code for review, not automatic execution. Do not include credentials or personal data. Existing source is shared only with explicit approval.</p>
+            <p class="meta">Server AI drafts code for review. Pine drafts are checked locally against synthetic data before they can replace editor text. No strategy is run on market data automatically. Download drafts that need external candles or libraries, and test them in the Pine editor. Existing source is shared only with explicit approval. Do not include credentials or personal data.</p>
             <div class="row2"><label class="fl">Operation<select id="aiOperation"><option value="generate">Generate</option><option value="modify">Modify</option><option value="debug">Debug</option><option value="convert">Convert</option><option value="review">Review</option></select></label>
             <label class="fl">Target<select id="aiTarget"><option value="python:strategy">Python strategy</option><option value="python:indicator">Python indicator</option><option value="pine:strategy">Pine strategy</option><option value="pine:indicator">Pine indicator</option></select></label></div>
             <label class="fl">Instructions<textarea id="aiInstructions" rows="4"></textarea></label>
@@ -1109,6 +1109,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <label class="fl"><span><input type="checkbox" id="aiFreeOnly"> Use free models only for this code request (no paid fallback).</span></label>
             <div class="code-generation-actions"><button class="btn pri" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button></div>
             <p class="meta" role="status" id="aiCodeStatus"></p>
+            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js"></template>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
             <div class="code-generation-actions"><button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button></div><p class="meta" id="aiPineCheckStatus" role="status"></p>
           </details>
@@ -1140,7 +1141,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
     <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
     <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="openPineRunResults" class="btn desktop-pine-results" hidden>View Pine results</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Account library: up to 20,000 characters (emoji can count twice). Larger sources remain in the editor and can be downloaded.</p>
-    <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>End-of-run and margin assumptions</span><select id="pineReferenceRules"><option value="legacy">Legacy · close positions at end; omitted margin 0%</option><option value="reference">Reference · keep positions open; use Pine version defaults</option></select></label><p class="meta">Reference requires Script first. Omitted margins use 0% in v5 and 100% in v6. Set verified point value and quantity increment for margin. Open P/L is shown separately from the closed-trade curve.</p><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Only source you have permission to use. Dependencies stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p><div class="deskLinks"><button type="button" id="pineErrorLine" hidden>Go to error line</button></div>
+    <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>End-of-run and margin assumptions</span><select id="pineReferenceRules"><option value="legacy">Legacy · close positions at end; omitted margin 0%</option><option value="reference">Reference · keep positions open; use Pine version defaults</option></select></label><p class="meta">Reference requires Script first. Omitted margins use 0% in v5 and 100% in v6. Set verified point value and quantity increment for margin. Open P/L is shown separately from the closed-trade curve.</p><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Use source you have permission to use. Pine v6 exported constants can be read as alias.CONSTANT. Astraea does not download dependencies; they stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p><div class="deskLinks"><button type="button" id="pineErrorLine" hidden>Go to error line</button></div>
 <details class="work-section" id="pineTune">
   <summary>Optimise Pine inputs</summary>
   <p class="meta">Use one numeric input.int or input.float assignment per line with a literal default. Enter comma-separated values for up to two inputs. Up to 36 combinations on the first part of the most recent 5,000 selected candles. Setup's reserved percentage stays unseen. Rankings use total R on closed trades and exclude forced end exits.</p>
@@ -3073,7 +3074,7 @@ async function auditSignals(run,bars,options={}){
   // AI source remains inert. No HTML injection, no automatic execution.
   var aiEpoch=0, aiProposal=null, aiReady=false;
   function clearAiCode(){
-    aiEpoch++;aiProposal=null;$('#aiCodePreview').value='';$('#aiCodePreview').hidden=true;
+    cancelPinePreflight();aiEpoch++;aiProposal=null;$('#aiCodePreview').value='';$('#aiCodePreview').hidden=true;
     $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=$('#aiPineCheck').hidden=$('#aiPineRepair').hidden=true;aiPineFailure=null;$('#aiPineCheckStatus').textContent='';$('#aiPineCheck').disabled=$('#aiPineRepair').disabled=false;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=!aiReady;
   }
   $('#aiDiscard').onclick=clearAiCode;
@@ -3102,7 +3103,7 @@ async function auditSignals(run,bars,options={}){
       if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
       $('#aiCodeStatus').textContent=String(reply.explanation||'')+(reply.provider?' · Provider: '+reply.provider:reply.source==='local-template'?' · Local template':'')+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
-      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';if(reply.source==='local-template'&&reply.language==='pine')showPineCheck(reply);
+      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review'||reply.language==='pine';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';if(reply.language==='pine'&&operation!=='review')showPineCheck(reply);
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
   };
@@ -3136,17 +3137,42 @@ async function auditSignals(run,bars,options={}){
     if(d.kind==='indicator'&&!(r.data.plots||[]).some(function(p){return p.v.some(Number.isFinite);}))throw Error('The synthetic fixture produced no finite indicator values.');
     return r;
   }
+  var pinePreflight=null,pinePreflightApproved=null;
+  function cancelPinePreflight(){
+    if(pinePreflight){clearTimeout(pinePreflight.timer);pinePreflight.worker.terminate();pinePreflight=null;}
+    pinePreflightApproved=null;
+  }
   function showPineCheck(d){
-    aiPineFailure=null;$('#aiPineRepair').hidden=true;
-    try{
-      var r=checkPineDraft(d);
-      $('#aiPineCheckStatus').textContent='Synthetic Pine smoke test passed · '+(r.result?r.result.trades.length+' simulated trades':r.data.plots.length+' plots')+' · Not proof of safety, profitability or platform parity.';
+    cancelPinePreflight();aiPineFailure=null;
+    var status=$('#aiPineCheckStatus'),epoch=aiEpoch,worker;
+    $('#aiPineRepair').hidden=$('#aiApply').hidden=true;
+    status.textContent='Checking Pine locally on synthetic candles…';
+    function done(reply){
+      if(epoch!==aiEpoch||aiProposal!==d)return;
+      cancelPinePreflight();
+      if(!reply.ok){
+        aiPineFailure=reply.error;status.textContent='Synthetic test failed: '+aiPineFailure;
+        $('#aiPineRepair').hidden=d.operation==='review'||reply.localUnavailable===true||reply.missingData===true;
+        return;
+      }
+      var r=reply.result;
+      if(r.code!==null&&d.operation!=='review'){
+        d={...d,code:r.code};aiProposal=d;$('#aiCodePreview').value=d.code;
+      }
+      pinePreflightApproved=d;
+      var evidence=d.kind==='strategy'?(r.fills?r.fills+' closed synthetic fills ('+r.recorded+' with initial risk)':'no closed fills exercised; entries and exits remain unverified'):(r.finitePlots?r.finitePlots+' plot checks with finite values':'no finite plots exercised');
+      status.textContent='Synthetic Pine smoke test passed · '+r.fixtures+' fixtures · '+evidence+
+        (r.code!==null&&d.operation!=='review'?' · Removed outer response formatting; code logic was not edited.':'')+
+        ' · Not proof of safety, profitability or TradingView parity.';
       $('#aiApply').hidden=d.operation==='review';
-    }catch(e){
-      aiPineFailure=String(e.message||e).slice(0,400);
-      $('#aiPineCheckStatus').textContent='Synthetic test failed: '+aiPineFailure;
-      $('#aiPineRepair').hidden=d.operation==='review';$('#aiApply').hidden=true;
     }
+    try{
+      worker=new Worker($('#aiPinePreflightAsset').dataset.workerSrc);
+      pinePreflight={worker:worker,timer:setTimeout(function(){done({ok:false,error:'The local check exceeded its time limit.',localUnavailable:true});},8000)};
+      worker.onmessage=function(event){if(pinePreflight?.worker===worker)done(event.data);};
+      worker.onerror=function(event){event.preventDefault();if(pinePreflight?.worker===worker)done({ok:false,error:'The local checker could not start. Reload the page and test again.',localUnavailable:true});};
+      worker.postMessage({code:d.code,kind:d.kind});
+    }catch{done({ok:false,error:'The local checker is unavailable in this browser.',localUnavailable:true});}
   }
   $('#aiPineCheck').onclick=function(){if(aiProposal&&aiProposal.language==='pine')showPineCheck(aiProposal);};
   $('#aiPineRepair').onclick=async function(){
@@ -3164,7 +3190,7 @@ async function auditSignals(run,bars,options={}){
     finally{if(epoch===aiEpoch)$('#aiPineRepair').disabled=$('#aiPineCheck').disabled=$('#aiVerify').disabled=false;}
   };
   $('#aiApply').onclick=function(){
-    var d=aiProposal;if(!d||d.operation==='review'||$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)return;
+    var d=aiProposal;if(!d||d.operation==='review'||(d.language==='pine'&&pinePreflightApproved!==d)||$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)return;
     if(!window.confirm('Replace the editor with this unexecuted draft? Review before running.'))return;
     if(d.language==='python'&&d.kind==='indicator'){
       $('#pyIndSource').value=d.code;$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();$('#pyIndStatus').textContent='Review before running.';openTool('pythonIndicator',true);$('#pyIndSource').focus();
@@ -3912,7 +3938,7 @@ async function auditSignals(run,bars,options={}){
             await $('#aiGenerate').onclick();if(cancelled)throw Error('Remaining actions cancelled. Draft was not applied.');
             if(!aiProposal)throw Error($('#aiCodeStatus').textContent||'No code draft returned.');
             message('assistant','Review-only '+a.language+' '+a.kind+' draft is ready in the code assistant. '+String(aiProposal.explanation||'').slice(0,500));
-            lastTask={message:'Code draft ready for review. No script has been applied or executed.'};
+            lastTask={message:'Code draft ready for review. No script has been applied or run on market data.'};
             if(plan.actions.slice(plan.actions.indexOf(a)+1).some(x=>['backtest','optimise'].includes(x.type)))throw Error('Review and apply the generated code before testing it. The old strategy was not tested.');
             continue;
           }

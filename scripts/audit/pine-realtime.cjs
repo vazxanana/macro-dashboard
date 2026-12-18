@@ -47,17 +47,25 @@ const {chromium}=require('playwright');
    const alertSource='//@version=6\nindicator("Alert audit")\nalert(str.tostring(close), alert.freq_once_per_bar_close)\nplot(close)';
    const replayAlerts=engine.run('pine',alertSource,bars,options).replayAlertEvents.map(a=>[a.bar,a.update,a.message]);
    const collectionTrace=engine.run('pine',collections,bars,options).realtimeTrace.map(t=>t.values);
+   const counts=[
+    '//@version=6','indicator("Object rollback")','type Count',
+    '    int barsSeen = 0','    varip int ticksSeen = 0',
+    'var Count counter = Count.new()','counter.barsSeen += 1','counter.ticksSeen += 1',
+    'plot(counter.barsSeen)','plot(counter.ticksSeen)',
+   ].join('\n');
+   const objectTrace=engine.run('pine',counts,bars,options).realtimeTrace.map(t=>t.values);
    let strategyError='';try{engine.run('pine','//@version=6\nstrategy("Not supported here")',bars,options);}catch(e){strategyError=e.message;}
-   return {trace,collectionTrace,replayAlerts,strategyError};
+   return {trace,collectionTrace,objectTrace,replayAlerts,strategyError};
   });
   assert.deepEqual(result.trace,[
    [5,false,[6,1,104.03125]],[5,false,[6,2,106.03125]],[5,true,[6,3,103.53125]],
    [6,false,[7,1,103.765625]],[6,true,[7,2,105.265625]],
   ]);
   assert.deepEqual(result.collectionTrace,[[null,105],[null,109],[204,0],[204,0],[null,107]]);
+  assert.deepEqual(result.objectTrace,[[6,6],[6,7],[6,8],[7,9],[7,10]]);
   assert.deepEqual(result.replayAlerts,[[5,2,"104"],[6,1,"107"]]);
   assert.match(result.strategyError,/does not yet support/);
   assert.deepEqual(errors,[]);
-  console.log('PASS built Pine browser engine: provisional rollback, closing commits, varip, scalar collections and unsupported strategy guard');
+  console.log('PASS built Pine browser engine: provisional rollback, closing commits, varip fields, scalar collections and unsupported strategy guard');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

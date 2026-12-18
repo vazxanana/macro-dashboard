@@ -26,18 +26,47 @@ function mayFallback(a,configFallback=false){
  return !!a&&!a.fake&&!a.guardUnavailable&&!a.costEstimated&&!a.costUsd&&!a.stop&&!a.usage&&
  (a.skipped==='budget'||(!!a.error&&([429,503].includes(a.status)||(configFallback&&[401,402,404].includes(a.status)))));
 }
+// Isolate-local hint for *later* generation requests only. A timed-out
+// request may have been billed, so its own route is never retried/replayed.
+// Reorder only to a configured route no dearer on both token rates.
+function timeoutHealth(now=Date.now){
+ const cooling=new Map(), wait=60_000;
+ const key=r=>JSON.stringify([r.ACADEMY_LLM_PROVIDER,r.ACADEMY_LLM_URL,r.ACADEMY_LLM_MODEL]);
+ const price=(r,side)=>Number(r['ACADEMY_LLM_USD_PER_MTOK_'+side]);
+ const comparable=(next,first)=>['IN','OUT'].every(side=>{
+  const a=price(next,side),b=price(first,side);
+  return Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&a<=b;
+ });
+ return {
+  order(routes){
+   const first=routes[0],t=now();
+   if(!first||!(cooling.get(key(first))>t))return routes;
+   const i=routes.findIndex((r,i)=>i>0&&!(cooling.get(key(r))>t)&&comparable(r,first));
+   return i<1?routes:[routes[i],...routes.slice(0,i),...routes.slice(i+1)];
+  },
+  observe(route,a){
+   const k=key(route),t=now();
+   if(a?.costEstimated===true&&a.errorType==='timeout'){
+    for(const [id,end] of cooling)if(end<=t)cooling.delete(id);
+    if(cooling.size>=32)cooling.delete(cooling.keys().next().value);
+    cooling.set(k,t+wait);
+   }else if(a?.text&&!a.error&&!a.cached&&!a.fake&&!a.deduped){cooling.delete(k);}
+  }
+ };
+}
 async function completeRouted(routes,request,deps,limits){
  let a;
  // At most five configured routes; never retry ambiguous or billed failures.
- for(const route of routes.slice(0,5)){
+ for(const route of (deps.routeHealth?.order(routes)||routes).slice(0,5)){
   const env={...route,...limits};
   const fitted=fitRequest(request,env);
   const guarded=env.TESTER_AI_CREDIT_FENCE==='on';
   const reserve=guarded?reservation=>deps.creditFence?.reserve(env,reservation.usd):undefined;
   a=fitted?await deps.complete(fitted,{store:deps.store,env,reserve,fetch:deps.fetch}):{available:true,skipped:'budget',reason:'ceiling'};
+  deps.routeHealth?.observe(route,a);
   if(a)a={...a,routedProvider:route.ACADEMY_LLM_PROVIDER||null};
   if(!mayFallback(a,deps.configFallback===true))break;
  }
  return a;
 }
-module.exports={mayFallback,completeRouted,fitRequest};
+module.exports={mayFallback,completeRouted,fitRequest,timeoutHealth};
