@@ -346,7 +346,14 @@
     const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
     return v.map((y, i) => (i ? 'L' : 'M') + (pad + (w - 2 * pad) * i / (v.length - 1)).toFixed(1) + ' ' + (pad + (h - 2 * pad) * (1 - (y - lo) / r)).toFixed(1)).join('');
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark };
+  // Use the same closed higher-timeframe preparation as the Astraea Pine editor.
+  function runChartStrategy(engine, htf, script, bars, baseSec, options) {
+    if (script.lang !== 'pine') return engine.run(script.lang, script.code, bars, options);
+    if (!htf) throw Error('The Pine data adapter did not load. Reload the page.');
+    const ready = htf.prepare(script.code, bars, engine, baseSec);
+    return engine.run('pine', ready.source, ready.bars, {...options, baseSec, externalSeries: ready.externalSeries});
+  }
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

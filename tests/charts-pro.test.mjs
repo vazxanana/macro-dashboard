@@ -559,3 +559,22 @@ test('the strategy tester panel: a setup that folds to one line, a verdict, six 
   for (const k of ['.strat .tiles', '.strat .vd.warn', '.strat .st-foot', 'position: sticky'])
     assert.ok(css.includes(k), 'the style sheet has ' + k);
 });
+
+test('Charts Pro prepares account Pine strategies on the chart timeframe without guessing point value', () => {
+  const M = require('../assets/ms-script.js'), H = require('../assets/astraea-htf.js');
+  const candles = Array.from({length: 48}, (_, i) => ({time: i * 900, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i}));
+  const code = [
+    '//@version=6', 'strategy("HTF fixture")', 'if timeframe.period != "15"', '    runtime.error("15m only")',
+    '[a, b] = request.security(syminfo.tickerid, "60", [close[1], open[1]], lookahead=barmerge.lookahead_on)',
+    'plot(a)', 'plot(b)', 'plot(syminfo.pointvalue)',
+  ].join('\n');
+  const sc = {lang:'pine', code};
+  assert.throws(() => C.runChartStrategy(M, H, sc, candles, 900, {}), /contract point value/);
+  const r = C.runChartStrategy(M, H, sc, candles, 900, {pointValue: 20});
+  assert.deepEqual(r.plots.slice(0, 3).map(p => p.v.slice(0, 5)), [[null,null,null,null,104], [null,null,null,null,100], [20,20,20,20,20]]);
+  assert.equal(sc.code, code);
+  const mql = {lang:'mql',code:'fixture'}, opts={mintick:0.01};
+  assert.deepEqual(C.runChartStrategy({run: (...args) => args}, null, mql, candles, 900, opts), ['mql','fixture',candles,opts]);
+  assert.match(rd('charts-pro.html'), /astraea-htf\.js[\s\S]*charts-pro\.js/);
+  assert.match(rd('assets/charts-pro.js'), /C\.runChartStrategy\(window\.MS_SCRIPT, window\.AstraeaHTF/);
+});
