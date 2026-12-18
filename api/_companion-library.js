@@ -49,9 +49,9 @@ function selectEvidence(files,prompt,limit=7000){
  rank.sort((a,b)=>b.score-a.score||a.at-b.at);
  const out=[],seen=new Set();let used=0;
  for(const {f,at} of rank){
-  const excerpt=f.text.slice(at,at+1400).trim();
+  const raw=f.text.slice(at,at+1400),excerpt=raw.trim();
   if(!excerpt||seen.has(excerpt))continue;
-  const entry={file:f.name,offset:at,excerpt},size=JSON.stringify(entry).length;
+  const entry={file:f.name,offset:at+raw.indexOf(excerpt),excerpt},size=JSON.stringify(entry).length;
   if(used+size>limit)continue;
   seen.add(excerpt);used+=size;out.push(entry);if(out.length===5)break;
  }
@@ -81,7 +81,17 @@ async function service(account,b,env,d={}){
   if(idOk(b.resume))result.resumed=data.chats.find(c=>c.id===b.resume)||null;
   return result;
  }
- if(b.action==='companionEvidence'){const {data}=await read();return {references:selectEvidence(data.files,clean(b.prompt,2000)),files:data.files.map(meta)};}
+ if(b.action==='companionEvidence'){
+  const {data}=await read();
+  const prompt=clean(b.prompt,2000),single=Object.hasOwn(b,'fileId');
+  if(single&&!idOk(b.fileId))throw bad('Invalid file');
+  const chosen=single?data.files.find(f=>f.id===b.fileId):null;
+  if(single&&!chosen)throw bad('File not found',404);
+  const scope=chosen?[chosen]:data.files,indexed=scope.filter(f=>f.text).length;
+  const references=prompt?selectEvidence(scope,prompt):chosen?.text?[{file:chosen.name,offset:0,excerpt:chosen.text.slice(0,1400)}]:[];
+  const state=!scope.length?'empty':!indexed?'unindexed':references.length?'matched':prompt?'no-match':'query-required';
+  return {references,files:data.files.map(meta),state,scope:{files:scope.length,indexed}};
+ }
  if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
  if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}
  return serial(path,async()=>{
@@ -90,17 +100,26 @@ async function service(account,b,env,d={}){
    const f=parseFile(b);if(data.files.length>=MAX_FILES||data.files.reduce((n,x)=>n+x.size,0)+f.size>MAX_TOTAL)throw bad('Library storage limit reached',413);
    let text=f.text;
    // PDF/image indexing is an explicit opt-in. A failed extraction does not invent content.
-   if(b.index===true&&!text&&typeof d.extractCompanion==='function'){try{text=clean(await d.extractCompanion(f.bytes,f.type,f.name),MAX_TEXT);}catch{}}
+   let extraction=text?'indexed':'not-requested';
+   if(b.index===true&&!text){
+    extraction='unavailable';
+    if(typeof d.extractCompanion==='function'){
+     try{text=clean(await d.extractCompanion(f.bytes,f.type,f.name),MAX_TEXT);extraction=text?'indexed':'no-text';}
+     catch{extraction='failed';}
+    }
+   }
    const item={id:uid(),name:f.name,type:f.type,size:f.size,at:new Date().toISOString(),text};
    await store.put(filePath(item.id),{data:f.bytes.toString('base64')},null);
    data.files.push(item);try{await store.put(path,data,prior);}catch(e){await store.del(filePath(item.id)).catch(()=>{});throw e;}
-   return {file:meta(item),...listing(data)};
+   return {file:meta(item),extraction,...listing(data)};
   }
   if(b.action==='companionReindex'){
+   if(b.index!==true)throw bad('Confirm document conversion first',403);
    const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
    if(typeof d.extractCompanion!=='function')throw bad('Document conversion unavailable',503);
    const raw=await store.get(filePath(f.id));if(!raw)throw bad('File storage unavailable',503);
-   const text=clean(await d.extractCompanion(Buffer.from(raw.value.data,'base64'),f.type,f.name),MAX_TEXT);if(!text)throw bad('No searchable content extracted',503);
+   let text;try{text=clean(await d.extractCompanion(Buffer.from(raw.value.data,'base64'),f.type,f.name),MAX_TEXT);}catch{throw bad('Document conversion failed; the previous index is unchanged',503);}
+   if(!text)throw bad('No searchable text was found; the previous index is unchanged',400);
    f.text=text;await store.put(path,data,prior);return {file:meta(f)};
   }
   if(b.action==='companionIndex'){

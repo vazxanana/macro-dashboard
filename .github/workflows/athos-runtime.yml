@@ -5,6 +5,11 @@ on:
       - 'assets/py-run.js'
       - 'assets/py-worker.js'
       - 'assets/ms-script.js'
+      - 'api/_tester-code.js'
+      - 'api/_tester-routing.js'
+      - 'api/_academy-llm.js'
+      - 'api/_astraea-generation.js'
+      - 'scripts/audit/astraea-code-retry.cjs'
       - 'assets/cp-strategy.js'
       - 'research/edge/prefix-audit.cjs'
       - 'scripts/tester-real-runtime.cjs'
@@ -41,5 +46,9 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
       - name: Experimental separate-origin worker boundary
         run: node scripts/athos-opaque-runtime.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
+      - name: Verify AI draft retry and Pine fallback with a fixture provider
+        run: node scripts/audit/astraea-code-retry.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules

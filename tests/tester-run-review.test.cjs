@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const E=require('../assets/astraea-review-evidence.js');
 const {review}=require('../api/_tester-run-review.js');
 const env={TESTER_AI_CREDIT_FENCE:'on',TESTER_AI_FUNDED_ROUTES:'gemini',TESTER_GEMINI_API_KEY:'fake-secret',
- TESTER_GEMINI_MODEL:'fixture',TESTER_GEMINI_USD_PER_MTOK_IN:'0',TESTER_GEMINI_USD_PER_MTOK_OUT:'0'};
+ TESTER_GEMINI_MODEL:'fixture',TESTER_GEMINI_PAID_MODEL:'fixture',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1'};
 const run={n:200,trades:[{},{}],scriptFirst:true,unratedTrades:[{}],companionRun:{engine:'pine',market:'PRIVATE MARKET'},spec:{source:'PRIVATE SOURCE'},
  stats:{mean:.015,maxDD:-2.347},outSample:{n:1,mean:-2},inSample:{mean:2}};
 function response(){

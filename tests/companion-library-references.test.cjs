@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const H=require('../api/_hyperion');
-const env={TESTER_AI:'on',TESTER_AI_PROVIDER:'gemini',TESTER_GEMINI_API_KEY:'synthetic-fixture',TESTER_GEMINI_MODEL:'synthetic-fixture'};
+const env={TESTER_AI:'on',TESTER_AI_PROVIDER:'gemini',TESTER_GEMINI_API_KEY:'synthetic-fixture',TESTER_GEMINI_MODEL:'synthetic-fixture',TESTER_GEMINI_PAID_MODEL:'synthetic-fixture',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1'};
 const prompt='Explain the alpha hypothesis in my research notes';
 const fixtures={
   'companion/macro/index.json':{value:{files:[{name:'macro-alpha.md',text:'Research hypothesis alpha: only accept a signal after 3 closes.'}]}},

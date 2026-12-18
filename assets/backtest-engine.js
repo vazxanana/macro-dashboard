@@ -690,6 +690,37 @@
     const b=bars[last];
     return b&&fin(b.close)?{state:'open',offset:dir*(b.close-d.p1),time:b.time-tz}:null;
   }
+  // Stored as exact chart keys, not seconds or groups (1m is not 1M).
+  const DRAW_INTERVAL_KEY=/^[1-9][0-9]{0,2}[smhdwMY]$/;
+  function drawingIntervals(items){
+    if(!Array.isArray(items))return [];
+    return [...new Set(items.slice(0,64).filter(key=>typeof key==='string'&&DRAW_INTERVAL_KEY.test(key)))];
+  }
+  function drawingVisible(d,id){
+    if(!d||typeof id!=='string'||!Array.isArray(d.hideOnIntervals))return true;
+    return !d.hideOnIntervals.includes(id);
+  }
+  // Weights are candle volume as reported by the feed, never synthetic unit weights.
+  function anchoredVWAP(bars,anchor){
+    const points=[];
+    if(!Array.isArray(bars)||!bars.length||!fin(anchor))return {points,skipped:0,reason:'no-history'};
+    if(anchor<bars[0].time)return {points,skipped:0,reason:'before-history'};
+    let low=0,high=bars.length;
+    while(low<high){const mid=(low+high)>>>1;if(bars[mid].time<anchor)low=mid+1;else high=mid;}
+    if(low===bars.length)return {points,skipped:0,reason:'after-history'};
+    let skipped=0,scale=0,sum=0,average=0;
+    for(let i=low;i<bars.length;i++){
+      const b=bars[i], weight=b.volume;
+      if(!fin(weight)||weight<=0||!fin(b.high)||!fin(b.low)||!fin(b.close)){skipped++;continue;}
+      // Normalize cumulative weights to their largest observed input, so a
+      // finite OHLC or volume does not overflow a price × volume product.
+      if(weight>scale){sum*=scale/weight;scale=weight;}
+      const w=weight/scale, next=sum+w, typical=b.high/3+b.low/3+b.close/3;
+      average=sum>0?average*(sum/next)+typical*(w/next):typical;
+      sum=next;points.push([i,average]);
+    }
+    return {points,skipped,reason:points.length?null:'no-volume'};
+  }
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
       const need = ['pf','tri','fe'].includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
@@ -697,6 +728,9 @@
       const o = { type: d.type }; for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
       if (DRAW_COLS.includes(d.col) && d.col !== 'draw') o.col = d.col; if (typeof d.cc === 'string' && /^#[0-9a-f]{6}$/i.test(d.cc)) o.cc = d.cc.toLowerCase(); if (typeof d.fc === 'string' && /^#[0-9a-f]{6}$/i.test(d.fc)) o.fc = d.fc.toLowerCase(); if ([2, 3].includes(d.w)) o.w = d.w; if (d.ls === 'dash') o.ls = 'dash'; if (d.type === 'lp' || d.type === 'sp') { Object.assign(o, positionInputs(d)); const style=positionStyle(d.posStyle); if(Object.keys(style).length)o.posStyle=style; }
       if (d.ext === true && ['t', 'f', 'fe', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
+      if(d.type!=='lp'&&d.type!=='sp'&&Array.isArray(d.hideOnIntervals)){
+        const hidden=drawingIntervals(d.hideOnIntervals);if(hidden.length)o.hideOnIntervals=hidden;
+      }
       if(d.type==='info') for(const key of INFO_METRICS)if(d[key]===true)o[key]=true;
       if(d.type==='reg'){
         if(REG_SOURCES.includes(d.regSource))o.regSource=d.regSource;
@@ -963,6 +997,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

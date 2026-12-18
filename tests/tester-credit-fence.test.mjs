@@ -53,7 +53,7 @@ test('normal route confirms a reservation before fetch; cache hits do not consum
  const items=new Map(), store={get:async(k,d)=>items.get(k)??d,
   update:async(k,d,f)=>{items.set(k,f(items.get(k)??d));}};
  const env={...vars,TESTER_AI_FENCE_CALLS_DAY:'1',ACADEMY_LLM_KEY:'fixture',ACADEMY_LLM_MODEL:'fixture',
-  ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_DAILY_USD:'1',ACADEMY_LLM_MONTHLY_USD:'1',
+  ACADEMY_LLM_URL:'https://fixture.invalid',ACADEMY_LLM_PAID_URL:'https://fixture.invalid',ACADEMY_LLM_PAID_MODEL:'fixture',ACADEMY_LLM_USD_PER_MTOK_IN:'1',ACADEMY_LLM_USD_PER_MTOK_OUT:'1',ACADEMY_LLM_DAILY_USD:'1',ACADEMY_LLM_MONTHLY_USD:'1',
   ACADEMY_LLM_RETRIES:'0'};
  let fetches=0;
  const deps={store,complete:L.complete,creditFence:fence,fetch:async()=>{
@@ -72,7 +72,7 @@ test('normal route confirms a reservation before fetch; cache hits do not consum
  assert.equal((await L.status({env,store})).calls.today,1,'legacy rejected reservation rolled back');
 });
 test('AI usage reports unavailable if required guard was not configured',async()=>{
- const env={...vars,TESTER_AI:'on',TESTER_GEMINI_API_KEY:'fixture',TESTER_GEMINI_MODEL:'fixture'};
+ const env={...vars,TESTER_AI:'on',TESTER_GEMINI_API_KEY:'fixture',TESTER_GEMINI_MODEL:'fixture',TESTER_GEMINI_PAID_MODEL:'fixture',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1'};
  const r=await usage(env,{draftStore:{get:async(k,d)=>d}});
  assert.equal(r.state,'unavailable');
  assert.deepEqual(r.sharedFence,{state:'unavailable'});

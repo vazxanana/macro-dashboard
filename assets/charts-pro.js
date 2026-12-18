@@ -185,7 +185,13 @@
     chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const at=p.time-TZ; if(startReplay(c,at)){c.pick=false;c.el.removeAttribute('data-pick');bar();} } });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
-    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec,
+    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => C.TFS.filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, TZ, dec: () => mk(c).dec,
+      volumeKind: () => {
+        const {k,tf}=S.cells[i], source=FEED.get(k+'|'+(tf==='1Y'?'1M':tf));
+        if(source==='Kraken')return 'Kraken trade volume';
+        if(source==='OANDA')return k==='xaucnh'?'XAU-leg tick-volume proxy':'OANDA tick volume';
+        return 'feed volume';
+      },
       positionContract: () => {
         const market = mk(c), k = market.k;
         const quote = market.group === 'fx' || /^xau(eur|gbp|cnh|xag)$/.test(k) ? k.slice(-3).toUpperCase()
@@ -358,8 +364,11 @@
         if (make) { const fm = isOsc ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
           m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, priceLineVisible: false, lastValueVisible: false }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, color, lineWidth: x.w || 1.5, ...(o.dots ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5 } : {}), ...(x.ls ? { lineStyle: x.ls === 'dot' ? 1 : 2 } : o.dash ? { lineStyle: 2 } : {}), priceLineVisible: false, lastValueVisible: isOsc && !o.dim, crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
         if (!m) { n++; continue; }   // no series for this line (a script's lines changed since they were made): the next draw makes them
-        if (lastOnly) { if (o.v[L] != null && Number.isFinite(o.v[L])) m.update(pt(L)); }
-        else { const data = []; for (let j = 0; j <= L; j++) if (o.v[j] != null && Number.isFinite(o.v[j])) data.push(pt(j)); m.setData(data); }
+        // A VWAP candle without a usable weight stays whitespace, including
+        // a live candle replacing a formerly valid point at the same time.
+        const point = j => o.v[j] != null&&Number.isFinite(o.v[j]) ? pt(j) : x.t==='vwap' ? {time:B[j].time+TZ} : null;
+        if(lastOnly){const latest=point(L);if(latest)m.update(latest);}
+        else { const data=[];for(let j=0;j<=L;j++){const value=point(j);if(value)data.push(value);}m.setData(data); }
         n++; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc, m });
       }
       if (isOsc) { if (make) for (const lv of d.lv || []) meta[n - 1].createPriceLine({ price: lv, color: LK.faint, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); band++; }

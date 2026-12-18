@@ -7,11 +7,7 @@ const {testerStore}=require('./_tester-ledger.js');
 const {system,validate,exact}=ST.draftTools();
 const {configurations}=require('./_tester-providers.js');
 function testerConfig(env) {
- const candidates=configurations(env);
- if(candidates.length)return candidates[0];
- // Explicitly configured tester credentials must never fall through to Academy.
- if(env.TESTER_AI==='off'||env.TESTER_AI_CREDIT_FENCE==='on'||env.TESTER_AI_PROVIDER||['TESTER_GEMINI_API_KEY','testernvidia','testeropenrouter','testerrequesty','TESTER_OPENAI_KEY'].some(k=>env[k]))return {...env,TESTER_AI:'off'};
- return env;
+ return configurations(env)[0]||{...env,TESTER_AI:'off'};
 }
 function enabled(env) {
   env=testerConfig(env);
@@ -26,7 +22,7 @@ async function draft(prompt, env, res, deps = {}) {
   const candidates=configurations(env);
   env=testerConfig(env);
   const fail = (status,error) => res.status(status).json({error});
-  if (env.TESTER_AI !== 'on' || LLM.config(env).stop) return fail(503,'AI drafting is switched off. Manual tests are available.');
+  if (env.TESTER_AI !== 'on' || LLM.config(env).stop) return fail(503,'Paid AI drafting is unavailable. Manual tests are available.');
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 1500) return fail(400,'Enter an idea of up to 1500 characters.');
   const store=testerStore(env,deps);
   const local = {...env};
@@ -36,10 +32,10 @@ async function draft(prompt, env, res, deps = {}) {
     local['ACADEMY_LLM_' + k] = String(Math.min(cap, Number(env['ACADEMY_LLM_' + k] || cap)));
   }
   let a;
-  const routes=candidates.length?candidates:[local];
+  const routes=candidates;
   const limits=Object.fromEntries(['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY'].map(k=>['ACADEMY_LLM_'+k,local['ACADEMY_LLM_'+k]]));
   try {
-    a=await require('./_tester-routing.js').completeRouted(routes,{system,prompt:prompt.trim(),maxTokens:candidates.length?1200:400,cap:'feature',long:true},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete},limits);
+    a=await require('./_tester-routing.js').completeRouted(routes,{system,prompt:prompt.trim(),maxTokens:1200,cap:'feature',long:true},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete},limits);
   } catch { return fail(503,'Drafting unavailable. Your setup is unchanged.'); }
   if(!a)return fail(503,'Drafting unavailable. Your setup is unchanged.');
   if (a.skipped === 'budget') return fail(429,a.reason==='ceiling'?R.CEILING:'Draft allowance reached.');

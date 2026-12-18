@@ -68,8 +68,9 @@
     return { x: x1 + dx, y: y1 + dy, t, p };
   }
   const size = (cx) => { const ts = cx.chart.timeScale(); let th = 26; try { th = ts.height(); } catch (e) {} let H = Math.max(0, cx.el.clientHeight - th); if (cx.paneH) { try { const p = cx.paneH(); if (p > 0) H = Math.min(H, p); } catch (e) {} } return { W: ts.width(), H }; };
+  const onInterval = (cx,d) => isPosition(d.type)?BT().positionVisible(d.posStyle,cx.sec()):BT().drawingVisible(d,cx.interval?.());
   const geo = (cx, d) => {
-    if(isPosition(d.type)&&!BT().positionVisible(d.posStyle,cx.sec()))return null;
+    if(!onInterval(cx,d))return null;
     const { W, H } = size(cx);
     let scale;
     if(d.type==='ft'||d.type==='reg'){
@@ -191,10 +192,28 @@
         const value = BT().drawInfo(d, nb, null, cx.dec()), s = g.type==='m' ? `${value} · ${dur}` : value;
         x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(s).width + 10, lx = Math.max(1,Math.min(W-tw-1,rx+rw/2-tw/2)), ly = g.type==='dr'||up ? Math.max(14,ry-6) : Math.min(H-6,ry+rh+20);
         x.fillStyle = mc; x.fillRect(lx, ly - 14, tw, 18); x.fillStyle = '#fff'; x.fillText(s, lx + 5, ly); }
-      else if (g.type === 'w') { const B = cx.bars() || [], t0 = d.t1 + cx.TZ; let i0 = B.findIndex((b) => b.time >= t0); if (i0 >= 0) { let pv = 0, vv = 0, last = null; x.beginPath();
-          for (let i = i0; i < B.length; i++) { const b = B[i], w2 = b.volume > 0 ? b.volume : 1; pv += (b.high + b.low + b.close) / 3 * w2; vv += w2; const xx = l2x(cx, i), yy = Y(cx, pv / vv); if (xx == null || yy == null) continue; if (last) x.lineTo(xx, yy); else x.moveTo(xx, yy); last = [xx, yy, pv / vv]; }
-          x.lineWidth = (d.w || 1) + 0.5; x.stroke(); if (last) { x.font = '600 12px Inter, system-ui, sans-serif'; x.fillStyle = col; x.fillText(`AVWAP ${cx.fmt(last[2])}`, Math.min(last[0] + 6, W - 110), last[1] - 6); } }
-        x.beginPath(); x.arc(g.x1, g.y1, 3, 0, Math.PI * 2); x.fillStyle = col; x.fill(); }
+      else if (g.type === 'w') {
+        const result=BT().anchoredVWAP(cx.bars()||[],d.t1+cx.TZ);
+        let last=null, previous=-2;
+        x.beginPath();
+        for(const [i,value] of result.points){
+          const px=l2x(cx,i),py=Y(cx,value);
+          if(!fin(px)||!fin(py)){previous=-2;continue;}
+          if(i===previous+1)x.lineTo(px,py);else x.moveTo(px,py);
+          last=[px,py,value];previous=i;
+        }
+        if(last){
+          x.stroke();x.fillStyle=col;x.beginPath();x.arc(last[0],last[1],2,0,Math.PI*2);x.fill();
+        }
+        const noLine={'no-volume':'no positive volume','before-history':'anchor precedes loaded bars','after-history':'waiting for anchor candle','no-history':'no loaded bars'};
+        const title=last?'AVWAP '+cx.fmt(last[2])+' · '+(cx.volumeKind?.()||'feed volume'):'AVWAP unavailable: '+(noLine[result.reason]||'no visible samples');
+        const warning=result.skipped&&last?result.skipped+' bar'+(result.skipped===1?'':'s')+' skipped: zero/invalid volume or price':'';
+        x.font='600 12px Inter, system-ui, sans-serif';x.fillStyle=col;
+        const py=Math.max(warning?28:14,Math.min(H-4,(last?.[1]??g.y1)-7));
+        const row=(label,yp)=>{const width=Math.min(W-8,x.measureText(label).width);if(width>0)x.fillText(label,Math.max(4,Math.min(W-width-4,(last?.[0]??g.x1)+6)),yp,width);};
+        row(title,warning?py-14:py);if(warning)row(warning,py);
+        x.beginPath();x.arc(g.x1,g.y1,3,0,Math.PI*2);x.fill();
+      }
       else if (g.type === 'p') { const mm = BT().measuredMove(d), xc = X(cx, mm.t + cx.TZ), y1c = Y(cx, mm.one), y2c = Y(cx, mm.ext); x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke();
         if (xc != null && y1c != null) { x.setLineDash([5, 4]); x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(xc, y1c); x.stroke(); x.setLineDash([]); x.font = '600 12px Inter, system-ui, sans-serif';
           for (const [yy, pr, nm] of [[y1c, mm.one, '1:1'], [y2c, mm.ext, '1.618']]) { if (yy == null) continue; x.lineWidth = 1; x.beginPath(); x.moveTo(xc - 30, yy); x.lineTo(xc + 30, yy); x.stroke(); x.fillStyle = col; x.fillText(`${nm} ${cx.fmt(pr)}`, xc + 34, yy + 4); } } }
@@ -259,8 +278,8 @@
     x.restore(); positionAxis(x,cx,w,H,axis); }
   const paintAll = () => CX.forEach(paint);
   // repaint when a chart's scales move (scroll, zoom, a new candle that rescales, a resize): a cheap key per chart each frame
-  (function watch() { for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } let k = ''; try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
-        k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length, cx.sec()].join('|'); } catch (e) {}
+  (function watch() { for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } let k = ''; const interval=cx.interval?.(); if(cx.drawInterval!==interval){cx.drawInterval=interval;if(LISTCX===cx)listDraw();} try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
+        k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length, B.at(-1)?.volume, cx.sec(), cx.volumeKind?.(), interval].join('|'); } catch (e) {}
       if (k !== cx.k) { cx.k = k; paint(cx); favs(); } } requestAnimationFrame(watch); })();
 
   // ---- what is under the pointer ----
@@ -729,6 +748,15 @@
     const money=(v)=>v.toLocaleString(undefined,{maximumFractionDigits:2})+(m.currency?' '+m.currency:'');
     return `Qty ${m.qty.toFixed(m.precision)} · Reward/risk ${m.rr.toFixed(2)} · At target ${money(m.targetBalance)} · At stop ${money(m.stopBalance)}`;
   }
+  function drawingVisibilityPanel(d,cx,locked){
+    const options=cx?.intervals?.()||[];
+    if(!options.length)return '';
+    const hidden=new Set(d.hideOnIntervals||[]), groups=[...new Set(options.map(t=>t.g))], count=options.filter(t=>hidden.has(t.id)).length;
+    const rows=groups.map(group=>'<fieldset><legend>'+esc(group)+'</legend><div>'+
+      options.filter(t=>t.g===group).map(t=>'<label><input type="checkbox" data-draw-interval="'+esc(t.id)+'"'+(hidden.has(t.id)?'':' checked')+locked+'> '+esc(t.id)+'</label>').join('')+'</div></fieldset>').join('');
+    return '<details class="fib-config draw-visibility"'+(hidden.has(cx.interval?.())?' open':'')+'><summary>Visibility <span data-visibility-count>'+count+' hidden</span></summary><p class="fine">Uncheck a timeframe to hide only this drawing. You can reopen it from the drawings list.</p>'+rows+'</details>';
+  }
+
   function openSettings(mk, i) { const d = load(mk)[i]; if (!d) return; const cx = SELC && SELC.visible() ? SELC : CX.find((c) => c.visible()), dec = (() => { try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } })();
     if (!SETD) { SETD = document.createElement('div'); SETD.id = 'ms-dset'; SETD.className = 'ms-dset'; SETD.setAttribute('role', 'dialog'); SETD.setAttribute('aria-label', 'Drawing settings'); SETD.addEventListener('pointerdown', (e) => e.stopPropagation());
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SETD && !SETD.hidden) { SETD.hidden = true; e.stopPropagation(); } }, true); }
@@ -739,7 +767,7 @@
       <div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'fe', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>
       <table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
       ${isPosition(d.type) ? positionInputsPanel(d,locked,cx)+posStylePanel(d,locked) : ''}
-      ${isFib(d.type) ? fibPanel(d,locked) : d.type==='reg' ? regressionPanel(d,locked) : d.type==='info' ? infoPanel(d,locked) : ''}<p class="fine">${d.lock ? 'Locked: unlock it in the style bar to change it.' : 'A field changes the drawing when you leave it.'}</p>`;
+      ${isFib(d.type) ? fibPanel(d,locked) : d.type==='reg' ? regressionPanel(d,locked) : d.type==='info' ? infoPanel(d,locked) : ''}${!isPosition(d.type)?drawingVisibilityPanel(d,cx,locked):''}<p class="fine">${d.lock ? 'Locked: unlock it in the style bar to change it.' : 'A field changes the drawing when you leave it.'}</p>`;
     SETD.hidden = false; const r = cx ? cx.el.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, w = Math.min(SETD.offsetWidth || 400, innerWidth - 16), h = SETD.offsetHeight || 300;
     SETD.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + 70)))}px)`;
     const first = SETD.querySelector('input[data-sf]:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
@@ -755,7 +783,15 @@
   });
   document.addEventListener('change', (e) => { const t = e.target; if (!SETD || SETD.hidden || !t.closest || !t.closest('#ms-dset')) return; const mk = SETD.dataset.mk, d = load(mk)[+SETD.dataset.i]; if (!d || d.lock) return; const F = SETF(d);
     const cx=SELC&&SELC.visible()?SELC:CX.find(c=>c.visible());
-    if(isPosition(d.type)&&t.dataset.posInput){
+    if(!isPosition(d.type)&&t.dataset.drawInterval){
+      const options=cx?.intervals?.()||[],key=t.dataset.drawInterval;
+      if(!options.some(row=>row.id===key))return;
+      const hidden=new Set(BT().drawingIntervals(d.hideOnIntervals));
+      if(t.checked)hidden.delete(key);else hidden.add(key);
+      if(hidden.size)d.hideOnIntervals=[...hidden];else delete d.hideOnIntervals;
+      const count=SETD.querySelector('[data-visibility-count]');
+      if(count)count.textContent=options.filter(row=>hidden.has(row.id)).length+' hidden';
+    } else if(isPosition(d.type)&&t.dataset.posInput){
       const k=t.dataset.posInput, raw=t.value.trim(), value=Number(raw);
       if(k==='targetTicks'||k==='stopTicks'){
         const key=k==='targetTicks'?'p2':'sl', price=BT().positionTickPrice(d,key,value,d.posTick??positionContract(cx).tick);
@@ -870,8 +906,8 @@
   // Security pass (10 Dec 2026): a text drawing's words are the member's own typing: escaped before they go into the list's markup
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function rowsOf(cx) { const mk = mkOf(cx), L = load(mk);
-    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1, what = d.type === 'x' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
-      return `<li${SEL && SEL.mk === mk && SEL.i === i ? ' class="on"' : ''}><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${what}${d.t1 ? ' · ' + fmtT(d.t1) : ''}${d.alert ? ' · alert' : ''}</span></button>`
+    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const filtered=!onInterval(cx,d), pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1, what = d.type === 'x' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
+      return `<li${SEL && SEL.mk === mk && SEL.i === i ? ' class="on"' : ''}><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${what}${d.t1 ? ' · ' + fmtT(d.t1) : ''}${d.alert ? ' · alert' : ''}${filtered?' · Hidden on this timeframe':''}</span></button>`
         + `<button type="button" class="dl-ic" data-lk="${i}" aria-pressed="${!!d.lock}" aria-label="${d.lock ? 'Unlock' : 'Lock'} ${NAMES[d.type] || ''}">${d.lock ? 'Locked' : 'Lock'}</button>`
         + `<button type="button" class="dl-ic" data-rm="${i}" title="Delete" aria-label="Delete ${NAMES[d.type] || ''}"${d.lock ? ' disabled' : ''}>✕</button></li>`; }).join(''); }
   function listDraw() { if (!LIST || LIST.hidden || !LISTCX) return; const n = load(mkOf(LISTCX)).length;
@@ -885,7 +921,7 @@
         if (b.hasAttribute('data-x')) { LIST.hidden = true; return; }
         if (b.dataset.rm != null) { remove(mk, +b.dataset.rm); listDraw(); return; }
         if (b.dataset.lk != null) { const d = L[+b.dataset.lk]; if (d) { if (d.lock) delete d.lock; else d.lock = true; save(mk); bar(); paintAll(); } listDraw(); return; }
-        if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; SEL = { mk, i }; SELC = LISTCX; focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
+        if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; SEL = { mk, i }; SELC = LISTCX; if(!onInterval(LISTCX,L[i])){LIST.hidden=true;bar();openSettings(mk,i);return;} focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) LIST.hidden = true; }); }
     if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; listDraw(); }
   // a level from the price scale's menu (Charts Pro): a horizontal line, with an alert when asked

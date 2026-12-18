@@ -70,7 +70,7 @@ test('the cron job: once a day inside the window, AI then notice then email; not
   res = mk(); await API.handle({ method: 'GET', query: { job: 'daily' }, headers: auth }, res, { ...base(), now: () => Date.parse('2026-11-20T06:20:00Z') });
   assert.match(res.body.why, /outside/); assert.equal(sent.length, 0);
   const prev = process.env.ACADEMY_LLM_KEY;
-  Object.assign(env, { ACADEMY_LLM_KEY: 'k', ACADEMY_LLM_URL: 'https://llm.invalid/v1', ACADEMY_LLM_MODEL: 'm' });
+  Object.assign(env, { ACADEMY_LLM_KEY: 'k', ACADEMY_LLM_URL: 'https://llm.invalid/v1', ACADEMY_LLM_MODEL: 'm', ACADEMY_LLM_PAID_URL:'https://llm.invalid/v1', ACADEMY_LLM_PAID_MODEL:'m', ACADEMY_LLM_USD_PER_MTOK_IN:'10', ACADEMY_LLM_USD_PER_MTOK_OUT:'50' });
   res = mk(); await API.handle({ method: 'GET', query: { job: 'daily' }, headers: auth }, res, { ...base(), now: () => Date.parse('2026-11-20T06:30:05Z') });
   assert.equal(res.body.ai, 'written'); assert.equal(res.body.notice, 'daily-2026-11-20'); assert.deepEqual(res.body.email, { sent: 2, failed: 0 });
   assert.deepEqual(sent.map((x) => x[0]), ['owner@x.io', 'a@x.io']); assert.match(sent[0][1], /^Morning note · Friday 20 November$/);
@@ -105,7 +105,7 @@ test('the cron job: once a day inside the window, AI then notice then email; not
   assert.deepEqual([alt.ACADEMY_LLM_KEY, alt.ACADEMY_LLM_URL, alt.ACADEMY_LLM_FORMAT, alt.ACADEMY_LLM_MODEL], ['k', 'https://api.anthropic.com/v1/messages', 'messages', 'cm']);
   const own = API.llmEnv({ ACADEMY_LLM_KEY: 'a', ACADEMY_LLM_URL: 'https://x.invalid', ANTHROPIC_API_KEY: 'k' });
   assert.deepEqual([own.ACADEMY_LLM_KEY, own.ACADEMY_LLM_URL], ['a', 'https://x.invalid']);
-  assert.equal(require('../api/_academy-llm.js').unavailable(require('../api/_academy-llm.js').config({ ...alt, ACADEMY_LLM_MODEL: 'm' })), null);
+  assert.equal(require('../api/_academy-llm.js').unavailable(require('../api/_academy-llm.js').config({ ...alt, ACADEMY_LLM_MODEL:'m' })), 'no approved paid language model is configured; no provider request was sent');
 });
 
 test('the page reads the summary, the endpoint is wired, no model name or address in the files', () => {

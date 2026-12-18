@@ -61,7 +61,7 @@ const CACHE_KEY = 'llm-cache.json', COST_KEY = 'cost.json', CACHE_MAX = 200, PRO
 const API_VERSION = '2026-10-21', VERSION_HEADER = 'anthropic-version';   // the 'messages' wire format needs a version header on every request
 const RETRY_STATUS = [408, 429, 500, 502, 503, 504, 529], RETRY_WAIT_MS = 400, RETRY_AFTER_MAX_S = 8;
 const OUT_CEILING = 16000;   // the most output a 'feature' caller may ask for in one call
-const RESERVED_BODY = ['model', 'messages', 'system', 'stream', 'max_tokens', 'max_completion_tokens', 'n'];
+const RESERVED_BODY = ['model', 'messages', 'system', 'stream', 'max_tokens', 'max_completion_tokens', 'n', 'models', 'fallbacks', 'route', 'routing'];
 const FAKE_PROVIDER = 'fake-test';   // reserved: only a dependency injected by the local dev server or a test may carry this label
 const INFLIGHT = new Map();   // prompt hash -> the promise of the one call in flight
 const pos = (v, d) => { const x = Number(v); return v != null && v !== '' && Number.isFinite(x) && x >= 0 ? x : d; };
@@ -71,13 +71,27 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const on = (v) => /^(1|true|yes|on)$/i.test(String(v || ''));
 const estimateTokens = (s) => Math.ceil(String(s == null ? '' : s).length / 4);
 
+function paidRoute(env, url, model) {
+  let endpoint; try { endpoint=new URL(url); } catch { return false; }
+  const name=model.toLowerCase();
+  if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||endpoint.hash||
+    endpoint.hostname==='workers-ai.invalid'||/^(?:free|auto|openrouter\/(?:free|auto))$/i.test(name)||
+    /(?:^|[:/._-])free(?:$|[:/._-])/i.test(name)||
+    (endpoint.hostname==='router.requesty.ai'&&name==='google/gemma-4-31b-it'))return false;
+  if(String(env.ACADEMY_LLM_PAID_MODEL||'').trim()!==model||
+    String(env.ACADEMY_LLM_PAID_URL||'').trim()!==url)return false;
+  const rates=[env.ACADEMY_LLM_USD_PER_MTOK_IN,env.ACADEMY_LLM_USD_PER_MTOK_OUT];
+  return rates.every(n=>n!=null&&String(n).trim()!==''&&Number.isFinite(Number(n))&&Number(n)>=0)&&rates.some(n=>Number(n)>0);
+}
+
 function config(env = process.env) {
   const json = (v) => { try { const j = v ? JSON.parse(v) : {}; return isObj(j) ? j : {}; } catch (e) { return {}; } };
   const key = String(env.ACADEMY_LLM_KEY || '').trim(), url = String(env.ACADEMY_LLM_URL || '').trim(), model = String(env.ACADEMY_LLM_MODEL || '').trim();
   const format = env.ACADEMY_LLM_FORMAT === 'messages' ? 'messages' : 'chat', inPrice = pos(env.ACADEMY_LLM_USD_PER_MTOK_IN, 10);
   let host = ''; try { host = new URL(url).hostname; } catch (e) { host = ''; }
   const label = String(env.ACADEMY_LLM_PROVIDER || '').replace(/[^\w .:/-]/g, '').trim().slice(0, 60);
-  return { key, url, model, enabled: !!(key && /^https:\/\//i.test(url) && model), format,
+  const paid=paidRoute(env,url,model);
+  return { key, url, model, paid, enabled: !!(key && paid), format,
     authHeader: String(env.ACADEMY_LLM_AUTH_HEADER || (format === 'messages' ? 'x-api-key' : 'Authorization')).trim() || 'Authorization', extra: json(env.ACADEMY_LLM_HEADERS), body: json(env.ACADEMY_LLM_BODY),
     apiVersion: format === 'messages' ? String(env.ACADEMY_LLM_API_VERSION || API_VERSION).trim() : '',
     tokensField: format === 'chat' && env.ACADEMY_LLM_MAX_TOKENS_FIELD === 'max_completion_tokens' ? 'max_completion_tokens' : 'max_tokens',
@@ -94,6 +108,7 @@ function unavailable(C) {
   if (!C.key) return 'no language-model key configured';
   if (!C.url || !C.model) return 'the language-model endpoint or model name is not configured';
   if (!/^https:\/\//i.test(C.url)) return 'the language-model endpoint must be an https address';
+  if (!C.paid) return 'no approved paid language model is configured; no provider request was sent';
   return null;
 }
 // the label shown beside an answer: the injected one (the local fake), else the configured one
@@ -141,6 +156,7 @@ function request(C, q, legacyPrompt, legacyMaxOut) {
   headers[C.authHeader] = /^authorization$/i.test(C.authHeader) ? `Bearer ${C.key}` : C.key;
   if (C.apiVersion && !Object.keys(headers).some((h) => h.toLowerCase() === VERSION_HEADER)) headers[VERSION_HEADER] = C.apiVersion;
   const more = { ...(C.body || {}) }; for (const k of RESERVED_BODY) delete more[k];
+  if (new URL(C.url).hostname==='openrouter.ai') more.provider={...(isObj(more.provider)?more.provider:{}),allow_fallbacks:false};
   let body;
   if (C.format === 'messages') {
     // cacheSystem: the fixed system text as one block marked for the provider's prompt cache (a repeated call reads it from the
@@ -248,16 +264,16 @@ async function send(C, rq, d, sink) {
     if (left() < 500) break;
     attempts++;
     let r;
-    try { r = await F(C.url, { method: 'POST', headers: rq.headers, body: rq.body, signal: AbortSignal.timeout(Math.max(500, left())) }); }
+    try { r = await F(C.url, { method: 'POST', redirect: 'manual', headers: rq.headers, body: rq.body, signal: AbortSignal.timeout(Math.max(500, left())) }); }
     catch (e) {
       const timeout = !!e && (e.name === 'TimeoutError' || e.name === 'AbortError');
-      last = { ok: false, status: 0, type: timeout ? 'timeout' : 'network', message: null, retryAfterS: null, billed: timeout, timeout };   // a request that timed out was sent: it may be billed
+      last = { ok: false, status: 0, type: timeout ? 'timeout' : 'network', phase:'headers', message: null, retryAfterS: null, billed: timeout, timeout };   // a request that timed out was sent: it may be billed
       if (timeout) break;
       if (n < C.retries) await sleep(Math.min(RETRY_WAIT_MS * 2 ** n, Math.max(0, left() - 500)));
       continue;
     }
     if (r && r.ok && sink) return { ...(await readStream(r, sink, t0)), attempts, requestId: header(r, 'request-id') || header(r, 'x-request-id') };
-    if (r && r.ok) { try { return { ok: true, j: await r.json(), attempts, requestId: header(r, 'request-id') || header(r, 'x-request-id') }; } catch (e) { return { ok: false, status: r.status || 200, type: 'unreadable', message: null, retryAfterS: null, billed: true, timeout: false, attempts }; } }
+    if (r && r.ok) { try { return { ok: true, j: await r.json(), attempts, requestId: header(r, 'request-id') || header(r, 'x-request-id') }; } catch (e) { const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError'; return { ok: false, status: r.status || 200, type: timeout ? 'timeout' : 'unreadable', phase:'body', message: null, retryAfterS: null, billed: true, timeout, attempts }; } }
     let j = null; try { j = r && typeof r.json === 'function' ? await r.json() : null; } catch (e) { j = null; }
     const err = errorOf(j), status = (r && r.status) || 0, ra = parseFloat(header(r, 'retry-after'));
     last = { ok: false, status, type: err.type, message: err.message, retryAfterS: Number.isFinite(ra) && ra >= 0 ? ra : null, billed: false, timeout: false, requestId: header(r, 'request-id') || header(r, 'x-request-id') || (j && typeof j.request_id === 'string' ? j.request_id : null) };
@@ -277,10 +293,12 @@ async function send(C, rq, d, sink) {
 //   { available: true, error, status?, errorType?, detail?, retryAfterS?, attempts }   the call failed (not billed: the reservation is given back;
 //                                                                    timed out or unreadable: the estimate stays, costUsd says so)
 //   { available: true, text, stop, cached, deduped?, usage: { tokensIn, tokensOut, estimated }, costUsd, provider, model }
-//   fresh: true skips the answer cache (a new call is made and billed).
+//   fresh skips cache reads; noCache skips cache reads, writes, and in-flight sharing.
+//   acceptReply(text, stop) optionally validates both cached and new answers before reuse.
 async function complete(req, d = {}) {
   const P = prep(req, d); if (P.early) return P.early;
   const { C, q } = P;
+  if (q.noCache) return run(C, q, d);
   if (INFLIGHT.has(q.h)) return INFLIGHT.get(q.h).then((r) => (r && r.text != null ? { ...r, deduped: true } : r));
   const p = run(C, q, d).finally(() => INFLIGHT.delete(q.h));
   INFLIGHT.set(q.h, p); return p;
@@ -296,8 +314,8 @@ function prep(req, d) {
   if (system.length + prompt.length > limit) return { early: { available: true, skipped: 'too-long', limitChars: limit } };
   const top = req && req.cap === 'analyst' ? C.analystMaxOut : req && req.cap === 'feature' ? OUT_CEILING : C.maxOut, maxOut = Math.max(16, Math.min(top, Math.round(pos(req && req.maxTokens, top))));
   const schema = req && isObj(req.schema) ? req.schema : null;
-  const h = crypto.createHash('sha256').update(JSON.stringify([C.url, C.model, C.format, system, prompt, maxOut, schema && C.jsonSchema ? 1 : 0])).digest('hex').slice(0, 40);
-  return { C, q: { system, prompt, maxOut, h, schema, schemaName: req && req.schemaName, fresh: !!(req && req.fresh), cacheSystem: !!(req && req.cacheSystem) } };
+  const h = crypto.createHash('sha256').update(JSON.stringify(['paid-only-v1', C.url, C.model, C.format, system, prompt, maxOut, schema && C.jsonSchema ? 1 : 0,...(req?.cacheScope?[req.cacheScope]:[])])).digest('hex').slice(0, 40);
+  return { C, q: { system, prompt, maxOut, h, schema, schemaName: req && req.schemaName, fresh: !!(req && req.fresh), noCache: !!(req && req.noCache), acceptReply: req && typeof req.acceptReply === 'function' ? req.acceptReply : null, cacheSystem: !!(req && req.cacheSystem) } };
 }
 // stream(req, d, onText): the same call as complete(), with the answer's text handed to onText(piece) as the provider writes it
 // ('messages' format; the 'chat' format makes one ordinary call and hands the whole text over at once). Same budget reservation,
@@ -316,8 +334,12 @@ async function run(C, q, d, sink, t00) {
   const t0 = t00 || Date.now(), msOf = (o) => (sink ? { ms: { first: o && o.first != null ? o.first : null, total: Date.now() - t0 } } : {});
   const store = d.store, clock = d.now || Date.now, provider = providerOf(C, d);
   const clean = (s) => (s == null ? null : String(s).split(C.key).join('[key removed]').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 300));
-  if (!q.fresh) {
-    const cache = await store.get(CACHE_KEY, { v: 1, rows: [] }), hit = cache && Array.isArray(cache.rows) ? cache.rows.find((r) => r && r.h === q.h) : null;
+  const cacheable = (text, stop) => {
+    if (q.noCache || (stop && stop !== 'end')) return false;
+    try { return !q.acceptReply || q.acceptReply(text, stop) === true; } catch { return false; }
+  };
+  if (!q.fresh && !q.noCache) {
+    const cache = await store.get(CACHE_KEY, { v: 1, rows: [] }), hit = cache && Array.isArray(cache.rows) ? cache.rows.find((r) => r && r.h === q.h && cacheable(r.text, r.stop)) : null;
     if (hit) { await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), clock(), { cacheHits: 1 })); if (sink) { try { sink(hit.text); } catch (e) { /* display only */ } } return { available: true, text: hit.text, stop: hit.stop || null, cached: true, usage: hit.usage || null, costUsd: 0, provider: hit.provider || provider, model: hit.model || null, ...msOf({ first: Date.now() - t0 }) }; }
   }
   const E = estimate(C, q.system, q.prompt, q.maxOut), estIn = E.tokensIn, est = E.usd;
@@ -342,7 +364,7 @@ async function run(C, q, d, sink, t00) {
   }
   if (!out0.ok) {
     const more = { ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) };
-    const base = { available: true, status: out0.status, ...(out0.type ? { errorType: clean(out0.type) } : {}), ...(out0.message ? { detail: clean(out0.message) } : {}), ...(out0.retryAfterS != null ? { retryAfterS: out0.retryAfterS } : {}), ...(out0.requestId ? { requestId: clean(out0.requestId) } : {}), attempts: out0.attempts, provider };   // requestId: the provider's own id of the failed request, for its support
+    const base = { available: true, status: out0.status, ...(out0.phase ? { transportPhase:out0.phase } : {}), ...(out0.type ? { errorType: clean(out0.type) } : {}), ...(out0.message ? { detail: clean(out0.message) } : {}), ...(out0.retryAfterS != null ? { retryAfterS: out0.retryAfterS } : {}), ...(out0.requestId ? { requestId: clean(out0.requestId) } : {}), attempts: out0.attempts, provider };   // requestId: the provider's own id of the failed request, for its support
     if (out0.billed) {   // sent, and its cost is not known: the estimate stays in the ledger rather than under-counting
       await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { errors: 1, unconfirmed: 1, ...more }));
       return { ...base, error: out0.timeout ? 'the language-model call timed out' : 'the language model returned an answer that could not be read', costUsd: est, costEstimated: true, ...msOf(null) };
@@ -357,7 +379,7 @@ async function run(C, q, d, sink, t00) {
   await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { usd: cost - est, tokensIn, tokensOut, ...(out.text ? {} : { errors: 1 }), ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) }));
   const usage = { tokensIn, tokensOut, estimated, ...(out.cacheRead ? { cacheRead: out.cacheRead } : {}), ...(out.cacheWrite ? { cacheWrite: out.cacheWrite } : {}) };
   if (!out.text) return { available: true, error: out.stop === 'refusal' ? 'the provider declined to answer' : out.stop === 'length' ? 'the answer was cut off at the output cap before any text' : 'the language model returned no text', status: 200, stop: out.stop, ...(out.refusal ? { detail: clean(out.refusal) } : {}), usage, costUsd: cost, provider, model: out.model, ...msOf(out0) };
-  if (out.stop !== 'length') await store.update(CACHE_KEY, { v: 1, rows: [] }, (c) => { const rows = (c && Array.isArray(c.rows) ? c.rows : []).filter((r) => r && r.h !== q.h).concat({ h: q.h, at: new Date(clock()).toISOString(), text: out.text, usage, stop: out.stop, provider, model: out.model }); return { v: 1, rows: rows.slice(-CACHE_MAX) }; });
+  if (cacheable(out.text, out.stop)) await store.update(CACHE_KEY, { v: 1, rows: [] }, (c) => { const rows = (c && Array.isArray(c.rows) ? c.rows : []).filter((r) => r && r.h !== q.h).concat({ h: q.h, at: new Date(clock()).toISOString(), text: out.text, usage, stop: out.stop, provider, model: out.model }); return { v: 1, rows: rows.slice(-CACHE_MAX) }; });
   return { available: true, text: out.text, stop: out.stop, cached: false, usage, costUsd: cost, provider, model: out.model, ...(out0.attempts > 1 ? { attempts: out0.attempts } : {}), ...msOf(out0) };
 }
 

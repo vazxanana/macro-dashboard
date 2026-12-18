@@ -4,6 +4,14 @@
 set -e
 mkdir -p out
 cp -r market-structure.html manifest.json app.webmanifest pro.webmanifest sw.js offline.html 404.html icon-192.png icon-512.png icons robots.txt assets out/
+# Pine draft validation uses a single immutable Worker. Bundle its exact
+# interpreter and candle adapter so a deployed worker has no late-load imports.
+{
+  printf '%s\n' '/* Built from the Pine interpreter, HTF adapter and preflight. */' 'globalThis.window=globalThis;'
+  cat assets/ms-script.js assets/astraea-htf.js
+  printf '\n%s\n' 'delete globalThis.window;'
+  cat assets/astraea-pine-preflight.js
+} > out/assets/astraea-pine-preflight-worker.js
 cp market-structure.html out/index.html
 node scripts/hoist-styles.mjs out/market-structure.html out/index.html
 cp edge-lab.html backtest.html macro-desk.html out/

@@ -73,7 +73,7 @@ async function plan(prompt,env,deps={},context,account){
  const help=require('./_astraea-knowledge').localHelp(prompt);if(help)return {actions:[],reply:help.body,source:'knowledge-local',knowledge:[{id:help.id,source:help.source,reference:help.reference||null}]};
  const routes=require('./_tester-providers').configurations(env);
  const LLM=require('./_academy-llm');
- if(!routes.length||LLM.config(routes[0]).stop)throw Object.assign(Error('No AI provider is configured. Local commands remain available.'),{status:503});
+ if(!routes.length||LLM.config(routes[0]).stop)throw Object.assign(Error('No approved paid AI model is configured. Local commands remain available.'),{status:503});
  const limits={};
  for(const k of ['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY']){
   const cap=Number(routes[0]['TESTER_AI_'+k]),global=Number(routes[0]['ACADEMY_LLM_'+k]??cap);

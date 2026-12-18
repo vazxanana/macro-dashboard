@@ -37,7 +37,7 @@ test('pair time-ordered quotes without future prices',()=>{
   assert.throws(()=>broker.pairTicks([[1,1,102000],[2,2,101000]],1));
 });
 test('tester key uses only OpenAI and respects the global stop',async()=>{
-  const e={TESTER_OPENAI_KEY:'test-only',TESTER_OPENAI_MODEL:'test-model',ACADEMY_LLM_URL:'https://other.invalid',ACADEMY_LLM_HEADERS:'{"secret":"never"}'};
+  const e={TESTER_OPENAI_KEY:'test-only',TESTER_OPENAI_MODEL:'test-model',TESTER_OPENAI_PAID_MODEL:'test-model',TESTER_OPENAI_USD_PER_MTOK_IN:'0.1',TESTER_OPENAI_USD_PER_MTOK_OUT:'0.2',ACADEMY_LLM_URL:'https://other.invalid',ACADEMY_LLM_HEADERS:'{"secret":"never"}'};
   assert.equal(draft.enabled({...e,ACADEMY_LLM_STOP:'1'}),false);
   assert.equal(draft.enabled({...e,TESTER_OPENAI_MODEL:''}),false);
   let local;

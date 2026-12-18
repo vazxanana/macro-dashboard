@@ -54,14 +54,21 @@ test('reference-mode mixed-trade marks, commission-inclusive open-trade percent 
  [102.01,100,95.01,12.98,null,99993.04,4.02,402/205.02],
  [null,102.01,99,11.98,4.02,99992.04,0,0],[null,102.01,99,11.98,4.02,99992.04,0,0],[null,102.01,99,11.98,4.02,99992.04,0,0]
 ],[[1,2,100,95.01,-11.98],[4,5,102.01,99,4.02]]));
-test('raw OHLC is unchanged by broker quantization; unsupported timestamp timezone fails explicitly',()=>{
+test('raw OHLC is unchanged by broker quantization; explicit UTC and IANA timestamps work',()=>{
  const r=MS.run('pine','//@version=6\nstrategy("Ticks")\nplot(open)\nplot(timestamp("UTC",2020,1,2,10,0))',bars,opts);
  assert.deepEqual(r.plots[0].v,opens);assert.equal(r.plots[1].v[0],Date.UTC(2020,0,2,10));
- assert.throws(()=>MS.run('pine','//@version=6\nindicator("Timezone")\nplot(timestamp("America/New_York",2020,1,2,10,0))',bars,opts),/explicit UTC/);
+ const local=MS.run('pine','//@version=6\nindicator("Timezone")\nplot(timestamp("America/New_York",2020,1,2,10,0))',bars,opts);
+ assert.equal(local.plots[0].v[0],Date.UTC(2020,0,2,15));
 });
 test('observed reference-mode positional immediate versus delayed market close semantics',()=>{
  const src=mixed.replace('strategy.close("L1")','strategy.close("L1","immediate",2,100,"alert",true)').replace('strategy.close("L2")','strategy.close("L2","delayed",2,100,"alert",false)');
  const fields=['closedtrades','closedtrades.entry_time(strategy.closedtrades-1)','closedtrades.exit_time(strategy.closedtrades-1)','closedtrades.entry_price(strategy.closedtrades-1)','closedtrades.exit_price(strategy.closedtrades-1)','closedtrades.profit(strategy.closedtrades-1)'];
  const first=[1,bars[1].time*1000,bars[1].time*1000,100,95.01,-11.98],second=[2,bars[4].time*1000,bars[5].time*1000,102.01,99,4.02];
  compare(src,fields,[[0,null,null,null,null,0],[0,null,null,null,null,0],first,first,first,second,second,second],[[1,1,100,95.01,-11.98],[4,5,102.01,99,4.02]]);
+});
+
+test('reference-mode commission is zero before any trade has closed',()=>{
+ const src=header+losing+'\nplot(strategy.closedtrades.commission(strategy.closedtrades-1))';
+ const result=MS.run('pine',src,bars,opts);
+ assert.deepEqual(result.plots[0].v,[0,0,2,2,2,2,2,2]);
 });
