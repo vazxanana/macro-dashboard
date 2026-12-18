@@ -111,11 +111,24 @@ jobs:
           node scripts/audit/charts-pro-magnifier.cjs
           node scripts/audit/shared-sections.cjs
           node scripts/audit/chronos-entry.cjs
+          node scripts/audit/shared-workspaces.cjs
+          node scripts/audit/chronos-evidence.cjs
           node scripts/audit/companion-first-turn.cjs
           TEST_BUILT=1 node scripts/audit/companion-local-throughput.cjs
           TEST_BUILT=1 node scripts/audit/astraea-run-report.cjs
+          node scripts/audit/astraea-reference-execution.cjs
+          node scripts/audit/targeted-notify.cjs
+          node scripts/audit/astraea-private-review.cjs
+          node --test tests/pine-report-accounting.test.cjs tests/astraea-replay-export.test.cjs
+          node scripts/audit/astraea-portfolio.cjs
           TEST_BUILT=1 node scripts/audit/astraea-companion-stress.cjs
           node scripts/audit/astraea-long-editor.cjs
+          node scripts/audit/astraea-pine-line-nav.cjs
+          node scripts/audit/astraea-baseline.cjs
+          node scripts/audit/astraea-credit-energy.cjs
+          node scripts/audit/charts-pro-run-compare.cjs
+          node scripts/audit/charts-pro-local-review.cjs
+          node scripts/audit/chronos-review-queue.cjs
           node scripts/audit/pine-realtime.cjs
 
       # live candles: each candle request is tried three times inside the audit (scripts/audit/shared.cjs); one retry of the whole

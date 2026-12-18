@@ -1,0 +1,9 @@
+# Astraea private review handoff
+
+The chart download, account report, and desk notification are separate actions:
+
+- **Results → Download candle replay (HTML):** produces a static local file with entry and exit markers on surrounding candles. Both rated and unrated closed fills are included. A large holding interval shows two separate windows instead of pretending the missing middle is contiguous. The file includes market prices and trade timings, so share it only with the intended reviewer. It does not include script source, account balances, raw quotes, or network code. The current limit is 500 closed fills and 100,000 input candles; invalid or oversized cases stop with an explanation.
+- **Results → CSV / HTML account report:** the money ledger uses the script's initial capital rather than the workspace default. The derived return and running equity include all closed fills; win and R statistics are marked as applying only to fills with defined initial risk. No point value means money results are left blank. Script-first costs come from the interpreter's applied settings, not the workspace controls. The reported monetary drawdown measures the drop from the realized peak, not starting balance multiplied by a percentage.
+- **Owner Profile → Desk administration → Send a notification → One member:** requires an exact active username. The card appears when that member opens the desk and stays until acknowledged; no strobing or email is used. It is not in the broadcast inbox. The private chart file is not uploaded or automatically attached, and the notice does not mean someone has read the result. Existing broadcast behavior is unchanged.
+
+This is simulation evidence, not a live order or proof of exchange parity. Engineering fixtures do not use or send any private strategy or real-account report. Local desk tests use synthetic separate accounts, and no notification has been sent to an actual member.

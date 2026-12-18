@@ -60,3 +60,23 @@ test('Astraea coverage uses stored input candles and distinguishes gaps from mis
  assert.match(R.report('coverage',{runs:[]}),/No inspectable candle inputs/);
  assert.match(R.report('coverage',{runs:[{...r,bars:r.bars.slice().reverse()}]}),/strictly ordered/);
 });
+
+test('run diagnosis is exact and distinguishes stale risk, held-out sign reversal and a mismatched comparison',()=>{
+ const r=run({stats:{mean:0.2,maxDD:3},inSample:{mean:0.4},outSample:{n:21,mean:-0.1}});
+ const older=run({spec:{...spec,slipPct:5}});
+ assert.deepEqual(R.command('Diagnose latest Astraea backtest'),{type:'astraeaRunReport',topic:'diagnose'});
+ assert.equal(R.command('Diagnose latest Astraea backtest and run it'),null);
+ const review=R.report('diagnose',{runs:[r,older],currentKey:r.key});
+ assert.match(review,/0.20 R net; maximum rated drawdown: 3.00 R/);
+ assert.match(review,/21 rated trades, -0.10 R per trade/);
+ assert.match(review,/positive, but the reserved segment did not stay positive/);
+ assert.match(review,/not like-for-like: cost, risk, account, or holdout settings differ/);
+ assert.match(review,/Next: Inspect the reserved trades and recorded costs/);
+ assert.match(R.report('diagnose',{runs:[r],currentKey:'other'}),/Next: Check which setup and source version/);
+ const pine=run({companionRun:{engine:'pine',feed:'chart',market:'xau'},scriptFirst:true,unratedTrades:[{}]});
+ const pineReview=R.report('diagnose',{runs:[pine],currentKey:pine.key});
+ assert.match(pineReview,/1 simulated trade has no defined initial risk and is not included/);
+ assert.match(pineReview,/Next: Open Trades/);
+ assert.doesNotMatch(pineReview,/Recorded costs/);
+ assert.match(R.report('diagnose',{running:true}),/Next: wait for the active run to finish.*Nothing was started/);
+});

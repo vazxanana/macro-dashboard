@@ -322,11 +322,21 @@ async function run(C, q, d, sink, t00) {
   }
   const E = estimate(C, q.system, q.prompt, q.maxOut), estIn = E.tokensIn, est = E.usd;
   let scope = null;
-  await store.update(COST_KEY, emptyLedger(), (raw) => { const L = ledgerOf(raw), now = clock(); scope = over(L, C, now, est); return scope ? bump(L, now, { skipped: 1 }) : bump(L, now, { usd: est, requests: 1 }); });
+  const reservationAt = clock();
+  await store.update(COST_KEY, emptyLedger(), (raw) => { const L = ledgerOf(raw), now = reservationAt; scope = over(L, C, now, est); return scope ? bump(L, now, { skipped: 1 }) : bump(L, now, { usd: est, requests: 1 }); });
   if (scope) return { available: true, skipped: 'budget', scope, estimateUsd: est };
+  if (d.reserve) {
+    let extra;
+    try { extra = await d.reserve(E); } catch { /* no reservation, no provider call */ }
+    if (extra?.state !== 'reserved') {
+      await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { usd: -est, requests: -1, skipped: 1 }));
+      return extra?.state === 'limit' ? { available: true, skipped: 'budget', scope: 'credit-fence' }
+        : { available: true, error: 'Shared AI credit guard unavailable.', status: 503, guardUnavailable: true };
+    }
+  }
   const out0 = await send(C, request(C, q), d, sink);
   if (!out0.ok && out0.midStream) {   // the answer started and broke off (or timed out): it may be billed, the estimate stays
-    await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), clock(), { errors: 1, unconfirmed: 1, ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) }));
+    await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { errors: 1, unconfirmed: 1, ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) }));
     return { available: true, status: 200, error: out0.timeout ? 'the language-model call timed out in the middle of the answer' : 'the language-model answer broke off', ...(out0.type ? { errorType: clean(out0.type) } : {}), ...(out0.message ? { detail: clean(out0.message) } : {}),
       partial: String(out0.partial || '').slice(0, TEXT_MAX), attempts: out0.attempts, provider, costUsd: est, costEstimated: true, ...msOf(out0) };
   }
@@ -334,17 +344,17 @@ async function run(C, q, d, sink, t00) {
     const more = { ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) };
     const base = { available: true, status: out0.status, ...(out0.type ? { errorType: clean(out0.type) } : {}), ...(out0.message ? { detail: clean(out0.message) } : {}), ...(out0.retryAfterS != null ? { retryAfterS: out0.retryAfterS } : {}), ...(out0.requestId ? { requestId: clean(out0.requestId) } : {}), attempts: out0.attempts, provider };   // requestId: the provider's own id of the failed request, for its support
     if (out0.billed) {   // sent, and its cost is not known: the estimate stays in the ledger rather than under-counting
-      await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), clock(), { errors: 1, unconfirmed: 1, ...more }));
+      await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { errors: 1, unconfirmed: 1, ...more }));
       return { ...base, error: out0.timeout ? 'the language-model call timed out' : 'the language model returned an answer that could not be read', costUsd: est, costEstimated: true, ...msOf(null) };
     }
-    await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), clock(), { usd: -est, requests: -1, errors: 1, ...more }));
+    await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { usd: -est, requests: -1, errors: 1, ...more }));
     return { ...base, error: 'the language-model call failed', ...msOf(null) };
   }
   const out = parse(out0.j);
   // the call was made: charge what the provider reports, or the estimate when it reports nothing
   const tokensIn = out.tokensIn != null ? out.tokensIn : estIn, tokensOut = out.tokensOut != null ? out.tokensOut : estimateTokens(out.text), estimated = out.tokensIn == null || out.tokensOut == null;
   const cost = costOf(C, { tokensIn, tokensOut, cacheRead: out.tokensIn != null ? out.cacheRead : 0, cacheWrite: out.tokensIn != null ? out.cacheWrite : 0 });
-  await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), clock(), { usd: cost - est, tokensIn, tokensOut, ...(out.text ? {} : { errors: 1 }), ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) }));
+  await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { usd: cost - est, tokensIn, tokensOut, ...(out.text ? {} : { errors: 1 }), ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) }));
   const usage = { tokensIn, tokensOut, estimated, ...(out.cacheRead ? { cacheRead: out.cacheRead } : {}), ...(out.cacheWrite ? { cacheWrite: out.cacheWrite } : {}) };
   if (!out.text) return { available: true, error: out.stop === 'refusal' ? 'the provider declined to answer' : out.stop === 'length' ? 'the answer was cut off at the output cap before any text' : 'the language model returned no text', status: 200, stop: out.stop, ...(out.refusal ? { detail: clean(out.refusal) } : {}), usage, costUsd: cost, provider, model: out.model, ...msOf(out0) };
   if (out.stop !== 'length') await store.update(CACHE_KEY, { v: 1, rows: [] }, (c) => { const rows = (c && Array.isArray(c.rows) ? c.rows : []).filter((r) => r && r.h !== q.h).concat({ h: q.h, at: new Date(clock()).toISOString(), text: out.text, usage, stop: out.stop, provider, model: out.model }); return { v: 1, rows: rows.slice(-CACHE_MAX) }; });

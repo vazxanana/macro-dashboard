@@ -90,7 +90,7 @@ async function handle(req, res, d = {}) {
       const out = { ok: true, day: rep.day };
       const br = await brief(rep, env, store, d).catch(() => null); out.ai = br ? (br.brief ? 'written' : 'refused') : 'off';
       const list = await notices.get(), item = N.dailyNotice({ reports: [rep] }, list, now);
-      if (item) { await notices.put(list.concat(item).slice(-100)); out.notice = item.id; }
+      if (item) { await notices.put(N.append(list,item)); out.notice = item.id; }
       const state = (await store.get('state.json', null)) || {};
       if (state.mailed !== rep.day && !off(env.DAILY_EMAIL)) {
         let users = null; try { users = await membersOf(env, d); } catch (e) { users = null; }

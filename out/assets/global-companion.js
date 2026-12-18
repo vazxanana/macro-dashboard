@@ -61,8 +61,33 @@ async function start(){
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  for(const [label,cmd] of [['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  const clear=element('button','','New chat');clear.type='button';clear.onclick=()=>vault?vault.newChat():(history=[],log.replaceChildren(),lastTask='');shortcuts.append(clear);
+ const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
+ const reviewBox=element('section');reviewBox.hidden=true;reviewBox.setAttribute('aria-label','Review historical chart backtest');
+ const reviewFacts=element('p','ac-status'),approveBacktest=element('button','','Run reviewed backtest'),cancelBacktest=element('button','','Cancel review');
+ approveBacktest.type=cancelBacktest.type='button';const reviewControls=element('div','ac-shortcuts');reviewControls.append(approveBacktest,cancelBacktest);reviewBox.append(reviewFacts,reviewControls);
+ let pendingBacktest=null;
+ function clearBacktest(){pendingBacktest=null;reviewBox.hidden=true;}
+ function stageBacktest(){
+  clearBacktest();
+  try{
+   const adapter=window.AureumPageCompanion;
+   if(!chartPage||!adapter?.prepareBacktest)throw Error('Open Charts Pro to prepare a historical chart backtest.');
+   pendingBacktest=adapter.prepareBacktest();reviewFacts.textContent=pendingBacktest.summary;reviewBox.hidden=false;
+   status.textContent='Review the setup, then choose Run reviewed backtest. Nothing has run.';
+   approveBacktest.focus({preventScroll:true});
+  }catch(e){message('assistant',e.message||'Chart backtest is unavailable.',false);status.textContent='No backtest started';}
+ }
+ approveBacktest.onclick=async()=>{
+  if(busy||!pendingBacktest)return;
+  const plan=pendingBacktest;clearBacktest();working(true);status.textContent='Running historical chart backtest…';
+  try{lastTask=await plan.run();message('assistant',lastTask,false);status.textContent='Historical result ready';moods?.outcome('success');}
+  catch(e){lastTask=e.message||'Chart backtest did not complete.';message('assistant',lastTask,false);status.textContent='Backtest not completed';moods?.outcome('error');}
+  finally{working(false);input.focus({preventScroll:true});}
+ };
+ cancelBacktest.onclick=()=>{clearBacktest();status.textContent='Review cancelled. Nothing was run.';input.focus({preventScroll:true});};
+ if(chartPage){const preview=element('button','','Review chart backtest');preview.type='button';preview.onclick=()=>ask('Review chart backtest setup');shortcuts.append(preview);}
  function chartReport(q){
-  if(!['/pro','/charts','/charts-pro.html'].includes(route))return null;
+  if(!chartPage)return null;
   const text=q.toLowerCase().replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
   const topic=/^(?:please )?(?:show|summari[sz]e|review) (?:me )?(?:the )?(?:last|latest) chart backtest$/.test(text)?'backtest':
    /^(?:please )?(?:show|summari[sz]e|inspect) (?:me )?(?:the )?chart (?:candles|data coverage)$/.test(text)?'candles':null;
@@ -70,7 +95,10 @@ async function start(){
   return window.AureumPageCompanion?.readReport?.(topic)||'Charts Pro is still loading. No report was run.';
  }
  async function ask(q){
-  if(busy||!q.trim())return;q=q.trim();
+  if(busy||!q.trim())return;q=q.trim();clearBacktest();
+  if(chartPage&&/^(?:please )?(?:run (?:the |my )?(?:current |selected )?chart backtest|(?:review|prepare|preview) (?:the )?chart backtest(?: setup)?)[?!. ]*$/i.test(q)){
+   message('user',q,false);input.value='';stageBacktest();return;
+  }
   const current=context();
   const isStatus=/^(?:done|status|finished)[?!. ]*$/i.test(q);
   const local=isStatus?(lastTask||'No verified task has completed on this page.'):
@@ -99,6 +127,13 @@ async function start(){
     await getPlan({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask);status.textContent='Ready';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
+   if(p.actions.some(a=>a?.type==='runChartBacktest')){
+    // A proposed run is never a completed action, and a combined plan must not
+    // change the chart or scope before asking for review.
+    if(p.actions.length===1&&Object.keys(p.actions[0]).length===1)stageBacktest();
+    else{message('assistant','Prepare the chart in separate steps, then request a backtest review. No workspace action was taken.',false);status.textContent='No backtest started';}
+    return;
+   }
    // Actual action outcomes, not the model's claimed results, are authoritative.
    // General plans do not retrieve private Library evidence. Ignore citation metadata from older responses.
    if(p.reply)message('assistant',p.reply);
@@ -124,7 +159,7 @@ async function start(){
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
  pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();ask(input.value);};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){toggle(false);pet.focus();}});
- panel.append(head,ctx,shortcuts,log,status,form);if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel);vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,onLoad:rows=>{history=[];log.replaceChildren();lastTask='';for(const row of rows){message(row.role,row.text,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);}});context();
+ panel.append(head,ctx,shortcuts,log,status,reviewBox,form);if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel);vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,onLoad:(rows,{restoring=false}={})=>{if(!restoring)clearBacktest();history=[];log.replaceChildren();lastTask='';for(const row of rows){message(row.role,row.text,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);}});context();
  // Revalidate the identity if the page is restored from the back-forward cache.
  window.addEventListener('pageshow',async e=>{if(!e.persisted)return;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok||(await r.json()).account?.u!==who.u){moods?.dispose();root.remove();}}catch{moods?.dispose();root.remove();}});
 }

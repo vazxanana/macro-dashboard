@@ -34,7 +34,7 @@ async function code(body,env,res,deps={}){
  try{
   const store=testerStore(env,deps);
   const limits=Object.fromEntries(['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY'].map(k=>['ACADEMY_LLM_'+k,local['ACADEMY_LLM_'+k]]));
-  a=await require('./_tester-routing.js').completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true},{store,complete:deps.complete||LLM.complete},limits);
+  a=await require('./_tester-routing.js').completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete},limits);
  }catch{return fail(503,'AI code assistant unavailable.');}
  if(a?.skipped==='budget')return fail(429,a.reason==='ceiling'?R.CEILING:'AI allowance reached.');
  if(a?.stop==='length')return fail(503,'AI output was truncated. Request a smaller script or increase the configured output allowance.');

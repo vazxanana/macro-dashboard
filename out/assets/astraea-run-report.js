@@ -7,6 +7,7 @@
   if(/^(?:(?:show(?: me)?|report|summari[sz]e) )?(?:(?:the|my) )?(?:latest|most recent) (?:astraea )?(?:historical )?backtest(?: report| results?)?$/.test(q))return {type:'astraeaRunReport',topic:'latest'};
   if(/^compare (?:(?:the|my) )?(?:last|latest) two (?:astraea )?(?:historical )?(?:backtests|runs)$/.test(q))return {type:'astraeaRunReport',topic:'compare'};
   if(/^(?:show|report|inspect) (?:the )?(?:latest )?astraea (?:data|candle) coverage$/.test(q))return {type:'astraeaRunReport',topic:'coverage'};
+  if(/^(?:diagnose|review) (?:the )?latest astraea (?:historical )?backtest$/.test(q))return {type:'astraeaRunReport',topic:'diagnose'};
   return null;
  }
  function snapshot(r){
@@ -68,7 +69,42 @@
   if(running)text+=' A new run is still in progress.';
   return text+' Gaps can include normal market closures; this does not verify feed completeness, intrabar coverage, or TradingView parity. No new data was fetched.';
  }
+ function diagnose({runs,selected,currentKey,running}){
+  const r=runs[0],older=runs[1],mode=snapshot(r),finite=Number.isFinite;
+  if(!mode||!Array.isArray(r.trades))return 'No completed Astraea backtest is available to diagnose.'+
+   (running?' Next: wait for the active run to finish.':' Next: open Setup and run a historical test when you are ready.')+' Nothing was started.';
+  const s=r.stats||{},holdout=r.outSample||{},train=r.inSample||{},n=Number.isSafeInteger(holdout.n)&&holdout.n>=0?holdout.n:null;
+  const unrated=r.scriptFirst&&Array.isArray(r.unratedTrades)?r.unratedTrades.length:0;
+  const olderMode=snapshot(older);
+  const stale=r.key!==currentKey, frozenSource=mode.engine==='python';
+  const lines=['Astraea backtest check · '+mode.market+' '+r.frame+' · '+(r.trades.length+unrated)+' simulated trades.'];
+  if(selected&&selected!==r)lines.push('This is the latest completed run, not the result currently open.');
+  if(running)lines.push('A new test is in progress; it is not included.');
+  if(stale||frozenSource)lines.push(stale?'The current setup or Pine source differs from the completed run.':'The current Python source has not been matched to this run.');
+  if(r.trades.length&&finite(s.mean))lines.push('Rated trade average: '+s.mean.toFixed(2)+' R net'+(finite(s.maxDD)?'; maximum rated drawdown: '+s.maxDD.toFixed(2)+' R':'')+'.');
+  if(unrated)lines.push(unrated+' simulated '+(unrated===1?'trade has':'trades have')+' no defined initial risk and '+(unrated===1?'is':'are')+' not included in the rated R metrics.');
+  if(n===null)lines.push('No held-out metrics recorded; do not treat this as an unseen-data result.');
+  else if(!n)lines.push('The reserved segment produced no rated trades.');
+  else lines.push('Reserved segment: '+n+' rated '+(n===1?'trade':'trades')+(finite(holdout.mean)?', '+holdout.mean.toFixed(2)+' R per trade':'')+'.'+
+    (n<20?' Thin evidence (under 20 is a review flag, not a significance threshold).':'')+
+    (finite(train.mean)&&train.mean>0&&finite(holdout.mean)&&holdout.mean<=0?' Training average is positive, but the reserved segment did not stay positive.':''));
+  if(mode.engine==='native'&&finite(r.spec?.costPct)&&finite(r.spec?.slipPct))lines.push('Recorded costs: '+r.spec.costPct+'% commission and '+r.spec.slipPct+'% slippage per fill, expressed as a share of the stop distance.');
+  if(olderMode&&Array.isArray(older.trades)){
+   const why=deltaReason(r,older);
+   lines.push(why?'The previous run is not like-for-like: '+why+'.':'The two latest runs used matching candle inputs and the main cost/risk/account settings. Use Compare runs for the descriptive delta.');
+  }
+  let next;
+  if(running)next='Wait for the active run, then check its own assumptions.';
+  else if(stale||frozenSource)next='Check which setup and source version produced this result before comparing it with the editor.';
+  else if(unrated)next='Open Trades and check the missing initial-risk assumptions before interpreting R-based totals.';
+  else if(n===null||n<20)next='Test a longer unseen period without retuning the rule to the existing reserve.';
+  else if(!finite(holdout.mean))next='Inspect the reserved trades before drawing a conclusion from their summary.';
+  else if(holdout.mean<=0)next='Inspect the reserved trades and recorded costs; keep the reserve untouched while you investigate.';
+  else next='Keep this result as a baseline and repeat the unchanged rule on a separate unseen period.';
+  return lines.concat('Next: '+next,'This is historical evidence, not a forecast. Nothing was run or changed.').join('\n');
+ }
  function report(topic,{runs=[],selected=null,currentKey=null,running=false}={}){
+  if(topic==='diagnose')return diagnose({runs,selected,currentKey,running});
   if(topic==='coverage')return coverage(runs[0],currentKey,running);
   if(!['latest','compare'].includes(topic))throw Error('Unsupported Astraea report.');
   const latest=runs[0],previous=runs[1];
