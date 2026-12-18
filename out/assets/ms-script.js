@@ -806,6 +806,14 @@
       if(name==='strategy.eventrades')return o.even;
       if(name==='strategy.grossprofit')return pv?o.gain:null;
       if(name==='strategy.grossloss')return pv?o.loss:null;
+      // Closed percentages use initial capital; open P/L uses realized equity.
+      if(name==='strategy.netprofit_percent')return pv&&BR.cap>0?100*net/BR.cap:null;
+      if(name==='strategy.grossprofit_percent')return pv&&BR.cap>0?100*o.gain/BR.cap:null;
+      if(name==='strategy.grossloss_percent')return pv&&BR.cap>0?100*o.loss/BR.cap:null;
+      if(name==='strategy.openprofit_percent'){
+        var realized=BR.cap+net;
+        return pv&&realized>0?100*(BR.equityAt(B[bar].close)-realized)/realized:null;
+      }
       if(name==='strategy.avg_trade')return pv&&BR.trades.length?net/BR.trades.length:null;
       if(name==='strategy.avg_winning_trade')return pv&&o.wins?o.gain/o.wins:null;
       if(name==='strategy.avg_losing_trade')return pv&&o.losses?o.loss/o.losses:null;
