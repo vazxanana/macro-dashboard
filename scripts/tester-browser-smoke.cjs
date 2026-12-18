@@ -308,7 +308,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  page.once('dialog',d=>d.accept());await q('#aiApply').click();
  assert.equal(await q('#rule').inputValue(),'py');assert.equal(await q('#pyTrust').isChecked(),false);
  await q('#aiTarget').selectOption('pine:indicator');await q('#aiInstructions').fill('Draft an indicator');
- await q('#aiGenerate').click();await q('#aiPineCheck').click();
+ await q('#aiGenerate').click();
  await q('#aiPineCheckStatus').filter({hasText:'Synthetic test failed'}).waitFor();
  assert.equal(await q('#aiApply').isVisible(),false);
  page.once('dialog',d=>d.accept());await q('#aiPineRepair').click();
