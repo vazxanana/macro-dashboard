@@ -51,3 +51,47 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();
+
+// At compact widths disclose the existing site links rather than compressing
+// their labels to dots. Reuse the actual nav so links and auth filtering stay in sync.
+(function () {
+  'use strict';
+  function enhance() {
+    var nav = document.querySelector('header.top > .wrap > nav.hdr-sw');
+    if (!nav || nav.classList.contains('mx-sections')) return;
+    if (!nav.id) nav.id = 'mx-site-sections';
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mx-sections-toggle';
+    button.setAttribute('aria-controls', nav.id);
+    button.setAttribute('aria-expanded', 'false');
+    button.textContent = 'Sections';
+    nav.before(button);
+    nav.classList.add('mx-sections');
+
+    function expanded() { return button.getAttribute('aria-expanded') === 'true'; }
+    function close(refocus) {
+      if (!expanded()) return;
+      button.setAttribute('aria-expanded', 'false');
+      if (refocus) button.focus();
+    }
+    function contains(el) { return button.contains(el) || nav.contains(el); }
+
+    button.addEventListener('click', function () {
+      if (nav.hidden) return;
+      button.setAttribute('aria-expanded', String(!expanded()));
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && expanded() && contains(e.target)) { e.preventDefault(); close(true); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!contains(e.target) || (nav.contains(e.target) && e.target.closest('a[href]'))) close(false);
+    });
+    document.addEventListener('focusin', function (e) {
+      if (!contains(e.target)) close(false);
+    });
+    matchMedia('(max-width: 1100px)').addEventListener('change', function () { close(false); });
+    new MutationObserver(function () { if (nav.hidden) close(false); }).observe(nav, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enhance); else enhance();
+})();
