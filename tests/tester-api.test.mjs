@@ -85,7 +85,7 @@ test('optimisation results are saved beside the strategies, numbers only, and a 
 const idea = {rule:'cross',p:{fast:9,slow:21},side:'long',stopK:1.5,targetR:3,riskPct:0.25,maxBars:50};
 async function generate(answer, opts={}) {
   const r = res(), store = memStore();
-  const env = {TESTER_AI:'on',TESTER_AI_DAILY_USD:'0.10',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
+  const env = {TESTER_AI:'on',TESTER_GEMINI_API_KEY:'fixture',TESTER_GEMINI_MODEL:'fixture',TESTER_GEMINI_PAID_MODEL:'fixture',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1',TESTER_AI_DAILY_USD:'0.10',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'5'};
   await T.handle(req('POST',{action:'draft',prompt:'EMA 9/21'}),r,{
     env,account:{u:'owner'},deps:{},store,draftStore:{},
     complete:async () => ({text:JSON.stringify(answer)}),...opts
@@ -262,7 +262,7 @@ test('storage uses the authenticated response ETag and rejects another writer in
 });
 
 test('AI status is authenticated, configuration-only and never returns secrets',async()=>{
- const d={env:{TESTER_GEMINI_API_KEY:'DO-NOT-EXPOSE',TESTER_GEMINI_MODEL:'fixture',testernvidia:'PRIVATE-NVIDIA'},store:memStore(),deps:{},account:{u:'owner'},complete:async()=>{throw Error('must not call a provider');}};
+ const d={env:{TESTER_GEMINI_API_KEY:'DO-NOT-EXPOSE',TESTER_GEMINI_MODEL:'fixture',TESTER_GEMINI_PAID_MODEL:'fixture',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1',testernvidia:'PRIVATE-NVIDIA'},store:memStore(),deps:{},account:{u:'owner'},complete:async()=>{throw Error('must not call a provider');}};
  const r=res();await T.handle(req('POST',{action:'aiStatus'}),r,d);
  assert.equal(r.code,200);assert.equal(r.body.networkChecked,false);
  const g=r.body.providers.find(x=>x.id==='gemini'),n=r.body.providers.find(x=>x.id==='nvidia');
