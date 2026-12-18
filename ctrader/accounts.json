@@ -1,5 +1,5 @@
 {
- "at": "2026-12-18T07:24:03.968Z",
+ "at": "2026-12-18T07:26:09.138Z",
  "accounts": [
   {
    "account": {
@@ -10,9 +10,9 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 69.62,
-   "floating": -53.52,
-   "equity": 16.1,
+   "balance": 59.21,
+   "floating": -35.79,
+   "equity": 23.42,
    "open": [
     {
      "id": "55343611",
@@ -26,29 +26,43 @@
      "openedAt": "2026-12-18T03:25:41.085Z",
      "swap": 0,
      "commission": -0.12,
-     "pnl": -26.28,
-     "pnlGross": -26.16,
+     "pnl": -21.09,
+     "pnlGross": -20.97,
      "label": null
     },
     {
      "id": "55343636",
      "symbol": "XAUUSD",
      "side": "buy",
-     "lots": 0.03,
-     "units": 3,
+     "lots": 0.02,
+     "units": 2,
      "entry": 3678.46,
      "sl": null,
      "tp": null,
      "openedAt": "2026-12-18T03:25:48.052Z",
      "swap": 0,
-     "commission": -0.12,
-     "pnl": -27.24,
-     "pnlGross": -27.12,
+     "commission": -0.08,
+     "pnl": -14.7,
+     "pnlGross": -14.62,
      "label": null
     }
    ],
    "orders": [],
    "history": [
+    {
+     "id": "30755889",
+     "positionId": "55343636",
+     "symbol": "XAUUSD",
+     "side": "buy",
+     "lots": 0.01,
+     "entry": 3678.46,
+     "exit": 3668.13,
+     "closedAt": "2026-12-18T07:24:19.877Z",
+     "gross": -10.33,
+     "swap": 0,
+     "commission": -0.08,
+     "net": -10.41
+    },
     {
      "id": "30755580",
      "positionId": "55343636",
@@ -1787,7 +1801,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:23:54.989Z",
+   "at": "2026-12-18T07:25:59.846Z",
    "books": [
     "council",
     "replica",
@@ -5600,6 +5614,20 @@
      "net": -3.2
     },
     {
+     "id": "29506647",
+     "positionId": "51663815",
+     "symbol": "EURJPY",
+     "side": "sell",
+     "lots": 0.08,
+     "entry": 174.976,
+     "exit": 174.842,
+     "closedAt": "2026-11-27T07:25:22.730Z",
+     "gross": 6.73,
+     "swap": 0,
+     "commission": -0.4,
+     "net": 6.33
+    },
+    {
      "id": "29505099",
      "positionId": "51663241",
      "symbol": "NZDUSD",
@@ -6679,7 +6707,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:23:54.989Z",
+   "at": "2026-12-18T07:25:59.846Z",
    "books": [
     "ict"
    ],
@@ -12374,7 +12402,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:23:54.989Z",
+   "at": "2026-12-18T07:25:59.846Z",
    "books": [
     "shadow",
     "lit"
@@ -13996,7 +14024,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:23:54.989Z",
+   "at": "2026-12-18T07:25:59.846Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
