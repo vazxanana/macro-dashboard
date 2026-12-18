@@ -4,6 +4,7 @@ const fs=require('node:fs'),crypto=require('node:crypto'),{performance}=require(
 const MS=require('../assets/ms-script'),HTF=require('../assets/astraea-htf');
 const tradeFields=new Set(['i','j','t0','t1','ticket','dir','entry','exit','qty','fees','pnl','id','why','stop','risk','target']);
 const exactTradeFields=new Set(['i','j','t0','t1','ticket','dir']);
+const fillPriceFields=new Set(['entry','exit']);
 const stringTradeFields=new Set(['id','why']);
 const replayAlertFields=['bar','time','update','confirmed','line','message','frequency'];
 const replayAlertFrequencies=new Set(['alert.freq_once_per_bar','alert.freq_once_per_bar_close','alert.freq_all']);
@@ -56,12 +57,14 @@ function compare(fixture){
  validateReference(fixture.reference,fixture.bars.length);
  const barAtTime=new Map(fixture.bars.map((bar,i)=>[bar.time,i]));
  const tolerance=fixture.tolerance??1e-8;if(!Number.isFinite(tolerance)||tolerance<0||tolerance>0.001)throw Error('Invalid tolerance');
+ const tick=fixture.options?.mintick;
+ const fillPriceAbsoluteCap=Number.isFinite(tick)&&tick>0?tick/2:Infinity;
  const diffs=[];let checks=0,mismatches=0,firstMismatch=null;
- const check=(path,actual,expected,bar,exact=false)=>{
+ const check=(path,actual,expected,bar,exact=false,absoluteCap=Infinity)=>{
   checks++;
   // Never apply relative floating-point tolerance to time, counts or bar IDs.
   const equal=typeof expected==='number'&&!exact?
-    Number.isFinite(actual)&&Math.abs(actual-expected)<=tolerance*Math.max(1,Math.abs(expected)):actual===expected;
+    Number.isFinite(actual)&&Math.abs(actual-expected)<=Math.min(absoluteCap,tolerance*Math.max(1,Math.abs(expected))):actual===expected;
   if(equal)return;
   mismatches++;
   const diff={path,actual,expected};
@@ -89,7 +92,7 @@ function compare(fixture){
    for(const k of Object.keys(expected)){
     const entrySide=['i','entry','t0'].includes(k);
     const bar=entrySide?(expected.i??barAtTime.get(expected.t0)??actual[i]?.i):(expected.j??barAtTime.get(expected.t1)??actual[i]?.j);
-    check('trade '+i+' '+k,actual[i]?.[k],expected[k],bar,exactTradeFields.has(k));
+    check('trade '+i+' '+k,actual[i]?.[k],expected[k],bar,exactTradeFields.has(k),fillPriceFields.has(k)?fillPriceAbsoluteCap:Infinity);
    }
   });
  }
