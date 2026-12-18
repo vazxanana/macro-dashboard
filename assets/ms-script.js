@@ -648,6 +648,17 @@
         case 'strategy.margin_liquidation_price': return BR.liquidationPrice(); case 'strategy.openprofit': return BR.equityAt(B[bar].close)-BR.cap-BR.net; case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
     function trueRange(handleNa){var b=B[bar];return bar?Math.max(b.high-b.low,Math.abs(b.high-B[bar-1].close),Math.abs(b.low-B[bar-1].close)):handleNa?b.high-b.low:null;}
+    // Extrema and pivots take an optional leading source. Resolve named or
+    // mixed arguments against both signatures, not just positional arity.
+    function optionalSource(c,required,fn){
+      if(c._explicitSource!==undefined)return c._explicitSource;
+      var keys=Object.keys(c.named), supplied=c.args.length+keys.length;
+      var names=supplied===required.length?required:supplied===required.length+1?['source'].concat(required):[];
+      if(!names.length||keys.some(k=>!names.includes(k)||names.indexOf(k)<c.args.length)||
+         names.slice(c.args.length).some(k=>!Object.prototype.hasOwnProperty.call(c.named,k)))
+        throw fail('Invalid arguments for ta.'+fn,c.ln);
+      return c._explicitSource=names[0]==='source';
+    }
     function ta(name, c, env, node) {
       var st = S(node), a = function (i, nm, d) { return arg(c, i, nm, env, d); }, b = B[bar], v, len, x, y;
       switch (name) {
@@ -680,7 +691,7 @@
           for (var i = 0; i < len; i++) { if (q[i] == null) return null; if (name === 'vwma') { s += q[i][0] * q[i][1]; d += q[i][1]; } else { s += q[i] * (i + 1); d += i + 1; } } return d ? s / d : null; }
         case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
         case 'correlation': {len=a(2,'length');x=num(a(0,'source1'));y=num(a(1,'source2'));var pairs=T.valid(st,x===null||y===null?null:[x,y],len);if(!pairs)return null;var mx=0,my=0;for(var pair of pairs){mx+=pair[0];my+=pair[1];}mx/=len;my/=len;var xx=0,yy=0,xy=0;for(var pair of pairs){var dx=pair[0]-mx,dy=pair[1]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}return xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;}
-        case 'highest': case 'lowest': { var one = c.args.length < 2 && c.named.length == null && c.named.source === undefined; len = one ? a(0, 'length') : a(1, 'length'); v = one ? (name === 'highest' ? b.high : b.low) : num(a(0, 'source')); var q3 = T.win(st, v, len); if (q3.length < len || q3.some(function (z) { return z == null; })) return null; return name === 'highest' ? Math.max.apply(null, q3) : Math.min.apply(null, q3); }
+        case 'highest': case 'lowest': { var one = !optionalSource(c,['length'],name); len = one ? a(0, 'length') : a(1, 'length'); v = one ? (name === 'highest' ? b.high : b.low) : num(a(0, 'source')); var q3 = T.win(st, v, len); if (q3.length < len || q3.some(function (z) { return z == null; })) return null; return name === 'highest' ? Math.max.apply(null, q3) : Math.min.apply(null, q3); }
         case 'change': case 'mom': case 'roc': {
           var sourceValue = a(0,'source');
           if (name === 'change' && typeof sourceValue === 'boolean') {
@@ -740,7 +751,7 @@
           return [avg, avg + spread, avg - spread];
         }
         case 'supertrend': { var fac = a(0, 'factor'); len = a(1, 'atrPeriod'); var atr = T.ema(T.sub(st, 'a'), trueRange(true), len, 1 / len); if (atr == null) return [null, null]; var mid = (b.high + b.low) / 2, ub = mid + fac * atr, lb = mid - fac * atr, pc = bar ? B[bar - 1].close : b.close; if (st.ub != null) { ub = ub < st.ub || pc > st.ub ? ub : st.ub; lb = lb > st.lb || pc < st.lb ? lb : st.lb; } var dir = st.dir == null ? 1 : st.dir === 1 ? (b.close > ub ? -1 : 1) : (b.close < lb ? 1 : -1); st.ub = ub; st.lb = lb; st.dir = dir; return [dir === -1 ? lb : ub, dir]; }
-        case 'pivothigh': case 'pivotlow': { var three = c.args.length >= 3, lf = a(three ? 1 : 0, 'leftbars'), rt = a(three ? 2 : 1, 'rightbars'); v = three ? num(a(0)) : (name === 'pivothigh' ? b.high : b.low); var q7 = T.win(st, v, lf + rt + 1); if (q7.length < lf + rt + 1) return null; var mid2 = q7[lf]; if (mid2 == null) return null; for (var z2 = 0; z2 < q7.length; z2++) { if (z2 === lf) continue; if (q7[z2] == null || (name === 'pivothigh' ? q7[z2] >= mid2 : q7[z2] <= mid2)) return null; } return mid2; }
+        case 'pivothigh': case 'pivotlow': { var three = optionalSource(c,['leftbars','rightbars'],name), lf = a(three ? 1 : 0, 'leftbars'), rt = a(three ? 2 : 1, 'rightbars'); v = three ? num(a(0, 'source')) : (name === 'pivothigh' ? b.high : b.low); var q7 = T.win(st, v, lf + rt + 1); if (q7.length < lf + rt + 1) return null; var mid2 = q7[lf]; if (mid2 == null) return null; for (var z2 = 0; z2 < q7.length; z2++) { if (z2 === lf) continue; if (q7[z2] == null || (name === 'pivothigh' ? q7[z2] >= mid2 : q7[z2] <= mid2)) return null; } return mid2; }
         case 'linreg': { len = a(1, 'length'); var off = a(2, 'offset', 0), q8 = T.win(st, num(a(0, 'source')), len); if (q8.length < len || q8.some(function (z) { return z == null; })) return null; var sx = 0, sy = 0, sxy = 0, sxx = 0; for (var u2 = 0; u2 < len; u2++) { sx += u2; sy += q8[u2]; sxy += u2 * q8[u2]; sxx += u2 * u2; } var slope = (len * sxy - sx * sy) / (len * sxx - sx * sx || 1), ic = (sy - slope * sx) / len; return ic + slope * (len - 1 - off); }
       }
       throw fail('ta.' + name + ' is not supported', node.ln);
