@@ -1,0 +1,369 @@
+/* Astraea desktop instrument chrome. Geometry is shared; Precision owns the nickel palette. */
+@media (min-width: 961px) {
+  html:root body[data-astraea-native] {
+    --qs-canvas:var(--au-bg);
+    --qs-panel:var(--au-surface);
+    --qs-raised:var(--au-surface-2);
+    --qs-line:var(--au-line);
+    --qs-edge:var(--au-line-strong);
+    --qs-ink:var(--au-ink);
+    --qs-muted:var(--au-ink-2);
+    --qs-data:var(--au-ink-2);
+    --qs-accent:var(--au-accent);
+    --qs-primary:var(--au-primary);
+    --qs-on-primary:var(--au-on-primary);
+    --qs-mono:var(--lab-mono,ui-monospace,monospace);
+  }
+  html:root body.lab[data-astraea-native]:is(:not([data-astraea-mode]),[data-astraea-mode=precision]) {
+    --qs-canvas:#0d1014;
+    --qs-panel:#151a22;
+    --qs-raised:#1b222c;
+    --qs-line:#29323d;
+    --qs-edge:#3c4857;
+    --qs-ink:#f0f3f6;
+    --qs-muted:#a4aebc;
+    --qs-data:#9ad5e2;
+    --qs-accent:#ffa17e;
+    --qs-primary:#ff632e;
+    --qs-on-primary:#141013;
+    background:var(--qs-canvas)!important;
+  }
+  html:root body[data-astraea-native][data-astraea-mode]:not([data-astraea-mode=precision]) #app {
+    --qs-accent:var(--au-accent);
+  }
+
+  /* Persistent desktop chrome: product rail, command bar, instrument strip, transport bar. */
+  html:root body[data-astraea-native]>header.top,
+  html:root body[data-astraea-native]>footer#sbar {
+    background:var(--qs-canvas)!important;
+    border-color:var(--qs-line)!important;
+    color:var(--qs-muted);
+  }
+  html:root body[data-astraea-native] header.top .hdr-sw {
+    min-height:34px;
+    background:var(--qs-panel)!important;
+    border-color:var(--qs-line)!important;
+    border-radius:6px!important;
+  }
+  html:root body[data-astraea-native] header.top .hdr-sw a {
+    border-radius:4px!important;
+    color:var(--qs-muted);
+  }
+  html:root body[data-astraea-native] header.top .hdr-sw :is(a.on,a[aria-current=page]) {
+    background:var(--qs-raised)!important;
+    color:var(--qs-ink);
+    box-shadow:inset 0 -2px var(--qs-primary);
+  }
+  html:root body[data-astraea-native] #app .astraea-pagehead {
+    min-height:72px;
+    padding:10px 0 12px;
+    border-color:var(--qs-line);
+  }
+  html:root body[data-astraea-native] #app .terminal-heading h1 {
+    color:var(--qs-ink);
+    font-size:clamp(23px,2vw,29px)!important;
+    letter-spacing:-.045em;
+  }
+  html:root body[data-astraea-native] #app :is(.workspace-eyebrow,.workspace-mode,#workspaceView) {
+    font-family:var(--qs-mono);
+  }
+  html:root body[data-astraea-native] #app .workspace-eyebrow {color:var(--qs-accent);letter-spacing:.14em}
+  html:root body[data-astraea-native] #app :is(.workspace-mode,#workspaceView){color:var(--qs-muted)}
+  html:root body[data-astraea-native] #app .workspace-mode i{background:currentColor;box-shadow:none}
+  html:root body[data-astraea-native] #app :is(.terminal-actions,.context-actions,#studio .chart-actions,#studio .chart-tool-strip) .btn,
+  html:root body[data-astraea-native] #app #setup :is(.btn,#run) {
+    border:1px solid var(--qs-edge)!important;
+    border-radius:5px!important;
+    background:var(--qs-panel)!important;
+    color:var(--qs-ink)!important;
+    min-height:35px;
+    font-weight:550;
+    box-shadow:none!important;
+  }
+  html:root body[data-astraea-native] #app :is(.terminal-actions,.context-actions,#studio .chart-actions,#studio .chart-tool-strip,#setup) .btn:hover:not(:disabled) {
+    background:var(--qs-raised)!important;
+    border-color:var(--qs-muted)!important;
+  }
+  html:root body[data-astraea-native] #app :is(.terminal-actions,.context-actions,#studio .chart-actions,#studio .chart-tool-strip,#setup) .btn:disabled {
+    color:var(--qs-muted)!important;
+    opacity:.62;
+  }
+  html:root body[data-astraea-native] #app #aiAllowance>summary {
+    min-height:39px;border-radius:5px;background:var(--qs-panel);border-color:var(--qs-edge);
+  }
+  html:root body[data-astraea-native] #app #aiAllowance .ai-allowance-text small {color:var(--qs-muted)}
+  html:root body[data-astraea-native] #app>#athosTabs {
+    background:var(--qs-panel)!important;
+    border:1px solid var(--qs-line)!important;
+    border-radius:7px!important;
+  }
+  html:root body[data-astraea-native] #app #athosTabs :is(.at-label,.terminal-brand small,.terminal-nav-foot) {color:var(--qs-muted)}
+  html:root body[data-astraea-native] #app #athosTabs :is(.at-label,.terminal-brand b) {
+    font-family:var(--qs-mono);font-size:11px;letter-spacing:.055em;
+  }
+  html:root body[data-astraea-native] #app #athosTabs .terminal-nav-foot {font-size:11px;letter-spacing:0;border-color:var(--qs-line)}
+  html:root body[data-astraea-native] #app #athosTabs :is(.terminal-brand b,.at-main button[aria-selected=true]) {color:var(--qs-ink)!important}
+  html:root body[data-astraea-native] #app #athosTabs .at-main :is(button,a) {
+    border-radius:5px!important;color:var(--qs-muted);
+  }
+  html:root body[data-astraea-native] #app #athosTabs .at-main button[aria-selected=true] {
+    background:var(--qs-raised)!important;
+    box-shadow:inset 2px 0 var(--qs-primary)!important;
+  }
+  html:root body[data-astraea-native] #app #athosTabs .at-main button[aria-selected=true] svg {color:var(--qs-accent)}
+  html:root body[data-astraea-native] #app #athosTabs .at-main :is(button,a):hover {background:var(--qs-raised)!important;color:var(--qs-ink)}
+  html:root body[data-astraea-native] #app .workspace-context {
+    background:var(--qs-panel)!important;
+    border:1px solid var(--qs-line)!important;
+    border-radius:6px!important;
+  }
+  html:root body[data-astraea-native] #app #contextRule {color:var(--qs-ink);font-weight:680;min-width:0}
+  html:root body[data-astraea-native] #app .context-info .context-chip {
+    background:transparent;
+    border:1px solid var(--qs-line);
+    border-radius:4px;
+    color:var(--qs-muted);
+    font:600 11px/1.1 var(--qs-mono);
+    font-variant-numeric:tabular-nums;
+  }
+  html:root body[data-astraea-native] #app .context-info #contextMarket {color:var(--qs-data);border-color:var(--qs-edge)}
+  html:root body[data-astraea-native] #app[data-view=test] #athosGrid .run-workflow:not([hidden]) {
+    background:var(--qs-panel);
+    border-color:var(--qs-edge);
+    border-radius:6px;
+    padding:5px 8px;
+    box-shadow:0 6px 12px #0004;
+  }
+  html:root body[data-astraea-native] #app #athosGrid .run-workflow .workflow-progress {
+    font:550 11px/1.3 var(--qs-mono);color:var(--qs-muted);font-variant-numeric:tabular-nums;
+  }
+  html:root body[data-astraea-native] #app #athosGrid #sub-test button[data-sub] {
+    color:var(--qs-muted)!important;
+    padding-inline:12px;
+    min-height:38px;
+    border-radius:4px!important;
+    font-weight:620;
+  }
+  html:root body[data-astraea-native] #app #athosGrid #sub-test button[data-sub][aria-pressed=true] {
+    color:var(--qs-ink)!important;background:var(--qs-raised)!important;box-shadow:inset 0 -2px var(--qs-primary);
+  }
+  html:root body[data-astraea-native] #app #athosGrid #sub-test button[data-sub]:hover {
+    color:var(--qs-ink)!important;background:var(--qs-raised)!important;
+  }
+  html:root body[data-astraea-native] #app #athosGrid #sub-test #workflowRun {
+    min-height:40px;
+    margin-inline-start:8px;
+    padding-inline:11px;
+    border:1px solid transparent!important;
+    border-radius:5px!important;
+    background:var(--qs-primary)!important;
+    color:var(--qs-on-primary)!important;
+    font-weight:760;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  html:root body[data-astraea-native] #app #athosGrid #sub-test #workflowRun:not(:disabled)::before {
+    content:"";width:0;height:0;
+    border-block:4px solid transparent;border-inline-start:6px solid currentColor;
+  }
+  html:root body[data-astraea-native] #app #athosGrid #sub-test #workflowRun:hover:not(:disabled) {filter:brightness(1.11)}
+  html:root body[data-astraea-native] #app #athosGrid #sub-test #workflowRun:disabled {
+    background:var(--qs-raised)!important;
+    border-color:var(--qs-edge)!important;
+    color:var(--qs-muted)!important;
+    cursor:wait;
+  }
+  html:root body[data-astraea-native] #sbar {
+    min-height:29px;font-family:var(--qs-mono);font-variant-numeric:tabular-nums;
+  }
+  html:root body[data-astraea-native] #sbar #sbState{color:var(--qs-ink)}
+  html:root body[data-astraea-native] #sbar #sbSeries{color:var(--qs-data)}
+  html:root body[data-astraea-native] #sbar kbd {background:var(--qs-raised);border-color:var(--qs-edge);border-radius:4px}
+
+  /* Docked, compact form: primary input groups visible; no automatic opening of risk settings. */
+  html:root body[data-astraea-native] #app :is(#setup,#studio,#whatif) {
+    background:var(--qs-panel)!important;
+    border:1px solid var(--qs-line)!important;
+    border-radius:7px!important;
+    color:var(--qs-ink);
+  }
+  html:root body[data-astraea-native] #app[data-view=test] #athosGrid #setup {
+    padding:14px;
+    scrollbar-color:var(--qs-edge) transparent;
+    background:var(--qs-panel)!important;
+  }
+  html:root body[data-astraea-native] #app #setup .desk-kicker {
+    color:var(--qs-muted);font:650 10px/1.25 var(--qs-mono);letter-spacing:.12em;
+  }
+  html:root body[data-astraea-native] #app #setup>.ch {
+    font-size:18px;line-height:1.2;letter-spacing:-.025em;
+    margin:0;padding:0 0 10px;
+  }
+  html:root body[data-astraea-native] #app #setup .run-main{padding:0 0 9px}
+  html:root body[data-astraea-native] #app #setup .run-main #run {
+    background:var(--qs-raised)!important;
+    min-height:35px;
+    border:1px solid var(--qs-edge);
+  }
+  html:root body[data-astraea-native] #app #setup .inspector-section {
+    border-color:var(--qs-line);
+    margin:0;
+    padding:0;
+  }
+  html:root body[data-astraea-native] #app #setup .inspector-section>summary {
+    min-height:38px;
+    color:var(--qs-ink);
+    font-size:12px;
+    line-height:1.4;
+    padding-block:8px;
+  }
+  html:root body[data-astraea-native] #app #setup .inspector-section>summary:is(:hover,:focus-visible) {
+    background:var(--qs-raised);
+    border-radius:4px;
+  }
+  html:root body[data-astraea-native] #app #setup .inspector-section>summary::before{
+    color:var(--qs-accent);background:var(--qs-raised);font-family:var(--qs-mono);
+  }
+  html:root body[data-astraea-native] #app #setup .setup-group {padding-bottom:10px}
+  html:root body[data-astraea-native] #app #setup .fl>span {color:var(--qs-muted);font-size:11px}
+  html:root body[data-astraea-native] #app #setup .fl :is(input,select,textarea):not([type=checkbox]) {
+    background-color:var(--qs-canvas)!important;
+    border:1px solid var(--qs-edge)!important;
+    border-radius:5px!important;
+    color:var(--qs-ink)!important;
+    min-width:0;
+  }
+  html:root body[data-astraea-native] #app #setup .fl :is(input[type=number],#mkt,#tf,#n) {
+    font-family:var(--qs-mono);font-variant-numeric:tabular-nums;
+  }
+  html:root body[data-astraea-native] #app #setup .fl :is(input[type=number],select) {min-height:34px;height:34px}
+  html:root body[data-astraea-native] #app #setup :is(.meta,#what) {color:var(--qs-muted)}
+  html:root body[data-astraea-native] #app #setup #what {background:var(--qs-raised);border-inline-start-color:var(--qs-accent)}
+
+  /* Single chart surface. Empty state uses an instrument grid, not example price candles. */
+  html:root body[data-astraea-native] #app #studio {padding:0}
+  html:root body[data-astraea-native] #app #studio .deskTitle {
+    align-items:center;
+    padding:10px 12px;
+    margin:0;
+    border-bottom:1px solid var(--qs-line);
+  }
+  html:root body[data-astraea-native] #app #studio .deskTitle strong {color:var(--qs-ink);font:680 16px/1.2 var(--sans)}
+  html:root body[data-astraea-native] #app #studio :is(#seriesName,.chart-kicker,.chart-layout-label,#activeChartTools) {
+    color:var(--qs-muted);font:500 10px/1.35 var(--qs-mono);
+  }
+  html:root body[data-astraea-native] #app #studio #seriesName {color:var(--qs-data);font-size:11px}
+  html:root body[data-astraea-native] #app #studio .chart-layout-label select {
+    min-height:34px;
+    background:var(--qs-canvas);
+    border:1px solid var(--qs-edge);
+    border-radius:5px;
+    color:var(--qs-ink);
+  }
+  html:root body[data-astraea-native] #app #studio .chart-tool-strip {
+    margin:0;
+    padding:6px 12px;
+    border:0;
+    border-bottom:1px solid var(--qs-line);
+    border-radius:0;
+    background:var(--qs-raised);
+  }
+  html:root body[data-astraea-native] #app #studio :is(#deskInfo,#chartToolStatus) {padding:8px 12px;color:var(--qs-muted);font-family:var(--qs-mono)}
+  html:root body[data-astraea-native] #app #studio #deskInfo:empty {display:none}
+  html:root body[data-astraea-native] #app #studio #deskCursor:not([hidden]) {display:block;width:calc(100% - 24px);margin:0 12px 9px;accent-color:var(--qs-primary)}
+  html:root body[data-astraea-native] #app #studio #priceDesk {
+    min-width:0;
+    border:0;
+    border-radius:0 0 6px 6px;
+    background:var(--qs-canvas);
+    box-shadow:none;
+  }
+  html:root body[data-astraea-native] #app #studio #priceDesk .start {
+    max-width:none;
+    min-height:370px;
+    width:100%;
+    margin:auto;
+    padding:28px 20px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    background:var(--qs-canvas);
+    background-image:
+      linear-gradient(color-mix(in srgb,var(--qs-line) 28%,transparent) 1px,transparent 1px),
+      linear-gradient(90deg,color-mix(in srgb,var(--qs-line) 28%,transparent) 1px,transparent 1px);
+    background-size:34px 34px;
+    background-position:center center;
+  }
+  html:root body[data-astraea-native] #app #studio #priceDesk .terminal-empty-chart {
+    width:37px;
+    height:37px;
+    box-sizing:border-box;
+    border:1px solid var(--qs-edge);
+    border-radius:5px;
+    background:var(--qs-panel);
+    display:grid;
+    place-items:center;
+    margin:0 0 12px;
+  }
+  html:root body[data-astraea-native] #app #studio #priceDesk .terminal-empty-chart svg {display:none}
+  html:root body[data-astraea-native] #app #studio #priceDesk .terminal-empty-chart::before {
+    content:"";
+    width:17px;
+    height:17px;
+    border-inline-start:1px solid var(--qs-muted);
+    border-block-end:1px solid var(--qs-muted);
+    background:
+      linear-gradient(var(--qs-data),var(--qs-data)) 0 35%/100% 1px no-repeat,
+      linear-gradient(var(--qs-data),var(--qs-data)) 57% 0/1px 100% no-repeat;
+  }
+  html:root body[data-astraea-native] #app #studio #priceDesk .chart-empty-tag {
+    color:var(--qs-muted);font:650 10px/1.2 var(--qs-mono);letter-spacing:.12em;
+  }
+  html:root body[data-astraea-native] #app #studio #priceDesk .start h3 {
+    color:var(--qs-ink);font-size:clamp(22px,2vw,28px);margin:7px 0 6px;
+  }
+  html:root body[data-astraea-native] #app #studio #priceDesk .start p {color:var(--qs-muted);max-width:51ch;margin:0 auto 17px}
+  html:root body[data-astraea-native] #app #studio #priceDesk .st-g {
+    width:min(100%,560px);
+    gap:0;
+    border:1px solid var(--qs-edge);
+    border-radius:6px;
+    overflow:hidden;
+    background:var(--qs-panel);
+  }
+  html:root body[data-astraea-native] #app #studio #priceDesk .st-b {
+    min-width:0;
+    min-height:54px;
+    padding:9px 12px;
+    border:0!important;
+    border-radius:0!important;
+    background:var(--qs-panel)!important;
+    box-shadow:inset -1px -1px var(--qs-line)!important;
+  }
+  html:root body[data-astraea-native] #app #studio #priceDesk .st-b b {font-weight:680;color:var(--qs-ink)}
+  html:root body[data-astraea-native] #app #studio #priceDesk .st-b small {color:var(--qs-muted);font-size:10px;overflow-wrap:anywhere}
+  html:root body[data-astraea-native] #app #studio #priceDesk .st-b:hover {background:var(--qs-raised)!important}
+  html:root body[data-astraea-native] #app #studio #priceDesk .st-b:focus-visible {outline-offset:-3px!important}
+  html:root body[data-astraea-native] #app #studio :is(.replay-pane-head,.replay-main-controls,.replay-main-status) {
+    background:var(--qs-panel);
+    border-color:var(--qs-line);
+    color:var(--qs-muted);
+    font-family:var(--qs-mono);
+    font-variant-numeric:tabular-nums;
+  }
+  html:root body[data-astraea-native] #app #studio .replay-pane-head strong{color:var(--qs-ink)}
+  html:root body[data-astraea-native] #app #studio .replay-pane-head :is(.replay-pane-number,.replay-pane-tag) {color:var(--qs-data)}
+  html:root body[data-astraea-native] #app #studio .replay-canvas text {font-family:var(--qs-mono);font-variant-numeric:tabular-nums}
+  html:root body[data-astraea-native]:is(:not([data-astraea-mode]),[data-astraea-mode=precision]) #app #studio .replay-canvas>rect:first-child[fill="#141415"] {fill:var(--qs-canvas)}
+  html:root body[data-astraea-native]:is(:not([data-astraea-mode]),[data-astraea-mode=precision]) #app #studio .replay-canvas>path[stroke="#292929"] {stroke:var(--qs-line)}
+  html:root body[data-astraea-native]:is(:not([data-astraea-mode]),[data-astraea-mode=precision]) #app #studio .replay-canvas>text[fill="#a6a6aa"] {fill:var(--qs-muted)}
+  html:root body[data-astraea-native] #app :is(#setup,#studio,#athosTabs,.terminal-actions,.context-actions,#sub-test) :is(button,summary,a,select,input,textarea):focus-visible {
+    outline:2px solid var(--qs-accent)!important;
+    outline-offset:2px;
+  }
+  html:root body[data-astraea-native] #app #studio #priceDesk .st-b:focus-visible {outline-offset:-3px}
+  @media (max-width: 1250px) {
+    html:root body[data-astraea-native] #app #studio .deskTitle {align-items:start}
+    html:root body[data-astraea-native] #app #studio .chart-kicker {display:none}
+  }
+}

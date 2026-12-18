@@ -1048,8 +1048,10 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
       </section>
       <section class="card" aria-label="Results" aria-live="polite" id="out" data-tab="test" data-sub="results"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Results</h2><p class="meta">Run a test to see the summary. The trade list and exports appear here when the run finishes.</p><p class="meta">Tip: press Ctrl + Enter (or ⌘ + Enter) to run the test from anywhere on this tab.</p></section>
       <details class="card work-section" id="limits" data-tab="challenge" hidden>
-        <summary>Challenge simulator · closed balance and equity</summary><label class="fl">Monitor<select id="monitorMode"><option value="closed">Closed balance</option><option value="equity">Floating equity at candle closes</option><option value="ticks">Floating equity on recorded quotes</option></select></label><p class="meta">Equity mode checks each candle close and exit against the daily opening balance and fixed or peak equity floor. Uses bar timestamps and estimates accrued costs. Candle mode may miss intrabar breaches. Quote mode marks longs at bid and shorts at ask. Full exits only.</p>
-        <p class="meta">Illustrative rules only. Limits are percentages of starting capital. Daily loss resets at local midnight. The overall floor can follow peak closed balance. Counts entry days on completed trades. Skips forced end exits. Intrabar losses and firm-specific rules are outside this check.</p>
+        <summary><span class="challenge-kicker">RISK CONTROL / SIMULATION</span><span class="challenge-title">Challenge simulator</span><span class="challenge-summary-note">Test the last backtest against your limits</span></summary>
+        <div class="challenge-workspace"><section class="challenge-config" aria-label="Challenge limits">
+        <header class="challenge-panel-head"><span>01</span><h2>Challenge limits</h2></header>
+        <label class="fl challenge-monitor">Monitor<select id="monitorMode"><option value="closed">Closed balance</option><option value="equity">Floating equity at candle closes</option><option value="ticks">Floating equity on recorded quotes</option></select></label>
         <div class="row2">
           <label class="fl"><span>Daily loss %</span><input type="number" id="dailyCap" value="5" step="any"></label>
           <label class="fl"><span>Overall loss %</span><input type="number" id="totalCap" value="10" step="any"></label>
@@ -1058,8 +1060,18 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
           <label class="fl"><span>Reset zone</span><select id="zone"><option>UTC</option><option>Europe/London</option><option>Europe/Prague</option><option>America/New_York</option></select></label>
           <label class="fl"><span>Overall floor</span><select id="floorType"><option value="fixed">Fixed</option><option value="trail">Trailing</option></select></label>
         </div>
-        <button class="btn" id="challenge" type="button">Check last result</button>
-        <p class="meta" id="challengeStatus" role="status"></p>
+        </section>
+        <section class="challenge-check" aria-label="Challenge assessment">
+          <header class="challenge-panel-head"><span>02</span><h2>Assessment</h2></header>
+          <p class="challenge-source">The check uses your last completed backtest. It does not place trades or change the saved strategy.</p>
+          <button class="btn pri" id="challenge" type="button">Check last result</button>
+          <div class="meta" id="challengeStatus" role="status" aria-atomic="true"></div>
+          <section class="challenge-method" aria-label="How the check works"><h3>How the check works</h3>
+        <div class="challenge-rule-notes"><p class="meta">Equity mode checks each candle close and exit against the daily opening balance and fixed or peak equity floor. Uses bar timestamps and estimates accrued costs. Candle mode may miss intrabar breaches. Quote mode marks longs at bid and shorts at ask. Full exits only.</p>
+        <p class="meta">Illustrative rules only. Limits are percentages of starting capital. Daily loss resets at local midnight. The overall floor can follow peak closed balance. Counts entry days on completed trades. Skips forced end exits. The check can only see the candles or quotes it receives. It does not model firm-specific rules.</p>
+        </div>
+          </section>
+        </section></div>
       </details>
       </div>
       <section class="card" id="tools" data-tab="tools" hidden aria-label="Tools">
@@ -1314,6 +1326,9 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-mission-control.js" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css">
 <link rel="stylesheet" href="/assets/astraea-desktop-workspace.css">
+<link rel="stylesheet" href="/assets/astraea-quant-shell.css">
+<link rel="stylesheet" href="/assets/astraea-quant-workspaces.css">
+<link rel="stylesheet" href="/assets/astraea-quant-challenge.css">
 <script src="/assets/astraea-appearance.js" defer></script>
 <script src="/assets/ms-script.js"></script>
 <script src="/assets/astraea-htf.js"></script>
@@ -1771,7 +1786,19 @@ async function auditSignals(run,bars,options={}){
     if(!last){out.textContent='Run a test first.';return;}
     try {
       var a=($('#monitorMode').value!=='closed'?floating:ST.challenge)(last,{ticks:$('#monitorMode').value==='ticks',daily:+$('#dailyCap').value,overall:+$('#totalCap').value,target:+$('#goalPct').value,days:+$('#minDays').value,zone:$('#zone').value,trailing:$('#floorType').value==='trail'});
-      out.textContent=a.status+(a.at?' · '+a.at:'')+' · '+a.days+' active days · Balance '+mon(a.balance)+(a.equity==null?'':' · Equity '+mon(a.equity))+' · Worst daily loss '+fx(a.maxDay)+'% · Worst overall loss '+fx(a.draw)+'%';
+      var state=document.createElement('header'), title=document.createElement('strong');
+      state.className='challenge-result-head';
+      state.dataset.state=/^Target reached/.test(a.status)?'hit':/loss limit reached/i.test(a.status)?'limit':'neutral';
+      title.textContent=a.status;state.append(title);
+      if(a.at){var at=document.createElement('span');at.textContent=a.at;state.append(at);}
+      var entries=[['Trading days',String(a.days)+' active days'],['Balance',mon(a.balance)],['Worst daily loss',fx(a.maxDay)+'%'],['Worst overall loss',fx(a.draw)+'%']];
+      if(a.equity!=null)entries.splice(2,0,['Equity',mon(a.equity)]);
+      var stats=document.createElement('dl');stats.className='challenge-stats';
+      entries.forEach(function(entry){
+        var cell=document.createElement('div'), label=document.createElement('dt'), value=document.createElement('dd');
+        label.textContent=entry[0];value.textContent=entry[1];cell.append(label,value);stats.append(cell);
+      });
+      out.replaceChildren(state,stats);
     }catch(e){out.textContent=e.message;}
   };
   $('#limits').addEventListener('input',function(){ $('#challengeStatus').textContent=''; });
