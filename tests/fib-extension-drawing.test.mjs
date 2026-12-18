@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const BT=createRequire(import.meta.url)('../assets/backtest-engine.js');
+const flow={type:'fe',t1:20,p1:100,t2:80,p2:140,t3:100,p3:120};
+const y=p=>200-p;
+const geom=(d)=>BT.drawGeom(d,t=>t,y,500,200);
+test('linear trend-based projections start at C and preserve the signed A to B swing',()=>{
+ assert.deepEqual([0,.5,1,1.618].map(r=>BT.fibPrice(flow,r)),[120,140,160,184.72]);
+ assert.equal(BT.fibPrice({...flow,p2:60},1.618),55.28);
+ assert.equal(BT.fibPrice({...flow,fibReverse:true},1),80);
+ assert.equal(BT.fibPrice({...flow,p3:90},1),130);
+ assert.ok(BT.fibRows(flow).some(r=>r.r===4.236));
+ assert.equal(BT.fibPrice({type:'f',p1:100,p2:140},0),140,'existing retracement remains unchanged');
+});
+test('log projections compound the A to B ratio from C and never silently switch to linear',()=>{
+ const log={...flow,fibLog:true};
+ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} ≈ ${b}`);
+ assert.equal(BT.fibPrice(log,0),120);
+ close(BT.fibPrice(log,1),120*1.4);
+ close(BT.fibPrice(log,.5),120*Math.sqrt(1.4));
+ close(BT.fibPrice({...log,fibReverse:true},1),120/1.4);
+ assert.equal(BT.fibPrice({...log,p3:0},1),null);
+ assert.equal(BT.fibPrice({...log,p1:-10},0),null);
+ assert.equal(BT.fibPrice({...log,p1:1e-150,p2:1e150},1000),null,'overflow cannot draw a bogus level');
+ assert.deepEqual(geom({...log,p3:0}).lv,[]);
+});
+test('extension has three editable anchors, right/left extension, hidden and custom levels',()=>{
+ const g=geom({...flow,fib:[{r:1,on:true,color:'#3366aa',label:'Target',style:'dash'},{r:2,on:false}]});
+ assert.deepEqual(g.pts,[['a',20,100],['b',80,60],['c',100,80]]);
+ assert.deepEqual([g.fx1,g.fx2],[100,160]);
+ assert.deepEqual(g.lv,[[1,40,'#3366aa',{r:1,on:true,color:'#3366aa',label:'Target',style:'dash'}]]);
+ assert.equal(BT.drawHit(g,138,40),'body');
+ assert.equal(BT.drawHit(g,86,66),'body');
+ const h=geom({...flow,fibLeft:true,ext:true,fibNoTrend:true,fib:[{r:1,on:true}]});
+ assert.deepEqual([h.fx1,h.fx2],[0,500]);assert.equal(BT.drawHit(h,86,66,2,2),null);
+ const resized=BT.drawResize(flow,'c',150,125);
+ assert.deepEqual(resized,{...flow,t3:150,p3:125});
+ assert.equal(BT.fibPrice(resized,1),165);
+ const [stored]=BT.drawNorm([{...flow,fibLog:true,ext:true,fibLeft:true,fib:[{r:1,color:'#AA1122',label:' Target 1 '}]}]);
+ assert.deepEqual(stored,{...flow,ext:true,fib:[{r:1,on:true,color:'#aa1122',label:'Target 1'}],fibLog:true,fibLeft:true});
+ assert.deepEqual(BT.drawNorm([{...flow,p3:undefined}]),[]);
+});
+test('Trend Angle computes screen-space angle and changes with scale without moving anchors',()=>{
+ const d={type:'angle',t1:40,t2:80,p1:100,p2:140};
+ assert.equal(geom(d).angle,45);
+ const scaleY=p=>200-2*p;
+ assert.ok(BT.drawGeom(d,t=>t,scaleY,500,300).angle>60);
+ assert.equal(geom({...d,p2:60}).angle,-45);
+ assert.equal(geom({...d,t2:40}).angle,90);
+ assert.equal(geom({...d,t2:40,p2:100}).angle,null);
+ assert.equal(BT.drawHit(geom(d),60,80),'body');
+ assert.deepEqual(BT.drawResize(d,'b',100,160),{...d,t2:100,p2:160});
+});

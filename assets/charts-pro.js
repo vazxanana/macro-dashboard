@@ -185,7 +185,19 @@
     chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const at=p.time-TZ; if(startReplay(c,at)){c.pick=false;c.el.removeAttribute('data-pick');bar();} } });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
-    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
+    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => C.TFS.filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, TZ, dec: () => mk(c).dec,
+      volumeKind: () => {
+        const {k,tf}=S.cells[i], source=FEED.get(k+'|'+(tf==='1Y'?'1M':tf));
+        if(source==='Kraken')return 'Kraken trade volume';
+        if(source==='OANDA')return k==='xaucnh'?'XAU-leg tick-volume proxy':'OANDA tick volume';
+        return 'feed volume';
+      },
+      positionContract: () => {
+        const market = mk(c), k = market.k;
+        const quote = market.group === 'fx' || /^xau(eur|gbp|cnh|xag)$/.test(k) ? k.slice(-3).toUpperCase()
+          : ({de40:'EUR',eu50:'EUR',fr40:'EUR',nl25:'EUR',es35:'EUR',de10yb:'EUR',uk100:'GBP',uk10yb:'GBP',ch20:'CHF',jp225:'JPY',au200:'AUD',hk33:'HKD',cn50:'CNH',sg30:'SGD',in50:'INR'})[k] || 'USD';
+        return {quoteCurrency:quote, tick:10 ** -market.dec};
+      }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
   // an empty chart says what it waits for in a card (6 Dec 2026): the market, a bar that fills once, after 4 s that the feed is slow; a failed read
@@ -352,8 +364,11 @@
         if (make) { const fm = isOsc ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
           m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, priceLineVisible: false, lastValueVisible: false }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, color, lineWidth: x.w || 1.5, ...(o.dots ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5 } : {}), ...(x.ls ? { lineStyle: x.ls === 'dot' ? 1 : 2 } : o.dash ? { lineStyle: 2 } : {}), priceLineVisible: false, lastValueVisible: isOsc && !o.dim, crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
         if (!m) { n++; continue; }   // no series for this line (a script's lines changed since they were made): the next draw makes them
-        if (lastOnly) { if (o.v[L] != null && Number.isFinite(o.v[L])) m.update(pt(L)); }
-        else { const data = []; for (let j = 0; j <= L; j++) if (o.v[j] != null && Number.isFinite(o.v[j])) data.push(pt(j)); m.setData(data); }
+        // A VWAP candle without a usable weight stays whitespace, including
+        // a live candle replacing a formerly valid point at the same time.
+        const point = j => o.v[j] != null&&Number.isFinite(o.v[j]) ? pt(j) : x.t==='vwap' ? {time:B[j].time+TZ} : null;
+        if(lastOnly){const latest=point(L);if(latest)m.update(latest);}
+        else { const data=[];for(let j=0;j<=L;j++){const value=point(j);if(value)data.push(value);}m.setData(data); }
         n++; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc, m });
       }
       if (isOsc) { if (make) for (const lv of d.lv || []) meta[n - 1].createPriceLine({ price: lv, color: LK.faint, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); band++; }
@@ -560,6 +575,7 @@
   function openPop(html, anchor, cls) {
     // from the keyboard: its button, or (round 17) a line of an open sheet that opens the next one (More, then Markup or Colours)
     const ae = document.activeElement, kb = (!!anchor && anchor.matches && anchor.matches(':focus-visible')) || (!pop.hidden && pop.contains(ae) && ae !== pop && ae.matches(':focus-visible'));
+    if (pop.anchor?.hasAttribute('data-draw-family') && pop.anchor !== anchor) pop.anchor.setAttribute('aria-expanded', 'false');
     pop.oninput = pop.onchange = pop.onclick = pop.onscroll = null; pop.className = 'cp-pop ' + (cls || ''); pop.innerHTML = html; pop.hidden = false;
     pop.anchor = anchor; placePop();
     requestAnimationFrame(() => { if (pop.hidden || pop.anchor !== anchor) return; const h = pop.querySelector('h3');
@@ -588,11 +604,19 @@
     // the status bar at the foot stays clear: a long menu ends above it and scrolls inside (6 Dec 2026)
     const st = $('.cp-st'), sr = st && st.offsetParent ? st.getBoundingClientRect() : null, floor = sr && sr.top > r.bottom ? sr.top - 4 : innerHeight;
     const below = floor - r.bottom - 14, above = r.top - 14, up = h > below && above > below, room = Math.max(160, up ? above : below);
+    if (pop.classList.contains('draw-flyout') && anchor.hasAttribute('data-draw-family') && !TIGHT.matches) {
+      const available = Math.max(100, floor - 16);
+      pop.style.maxHeight = available + 'px';
+      pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right + 8)) + 'px';
+      pop.style.top = Math.max(8, Math.min(r.top, floor - Math.min(h, available) - 8)) + 'px';
+      return;
+    }
     if (h > room) pop.style.maxHeight = room + 'px';
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; pop.style.top = (up ? Math.max(8, r.top - Math.min(h, room) - 6) : r.bottom + 6) + 'px';
   }
   if (window.ResizeObserver) { let pq = 0; new ResizeObserver(() => { if (!pq) pq = requestAnimationFrame(() => { pq = 0; placePop(); }); }).observe(pop); }
   const closePop = (away) => { const back = !pop.hidden && !away && pop.contains(document.activeElement) ? pop.anchor : null;
+    if (pop.anchor?.hasAttribute('data-draw-family')) pop.anchor.setAttribute('aria-expanded', 'false');
     pop.hidden = true; pop.innerHTML = ''; pop.className = 'cp-pop'; pop.oninput = pop.onchange = pop.onclick = null;
     if (back && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true }); };
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && e.target.id !== 'cp-shade' && !pop.contains(e.target) && e.target !== pop.anchor && !(pop.anchor && pop.anchor.contains(e.target))) closePop(true); }, true);
@@ -664,7 +688,7 @@
     pop.onclick = (e) => { const p = e.target.closest('[data-pre]'); if (p) { const g = !!(S.col && S.col.grid); S.col = { ...C.PRESETS.find((x) => x.id === p.dataset.pre).col, grid: g }; set(); paint(); } else if (e.target.closest('[data-reset]')) { S.col = {}; set(); paint(); } };
   }
   const EYE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg>', EYE_OFF = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l14 14M8.3 5c.6-.3 1.100-.5 1.700-.5 5 0 8 5.500 8 5.500s-.8 1.500-2.300 2.900M12 14.900c-.6.4-1.300.6-2 .6-5 0-8-5.500-8-5.500s1.100-2 3.100-3.600"/></svg>';
-  function openInd(anchor, at) {
+  function openInd(anchor, at, editor = false) {
     const lineCols = (x) => { let col = 0; const before = S.ind.slice(0, S.ind.indexOf(x)); for (const y of before) col += C.IND[y.t].out([], y.p, y).filter((o) => !o.dim).length; return C.IND[x.t].out(shown(CELLS[S.act]) || [], x.p, x, tfOf(CELLS[S.act]).sec).map((o, k) => { const def = IND_COL[col % 8]; if (!o.dim) col++; return { t: o.t, hist: o.hist, lv: !!(o.dim && o.col), k, v: (x.c && x.c[k]) || def }; }); };
     // each indicator on the charts is one row (its colour, name and settings in short) that opens to its fields (6 Dec 2026)
     const sumOf = (x) => { const d = C.IND[x.t]; return d.p.map(([key]) => x.p[key]).filter((v) => v != null && v !== '').join(', '); };
@@ -684,14 +708,28 @@
       return `<h4>My indicators (${L.length})</h4><div class="mine">${L.map((q) => { const on = S.ind.some((x) => x.sid === q.id); return `<div class="sc"><span><b>${esc(q.name)}</b><small>${q.lang === 'mql' ? 'MetaTrader' : q.lang === 'python' ? 'Python' : 'Pine Script'} · ${q.osc ? 'own pane' : 'on price'}</small></span><button type="button" data-scadd="${esc(q.id)}"${on ? ' disabled' : ''}>${on ? 'Shown' : 'Show'}</button><button type="button" data-sced="${esc(q.id)}">Edit</button><button type="button" data-bt="${esc(q.id)}" title="Run its buy and sell shapes through the strategy tester">Backtest</button><button type="button" data-scdel="${esc(q.id)}" aria-label="Delete ${esc(q.name)}">×</button></div>`; }).join('')}<button type="button" class="new" data-scnew>Write an indicator (Pine Script or MetaTrader)</button></div>`; };
     const paint = () => keepFocus(() => { const f = pop.querySelector('.find'), had = f && document.activeElement === f;
       pop.innerHTML = `<h3>Indicators</h3><input type="search" class="find" placeholder="Add an indicator: rsi, cloud, average…" aria-label="Search the indicators to add" value="${esc(q)}"><div class="cur"${q.trim() ? ' hidden' : ''}><h4>On the charts (${S.ind.length})</h4><ul class="on">${rows()}</ul>${mine()}<h4>Add</h4></div><div class="adds">${adds()}</div><p>Up to eight; four in panes of their own under the price. They draw on every chart. Each line's colour and width, and a background for bands and zones, is yours to choose.</p>`; if (had) pop.querySelector('.find').focus(); });
-    openPop('', anchor, 'indp'); paint(); pop.onscroll = () => pop.classList.toggle('scr', pop.scrollTop > 0);
+    if (!editor) { openPop('', anchor, 'indp'); paint(); } pop.onscroll = () => pop.classList.toggle('scr', pop.scrollTop > 0);
     // the search filters as you type and, while it holds text, the sheet shows only what it found; a folded group remembers its state
     if (pop.tg) pop.removeEventListener('toggle', pop.tg, true); pop.tg = (e) => { const d = e.target; if (!pop.classList.contains('indp') || !d.matches || !d.matches('details.grp')) return; if (d.open) gOpen.add(d.dataset.g); else gOpen.delete(d.dataset.g); }; pop.addEventListener('toggle', pop.tg, true);
     const apply = () => { S.ind = C.cleanInd(S.ind); save(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); if (window.msVprofRepaint) window.msVprofRepaint(); };
-    const scShow = (rec) => { S.ind = S.ind.map((x) => (x.sid === rec.id ? { ...x, t: rec.osc ? 'customosc' : 'custom' } : x)); if (!S.ind.some((x) => x.sid === rec.id)) { if (S.ind.length >= 8) { note('Eight indicators at most: remove one first.'); } else S.ind.push({ t: rec.osc ? 'customosc' : 'custom', sid: rec.id, p: {} }); } CELLS.forEach((c) => { c.indSig = null; }); apply(); if (!pop.hidden) paint(); };
+    const scShow = (rec) => {
+      const current = S.ind.find((x) => x.sid === rec.id), osc = S.ind.filter((x) => x.sid !== rec.id && C.IND[x.t]?.on === 'osc').length;
+      if (!current && S.ind.length >= 8) { note('Eight indicators at most: remove one first.'); return false; }
+      if (rec.osc && osc >= 4) { note('Four separate indicator panes at most: remove one first.'); return false; }
+      const t = rec.osc ? 'customosc' : 'custom';
+      if (current) { current.t = t; delete current.off; } else S.ind.push({ t, sid: rec.id, p: {} });
+      CELLS.forEach((c) => { c.indSig = null; });
+      apply(); if (!pop.hidden && pop.classList.contains('indp')) paint();
+      return true;
+    };
+    if (editor) {
+      closePop();
+      window.CPS?.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, { retain: true, anchor });
+      return;
+    }
     const scClick = async (e) => { const n = e.target.closest('[data-scnew]'), ed = e.target.closest('[data-sced]'), ad = e.target.closest('[data-scadd]'), dl = e.target.closest('[data-scdel]'); if (!window.CPS || !(n || ed || ad || dl)) return false;
       const B = shown(CELLS[S.act]) || [];
-      if (n) { closePop(); window.CPS.edit(null, B, scShow, tfOf(CELLS[S.act]).sec); } else if (ed) { closePop(); window.CPS.edit(ed.dataset.sced, B, scShow, tfOf(CELLS[S.act]).sec); }
+      if (n) { closePop(); window.CPS.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, { anchor }); } else if (ed) { closePop(); window.CPS.edit(ed.dataset.sced, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, { anchor }); }
       else if (ad) { const q = window.CPS.get(ad.dataset.scadd); if (q) {
         const error = window.CPS.error(B, q.id, null, tfOf(CELLS[S.act]).sec);
         if (error) note(error); else scShow(q);
@@ -1211,16 +1249,82 @@
   }
   // ---- drawing tools made easy (1 Dec 2026): on a phone the Draw tab opens a sheet of NAMED tools (it was a row of 16 bare icons);
   // with a mouse a tool's name and key show at once beside the rail. Each entry presses the drawing layer's own button.
+  const DRAW_FAMILIES = [
+    { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','angle','info','h','hr','v','cl','c','reg'] },
+    { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','ft','pf'] },
+    { id: 'forecast', name: 'Projection & volume', tools: ['p','w','b'] },
+    { id: 'ranges', name: 'Ranges & positions', tools: ['m','pr','dr','lp','sp'] },
+    { id: 'shapes', name: 'Shapes & arrows', tools: ['r','o','tri','a'] },
+    { id: 'notes', name: 'Text & notes', tools: ['x','pl'] }
+  ];
+  const drawButtons = () => [...document.querySelectorAll('#ms-dr-bar > button:not([data-draw-family])')];
+  const drawName = (b) => (b.getAttribute('aria-label') || b.dataset.tip || b.title).split(/[:(]/)[0].trim();
+  function drawingRows(group, sources, stars) {
+    return group.tools.map((key) => {
+      const b = sources.find((src) => src.dataset.dt === key); if (!b) return '';
+      const title = drawName(b), keyHint = /\((Alt\+[^)]+)\)/.exec(b.title || b.dataset.tip || '')?.[1];
+      const fav = !!window.MSDraw?.favourite?.(key);
+      return `<div class="cp-draw-row"><button type="button" class="cp-draw-pick" data-draw-pick="${key}" aria-pressed="${b.getAttribute('aria-pressed') === 'true'}">${b.querySelector('svg').outerHTML}<span>${esc(title)}</span>${keyHint ? `<kbd>${esc(keyHint)}</kbd>` : ''}</button>`
+        + (stars ? `<button type="button" class="cp-draw-star" data-draw-star="${key}" aria-label="${fav ? 'Remove from favourites: ' : 'Add to favourites: '}${esc(title)}" aria-pressed="${fav}">${fav ? '★' : '☆'}</button>` : '') + '</div>';
+    }).join('');
+  }
+  function bindDrawingMenu(sources) {
+    function star(button) {
+      const id = button.dataset.drawStar, title = drawName(sources.find((b) => b.dataset.dt === id));
+      const fav = window.MSDraw.toggleFavourite(id);
+      button.setAttribute('aria-pressed', String(fav));
+      button.setAttribute('aria-label', (fav ? 'Remove from favourites: ' : 'Add to favourites: ') + title);
+      button.textContent = fav ? '★' : '☆';
+    }
+    pop.onclick = (e) => {
+      const b = e.target.closest('[data-draw-pick],[data-draw-star],[data-draw-command]');
+      if (!b) return;
+      if (b.dataset.drawStar) { star(b); return; }
+      const src = b.dataset.drawPick != null ? sources.find((node) => node.dataset.dt === b.dataset.drawPick) : sources[Number(b.dataset.drawCommand)];
+      if (!src || src.disabled) return;
+      buzz(); closePop(); src.click();
+    };
+    pop.oncontextmenu = (e) => {
+      if (pop.hidden || !pop.classList.contains('draw-flyout') && !pop.classList.contains('drawp')) return;
+      const leaf=e.target.closest('[data-draw-pick]'), b=leaf?.parentElement.querySelector('[data-draw-star]');
+      if (b) { e.preventDefault(); star(b); }
+    };
+  }
   function openDraw(anchor) {
-    const B = [...document.querySelectorAll('#ms-dr-bar button')], nm = (b) => (b.dataset.tip || b.title || b.getAttribute('aria-label') || '').replace(/ \(.*$/, '').replace(/:.*$/, '');
-    const st = window.MSDraw && window.MSDraw.state ? window.MSDraw.state() : {};
-    openPop('<h3>Drawing tools</h3><p class="how">Pick a tool, then tap the chart: a bar at the top of the chart says what to tap next. Tap a drawing to move it, restyle it or delete it.</p><div class="g">'
-      + B.map((b, i) => b.dataset.dt === '' ? '' : `<button type="button" data-di="${i}" aria-pressed="${b.getAttribute('aria-pressed') === 'true'}">${b.querySelector('svg').outerHTML}<span>${esc(b.hasAttribute('data-mag') ? b.title.replace(/ \(.*$/, '') : nm(b))}</span></button>`).join('')
-      + '<button type="button" data-di="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -4)"/></svg><span>Undo</span></button></div>'
-      + (st.tool ? '<button type="button" data-di="stop">Stop drawing</button>' : ''), anchor, 'drawp');
-    pop.onclick = (e) => { const b = e.target.closest('button[data-di]'); if (!b) return; buzz(); const k = b.dataset.di; pop.onclick = null;
-      if (k === 'undo') { closePop(); window.MSDraw && window.MSDraw.undo && window.MSDraw.undo(); } else if (k === 'stop') { closePop(); window.MSDraw.tool(null); }
-      else { const src = B[+k]; if (src.hasAttribute('data-mag')) { src.click(); openDraw(anchor); return; } closePop(); src.click(); } };
+    const sources=drawButtons(), misc=sources.filter(b=>b.dataset.dt==null);
+    const utilities=misc.map(b=>`<button type="button" data-draw-command="${sources.indexOf(b)}"${b.disabled?' disabled':''}>${b.querySelector('svg').outerHTML}<span>${esc(drawName(b))}</span></button>`).join('');
+    openPop('<h3>Drawing tools</h3><p class="how">Choose a drawing family, then tap the chart to place it. Star a tool to pin it to the floating favourites.</p>'
+      + DRAW_FAMILIES.map((group,i)=>`<details class="cp-draw-section"${i===0?' open':''}><summary>${group.name}<small>${group.tools.length}</small></summary><div class="cp-draw-list">${drawingRows(group,sources,true)}</div></details>`).join('')
+      + '<h4>Drawing controls</h4><div class="g">' + utilities + '</div>', anchor, 'drawp');
+    bindDrawingMenu(sources);
+  }
+  function drawingFamilies() {
+    const rail=$('#cp-rail'), list=$('#ms-dr-bar'), desktop=matchMedia('(min-width: 701px) and (pointer: fine)');
+    if (!rail || !list || !list.querySelector('[data-dt=""]')) return;
+    const sources=drawButtons(), start=list.querySelector('[data-dt=""]'), controls=[];
+    list.setAttribute('role','toolbar'); list.setAttribute('aria-label','Chart drawing tools');
+    for (const group of DRAW_FAMILIES) {
+      const first=sources.find(b=>b.dataset.dt===group.tools[0]); if (!first) continue;
+      const b=document.createElement('button');
+      b.type='button'; b.dataset.drawFamily=group.id; b.title=group.name; b.setAttribute('aria-label',group.name);
+      b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-controls','cp-pop'); b.setAttribute('aria-expanded','false');
+      b.innerHTML=first.querySelector('svg').outerHTML+'<i aria-hidden="true"></i>';
+      b.addEventListener('click',()=>{
+        if (!pop.hidden && pop.anchor===b) { closePop(); return; }
+        openPop('<header><h3>'+group.name+'</h3><small>'+group.tools.length+' tools</small></header><div class="cp-draw-list">'+drawingRows(group,sources,true)+'</div><p class="how">Star a tool to keep it in your floating favourites.</p>',b,'draw-flyout menu');
+        b.setAttribute('aria-expanded','true'); bindDrawingMenu(sources);
+      });
+      controls.push({b,group});
+    }
+    start.after(...controls.map(({b})=>b)); rail.dataset.drawFamilies='1';
+    const refresh=()=>{
+      const active = sources.find(b=>b.dataset.dt && b.getAttribute('aria-pressed')==='true');
+      for (const {b,group} of controls) b.toggleAttribute('data-group-active',!!active && group.tools.includes(active.dataset.dt));
+    };
+    new MutationObserver(refresh).observe(list,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
+    rail.addEventListener('scroll',()=>{if(!pop.hidden&&pop.classList.contains('draw-flyout'))placePop();},{passive:true});
+    desktop.addEventListener('change',()=>{if(!pop.hidden&&pop.classList.contains('draw-flyout'))closePop(true);});
+    refresh();
   }
   // the drawing rail's overflow (6 Dec 2026, round 15): on a phone on its side the rail holds 17 tools and shows about six, and nothing
   // said there were more. An arrow at the end that has more (a 40 px button over a fade) scrolls it a page; the tool in use is kept
@@ -1236,7 +1340,7 @@
     const upd = () => { const down = getComputedStyle(list).flexDirection === 'column', t = rail.scrollTop, m = rail.scrollHeight - rail.clientHeight;
       const u = down && t > 4, d = down && m > 4 && t < m - 4; if (up.hidden === u) up.hidden = !u; if (dn.hidden === d) dn.hidden = !d; };
     rail.addEventListener('scroll', upd, { passive: true }); try { new ResizeObserver(upd).observe(rail); } catch (e) { addEventListener('resize', upd); }
-    new MutationObserver(() => { const on = list.querySelector('[data-dt][aria-pressed="true"]:not([data-dt=""])'); if (on && getComputedStyle(list).flexDirection === 'column') {
+    new MutationObserver(() => { const selected = list.querySelector('[data-dt][aria-pressed="true"]:not([data-dt=""])'), on=selected?.getClientRects().length ? selected : list.querySelector('[data-group-active]'); if (on && getComputedStyle(list).flexDirection === 'column') {
       const r = on.getBoundingClientRect(), q = rail.getBoundingClientRect(); if (r.top < q.top + 40) rail.scrollBy({ top: r.top - q.top - 44 }); else if (r.bottom > q.bottom - 40) rail.scrollBy({ top: r.bottom - q.bottom + 44 }); }
       upd(); }).observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed'] });
     upd();
@@ -1354,6 +1458,10 @@
     $('#cp-b-sym').addEventListener('click', () => openPal('sym'));
     $('#cp-b-tf').addEventListener('click', (e) => openTf(S.act, e.currentTarget));
     $('#cp-b-type').addEventListener('click', (e) => openType(e.currentTarget));
+    $('#cp-b-pine').addEventListener('click', (e) => {
+      if (window.CPS?.isOpen()) window.CPS.requestClose();
+      else openInd(e.currentTarget, null, true);
+    });
     $('#cp-b-ind').addEventListener('click', (e) => openInd(e.currentTarget));
     const mb = $('#cp-b-mk'); if (mb) { if (!MK) mb.hidden = true; mb.addEventListener('click', (e) => openMk(e.currentTarget)); }
     setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && MK.want(k, S.mk.show)); }, 10e3);
@@ -1371,7 +1479,7 @@
     $('#cp-b-log').addEventListener('click', () => { S.log = !S.log; if (S.log) S.pct = false; save(); applyMode(); bar(); });
     $('#cp-b-pct').addEventListener('click', () => { S.pct = !S.pct; if (S.pct) S.log = false; save(); applyMode(); bar(); });
     $('#cp-b-auto').addEventListener('click', () => { const c = act(); c.series.priceScale().applyOptions({ autoScale: true }); fit(c); });
-    tips(); railCues(); setInterval(() => CELLS.forEach((c) => { if (c.i < S.n) ariaCell(c); }), 4000); setInterval(sayPrice, 60000); setInterval(titleTick, 2000);
+    drawingFamilies(); tips(); railCues(); setInterval(() => CELLS.forEach((c) => { if (c.i < S.n) ariaCell(c); }), 4000); setInterval(sayPrice, 60000); setInterval(titleTick, 2000);
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
     phoneWire();
     $('#cp-ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) range(+b.dataset.d); });
@@ -1582,7 +1690,7 @@
   }
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((j) => {
-    if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); window.CPS.setAccount?.(A.u); }
+    if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); window.CPS.setAccount?.(A.u, A.name || A.u); }
     if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); }
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; S.mk.on = false; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; const mb = $('#cp-b-mk'); if (mb) mb.classList.add('lk'); }
     if (j) start(); else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }

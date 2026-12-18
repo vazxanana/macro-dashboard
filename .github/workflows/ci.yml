@@ -112,6 +112,14 @@ jobs:
           node scripts/audit/charts-pro-pine.cjs
           VIEWPORT_WIDTH=390 node scripts/audit/charts-pro-pine.cjs
           node scripts/audit/charts-pro-magnifier.cjs
+          node scripts/audit/charts-pro-drawing-families.cjs
+          node scripts/audit/charts-pro-position.cjs
+          node scripts/audit/charts-pro-position-style.cjs
+          node scripts/audit/charts-pro-drawing-visibility.cjs
+          node scripts/audit/charts-pro-anchored-vwap.cjs
+          node scripts/audit/charts-pro-daily-vwap.cjs
+          node scripts/audit/charts-pro-publication-contract.cjs
+          node tests/charts-pine-dock.browser.cjs
           node scripts/audit/shared-sections.cjs
           node scripts/audit/chronos-entry.cjs
           node scripts/audit/shared-workspaces.cjs

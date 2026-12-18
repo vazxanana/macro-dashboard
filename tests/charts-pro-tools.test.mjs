@@ -29,14 +29,17 @@ test('every Desk study Pro lacked is a Pro indicator now, and computes on candle
   assert.equal(C.IND.cvd.cum, true, 'a running total recomputes whole');
 });
 
-test('members\' scripts: kept with their id, the Desk store and interpreter, no network', () => {
+test('members\' scripts: kept with their id, the Desk store and interpreter, no network during evaluation', () => {
   const C = proCore().CPC;
   assert.equal(JSON.stringify(C.cleanInd([{ t: 'custom', sid: 'stest1', p: {} }, { t: 'custom', p: {} }, { t: 'customosc', sid: '<x>', p: {} }]).map((x) => x.sid)), '["stest1"]');
   const src = rd('assets/cp-scripts.js');
-  // Account save is the sole intentionally networked action, not interpreter execution.
+  // Only private account save and explicit unlisted sharing use network transport.
   const explicitSave = /fetch\('\/api\/tester',\{method:'POST',credentials:'same-origin',headers:\{'Content-Type':'application\/json'\},body:JSON\.stringify\(\{action:'pineSave',name,source:code\}\)\}\)/g;
   assert.equal((src.match(explicitSave)||[]).length,1,'one explicit account save endpoint');
-  assert.doesNotMatch(src.replace(explicitSave,''), /fetch\(|XMLHttpRequest|\beval\(|new Function/, 'no other network, no eval');
+  const publicationTransport = /fetch\('\/api\/tester',\{method:'POST',credentials:'same-origin',headers:\{'Content-Type':'application\/json'\},body:JSON\.stringify\(body\)\}\)/g;
+  assert.equal((src.match(publicationTransport)||[]).length,1,'one unlisted publication transport');
+  assert.match(src,/!revoke&&!consent\.checked/,'publishing requires explicit consent');
+  assert.doesNotMatch(src.replace(explicitSave,'').replace(publicationTransport,''), /fetch\(|XMLHttpRequest|\beval\(|new Function/, 'no other network, no eval');
   assert.match(src,/if\(!confirm\('Save a new private account script named '/,'explicit save confirmation');
   assert.match(src, /'ms-scripts-' \+ who/, 'the Desk\'s own store');
   const store = {}, ctx = { localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } }, setTimeout, fetch: () => { throw Error('indicator evaluation must not make network requests'); } };

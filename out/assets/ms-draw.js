@@ -57,7 +57,7 @@
   // Shift while placing the second point (TradingView's rule): a line goes level, upright or at 45 degrees from its first point,
   // a box or an ellipse becomes a square / circle. Works in screen pixels, then goes back to time and price.
   const SQ = { r: 1, o: 1 };
-  const P3 = (t) => t === 'pf' || t === 'tri';   // the three-point drawings: placed in three clicks
+  const P3 = (t) => t === 'pf' || t === 'tri' || t === 'fe';   // the three-point drawings: placed in three clicks
   function aligned(cx, d, a, ev) {
     if (!ev || !ev.shiftKey || !d || d.t1 == null || d.p1 == null) return a;
     const x1 = X(cx, d.t1 + cx.TZ), y1 = Y(cx, d.p1); if (x1 == null || y1 == null) return a;
@@ -68,44 +68,152 @@
     return { x: x1 + dx, y: y1 + dy, t, p };
   }
   const size = (cx) => { const ts = cx.chart.timeScale(); let th = 26; try { th = ts.height(); } catch (e) {} let H = Math.max(0, cx.el.clientHeight - th); if (cx.paneH) { try { const p = cx.paneH(); if (p > 0) H = Math.min(H, p); } catch (e) {} } return { W: ts.width(), H }; };
-  const geo = (cx, d) => { const { W, H } = size(cx); return BT().drawGeom(toChart(d, cx.TZ), (t) => X(cx, t), (p) => Y(cx, p), W, H); };
+  const onInterval = (cx,d) => isPosition(d.type)?BT().positionVisible(d.posStyle,cx.sec()):BT().drawingVisible(d,cx.interval?.());
+  const geo = (cx, d) => {
+    if(!onInterval(cx,d))return null;
+    const { W, H } = size(cx);
+    let scale;
+    if(d.type==='ft'||d.type==='reg'){
+      const v=view(cx);
+      scale={bars:v.bars,toIndex:t=>BT().tfLogical(v.bars,v.n,v.sec,t),toX:i=>fin(i)?l2x(cx,i):null,
+        visibleFirst:x2l(cx,0),visibleLast:x2l(cx,W)};
+    }
+    return BT().drawGeom(toChart(d,cx.TZ),t=>X(cx,t),p=>Y(cx,p),W,H,scale);
+  };
   const barAt = (cx, t) => { const v = view(cx); return BT().closedBarAt(v.bars, v.n, v.sec, t, Infinity); };
   const snap = (cx, t, p) => BT().drawSnap(barAt(cx, t), p, (q) => Y(cx, q), MAG);
   const pt = (cx, ev) => { const r = cx.el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, t = T(cx, x), p0 = P(cx, y); return { x, y, t, p: t != null && p0 != null ? snap(cx, t, p0) : p0 }; };
 
   // ---- drawing ----
   function canvasOf(cx) { if (cx.cv && cx.cv.isConnected) return cx.cv; const c = document.createElement('canvas'); c.className = 'ms-dr-cv'; c.setAttribute('aria-hidden', 'true'); cx.el.appendChild(c); cx.cv = c; return c; }
+  function positionPaint(x,cx,d,g,W,H,col,selected,hovered,axis){
+    const st={...BT().POSSTYLE_DEFAULTS,...d.posStyle};
+    const left=Math.min(g.x1,g.x2),right=Math.max(g.x1,g.x2);
+    if(left>W||right<0)return;
+    x.save();
+    for(const [y,color,opacity] of [[g.yt,st.targetColor,st.targetOpacity],[g.ys,st.stopColor,st.stopOpacity]]){
+      x.globalAlpha=opacity/100;x.fillStyle=color;x.fillRect(left,Math.min(y,g.y1),right-left,Math.abs(y-g.y1));
+    }
+    x.globalAlpha=1;
+    for(const [y,color] of [[g.yt,st.targetColor],[g.ys,st.stopColor],[g.y1,col]]){
+      x.strokeStyle=color;x.beginPath();x.moveTo(left,y);x.lineTo(right,y);x.stroke();
+    }
+    const labelMode=(mode,touch)=>mode==='always'||(mode==='active'&&touch);
+    if(labelMode(st.priceLabels,selected||hovered))for(const [y,price,color] of [[g.y1,d.p1,col],[g.yt,d.p2,st.targetColor],[g.ys,d.sl,st.stopColor]]){
+      if(y>=9&&y<=H-9)axis.push({y,text:cx.fmt(price),color,ink:st.textColor,active:selected});
+    }
+    if(!labelMode(st.stats,selected)){x.restore();return;}
+    const metrics=BT().positionMetrics?.(d,positionContract(cx))??null;
+    const sg=d.type==='lp'?1:-1, risk=sg*(d.p1-d.sl), reward=sg*(d.p2-d.p1);
+    const valid=risk>0&&reward>0;
+    const cur=metrics&&metrics.currency?metrics.currency+' ':'';
+    const money=(n)=>metrics&&fin(n)?cur+n.toLocaleString('en-GB',{maximumFractionDigits:2}):null;
+    const pct=(distance,field)=>metrics&&fin(metrics[field])?Math.abs(metrics[field]):d.p1!==0?Math.abs(distance/d.p1*100):null;
+    const targetTxt=st.compact?'TP':'Target', stopTxt=st.compact?'SL':'Stop';
+    const outcome=valid&&!st.hideOutcome&&BT().positionOutcome?BT().positionOutcome(d,cx.bars()||[],cx.TZ):null;
+    const outcomeText=outcome?.state==='ambiguous'?'Sim: intrabar order unknown':outcome&&fin(outcome.offset)?'Sim '+outcome.state+': '+(outcome.offset>0?'+':'')+cx.fmt(outcome.offset)+' price move':'';
+    const stat=[!st.hideRatio&&valid?(st.compact?'R/R ':'Reward/risk ')+(metrics?.rr??reward/risk).toFixed(2):'',
+      !st.hideSize&&fin(metrics?.qty)?(st.compact?'Qty ':'Quantity ')+metrics.qty.toLocaleString('en-GB',{maximumFractionDigits:Math.max(0,Math.min(8,metrics.precision??2))}):'',outcomeText];
+    function tag(text,y,color,offset){
+      if(!text)return;
+      const height=st.fontSize+8;
+      x.font='600 '+st.fontSize+'px Inter, system-ui, sans-serif';x.textBaseline='middle';
+      const width=Math.min(W-8,x.measureText(text).width+16);
+      if(width<18||y<-height||y>H+height)return;
+      const px=Math.max(4,Math.min(W-width-4,left+5)),py=Math.max(0,Math.min(H-height,y-height/2+offset));
+      x.setLineDash([]);x.fillStyle='#151b25';x.fillRect(px,py,width,height);
+      x.fillStyle=color;x.fillRect(px,py,3,height);x.fillStyle=st.textColor;x.fillText(text,px+8,py+height/2,width-14);
+    }
+    function level(prefix,price,pctValue,ticks,cash,balance){
+      const parts=[prefix+' '+cx.fmt(price)];
+      if(fin(pctValue))parts.push(pctValue.toFixed(2)+'%');
+      if(!st.compact&&fin(ticks))parts.push(ticks.toLocaleString('en-GB',{maximumFractionDigits:4})+' ticks');
+      if(!st.compact&&cash)parts.push(cash);
+      if(!st.compact&&balance)parts.push('Balance '+balance);
+      return parts.join(' · ');
+    }
+    if(!st.hideReward)tag(level(targetTxt,d.p2,pct(reward,'targetPct'),metrics?.targetTicks,money(metrics?.profit)?'+'+money(metrics.profit):null,money(metrics?.targetBalance)),g.yt,st.targetColor,g.yt>g.y1?18:-18);
+    if(!st.hideRisk)tag(level(stopTxt,d.sl,pct(risk,'stopPct'),metrics?.stopTicks,money(metrics?.loss)?'−'+money(metrics.loss):null,money(metrics?.stopBalance)),g.ys,st.stopColor,g.ys>g.y1?18:-18);
+    tag(valid?[(d.type==='lp'?'Long':'Short'),...stat.filter(Boolean)].join(' · '):'Check stop and target sides',g.y1,col,0);
+    x.restore();
+  }
+  function positionAxis(x,cx,w,H,labels){
+    let width;try{width=cx.chart.priceScale('right').width();}catch(e){return;}
+    if(!(width>16)||!labels.length)return;
+    const used=[];x.save();x.font='600 11px Inter, system-ui, sans-serif';x.textBaseline='middle';
+    labels.sort((a,b)=>Number(b.active)-Number(a.active));
+    for(const {y,text,color,ink} of labels){
+      if(y<9||y>H-9||used.some(v=>Math.abs(v-y)<18))continue;
+      used.push(y);x.fillStyle='#151b25';x.fillRect(w-width,y-9,width,18);x.fillStyle=color;x.fillRect(w-width,y-9,3,18);
+      x.fillStyle=ink;x.fillText(text,w-width+6,y,width-9);
+    }
+    x.restore();
+  }
   function paint(cx) { if (!BT() || !cx.el.isConnected) return; const c = canvasOf(cx), dpr = devicePixelRatio || 1, w = cx.el.clientWidth, h = cx.el.clientHeight;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); if (!cx.visible()) return;
     const mk = mkOf(cx), L = load(mk), { W, H } = size(cx); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
-    const list = HIDE ? [] : L.map((d, i) => [d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
+    const axis=[]; const list = HIDE ? [] : L.map((d, i) => [d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
     for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = SEL && SEL.mk === mk && SEL.i === i, hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d), fcol = HEX.test(d.fc || '') ? d.fc : col;
       x.strokeStyle = col; x.lineWidth = (d.w || 1) + (hov && !sel ? 0.5 : 0); x.setLineDash(d.ls === 'dash' ? [6, 4] : []);
-      if (g.type === 'c') { const ex = g.xe != null ? g.xe : g.x2, ey = g.ye != null ? g.ye : g.y2, eyo = g.yeo != null ? g.yeo : g.y2o;
+      if(g.type==='ft'){
+        x.beginPath();for(const [,px] of g.timeLevels){x.moveTo(px,0);x.lineTo(px,H);}x.stroke();
+        x.fillStyle=col;x.font='600 12px Inter, system-ui, sans-serif';
+        for(const [step,px] of g.timeLevels)x.fillText(String(step),Math.max(3,Math.min(W-36,px+4)),16);
+      }
+      else if(g.type==='reg'){
+        if(g.regUnavailable){
+          x.beginPath();for(const px of [g.x1,g.x2]){x.moveTo(px,g.y1-14);x.lineTo(px,g.y1+14);}x.stroke();
+          x.fillStyle=col;x.font='600 12px Inter, system-ui, sans-serif';
+          x.fillText('Regression needs 3–5,000 loaded bars',Math.max(4,Math.min(W-210,Math.min(g.x1,g.x2)+6)),Math.max(15,g.y1-19));
+        }else{
+          const a=g.regPath;
+          if(a.every(row=>row.every(fin))){
+            x.globalAlpha=.11;x.fillStyle=fcol;x.beginPath();a.forEach(([px,,top],i)=>i?x.lineTo(px,top):x.moveTo(px,top));
+            for(let i=a.length-1;i>=0;i--)x.lineTo(a[i][0],a[i][3]);
+            x.closePath();x.fill();x.globalAlpha=1;
+          }
+          for(const k of [1,2,3]){
+            let previous=false;x.beginPath();
+            for(const row of a){if(!fin(row[0])||!fin(row[k])){previous=false;continue;}
+              if(previous)x.lineTo(row[0],row[k]);else x.moveTo(row[0],row[k]);previous=true;}
+            x.stroke();
+          }
+        }
+      }
+      else if (g.type === 'c') { const ex = g.xe != null ? g.xe : g.x2, ey = g.ye != null ? g.ye : g.y2, eyo = g.yeo != null ? g.yeo : g.y2o;
         x.fillStyle = fcol + '18'; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.lineTo(ex, eyo); x.lineTo(g.x1, g.y1o); x.closePath(); x.fill();
         x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.moveTo(g.x1, g.y1o); x.lineTo(ex, eyo); x.stroke();
         x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, (g.y1 + g.y1o) / 2); x.lineTo(ex, (ey + eyo) / 2); x.stroke(); }
-      else if (g.type === 'lp' || g.type === 'sp') { const buy = css('--buy') || '#26a269', sell = css('--sell') || '#c01c28', lx = Math.min(g.x1, g.x2), pw = Math.abs(g.x2 - g.x1), tp = d.p2 - d.p1, rk = d.p1 - d.sl, rr = rk !== 0 ? Math.abs(tp / rk) : 0, bad = rk * tp <= 0;   /* a long has its stop below the entry and its target above (a short the reverse) */
-        x.setLineDash([]); x.globalAlpha = 0.16; x.fillStyle = buy; x.fillRect(lx, Math.min(g.y1, g.yt), pw, Math.abs(g.yt - g.y1)); x.fillStyle = sell; x.fillRect(lx, Math.min(g.y1, g.ys), pw, Math.abs(g.ys - g.y1)); x.globalAlpha = 1;
-        x.lineWidth = 1; x.strokeStyle = buy; x.beginPath(); x.moveTo(lx, g.yt); x.lineTo(lx + pw, g.yt); x.stroke(); x.strokeStyle = sell; x.beginPath(); x.moveTo(lx, g.ys); x.lineTo(lx + pw, g.ys); x.stroke();
-        x.strokeStyle = col; x.lineWidth = (d.w || 1) + 0.5; x.setLineDash(d.ls === 'dash' ? [6, 4] : []); x.beginPath(); x.moveTo(lx, g.y1); x.lineTo(lx + pw, g.y1); x.stroke(); x.setLineDash([]);
-        const pc = (v) => (d.p1 ? (v - d.p1) / d.p1 * 100 : 0), sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : ''), pill = (s, px, py, c) => { x.font = '600 12px Inter, system-ui, sans-serif'; const w = x.measureText(s).width + 10; x.fillStyle = c; x.fillRect(px, py - 9, w, 18); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(s, px + 5, py); x.textBaseline = 'alphabetic'; };
-        const mx = lx + 6, ty = g.yt + (g.yt < g.y1 ? 12 : -12), sy = g.ys + (g.ys < g.y1 ? 12 : -12);
-        pill(`Target ${cx.fmt(d.p2)} · ${sgn(tp)}${Math.abs(pc(d.p2)).toFixed(2)}%`, mx, ty, buy); pill(`Stop ${cx.fmt(d.sl)} · ${sgn(-rk)}${Math.abs(pc(d.sl)).toFixed(2)}%`, mx, sy, sell);
-        // the size the stop allows (15 Dec 2026): what is risked (the account's share) over the stop distance, in the market's own units; shown, never sent anywhere
-        { const acc = d.acc > 0 ? d.acc : 10000, rsh = d.rp > 0 ? d.rp : 1, amt = acc * rsh / 100, sz = !bad && rk !== 0 ? amt / Math.abs(rk) : 0;
-          if (sz > 0) { const money = '$' + Math.round(amt).toLocaleString('en-US'), nums = sz >= 100 ? Math.round(sz).toLocaleString('en-US') : sz >= 1 ? sz.toFixed(2) : sz.toFixed(4); pill(`Risk ${money} (${rsh}%) · size ${nums} units`, mx, g.y1 + (g.yt < g.y1 ? -36 : 36), col); } }
-        pill(bad ? 'Check the stop and target sides' : `${d.type === 'lp' ? 'Long' : 'Short'} · reward ${rr.toFixed(2)} : risk 1`, mx, g.y1 + (g.yt < g.y1 ? -14 : 14), bad ? sell : col); }
-      else if (g.type === 'm') { const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1), up = d.p2 >= d.p1, mc = css(up ? '--buy' : '--sell') || col;
-        x.fillStyle = mc + '22'; x.fillRect(rx, ry, rw, rh); x.strokeStyle = mc; x.lineWidth = 1; x.beginPath(); x.moveTo(g.x2, g.y1); x.lineTo(g.x2, g.y2); x.moveTo(g.x1, g.y2); x.lineTo(g.x2, g.y2); x.stroke();
+      else if(isPosition(d.type))positionPaint(x,cx,d,g,W,H,col,!!sel,!!hov,axis);
+      else if (['pr','dr','m'].includes(g.type)) { const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1), up = d.p2 >= d.p1, mc = g.type === 'dr' ? col : css(up ? '--buy' : '--sell') || col;
+        x.fillStyle = mc + '22'; x.fillRect(rx, ry, rw, rh); x.strokeStyle = mc; x.lineWidth = 1; x.beginPath(); x.moveTo(g.x2, g.y1); x.lineTo(g.x2, g.y2); x.moveTo(g.x1, g.y2); x.lineTo(g.x2, g.y2); if (g.type==='dr') { x.moveTo(g.x1,g.y1); x.lineTo(g.x1,g.y2); x.moveTo(g.x1,g.y1); x.lineTo(g.x2,g.y1); } x.stroke();
         const v = view(cx), dd = toChart(d, cx.TZ), nb = BT().barsBetween(v.bars, v.n, v.sec, dd.t1, dd.t2), span = Math.abs(d.t2 - d.t1), dur = span >= 86400 ? `${(span / 86400).toFixed(1)} d` : span >= 3600 ? `${Math.floor(span / 3600)} h ${Math.round(span % 3600 / 60)} m` : `${Math.round(span / 60)} m`;
-        const s = `${BT().drawInfo(d, nb, null, cx.dec())} · ${dur}`; x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(s).width + 10, lx = rx + rw / 2 - tw / 2, ly = up ? ry - 6 : ry + rh + 20;
+        const value = BT().drawInfo(d, nb, null, cx.dec()), s = g.type==='m' ? `${value} · ${dur}` : value;
+        x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(s).width + 10, lx = Math.max(1,Math.min(W-tw-1,rx+rw/2-tw/2)), ly = g.type==='dr'||up ? Math.max(14,ry-6) : Math.min(H-6,ry+rh+20);
         x.fillStyle = mc; x.fillRect(lx, ly - 14, tw, 18); x.fillStyle = '#fff'; x.fillText(s, lx + 5, ly); }
-      else if (g.type === 'w') { const B = cx.bars() || [], t0 = d.t1 + cx.TZ; let i0 = B.findIndex((b) => b.time >= t0); if (i0 >= 0) { let pv = 0, vv = 0, last = null; x.beginPath();
-          for (let i = i0; i < B.length; i++) { const b = B[i], w2 = b.volume > 0 ? b.volume : 1; pv += (b.high + b.low + b.close) / 3 * w2; vv += w2; const xx = l2x(cx, i), yy = Y(cx, pv / vv); if (xx == null || yy == null) continue; if (last) x.lineTo(xx, yy); else x.moveTo(xx, yy); last = [xx, yy, pv / vv]; }
-          x.lineWidth = (d.w || 1) + 0.5; x.stroke(); if (last) { x.font = '600 12px Inter, system-ui, sans-serif'; x.fillStyle = col; x.fillText(`AVWAP ${cx.fmt(last[2])}`, Math.min(last[0] + 6, W - 110), last[1] - 6); } }
-        x.beginPath(); x.arc(g.x1, g.y1, 3, 0, Math.PI * 2); x.fillStyle = col; x.fill(); }
+      else if (g.type === 'w') {
+        const result=BT().anchoredVWAP(cx.bars()||[],d.t1+cx.TZ);
+        let last=null, previous=-2;
+        x.beginPath();
+        for(const [i,value] of result.points){
+          const px=l2x(cx,i),py=Y(cx,value);
+          if(!fin(px)||!fin(py)){previous=-2;continue;}
+          if(i===previous+1)x.lineTo(px,py);else x.moveTo(px,py);
+          last=[px,py,value];previous=i;
+        }
+        if(last){
+          x.stroke();x.fillStyle=col;x.beginPath();x.arc(last[0],last[1],2,0,Math.PI*2);x.fill();
+        }
+        const noLine={'no-volume':'no positive volume','before-history':'anchor precedes loaded bars','after-history':'waiting for anchor candle','no-history':'no loaded bars'};
+        const title=last?'AVWAP '+cx.fmt(last[2])+' · '+(cx.volumeKind?.()||'feed volume'):'AVWAP unavailable: '+(noLine[result.reason]||'no visible samples');
+        const warning=result.skipped&&last?result.skipped+' bar'+(result.skipped===1?'':'s')+' skipped: zero/invalid volume or price':'';
+        x.font='600 12px Inter, system-ui, sans-serif';x.fillStyle=col;
+        const py=Math.max(warning?28:14,Math.min(H-4,(last?.[1]??g.y1)-7));
+        const row=(label,yp)=>{const width=Math.min(W-8,x.measureText(label).width);if(width>0)x.fillText(label,Math.max(4,Math.min(W-width-4,(last?.[0]??g.x1)+6)),yp,width);};
+        row(title,warning?py-14:py);if(warning)row(warning,py);
+        x.beginPath();x.arc(g.x1,g.y1,3,0,Math.PI*2);x.fill();
+      }
       else if (g.type === 'p') { const mm = BT().measuredMove(d), xc = X(cx, mm.t + cx.TZ), y1c = Y(cx, mm.one), y2c = Y(cx, mm.ext); x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke();
         if (xc != null && y1c != null) { x.setLineDash([5, 4]); x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(xc, y1c); x.stroke(); x.setLineDash([]); x.font = '600 12px Inter, system-ui, sans-serif';
           for (const [yy, pr, nm] of [[y1c, mm.one, '1:1'], [y2c, mm.ext, '1.618']]) { if (yy == null) continue; x.lineWidth = 1; x.beginPath(); x.moveTo(xc - 30, yy); x.lineTo(xc + 30, yy); x.stroke(); x.fillStyle = col; x.fillText(`${nm} ${cx.fmt(pr)}`, xc + 34, yy + 4); } } }
@@ -114,11 +222,35 @@
         x.font = '600 12px Inter, system-ui, sans-serif'; x.fillStyle = col; x.fillText(`+1 ATR ${cx.fmt(d.price + d.hw)}`, 8, g.yt - 4); x.fillText(`−1 ATR ${cx.fmt(d.price - d.hw)}`, 8, g.yb + 14); x.fillText(`ATR ${cx.fmt(d.hw)}`, 8, g.y1 - 4); }
       else if (g.type === 'x') { x.setLineDash([]); x.font = `600 ${g.fs}px Inter, system-ui, sans-serif`; x.fillStyle = col; x.textBaseline = 'alphabetic'; x.fillText(d.text, g.x1 + 4, g.y1 - 5);
         if (sel || hov) { x.lineWidth = 1; x.strokeRect(g.x1 + 0.5, g.y2 + 0.5, g.x2 - g.x1, g.y1 - g.y2); } }
-      else if (g.type === 'f') { const lw = x.lineWidth, dash = d.ls === 'dash' ? [6,4] : []; x.font = `600 ${fibFont(d)}px Inter, system-ui, sans-serif`;
+      else if (isFib(g.type)) { const lw = x.lineWidth, dash = d.ls === 'dash' ? [6,4] : []; x.font = `600 ${fibFont(d)}px Inter, system-ui, sans-serif`;
         if(!d.fibNoFill)for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = (d.fibOpacity==null?.12:d.fibOpacity)*(k%2?.6:1); x.fillStyle = g.lv[k][2]||fcol; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
         x.globalAlpha = 1; for (const [r, yy, lc, style] of g.lv) { x.strokeStyle=lc||col; x.lineWidth = style?.width||lw; x.setLineDash(style?.style==='dot'?[1,3]:style?.style==='dash'?[6,4]:style?.style==='solid'?[]:dash); x.beginPath(); x.moveTo(g.fx1, yy); x.lineTo(g.fx2, yy); x.stroke();
           const pr=BT().fibPrice(d,r), ratio=String(parseFloat((r*(d.fibPercent?100:1)).toFixed(8)))+(d.fibPercent?'%':''), lab=[!d.fibNoRatio?(style?.label||ratio):'',d.fibNoPrice?'':(d.fibNoRatio?cx.fmt(pr):'('+cx.fmt(pr)+')')].filter(Boolean).join(' '); x.fillStyle=lc||col; if(lab){const left=Math.max(0,g.fx1)+4, right=Math.max(left,Math.min(W,g.fx2)-x.measureText(lab).width-4), align=d.fibAlign||(d.fibRight?'right':'left'); x.fillText(lab,align==='right'?right:align==='center'?(left+right)/2:left,yy-4);} }
-        if(!d.fibNoTrend){x.strokeStyle=col;x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke();} }
+        if(!d.fibNoTrend){x.strokeStyle=col;x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); if(g.type==='fe')x.lineTo(g.x3,g.y3); x.stroke();} }
+      else if (g.type === 'info') {
+        x.beginPath();x.moveTo(g.x1,g.y1);x.lineTo(g.x2,g.y2);x.stroke();
+        const v=view(cx),dd=toChart(d,cx.TZ),rows=BT().infoLine(d,v.bars,v.n,v.sec,dd.t1,dd.t2,g.angle,cx.dec());
+        if(rows.length){
+          x.font='600 11px Inter, system-ui, sans-serif';
+          const h=rows.length*15+10,w=Math.min(W-8,Math.max(...rows.map(row=>x.measureText(row).width))+16);
+          if(w>10&&H>h+8){
+            const left=Math.max(4,Math.min(W-w-4,(g.x1+g.x2-w)/2));
+            const mid=(g.y1+g.y2)/2,top=Math.max(4,Math.min(H-h-4,mid-h-9>=4?mid-h-9:mid+9));
+            x.fillStyle='#151a24';x.fillRect(left,top,w,h);x.lineWidth=1;x.setLineDash([]);x.strokeRect(left+.5,top+.5,w-1,h-1);
+            x.fillStyle='#f5f7fd';rows.forEach((row,i)=>x.fillText(row,left+8,top+16+i*15,w-16));
+          }
+        }
+      }
+      else if (g.type === 'angle') {
+        x.beginPath();x.moveTo(g.x1,g.y1);x.lineTo(g.x2,g.y2);x.stroke();
+        if(fin(g.angle)){
+          const a=-g.angle*Math.PI/180;
+          x.setLineDash([3,3]);x.beginPath();x.moveTo(g.x1,g.y1);x.lineTo(g.x1+42,g.y1);x.stroke();x.setLineDash([]);
+          x.beginPath();x.arc(g.x1,g.y1,27,0,a,a<0);x.stroke();
+          const label=`${g.angle.toFixed(1)}° on screen`;x.font='600 12px Inter, system-ui, sans-serif';
+          const lx=Math.max(4,Math.min(W-x.measureText(label).width-4,g.x1+32)), ly=Math.max(14,Math.min(H-4,g.y1+(g.angle>=0?-10:19)));
+          x.fillStyle=col;x.fillText(label,lx,ly);
+        } }
       else if (g.type === 'a') { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); x.stroke(); const an = Math.atan2(g.y2 - g.y1, g.x2 - g.x1), hl = 10 + (d.w || 1) * 2;
         x.setLineDash([]); x.beginPath(); x.moveTo(g.x2, g.y2); x.lineTo(g.x2 - hl * Math.cos(an - 0.45), g.y2 - hl * Math.sin(an - 0.45)); x.lineTo(g.x2 - hl * Math.cos(an + 0.45), g.y2 - hl * Math.sin(an + 0.45)); x.closePath(); x.fillStyle = col; x.fill(); }
       else if (g.type === 'cl') { x.beginPath(); x.moveTo(0, g.y1); x.lineTo(W, g.y1); x.moveTo(g.x1, 0); x.lineTo(g.x1, H); x.stroke(); x.beginPath(); x.arc(g.x1, g.y1, 3, 0, Math.PI * 2); x.fillStyle = col; x.fill(); }
@@ -132,7 +264,7 @@
         x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(lab, g.x1 + 12, g.y1 - 19); x.textBaseline = 'alphabetic'; }
       else if (g.type === 'o') { const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillStyle = fcol + '22'; x.beginPath(); x.ellipse(rx + rw / 2, ry + rh / 2, Math.max(1, rw / 2), Math.max(1, rh / 2), 0, 0, Math.PI * 2); x.fill(); x.stroke(); }
       else if (g.type === 'r') { x.fillStyle = fcol + '22'; const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1); x.fillRect(rx, ry, rw, rh); x.strokeRect(rx, ry, rw, rh); }
-      else { x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.xe != null ? g.xe : g.x2, g.ye != null ? g.ye : g.y2); x.stroke(); }
+      else { x.beginPath(); x.moveTo(g.xs ?? g.x1, g.ys ?? g.y1); x.lineTo(g.xe ?? g.x2, g.ye ?? g.y2); x.stroke(); }
       x.setLineDash([]);
       if (d.type === 'h' || d.type === 'hr') { const lab = cx.fmt(d.type === 'h' ? d.price : d.p1); x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(lab).width + 10; x.fillStyle = col; x.fillRect(W - tw - 2, g.y1 - 9, tw, 18); x.fillStyle = '#fff'; x.fillText(lab, W - tw + 3, g.y1 + 4); }
       if (d.alert && (d.type === 'h' || d.type === 'hr' || d.type === 't')) { x.font = '600 12px Inter, system-ui, sans-serif'; const s = 'Alert', aw = x.measureText(s).width + 10, pw = d.type === 't' ? 0 : x.measureText(cx.fmt(d.type === 'h' ? d.price : d.p1)).width + 10;
@@ -143,11 +275,11 @@
       if (sel || hov) for (const [, px, py] of g.pts) { x.beginPath(); x.arc(px, py, sel ? 5 : 4, 0, Math.PI * 2); x.fillStyle = sel ? col : css('--panel') || '#fff'; x.fill(); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); }
       if (d.lock && sel) { x.font = '12px system-ui'; x.fillStyle = col; x.fillText('🔒', g.x1 + 6, g.y1 - 6); } }
     if (TOOL && cx.ring) { x.beginPath(); x.arc(cx.ring.x, cx.ring.y, 4, 0, Math.PI * 2); x.strokeStyle = css('--accent') || '#2962ff'; x.lineWidth = 1.5; x.stroke(); }
-    x.restore(); }
+    x.restore(); positionAxis(x,cx,w,H,axis); }
   const paintAll = () => CX.forEach(paint);
   // repaint when a chart's scales move (scroll, zoom, a new candle that rescales, a resize): a cheap key per chart each frame
-  (function watch() { for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } let k = ''; try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
-        k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length].join('|'); } catch (e) {}
+  (function watch() { for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } let k = ''; const interval=cx.interval?.(); if(cx.drawInterval!==interval){cx.drawInterval=interval;if(LISTCX===cx)listDraw();} try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
+        k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length, B.at(-1)?.volume, cx.sec(), cx.volumeKind?.(), interval].join('|'); } catch (e) {}
       if (k !== cx.k) { cx.k = k; paint(cx); favs(); } } requestAnimationFrame(watch); })();
 
   // ---- what is under the pointer ----
@@ -173,9 +305,16 @@
   async function askText(v) { const s = window.msAsk ? await window.msAsk('Text on the chart', v, { title: v ? 'Edit text' : 'Add text', ok: v ? 'Save' : 'Add', max: 120 }) : prompt('Text on the chart', v);
     return s == null ? null : BT().drawNorm([{ type: 'x', t1: 0, p1: 0, text: s }]).map((o) => o.text)[0] || null; }
   function commit(mk, d) { if (d.type === 'c' && !d.off) { const cx = LASTCX, w2 = cx && atrOf(cx); d.off = w2 > 0 ? -2 * w2 : -(Math.abs(d.p2 - d.p1) || 1) / 2; }
+    if (LASTCX && (d.type==='ft'||d.type==='reg')) {
+      const g=geo(LASTCX,d);
+      if(!g||(d.type==='ft'&&g.x1===g.x2)||(d.type==='reg'&&g.regUnavailable)){
+        note(d.type==='ft'?'Choose two different candle times.':'Choose an interval of 3 to 5,000 loaded candles.');return;
+      }
+    }
+    if(d.type==='info'&&d.t1===d.t2&&d.p1===d.p2){note('Choose a different endpoint for the Info line.');return;}
     const L = load(mk), at = Math.floor(Date.now() / 1000); applySty(d); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
   function lock(cx, on) { try { cx.chart.applyOptions({ handleScroll: !on, handleScale: !on }); } catch (e) {} }
-  let LASTCX = null, CLIP = null;
+  let LASTCX = null, CLIP = null, CLIP_MK = null;
   function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
     { const sz = size(cx); if (a.x > sz.W || a.y > sz.H) return; }   // 17 Dec 2026: a press on the price or time scale is the chart's (rescale), never a drawing's
     if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { const dd = DRAFT.d; if (!P3(dd.type)) a = aligned(cx, dd, a, ev);
@@ -190,7 +329,7 @@
     // a mouse that comes back with no button down let go somewhere else (outside the window: no pointerup reaches the page)
     if (GES && ev.pointerType === 'mouse' && ev.buttons === 0) up(GES.cx);
     let a = pt(cx, ev);
-    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if (!P3(dd.type)) a = aligned(cx, dd, a, ev); if (P3(dd.type)) { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
+    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if(dd.type==='info'&&GES&&GES.kind==='draft'&&Math.hypot(a.x-GES.x0,a.y-GES.y0)>6)GES.dragged=true; if (!P3(dd.type)) a = aligned(cx, dd, a, ev); if (P3(dd.type)) { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
       if (GES.kind === 'size') L[i] = BT().drawResize(GES.d0, GES.part, a.t - cx.TZ, a.p);
       else { const dx = a.x - GES.a.x, dy = a.y - GES.a.y, d0 = toChart(GES.d0, cx.TZ);
@@ -201,26 +340,26 @@
     const h = hitAt(cx, a.x, a.y), was = HOV ? HOV.mk + ':' + HOV.i : ''; HOV = h ? { mk: h.mk, i: h.i } : null; cx.el.dataset.dcur = h ? (load(h.mk)[h.i].lock ? 'lock' : h.part === 'body' ? 'move' : 'size') : '';
     if ((HOV ? HOV.mk + ':' + HOV.i : '') !== was) paintAll(); }
   function up(cx) { if (!GES || GES.cx !== cx) return; const g = GES; GES = null; lock(cx, false);
-    if (g.kind === 'draft') { const d = DRAFT && DRAFT.d; if (d && (Math.abs(X(cx, d.t2 + cx.TZ) - g.x0) > 6 || Math.abs(Y(cx, d.p2) - g.y0) > 6)) commit(DRAFT.mk, d); return; }   // press and drag = done; a click waits for the second click
+    if (g.kind === 'draft') { const d = DRAFT && DRAFT.d; if (d && (d.type==='info'?g.dragged:(Math.abs(X(cx, d.t2 + cx.TZ) - g.x0) > 6 || Math.abs(Y(cx, d.p2) - g.y0) > 6))) commit(DRAFT.mk, d); return; }   // press and drag = done; a click waits for the second click
     save(mkOf(cx)); bar(); }
 
   // ---- the strip of tools (in the charts toolbar) and the style bar ----
-  const ICON = { '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
+  const ICON = { info:'<path d="M4 19L20 5M9 8h6M9 12h3"/><circle cx="4" cy="19" r="1.4"/><circle cx="20" cy="5" r="1.4"/>', ft:'<path d="M4 5v14M8 5v14M12 5v14M16 5v14M21 5v14"/><path d="M3 12h19" stroke-dasharray="1.3 2.5"/>', reg:'<path d="M3 17L21 7M3 12L21 2M3 22L21 12"/><circle cx="8" cy="14" r="1.2"/>', fe:'<path d="M4 17l6-10 5 7m3-9h3m-3 5h3m-3 5h3"/><circle cx="4" cy="17" r="1.25"/><circle cx="10" cy="7" r="1.25"/><circle cx="15" cy="14" r="1.25"/>', angle:'<path d="M4 18h16M4 18L19 5M12 18a8 8 0 0 0-2-5"/>', ray:'<path d="M5 18L21 6"/><circle cx="5" cy="18" r="1.6"/><path d="M16 6h5v5"/>', extended:'<path d="M2 20L22 4"/><circle cx="8" cy="15" r="1.4"/><circle cx="16" cy="9" r="1.4"/>', pr:'<path d="M4 6h16M4 18h16M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3"/>', dr:'<path d="M5 4v16M19 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>', '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
     f: '<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>', a: '<path d="M5 19L18 6"/><path d="M11 6h7v7"/>', x: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
     c: '<path d="M3 15L15 5M9 19L21 9"/>', m: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 8v8M9 13l3 3 3-3"/>', w: '<path d="M4 18c4-1 5-8 9-9s5 3 7 1"/><circle cx="4" cy="18" r="1.8"/>',
     p: '<path d="M4 18L11 9M11 9l7 4" /><path d="M14 5h6M14 9h6" stroke-dasharray="2 2"/>', b: '<path d="M3 12h18"/><path d="M3 7h18M3 17h18" stroke-dasharray="3 3"/>',
     pf: '<path d="M4 18L20 6M4 10l16-6M10 20L20 12" /><circle cx="4" cy="18" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="20" r="1.4"/>', pl: '<path d="M5 19l4-4h10V5H9v6" /><path d="M9 15l-4 4"/>', cl: '<path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="1.6"/>', tri: '<path d="M5 18L12 5l7 13z"/><circle cx="5" cy="18" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="19" cy="18" r="1.4"/>',
     lp: '<rect x="4" y="4" width="16" height="8" rx="1" opacity=".5"/><rect x="4" y="12" width="16" height="6" rx="1"/>', sp: '<rect x="4" y="6" width="16" height="6" rx="1"/><rect x="4" y="12" width="16" height="8" rx="1" opacity=".5"/>' };
   // the rail's order is its grouping (15 Dec 2026): cursor | lines | shapes | fibonacci, pitchfork, channel, measured move | notes | measuring | positions
-  const NAME = { '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
+  const NAME = { '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', angle:'Trend angle', info:'Info line', ray:'Trend ray', extended:'Extended line', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', fe:'Trend-based Fibonacci extension', ft:'Fibonacci time zones', reg:'Regression trend', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', pr:'Price range', dr:'Date range', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
   function strip() { const host = document.getElementById('ms-dr-bar'); if (!host || host.dataset.done) return; host.dataset.done = '1';
-    host.innerHTML = Object.keys(NAME).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
+    host.innerHTML = Object.keys(NAME).filter((k)=>!['ray','extended','pr','dr','fe','angle','ft','reg','info'].includes(k)||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
       + `<button type="button" data-dl title="Drawings list (Alt+L)" aria-label="Drawings list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>`
       + `<button type="button" data-dh aria-pressed="false" title="Hide all drawings (Alt+Shift+H)" aria-label="Hide all drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="dh-x" d="M4 4l16 16"/></svg></button>`
       + `<button type="button" data-ud title="Undo the last drawing change (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>`
       + `<button type="button" data-rd title="Redo (Ctrl+Y)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>`;
-    host.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.held) { delete b.dataset.held; return; } if (b.hasAttribute('data-mag')) { setMag((MAG + 1) % 3); return; } if (b.hasAttribute('data-dl')) { if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } if (b.hasAttribute('data-dh')) { setHide(!HIDE); return; } if (b.hasAttribute('data-ud')) { back(UNDO, REDO); return; } if (b.hasAttribute('data-rd')) { back(REDO, UNDO); return; } const t = b.dataset.dt; setTool(t && TOOL !== t ? t : null); });
+    host.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.hasAttribute('data-draw-family')) return; if (b.dataset.held) { delete b.dataset.held; return; } if (b.hasAttribute('data-mag')) { setMag((MAG + 1) % 3); return; } if (b.hasAttribute('data-dl')) { if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } if (b.hasAttribute('data-dh')) { setHide(!HIDE); return; } if (b.hasAttribute('data-ud')) { back(UNDO, REDO); return; } if (b.hasAttribute('data-rd')) { back(REDO, UNDO); return; } const t = b.dataset.dt; setTool(t && TOOL !== t ? t : null); });
     host.addEventListener('dblclick', (e) => { const b = e.target.closest('button[data-dt]'); if (b && b.dataset.dt) setTool(b.dataset.dt, true); });
     host.addEventListener('contextmenu', (e) => { const b = e.target.closest('button[data-dt]'); if (b && b.dataset.dt) { e.preventDefault(); toggleFav(b.dataset.dt); } });
     let lp = null; host.addEventListener('pointerdown', (e) => { const b = e.target.closest('button[data-dt]'); if (!b || !b.dataset.dt || e.pointerType === 'mouse') return; lp = setTimeout(() => { lp = null; b.dataset.held = '1'; toggleFav(b.dataset.dt); }, 650); });
@@ -232,7 +371,7 @@
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
-  const STEPS = { t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
+  const STEPS = {info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
     c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
   function hintText() { const st = STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
@@ -265,18 +404,35 @@
   const fsHost = () => document.fullscreenElement || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
-  const FILLT = { r: 1, o: 1, f: 1, c: 1, pf: 1, tri: 1 };   // the drawings that have a fill of their own colour (d.fc)
+  const FILLT = { r: 1, o: 1, f: 1, fe: 1, reg: 1, c: 1, pf: 1, tri: 1 };   // the drawings that have a fill of their own colour (d.fc)
   // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
   // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
   const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
+  const isPosition=(type)=>type==='lp'||type==='sp';
+  const POS_MARKET_KEYS=['posFx','posTick','posPointValue','posLot'];
+  const clearPositionContract=(d)=>{if(isPosition(d.type))for(const k of POS_MARKET_KEYS)delete d[k];return d;};
+  const positionContract=(cx)=> {
+    const spec=cx?.positionContract?.()||{}, dec=cx?.dec?.();
+    return spec.tick||!Number.isInteger(dec)?spec:{...spec,tick:10**-dec};
+  };
+  const isFib=(type)=>type==='f'||type==='fe';
+  const INFO_LABELS = ['Price change','Percent change','Loaded bars','Elapsed time','On-screen angle'];
+  const REG_KEYS=['regSource','regUp','regDn','regHideUp','regHideDn','regLeft','regRight'];
   const FIB_KEYS=['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend','fibOpacity','fibAlign','fibFont','fib','ext','fx'];
-  const styOf = (d) => { const o = {}; if(d.type==='f')for(const k of FIB_KEYS)if(d[k]!=null)o[k]=k==='fib'?BT().fibRows(d):d[k]; if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
-  const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); ls.set(STYK, JSON.stringify(STY)); };
-  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if(d.type==='f')for(const k of FIB_KEYS)if(d[k]==null&&st[k]!=null)d[k]=k==='fib'?BT().fibRows(st):k==='fibFont'?fibFont(st):k==='fibAlign'&&!['left','center','right'].includes(st[k])?undefined:st[k]; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
+  const styOf = (d) => { const o = {}; if(isFib(d.type))for(const k of FIB_KEYS)if(d[k]!=null)o[k]=k==='fib'?BT().fibRows(d):d[k]; if(d.type==='reg')for(const k of REG_KEYS)if(d[k]!=null)o[k]=d[k]; if(d.type==='info')for(const k of BT().INFO_METRICS)if(d[k]===true)o[k]=true; if(isPosition(d.type)){Object.assign(o,BT().positionInputs(d));if(d.posStyle){o.posStyle=BT().positionStyle(d.posStyle);delete o.posStyle.visibility;}} if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
+  const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); if(isPosition(d.type))for(const key of POS_MARKET_KEYS)delete STY[d.type][key]; ls.set(STYK, JSON.stringify(STY)); };
+  const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if(isFib(d.type))for(const k of FIB_KEYS)if(d[k]==null&&st[k]!=null)d[k]=k==='fib'?BT().fibRows({...st,type:d.type}):k==='fibFont'?fibFont(st):k==='fibAlign'&&!['left','center','right'].includes(st[k])?undefined:st[k]; if(d.type==='reg'){
+    if(BT().REG_SOURCES.includes(st.regSource))d.regSource=st.regSource;
+    for(const k of ['regUp','regDn'])if(fin(st[k])&&st[k]>=0&&st[k]<=20)d[k]=st[k];
+    for(const k of ['regHideUp','regHideDn','regLeft','regRight'])if(st[k]===true)d[k]=true;
+  } if(d.type==='info')for(const k of BT().INFO_METRICS)if(st[k]===true)d[k]=true; if ((d.type === 'lp' || d.type === 'sp') && st) { if(d.posStyle==null&&st.posStyle){d.posStyle=BT().positionStyle(st.posStyle);delete d.posStyle.visibility;} if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; for(const [key,value] of Object.entries(BT().positionInputs(st))) if(d[key]==null&&!POS_MARKET_KEYS.includes(key))d[key]=value; } return d; };
   // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
   // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
   const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
   const favMark = () => { document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => { const k = b.dataset.dt, on = !!k && FAV.includes(k); b.toggleAttribute('data-fav', on); const nm = NAME[k] || ''; b.title = k ? nm + (on ? ' · favourite (right-click removes)' : ' · right-click to favourite') : nm; }); };
+
+  api.favourite=(k)=>FAV.includes(k);
+  api.toggleFavourite=(k)=>{if(k&&Object.prototype.hasOwnProperty.call(NAME,k))toggleFav(k);return FAV.includes(k);};
 
   // Charts Pro keeps a compact cursor at rest. Hover reveals the tray on desktop; the same
   // labelled button is an explicit toggle for keyboard and touch. The shared Desk stays unchanged.
@@ -390,7 +546,7 @@
       + `<span class="cgrp">${sw('line', 'Line', lineC)}${fillable ? sw('fill', 'Fill', HEX.test(d.fc || '') ? d.fc : 'transparent', !HEX.test(d.fc || '')) : ''}${pal}</span>`
       + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w} px"${on((d.w || 1) === w)}>${w}</button>`).join('') + `</span>`
       + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on(d.ls === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
-      + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button><button type="button" data-set title="Edit every Fibonacci level and display setting">Levels</button>` : '') + (['t', 'f', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
+      + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (isFib(d.type) ? '<button type="button" data-set title="Edit every Fibonacci level and display setting">Levels</button>' : '') + (['t', 'f', 'fe', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
       + (d.type === 'x' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
       + (d.type === 't' || d.type === 'r' ? `<button type="button" data-lbl title="Label: price change, %, bars"${on(d.lbl)}>Label</button>` : '')
       + (PRICEF(d).length ? `<span class="sep"></span>` + PRICEF(d).map(([k, lab]) => `<label class="dpx" title="Type the exact price, then Enter. Arrow keys nudge it (Shift: ten ticks)">${lab} <input type="text" inputmode="decimal" data-px="${k}" aria-label="${lab} price" autocomplete="off" spellcheck="false" value="${priceStr(d, k)}"${d.lock ? ' disabled' : ''}></label>`).join('') : '')
@@ -458,10 +614,25 @@
   let SETS = jlist(SETK).filter((t) => t && typeof t.n === 'string' && Array.isArray(t.s)).slice(0, 30);
   const tpSave = () => { ls.set(TPK, JSON.stringify(TPLS)); ls.set(SETK, JSON.stringify(SETS)); };
   const tpName = async (label, v, ok) => { const s = window.msAsk ? await window.msAsk(label, v, { title: label, ok, max: 40 }) : prompt(label, v); const n = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); return n || null; };
-  function applyTpl(d, s) { delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
+  function applyTpl(d, s, type) { delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
     if (/^(up|dn|gold|ink)$/.test(s.col || '')) d.col = s.col; if (HEX.test(s.cc || '')) d.cc = s.cc.toLowerCase(); if (FILLT[d.type] && HEX.test(s.fc || '')) d.fc = s.fc.toLowerCase();
     if ([2, 3].includes(s.w)) d.w = s.w; if (s.ls === 'dash') d.ls = 'dash';
-    if ((d.type === 'lp' || d.type === 'sp') && s.acc > 0) d.acc = s.acc; if ((d.type === 'lp' || d.type === 'sp') && s.rp > 0) d.rp = s.rp; d.editedAt = Math.floor(Date.now() / 1000); }
+    if (isPosition(d.type)) {
+      for(const key of ['acc','rp','posMode','posCash','posLot','posLeverage','posPointValue','posPrecision','posCurrency','posFx','posTick'])if(type===d.type)delete d[key];
+      const next=BT().positionInputs(s);for(const key of POS_MARKET_KEYS)delete next[key];Object.assign(d,next);
+      if(isPosition(type)){
+        const vis=d.posStyle?.visibility, style=BT().positionStyle(s.posStyle);
+        delete style.visibility;
+        if(Array.isArray(vis))style.visibility=vis;
+        if(Object.keys(style).length)d.posStyle=style;else delete d.posStyle;
+      }
+    }
+    if(type===d.type){
+      const keys=isFib(type)?FIB_KEYS:type==='reg'?REG_KEYS:type==='info'?BT().INFO_METRICS:[];
+      const shape=BT().drawNorm([{...s,type,t1:0,t2:1,t3:2,p1:1,p2:2,p3:3}])[0]||{};
+      for(const key of keys){delete d[key]; if(shape[key]!=null)d[key]=shape[key];}
+    }
+    d.editedAt = Math.floor(Date.now() / 1000); }
   let TPL = null, TPLA = null;
   const tpSwatch = (s) => { const c = HEX.test(s.cc || '') ? s.cc : (s.col && COLS[s.col] ? (COLS[s.col].startsWith('--') ? `var(${COLS[s.col]})` : COLS[s.col]) : 'var(--accent)'); return `<i style="--c:${c}"></i>`; };
   const tpNote = (t) => [NAMES[t.ty] || '', t.s.w ? t.s.w + ' px' : '', t.s.ls === 'dash' ? 'dashed' : '', HEX.test(t.s.fc || '') ? 'filled' : ''].filter(Boolean).join(' · ');
@@ -475,11 +646,11 @@
       TPL.addEventListener('pointerdown', (e) => e.stopPropagation());
       TPL.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) { TPL.hidden = true; return; }
         const k = b.dataset.tp, i = +b.dataset.i, cx = LASTCX || CX.find((c) => c.visible()), mk = cx ? mkOf(cx) : null;
-        if (k === 'savestyle') { const d = SEL && load(SEL.mk)[SEL.i]; if (!d) return; const n = await tpName('Template name', (NAMES[d.type] || 'Style'), 'Save'); if (!n) return; TPLS = TPLS.filter((t) => t.n !== n); TPLS.unshift({ n, ty: d.type, s: styOf(d) }); TPLS = TPLS.slice(0, 40); tpSave(); note('Template saved: ' + n); }
-        else if (k === 'apply') { const t = TPLS[i], d = SEL && load(SEL.mk)[SEL.i]; if (!t || !d || d.lock) return; applyTpl(d, t.s); remember(d); save(SEL.mk); bar(); paintAll(); note('Applied: ' + t.n); }
+        if (k === 'savestyle') { const d = SEL && load(SEL.mk)[SEL.i]; if (!d) return; const n = await tpName('Template name', (NAMES[d.type] || 'Style'), 'Save'); if (!n) return; TPLS = TPLS.filter((t) => t.n !== n); TPLS.unshift({ n, ty: d.type, s: clearPositionContract({type:d.type,...styOf(d)}) }); TPLS = TPLS.slice(0, 40); tpSave(); note('Template saved: ' + n); }
+        else if (k === 'apply') { const t = TPLS[i], d = SEL && load(SEL.mk)[SEL.i]; if (!t || !d || d.lock) return; applyTpl(d, t.s, t.ty); remember(d); save(SEL.mk); bar(); paintAll(); note('Applied: ' + t.n); }
         else if (k === 'rmtpl') { TPLS.splice(i, 1); tpSave(); }
         else if (k === 'saveset') { if (!mk) return; const L = load(mk).slice(0, 300); if (!L.length) return; const n = await tpName('Name this set of drawings', String(mk).toUpperCase() + ' drawings', 'Save'); if (!n) return; SETS = SETS.filter((t) => t.n !== n); SETS.unshift({ n, mk, at: Math.floor(Date.now() / 1000), s: L.map((d) => { const c = { ...d }; delete c.alert; delete c.fired; delete c.lock; return c; }) }); SETS = SETS.slice(0, 30); tpSave(); note('Saved ' + L.length + ' drawing' + (L.length === 1 ? '' : 's') + ': ' + n); }
-        else if (k === 'addset') { const t = SETS[i]; if (!t || !mk) return; const L = load(mk), add = BT().drawNorm(t.s), at = Math.floor(Date.now() / 1000); if (L.length + add.length > 400) { note('That would pass 400 drawings on this market: delete some first.'); return; } for (const d of add) L.push(Object.assign(d, { at })); save(mk); paintAll(); bar(); note('Added ' + add.length + ' drawing' + (add.length === 1 ? '' : 's') + ' from ' + t.n + '.'); }
+        else if (k === 'addset') { const t = SETS[i]; if (!t || !mk) return; const L = load(mk), add = BT().drawNorm(t.s), at = Math.floor(Date.now() / 1000); if (L.length + add.length > 400) { note('That would pass 400 drawings on this market: delete some first.'); return; } for (const d of add) L.push(Object.assign(mk===t.mk?d:clearPositionContract(d), { at })); save(mk); paintAll(); bar(); note('Added ' + add.length + ' drawing' + (add.length === 1 ? '' : 's') + ' from ' + t.n + '.'); }
         else if (k === 'rmset') { SETS.splice(i, 1); tpSave(); }
         tpDraw(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && TPL && !TPL.hidden) { TPL.hidden = true; e.stopPropagation(); } }, true); }
@@ -494,6 +665,9 @@
   const SETF = (d) => { const T = d.type;
     if (T === 'h' || T === 'b') return [{ l: 'Price', p: 'price' }]; if (T === 'v') return [{ l: 'Time', t: 't1' }];
     if (T === 'hr' || T === 'w' || T === 'pl' || T === 'cl' || T === 'x') return [{ l: 'Point', t: 't1', p: 'p1' }];
+    if(T==='ft'||T==='reg')return [{l:'First candle',t:'t1'},{l:'Second candle',t:'t2'}];
+    if (T === 'fe') return [{ l: 'Move start (A)', t: 't1', p: 'p1' }, { l: 'Move end (B)', t: 't2', p: 'p2' }, { l: 'Pullback end (C)', t: 't3', p: 'p3' }];
+    if (T === 'dr') return [{ l: 'From date', t: 't1', p: 'p1' }, { l: 'To date', t: 't2' }];
     if (T === 'tri') return [{ l: 'Corner 1', t: 't1', p: 'p1' }, { l: 'Corner 2', t: 't2', p: 'p2' }, { l: 'Corner 3', t: 't3', p: 'p3' }];
     if (T === 'pf') return [{ l: 'Handle', t: 't1', p: 'p1' }, { l: 'Tine 1', t: 't2', p: 'p2' }, { l: 'Tine 2', t: 't3', p: 'p3' }];
     if (T === 'lp' || T === 'sp') return [{ l: 'Entry', t: 't1', p: 'p1' }, { l: 'Target', p: 'p2' }, { l: 'Stop', p: 'sl' }, { l: 'Right edge', t: 't2' }];
@@ -502,10 +676,31 @@
   const parseT = (v) => { const m = /^\s*(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})\s*$/.exec(String(v || '')); if (!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 1000; return Number.isFinite(t) && +m[2] >= 1 && +m[2] <= 12 && +m[4] < 24 && +m[5] < 60 ? t : null; };
   let SETD = null;
   const FIB_OPTIONS=[['fibReverse','Reverse'],['fibLog','Logarithmic levels'],['fibLeft','Extend left'],['fibNoPrice','Hide prices'],['fibNoRatio','Hide ratios'],['fibPercent','Percent labels'],['fibNoFill','No background'],['fibNoTrend','Hide trend line']];
+  function infoPanel(d,locked){
+    const controls=BT().INFO_METRICS.map((key,i)=>'<label><input type="checkbox" data-info="'+key+'"'+(d[key]?'':' checked')+locked+'> '+INFO_LABELS[i]+'</label>').join('');
+    return '<section class="fib-config"><h3>Info line metrics</h3><div class="fib-options">'+controls+'</div><p class="fine">The angle depends on chart zoom and scale. Bar counts require both points to be inside loaded history.</p></section>';
+  }
+  const POS_COLOR=[['targetColor','Target colour'],['stopColor','Stop colour'],['textColor','Text colour']];
+  const POS_NUMBER=[['targetOpacity','Target opacity (%)',0,100],['stopOpacity','Stop opacity (%)',0,100],['fontSize','Stats text size',8,24]];
+  const POS_CHECKS=[['compact','Compact stats'],['hideRisk','Hide stop stats'],['hideReward','Hide target stats'],['hideSize','Hide quantity'],['hideRatio','Hide reward/risk'],['hideOutcome','Hide simulated price result']];
+  const POS_MODES=[['priceLabels','Price-axis labels'],['stats','Stats labels']];
+  function posStylePanel(d,locked){
+    const st={...BT().POSSTYLE_DEFAULTS,...d.posStyle};
+    const sel=(key,label)=>'<label>'+label+' <select data-posstyle="'+key+'"'+locked+'>'+[['always','Always'],['active',key==='stats'?'Only when selected':'When selected or hovered'],['off','Off']].map(([val,name])=>'<option value="'+val+'"'+(st[key]===val?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
+    return '<section class="fib-config pos-settings"><h3>Style</h3><div class="fib-options">'+
+      POS_COLOR.map(([key,label])=>'<label>'+label+' <input type="color" data-posstyle="'+key+'" value="'+st[key]+'"'+locked+'></label>').join('')+
+      POS_NUMBER.map(([key,label,min,max])=>'<label>'+label+' <input type="number" min="'+min+'" max="'+max+'" step="1" data-posstyle="'+key+'" value="'+st[key]+'"'+locked+'></label>').join('')+
+      POS_MODES.map(([key,label])=>sel(key,label)).join('')+
+      POS_CHECKS.map(([key,label])=>'<label><input type="checkbox" data-posstyle="'+key+'"'+(st[key]?' checked':'')+locked+'> '+label+'</label>').join('')+
+      '</div></section><section class="fib-config pos-settings"><h3>Visibility</h3><div class="fib-options">'+
+      BT().POS_VISIBILITY.map(key=>'<label><input type="checkbox" data-pos-vis="'+key+'"'+(!st.visibility||st.visibility.includes(key)?' checked':'')+locked+'> '+key[0].toUpperCase()+key.slice(1)+'</label>').join('')+
+      '</div><p class="fine">This drawing is visible only in the selected timeframe groups. It remains editable from the drawings list.</p></section>';
+  }
   function fibPanel(d,locked){
     const rows=BT().fibRows(d);
     const options=(values,current)=>values.map(([value,label])=>`<option value="${value}"${current===value?' selected':''}>${label}</option>`).join('');
     return `<section class="fib-config"><h3>Fibonacci levels</h3>
+      ${d.type==='fe'?'<p class="fine">Levels project the move from A to B from pullback end C. Logarithmic levels project price ratios and require all three prices above zero.</p>':''}
       <div class="fib-options">${FIB_OPTIONS.map(([k,label])=>`<label><input type="checkbox" data-fopt="${k}"${d[k]?' checked':''}${locked}> ${label}</label>`).join('')}</div>
       <div class="fib-options"><label>Background opacity (%) <input type="number" min="0" max="100" data-fopt="fibOpacity" value="${Math.round(100*(d.fibOpacity??.12))}"${locked}></label>
         <label>Label size <input type="number" min="8" max="24" data-fopt="fibFont" value="${fibFont(d)}"${locked}></label>
@@ -521,6 +716,47 @@
       <div class="fib-actions"><button type="button" data-fadd${locked}>+ Add level</button><button type="button" data-freset${locked}>Reset defaults</button><button type="button" data-fremember${locked}>Save as default</button></div></section>`;
   }
 
+  function regressionPanel(d,locked){
+    const source=d.regSource||'close', options=BT().REG_SOURCES.map(key=>`<option value="${key}"${source===key?' selected':''}>${key.toUpperCase()}</option>`).join('');
+    const toggle=(key,label)=>`<label><input type="checkbox" data-reg="${key}"${d[key]?' checked':''}${locked}> ${label}</label>`;
+    return `<section class="fib-config"><h3>Regression channel</h3>
+      <p class="fine">Least squares on selected loaded candles. Bands show multiples of residual standard deviation.</p>
+      <div class="fib-options"><label>Price source <select data-reg="regSource"${locked}>${options}</select></label>
+      <label>Upper deviations <input type="number" step="0.1" min="0" max="20" data-reg="regUp" value="${d.regUp??2}"${locked}></label>
+      <label>Lower deviations <input type="number" step="0.1" min="0" max="20" data-reg="regDn" value="${d.regDn??2}"${locked}></label></div>
+      <div class="fib-options">${toggle('regHideUp','Hide upper band')}${toggle('regHideDn','Hide lower band')}${toggle('regLeft','Extend left')}${toggle('regRight','Extend right')}</div></section>`;
+  }
+
+  function positionInputsPanel(d,locked,cx){
+    const escv=(v)=>esc(String(v)), m=BT().positionMetrics(d,positionContract(cx)), quote=positionContract(cx).quoteCurrency;
+    const box=(key,label,value,extra='')=>`<label>${label}<input type="number" step="any" data-pos-input="${key}" value="${escv(value??'')}" ${extra}${locked}></label>`;
+    return `<section class="fib-config" data-position-inputs><h3>Position inputs</h3>
+      <div class="fib-options"><label>Account size<input type="text" inputmode="decimal" data-ss="acc" value="${d.acc??10000}" aria-label="Account size, for the position size"${locked}></label>
+      <label>Account currency<input type="text" maxlength="3" data-pos-input="posCurrency" value="${d.posCurrency||''}" placeholder="${quote||'Quote'}"${locked}></label>
+      <label>Risk type<select data-pos-input="posMode"${locked}><option value="percent">Percent</option><option value="cash"${d.posMode==='cash'?' selected':''}>Fixed amount</option></select></label>
+      ${d.posMode==='cash'?box('posCash','Cash risk',d.posCash??100,'min="0.000001"'):`<label>Risk (% of account)<input type="text" inputmode="decimal" data-ss="rp" value="${d.rp??1}" aria-label="Share of the account risked"${locked}></label>`}
+      ${box('posLot','Lot size',d.posLot??1,'min="0.000001"')}${box('posLeverage','Leverage (x)',d.posLeverage??1,'min="0.01"')}${box('posPointValue','Point value',d.posPointValue??1,'min="0.000001"')}${box('posPrecision','Quantity decimals',d.posPrecision??2,'min="0" max="8"')}
+      ${box('posTick','Tick size override',d.posTick,`min="0.000000001" placeholder="${positionContract(cx).tick??''}"`)}
+      ${box('posFx','Quote → account rate',d.posFx,'min="0.000000001" placeholder="Same currency"')}
+      ${box('targetTicks','Target distance (ticks)',m?.targetTicks,'min="1"')}${box('stopTicks','Stop distance (ticks)',m?.stopTicks,'min="1"')}
+      </div><p class="fine" data-pos-preview aria-live="polite">${esc(positionSummary(d,cx))}</p><p class="fine">Check your broker's contract size. A different account currency requires a conversion rate. This drawing never sends an order.</p></section>`;
+  }
+  function positionSummary(d,cx){
+    const m=BT().positionMetrics(d,positionContract(cx));
+    if(!m)return 'Place target and stop on the correct sides of entry.';
+    if(m.qty==null)return 'Enter a quote-to-account conversion rate to show size and balances.';
+    const money=(v)=>v.toLocaleString(undefined,{maximumFractionDigits:2})+(m.currency?' '+m.currency:'');
+    return `Qty ${m.qty.toFixed(m.precision)} · Reward/risk ${m.rr.toFixed(2)} · At target ${money(m.targetBalance)} · At stop ${money(m.stopBalance)}`;
+  }
+  function drawingVisibilityPanel(d,cx,locked){
+    const options=cx?.intervals?.()||[];
+    if(!options.length)return '';
+    const hidden=new Set(d.hideOnIntervals||[]), groups=[...new Set(options.map(t=>t.g))], count=options.filter(t=>hidden.has(t.id)).length;
+    const rows=groups.map(group=>'<fieldset><legend>'+esc(group)+'</legend><div>'+
+      options.filter(t=>t.g===group).map(t=>'<label><input type="checkbox" data-draw-interval="'+esc(t.id)+'"'+(hidden.has(t.id)?'':' checked')+locked+'> '+esc(t.id)+'</label>').join('')+'</div></fieldset>').join('');
+    return '<details class="fib-config draw-visibility"'+(hidden.has(cx.interval?.())?' open':'')+'><summary>Visibility <span data-visibility-count>'+count+' hidden</span></summary><p class="fine">Uncheck a timeframe to hide only this drawing. You can reopen it from the drawings list.</p>'+rows+'</details>';
+  }
+
   function openSettings(mk, i) { const d = load(mk)[i]; if (!d) return; const cx = SELC && SELC.visible() ? SELC : CX.find((c) => c.visible()), dec = (() => { try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } })();
     if (!SETD) { SETD = document.createElement('div'); SETD.id = 'ms-dset'; SETD.className = 'ms-dset'; SETD.setAttribute('role', 'dialog'); SETD.setAttribute('aria-label', 'Drawing settings'); SETD.addEventListener('pointerdown', (e) => e.stopPropagation());
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SETD && !SETD.hidden) { SETD.hidden = true; e.stopPropagation(); } }, true); }
@@ -528,10 +764,10 @@
     const locked = d.lock ? ' disabled' : '', F = SETF(d), nm = NAMES[d.type] || d.type;
     const rows = F.map((f, k) => `<tr><th scope="row">${f.l}</th><td>${f.t ? `<input type="text" data-sf="t" data-k="${k}" value="${fmtUTC(d[f.t])}" placeholder="YYYY-MM-DD HH:MM" aria-label="${f.l} date and time, UTC" autocomplete="off" spellcheck="false"${locked}>` : ''}</td><td>${f.p ? `<input type="text" inputmode="decimal" data-sf="p" data-k="${k}" value="${(+d[f.p]).toFixed(dec)}" aria-label="${f.l} price" autocomplete="off" spellcheck="false"${locked}>` : ''}</td></tr>`).join('');
     SETD.innerHTML = `<div class="dh"><b>${esc(nm)}</b><button type="button" data-x aria-label="Close">✕</button></div>
-      <div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>
+      <div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'fe', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>
       <table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
-      ${d.type === 'lp' || d.type === 'sp' ? `<div class="ds pos"><label>Account<input type="text" inputmode="decimal" data-ss="acc" value="${d.acc > 0 ? d.acc : 10000}" aria-label="Account size, for the position size" autocomplete="off"${locked}></label><label>Risk (% of account)<input type="text" inputmode="decimal" data-ss="rp" value="${d.rp > 0 ? d.rp : 1}" aria-label="Share of the account risked" autocomplete="off"${locked}></label></div><p class="fine">The size is what you risk divided by the stop distance, in the market's own units (ounces of gold, currency units of a pair, index points). Check your broker's contract size.</p>` : ''}
-      ${d.type === 'f' ? fibPanel(d,locked) : ''}<p class="fine">${d.lock ? 'Locked: unlock it in the style bar to change it.' : 'A field changes the drawing when you leave it.'}</p>`;
+      ${isPosition(d.type) ? positionInputsPanel(d,locked,cx)+posStylePanel(d,locked) : ''}
+      ${isFib(d.type) ? fibPanel(d,locked) : d.type==='reg' ? regressionPanel(d,locked) : d.type==='info' ? infoPanel(d,locked) : ''}${!isPosition(d.type)?drawingVisibilityPanel(d,cx,locked):''}<p class="fine">${d.lock ? 'Locked: unlock it in the style bar to change it.' : 'A field changes the drawing when you leave it.'}</p>`;
     SETD.hidden = false; const r = cx ? cx.el.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, w = Math.min(SETD.offsetWidth || 400, innerWidth - 16), h = SETD.offsetHeight || 300;
     SETD.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + 70)))}px)`;
     const first = SETD.querySelector('input[data-sf]:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
@@ -539,15 +775,72 @@
     if(!SETD||SETD.hidden||!e.target.closest||!e.target.closest('#ms-dset'))return;
     if(e.target.closest('[data-x]')){SETD.hidden=true;return;}
     const b=e.target.closest('[data-fadd],[data-fremove],[data-freset],[data-fremember]');if(!b)return;
-    const mk=SETD.dataset.mk,i=+SETD.dataset.i,d=load(mk)[i];if(!d||d.lock||d.type!=='f')return;
+    const mk=SETD.dataset.mk,i=+SETD.dataset.i,d=load(mk)[i];if(!d||d.lock||!isFib(d.type))return;
     if(b.hasAttribute('data-fremember')){remember(d);note('Fibonacci defaults saved.');return;}
     if(b.hasAttribute('data-freset')){for(const k of FIB_KEYS)delete d[k];}
     else {let rows=BT().fibRows(d);if(b.hasAttribute('data-fremove'))rows.splice(+b.dataset.fremove,1);else{if(rows.length>=64){note('Maximum 64 levels.');return;}let n=1.272;while(rows.some(v=>v.r===n))n=+(n+.1).toFixed(3);rows.push({r:n,on:true});}d.fib=rows;}
     d.editedAt=Math.floor(Date.now()/1000);save(mk);remember(d);bar();paintAll();openSettings(mk,i);
   });
   document.addEventListener('change', (e) => { const t = e.target; if (!SETD || SETD.hidden || !t.closest || !t.closest('#ms-dset')) return; const mk = SETD.dataset.mk, d = load(mk)[+SETD.dataset.i]; if (!d || d.lock) return; const F = SETF(d);
-    if(d.type==='f'&&t.dataset.fopt){const k=t.dataset.fopt;if(k==='fibOpacity'){const v=Number(t.value);if(!Number.isFinite(v)||v<0||v>100){t.value=Math.round(100*(d.fibOpacity==null?.12:d.fibOpacity));return;}d[k]=v/100;}else if(k==='fibFont'){const v=Number(t.value);if(!Number.isInteger(v)||v<8||v>24){t.value=fibFont(d);return;}d.fibFont=v;}else if(k==='fibAlign'){if(!['left','center','right'].includes(t.value))return;d.fibAlign=t.value;delete d.fibRight;}else if(FIB_OPTIONS.some(x=>x[0]===k)){if(t.checked)d[k]=true;else delete d[k];}remember(d);}
-    else if(d.type==='f'&&t.dataset.frow){const rows=BT().fibRows(d),row=rows[+t.dataset.fi];if(!row)return;const k=t.dataset.frow;if(k==='r'){const v=Number(t.value);if(!t.value.trim()||!Number.isFinite(v)||Math.abs(v)>1000||rows.some(x=>x!==row&&x.r===v)){t.value=row.r;note('Use a unique valid ratio between -1000 and 1000.');return;}row.r=v;}else if(k==='on')row.on=t.checked;else if(k==='color'&&HEX.test(t.value))row.color=t.value;else if(k==='label'){const label=BT().fibLabel(t.value);if(label)row.label=label;else delete row.label;t.value=label;}else if(k==='width'){if(/^[1-5]$/.test(t.value))row.width=+t.value;else delete row.width;}else if(k==='style'){if(['solid','dash','dot'].includes(t.value))row.style=t.value;else delete row.style;}d.fib=rows;remember(d);}
+    const cx=SELC&&SELC.visible()?SELC:CX.find(c=>c.visible());
+    if(!isPosition(d.type)&&t.dataset.drawInterval){
+      const options=cx?.intervals?.()||[],key=t.dataset.drawInterval;
+      if(!options.some(row=>row.id===key))return;
+      const hidden=new Set(BT().drawingIntervals(d.hideOnIntervals));
+      if(t.checked)hidden.delete(key);else hidden.add(key);
+      if(hidden.size)d.hideOnIntervals=[...hidden];else delete d.hideOnIntervals;
+      const count=SETD.querySelector('[data-visibility-count]');
+      if(count)count.textContent=options.filter(row=>hidden.has(row.id)).length+' hidden';
+    } else if(isPosition(d.type)&&t.dataset.posInput){
+      const k=t.dataset.posInput, raw=t.value.trim(), value=Number(raw);
+      if(k==='targetTicks'||k==='stopTicks'){
+        const key=k==='targetTicks'?'p2':'sl', price=BT().positionTickPrice(d,key,value,d.posTick??positionContract(cx).tick);
+        if(price==null){note('Enter a positive whole number of ticks within the chart price range.');t.value=BT().positionMetrics(d,positionContract(cx))?.[k]??'';return;}
+        d[key]=price;
+        const f=F.findIndex(row=>row.p===key), field=SETD.querySelector(`[data-sf="p"][data-k="${f}"]`);
+        if(field)field.value=String(price);
+      }else if(k==='posMode'){
+        if(raw==='cash')d.posMode='cash';else delete d.posMode;
+      }else if(k==='posCurrency'){
+        const c=raw.toUpperCase();
+        if(c&&!BT().positionInputs({posCurrency:c}).posCurrency){note('Use a three-letter currency code.');t.value=d.posCurrency||'';return;}
+        if(c!==(d.posCurrency||'')){delete d.posFx;const fx=SETD.querySelector('[data-pos-input="posFx"]');if(fx)fx.value='';}
+        if(c)d.posCurrency=c;else delete d.posCurrency;
+        t.value=c;
+      }else{
+        if(!raw&&['posFx','posTick'].includes(k))delete d[k];
+        else if(raw&&Object.hasOwn(BT().positionInputs({[k]:value}),k))d[k]=value;
+        else {note('Enter a valid value for this position setting.');t.value=d[k]??t.defaultValue;return;}
+      }
+      remember(d);
+    }else if(isPosition(d.type)&&(t.dataset.posstyle||t.dataset.posVis)){
+      const style=BT().positionStyle(d.posStyle),key=t.dataset.posstyle;
+      if(t.dataset.posVis){
+        const category=t.dataset.posVis;if(!BT().POS_VISIBILITY.includes(category))return;
+        const next=new Set(style.visibility||BT().POS_VISIBILITY);if(t.checked)next.add(category);else next.delete(category);
+        // Visibility is per drawing; changing it never alters new position defaults.
+        style.visibility=BT().POS_VISIBILITY.filter(c=>next.has(c));
+      } else {
+        const bounds=POS_NUMBER.find(([name])=>name===key);
+        if(bounds){
+          if(t.value.trim()===''||!Number.isInteger(Number(t.value))||Number(t.value)<bounds[2]||Number(t.value)>bounds[3]){t.value=style[key]??BT().POSSTYLE_DEFAULTS[key];return;}
+          style[key]=Number(t.value);
+        } else if(POS_CHECKS.some(([name])=>name===key)){if(t.checked)style[key]=true;else delete style[key];}
+        else if(POS_COLOR.some(([name])=>name===key)&&HEX.test(t.value))style[key]=t.value;
+        else if(POS_MODES.some(([name])=>name===key)&&['always','active','off'].includes(t.value))style[key]=t.value;
+        else return;
+      }
+      d.posStyle=style;if(!t.dataset.posVis)remember(d);
+    }else if(d.type==='info'&&BT().INFO_METRICS.includes(t.dataset.info)){
+      if(t.checked)delete d[t.dataset.info];else d[t.dataset.info]=true;remember(d);
+    } else if(d.type==='reg'&&REG_KEYS.includes(t.dataset.reg)){
+      const key=t.dataset.reg;
+      if(key==='regSource'){if(!BT().REG_SOURCES.includes(t.value))return;d[key]=t.value;}
+      else if(key==='regUp'||key==='regDn'){const value=Number(t.value);if(!t.value.trim()||!fin(value)||value<0||value>20){t.value=d[key]??2;return;}d[key]=value;}
+      else if(t.checked)d[key]=true;else delete d[key];
+      remember(d);
+    } else if(isFib(d.type)&&t.dataset.fopt){const k=t.dataset.fopt;if(k==='fibOpacity'){const v=Number(t.value);if(!Number.isFinite(v)||v<0||v>100){t.value=Math.round(100*(d.fibOpacity==null?.12:d.fibOpacity));return;}d[k]=v/100;}else if(k==='fibFont'){const v=Number(t.value);if(!Number.isInteger(v)||v<8||v>24){t.value=fibFont(d);return;}d.fibFont=v;}else if(k==='fibAlign'){if(!['left','center','right'].includes(t.value))return;d.fibAlign=t.value;delete d.fibRight;}else if(FIB_OPTIONS.some(x=>x[0]===k)){if(t.checked)d[k]=true;else delete d[k];}remember(d);}
+    else if(isFib(d.type)&&t.dataset.frow){const rows=BT().fibRows(d),row=rows[+t.dataset.fi];if(!row)return;const k=t.dataset.frow;if(k==='r'){const v=Number(t.value);if(!t.value.trim()||!Number.isFinite(v)||Math.abs(v)>1000||rows.some(x=>x!==row&&x.r===v)){t.value=row.r;note('Use a unique valid ratio between -1000 and 1000.');return;}row.r=v;}else if(k==='on')row.on=t.checked;else if(k==='color'&&HEX.test(t.value))row.color=t.value;else if(k==='label'){const label=BT().fibLabel(t.value);if(label)row.label=label;else delete row.label;t.value=label;}else if(k==='width'){if(/^[1-5]$/.test(t.value))row.width=+t.value;else delete row.width;}else if(k==='style'){if(['solid','dash','dot'].includes(t.value))row.style=t.value;else delete row.style;}d.fib=rows;remember(d);}
     else if (t.dataset.sf) { const f = F[+t.dataset.k]; if (t.dataset.sf === 't') { const v = parseT(t.value); if (v == null) { note('Write the time as YYYY-MM-DD HH:MM (UTC).'); t.value = fmtUTC(d[f.t]); return; } d[f.t] = v; } else { const v = parsePrice(t.value); if (v == null) { note('Type a price above zero.'); t.value = (+d[f.p]).toFixed(2); return; } d[f.p] = v; delete d.fired; } }
     else if (t.dataset.ss === 'cc') { d.cc = t.value.toLowerCase(); delete d.col; remember(d); }
     else if (t.dataset.ss === 'w') { if (t.value) d.w = +t.value; else delete d.w; remember(d); }
@@ -556,7 +849,16 @@
     else if (t.dataset.ss === 'acc') { const v = Number(String(t.value).replace(/[,\s$]/g, '')); if (!Number.isFinite(v) || v < 1 || v > 1e9) { note('Type an account size of at least 1.'); t.value = d.acc > 0 ? d.acc : 10000; return; } d.acc = v; remember(d); }
     else if (t.dataset.ss === 'rp') { const v = Number(String(t.value).replace(/[,\s%]/g, '')); if (!Number.isFinite(v) || v <= 0 || v > 100) { note('Type a risk between 0 and 100 per cent.'); t.value = d.rp > 0 ? d.rp : 1; return; } d.rp = v; remember(d); }
     else if (t.dataset.ss === 'off') { const v = Number(String(t.value).replace(/[,\s]/g, '')); if (!Number.isFinite(v) || v === 0) { note('Type a width in price, not zero.'); t.value = (+d.off).toFixed(2); return; } d.off = v; }
-    d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll(); if(t.dataset.frow==='r')openSettings(mk,+SETD.dataset.i); });
+    d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll();
+    if(t.dataset.frow==='r'||t.dataset.posInput==='posMode')openSettings(mk,+SETD.dataset.i);
+    else if(isPosition(d.type)){
+      const preview=SETD.querySelector('[data-pos-preview]'), m=BT().positionMetrics(d,positionContract(cx));
+      if(preview)preview.textContent=positionSummary(d,cx);
+      for(const k of ['targetTicks','stopTicks']){
+        const field=SETD.querySelector(`[data-pos-input="${k}"]`);if(field)field.value=m?.[k]??'';
+      }
+    }
+  });
   // ---- right-click menu ----
   function menu(cx, ev) { if (!BT()) return; ev.preventDefault(); if (TOOL) { setTool(null); return; } const r = cx.el.getBoundingClientRect(), xp = ev.clientX - r.left, yp = ev.clientY - r.top, h = hitAt(cx, xp, yp), mk = mkOf(cx), L = load(mk);
     if (h) { SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); }
@@ -591,21 +893,21 @@
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && SEL && !TOOL && !e.ctrlKey && !e.metaKey && !e.altKey) { const L = load(SEL.mk), d = L[SEL.i]; if (d && !d.lock && PRICEF(d).length) { e.preventDefault(); const st = Math.pow(10, -decOf()) * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
       for (const [k] of PRICEF(d)) if (fin(d[k]) && d[k] + st > 0) d[k] = +(d[k] + st).toFixed(decOf() + 2); d.editedAt = Math.floor(Date.now() / 1000); delete d.fired; save(SEL.mk); bar(); paintAll(); return; } }   // arrow keys nudge a level by one tick, Shift by ten (15 Dec 2026)
     // (Ctrl+D is the browser's bookmark key: duplicating is in the right-click menu, 16 Dec 2026)
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyC' && SEL) { const d = load(SEL.mk)[SEL.i]; if (d) { CLIP = { ...d }; note('Drawing copied: Ctrl+V pastes it.'); } return; }   // copy and paste, as on TradingView (15 Dec 2026)
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyV' && CLIP) { e.preventDefault(); const cx = LASTCX || CX.find((c) => c.visible()); if (!cx) return; const mk = mkOf(cx), L = load(mk), c = { ...CLIP }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); delete c.editedAt; L.push(c); SEL = { mk, i: L.length - 1 }; SELC = cx; save(mk); bar(); paintAll(); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyC' && SEL) { const d = load(SEL.mk)[SEL.i]; if (d) { CLIP = { ...d }; CLIP_MK=SEL.mk; note('Drawing copied: Ctrl+V pastes it.'); } return; }   // copy and paste, as on TradingView (15 Dec 2026)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyV' && CLIP) { e.preventDefault(); const cx = LASTCX || CX.find((c) => c.visible()); if (!cx) return; const mk = mkOf(cx), L = load(mk), c = { ...CLIP }; if(CLIP_MK!==mk)clearPositionContract(c); delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); delete c.editedAt; L.push(c); SEL = { mk, i: L.length - 1 }; SELC = cx; save(mk); bar(); paintAll(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && SEL && !e.ctrlKey && !e.metaKey) { e.preventDefault(); remove(SEL.mk, SEL.i); }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) { e.preventDefault(); back(e.code === 'KeyY' || e.shiftKey ? REDO : UNDO, e.code === 'KeyY' || e.shiftKey ? UNDO : REDO); } });
   // ---- the drawings list (27 Nov 2026): every drawing of the market on the chart, newest first; a row selects it and brings it into
   // view, with lock and delete. Opened from the right-click menu or Alt+L. Nothing new is stored.
-  const NAMES = { cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
+  const NAMES = {info:'Info line',ft:'Fibonacci time zones',reg:'Regression trend',fe:'Trend-based Fibonacci extension',angle:'Trend angle',ray:'Trend ray',extended:'Extended line',pr:'Price range',dr:'Date range', cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
   let LIST = null, LISTCX = null;
   const fmtP = (cx, p) => (p > 0 ? (cx && cx.fmt ? cx.fmt(p) : (+p).toFixed(2)) : '');
   const fmtT = (t) => { if (!(t > 0)) return ''; const d = new Date(t * 1000); return d.toISOString().slice(5, 16).replace('T', ' ') + ' UTC'; };
   // Security pass (10 Dec 2026): a text drawing's words are the member's own typing: escaped before they go into the list's markup
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function rowsOf(cx) { const mk = mkOf(cx), L = load(mk);
-    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1, what = d.type === 'x' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
-      return `<li${SEL && SEL.mk === mk && SEL.i === i ? ' class="on"' : ''}><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${what}${d.t1 ? ' · ' + fmtT(d.t1) : ''}${d.alert ? ' · alert' : ''}</span></button>`
+    return L.map((d, i) => ({ i, d })).reverse().map(({ i, d }) => { const filtered=!onInterval(cx,d), pr = d.type === 'h' || d.type === 'b' ? d.price : d.p1, what = d.type === 'x' ? '“' + esc(String(d.text || '').slice(0, 24)) + '”' : fmtP(cx, pr);
+      return `<li${SEL && SEL.mk === mk && SEL.i === i ? ' class="on"' : ''}><button type="button" class="dl-go" data-i="${i}"><b>${esc(NAMES[d.type] || d.type)}</b><span>${what}${d.t1 ? ' · ' + fmtT(d.t1) : ''}${d.alert ? ' · alert' : ''}${filtered?' · Hidden on this timeframe':''}</span></button>`
         + `<button type="button" class="dl-ic" data-lk="${i}" aria-pressed="${!!d.lock}" aria-label="${d.lock ? 'Unlock' : 'Lock'} ${NAMES[d.type] || ''}">${d.lock ? 'Locked' : 'Lock'}</button>`
         + `<button type="button" class="dl-ic" data-rm="${i}" title="Delete" aria-label="Delete ${NAMES[d.type] || ''}"${d.lock ? ' disabled' : ''}>✕</button></li>`; }).join(''); }
   function listDraw() { if (!LIST || LIST.hidden || !LISTCX) return; const n = load(mkOf(LISTCX)).length;
@@ -619,7 +921,7 @@
         if (b.hasAttribute('data-x')) { LIST.hidden = true; return; }
         if (b.dataset.rm != null) { remove(mk, +b.dataset.rm); listDraw(); return; }
         if (b.dataset.lk != null) { const d = L[+b.dataset.lk]; if (d) { if (d.lock) delete d.lock; else d.lock = true; save(mk); bar(); paintAll(); } listDraw(); return; }
-        if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; SEL = { mk, i }; SELC = LISTCX; focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
+        if (b.dataset.i != null) { const i = +b.dataset.i; if (!L[i]) return; SEL = { mk, i }; SELC = LISTCX; if(!onInterval(LISTCX,L[i])){LIST.hidden=true;bar();openSettings(mk,i);return;} focusOn(LISTCX, L[i]); paintAll(); bar(); listDraw(); } });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && LIST && !LIST.hidden) LIST.hidden = true; }); }
     if (LIST.parentNode !== fsHost()) fsHost().appendChild(LIST); LIST.hidden = false; listDraw(); }
   // a level from the price scale's menu (Charts Pro): a horizontal line, with an alert when asked
