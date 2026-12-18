@@ -26,18 +26,20 @@ function mergeOptions(tail){
 }
 const scalarRequest=/^request\.security\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,/;
 const fields='(?:open|high|low|close|hl2|hlc3|ohlc4|time)';
-const projection=new RegExp(fields+'|ta\\.(?:ema|sma|rsi)\\(\\s*'+fields+'\\s*,\\s*[1-9]\\d{0,2}\\s*\\)|ta\\.atr\\(\\s*[1-9]\\d{0,2}\\s*\\)','y');
-function parseProjection(text,start){
-  var at=start,parts=[];
+const baseProjection=fields+'|ta\\.(?:ema|sma|rsi)\\(\\s*'+fields+'\\s*,\\s*[1-9]\\d{0,2}\\s*\\)|ta\\.atr\\(\\s*[1-9]\\d{0,2}\\s*\\)';
+const projection=new RegExp(baseProjection,'y');
+const lowerProjection=new RegExp(baseProjection+'|ta\\.change\\(\\s*'+fields+'\\s*(?:,\\s*[1-9]\\d{0,2}\\s*)?\\)','y');
+function parseProjection(text,start,lower=false){
+  var pattern=lower?lowerProjection:projection,at=start,parts=[];
   function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
   space();
   var tuple=text[at]==='[';
   if(tuple)at++;
   for(;;){
-    space();projection.lastIndex=at;
-    var field=projection.exec(text);
+    space();pattern.lastIndex=at;
+    var field=pattern.exec(text);
     if(!field)return null;
-    at=projection.lastIndex;space();
+    at=pattern.lastIndex;space();
     var offset=/^\[\s*1\s*\]/.exec(text.slice(at));
     var previous=!!offset;
     if(previous){at+=offset[0].length;space();}
@@ -81,31 +83,27 @@ function inspect(source){
           names.lastIndex=match.index+end;
           calls.push([match.index,names.lastIndex,tuple?'['+ids.join(',')+']':ids[0]]);continue;
         }
-        // A tuple returns parallel arrays from the same closed lower candles.
-        var lowerTuple=/^request\.security_lower_tf\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3})\2\s*,\s*\[\s*((?:open|high|low|close|hl2|hlc3|ohlc4|time)(?:\s*,\s*(?:open|high|low|close|hl2|hlc3|ohlc4|time))+)\s*\]\s*\)/.exec(source.slice(match.index));
-        if(lowerTuple){
-          var symbol=lowerTuple[1]==='syminfo.tickerid'?null:resolveMarket(lowerTuple[1].slice(1,-1).toLowerCase()),frame=Number(lowerTuple[3])*60;
-          var fields=lowerTuple[4].split(',').map(p=>p.trim());
-          if(fields.length>40)throw Error('At most 40 lower timeframe tuple fields per request.');
-          var ids=fields.map(formula=>'astraea_htf_array('+reserve(frame,symbol,formula,true,false,false,true)+')');
-          names.lastIndex=match.index+lowerTuple[0].length;
-          calls.push([match.index,names.lastIndex,'['+ids.join(',')+']']);continue;
-        }
+        // A lower tuple evaluates each member in the same feed context, then
+        // returns parallel arrays of the closed observations for the chart bar.
         var lowerPrefix=/^request\.security_lower_tf(?=\s*\()/.exec(text);
         req=lowerPrefix&&scalarRequest.exec(text.replace(/^request\.security_lower_tf/,'request.security'));
         if(!req)throw Error('Use request.security(syminfo.tickerid, "60", close) or a supported market ID without lookahead.');
-        input=parseProjection(text,req[0].length+9);
-        if(!input||input.tuple)throw Error('Use a single supported lower timeframe expression or a tuple of lower timeframe candle fields.');
-        if(input.opts.hasOptions||input.parts[0].previous)throw Error('gaps and lookahead are not security_lower_tf arguments.');
+        input=parseProjection(text,req[0].length+9,true);
+        if(!input||(input.tuple&&input.parts.length<2))throw Error('Use a single supported lower timeframe expression or a tuple of at least two lower timeframe expressions.');
+        if(input.opts.hasOptions||input.parts.some(p=>p.previous))throw Error('gaps and lookahead are not security_lower_tf arguments.');
         frame=/D$/.test(req[3])?86400:Number(req[3])*60;
         symbol=req[1]==='syminfo.tickerid'?null:resolveMarket(req[1].slice(1,-1));
-        var id=reserve(frame,symbol,input.parts[0].expr,true,false,false,false);
+        var ids=input.parts.map(p=>'astraea_htf_array('+reserve(frame,symbol,p.expr,true,false,false,input.tuple)+')');
         names.lastIndex=match.index+input.end;
-        calls.push([match.index,names.lastIndex,'astraea_htf_array('+id+')']);
+        calls.push([match.index,names.lastIndex,input.tuple?'['+ids.join(',')+']':ids[0]]);
       }
 
 return {calls,cache,needsVolume:/\b(?:volume|vwma|vwap)\b/i.test(mask)};}
 function requirements(source,baseSec){return Array.from(inspect(source).cache.values()).filter(x=>x.array||x.symbol||(baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
+function fieldValue(b,expr){
+  return expr==='time'?b.time*1000:expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:
+    expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr];
+}
 function prepare(source,bars,parser,baseSec,external){
 var {calls,cache,needsVolume}=inspect(source),series=Object.create(null);
 if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume<0)||!bars.some(b=>b.volume>0))){
@@ -146,10 +144,21 @@ if(!bars.length)throw Error('Load historical chart candles before requesting com
       context={higher,ends};contexts.set(contextKey,context);
       }
       var {higher,ends}=context;
-      if(spec.closedTuple||/^(open|high|low|close|hl2|hlc3|ohlc4|time)$/.test(expr)){var values=higher.map(b=>expr==='time'?b.time*1000:expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr]);}else{
-      if(higher.length<5)throw Error('Need at least five complete higher timeframe candles.');
-      var values=parser.run('pine','indicator("Closed higher timeframe")\nplot('+expr+')',higher,{baseSec:sec}).plots[0].v;
-      if(!spec.array&&!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');}
+      var change=spec.array&&/^ta\.change\((open|high|low|close|hl2|hlc3|ohlc4|time)(?:,([1-9]\d{0,2}))?\)$/.exec(expr);
+      if(/^(open|high|low|close|hl2|hlc3|ohlc4|time)$/.test(expr)){var values=higher.map(b=>fieldValue(b,expr));}
+      else if(change){
+        // Change refers to prior lower-context observations, even when the
+        // previous available candle belongs to a different chart window.
+        var lag=Number(change[2]||1),values=higher.map((b,i)=>i<lag?null:fieldValue(b,change[1])-fieldValue(higher[i-lag],change[1]));
+      }else if(spec.array){
+        // There is no expression to evaluate for an empty feed. For a short
+        // feed, use the same Pine indicator state and seeds as a longer feed.
+        var values=higher.length?parser.run('pine','indicator("Closed lower timeframe")\nplot('+expr+')',higher,{baseSec:sec,allowShortProjection:true}).plots[0].v:[];
+      }else{
+        if(higher.length<5)throw Error('Need at least five complete higher timeframe candles.');
+        var values=parser.run('pine','indicator("Closed higher timeframe")\nplot('+expr+')',higher,{baseSec:sec}).plots[0].v;
+        if(!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');
+      }
       if(spec.array){var cursor=0;series[spec.name]=bars.map(b=>{var arr=[];while(cursor<higher.length&&higher[cursor].time<b.time)cursor++;while(cursor<higher.length&&higher[cursor].time+sec<=b.time+baseSec){var v=values[cursor++];arr.push(Number.isFinite(v)?v:null);if(arr.length>10000)throw Error('Intrabar array exceeds 10,000 values.');}return arr;});continue;}
       var index=-1;
       series[spec.name]=bars.map(function(b,i){

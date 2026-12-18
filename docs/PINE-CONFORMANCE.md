@@ -88,3 +88,24 @@ After a successful Charts Pro Strategy Tester run, **Download run receipt (JSON)
 Where Web Crypto is available, the candle fingerprints are SHA-256 over an ordered JSON array of `[time,open,high,low,close,volume]` rows; time is in Unix seconds and non-finite volume is encoded as null. Chart and Bar Magnifier data are fingerprinted separately. Identical receipts are not proof that TradingView uses the same feed, fill model or strategy settings. For a candle-by-candle check, pass two actual candle exports to `scripts/pine-feed-check.cjs`. ChronosTrade's **Export replayed candles (CSV)** limits its export to completed chart candles through the current replay position.
 
 The [Strategy Tester acceptance register](STRATEGY-TESTER-ACCEPTANCE.md) maps the roadmap’s tests and documents the local same-feed gate.
+
+## Calculated lower-timeframe arrays
+
+[TradingView's lower-timeframe example](https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/#requestsecurity_lower_tf)
+evaluates `ta.change(close)` in the requested candle context, not after
+downsampling onto the chart. The adapter adds that form and supported tuples
+of raw fields, change, EMA, SMA, RSI and ATR. Empty supplied lower data yields
+empty arrays, while a missing feed still fails. Short feeds use the existing
+indicator warm-up without adding candles. Values come only from observed,
+closed lower candles inside each chart window; a strategy signal does not fill
+before the next chart open by default.
+
+The focused fixture checks that documented behavior without copying scripts.
+The author's [Awesome Pine Script index](https://github.com/pAulseperformance/awesome-pinescript)
+points to both language sources and independent runtimes. PineTS 0.14.0
+matched 84 points across seven series for the checked raw data, time, change
+and SMA cases on complete and sparse feeds. EMA seeds differ across the
+engines and are not asserted as matching; neither this check nor DegenView
+establishes native TradingView agreement. Arbitrary nested or dynamic request
+expressions, live intrabars, and native broker equivalence remain outside
+this fixture.
