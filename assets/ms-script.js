@@ -734,10 +734,75 @@
         case 'barstate.isconfirmed':return !rt||(current?tick.confirmed:rows[rows.length-1].confirmed);
       }
     }
-    var timeFormats=Object.create(null);
-    function localParts(t,z){
-      if(!timeFormats[z])timeFormats[z]=new Intl.DateTimeFormat('en-US',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',weekday:'short'});
-      var p={};timeFormats[z].formatToParts(new Date(t)).forEach(function(x){p[x.type]=x.value;});return p;
+    var timeFormats = new Map(), calendarCache = new Map(), timestampCache = new Map();
+    var calendarFields = new Set(['year','month','weekofyear','dayofmonth','dayofweek','hour','minute','second']);
+    var weekdays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    function timezone(zone, ln) {
+      if (typeof zone !== 'string' || !zone || zone.length > 128) throw fail('Invalid Pine timezone', ln);
+      if (timeFormats.has(zone)) return timeFormats.get(zone);
+      var offset = /^(?:(?:UTC|GMT))?([+-])([0-9]{1,2})(?::?([0-9]{2}))?$/.exec(zone), format;
+      if (offset) {
+        var hr = +offset[2], min = +(offset[3] || 0);
+        if (hr > 23 || min > 59) throw fail('Invalid Pine UTC offset: '+zone, ln);
+        format = {offset:(offset[1]==='-'?-1:1)*(hr*60+min)*60000};
+      } else if (zone==='UTC'||zone==='GMT'||zone==='Etc/UTC') format={offset:0};
+      else {
+        if (!/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/.test(zone)) throw fail('Invalid Pine IANA timezone: '+zone, ln);
+        try {
+          format = {fmt:new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',weekday:'short'})};
+        } catch (_) { throw fail('Invalid Pine IANA timezone: '+zone, ln); }
+      }
+      if (timeFormats.size >= 64) timeFormats.delete(timeFormats.keys().next().value);
+      timeFormats.set(zone,format);
+      return format;
+    }
+    function utcParts(t){
+      var d = new Date(t);
+      return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate(),hour:d.getUTCHours(),minute:d.getUTCMinutes(),second:d.getUTCSeconds(),weekday:weekdays[d.getUTCDay()]};
+    }
+    function localParts(t,z,ln){
+      var f=timezone(z,ln), stamp=t+'|'+z;
+      if (calendarCache.has(stamp)) return calendarCache.get(stamp);
+      var p;
+      if (f.fmt) {
+        p={};
+        f.fmt.formatToParts(new Date(t)).forEach(function(x){if(x.type!=='literal')p[x.type]=x.type==='weekday'?x.value:+x.value;});
+      } else p=utcParts(t+f.offset);
+      if (calendarCache.size >= 128) calendarCache.delete(calendarCache.keys().next().value);
+      calendarCache.set(stamp,p);
+      return p;
+    }
+    function calendarValue(field,t,z,ln){
+      if (t===null) return null;
+      if (!Number.isSafeInteger(t) || Math.abs(t)>8640000000000000) throw fail('Pine calendar fields require a Unix timestamp in milliseconds',ln);
+      var p=localParts(t,z,ln);
+      if (field==='dayofweek') return weekdays.indexOf(p.weekday)+1;
+      if (field==='dayofmonth') return p.day;
+      if (field==='weekofyear') {
+        var thursday=new Date(0);
+        thursday.setUTCFullYear(p.year,p.month-1,p.day+4-(weekdays.indexOf(p.weekday)||7));
+        var jan1=new Date(thursday);jan1.setUTCMonth(0,1);
+        return Math.floor((thursday-jan1)/604800000)+1;
+      }
+      return p[field];
+    }
+    function numericTimestamp(values,zone,ln){
+      if (!values.every(Number.isInteger)||values[0]<100||values[0]>9999||values[1]<1||values[1]>12||values[2]<1||values[2]>31||values[3]<0||values[3]>23||values[4]<0||values[4]>59||values[5]<0||values[5]>59) throw fail('Invalid timestamp components',ln);
+      var wall=Date.UTC(values[0],values[1]-1,values[2],values[3],values[4],values[5]);
+      if (new Date(wall).getUTCDate()!==values[2]) throw fail('Invalid timestamp date',ln);
+      var tz=timezone(zone,ln);
+      if (!tz.fmt) return wall-tz.offset;
+      var key=wall+'|'+zone;
+      if(timestampCache.has(key))return timestampCache.get(key);
+      // Recover candidate offsets on both sides of an ordinary zone transition,
+      // then round-trip every candidate. Never guess the system's DST disambiguation.
+      function localEpoch(at){var p=localParts(at,zone,ln);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);}
+      var candidates=new Set([wall-86400000,wall,wall+86400000].map(at=>wall-(localEpoch(at)-at)));
+      var matches=[...candidates].filter(at=>localEpoch(at)===wall);
+      if (matches.length!==1) throw fail('Timestamp is '+(matches.length?'ambiguous':'nonexistent')+' in '+zone+'; specify an explicit UTC offset',ln);
+      if(timestampCache.size>=128)timestampCache.delete(timestampCache.keys().next().value);
+      timestampCache.set(key,matches[0]);
+      return matches[0];
     }
     function pineTime(frame,session,zone,end){
       var now=B[bar].time*1000, z=zone||opts.timezone||'UTC';
@@ -789,8 +854,9 @@
     }
     var num = function (v) { return isNum(v) ? v : null; };
     var arg = function (c, i, name, env, def) { if (c.args[i] !== undefined) return ev(c.args[i], env); if (name && c.named[name] !== undefined) return ev(c.named[name], env); return def; };
-    var src0 = function (name) { if(opts.externalSeries&&Object.prototype.hasOwnProperty.call(opts.externalSeries,name))return opts.externalSeries[name][bar]; var b = B[bar]; switch (name) { case 'open': return b.open; case 'high': return b.high; case 'low': return b.low; case 'close': return b.close; case 'volume': return b.volume || 0; case 'hl2': return (b.high + b.low) / 2; case 'hlc3': return (b.high + b.low + b.close) / 3; case 'ohlc4': return (b.open + b.high + b.low + b.close) / 4; case 'hlcc4': return (b.high + b.low + 2 * b.close) / 4; case 'time': return b.time * 1000; case 'bar_index': case 'n': return bar; } return undefined; };
+    var src0 = function (name) { if(opts.externalSeries&&Object.prototype.hasOwnProperty.call(opts.externalSeries,name))return opts.externalSeries[name][bar]; var b = B[bar]; switch (name) { case 'open': return b.open; case 'high': return b.high; case 'low': return b.low; case 'close': return b.close; case 'volume': return b.volume || 0; case 'hl2': return (b.high + b.low) / 2; case 'hlc3': return (b.high + b.low + b.close) / 3; case 'ohlc4': return (b.open + b.high + b.low + b.close) / 4; case 'hlcc4': return (b.high + b.low + 2 * b.close) / 4; case 'time': return b.time * 1000; case 'bar_index': case 'n': return bar; } if(calendarFields.has(name))return calendarValue(name,b.time*1000,opts.timezone||'UTC');return undefined; };
     var SERIES = { open: 1, high: 1, low: 1, close: 1, volume: 1, hl2: 1, hlc3: 1, ohlc4: 1, hlcc4: 1, time: 1, bar_index: 1 };
+    calendarFields.forEach(name=>{SERIES[name]=1;});
     if(opts.externalSeries)Object.keys(opts.externalSeries).forEach(function(k){if(!/^astraea_htf_(?:[0-9]|[1-3][0-9])$/.test(k)||!Array.isArray(opts.externalSeries[k])||opts.externalSeries[k].length!==n||opts.externalSeries[k].some(function(v){return Array.isArray(v)?v.length>10000||v.some(x=>x!==null&&!isNum(x)):v!==null&&!isNum(v);}))throw fail('Invalid closed higher timeframe series');SERIES[k]=1;});
     function windowLength(len){if(!Number.isInteger(len)||len<1||len>5000)throw fail('Indicator length must be an integer from 1 to 5000');return len;}
     // Bound work done inside rolling calculations, not only interpreted AST steps.
@@ -859,7 +925,7 @@
     function tradeField(name,index,node){
       var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
       if(!['entry_id','entry_comment','entry_price','entry_bar_index','entry_time','size','profit','profit_percent','commission'].concat(closed?['exit_id','exit_comment','exit_price','exit_bar_index','exit_time']:[]).includes(field))throw fail('Unsupported trade inspection function strategy.'+name,node.ln);
-      if(!Number.isInteger(index)||index<0||index>=list.length)return BR.nativeAccounting&&!list.length&&(!closed&&index===0&&['profit','profit_percent','commission'].includes(field)||closed&&index===-1&&field==='profit')?0:null;
+      if(!Number.isInteger(index)||index<0||index>=list.length)return BR.nativeAccounting&&!list.length&&(!closed&&index===0&&['profit','profit_percent','commission'].includes(field)||closed&&index===-1&&['profit','commission'].includes(field))?0:null;
       var t=list[index],price=closed?t.exit:BR.markAt(B[bar].close),fee=closed?t.fees:(t.entryFee||0)*t.qty/t.initialQty;
       switch(field){
         case 'entry_id':return t.id;
@@ -1577,15 +1643,16 @@
           return str.split(needle).join(replacement);
         }
         case 'runtime.error': throw fail(String(a(0,'message','Pine runtime error')),c.ln);
-        case 'timestamp': {var raw=a(0);if(typeof raw==='string'&&c.args.length===1&&!Object.keys(c.named).length){var str=raw;if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(str))str+=(str.includes('T')?'Z':'T00:00:00Z');var t=Date.parse(str);if(!Number.isFinite(t))throw fail('Invalid timestamp',c.ln);return t;}
-          // Native-observed explicit UTC numeric overload. Reject unsupported
-          // timezone/DST cases rather than infer the exchange's timezone.
-          if(raw==='UTC'||raw==='Etc/UTC'){
-            var values=[a(1,'year'),a(2,'month'),a(3,'day'),a(4,'hour'),a(5,'minute'),a(6,'second',0)];
-            if(!values.every(Number.isInteger)||values[0]<100||values[0]>9999||values[1]<1||values[1]>12||values[2]<1||values[2]>31||values[3]<0||values[3]>23||values[4]<0||values[4]>59||values[5]<0||values[5]>59)throw fail('Invalid UTC timestamp components',c.ln);
-            var t=Date.UTC(values[0],values[1]-1,values[2],values[3],values[4],values[5]);if(new Date(t).getUTCDate()!==values[2])throw fail('Invalid UTC timestamp date',c.ln);return t;
+        case 'timestamp': {
+          var raw=a(0,'dateString');
+          if(typeof raw==='string'&&((c.args.length===1&&!Object.keys(c.named).length)||(!c.args.length&&Object.keys(c.named).length===1&&c.named.dateString!==undefined))){
+            var str=raw;if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(str))str+=(str.includes('T')?'Z':'T00:00:00Z');
+            var t=Date.parse(str);if(!Number.isFinite(t))throw fail('Invalid timestamp',c.ln);return t;
           }
-          throw fail('Use an ISO timestamp string (UTC or explicit offset) or explicit UTC numeric components',c.ln);}
+          var explicit=typeof raw==='string'||c.named.timezone!==undefined, i=typeof raw==='string'&&c.args.length>0?1:0;
+          var z=c.named.timezone!==undefined?a(-1,'timezone'):explicit?raw:opts.timezone||'UTC';
+          var values=[a(i,'year'),a(i+1,'month'),a(i+2,'day'),a(i+3,'hour'),a(i+4,'minute'),a(i+5,'second',0)];
+          return numericTimestamp(values,z,c.ln);}
         case 'timeframe.change': {
           var tf = a(0, 'timeframe');
           if (typeof tf !== 'string') throw fail('Expected a timeframe string', c.ln);
@@ -1613,7 +1680,8 @@
           return changed;
         }
         case 'time': case 'time_close': return pineTime(a(0,'timeframe'),a(1,'session'),a(2,'timezone'),f==='time_close');
-        case 'hour': return new Date(B[bar].time * 1000).getUTCHours(); case 'minute': return new Date(B[bar].time * 1000).getUTCMinutes(); case 'dayofweek': return new Date(B[bar].time * 1000).getUTCDay() + 1;
+        case 'year': case 'month': case 'weekofyear': case 'dayofmonth': case 'dayofweek': case 'hour': case 'minute': case 'second':
+          return calendarValue(f,a(0,'time'),a(1,'timezone',opts.timezone||'UTC'),c.ln);
         case 'plot': case 'plotshape': {
           var p = plotOf[path + '/' + c.id]; if (!p) { if (out.plots.length >= 24) throw fail('Too many plots (24 at most)', c.ln); p = plotOf[path + '/' + c.id] = { title: '', color: null, w: 1.5, hist: false, dots: false, v: new Array(n).fill(null), cols: null }; out.plots.push(p); }
           var val = a(0, 'series'), ttl = a(1, 'title'), col = c.named.color ? ev(c.named.color, env) : arg(c, 2, null, env, null), lw = arg(c, 3, 'linewidth', env, null), sty = arg(c, 4, 'style', env, null);

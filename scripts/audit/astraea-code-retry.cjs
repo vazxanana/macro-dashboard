@@ -41,7 +41,8 @@ const env={TESTER_GEMINI_API_KEY:'fixture',TESTER_GEMINI_MODEL:'fixture',TESTER_
   assert.equal(await q('#aiCodePreview').isVisible(),false);assert.equal(calls,1);
   await q('#aiGenerate').click();await q('#aiCodeStatus').filter({hasText:'Fixture accepted'}).waitFor();
   assert.equal(await q('#aiCodePreview').inputValue(),script);assert.equal(calls,2);
-  await q('#aiPineCheck').click();await q('#aiPineCheckStatus').filter({hasText:/100 simulated trades \(0 R-rated\)/}).waitFor();
+  await q('#aiPineCheckStatus').filter({hasText:/2 fixtures · 200 closed synthetic fills [(]0 with initial risk[)]/}).waitFor();
+  assert.equal(await q('#aiApply').isVisible(),true);
   await q('#aiInstructions').fill('Market structure mapping and trade supply and demand.');
   timeout=true;
   await q('#aiGenerate').click();await q('#aiCodeStatus').filter({hasText:'No automatic provider retry'}).waitFor();
@@ -49,6 +50,6 @@ const env={TESTER_GEMINI_API_KEY:'fixture',TESTER_GEMINI_MODEL:'fixture',TESTER_
   await q('#aiPineCheckStatus').filter({hasText:'Synthetic Pine smoke test passed'}).waitFor();
   assert.equal(calls,3);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log('Browser → Astraea AI route → provider fixture: malformed draft rejected, one manual retry accepted, generated Pine produced 100 simulated trades, and an exact timeout request returned the labelled local starter without another provider call.');
+  console.log('Browser → Astraea AI route → provider fixture: malformed draft rejected, one manual retry accepted, generated Pine passed an automatic two-fixture preflight, and an exact timeout request returned the labelled local starter without another provider call.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

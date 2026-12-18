@@ -1099,7 +1099,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
         </details>
 <details hidden data-tool-pane class="work-section" id="aiCodePanel"><summary>AI code assistant</summary>
-            <p class="meta">Server AI drafts code for review, not automatic execution. Do not include credentials or personal data. Existing source is shared only with explicit approval.</p>
+            <p class="meta">Server AI drafts code for review. Pine drafts are checked locally against synthetic data before they can replace editor text. No strategy is run on market data automatically. Download drafts that need external candles or libraries, and test them in the Pine editor. Existing source is shared only with explicit approval. Do not include credentials or personal data.</p>
             <div class="row2"><label class="fl">Operation<select id="aiOperation"><option value="generate">Generate</option><option value="modify">Modify</option><option value="debug">Debug</option><option value="convert">Convert</option><option value="review">Review</option></select></label>
             <label class="fl">Target<select id="aiTarget"><option value="python:strategy">Python strategy</option><option value="python:indicator">Python indicator</option><option value="pine:strategy">Pine strategy</option><option value="pine:indicator">Pine indicator</option></select></label></div>
             <label class="fl">Instructions<textarea id="aiInstructions" rows="4"></textarea></label>
@@ -3073,7 +3073,7 @@ async function auditSignals(run,bars,options={}){
   // AI source remains inert. No HTML injection, no automatic execution.
   var aiEpoch=0, aiProposal=null, aiReady=false;
   function clearAiCode(){
-    aiEpoch++;aiProposal=null;$('#aiCodePreview').value='';$('#aiCodePreview').hidden=true;
+    cancelPinePreflight();aiEpoch++;aiProposal=null;$('#aiCodePreview').value='';$('#aiCodePreview').hidden=true;
     $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=$('#aiPineCheck').hidden=$('#aiPineRepair').hidden=true;aiPineFailure=null;$('#aiPineCheckStatus').textContent='';$('#aiPineCheck').disabled=$('#aiPineRepair').disabled=false;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=!aiReady;
   }
   $('#aiDiscard').onclick=clearAiCode;
@@ -3102,7 +3102,7 @@ async function auditSignals(run,bars,options={}){
       if(reply.requiresReview!==true||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
       $('#aiCodeStatus').textContent=String(reply.explanation||'')+(reply.provider?' · Provider: '+reply.provider:reply.source==='local-template'?' · Local template':'')+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
-      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';if(reply.source==='local-template'&&reply.language==='pine')showPineCheck(reply);
+      $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review'||reply.language==='pine';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';if(reply.language==='pine'&&operation!=='review')showPineCheck(reply);
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
   };
@@ -3136,17 +3136,42 @@ async function auditSignals(run,bars,options={}){
     if(d.kind==='indicator'&&!(r.data.plots||[]).some(function(p){return p.v.some(Number.isFinite);}))throw Error('The synthetic fixture produced no finite indicator values.');
     return r;
   }
+  var pinePreflight=null,pinePreflightApproved=null;
+  function cancelPinePreflight(){
+    if(pinePreflight){clearTimeout(pinePreflight.timer);pinePreflight.worker.terminate();pinePreflight=null;}
+    pinePreflightApproved=null;
+  }
   function showPineCheck(d){
-    aiPineFailure=null;$('#aiPineRepair').hidden=true;
-    try{
-      var r=checkPineDraft(d);
-      $('#aiPineCheckStatus').textContent='Synthetic Pine smoke test passed · '+(r.result?(r.data.strategy.trades||[]).length+' simulated trades ('+r.result.trades.length+' R-rated)':r.data.plots.length+' plots')+' · Not proof of safety, profitability or platform parity.';
+    cancelPinePreflight();aiPineFailure=null;
+    var status=$('#aiPineCheckStatus'),epoch=aiEpoch,worker;
+    $('#aiPineRepair').hidden=$('#aiApply').hidden=true;
+    status.textContent='Checking Pine locally on synthetic candles…';
+    function done(reply){
+      if(epoch!==aiEpoch||aiProposal!==d)return;
+      cancelPinePreflight();
+      if(!reply.ok){
+        aiPineFailure=reply.error;status.textContent='Synthetic test failed: '+aiPineFailure;
+        $('#aiPineRepair').hidden=d.operation==='review'||reply.localUnavailable===true||reply.missingData===true;
+        return;
+      }
+      var r=reply.result;
+      if(r.code!==null&&d.operation!=='review'){
+        d={...d,code:r.code};aiProposal=d;$('#aiCodePreview').value=d.code;
+      }
+      pinePreflightApproved=d;
+      var evidence=d.kind==='strategy'?(r.fills?r.fills+' closed synthetic fills ('+r.recorded+' with initial risk)':'no closed fills exercised; entries and exits remain unverified'):(r.finitePlots?r.finitePlots+' plot checks with finite values':'no finite plots exercised');
+      status.textContent='Synthetic Pine smoke test passed · '+r.fixtures+' fixtures · '+evidence+
+        (r.code!==null&&d.operation!=='review'?' · Removed outer response formatting; code logic was not edited.':'')+
+        ' · Not proof of safety, profitability or TradingView parity.';
       $('#aiApply').hidden=d.operation==='review';
-    }catch(e){
-      aiPineFailure=String(e.message||e).slice(0,400);
-      $('#aiPineCheckStatus').textContent='Synthetic test failed: '+aiPineFailure;
-      $('#aiPineRepair').hidden=d.operation==='review';$('#aiApply').hidden=true;
     }
+    try{
+      worker=new Worker('/assets/astraea-pine-preflight.js');
+      pinePreflight={worker:worker,timer:setTimeout(function(){done({ok:false,error:'The local check exceeded its time limit.',localUnavailable:true});},8000)};
+      worker.onmessage=function(event){if(pinePreflight?.worker===worker)done(event.data);};
+      worker.onerror=function(event){event.preventDefault();if(pinePreflight?.worker===worker)done({ok:false,error:'The local checker could not start. Reload the page and test again.',localUnavailable:true});};
+      worker.postMessage({code:d.code,kind:d.kind});
+    }catch{done({ok:false,error:'The local checker is unavailable in this browser.',localUnavailable:true});}
   }
   $('#aiPineCheck').onclick=function(){if(aiProposal&&aiProposal.language==='pine')showPineCheck(aiProposal);};
   $('#aiPineRepair').onclick=async function(){
@@ -3164,7 +3189,7 @@ async function auditSignals(run,bars,options={}){
     finally{if(epoch===aiEpoch)$('#aiPineRepair').disabled=$('#aiPineCheck').disabled=$('#aiVerify').disabled=false;}
   };
   $('#aiApply').onclick=function(){
-    var d=aiProposal;if(!d||d.operation==='review'||$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)return;
+    var d=aiProposal;if(!d||d.operation==='review'||(d.language==='pine'&&pinePreflightApproved!==d)||$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)return;
     if(!window.confirm('Replace the editor with this unexecuted draft? Review before running.'))return;
     if(d.language==='python'&&d.kind==='indicator'){
       $('#pyIndSource').value=d.code;$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();$('#pyIndStatus').textContent='Review before running.';openTool('pythonIndicator',true);$('#pyIndSource').focus();
@@ -3912,7 +3937,7 @@ async function auditSignals(run,bars,options={}){
             await $('#aiGenerate').onclick();if(cancelled)throw Error('Remaining actions cancelled. Draft was not applied.');
             if(!aiProposal)throw Error($('#aiCodeStatus').textContent||'No code draft returned.');
             message('assistant','Review-only '+a.language+' '+a.kind+' draft is ready in the code assistant. '+String(aiProposal.explanation||'').slice(0,500));
-            lastTask={message:'Code draft ready for review. No script has been applied or executed.'};
+            lastTask={message:'Code draft ready for review. No script has been applied or run on market data.'};
             if(plan.actions.slice(plan.actions.indexOf(a)+1).some(x=>['backtest','optimise'].includes(x.type)))throw Error('Review and apply the generated code before testing it. The old strategy was not tested.');
             continue;
           }
