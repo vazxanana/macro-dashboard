@@ -32,3 +32,24 @@ test('only Python-marked pages permit exact sandbox origin',()=>{
  assert.ok(pagePolicy(base,pages,'/tester.html',200).includes("frame-src 'self' "+origin));
  assert.ok(!pagePolicy(base,pages,'/plain.html',200).includes(origin));
 });
+
+test('scoped abort closes only the active production frame and continues queued work',async()=>{
+ const h=harness(),controller=new AbortController();
+ const first=h.api.run('def signals(bars): return [1,0]',bars,'signals',controller.signal);
+ const next=h.api.run('def signals(bars): return [0,1]',bars);
+ const abandoned=h.frames[0],rejected=assert.rejects(first,/cancelled/);
+ controller.abort();await rejected;
+ assert.equal(abandoned.removed,true);
+ assert.equal(h.frames.length,2);
+ const current=h.frames[1];
+ h.emit(abandoned,{sandboxReady:true});
+ assert.equal(current.contentWindow.sent.length,0);
+ h.emit(current,{sandboxReady:true});
+ const req=current.contentWindow.sent[0];
+ h.emit(current,{id:req.d.id,ready:true});
+ h.emit(current,{id:req.d.id,ok:true,values:[0,1]});
+ assert.deepEqual(Array.from(await next),[0,1]);
+ assert.equal(current.removed,true);
+ assert.equal(h.listeners.size,0);
+ assert.equal(h.timers.size,0);
+});

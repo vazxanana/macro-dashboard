@@ -147,7 +147,7 @@
             target={names:L0.filter(t=>t.t==='id').map(t=>t.v),op:op};
           }else{
             if(L0.some(t=>t.t!=='id')||!['=',':='].includes(op))throw fail('Invalid conditional assignment',ln);
-            target={name:L0[L0.length-1].v,op:op,isVar:L0.some(t=>t.v==='var'||t.v==='varip'),isBool:L0.some(t=>t.v==='bool')};
+            target={name:L0[L0.length-1].v,op:op,isVarip:L0.some(t=>t.v==='varip'),isVar:L0.some(t=>t.v==='var'||t.v==='varip'),isBool:L0.some(t=>t.v==='bool')};
           }
           var structure=stmt({toks:R,ln:ln});structure.target=target;structure.id=++nid;return structure;
         }
@@ -156,7 +156,7 @@
         if(L0.length>=3&&L0.length%2===1&&L0.every((t,i)=>i%2===0?t.t==='id':t.v==='.')&&op!== '=')return {k:'set',name:L0.map(t=>t.v).join(''),op,e:P(R).expr(),ln};
         if (!name || (L0.some(function(t){return t.t!=='id';})&&!/^(?:(?:var|varip) )?(?:(?:array|map|matrix) < [A-Za-z_]\w*(?: , [A-Za-z_]\w*)? >|[A-Za-z_]\w* \. [A-Za-z_]\w*) [A-Za-z_]\w*$/.test(L0.map(t=>t.v).join(' ')))) throw fail('Cannot assign to this', ln);
         var isVar = ids.some(function (t) { return t.v === 'var' || t.v === 'varip'; });
-        return { k: op === '=' ? 'decl' : 'set', name: name.v, op: op, isVar: isVar, e: P(R).expr(), ln: ln, id: ++nid };
+        return { k: op === '=' ? 'decl' : 'set', name: name.v, op: op, isVar: isVar, isVarip: ids.some(t=>t.v==='varip'), e: P(R).expr(), ln: ln, id: ++nid };
       }
       return { k: 'expr', e: P(T).expr(), ln: ln };
     }
@@ -203,21 +203,35 @@
   // neither is not opened (counted in .skipped). Display only: nothing here reaches an order.
   function makeBroker(B, opts) {
     opts = opts || {};
-    var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
+    var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, verifyTicks:0, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
     function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
     function exOf(c) { return pineOrders(c)[0] || BR.exits[c.id] || BR.exits['*'] || null; }
-    function effStop(c) { if (c.sl != null) return c.sl; var ex = exOf(c); if (ex) { if (ex.stop != null) return ex.stop; if (ex.loss != null) return c.entry - c.dir * ex.loss * BR.MT; } return c.safe; }
-    function effLimit(c) { if (c.tp != null) return c.tp; var ex = exOf(c); if (ex) { if (ex.limit != null) return ex.limit; if (ex.profit != null) return c.entry + c.dir * ex.profit * BR.MT; } return null; }
+    function effStop(c) { if(c.sl!=null)return c.sl;var ex=exOf(c);return (ex&&levels(c,ex).stop)??c.safe; }
+    function effLimit(c) { if(c.tp!=null)return c.tp;var ex=exOf(c);return ex?levels(c,ex).limit:null; }
     function feeFor(px,qty){if(!BR.fee)return 0;if(BR.feeType==='strategy.commission.cash_per_contract')return BR.fee*qty;if(BR.feeType==='strategy.commission.cash_per_order')return BR.fee;return Math.abs(px*qty*opts.pointValue)*BR.fee/100;}
     function closeAt(px, why, amount, ex, stop, target, noSlip) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
       if(why!=='target'&&!noSlip&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;BR.net+=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
       BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, exitId:ex?ex.id:null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: c.fillTime==null?B[c.i].time:c.fillTime, t1: BR.activeCandle?BR.activeCandle.time:B[BR.bar].time });
       c.qty-=qty;if(c.qty<=1e-10){BR.lots=BR.lots.filter(l=>l!==c);BR.cur=null;for(var [id,x] of BR.pineExitOrders){if(x.states)x.states.delete(c.ticket);if((x.from===c.id||x.from==='*')&&!BR.lots.some(l=>x.from===l.id||x.from==='*'))BR.pineExitOrders.delete(id);}}
     }
-    function pineOrders(c){return Array.from(BR.pineExitOrders.values()).filter(x=>x.from===c.id||x.from==='*').map(x=>{if(!x.states)x.states=new Map();var state=x.states.get(c.ticket);if(!state){state={ticket:c.ticket,filled:0,active:false,best:null};x.states.set(c.ticket,state);}Object.assign(state,{id:x.id,from:x.from,qty:x.qty,percent:x.percent,profit:x.profit,limit:x.limit,loss:x.loss,stop:x.stop,offset:x.offset,trailPrice:x.trailPrice,trailPoints:x.trailPoints});return state;});}
-    function levels(c,x){return {stop:x.stop!=null?x.stop:x.loss!=null?c.entry-c.dir*x.loss*BR.MT:null,limit:x.limit!=null?x.limit:x.profit!=null?c.entry+c.dir*x.profit*BR.MT:null};}
+    // A named entry exit covers orders created through the call bar. A wildcard exit persists
+    // for the open position. Keep the order creation bar, not its potentially delayed fill bar.
+    function pineOrders(c){return Array.from(BR.pineExitOrders.values()).filter(x=>x.from==='*'||(x.from===c.id&&c.createdBar<=x.throughBar)).map(x=>{if(!x.states)x.states=new Map();var state=x.states.get(c.ticket);if(!state){state={ticket:c.ticket,filled:0,active:false,best:null};x.states.set(c.ticket,state);}Object.assign(state,{defer:x.defer,id:x.id,from:x.from,qty:x.qty,percent:x.percent,profit:x.profit,limit:x.limit,loss:x.loss,stop:x.stop,offset:x.offset,trailPrice:x.trailPrice,trailPoints:x.trailPoints});return state;});}
+    function levels(c,x){
+      // v5 uses absolute prices. In v6 choose the level reached first from
+      // this specific fill (including slippage), independently for each pair.
+      function pair(price,ticks,side){
+        if(ticks==null)return price??null;
+        var relative=c.entry+side*ticks*BR.MT;
+        if(price==null)return relative;
+        return BR.v6&&side*(relative-price)<0?relative:price;
+      }
+      return {stop:pair(x.stop,x.loss,-c.dir),limit:pair(x.limit,x.profit,c.dir),
+        activation:pair(x.trailPrice,x.trailPoints,c.dir)};
+    }
     function reservations(c){var remaining=c.qty,out=[];for(var x of pineOrders(c)){if(x.ticket!==c.ticket){x.ticket=c.ticket;x.filled=0;x.active=false;x.best=null;}var requested=x.qty!=null?x.qty:x.percent!=null?c.initialQty*x.percent/100:Infinity;var amount=Math.min(remaining,Math.max(0,requested-x.filled));if(amount>0){out.push({x,amount});remaining-=amount;}}return out;}
     // Optional documented historical OHLC path, not a reconstruction of live ticks.
+    function limitTrigger(px,dir){return px+dir*BR.verifyTicks*BR.MT;}
     function targetFirst(b,c,first){return opts.executionModel==='tradingview-ohlc'&&!first&&!BR.magnifier&&(c.dir>0?b.high-b.open<b.open-b.low:b.open-b.low<b.high-b.open);}
     function checkPineExits(b,c){
       var list=reservations(c),d=c.dir,first=BR.activeCandle?c.fillTime===BR.activeCandle.time:c.i===BR.bar;
@@ -227,13 +241,13 @@
         if(!BR.cur||BR.cur.ticket!==c.ticket||q.done)continue;
         var x=q.x,l=levels(c,x),st=l.stop,lim=l.limit,px=null,why='';
         if(x.active&&x.best!=null){var ts=x.best-d*x.offset*BR.MT;st=st==null?ts:d>0?Math.max(st,ts):Math.min(st,ts);}
-        if(phase===0&&!first){if(st!=null&&(d>0?b.open<=st:b.open>=st)){px=b.open;why='stop';}else if(lim!=null&&(d>0?b.open>=lim:b.open<=lim)){px=b.open;why='target';}}
+        if(phase===0&&(!first||opts.scriptFirst&&!c.pendingIntrabar&&(st===c.entry||lim===c.entry))){if(st!=null&&(d>0?b.open<=st:b.open>=st)){px=b.open;why='stop';}else if(lim!=null&&(d>0?b.open>=limitTrigger(lim,d):b.open<=limitTrigger(lim,d))){px=BR.verifyTicks?lim:b.open;why='target';}}
         if(phase===1&&st!=null&&(d>0?b.low<=st:b.high>=st)){px=st;why='stop';}
-        if(phase===2&&lim!=null&&(!first||!c.pendingIntrabar)&&(d>0?b.high>=lim:b.low<=lim)){px=lim;why='target';}
+        if(phase===2&&lim!=null&&(!first||!c.pendingIntrabar)&&(d>0?b.high>=limitTrigger(lim,d):b.low<=limitTrigger(lim,d))){px=lim;why='target';}
         if(px!=null){q.done=true;x.filled+=q.amount;closeAt(px,why,q.amount,x,st,lim);}
       }
       // A trail ratchets from a completed candle only. Do not assume intrabar ordering.
-      if(BR.cur&&BR.cur.ticket===c.ticket)for(var q of list){var x=q.x;if(q.done||x.offset==null||first&&c.pendingIntrabar)continue;var activation=x.trailPrice!=null?x.trailPrice:c.entry+d*x.trailPoints*BR.MT,extreme=d>0?b.high:b.low;if(!x.active&&(d>0?extreme>=activation:extreme<=activation)){x.active=true;x.best=extreme;}else if(x.active)x.best=d>0?Math.max(x.best,extreme):Math.min(x.best,extreme);}
+      if(BR.cur&&BR.cur.ticket===c.ticket)for(var q of list){var x=q.x;if(q.done||x.offset==null||first&&c.pendingIntrabar)continue;var activation=levels(c,x).activation,extreme=d>0?b.high:b.low;if(!x.active&&(d>0?extreme>=activation:extreme<=activation)){x.active=true;x.best=extreme;}else if(x.active)x.best=d>0?Math.max(x.best,extreme):Math.min(x.best,extreme);}
       if(BR.cur&&BR.cur.ticket===c.ticket&&!opts.scriptFirst&&opts.maxBars>0&&BR.bar-c.i+1>=opts.maxBars)closeAt(b.close,'time');
     }
     function equityAt(px){return BR.cap+BR.net+BR.lots.reduce((n,l)=>n+(px-l.entry)*l.dir*l.qty*(opts.pointValue||1)-(l.entryFee||0)*l.qty/l.initialQty,0);}
@@ -248,30 +262,172 @@
       var rawPx=px;
       if(o.limit==null&&BR.slipTicks)px+=o.dir*BR.slipTicks*BR.MT;
       var ratio=marginRatio(o.dir);if(ratio){if(!(px>0))throw fail('Margin simulation requires positive prices');var same=BR.lots.filter(l=>l.dir===o.dir).reduce((n,l)=>n+l.qty,0),quantity=o.qty||BR.qty,required=(same+quantity)*px*opts.pointValue*ratio;if(required+feeFor(px,quantity)>equityAt(px)+1e-8){BR.skipped++;return 0;}}
-      var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: !opts.scriptFirst && a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
-      c.fillTime=BR.activeCandle?BR.activeCandle.time:BR.magnifier?B[BR.bar].time+BR.magnifier.base-BR.magnifier.sec:B[BR.bar].time;c.initialQty=c.qty;c.entryFee=feeFor(px,c.qty);var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst&&st==null)st=null;else { BR.skipped++; return 0; } }   // no stop, no trade
-      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = st==null?null:Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){for(var lot of BR.lots.slice()){BR.cur=lot;closeAt(rawPx,'reverse');}} BR.lots.push(c);BR.cur = c; return c.ticket; }
+      var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, createdBar: o.createdBar ?? BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: !opts.scriptFirst && a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
+      c.fillTime=BR.activeCandle?BR.activeCandle.time:BR.magnifier?B[BR.bar].time+BR.magnifier.base-BR.magnifier.sec:B[BR.bar].time;c.initialQty=c.qty;c.entryFee=feeFor(px,c.qty);var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst&&(st==null||st===px))st=null;else { BR.skipped++; return 0; } }   // no stop, no trade
+      if(BR.recalc)c.awaitingBracket=true;
+      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)&&!(opts.scriptFirst&&c.target0===px)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = st==null?null:Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){for(var lot of BR.lots.slice()){BR.cur=lot;closeAt(rawPx,'reverse');}} BR.lots.push(c);BR.cur = c; return c.ticket; }
     function fillAt(o, b) { var d = o.dir;
       if(o.stop!=null&&o.limit!=null&&!o.activated){if(d>0?b.high>=o.stop:b.low<=o.stop)o.activated=true;return null;} // conservative: no same-bar stop-limit fill without known tick order
       if (o.stop != null&&!o.activated) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
-      if (d > 0 ? b.open <= o.limit : b.open >= o.limit) return b.open; return (d > 0 ? b.low <= o.limit : b.high >= o.limit) ? o.limit : null; }
+      var verified=limitTrigger(o.limit,-d);if (d > 0 ? b.open <= verified : b.open >= verified) return BR.verifyTicks?o.limit:b.open; return (d > 0 ? b.low <= verified : b.high >= verified) ? o.limit : null; }
     function checkExits(b) { var c = BR.cur; if (!c) return; if(pineOrders(c).length){checkPineExits(b,c);return;} var st = effStop(c), lm = effLimit(c), d = c.dir, first = BR.activeCandle?c.fillTime===BR.activeCandle.time:c.i===BR.bar, px = null, why = '';
       // The open precedes the candle's range. Only use stop-first for ambiguous intrabar touches.
       if (!first && st != null && (d > 0 ? b.open <= st : b.open >= st)) { px=b.open; why='stop'; }
-      else if (!first && lm != null && (d > 0 ? b.open >= lm : b.open <= lm)) { px=b.open; why='target'; }
-      else if (targetFirst(b,c,first&&c.pendingIntrabar)&&lm!=null&&(d>0?b.high>=lm:b.low<=lm)) { px=lm; why='target'; }
+      else if (!first && lm != null && (d > 0 ? b.open >= limitTrigger(lm,d) : b.open <= limitTrigger(lm,d))) { px=BR.verifyTicks?lm:b.open; why='target'; }
+      else if (targetFirst(b,c,first&&c.pendingIntrabar)&&lm!=null&&(d>0?b.high>=limitTrigger(lm,d):b.low<=limitTrigger(lm,d))) { px=lm; why='target'; }
       else if (st != null && (d > 0 ? b.low <= st : b.high >= st)) { px=st; why='stop'; }
-      else if (lm != null && (!first || !c.pendingIntrabar) && (d > 0 ? b.high >= lm : b.low <= lm)) { px=lm; why='target'; }
+      else if (lm != null && (!first || !c.pendingIntrabar) && (d > 0 ? b.high >= limitTrigger(lm,d) : b.low <= limitTrigger(lm,d))) { px=lm; why='target'; }
       if (px == null && !opts.scriptFirst && opts.maxBars > 0 && BR.bar - c.i + 1 >= opts.maxBars) { px = b.close; why = 'time'; }
       if (px != null) closeAt(px, why); }
+    function closeOrder(o,price){
+      var matched=BR.lots.filter(l=>l.ticket<=o.through&&(o.all||l.id===o.id)),total=matched.reduce((n,l)=>n+l.qty,0),left=o.qty!=null?o.qty:o.percent!=null?total*o.percent/100:total;for(var lot of matched){if(left<=0)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(price,'script',amount);left-=amount;}BR.cur=BR.lots[0]||null;
+    }
+    function executeEntry(o,px,P){
+        var before=BR.trades.length,ticket=openAt(o,px),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
+        if(filled>0&&o.ocaName&&o.ocaType!=='strategy.oca.none')for(var sibling of P){if(sibling===o||sibling.cancelled||sibling.t!=='entry'||sibling.ocaName!==o.ocaName||sibling.ocaType!==o.ocaType)continue;if(o.ocaType==='strategy.oca.cancel')sibling.cancelled=true;else{if(sibling.qty==null&&BR.qtyType!=='strategy.fixed')throw fail('OCA reduce with cash/equity sizing requires explicit sibling quantity');var remaining=(sibling.qty||BR.qty)-filled;if(remaining<=1e-10)sibling.cancelled=true;else sibling.qty=remaining;}}
+    }
+    // Historical path mode only. Each monotone leg begins at the last actual
+    // trigger, not at a slipped fill price. No event can see an earlier extreme.
+    var pathWork=0,point=0;
+    function ratchet(lot,x,price,activation){
+      if(x.offset==null)return null;
+      if(!x.active&&lot.dir*(price-activation)>=0){x.active=true;x.best=price;}
+      if(!x.active)return null;
+      if(lot.dir*(price-x.best)>0)x.best=price;
+      return x.best-lot.dir*x.offset*BR.MT;
+    }
+    // Only the first evaluation after a new fill can define initial risk.
+    // Partial protection or a later stop must not invent a full-position R.
+    BR.captureBracket=function(){
+      for(var lot of BR.lots){
+        if(!lot.awaitingBracket)continue;
+        lot.awaitingBracket=false;
+        var orders=reservations(lot),covered=0,worst=null;
+        for(var q of orders){
+          var lv=levels(lot,q.x);
+          if(lv.stop!=null&&lot.dir*(lot.entry-lv.stop)>0){
+            covered+=q.amount;
+            if(worst==null||lot.dir*(lv.stop-worst)<0)worst=lv.stop;
+          }
+        }
+        if(lot.risk==null&&worst!=null&&covered>=lot.qty*(1-1e-10)){
+          lot.stop0=worst;
+          lot.risk=Math.abs(lot.entry-worst);
+        }
+        if(lot.target0==null)lot.target0=effLimit(lot);
+      }
+    };
+    function historicalCandle(b,lastCandle){
+      if(!BR.pend.length&&!BR.lots.length)return;
+      // The documentation does not settle equal distances. Use low first on a tie.
+      var highFirst=b.high-b.open < b.open-b.low;
+      var points=highFirst?[b.open,b.high,b.low,b.close]:[b.open,b.low,b.high,b.close];
+      var here=b.open;
+      for(var leg=0;leg<points.length;leg++){
+        var end=points[leg],changed=false;
+        point++;
+        while(changed||BR.pend.length||BR.lots.length){
+          var next=null;
+          const consider=(level,side,event)=>{
+            if(level==null)return;
+            var at=side*(here-level)>=0?here:level;
+            // A newly marketable price order cannot consume its creation
+            // tick. A fresh crossing away from here remains eligible.
+            var defer=event.order?.defer??event.q?.x?.defer;
+            if(at===here&&defer>=point){
+              if(defer>point||side*(end-level)<0)return;
+              at=end;
+            }
+            if(side*(end-at)<0&&at!==here)return;
+            var distance=Math.abs(at-here);
+            if(!next||distance<next.distance)next={at,distance,event};
+          };
+          // Stop-limit activation is a separate event. The limit cannot fill
+          // from a previous leg. Equal-price orders retain placement order.
+          for(var order of BR.pend){
+            if(order.t==='close'||order.marketStop||(order.stop==null&&order.limit==null)){
+              // A new market order must wait for the next available tick.
+              if(order.defer>point)continue;
+              if(order.defer===point)consider(end,end>=here?1:-1,{order});
+              else consider(here,1,{order});
+            }else if(order.stop!=null&&!order.activated){
+              consider(order.stop,order.dir,{order,activate:order.limit!=null});
+            }else{
+              consider(limitTrigger(order.limit,-order.dir),-order.dir,{order,limit:true});
+            }
+          }
+          pathWork+=1+BR.pend.length+BR.lots.length*(1+BR.pineExitOrders.size);
+          if(pathWork>20000000)throw fail('Historical order processing limit reached. Reduce the number of bars or orders.');
+          for(var lot of BR.lots){
+            var d=lot.dir,orders=reservations(lot);
+            if(!orders.length&&!pineOrders(lot).length){
+              var stop=effStop(lot),target=effLimit(lot);
+              consider(stop,-d,{lot,stop,target,why:'stop'});
+              if(target!=null)consider(limitTrigger(target,d),d,{lot,stop,target,why:'target'});
+            }
+            for(var q of orders){
+              var x=q.x,lv=levels(lot,x),stop=lv.stop,target=lv.limit;
+              var trail=ratchet(lot,x,here,lv.activation);
+              if(trail!=null&&(stop==null||d*(trail-stop)>0))stop=trail;
+              consider(stop,-d,{lot,q,stop,target,why:'stop'});
+              if(target!=null)consider(limitTrigger(target,d),d,{lot,q,stop,target,why:'target'});
+            }
+          }
+          // Batch simultaneous executions. The final close already has a
+          // normal script pass, so a fill there must not add another one.
+          if(changed&&(!next||next.distance>0)){
+            changed=false;
+            if(!(lastCandle&&leg===3&&here===end)){
+              BR.fillPrice=here;
+              BR.defer=point+(here===end?1:0);
+              BR.afterFill();
+              BR.captureBracket();
+              BR.fillPrice=BR.defer=undefined;
+              continue; // Order placement and cancellation invalidate next.
+            }
+          }
+          if(!next)break;
+          here=next.at;
+          var e=next.event;
+          if(e.activate){e.order.activated=true;continue;}
+          var ticket=BR.ticket,closed=BR.trades.length;
+          if(e.order){
+            BR.pend.splice(BR.pend.indexOf(e.order),1);
+            if(e.order.t==='close')closeOrder(e.order,here);
+            else{
+              e.order.pendingIntrabar=here!==b.open;
+              executeEntry(e.order,e.limit&&BR.verifyTicks?e.order.limit:here,BR.pend);
+              BR.pend=BR.pend.filter(o=>!o.cancelled);
+            }
+          }else{
+            BR.cur=e.lot;
+            if(e.q)e.q.x.filled+=e.q.amount;
+            closeAt(e.why==='target'&&BR.verifyTicks?e.target:here,e.why,e.q?.amount,e.q?.x,e.stop,e.target);
+          }
+          BR.cur=BR.lots[0]||null;
+          if(BR.recalc&&(closed!==BR.trades.length||BR.lots.some(l=>l.ticket>ticket)))changed=true;
+        }
+        here=end;
+      }
+      // A new trailing high/low at the close must carry into the next gap.
+      for(var lot of BR.lots.slice()){
+        for(var q of reservations(lot)){
+          var x=q.x;
+          if(x.offset!=null)ratchet(lot,x,here,levels(lot,x).activation);
+        }
+        if(!opts.scriptFirst&&opts.maxBars>0&&BR.bar-lot.i+1>=opts.maxBars){
+          BR.cur=lot;closeAt(b.close,'time');
+        }
+      }
+      BR.cur=BR.lots[0]||null;
+    }
     function pending(atClose) { var b = BR.activeCandle||B[BR.bar], P = BR.pend; BR.pend = [];
       P.forEach(function (o) {
         if(o.cancelled)return;
         if(atClose&&!BR.processOnClose&&!o.immediately){BR.pend.push(o);return;}var price=atClose?b.close:b.open;
-        if (o.t === 'close') { var matched=BR.lots.filter(l=>o.all||l.id===o.id),total=matched.reduce((n,l)=>n+l.qty,0),left=o.qty!=null?o.qty:o.percent!=null?total*o.percent/100:total;for(var lot of matched){if(left<=0)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(price,'script',amount);left-=amount;}BR.cur=BR.lots[0]||null;return; }
-        var px;if(o.limit==null&&o.stop==null)px=price;else if(atClose){if(o.stop!=null&&o.limit!=null&&!o.activated){if(o.dir>0?price>=o.stop:price<=o.stop)o.activated=true;px=null;}else if(o.stop!=null&&!o.activated)px=(o.dir>0?price>=o.stop:price<=o.stop)?price:null;else px=(o.dir>0?price<=o.limit:price>=o.limit)?price:null;}else px=fillAt(o,b);if(px==null){BR.pend.push(o);return;}o.pendingIntrabar=!!atClose||(o.limit!=null||o.stop!=null)&&px!==b.open;
-        var before=BR.trades.length,ticket=openAt(o,px),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
-        if(filled>0&&o.ocaName&&o.ocaType!=='strategy.oca.none')for(var sibling of P){if(sibling===o||sibling.cancelled||sibling.t!=='entry'||sibling.ocaName!==o.ocaName||sibling.ocaType!==o.ocaType)continue;if(o.ocaType==='strategy.oca.cancel')sibling.cancelled=true;else{if(sibling.qty==null&&BR.qtyType!=='strategy.fixed')throw fail('OCA reduce with cash/equity sizing requires explicit sibling quantity');var remaining=(sibling.qty||BR.qty)-filled;if(remaining<=1e-10)sibling.cancelled=true;else sibling.qty=remaining;}}
+        if(o.t==='close'){closeOrder(o,price);return;}
+        var px;if(o.marketStop||o.limit==null&&o.stop==null)px=price;else if(atClose){if(o.stop!=null&&o.limit!=null&&!o.activated){if(o.dir>0?price>=o.stop:price<=o.stop)o.activated=true;px=null;}else if(o.stop!=null&&!o.activated)px=(o.dir>0?price>=o.stop:price<=o.stop)?price:null;else px=(o.dir>0?price<=limitTrigger(o.limit,-o.dir):price>=limitTrigger(o.limit,-o.dir))?(BR.verifyTicks?o.limit:price):null;}else px=fillAt(o,b);if(px==null){BR.pend.push(o);return;}o.pendingIntrabar=!!atClose||(o.limit!=null||o.stop!=null)&&px!==b.open;
+        executeEntry(o,px,P);
       });BR.pend=BR.pend.filter(o=>!o.cancelled); }
     BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;BR.equityAt=equityAt;BR.defaultQty=defaultQty;BR.liquidationPrice=liquidationPrice;BR.marginAtClose=marginAtClose;
     BR.enableMagnifier=function(base){
@@ -287,7 +443,11 @@
     };
     BR.brokerBar = function () {
       var candles=BR.magnifier?BR.magnifier.groups[BR.bar]:[B[BR.bar]];
-      for(var candle of candles){BR.activeCandle=BR.magnifier?candle:null;pending(false);for(var lot of BR.lots.slice()){BR.cur=lot;checkExits(candle);}BR.cur=BR.lots[0]||null;marginAtClose(candle.close);}
+      for(var candle of candles){BR.activeCandle=BR.magnifier?candle:null;
+        if(opts.executionModel==='tradingview-ohlc')historicalCandle(candle,candle===candles[candles.length-1]);
+        else{pending(false);for(var lot of BR.lots.slice()){BR.cur=lot;checkExits(candle);}BR.cur=BR.lots[0]||null;}
+        marginAtClose(candle.close);
+      }
       BR.activeCandle=null;
     };
     return BR; }
@@ -384,7 +544,26 @@
     var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [], historicalAlerts: [], drawings: [] }, plotOf = {}, hlineOf = {}, ignored = {};
     var drawings={line:[],box:[],label:[]},drawingLimits={line:50,box:50,label:50},drawingSerial=0;
     var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
-    var S = function (node, key) { var id = path + '/' + node.id + (key || ''); return sites[id] || (sites[id] = {}); };
+    // On a fill, fork only the call sites actually used. Do not copy entire
+    // series histories. The close is the single committed sample per bar.
+    var transient=null;
+    function forkState(value){
+      if(!value||typeof value!=='object')return value;
+      if(Array.isArray(value)){
+        steps+=value.length;
+        if(steps>BUDGET)throw fail('The script takes too long to run');
+        return value.map(forkState);
+      }
+      var copy=Object.create(null);
+      for(var k in value)copy[k]=forkState(value[k]);
+      return copy;
+    }
+    function S(node,key){
+      var id=path+'/'+node.id+(key||'');
+      if(!transient||key==='/historicalAlert'||key==='/overload'||
+         (key==='/localVar'&&(node.isVarip||node.target?.isVarip)))return sites[id]||(sites[id]={});
+      return transient[id]||(transient[id]=sites[id]?forkState(sites[id]):{});
+    }
     var num = function (v) { return isNum(v) ? v : null; };
     var arg = function (c, i, name, env, def) { if (c.args[i] !== undefined) return ev(c.args[i], env); if (name && c.named[name] !== undefined) return ev(c.named[name], env); return def; };
     var src0 = function (name) { if(opts.externalSeries&&Object.prototype.hasOwnProperty.call(opts.externalSeries,name))return opts.externalSeries[name][bar]; var b = B[bar]; switch (name) { case 'open': return b.open; case 'high': return b.high; case 'low': return b.low; case 'close': return b.close; case 'volume': return b.volume || 0; case 'hl2': return (b.high + b.low) / 2; case 'hlc3': return (b.high + b.low + b.close) / 3; case 'ohlc4': return (b.open + b.high + b.low + b.close) / 4; case 'hlcc4': return (b.high + b.low + 2 * b.close) / 4; case 'time': return b.time * 1000; case 'bar_index': case 'n': return bar; } return undefined; };
@@ -398,12 +577,27 @@
       win: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len) q.shift(); return q; },
       valid: function (st,v,len) { chargeWindow(len);var q=st.validValues||(st.validValues=[]);if(v!==null){var next=st.validNext||0;q[next]=v;st.validNext=(next+1)%5000;}if(q.length<len)return null;var end=st.validNext||0,out=new Array(len);for(var i=0;i<len;i++)out[i]=q[(end-len+i+5000)%5000];return out; },
       sma: function (st, v, len) { var q = T.win(st, v, len); if (q.length < len) return null; var s = 0; for (var i = 0; i < len; i++) { if (q[i] == null) return null; s += q[i]; } return s / len; },
-      ema: function (st, v, len, alpha) { windowLength(len); if (v == null) return st.v == null ? null : st.v; var k = alpha == null ? 2 / (len + 1) : alpha; if (st.v == null) { st.s = (st.s || 0) + v; st.c = (st.c || 0) + 1; if (st.c >= len) st.v = st.s / st.c; return st.v == null ? null : st.v; } st.v = v * k + st.v * (1 - k); return st.v; },
+      // Pine EMA starts at the first valid sample. The explicit smoothing
+      // coefficient selects Wilder's RMA, which needs a full SMA seed.
+      ema: function (st,v,len,alpha) {
+        windowLength(len);
+        if(v==null)return st.v??null;
+        if(st.v==null){
+          if(alpha==null)return st.v=v;
+          st.s=(st.s||0)+v;
+          st.c=(st.c||0)+1;
+          if(st.c<len)return null;
+          return st.v=st.s/st.c;
+        }
+        var k=alpha??(2/(len+1));
+        return st.v=v*k+st.v*(1-k);
+      },
       prev: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len + 1) q.shift(); return q.length > len ? q[0] : null; },
       sub: function (st, k) { return st[k] || (st[k] = {}); }
     };
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
     var BR = makeBroker(B, opts), MT = BR.MT;
+    BR.v6=!!(versionMatch&&+versionMatch[1]>=6);
     function dirOf(v) { return v === 'strategy.long' || v === true || v === 'long' ? 1 : v === 'strategy.short' || v === false || v === 'short' ? -1 : 0; }
     function tradeField(name,index,node){
       var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
@@ -431,53 +625,121 @@
       if(/^(open|closed)trades\./.test(name))return tradeField(name,a(0,'trade_num'),c);
       switch (name) {
         case 'entry': case 'order': { if (!w) return null; var d = dirOf(a(1, 'direction')); if (!d) throw fail('strategy.' + name + ' needs strategy.long or strategy.short', c.ln);
-          var oca=a(6,'oca_type','strategy.oca.none'),ocaName=a(5,'oca_name',null);if(oca==null)oca='strategy.oca.none';if(!['strategy.oca.none','strategy.oca.cancel','strategy.oca.reduce'].includes(oca))throw fail('Unknown OCA type',c.ln);if(oca!=='strategy.oca.none'&&(typeof ocaName!=='string'||!ocaName))throw fail('OCA cancel/reduce requires a group name',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));if(BR.pend.length>=256)throw fail('Too many pending orders',c.ln);if(ocaName&&BR.pend.some(o=>o.ocaName===ocaName&&o.ocaType!==oca))throw fail('Use a consistent OCA type within each group',c.ln);BR.pend.push({t:'entry',id,dir:d,qty,limit,stop,ocaName,ocaType:oca,netting:name==='order',activated:!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
+          var oca=a(6,'oca_type','strategy.oca.none'),ocaName=a(5,'oca_name',null);if(oca==null)oca='strategy.oca.none';if(!['strategy.oca.none','strategy.oca.cancel','strategy.oca.reduce'].includes(oca))throw fail('Unknown OCA type',c.ln);if(oca!=='strategy.oca.none'&&(typeof ocaName!=='string'||!ocaName))throw fail('OCA cancel/reduce requires a group name',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));if(BR.pend.length>=256)throw fail('Too many pending orders',c.ln);if(ocaName&&BR.pend.some(o=>o.ocaName===ocaName&&o.ocaType!==oca))throw fail('Use a consistent OCA type within each group',c.ln);BR.pend.push({t:'entry',defer:BR.defer,createdBar:previous?.createdBar??bar,id,dir:d,qty,limit,stop,ocaName,ocaType:oca,netting:name==='order',
+            marketStop:opts.executionModel==='tradingview-ohlc'&&stop!=null&&limit==null&&d*((BR.fillPrice??B[bar].close)-stop)>=0,
+            activated:(opts.executionModel==='tradingview-ohlc'&&stop!=null&&limit!=null&&d*((BR.fillPrice??B[bar].close)-stop)>=0)||!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
         case 'exit': { if (!w) return null; var from=a(1,'from_entry'),id=String(a(0,'id')),key=JSON.stringify([from||'*',id]),old=BR.pineExitOrders.get(key),qty=num(a(2,'qty')),percent=num(a(3,'qty_percent')),offset=num(a(10,'trail_offset')),trailPrice=num(a(8,'trail_price')),trailPoints=num(a(9,'trail_points'));
           if(offset!=null&&(!(offset>0)||(trailPrice==null&&trailPoints==null)))throw fail('Trailing exit requires a positive offset and an activation price or points',c.ln);
           if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid exit quantity',c.ln);
-          var ex={id,from:from||'*',qty,percent,profit:num(a(4,'profit')),limit:num(a(5,'limit')),loss:num(a(6,'loss')),stop:num(a(7,'stop')),offset,trailPrice,trailPoints,ticket:old&&old.ticket,filled:old&&old.filled||0,active:!!(old&&old.active),best:old&&old.best!=null?old.best:null,states:old&&old.states||new Map()};
+          var ex={id,defer:BR.defer,throughBar:bar,from:from||'*',qty,percent,profit:num(a(4,'profit')),limit:num(a(5,'limit')),loss:num(a(6,'loss')),stop:num(a(7,'stop')),offset,trailPrice,trailPoints,ticket:old&&old.ticket,filled:old&&old.filled||0,active:!!(old&&old.active),best:old&&old.best!=null?old.best:null,states:old&&old.states||new Map()};
           if(ex.stop==null&&ex.loss==null&&ex.limit==null&&ex.profit==null&&offset==null){if(!['stop','loss','limit','profit','trail_offset'].some(k=>c.named[k]!==undefined)&&c.args.length<5)throw fail('strategy.exit needs a stop, target or trailing order',c.ln);return null;}
           if(BR.pineExitOrders.size>=128&&!old)throw fail('Too many active exit orders',c.ln);
           BR.pineExitOrders.set(key,ex);return null; }
-        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);BR.pend.push({t:'close',id:String(a(0,'id')),qty,percent,immediately:a(-1,'immediately',false)===true});}return null;
-        case 'close_all': if(w)BR.pend.push({t:'close',all:true,immediately:a(-1,'immediately',false)===true});return null;
-        case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return !(o.t === 'entry' && o.id === cid); });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
-        case 'cancel_all': BR.pend = BR.pend.filter(function (o) { return o.t !== 'entry'; });BR.pineExitOrders.clear(); return null;
+        case 'close': if(w){var qty=num(a(2,'qty')),percent=num(a(3,'qty_percent'));if(qty!=null&&qty<=0||percent!=null&&(percent<=0||percent>100))throw fail('Invalid close quantity',c.ln);var entryId=String(a(0,'id')),now=a(4,'immediately',false)===true;
+          if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);
+          if(BR.lots.some(l=>l.id===entryId))BR.pend.push({t:'close',defer:BR.defer,id:entryId,through:BR.ticket,qty,percent,immediately:now});}return null;
+        case 'close_all': if(w&&BR.lots.length){var now=a(2,'immediately',false)===true;if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);BR.pend.push({t:'close',defer:BR.defer,all:true,through:BR.ticket,immediately:now});}return null;
+        case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return o.id !== cid; });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
+        case 'cancel_all': BR.pend = [];BR.pineExitOrders.clear(); return null;
       }
       throw fail('Unsupported strategy function strategy.'+name,c.ln); }
     function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),net=BR.net;
       switch (name) { case 'strategy.position_size': return lots.length?lots[0].dir*qty:0; case 'strategy.position_avg_price': return qty?lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty:null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.equityAt(B[bar].close);
         case 'strategy.margin_liquidation_price': return BR.liquidationPrice(); case 'strategy.openprofit': return BR.equityAt(B[bar].close)-BR.cap-BR.net; case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
+    function trueRange(handleNa){var b=B[bar];return bar?Math.max(b.high-b.low,Math.abs(b.high-B[bar-1].close),Math.abs(b.low-B[bar-1].close)):handleNa?b.high-b.low:null;}
     function ta(name, c, env, node) {
       var st = S(node), a = function (i, nm, d) { return arg(c, i, nm, env, d); }, b = B[bar], v, len, x, y;
       switch (name) {
         case 'sma': return T.sma(st, num(a(0, 'source')), a(1, 'length'));
         case 'ema': return T.ema(st, num(a(0, 'source')), a(1, 'length'));
         case 'rma': len = a(1, 'length'); return T.ema(st, num(a(0, 'source')), len, 1 / len);
+        case 'alma': {
+          len = chargeWindow(a(1, 'length'));
+          var offset = num(a(2, 'offset')), sigma = num(a(3, 'sigma'));
+          if (offset == null || !(sigma > 0)) throw fail('ta.alma needs a finite offset and positive sigma', node.ln);
+          var center = offset * (len - 1), width = len / sigma;
+          if (a(4, 'floor', false) === true) center = Math.floor(center);
+          // Keep the chronological bar window (including na), even if a series length shrinks.
+          var history = st.almaHistory || (st.almaHistory = []), next = st.almaNext || 0;
+          history[next] = num(a(0, 'series'));
+          st.almaNext = (next + 1) % 5000;
+          if (history.length < len) return null;
+          var weighted = 0, weights = 0;
+          for (var i = 0; i < len; i++) {
+            var value = history[(st.almaNext - len + i + 5000) % 5000];
+            if (value == null) return null;
+            var z = (i - center) / width, weight = Math.exp(-0.5 * z * z);
+            weighted += weight * value; weights += weight;
+          }
+          return weights > 0 ? weighted / weights : null;
+        }
         case 'wma': case 'vwma': case 'swma': case 'hma': { len = name === 'swma' ? 4 : a(1, 'length'); v = num(a(0, 'source'));
           if (name === 'hma') { var h1 = T.sub(st, 'a'), h2 = T.sub(st, 'b'), h3 = T.sub(st, 'c'), wm = function (s2, val, L) { var q = T.win(s2, val, L); if (q.length < L) return null; var s = 0, d = L * (L + 1) / 2; for (var i = 0; i < L; i++) { if (q[i] == null) return null; s += q[i] * (i + 1); } return s / d; }; x = wm(h1, v, Math.max(1, Math.floor(len / 2))); y = wm(h2, v, len); return wm(h3, x == null || y == null ? null : 2 * x - y, Math.max(1, Math.round(Math.sqrt(len)))); }
-          var q = T.win(st, name === 'vwma' ? (v == null ? null : [v, b.volume || 1]) : v, len); if (q.length < len) return null; var s = 0, d = 0;
+          var q = T.win(st, name === 'vwma' ? (v == null || !isNum(b.volume) || b.volume < 0 ? null : [v, b.volume]) : v, len); if (q.length < len) return null; var s = 0, d = 0;
           for (var i = 0; i < len; i++) { if (q[i] == null) return null; if (name === 'vwma') { s += q[i][0] * q[i][1]; d += q[i][1]; } else { s += q[i] * (i + 1); d += i + 1; } } return d ? s / d : null; }
         case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
         case 'correlation': {len=a(2,'length');x=num(a(0,'source1'));y=num(a(1,'source2'));var pairs=T.valid(st,x===null||y===null?null:[x,y],len);if(!pairs)return null;var mx=0,my=0;for(var pair of pairs){mx+=pair[0];my+=pair[1];}mx/=len;my/=len;var xx=0,yy=0,xy=0;for(var pair of pairs){var dx=pair[0]-mx,dy=pair[1]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}return xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;}
         case 'highest': case 'lowest': { var one = c.args.length < 2 && c.named.length == null && c.named.source === undefined; len = one ? a(0, 'length') : a(1, 'length'); v = one ? (name === 'highest' ? b.high : b.low) : num(a(0, 'source')); var q3 = T.win(st, v, len); if (q3.length < len || q3.some(function (z) { return z == null; })) return null; return name === 'highest' ? Math.max.apply(null, q3) : Math.min.apply(null, q3); }
-        case 'change': case 'mom': case 'roc': { v = num(a(0, 'source')); len = a(1, 'length', 1); x = T.prev(st, v, len); if (v == null || x == null) return null; return name === 'roc' ? (x ? 100 * (v - x) / x : null) : v - x; }
+        case 'change': case 'mom': case 'roc': {
+          var sourceValue = a(0,'source');
+          if (name === 'change' && typeof sourceValue === 'boolean') {
+            var prior = T.prev(st, sourceValue, a(1,'length',1));
+            return prior === null ? (dynamicFor ? sourceValue : null) : sourceValue !== prior;
+          }
+          v = num(sourceValue); len = a(1, 'length', 1); x = T.prev(st, v, len); if (v == null || x == null) return null; return name === 'roc' ? (x ? 100 * (v - x) / x : null) : v - x; }
         case 'rising': case 'falling': { v = num(a(0, 'source')); len = a(1, 'length', 1); var q4 = T.win(st, v, len + 1); if (q4.length < len + 1) return false; if(v==null)return false;for(var r=0;r<q4.length-1;r++){if(q4[r]==null||(name==='rising'?v<=q4[r]:v>=q4[r]))return false;}return true; }
         case 'rsi': { v = num(a(0, 'source')); len = a(1, 'length'); x = st.p; st.p = v; if (v == null || x == null) return null; var u = T.ema(T.sub(st, 'u'), Math.max(v - x, 0), len, 1 / len), dn = T.ema(T.sub(st, 'd'), Math.max(x - v, 0), len, 1 / len); return u == null || dn == null ? null : dn === 0 ? 100 : 100 - 100 / (1 + u / dn); }
-        case 'tr': return bar ? Math.max(b.high - b.low, Math.abs(b.high - B[bar - 1].close), Math.abs(b.low - B[bar - 1].close)) : b.high - b.low;
-        case 'atr': len = a(0, 'length'); return T.ema(st, ta('tr', c, env, node), len, 1 / len);
+        case 'tr': return trueRange(c? a(0,'handle_na',false)===true:false);
+        case 'atr': len = a(0, 'length'); return T.ema(st, trueRange(true), len, 1 / len);
         case 'crossover': case 'crossunder': case 'cross': { x = num(a(0)); y = num(a(1)); var px = st.x, py = st.y; st.x = x; st.y = y; if (x == null || y == null || px == null || py == null) return false; var up = x > y && px <= py, dnn = x < y && px >= py; return name === 'crossover' ? up : name === 'crossunder' ? dnn : up || dnn; }
-        case 'dmi': {var dl=windowLength(a(0,'diLength')),al=windowLength(a(1,'adxSmoothing'));if(!bar)return [null,null,null];var upMove=b.high-B[bar-1].high,downMove=B[bar-1].low-b.low;var tr=T.ema(T.sub(st,'tr'),ta('tr',c,env,node),dl,1/dl),plus=T.ema(T.sub(st,'plus'),upMove>downMove&&upMove>0?upMove:0,dl,1/dl),minus=T.ema(T.sub(st,'minus'),downMove>upMove&&downMove>0?downMove:0,dl,1/dl);if(tr==null||plus==null||minus==null)return [null,null,null];var pd=tr?100*plus/tr:0,md=tr?100*minus/tr:0,dx=pd+md?100*Math.abs(pd-md)/(pd+md):0;return [pd,md,T.ema(T.sub(st,'adx'),dx,al,1/al)];}
+        case 'dmi': {var dl=windowLength(a(0,'diLength')),al=windowLength(a(1,'adxSmoothing'));if(!bar)return [null,null,null];var upMove=b.high-B[bar-1].high,downMove=B[bar-1].low-b.low;var tr=T.ema(T.sub(st,'tr'),trueRange(true),dl,1/dl),plus=T.ema(T.sub(st,'plus'),upMove>downMove&&upMove>0?upMove:0,dl,1/dl),minus=T.ema(T.sub(st,'minus'),downMove>upMove&&downMove>0?downMove:0,dl,1/dl);if(tr==null||plus==null||minus==null)return [null,null,null];var pd=tr?100*plus/tr:0,md=tr?100*minus/tr:0,dx=pd+md?100*Math.abs(pd-md)/(pd+md):0;return [pd,md,T.ema(T.sub(st,'adx'),dx,al,1/al)];}
         case 'macd': { v = num(a(0, 'source')); var f = T.ema(T.sub(st, 'f'), v, a(1, 'fastlen')), sl = T.ema(T.sub(st, 's'), v, a(2, 'slowlen')), mc = f == null || sl == null ? null : f - sl, sg = mc == null ? null : T.ema(T.sub(st, 'g'), mc, a(3, 'siglen')); return [mc, sg, mc == null || sg == null ? null : mc - sg]; }
-        case 'bb': { v = num(a(0, 'series')); len = a(1, 'length'); var mult = a(2, 'mult', 2), q5 = T.win(st, v, len); if (q5.length < len || q5.some(function (z) { return z == null; })) return [null, null, null]; var m5 = q5.reduce(function (s3, z) { return s3 + z; }, 0) / len, sd = Math.sqrt(q5.reduce(function (s3, z) { return s3 + (z - m5) * (z - m5); }, 0) / len); return [m5, m5 + mult * sd, m5 - mult * sd]; }
+        case 'bb': case 'bbw': {
+          v = num(a(0, 'series')); len = a(1, 'length');
+          var mult = num(a(2, 'mult', 2)), window = T.valid(st, v, len);
+          if (!window || mult === null) return name === 'bb' ? [null, null, null] : null;
+          var mean = 0, m2 = 0;
+          for (var k = 0; k < window.length; k++) {
+            var delta = window[k] - mean;
+            mean += delta / (k + 1);
+            m2 += delta * (window[k] - mean);
+          }
+          var spread = mult * Math.sqrt(Math.max(0, m2 / len));
+          // The Pine function returns a ratio, not the percentage displayed by the chart study.
+          return name === 'bbw' ? (mean === 0 ? null : 2 * spread / mean) : [mean, mean + spread, mean - spread];
+        }
         case 'stoch': { v = num(a(0)); len = a(3, 'length'); var qh = T.win(T.sub(st, 'h'), num(a(1)), len), ql = T.win(T.sub(st, 'l'), num(a(2)), len); if (qh.length < len || v == null) return null; var hi = Math.max.apply(null, qh), lo = Math.min.apply(null, ql); return hi > lo ? 100 * (v - lo) / (hi - lo) : 0; }
         case 'cci': { v = num(a(0, 'source')); len = a(1, 'length'); var q6 = T.win(st, v, len); if (q6.length < len || q6.some(function (z) { return z == null; })) return null; var m6 = q6.reduce(function (s3, z) { return s3 + z; }, 0) / len, d6 = q6.reduce(function (s3, z) { return s3 + Math.abs(z - m6); }, 0) / len; return d6 ? (v - m6) / (0.015 * d6) : 0; }
         case 'cum': v = num(a(0)); st.s = (st.s || 0) + (v || 0); return st.s;
         case 'barssince': if (a(0)) st.c = 0; else if (st.c != null) st.c++; return st.c == null ? null : st.c;
         case 'valuewhen': { var occ = a(2, 'occurrence', 0), L2 = st.l || (st.l = []); if (a(0)) { L2.unshift(a(1)); if (L2.length > 50) L2.pop(); } return L2[occ] === undefined ? null : L2[occ]; }
-        case 'vwap': { v = c ? num(arg(c, 0, 'source', env, (b.high + b.low + b.close) / 3)) : (b.high + b.low + b.close) / 3; var day = Math.floor(b.time / 86400); if (st.day !== day) { st.day = day; st.pv = 0; st.vv = 0; } var w = b.volume > 0 ? b.volume : 1; st.pv += v * w; st.vv += w; return st.pv / st.vv; }
-        case 'supertrend': { var fac = a(0, 'factor'); len = a(1, 'atrPeriod'); var atr = T.ema(T.sub(st, 'a'), ta('tr', c, env, node), len, 1 / len); if (atr == null) return [null, null]; var mid = (b.high + b.low) / 2, ub = mid + fac * atr, lb = mid - fac * atr, pc = bar ? B[bar - 1].close : b.close; if (st.ub != null) { ub = ub < st.ub || pc > st.ub ? ub : st.ub; lb = lb > st.lb || pc < st.lb ? lb : st.lb; } var dir = st.dir == null ? 1 : st.dir === 1 ? (b.close > ub ? -1 : 1) : (b.close < lb ? 1 : -1); st.ub = ub; st.lb = lb; st.dir = dir; return [dir === -1 ? lb : ub, dir]; }
+        case 'vwap': {
+          // Explicit anchors may span sessions. Wait for the first reset before accumulating.
+          var anchored = c && (c.args.length > 1 || c.named.anchor !== undefined);
+          var bands = c && (c.args.length > 2 || c.named.stdev_mult !== undefined);
+          if (bands && !anchored) throw fail('VWAP bands require an anchor', node.ln);
+          v = c ? num(a(0,'source')) : (b.high + b.low + b.close) / 3;
+          var reset = anchored ? a(1,'anchor') : Math.floor(b.time / 86400) !== st.day;
+          var mult = bands ? num(a(2,'stdev_mult')) : null;
+          if (reset) {
+            st.day = Math.floor(b.time / 86400);
+            st.weight = 0; st.mean = 0; st.m2 = 0;
+          }
+          // Weighted online variance avoids subtracting two large squared prices.
+          if (st.weight !== undefined && v !== null && isNum(b.volume) && b.volume > 0) {
+            var diff = v - st.mean;
+            st.weight += b.volume;
+            st.mean += diff * (b.volume / st.weight);
+            st.m2 += b.volume * diff * (v - st.mean);
+          }
+          var avg = st.weight > 0 ? st.mean : null;
+          if (!bands) return avg;
+          if (avg === null || mult === null) return [avg, null, null];
+          var spread = mult * Math.sqrt(Math.max(0, st.m2 / st.weight));
+          return [avg, avg + spread, avg - spread];
+        }
+        case 'supertrend': { var fac = a(0, 'factor'); len = a(1, 'atrPeriod'); var atr = T.ema(T.sub(st, 'a'), trueRange(true), len, 1 / len); if (atr == null) return [null, null]; var mid = (b.high + b.low) / 2, ub = mid + fac * atr, lb = mid - fac * atr, pc = bar ? B[bar - 1].close : b.close; if (st.ub != null) { ub = ub < st.ub || pc > st.ub ? ub : st.ub; lb = lb > st.lb || pc < st.lb ? lb : st.lb; } var dir = st.dir == null ? 1 : st.dir === 1 ? (b.close > ub ? -1 : 1) : (b.close < lb ? 1 : -1); st.ub = ub; st.lb = lb; st.dir = dir; return [dir === -1 ? lb : ub, dir]; }
         case 'pivothigh': case 'pivotlow': { var three = c.args.length >= 3, lf = a(three ? 1 : 0, 'leftbars'), rt = a(three ? 2 : 1, 'rightbars'); v = three ? num(a(0)) : (name === 'pivothigh' ? b.high : b.low); var q7 = T.win(st, v, lf + rt + 1); if (q7.length < lf + rt + 1) return null; var mid2 = q7[lf]; if (mid2 == null) return null; for (var z2 = 0; z2 < q7.length; z2++) { if (z2 === lf) continue; if (q7[z2] == null || (name === 'pivothigh' ? q7[z2] >= mid2 : q7[z2] <= mid2)) return null; } return mid2; }
         case 'linreg': { len = a(1, 'length'); var off = a(2, 'offset', 0), q8 = T.win(st, num(a(0, 'source')), len); if (q8.length < len || q8.some(function (z) { return z == null; })) return null; var sx = 0, sy = 0, sxy = 0, sxx = 0; for (var u2 = 0; u2 < len; u2++) { sx += u2; sy += q8[u2]; sxy += u2 * q8[u2]; sxx += u2 * u2; } var slope = (len * sxy - sx * sy) / (len * sxx - sx * sx || 1), ic = (sy - slope * sx) / len; return ic + slope * (len - 1 - off); }
       }
@@ -495,11 +757,11 @@
       if(/^(line|box|label)\.all$/.test(name))return {collection:'array',v:drawings[name.split('.')[0]].slice()};
       var s = src0(name); if (s !== undefined) return s;
       if (name.indexOf('color.') === 0 && COLORS[name.slice(6)]) return COLORS[name.slice(6)];
-      if (name === 'ta.tr') return ta('tr', null, env, node); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
+      if (name === 'ta.tr') return trueRange(false); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
       if (name === 'math.pi') return Math.PI; if (name === 'math.e') return Math.E;
       if(['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(name))return name;if(name==='timeframe.period')return baseSec===86400?'D':baseSec%60===0?String(baseSec/60):String(baseSec)+'S'; if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
       if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)) return name;
-      if (name === 'barstate.islast') return bar === n - 1; if (name === 'barstate.isfirst') return bar === 0; if (name === 'barstate.isconfirmed' || name === 'barstate.ishistory') return true; if (name === 'barstate.isnew' ) return true; if (name === 'barstate.isrealtime') return false;
+      if (name === 'barstate.islast' || name === 'barstate.islastconfirmedhistory') return bar === n - 1; if (name === 'barstate.isfirst') return bar === 0; if (name === 'barstate.isconfirmed' || name === 'barstate.ishistory') return true; if (name === 'barstate.isnew' ) return true; if (name === 'barstate.isrealtime') return false;
       throw fail('Unknown name "' + name + '"', node.ln);
     }
     // an input the member can change without touching the code (15 Dec 2026): a number or a switch is listed in out.inputs (its title is its
@@ -521,6 +783,7 @@
       return ov;
     }
     function collection(f,c,a){
+      if(transient)throw fail('Historical fill recalculation cannot roll back collection objects',c.ln);
       const limit=10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
       const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&!(v&&(v.udt||v.enumType||v.drawing)))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
@@ -539,6 +802,7 @@
       throw fail(f+' is not supported',c.ln);
     }
     function drawing(f,c,a){
+      if(transient)throw fail('Historical fill recalculation cannot roll back drawing objects',c.ln);
       var parts=f.split('.'),kind=parts[0],op=parts[1],list=drawings[kind];
       var names=kind==='line'?['x1','y1','x2','y2']:kind==='box'?['left','top','right','bottom']:['x','y'];
       var coord=(name,value,xloc)=>{if(value===null)return null;if(!isNum(value))throw fail('Invalid drawing coordinate '+name,c.ln);if(['x','x1','x2','left','right'].includes(name)){if(!Number.isSafeInteger(value))throw fail('Drawing x coordinate must be an integer',c.ln);if(xloc==='xloc.bar_index'&&(value<bar-9999||value>bar+500))throw fail('Drawing bar index out of range',c.ln);}return value;};
@@ -630,11 +894,22 @@
         if (mf === 'max' || mf === 'min' || mf === 'avg') { var vs = c.args.map(function (q) { return ev(q, env); }); if (vs.some(function (q) { return !isNum(q); })) return null; return mf === 'avg' ? vs.reduce(function (s, q) { return s + q; }, 0) / vs.length : Math[mf].apply(null, vs); }
         if (mf === 'pow') { var y = a(1); return isNum(x) && isNum(y) ? Math.pow(x, y) : null; }
         if (mf === 'round') { var d = a(1, 'precision', 0); if (!isNum(x)) return null; var k = Math.pow(10, d); return Math.round(x * k) / k; }
-        if (mf === 'sum') { var st = S(c), q = T.win(st, num(x), a(1, 'length')); if (q.length < a(1, 'length') || q.some(function (z) { return z == null; })) return null; return q.reduce(function (s, z) { return s + z; }, 0); }
+        if (mf === 'sum') { var st = S(c), q = T.valid(st, num(x), a(1, 'length')); if (!q) return null; return q.reduce(function (s, z) { return s + z; }, 0); }
         throw fail(f + ' is not supported', c.ln); }
       if (f.indexOf('color.') === 0) return color(f, c, env, c);
       switch (f) {
-        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if(bar===0){for(var kind of ['line','box','label']){var count=a(-1,'max_'+kind+'s_count',50);if(!Number.isInteger(count)||count<1||count>500)throw fail('Drawing count must be 1–500',c.ln);drawingLimits[kind]=count;}} if (f === 'strategy') { BR.on = true; if(bar===0){var py=a(-1,'pyramiding',1);if(!Number.isInteger(py)||py<0||py>100)throw fail('Pyramiding must be 0–100',c.ln);BR.pyramiding=Math.max(1,py);BR.processOnClose=a(-1,'process_orders_on_close',false)===true;var mag=a(-1,'use_bar_magnifier',opts.magnifierSec>0);if(typeof mag!=='boolean')throw fail('use_bar_magnifier must be a boolean',c.ln);if(mag){BR.enableMagnifier(baseSec);out.notes.push('Historical lower-candle broker replay; within each lower candle OHLC ordering remains approximate.');}}if(opts.scriptFirst&&bar===0){for(var key of ['calc_on_order_fills','calc_on_every_tick']){if(c.named[key]!==undefined){var val=ev(c.named[key],env);if(val!==0&&val!==false)throw fail('Script-first execution does not yet support strategy setting '+key+'; it will not silently override it.',c.ln);}} var ml=a(-1,'margin_long',0),ms=a(-1,'margin_short',0);if(!isNum(ml)||!isNum(ms)||ml<0||ms<0)throw fail('Invalid margin percentage',c.ln);if((ml||ms)&&(!(opts.pointValue>0)||!(opts.quantityStep>0)))throw fail('Margin requires verified point value and minimum quantity increment',c.ln);BR.marginLong=ml;BR.marginShort=ms;var fee=a(-1,'commission_value',0),ft=a(-1,'commission_type','strategy.commission.percent'),slip=a(-1,'slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=a(-1,'default_qty_type','strategy.fixed');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if(isNum(dq)&&dq>0)BR.qty=dq; } return null; }
+        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if(bar===0){for(var kind of ['line','box','label']){var count=a(-1,'max_'+kind+'s_count',50);if(!Number.isInteger(count)||count<1||count>500)throw fail('Drawing count must be 1–500',c.ln);drawingLimits[kind]=count;}} if (f === 'strategy') { BR.on = true; if(bar===0){var py=a(-1,'pyramiding',1);if(!Number.isInteger(py)||py<0||py>100)throw fail('Pyramiding must be 0–100',c.ln);BR.pyramiding=Math.max(1,py);BR.processOnClose=a(-1,'process_orders_on_close',false)===true;var verify=a(-1,'backtest_fill_limits_assumption',0);if(!Number.isSafeInteger(verify)||verify<0)throw fail('Limit verification must be a nonnegative integer tick count',c.ln);if(verify&&!(opts.mintick>0))throw fail('Limit verification requires verified minimum tick size',c.ln);BR.verifyTicks=verify;var mag=a(-1,'use_bar_magnifier',opts.magnifierSec>0);if(typeof mag!=='boolean')throw fail('use_bar_magnifier must be a boolean',c.ln);if(mag){BR.enableMagnifier(baseSec);out.notes.push('Historical lower-candle broker replay; within each lower candle OHLC ordering remains approximate.');}}
+          if(bar===0){
+            var recalc=a(-1,'calc_on_order_fills',false);
+            if(typeof recalc!=='boolean'&&recalc!==0)throw fail('calc_on_order_fills must be a boolean',c.ln);
+            if(recalc){
+              if(!opts.scriptFirst||opts.executionModel!=='tradingview-ohlc')throw fail('calc_on_order_fills requires Script first and TradingView-style historical order fills in Setup',c.ln);
+              if(BR.processOnClose)throw fail('process_orders_on_close with calc_on_order_fills is unsupported',c.ln);
+              BR.recalc=true;
+              out.notes.push('Historical fill recalculation uses inferred ticks and completed chart OHLC. Final candle values may introduce lookahead bias.');
+            }
+          }
+          if(opts.scriptFirst&&bar===0){for(var key of ['calc_on_every_history_tick','calc_on_every_tick']){if(c.named[key]!==undefined){var val=ev(c.named[key],env);if(val!==0&&val!==false)throw fail('Script-first execution does not yet support strategy setting '+key+'; it will not silently override it.',c.ln);}} var ml=a(-1,'margin_long',0),ms=a(-1,'margin_short',0);if(!isNum(ml)||!isNum(ms)||ml<0||ms<0)throw fail('Invalid margin percentage',c.ln);if(BR.recalc&&(ml||ms))throw fail('Margin simulation with calc_on_order_fills is unsupported',c.ln);if((ml||ms)&&(!(opts.pointValue>0)||!(opts.quantityStep>0)))throw fail('Margin requires verified point value and minimum quantity increment',c.ln);BR.marginLong=ml;BR.marginShort=ms;var fee=a(-1,'commission_value',0),ft=a(-1,'commission_type','strategy.commission.percent'),slip=a(-1,'slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=a(-1,'default_qty_type','strategy.fixed');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} var ic = c.named.initial_capital ? ev(c.named.initial_capital, env) : null, dq = c.named.default_qty_value ? ev(c.named.default_qty_value, env) : null; if (isNum(ic) && ic > 0) BR.cap = ic; if(isNum(dq)&&dq>0)BR.qty=dq; } return null; }
         case 'input': case 'input.int': case 'input.float': case 'input.bool': case 'input.string': case 'input.source': case 'input.color': case 'input.price': case 'input.time': case 'input.timeframe': case 'input.session': case 'input.symbol': return pineInput(f, c, a);
         case 'nz': { var v1 = a(0); return v1 == null || (typeof v1 === 'number' && !isFinite(v1)) ? a(1, 'replacement', 0) : v1; }
         case 'na': { var v2 = a(0); return v2 == null || (typeof v2 === 'number' && isNaN(v2)); }
@@ -678,6 +953,32 @@
         case 'str.replace_all': {var str=a(0),needle=a(1),repl=a(2);if([str,needle,repl].some(v=>typeof v!=='string')||!needle.length)throw fail('Invalid replacement arguments',c.ln);var pieces=str.split(needle);if(str.length+pieces.length*repl.length>1000000)throw fail('String size limit exceeded',c.ln);return pieces.join(repl);}
         case 'runtime.error': throw fail(String(a(0,'message','Pine runtime error')),c.ln);
         case 'timestamp': {var raw=a(0);if(typeof raw==='string'&&c.args.length===1){var str=raw;if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(str))str+=(str.includes('T')?'Z':'T00:00:00Z');var t=Date.parse(str);if(!Number.isFinite(t))throw fail('Invalid timestamp',c.ln);return t;}throw fail('Use a literal ISO timestamp string (UTC or explicit offset)',c.ln);}
+        case 'timeframe.change': {
+          var tf = a(0, 'timeframe');
+          if (typeof tf !== 'string') throw fail('Expected a timeframe string', c.ln);
+          var unit = /^(1?D|1?W|(?:[1-9]|1[0-2])?M)$/.test(tf) ? tf.slice(-1) : '';
+          function bucket(index) {
+            var t = B[index].time;
+            if (!unit) {
+              var seconds = tf === '' ? baseSec : /^(1|5|10|15|30|45)?S$/.test(tf) ?
+                Number(tf.slice(0,-1) || 1) : /^[1-9]\d{0,3}$/.test(tf) && +tf <= 1440 ? +tf * 60 : NaN;
+              if (!Number.isFinite(seconds)) throw fail('Unsupported timeframe.change interval: ' + tf, c.ln);
+              return Math.floor(t / seconds);
+            }
+            if ((!opts.timezone || opts.timezone === 'UTC') && unit !== 'M') {
+              var utcDay = Math.floor(t / 86400);
+              return unit === 'W' ? Math.floor((utcDay + 3) / 7) : utcDay;
+            }
+            var parts = localParts(t * 1000, opts.timezone || 'UTC');
+            if (unit === 'M') return +parts.year * 12 + Math.floor((+parts.month - 1) / Number(tf.slice(0,-1) || 1));
+            var day = Date.UTC(+parts.year, +parts.month - 1, +parts.day) / 86400000;
+            return unit === 'W' ? Math.floor((day + 3) / 7) : day;
+          }
+          var key = bucket(bar), frameState = S(c,'/frame');
+          var changed = bar === 0 || key !== (frameState.at === bar - 1 && frameState.tf === tf ? frameState.key : bucket(bar - 1));
+          frameState.at = bar; frameState.tf = tf; frameState.key = key;
+          return changed;
+        }
         case 'time': case 'time_close': return pineTime(a(0,'timeframe'),a(1,'session'),a(2,'timezone'),f==='time_close');
         case 'hour': return new Date(B[bar].time * 1000).getUTCHours(); case 'minute': return new Date(B[bar].time * 1000).getUTCMinutes(); case 'dayofweek': return new Date(B[bar].time * 1000).getUTCDay() + 1;
         case 'plot': case 'plotshape': {
@@ -685,6 +986,7 @@
           var val = a(0, 'series'), ttl = a(1, 'title'), col = c.named.color ? ev(c.named.color, env) : arg(c, 2, null, env, null), lw = arg(c, 3, 'linewidth', env, null), sty = arg(c, 4, 'style', env, null);
           if (f === 'plotshape') { var locn = c.named.location ? ev(c.named.location, env) : 'location.abovebar'; val = val ? (locn === 'location.belowbar' ? B[bar].low : locn === 'location.absolute' ? val : B[bar].high) : null; p.dots = true; col = c.named.color ? ev(c.named.color, env) : null; ttl = c.named.title ? ev(c.named.title, env) : ttl; }
           if (typeof val === 'boolean') val = val ? 1 : 0;
+          if(transient)return null;
           p.v[bar] = isNum(val) ? val : null; if (typeof ttl === 'string') p.title = ttl.slice(0, 40); if (isNum(lw)) p.w = Math.max(1, Math.min(4, lw));
           if (typeof sty === 'string') { if (/histogram|columns|area/.test(sty)) p.hist = true; if (/circles|cross/.test(sty)) p.dots = true; }
           if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
@@ -694,6 +996,7 @@
           var message=f==='alert'?a(0,'message'):a(2,'message',''),title=f==='alertcondition'?a(1,'title',''):'',freq=f==='alert'?a(1,'freq','alert.freq_once_per_bar'):'condition';
           if(typeof message!=='string'||typeof title!=='string')throw fail('Alert title and message must be strings',c.ln);
           if(!['condition','alert.freq_once_per_bar','alert.freq_once_per_bar_close','alert.freq_all'].includes(freq))throw fail('Unsupported alert frequency',c.ln);
+          if(transient&&freq==='alert.freq_once_per_bar_close')return null;
           var state=S(c,'/historicalAlert');if(freq!=='alert.freq_all'&&state.last===bar)return null;state.last=bar;
           if(out.historicalAlerts.length>=10000)throw fail('Historical alert limit exceeded',c.ln);
           out.historicalAlerts.push({bar,time:B[bar].time*1000,title:title.slice(0,200),message:message.slice(0,4096),frequency:freq});return null;
@@ -742,7 +1045,7 @@
         if(value===null&&target.isBool)value=false;
         if(target.op===':=')setVar(target.name,value,env,ln);
         else if(env){if(target.isVar){var cell=S(stmt,'/localVar');cell.value=value;cell.initialized=true;if(!env.persistent)env.persistent=Object.create(null);env.persistent[target.name]=cell;}else if(env.persistent)delete env.persistent[target.name];env.v[target.name]=value;}
-        else {var g=G[target.name]||(G[target.name]={v:null,hist:[],init:false});g.v=value;g.init=true;}
+        else {var g=G[target.name]||(G[target.name]={v:null,hist:[],init:false});g.v=value;g.init=true;g.isVarip=target.isVarip;}
       }
       return value;
     }
@@ -753,10 +1056,10 @@
         var s = body[i]; if (++steps > BUDGET) throw fail('The script takes too long to run');
         switch (s.k) {
           case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}last=conditionalAssign(s.target,result,env,s.ln,s);break;}
-          case 'type': types[s.name]=s;break;
+          case 'type': if(transient)throw fail('Historical fill recalculation cannot roll back user-defined objects',s.ln);types[s.name]=s;break;
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
           case 'fn': if(s.methodType){var key=s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);}else{registerOverload(fns,s.name,s);}break;
-          case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=ev(s.e,env);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, init: false }); if (!s.isVar || !g.init) { g.v = ev(s.e, env); g.init = true; } last = g.v; } break;
+          case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=ev(s.e,env);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = ev(s.e, env); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = tv[q]; else { (G[nm] || (G[nm] = { v: null, hist: [] })).v = tv[q] === undefined ? null : tv[q]; } }); break; }
           case 'if': { if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var node = s, done = false, result=null; while (node && !done) { if (node.k === 'block') { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else if (ev(node.c, env)) { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else node = node.els; } last=conditionalAssign(s.target,result,env,s.ln,s);break; }
@@ -794,7 +1097,19 @@
       }
       return isFn ? last : last;
     }
-    for (bar = 0; bar < n; bar++) { path = ''; if (BR.on) { BR.bar = bar; BR.brokerBar(); } run(prog, null); if(BR.on){BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);} for (var nm in G) G[nm].hist[bar] = G[nm].v; }
+    var fillPasses=0;
+    BR.afterFill=function(){
+      if(++fillPasses>128)throw fail('Exceeded 128 historical fill recalculations on one chart bar');
+      var committed=G;
+      G=Object.create(null);
+      for(var name in committed)G[name]=committed[name].isVarip?committed[name]:{...committed[name]};
+      transient=Object.create(null);
+      try{
+        run(prog,null);
+        for(var name in G)if(G[name].isVarip)committed[name]=G[name];
+      }finally{G=committed;transient=null;}
+    };
+    for (bar = 0; bar < n; bar++) { fillPasses=0; path = ''; if (BR.on) { BR.bar = bar; BR.brokerBar(); } run(prog, null); if(BR.on){if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);} for (var nm in G) G[nm].hist[bar] = G[nm].v; }
     if (BR.on) { bar = n - 1; BR.bar = n - 1; for(var lot of BR.lots.slice()){BR.cur=lot;BR.closeAt(B[n-1].close,'end');} out.strategy = { trades: BR.trades, skipped: BR.skipped, ...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null}: {}) }; }
     out.plots.forEach(function (p, i) { if (!p.title) p.title = out.name + (out.plots.length > 1 ? ' ' + (i + 1) : ''); });
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');

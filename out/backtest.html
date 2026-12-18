@@ -370,6 +370,13 @@
   .gd { position: fixed; inset: auto auto 16px 16px; margin: 0; z-index: 55; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--panel); color: var(--ink); padding: 0; width: min(360px, calc(100vw - 32px)); box-shadow: 0 18px 48px rgba(0,0,0,.32); }
   /* The global floating companion must never cover the nonmodal first-run controls. */
   body.ct-guide-open #aureumCompanion { visibility: hidden; pointer-events: none; }
+  html:root body.ct-guide-open header.top :is(.mx-me .me-av, #ms-me-av)::before { animation: none; }
+  body.ct-guide-open #aureumCompanion :is(.ac-vortex, .ac-vortex *) { animation: none !important; }
+  @media (max-width: 640px) {
+    html:root body.ct-tb-bottom #aureumCompanion { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
+    html:root body.ct-tb-bottom #aureumCompanion .ac-console { max-height: max(120px, calc(100dvh - 260px)); }
+    body.tb-open #aureumCompanion { visibility: hidden; }
+  }
   .gd[open] { animation: ct-in .18s ease-out; } .gd .gd-in { padding: 14px 16px 12px; } .gd .gd-top { display: flex; align-items: center; gap: 10px; }
   .gd .gd-k { font: 600 12px var(--sans); color: var(--ink-dim); } .gd .gd-dots { display: flex; gap: 4px; margin-left: auto; } .gd .gd-dots i { width: 18px; height: 4px; border-radius: 2px; background: var(--line-strong); } .gd .gd-dots i.ok { background: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); } .gd .gd-dots i.on { background: var(--accent); }
   .gd h3 { margin: 6px 0 6px; font-size: 16px; outline: none; } .gd p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: var(--ink-dim); } .gd p b { color: var(--ink); } .gd kbd { font-size: 11.5px; }
@@ -1026,8 +1033,8 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
 </style>
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=a604ec4a71">
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=35b32ae69b">
-<script src="/assets/mx-header-refinement.js?v=c55025ba6b" defer></script>
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
+<script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -1038,10 +1045,10 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=ced04bf7d1">
-<script src="/assets/companion-avatar.js?v=c5fd11db3d" defer></script>
-<script src="/assets/companion-library.js?v=58ce6a5d55" defer></script>
-<script src="/assets/global-companion.js?v=54a91beda2" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=56684077a8">
+<script src="/assets/companion-avatar.js?v=173549c353" defer></script>
+<script src="/assets/companion-library.js?v=72c9299146" defer></script>
+<script src="/assets/global-companion.js?v=d985f71934" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -1182,7 +1189,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
 <script src="/assets/ms-dialog.js?v=a6bbabd421"></script>
 <script src="/assets/bt-fx.js?v=992a34f736"></script>
-<script src="/assets/backtest-engine.js?v=937cc78ebe"></script>
+<script src="/assets/backtest-engine.js?v=32615aadc1"></script>
 <script src="/assets/bt-review.js?v=217bcd5375"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <script>
@@ -1223,7 +1230,7 @@ html:root:root:root body #app .ib:not(.playing) .ic-play, html:root:root:root bo
   const sName = () => BT.sessionLabel(S.name, S.sym, S.tf);
 
   // ---- toolbar position (owner, 8 Nov: "the play buttons should be at the top or movable"): top, floating (drag the grip), bottom ----
-  function tbPlace(mode, save) { const tb = $('tb'), card = tb.parentElement, ch = $('chart'); mode = ['top', 'float', 'bottom'].includes(mode) ? mode : 'top'; tb.dataset.dock = mode; $('tb-dock').dataset.dock = mode; tb.classList.toggle('float', mode === 'float');
+  function tbPlace(mode, save) { const tb = $('tb'), card = tb.parentElement, ch = $('chart'); mode = ['top', 'float', 'bottom'].includes(mode) ? mode : 'top'; tb.dataset.dock = mode; document.body.classList.toggle('ct-tb-bottom', mode === 'bottom'); $('tb-dock').dataset.dock = mode; tb.classList.toggle('float', mode === 'float');
     const pn = $('panes'); if (mode === 'top') card.insertBefore(tb, pn); else if (mode === 'bottom') card.insertBefore(tb, card.querySelector('details.how')); else { card.insertBefore(tb, pn); let pos = null; try { pos = JSON.parse(localStorage.getItem('btLab:tbPos') || 'null'); } catch (e) {} tbMove(pos ? pos.x : ($('dstrip').offsetWidth ? 72 : 24), pos ? pos.y : ch.offsetTop + 64); }
     if (mode !== 'float') { tb.style.left = ''; tb.style.top = ''; } $('tb-dock').title = `Toolbar: ${mode === 'top' ? 'top of the chart' : mode === 'bottom' ? 'under the chart' : 'floating, drag the dots'} · click to change`;
     if (save) { try { localStorage.setItem('btLab:tbDock', mode); } catch (e) {} } setTimeout(() => { overlay(); }, 0); }

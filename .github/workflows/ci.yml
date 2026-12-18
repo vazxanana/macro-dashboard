@@ -101,6 +101,13 @@ jobs:
           TEST_BUILT: '1'
         run: node scripts/tester-browser-smoke.cjs
 
+      - name: Contextual navigation and companion workspace checks
+        run: |
+          node scripts/contextual-navigation-smoke.cjs
+          node scripts/workspace-navigation-smoke.cjs
+          node scripts/fibonacci-style-browser.cjs
+          node scripts/audit/charts-pro-pine.cjs
+
       # live candles: each candle request is tried three times inside the audit (scripts/audit/shared.cjs); one retry of the whole
       # audit stays for a longer outage. A retry is never silent: the checks that failed the first time are named as warnings.
       - name: ChronosTrade audit

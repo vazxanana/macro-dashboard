@@ -20,13 +20,20 @@
   const get = (id) => list().find((q) => q.id === id) || null;
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
-  function res(B, id, over) {
+  const candleIds = new WeakMap(); let nextCandleId = 0;
+  function run(sc, B, baseSec, options) {
+    if (!window.CPC) throw Error('The Charts Pro runtime is still loading. Try again.');
+    return window.CPC.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, baseSec, options);
+  }
+  function res(B, id, over, baseSec) {
     const sc = get(id); if (!sc || sc.lang === 'python' || !window.MS_SCRIPT || !B || !B.length) return null;
-    const last = B[B.length - 1], iv = over && Object.keys(over).length ? over : null, k = [id, sc.at, B.length, B[0].time, last.time, last.close, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
-    if (!r) { try { r = window.MS_SCRIPT.run(sc.lang, sc.code, B, iv ? { inputs: iv } : undefined); } catch (e) { r = { plots: [], hlines: [], inputs: [] }; } if (cache.size > 40) cache.clear(); cache.set(k, r); }
+    if (!candleIds.has(B)) candleIds.set(B, ++nextCandleId);
+    const last = B[B.length - 1], iv = over && Object.keys(over).length ? over : null;
+    const k = [id, sc.at, candleIds.get(B), baseSec, B.length, B[0].time, last.time, last.open, last.high, last.low, last.close, last.volume, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
+    if (!r) { try { r = run(sc, B, baseSec, iv ? { inputs: iv } : undefined); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); }
     return r;
   }
-  const inputs = (B, id) => { const q = get(id); if (q && q.lang === 'python') return []; const r = res(B, id); return r && r.inputs ? r.inputs : []; };
+  const inputs = (B, id, baseSec) => { const q = get(id); if (q && q.lang === 'python') return []; const r = res(B, id, null, baseSec); return r && r.inputs ? r.inputs : []; };
   // Python (21 Dec 2026, owner: "Python on Charts Pro"): the script runs in the Python worker (assets/py-run.js), never on this page; the first
   // run loads the runtime. calc answers from a cache per candle set (not per tick: a Python line moves on to a new candle, not inside one)
   // and asks the worker in the background; when the answer comes the charts redraw (event "cps-ready"). An error is kept for the editor.
@@ -44,9 +51,9 @@
         .then(() => { pyPend.delete(k); pyGen++; try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: { id: sc.id } })); } catch (e) {} }); }
     return [];
   }
-  function calc(B, id, over) {
+  function calc(B, id, over, baseSec) {
     { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0) : []; }
-    const r = res(B, id, over); if (!r) return [];
+    const r = res(B, id, over, baseSec); if (!r) return [];
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
     const sc = get(id), out = r.plots.map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
     (r.hlines || []).forEach((h) => out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: 1, col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
@@ -94,7 +101,7 @@
       if (ED.lang === 'python') { pyCheck(); return null; }
       if (!window.MS_SCRIPT) { msg('The indicator engine is still loading. Try again in a moment.', true); return null; }
       if (!ED.bars || ED.bars.length < 60) { msg('Open a chart with candles first, then check again.', true); return null; }
-      try { const r = window.MS_SCRIPT.run(ED.lang, $('#cp-sc-code').value, ED.bars), nl = r.plots.length, nh = r.hlines.length;
+      try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, ED.bars, ED.baseSec), nl = r.plots.length, nh = r.hlines.length;
         if (r.strategy) { msg(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); return r; }
         msg(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
       catch (e) { msg('AureumDesk compatibility check: '+String((e && e.message) || e)+'. TradingView may support syntax this engine does not. Save source only preserves your original code.', true, e && e.line); if (e && e.line) toLine(e.line);
@@ -149,9 +156,9 @@
     dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ED.lang !== 'python' && !/^\s*def\s+\w+\s*\(/m.test(ta.value) && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
     dlg._setLang = setLang; dlg._msg = msg; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
-  function edit(id, bars, done) {
+  function edit(id, bars, done, baseSec) {
     if (!dlg) build(); const q = id ? get(id) : null;
-    ED = { id: q ? q.id : null, lang: q ? q.lang : 'pine', bars: bars || [], done };
+    ED = { id: q ? q.id : null, lang: q ? q.lang : 'pine', bars: bars || [], done, baseSec };
     dlg.querySelector('#cp-sc-name').value = q ? q.name : ''; dlg.querySelector('#cp-sc-code').value = q ? q.code : ''; dlg.querySelector('#cp-sc-code').scrollTop = 0; dlg._setLang(ED.lang); dlg._msg('');
     dlg.querySelector('#cp-sc-h').textContent = q ? 'Edit ' + q.name : 'Write an indicator';dlg.querySelector('[data-sc=account]').hidden=!['macro','owner','fred'].includes(account);
     // a phone (6 Dec 2026, round 18): the editor fills the screen above the on-screen keyboard and the code waits for a tap (a
@@ -160,5 +167,5 @@
   }
   function del(id) { save(list().filter((x) => x.id !== id)); }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { setAccount(u){account=String(u||'');}, pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, edit, del, esc };
+  window.CPS = { setAccount(u){account=String(u||'');}, pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, error: (B, id, over, sec) => res(B, id, over, sec)?.error || '', edit, del, esc };
 })();

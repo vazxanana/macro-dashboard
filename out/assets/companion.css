@@ -185,3 +185,59 @@ html body #aureumCompanion .ac-console,html body #hyperionPanel #hyperionConsole
 #aureumCompanion .ac-message small,#hyperionPanel .pet-message small{letter-spacing:.06em;font-weight:700;color:var(--vault-muted)}
 #aureumCompanion textarea,#hyperionPanel #hyperionPrompt{border-radius:12px;border:1px solid var(--vault-line);background:#11151c;font-size:13px;padding:11px;min-height:66px}
 @media(max-width:640px){html body #aureumCompanion .ac-console,html body #hyperionPanel #hyperionConsole{width:min(530px,calc(100vw - 20px));max-height:calc(100dvh - 165px)}:is(#aureumCompanion,#hyperionPanel) .ac-vault button{min-height:36px;padding:6px 8px}}
+
+/* The small silhouettes remain legible on dark charts and light pages. */
+.ac-sky{color:var(--ac-personality);pointer-events:none}
+.ac-rail{opacity:.33}
+.ac-satellite{--period:8s}
+.ac-tail,.ac-pearl{stroke-dasharray:10 90;stroke-dashoffset:var(--phase);animation:acTransit var(--period) linear infinite}
+.ac-tail{opacity:.5}
+.ac-pearl{stroke:#fff8df;stroke-dasharray:.1 99.9;animation-name:acTransitHead}
+.ac-glint{stroke:#fff4d5;stroke-dasharray:9 91;animation:acSweep 4s ease-in-out infinite}
+.ac-plasma-arc,.ac-outflow,.ac-gravity-line{stroke-dasharray:17 83;animation:acSweep 2s linear infinite}
+.ac-outflow{stroke:white;stroke-dasharray:7 93;animation-duration:1.55s}
+.ac-well,.ac-wave,.ac-sky-stars{transform-origin:50px 50px}
+.ac-well{visibility:hidden;animation:acSpinWell 5s linear infinite}
+.ac-rim{stroke-dasharray:3 2 1 44;opacity:.76;animation:acSweep 11s linear infinite}
+.ac-sky-stars,.ac-wave{opacity:0}
+[data-mood=thinking] .ac-well{visibility:visible}
+[data-mood=thinking] .ac-rim{opacity:0}
+[data-mood=thinking] .ac-satellite{--period:3s}
+[data-mood=thinking] :is(.ac-plasma-arc,.ac-outflow,.ac-gravity-line){animation-duration:1.1s}
+[data-mood=curious] .ac-sky{translate:calc(var(--ac-gaze-x)*2px) calc(var(--ac-gaze-y)*2px)}
+[data-mood]:is([data-mood=happy],[data-mood=success],[data-mood=greeting]) .ac-sky-stars{animation:acStarBloom 1.65s ease-out both}
+[data-mood=success] .ac-wave{animation:acSignal 1.1s ease-out both}
+[data-mood=error] .ac-wave{stroke-dasharray:4 7;opacity:.8}
+[data-companion=hyperion]:not([data-mood=thinking]) .ac-well,
+[data-companion=hyperion]:not([data-mood=thinking]) .ac-well *{animation-play-state:paused}
+@keyframes acTransit{from{stroke-dashoffset:var(--phase)}to{stroke-dashoffset:calc(var(--phase) - 100)}}
+@keyframes acTransitHead{from{stroke-dashoffset:calc(var(--phase) - 10)}to{stroke-dashoffset:calc(var(--phase) - 110)}}
+@keyframes acSweep{to{stroke-dashoffset:-100}}
+@keyframes acSpinWell{to{transform:rotate(360deg)}}
+@keyframes acStarBloom{0%{opacity:0;transform:scale(.62) rotate(-12deg)}26%{opacity:1}68%{opacity:.88}100%{opacity:0;transform:scale(1.09) rotate(9deg)}}
+@keyframes acSignal{0%{opacity:.9;transform:scale(.55)}100%{opacity:0;transform:scale(1.17)}}
+:is(#aureumCompanion,#hyperionPanel) .ac-mood-controls button[aria-pressed=true]{color:var(--vault-accent);border-color:currentColor}
+:is(#aureumCompanion .ac-console,#hyperionPanel #hyperionConsole){
+ background:linear-gradient(145deg,color-mix(in srgb,var(--ac-personality) 9%,#11141c),#11141c 38%);
+ border:1px solid color-mix(in srgb,var(--ac-personality) 32%,#252937);
+ box-shadow:inset 0 1px 0 #ffffff0d,0 16px 54px -14px #0009;border-radius:18px
+}
+:is(#aureumCompanion,#hyperionPanel) :is(.ac-message,.pet-message)[data-role=user]{margin-left:9%;background:color-mix(in srgb,var(--ac-personality) 13%,#141925);border-color:color-mix(in srgb,var(--ac-personality) 22%,#252937)}
+:is(#aureumCompanion,#hyperionPanel) :is(.ac-message,.pet-message)[data-role=assistant] small{color:var(--ac-personality)}
+:is(#aureumCompanion,#hyperionPanel) textarea:focus-visible{outline:2px solid var(--ac-personality)!important;outline-offset:2px}
+:is(#aureumCompanion,#hyperionPanel):is([data-pet-visible=false],[data-mood=sleeping]) :is(.ac-vortex,.ac-vortex *,.hyperion-hole,.ac-pet){animation-play-state:paused!important}
+:is(#aureumCompanion,#hyperionPanel)[data-pet-motion=quiet] :is(.ac-vortex,.ac-vortex *,.hyperion-hole,.ac-pet){animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ :is(#aureumCompanion,#hyperionPanel) :is(.ac-vortex,.ac-vortex *,.hyperion-hole,.ac-pet){animation:none!important;transition:none!important}
+}
+:is(#aureumCompanion,#hyperionPanel)[data-pet-side=right]{
+ left:auto;right:max(12px,env(safe-area-inset-right));align-items:flex-end
+}
+@media(min-width:641px){
+ #aureumCompanion[data-pet-side=right]{bottom:74px}
+ #aureumCompanion[data-pet-side=right] .ac-console{max-height:min(620px,calc(100dvh - 196px))}
+}
+@media(max-width:640px){
+ #aureumCompanion[data-pet-side=right] .ac-console{max-width:calc(100vw - 24px)}
+ :is(#aureumCompanion,#hyperionPanel) .ac-mood-controls button{min-height:34px;padding-inline:7px}
+}

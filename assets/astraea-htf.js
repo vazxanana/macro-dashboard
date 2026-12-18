@@ -7,10 +7,16 @@ for(const key of ['dxy','tvc:dxy','iceus:dxy'])marketMap.set(key,'dxy');
 function resolveMarket(value){const key=marketMap.get(value.toLowerCase());if(!key)throw Error('No exact historical feed for '+value+'; choose an available instrument or supply licensed candles.');return key;}
 function inspect(source){
       var mask=source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,function(x){return ' '.repeat(x.length);});
-      if(/\b(?:volume|vwma|vwap|obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
+      if(/\b(?:obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
       if(/\bastraea_htf_(?:\d+|array)\b/.test(mask))throw Error('Reserved internal higher timeframe identifier.');
 
       var calls=[],cache=new Map();
+      function previousSeries(frame,part){
+        var formula=part.replace(/\s+/g,'').replace(/\[1\]$/,'');
+        var key='self:'+frame+':previous:'+formula;
+        if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:null,previous:true});}
+        return cache.get(key).name;
+      }
       var names=/\b(?:request|security)\b/g,match;
       var supported=/^request\.security\s*\(\s*(syminfo\.tickerid|"[A-Za-z0-9:._-]{2,30}"|'[A-Za-z0-9:._-]{2,30}')\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\2\s*,\s*((?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*(?:,\s*lookahead\s*=\s*barmerge\.lookahead_off\s*)?\)/;
       while((match=names.exec(mask))){
@@ -20,14 +26,15 @@ function inspect(source){
         if(tuple){
           var parts=tuple[2].match(/(?:ta\.(?:ema|sma|rsi)\([^)]*\)|(?:open|high|low|close|hl2|hlc3|ohlc4))\s*\[1\]/g)||[];
           var frame=/D$/.test(tuple[1])?86400:Number(tuple[1])*60;
-          var ids=parts.map(function(part){
-            var formula=part.replace(/\s+/g,'').replace(/\[1\]$/,'');
-            var key='self:'+frame+':previous:'+formula;
-            if(!cache.has(key)){if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr:formula,symbol:null,previous:true});}
-            return cache.get(key).name;
-          });
+          var ids=parts.map(function(part){return previousSeries(frame,part);});
           names.lastIndex=match.index+tuple[0].length;
           calls.push([match.index,names.lastIndex,'['+ids.join(',')+']']);continue;
+        }
+        // A single offset expression has the same closed-bar semantics as the tuple form.
+        var scalar=/^request\.security\s*\(\s*syminfo\.tickerid\s*,\s*(["'])([1-9]\d{0,3}|D|1D)\1\s*,\s*((?:(?:open|high|low|close|hl2|hlc3|ohlc4)|ta\.(?:ema|sma|rsi)\(\s*(?:open|high|low|close|hl2|hlc3|ohlc4)\s*,\s*[1-9]\d{0,2}\s*\)|ta\.atr\(\s*[1-9]\d{0,2}\s*\))\s*\[1\])\s*,\s*lookahead\s*=\s*barmerge\.lookahead_on\s*\)/.exec(source.slice(match.index));
+        if(scalar){
+          names.lastIndex=match.index+scalar[0].length;
+          calls.push([match.index,names.lastIndex,previousSeries(/D$/.test(scalar[2])?86400:Number(scalar[2])*60,scalar[3])]);continue;
         }
         var arrayCall=/^request\.security_lower_tf\s*\(/.test(source.slice(match.index));
         var hit=arrayCall?supported.exec(source.slice(match.index).replace(/^request\.security_lower_tf/,'request.security')):supported.exec(source.slice(match.index));
@@ -41,10 +48,13 @@ function inspect(source){
         calls.push([match.index,names.lastIndex,arrayCall?'astraea_htf_array('+cache.get(key).name+')':cache.get(key).name]);
       }
 
-return {calls,cache};}
+return {calls,cache,needsVolume:/\b(?:volume|vwma|vwap)\b/i.test(mask)};}
 function requirements(source,baseSec){return Array.from(inspect(source).cache.values()).filter(x=>x.array||x.symbol||(baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
 function prepare(source,bars,parser,baseSec,external){
-var {calls,cache}=inspect(source),series=Object.create(null);
+var {calls,cache,needsVolume}=inspect(source),series=Object.create(null);
+if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume<0)||!bars.some(b=>b.volume>0))){
+  throw Error('Volume data is unavailable or incomplete for this series. Select candles with reported volume.');
+}
 if(!calls.length)return {source,bars};
       if(!baseSec)baseSec=bars.reduce(function(a,b,i){return i?Math.min(a,b.time-bars[i-1].time):a;},Infinity);
       for(var spec of cache.values()){
