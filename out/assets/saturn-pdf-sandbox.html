@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Saturn local PDF parser</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TWxGbGdbA6kCfMfVt2gGW/ZRR3wsOaF9fcWE+CcPPa0=' blob:; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script>
+'use strict';
+let used=false;
+addEventListener('message',function(event){
+ const m=event.data;
+ if(used||parent===window||event.source!==parent||!m||m.type!=='parse'||typeof m.token!=='string'||!event.ports[0])return;
+ const port=event.ports[0];used=true;
+ let worker,url;
+ function finish(result){
+  clearTimeout(timer);
+  worker?.terminate();if(url)URL.revokeObjectURL(url);
+  port.postMessage({token:m.token,result});port.close();
+ }
+ const timer=setTimeout(()=>finish({state:'timeout'}),7000);
+ try{
+  if(!(m.source instanceof ArrayBuffer)||m.source.byteLength>2200000||!(m.data instanceof ArrayBuffer)||m.data.byteLength>4194304){finish({state:'size'});return;}
+  url=URL.createObjectURL(new Blob([m.source],{type:'text/javascript'}));
+  worker=new Worker(url);
+  worker.onmessage=e=>{if(e.data&&typeof e.data.state==='string')finish(e.data);};
+  worker.onerror=e=>{e.preventDefault();finish({state:'unavailable'});};
+  worker.postMessage({type:'extract',data:m.data},[m.data]);
+ }catch{finish({state:'unavailable'});}
+});
+</script>
