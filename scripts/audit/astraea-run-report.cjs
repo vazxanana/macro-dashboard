@@ -12,7 +12,7 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
  try{
  for(const width of [1366,390]){
   const p=await b.newPage({viewport:{width,height:860},serviceWorkers:'block'});p.setDefaultTimeout(12000);
-  const errors=[];p.on('pageerror',e=>errors.push(e.message));let planCalls=0,rev=0,chatWrites=[],requests=[],candleCalls=0,releaseCandles=null,holdCandles=false;
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));let planCalls=0,rev=0,chatWrites=[],requests=[],candleCalls=0,releaseCandles=null,holdCandles=false,denyChatWrites=true,deniedChatRequests=0;
   await p.route('**/*',async r=>{
    const u=new URL(r.request().url()),path=u.pathname;requests.push(r.request().url()+' '+(r.request().postData()||''));
    if(u.hostname!=='tester.fixture.invalid')return r.abort();
@@ -26,6 +26,7 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
      return r.fulfill({json:{revisions:[{revision:2,at:1700006400000,name:'Fixture saved script',spec:{source:savedSource}},{revision:1,at:1699996400000,name:'Fixture saved script',spec:{source:savedSource}}]}});
     }
     if(a.action==='companionList')return r.fulfill({json:{chats:[],files:[]}});
+    if(denyChatWrites&&['companionChatNew','companionChatAppend'].includes(a.action)){deniedChatRequests++;return r.fulfill({status:503,json:{error:'Fixture chat storage unavailable'}});}
     if(a.action==='companionChatNew')return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:rev,messages:[]}}});
     if(a.action==='companionChatAppend'){chatWrites.push(...a.messages);return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:++rev,messages:a.messages}}});}
     return r.fulfill({json:{strategies:[],pine:[],actions:[],revision:0,history:[]}});
@@ -49,7 +50,6 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
    await q('#hyperionForm button[type=submit]').click();
    await q('#hyperionTranscript [data-role=assistant]').filter({hasText:expected}).last().waitFor();
   }
-  await ask('Show the latest Astraea backtest','No completed historical backtest');
   const source='//@version=6\nstrategy("PRIVATE_FIXTURE_SOURCE")\nstrategy.entry("L", strategy.long, qty=2)';
   await q('#pineSource').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},source);
   await q('[data-prompt="Review Pine locally"]').click();
@@ -57,6 +57,8 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   assert.equal(await q('#pineSource').inputValue(),source);
   assert.equal(await q('#runList button.rn').count(),0);
   assert.doesNotMatch(await q('#hyperionTranscript').innerText(),/PRIVATE_FIXTURE_SOURCE/);
+  assert.equal(deniedChatRequests,0,'explicit local review does not need chat storage');denyChatWrites=false;
+  await ask('Show the latest Astraea backtest','No completed historical backtest');
   await q('#hyperionClose').click();
   async function run(expectedCount){
    await q('#terminalRun').click();
@@ -130,7 +132,7 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
 
   assert.equal(planCalls,0);
   assert.doesNotMatch(requests.join('\n'),/PRIVATE_SAVED_SOURCE|strategy\.entry|action.*(?:pineSave|hyperionPlan|aiCode)/);
-  assert.doesNotMatch(JSON.stringify(chatWrites),/Opened saved revision|historical test completed|Reviewed test cancelled/);
+  assert.doesNotMatch(JSON.stringify(chatWrites),/Review Pine locally|Opened saved revision|historical test completed|Reviewed test cancelled/);
   assert.doesNotMatch(JSON.stringify(chatWrites),/PRIVATE_FIXTURE_SOURCE|Position sizing controls/);
   assert.deepEqual(errors,[]);
   console.log('PASS Astraea companion saved-version review, confirmed historical execution, cancellation and comparisons at '+width+'px');

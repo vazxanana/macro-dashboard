@@ -859,7 +859,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<script src="/assets/companion-library.js?v=6c6e415b8a" defer></script>
+<script src="/assets/companion-library.js?v=59edb964c0" defer></script>
 <script src="/assets/global-companion.js?v=396db4182f" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
@@ -1236,7 +1236,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-mission-control.js?v=e17d2c32e7" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
-<script src="/assets/ms-script.js?v=1ad4011de9"></script>
+<script src="/assets/ms-script.js?v=a12c23fafd"></script>
 <script src="/assets/astraea-htf.js?v=34596b3926"></script>
 <script src="/assets/cp-strategy.js?v=b68848df70"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
@@ -3414,12 +3414,12 @@ async function auditSignals(run,bars,options={}){
       return JSON.stringify({market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value,rule:$('#rule').value,parameters:current.p,riskPct:current.riskPct,targetR:current.targetR,stopK:current.stopK,side:current.side,entryType:current.entryType,view:tabNow,tool:selectedTool,pine:selectedTool==='pineLab'||selectedTool==='pineHistory'?pineSummary():null,chartSettings:chartPrefs,chartLayout:$('#multiChartLayout').value,lastResult:r,optimisation:LAST_OPT?{tried:LAST_OPT.tried,market:LAST_OPT.market}:null,lastTask:lastTask?.message||null});
     }
     form.onsubmit=async function(e){
-      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
-      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
-      message('user',request);$('#hyperionPrompt').value='';
+      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
       const pineReview=window.AstraeaPineReview;
       if(pineReview?.command(request)){
-        // Keep findings out of saved chat and model context: only this tab sees the report.
+        // This local tool needs no chat session or server roundtrip. Neither the
+        // request nor its findings should enter saved chat or the model context.
+        message('user',request,false);$('#hyperionPrompt').value='';
         dropReviewedRun();
         var source=pineText.value,scan=pineReview.review(source);
         if(pineReview.canReview(source)){
@@ -3429,6 +3429,9 @@ async function auditSignals(run,bars,options={}){
         }
         moods?.outcome('success');message('assistant',scan,false);status.textContent='Ready';return;
       }
+      busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
+      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
+      message('user',request);$('#hyperionPrompt').value='';
       const report=window.AstraeaRunReport?.command(request);
       if(report){moods?.outcome('success');message('assistant',readRunReport(report));status.textContent='Ready';return;}
       const local=window.AureumCompanionLibrary?.quickAnswer?.(request,{

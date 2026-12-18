@@ -630,7 +630,7 @@
     var T = {
       win: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len) q.shift(); return q; },
       valid: function (st,v,len) { chargeWindow(len);var q=st.validValues||(st.validValues=[]);if(v!==null){var next=st.validNext||0;q[next]=v;st.validNext=(next+1)%5000;}if(q.length<len)return null;var end=st.validNext||0,out=new Array(len);for(var i=0;i<len;i++)out[i]=q[(end-len+i+5000)%5000];return out; },
-      sma: function (st, v, len) { var q = T.win(st, v, len); if (q.length < len) return null; var s = 0; for (var i = 0; i < len; i++) { if (q[i] == null) return null; s += q[i]; } return s / len; },
+      sma: function (st, v, len) { var q = T.valid(st, v, len); if (!q) return null; var s = 0; for (var i = 0; i < len; i++) s += q[i]; return s / len; },
       // Pine EMA starts at the first valid sample. The explicit smoothing
       // coefficient selects Wilder's RMA, which needs a full SMA seed.
       ema: function (st,v,len,alpha) {

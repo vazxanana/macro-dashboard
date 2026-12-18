@@ -3397,12 +3397,12 @@ async function auditSignals(run,bars,options={}){
       return JSON.stringify({market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value,rule:$('#rule').value,parameters:current.p,riskPct:current.riskPct,targetR:current.targetR,stopK:current.stopK,side:current.side,entryType:current.entryType,view:tabNow,tool:selectedTool,pine:selectedTool==='pineLab'||selectedTool==='pineHistory'?pineSummary():null,chartSettings:chartPrefs,chartLayout:$('#multiChartLayout').value,lastResult:r,optimisation:LAST_OPT?{tried:LAST_OPT.tried,market:LAST_OPT.market}:null,lastTask:lastTask?.message||null});
     }
     form.onsubmit=async function(e){
-      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
-      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
-      message('user',request);$('#hyperionPrompt').value='';
+      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
       const pineReview=window.AstraeaPineReview;
       if(pineReview?.command(request)){
-        // Keep findings out of saved chat and model context: only this tab sees the report.
+        // This local tool needs no chat session or server roundtrip. Neither the
+        // request nor its findings should enter saved chat or the model context.
+        message('user',request,false);$('#hyperionPrompt').value='';
         dropReviewedRun();
         var source=pineText.value,scan=pineReview.review(source);
         if(pineReview.canReview(source)){
@@ -3412,6 +3412,9 @@ async function auditSignals(run,bars,options={}){
         }
         moods?.outcome('success');message('assistant',scan,false);status.textContent='Ready';return;
       }
+      busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
+      var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
+      message('user',request);$('#hyperionPrompt').value='';
       const report=window.AstraeaRunReport?.command(request);
       if(report){moods?.outcome('success');message('assistant',readRunReport(report));status.textContent='Ready';return;}
       const local=window.AureumCompanionLibrary?.quickAnswer?.(request,{
