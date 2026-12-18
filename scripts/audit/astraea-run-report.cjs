@@ -75,7 +75,8 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   assert.equal(await q('#studioOpenTrades').isDisabled(),true);
   assert.equal(await q('#studioTrades').innerText(),'—');
   const studioFit=await studio.evaluate(el=>({fits:el.scrollWidth<=el.clientWidth+1,cols:getComputedStyle(el).gridTemplateColumns.split(' ').length}));
-  assert.deepEqual(studioFit,{fits:true,cols:width===390?1:2});
+  if(width===390)assert.deepEqual(studioFit,{fits:true,cols:1});
+  else assert.equal(await studio.isVisible(),false,'desktop evidence belongs in Diagnostics');
   assert.ok(await workflow.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'workflow fits without horizontal scrolling');
   assert.ok((await workflowRun.boundingBox()).height>=(width===390?44:40),'run button has a comfortable target');
   async function run(expectedCount){
@@ -97,11 +98,13 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   assert.match(await q('#studioTrades').innerText(),/^\d+$/);
   assert.match(await q('#studioHoldout').innerText(),/^\d+$/);
   const reviewCalls=candleCalls;
+  if(width!==390)await q('#sub-test [data-sub=diagnostics]').click();
   await q('#studioDiagnose').click();
   assert.match(await q('#studioCheck').innerText(),/Astraea backtest check/);
   await q('#studioDiagnose').click();
   await q('#studioOpenTrades').click();
   assert.equal(await q('#out [data-go="trades"]').getAttribute('aria-pressed'),'true');
+  if(width!==390)await q('#sub-test [data-sub=diagnostics]').click();
   await q('#studioOpenBaseline').click();
   assert.equal(await q('#researchBaseline').isVisible(),true);
   assert.equal(candleCalls,reviewCalls);

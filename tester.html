@@ -909,12 +909,12 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         <p class="studio-description">Test a strategy on historical data, then inspect the evidence before changing the setup.</p>
       <div class="run-workflow" data-tab="test" aria-label="Backtest workflow">
         <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test workflow">
-          <button type="button" data-sub="setup" aria-pressed="true" aria-controls="setup">Setup</button><button class="btn pri workflow-run" type="button" id="workflowRun" aria-describedby="workflowStatus">Run backtest</button><button type="button" data-sub="results" aria-pressed="false" aria-controls="out" aria-describedby="workflowStatus">Results</button><button type="button" data-sub="chart" aria-pressed="false" aria-controls="studio">Chart</button>
+          <button type="button" data-sub="setup" aria-pressed="true" aria-controls="setup">Setup</button><button class="btn pri workflow-run" type="button" id="workflowRun" aria-describedby="workflowStatus">Run backtest</button><button type="button" data-sub="results" aria-pressed="false" aria-controls="out" aria-describedby="workflowStatus">Results</button><button type="button" data-sub="chart" aria-pressed="false" aria-controls="studio">Chart</button><button type="button" class="desk-only" data-sub="trades" aria-pressed="false" aria-controls="out">Trades</button><button type="button" class="desk-only" data-sub="diagnostics" aria-pressed="false" aria-controls="desktopDiagnostics">Diagnostics</button>
         </nav>
         <div class="workflow-progress"><span class="workflow-dot" aria-hidden="true"></span><span id="workflowStatus" role="status">No results yet</span></div>
       </div>
        </div>
-       <div class="studio-evidence">
+       <div class="studio-evidence" id="studioEvidence">
         <div class="studio-head"><p class="studio-section-label" id="studioEvidenceTitle">Latest completed evidence</p><span class="studio-state" id="studioState" aria-hidden="true">Ready</span></div>
         <p class="studio-window" id="studioWindow">No completed run. Pick a market and timeframe, then run a backtest.</p>
         <dl class="studio-metrics" aria-labelledby="studioEvidenceTitle"><div><dt>Simulated trades</dt><dd id="studioTrades">—</dd></div><div><dt>Average rated R</dt><dd id="studioAverage">—</dd></div><div><dt>Rated drawdown</dt><dd id="studioDD">—</dd></div><div><dt>Reserved rated trades</dt><dd id="studioHoldout">—</dd></div></dl>
@@ -932,7 +932,9 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <section class="runs" id="runs" data-tab="test" aria-label="Recent runs"><h2>Recent runs</h2><div class="rl" id="runList"></div></section>
     <div class="grid" id="athosGrid" role="tabpanel" aria-labelledby="tab-test">
       <section class="card" id="setup" data-tab="test" data-sub="setup" aria-label="Setup">
+        <p class="desk-only desk-kicker">01 / Configure</p>
         <h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>Experiment settings</h2>
+        <span id="setupRunAnchor" hidden></span>
         <section id="chartContext" class="note-bar" aria-label="Chart setup from Charts Pro" hidden>
           <div><b>From Charts Pro</b><p id="chartContextText" role="status"></p></div>
           <button type="button" class="btn small" id="chartContextApply">Use in setup</button>
@@ -983,7 +985,17 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
            <p class="meta">Historical simulation · Ctrl + Enter</p>
         </div>
       </section>
-      <div class="lab-stack lab-results"><section class="card" id="studio" data-tab="test" data-sub="chart">
+      <div class="lab-stack lab-results"><span id="deskWorkflowAnchor" hidden></span>
+      <section class="card desk-only" id="desktopDiagnostics" data-tab="test" aria-labelledby="desktopDiagnosticsHeading">
+        <p class="desk-kicker">03 / Investigate</p><h2 id="desktopDiagnosticsHeading">Run diagnostics</h2>
+        <p class="meta">Check what the engine received, how the test was measured and how it compares with a pinned run.</p>
+        <p id="deskEvidenceLink" hidden><button type="button" class="btn small" id="deskOpenCoverage">View exact data &amp; execution settings</button></p>
+      </section>
+      <div class="desk-only" id="desktopResultHeadline" data-tab="test"><p class="desk-kicker">03 / Review</p><p id="desktopReviewContext" class="meta"></p></div>
+      <section class="card desk-only" id="desktopTradesEmpty" data-tab="test" aria-labelledby="desktopTradesTitle">
+        <p class="desk-kicker">03 / Inspect</p><h2 id="desktopTradesTitle">Trade executions</h2><p class="meta">Run a historical simulation to inspect fills, filter executions and replay their candles.</p>
+      </section>
+      <section class="card" id="studio" data-tab="test" data-sub="chart" aria-label="Chart workspace">
   <div class="deskTitle"><div class="chart-heading"><strong>Market replay</strong><span id="seriesName">No test yet</span></div><div class="chart-actions"><span class="chart-kicker">OHLC / SIMULATED FILLS</span><button class="btn small" id="chartSettings" type="button" aria-haspopup="dialog" title="Indicator and drawing settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg> Indicators &amp; tools</button><label class="chart-layout-label" title="Change comparison chart size">Width <input id="multiChartSplit" aria-label="Chart column width" type="range" min="30" max="70" value="50" hidden></label><label class="chart-layout-label">Layout <select id="multiChartLayout" aria-label="Chart layout"><option value="1">1 chart</option><option value="2">2 charts</option><option value="3">3 charts</option><option value="4">4 charts</option></select></label><button class="btn small" id="chartFocus" type="button" aria-pressed="false">Focus chart</button></div></div>
   <div class="chart-tool-strip" id="chartToolStrip" aria-label="Active chart tools"><span id="activeChartTools">Candles</span><div><button class="btn small" id="fibDraw" type="button" disabled>Draw Fibonacci</button><button class="btn small" id="fibClear" type="button" hidden>Clear anchors</button></div></div><p id="chartToolStatus" role="status" class="meta" hidden></p>
   <dialog id="chartToolDialog" aria-labelledby="chartToolTitle">
@@ -1114,7 +1126,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     </form><p id="pineGoMessage" class="meta" role="status"></p>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
     <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
-    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Account library: up to 20,000 characters (emoji can count twice). Larger sources remain in the editor and can be downloaded.</p>
+    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="openPineRunResults" class="btn desktop-pine-results" hidden>View Pine results</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Account library: up to 20,000 characters (emoji can count twice). Larger sources remain in the editor and can be downloaded.</p>
     <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>End-of-run and margin assumptions</span><select id="pineReferenceRules"><option value="legacy">Legacy · close positions at end; omitted margin 0%</option><option value="reference">Reference · keep positions open; use Pine version defaults</option></select></label><p class="meta">Reference requires Script first. Omitted margins use 0% in v5 and 100% in v6. Set verified point value and quantity increment for margin. Open P/L is shown separately from the closed-trade curve.</p><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Only source you have permission to use. Dependencies stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p><div class="deskLinks"><button type="button" id="pineErrorLine" hidden>Go to error line</button></div>
 <details class="work-section" id="pineTune">
   <summary>Optimise Pine inputs</summary>
@@ -1301,6 +1313,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-mission-control.css">
 <script src="/assets/astraea-mission-control.js" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css">
+<link rel="stylesheet" href="/assets/astraea-desktop-workspace.css">
 <script src="/assets/astraea-appearance.js" defer></script>
 <script src="/assets/ms-script.js"></script>
 <script src="/assets/astraea-htf.js"></script>
@@ -1804,6 +1817,9 @@ async function auditSignals(run,bars,options={}){
   }
   function render(r) {
     $('#challengeStatus').textContent='';
+    $('#app').dataset.deskRun='complete'; $('#deskEvidenceLink').hidden=false;
+    $('#desktopReviewContext').textContent=[r.market,r.frame,r.n.toLocaleString('en-GB')+' candles','Opened run: '+(r.companionRun?.engine||'historical').toUpperCase()].join(' · ');
+    $('#openPineRunResults').hidden=r.companionRun?.engine!=='pine';
     var pathRisk = ST.monte(r.trades.filter(function(t){return t.why!=='end';}).map(function(t){return t.R;}), 500, 12345);
     var a = r.stats, A = r.account, d = ST.detail(r.trades), tone = a.n < 30 ? ['', 'Too few trades to say anything'] : a.t == null || Math.abs(a.t) < 2 ? ['', 'Cannot be told from luck'] : a.t >= 2 ? ['up', 'Promising, on candles already seen'] : ['dn', 'Loses after costs'];
     var row = function (n, x) { return '<tr><th>' + n + '</th><td>' + x.n + '</td><td>' + (x.winRate == null ? '–' : Math.round(x.winRate * 100) + '%') + '</td><td class="' + (x.mean > 0 ? 'up' : x.mean < 0 ? 'dn' : '') + '">' + sgn(x.mean) + '</td><td>' + sgn(x.total, 1) + '</td><td>' + fx(x.pf) + '</td><td>' + fx(x.maxDD, 1) + '</td><td>' + tx(x.t) + '</td></tr>'; };
@@ -1962,6 +1978,7 @@ async function auditSignals(run,bars,options={}){
       if(r){
         Object.assign(r,{bars:B,market:'Pine · '+market,frame:tf,t0:B[0].time,t1:B[B.length-1].time,overlays:data.overlay?data.plots.slice(0,2).map(function(p){return p.v.map(function(v){return Number.isFinite(v)?v:null;});}):[]});
         r.key=key;r.ms=Math.round(performance.now()-startAt);r.requestedBars=n;r.companionRun={engine:'pine',feed:'chart',market:market};last=r;RUNS.unshift(r);RUNS=RUNS.slice(0,6);render(r);wireTradeFilters();paintDesk(r);paintRuns(r);paintStatus(r,false);if(r.account)bindReturns(r.account.curve,B);
+        if(workflowLayout&&tabNow==='test')athosGo('test','results',true);
         $('#challengeStatus').textContent='';$('#plotStatus').textContent='';
       }
       var totalClosed=r?(r.executionCount??r.trades.length):0,openLots=r?.terminal?.openTrades.length;
@@ -2203,6 +2220,7 @@ async function auditSignals(run,bars,options={}){
   }
   var RUNS=[];
   function wireJumps(){
+    resultSection=null;
     var out=$('#out');if(!out)return;
     var h=function(re){return [].slice.call(out.querySelectorAll('h2.ch')).find(function(x){return re.test(x.textContent);});};
     var equity=h(/account against/), sides=h(/Long, short/);
@@ -2211,7 +2229,9 @@ async function auditSignals(run,bars,options={}){
     // Keep the full report available in Summary; a focused tab isolates one section
     // without destroying its nodes, event handlers, export controls or replay state.
     var focus=null;
-    function choose(key){
+    function choose(key,quiet){
+      if(workflowLayout&&tabNow==='test'&&key==='trades')deskSelect('trades');
+      if(workflowLayout&&tabNow==='test'&&key!=='trades'&&deskMode==='trades'){subNow='results';G.dataset.sub='results';deskSelect('results');}
       var target=groups[key];
       if(key!=='top'&&!target)return;
       if(focus){focus.removeAttribute('data-focused-result');focus=null;}
@@ -2224,10 +2244,12 @@ async function auditSignals(run,bars,options={}){
           if(sibling!==node&&sibling!==nav&&!(sibling.parentElement===out&&sibling===out.firstElementChild))sibling.setAttribute('data-result-muted','');
         });
       }
-      target.scrollIntoView({block:'nearest'});
+      if(!quiet)target.scrollIntoView({block:'nearest'});
     }
-    nav.querySelectorAll('button').forEach(function(b){b.disabled=b.dataset.go!=='top'&&!groups[b.dataset.go];b.onclick=function(){choose(b.dataset.go);};});
-    var jump=out.querySelector('a[href="#trades"]');if(jump)jump.onclick=function(e){e.preventDefault();choose('trades');};
+    resultSection=choose;
+    if(workflowLayout&&deskMode==='trades')choose('trades',true);
+    nav.querySelectorAll('button').forEach(function(b){b.disabled=b.dataset.go!=='top'&&!groups[b.dataset.go];b.onclick=function(){if(workflowLayout&&b.dataset.go==='trades'){athosGo('test','trades',true);$('#sub-test [data-sub=trades]').focus({preventScroll:true});return;}choose(b.dataset.go);};});
+    var jump=out.querySelector('a[href="#trades"]');if(jump)jump.onclick=function(e){e.preventDefault();if(workflowLayout){athosGo('test','trades',true);$('#sub-test [data-sub=trades]').focus({preventScroll:true});}else choose('trades');};
   }
   function executionEvidence(r){
     var api=window.AstraeaExecutionReview, provenance=r.companionRun||{}, stamp=function(t){return api?.time(t)||'Not recorded';};
@@ -2342,7 +2364,7 @@ async function auditSignals(run,bars,options={}){
     syncWhatIf();
   }
   var wiTimer=null;
-  function runSoon(n){ clearTimeout(wiTimer); wiTimer=setTimeout(function(){ if($('#run').disabled){ if((n||0)<40)runSoon((n||0)+1); return; } $('#run').click(); }, n?400:600); }
+  function runSoon(n){ clearTimeout(wiTimer); wiTimer=setTimeout(function(){ if($('#run').disabled){ if((n||0)<40)runSoon((n||0)+1); return; } if(workflowLayout&&tabNow==='test'&&deskMode==='chart'&&$('#executionEngine').value==='native')run(null,null,null,true);else $('#run').click(); }, n?400:600); }
   function syncWhatIf(){
     WI.forEach(function(w){var e=$('#'+w[0]), r=$('#wr-'+w[0]), v=$('#wv-'+w[0]); if(!e||!r)return; var x=+e.value||+r.min; r.value=x; r.disabled=!!e.disabled||($('#executionEngine').value==='pine'&&pineExecutionOptions().scriptFirst); v.textContent=x.toFixed(w[0]==='riskPct'?2:1)+w[2];});
   }
@@ -2558,7 +2580,7 @@ async function auditSignals(run,bars,options={}){
       var r=ST.run(B,Object.assign({},readForm(),{rule:'signals',p:{},targetMode:'fixed-r'}),studyResult.signals);
       if(r.error)throw Error(r.error);
       Object.assign(r,{bars:B,market:last.market,frame:last.frame,n:B.length,t0:B[0].time,t1:B[B.length-1].time,overlays:studyResult.lines});
-      last=r;render(r);paintDesk(r);if(r.account)bindReturns(r.account.curve,B);
+      last=r;render(r);wireTradeFilters();paintDesk(r);if(r.account)bindReturns(r.account.curve,B);
       $('#challengeStatus').textContent='';
       status.textContent='Crossover · '+frame+' · first line blue, second amber. Results use this temporary study. Save and export still use Setup.';
     }catch(e){status.textContent=e.message;}
@@ -2612,7 +2634,38 @@ async function auditSignals(run,bars,options={}){
   };
   // The tabs (17 Dec 2026): Test, Tools, Challenge, Saved. A tab hides the cards of the others; a sub-menu picks one view (Test) or opens one tool.
   var TABS=['test','tools','challenge','saved'], tabNow='test', subNow='setup', G=$('#athosGrid'), phone=window.matchMedia('(max-width: 960px)');
-  var urlSync=false, prevTab='test';
+  var urlSync=false, prevTab='test', workflowLayout=false, deskMode='chart', resultSection=null;
+  var workflow=$('.run-workflow'), evidence=$('#studioEvidence'), runMain=$('#setup .run-main');
+  var desktopMounts=[
+    [workflow,$('#deskWorkflowAnchor').parentElement,$('#deskWorkflowAnchor').nextElementSibling],
+    [evidence,$('#desktopDiagnostics'),null],
+    [$('#runs'),$('#desktopDiagnostics'),null],
+    [$('#asof'),$('#desktopDiagnostics'),null],
+    [$('#kpis'),$('#out').parentElement,$('#out')],
+    [$('#sub-test [data-sub=chart]'),$('#sub-test'),$('#sub-test [data-sub=results]')],
+    [$('#workflowRun'),$('#sub-test'),null],
+    [runMain,$('#setup'),$('#setupRunAnchor').nextElementSibling]
+  ].map(function(x){return {el:x[0],dest:x[1],before:x[2],home:x[0].parentElement,next:x[0].nextElementSibling};});
+  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function deskSelect(name){
+    deskMode=name; G.dataset.deskMode=name;
+    document.querySelectorAll('#sub-test button[data-sub]').forEach(function(b){
+      b.setAttribute('aria-pressed',String(b.dataset.sub===name));
+    });
+  }
+  function applyDesktopLayout(){
+    const desktop=!phone.matches;
+    if(workflowLayout===desktop)return;
+    const active=document.activeElement;
+    workflowLayout=desktop;
+    desktopMounts.forEach(function(m){(desktop?m.dest:m.home).insertBefore(m.el,desktop?m.before:m.next);});
+    if(desktop)deskSelect(subNow==='setup'?'chart':subNow);
+    else if(subNow==='trades'||subNow==='diagnostics'){subNow='results';if(tabNow==='test')athosGo('test',subNow,true);}
+    if(active?.isConnected&&active!==document.activeElement&&active.offsetParent!==null)active.focus({preventScroll:true});
+  }
+  // Start with the frequent inputs expanded; touch layouts retain the original form.
+  if(!phone.matches)document.querySelectorAll('#setup :is([data-section=exits],[data-section=risk])').forEach(function(d){d.open=false;});
+  phone.addEventListener('change',applyDesktopLayout);
   function athosGo(tab, sub, noScroll){
     if(TABS.indexOf(tab)<0)tab='test';
     tabNow=tab; if(tab==='test')subNow=sub||subNow;
@@ -2626,7 +2679,19 @@ async function auditSignals(run,bars,options={}){
     document.querySelectorAll('.at-main [role=tab]').forEach(function(b){var on=b.dataset.tab===tab;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1; if(on)G.setAttribute('aria-labelledby',b.id);});
     document.querySelectorAll('.at-sub').forEach(function(n){n.hidden=n.dataset.for!==tab;});
     document.querySelectorAll('#sub-test button[data-sub]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sub===subNow);});
-    if(tab==='test'&&sub&&!noScroll&&!phone.matches){var t=document.querySelector('[data-tab=test][data-sub='+subNow+']'); if(t)t.scrollIntoView({block:'start',behavior:'smooth'});}
+    if(tab==='test'&&workflowLayout){
+      const mode=subNow==='setup'?'chart':subNow;
+      if(mode!=='chart'&&$('#app').dataset.chartFocus==='yes')setInspector(true);
+      deskSelect(mode);
+      if(mode==='trades')resultSection?.('trades',true);
+      else if(mode==='results'&&$('#out [data-go=trades][aria-pressed=true]'))resultSection?.('top',true);
+      if(sub==='setup'&&!noScroll){
+        const target=$('#setup summary');target?.focus({preventScroll:true});
+        $('#setup').scrollIntoView({block:'nearest',behavior:motion.matches?'auto':'smooth'});
+      }else if(sub&&!noScroll){
+        $('.astraea-pagehead').scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'});
+      }
+    }
     if(urlSync){try{history.replaceState(null,'',tab==='test'?(subNow==='setup'?location.pathname+location.search:'#'+subNow):tab==='tools'&&selectedTool?'#tool-'+selectedTool:'#'+tab);}catch(e){}}
     if(!noScroll&&phone.matches)window.scrollTo({top:Math.max(0,$('#athosTabs').getBoundingClientRect().top+window.scrollY-8)});
   }
@@ -2642,6 +2707,8 @@ async function auditSignals(run,bars,options={}){
     b.onkeydown=function(e){var n; if(e.key==='Home')n=all[0]; else if(e.key==='End')n=all[all.length-1]; else {var k=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0; if(!k)return; n=all[(i+k+all.length)%all.length];} if(!n||n.tagName==='A')return; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
   });
   document.querySelectorAll('#sub-test button[data-sub]').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
+  $('#openPineRunResults').onclick=function(){athosGo('test','results',true);$('#sub-test [data-sub=results]').focus();};
+  $('#deskOpenCoverage').onclick=function(){athosGo('test','results',true);const d=$('#runEvidence');if(d){d.open=true;d.querySelector('summary').focus();}};
   var selectedTool=null;
   document.querySelectorAll('#toolWorkArea > details').forEach(function(p){p.addEventListener('toggle',function(){if(!p.hidden&&!p.open)p.open=true;});});
   function openTool(id,quiet){
@@ -2744,16 +2811,16 @@ async function auditSignals(run,bars,options={}){
   $('#contextSaved').onclick=function(){athosGo('saved');};
   ['mkt','rule','tf','riskPct'].forEach(function(id){['input','change'].forEach(function(event){$('#'+id).addEventListener(event,updateContext);});});
 
-  var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test','results'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved']};
-  function fromHash(){var h=(location.hash||'').slice(1),m=HASH[h];if(h.startsWith('tool-')){var id=h.slice(5);if(document.querySelector('#toolsGrid [data-open="'+CSS.escape(id)+'"]')){openTool(id,true);return;}}if(m){athosGo(m[0],m[1],true);if(h==='tools'){showToolOverview();return;}if(h==='advanced'||h==='research'){openTool(h,true);return;}var el=document.getElementById(h);if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;el.scrollIntoView({block:'start'});}}}
-  window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
+  var HASH={setup:['test','setup'],studio:['test','chart'],chart:['test','chart'],out:['test','results'],results:['test','results'],trades:['test',phone.matches?'results':'trades'],diagnostics:['test',phone.matches?'results':'diagnostics'],tools:['tools'],advanced:['tools'],research:['tools'],challenge:['challenge'],limits:['challenge'],saved:['saved'],strategies:['saved']};
+  function fromHash(){var h=(location.hash||'').slice(1),m=HASH[h];if(h.startsWith('tool-')){var id=h.slice(5);if(document.querySelector('#toolsGrid [data-open="'+CSS.escape(id)+'"]')){openTool(id,true);return;}}if(m){athosGo(m[0],h==='trades'||h==='diagnostics'?(phone.matches?'results':h):m[1],true);if(h==='tools'){showToolOverview();return;}if(h==='advanced'||h==='research'){openTool(h,true);return;}var el=document.getElementById(h);if(el){for(var p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;el.scrollIntoView({block:'start'});}}}
+  applyDesktopLayout(); window.addEventListener('hashchange',fromHash); athosGo('test','setup',true); fromHash(); urlSync=true;
   $('#applyDraft').addEventListener('click',function(){athosGo('test','setup');});
   var strategyPythonController = null;
-  function run(file,brokerLabel,quoteStatus) {
+  function run(file,brokerLabel,quoteStatus,stayOnChart) {
     if (!(file instanceof File)) file=null;
     S = readForm(); var snap=S, key=fingerprint(), py=isPy(), code=$('#pycode').value, market=$('#mkt').value, tf=$('#tf').value, requestedBars=$('#n').value;
     var b=$('#run'), stop=$('#cancelPythonRun'), notice=$('#runCancelStatus');
-    if (py && !$('#pyTrust').checked) { const message='Review the Python code, then check the trust box before running it.'; if(quoteStatus)quoteStatus.textContent=message;else{runFail(message);$('#pyTrust').focus();}return; }
+    if (py && !$('#pyTrust').checked) { const message='Review the Python code, then check the trust box before running it.'; if(quoteStatus)quoteStatus.textContent=message;else{runFail(message);if(workflowLayout&&$('#app').dataset.inspector==='closed')setInspector(true);$('#pyTrust').focus();}return; }
     if (b.disabled || $('#optRun').disabled) { (quoteStatus||notice).textContent='Wait for the current test or optimisation to finish.';return; }
     var controller=strategyPythonController=new AbortController();stop.hidden=false;notice.textContent='';
     $('#runQuotes').disabled=b.disabled=true;b.textContent='Reading the candles…';$('#kpis').classList.add('busy');$('#kpis').setAttribute('aria-busy','true');hideRunErr();window.__t0=performance.now();paintStatus(null,true);
@@ -2775,7 +2842,7 @@ async function auditSignals(run,bars,options={}){
       r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; r.requestedBars=file?null:requestedBars; r.companionRun={engine:py?'python':'native',feed:file?'quotes':'chart',market:market}; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(quoteStatus){
         quoteStatus.textContent='Results ready · '+(r.executionCount??r.trades.length)+' simulated executions.';
         if(tabNow==='tools'&&!$('#quotePanel').hidden){athosGo('test','results'); const summary=$('#out h2'); if(summary){summary.tabIndex=-1;summary.focus({preventScroll:true});}}
-      }else if(tabNow==='test'&&phone.matches)athosGo('test','results',true);
+      }else if(tabNow==='test'&&(!stayOnChart||phone.matches))athosGo('test','results',true);
       $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function(e){
       if(controller.signal.aborted){(quoteStatus||notice).textContent='Test cancelled. Existing results are unchanged.';paintStatus(last,false);return;}
@@ -3807,10 +3874,10 @@ async function auditSignals(run,bars,options={}){
           if(atassa&&a.type==='ictTool'){if(!window.AureumAtassaICT)throw Error('ICT workspace unavailable');lastTask={message:await window.AureumAtassaICT.execute(a,api)};message('assistant',lastTask.message);continue;}
           if(a.type==='page'){await vault?.flush();location.assign(a.route);return;}
           if(a.type==='configure'){var applied=configureWorkspace(a);message('assistant','Setup updated: '+applied+'.');continue;}
-          if(a.type==='navigate'){if(['tools','saved'].includes(a.view))athosGo(a.view,null,true);else if(a.view==='trades'){athosGo('test','results',true);$('#trades').hidden=false;$('#trades').scrollIntoView({block:'nearest'});}else athosGo('test',a.view,true);continue;}
+          if(a.type==='navigate'){if(['tools','saved'].includes(a.view))athosGo(a.view,null,true);else if(a.view==='trades'){athosGo('test',workflowLayout?'trades':'results',true);$('#trades').hidden=false;$('#trades').scrollIntoView({block:'nearest'});}else athosGo('test',a.view,true);continue;}
           if(a.type==='openTool'){openTool(a.tool,true);continue;}
           if(a.type==='layout'){if(![1,2,3,4].includes(a.count))throw Error('Invalid layout');athosGo('test','chart',true);$('#multiChartLayout').value=String(a.count);$('#multiChartLayout').onchange();continue;}
-          if(a.type==='replay'){if(!last||!last.trades[a.trade-1])throw Error('Trade not found in the last completed run.');athosGo('test','results',true);replayTrade(a.trade-1);continue;}
+          if(a.type==='replay'){if(!last||!last.trades[a.trade-1])throw Error('Trade not found in the last completed run.');athosGo('test',workflowLayout?'trades':'results',true);replayTrade(a.trade-1);continue;}
           if(a.type==='diagnose'){openRepair(a.editor);$('#petInspect').click();if(a.suggest)message('assistant','Diagnostic ready. Choose Suggest a fix to approve source sharing.');continue;}
           if(a.type==='generateCode'){
             openTool('aiCodePanel',true);$('#aiOperation').value='generate';$('#aiTarget').value=a.language+':'+a.kind;$('#aiInstructions').value=a.prompt;$('#aiExisting').value='';$('#aiShare').checked=false;
@@ -3976,7 +4043,8 @@ async function auditSignals(run,bars,options={}){
     var r=RUNS[0];if(!r)return;
     if(last!==r)$('#runList button.rn')?.click();
     athosGo('test','results',true);
-    if(destination==='trades')$('#out [data-go="trades"]')?.click();
+    if(workflowLayout)athosGo('test',destination==='trades'?'trades':'diagnostics',true);
+    else if(destination==='trades')$('#out [data-go="trades"]')?.click();
     else $('#out [data-go="top"]')?.click();
     var el=$('#'+destination);
     if(el){el.setAttribute('tabindex','-1');el.focus({preventScroll:true});el.scrollIntoView({block:'start'});}
@@ -3998,6 +4066,8 @@ async function auditSignals(run,bars,options={}){
     if(state.textContent!==text)state.textContent=text;
     button.disabled=inFlight;button.setAttribute('aria-busy',String(inFlight));
     button.textContent=inFlight?'Running…':pine?'Run Pine':'Run backtest';
+    if(!inFlight&&workflowLayout&&!pine&&run.textContent!=='Run backtest')run.textContent='Run backtest';
+
     paintRunStudio(kind);
   }
   function paintRunStudio(kind){
