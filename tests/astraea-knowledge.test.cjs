@@ -37,3 +37,16 @@ test('plain BOS request returns an actual causal Pine indicator, advanced reques
  assert.equal(full.plots.length,4);assert.ok(full.plots.slice(0,2).every(p=>p.v.some(Number.isFinite)));assert.ok(full.plots.slice(2).some(p=>p.v.some(Number.isFinite)));
  prefix.plots.forEach((p,i)=>assert.deepEqual(p.v,full.plots[i].v.slice(0,160)));
 });
+
+test('structure and zone Pine starter has closed simulated trades and causal plots',()=>{
+ const G=require('../api/_astraea-generation'),P=require('../assets/ms-script');
+ const d=G.template('market structure mapping and trade supply and demand','pine','strategy');
+ let seed=0x1234,last=100;
+ const r=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2**32);
+ const bars=Array.from({length:5000},(_,i)=>{const o=last,c=o+3*(r()-.49);last=c;return {time:1700000040+60*i,open:o,close:c,high:Math.max(o,c)+.5*r(),low:Math.min(o,c)-.5*r()};});
+ const full=P.run('pine',d.code,bars),prefix=P.run('pine',d.code,bars.slice(0,2000));
+ assert.ok(full.strategy.trades.length>50);
+ assert.equal(full.plots.length,6);
+ prefix.plots.forEach((p,i)=>assert.deepEqual(p.v,full.plots[i].v.slice(0,2000)));
+ assert.equal(G.template('market structure mapping and trade supply and demand with 5 minute confirmation','pine','strategy'),null);
+});

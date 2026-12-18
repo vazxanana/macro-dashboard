@@ -412,6 +412,8 @@
   .lab th, .lab td { font-size: 12.5px; } .lab table thead th { font-family: var(--sans); font-weight: 500; font-size: 12px; border-radius: 0; background: transparent; border-bottom: 1px solid var(--lab-line); }
   .lab .tl button { font: 500 12.5px/1.5 var(--lab-mono); } .lab .tl button small { font-family: var(--sans); }
   .lab #deskInfo { font-size: 11.5px; color: var(--lab-dim); }
+  #aiShareRow:not([hidden]) { display:flex; align-items:center; gap:9px; margin:10px 0; }
+  #aiShare { flex:none; width:16px; height:16px; margin:0; accent-color:var(--au-accent); }
   .lab .fl input[type="number"], .lab .fl input[type="text"] { font-family: var(--lab-mono); }
   @media (pointer: fine) {
     .lab .fl input, .lab .fl select, .lab textarea { min-height: 34px; padding-block: 5px; border-radius: 6px !important; font-size: 13px; }
@@ -1122,8 +1124,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <label class="fl">Instructions<textarea id="aiInstructions" rows="4"></textarea></label>
             <label class="fl">Existing source (for edit, debug, convert, review)<small class="meta">Paste full source without truncation. AI requests and server saves have separate size limits; use local editors for larger scripts.</small><textarea id="aiExisting" rows="5" spellcheck="false"></textarea></label>
             <button class="btn" type="button" id="aiReadPython">Copy Python editor</button><button class="btn" type="button" id="aiReadPine">Copy Pine editor</button> <button class="btn" type="button" id="aiSavePineSource">Save pasted Pine to library</button><p class="meta" id="aiSavePineStatus" role="status"></p>
-            <label class="fl"><span><input type="checkbox" id="aiShare"> I agree to send the existing source to the configured AI provider.</span></label>
-            <div class="code-generation-actions"><button class="btn pri" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button></div>
+            <label id="aiShareRow" class="ai-source-consent" hidden><input type="checkbox" id="aiShare"> <span>I agree to send the existing source to the configured AI provider.</span></label>
+            <div class="code-generation-actions"><button class="btn pri" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiBuiltIn">Use built-in Pine starter</button><button class="btn" type="button" id="aiDiscard">Discard</button></div>
             <p class="meta" role="status" id="aiCodeStatus"></p>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
             <div class="code-generation-actions"><button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button></div><p class="meta" id="aiPineCheckStatus" role="status"></p>
@@ -3093,6 +3095,13 @@ async function auditSignals(run,bars,options={}){
     $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=$('#aiPineCheck').hidden=$('#aiPineRepair').hidden=true;aiPineFailure=null;$('#aiPineCheckStatus').textContent='';$('#aiPineCheck').disabled=$('#aiPineRepair').disabled=false;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=!aiReady;
   }
   $('#aiDiscard').onclick=clearAiCode;
+  function syncAiConsent(){
+    var needsSource=$('#aiOperation').value!=='generate';
+    $('#aiShareRow').hidden=!needsSource;
+    if(!needsSource)$('#aiShare').checked=false;
+  }
+  $('#aiOperation').addEventListener('change',syncAiConsent);
+
   ['aiOperation','aiTarget','aiInstructions','aiExisting','aiShare'].forEach(function(id){$('#'+id).addEventListener('input',clearAiCode);});
   $('#aiReadPython').onclick=function(){clearAiCode();$('#aiExisting').value=$('#pycode').value;$('#aiShare').checked=false;};
   $('#aiReadPine').onclick=function(){clearAiCode();$('#aiExisting').value=$('#pineSource').value;$('#aiShare').checked=false;};
@@ -3107,7 +3116,7 @@ async function auditSignals(run,bars,options={}){
     catch(e){status.textContent=e.message;}finally{b.disabled=false;}
   };
   $('#aiGenerate').onclick=async function(){
-    clearAiCode();var epoch=aiEpoch, operation=$('#aiOperation').value, target=$('#aiTarget').value.split(':'),prompt=$('#aiInstructions').value.trim();
+    syncAiConsent();clearAiCode();var epoch=aiEpoch, operation=$('#aiOperation').value, target=$('#aiTarget').value.split(':'),prompt=$('#aiInstructions').value.trim();
     var source=$('#aiExisting').value,share=$('#aiShare').checked;
     if(!prompt || (operation!=='generate'&&(!source.trim()||!share))){$('#aiCodeStatus').textContent='Enter instructions and, for existing source, confirm sharing.';return;}
     $('#aiGenerate').disabled=true;$('#aiCodeStatus').textContent='Requesting review-only code…';
@@ -3125,6 +3134,13 @@ async function auditSignals(run,bars,options={}){
   $('#aiDownload').onclick=function(){
     if(!aiProposal)return;var a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([aiProposal.code],{type:'text/plain'}));a.download='athos-draft.'+(aiProposal.language==='python'?'py':'pine');a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  };
+  $('#aiBuiltIn').onclick=function(){
+    // Explicit, no-credit example. This never sends editor source or applies code.
+    $('#aiOperation').value='generate';
+    $('#aiTarget').value='pine:strategy';
+    $('#aiInstructions').value='market structure mapping and trade supply and demand';
+    return $('#aiGenerate').onclick();
   };
   $('#aiVerify').onclick=async function(){
     var d=aiProposal,epoch=aiEpoch;if(!d||!d.provider||!window.confirm('Send this draft to a different configured provider for independent review? This may use AI allowance.'))return;
