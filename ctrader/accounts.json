@@ -1,5 +1,5 @@
 {
- "at": "2026-12-18T07:44:19.755Z",
+ "at": "2026-12-18T07:46:39.391Z",
  "accounts": [
   {
    "account": {
@@ -10,24 +10,24 @@
     "currency": "USD",
     "leverage": 500
    },
-   "balance": 37.86,
-   "floating": -31.58,
-   "equity": 6.28,
+   "balance": 26.77,
+   "floating": -19.22,
+   "equity": 7.55,
    "open": [
     {
      "id": "55343611",
      "symbol": "XAUUSD",
      "side": "buy",
-     "lots": 0.02,
-     "units": 2,
+     "lots": 0.01,
+     "units": 1,
      "entry": 3678.14,
      "sl": null,
      "tp": null,
      "openedAt": "2026-12-18T03:25:41.085Z",
      "swap": 0,
-     "commission": -0.08,
-     "pnl": -20.84,
-     "pnlGross": -20.76,
+     "commission": -0.04,
+     "pnl": -9.45,
+     "pnlGross": -9.41,
      "label": null
     },
     {
@@ -42,13 +42,27 @@
      "openedAt": "2026-12-18T03:25:48.052Z",
      "swap": 0,
      "commission": -0.04,
-     "pnl": -10.74,
-     "pnlGross": -10.7,
+     "pnl": -9.77,
+     "pnlGross": -9.73,
      "label": null
     }
    ],
    "orders": [],
    "history": [
+    {
+     "id": "30756831",
+     "positionId": "55343611",
+     "symbol": "XAUUSD",
+     "side": "buy",
+     "lots": 0.01,
+     "entry": 3678.14,
+     "exit": 3667.13,
+     "closedAt": "2026-12-18T07:44:32.556Z",
+     "gross": -11.01,
+     "swap": 0,
+     "commission": -0.08,
+     "net": -11.09
+    },
     {
      "id": "30756681",
      "positionId": "55343636",
@@ -1829,7 +1843,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:44:09.707Z",
+   "at": "2026-12-18T07:46:29.430Z",
    "books": [
     "council",
     "replica",
@@ -5642,6 +5656,20 @@
      "net": -3.2
     },
     {
+     "id": "29507334",
+     "positionId": "51671430",
+     "symbol": "EURJPY",
+     "side": "buy",
+     "lots": 0.08,
+     "entry": 174.862,
+     "exit": 174.789,
+     "closedAt": "2026-11-27T07:45:00.562Z",
+     "gross": -3.67,
+     "swap": 0,
+     "commission": -0.4,
+     "net": -4.07
+    },
+    {
      "id": "29506831",
      "positionId": "51668761",
      "symbol": "USDCAD",
@@ -6749,7 +6777,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:44:09.707Z",
+   "at": "2026-12-18T07:46:29.430Z",
    "books": [
     "ict"
    ],
@@ -12444,7 +12472,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:44:09.707Z",
+   "at": "2026-12-18T07:46:29.430Z",
    "books": [
     "shadow",
     "lit"
@@ -14066,7 +14094,7 @@
     }
    ],
    "days": 30,
-   "at": "2026-12-18T07:44:09.707Z",
+   "at": "2026-12-18T07:46:29.430Z",
    "books": [],
    "label": "Old shadows (draining)",
    "drain": true,
