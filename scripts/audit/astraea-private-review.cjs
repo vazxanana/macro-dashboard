@@ -85,6 +85,9 @@ const sources=Object.fromEntries(['tester.html','market-structure.html'].map(p=>
   const guest=await account('guest',href);
   await guest.getByText('This chart is unavailable. Sign in with the account it was sent to and reopen the notification.').waitFor();
   const admin=await account('owner','/market-structure.html#profile');
+  // The account tab may render before the signed-in notice refresh exposes its card.
+  // Wait for that real UI state, not for a sleep or a forced click.
+  await admin.waitForFunction(()=>window.MS_WHO==='owner'&&!document.querySelector('#ms-pf-nt').hidden);
   await admin.locator('#ms-pf-tab-adm').click();
   await admin.getByText('Manage private chart reviews',{exact:true}).click();
   await admin.locator('#ms-review-sent-list').getByText('Fixture chart ready').waitFor();
