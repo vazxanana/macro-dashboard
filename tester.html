@@ -745,6 +745,9 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 @keyframes petFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes petPulse{0%,100%{opacity:.45}50%{opacity:1}}@keyframes petOrbit{to{transform:rotate(360deg)}}@keyframes petBlink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}@keyframes petPrecess{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(-29deg)}}
 #hyperionConsole{box-sizing:border-box;width:min(420px,calc(100vw - 48px));max-height:min(76vh,calc(100dvh - 172px));overflow:auto;background:#17191f;border:1px solid #414652;border-radius:20px;box-shadow:0 18px 60px #000a;scrollbar-width:thin;scrollbar-color:#454a58 transparent}
 #hyperionConsole[hidden]{display:none!important}#hyperionConsole header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:15px 16px;background:#20232b;border-bottom:1px solid #343944}
+#petJumpLatest{flex:none;color:#dce1ea;background:#252830;border:1px solid #48505f;border-radius:8px;min-height:36px;padding:4px 8px;font:600 11px var(--sans);white-space:nowrap}
+#petJumpLatest:focus-visible{outline:2px solid var(--pet-accent);outline-offset:2px}
+@media(max-width:600px){#petJumpLatest{min-height:44px}}
 #hyperionConsole header .pet-header-copy{flex:1;display:grid;gap:3px}#hyperionConsole header strong{font-size:13px;letter-spacing:.12em;color:var(--pet-accent)}#hyperionConsole small{font-size:11px;color:#a6adbd}
 #hyperionConsole .pet-body{padding:14px 16px}#hyperionConsole .pet-intro{margin:0 0 12px;color:#c5cad5;font-size:12px}#hyperionConsole .pet-context{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:11px}
 .pet-context span{border:1px solid #343946;background:#22262e;border-radius:6px;padding:4px 7px;font:500 10px/1.4 var(--sans);color:#c1c9d8}
@@ -3212,16 +3215,33 @@ async function auditSignals(run,bars,options={}){
     if(atassa&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);
     var moods=window.AureumCompanionAvatar?.attach(root,pet,panel);
     var dialogHistory=[],vault=null,dialogKey='aureum-companion-dialog-v1:'+ME.account.u;
-    var transcriptScrollQueued=false;
+    var transcriptScrollQueued=false,followingTail=true,scrollBody=transcript.closest('.pet-body');
+    var jumpLatest=document.createElement('button');jumpLatest.id='petJumpLatest';jumpLatest.type='button';jumpLatest.hidden=true;
+    jumpLatest.textContent='Latest ↓';jumpLatest.setAttribute('aria-label','Jump to latest reply');jumpLatest.setAttribute('aria-controls',transcript.id);
+    $('#hyperionClose').before(jumpLatest);
+    function atTranscriptTail(){return scrollBody.scrollHeight-scrollBody.scrollTop-scrollBody.clientHeight<=24;}
+    function updateJump(){if(!panel.hidden)jumpLatest.hidden=!transcript.children.length||atTranscriptTail();}
+    scrollBody.addEventListener('scroll',function(){
+      if(panel.hidden)return;
+      followingTail=atTranscriptTail();updateJump();
+    },{passive:true});
     function scrollTranscript(){
       if(transcriptScrollQueued)return;transcriptScrollQueued=true;
-      requestAnimationFrame(()=>{transcriptScrollQueued=false;transcript.scrollTop=transcript.scrollHeight;});
+      requestAnimationFrame(()=>{
+        transcriptScrollQueued=false;if(panel.hidden)return;
+        // The entire companion body scrolls; the log itself is not a scroll container.
+        if(followingTail)scrollBody.scrollTop=scrollBody.scrollHeight;
+        updateJump();
+      });
     }
+    jumpLatest.onclick=function(){
+      followingTail=true;scrollTranscript();$('#hyperionPrompt').focus({preventScroll:true});
+    };
     function message(role,body,remember=true,transient=false){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;if(transient)el.dataset.transient='true';label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();scrollTranscript();}
     try{var stored=JSON.parse(sessionStorage.getItem(dialogKey)||'[]');if(Array.isArray(stored)){dialogHistory=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));dialogHistory.forEach(x=>message(x.role,x.text,false));}}catch(e){}
     function dropReviewedRun(){reviewedRun=null;runReviewedButton.hidden=true;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
-    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').textContent='New chat';$('#hyperionClearChat').onclick=function(){if(busy)return;dropReviewedRun();if(vault)vault.newChat();else{transcript.replaceChildren();dialogHistory=[];$('#hyperionNotes').replaceChildren();}};
+    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').textContent='New chat';$('#hyperionClearChat').onclick=function(){if(busy)return;dropReviewedRun();if(vault)vault.newChat();else{followingTail=true;transcript.replaceChildren();dialogHistory=[];$('#hyperionNotes').replaceChildren();scrollTranscript();}};
     root.querySelectorAll('[data-prompt]').forEach(function(b){b.onclick=function(){if(busy)return;$('#hyperionPrompt').value=b.dataset.prompt;form.requestSubmit();};});
     root.querySelector('[data-tool]').onclick=function(){if(busy)return;openTool('aiCodePanel',true);pet.click();$('#aiInstructions').focus();};
     $('#hyperionPrompt').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit();}});
@@ -3268,7 +3288,7 @@ async function auditSignals(run,bars,options={}){
       p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.'+bootstrapText;
       report.append(h,p);$('#hyperionNotes').append(report);
     }
-    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();vault?.ensure().catch(e=>{status.textContent=e.message;});$('#hyperionPrompt').focus();}};
+    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();scrollTranscript();vault?.ensure().catch(e=>{status.textContent=e.message;});$('#hyperionPrompt').focus();}};
     // Diagnostics never send source until the user explicitly requests sharing.
     // Generated Python is never executed by this repair flow.
     var repair=$('#hyperionRepair'),repairTarget=$('#petRepairTarget'),repairStatus=$('#petRepairStatus'),repairEpoch=0,repairProposal=null,repairSnapshot=null,repairLock=false;
@@ -3566,7 +3586,7 @@ async function auditSignals(run,bars,options={}){
       // A late initial vault response must not erase the local work just done in this tab.
       // An explicit switch/new chat still clears the transcript and pending reviewed run.
       const transient=restoring?Array.from(transcript.querySelectorAll('[data-transient=true]')):[];
-      if(!restoring){dropReviewedRun();lastTask=null;$('#hyperionNotes').replaceChildren();}
+      if(!restoring){followingTail=true;dropReviewedRun();lastTask=null;$('#hyperionNotes').replaceChildren();}
       transcript.replaceChildren();dialogHistory=[];
       for(const row of rows){message(row.role,row.text,false);dialogHistory.push({role:row.role,text:row.text.slice(0,600)});}
       dialogHistory=dialogHistory.slice(-8);
