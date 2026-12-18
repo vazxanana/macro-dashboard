@@ -220,3 +220,65 @@ test('conformance compares replay alert messages, bar, update and empty streams 
  wrong.reference.replayAlertEvents=[{bar:5,message:'low evidence'}];
  assert.throws(()=>compare(wrong),/replay alert reference/);
 });
+
+// TradingView's Objects guide describes field-level varip separately from
+// variable persistence. This fixture spells out the two timelines by hand.
+// https://www.tradingview.com/pine-script-docs/language/objects/
+test('ordinary object fields roll back while scalar varip fields retain each update',()=>{
+ const r=replayArray([
+  'type Count',
+  '    int barsSeen = 0',
+  '    varip int ticksSeen = 0',
+  'var Count counter = Count.new()',
+  'counter.barsSeen += 1',
+  'counter.ticksSeen += 1',
+  'plot(counter.barsSeen)',
+  'plot(counter.ticksSeen)',
+ ].join('\n'));
+ assert.deepEqual(r.realtimeTrace.map(t=>t.values),[[6,6],[6,7],[6,8],[7,9],[7,10]]);
+ assert.deepEqual(r.plots[0].v,[1,2,3,4,5,6,7]);
+ assert.deepEqual(r.plots[1].v,[1,2,3,4,5,8,10]);
+});
+test('field rollback is by identity through local aliases, nested fields and independent copies',()=>{
+ const r=replayArray([
+  'type Leaf',
+  '    float value = 0.0',
+  '    varip int edits = 0',
+  'type Branch',
+  '    Leaf leaf',
+  'var Leaf leaf = Leaf.new()',
+  'var Branch branch = Branch.new(leaf)',
+  'hold(Leaf ref) =>',
+  '    var Leaf kept = ref',
+  '    kept',
+  'alias = hold(branch.leaf)',
+  'alias.value += close',
+  'leaf.edits += 1',
+  'clone = alias.copy()',
+  'clone.value += 10',
+  'clone.edits += 100',
+  'plot(leaf.value)',
+  'plot(branch.leaf.value)',
+  'plot(leaf.edits)',
+  'plot(clone.value)',
+  'plot(clone.edits)',
+ ].join('\n'));
+ assert.deepEqual(r.realtimeTrace.map(t=>t.values),[
+  [615,615,6,625,106],[619,619,7,629,107],[614,614,8,624,108],
+  [718,718,9,728,109],[721,721,10,731,110],
+ ]);
+});
+test('varip object references do not prevent rollback of ordinary fields',()=>{
+ const r=replayArray([
+  'type State',
+  '    int normal = 0',
+  '    varip int persistent = 0',
+  'varip State state = State.new()',
+  'state.normal += 1',
+  'state.persistent += 1',
+  'plot(state.normal)',
+  'plot(state.persistent)',
+ ].join('\n'));
+ assert.deepEqual(r.realtimeTrace.map(t=>t.values),[[6,6],[6,7],[6,8],[7,9],[7,10]]);
+ assert.throws(()=>replayArray('type Bad\n    varip array values\nplot(1)'),/scalar type/);
+});

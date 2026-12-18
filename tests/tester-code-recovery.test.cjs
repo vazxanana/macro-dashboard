@@ -57,3 +57,37 @@ test('free-only rejects missing published routes or nonzero operator prices with
   const {seen,deps}=setup([]),r=record();await code({...sample,freeOnly:true},e,r,deps);assert.equal(r.statusCode,503);assert.match(r.body.error,/No paid provider was contacted/);assert.equal(seen.length,0);
  }
 });
+test('manual retry recovers from malformed successful output; only accepted drafts are cached',async()=>{
+ const malformed={choices:[{message:{content:'{"code":"unfinished"'},finish_reason:'stop'}],usage:valid.usage};
+ const {seen,deps,store}=setup([{body:malformed},{body:valid}]);
+ const r1=record(),r2=record(),r3=record();
+ await code(sample,env,r1,deps);
+ assert.equal(r1.statusCode,422);
+ assert.deepEqual((await store.get(LLM.CACHE_KEY,{rows:[]})).rows,[]);
+ assert.equal(seen.length,1);
+ await code(sample,env,r2,deps);
+ await code(sample,env,r3,deps);
+ assert.equal(r2.statusCode,200);assert.deepEqual(r3.body,r2.body);
+ assert.equal(seen.length,2);
+ const ledger=await store.get(LLM.COST_KEY,{});
+ assert.equal(ledger.total.requests,2);assert.equal(ledger.total.cacheHits,1);
+});
+test('existing malformed cache row cannot poison another attempt',async()=>{
+ const {seen,deps,store}=setup([{body:valid},{body:valid}]);
+ await code(sample,env,record(),deps);
+ await store.update(LLM.CACHE_KEY,{},x=>({...x,rows:x.rows.map(row=>({...row,text:'{"code":"","explanation":"bad fixture"}'}))}));
+ const r=record();await code(sample,env,r,deps);
+ assert.equal(r.statusCode,200);assert.equal(seen.length,2);
+ assert.equal((await store.get(LLM.CACHE_KEY,{})).rows.length,1);
+});
+test('source-bearing reviews neither cache nor coalesce and refusals are never displayed',async()=>{
+ const refused={choices:[{message:{content:JSON.stringify({code:answer,explanation:'hidden provider text'}),refusal:'sensitive fixture'},finish_reason:'content_filter'}],usage:valid.usage};
+ const {seen,deps,store}=setup([{body:refused},{body:valid},{body:valid}]);
+ const review={...sample,operation:'review',source:answer,shareSource:true};
+ const r1=record(),r2=record(),r3=record();
+ await code(review,env,r1,deps);
+ assert.equal(r1.statusCode,422);assert.match(r1.body.error,/declined/);assert.doesNotMatch(JSON.stringify(r1.body),/sensitive|hidden/);
+ await Promise.all([code(review,env,r2,deps),code(review,env,r3,deps)]);
+ assert.equal(r2.statusCode,200);assert.equal(r3.statusCode,200);assert.equal(seen.length,3);
+ assert.deepEqual((await store.get(LLM.CACHE_KEY,{rows:[]})).rows,[]);
+});

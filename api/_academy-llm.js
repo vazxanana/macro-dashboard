@@ -277,10 +277,12 @@ async function send(C, rq, d, sink) {
 //   { available: true, error, status?, errorType?, detail?, retryAfterS?, attempts }   the call failed (not billed: the reservation is given back;
 //                                                                    timed out or unreadable: the estimate stays, costUsd says so)
 //   { available: true, text, stop, cached, deduped?, usage: { tokensIn, tokensOut, estimated }, costUsd, provider, model }
-//   fresh: true skips the answer cache (a new call is made and billed).
+//   fresh skips cache reads; noCache skips cache reads, writes, and in-flight sharing.
+//   acceptReply(text, stop) optionally validates both cached and new answers before reuse.
 async function complete(req, d = {}) {
   const P = prep(req, d); if (P.early) return P.early;
   const { C, q } = P;
+  if (q.noCache) return run(C, q, d);
   if (INFLIGHT.has(q.h)) return INFLIGHT.get(q.h).then((r) => (r && r.text != null ? { ...r, deduped: true } : r));
   const p = run(C, q, d).finally(() => INFLIGHT.delete(q.h));
   INFLIGHT.set(q.h, p); return p;
@@ -297,7 +299,7 @@ function prep(req, d) {
   const top = req && req.cap === 'analyst' ? C.analystMaxOut : req && req.cap === 'feature' ? OUT_CEILING : C.maxOut, maxOut = Math.max(16, Math.min(top, Math.round(pos(req && req.maxTokens, top))));
   const schema = req && isObj(req.schema) ? req.schema : null;
   const h = crypto.createHash('sha256').update(JSON.stringify([C.url, C.model, C.format, system, prompt, maxOut, schema && C.jsonSchema ? 1 : 0])).digest('hex').slice(0, 40);
-  return { C, q: { system, prompt, maxOut, h, schema, schemaName: req && req.schemaName, fresh: !!(req && req.fresh), cacheSystem: !!(req && req.cacheSystem) } };
+  return { C, q: { system, prompt, maxOut, h, schema, schemaName: req && req.schemaName, fresh: !!(req && req.fresh), noCache: !!(req && req.noCache), acceptReply: req && typeof req.acceptReply === 'function' ? req.acceptReply : null, cacheSystem: !!(req && req.cacheSystem) } };
 }
 // stream(req, d, onText): the same call as complete(), with the answer's text handed to onText(piece) as the provider writes it
 // ('messages' format; the 'chat' format makes one ordinary call and hands the whole text over at once). Same budget reservation,
@@ -316,8 +318,12 @@ async function run(C, q, d, sink, t00) {
   const t0 = t00 || Date.now(), msOf = (o) => (sink ? { ms: { first: o && o.first != null ? o.first : null, total: Date.now() - t0 } } : {});
   const store = d.store, clock = d.now || Date.now, provider = providerOf(C, d);
   const clean = (s) => (s == null ? null : String(s).split(C.key).join('[key removed]').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 300));
-  if (!q.fresh) {
-    const cache = await store.get(CACHE_KEY, { v: 1, rows: [] }), hit = cache && Array.isArray(cache.rows) ? cache.rows.find((r) => r && r.h === q.h) : null;
+  const cacheable = (text, stop) => {
+    if (q.noCache || (stop && stop !== 'end')) return false;
+    try { return !q.acceptReply || q.acceptReply(text, stop) === true; } catch { return false; }
+  };
+  if (!q.fresh && !q.noCache) {
+    const cache = await store.get(CACHE_KEY, { v: 1, rows: [] }), hit = cache && Array.isArray(cache.rows) ? cache.rows.find((r) => r && r.h === q.h && cacheable(r.text, r.stop)) : null;
     if (hit) { await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), clock(), { cacheHits: 1 })); if (sink) { try { sink(hit.text); } catch (e) { /* display only */ } } return { available: true, text: hit.text, stop: hit.stop || null, cached: true, usage: hit.usage || null, costUsd: 0, provider: hit.provider || provider, model: hit.model || null, ...msOf({ first: Date.now() - t0 }) }; }
   }
   const E = estimate(C, q.system, q.prompt, q.maxOut), estIn = E.tokensIn, est = E.usd;
@@ -357,7 +363,7 @@ async function run(C, q, d, sink, t00) {
   await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { usd: cost - est, tokensIn, tokensOut, ...(out.text ? {} : { errors: 1 }), ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) }));
   const usage = { tokensIn, tokensOut, estimated, ...(out.cacheRead ? { cacheRead: out.cacheRead } : {}), ...(out.cacheWrite ? { cacheWrite: out.cacheWrite } : {}) };
   if (!out.text) return { available: true, error: out.stop === 'refusal' ? 'the provider declined to answer' : out.stop === 'length' ? 'the answer was cut off at the output cap before any text' : 'the language model returned no text', status: 200, stop: out.stop, ...(out.refusal ? { detail: clean(out.refusal) } : {}), usage, costUsd: cost, provider, model: out.model, ...msOf(out0) };
-  if (out.stop !== 'length') await store.update(CACHE_KEY, { v: 1, rows: [] }, (c) => { const rows = (c && Array.isArray(c.rows) ? c.rows : []).filter((r) => r && r.h !== q.h).concat({ h: q.h, at: new Date(clock()).toISOString(), text: out.text, usage, stop: out.stop, provider, model: out.model }); return { v: 1, rows: rows.slice(-CACHE_MAX) }; });
+  if (cacheable(out.text, out.stop)) await store.update(CACHE_KEY, { v: 1, rows: [] }, (c) => { const rows = (c && Array.isArray(c.rows) ? c.rows : []).filter((r) => r && r.h !== q.h).concat({ h: q.h, at: new Date(clock()).toISOString(), text: out.text, usage, stop: out.stop, provider, model: out.model }); return { v: 1, rows: rows.slice(-CACHE_MAX) }; });
   return { available: true, text: out.text, stop: out.stop, cached: false, usage, costUsd: cost, provider, model: out.model, ...(out0.attempts > 1 ? { attempts: out0.attempts } : {}), ...msOf(out0) };
 }
 
