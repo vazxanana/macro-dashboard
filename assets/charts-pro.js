@@ -1309,6 +1309,7 @@
   }
   // Explicit display-only bridge for the global companion. No arbitrary selectors or trading actions.
   window.AureumPageCompanion=Object.freeze({
+    readReport(topic){return ['candles','backtest'].includes(topic)&&CELLS[S.act]?companionChartReport(topic,CELLS[S.act]):null;},
     context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout','chartResearchReport: candles or backtest','runChartBacktest: run selected built-in setup on historical candles only']};},
     async execute(a){
       if(!CELLS[S.act])throw Error('Charts Pro has not finished loading.');

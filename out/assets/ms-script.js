@@ -192,7 +192,7 @@
     validateFlow(program,0);return program;
   }
 
-  var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, atr: 1, stdev: 1, variance: 1, correlation: 1, highest: 1, lowest: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
+  var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, atr: 1, stdev: 1, variance: 1, correlation: 1, highest: 1, lowest: 1, highestbars: 1, lowestbars: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
   var PINE_MATH = Object.assign(Object.create(null), { abs: Math.abs, sqrt: Math.sqrt, log: Math.log, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, sign: Math.sign, sin: Math.sin, cos: Math.cos, tan: Math.tan, log10: Math.log10, asin: Math.asin, acos: Math.acos, atan: Math.atan, todegrees: x=>x*180/Math.PI, toradians: x=>x*Math.PI/180 });
   var PINE_IGNORED = { bgcolor: 1, fill: 1, barcolor: 1, alertcondition: 1, alert: 1, plotchar: 1, plotarrow: 1, plotcandle: 1, plotbar: 1, 'label.new': 1, 'line.new': 1, 'box.new': 1, 'table.new': 1, 'log.info': 1 };
 
@@ -646,7 +646,20 @@
         var k=alpha??(2/(len+1));
         return st.v=v*k+st.v*(1-k);
       },
-      prev: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len + 1) q.shift(); return q.length > len ? q[0] : null; },
+      // Keep chronological history independent of the currently requested length.
+      // Series lengths can expand again after any number of short windows.
+      pushHistory: function (st,v) { var q=st.history||(st.history=[]),i=st.historyNext||0;q[i]=v;st.historyNext=(i+1)%5001;return q; },
+      prev: function (st,v,len) { windowLength(len);var q=T.pushHistory(st,v);return q.length>len?q[(st.historyNext-1-len+5001)%5001]:null; },
+      extreme: function (st,v,len,highest,offset) {
+        chargeWindow(len);var q=T.pushHistory(st,v);if(q.length<len)return null;
+        var edge=null,at=null;
+        for(var i=1;i<=len;i++){
+          var x=q[(st.historyNext-i+5001)%5001];
+          if(x==null){if(!offset)return null;continue;}
+          if(edge===null||(highest?x>edge:x<edge)){edge=x;at=1-i;}
+        }
+        return offset?at:edge;
+      },
       sub: function (st, k) { return st[k] || (st[k] = {}); }
     };
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
@@ -745,7 +758,7 @@
           for (var i = 0; i < len; i++) { if (q[i] == null) return null; if (name === 'vwma') { s += q[i][0] * q[i][1]; d += q[i][1]; } else { s += q[i] * (i + 1); d += i + 1; } } return d ? s / d : null; }
         case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
         case 'correlation': {len=a(2,'length');x=num(a(0,'source1'));y=num(a(1,'source2'));var pairs=T.valid(st,x===null||y===null?null:[x,y],len);if(!pairs)return null;var mx=0,my=0;for(var pair of pairs){mx+=pair[0];my+=pair[1];}mx/=len;my/=len;var xx=0,yy=0,xy=0;for(var pair of pairs){var dx=pair[0]-mx,dy=pair[1]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}return xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;}
-        case 'highest': case 'lowest': { var one = !optionalSource(c,['length'],name); len = one ? a(0, 'length') : a(1, 'length'); v = one ? (name === 'highest' ? b.high : b.low) : num(a(0, 'source')); var q3 = T.win(st, v, len); if (q3.length < len || q3.some(function (z) { return z == null; })) return null; return name === 'highest' ? Math.max.apply(null, q3) : Math.min.apply(null, q3); }
+        case 'highest': case 'lowest': case 'highestbars': case 'lowestbars': { var one = !optionalSource(c,['length'],name), high=name.startsWith('highest'); len = one ? a(0, 'length') : a(1, 'length'); v = one ? (high ? b.high : b.low) : num(a(0, 'source')); return T.extreme(st,v,len,high,name.endsWith('bars')); }
         case 'change': case 'mom': case 'roc': {
           var sourceValue = a(0,'source');
           if (name === 'change' && typeof sourceValue === 'boolean') {

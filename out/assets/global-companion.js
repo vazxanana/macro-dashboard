@@ -61,12 +61,27 @@ async function start(){
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  for(const [label,cmd] of [['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  const clear=element('button','','New chat');clear.type='button';clear.onclick=()=>vault?vault.newChat():(history=[],log.replaceChildren(),lastTask='');shortcuts.append(clear);
+ function chartReport(q){
+  if(!['/pro','/charts','/charts-pro.html'].includes(route))return null;
+  const text=q.toLowerCase().replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
+  const topic=/^(?:please )?(?:show|summari[sz]e|review) (?:me )?(?:the )?(?:last|latest) chart backtest$/.test(text)?'backtest':
+   /^(?:please )?(?:show|summari[sz]e|inspect) (?:me )?(?:the )?chart (?:candles|data coverage)$/.test(text)?'candles':null;
+  if(!topic)return null;
+  return window.AureumPageCompanion?.readReport?.(topic)||'Charts Pro is still loading. No report was run.';
+ }
  async function ask(q){
-  if(busy||!q.trim())return;q=q.trim();working(true);let firstSaved=false;try{firstSaved=await vault?.begin(q);}catch(e){status.textContent=e.message;working(false);return;}const recent=history.slice(-6);message('user',q,true,!firstSaved);input.value='';
-  if(/^(?:done|status|finished)[?!. ]*$/i.test(q)){message('assistant',lastTask||'No verified task has completed on this page.');await vault?.flush();working(false);return;}
+  if(busy||!q.trim())return;q=q.trim();
   const current=context();
-  const reply=window.AureumCompanionLibrary?.quickAnswer?.(q,current);
-  if(reply){moods?.outcome('success');message('assistant',reply);status.textContent='Ready';working(false);return;}
+  const isStatus=/^(?:done|status|finished)[?!. ]*$/i.test(q);
+  const local=isStatus?(lastTask||'No verified task has completed on this page.'):
+   chartReport(q)||window.AureumCompanionLibrary?.quickAnswer?.(q,current);
+  if(local){
+   // A display-only answer must not wait for, create, or get appended to a saved chat.
+   message('user',q,false);message('assistant',local,false);input.value='';status.textContent='Ready';moods?.outcome('success');return;
+  }
+  working(true);let firstSaved=false;
+  try{firstSaved=await vault?.begin(q);}catch(e){status.textContent=e.message;working(false);return;}
+  const recent=history.slice(-6);message('user',q,true,!firstSaved);input.value='';
   const nav=/^(?:please +)?(?:open|go to|switch to|take me to) (?:the )?(astraea|charts pro|charts|macro desk|macro|markets|chronostrade|home)[.!]?$/i.exec(q);
   const target=nav&&({'astraea':'/tester','charts pro':'/pro','charts':'/pro','macro desk':'/macro-desk','macro':'/macro-desk','markets':'/markets','chronostrade':'/backtest','home':'/'})[nav[1].toLowerCase()];
   const permitted=target&&Array.from(document.querySelectorAll('header.top nav.hdr-sw a[href],.mx-context-nav a[href]')).some(a=>a.origin===location.origin&&a.pathname===target&&a.getClientRects().length&&!a.closest('[hidden]'));
@@ -77,7 +92,8 @@ async function start(){
    if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask);status.textContent='Ready';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
    // Actual action outcomes, not the model's claimed results, are authoritative.
-   if(p.reply)message('assistant',window.AureumCompanionLibrary?.withSources?.(p.reply,p.librarySources)||p.reply);
+   // General plans do not retrieve private Library evidence. Ignore citation metadata from older responses.
+   if(p.reply)message('assistant',p.reply);
    let unsupported=[];
    for(const a of p.actions){
     if(who.u==='fred'&&a.type==='ictDesk'){await vault?.flush();location.assign('/#ict');return;}

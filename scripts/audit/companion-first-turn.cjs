@@ -17,6 +17,10 @@ const path = require('node:path');
         async get(p) {return this.values.has(p)?structuredClone(this.values.get(p)):null;},
         async put(p,value,prior) {assert.equal(this.values.get(p)?.etag,prior?.etag);writes.push(p);this.values.set(p,{etag:'"'+writes.length+'"',value:structuredClone(value)});},
       };
+      const privateExcerpt = 'Fixture-only Kestrel calibration notes <em>plain text</em>.';
+      await service({u:'macro'},{action:'companionUpload',name:'fixture-private.md',
+        data:Buffer.from(privateExcerpt).toString('base64')},{},{companionStore:store});
+      const initialWrites = writes.length;
       page.on('pageerror', e=>errors.push(e.message));
       await page.route('https://pet-fixture.invalid/**', async route=>{
         const url=new URL(route.request().url());
@@ -53,14 +57,30 @@ const path = require('node:path');
       for(let i=0;i<60&&store.values.get('companion/macro/index.json')?.value?.chats[0]?.messages.length!==2;i++) await new Promise(r=>setTimeout(r,20));
       const data=store.values.get('companion/macro/index.json').value.chats[0];
       assert.deepEqual(data.messages.map(x=>x.role),['user','assistant']);
-      assert.match(data.messages[1].text,/Library references: fixture-research[.]md/);
-      await page.getByText('Library references: fixture-research.md',{exact:false}).waitFor();
+      assert.equal(data.messages[1].text,'I found the historical run.');
+      assert.equal(await page.getByText('fixture-research.md',{exact:false}).count(),0);
+      assert.equal(await page.getByText(privateExcerpt,{exact:true}).count(),0);
       assert.equal(await page.locator('.ac-message[data-role="user"]').count(),1);
-      assert.equal(writes.length,expected);
+      assert.equal(writes.length-initialWrites,expected);
       assert.equal(requests.filter(b=>b.action==='hyperionPlan').length,1);
       assert.equal(JSON.parse(requests.find(b=>b.action==='hyperionPlan').context).recent.length,0);
       assert.deepEqual(errors,[]);
-      console.log(label, writes.length,requests.map(b=>b.action).join(' → '));
+      console.log(label, writes.length-initialWrites,requests.map(b=>b.action).join(' → '));
+      await page.getByRole('button',{name:'Library',exact:true}).click();
+      page.once('dialog',dialog=>dialog.accept('Kestrel calibration'));
+      await page.getByRole('button',{name:'Search indexed text'}).click();
+      const excerpts=page.getByLabel('Private Library excerpts');
+      await excerpts.getByText(privateExcerpt,{exact:true}).waitFor();
+      await excerpts.getByText('fixture-private.md',{exact:true}).waitFor();
+      await excerpts.getByText('Indexed text near character 1',{exact:true}).waitFor();
+      assert.equal(await excerpts.locator('em').count(),0);
+      assert.equal(requests.filter(b=>b.action==='companionEvidence').length,1);
+      assert.equal(requests.filter(b=>b.action==='hyperionPlan').length,1);
+      assert.equal(writes.length-initialWrites,expected);
+      assert.equal(await page.locator('.ac-message').filter({hasText:privateExcerpt}).count(),0);
+      await page.getByRole('button',{name:'Chats',exact:true}).click();
+      assert.equal(await excerpts.isVisible(),false);
+      assert.deepEqual(errors,[]);
       if(!legacy){
         await input.fill('Plan a slow workspace change');
         await input.press('Enter');
