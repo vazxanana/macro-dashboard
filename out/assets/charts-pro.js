@@ -80,8 +80,22 @@
     if (!C.tfOk(k, tf)) return [];   // a crypto market on a timeframe Kraken does not have
     const src = C.CRYPTO.has(k) ? 'src=kraken&' : '';   // crypto: Kraken's candles through the same service (720 a read)
     const r = await fetch(`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return C.clean((await r.json()).bars); }
+  // Published TradingView chart-interval bands (time-based only, descending). A
+  // shared interval does not establish parity or imply the feed has full history.
+  const MAGNIFIER_REFERENCE = 'https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/';
+  const MAGNIFIER_BANDS = [[604800,'1d'],[259200,'4h'],[86400,'1h'],[14400,'30m'],[3600,'10m'],[1800,'5m'],[900,'2m'],[600,'1m'],[300,'30s'],[60,'10s'],[30,'5s'],[1,'1s']];
   function magnifierFrames(market,base){
-    return base<=86400?C.TFS.filter(x=>['1m','2m','5m','10m','15m','30m','1h','2h','4h'].includes(x.id)&&x.sec<base&&base%x.sec===0&&C.tfOk(market,x.id)):[];
+    return base<=86400?C.TFS.filter(x=>['5s','10s','30s','1m','2m','5m','10m','15m','30m','1h','2h','4h'].includes(x.id)&&x.sec<base&&base%x.sec===0&&C.tfOk(market,x.id)):[];
+  }
+  function magnifierPicker(market, chart, current){
+    const base=chart.sec, frames=magnifierFrames(market,base);
+    const ref=MAGNIFIER_BANDS.find(([min])=>base>=min)?.[1], frame=C.TF[ref], supported=frames.some(x=>x.id===ref);
+    const why=supported?'Same interval only; matching TradingView fills is not verified.':
+      !frame||!C.tfOk(market,ref)?'That lower interval is not available on this chart feed.':
+      base%frame.sec?'Not supported here: a lower candle can cross a chart candle boundary.':
+      'That lower interval is not supported for this chart timeframe.';
+    return `<select data-u="magnifier" aria-label="Bar Magnifier lower timeframe" aria-describedby="cp-magnifier-reference"><option value="">Off (chart candles)</option>${frames.map(f=>`<option value="${f.id}"${f.id===current?' selected':''}>${f.l}${f.id===ref?' (TradingView interval)':''}</option>`).join('')}</select>
+      <small id="cp-magnifier-reference"><a href="${MAGNIFIER_REFERENCE}" target="_blank" rel="noopener noreferrer">TradingView reference</a>: ${chart.id} → ${ref}. ${why} Missing or conflicting lower data stops the test.</small>`;
   }
   async function chartMagnifier(market,frame,base,B,current){
     if(!B.length)throw Error('Bar Magnifier needs closed chart candles. Load historical data first.');
@@ -858,7 +872,7 @@
         return head + `<p class="what">Your strategy places its own orders: strategy.entry / exit / close in Pine Script, OrderSend or CTrade in a MetaTrader expert advisor (MQL4 / MQL5). It runs candle by candle: an order given on a candle's close fills at the next open (an expert advisor runs at each candle's open: read shift 1 and older). A trade whose script gives no stop gets the safety stop below, so every trade has one.</p>
           ${fld('Strategy', `<select data-u="script" aria-label="Which of your strategies to test">${L.length ? L.map((q) => `<option value="${esc(q.id)}"${q.id === UI.script ? ' selected' : ''}>${esc(q.name)}</option>`).join('') : '<option value="">None saved yet</option>'}</select>`)}
           ${L.find((q) => q.id === UI.script)?.lang === 'pine' ? fld('Verified contract point value', num('step="any" min="0" data-pine-point', pinePointValues[pineContractKey(act())] || '', 'Instrument value for a full price point; enter only if verified')) : ''}
-          ${L.find((q) => q.id === UI.script)?.lang === 'pine' ? fld('Bar Magnifier lower timeframe', `<select data-u="magnifier" aria-label="Bar Magnifier lower timeframe"><option value="">Off (chart candles)</option>${magnifierFrames(S.cells[act().i].k,tfOf(act()).sec).map(f=>`<option value="${f.id}"${f.id===(UI.magnifier||'')?' selected':''}>${f.l}</option>`).join('')}</select><small>Opt in to closed historical candles from the same feed. Missing or conflicting lower data stops the test.</small>`) : ''}
+          ${L.find((q) => q.id === UI.script)?.lang === 'pine' ? fld('Bar Magnifier lower timeframe', magnifierPicker(S.cells[act().i].k,tfOf(act()),UI.magnifier)) : ''}
           <div class="g2 bt2"><button type="button" data-sw>Write a strategy</button><button type="button" data-se${UI.script && !sharedSelection() ? '' : ' disabled'}>Edit it</button></div>${savedOk()?`<p class="what">${accountPineState==='loading'?'Reading your private Pine library…':accountPineState==='error'?'Account Pine library unavailable.':'Account strategies are shared with Astraea. Edit and version them there.'} <button type="button" data-pine-refresh>Refresh library</button> <a href="/tester#tool-pineLab">Open Astraea ↗</a></p>`:''} </section>${common()}`; }
       if (UI.mode === 'saved') { const L = SAVED || []; if (!L.some((q) => q.id === UI.saved)) UI.saved = L.length ? L[0].id : '';
         return head + `<p class="what">${SAVED == null ? 'Reading your saved strategies…' : L.length ? 'A strategy saved on the tester page, with all its settings, run on the candles of this chart.' : 'Nothing saved yet: save a strategy on the tester page first.'}</p>
