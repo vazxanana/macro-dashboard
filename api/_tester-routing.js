@@ -28,7 +28,7 @@ async function completeRouted(routes,request,deps,limits){
  for(const route of routes.slice(0,5)){
   const env={...route,...limits};
   const fitted=fitRequest(request,env);
-  a=fitted?await deps.complete(fitted,{store:deps.store,env}):{available:true,skipped:'budget'};
+  a=fitted?await deps.complete(fitted,{store:deps.store,env}):{available:true,skipped:'budget',reason:'ceiling'};
   if(a)a={...a,routedProvider:route.ACADEMY_LLM_PROVIDER||null};
   if(!mayFallback(a))break;
  }

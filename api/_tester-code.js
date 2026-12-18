@@ -1,17 +1,12 @@
 'use strict';
-const schema=require('../assets/cp-quant-schema.js');
+const R=require('./_tester-reply.js');
 const LLM=require('./_academy-llm.js');
 const {testerStore}=require('./_tester-ledger.js');
 const {configurations}=require('./_tester-providers.js');
 const operations=new Set(['generate','modify','debug','convert','review','verify']);
 const languages=new Set(['python','pine']);
 const kinds=new Set(['strategy','indicator']);
-function parseCodeReply(text){
- if(typeof text!=='string')return {ok:false};
- const trimmed=text.trim();
- const fenced=/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(trimmed);
- try{return schema.parseRaw(fenced?fenced[1].trim():trimmed);}catch{return {ok:false};}
-}
+const parseCodeReply=R.parse;
 async function code(body,env,res,deps={}){
  const fail=(status,error)=>res.status(status).json({error});
  const {operation,language,kind,prompt,source}=body;
@@ -25,7 +20,7 @@ async function code(body,env,res,deps={}){
   routes=routes.filter(r=>r.ACADEMY_LLM_PROVIDER!==body.generatedBy);
   if(!routes.length)return fail(503,'No independent provider is configured.');
  }
- if(!routes.length||LLM.config(routes[0]).stop)return fail(503,'Configure a Astraea AI model first.');
+ if(!routes.length||LLM.config(routes[0]).stop)return fail(503,'Configure an Astraea AI model first.');
  const local={...routes[0]};
  for(const k of ['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY']){
   const cap=Number(local['TESTER_AI_'+k]),global=Number(local['ACADEMY_LLM_'+k]??cap);
@@ -41,13 +36,21 @@ async function code(body,env,res,deps={}){
   const limits=Object.fromEntries(['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY'].map(k=>['ACADEMY_LLM_'+k,local['ACADEMY_LLM_'+k]]));
   a=await require('./_tester-routing.js').completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true},{store,complete:deps.complete||LLM.complete},limits);
  }catch{return fail(503,'AI code assistant unavailable.');}
- if(a?.skipped==='budget')return fail(429,'AI allowance reached.');
+ if(a?.skipped==='budget')return fail(429,a.reason==='ceiling'?R.CEILING:'AI allowance reached.');
  if(a?.stop==='length')return fail(503,'AI output was truncated. Request a smaller script or increase the configured output allowance.');
  if(!a||a.error||a.fake||a.available===false)return fail(503,'AI provider did not return a usable response. Check the AI provider and allowance settings.');
  const parsed=parseCodeReply(a.text);
+ if(!parsed.ok)return fail(422,R.WHY[parsed.reason]);
  const x=parsed.value;
- if(!parsed.ok||!x||Object.keys(x).sort().join(',')!=='code,explanation'||typeof x.code!=='string'||!x.code.trim()||x.code.length>20000||typeof x.explanation!=='string'||x.explanation.length>4000)return fail(422,'The AI returned an invalid code draft. No code was applied. Try a shorter, more specific request.');
- if(['review','verify'].includes(operation)&&x.code!==source)return fail(422,'Reviewer attempted to change the source. No changes applied.');
- return res.status(200).json({code:x.code,explanation:x.explanation,language,kind,operation,provider:a.routedProvider||null,requiresReview:true,independent:operation==='verify',knowledge:refs.map(x=>({id:x.id,source:x.source,reference:x.reference||null}))});
+ if(Object.keys(x).sort().join(',')!=='code,explanation')return fail(422,'The AI reply must contain exactly a code field and an explanation field. No code was applied.');
+ if(typeof x.code!=='string'||!x.code.trim())return fail(422,'The AI reply had no code. Try a more specific request.');
+ if(typeof x.explanation!=='string')return fail(422,'The AI reply had no text explanation. Try again.');
+ const review=operation==='review'||operation==='verify';
+ const candidate=review?x.code:R.unwrapCode(x.code);
+ if(!candidate.trim())return fail(422,'The AI reply had no code. Try a more specific request.');
+ if(candidate.length>20000)return fail(422,'The AI code exceeds 20,000 characters. Ask for a shorter script.');
+ if(x.explanation.length>4000)return fail(422,'The AI explanation exceeds 4,000 characters. Ask for a shorter explanation.');
+ if(review&&candidate!==source)return fail(422,'Reviewer attempted to change the source. No changes applied.');
+ return res.status(200).json({code:candidate,explanation:x.explanation,language,kind,operation,provider:a.routedProvider||null,requiresReview:true,independent:operation==='verify',knowledge:refs.map(x=>({id:x.id,source:x.source,reference:x.reference||null}))});
 }
 module.exports={code,parseCodeReply};

@@ -17,3 +17,10 @@ The first recovery commit restores the 80 source-file differences between the co
 3. Independently compare TradingView Pine results using the same source, settings, chart data and trade exports. The paired comparison runner is offline. No real reference export is included. Synthetic regression cases do not prove TradingView parity.
 4. Verify actual live PDF/image extraction using dedicated non-production files and a fixture account, or clearly record that it was not verified. Do not copy private source, documents, credentials, or exports into GitHub.
 5. Promote only a fully validated head through the existing Cloudflare workflow. Keep the known-good Cloudflare revision available for rollback and verify the site, tester, charts and API after release.
+
+## Branch reconciliation
+
+- Edge Lab design/version history, the Charts Pro compact favourites animation, Atassa’s quasar, and the earlier research and AI-performance work are already represented in the production baseline or superseded by later implementations. Their older release branches are not stacked again.
+- PR #1834 is an archive for the advanced Pine work, not an alternative deploy target. The compatible historical Pine delta and subsequent ALMA/reference changes are already in the shared candidate.
+- Do not use the older PR #1756 to remove Desk controls. Keep the current contextual navigation and keyboard/direct access to the underlying features. Old provider-capacity and live-probe branches are not product changes and should not be replayed.
+- Recover older changes by porting behavior and testing it against the current data model. Preserve private-account controls and avoid reintroducing older provider settings or deployment triggers.
