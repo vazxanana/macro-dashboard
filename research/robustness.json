@@ -1,5 +1,5 @@
 {
- "at": "2026-12-17T11:19:36.386Z",
+ "at": "2026-12-18T09:54:36.876Z",
  "bar": {
   "minN": 30,
   "oosT": 2,
@@ -2363,70 +2363,70 @@
    "source": "backtest.json (scalp, live filters)",
    "fitFrom": "2026-10-08",
    "family": "scalp",
-   "n": 282,
-   "mean": -0.5752,
-   "sd": 1.3011,
-   "t": -7.4239,
-   "wr": 0.156,
-   "sum": -162.202,
-   "skew": 2.7836,
-   "kurt": 12.2371,
-   "maxDD": 162.202,
-   "from": "2026-11-17",
-   "to": "2026-12-17",
+   "n": 299,
+   "mean": -0.5931,
+   "sd": 1.2842,
+   "t": -7.986,
+   "wr": 0.1505,
+   "sum": -177.339,
+   "skew": 2.8294,
+   "kurt": 12.4839,
+   "maxDD": 180.644,
+   "from": "2026-11-18",
+   "to": "2026-12-18",
    "is": {
-    "n": 169,
-    "mean": -0.4602,
-    "sd": 1.4482,
-    "t": -4.1312,
-    "wr": 0.1893,
-    "sum": -77.776,
-    "skew": 2.5559,
-    "kurt": 10.8888,
-    "maxDD": 78.168
+    "n": 179,
+    "mean": -0.4607,
+    "sd": 1.4337,
+    "t": -4.2994,
+    "wr": 0.1899,
+    "sum": -82.469,
+    "skew": 2.528,
+    "kurt": 10.7641,
+    "maxDD": 90.356
    },
    "oos": {
-    "n": 113,
-    "mean": -0.7471,
-    "sd": 1.0254,
-    "t": -7.7454,
-    "wr": 0.1062,
-    "sum": -84.426,
-    "skew": 2.9856,
-    "kurt": 11.5707,
-    "maxDD": 86.147
+    "n": 120,
+    "mean": -0.7906,
+    "sd": 0.9948,
+    "t": -8.7056,
+    "wr": 0.0917,
+    "sum": -94.87,
+    "skew": 3.3034,
+    "kurt": 13.6056,
+    "maxDD": 96.67
    },
    "boot": {
-    "lo": -0.721,
-    "hi": -0.4165,
+    "lo": -0.7303,
+    "hi": -0.4388,
     "pLE0": 1
    },
    "cost": {
     "x0": {
-     "mean": -0.4812,
-     "t": -6.2195,
-     "sum": -135.71
+     "mean": -0.4979,
+     "t": -6.7114,
+     "sum": -148.87
     },
     "x1": {
-     "mean": -0.5752,
-     "t": -7.4239,
-     "sum": -162.202
+     "mean": -0.5931,
+     "t": -7.986,
+     "sum": -177.339
     },
     "x1.5": {
-     "mean": -0.6222,
-     "t": -8.019,
-     "sum": -175.448
+     "mean": -0.6407,
+     "t": -8.6153,
+     "sum": -191.5735
     },
     "x2": {
-     "mean": -0.6691,
-     "t": -8.6081,
-     "sum": -188.694
+     "mean": -0.6883,
+     "t": -9.2377,
+     "sum": -205.808
     }
    },
    "mc": {
-    "dd50": 163.758,
-    "dd95": 170.4336,
-    "ddActual": 162.202
+    "dd50": 178.717,
+    "dd95": 185.5181,
+    "ddActual": 180.644
    },
    "mt": {
     "N": 1112,
@@ -2435,8 +2435,8 @@
      "pAdj": 1,
      "tReq": 3.9163
     },
-    "sr": -0.4421,
-    "sr0": 0.196,
+    "sr": -0.4618,
+    "sr0": 0.1903,
     "dsr": 0
    },
    "untouched": {
@@ -2447,10 +2447,10 @@
    "warn": [],
    "verdict": "not proven",
    "why": [
-    "out-of-sample −0.747 a trade",
-    "CI entirely below 0 (−0.721 to −0.416)",
-    "−0.669 a trade at 2x costs",
-    "fails Bonferroni for N=1112 (needs t 3.92, has -7.42)",
+    "out-of-sample −0.791 a trade",
+    "CI entirely below 0 (−0.730 to −0.439)",
+    "−0.688 a trade at 2x costs",
+    "fails Bonferroni for N=1112 (needs t 3.92, has -7.99)",
     "no untouched sample: the rule was chosen on data from 2026-10-08 on (0 trades before)"
    ]
   },
@@ -2463,70 +2463,70 @@
    "source": "backtest.json (scalp, live filters, no crypto)",
    "fitFrom": "2026-10-08",
    "family": "scalp",
-   "n": 147,
-   "mean": -0.6816,
-   "sd": 1.075,
-   "t": -7.6869,
-   "wr": 0.1429,
-   "sum": -100.192,
-   "skew": 2.1544,
-   "kurt": 6.0119,
-   "maxDD": 100.192,
-   "from": "2026-11-17",
-   "to": "2026-12-17",
+   "n": 155,
+   "mean": -0.6767,
+   "sd": 1.0909,
+   "t": -7.7231,
+   "wr": 0.1419,
+   "sum": -104.892,
+   "skew": 2.1962,
+   "kurt": 6.233,
+   "maxDD": 108.197,
+   "from": "2026-11-18",
+   "to": "2026-12-18",
    "is": {
-    "n": 88,
-    "mean": -0.5884,
-    "sd": 1.182,
-    "t": -4.6693,
-    "wr": 0.1705,
-    "sum": -51.775,
-    "skew": 1.8928,
-    "kurt": 4.9646,
-    "maxDD": 51.775
+    "n": 93,
+    "mean": -0.5674,
+    "sd": 1.2147,
+    "t": -4.5044,
+    "wr": 0.172,
+    "sum": -52.766,
+    "skew": 1.9001,
+    "kurt": 4.9943,
+    "maxDD": 56.071
    },
    "oos": {
-    "n": 59,
-    "mean": -0.8206,
-    "sd": 0.8835,
-    "t": -7.1347,
-    "wr": 0.1017,
-    "sum": -48.417,
-    "skew": 2.6233,
-    "kurt": 7.9506,
-    "maxDD": 48.417
+    "n": 62,
+    "mean": -0.8407,
+    "sd": 0.8564,
+    "t": -7.73,
+    "wr": 0.0968,
+    "sum": -52.126,
+    "skew": 2.7276,
+    "kurt": 8.5402,
+    "maxDD": 52.126
    },
    "boot": {
-    "lo": -0.8466,
-    "hi": -0.5001,
+    "lo": -0.8381,
+    "hi": -0.5002,
     "pLE0": 1
    },
    "cost": {
     "x0": {
-     "mean": -0.5677,
-     "t": -6.4081,
-     "sum": -83.45
+     "mean": -0.5639,
+     "t": -6.4314,
+     "sum": -87.4
     },
     "x1": {
-     "mean": -0.6816,
-     "t": -7.6869,
-     "sum": -100.192
+     "mean": -0.6767,
+     "t": -7.7231,
+     "sum": -104.892
     },
     "x1.5": {
-     "mean": -0.7385,
-     "t": -8.3167,
-     "sum": -108.563
+     "mean": -0.7331,
+     "t": -8.361,
+     "sum": -113.638
     },
     "x2": {
-     "mean": -0.7955,
-     "t": -8.9384,
-     "sum": -116.934
+     "mean": -0.7896,
+     "t": -8.992,
+     "sum": -122.384
     }
    },
    "mc": {
-    "dd50": 100.8,
-    "dd95": 104.6462,
-    "ddActual": 100.192
+    "dd50": 105.5115,
+    "dd95": 109.4893,
+    "ddActual": 108.197
    },
    "mt": {
     "N": 1112,
@@ -2535,8 +2535,8 @@
      "pAdj": 1,
      "tReq": 3.9163
     },
-    "sr": -0.634,
-    "sr0": 0.2719,
+    "sr": -0.6203,
+    "sr0": 0.2647,
     "dsr": 0
    },
    "untouched": {
@@ -2547,10 +2547,10 @@
    "warn": [],
    "verdict": "not proven",
    "why": [
-    "out-of-sample −0.821 a trade",
-    "CI entirely below 0 (−0.847 to −0.500)",
-    "−0.795 a trade at 2x costs",
-    "fails Bonferroni for N=1112 (needs t 3.92, has -7.69)",
+    "out-of-sample −0.841 a trade",
+    "CI entirely below 0 (−0.838 to −0.500)",
+    "−0.790 a trade at 2x costs",
+    "fails Bonferroni for N=1112 (needs t 3.92, has -7.72)",
     "no untouched sample: the rule was chosen on data from 2026-10-08 on (0 trades before)"
    ]
   },
@@ -3037,29 +3037,29 @@
    "system": "Meridian",
    "status": "Coach rule changes (applied automatically)",
    "name": "Coach-stats session / D1 / stop toggles",
-   "claim": "43 automatic rule changes",
+   "claim": "44 automatic rule changes",
    "source": "config.json history (coach-stats, coach-backtest)",
    "family": "coach",
-   "n": 43,
+   "n": 44,
    "toggles": {
-    "n": 43,
+    "n": 44,
     "withN": 30,
     "medianN": 11.5,
     "underThirty": 21,
     "topics": 17,
     "flipped": 13,
-    "maxFlips": 5
+    "maxFlips": 6
    },
    "verdict": "not proven",
    "why": [
     "median evidence 11.5 trades; 21 of 30 cite fewer than 30",
-    "13 topics changed 2+ times (5 at most)"
+    "13 topics changed 2+ times (6 at most)"
    ]
   }
  ],
  "sources": {
   "ict/replay.json": {
-   "at": "2026-12-17T11:05:01.631Z",
+   "at": "2026-12-17T13:47:48.883Z",
    "from": "2025-08-01"
   },
   "research/replay-2w.json": {
@@ -3067,9 +3067,9 @@
    "to": "2026-11-03"
   },
   "backtest.json": {
-   "at": "2026-12-17T11:08:12.437Z",
-   "from": "2026-11-17T11:04:00.000Z",
-   "to": "2026-12-17T11:04:00.000Z",
+   "at": "2026-12-18T09:54:14.441Z",
+   "from": "2026-11-18T09:50:00.000Z",
+   "to": "2026-12-18T09:50:00.000Z",
    "days": 30
   },
   "research/backtest-150d.json": {

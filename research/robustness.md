@@ -1,6 +1,6 @@
 # Robustness audit: which edges hold up?
 
-Generated 2026-12-17T11:19:36.386Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
+Generated 2026-12-18T09:54:36.876Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
 
 ## Short answer
 
@@ -15,7 +15,7 @@ Generated 2026-12-17T11:19:36.386Z by `node research/robustness.mjs <council-dat
   - Mosha BO, 2018-26 rebuild: **not proven**, −0.064R a trade over 157. out-of-sample −0.305 a trade; CI includes 0 (−0.357 to +0.257); −0.250 a trade at 2x costs; fails Bonferroni for N=424 (needs t 3.68, has -0.41); no untouched sample: the rule was chosen on data from 2019-01-01 on (9 trades before).
 - Robust: Crypto trend v3, 2018-26 rebuild, +2.804R a trade over 125 (note: the real drawdown (13.7R) is worse than 95% of reshuffles: losses cluster). The council's own replay of the same rule (2023-01-10 to 2026-09-19) is **fragile**: out-of-sample +0.045 a trade (t 0.18, n 39), so check whether the edge still holds now.
 - Shadow candidates with a positive record that is not yet robust (keep on paper): ICT A-setups, no Friday variant +0.265R over 234 (fragile); ICT A-setups, H1 structure opposed variant +0.253R over 192 (fragile); ICT dip-buy NQ/ES +0.344R over 81 (fragile); Gold trend fast N5 (council replay) +1.712R over 39 (fragile); Gold trend fast N5, 2018-26 rebuild +1.065R over 74 (fragile); Crypto trend v3 (council replay) +1.079R over 96 (fragile); Gold momentum pullback, 2018-26 rebuild +0.043R over 1004 (fragile); Scalp live rule, 150d-clean replay +0.008R over 1344 (not proven); Swing D1 ADX band 19.4-29.2 +0.156R over 278 (fragile).
-- No edge (zero or negative after costs): Gold momentum pullback (council replay) −0.024R over 74; Mosha BO, 2018-26 rebuild −0.064R over 157; Scalp live rule, 30-day replay −0.575R over 282; Scalp live rule, 30-day replay, gold + forex −0.682R over 147; Scalp live rule, 150d replay −0.001R over 1306; Scalp live rule, 2018-26 HistData −0.201R over 14083.
+- No edge (zero or negative after costs): Gold momentum pullback (council replay) −0.024R over 74; Mosha BO, 2018-26 rebuild −0.064R over 157; Scalp live rule, 30-day replay −0.593R over 299; Scalp live rule, 30-day replay, gold + forex −0.677R over 155; Scalp live rule, 150d replay −0.001R over 1306; Scalp live rule, 2018-26 HistData −0.201R over 14083.
 
 ## ICT desk
 
@@ -50,15 +50,15 @@ Generated 2026-12-17T11:19:36.386Z by `node research/robustness.mjs <council-dat
 | Gold momentum pullback (council replay) | shadow (test system) | 74 | −0.024 (t -0.18) | −0.209 (t -1.14, n 30) | none (fit 2023+) | −0.289 to +0.244 | −0.032 / −0.039 | 16.3R | N 424: p 1.000, DSR 0.00 | **not proven** |
 | Gold momentum pullback, 2018-26 rebuild | shadow (test system) | 1004 | +0.043 (t 1.06) | +0.174 (t 2.69, n 402) | −0.043 (n 634, before 2023) | −0.035 to +0.121 | +0.026 / +0.010 | 49.1R | N 424: p 1.000, DSR 0.02 | **fragile** |
 | Mosha BO, 2018-26 rebuild | live (paper) | 157 | −0.064 (t -0.41) | −0.305 (t -1.24, n 63) | −0.211 (n 9, before 2019) | −0.357 to +0.257 | −0.157 / −0.249 | 42.6R | N 424: p 1.000, DSR 0.00 | **not proven** |
-| Scalp live rule, 30-day replay | shadow (back from live paper 7 Nov) | 282 | −0.575 (t -7.42) | −0.747 (t -7.75, n 113) | none (fit 2026+) | −0.721 to −0.416 | −0.622 / −0.669 | 170.4R | N 1112: p 1.000, DSR 0.00 | **not proven** |
-| Scalp live rule, 30-day replay, gold + forex | shadow | 147 | −0.682 (t -7.69) | −0.821 (t -7.13, n 59) | none (fit 2026+) | −0.847 to −0.500 | −0.739 / −0.795 | 104.6R | N 1112: p 1.000, DSR 0.00 | **not proven** |
+| Scalp live rule, 30-day replay | shadow (back from live paper 7 Nov) | 299 | −0.593 (t -7.99) | −0.791 (t -8.71, n 120) | none (fit 2026+) | −0.730 to −0.439 | −0.641 / −0.688 | 185.5R | N 1112: p 1.000, DSR 0.00 | **not proven** |
+| Scalp live rule, 30-day replay, gold + forex | shadow | 155 | −0.677 (t -7.72) | −0.841 (t -7.73, n 62) | none (fit 2026+) | −0.838 to −0.500 | −0.733 / −0.790 | 109.5R | N 1112: p 1.000, DSR 0.00 | **not proven** |
 | Swing D1 ADX band, forward tags | shadow (paper sleeve) | 0 | – | – | – | – | – | – | – | **not proven** |
 | Scalp live rule, 150d replay | shadow | 1306 | −0.001 (t -0.01) | −0.073 (t -0.90, n 523) | −0.069 (n 1051, before 2026) | −0.107 to +0.104 | −0.043 / −0.085 | 114.6R | N 1112: p 1.000, DSR 0.00 | **not proven** |
 | Scalp live rule, 150d-clean replay | shadow | 1344 | +0.008 (t 0.15) | −0.026 (t -0.31, n 538) | −0.084 (n 1076, before 2026) | −0.091 to +0.118 | −0.036 / −0.079 | 110.8R | N 1112: p 1.000, DSR 0.00 | **not proven** |
 | Scalp live rule, 2018-26 HistData | shadow | 14083 | −0.201 (t -14.09) | −0.229 (t -9.00, n 4532) | – | −0.228 to −0.173* | −0.267 / −0.334 | – | N 1112: p 1.000, DSR 0.00 | **not proven** |
 | Swing D1 ADX band 19.4-29.2 | shadow (paper sleeve) | 278 | +0.156 (t 1.65) | +0.290 (t 1.46, n 67) | – | −0.030 to +0.341* | +0.143 / +0.130 | – | N 722: p 1.000, DSR 0.06 | **fragile** |
 | Coach promotions, forward record | Coach rule (proposals to the owner) | 11 | +0.191 (t 0.25) | +1.075 (t 0.70, n 5) | – | −1.064 to +1.883 | +0.139 / +0.087 | 7.6R | N 32: p 1.000, DSR 0.02 | **not proven** |
-| Coach-stats session / D1 / stop toggles | Coach rule changes (applied automatically) | 43 changes | – | – | – | – | – | – | – | **not proven** |
+| Coach-stats session / D1 / stop toggles | Coach rule changes (applied automatically) | 44 changes | – | – | – | – | – | – | – | **not proven** |
 
 `*` normal approximation from a research summary (no trade list in council-data); its IS/OOS columns are that study's own split, not 60/40.
 
@@ -88,15 +88,15 @@ Generated 2026-12-17T11:19:36.386Z by `node research/robustness.mjs <council-dat
 - **Gold momentum pullback (council replay)** (shadow (test system); claim: council replay 2022-12-27 to 2026-11-03, costs included; source: `research/replay-2w.json k=gmp`): **not proven**. out-of-sample −0.209 a trade; CI includes 0 (−0.289 to +0.244); −0.039 a trade at 2x costs; fails Bonferroni for N=424 (needs t 3.68, has -0.18); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). Note: decay: in-sample +0.102 vs out-of-sample −0.209 a trade.
 - **Gold momentum pullback, 2018-26 rebuild** (shadow (test system); claim: same rule rebuilt on 8 years of HistData (earlier rebuild audit); source: `research/edge/robustness/out/gmp.json`): **fragile**. CI includes 0 (−0.034 to +0.121); fails Bonferroni for N=424 (needs t 3.68, has 1.06); untouched period before 2023-01-01: −0.043 a trade over 634.
 - **Mosha BO, 2018-26 rebuild** (live (paper); claim: same rule rebuilt on 8 years of HistData (earlier rebuild audit); source: `research/edge/robustness/out/mosha.json`): **not proven**. out-of-sample −0.305 a trade; CI includes 0 (−0.357 to +0.257); −0.250 a trade at 2x costs; fails Bonferroni for N=424 (needs t 3.68, has -0.41); no untouched sample: the rule was chosen on data from 2019-01-01 on (9 trades before). Note: decay: in-sample +0.098 vs out-of-sample −0.305 a trade.
-- **Scalp live rule, 30-day replay** (shadow (back from live paper 7 Nov); claim: owner rule 7 Nov: +0.329R a trade over 500 in a 30-day replay (before crypto exchange fees); source: `backtest.json (scalp, live filters)`): **not proven**. out-of-sample −0.747 a trade; CI entirely below 0 (−0.721 to −0.416); −0.669 a trade at 2x costs; fails Bonferroni for N=1112 (needs t 3.92, has -7.42); no untouched sample: the rule was chosen on data from 2026-10-08 on (0 trades before).
-- **Scalp live rule, 30-day replay, gold + forex** (shadow; claim: the same without crypto (Kraken fees cost crypto scalps about 2R a trade); source: `backtest.json (scalp, live filters, no crypto)`): **not proven**. out-of-sample −0.821 a trade; CI entirely below 0 (−0.847 to −0.500); −0.795 a trade at 2x costs; fails Bonferroni for N=1112 (needs t 3.92, has -7.69); no untouched sample: the rule was chosen on data from 2026-10-08 on (0 trades before).
+- **Scalp live rule, 30-day replay** (shadow (back from live paper 7 Nov); claim: owner rule 7 Nov: +0.329R a trade over 500 in a 30-day replay (before crypto exchange fees); source: `backtest.json (scalp, live filters)`): **not proven**. out-of-sample −0.791 a trade; CI entirely below 0 (−0.730 to −0.439); −0.688 a trade at 2x costs; fails Bonferroni for N=1112 (needs t 3.92, has -7.99); no untouched sample: the rule was chosen on data from 2026-10-08 on (0 trades before).
+- **Scalp live rule, 30-day replay, gold + forex** (shadow; claim: the same without crypto (Kraken fees cost crypto scalps about 2R a trade); source: `backtest.json (scalp, live filters, no crypto)`): **not proven**. out-of-sample −0.841 a trade; CI entirely below 0 (−0.838 to −0.500); −0.790 a trade at 2x costs; fails Bonferroni for N=1112 (needs t 3.92, has -7.72); no untouched sample: the rule was chosen on data from 2026-10-08 on (0 trades before).
 - **Swing D1 ADX band, forward tags** (shadow (paper sleeve); claim: tags since #468; adopt only after 50+ forward trades at +0.10R or better; source: `backtest.json swing rows with adxBand`): **not proven**. no tagged in-band Swing trade yet.
 - **Scalp live rule, 150d replay** (shadow; claim: same rule on the 150-day engine replay; source: `research/backtest-150d.json (scalp, live filters)`): **not proven**. out-of-sample −0.073 a trade; CI includes 0 (−0.107 to +0.104); −0.085 a trade at 2x costs; fails Bonferroni for N=1112 (needs t 3.92, has -0.01); untouched period before 2026-10-08: −0.069 a trade over 1051. Note: decay: in-sample +0.048 vs out-of-sample −0.073 a trade.
 - **Scalp live rule, 150d-clean replay** (shadow; claim: same rule on the 150-day engine replay; source: `research/backtest-150d-clean.json (scalp, live filters)`): **not proven**. out-of-sample −0.026 a trade; CI includes 0 (−0.091 to +0.118); −0.079 a trade at 2x costs; fails Bonferroni for N=1112 (needs t 3.92, has 0.15); untouched period before 2026-10-08: −0.084 a trade over 1076. Note: decay: in-sample +0.030 vs out-of-sample −0.026 a trade; the real drawdown (144.6R) is worse than 95% of reshuffles: losses cluster.
 - **Scalp live rule, 2018-26 HistData** (shadow; claim: research/edge/regime baseline (IS 2018-23 / OOS 2024-26 split of that study); source: `research/edge/regime/RESULT.md (summary only)`): **not proven**. out-of-sample −0.229 a trade; CI entirely below 0 (−0.228 to −0.173); −0.334 a trade at 2x costs; fails Bonferroni for N=1112 (needs t 3.92, has -14.09).
 - **Swing D1 ADX band 19.4-29.2** (shadow (paper sleeve); claim: OOS 2024-26 +0.290R a trade over 67 (t 1.46); +0.277 at 1.5x cost; source: `research/edge/regime/proposal.md (summary only)`): **fragile**. out-of-sample t 1.46 < 2; CI includes 0 (−0.030 to +0.341); fails Bonferroni for N=722 (needs t 3.81, has 1.65).
 - **Coach promotions, forward record** (Coach rule (proposals to the owner); claim: promote: n>=100, +0.10R, both halves positive in the 30-day replay; source: `research/backtest-150d-clean.json, walk-forward 30-day look-back / 7-day hold`): **not proven**. only 11 trades (needs 30+). 1 promotions in the walk; the 30-day windows that triggered them showed +0.340R a trade, the next 7 days gave +0.191R.
-- **Coach-stats session / D1 / stop toggles** (Coach rule changes (applied automatically); claim: 43 automatic rule changes; source: `config.json history (coach-stats, coach-backtest)`): **not proven**. median evidence 11.5 trades; 21 of 30 cite fewer than 30; 13 topics changed 2+ times (5 at most). 17 topics, 13 of them changed more than once.
+- **Coach-stats session / D1 / stop toggles** (Coach rule changes (applied automatically); claim: 44 automatic rule changes; source: `config.json history (coach-stats, coach-backtest)`): **not proven**. median evidence 11.5 trades; 21 of 30 cite fewer than 30; 13 topics changed 2+ times (6 at most). 17 topics, 13 of them changed more than once.
 
 ## Method
 
@@ -119,9 +119,9 @@ Generated 2026-12-17T11:19:36.386Z by `node research/robustness.mjs <council-dat
 
 ## Data
 
-- `ict/replay.json`: at 2026-12-17T11:05:01.631Z, from 2025-08-01
+- `ict/replay.json`: at 2026-12-17T13:47:48.883Z, from 2025-08-01
 - `research/replay-2w.json`: from 2022-12-27, to 2026-11-03
-- `backtest.json`: at 2026-12-17T11:08:12.437Z, from 2026-11-17T11:04:00.000Z, to 2026-12-17T11:04:00.000Z, days 30
+- `backtest.json`: at 2026-12-18T09:54:14.441Z, from 2026-11-18T09:50:00.000Z, to 2026-12-18T09:50:00.000Z, days 30
 - `research/backtest-150d.json`: at 2026-11-02T21:57:46.797Z, from 2026-06-05T21:54:00.000Z, to 2026-11-02T21:54:00.000Z, days 150
 - `research/backtest-150d-clean.json`: at 2026-11-03T09:11:36.891Z, from 2026-06-06T09:08:00.000Z, to 2026-11-03T09:08:00.000Z, days 150
 - `research/edge/robustness/out/*.json` (this repo): 2018-2026 trade lists of the earlier rebuild audit (#435).
