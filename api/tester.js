@@ -131,6 +131,11 @@ async function handle(req, res, d = {}) {
   try {
     if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
     if (req.method === 'POST' && !S.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
+    let b={};
+    if(req.method==='POST'){ try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); } }
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
+    const publication=require('./_pine-publications');
+    if(b.action==='pinePublicationRead')return await publication.read(b,env,store,res);
     const acct = d.account !== undefined ? d.account : await S.fromRequest(req, env, deps);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (!ALLOWED.has(acct.u)) return res.status(404).json({ error: 'not found' });
@@ -142,8 +147,8 @@ async function handle(req, res, d = {}) {
       ...writeResponse(cur), pine:(cur.pine||[]).map(publicStrategy), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-code.js').enabled(env),
     });
     }
-    let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
-    if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
+    if(['pinePublish','pinePublications','pineUnpublish'].includes(b.action))
+      return await publication.ownerAction(b,env,u,store,serialWrite,res);
     if (typeof b.action==='string' && b.action.startsWith('companion')) {
       try { return res.status(200).json(await require('./_companion-library').service(acct,b,env,d)); }
       catch(e){return res.status([400,403,404,409,413,503].includes(e.status)?e.status:503).json({error:e.status?e.message:'Companion storage unavailable'});}

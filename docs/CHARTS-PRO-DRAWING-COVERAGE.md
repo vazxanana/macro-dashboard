@@ -1,0 +1,42 @@
+# Charts Pro drawing tools
+
+The rail lists **29 implemented drawings**, across six families. This count excludes the cursor, magnet, drawing list, visibility, undo, redo and star controls. In compact layouts the Draw sheet uses the same families. No unavailable tools are shown as if they were usable.
+
+| Family | Implemented |
+| --- | --- |
+| Lines and channels (11) | Trend line, trend ray, extended line, trend angle, info line, horizontal line, horizontal ray, vertical line, crossline, parallel channel, regression trend |
+| Fibonacci and pitchfork (4) | Fibonacci retracement (including editable levels and optional targets), trend-based Fibonacci extension, Fibonacci time zones, classic Andrews pitchfork |
+| Projection and volume (3) | Measured move, anchored VWAP, ATR band |
+| Ranges and positions (5) | Combined price/date range, price range, date range, long position, short position |
+| Shapes and arrows (4) | Rectangle, ellipse, triangle, arrow |
+| Text and notes (2) | Text and price label |
+
+[TradingView’s official drawing inventory](https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/) is broader. Important remaining gaps include other specialty channels, pitchfork variants, other Fibonacci and Gann tools, harmonic/Elliott/cycle patterns, fixed/anchored volume profiles, bar/ghost forecasts, advanced brush/shape tools, and richer annotations/icons. Our existing measured move is not TradingView's Forecast drawing. Drawing synchronisation is local to this browser, not TradingView account or cross-device parity. Anchored VWAP quality depends on the feed's reported volume; these drawing tools do not trade.
+
+The new ray starts at the first anchor and continues in the direction of the second. The extended line continues both ways. Price Range reports price change and percentage; Date Range reports elapsed time and loaded candle count without using the final price as part of the measure.
+
+
+[Trend-based Fibonacci Extension](https://www.tradingview.com/support/solutions/43000518137-trend-based-fib-extension-drawing-tool/) has three independently editable anchors: move start A, move end B, and pullback end C. At ratio r it projects C + r × (B − A); the log setting instead projects the B/A price ratio from C. Reverse flips the direction from C in the chosen space. Logarithmic projection is a drawing setting, independent of the chart axis mode. Nonpositive anchors or out-of-range log levels do not get silently replaced with linear levels.
+
+[Trend Angle](https://www.tradingview.com/support/solutions/43000791602-trend-angle-drawing-tool/) measures the visual line against the horizontal axis. The degrees are explicitly labelled “on screen”: changing zoom, aspect ratio or chart scale can change the value, unlike a price-per-time measure.
+
+
+[Fibonacci Time Zones](https://www.tradingview.com/support/solutions/43000518155-fib-time-zone/) plot vertical markers at 0, 1, 2, 3, 5, 8, 13 and later Fibonacci multiples of the two anchors' logical-bar spacing. Chart closures do not count as extra bars; projections beyond available data are chart-space estimates, not a future exchange calendar.
+
+[Regression Trend](https://www.tradingview.com/support/solutions/43000518108-regression-trend-drawing-tool/) fits a least-squares line to 3–5,000 loaded candles between two time anchors. Price source, upper/lower residual-population-deviation multiples, band visibility and extensions are adjustable. This specifies our statistical convention rather than claiming tick-for-tick parity with the TradingView implementation. The calculation does not read candles outside the selected interval.
+
+[Info Line](https://www.tradingview.com/blog/en/new-release-of-stable-charting-library-and-trading-terminal-v1-14-12097/) is a two-anchor segment whose independent labels report signed price and percentage change, spacing in loaded chart bars, elapsed time, and on-screen angle. Bars are not estimated outside loaded data, and a zero starting price does not produce a fabricated percent.
+
+## Long and short position drawings
+
+The drawings are hypothetical, not orders. Entry, target, stop and right edge are editable; target and stop can also be specified as tick distances. Account size, cash or percent risk, lot size, leverage, point value and display precision are saved per drawing and portable account/risk defaults are remembered for the next drawing of that type. Instrument-specific conversion rates, ticks and contract sizes are not transferred to another market. Tick size defaults to chart display resolution; set an override when the broker min tick differs. A different account currency needs an explicit quote-to-account rate; missing rates suppress size and balances instead of silently assuming a 1:1 conversion.
+
+The size takes the smaller of the risk and leverage caps, using the [documented TradingView formulas](https://www.tradingview.com/support/solutions/43000475660-how-to-use-long-and-short-position-drawing-tools/). Quantity precision is applied to the label; internal P&L uses the unrounded quantity. Historical outcomes use loaded candles only; an ambiguous intrabar path does not fabricate the order of fills. Direct side-by-side TradingView parity, automatic FX conversion and external account synchronization are not verified.
+
+[Long Position](https://www.tradingview.com/support/solutions/43000517002-long-position-drawing-tool/) and [Short Position](https://www.tradingview.com/support/solutions/43000516992-short-position-drawing-tool/) support separate target/stop colours and fill opacity, line colour/weight/style, text colour/size, compact stats, selected-only stats, optional right-axis price labels, and per-drawing timeframe-group visibility. The selected drawing can be configured from Settings, or reopened from the drawings list when hidden. Visual defaults are remembered separately for Long and Short; timeframe visibility is not copied into new drawings. Positions are hypothetical drawings, not orders.
+
+Named templates restore the per-tool options for the same drawing type (including Fibonacci levels, regression bands and Info Line metrics) without changing coordinates. Visibility remains object-specific. Applying a template across families does not import incompatible geometry or per-family settings.
+
+The other 27 drawing tools let you exclude exact supported intervals in **Settings → Visibility**. This uses the instrument’s timeframe menu, so a 1h exclusion does not hide a drawing on 2h and 1m means minutes, not 1M (months). Hidden objects are removed from rendering and pointer hit-testing on that chart, but remain editable from the drawings list. Masks are stored with each drawing or whole drawing set, not applied to new drawings or style templates, and do not affect alerts. Global hide is independent.
+
+[Anchored VWAP](https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/) uses the documented HLC3 weighted average from the anchor. It ignores zero, missing or invalid volume without using a unit weight; gaps in the weighted samples are not joined on the chart. It shows an unavailable message instead of fabricating an average when no valid weighted bars exist or the anchor predates loaded history. Kraken volume is exchange trade volume; OANDA tick volume is price activity, and the synthetic XAU/CNH tool uses the XAU leg’s tick volume as a proxy. Feed differences mean the same anchor need not yield the same value as TradingView.

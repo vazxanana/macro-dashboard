@@ -1,0 +1,95 @@
+'use strict';
+// Run separately after bash scripts/build.sh with Playwright available on NODE_PATH.
+// This exercises the built page against synthetic candles and a mocked publishing API.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const source='//@version=6\nindicator("Dock fixture", overlay=true)\nx = ta.sma(close, 3)\nplot(x, title="Dock fixture")';
+const token='o.'+'A'.repeat(24)+'.'+'B'.repeat(22);
+const old='o.'+'C'.repeat(24)+'.'+'D'.repeat(22);
+const root=path.resolve(__dirname,'..','out');
+const symBars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i/10,high:101+i/10,low:99+i/10,close:100+i/10,volume:100}));
+(async()=>{
+ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{});
+ try{
+ const errors=[],actions=[],records=new Map([[old,{token:old,name:'Previous revision',source,kind:'indicator',visibility:'unlisted',publishedAt:'2026-12-17T10:00:00Z'}]]);
+ const context=await browser.newContext({viewport:{width:1440,height:920},serviceWorkers:'block'}),p=await context.newPage();
+ p.on('pageerror', e=>errors.push(e.message));
+ p.setDefaultTimeout(7500);
+ await p.context().route('**/*', r=>{
+   const u=new URL(r.request().url()), pathname=u.pathname;
+   if(u.hostname!=='pine-dock.fixture.invalid')return r.abort();
+   if(pathname==='/pro')return r.fulfill({path:path.join(root,'charts-pro.html')});
+   if(pathname==='/api/me')return r.fulfill({json:{account:{u:'owner',role:'owner',name:'Fixture author'}}});
+   if(pathname==='/md/bars')return r.fulfill({json:{bars:symBars}});
+   if(pathname==='/api/tester'&&r.request().method()==='POST'){
+     const b=r.request().postDataJSON();actions.push(b);
+     if(b.action==='pinePublish'){
+       assert.equal(b.visibility,'unlisted');assert.equal(b.source,source);
+       const record={token,name:b.name,source:b.source,kind:'indicator',visibility:b.visibility,publishedAt:'2026-12-18T10:00:00Z'};
+       records.set(token,record);const {source:omittedSource,...publication}=record;return r.fulfill({status:201,json:{publication}});
+     }
+     if(b.action==='pinePublications')return r.fulfill({json:{publications:[...records.values()].map(({source,...metadata})=>metadata)}});
+     if(b.action==='pinePublicationRead')return records.has(b.token)?r.fulfill({json:{publication:records.get(b.token)}}):r.fulfill({status:404,json:{error:'No such publication'}});
+     if(b.action==='pineUnpublish'){assert.equal(b.token,old);records.delete(b.token);return r.fulfill({json:{revoked:true}});}
+     return r.fulfill({status:400,json:{error:'Unexpected fixture request'}});
+   }
+   if((pathname.startsWith('/assets/')||pathname.startsWith('/icons/'))&&fs.existsSync(root+pathname))return r.fulfill({path:root+pathname});
+   return r.fulfill({status:204});
+ });
+ const q=s=>p.locator(s);
+ await p.goto('https://pine-dock.fixture.invalid/pro');
+ await q('#cp-grid canvas').first().waitFor();
+ await p.waitForFunction(()=>window.CPS&&document.querySelector('#cp-acct:not([hidden])'));
+ const before=await q('#cp-grid').boundingBox();
+ await q('#cp-b-pine').click();
+ await q('.cp-app > .sc-docked[open]').waitFor();
+ const after=await q('#cp-grid').boundingBox(),dock=await q('.sc-docked').boundingBox();
+ assert.ok(after.width < before.width && after.x+after.width <= dock.x && dock.width >= 350);
+ assert.equal(await q('.sc-docked').evaluate(e=>e.matches(':modal')),false);
+ await q('#cp-sc-name').fill('Dock fixture');await q('#cp-sc-code').fill(source);
+ assert.equal(await q('.sc-docked .gut span').count(),4);
+ await q('.sc-docked [data-sc=save]').click();
+ await q('#cp-sc-msg').filter({hasText:'Saved privately'}).waitFor();
+ assert.equal(await p.evaluate(()=>CPS.list()[0].sourceOnly),true);
+ await q('.sc-docked .sc-top-actions [data-sc=add]').click();
+ await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ assert.equal(await p.evaluate(()=>CPS.list()[0].sourceOnly),false);
+ await q('.sc-docked [data-sc=publish]').click();
+ assert.match(await q('[data-sc-publish-info]').innerText(),/Fixture author.*unlisted/);
+ assert.equal(await q('[data-sc=publish-now]').isDisabled(),true);
+ assert.equal(actions.filter(b=>b.action==='pinePublish').length,0);
+ await q('[data-sc-consent] input').check();await q('[data-sc=publish-now]').click();
+ const url='https://pine-dock.fixture.invalid/pro#pine-published='+token;
+ await p.waitForFunction(x=>document.querySelector('[data-sc-publish-link]').value===x,url);
+ const reader=await p.context().newPage();
+ reader.on('pageerror',e=>errors.push(e.message));
+ await reader.goto(url);
+ await reader.locator('.sc-public-view pre').waitFor();
+ assert.equal(await reader.locator('.sc-public-view pre').textContent(),source);
+ assert.match(await reader.locator('.sc-public-view p').innerText(),/Nothing has been added/);
+ await reader.close();
+ await p.reload();
+ await q('#cp-b-pine').click();
+ await q('.sc-docked [data-sc=publish]').click();
+ await q('[data-sc-publications] option').filter({hasText:'Previous revision'}).waitFor({state:'attached'});
+ assert.equal(await q('[data-sc-publications] option').count(),2);
+ await q('[data-sc-publications]').selectOption(old);
+ assert.match(await q('[data-sc-publish-link]').inputValue(),/D{22}$/);
+ await q('[data-sc=copy-link]').click();
+ await q('[data-sc-publish-result]').filter({hasText:/Link (copied|selected)/}).waitFor();
+ p.once('dialog',d=>d.accept());await q('[data-sc=revoke]').click();
+ await q('[data-sc-publish-result]').filter({hasText:'Selected link revoked.'}).waitFor();
+ assert.equal(await q('[data-sc-publications] option').count(),1);
+ assert.equal(await q('[data-sc-publications]').inputValue(),token);
+ await q('[data-sc=publisher-close]').click();
+ await q('#cp-sc-code').fill(source+'\n// retained scratch');
+ await q('.sc-docked [data-sc=x]').click();
+ await q('#cp-b-pine').click();
+ assert.match(await q('#cp-sc-code').inputValue(),/retained scratch/);
+ assert.equal(await q('#cp-b-pine').getAttribute('aria-expanded'),'true');
+ assert.deepEqual(errors,[]);
+ console.log('Built Charts Pro: desktop split, private save, compatibility-backed chart add, explicit unlisted publication, read-only snapshot, revoke, preserved scratch.');
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

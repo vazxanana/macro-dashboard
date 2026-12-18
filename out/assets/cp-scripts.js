@@ -8,15 +8,32 @@
   'use strict';
   if (typeof window === 'undefined') return;
   const MAX = 20, LEN = 20000, COLS = ['#e0a84a', '#6aa5ff', '#c78bff', '#4fd1b5', '#ff8fa3', '#9ad36a'];
-  let who = 'guest', account='', mem = null; const cache = new Map();
+  let who = 'guest', account='', author='', mem = null; const cache = new Map();
   const key = () => 'ms-scripts-' + who;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const canPublish=()=>['macro','owner','fred'].includes(account);
+  async function pineApi(body) {
+    const response=await fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await response.json();
+    if(!response.ok)throw Error(data.error||'Pine publishing request failed.');
+    return data;
+  }
+  function linkFor(token){
+    if(typeof token!=='string'||!/^[omf]\.[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{22}$/.test(token))throw Error('The publication link was not confirmed by the server.');
+    return location.origin+'/pro#pine-published='+token;
+  }
   function list() {
     if (mem) return mem;
     try { const L = JSON.parse(localStorage.getItem(key()) || '[]'); mem = Array.isArray(L) ? L.filter((q) => q && typeof q.id === 'string' && typeof q.code === 'string' && q.code.length <= LEN).slice(0, MAX) : []; } catch (e) { mem = []; }
     return mem;
   }
-  function save(L) { mem = L.slice(0, MAX); try { localStorage.setItem(key(), JSON.stringify(mem)); } catch (e) {} cache.clear(); }
+  function save(L, requireDisk = false) {
+    const next = L.slice(0, MAX);
+    let persisted = false;
+    try { localStorage.setItem(key(), JSON.stringify(next)); persisted = true; }
+    catch (e) { if (requireDisk) return false; }
+    mem = next; cache.clear(); return persisted;
+  }
   const get = (id) => list().find((q) => q.id === id) || null;
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
@@ -60,17 +77,42 @@
     return out;
   }
   // the editor: a dialog of its own (name, language, the code, an example, Check, Save)
-  let dlg = null, ED = { id: null, lang: 'pine', bars: [], done: null };
+  let dlg = null, lastDraft = null, ED = { id: null, lang: 'pine', bars: [], done: null };
+  const desk = typeof matchMedia==='function' ? matchMedia('(min-width: 1000px) and (pointer: fine)') : null;
+  const barsOf = () => typeof ED.bars === 'function' ? ED.bars() : ED.bars;
+  const secOf = () => typeof ED.baseSec === 'function' ? ED.baseSec() : ED.baseSec;
   function build() {
     dlg = document.createElement('dialog'); dlg.className = 'cp-sc'; dlg.setAttribute('aria-labelledby', 'cp-sc-h');
-    dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><h3 id="cp-sc-h">My indicator</h3><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
-      <label class="nm">Name<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
+    dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><div><small>Pine workspace</small><h3 id="cp-sc-h">Pine Editor</h3></div><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
+      <label class="nm">Script title<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
       <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button></span></div>
+      <div class="sc-top-actions"><button type="button" data-sc="save">Save</button><button type="button" data-sc="add" class="pri">Add to chart</button><button type="button" data-sc="publish">Publish script</button></div>
+      <section class="sc-publish" hidden aria-label="Script publishing"><strong>Publish script</strong><p data-sc-publish-info></p><label data-sc-consent><input type="checkbox"> I understand that anyone with the link can read and copy this code. Revoking the link cannot recall copies.</label><div class="sc-publish-actions"><button type="button" data-sc="publish-now" class="pri" disabled>Publish unlisted</button><button type="button" data-sc="publisher-close">Back to editor</button></div><div class="sc-published" hidden><label>My unlisted links<select data-sc-publications aria-label="My unlisted links"><option value="">No links loaded</option></select></label><p data-sc-list-status role="status"></p><input data-sc-publish-link type="url" aria-label="Published script link" readonly hidden><div class="sc-publish-actions"><button type="button" data-sc="copy-link" hidden>Copy link</button><button type="button" data-sc="revoke" hidden>Revoke selected link</button><button type="button" data-sc="refresh-links">Refresh links</button></div></div><p data-sc-publish-result role="status"></p></section>
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
+      <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
       <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Kept on this device, shared with the Desk's charts.</p>
-      <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri" data-sc="save">Save and show</button></div></form>`;
+      <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
     document.body.appendChild(dlg);
+    function layout() {
+      const dock = desk?.matches && !ED.modal;
+      dlg.classList.toggle('sc-docked',dock);
+      const app = document.getElementById('cp-app');
+      (dock && app ? app : document.body).appendChild(dlg);
+      if (dock) dlg.show(); else dlg.showModal();
+    }
+    function syncLayout() { if (dlg.open) { dlg.close(); layout(); dlg._fit(); gut.k=''; gut(); } }
+    // A close event from relayout is queued by dialog.close(); only handle explicit exits.
+    const close = () => {
+      if (!dlg.open) return;
+      lastDraft = {id:ED.id,lang:ED.lang,name:$('#cp-sc-name').value,code:$('#cp-sc-code').value,dirty:!!ED.dirty};
+      dlg.close();
+      $('#cp-sc-code').blur(); document.getElementById('cp-b-pine')?.setAttribute('aria-expanded','false');
+      if(ED.anchor?.isConnected&&!ED.anchor.hidden) ED.anchor.focus();
+    };
+    desk?.addEventListener('change',syncLayout);
+    dlg.addEventListener('cancel', (ev) => {ev.preventDefault(); close();});
+    dlg._open = layout; dlg._close = close;
     // while the keyboard is up for the code (the visible height under 80 % of the window), the name and the language step aside
     // (class "kb") so the code keeps its room; they come back with the keyboard down or the focus elsewhere
     const vv = window.visualViewport; dlg._fit = () => { if (!vv || !dlg.open) return; dlg.style.setProperty('--cp-vvh', Math.round(vv.height) + 'px'); dlg.style.setProperty('--cp-vvt', Math.round(vv.offsetTop) + 'px');
@@ -85,38 +127,145 @@
       // the numbers take the code's own type and top padding (a phone may enlarge the code's type), the code starts past them
       const cs = getComputedStyle(ta), k = cs.fontSize + cs.lineHeight + cs.paddingTop + n;
       if (gut.k !== k) { gut.k = k; g.style.fontSize = cs.fontSize; g.style.lineHeight = cs.lineHeight; g.style.paddingTop = cs.paddingTop; ta.style.paddingLeft = (g.offsetWidth + 10) + 'px'; }
-      g.scrollTop = ta.scrollTop; };
+      g.scrollTop = ta.scrollTop; window.CPPineSyntax?.sync(ta,ED.lang==='pine'&&dlg.classList.contains('sc-docked')); };
     const toLine = (ln) => { const ta = $('#cp-sc-code'), ls = ta.value.split('\n'); ln = Math.max(1, Math.min(ls.length, ln | 0)); let a0 = 0; for (let i = 0; i < ln - 1; i++) a0 += ls[i].length + 1;
       try { ta.focus(); ta.setSelectionRange(a0, a0 + ls[ln - 1].length); const lh = parseFloat(getComputedStyle(ta).lineHeight) || 19; ta.scrollTop = Math.max(0, (ln - 1) * lh - ta.clientHeight / 3); ta.scrollLeft = 0; } catch (e2) {} gut(); };
+    function updateCursor() {
+      const ta = $('#cp-sc-code'), pos = ta.selectionStart ?? 0, before = ta.value.slice(0,pos);
+      $('[data-sc-cursor]').textContent = 'Ln '+before.split('\n').length+', Col '+(pos-before.lastIndexOf('\n'))+'  ·  '+(ED.lang==='pine'?'Pine Script':ED.lang==='python'?'Python':'MetaTrader');
+      $('[data-sc-state]').textContent=(ED.dirty?'Unsaved changes':ED.id?'Saved locally':'New draft')+'  ·  Private';
+    }
+    const change = () => { ED.dirty = true; msg(''); updateCursor(); };
+    dlg._cursor=updateCursor;
+    ['select','keyup','click'].forEach(ev=>$('#cp-sc-code').addEventListener(ev,updateCursor));
+    $('#cp-sc-name').addEventListener('input',change);
+    $('#cp-sc-code').addEventListener('input',change);
     $('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);
     $('.gut').addEventListener('click', (ev) => { const sp = ev.target.closest('span'); if (sp) toLine(+sp.textContent); });
-    const setLang = (l) => { ED.lang = l === 'mql' ? 'mql' : l === 'python' ? 'python' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); };
+    const setLang = (l) => { ED.lang = l === 'mql' ? 'mql' : l === 'python' ? 'python' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); updateCursor(); };
+    const consent = $('[data-sc-consent] input');
+    consent.addEventListener('change',()=>{ $('[data-sc=publish-now]').disabled=!consent.checked || !canPublish() || !!ED.loadingLinks || !!ED.publishing; });
+    const links=$('[data-sc-publications]'), listStatus=$('[data-sc-list-status]');
+    const link=$('[data-sc-publish-link]'), undo=$('[data-sc=revoke]'), copy=$('[data-sc=copy-link]');
+    function renderPublications(selected){
+      const records=ED.publications||[];
+      links.replaceChildren();
+      for(const row of records){
+        const option=document.createElement('option');
+        option.value=row.token;
+        const date=new Date(row.publishedAt);
+        option.textContent=row.name+(isNaN(date.getTime())?'':' · '+date.toLocaleString())+' · '+row.token.slice(-4);
+        links.appendChild(option);
+      }
+      if(!records.length){const option=document.createElement('option');option.value='';option.textContent='No published links';links.appendChild(option);}
+      if(records.some(row=>row.token===selected))links.value=selected;
+      links.disabled=!records.length||!!ED.publishing;
+      link.value=links.value?linkFor(links.value):'';
+      link.hidden=undo.hidden=copy.hidden=!link.value;
+      undo.disabled=!!(ED.publishing||ED.loadingLinks);
+    }
+    function publicationRows(data){
+      if(!Array.isArray(data))throw Error('The publication list was not confirmed by the server.');
+      return data.filter(row=>{
+        if(row?.visibility!=='unlisted'||typeof row.name!=='string')return false;
+        try {linkFor(row.token);return true;} catch(e){return false;}
+      });
+    }
+    async function refreshPublications(){
+      const session=ED;
+      if(!canPublish()||session.loadingLinks||session.publishing)return;
+      session.loadingLinks=true;$('[data-sc=publish-now]').disabled=undo.disabled=true;listStatus.textContent='Loading your unlisted links…';
+      try{
+        const data=await pineApi({action:'pinePublications'});
+        if(ED!==session||!dlg.open)return;
+        session.publications=publicationRows(data.publications);
+        renderPublications(links.value);
+        listStatus.textContent=session.publications.length?'':'No unlisted links yet.';
+      }catch(e){if(ED===session)listStatus.textContent=String(e.message||e);}
+      finally{if(ED===session){session.loadingLinks=false;undo.disabled=!!session.publishing;$('[data-sc=publish-now]').disabled=!consent.checked||!!session.publishing;}}
+    }
+    links.addEventListener('change',()=>renderPublications(links.value));
+    const publisher = async (revoke=false) => {
+      const session=ED,panel=$('.sc-publish'),result=$('[data-sc-publish-result]'),publish=$('[data-sc=publish-now]');
+      if(!canPublish()||session.publishing||session.loadingLinks||(!revoke&&!consent.checked))return;
+      const source=$('#cp-sc-code').value,name=($('#cp-sc-name').value.trim()||'Untitled Pine script').slice(0,40);
+      if(!revoke&&(ED.lang!=='pine'||!source.trim()||source.length>LEN)){result.textContent='Enter a complete Pine script of up to 20,000 characters.';return;}
+      const selected=session.publications?.find(row=>row.token===links.value);
+      if(revoke&&(!selected||!confirm('Revoke the selected link for "'+selected.name+'"? Existing copies will not be deleted.')))return;
+      ED.publishing=true;publish.disabled=undo.disabled=links.disabled=true;consent.checked=false;
+      result.textContent=revoke?'Revoking link…':'Publishing an unlisted copy…';
+      try{
+        const data=await pineApi(revoke?{action:'pineUnpublish',token:selected.token}:{action:'pinePublish',visibility:'unlisted',name,source});
+        if(ED!==session||!dlg.open)return;
+        if(revoke){
+          if(data.revoked!==true)throw Error('The server did not confirm revocation.');
+          session.publications=session.publications.filter(row=>row.token!==selected.token);
+          result.textContent='Selected link revoked.';
+          renderPublications();
+        }
+        else {
+          const publication=publicationRows([data.publication])[0];
+          if(!publication)throw Error('The server did not confirm an unlisted publication.');
+          session.publications=[publication,...(session.publications||[]).filter(row=>row.token!==publication.token)];
+          renderPublications(publication.token);
+          result.textContent='Published an unlisted snapshot. Later edits to your private draft do not change this link.';
+          if(!panel.hidden){link.focus();link.select();}
+        }
+        listStatus.textContent=session.publications.length?'':'No unlisted links yet.';
+      }catch(e){if(ED===session)result.textContent=String(e.message||e);}
+      finally{if(ED===session){session.publishing=false;renderPublications(links.value);publish.disabled=!consent.checked;}}
+    };
     const pyCheck = () => { if (!window.CPPY) { msg('The Python runner did not load. Reload the page.', true); return Promise.resolve(null); }
-      if (!ED.bars || ED.bars.length < 60) { msg('Open a chart with candles first, then check again.', true); return Promise.resolve(null); }
+      if (!barsOf() || barsOf().length < 60) { msg('Open a chart with candles first, then check again.', true); return Promise.resolve(null); }
       msg('Running it in Python… the first run loads the runtime (about 10 MB).');
-      const bars = ED.bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
+      const bars = barsOf().map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }));
       return window.CPPY.run($('#cp-sc-code').value, bars, 'indicator').then((r) => { msg(`It runs: ${r.plots.length} line${r.plots.length === 1 ? '' : 's'}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}. It runs in your browser only.`); return r; },
         (e) => { msg(String((e && e.message) || e), true); return null; }); };
     const check = () => {
       if (ED.lang === 'python') { pyCheck(); return null; }
       if (!window.MS_SCRIPT) { msg('The indicator engine is still loading. Try again in a moment.', true); return null; }
-      if (!ED.bars || ED.bars.length < 60) { msg('Open a chart with candles first, then check again.', true); return null; }
-      try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, ED.bars, ED.baseSec), nl = r.plots.length, nh = r.hlines.length;
+      if (!barsOf() || barsOf().length < 60) { msg('Open a chart with candles first, then check again.', true); return null; }
+      try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, barsOf(), secOf()), nl = r.plots.length, nh = r.hlines.length;
         if (r.strategy) { msg(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); return r; }
         msg(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
       catch (e) { msg('AureumDesk compatibility check: '+String((e && e.message) || e)+'. TradingView may support syntax this engine does not. Save source only preserves your original code.', true, e && e.line); if (e && e.line) toLine(e.line);
         return null; } };
     dlg.addEventListener('click', (ev) => { const t = ev.target.closest('button'); if (!t) return;
-      if (t.dataset.lang) { setLang(t.dataset.lang); msg(''); return; }
-      const a = t.dataset.sc; if (a === 'x') { dlg.close(); return; } if (a === 'go') { toLine(+t.dataset.ln); return; }
+      if (t.dataset.lang) { setLang(t.dataset.lang); change(); return; }
+      const a = t.dataset.sc; if (a === 'x') { close(); return; }
+      if (a === 'publish' || a === 'publisher-close') {
+        const panel=$('.sc-publish'); panel.hidden=a!=='publish';
+        if(!panel.hidden){
+          const allow=canPublish()&&ED.lang==='pine';
+          $('[data-sc-publish-info]').textContent = allow ? 'Author: '+author+'. Visibility: unlisted link. Publishing makes a separate, read-only snapshot of your Pine source.' : 'Unlisted Pine publishing requires an authorised signed-in account. Your draft is still private.';
+          $('[data-sc-consent]').hidden=$('[data-sc=publish-now]').hidden=!allow;
+          $('.sc-published').hidden=!canPublish();
+          if(canPublish()){renderPublications(links.value);void refreshPublications();}
+          consent.checked=false;$('[data-sc=publish-now]').disabled=true;
+          $('[data-sc=publisher-close]').focus();
+        }
+        else $('[data-sc=publish]').focus();
+        return;
+      }
+      if(a==='refresh-links'){void refreshPublications();return;}
+      if(a==='copy-link'){
+        if(!link.value)return;
+        link.focus();link.select();
+        const result=$('[data-sc-publish-result]');
+        if(navigator.clipboard?.writeText)navigator.clipboard.writeText(link.value).then(()=>{result.textContent='Link copied.';},()=>{result.textContent='Link selected. Copy it with your keyboard.';});
+        else result.textContent='Link selected. Copy it with your keyboard.';
+        return;
+      }
+      if (a === 'publish-now' || a === 'revoke') { void publisher(a === 'revoke'); return; }
+      if (a === 'go') { toLine(+t.dataset.ln); return; }
       if (a === 'ex') { const ta = $('#cp-sc-code'), ex = (window.MS_SCRIPT && window.MS_SCRIPT.EXAMPLES) || {}, cur = ta.value.trim();
         // round 19: the example replaced the code at once, and code typed for an hour was gone; it now asks when there is code of one's own
-        const put = () => { ta.value = ED.lang === 'python' ? PY_EX : ex[ED.lang] || ''; ta.scrollTop = 0; msg(''); };
+        const put = () => { ta.value = ED.lang === 'python' ? PY_EX : ex[ED.lang] || ''; ta.scrollTop = 0; change(); };
         if (!cur || cur === PY_EX.trim() || Object.values(ex).some((x) => String(x).trim() === cur)) { put(); return; }
         (window.msConfirm ? window.msConfirm('Replace your code with the example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); });
         return; }
       if (a === 'exs') { const ta = $('#cp-sc-code'), E = (window.MS_SCRIPT && window.MS_SCRIPT.STRATEGY_EXAMPLE) || {}, cur = ta.value.trim();
-        const put = () => { ta.value = E[ED.lang] || E.pine || ''; ta.scrollTop = 0; if (!$('#cp-sc-name').value.trim()) $('#cp-sc-name').value = 'EMA cross strategy'; msg('A strategy: it places no order. Run it from Tools, Strategy tester.'); gut(); };
+        const put = () => { ta.value = E[ED.lang] || E.pine || ''; ta.scrollTop = 0; if (!$('#cp-sc-name').value.trim()) $('#cp-sc-name').value = 'EMA cross strategy'; change(); msg('A strategy: it places no order. Run it from Tools, Strategy tester.'); gut(); };
         if (!cur) { put(); return; } (window.msConfirm ? window.msConfirm('Replace your code with the strategy example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); }); return; }
       if (a === 'run') { check(); return; }
       if(a==='account'){
@@ -132,40 +281,90 @@
         .catch(e=>msg(e.message,true)).finally(()=>{t.disabled=false;});
         return;
       }
-      if(a==='source'){
-        const code=$('#cp-sc-code').value;
-        if(ED.lang!=='pine'||!code.trim()||code.length>LEN){msg('Enter 1–20,000 characters of Pine source. This saves the original without running it.',true);return;}
-        const L=list().slice(),id=ED.id||'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k=L.findIndex(x=>x.id===id);
-        if(k<0&&L.length>=MAX){msg('Script library full. Delete one first.',true);return;}
-        const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
-        const rec={id,name:($('#cp-sc-name').value.trim()||title?.[1]||'Pine source').slice(0,40),lang:'pine',code,osc:false,at:Date.now(),sourceOnly:true};
-        if(k>=0)L[k]=rec;else L.push(rec);save(L);ED.id=id;
-        msg('Original source saved on this device. Not compatibility-tested. It will not be added to the chart automatically.');
-        return;
+      if (a === 'source' || a === 'save' || a === 'add') { void saveDraft(a === 'add', t); return; }
+    });
+    async function saveDraft(add, control) {
+      const state=ED, code=$('#cp-sc-code').value, inputName=$('#cp-sc-name').value.trim(), lang=ED.lang;
+      if(!code.trim()||code.length>LEN){msg('Enter 1–20,000 characters of source.',true);return;}
+      let r = null;
+      if(add){
+        control.disabled=true;
+        try { r = lang==='python' ? await pyCheck() : check(); }
+        finally { control.disabled=false; }
+        if(!r||state!==ED||!dlg.open||code!==$('#cp-sc-code').value||lang!==ED.lang)return;
       }
-      if (a === 'save' && ED.lang === 'python') { const code = $('#cp-sc-code').value; if (code.length > LEN) { msg('A script is at most 20,000 characters.', true); return; }
-        pyCheck().then((r) => { if (!r) return; const L = list().slice(), id = ED.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), k = L.findIndex((x) => x.id === id);
-          if (k < 0 && L.length >= MAX) { msg(`You can keep ${MAX} indicators. Delete one first.`, true); return; }
-          const rec = { id, name: ($('#cp-sc-name').value.trim() || 'My Python indicator').slice(0, 40), lang: 'python', code, osc: !r.overlay, at: Date.now() };
-          if (k >= 0) L[k] = rec; else L.push(rec); save(L); dlg.close(); if (ED.done) ED.done(rec); }); return; }
-      if (a === 'save') { const r = check(); if (!r) return; const code = $('#cp-sc-code').value; if (code.length > LEN) { msg('A script is at most 20,000 characters.', true); return; }
-        const L = list().slice(), id = ED.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { id, name: ($('#cp-sc-name').value.trim() || r.name || 'My indicator').slice(0, 40), lang: ED.lang, code, osc: !r.overlay, at: Date.now() }, k = L.findIndex((x) => x.id === id);
-        if (k < 0 && L.length >= MAX) { msg(`You can keep ${MAX} indicators. Delete one first.`, true); return; }
-        if (k >= 0) L[k] = rec; else L.push(rec); save(L); dlg.close(); if (ED.done) ED.done(rec); } });
-    dlg.addEventListener('keydown', (ev) => { const ta = ev.target; if (!ta || ta.id !== 'cp-sc-code' || ev.key !== 'Tab' || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return; ev.preventDefault(); const a0 = ta.selectionStart, b0 = ta.selectionEnd; ta.value = ta.value.slice(0, a0) + '    ' + ta.value.slice(b0); ta.selectionStart = ta.selectionEnd = a0 + 4; gut(); });
+      const L=list().slice(),id=ED.id||'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k=L.findIndex(x=>x.id===id);
+      if(k<0&&L.length>=MAX){msg('Script library full. Delete one first.',true);return;}
+      const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
+      const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?!r.overlay:L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
+      if(k>=0)L[k]=rec;else L.push(rec);
+      if(!save(L,true)){msg('The browser could not save this script. Your draft is still open; copy your code before closing the page.',true);return;}
+      ED.id=id; ED.dirty=false; updateCursor(); $('#cp-sc-name').value=rec.name;
+      if(!add){msg('Saved privately on this device. Compatibility not checked.');return;}
+      if(ED.done?.(rec)===false){msg('Script saved, but there is no room on the chart.',true);return;}
+      msg('Saved and added to the charts.');
+      if(ED.modal) close();
+    }
+    dlg.addEventListener('keydown', (ev) => {
+      const ta=ev.target;
+      if(ev.key==='Escape'&&!ED.modal){ev.stopPropagation();ev.preventDefault();if(!$('.sc-publish').hidden){$('.sc-publish').hidden=true;$('[data-sc=publish]').focus();}else close();return;}
+      if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){
+        ev.preventDefault();ev.stopPropagation();void saveDraft(false,$('[data-sc=save]'));return;
+      }
+      if(!ta||ta.id!=='cp-sc-code'||ev.key!=='Tab'||ev.shiftKey||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+      ev.preventDefault();const a0=ta.selectionStart,b0=ta.selectionEnd;
+      ta.setRangeText('    ',a0,b0,'end'); change();
+    });
     dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ED.lang !== 'python' && !/^\s*def\s+\w+\s*\(/m.test(ta.value) && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
     dlg._setLang = setLang; dlg._msg = msg; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
-  function edit(id, bars, done, baseSec) {
-    if (!dlg) build(); const q = id ? get(id) : null;
-    ED = { id: q ? q.id : null, lang: q ? q.lang : 'pine', bars: bars || [], done, baseSec };
-    dlg.querySelector('#cp-sc-name').value = q ? q.name : ''; dlg.querySelector('#cp-sc-code').value = q ? q.code : ''; dlg.querySelector('#cp-sc-code').scrollTop = 0; dlg._setLang(ED.lang); dlg._msg('');
-    dlg.querySelector('#cp-sc-h').textContent = q ? 'Edit ' + q.name : 'Write an indicator';dlg.querySelector('[data-sc=account]').hidden=!['macro','owner','fred'].includes(account);
-    // a phone (6 Dec 2026, round 18): the editor fills the screen above the on-screen keyboard and the code waits for a tap (a
-    // focused field would raise the keyboard over half of it at once); Check and Save stay at its foot, in reach
-    if (dlg.showModal && !dlg.open) dlg.showModal(); dlg._fit(); dlg._gut.k = ''; dlg._gut(); if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => dlg.querySelector('#cp-sc-code').focus(), 30);
+  function edit(id, bars, done, baseSec, options={}) {
+    if (!dlg) build();
+    if(dlg.open) dlg._close();
+    const q = id ? get(id) : options.retain ? lastDraft : null;
+    ED = { id: q?.id || null, lang: q?.lang || 'pine', bars: bars || [], done, baseSec, modal: !options.anchor, anchor:options.anchor || document.activeElement, dirty:!!q?.dirty };
+    dlg.querySelector('#cp-sc-name').value = q?.name || '';
+    const textarea=dlg.querySelector('#cp-sc-code'); textarea.value=q?.code||'';textarea.scrollTop=0;textarea.scrollLeft=0;textarea.setSelectionRange(0,0);
+    dlg._setLang(ED.lang);dlg._msg('');
+    dlg.querySelector('#cp-sc-h').textContent = 'Pine Editor';dlg.querySelector('[data-sc=account]').hidden=!['macro','owner','fred'].includes(account);
+    dlg.querySelector('.sc-publish').hidden=true;
+    dlg.querySelector('[data-sc-publish-result]').textContent='';
+    dlg.querySelector('[data-sc-publish-link]').hidden=true;
+    dlg.querySelector('[data-sc=revoke]').hidden=true;
+    dlg.querySelector('[data-sc-list-status]').textContent='';
+    document.getElementById('cp-b-pine')?.setAttribute('aria-expanded','true');
+    dlg._open(); dlg._fit(); dlg._gut.k='';dlg._gut();dlg._cursor();
+    if (!matchMedia('(pointer: coarse)').matches) textarea.focus();
   }
   function del(id) { save(list().filter((x) => x.id !== id)); }
+  let viewer=null, openedHash='';
+  async function viewPublication(){
+    const match=/^#pine-published=([omf]\.[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{22})$/.exec(location.hash);
+    if(!match){openedHash='';viewer?.close();return;}
+    if(openedHash===match[1])return;
+    openedHash=match[1];
+    if(!viewer){
+      viewer=document.createElement('dialog');viewer.className='cp-sc sc-public-view';viewer.setAttribute('aria-labelledby','cp-sc-view-title');
+      viewer.innerHTML='<div class="cp-sc-c"><div class="cp-sc-top"><h3 id="cp-sc-view-title">Shared Pine script</h3><button type="button" class="x" aria-label="Close">×</button></div><p role="status">Loading the unlisted snapshot…</p><pre hidden></pre><button type="button" data-copy hidden>Select source to copy</button></div>';
+      viewer.querySelector('.x').onclick=()=>viewer.close();
+      viewer.querySelector('[data-copy]').onclick=()=>{const range=document.createRange(),selection=getSelection();range.selectNodeContents(viewer.querySelector('pre'));selection.removeAllRanges();selection.addRange(range);};
+      document.body.appendChild(viewer);
+    }
+    const token=match[1], title=viewer.querySelector('h3'), status=viewer.querySelector('p'),pre=viewer.querySelector('pre'),copy=viewer.querySelector('[data-copy]');
+    title.textContent='Shared Pine script';status.textContent='Loading the unlisted snapshot…';pre.hidden=copy.hidden=true;pre.textContent='';
+    if(!viewer.open)viewer.showModal();
+    try{
+      const data=await pineApi({action:'pinePublicationRead',token}),record=data.publication;
+      if(openedHash!==token||!viewer.open)return;
+      if(record?.token!==token||record.visibility!=='unlisted'||typeof record.source!=='string')throw Error('This link did not return a confirmed Pine snapshot.');
+      title.textContent=String(record.name||'Shared Pine script');status.textContent='Unlisted · Read-only. Nothing has been added to the chart or run.';
+      pre.textContent=record.source;pre.hidden=copy.hidden=false;
+    }catch(e){if(openedHash===token)status.textContent=String(e.message||e);}
+  }
+  if(typeof location!=='undefined'&&typeof addEventListener==='function'){
+    if(location.hash)void viewPublication();
+    addEventListener('hashchange',()=>void viewPublication());
+  }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { setAccount(u){account=String(u||'');}, pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, error: (B, id, over, sec) => res(B, id, over, sec)?.error || '', edit, del, esc };
+  window.CPS = { setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, error: (B, id, over, sec) => res(B, id, over, sec)?.error || '', edit, del, esc };
 })();

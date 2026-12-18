@@ -142,8 +142,22 @@
     return { k, d: dd };
   }
   function donch(B, n = 20) { const up = new Array(B.length).fill(null), dn = up.slice(); for (let i = n - 1; i < B.length; i++) { let h = -Infinity, l = Infinity; for (let j = i - n + 1; j <= i; j++) { if (B[j].high > h) h = B[j].high; if (B[j].low < l) l = B[j].low; } up[i] = h; dn[i] = l; } return { up, dn, mid: up.map((x, i) => (x == null ? null : (x + dn[i]) / 2)) }; }
-  // volume-weighted average price, started again each UTC day (the feed's volume is a tick count: an estimate, said on the page)
-  function vwap(B) { const o = []; let day = null, pv = 0, vv = 0; for (const b of B) { const d = Math.floor(b.time / 86400); if (d !== day) { day = d; pv = 0; vv = 0; } const w = b.volume > 0 ? b.volume : 1; pv += (b.high + b.low + b.close) / 3 * w; vv += w; o.push(pv / vv); } return o; }
+  // UTC-day VWAP from the feed's actual candle volume. Gaps carry neither
+  // a point nor weight, and no cumulative volume carries into the next day.
+  function vwap(B) {
+    let day=null,scale=0,total=0,average=0;
+    return B.map(b=>{
+      if(!fin(b.time))return null;
+      const d=Math.floor(b.time/86400);
+      if(d!==day){day=d;scale=0;total=0;average=0;}
+      const volume=b.volume;
+      if(!fin(volume)||volume<=0||!fin(b.high)||!fin(b.low)||!fin(b.close))return null;
+      if(volume>scale){total*=scale/volume;scale=volume;}
+      const w=volume/scale, next=total+w, typical=b.high/3+b.low/3+b.close/3;
+      average=total>0?average*(total/next)+typical*(w/next):typical;
+      total=next;return average;
+    });
+  }
   function supertrend(B, n = 10, k = 3) {
     const a = atr(B, n), o = new Array(B.length).fill(null), dir = new Array(B.length).fill(0); let fu = null, fl = null, d = 1;
     for (let i = 0; i < B.length; i++) {
@@ -178,7 +192,7 @@
     wma: { name: 'Weighted average (WMA)', on: 'price', p: [['n', 'Length', 20]], out: (B, p) => [{ t: 'WMA ' + p.n, v: wma(closes(B), p.n) }] },
     bb: { name: 'Bollinger Bands', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], fill: [1, 2], out: (B, p) => { const r = bb(B, p.n, p.k); return [{ t: 'BB mid', v: r.mid, dim: 1 }, { t: 'BB upper', v: r.up }, { t: 'BB lower', v: r.dn }]; } },
     donch: { name: 'Donchian channel', on: 'price', p: [['n', 'Length', 20]], fill: [0, 1], out: (B, p) => { const r = donch(B, p.n); return [{ t: 'High ' + p.n, v: r.up }, { t: 'Low ' + p.n, v: r.dn }]; } },
-    vwap: { name: 'VWAP (each UTC day, tick volume)', on: 'price', cum: true, p: [], out: (B) => [{ t: 'VWAP', v: vwap(B) }] },
+    vwap: { name: 'VWAP (each UTC day, feed volume)', on: 'price', cum: true, p: [], out: (B) => [{ t: 'VWAP', v: vwap(B) }] },
     st: { name: 'SuperTrend', on: 'price', p: [['n', 'ATR length', 10], ['k', 'Multiplier', 3]], out: (B, p) => [{ t: 'SuperTrend', v: supertrend(B, p.n, p.k).line }] },
     hma: { name: 'Hull average (HMA)', on: 'price', p: [['n', 'Length', 21]], out: (B, p) => [{ t: 'HMA ' + p.n, v: hma(closes(B), p.n) }] },
     kc: { name: 'Keltner channel', on: 'price', p: [['n', 'Length', 20], ['k', 'Width', 2]], fill: [1, 2], out: (B, p) => { const r = keltner(B, p.n, p.k); return [{ t: 'KC mid', v: r.mid, dim: 1 }, { t: 'KC upper', v: r.up }, { t: 'KC lower', v: r.dn }]; } },
