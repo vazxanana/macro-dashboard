@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-18T02:37:55.000Z",
+ "at": "2026-12-18T03:58:09.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-18T02:37:20.000Z",
+ "strategistAt": "2026-12-18T03:57:33.000Z",
  "shock": {
   "shock": "Mixed / no dominant shock",
   "clues": [
@@ -117,7 +117,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.44 pts in 5 sessions (vote down); score z (4-week fall) −0.97",
+   "macro": "+0.46 pts in 5 sessions (vote down); score z (4-week fall) −0.97",
    "veteran": "DXY 105.99, +0.31% on the week, +1.95% over 4 weeks · broad USD +2.14% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -126,8 +126,8 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.13%, +0 bp a week (vote flat); playbook: BOJ Policy Rate 2026-12-18 03:30 UTC",
-   "veteran": "10Y breakeven 2.13%, 0 bp on the week. A red-folder event lands within 72 hours (BOJ Policy Rate): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
+   "macro": "2.13%, +0 bp a week (vote flat); playbook: BOJ Press Conference 2026-12-18 06:30 UTC",
+   "veteran": "10Y breakeven 2.13%, 0 bp on the week. A red-folder event lands within 72 hours (BOJ Press Conference): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
    "stance": "agree",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": 0,
@@ -155,7 +155,7 @@
  "verdict": {
   "bias": "AUCTION",
   "conviction": null,
-  "note": "No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (BOJ Policy Rate): the bias is conditional until the print.",
+  "note": "No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (BOJ Press Conference): the bias is conditional until the print.",
   "agree": 4,
   "qualify": 2,
   "disagree": 0,
@@ -165,23 +165,23 @@
    "gold is already below the 10-week average 3876: the trend tiebreaker is off until a weekly close back above it"
   ],
   "eventWithin72h": {
-   "title": "BOJ Policy Rate",
-   "at": "2026-12-18T03:30:00.000Z",
-   "consensus": "<1.50%"
+   "title": "BOJ Press Conference",
+   "at": "2026-12-18T06:30:00.000Z",
+   "consensus": null
   }
  },
  "card": {
   "claim": "No directional macro claim for gold over 20 trading days (the score's tested horizon)",
   "claimType": "descriptive association",
   "shock": "Mixed / no dominant shock",
-  "surprise": "Pending: BOJ Policy Rate at 2026-12-18 03:30 UTC against the calendar expectation captured before it (<1.50%); print minus previous is not a surprise",
+  "surprise": "Pending: BOJ Press Conference at 2026-12-18 06:30 UTC against the calendar expectation captured before it; print minus previous is not a surprise",
   "observed": "2Y −7 bp · 10Y real 0 bp · breakeven 0 bp · DXY +0.31% · HY +24 bp · VIX 23.8",
   "decomposition": "TIPS real yield observed (DFII10); breakeven = 10Y nominal − TIPS, carrying inflation-risk and liquidity premia; no ACM term-premium estimate in the council's data",
   "mechanism": "No single channel dominates the week: treat gold moves as range / noisy repricing until price, real yields, the dollar and flows line up for several sessions.",
   "alternative": "Several small shocks offsetting each other, or the week's moves are inside normal noise.",
   "confounders": "Overlapping releases and speakers in the window; COT as of a Tuesday; the council's gold quote is a broker CFD mid, not the LBMA benchmark",
   "falsifier": "10Y TIPS real yield above 2.96% (+15 bp from 2.81%) ends the real-rate support; DXY above 107.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3876: the trend tiebreaker is off until a weekly close back above it",
-  "nextReview": "after BOJ Policy Rate",
+  "nextReview": "after BOJ Press Conference",
   "forecastId": "xau-4w-2026-12-12",
   "confidence": "none; 1 of 8 channels unobserved (official); base rate 56% up over 20 days (2016-12-21..2026-12-17, n 2574)"
  },
@@ -1421,7 +1421,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 34%."
  },
  "briefing": {
-  "at": "2026-12-18T02:37:55.000Z",
+  "at": "2026-12-18T03:58:09.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1429,35 +1429,30 @@
     "lean": 0,
     "fx": null,
     "k": "event",
-    "score": 3.19,
+    "score": 3.17,
     "event": {
-     "title": "BOJ Policy Rate",
+     "title": "BOJ Press Conference",
      "country": "JPY",
-     "at": "2026-12-18T03:30:00.000Z",
-     "consensus": "<1.50%",
-     "previous": "<1.25%",
+     "at": "2026-12-18T06:30:00.000Z",
+     "consensus": null,
+     "previous": null,
      "goldMovePct": 1.54
     },
-    "title": "JPY BOJ Policy Rate on Fri 18 Dec is the week's pivot",
+    "title": "JPY BOJ Press Conference on Fri 18 Dec is the week's pivot",
     "evidence": [
      {
-      "text": "BOJ Policy Rate at 2026-12-18 03:30 UTC: consensus <1.50%, previous <1.25%",
-      "asOf": "2026-12-13 06:22 UTC (captured before the release)",
+      "text": "BOJ Press Conference at 2026-12-18 06:30 UTC: consensus n/a, previous n/a",
+      "asOf": "2026-12-13 06:47 UTC (captured before the release)",
       "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
      },
      {
       "text": "typical gold day move 1.54% (naive: mean absolute move of the last 20 days)",
       "asOf": "2026-12-18",
       "source": "macro/forecast.json playbook"
-     },
-     {
-      "text": "also this week: Monetary Policy Statement, BOJ Press Conference",
-      "asOf": "2026-12-18",
-      "source": "calendar"
      }
     ],
-    "why": "Hot (above <1.50%) → gold down; cool → gold up. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
-    "change": "the print against the captured <1.50% and the reaction of real yields and the dollar in the first hours"
+    "why": "Hot (above consensus) → gold down; cool → gold up. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
+    "change": "the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
    },
    {
     "rank": 2,
@@ -1590,7 +1585,7 @@
      "claim": "If gold holds above $3,668 (20-day average), it closes at or above $3,854 (last week's high) by 2026-12-24 before any close below $3,668",
      "p": 0.12,
      "why": "Of 20 analogs, 1 (5%) made this move first within 5 sessions vs 4% of all 1019 weeks since 2007-03-16; the analogs favour this side.",
-     "invalid": "a daily close below $3,668 before the target; and watch: the print against the captured <1.50% and the reaction of real yields and the dollar in the first hours"
+     "invalid": "a daily close below $3,668 before the target; and watch: the print against the captured expectation and the reaction of real yields and the dollar in the first hours"
     }
    },
    {
@@ -1844,9 +1839,9 @@
      "text": "as of 2026-12-17 close"
     },
     "mark": {
-     "px": 3682.44,
-     "at": "2026-12-18T02:37:20.000Z",
-     "dist": -0.22
+     "px": 3678.48,
+     "at": "2026-12-18T03:57:33.000Z",
+     "dist": -0.32
     }
    },
    "dxy": {
@@ -3336,12 +3331,12 @@
  },
  "events": [
   {
-   "key": "2026-12-18T03:30|JPY",
+   "key": "2026-12-18T02:53|JPY",
    "title": "BOJ Policy Rate",
    "country": "JPY",
-   "at": "2026-12-18T03:30:00.000Z",
+   "at": "2026-12-18T02:53:00.000Z",
    "type": null,
-   "released": false,
+   "released": true,
    "titles": [
     "BOJ Policy Rate",
     "Monetary Policy Statement"
@@ -3357,8 +3352,8 @@
      "title": "BOJ Policy Rate",
      "consensus": "<1.50%",
      "previous": "<1.25%",
-     "captured": "2026-12-13T06:22:02.000Z",
-     "source": "captured before the release from the strategist's calendar (not a verified survey)",
+     "captured": null,
+     "source": "calendar consensus, not yet captured",
      "range": null,
      "rangeNote": "n/a: the calendar publishes no forecast range",
      "actual": null,
@@ -3368,8 +3363,8 @@
      "title": "Monetary Policy Statement",
      "consensus": null,
      "previous": null,
-     "captured": "2026-12-13T06:22:02.000Z",
-     "source": "captured before the release from the strategist's calendar (not a verified survey)",
+     "captured": null,
+     "source": null,
      "range": null,
      "rangeNote": "n/a: the calendar publishes no forecast range",
      "actual": null,
@@ -3410,14 +3405,14 @@
    ],
    "stats": null,
    "call": null,
-   "callNote": "No past releases of this kind on record (a speech or a first-time event): no call.",
+   "callNote": "Released: no new call after the release.",
    "label": "Descriptive, not a tested edge.",
    "publicOnly": true,
    "paperOnly": true,
    "gate": {
     "doc": "news-expectation-source-and-timing-gates-2026-11-19.md",
-    "state": "context",
-    "text": "Consensus captured 117 h before the release from the Forex Factory calendar: usable as context. It is below your gate for a scored surprise (no licensed point-in-time snapshot, fetch clock or hash).",
+    "state": "late",
+    "text": "The consensus was captured less than 5 minutes before the release (or after it): below your gate even as context.",
     "nowcast": null
    }
   },
@@ -3726,7 +3721,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). JPY BOJ Policy Rate (Fri 18 Dec, 03:30 UTC) is the event that matters most. Watch $3,700 above and $3,642 below. Levels as of the 17 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed).",
+  "sentence": "This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). JPY BOJ Press Conference (Fri 18 Dec, 06:30 UTC) is the event that matters most. Watch $3,700 above and $3,642 below. Levels as of the 17 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed).",
   "bias": {
    "lean": "neutral",
    "p": 0.56,
@@ -3746,16 +3741,16 @@
     "total": 8
    },
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
-   "gapPct": -1.3
+   "gapPct": -1.4
   },
   "event": {
-   "title": "BOJ Policy Rate",
+   "title": "BOJ Press Conference",
    "country": "JPY",
-   "at": "2026-12-18T03:30:00.000Z",
-   "consensus": "<1.50%",
-   "previous": "<1.25%",
+   "at": "2026-12-18T06:30:00.000Z",
+   "consensus": null,
+   "previous": null,
    "goldMovePct": 1.54,
-   "when": "Fri 18 Dec, 03:30 UTC"
+   "when": "Fri 18 Dec, 06:30 UTC"
   },
   "levels": {
    "px": 3690.455,
@@ -3764,13 +3759,13 @@
     "price": 3700,
     "label": "Round number",
     "dist": 0.26,
-    "distNow": 0.48
+    "distNow": 0.59
    },
    "below": {
     "price": 3641.6,
     "label": "Last week's low",
     "dist": -1.32,
-    "distNow": -1.11
+    "distNow": -1
    },
    "fresh": {
     "asOf": "2026-12-17",
@@ -3779,9 +3774,9 @@
     "text": "as of 2026-12-17 close"
    },
    "mark": {
-    "px": 3682.44,
-    "at": "2026-12-18T02:37:20.000Z",
-    "dist": -0.22
+    "px": 3678.48,
+    "at": "2026-12-18T03:57:33.000Z",
+    "dist": -0.32
    },
    "broken": null
   },
@@ -3814,7 +3809,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-18 02:37 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Real yields, Regime. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (BOJ Policy Rate): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.96% (+15 bp from 2.81%) ends the real-rate support; DXY above 107.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3876: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 2 resolved, Brier 0.2985 vs base 0.3204. Scoreboard over 2 resolved weeks: veteran 75% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.78 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. JPY BOJ Policy Rate on Fri 18 Dec is the week's pivot | 2. Stress gauges are lit (VIX 24), funding still calm | 3. The 20 closest past set-ups: gold higher 20 sessions later in 65% of them (all weeks 56%) | H1 (12%): If gold holds above $3,668 (20-day average), it closes at or above $3,854 (last week's high) by 2026-12-24 before any close below $3,668 | H2 (64%): Gold's daily closes stay between $3,642 (last week's low) and $3,854 (last week's high) every day through 2026-12-24 | H3 (54%): DXY closes 2027-01-14 below 105.99 (the 2026-12-17 close) At a glance: This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). JPY BOJ Policy Rate (Fri 18 Dec, 03:30 UTC) is the event that matters most. Watch $3,700 above and $3,642 below. Levels as of the 17 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed). Event playbook: JPY BOJ Policy Rate 2026-12-18 03:30 UTC: consensus <1.50% (previous <1.25%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-18 03:58 UTC. Shock: Mixed / no dominant shock (low). Consensus with the strategist: AUCTION · 4 agree, 2 qualify, 0 disagree; qualified: Real yields, Regime. No macro edge from either member: auction. Direction comes from the technical systems; the macro layer sets event risk and size only. Event within 72 hours (BOJ Press Conference): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.96% (+15 bp from 2.81%) ends the real-rate support; DXY above 107.6 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3876: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 2 resolved, Brier 0.2985 vs base 0.3204. Scoreboard over 2 resolved weeks: veteran 75% vs strategist 100% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.78 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.06 vs dgs2 hit 54%, t 2.28; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. JPY BOJ Press Conference on Fri 18 Dec is the week's pivot | 2. Stress gauges are lit (VIX 24), funding still calm | 3. The 20 closest past set-ups: gold higher 20 sessions later in 65% of them (all weeks 56%) | H1 (12%): If gold holds above $3,668 (20-day average), it closes at or above $3,854 (last week's high) by 2026-12-24 before any close below $3,668 | H2 (64%): Gold's daily closes stay between $3,642 (last week's low) and $3,854 (last week's high) every day through 2026-12-24 | H3 (54%): DXY closes 2027-01-14 below 105.99 (the 2026-12-17 close) At a glance: This week: no macro edge for gold, neutral (56% chance it is higher by 8 Jan, base 56%). JPY BOJ Press Conference (Fri 18 Dec, 06:30 UTC) is the event that matters most. Watch $3,700 above and $3,642 below. Levels as of the 17 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed). Event playbook: JPY BOJ Press Conference 2026-12-18 06:30 UTC: consensus n/a (previous n/a). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -3941,7 +3936,7 @@
    },
    {
     "area": "insight",
-    "text": "New: JPY BOJ Policy Rate on Fri 18 Dec is the week's pivot",
+    "text": "New: JPY BOJ Press Conference on Fri 18 Dec is the week's pivot",
     "dir": 0
    },
    {
