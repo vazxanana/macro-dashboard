@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import ST from '../assets/cp-strategy.js';
+import HTF from '../assets/astraea-htf.js';
 import broker from '../api/ctrader-link.js';
 import draft from '../api/_tester-draft.js';
 const html=readFileSync(new URL('../tester.html',import.meta.url),'utf8');
@@ -9,7 +10,7 @@ function extract(name){
   const start=html.indexOf('  function '+name+'(');
   assert.ok(start>=0);
   const end=html.indexOf('\n  }\n',start);
-  return new Function('ST','day',html.slice(start,end+4)+'\nreturn '+name)(ST,String);
+  return new Function('ST','day','window','pineExecutionOptions',html.slice(start,end+4)+'\nreturn '+name)(ST,String,{AstraeaHTF:HTF},()=>({scriptFirst:false}));
 }
 test('only finished higher timeframe bars inform crossover studies',()=>{
   const study=extract('study'),B=Array.from({length:500},(_,i)=>({time:1704067200+i*60,open:100,high:105,low:95,close:100+Math.sin(i/20)*4}));
@@ -75,7 +76,9 @@ assert.equal(run(script('low'))[4],-1);
 assert.equal(run(script('close'),bars.filter((_,i)=>i!==7))[9],5);
 assert.equal(bars[0].volume,undefined);
 assert.deepEqual(run(script('close'),bars.slice(0,63)),run(script('close')).slice(0,63));
-for(const src of [script('close',1),script('close').replace('syminfo.tickerid','"ABC"'),script('close')+'\nplot(volume)',script('ta.vwap(close)'),script('close, lookahead=barmerge.lookahead_on'),script('close')+'\n'+script('high')])assert.throws(()=>run(src));
+assert.deepEqual(run(script('close',1)),bars.map(b=>b.close));
+assert.equal(run(script('close')+'\n'+script('high').replace('ht =','ht2 =').replace('plot(ht)','plot(ht2)')).length,bars.length);
+for(const src of [script('close').replace('syminfo.tickerid','"ABC"'),script('close')+'\nplot(volume)',script('ta.vwap(close)'),script('close, lookahead=barmerge.lookahead_on')])assert.throws(()=>run(src));
 
 });
 test('quote mode detects a short ask spike before a winning same-candle exit',()=>{

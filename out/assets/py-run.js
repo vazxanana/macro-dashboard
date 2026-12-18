@@ -2,9 +2,10 @@
    it does not isolate scripts from the application's origin. */
 (function (root) {
   'use strict';
-  var LIMIT = 15000, LOAD_LIMIT = 45000, MAX_CODE = 20000, MAX_BARS = 50000;
+  var LIMIT = 15000, LOAD_LIMIT = 45000, MAX_CODE = 1000000, MAX_BARS = 50000;
   var MAX_QUEUE = 32, MAX_PENDING_BARS = 200000, MAX_PLOTS = 16, MAX_PLOT_VALUES = 200000;
-  var W = null, active = null, seq = 0, queue = [], pendingBars = 0;
+  var parallelism = root.navigator && root.navigator.hardwareConcurrency >= 4 && (root.navigator.deviceMemory == null || root.navigator.deviceMemory >= 4) ? 2 : 1;
+  var slots = Array.from({length:parallelism},function(){return {w:null,active:null};}), seq = 0, queue = [], pendingBars = 0;
   // A freshly deployed loader must not pick up an older cached runtime.
   var workerPath = '/assets/py-worker.js';
   var scriptSource = root.document && root.document.currentScript && root.document.currentScript.src || '';
@@ -55,69 +56,48 @@
     catch(e) { proxy.terminate(); throw e; }
     return proxy;
   }
-  function discardWorker() {
-    var old = W; W = null;
-    if (old) { try { old.terminate(); } catch (x) {} }
+  function discardWorker(slot) {
+    var old=slot.w;slot.w=null;if(old){try{old.terminate();}catch(x){}}
   }
-  function finish(error, data, reset) {
-    var p = active;
-    if (!p) return;
-    active = null; clearTimeout(p.t); pendingBars -= p.bars.length;
-    p.detach();
-    if (reset || (W && W.isolated)) discardWorker();
-    if (error) p.no(new Error(error)); else p.ok(data);
-    pump();
+  function finish(slot,error,data,reset) {
+    var p=slot.active;if(!p)return;slot.active=null;clearTimeout(p.t);pendingBars-=p.bars.length;p.detach();
+    if(reset||(slot.w&&slot.w.isolated))discardWorker(slot);
+    if(error)p.no(new Error(error));else p.ok(data);pump();
   }
   function cancel() {
-    var aborted = queue; queue = [];
-    if (active) { clearTimeout(active.t); aborted.unshift(active); active = null; }
-    pendingBars = 0; discardWorker();
-    aborted.forEach(function (p) { p.detach(); p.no(new Error('Python cancelled.')); });
+    var aborted=queue;queue=[];
+    slots.forEach(function(slot){if(slot.active){clearTimeout(slot.active.t);aborted.push(slot.active);slot.active=null;}discardWorker(slot);});
+    pendingBars=0;aborted.forEach(function(p){p.detach();p.no(new Error('Python cancelled.'));});
   }
   function abortOne(p) {
-    if (active === p) { finish('Python cancelled.', null, true); return; }
+    var slot = slots.find(function (s) { return s.active === p; });
+    if (slot) { finish(slot, 'Python cancelled.', null, true); return; }
     var index = queue.indexOf(p);
     if (index === -1) return;
     queue.splice(index, 1); pendingBars -= p.bars.length;
     p.detach(); p.no(new Error('Python cancelled.'));
   }
-  function worker() {
-    if (W) return W;
-    var w = deployed ? isolatedWorker() : new Worker(workerPath, { type: 'module' }); W = w;
-    function fatal() {
-      if (W !== w) return;
-      if (active) finish('The Python worker stopped unexpectedly. Try again.', null, true);
-      else discardWorker();
-    }
-    w.onerror = fatal; w.onmessageerror = fatal;
-    w.onmessage = function (e) {
-      var d = e.data || {}, p = active;
-      if (W !== w || !p || d.id !== p.id) return;
-      if (d.ready) {
-        if (p.ready) return;
-        p.ready = true; clearTimeout(p.t);
-        p.t = setTimeout(function () {
-          if (active === p) finish('The script ran past 15 seconds and was stopped.', null, true);
-        }, LIMIT);
-        return;
-      }
-      if (d.ok && p.ready) {
-        try { finish(null, result(d, p)); }
-        catch (err) { finish(err.message, null, true); }
-      } else if (!d.ok && typeof d.error === 'string' && d.error) {
-        finish(d.error.slice(0, 400), null, !p.ready);
-      } else finish('The Python worker returned an invalid response.', null, true);
-    };
-    return w;
+  function worker(slot) {
+    if(slot.w)return slot.w;
+    var w=deployed?isolatedWorker():new Worker(workerPath,{type:'module'});slot.w=w;
+    function fatal(){if(slot.w!==w)return;if(slot.active)finish(slot,'The Python worker stopped unexpectedly. Try again.',null,true);else discardWorker(slot);}
+    w.onerror=fatal;w.onmessageerror=fatal;
+    w.onmessage=function(e){
+      var d=e.data||{},p=slot.active;if(slot.w!==w||!p||d.id!==p.id)return;
+      if(d.ready){if(p.ready)return;p.ready=true;clearTimeout(p.t);p.t=setTimeout(function(){if(slot.active===p)finish(slot,'The script ran past 15 seconds and was stopped.',null,true);},LIMIT);return;}
+      if(d.ok&&p.ready){try{finish(slot,null,result(d,p));}catch(err){finish(slot,err.message,null,true);}}
+      else if(!d.ok&&typeof d.error==='string'&&d.error)finish(slot,d.error.slice(0,400),null,!p.ready);
+      else finish(slot,'The Python worker returned an invalid response.',null,true);
+    };return w;
   }
   function pump() {
-    if (active || !queue.length) return;
-    var p = queue.shift(); active = p;
-    p.t = setTimeout(function () {
-      if (active === p) finish('The Python runtime did not become ready. Check the connection and try again.', null, true);
-    }, LOAD_LIMIT);
-    try { worker().postMessage({ id: p.id, code: p.code, bars: p.bars, mode: p.mode }); }
-    catch (x) { finish('The Python runtime could not start. Check the connection and try again.', null, true); }
+    slots.forEach(function(slot){
+      if(slot.active||!queue.length)return;
+      var p=queue.shift();slot.active=p;
+      p.t=setTimeout(function(){if(slot.active===p)finish(slot,'The Python runtime did not become ready. Check the connection and try again.',null,true);},LOAD_LIMIT);
+      try{worker(slot).postMessage({id:p.id,code:p.code,bars:p.bars,mode:p.mode});}
+      catch(x){finish(slot,'The Python runtime could not start. Check the connection and try again.',null,true);}
+    });
   }
   function result(d, p) {
     var n = p.bars.length;
@@ -149,10 +129,10 @@
   function run(code, bars, mode, signal) {
     if (signal && signal.aborted) return Promise.reject(new Error('Python cancelled.'));
     if (typeof code !== 'string' || !code.trim()) return Promise.reject(new Error('Write the script first.'));
-    if (code.length > MAX_CODE) return Promise.reject(new Error('Python source exceeds 20,000 characters.'));
+    if (code.length > MAX_CODE) return Promise.reject(new Error('Python local execution supports up to 1,000,000 characters; your source is unchanged.'));
     if (!Array.isArray(bars) || bars.length < 2) return Promise.reject(new Error('No candles to run the script on.'));
     if (bars.length > MAX_BARS) return Promise.reject(new Error('Choose at most 50,000 candles for a Python run.'));
-    if (queue.length + (active ? 1 : 0) >= MAX_QUEUE || pendingBars + bars.length > MAX_PENDING_BARS)
+    if (queue.length + slots.filter(function(s){return !!s.active;}).length >= MAX_QUEUE || pendingBars + bars.length > MAX_PENDING_BARS)
       return Promise.reject(new Error('The Python queue is full. Wait for a run to finish.'));
     var snapshot;
     try { snapshot = Array.from(bars, candle); } catch (err) { return Promise.reject(err); }
@@ -168,5 +148,12 @@
       else pump();
     });
   }
-  root.CPPY = { run: run, cancel: cancel, limit: LIMIT };
+  // Compile candidate as inert data; never import or execute its top-level code.
+  function check(source,kind){
+    if(typeof source!=='string'||!source.trim()||source.length>20000)return Promise.reject(new Error('Invalid source for syntax check.'));
+    var entry=kind==='indicator'?'indicator':'signals';
+    var checker='def signals(bars):\n    import ast\n    source = '+JSON.stringify(source)+'\n    tree = ast.parse(source, filename="<candidate>")\n    compile(tree, "<candidate>", "exec")\n    if not any(isinstance(n, ast.FunctionDef) and n.name == '+JSON.stringify(entry)+' for n in tree.body):\n        raise ValueError("Define the required top-level function: '+entry+'")\n    return [0]*len(bars)';
+    return run(checker,[{time:0,open:1,high:1,low:1,close:1},{time:60,open:1,high:1,low:1,close:1}]).then(function(){return true;});
+  }
+  root.CPPY = { run: run, cancel: cancel, check:check, parallelism:parallelism, limit: LIMIT };
 })(window);

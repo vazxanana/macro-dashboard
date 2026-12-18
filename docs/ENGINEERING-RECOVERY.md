@@ -1,15 +1,19 @@
-# AureumDesk recovery checkpoint
+# AureumDesk engineering recovery
 
-This branch is a **validation checkpoint, not a release candidate**. Do not deploy it or merge the entire history in PR #1834.
+This is a release candidate for validation, not approval to deploy. PR #1762 intentionally rewound main to an earlier Astraea tree; GitHub main and Cloudflare were verified separately.
 
-- GitHub `main` was pinned at `cb45d380`, the merge of PR #1762. That PR explicitly rewound the tree without rewriting history. The integration keeps the shorter Markets search placeholder and the Charts Pro/Astraea CSS selector test from main. It does not merge the advanced branch or alter Cloudflare triggers.
-- The latest confirmed production deploy instead came from commit `6e13dec6` in GitHub Actions run `50177187189`. Its worker stamp `d6d23943979f` matched the live custom domain. The production tree has companion libraries and other Astraea improvements absent from this main-based checkpoint. It must not be replaced by this checkpoint.
-- This branch restores Pine v5/v6 historical true range and the last confirmed historical bar, isolates Astraea's Python strategy cancellation from unrelated queued work, and recovers deterministic passkey expiry checks. CI includes CommonJS test files.
-- Keep the Pine experiment separate from the contextual navigation work in PR #1833. Test the production-based Pine delta against the actual deployed tree before proposing a main integration. Regenerate `out/` only from the chosen release source, not a composite of prebuilt artifacts.
+| Baseline | Verified revision | Notes |
+| --- | --- | --- |
+| GitHub main | `cb45d380f27b71a9c7b37a3326effbdc8d717925` | Rewind; original ancestry remains. |
+| Cloudflare production | `6e13dec61ff9d7592001c026692569638ed5b20d` | GitHub Actions run 50177187189; live service-worker stamp `d6d23943979f`. |
+| Advanced Pine reference | `ca12376355d96f630784b089985820dbe11d3361` | Experimental branch tip; never merged wholesale. |
 
-## Release gate
+The first recovery commit restores the 80 source-file differences between the confirmed deployed build and main, not a branch merge. It carries no deletions and preserves main's Markets search text and Charts Pro CSS guard. The second isolates the advanced historical Pine and comparison changes, adds paired chart/fill evidence, and scopes Python strategy cancellation across the existing worker pool. No deployment workflow, order route, permissions or provider configuration is changed. `out/` is rebuilt from source. PR #1833's newer navigation and companion refinements remain separate.
 
-1. Reconfirm main, live Cloudflare revision and deployment rollback target before stamping a candidate. Reconcile production features and intentional main-only changes explicitly. Check that the release contains no unreviewed deployment automation and no newly enabled live order route or AI billing path.
-2. Run branch tests, private-account isolation, production build, desktop/mobile browser checks and performance cases. Report any existing baseline failure separately; do not silently waive it.
-3. For Pine parity, compare unchanged source and exact TradingView settings against independent chart and fill data. Keep private data local. Record feed, session, interval, warm-up, order settings, costs and other data dependencies. Synthetic fixtures validate behavior locally; they cannot establish universal TradingView parity.
-4. Only then merge and use the existing authorised workflow. Verify the exact deployed revision and the critical website flows. If verification fails, use the known-good Cloudflare revision rather than redeploying whatever is at the tip of a branch.
+## Gates before merging or deploying
+
+1. Recheck main, the current live hash, and the active navigation/companion PR. A moved head means rebase or reconcile before rerunning CI.
+2. Run standard build, suite and browser checks, CommonJS regressions, account isolation, and stress checks. The new read-only workflow does not modify the existing ICT apply verifier or deploy.
+3. Independently compare TradingView Pine results using the same source, settings, chart data and trade exports. The paired comparison runner is offline. No real reference export is included. Synthetic regression cases do not prove TradingView parity.
+4. Verify actual live PDF/image extraction using dedicated non-production files and a fixture account, or clearly record that it was not verified. Do not copy private source, documents, credentials, or exports into GitHub.
+5. Promote only a fully validated head through the existing Cloudflare workflow. Keep the known-good Cloudflare revision available for rollback and verify the site, tester, charts and API after release.

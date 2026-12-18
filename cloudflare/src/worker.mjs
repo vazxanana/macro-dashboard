@@ -85,6 +85,13 @@ async function api(name, request, url, env, ctx) {
   if (name === 'og') return Response.redirect(new URL('/icons/og-card.png', url).href, 302);
   const h = Object.hasOwn(HANDLERS, name) ? HANDLERS[name] : null;   // its own list only: /api/constructor is a 404, not Object()
   if (!h) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
+  if(name==='tester')return run((req,res)=>tester.handle(req,res,{extractCompanion:async(bytes,type,filename)=>{
+    if(!env.AI||typeof env.AI.toMarkdown!=='function')throw Error('Document conversion unavailable');
+    const result=await env.AI.toMarkdown({name:filename,blob:new Blob([bytes],{type})});
+    const item=Array.isArray(result)?result[0]:result;
+    if(!item||!['markdown','text'].includes(item.format)||typeof item.data!=='string')throw Error('Document conversion failed');
+    return item.data;
+  }}),request,url,ctx);
   return run(h, request, url, ctx);
 }
 

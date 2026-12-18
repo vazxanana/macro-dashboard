@@ -67,8 +67,16 @@ test('favourites and the clean-chart switches (15 Dec 2026)', async () => {
   if (C && C.normState) { const s = C.normState({ favTf: ['5m', 'nope', '5m', '1h', '4h', '1d'], lg: false, wm: false }); assert.deepEqual(s.favTf, ['5m', '1h', '4h', '1d']); assert.equal(s.lg, false); assert.equal(s.wm, false); assert.equal(C.normState(null).lg, true); }
 });
 test('the Fibonacci targets switch: levels past the second point (15 Dec 2026)', () => {
-  assert.match(eng, /FIB_EXT = \[-1, -0\.618, -0\.272\]/); assert.match(eng, /g\.lv = \(d\.fx \? FIB_EXT\.concat\(FIB_LEVELS\) : FIB_LEVELS\)/);
-  assert.match(eng, /d\.fx === true && d\.type === 'f'\) o\.fx = true/); assert.match(src, /data-fx title="Add the levels past the second point/);
+  const BT = createRequire(import.meta.url)('../assets/backtest-engine.js');
+  const shape = {type:'f', t1:1, p1:180, t2:2, p2:100};
+  const geometry = d => BT.drawGeom(d, t => 10*t, p => p, 100, 300).lv;
+  const [withTargets] = BT.drawNorm([{...shape, fx:true}]);
+  const [withoutTargets] = BT.drawNorm([{...shape, fx:false}]);
+  assert.equal(withTargets.fx, true, 'the switch survives persistence');
+  assert.deepEqual(geometry(withTargets).filter(([ratio]) => ratio < 0).map(([ratio]) => ratio), [-1, -.618, -.272]);
+  assert.ok(geometry(withTargets).filter(([ratio]) => ratio < 0).every(([,price]) => price < shape.p2));
+  assert.deepEqual(geometry(withTargets).filter(([ratio]) => ratio >= 0), geometry(withoutTargets));
+  assert.match(src, /data-fx title="Add the levels past the second point/);
 });
 test('more chart types: OHLC bars, step line, baseline; the Keys card names the new keys (15 Dec 2026)', () => {
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8');

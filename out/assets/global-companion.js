@@ -1,0 +1,70 @@
+/* Global private companion. Page adapters expose only reviewed display actions. */
+(function(){
+'use strict';
+if(window.AureumGlobalCompanion)return;window.AureumGlobalCompanion=true;
+const route=location.pathname.replace(/\/+$/,'')||'/';
+if(/\/(?:tester(?:\.html)?|offline\.html|404\.html)$/.test(route)||!/^https?:$/.test(location.protocol)||/github\.io$/.test(location.hostname))return;
+const pages={'/':'Equinox','/index.html':'Equinox','/equinox':'Equinox','/market-structure.html':'Equinox','/pro':'Charts Pro','/charts':'Charts Pro','/charts-pro.html':'Charts Pro','/macro':'Macro Desk','/macro-desk':'Macro Desk','/macro-desk.html':'Macro Desk','/markets':'Markets','/markets.html':'Markets','/live':'Live','/live.html':'Live','/edge-lab.html':'Edge Lab','/backtest':'Chronos','/backtest.html':'Chronos'};
+const destinations=new Set(['/','/tester','/pro','/equinox','/macro-desk','/markets','/live','/edge-lab.html','/backtest']);
+function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+async function api(body){const r=await fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'Assistant unavailable.');return j;}
+async function start(){
+ if(document.getElementById('aureumCompanion')||document.getElementById('hyperionPanel'))return;
+ let who;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;who=(await r.json()).account;}catch{return;}
+ if(!who||!['owner','macro','fred'].includes(who.u)||!window.AureumCompanionAvatar)return;
+ const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
+ const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
+ const panel=element('section','ac-console');panel.id='ac-console';panel.hidden=true;pet.setAttribute('aria-controls',panel.id);
+ const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name.toUpperCase()),element('small','','AUREUM / WORKSPACE INTELLIGENCE'));head.append(title,close);
+ const ctx=element('div','ac-context'),log=element('div','ac-log');log.setAttribute('role','log');log.setAttribute('aria-label','Conversation');
+ const status=element('div','ac-status','Ready');status.setAttribute('role','status');
+ const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑');
+ input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';form.append(input,submit);
+ let busy=false,history=[],lastTask='',moods=null,vault=null;
+ // Per-tab, account-scoped continuity. No code or account records are stored here.
+ const key='aureum-companion-dialog-v1:'+who.u;
+ try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
+ function message(role,value,remember=true){const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;
+ if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault)vault.record(role,text).catch(()=>{});else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
+ history.forEach(x=>message(x.role,x.text,false));
+ function context(){let data={page:pages[route]||'Aureum workspace',route,capabilities:['page navigation','conversation']};try{const adapter=window.AureumPageCompanion;if(adapter)data={...data,...adapter.context(),route};}catch{}ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');return data;}
+ function toggle(on){panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));if(on){context();vault?.ensure().catch(e=>{status.textContent=e.message;});input.focus({preventScroll:true});}}
+ function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
+ for(const [label,cmd] of [['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
+ const clear=element('button','','New chat');clear.type='button';clear.onclick=()=>vault?vault.newChat():(history=[],log.replaceChildren(),lastTask='');shortcuts.append(clear);
+ async function ask(q){
+  if(busy||!q.trim())return;q=q.trim();working(true);try{await vault?.begin();}catch(e){status.textContent=e.message;working(false);return;}const recent=history.slice(-6);message('user',q);input.value='';
+  if(/^(?:done|status|finished)[?!. ]*$/i.test(q)){message('assistant',lastTask||'No verified task has completed on this page.');await vault?.flush();working(false);return;}
+  status.textContent='Planning…';
+  try{
+   const p=await api({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:context(),recent,lastTask}).slice(0,3500)});
+   if(!Array.isArray(p.actions))throw Error('Invalid plan.');
+   // Actual action outcomes, not the model's claimed results, are authoritative.
+   if(p.reply)message('assistant',p.reply);
+   let unsupported=[];
+   for(const a of p.actions){
+    if(who.u==='fred'&&a.type==='ictDesk'){await vault?.flush();location.assign('/#ict');return;}
+    if(who.u==='fred'&&a.type==='ictTool'){if(!window.AureumAtassaICT)throw Error('ICT workspace unavailable');lastTask=await window.AureumAtassaICT.execute(a,api);message('assistant',lastTask);continue;}
+    if(a.type==='page'){
+     if(!destinations.has(a.route))throw Error('Unsupported destination.');
+     lastTask='Opening '+a.route+'.';message('assistant',lastTask);await vault?.flush();location.assign(a.route);return;
+    }
+    const adapter=window.AureumPageCompanion;
+    const result=adapter?await adapter.execute(a):null;
+    if(typeof result==='string'){lastTask=result;message('assistant',result);context();}
+    else unsupported.push(a.type);
+   }
+   if(unsupported.length){lastTask='Not executed: '+unsupported.join(', ')+'. These controls are not connected on this page. Open Astraea for its full strategy and code tools.';message('assistant',lastTask);}
+   if(!p.actions.length&&!p.reply)message('assistant','Ready for your next request.');
+   status.textContent='Ready';moods?.outcome(unsupported.length?'error':'success');
+  }catch(e){lastTask='Request failed: '+String(e.message||e);message('assistant',lastTask);status.textContent='Request failed';moods?.outcome('error');}
+  finally{await vault?.flush();working(false);}
+ }
+ pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();ask(input.value);};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){toggle(false);pet.focus();}});
+ panel.append(head,ctx,shortcuts,log,status,form);if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel);vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,onLoad:rows=>{history=[];log.replaceChildren();lastTask='';for(const row of rows){message(row.role,row.text,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);}});context();
+ // Revalidate the identity if the page is restored from the back-forward cache.
+ window.addEventListener('pageshow',async e=>{if(!e.persisted)return;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok||(await r.json()).account?.u!==who.u){moods?.dispose();root.remove();}}catch{moods?.dispose();root.remove();}});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();

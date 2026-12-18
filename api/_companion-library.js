@@ -1,0 +1,107 @@
+'use strict';
+// Dedicated account-scoped store; never read a caller-supplied account or pathname.
+const {Buffer}=require('node:buffer');
+const MAX_FILE=4*1024*1024,MAX_FILES=24,MAX_TOTAL=48*1024*1024,MAX_CHATS=60,MAX_MESSAGES=100,MAX_TEXT=160000,MAX_CHAT_BYTES=6*1024*1024;
+const ALLOWED=new Set(['owner','fred','macro']);
+const uid=()=>require('node:crypto').randomUUID();
+const bad=(msg,status=400)=>Object.assign(new Error(msg),{status});
+const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'').trim().slice(0,n):'';
+const idOk=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
+const meta=f=>({id:f.id,name:f.name,type:f.type,size:f.size,at:f.at,indexed:!!f.text,characters:f.text?.length||0});
+const chatMeta=c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.messages.length});
+const tokens=s=>[...new Set(String(s).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[])].slice(0,40);
+function contentType(b){
+ if(b.subarray(0,5).toString()==='%PDF-')return 'application/pdf';
+ if(b.length>=8&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return 'image/png';
+ if(b[0]===255&&b[1]===216&&b[2]===255)return 'image/jpeg';
+ if(b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')return 'image/webp';
+ return null;
+}
+function parseFile(b){
+ const name=clean(b.name,120);if(!name||/[\\/]/.test(name))throw bad('Invalid filename');
+ if(typeof b.data!=='string'||b.data.length>Math.ceil(MAX_FILE/3)*4||! /^[A-Za-z0-9+/]*={0,2}$/.test(b.data))throw bad('File must be base64 and under 4 MB',413);
+ const bytes=Buffer.from(b.data,'base64');if(!bytes.length||bytes.length>MAX_FILE)throw bad('File must be under 4 MB',413);
+ let type=contentType(bytes),text='';
+ if(!type&&/\.(txt|md|csv|json|pine|py)$/i.test(name)){try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{throw bad('Invalid UTF-8 text file');}if(text.includes('\u0000'))throw bad('Invalid text file');type='text/plain';}
+ if(!type)throw bad('Supported files: PDF, PNG, JPEG, WebP and UTF-8 text/code');
+ return {name,type,size:bytes.length,bytes,text:clean(text,MAX_TEXT)};
+}
+function selectEvidence(files,prompt,limit=7000){
+ const qs=tokens(prompt),rank=[];
+ for(const f of files){if(!f.text)continue;const body=f.text;for(let at=0;at<body.length;at+=1000){const chunk=body.slice(at,at+1400),low=chunk.toLowerCase(),name=f.name.toLowerCase();let score=0;for(const q of qs){if(low.includes(q))score+=2;if(name.includes(q))score+=3;}if(score)rank.push({name:f.name,at,chunk,score});}}
+ rank.sort((a,b)=>b.score-a.score||a.at-b.at);let used=0,out=[];
+ for(const h of rank){const entry={file:h.name,offset:h.at,excerpt:h.chunk};const size=JSON.stringify(entry).length;if(used+size>limit)continue;used+=size;out.push(entry);if(out.length===5)break;}
+ return out;
+}
+function defaultStore(env,d={}){
+ const B=()=>d.blob||require('@vercel/blob'),F=d.fetch||fetch,token=env.BLOB_READ_WRITE_TOKEN;
+ return {
+ async get(path){const {blobs}=await B().list({prefix:path,token});const item=blobs.find(x=>x.pathname===path);if(!item)return null;const u=new URL(item.url);u.searchParams.set('cache','0');const r=await F(u.toString(),{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw bad('Private storage read failed',503);return {value:await r.json(),etag:r.headers.get('etag')};},
+ async put(path,value,prior){if(prior&&!/^"[^"\r\n]{1,128}"$/.test(prior.etag||''))throw bad('Storage revision unavailable',503);try{await B().put(path,JSON.stringify(value),{access:'private',addRandomSuffix:false,allowOverwrite:!!prior,...(prior?{ifMatch:prior.etag}:{}),contentType:'application/json',token});}catch(e){if(e.status===412||e.name==='BlobPreconditionFailedError'||/blob already exists/i.test(e.message||''))throw bad('Workspace changed; refresh and retry',409);throw e;}},
+ async del(path){await B().del(path,{token});}
+ };
+}
+const locks=new Map();
+async function serial(key,fn){const old=locks.get(key)||Promise.resolve(),next=old.catch(()=>{}).then(fn),done=next.catch(()=>{});locks.set(key,done);try{return await next;}finally{if(locks.get(key)===done)locks.delete(key);}}
+const empty=()=>({files:[],chats:[]});
+async function service(account,b,env,d={}){
+ if(!account||!ALLOWED.has(account.u))throw bad('Not found',404);
+ if(!b||typeof b!=='object'||Array.isArray(b)||Object.hasOwn(b,'account')||Object.hasOwn(b,'owner')||Object.hasOwn(b,'path'))throw bad('Invalid request');
+ const prefix='companion/'+account.u+'/',path=prefix+'index.json',store=d.companionStore||defaultStore(env,d);
+ const read=async()=>{const prior=await store.get(path);return {prior,data:prior?.value||empty()};};
+ const filePath=id=>prefix+'files/'+id+'.json';
+ const listing=data=>({files:data.files.map(meta),chats:data.chats.map(chatMeta).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),limits:{maxFile:MAX_FILE,maxFiles:MAX_FILES,maxTotal:MAX_TOTAL,maxChats:MAX_CHATS}});
+ if(b.action==='companionList')return listing((await read()).data);
+ if(b.action==='companionEvidence'){const {data}=await read();return {references:selectEvidence(data.files,clean(b.prompt,2000)),files:data.files.map(meta)};}
+ if(b.action==='companionChatRead'){const {data}=await read();const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);return {chat:c};}
+ if(b.action==='companionFileRead'){if(!idOk(b.id))throw bad('Invalid file');const {data}=await read();const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);const stored=await store.get(filePath(f.id));if(!stored)throw bad('File storage unavailable',503);return {file:meta(f),data:stored.value.data};}
+ return serial(path,async()=>{
+  const {prior,data}=await read();
+  if(b.action==='companionUpload'){
+   const f=parseFile(b);if(data.files.length>=MAX_FILES||data.files.reduce((n,x)=>n+x.size,0)+f.size>MAX_TOTAL)throw bad('Library storage limit reached',413);
+   let text=f.text;
+   // PDF/image indexing is an explicit opt-in. A failed extraction does not invent content.
+   if(b.index===true&&!text&&typeof d.extractCompanion==='function'){try{text=clean(await d.extractCompanion(f.bytes,f.type,f.name),MAX_TEXT);}catch{}}
+   const item={id:uid(),name:f.name,type:f.type,size:f.size,at:new Date().toISOString(),text};
+   await store.put(filePath(item.id),{data:f.bytes.toString('base64')},null);
+   data.files.push(item);try{await store.put(path,data,prior);}catch(e){await store.del(filePath(item.id)).catch(()=>{});throw e;}
+   return {file:meta(item),...listing(data)};
+  }
+  if(b.action==='companionReindex'){
+   const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
+   if(typeof d.extractCompanion!=='function')throw bad('Document conversion unavailable',503);
+   const raw=await store.get(filePath(f.id));if(!raw)throw bad('File storage unavailable',503);
+   const text=clean(await d.extractCompanion(Buffer.from(raw.value.data,'base64'),f.type,f.name),MAX_TEXT);if(!text)throw bad('No searchable content extracted',503);
+   f.text=text;await store.put(path,data,prior);return {file:meta(f)};
+  }
+  if(b.action==='companionIndex'){
+   const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
+   const text=clean(b.text,MAX_TEXT);if(!text)throw bad('Provide extracted document text or image description');
+   f.text=text;await store.put(path,data,prior);return {file:meta(f)};
+  }
+  if(b.action==='companionFileDelete'){
+   const f=data.files.find(x=>x.id===b.id);if(!f)throw bad('File not found',404);
+   data.files=data.files.filter(x=>x.id!==f.id);await store.put(path,data,prior);await store.del(filePath(f.id));return listing(data);
+  }
+  if(b.action==='companionChatNew'){
+   if(data.chats.length>=MAX_CHATS)throw bad('Chat limit reached; delete an old chat',413);
+   const c={id:uid(),title:clean(b.title,80)||'New chat',updatedAt:new Date().toISOString(),messages:[],revision:0};data.chats.push(c);await store.put(path,data,prior);return {chat:c,...listing(data)};
+  }
+  if(b.action==='companionChatDelete'){
+   if(!data.chats.some(c=>c.id===b.id))throw bad('Chat not found',404);data.chats=data.chats.filter(c=>c.id!==b.id);await store.put(path,data,prior);return listing(data);
+  }
+  if(b.action==='companionChatAppend'){
+   const c=data.chats.find(x=>x.id===b.id);if(!c)throw bad('Chat not found',404);
+   if(!Number.isSafeInteger(b.revision)||b.revision!==c.revision)throw bad('Chat changed; reopen before sending',409);
+   if(!Array.isArray(b.messages)||!b.messages.length||b.messages.length>16)throw bad('Invalid message batch');
+   const messages=b.messages.map(m=>{if(!m||!['user','assistant','error'].includes(m.role)||typeof m.text!=='string'||!m.text.trim()||m.text.length>6000)throw bad('Invalid chat message');return {role:m.role,text:clean(m.text,6000),at:new Date().toISOString()};});
+   if(c.messages.length+messages.length>MAX_MESSAGES)throw bad('Chat is full; start a new conversation',413);
+   if(!c.messages.length&&messages[0].role==='user')c.title=messages[0].text.replace(/\s+/g,' ').slice(0,80);
+   if(Buffer.byteLength(JSON.stringify(data.chats))+Buffer.byteLength(JSON.stringify(messages))>MAX_CHAT_BYTES)throw bad('Saved conversation storage full; delete older chats',413);
+   c.messages.push(...messages);c.revision++;c.updatedAt=new Date().toISOString();await store.put(path,data,prior);return {chat:c};
+  }
+  throw bad('Unsupported companion action');
+ });
+}
+async function evidence(account,prompt,env,d){if(!account||!ALLOWED.has(account.u))return [];const st=d?.companionStore||defaultStore(env,d);const p=await st.get('companion/'+account.u+'/index.json');return selectEvidence(p?.value?.files||[],prompt);}
+module.exports={service,evidence,selectEvidence,parseFile,MAX_FILE,MAX_FILES,MAX_TOTAL,MAX_CHATS};

@@ -1,0 +1,221 @@
+/* Shared cinematic black-hole avatar: procedural SVG, no external imagery or runtime animation loop. */
+(function(){
+'use strict';
+if(window.AureumCompanionAvatar)return;
+let uid=0;
+function moon(){
+ // Atassa is a miniature quasar: a tilted accretion disk around a
+ // brilliant core, perpendicular relativistic jets and drifting plasma.
+ const id='acv'+(++uid);
+ const url=n=>'url(#'+id+n+')';
+ const num=n=>n.toFixed(2);
+ const rnd=i=>{const v=Math.sin((i+1)*127.1)*43758.5453;return v-Math.floor(v);};
+ let rings='',streams='',particles='',flares='';
+ for(let i=0;i<31;i++){
+  const r=8+i*1.22,ry=r*.35,a=i*.71,span=3.7+rnd(i)*1.8;
+  let d='';
+  for(let j=0;j<=40;j++){
+   const t=a+span*j/40,rr=r+(j/40-.5)*1.4;
+   d+=(j?'L':'M')+num(50+rr*Math.cos(t))+' '+num(50+ry*Math.sin(t))+' ';
+  }
+  const color=i<9?'#f5fbff':i<19?'#8fc9ff':i<26?'#c389a7':'#a96472';
+  rings+='<path d="'+d+'" stroke="'+color+'" stroke-width="'+num(.24+rnd(i+31)*.52)+'" opacity="'+num(.18+rnd(i+62)*.52)+'" fill="none" stroke-linecap="round"/>';
+  if(i%3===0)streams+='<path class="aq-current" d="'+d+'" stroke="'+(i<19?'#e4faff':'#e2a1ab')+'" stroke-width=".75" stroke-dasharray="3 8 1 14" pathLength="100" opacity=".85" fill="none" style="animation-delay:-'+num(rnd(i+90)*4)+'s"/>';
+ }
+ for(let i=0;i<34;i++){
+  const t=i*2.399963,r=11+rnd(i+140)*32;
+  particles+='<circle class="aq-dust" cx="'+num(50+r*Math.cos(t))+'" cy="'+num(50+r*.35*Math.sin(t))+'" r="'+num(.24+rnd(i+180)*.47)+'" fill="'+(i%4===0?'#efa6ad':'#d2ebff')+'" style="animation-delay:-'+num(rnd(i+220)*4)+'s"/>';
+ }
+ for(let i=0;i<8;i++){
+  const x=43+i*2;
+  flares+='<path d="M50 50 Q'+x+' 33 '+(50+(i-3.5)*1.4)+' 45" fill="none" stroke="#e2f8ff" stroke-width=".25" opacity=".55"/>';
+ }
+ return '<svg class="ac-vortex ac-moon ac-quasar" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
+ '<radialGradient id="'+id+'neb"><stop stop-color="#81b6ff" stop-opacity=".23"/><stop offset=".42" stop-color="#8faeff" stop-opacity=".12"/><stop offset=".75" stop-color="#b47584" stop-opacity=".07"/><stop offset="1" stop-color="#b47584" stop-opacity="0"/></radialGradient>'+
+ '<radialGradient id="'+id+'disk"><stop offset="0" stop-color="#fff6dc" stop-opacity=".98"/><stop offset=".2" stop-color="#f2f9ff" stop-opacity=".9"/><stop offset=".43" stop-color="#a9d8ff" stop-opacity=".72"/><stop offset=".65" stop-color="#6c8bc9" stop-opacity=".32"/><stop offset=".82" stop-color="#a86582" stop-opacity=".37"/><stop offset="1" stop-color="#b66e80" stop-opacity="0"/></radialGradient>'+
+ '<radialGradient id="'+id+'core"><stop stop-color="#fffef4"/><stop offset=".19" stop-color="#fff5cf" stop-opacity=".99"/><stop offset=".42" stop-color="#d8efff" stop-opacity=".74"/><stop offset="1" stop-color="#5baaff" stop-opacity="0"/></radialGradient>'+
+ '<linearGradient id="'+id+'jet" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#459dff" stop-opacity="0"/><stop offset=".37" stop-color="#78caff" stop-opacity=".64"/><stop offset=".5" stop-color="#f4fbff"/><stop offset=".63" stop-color="#78caff" stop-opacity=".64"/><stop offset="1" stop-color="#459dff" stop-opacity="0"/></linearGradient>'+
+ '<linearGradient id="'+id+'fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="white" stop-opacity="0"/><stop offset=".17" stop-color="white" stop-opacity=".75"/><stop offset=".5" stop-color="white"/><stop offset=".83" stop-color="white" stop-opacity=".75"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>'+
+ '<mask id="'+id+'mask"><rect width="100" height="100" fill="'+url('fade')+'"/></mask>'+
+ '</defs>'+
+ '<circle class="aq-nebula" cx="50" cy="50" r="48" fill="'+url('neb')+'"/>'+
+ '<g class="aq-jets" mask="'+url('mask')+'">'+
+ '<path d="M49 49 Q47 29 44 1 L56 1 Q53 29 51 49 M49 51 Q47 71 44 99 L56 99 Q53 71 51 51" fill="'+url('jet')+'" opacity=".27"/>'+
+ '<path d="M49.7 50 Q48.2 19 48 0 L52 0 Q51.8 19 50.3 50 Q51.8 81 52 100 L48 100 Q48.2 81 49.7 50Z" fill="'+url('jet')+'"/>'+
+ '<path d="M50 1L50 99" stroke="#f2fcff" stroke-width=".68" opacity=".95"/>'+
+ '<path class="aq-jet-travel" d="M50 50L50 0M50 50L50 100" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="1.7 9.5" pathLength="100"/>'+
+ '<path class="aq-jet-twist" d="M50 50 C56 39 44 31 50 20S56 10 50 0 M50 50 C44 61 56 69 50 80S44 90 50 100" fill="none" stroke="#a2ddff" stroke-width=".34" opacity=".76"/>'+
+ '</g>'+
+ '<g transform="rotate(-17 50 50)">'+
+ '<ellipse cx="50" cy="50" rx="47" ry="18.7" fill="'+url('disk')+'"/>'+
+ '<ellipse cx="50" cy="50" rx="45" ry="16.8" fill="none" stroke="#ad7188" stroke-width="1.9" opacity=".23"/>'+
+ '<g class="aq-disk-spin">'+rings+streams+particles+'</g>'+
+ '<ellipse class="aq-inner-ring" cx="50" cy="50" rx="17" ry="6.2" fill="none" stroke="#d8f3ff" stroke-width="1.5" opacity=".82"/>'+
+ '<path d="M7 50 A43 15 0 0 0 93 50" fill="none" stroke="#ce8d9e" stroke-width=".7" opacity=".54"/>'+
+ '</g>'+
+ '<g class="aq-core"><circle cx="50" cy="50" r="14" fill="'+url('core')+'"/><g>'+flares+'</g>'+
+ '<circle cx="50" cy="50" r="3.3" fill="#fffae3"/><circle cx="50" cy="50" r="1.65" fill="#fff"/>'+
+ '<path d="M50 40L50 60M42 50L58 50" stroke="#ecf9ff" stroke-width=".35" opacity=".78"/></g>'+
+ '<g class="ac-eyes aq-eyes" fill="#112f50"><ellipse class="ac-eye-left" cx="48.6" cy="49.6" rx=".57" ry=".82"/><ellipse class="ac-eye-right" cx="51.4" cy="49.6" rx=".57" ry=".82"/></g>'+
+ '</svg>';
+}
+function make(saturn){
+ if(saturn==='atassa')return moon();
+ const id='acv'+(++uid),a=saturn?'#edf5ff':'#f4dcff',b=saturn?'#82adff':'#b36cff',c=saturn?'#4868bb':'#702bce',hot=saturn?'#b9f4ff':'#ff9df3';
+ let trails='',stars='',dust='',filaments='',eddies='';
+ const pt=(r,t)=>[(50+r*Math.cos(t)).toFixed(2),(50+r*Math.sin(t)).toFixed(2)].join(' ');
+ function spiral(offset,start,end,turns,stretch=1){
+  let d='';for(let i=0;i<=84;i++){const t=i/84,r=start*Math.pow(end/start,t),ang=offset+t*turns;d+=(i?'L':'M')+(50+r*Math.cos(ang)).toFixed(2)+' '+(50+stretch*r*Math.sin(ang)).toFixed(2)+' ';}return d;
+ }
+ // Core six plasma streams: curved wakes, glowing edges and fast inward knots.
+ for(let arm=0;arm<6;arm++){
+  const d=spiral(arm*Math.PI/3,47,10.8,5.8);
+  trails+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="4.8" opacity=".19"/><path d="'+d+'" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".62"/><path class="ac-stream" d="'+d+'" fill="none" stroke="'+a+'" stroke-width=".95" stroke-linecap="round" stroke-dasharray="1.2 3.8 3.5 11.5" pathLength="100" style="animation-delay:-'+(arm*.31)+'s"/>';
+  const w=spiral(arm*Math.PI/3+.19,44,12.2,5.8);
+  filaments+='<path class="ac-filament" d="'+w+'" fill="none" stroke="'+hot+'" stroke-width=".4" stroke-dasharray="2 5 12 9" pathLength="100" style="animation-delay:-'+(arm*.47)+'s"/>';
+  // A second, more tightly curled stream layer gives the disk visible depth.
+  eddies+='<path d="'+spiral(arm*Math.PI/3+.54,32,11.7,7.4,.74)+'" fill="none" stroke="'+b+'" stroke-width=".75" stroke-dasharray="1 2" opacity=".57"/>';
+ }
+ for(let i=0;i<18;i++){
+  const angle=i*137.508*Math.PI/180,r=35+(i%5)*2.7;
+  const xy=pt(r,angle).split(' '),tail=pt(r+2.4,angle-.085);
+  stars+='<g class="ac-infall" style="animation-delay:-'+(i*.23).toFixed(2)+'s"><path d="M'+tail+' L'+xy.join(' ')+'" stroke="'+b+'" stroke-width=".55" stroke-linecap="round" opacity=".7"/><circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.45+(i%3)*.22)+'" fill="'+(i%3===0?hot:a)+'"/></g>';
+ }
+ // A bounded cloud of fine dust, independently collapsing into the event horizon.
+ for(let i=0;i<36;i++){
+  const ang=i*2.39996323,r=25+(i*17%23),xy=pt(r,ang).split(' ');
+  dust+='<circle class="ac-dust" cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.18+(i%5)*.085)+'" fill="'+(i%4===0?hot:b)+'" style="animation-delay:-'+(i*.137).toFixed(2)+'s"/>';
+ }
+ return '<svg class="ac-vortex" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
+ '<radialGradient id="'+id+'a"><stop offset="0" stop-color="#020204" stop-opacity="0"/><stop offset=".3" stop-color="'+c+'" stop-opacity=".22"/><stop offset=".43" stop-color="'+b+'" stop-opacity=".32"/><stop offset=".66" stop-color="'+c+'" stop-opacity=".19"/><stop offset="1" stop-color="'+b+'" stop-opacity="0"/></radialGradient>'+
+ '<radialGradient id="'+id+'h"><stop offset=".64" stop-color="#010103"/><stop offset=".88" stop-color="#020105"/><stop offset="1" stop-color="'+a+'" stop-opacity=".98"/></radialGradient>'+
+ '<radialGradient id="'+id+'r"><stop offset=".3" stop-color="'+hot+'" stop-opacity="0"/><stop offset=".57" stop-color="'+b+'" stop-opacity=".72"/><stop offset=".72" stop-color="'+c+'" stop-opacity=".18"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>'+
+ '<linearGradient id="'+id+'d" x1="0%" y1="10%" x2="100%" y2="90%"><stop stop-color="'+hot+'"/><stop offset=".23" stop-color="'+a+'"/><stop offset=".5" stop-color="'+c+'" stop-opacity=".38"/><stop offset=".74" stop-color="'+b+'"/><stop offset="1" stop-color="'+a+'"/></linearGradient>'+
+ '</defs>'+
+ '<g class="ac-vortex-field">'+
+ '<circle class="ac-corona" cx="50" cy="50" r="49" fill="url(#'+id+'a)"/>'+
+ '<g class="ac-tides" fill="none" stroke="'+b+'"><ellipse cx="50" cy="50" rx="46" ry="24" transform="rotate(-28 50 50)" stroke-width=".32" stroke-dasharray="1 5" opacity=".5"/><ellipse cx="50" cy="50" rx="41" ry="33" transform="rotate(34 50 50)" stroke-width=".25" opacity=".38"/></g>'+
+ '<g class="ac-ripple-field" fill="none" stroke="'+a+'" stroke-width=".45"><circle class="ac-ripple" cx="50" cy="50" r="46"/><circle class="ac-ripple ac-ripple-late" cx="50" cy="50" r="46"/></g>'+
+ '<g class="ac-swirl">'+trails+'<g class="ac-filament-field">'+filaments+'</g>'+stars+'</g>'+
+ '<g class="ac-dust-field">'+dust+'</g>'+
+ '<g class="ac-eddies">'+eddies+'</g>'+
+ // Distinct rear and foreground disk arcs curve around the silhouette, simulating gravitational lensing.
+ '<circle class="ac-inner-halo" cx="50" cy="50" r="25" fill="url(#'+id+'r)"/>'+
+ '<g class="ac-disk" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'d)"><ellipse cx="50" cy="50" rx="37" ry="14" opacity=".2" stroke-width="6"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".68" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".95" stroke-width=".68"/><path class="ac-disk-current" d="M16 50A34 12.8 0 1 1 84 50A34 12.8 0 1 1 16 50" stroke-width="1.5" stroke-dasharray="3 16 5 10" pathLength="100"/></g>'+
+ '<path class="ac-lens" d="M23 47Q28 22 50 26Q72 23 77 47" stroke="'+b+'" stroke-width="1.5" opacity=".48" fill="none"/><path d="M29 42Q50 23 71 42" stroke="'+a+'" stroke-width=".6" opacity=".8" fill="none"/>'+
+ '</g><g class="ac-core">'+
+ '<circle cx="50" cy="50" r="13.8" fill="url(#'+id+'h)" stroke="'+b+'" stroke-width=".62"/>'+
+ '<circle class="ac-photon" cx="50" cy="50" r="13.9" fill="none" stroke="'+a+'" stroke-width="1.4" stroke-dasharray="20 67.34" transform="rotate(-22 50 50)"/>'+
+ '<circle cx="50" cy="50" r="11.4" fill="#010103"/>'+
+ // The eyes remain upright while the accretion disk rotates around them.
+ '<g class="ac-eyes" stroke-linecap="round" stroke-linejoin="round"><g class="ac-eye-left"><path d="M41.6 46.5Q45.2 44.7 47.8 47.6L47.2 51Q44.7 53.8 42.3 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M41.9 46.6Q45.1 45.3 47.6 47.6L47 50.8Q44.7 53 42.5 50.7Z" fill="'+a+'"/><path d="M44.7 47.6L44.9 50.4" stroke="'+c+'" stroke-width=".95"/></g><g class="ac-eye-right"><path d="M52.2 47.6Q54.8 44.7 58.4 46.5L57.7 51Q55.3 53.8 52.8 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M52.4 47.6Q54.9 45.3 58.1 46.6L57.5 50.7Q55.3 53 53 50.8Z" fill="'+a+'"/><path d="M55.1 47.6L55.3 50.4" stroke="'+c+'" stroke-width=".95"/></g></g>'+
+
+ '</g><g class="ac-vortex-foreground">'+
+ '<path class="ac-front-lens" d="M19 63Q50 70 81 37" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".37"/>'+
+ '<path d="M24 62Q31 62 36 60M64 42Q73 38 78 34" fill="none" stroke="'+hot+'" stroke-width=".8" stroke-linecap="round" opacity=".8"/>'+
+ '<g class="ac-flare" stroke="'+a+'" fill="none" stroke-linecap="round"><path d="M10 69L38 56M62 44L90 31" stroke-width=".65" opacity=".68"/><path d="M15 67L38 56M62 44L85 33" stroke-width=".23"/></g>'+
+ '<g class="ac-sparks" stroke="'+hot+'" stroke-width=".5" stroke-linecap="round"><path d="M33 27l-1.3 -2.4 1.5 .6 -1.2 -2.8M74 57l3.3 .8 -1 .8 3.1 .7M39 77l-.4 3.7 -1.3 -1.1 -.6 3.4"/></g></g></svg>';
+}
+// A shared, local-only mood controller. Cosmetic reactions never execute a workspace command.
+const personalities={
+ hyperion:{idle:'Watching the void',curious:'Tracking you',happy:'Gravity ripple',thinking:'Accreting information',success:'Gravity surge',error:'Unstable field',sleeping:'Dormant singularity',greeting:'The void awakens',greet:'Hyperion online. Ready to explore the unknown.'},
+ saturn:{idle:'Stable orbit',curious:'Adjusting orbit',happy:'Celestial harmony',thinking:'Mapping the orbital field',success:'Constellation aligned',error:'Orbit disrupted',sleeping:'Resting in orbit',greeting:'Rings illuminated',greet:'Saturn online. Let us bring order to your research.'},
+ atassa:{idle:'Steady plasma',curious:'Tracking your signal',happy:'Plasma flare',thinking:'Energising the jets',success:'Quasar burst',error:'Energy fluctuation',sleeping:'Low-energy pulse',greeting:'Quasar awakening',greet:'Atassa online. Ready to explore the ICT desk.'}
+};
+function attach(root,pet,panel){
+ if(!root||!pet||!panel||root.dataset.moodBound)return null;
+ root.dataset.moodBound='true';
+ const p=personalities[root.dataset.companion]||personalities.hyperion;
+ let transient=0,sleep=0,raf=0,lastMove=null,current='idle',working=false,result='',sleeping=false,visible=!document.hidden;
+ const badge=document.createElement('div');badge.className='ac-mood-controls';
+ const label=document.createElement('span');label.className='ac-mood-label';label.setAttribute('role','status');
+ const dot=document.createElement('i');dot.setAttribute('aria-hidden','true');
+ const text=document.createElement('span');label.append(dot,text);
+ const greet=document.createElement('button');greet.type='button';greet.className='ac-mood-greet';greet.textContent='Greet';
+ const play=document.createElement('button');play.type='button';play.className='ac-mood-play';play.textContent='Play';
+ const rest=document.createElement('button');rest.type='button';rest.className='ac-mood-rest';rest.textContent='Rest';
+ badge.append(label,greet,play,rest);(panel.querySelector('.pet-body')||panel).prepend(badge);
+ const effects=pet.querySelector('svg');
+ if(effects){
+  const ns='http://www.w3.org/2000/svg',fx=document.createElementNS(ns,'g');fx.setAttribute('class','ac-reactive-fx');fx.setAttribute('fill','none');fx.setAttribute('aria-hidden','true');
+  const add=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));fx.append(e);};
+  if(root.dataset.companion==='hyperion'){
+   for(let i=0;i<3;i++)add('circle',{class:'ac-react-ring',cx:50,cy:50,r:18+i*9,'stroke-width':.8+i*.15});
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;add('path',{class:'ac-react-ray',d:'M'+(50+17*Math.cos(a))+' '+(50+17*Math.sin(a))+'L'+(50+43*Math.cos(a))+' '+(50+43*Math.sin(a)),'stroke-width':.6});}
+  }else if(root.dataset.companion==='saturn'){
+   for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:26+i*7,ry:9+i*4,transform:'rotate('+(-30+i*30)+' 50 50)','stroke-width':.9});
+   for(let i=0;i<6;i++){const a=i*Math.PI/3;add('circle',{class:'ac-react-ray',cx:50+39*Math.cos(a),cy:50+39*Math.sin(a),r:1.5,fill:'currentColor',stroke:'none'});}
+  }else{
+   for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:17+i*11,ry:6+i*4,transform:'rotate(-17 50 50)','stroke-width':.8});
+   for(let i=0;i<6;i++)add('path',{class:'ac-react-ray',d:'M50 50 Q'+(38+i*4)+' 28 '+(47+i)+' 2 M50 50 Q'+(62-i*4)+' 72 '+(53-i)+' 98','stroke-width':.6});
+  }
+  effects.append(fx);
+ }
+ function set(m){if(current===m&&root.dataset.mood===m)return;current=m;root.dataset.mood=m;text.textContent=p[m];rest.textContent=m==='sleeping'?'Wake':'Rest';pet.title=(root.getAttribute('aria-label')||'Companion')+' · '+p[m];}
+ function clear(){clearTimeout(transient);transient=0;}
+ function arm(){clearTimeout(sleep);if(!working&&!sleeping&&visible&&panel.hidden)sleep=setTimeout(()=>{if(!working&&panel.hidden){sleeping=true;set('sleeping');}},90000);}
+ function wake(){sleeping=false;clearTimeout(sleep);if(!working){set('idle');arm();}}
+ function react(m,ms=1800){if(working)return;clear();sleeping=false;set(m);transient=setTimeout(()=>{set('idle');arm();},ms);}
+ function start(){clear();clearTimeout(sleep);working=true;result='';sleeping=false;set('thinking');}
+ function finish(outcome){if(!working)return;working=false;react(outcome||result||'idle',outcome==='error'||result==='error'?4200:2500);}
+ function outcome(m){if(working){if(m==='error'||result!=='error')result=m;}else react(m,m==='error'?4200:2500);}
+ function input(){if(sleeping)wake();else arm();}
+ greet.onclick=()=>{if(working)return;react('greeting',2600);text.textContent=p.greet;};
+ play.onclick=()=>react('happy',2200);
+ rest.onclick=()=>{if(working)return;clear();if(sleeping){wake();return;}sleeping=true;clearTimeout(sleep);set('sleeping');};
+ pet.addEventListener('pointerenter',()=>{if(sleeping)wake();if(!working&&current==='idle')react('curious',1600);});
+ pet.addEventListener('pointermove',e=>{if(working||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;lastMove=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const b=pet.getBoundingClientRect();if(!b.width||!b.height||!lastMove)return;root.style.setProperty('--ac-gaze-x',Math.max(-1,Math.min(1,(lastMove.clientX-b.left)/b.width*2-1)).toFixed(2));root.style.setProperty('--ac-gaze-y',Math.max(-1,Math.min(1,(lastMove.clientY-b.top)/b.height*2-1)).toFixed(2));});},{passive:true});
+ pet.addEventListener('pointerleave',()=>{if(raf)cancelAnimationFrame(raf);raf=0;root.style.setProperty('--ac-gaze-x','0');root.style.setProperty('--ac-gaze-y','0');});
+ pet.addEventListener('click',()=>{if(!working){if(sleeping)wake();react('greeting',1600);}});
+ panel.addEventListener('input',input,{passive:true});
+ const observer=new MutationObserver(()=>{if(root.dataset.working==='true'&&!working)start();else if(root.dataset.working!=='true'&&working)finish();});
+ observer.observe(root,{attributes:true,attributeFilter:['data-working']});
+ const panelObserver=new MutationObserver(()=>{if(!panel.hidden&&!working&&sleeping)wake();arm();});panelObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
+ function visibility(){visible=!document.hidden;root.dataset.petVisible=String(visible);if(!visible){clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);raf=0;}else arm();}
+ document.addEventListener('visibilitychange',visibility);visibility();set('idle');arm();
+ return {start,finish,outcome,react,dispose(){clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
+}
+window.AureumCompanionAvatar=Object.freeze({make,attach});
+})();
+
+/* Atassa's ICT console shares the existing companion assets on every page. */
+(function(){
+'use strict';
+if(window.AureumAtassaICT)return;
+const state={output:null,status:null};
+const make=(tag,value)=>{const e=document.createElement(tag);if(value!=null)e.textContent=value;return e;};
+const stringify=x=>JSON.stringify(x,null,2);
+function summary(tool,result){
+ if(result&&typeof result==='object'){
+  const take={};for(const k of ['verdict','note','pr','number','branch','applied','window','stats','live','proposed','delta','combined','markets','params','checks'])if(result[k]!==undefined)take[k]=result[k];
+  if(Object.keys(take).length)return tool+' completed. '+JSON.stringify(take).slice(0,2200)+' Full result in ICT control panel.';
+ }
+ return tool+' completed. '+JSON.stringify(result).slice(0,2200)+' Full result in ICT control panel.';
+}
+async function execute(action,api){
+ const x=await api({action:'atassaTool',tool:action.tool,args:action.args||{}});
+ if(state.output){state.output.textContent=stringify(x.result);state.output.parentElement.open=true;}
+ if(state.status)state.status.textContent='Completed: '+action.tool;
+ return summary(action.tool,x.result);
+}
+function defaults(schema){const result={};for(const k of schema?.required||[]){const p=schema.properties?.[k]||{};result[k]=p.default??p.enum?.[0]??(p.type==='array'?[]:p.type==='object'?{}:p.type==='integer'||p.type==='number'?p.minimum??0:p.type==='boolean'?false:'');}return result;}
+function mount(panel,api){
+ const box=make('details');box.className='atassa-ict';box.append(make('summary','Atassa · ICT control'));
+ const note=make('small','Research, compare, read strategy files, submit changes and revert through the guarded ICT workflow. Paper/demo only. No other accounts or live orders.');
+ const select=make('select');select.setAttribute('aria-label','ICT operation');const description=make('small'),args=make('textarea','{}');args.setAttribute('aria-label','ICT operation JSON arguments');args.spellcheck=false;
+ const run=make('button','Execute ICT operation'),load=make('button','Load available controls'),open=make('button','Open ICT desk');for(const b of [run,load,open])b.type='button';
+ const status=make('small','Open the controls to load your current permissions.'),out=make('pre');out.setAttribute('role','status');
+ const outputBox=make('details');outputBox.append(make('summary','Full tool result'),out);
+ state.output=out;state.status=status;let tools=[],busy=false;run.disabled=true;
+ function change(){const t=tools.find(t=>t.name===select.value);if(!t)return;description.textContent=t.description;args.value=stringify(defaults(t.inputSchema));run.disabled=false;}
+ select.onchange=change;
+ async function refresh(){if(busy)return;busy=true;run.disabled=load.disabled=true;try{const x=await api({action:'atassaTools'});tools=x.tools||[];select.replaceChildren(...tools.map(t=>{const opt=make('option',t.title||t.name);opt.value=t.name;return opt;}));status.textContent=x.apply?'ICT change controls available · guarded apply/revert':'ICT controls loaded · direct apply disabled';change();}catch(e){status.textContent=e.message;}finally{busy=false;load.disabled=false;run.disabled=!tools.length;}}
+ load.onclick=refresh;box.addEventListener('toggle',()=>{if(box.open&&!tools.length)refresh();});open.onclick=()=>location.assign('/#ict');
+ run.onclick=async()=>{if(busy)return;const t=tools.find(t=>t.name===select.value);if(!t)return;let a;try{a=JSON.parse(args.value);if(!a||typeof a!=='object'||Array.isArray(a))throw Error('Enter a JSON object.');}catch(e){status.textContent=e.message;return;}
+  const confirmed=t.requiresConfirmation===true;if(confirmed&&!window.confirm('Submit '+t.name+' using the exact JSON arguments in the editor? Existing ICT permission checks, research evidence and guarded PR review still apply.'))return;
+  busy=true;run.disabled=load.disabled=true;status.textContent='Running '+t.name+'…';try{const x=await api({action:'atassaTool',tool:t.name,args:a,...(confirmed?{confirmed:true}:{})});out.textContent=stringify(x.result);outputBox.open=true;status.textContent='Completed: '+t.name;}catch(e){status.textContent=e.message;}finally{busy=false;run.disabled=load.disabled=false;}
+ };
+ box.append(note,open,load,select,description,args,run,status,outputBox);panel.append(box);
+}
+window.AureumAtassaICT=Object.freeze({mount,execute});
+})();
