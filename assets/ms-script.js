@@ -652,6 +652,26 @@
         case 'sma': return T.sma(st, num(a(0, 'source')), a(1, 'length'));
         case 'ema': return T.ema(st, num(a(0, 'source')), a(1, 'length'));
         case 'rma': len = a(1, 'length'); return T.ema(st, num(a(0, 'source')), len, 1 / len);
+        case 'alma': {
+          len = chargeWindow(a(1, 'length'));
+          var offset = num(a(2, 'offset')), sigma = num(a(3, 'sigma'));
+          if (offset == null || !(sigma > 0)) throw fail('ta.alma needs a finite offset and positive sigma', node.ln);
+          var center = offset * (len - 1), width = len / sigma;
+          if (a(4, 'floor', false) === true) center = Math.floor(center);
+          // Keep the chronological bar window (including na), even if a series length shrinks.
+          var history = st.almaHistory || (st.almaHistory = []), next = st.almaNext || 0;
+          history[next] = num(a(0, 'series'));
+          st.almaNext = (next + 1) % 5000;
+          if (history.length < len) return null;
+          var weighted = 0, weights = 0;
+          for (var i = 0; i < len; i++) {
+            var value = history[(st.almaNext - len + i + 5000) % 5000];
+            if (value == null) return null;
+            var z = (i - center) / width, weight = Math.exp(-0.5 * z * z);
+            weighted += weight * value; weights += weight;
+          }
+          return weights > 0 ? weighted / weights : null;
+        }
         case 'wma': case 'vwma': case 'swma': case 'hma': { len = name === 'swma' ? 4 : a(1, 'length'); v = num(a(0, 'source'));
           if (name === 'hma') { var h1 = T.sub(st, 'a'), h2 = T.sub(st, 'b'), h3 = T.sub(st, 'c'), wm = function (s2, val, L) { var q = T.win(s2, val, L); if (q.length < L) return null; var s = 0, d = L * (L + 1) / 2; for (var i = 0; i < L; i++) { if (q[i] == null) return null; s += q[i] * (i + 1); } return s / d; }; x = wm(h1, v, Math.max(1, Math.floor(len / 2))); y = wm(h2, v, len); return wm(h3, x == null || y == null ? null : 2 * x - y, Math.max(1, Math.round(Math.sqrt(len)))); }
           var q = T.win(st, name === 'vwma' ? (v == null || !isNum(b.volume) || b.volume < 0 ? null : [v, b.volume]) : v, len); if (q.length < len) return null; var s = 0, d = 0;
