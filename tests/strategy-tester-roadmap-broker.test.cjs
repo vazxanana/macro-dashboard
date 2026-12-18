@@ -75,18 +75,24 @@ test('T07: one adverse .25 tick each way at point value 20 yields gross 90 and n
  assert.equal(result.plots[0].v.at(-1),10086);
 });
 
-function t13(){
+function t13(options){
  const bars=data([100,100,100,100],[100,101,99,100],[100,104,100,104],[104,104,104,104],
   [104,106,104,106],[106,107,106,107]);
- return run(bars,start+'\nplot(strategy.openprofit)\nplot(strategy.closedtrades)');
+ return run(bars,start+'\nplot(strategy.openprofit)\nplot(strategy.closedtrades)', '',options);
 }
 test('T13: the final script calculation sees open profit 7 and zero closed trades',()=>{
  const r=t13();
  assert.deepEqual(r.plots.map(p=>p.v.at(-1)),[7,0]);
 });
-test('T13 terminal ledger: no closed trade unless the script explicitly exits', {todo:'Current output synthesizes an end-of-data close after plots are evaluated.'},()=>{
- const r=t13();
- assert.deepEqual(r.strategy.trades.map(execution),[]);
+test('T13 reference terminal ledger preserves open trades and unrealized P&L without changing legacy reports',()=>{
+ const r=t13({preserveOpenPositions:true});
+ assert.deepEqual(r.strategy.trades,[]);
+ const {openTrades,openProfit,positionSize,markPrice}=r.strategy.terminal;
+ assert.deepEqual([openProfit,positionSize,markPrice],[7,1,107]);
+ assert.deepEqual(openTrades.map(t=>[t.id,t.qty,t.entry,t.i,t.t0]),[['E',1,100,1,60]]);
+ const legacy=t13();
+ assert.deepEqual(legacy.strategy.trades.map(execution),[[1,5,100,107,1,'end']]);
+ assert.equal(legacy.strategy.terminal,undefined);
 });
 
 test('T15: stop-limit fills on a post-activation touch, not on a pre-activation low',()=>{
@@ -99,16 +105,24 @@ test('T15: stop-limit fills on a post-activation touch, not on a pre-activation 
  assert.deepEqual(laterRetest.strategy.trades.map(execution),[[2,3,96,100,1,'script']]);
 });
 
-function t19(version, margins){
+function t19(version,margins,options={},side="long"){
  return MS.run('pine','//@version='+version+'\nstrategy("Margin default",initial_capital=100'+margins+')\n'+
-  'if bar_index==0\n    strategy.entry("E",strategy.long,qty=3)\nplot(strategy.position_size)',
+  'if bar_index==0\n    strategy.entry("E",strategy.'+side+',qty=3)\nplot(strategy.position_size)',
   Array.from({length:6},(_,i)=>candle(i*60,[50,50,50,50])),
-  {baseSec:60,scriptFirst:true,executionModel:'tradingview-ohlc',mintick:1,pointValue:1,quantityStep:1});
+  {baseSec:60,scriptFirst:true,executionModel:'tradingview-ohlc',mintick:1,pointValue:1,quantityStep:1,...options});
 }
 test('T19 explicit 100% margin rejects a 150-notional position on 100 capital in both versions',()=>{
  for(const v of [5,6])assert.equal(t19(v,',margin_long=100,margin_short=100').plots[0].v[1],0);
  assert.equal(t19(5,'').plots[0].v[1],3);
 });
-test('T19 omitted v6 margin defaults to 100%, unlike v5', {todo:'Current default is zero for both versions; validate rollout before changing historical results.'},()=>{
- assert.equal(t19(6,'').plots[0].v[1],0);
+test('T19 opt-in default margins follow Pine v5 (0%) and v6 (100%) on both sides',()=>{
+ const ref={versionedMarginDefaults:true};
+ for(const [side,sign] of [['long',1],['short',-1]]){
+  assert.equal(t19(5,'',ref,side).plots[0].v[1],sign*3);
+  assert.equal(t19(6,'',ref,side).plots[0].v[1],0);
+  assert.equal(t19(6,'',{},side).plots[0].v[1],sign*3); // legacy omitted margin
+  assert.equal(t19(6,',margin_long=0,margin_short=0',ref,side).plots[0].v[1],sign*3);
+  assert.equal(t19(5,',margin_long=100,margin_short=100',ref,side).plots[0].v[1],0);
+ }
+ assert.throws(()=>t19(6,'',{...ref,quantityStep:undefined}),/verified point value and minimum quantity increment/);
 });

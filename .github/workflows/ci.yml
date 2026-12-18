@@ -116,6 +116,7 @@ jobs:
           node scripts/audit/companion-first-turn.cjs
           TEST_BUILT=1 node scripts/audit/companion-local-throughput.cjs
           TEST_BUILT=1 node scripts/audit/astraea-run-report.cjs
+          node scripts/audit/astraea-reference-execution.cjs
           TEST_BUILT=1 node scripts/audit/astraea-companion-stress.cjs
           node scripts/audit/astraea-long-editor.cjs
           node scripts/audit/astraea-pine-line-nav.cjs
