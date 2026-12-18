@@ -62,6 +62,8 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   await ask('What is my setup?',/Astraea.*Setup panel.*Risk/);
   await ask('Show the latest Astraea backtest','No completed historical backtest');
   await ask('Show Astraea data coverage','No inspectable candle inputs');
+  await q('#petDiagnoseRun').click();
+  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:/No completed Astraea backtest.*Nothing was started/}).last().waitFor();
   assert.equal(deniedChatRequests,0,'explicit local review, status, setup and completed-run reads do not need chat storage');denyChatWrites=false;
   await ask('Show the latest Astraea backtest','No completed historical backtest');
   await q('#hyperionClose').click();
@@ -90,6 +92,8 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   await q('#hyperionPet').click();
   const priorCandleCalls=candleCalls;
   await ask('Show Astraea data coverage',/Latest Astraea backtest data:.*input candles.*0 interval gaps.*No new data was fetched/);
+  await q('#petDiagnoseRun').click();
+  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:/Astraea backtest check.*Next:.*Nothing was run or changed/s}).last().waitFor();
   assert.equal(candleCalls,priorCandleCalls);
   await ask('Show the latest Astraea backtest',/Latest completed historical backtest:.*Built-in rule/);
   await ask('Compare the last two Astraea backtests',/Same candles and cost, risk, account and holdout assumptions.*Latest minus previous:/);
