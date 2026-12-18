@@ -24,3 +24,5 @@ The first recovery commit restores the 80 source-file differences between the co
 - PR #1834 is an archive for the advanced Pine work, not an alternative deploy target. The compatible historical Pine delta and subsequent ALMA/reference changes are already in the shared candidate.
 - Do not use the older PR #1756 to remove Desk controls. Keep the current contextual navigation and keyboard/direct access to the underlying features. Old provider-capacity and live-probe branches are not product changes and should not be replayed.
 - Recover older changes by porting behavior and testing it against the current data model. Preserve private-account controls and avoid reintroducing older provider settings or deployment triggers.
+
+- PR #1773’s reply handling is ported while keeping provider caps, source consent and strict validation. PR #1792’s per-level labels/stroke settings and label alignment and font size are ported to the current array format; do not adopt its older incompatible object format or duplicate label-mode controls.

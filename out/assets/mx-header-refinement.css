@@ -102,14 +102,16 @@ html:root body[data-astraea-native] #app :is(.panel,.card):not(:has(canvas)){bor
 @media(forced-colors:active){.mx-context-nav a[aria-current]{outline:2px solid Highlight;outline-offset:-3px}}
 
 /* The common drawing settings panel is shared by Charts Pro and the Desk. */
-#ms-dset:has(.fib-config){width:min(480px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box}
+#ms-dset:has(.fib-config){width:min(640px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box}
 #ms-dset .fib-config{margin:12px 0;border-top:1px solid var(--line,#444);padding-top:10px;display:grid;gap:10px}
 #ms-dset .fib-config h3{margin:0;font-size:14px}
 #ms-dset .fib-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #ms-dset .fib-options label{display:flex;align-items:center;gap:5px}
 #ms-dset .fib-rows{display:grid;gap:4px;max-height:220px;overflow:auto}
-#ms-dset .fib-row{display:grid;grid-template-columns:24px minmax(0,1fr) 40px 32px;align-items:center;gap:6px}
-#ms-dset .fib-row input[type=number]{width:100%;min-width:0;box-sizing:border-box}
+#ms-dset .fib-row{display:grid;grid-template-columns:24px minmax(60px,1fr) 40px minmax(70px,1.3fr) minmax(78px,1fr) minmax(68px,1fr) 32px;align-items:center;gap:6px}
+#ms-dset .fib-row input:not([type=checkbox]),#ms-dset .fib-row select{width:100%;min-width:0;box-sizing:border-box}
 #ms-dset .fib-row input[type=color]{width:36px;height:30px}
 #ms-dset .fib-actions{display:flex;flex-wrap:wrap;gap:6px}
 #ms-dset .fib-actions button,#ms-dset .fib-row button{min-height:32px;padding:4px 9px;border:1px solid var(--line,#444);border-radius:6px;background:var(--panel-raised,#222);color:var(--ink,#eee);cursor:pointer}
+
+@media(max-width:520px){#ms-dset .fib-row{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 32px;padding-bottom:5px;border-bottom:1px solid var(--line,#444)}#ms-dset .fib-row [data-frow="label"]{grid-column:1/3;min-width:0}#ms-dset .fib-row [data-fremove]{grid-column:4;grid-row:1}}
