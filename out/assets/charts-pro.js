@@ -80,6 +80,43 @@
     if (!C.tfOk(k, tf)) return [];   // a crypto market on a timeframe Kraken does not have
     const src = C.CRYPTO.has(k) ? 'src=kraken&' : '';   // crypto: Kraken's candles through the same service (720 a read)
     const r = await fetch(`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return C.clean((await r.json()).bars); }
+  // Published TradingView chart-interval bands (time-based only, descending). A
+  // shared interval does not establish parity or imply the feed has full history.
+  const MAGNIFIER_REFERENCE = 'https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/';
+  const MAGNIFIER_BANDS = [[604800,'1d'],[259200,'4h'],[86400,'1h'],[14400,'30m'],[3600,'10m'],[1800,'5m'],[900,'2m'],[600,'1m'],[300,'30s'],[60,'10s'],[30,'5s'],[1,'1s']];
+  function magnifierFrames(market,base){
+    return base<=86400?C.TFS.filter(x=>['5s','10s','30s','1m','2m','5m','10m','15m','30m','1h','2h','4h'].includes(x.id)&&x.sec<base&&base%x.sec===0&&C.tfOk(market,x.id)):[];
+  }
+  function magnifierPicker(market, chart, current){
+    const base=chart.sec, frames=magnifierFrames(market,base);
+    const ref=MAGNIFIER_BANDS.find(([min])=>base>=min)?.[1], frame=C.TF[ref], supported=frames.some(x=>x.id===ref);
+    const why=supported?'Same interval only; matching TradingView fills is not verified.':
+      !frame||!C.tfOk(market,ref)?'That lower interval is not available on this chart feed.':
+      base%frame.sec?'Not supported here: a lower candle can cross a chart candle boundary.':
+      'That lower interval is not supported for this chart timeframe.';
+    return `<select data-u="magnifier" aria-label="Bar Magnifier lower timeframe" aria-describedby="cp-magnifier-reference"><option value="">Off (chart candles)</option>${frames.map(f=>`<option value="${f.id}"${f.id===current?' selected':''}>${f.l}${f.id===ref?' (TradingView interval)':''}</option>`).join('')}</select>
+      <small id="cp-magnifier-reference"><a href="${MAGNIFIER_REFERENCE}" target="_blank" rel="noopener noreferrer">TradingView reference</a>: ${chart.id} → ${ref}. ${why} Missing or conflicting lower data stops the test.</small>`;
+  }
+  async function chartMagnifier(market,frame,base,B,current){
+    if(!B.length)throw Error('Bar Magnifier needs closed chart candles. Load historical data first.');
+    const ratio=base/frame.sec,from=B[0].time,to=B[B.length-1].time+base;
+    if(B.length*ratio>50000||(to-from)/frame.sec>50000)throw Error('Bar Magnifier needs more than 50,000 lower candles across this range. Reduce chart history or choose a larger lower interval.');
+    const windows=[];for(let i=from;i<to;i+=frame.sec*500)windows.push([i,Math.min(to,i+frame.sec*500)]);
+    const rows=[];let next=0,failed=null;
+    async function fetchWindow(){
+      while(!failed&&next<windows.length){
+        if(!current())return;
+        const [start,end]=windows[next++];
+        try{
+          const values=await bars(market,frame.id,'from='+start+'&to='+(end-1));
+          rows.push(...values.filter(x=>x.time>=start&&x.time<end));
+        }catch(e){failed=e;}
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(4,windows.length)},fetchWindow));
+    if(failed)throw Error('Bar Magnifier lower candles could not be loaded. No chart-OHLC fallback was used.');
+    return rows.sort((a,b)=>a.time-b.time);
+  }
   async function days(k) {
     const d = DAYS[k]; if (d && Date.now() - d.at < 300e3) return d.v;
     try { const v = C.dayRange(await bars(k, '1d', 'n=24')); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
@@ -835,6 +872,7 @@
         return head + `<p class="what">Your strategy places its own orders: strategy.entry / exit / close in Pine Script, OrderSend or CTrade in a MetaTrader expert advisor (MQL4 / MQL5). It runs candle by candle: an order given on a candle's close fills at the next open (an expert advisor runs at each candle's open: read shift 1 and older). A trade whose script gives no stop gets the safety stop below, so every trade has one.</p>
           ${fld('Strategy', `<select data-u="script" aria-label="Which of your strategies to test">${L.length ? L.map((q) => `<option value="${esc(q.id)}"${q.id === UI.script ? ' selected' : ''}>${esc(q.name)}</option>`).join('') : '<option value="">None saved yet</option>'}</select>`)}
           ${L.find((q) => q.id === UI.script)?.lang === 'pine' ? fld('Verified contract point value', num('step="any" min="0" data-pine-point', pinePointValues[pineContractKey(act())] || '', 'Instrument value for a full price point; enter only if verified')) : ''}
+          ${L.find((q) => q.id === UI.script)?.lang === 'pine' ? fld('Bar Magnifier lower timeframe', magnifierPicker(S.cells[act().i].k,tfOf(act()),UI.magnifier)) : ''}
           <div class="g2 bt2"><button type="button" data-sw>Write a strategy</button><button type="button" data-se${UI.script && !sharedSelection() ? '' : ' disabled'}>Edit it</button></div>${savedOk()?`<p class="what">${accountPineState==='loading'?'Reading your private Pine library…':accountPineState==='error'?'Account Pine library unavailable.':'Account strategies are shared with Astraea. Edit and version them there.'} <button type="button" data-pine-refresh>Refresh library</button> <a href="/tester#tool-pineLab">Open Astraea ↗</a></p>`:''} </section>${common()}`; }
       if (UI.mode === 'saved') { const L = SAVED || []; if (!L.some((q) => q.id === UI.saved)) UI.saved = L.length ? L[0].id : '';
         return head + `<p class="what">${SAVED == null ? 'Reading your saved strategies…' : L.length ? 'A strategy saved on the tester page, with all its settings, run on the candles of this chart.' : 'Nothing saved yet: save a strategy on the tester page first.'}</p>
@@ -937,9 +975,27 @@
       try {
         const modeAtStart = UI.mode, c = act(), runMarket = S.cells[c.i].k, runFrame = S.cells[c.i].tf; STRAT = Object.assign(sp, ST.cleanSpec(read())); let r, sid = ''; const go = pop.querySelector('[data-run]'); if (+UI.hist > shown(c).length) { if (go) { go.disabled = true; go.textContent = 'Loading more history…'; } await loadHistory(c, +UI.hist); if (go) { go.disabled = false; } } if (S.act !== c.i || S.cells[c.i].k !== runMarket || S.cells[c.i].tf !== runFrame || UI.mode !== modeAtStart ||
           pop.hidden || !pop.classList.contains('strat') || pop.chartBacktest !== runHistorical) return null;
-      const B = shown(c), wasReplay = !!c.replay;
+      let B = shown(c); const wasReplay = !!c.replay;
       if (UI.mode === 'script') { let sc = window.CPS && window.CPS.get(UI.script); const shared=sharedSelection(); if(shared)sc=shared; if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
-        try { r = ST.fromScript(B, STRAT, C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, tfOf(c).sec, { atrN: 14, stopK: STRAT.stopK, maxBars: STRAT.maxBars, mintick: Math.pow(10, -mk(c).dec), pointValue: pinePointValues[pineContractKey(c)] })); r.name = sc.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
+        try {
+          const base=tfOf(c).sec, selected=pop.querySelector('[data-u="magnifier"]')?.value||'', scriptId=UI.script;
+          const frame=magnifierFrames(runMarket,base).find(x=>x.id===selected), key=pineContractKey(c),point=pinePointValues[key],setup=JSON.stringify(STRAT);
+          const effectiveSource=()=>sharedSelection()?.code||(window.CPS&&window.CPS.get(UI.script)?.code);
+          const current=()=>S.act===c.i&&S.cells[c.i].k===runMarket&&S.cells[c.i].tf===runFrame&&!!c.replay===wasReplay&&
+            UI.mode===modeAtStart&&UI.script===scriptId&&effectiveSource()===sc.code&&pinePointValues[key]===point&&JSON.stringify(STRAT)===setup&&
+            !pop.hidden&&pop.classList.contains('strat')&&pop.chartBacktest===runHistorical&&(pop.querySelector('[data-u="magnifier"]')?.value||'')===selected;
+          const options={atrN:14,stopK:STRAT.stopK,maxBars:STRAT.maxBars,mintick:Math.pow(10,-mk(c).dec),pointValue:point};
+          if(selected){
+            if(!frame||sc.lang!=='pine')throw Error('Choose a supported lower timeframe for this Pine strategy.');
+            B=B.filter(row=>row.time+base<=Math.floor(Date.now()/1000));
+            if(go){go.disabled=true;go.textContent='Loading Bar Magnifier candles…';}
+            const magnifierBars=await chartMagnifier(runMarket,frame,base,B,current).catch(e=>{if(current())throw e;return null;});if(!current()||!magnifierBars)return null;
+            Object.assign(options,{magnifierSec:frame.sec,magnifierBars,executionModel:'tradingview-ohlc'});
+          }
+          const data=C.runChartStrategy(window.MS_SCRIPT,window.AstraeaHTF,sc,B,base,options);
+          if(selected&&!data.notes?.some(note=>note.startsWith('Historical lower-candle broker replay')))throw Error('This Pine strategy disables Bar Magnifier. Set use_bar_magnifier=true or remove the false declaration.');
+          r=ST.fromScript(B,STRAT,data);r.name=sc.name; if(selected){r.name+=' · Bar Magnifier '+selected;sid+='magnifier:'+selected+'|';}
+        } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
         const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
         try { if (sc.lang === 'python') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const go2 = pop.querySelector('[data-run]'); if (go2) go2.textContent = 'Running your Python…'; const sg2 = await window.CPPY.run(sc.code, B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg2); r.sigs = sg2; r.name = sc.name; } else {
           const res = C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, tfOf(c).sec, over ? { inputs: over } : undefined), sg = ST.signalsOf(B, res.plots); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); if (!q) { last = { error: 'Pick a saved strategy, or save one on the tester page first.' }; paint(); return; } sid = 'saved:' + q.id + ':' + q.at + '|';
@@ -950,7 +1006,7 @@
             trades:r.trades.length,winRate:r.stats?.winRate,total:r.stats?.total,outTrades:r.outSample?.n,outMean:r.outSample?.mean});
         } } sel = -1; last = r; if (!r.error) UI.setupOpen = false; paint(); marks(); const o = pop.querySelector('.out'); if (o && !r.error) { try { o.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) {} }
         return r;
-      } finally { STRAT_BUSY = false; }
+      } finally { STRAT_BUSY = false; const button=pop.chartBacktest===runHistorical&&pop.querySelector('[data-run]'); if(button){button.disabled=false;button.textContent='Run the test';} }
     }
     pop.chartBacktest = runHistorical;
   }

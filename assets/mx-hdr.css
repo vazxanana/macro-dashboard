@@ -29,3 +29,49 @@ html:root body header.top .mx-me:focus-visible { outline: 2px solid var(--au-acc
 @media (pointer: coarse) { html:root body header.top .mx-me { min-height: 44px; } }
 /* the switch itself is the same on every page (ChronosTrade drew a heavier outline) */
 html:root:root body header.top > .wrap > .hdr-sw { padding: 4px; border: 1px solid var(--au-line-soft) !important; box-shadow: none; }
+
+/* Compact widths keep the full link labels in a keyboard-friendly disclosure.
+   Only enhanced headers change; desktop, no-script and signed-out gates keep their original layout. */
+html:root body header.top .mx-sections-toggle,
+html:root body header.top .mx-sections[hidden] { display: none !important; }
+@media (max-width: 1100px) {
+  html:root body header.top > .wrap:has(> .mx-sections-toggle) { position: relative; }
+  html:root body header.top > .wrap > .mx-sections-toggle:has(+ .mx-sections:not([hidden])) {
+    display: inline-flex !important; align-items: center; justify-self: center; justify-content: center;
+    gap: 8px; min-height: 44px; margin: 0; padding: 0 11px;
+    color: var(--au-ink, var(--ink)); background: var(--au-surface, var(--panel));
+    border: 1px solid var(--au-line-soft, var(--line)); border-radius: 9px;
+    font: 650 12px/1 var(--au-font-ui, var(--sans)); white-space: nowrap; cursor: pointer;
+  }
+  html:root body header.top .mx-sections-toggle::after {
+    content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  html:root body header.top .mx-sections-toggle[aria-expanded="true"]::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+  html:root:root body header.top > .wrap > .mx-sections { display: none !important; }
+  html:root:root body header.top > .wrap > .mx-sections-toggle[aria-expanded="true"] + .mx-sections:not([hidden]) {
+    display: grid !important; position: absolute; z-index: 20; top: calc(100% + 6px); left: 50%;
+    transform: translateX(-50%); width: min(22rem, calc(100% - 24px)); max-height: min(65dvh, 30rem);
+    box-sizing: border-box; margin: 0; padding: 6px; gap: 2px; overflow: auto;
+    background: var(--au-surface, var(--panel)); border-radius: 12px !important;
+    box-shadow: 0 12px 30px rgb(0 0 0 / 28%);
+  }
+  html:root body header.top .mx-sections::before,
+  html:root body header.top .mx-sections::after { display: none; }
+  html:root:root body header.top > .wrap > .mx-sections a:not([hidden]) {
+    display: flex !important; align-items: center; justify-content: flex-start; min-height: 44px;
+    width: auto; height: auto; padding: 0 12px; font-size: 13px;
+  }
+  html:root:root body header.top > .wrap > .mx-sections a > span { display: inline !important; }
+  html:root body header.top .mx-sections a.on::after { display: none; }
+  html:root body header.top .mx-sections a[aria-current="page"] {
+    color: var(--au-ink, var(--ink)); background: var(--au-surface-2, var(--panel-raised));
+    box-shadow: inset 3px 0 var(--au-accent, currentColor);
+  }
+  html:root body header.top .mx-sections-toggle:focus-visible,
+  html:root body header.top .mx-sections a:focus-visible {
+    outline: 2px solid var(--au-accent, currentColor); outline-offset: -2px;
+  }
+}

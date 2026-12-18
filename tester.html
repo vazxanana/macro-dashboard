@@ -675,6 +675,22 @@ html:root body.lab .context-info > b { font:650 14px var(--sans); overflow-wrap:
 html:root body.lab .context-info .context-chip { display:inline-flex; align-items:center; min-height:25px; padding:3px 8px; border:1px solid var(--au-line-strong); border-radius:6px; font:600 11.5px var(--lab-mono); color:var(--au-ink-2); }
 html:root body.lab .context-actions { display:flex; flex-wrap:wrap; gap:7px; }
 html:root body.lab .context-actions button { min-height:36px; }
+html:root body.lab .run-workflow:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); align-items:center; gap:8px 14px; flex:1 0 100%; min-width:0; border-top:1px solid var(--au-line-strong); padding-top:9px; }
+html:root body.lab #app .run-workflow #sub-test { margin:0; display:flex; flex-wrap:wrap; gap:5px; min-width:0; }
+html:root body.lab #app .run-workflow #sub-test button { min-height:40px; padding:6px 12px; }
+html:root body.lab #app .run-workflow #sub-test [data-sub="chart"] { margin-inline-start:5px; }
+html:root body.lab .workflow-progress { min-width:0; display:flex; align-items:center; gap:7px; color:var(--au-ink-2); font:600 12px var(--sans); }
+html:root body.lab .workflow-dot { flex:none; width:7px; height:7px; border-radius:50%; background:currentColor; }
+html:root body.lab .run-workflow[data-state="complete"] .workflow-dot { background:#35a585; }
+html:root body.lab .run-workflow[data-state="changed"] .workflow-dot,html:root body.lab .run-workflow[data-state="failed"] .workflow-dot { background:#c78943; }
+html:root body.lab #app #workflowRun { min-width:106px; white-space:nowrap; }
+@media(max-width:600px) {
+ html:root body.lab .run-workflow:not([hidden]) { grid-template-columns:minmax(0,1fr); padding-top:8px; }
+ html:root body.lab #app .run-workflow #sub-test { display:grid; grid-template-columns:.9fr 1.24fr 1fr .8fr; }
+ html:root body.lab #app .run-workflow #sub-test button { min-height:44px; padding-inline:5px; }
+ html:root body.lab #app .run-workflow #sub-test [data-sub="chart"] { margin-inline-start:0; }
+ html:root body.lab #app #workflowRun { min-width:0; }
+}
 html:root body.lab .catalogue-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
 html:root body.lab .catalogue-heading h3 { margin:0; font:650 15px var(--sans); }
 html:root body.lab #toolsGrid .tool-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); }
@@ -883,9 +899,13 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     </div>
     <section class="workspace-context" id="workspaceContext" aria-label="Current strategy setup">
       <div class="context-info"><b id="contextRule">Current strategy</b><span class="context-chip" id="contextMarket">Market —</span><span class="context-chip" id="contextFrame">Timeframe —</span><span class="context-chip" id="contextRisk">Risk —</span></div>
-      <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test views">
-        <button type="button" data-sub="setup" aria-pressed="true">Setup</button><button type="button" data-sub="chart" aria-pressed="false">Chart</button><button type="button" data-sub="results" aria-pressed="false">Results</button>
-      </nav><div class="context-actions"><button class="btn small" id="contextSetup" type="button">Edit setup</button><button class="btn small" id="contextSaved" type="button">Strategy library</button></div>
+      <div class="context-actions"><button class="btn small" id="contextSetup" type="button">Edit setup</button><button class="btn small" id="contextSaved" type="button">Strategy library</button></div>
+      <div class="run-workflow" data-tab="test" aria-label="Backtest workflow">
+        <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test workflow">
+          <button type="button" data-sub="setup" aria-pressed="true" aria-controls="setup">Setup</button><button class="btn pri workflow-run" type="button" id="workflowRun" aria-describedby="workflowStatus">Run backtest</button><button type="button" data-sub="results" aria-pressed="false" aria-controls="out" aria-describedby="workflowStatus">Results</button><button type="button" data-sub="chart" aria-pressed="false" aria-controls="studio">Chart</button>
+        </nav>
+        <div class="workflow-progress"><span class="workflow-dot" aria-hidden="true"></span><span id="workflowStatus" role="status">No results yet</span></div>
+      </div>
     </section>
     <p class="lead" id="lead" data-tab="test" role="status"></p>
     <div class="note-bar stale-bar" id="staleBar" role="status" hidden><b>Out of date.</b><span>Setup has changed since this result.</span><button type="button" class="btn small" id="staleRun">Run again</button></div>
@@ -1051,7 +1071,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
     <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
-    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p>
+    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Account library: up to 20,000 characters (emoji can count twice). Larger sources remain in the editor and can be downloaded.</p>
     <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Only source you have permission to use. Dependencies stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p>
 <details class="work-section" id="pineTune">
   <summary>Optimise Pine inputs</summary>
@@ -1784,6 +1804,12 @@ async function auditSignals(run,bars,options={}){
     }
   }
   var pineText=$('#pineSource'),pineInfo=$('#pineInfo'),openedPineVersion=null;
+  // Front-end preflight mirrors the API's 20,000-character account library limit
+  // and MS_SCRIPT's 1,000,000-character execution guard; neither cap is raised.
+  var PINE_LIBRARY_LIMIT=20000,PINE_EXECUTION_LIMIT=1000000;
+  function pineLibrarySizeError(source){
+    return source.length>PINE_LIBRARY_LIMIT?'This source exceeds the account library limit of 20,000 characters. It is still in the editor. Use Download .pine to keep it.':'';
+  }
   pineText.addEventListener('input',function(){openedPineVersion=null;});
   function pineExecutionOptions(){var p=Number($('#pinePointValue').value),t=Number($('#pineTickSize').value),q=Number($('#pineQuantityStep').value),mag=Number($('#pineMagnifierSec').value);return {scriptFirst:$('#pineExecutionMode').value==='script',executionModel:$('#pineHistoricalPath').value,pointValue:Number.isFinite(p)&&p>0?p:undefined,mintick:Number.isFinite(t)&&t>0?t:undefined,quantityStep:Number.isFinite(q)&&q>0?q:undefined,magnifierSec:mag>0?mag:undefined,librarySources:readPineDependencies()};}
   function readPineDependencies(){var input=$('#pineLibraryDependencies').value.trim();if(!input)return {};try{var parsed=JSON.parse(input);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||Object.values(parsed).some(v=>typeof v!=='string'))throw Error('Invalid dependency map');return parsed;}catch(e){return {__invalidDependencyJSON:input};}}
@@ -1830,6 +1856,10 @@ async function auditSignals(run,bars,options={}){
     if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return {ok:false,error:pineInfo.textContent};}
     function checkReview(){if(reviewStillCurrent&&!reviewStillCurrent())throw Error('Reviewed test cancelled or its source, account or settings changed. Review again.');}
     try{checkReview();}catch(e){return {ok:false,error:e.message};}
+    if(pineText.value.length>PINE_EXECUTION_LIMIT){
+      pineInfo.textContent='Cannot run more than 1,000,000 characters. The full source remains in the editor and can be downloaded.';
+      return {ok:false,error:pineInfo.textContent};
+    }
     $('#executionEngine').value='pine';syncExecutionEngine();var market=$('#mkt').value,tf=$('#tf').value,n=Math.min(5000,Number($('#n').value)||5000),key=fingerprint(),code=pineText.value,settings=readForm(),execution=pineExecutionOptions();
     clearScriptFailure('pineSource');$('#pineRun').disabled=$('#run').disabled=$('#runQuotes').disabled=true;
     pineInfo.textContent='Loading candles…';$('#pinePlots').replaceChildren();
@@ -1925,6 +1955,8 @@ async function auditSignals(run,bars,options={}){
     };
     function save(update){
       var body={action:'pineSave',name:name.value,source:pineText.value};
+      var sizeError=pineLibrarySizeError(body.source);
+      if(sizeError){quickStatus.textContent=message.textContent=sizeError;return;}
       if(!body.name.trim()||!body.source.trim()){message.textContent='Enter a name and Pine source first.';return;}
       if(update)Object.assign(body,editing);
       request(body,function(data){
@@ -1938,6 +1970,8 @@ async function auditSignals(run,bars,options={}){
     quickSave.onclick=function(){
       if(busy)return;
       if(!pineText.value.trim()){quickStatus.textContent='Paste Pine source first.';return;}
+      var sizeError=pineLibrarySizeError(pineText.value);
+      if(sizeError){quickStatus.textContent=sizeError;return;}
       var update=!!editing&&window.confirm('Save a new version of the open library script? Cancel to save a separate script.');
       if(!update){
         var title=pineText.value.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
@@ -1945,7 +1979,6 @@ async function auditSignals(run,bars,options={}){
         if(chosen===null)return;name.value=chosen.trim().slice(0,60);
       }
       if(!name.value.trim()){quickStatus.textContent='Enter a script name.';return;}
-      if(pineText.value.length>20000){quickStatus.textContent='The account library currently supports 20,000 characters. Download the full source to keep it.';return;}
       save(update);
     };
     $('#pineQuickOpen').onclick=function(){openTool('pineHistory',true);panel.open=true;};
@@ -2135,12 +2168,13 @@ async function auditSignals(run,bars,options={}){
   }
   // Honest states (17 Dec 2026, from the owner's financial-dashboard spec): a result says when it is out of date, a failed run keeps the last
   // good result and says why, and every figure's source and time are on the page.
+  var workflowFailed=false;
   function updateStale(){
     var bar=$('#staleBar'); if(!bar)return;
     var stale=!!(last&&last.key&&fingerprint()!==last.key);
-    bar.hidden=!stale; $('#kpis').classList.toggle('stale',stale); $('#out').classList.toggle('stale',stale);
+    bar.hidden=!stale; $('#kpis').classList.toggle('stale',stale); $('#out').classList.toggle('stale',stale); syncWorkflow(stale);
   }
-  function hideRunErr(){ var e=$('#runErr'); if(e)e.hidden=true; }
+  function hideRunErr(){ workflowFailed=false;var e=$('#runErr'); if(e)e.hidden=true; }
   // Last actual interpreter failure, scoped to the exact source and editor.
   var scriptFailures=Object.create(null);
   function recordScriptFailure(id,source,error){
@@ -2151,6 +2185,7 @@ async function auditSignals(run,bars,options={}){
   }
   function clearScriptFailure(id){delete scriptFailures[id];}
   function runFail(msg){
+    workflowFailed=true;
     if(last){ $('#runErrMsg').textContent=msg; $('#runErr').hidden=false; }
     else { $('#out').innerHTML='<div class="err-card" role="alert"><b>The test could not run.</b><p class="meta">'+esc(msg)+'</p><button type="button" class="btn" id="errRetry">Try again</button></div>'; $('#errRetry').onclick=function(){ $('#run').click(); }; }
   }
@@ -2410,7 +2445,7 @@ async function auditSignals(run,bars,options={}){
     document.querySelectorAll('[data-tab]').forEach(function(el){if(el.getAttribute('role')==='tab')return; el.hidden=el.dataset.tab!==tab;});
     document.querySelectorAll('.at-main [role=tab]').forEach(function(b){var on=b.dataset.tab===tab;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1; if(on)G.setAttribute('aria-labelledby',b.id);});
     document.querySelectorAll('.at-sub').forEach(function(n){n.hidden=n.dataset.for!==tab;});
-    document.querySelectorAll('#sub-test button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sub===subNow);});
+    document.querySelectorAll('#sub-test button[data-sub]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.sub===subNow);});
     if(tab==='test'&&sub&&!noScroll&&!phone.matches){var t=document.querySelector('[data-tab=test][data-sub='+subNow+']'); if(t)t.scrollIntoView({block:'start',behavior:'smooth'});}
     if(urlSync){try{history.replaceState(null,'',tab==='test'?(subNow==='setup'?location.pathname+location.search:'#'+subNow):tab==='tools'&&selectedTool?'#tool-'+selectedTool:'#'+tab);}catch(e){}}
     if(!noScroll&&phone.matches)window.scrollTo({top:Math.max(0,$('#athosTabs').getBoundingClientRect().top+window.scrollY-8)});
@@ -2426,7 +2461,7 @@ async function auditSignals(run,bars,options={}){
     b.onclick=function(){athosGo(b.dataset.tab);};
     b.onkeydown=function(e){var n; if(e.key==='Home')n=all[0]; else if(e.key==='End')n=all[all.length-1]; else {var k=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0; if(!k)return; n=all[(i+k+all.length)%all.length];} if(!n||n.tagName==='A')return; n.focus(); athosGo(n.dataset.tab,null,true); e.preventDefault();};
   });
-  document.querySelectorAll('#sub-test button').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
+  document.querySelectorAll('#sub-test button[data-sub]').forEach(function(b){b.onclick=function(){athosGo('test',b.dataset.sub);};});
   var selectedTool=null;
   document.querySelectorAll('#toolWorkArea > details').forEach(function(p){p.addEventListener('toggle',function(){if(!p.hidden&&!p.open)p.open=true;});});
   function openTool(id,quiet){
@@ -2524,6 +2559,7 @@ async function auditSignals(run,bars,options={}){
   commandDialog.addEventListener('close',function(){if(commandPrevious&&commandPrevious.isConnected)commandPrevious.focus();});
   document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#app').hidden){e.preventDefault();showCommands();}});
   $('#terminalRun').onclick=function(){athosGo('test','setup',true);$('#run').click();};
+  $('#workflowRun').onclick=function(){if(!$('#run').disabled)$('#terminalRun').click();};
   $('#contextSetup').onclick=function(){setInspector(true);athosGo('test','setup');};
   $('#contextSaved').onclick=function(){athosGo('saved');};
   ['mkt','rule','tf','riskPct'].forEach(function(id){['input','change'].forEach(function(event){$('#'+id).addEventListener(event,updateContext);});});
@@ -3169,14 +3205,19 @@ async function auditSignals(run,bars,options={}){
     var saturn=root.dataset.companion==='saturn',atassa=root.dataset.companion==='atassa',name=atassa?'Atassa':saturn?'Saturn':'Hyperion';
     var avatar=window.AureumCompanionAvatar?window.AureumCompanionAvatar.make(atassa?'atassa':saturn):'<span aria-hidden="true">◉</span>';
     root.setAttribute('aria-label',name+' workspace assistant');
-    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask about a strategy, chart, or completed test.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="Review Pine locally">Review Pine locally</button><button type="button" id="petRunReviewedPine" hidden>Run reviewed Pine…</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><section id="hyperionRepair" class="pet-repair" hidden aria-label="Code diagnostics"><div class="pet-repair-top"><strong>Code diagnostics</strong><button type="button" id="petRepairClose" aria-label="Close code diagnostics">×</button></div><label>Source <select id="petRepairTarget"><option value="pineSource">Pine editor</option><option value="pycode">Python strategy</option><option value="pyIndSource">Python indicator</option></select></label><p id="petRepairStatus" role="status"></p><div class="pet-repair-actions"><button type="button" id="petInspect">Check code</button><button type="button" id="petSuggest">Suggest a fix</button></div><div id="petRepairOutput" hidden><p id="petRepairExplanation"></p><details><summary>Original source</summary><pre id="petRepairOriginal"></pre></details><label for="petRepairCode">Suggested replacement</label><textarea id="petRepairCode" readonly spellcheck="false"></textarea><div class="pet-repair-actions"><button type="button" id="petCopyFix">Copy suggestion</button><button type="button" id="petApplyFix">Apply to editor</button></div></div></section><button type="button" id="petDebugOpen" class="pet-debug-open">Inspect / repair code ↗</button><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
+    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask about a strategy, chart, or completed test. Try “Show Astraea data coverage”.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="Review Pine locally">Review Pine locally</button><button type="button" id="petRunReviewedPine" hidden>Run reviewed Pine…</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><section id="hyperionRepair" class="pet-repair" hidden aria-label="Code diagnostics"><div class="pet-repair-top"><strong>Code diagnostics</strong><button type="button" id="petRepairClose" aria-label="Close code diagnostics">×</button></div><label>Source <select id="petRepairTarget"><option value="pineSource">Pine editor</option><option value="pycode">Python strategy</option><option value="pyIndSource">Python indicator</option></select></label><p id="petRepairStatus" role="status"></p><div class="pet-repair-actions"><button type="button" id="petInspect">Check code</button><button type="button" id="petSuggest">Suggest a fix</button></div><div id="petRepairOutput" hidden><p id="petRepairExplanation"></p><details><summary>Original source</summary><pre id="petRepairOriginal"></pre></details><label for="petRepairCode">Suggested replacement</label><textarea id="petRepairCode" readonly spellcheck="false"></textarea><div class="pet-repair-actions"><button type="button" id="petCopyFix">Copy suggestion</button><button type="button" id="petApplyFix">Apply to editor</button></div></div></section><button type="button" id="petDebugOpen" class="pet-debug-open">Inspect / repair code ↗</button><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
     document.body.append(root);
     $('#hyperionPet').setAttribute('aria-label','Open '+name+' assistant');$('#hyperionPet').title=name+' · Workspace assistant';
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript'),reviewedRun=null,runReviewedButton=$('#petRunReviewedPine');
     if(atassa&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);
     var moods=window.AureumCompanionAvatar?.attach(root,pet,panel);
     var dialogHistory=[],vault=null,dialogKey='aureum-companion-dialog-v1:'+ME.account.u;
-    function message(role,body,remember=true){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
+    var transcriptScrollQueued=false;
+    function scrollTranscript(){
+      if(transcriptScrollQueued)return;transcriptScrollQueued=true;
+      requestAnimationFrame(()=>{transcriptScrollQueued=false;transcript.scrollTop=transcript.scrollHeight;});
+    }
+    function message(role,body,remember=true,transient=false){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;if(transient)el.dataset.transient='true';label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();scrollTranscript();}
     try{var stored=JSON.parse(sessionStorage.getItem(dialogKey)||'[]');if(Array.isArray(stored)){dialogHistory=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));dialogHistory.forEach(x=>message(x.role,x.text,false));}}catch(e){}
     function dropReviewedRun(){reviewedRun=null;runReviewedButton.hidden=true;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
@@ -3402,7 +3443,7 @@ async function auditSignals(run,bars,options={}){
       if(pineReview?.command(request)){
         // This local tool needs no chat session or server roundtrip. Neither the
         // request nor its findings should enter saved chat or the model context.
-        message('user',request,false);$('#hyperionPrompt').value='';
+        message('user',request,false,true);$('#hyperionPrompt').value='';
         dropReviewedRun();
         var source=pineText.value,scan=pineReview.review(source);
         if(pineReview.canReview(source)){
@@ -3410,7 +3451,7 @@ async function auditSignals(run,bars,options={}){
           runReviewedButton.hidden=false;
           if(openedPineVersion)scan='Opened saved revision: '+openedPineVersion.name+' v'+openedPineVersion.revision+'.\n'+scan;
         }
-        moods?.outcome('success');message('assistant',scan,false);status.textContent='Ready';return;
+        moods?.outcome('success');message('assistant',scan,false,true);status.textContent='Ready';return;
       }
       const report=window.AstraeaRunReport?.command(request);
       const isStatus=/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request);
@@ -3423,8 +3464,8 @@ async function auditSignals(run,bars,options={}){
         });
       if(local){
         // Read-only workspace replies are transient and independent of private chat storage.
-        message('user',request,false);$('#hyperionPrompt').value='';
-        moods?.outcome('success');message('assistant',local,false);status.textContent='Ready';return;
+        message('user',request,false,true);$('#hyperionPrompt').value='';
+        moods?.outcome('success');message('assistant',local,false,true);status.textContent='Ready';return;
       }
       busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
       var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
@@ -3521,7 +3562,18 @@ async function auditSignals(run,bars,options={}){
       }catch(e){status.textContent=e.message||'Request failed.';lastTask={message:'Request failed: '+status.textContent};message('error',status.textContent);}finally{working(false);}
     };
     undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';moods?.outcome('success');}catch(e){status.textContent=e.message;moods?.outcome('error');}finally{working(false);}};
-    vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:ME.account.u,isBusy:()=>busy,onLoad:rows=>{dropReviewedRun();dialogHistory=[];transcript.replaceChildren();lastTask=null;$('#hyperionNotes').replaceChildren();for(const row of rows){message(row.role,row.text,false);dialogHistory.push({role:row.role,text:row.text.slice(0,600)});}dialogHistory=dialogHistory.slice(-8);}});
+    vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:ME.account.u,isBusy:()=>busy,onLoad:(rows,{restoring=false}={})=>{
+      // A late initial vault response must not erase the local work just done in this tab.
+      // An explicit switch/new chat still clears the transcript and pending reviewed run.
+      const transient=restoring?Array.from(transcript.querySelectorAll('[data-transient=true]')):[];
+      if(!restoring){dropReviewedRun();lastTask=null;$('#hyperionNotes').replaceChildren();}
+      transcript.replaceChildren();dialogHistory=[];
+      for(const row of rows){message(row.role,row.text,false);dialogHistory.push({role:row.role,text:row.text.slice(0,600)});}
+      dialogHistory=dialogHistory.slice(-8);
+      transcript.append(...transient);
+      while(transcript.children.length>40)transcript.firstChild.remove();
+      scrollTranscript();
+    }});
     render();
   }
   function gate(me) {
@@ -3531,23 +3583,60 @@ async function auditSignals(run,bars,options={}){
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
-  var pineEditor=$('#pineSource'),pineGutter=$('#pineLineGutter'),pineCount=$('#pineLineCount'),previousPineSource=null;
-  function updatePineGutter(){
-    if(pineEditor.value!==previousPineSource){
-      previousPineSource=pineEditor.value;
-      var lines=previousPineSource.split('\n').length;
-      pineGutter.textContent=Array.from({length:lines},function(_,i){return i+1;}).join('\n');
-      pineCount.textContent=lines+' line'+(lines===1?'':'s');
+  var pineEditor=$('#pineSource'),pineGutter=$('#pineLineGutter'),pineCount=$('#pineLineCount'),pineSize=$('#pineSourceSize');
+  var pineRows=document.createElement('span'),pineLines=1,pineLH=20,pineWindow=25,pineLastWindow='';
+  pineRows.style.display='block';
+  pineGutter.replaceChildren(pineRows);
+  function paintPineGutter(){
+    var first=Math.min(pineLines-1,Math.floor(Math.max(0,pineEditor.scrollTop)/pineLH)),end=Math.min(pineLines,first+pineWindow);
+    if(pineLastWindow!==first+':'+end){
+      pineLastWindow=first+':'+end;
+      var rows=[];for(var i=first;i<end;i++)rows.push(i+1);
+      pineRows.textContent=rows.join('\n');
     }
-    pineGutter.scrollTop=pineEditor.scrollTop;
+    pineRows.style.transform='translateY('+Math.max(-pineLH,first*pineLH-pineEditor.scrollTop)+'px)';
   }
-  pineEditor.addEventListener('input',updatePineGutter);
-  pineEditor.addEventListener('scroll',updatePineGutter,{passive:true});
-  pineEditor.addEventListener('focus',updatePineGutter);
-  setInterval(function(){if(!document.hidden&&pineEditor.getClientRects().length)updatePineGutter();},500);
-  updatePineGutter();
+  function sizePineGutter(){
+    var style=getComputedStyle(pineEditor),nominal=parseFloat(style.lineHeight)||20;
+    // Chromium rounds the textarea pitch to a layout unit per line. Measure
+    // the actual pitch for long scripts so fractions don't accumulate into
+    // a wrong line number by the end of the textarea.
+    var padding=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
+    var measured=(pineEditor.scrollHeight-padding)/pineLines;
+    pineLH=pineEditor.scrollHeight>pineEditor.clientHeight&&Math.abs(measured-nominal)<.5?measured:nominal;
+    pineWindow=Math.min(120,Math.max(3,Math.ceil(pineEditor.clientHeight/pineLH)+2));
+    paintPineGutter();
+  }
+  function updatePineSource(){
+    var source=pineEditor.value,lines=1,next=-1;
+    while((next=source.indexOf('\n',next+1))!==-1)lines++;
+    pineLines=lines;
+    pineCount.textContent=lines+' line'+(lines===1?'':'s');
+    pineSize.textContent=source.length.toLocaleString('en-GB')+' characters · '+(pineLibrarySizeError(source)||'Account library limit: 20,000 characters (emoji can count twice).');
+    var digits=String(lines).length;
+    pineGutter.parentElement.style.gridTemplateColumns=digits>=5?(digits*8+16)+'px minmax(0,1fr)':'';
+    sizePineGutter();
+  }
+  pineEditor.addEventListener('input',updatePineSource);
+  pineEditor.addEventListener('scroll',paintPineGutter,{passive:true});
+  pineEditor.addEventListener('focus',sizePineGutter);
+  new ResizeObserver(sizePineGutter).observe(pineEditor);
+  sizePineGutter();
+  updatePineSource();
   var terminalRun=$('#terminalRun'),runButton=$('#run');
-  function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));}
+  function syncWorkflow(stale){
+    var button=$('#workflowRun'),run=$('#run'),state=$('#workflowStatus'),phase=button.closest('.run-workflow');
+    var inFlight=run.disabled,pine=$('#executionEngine').value==='pine',f=typeof scriptFailures==='object'?scriptFailures.pineSource:null;
+    var failed=pine?f?.source===$('#pineSource').value:workflowFailed;
+    var outOfDate=typeof stale==='boolean'?stale:!$('#staleBar').hidden;
+    var kind=inFlight?'running':failed?'failed':outOfDate?'changed':last?'complete':'empty';
+    phase.dataset.state=kind;
+    var text={running:'Backtest running…',failed:last?'Run failed · previous result kept':'Run failed · no result',changed:'Setup changed · rerun to update',complete:'Results ready to review',empty:'No results yet'}[kind];
+    if(state.textContent!==text)state.textContent=text;
+    button.disabled=inFlight;button.setAttribute('aria-busy',String(inFlight));
+    button.textContent=inFlight?'Running…':pine?'Run Pine':'Run backtest';
+  }
+  function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));syncWorkflow();}
   new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; if (!gate(me)) return; restoreComparisons(); refreshAIUsage();

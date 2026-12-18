@@ -84,7 +84,15 @@ async function start(){
   const recent=history.slice(-6);message('user',q,true,!firstSaved);input.value='';
   const nav=/^(?:please +)?(?:open|go to|switch to|take me to) (?:the )?(astraea|charts pro|charts|macro desk|macro|markets|chronostrade|home)[.!]?$/i.exec(q);
   const target=nav&&({'astraea':'/tester','charts pro':'/pro','charts':'/pro','macro desk':'/macro-desk','macro':'/macro-desk','markets':'/markets','chronostrade':'/backtest','home':'/'})[nav[1].toLowerCase()];
-  const permitted=target&&Array.from(document.querySelectorAll('header.top nav.hdr-sw a[href],.mx-context-nav a[href]')).some(a=>a.origin===location.origin&&a.pathname===target&&a.getClientRects().length&&!a.closest('[hidden]'));
+  const permitted=target&&Array.from(document.querySelectorAll('header.top nav.hdr-sw a[href],.mx-context-nav a[href]')).some(a=>{
+   if(a.origin!==location.origin||a.pathname!==target||a.closest('[hidden]'))return false;
+   if(a.getClientRects().length)return true;
+   // A permitted link in the closed mobile Sections menu is still an
+   // available local destination. Links hidden by access checks stay blocked.
+   const nav=a.closest('nav.mx-sections'),toggle=nav?.previousElementSibling;
+   return !!(toggle?.matches('button.mx-sections-toggle[aria-expanded="false"]')&&
+    toggle.getAttribute('aria-controls')===nav.id&&toggle.getClientRects().length);
+  });
   status.textContent='Planning…';
   try{
    const p=permitted?{actions:[{type:'page',route:target}]}:
