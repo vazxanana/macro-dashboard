@@ -1088,7 +1088,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button></div>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
     <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
-    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p>
+    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Account library: up to 20,000 characters (emoji can count twice). Larger sources remain in the editor and can be downloaded.</p>
     <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Only source you have permission to use. Dependencies stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p>
 <details class="work-section" id="pineTune">
   <summary>Optimise Pine inputs</summary>
@@ -1821,6 +1821,12 @@ async function auditSignals(run,bars,options={}){
     }
   }
   var pineText=$('#pineSource'),pineInfo=$('#pineInfo'),openedPineVersion=null;
+  // Front-end preflight mirrors the API's 20,000-character account library limit
+  // and MS_SCRIPT's 1,000,000-character execution guard; neither cap is raised.
+  var PINE_LIBRARY_LIMIT=20000,PINE_EXECUTION_LIMIT=1000000;
+  function pineLibrarySizeError(source){
+    return source.length>PINE_LIBRARY_LIMIT?'This source exceeds the account library limit of 20,000 characters. It is still in the editor. Use Download .pine to keep it.':'';
+  }
   pineText.addEventListener('input',function(){openedPineVersion=null;});
   function pineExecutionOptions(){var p=Number($('#pinePointValue').value),t=Number($('#pineTickSize').value),q=Number($('#pineQuantityStep').value),mag=Number($('#pineMagnifierSec').value);return {scriptFirst:$('#pineExecutionMode').value==='script',executionModel:$('#pineHistoricalPath').value,pointValue:Number.isFinite(p)&&p>0?p:undefined,mintick:Number.isFinite(t)&&t>0?t:undefined,quantityStep:Number.isFinite(q)&&q>0?q:undefined,magnifierSec:mag>0?mag:undefined,librarySources:readPineDependencies()};}
   function readPineDependencies(){var input=$('#pineLibraryDependencies').value.trim();if(!input)return {};try{var parsed=JSON.parse(input);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||Object.values(parsed).some(v=>typeof v!=='string'))throw Error('Invalid dependency map');return parsed;}catch(e){return {__invalidDependencyJSON:input};}}
@@ -1867,6 +1873,10 @@ async function auditSignals(run,bars,options={}){
     if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return {ok:false,error:pineInfo.textContent};}
     function checkReview(){if(reviewStillCurrent&&!reviewStillCurrent())throw Error('Reviewed test cancelled or its source, account or settings changed. Review again.');}
     try{checkReview();}catch(e){return {ok:false,error:e.message};}
+    if(pineText.value.length>PINE_EXECUTION_LIMIT){
+      pineInfo.textContent='Cannot run more than 1,000,000 characters. The full source remains in the editor and can be downloaded.';
+      return {ok:false,error:pineInfo.textContent};
+    }
     $('#executionEngine').value='pine';syncExecutionEngine();var market=$('#mkt').value,tf=$('#tf').value,n=Math.min(5000,Number($('#n').value)||5000),key=fingerprint(),code=pineText.value,settings=readForm(),execution=pineExecutionOptions();
     clearScriptFailure('pineSource');$('#pineRun').disabled=$('#run').disabled=$('#runQuotes').disabled=true;
     pineInfo.textContent='Loading candles…';$('#pinePlots').replaceChildren();
@@ -1962,6 +1972,8 @@ async function auditSignals(run,bars,options={}){
     };
     function save(update){
       var body={action:'pineSave',name:name.value,source:pineText.value};
+      var sizeError=pineLibrarySizeError(body.source);
+      if(sizeError){quickStatus.textContent=message.textContent=sizeError;return;}
       if(!body.name.trim()||!body.source.trim()){message.textContent='Enter a name and Pine source first.';return;}
       if(update)Object.assign(body,editing);
       request(body,function(data){
@@ -1975,6 +1987,8 @@ async function auditSignals(run,bars,options={}){
     quickSave.onclick=function(){
       if(busy)return;
       if(!pineText.value.trim()){quickStatus.textContent='Paste Pine source first.';return;}
+      var sizeError=pineLibrarySizeError(pineText.value);
+      if(sizeError){quickStatus.textContent=sizeError;return;}
       var update=!!editing&&window.confirm('Save a new version of the open library script? Cancel to save a separate script.');
       if(!update){
         var title=pineText.value.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
@@ -1982,7 +1996,6 @@ async function auditSignals(run,bars,options={}){
         if(chosen===null)return;name.value=chosen.trim().slice(0,60);
       }
       if(!name.value.trim()){quickStatus.textContent='Enter a script name.';return;}
-      if(pineText.value.length>20000){quickStatus.textContent='The account library currently supports 20,000 characters. Download the full source to keep it.';return;}
       save(update);
     };
     $('#pineQuickOpen').onclick=function(){openTool('pineHistory',true);panel.open=true;};
@@ -3571,21 +3584,46 @@ async function auditSignals(run,bars,options={}){
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
-  var pineEditor=$('#pineSource'),pineGutter=$('#pineLineGutter'),pineCount=$('#pineLineCount'),previousPineSource=null;
-  function updatePineGutter(){
-    if(pineEditor.value!==previousPineSource){
-      previousPineSource=pineEditor.value;
-      var lines=previousPineSource.split('\n').length;
-      pineGutter.textContent=Array.from({length:lines},function(_,i){return i+1;}).join('\n');
-      pineCount.textContent=lines+' line'+(lines===1?'':'s');
+  var pineEditor=$('#pineSource'),pineGutter=$('#pineLineGutter'),pineCount=$('#pineLineCount'),pineSize=$('#pineSourceSize');
+  var pineRows=document.createElement('span'),pineLines=1,pineLH=20,pineWindow=25,pineLastWindow='';
+  pineRows.style.display='block';
+  pineGutter.replaceChildren(pineRows);
+  function paintPineGutter(){
+    var first=Math.min(pineLines-1,Math.floor(Math.max(0,pineEditor.scrollTop)/pineLH)),end=Math.min(pineLines,first+pineWindow);
+    if(pineLastWindow!==first+':'+end){
+      pineLastWindow=first+':'+end;
+      var rows=[];for(var i=first;i<end;i++)rows.push(i+1);
+      pineRows.textContent=rows.join('\n');
     }
-    pineGutter.scrollTop=pineEditor.scrollTop;
+    pineRows.style.transform='translateY('+Math.max(-pineLH,first*pineLH-pineEditor.scrollTop)+'px)';
   }
-  pineEditor.addEventListener('input',updatePineGutter);
-  pineEditor.addEventListener('scroll',updatePineGutter,{passive:true});
-  pineEditor.addEventListener('focus',updatePineGutter);
-  setInterval(function(){if(!document.hidden&&pineEditor.getClientRects().length)updatePineGutter();},500);
-  updatePineGutter();
+  function sizePineGutter(){
+    var style=getComputedStyle(pineEditor),nominal=parseFloat(style.lineHeight)||20;
+    // Chromium rounds the textarea pitch to a layout unit per line. Measure
+    // the actual pitch for long scripts so fractions don't accumulate into
+    // a wrong line number by the end of the textarea.
+    var padding=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
+    var measured=(pineEditor.scrollHeight-padding)/pineLines;
+    pineLH=pineEditor.scrollHeight>pineEditor.clientHeight&&Math.abs(measured-nominal)<.5?measured:nominal;
+    pineWindow=Math.min(120,Math.max(3,Math.ceil(pineEditor.clientHeight/pineLH)+2));
+    paintPineGutter();
+  }
+  function updatePineSource(){
+    var source=pineEditor.value,lines=1,next=-1;
+    while((next=source.indexOf('\n',next+1))!==-1)lines++;
+    pineLines=lines;
+    pineCount.textContent=lines+' line'+(lines===1?'':'s');
+    pineSize.textContent=source.length.toLocaleString('en-GB')+' characters · '+(pineLibrarySizeError(source)||'Account library limit: 20,000 characters (emoji can count twice).');
+    var digits=String(lines).length;
+    pineGutter.parentElement.style.gridTemplateColumns=digits>=5?(digits*8+16)+'px minmax(0,1fr)':'';
+    sizePineGutter();
+  }
+  pineEditor.addEventListener('input',updatePineSource);
+  pineEditor.addEventListener('scroll',paintPineGutter,{passive:true});
+  pineEditor.addEventListener('focus',sizePineGutter);
+  new ResizeObserver(sizePineGutter).observe(pineEditor);
+  sizePineGutter();
+  updatePineSource();
   var terminalRun=$('#terminalRun'),runButton=$('#run');
   function syncWorkflow(stale){
     var button=$('#workflowRun'),run=$('#run'),state=$('#workflowStatus'),phase=button.closest('.run-workflow');
