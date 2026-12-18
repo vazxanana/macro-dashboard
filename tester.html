@@ -1278,14 +1278,14 @@ plot(ta.sma(close, 21))</textarea>
       <label class="review-note">Note (optional)<textarea id="privateReviewNote" maxlength="1000" rows="2"></textarea></label>
     </div>
     <p id="privateReviewStatus" role="status"></p>
-    <iframe id="privateReviewPreview" title="Local preview of chart data to be shared" sandbox referrerpolicy="no-referrer" hidden></iframe>
+    <div id="privateReviewPreviewSlot"></div>
     <div class="review-buttons"><button id="privateReviewCancel" type="button">Close</button><button id="privateReviewConfirm" type="submit" hidden>Send private review</button></div>
   </form>
 </dialog>
 <dialog class="astraea-private-review" id="privateReviewView" aria-labelledby="privateReviewViewTitle">
   <h2 id="privateReviewViewTitle">Private chart review</h2>
   <p id="privateReviewViewStatus" role="status" aria-live="polite"></p>
-  <iframe id="privateReviewFrame" title="Shared candle and fill chart" sandbox referrerpolicy="no-referrer" hidden></iframe>
+  <div id="privateReviewFrameSlot"></div>
   <div class="review-buttons"><button id="privateReviewViewClose" type="button" autofocus>Close</button></div>
 </dialog>
 <link rel="stylesheet" href="/assets/soft.css">

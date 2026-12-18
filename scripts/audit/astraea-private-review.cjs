@@ -46,6 +46,7 @@ const sources=Object.fromEntries(['tester.html','market-structure.html'].map(p=>
    return page;
   }
   const owner=await account('owner','/tester'), q=s=>owner.locator(s);
+  assert.equal(await owner.locator('#privateReviewPreview,#privateReviewFrame').count(),0, 'unopened reviews create no sandboxed browsing contexts');
   await q('#tab-tools').click();await q('#toolsGrid [data-open="pineLab"]').click();
   await q('#pineSource').fill('//@version=6\nstrategy("source-must-stay-local", initial_capital=27183)\nif bar_index==2\n    strategy.entry("E",strategy.long,qty=1)\nif bar_index==5\n    strategy.close("E")');
   await q('#pineRun').click();await q('#pineInfo').filter({hasText:'1 closed execution'}).waitFor().catch(async e=>{console.error(await q('#pineInfo').textContent(),await q('#out').textContent(),errors);throw e;});
@@ -77,10 +78,10 @@ const sources=Object.fromEntries(['tester.html','market-structure.html'].map(p=>
   assert.equal(await a.locator('#app').isVisible(),false,'shared chart never grants access to the full tester');
   await view.getByRole('button',{name:'Close',exact:true}).click();
   await view.waitFor({state:'hidden'});
-  assert.equal(await a.locator('#privateReviewFrame').getAttribute('srcdoc'),null);
+  assert.equal(await a.locator('#privateReviewFrame').count(),0);
   const b=await account('reviewer-b',href);
   await b.getByText('This private chart is unavailable for this account, or it has expired.').waitFor();
-  assert.equal(await b.locator('#privateReviewFrame').getAttribute('srcdoc'),null);
+  assert.equal(await b.locator('#privateReviewFrame').count(),0);
   const guest=await account('guest',href);
   await guest.getByText('This chart is unavailable. Sign in with the account it was sent to and reopen the notification.').waitFor();
   const admin=await account('owner','/market-structure.html#profile');

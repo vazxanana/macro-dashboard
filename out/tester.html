@@ -1295,14 +1295,14 @@ plot(ta.sma(close, 21))</textarea>
       <label class="review-note">Note (optional)<textarea id="privateReviewNote" maxlength="1000" rows="2"></textarea></label>
     </div>
     <p id="privateReviewStatus" role="status"></p>
-    <iframe id="privateReviewPreview" title="Local preview of chart data to be shared" sandbox referrerpolicy="no-referrer" hidden></iframe>
+    <div id="privateReviewPreviewSlot"></div>
     <div class="review-buttons"><button id="privateReviewCancel" type="button">Close</button><button id="privateReviewConfirm" type="submit" hidden>Send private review</button></div>
   </form>
 </dialog>
 <dialog class="astraea-private-review" id="privateReviewView" aria-labelledby="privateReviewViewTitle">
   <h2 id="privateReviewViewTitle">Private chart review</h2>
   <p id="privateReviewViewStatus" role="status" aria-live="polite"></p>
-  <iframe id="privateReviewFrame" title="Shared candle and fill chart" sandbox referrerpolicy="no-referrer" hidden></iframe>
+  <div id="privateReviewFrameSlot"></div>
   <div class="review-buttons"><button id="privateReviewViewClose" type="button" autofocus>Close</button></div>
 </dialog>
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
@@ -1320,7 +1320,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-run-report.js?v=1b87d12de3"></script>
 <script src="/assets/astraea-replay-export.js?v=d7ef8ee28d"></script>
 <link rel="stylesheet" href="/assets/astraea-private-review.css?v=63b3cdf024">
-<script src="/assets/astraea-private-review.js?v=6639b51eb1"></script>
+<script src="/assets/astraea-private-review.js?v=10ef217bca"></script>
 <script src="/assets/astraea-review-evidence.js?v=4bc3f2c664"></script>
 <script src="/assets/astraea-portfolio.js?v=4cdba49a9a"></script>
 <script src="/assets/astraea-baseline.js?v=712e8220c7"></script>
