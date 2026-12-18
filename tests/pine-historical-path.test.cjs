@@ -109,3 +109,27 @@ test('close commands operate on existing lots only, even when a new entry shares
  assert.deepEqual(r.plots[0].v,[0,1,1,1,1,1]);
  assert.deepEqual(r.strategy.trades.map(t=>[t.i,t.j,t.why]),[[1,2,'script'],[2,5,'end']]);
 });
+
+test('historical fills match an independent discrete walk across 720 paths',()=>{
+  let count=0;const start=100;
+  for(const d of [1,-1])for(const kind of ['stop','limit','both'])for(const high of [101,103,105,107,109])for(const low of [91,93,95,97,99])for(let close=low;close<=high;close+=2){
+   if(high-start===start-low)continue;
+   const stop=start+d*3,limit=start-d*3,entry=kind==='stop'?stop:limit,tp=entry+4*d,sl=entry-4*d;
+   const src='//@version=6\nstrategy("test")\nif bar_index==0\n    strategy.entry("E",strategy.'+(d===1?'long':'short')+(kind==='limit'?'':',stop='+stop)+(kind==='stop'?'':',limit='+limit)+')\n    strategy.exit("X","E",limit='+tp+',stop='+sl+')\nplot(strategy.position_size)';
+   const bars=Array.from({length:5},(_,i)=>({time:i*60,open:start,high:i===1?high:101,low:i===1?low:99,close:i===1?close:start}));
+   const result=MS.run('pine',src,bars,{pointValue:1,mintick:1,scriptFirst:true,executionModel:'tradingview-ohlc'});
+   let pos=0,active=false,filled=false,exit=null,x=start;
+   for(const end of high-start<start-low?[high,low,close]:[low,high,close]){
+    while(x!==end){
+     x+=Math.sign(end-x);
+     if(x===stop)active=true;
+     if(!filled&&x===entry&&(active||kind!=='both')){filled=true;pos=d;}
+     if(pos&&(x===tp||x===sl)){exit=x;pos=0;}
+    }
+   }
+   const trade=result.strategy.trades.find(t=>t.i===1);
+   assert.deepEqual([!!trade,result.plots[0].v[1],trade?.j===1?trade.exit:null],[filled,pos,exit],JSON.stringify({d,kind,high,low,close,trade}));
+   count++;
+  }
+  assert.equal(count,720);
+});
