@@ -68,3 +68,33 @@ test('the browser engine global reports the same deterministic tick trace',()=>{
  const result=sandbox.window.MS_SCRIPT.run('pine',source,bars,options);
  assert.deepEqual(JSON.parse(JSON.stringify(trace(result))),expected);
 });
+
+const nextTicks=[
+ {open:104,high:104,low:104,close:104,confirmed:false},
+ {open:104,high:108,low:104,close:107,confirmed:true},
+];
+const extendedBars=[...bars,{time:360,open:104,high:108,low:104,close:107}];
+const sequential="//@version=6\nindicator(\"Sequential updates\")\nvar int closed = 0\nvarip int total = 0\nvarip int perbar = 0\nclosed += 1\ntotal += 1\nif barstate.isnew\n    perbar := 0\nperbar += 1\nema = ta.ema(close, 3)\nplot(closed)\nplot(total)\nplot(perbar)\nplot(ema)\nplot(ema[1])\nplot(barstate.islastconfirmedhistory[1])\nplot(barstate.isrealtime[1])\nplot(barstate.isconfirmed[1])\nplot(barstate.isnew[1])\n";
+test('successive realtime candles commit only their closes and preserve prior bar states',()=>{
+ const r=MS.run('pine',sequential,extendedBars,{baseSec:60,realtimeBars:[realtimeTicks,nextTicks]});
+ assert.deepEqual(trace(r),[
+  [5,300,false,[6,6,1,104.03125,103.0625,1,0,1,1]],
+  [5,300,false,[6,7,2,106.03125,103.0625,1,0,1,1]],
+  [5,300,true,[6,8,3,103.53125,103.0625,1,0,1,1]],
+  [6,360,false,[7,9,1,103.765625,103.53125,0,1,1,0]],
+  [6,360,true,[7,10,2,105.265625,103.53125,0,1,1,0]],
+ ]);
+ assert.deepEqual(r.plots[0].v,[1,2,3,4,5,6,7]);
+ assert.deepEqual(r.plots[1].v,[1,2,3,4,5,8,10]);
+});
+test('a later realtime candle requires earlier replay bars to be confirmed',()=>{
+ const open=realtimeTicks.map(row=>({...row,confirmed:false}));
+ assert.throws(()=>MS.run('pine',sequential,extendedBars,{baseSec:60,realtimeBars:[open,nextTicks]}),/Malformed realtime/);
+ assert.throws(()=>MS.run('pine',sequential,extendedBars,{baseSec:60,realtimeTicks,realtimeBars:[nextTicks]}),/not both/);
+ const tooMany=Array(513).fill(realtimeTicks[0]);
+ assert.throws(()=>MS.run('pine',sequential,bars,{baseSec:60,realtimeBars:[tooMany]}),/512/);
+});
+test('the closing update is a new bar when it is its first and only update',()=>{
+ const r=MS.run('pine',source,extendedBars,{baseSec:60,realtimeBars:[[realtimeTicks[2]],[nextTicks[1]]]});
+ assert.deepEqual(r.realtimeTrace.map(t=>[t.bar,t.confirmed,t.values[1],t.values[7]]),[[5,true,1,1],[6,true,1,1]]);
+});

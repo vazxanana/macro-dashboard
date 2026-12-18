@@ -519,21 +519,30 @@
     var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),dynamicFor=!!(versionMatch&&+versionMatch[1]>=6),loopBreak={},loopContinue={};
     var baseSec=opts.baseSec||B.slice(1).reduce(function(m,b,i){var delta=b.time-B[i].time;return delta>0?Math.min(m,delta):m;},Infinity);
     // Deterministic indicator replay. Do not infer realtime updates from final OHLC.
-    var ticks=opts.realtimeTicks, tick=null, tickIndex=-1;
-    if(ticks!==undefined){
-      if(!Array.isArray(ticks)||!ticks.length||ticks.length>512)throw fail('Realtime indicator replay needs 1–512 explicit updates of the last chart candle');
+    var updatesByBar=opts.realtimeBars, tick=null, tickIndex=-1, realtimeStart=n;
+    if(opts.realtimeTicks!==undefined){
+      if(updatesByBar!==undefined)throw fail('Provide realtimeTicks or realtimeBars, not both');
+      updatesByBar=[opts.realtimeTicks];
+    }
+    if(updatesByBar!==undefined){
+      if(!Array.isArray(updatesByBar)||!updatesByBar.length||updatesByBar.length>Math.min(n-1,128))throw fail('Realtime indicator replay needs a nonempty suffix of at most 128 chart bars after history');
+      realtimeStart=n-updatesByBar.length;
       if(opts.externalSeries||opts.librarySources||opts.magnifierBars||opts.strategy)throw fail('Realtime indicator replay does not support external data, libraries, or broker settings');
       if(B.some((row,i)=>!Number.isSafeInteger(row.time)||(i&&row.time<=B[i-1].time)||row.high<Math.max(row.open,row.close)||row.low>Math.min(row.open,row.close)||(row.volume!==undefined&&(!isNum(row.volume)||row.volume<0))))
         throw fail('Realtime indicator replay requires ordered, valid chart candles');
-      var b=B[n-1],prev=null;
-      for(var i=0;i<ticks.length;i++){
-        var q=ticks[i];
-        if(!q||!['open','high','low','close'].every(k=>isNum(q[k]))||q.open!==b.open||q.high<Math.max(q.open,q.close)||q.low>Math.min(q.open,q.close)||
-           (q.volume!==undefined&&(!isNum(q.volume)||q.volume<0))||(prev&&(q.high<prev.high||q.low>prev.low||(q.volume||0)<(prev.volume||0)))||
-           typeof q.confirmed!=='boolean'||(q.confirmed&&i!==ticks.length-1))throw fail('Malformed realtime candle update sequence');
-        prev=q;
+      var updateCount=0;
+      for(var j=0;j<updatesByBar.length;j++){
+        var b=B[realtimeStart+j],rows=updatesByBar[j],prev=null;
+        if(!Array.isArray(rows)||!rows.length||(updateCount+=rows.length)>512)throw fail('Realtime indicator replay needs 1–512 explicit candle updates');
+        for(var i=0;i<rows.length;i++){
+          var q=rows[i],last=i===rows.length-1;
+          if(!q||!['open','high','low','close'].every(k=>isNum(q[k]))||q.open!==b.open||q.high<Math.max(q.open,q.close)||q.low>Math.min(q.open,q.close)||
+             (q.volume!==undefined&&(!isNum(q.volume)||q.volume<0))||(prev&&(q.high<prev.high||q.low>prev.low||(q.volume||0)<(prev.volume||0)))||
+             typeof q.confirmed!=='boolean'||(q.confirmed&&!last)||(last&&j<updatesByBar.length-1&&!q.confirmed))throw fail('Malformed realtime candle update sequence');
+          prev=q;
+        }
+        if(['high','low','close'].some(k=>prev[k]!==b[k])||(prev.volume||0)!==(b.volume||0))throw fail('Final realtime update must match its chart candle');
       }
-      if(['high','low','close'].some(k=>prev[k]!==b[k])||(prev.volume||0)!==(b.volume||0))throw fail('Final realtime update must match its chart candle');
       // These effects and reference types need separate rollback and delivery semantics.
       function validateRealtime(node){
         if(!node||typeof node!=='object')return;
@@ -544,15 +553,16 @@
       validateRealtime(prog);
     }
     function barState(name,index){
-      var rt=!!ticks&&index===n-1;
+      var rt=index>=realtimeStart, current=rt&&index===bar&&tick!==null;
+      var rows=rt?updatesByBar[index-realtimeStart]:null;
       switch(name){
         case 'barstate.isfirst':return index===0;
-        case 'barstate.islast':return index===n-1;
-        case 'barstate.islastconfirmedhistory':return index===(ticks?n-2:n-1);
-        case 'barstate.isnew':return !rt||tickIndex===0;
+        case 'barstate.islast':return rt||index===n-1;
+        case 'barstate.islastconfirmedhistory':return index===realtimeStart-1;
+        case 'barstate.isnew':return !rt||(current?tickIndex===0:rows.length===1);
         case 'barstate.ishistory':return !rt;
         case 'barstate.isrealtime':return rt;
-        case 'barstate.isconfirmed':return !rt||tick.confirmed;
+        case 'barstate.isconfirmed':return !rt||(current?tick.confirmed:rows[rows.length-1].confirmed);
       }
     }
     var timeFormats=Object.create(null);
@@ -1150,10 +1160,11 @@
       if(++fillPasses>128)throw fail('Exceeded 128 historical fill recalculations on one chart bar');
       uncommittedPass();
     };
+    if(updatesByBar)out.realtimeTrace=[];
     for (bar=0;bar<n;bar++) {
       fillPasses=0;path='';
-      if(ticks&&bar===n-1){
-        var candle=B[bar];out.realtimeTrace=[];
+      if(bar>=realtimeStart){
+        var candle=B[bar], ticks=updatesByBar[bar-realtimeStart];
         try{
           for(tickIndex=0;tickIndex<ticks.length;tickIndex++){
             tick=ticks[tickIndex];
@@ -1481,8 +1492,10 @@
     if (code.length > 1000000) throw fail('The script is too long (1,000,000 characters at most)');
     var B = (bars || []).filter(function (b) { return b && isNum(b.open) && isNum(b.high) && isNum(b.low) && isNum(b.close); });
     if (B.length < 5) throw fail('No candles to run on yet');
-    if(lang==='mql'&&opts&&opts.realtimeTicks!==undefined)throw fail('Realtime replay is supported for Pine indicators only');
-    if(opts&&opts.realtimeTicks!==undefined&&B.length!==(bars||[]).length)throw fail('Realtime replay cannot drop malformed chart candles');
+    if(opts&&(opts.realtimeTicks!==undefined||opts.realtimeBars!==undefined)){
+      if(lang==='mql')throw fail('Realtime replay is supported for Pine indicators only');
+      if(B.length!==(bars||[]).length)throw fail('Realtime replay cannot drop malformed chart candles');
+    }
     var r; if (lang === 'mql' && /\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code) && !(opts && opts.strategy)) opts = Object.assign({ atrN: 14, stopK: 1.5, maxBars: 0 }, opts || {}, { strategy: true });
     try { r = lang === 'mql' ? mqlRun(code, B, opts) : pineRun(code, B, opts); }
     catch (e) { if (e && e.script) throw e; throw fail(e instanceof RangeError ? 'The script nests too deeply' : 'The script could not be run: ' + (e && e.message || e)); }
