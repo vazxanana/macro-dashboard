@@ -32,3 +32,7 @@ and trailing fills. Six version-pinned library plots match on 288 historical
 outputs, including separate state and versions, immutable constants, and
 namespace versus receiver method calls. All source, fixtures and data are offline. No upstream
 runtime is included in AureumDesk's install or build.
+
+## Array statistics and ranked extrema
+
+The next engine candidate adds population/sample variance, standard deviation and covariance, plus Pine's zero-based `nth` argument to `array.min` and `array.max`. The regressions cover duplicates, missing samples, input validation and preservation of the original array. The uploaded PineTS 0.14.0 reference matched 240 values across 15 series in the independent local fixture; that reference is not native TradingView execution.
