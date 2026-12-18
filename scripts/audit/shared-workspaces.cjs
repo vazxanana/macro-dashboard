@@ -54,13 +54,13 @@ const host='http://127.0.0.1:'+(process.env.PORT||8766);
     await input.fill('no-such-workspace');await dlg.getByText('No matching pages or actions.').waitFor();
    }
    await p.keyboard.press('Escape');await dlg.waitFor({state:'hidden'});
-   assert.equal(await opener.evaluate(e=>document.activeElement===e),true);
+   await p.waitForFunction(selector=>document.activeElement===document.querySelector(selector),narrow?'.mx-sections-toggle':'.mx-launch-desktop');
    await p.keyboard.press('Alt+k');await dlg.waitFor();
    if(path==='markets.html'&&!narrow){
     await input.fill('find a market');
     await items.getByRole('button',{name:/Find a market/}).waitFor();
     await p.keyboard.press('Enter');await dlg.waitFor({state:'hidden'});
-    assert.equal(await q('#q').evaluate(e=>document.activeElement===e),true);
+    await p.waitForFunction(()=>document.activeElement===document.querySelector('#q'));
    }else await p.keyboard.press('Escape');
    assert.equal(post,0); // selecting a workspace never sends an action
   }

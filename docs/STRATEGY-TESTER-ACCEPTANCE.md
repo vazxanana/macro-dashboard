@@ -30,13 +30,13 @@ An expected rejection is a guard test, not successful execution of that mode.
 | T10 | `pine-limit-verification` verifies touch/penetration and retained requested limit price in local cases. |
 | T11 | `pine-multi-clock-strategy` and `pine-confirmed-htf-gap` cover confirmed HTF values and gaps; not a calendar/rollover matrix. |
 | T12 | No deterministic resumable partition fixture for pending and trailing state. |
-| T13 | Final Pine calculation shows 7 open P&L, zero closed trades; returned ledger adds a synthetic end-of-data close. Tracked mismatch. |
+| T13 | Reference mode preserves 7 open P&L and zero closed trades in both calculation and returned ledger. Legacy mode keeps its labelled synthetic close. |
 | T14 | Historical-path tests cover short bracket high/low ordering. |
 | T15 | Exact causal property: a low seen before a stop-limit activates cannot fill the later limit. Tests also cover a subsequent retest. |
 | T16 | Scalar indicator rollback and varip persistence are tested; realtime strategy broker state is rejected. |
 | T17 | Provisional indicator alerts are tested; strategy fills and reload divergence are not. |
 | T18 | Synthetic exact-divisor magnifier cases run; native 15m→2m boundary and 200k fallback behavior remain unsupported/unverified. |
-| T19 | Explicit 100% v5/v6 margin rejects insufficient capital. Omitted v6 margin still defaults to zero locally. Tracked mismatch. |
+| T19 | Reference mode applies omitted v5 0% and v6 100%; explicit settings override. Requires verified instrument terms whenever margin is nonzero. |
 | T20 | No local evidence of versioned 9,000-order trim/stop and `first_index` behavior. |
 | T21 | Historical paths have version-specific relative/absolute exit cases; exhaustive long/short/tick permutations not compared natively. |
 | T22 | Confirmed historical HTF and missing values tested; live developing external context unverified. |
@@ -85,11 +85,9 @@ normalizer cannot establish order lifecycle, unreconciled fees, open trades,
 funding, or all report metrics. Keep real exports, source and results off the
 public repository and away from model APIs unless separately authorized.
 
-**Next engineering priority:** add a separately versioned report mode that
-preserves the open ledger at the end of data, then correct or explicitly
-require omitted v6 margin assumptions without silently changing old reports.
-Handle native Magnifier boundary behavior only after matched and authorized
-child data and native observations are available.
+Choose **Reference** in the Astraea Pine editor to use both changes; existing runs remain reproducible in **Legacy** mode. The terminal panel shows open positions and unrealized P/L separately from the closed-trade curve.
+
+**Next engineering priority:** handle native Magnifier boundary behavior only after matched and authorized child data and native observations are available.
 
 Background: [TradingView strategy execution](https://www.tradingview.com/pine-script-docs/concepts/strategies/),
 [Pine v6 migration](https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/),

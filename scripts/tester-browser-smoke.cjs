@@ -290,7 +290,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  assert.equal(savedPine.revisions[0].spec.source,quickSource);
  assert.equal(await q('#pineSource').isVisible(),true);
  await q('#pineRun').click();
- await q('#pineInfo').filter({hasText:'simulated trades'}).waitFor();
+ await q('#pineInfo').filter({hasText:/closed executions?/}).waitFor();
  await q('#pineRSI').click();await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
  assert.match(await q('#pinePlots').innerText(),/RSI/);

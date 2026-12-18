@@ -864,7 +864,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #aiAllowance .ai-allowance-text b{font-variant-numeric:tabular-nums;letter-spacing:.015em}
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
-<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/companion.css?v=56684077a8"><script src="/assets/companion-avatar.js?v=173549c353" defer></script>
+<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=3a3fd00531"><link rel="stylesheet" href="/assets/companion.css?v=56684077a8"><script src="/assets/companion-avatar.js?v=173549c353" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -920,12 +920,26 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <section class="workspace-context" id="workspaceContext" aria-label="Current strategy setup">
       <div class="context-info"><b id="contextRule">Current strategy</b><span class="context-chip" id="contextMarket">Market —</span><span class="context-chip" id="contextFrame">Timeframe —</span><span class="context-chip" id="contextRisk">Risk —</span></div>
       <div class="context-actions"><button class="btn small" id="contextSetup" type="button">Edit setup</button><button class="btn small" id="contextSaved" type="button">Strategy library</button></div>
+      <section class="run-studio" id="runStudio" data-tab="test" aria-labelledby="runStudioHeading">
+       <div class="studio-launch">
+        <p class="studio-section-label">Astraea research desk</p><h2 class="studio-title" id="runStudioHeading">Run Studio</h2>
+        <p class="studio-description">Test a strategy on historical data, then inspect the evidence before changing the setup.</p>
       <div class="run-workflow" data-tab="test" aria-label="Backtest workflow">
         <nav class="at-sub" id="sub-test" data-for="test" aria-label="Test workflow">
           <button type="button" data-sub="setup" aria-pressed="true" aria-controls="setup">Setup</button><button class="btn pri workflow-run" type="button" id="workflowRun" aria-describedby="workflowStatus">Run backtest</button><button type="button" data-sub="results" aria-pressed="false" aria-controls="out" aria-describedby="workflowStatus">Results</button><button type="button" data-sub="chart" aria-pressed="false" aria-controls="studio">Chart</button>
         </nav>
         <div class="workflow-progress"><span class="workflow-dot" aria-hidden="true"></span><span id="workflowStatus" role="status">No results yet</span></div>
       </div>
+       </div>
+       <div class="studio-evidence">
+        <div class="studio-head"><p class="studio-section-label" id="studioEvidenceTitle">Latest completed evidence</p><span class="studio-state" id="studioState" aria-hidden="true">Ready</span></div>
+        <p class="studio-window" id="studioWindow">No completed run. Pick a market and timeframe, then run a backtest.</p>
+        <dl class="studio-metrics" aria-labelledby="studioEvidenceTitle"><div><dt>Simulated trades</dt><dd id="studioTrades">—</dd></div><div><dt>Average rated R</dt><dd id="studioAverage">—</dd></div><div><dt>Rated drawdown</dt><dd id="studioDD">—</dd></div><div><dt>Reserved rated trades</dt><dd id="studioHoldout">—</dd></div></dl>
+        <p class="studio-window" id="studioHoldoutNote" hidden></p>
+        <div class="studio-review"><button type="button" id="studioOpenTrades" disabled>Review trades</button><button type="button" id="studioOpenBaseline" disabled>Compare baseline</button><button type="button" id="studioDiagnose" aria-controls="studioCheck" aria-expanded="false" disabled>Local diagnosis</button></div>
+        <p class="studio-check" id="studioCheck" role="status" hidden></p>
+       </div>
+      </section>
     </section>
     <p class="lead" id="lead" data-tab="test" role="status"></p>
     <div class="note-bar stale-bar" id="staleBar" role="status" hidden><b>Out of date.</b><span>Setup has changed since this result.</span><button type="button" class="btn small" id="staleRun">Run again</button></div>
@@ -1103,7 +1117,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
           </details>
 <details hidden data-tool-pane class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
-    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. One completed higher-timeframe series per script, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. One position at a time. Script-first uses declared orders; manual ATR and risk assumptions are opt-in. No spread, swap, margin, volume data or tick fills. Results can differ from TradingView.</p>
+    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. Supported higher- and lower-timeframe requests vary by feed, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. Script-first supports declared orders within the published subset. Feed data and verified contract settings affect which options are available. No live tick fills, financing or broker orders. Results can differ from TradingView.</p>
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button><button type="button" id="pineGoToggle" aria-expanded="false" aria-controls="pineGoForm">Go to line</button></div>
     <form id="pineGoForm" class="deskLinks" hidden novalidate>
       <label for="pineGoInput">Line number</label><input id="pineGoInput" type="text" inputmode="numeric" autocomplete="off" size="8" aria-describedby="pineGoMessage">
@@ -1112,7 +1126,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
     <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
     <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Account library: up to 20,000 characters (emoji can count twice). Larger sources remain in the editor and can be downloaded.</p>
-    <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Only source you have permission to use. Dependencies stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p><div class="deskLinks"><button type="button" id="pineErrorLine" hidden>Go to error line</button></div>
+    <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>End-of-run and margin assumptions</span><select id="pineReferenceRules"><option value="legacy">Legacy · close positions at end; omitted margin 0%</option><option value="reference">Reference · keep positions open; use Pine version defaults</option></select></label><p class="meta">Reference requires Script first. Omitted margins use 0% in v5 and 100% in v6. Set verified point value and quantity increment for margin. Open P/L is shown separately from the closed-trade curve.</p><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Only source you have permission to use. Dependencies stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p><div class="deskLinks"><button type="button" id="pineErrorLine" hidden>Go to error line</button></div>
 <details class="work-section" id="pineTune">
   <summary>Optimise Pine inputs</summary>
   <p class="meta">Use one numeric input.int or input.float assignment per line with a literal default. Enter comma-separated values for up to two inputs. Up to 36 combinations on the first part of the most recent 5,000 selected candles. Setup's reserved percentage stays unseen. Rankings use total R on closed trades and exclude forced end exits.</p>
@@ -1279,7 +1293,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-mission-control.js?v=e17d2c32e7" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
-<script src="/assets/ms-script.js?v=2f63354d7d"></script>
+<script src="/assets/ms-script.js?v=24cdddac62"></script>
 <script src="/assets/astraea-htf.js?v=2ff7c3af2f"></script>
 <script src="/assets/cp-strategy.js?v=b68848df70"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
@@ -1786,21 +1800,20 @@ async function auditSignals(run,bars,options={}){
       quantHtml(r) + '<section class="research-validation" id="validationResults" aria-label="Training and reserved results"><h2>Training and reserved results</h2><div class="validation-grid"><div class="validation-stat"><span>Training · development</span><b>' + sgn(r.inSample.total,2) + 'R</b><small>' + r.inSample.n + ' completed trades</small></div><div class="validation-stat"><span>Reserved · evaluation</span><b>' + sgn(r.outSample.total,2) + 'R</b><small>' + r.outSample.n + ' completed trades</small></div></div><p class="meta">' + r.straddle + ' crossing the split excluded from both. Repeated inspection makes this exploratory.</p></section>' +
       (pathRisk ? '<p class="meta">Drawdown across 500 shuffled sequences · median '+fx(pathRisk.ddMid)+'R · 95th percentile '+fx(pathRisk.ddBad)+'R. Same completed trades in different orders.</p>' : '') +
       (r.spec.rule==='signals' || r.spec.targetMode==='m15-extreme' ? '' : '<button type="button" class="btn" id="improve">Prepare AI improvement</button>') +
-      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, 'Trades (' + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="th" aria-hidden="true"><span>Side</span><span>Entry → exit</span><span>Result</span><span>Exit</span><span>Date (UTC) and reason</span></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
+      '<section class="card" id="trades" aria-label="Trades" style="margin-top:16px">' + head(IC.tr, (r.unratedTrades?.length?'R-rated trades (':'Trades (') + r.trades.length + ')', '<button class="btn small" id="dlCsv" type="button">Download as CSV</button>') + '<div class="tf" role="group" aria-label="Filter the trades"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="win" aria-pressed="false">Wins</button><button type="button" data-f="loss" aria-pressed="false">Losses</button><button type="button" data-f="buy" aria-pressed="false">Buys</button><button type="button" data-f="sell" aria-pressed="false">Sells</button><span class="meta" id="tfCount" role="status"></span></div><p class="meta">Select a trade for replay. Latest 150 shown.</p><div id="replay" hidden></div><div class="th" aria-hidden="true"><span>Side</span><span>Entry → exit</span><span>Result</span><span>Exit</span><span>Date (UTC) and reason</span></div><div class="tl">' + r.trades.slice(-150).reverse().map(function (t,i) {
         return '<button type="button" data-replay="'+(r.trades.length-1-i)+'" data-dir="'+(t.dir>0?'buy':'sell')+'" data-res="'+(t.R>0?'win':'loss')+'"><b class="side ' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Buy' : 'Sell') + '</b><span class="px">' + esc(String(t.entry)) + ' → ' + esc(String(t.exit)) + '</span><span class="rr ' + (t.R > 0 ? 'up' : 'dn') + '">' + sgn(t.R) + ' R</span><i class="why chip-' + (t.R > 0 ? 'win' : 'loss') + '">' + esc(t.why) + '</i><small>' + day(t.t0) + ' · SL ' + (Number.isFinite(t.stop)?esc(String(t.stop)):'—') + ' · TP ' + (Number.isFinite(t.target)?esc(String(t.target)):'—') + (t.read ? ' · ' + esc(t.read) : '') + '</small></button>';
       }).join('') + '</div></section>' +
-      (r.unratedTrades&&r.unratedTrades.length?'<section class="card" aria-label="Executions without initial risk"><h2>Executions without initial risk ('+r.unratedTrades.length+')</h2><p class="meta">These executions have no R value. Account P/L includes them when verified point value is supplied. Latest 150 shown.</p><table><thead><tr><th>Side</th><th>Entry</th><th>Exit</th><th>Qty</th><th>P/L</th><th>Reason</th></tr></thead><tbody>'+r.unratedTrades.slice(-150).reverse().map(t=>'<tr><td>'+(t.dir>0?'Buy':'Sell')+'</td><td>'+esc(String(t.entry))+'</td><td>'+esc(String(t.exit))+'</td><td>'+esc(String(t.qty))+'</td><td>'+(Number.isFinite(t.money)?esc(t.money.toFixed(2)):'—')+'</td><td>'+esc(t.why)+'</td></tr>').join('')+'</tbody></table></section>':'')+
+      (r.unratedTrades&&r.unratedTrades.length?'<section class="card" aria-label="Executions without initial risk"><h2>Executions without initial risk ('+r.unratedTrades.length+')</h2><button class="btn small" type="button" id="dlAllPineFills">Download all closed fills (CSV)</button><p class="meta">These executions have no R value. Account P/L includes them when verified point value is supplied. Latest 150 shown.</p><table><thead><tr><th>Side</th><th>Entry</th><th>Exit</th><th>Qty</th><th>P/L</th><th>Reason</th></tr></thead><tbody>'+r.unratedTrades.slice(-150).reverse().map(t=>'<tr><td>'+(t.dir>0?'Buy':'Sell')+'</td><td>'+esc(String(t.entry))+'</td><td>'+esc(String(t.exit))+'</td><td>'+esc(String(t.qty))+'</td><td>'+(Number.isFinite(t.money)?esc(t.money.toFixed(2)):'—')+'</td><td>'+esc(t.why)+'</td></tr>').join('')+'</tbody></table></section>':'')+
+      (r.terminal?'<section class="card" id="pineTerminalLedger" aria-label="End-of-run position"><h2>End-of-run position</h2><p class="meta">'+r.terminal.openTrades.length+' open lot'+(r.terminal.openTrades.length===1?'':'s')+' · Net position '+esc(String(r.terminal.positionSize))+' · Last mark '+esc(String(r.terminal.markPrice))+'</p>'+(r.terminal.hasPointValue?'<p>Realized P/L '+fx(r.terminal.closedNetProfit,2)+' · Unrealized P/L '+fx(r.terminal.openProfit,2)+' · Marked equity '+fx(r.terminal.equity,2)+'</p>':'<p class="meta">Enter verified point value to report monetary P/L and marked equity.</p>')+'<p class="meta">Open lots are not counted as closed trades. The historical account curve uses closed trades only.</p></section>':'')+
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
   function pineBacktest(source,bars,settings,parser,baseSec,external,execution){
     if(!parser)throw Error('Pine engine unavailable. Reload the page.');
     if(!source.trim())throw Error('Enter Pine source first.');if(source.length>1000000)throw Error('Local execution supports up to 1,000,000 characters. Your editor text is unchanged.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
-    var code=source.replace(/\/\/[^\n]*/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');
-    if(/\bstrategy\.risk\./.test(code))throw Error('Advanced risk settings require additional simulator support.');
     var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
     var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external);
-    var mode=execution||pineExecutionOptions();if(mode.librarySources?.__invalidDependencyJSON)throw Error('Pine library dependencies must be valid JSON mapping exact versions to source strings.');var data;try{data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,baseSec:baseSec,scriptFirst:mode.scriptFirst,executionModel:mode.executionModel,pointValue:mode.pointValue,mintick:mode.mintick,quantityStep:mode.quantityStep,magnifierSec:mode.magnifierSec,magnifierBars:external&&external['self:'+mode.magnifierSec],librarySources:mode.librarySources,externalSeries:prepared.externalSeries});
+    var mode=execution||pineExecutionOptions();if(mode.reference===true&&!mode.scriptFirst)throw Error('Reference rules require Script first.');if(mode.librarySources?.__invalidDependencyJSON)throw Error('Pine library dependencies must be valid JSON mapping exact versions to source strings.');var data;try{data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,baseSec:baseSec,scriptFirst:mode.scriptFirst,preserveOpenPositions:mode.reference===true,versionedMarginDefaults:mode.reference===true,executionModel:mode.executionModel,pointValue:mode.pointValue,mintick:mode.mintick,quantityStep:mode.quantityStep,magnifierSec:mode.magnifierSec,magnifierBars:external&&external['self:'+mode.magnifierSec],librarySources:mode.librarySources,externalSeries:prepared.externalSeries});
     }catch(error){
       // A prepared HTF expression or linked library can use a different
       // source location. Only publish a jump guaranteed to address this text.
@@ -1809,6 +1822,7 @@ async function auditSignals(run,bars,options={}){
     }
     if(!data.strategy)return {data:data};
     var r=ST.fromScript(bars,spec,data);
+    if(data.strategy.terminal)r.terminal={...data.strategy.terminal,hasPointValue:data.strategy.pointValue>0};
     if(r.error)throw Error(r.error);
     var bal=spec.startBal;
     r.trades.forEach(function(t){
@@ -1859,10 +1873,10 @@ async function auditSignals(run,bars,options={}){
     return source.length>PINE_LIBRARY_LIMIT?'This source exceeds the account library limit of 20,000 characters. It is still in the editor. Use Download .pine to keep it.':'';
   }
   pineText.addEventListener('input',function(){openedPineVersion=null;});
-  function pineExecutionOptions(){var p=Number($('#pinePointValue').value),t=Number($('#pineTickSize').value),q=Number($('#pineQuantityStep').value),mag=Number($('#pineMagnifierSec').value);return {scriptFirst:$('#pineExecutionMode').value==='script',executionModel:$('#pineHistoricalPath').value,pointValue:Number.isFinite(p)&&p>0?p:undefined,mintick:Number.isFinite(t)&&t>0?t:undefined,quantityStep:Number.isFinite(q)&&q>0?q:undefined,magnifierSec:mag>0?mag:undefined,librarySources:readPineDependencies()};}
+  function pineExecutionOptions(){var p=Number($('#pinePointValue').value),t=Number($('#pineTickSize').value),q=Number($('#pineQuantityStep').value),mag=Number($('#pineMagnifierSec').value);return {scriptFirst:$('#pineExecutionMode').value==='script',executionModel:$('#pineHistoricalPath').value,reference:$('#pineReferenceRules').value==='reference',pointValue:Number.isFinite(p)&&p>0?p:undefined,mintick:Number.isFinite(t)&&t>0?t:undefined,quantityStep:Number.isFinite(q)&&q>0?q:undefined,magnifierSec:mag>0?mag:undefined,librarySources:readPineDependencies()};}
   function readPineDependencies(){var input=$('#pineLibraryDependencies').value.trim();if(!input)return {};try{var parsed=JSON.parse(input);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||Object.values(parsed).some(v=>typeof v!=='string'))throw Error('Invalid dependency map');return parsed;}catch(e){return {__invalidDependencyJSON:input};}}
   function syncExecutionEngine(){var pine=$('#executionEngine').value==='pine',strict=pine&&pineExecutionOptions().scriptFirst;$('#pineSetupNote').hidden=$('#openPineFromSetup').hidden=!pine;$('#rule').closest('label').hidden=pine;$('#params').hidden=pine||isPy();$('#pybox').hidden=pine||!isPy();$('#what').hidden=pine;$('#setup [data-section=exits]').hidden=strict;$('#setup [data-section=risk]').hidden=strict;$('#pineSetupNote').textContent=strict?'Script-controlled orders. Manual risk and exit assumptions are off.':'Pine source with explicit manual fallback and risk assumptions.';$('#run').textContent=pine?'Run Pine strategy':'Run the test';$('#terminalRun').textContent=pine?'Run Pine':'Run test';updateContext();syncWhatIf();updateStale();}
-  $('#executionEngine').onchange=syncExecutionEngine;$('#pineExecutionMode').onchange=syncExecutionEngine;$('#pineHistoricalPath').onchange=updateStale;$('#openPineFromSetup').onclick=function(){openTool('pineLab');};
+  $('#executionEngine').onchange=syncExecutionEngine;$('#pineExecutionMode').onchange=syncExecutionEngine;$('#pineHistoricalPath').onchange=$('#pineReferenceRules').onchange=updateStale;$('#openPineFromSetup').onclick=function(){openTool('pineLab');};
   function setPine(code){pineText.value=code;pineText.dispatchEvent(new Event('input'));pineInfo.textContent='';$('#pinePlots').replaceChildren();}
   if(window.MS_SCRIPT)setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);
   $('#pineStrategy').onclick=function(){setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);};
@@ -1923,7 +1937,8 @@ async function auditSignals(run,bars,options={}){
         r.key=key;r.companionRun={engine:'pine',feed:'chart',market:market};last=r;RUNS.unshift(r);RUNS=RUNS.slice(0,6);render(r);wireTradeFilters();paintDesk(r);paintRuns(r);paintStatus(r,false);if(r.account)bindReturns(r.account.curve,B);
         $('#challengeStatus').textContent='';$('#plotStatus').textContent='';
       }
-      pineInfo.textContent=market+' · '+tf+' · '+B.length+' candles · '+(r?r.trades.length+' simulated trades · '+(r.skipped||0)+' skipped':data.plots.length+' plots · strategy results unchanged')+' · Comparison data '+Math.round(executeAt-fetchedAt)+' ms · Engine '+Math.round(renderAt-executeAt)+' ms · Render '+Math.round(performance.now()-renderAt)+' ms · '+(data.notes||[]).join(' ');
+      var totalClosed=r?(r.executionCount??r.trades.length):0,openLots=r?.terminal?.openTrades.length;
+      pineInfo.textContent=market+' · '+tf+' · '+B.length+' candles · '+(r?totalClosed+' closed execution'+(totalClosed===1?'':'s')+' · '+r.trades.length+' R-rated'+(r.terminal?' · '+openLots+' open lot'+(openLots===1?'':'s')+' at the last candle':'')+' · '+(r.skipped||0)+' skipped':data.plots.length+' plots · strategy results unchanged')+' · Comparison data '+Math.round(executeAt-fetchedAt)+' ms · Engine '+Math.round(renderAt-executeAt)+' ms · Render '+Math.round(performance.now()-renderAt)+' ms · '+(data.notes||[]).join(' ');
       return {ok:true,trades:r?r.trades.length+(r.unratedTrades||[]).length:null,plots:data.plots.length,bars:B.length};
     }catch(e){
       pineInfo.textContent=e.message;
@@ -3035,6 +3050,12 @@ async function auditSignals(run,bars,options={}){
     var replay=e.target.closest('[data-replay]');
     if(replay){ replayTrade(+replay.dataset.replay); return; }
     if(e.target.closest('#improve')){ suggestChange(); openTool('ideaPanel'); $('#idea').scrollIntoView({block:'center'}); return; }
+    if(e.target.closest('#dlAllPineFills')&&last?.scriptFirst){
+      const fills=last.trades.concat(last.unratedTrades||[]).sort((a,b)=>a.t1-b.t1||a.t0-b.t0);
+      const csv=['entry_utc,exit_utc,side,quantity,entry_price,exit_price,net_r',...fills.map(t=>[new Date(t.t0*1000).toISOString(),new Date(t.t1*1000).toISOString(),t.dir>0?'buy':'sell',t.qty,t.entry,t.exit,Number.isFinite(t.R)?t.R:''].join(','))].join('\n')+'\n';
+      const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));link.download='pine-closed-fills.csv';
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),4000);return;
+    }
     var csv = e.target.closest('#dlCsv');
     if (csv && last) { var rp = ST.report(last, {}); if (rp.error) return; var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([ST.reportCsv(rp)], { type: 'text/csv' })); a2.download = 'strategy-report.csv'; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(function () { URL.revokeObjectURL(a2.href); }, 4000); return; }
     if (!e.target.closest('#dlRep') || !last) return;
@@ -3447,7 +3468,7 @@ async function auditSignals(run,bars,options={}){
       if(d.id==='pineSource'){setPine(r.code);}else if(d.id==='pyIndSource'){$('#pyIndSource').value=r.code;$('#pyIndSource').dispatchEvent(new Event('input',{bubbles:true}));$('#pyIndTrust').checked=false;}else{PYCODE=r.code;$('#pycode').value=r.code;$('#pyTrust').checked=false;$('#pycode').dispatchEvent(new Event('input',{bubbles:true}));}
       clearScriptFailure(d.id);$('#petApplyFix').disabled=true;repairStatus.textContent='Suggestion applied. Review the code before executing it.';message('assistant','Applied the suggested code to the editor. No test has been started.');
     };
-    function resultText(r){var st=r.stats||{};return (r.market||'Selected market')+' · '+r.frame+' · '+r.n+' candles · '+r.trades.length+' simulated trades'+(Number.isFinite(st.winRate)?' · Win rate '+(100*st.winRate).toFixed(1)+'%':'')+(r.account?' · Return '+(100*r.account.ret).toFixed(2)+'%':'')+'.';}
+    function resultText(r){var st=r.stats||{};return (r.market||'Selected market')+' · '+r.frame+' · '+r.n+' candles · '+(r.executionCount??r.trades.length)+' closed executions'+(Number.isFinite(st.winRate)?' · Win rate '+(100*st.winRate).toFixed(1)+'%':'')+(r.account?' · Return '+(100*r.account.ret).toFixed(2)+'%':'')+'.';}
     function applySetup(a){
       if(a.rule!=='engulffail'||!ST.RULES[a.rule]||!TFS.some(t=>t[0]===a.frame)||!Number.isFinite(a.targetR)||a.targetR<.3||a.targetR>20||!Number.isInteger(a.expiry)||a.expiry<1||a.expiry>50)throw Error('Unsupported setup. Nothing was changed.');
       if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled)throw Error('A test is already running.');
@@ -3749,6 +3770,22 @@ async function auditSignals(run,bars,options={}){
   sizePineGutter();
   updatePineSource();
   var terminalRun=$('#terminalRun'),runButton=$('#run');
+  var studioStudioRun=null;
+  function showStudioEvidence(destination){
+    var r=RUNS[0];if(!r)return;
+    if(last!==r)$('#runList button.rn')?.click();
+    athosGo('test','results',true);
+    if(destination==='trades')$('#out [data-go="trades"]')?.click();
+    else $('#out [data-go="top"]')?.click();
+    var el=$('#'+destination);
+    if(el){el.setAttribute('tabindex','-1');el.focus({preventScroll:true});el.scrollIntoView({block:'start'});}
+  }
+  $('#studioOpenTrades').onclick=()=>showStudioEvidence('trades');
+  $('#studioOpenBaseline').onclick=()=>showStudioEvidence('researchBaseline');
+  $('#studioDiagnose').onclick=function(){
+    const out=$('#studioCheck');out.hidden=!out.hidden;this.setAttribute('aria-expanded',String(!out.hidden));
+    if(!out.hidden)out.textContent=window.AstraeaRunReport.report('diagnose',{runs:RUNS,selected:last,currentKey:fingerprint(),running:runButton.disabled});
+  };
   function syncWorkflow(stale){
     var button=$('#workflowRun'),run=$('#run'),state=$('#workflowStatus'),phase=button.closest('.run-workflow');
     var inFlight=run.disabled,pine=$('#executionEngine').value==='pine',f=typeof scriptFailures==='object'?scriptFailures.pineSource:null;
@@ -3760,6 +3797,33 @@ async function auditSignals(run,bars,options={}){
     if(state.textContent!==text)state.textContent=text;
     button.disabled=inFlight;button.setAttribute('aria-busy',String(inFlight));
     button.textContent=inFlight?'Running…':pine?'Run Pine':'Run backtest';
+    paintRunStudio(kind);
+  }
+  function paintRunStudio(kind){
+    const studio=$('#runStudio'),r=RUNS[0],meta=r?.companionRun;
+    studio.dataset.phase=kind;
+    $('#studioState').textContent={running:'Running',failed:'Run failed',changed:'Setup changed',complete:'Run complete',empty:'Ready'}[kind];
+    const date=t=>Number.isSafeInteger(t)&&Math.abs(t)<=8640000000000?new Date(t*1000).toISOString().slice(0,16).replace('T',' ')+' UTC':'Unknown time';
+    const stats=r?.stats,n=stats?.n||0,rated=v=>n&&Number.isFinite(v)?v.toFixed(2)+' R':'—';
+    const held=r?.outSample;
+    $('#studioTrades').textContent=r?String(r.executionCount??(r.trades.length+(r.unratedTrades?.length||0))):'—';
+    $('#studioAverage').textContent=rated(stats?.mean);
+    $('#studioDD').textContent=rated(stats?.maxDD);
+    $('#studioHoldout').textContent=Number.isSafeInteger(held?.n)?String(held.n):'—';
+    $('#studioWindow').textContent=r?[r.market,r.frame,({native:'Built-in rule',pine:'Pine',python:'Python'})[meta?.engine]||'Historical run',
+      r.n.toLocaleString('en-GB')+' candles',date(r.t0)+' to '+date(r.t1)].join(' · ')
+      :'No completed run. Pick a market and timeframe, then run a backtest.';
+    const holdNote=$('#studioHoldoutNote');holdNote.hidden=!r;
+    holdNote.textContent=r?[
+      !held?'No reserved metrics recorded.':held.n===0?'No rated trades in the reserved window.':
+      'Reserved average: '+(Number.isFinite(held.mean)?held.mean.toFixed(2)+' R':'unavailable')+(held.n<20?' · Thin sample':'' )+' · Split '+date(r.cutTime)+'.',
+      r!==last?'This is the newest run, not the result currently open.':r.key!==fingerprint()?'Evidence does not match the current setup.':'',
+      ] .filter(Boolean).join(' '):'';
+    for(const id of ['studioOpenTrades','studioOpenBaseline','studioDiagnose'])$('#'+id).disabled=!r;
+    if(studioStudioRun!==r||studio.dataset.checkPhase!==kind){
+      $('#studioCheck').hidden=true;$('#studioDiagnose').setAttribute('aria-expanded','false');
+    }
+    studioStudioRun=r;studio.dataset.checkPhase=kind;
   }
   var researchBaseline=window.AstraeaBaseline?.mount($('#researchBaseline'),{
     getRun:()=>last,getKey:fingerprint,getScope:()=>ME&&ME.account&&ME.account.u,
