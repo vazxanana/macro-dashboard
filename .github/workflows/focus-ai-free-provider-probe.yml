@@ -19,8 +19,6 @@ jobs:
         env:
           testerrequesty: ${{ secrets.testerrequesty }}
           testeropenrouter: ${{ secrets.testeropenrouter }}
-          TESTER_REQUESTY_MODEL: ${{ vars.TESTER_REQUESTY_MODEL || secrets.TESTER_REQUESTY_MODEL }}
-          TESTER_OPENROUTER_MODEL: ${{ vars.TESTER_OPENROUTER_MODEL || secrets.TESTER_OPENROUTER_MODEL }}
         run: |
           node <<'NODE'
           const {code}=require('./api/_tester-code');
@@ -34,14 +32,14 @@ jobs:
           (async()=>{
             let executed=0,passed=0;
             for(const p of candidates){
-              if(!process.env[p.key] || process.env[p.model]!==p.exact){console.log(JSON.stringify({provider:p.name,result:'no exact documented free route present'}));continue;}
+              if(!process.env[p.key]){console.log(JSON.stringify({provider:p.name,result:'existing credential not available in GitHub'}));continue;}
               executed++;
               const environment={...base,[p.key]:process.env[p.key],[p.model]:p.exact,TESTER_AI_PROVIDER:p.name};
               const reply={statusCode:0,body:null,status(n){this.statusCode=n;return this},json(body){this.body=body;return this}};
               try{
                 await code({operation:'generate',language:'pine',kind:'strategy',prompt:'Write a simple Pine v6 strategy using a 5-period and 10-period SMA crossover, with market entry on the crossover and close on crossunder. No other features.'},environment,reply,{draftStore:memoryStore()});
                 let runnable=false;
-                if(reply.statusCode===200 && typeof reply.body?.code==='string'){
+                if(reply.statusCode===200 && reply.body?.provider && reply.body?.requiresReview===true && typeof reply.body?.code==='string'){
                   const bars=Array.from({length:100},(_,i)=>{let c=100+Math.sin(i/5)*5;return {time:1700000000+i*60,open:c,high:c+.1,low:c-.1,close:c};});
                   try{const r=MS.run('pine',reply.body.code,bars,{scriptFirst:true,pointValue:1,executionModel:'tradingview-ohlc'});runnable=!!r.strategy}catch{}
                 }
