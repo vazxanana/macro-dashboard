@@ -117,3 +117,26 @@ html:root body .mx-launch-results small { color:var(--au-ink-2,var(--ink-faint))
 html:root body :is(.mx-launch :is(a,button,input),.mx-launch-trigger):focus-visible {
   outline:2px solid var(--au-accent,currentColor); outline-offset:-2px;
 }
+
+/* Workspace pins stay separate from navigation: 44px touch targets and no nested controls. */
+html:root body .mx-launch-filters[hidden], html:root body .mx-launch-feedback:empty { display:none !important; }
+html:root body .mx-launch-filters {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:8px 0 0;
+}
+html:root body .mx-launch-filters button {
+  min-height:44px; padding:0 12px; color:inherit; background:transparent;
+  border:1px solid transparent; border-radius:7px; cursor:pointer; font:inherit;
+}
+html:root body .mx-launch-filters [aria-pressed="true"] {
+  background:var(--au-surface-2,var(--panel-raised)); border-color:var(--au-line-soft,var(--line)); font-weight:700;
+}
+html:root body .mx-launch-filters small,
+html:root body .mx-launch-feedback { color:var(--au-ink-2,var(--ink-faint)); font-size:12px; }
+html:root body .mx-launch-filters small { margin-inline-start:auto; }
+html:root body .mx-launch-feedback { margin:4px 0; }
+html:root body .mx-launch-results li { display:flex; align-items:stretch; gap:3px; }
+html:root body .mx-launch-results .mx-launch-result { flex:1; min-width:0; }
+html:root body .mx-launch-results .mx-launch-star {
+  flex:0 0 44px; justify-content:center; width:44px; padding:0; font-size:1.35rem;
+}
+html:root body .mx-launch-results .mx-launch-star[aria-pressed="true"] { color:var(--au-accent,currentColor); }

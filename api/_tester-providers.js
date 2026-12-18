@@ -19,10 +19,17 @@ function publishedFree(id,model){
  return (id==='requesty'&&model==='google/gemma-4-31b-it')||
  (id==='openrouter'&&(model==='openrouter/free'||model.endsWith(':free')));
 }
+function fundedRoutes(env){
+ if(env.TESTER_AI_CREDIT_FENCE!=='on')return null;
+ const names=String(env.TESTER_AI_FUNDED_ROUTES||'').trim().toLowerCase().split(/\s*,\s*/);
+ const supported=new Set(providers.map(p=>p[0]));
+ return names.every(name=>supported.has(name))?new Set(names):new Set();
+}
 function configurations(env){
  if(env.TESTER_AI==='off')return [];
  const requested=String(env.TESTER_AI_PROVIDER||'auto').toLowerCase();
- const routes=providers.filter(([id])=>requested==='auto'||requested===id).flatMap(([id,label,key,model,url])=>{
+ const funded=fundedRoutes(env);
+ const routes=providers.filter(([id])=>(!funded||funded.has(id))&&(requested==='auto'||requested===id)).flatMap(([id,label,key,model,url])=>{
   if(!String(env[key]||'').trim()||!String(env[model]||'').trim())return [];
   const e={...env};
   for(const k of Object.keys(e))if(k.startsWith('ACADEMY_LLM_')&&!retained.has(k))delete e[k];
@@ -49,12 +56,12 @@ function configurations(env){
 // Configuration-only diagnostic. Never return keys, secret values, prompts,
 // account data, provider error text or inferred live availability.
 function diagnostics(env){
- const routes=configurations(env);
+ const routes=configurations(env),funded=fundedRoutes(env);
  return providers.map(([id,label,key,model])=>{
   const r=routes.find(x=>x.ACADEMY_LLM_PROVIDER===label);
   const hasKey=!!String(env[key]||'').trim(),hasModel=!!String(env[model]||'').trim();
   return {id,label,configured:!!r,hasKey,hasModel,liveVerified:false,
-   state:r?'configured':!hasKey?'missing-key':!hasModel?'missing-model':'disabled-or-invalid'};
+   state:r?'configured':funded&&!funded.has(id)?'not-credit-approved':!hasKey?'missing-key':!hasModel?'missing-model':'disabled-or-invalid'};
  });
 }
 module.exports={configurations,diagnostics,publishedFree};

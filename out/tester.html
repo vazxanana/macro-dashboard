@@ -864,7 +864,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #aiAllowance .ai-allowance-text b{font-variant-numeric:tabular-nums;letter-spacing:.015em}
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
-<link rel="stylesheet" href="/assets/companion.css?v=56684077a8"><script src="/assets/companion-avatar.js?v=173549c353" defer></script>
+<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/companion.css?v=56684077a8"><script src="/assets/companion-avatar.js?v=173549c353" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -879,7 +879,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
 <script src="/assets/companion-library.js?v=16b55ac5df" defer></script>
-<script src="/assets/global-companion.js?v=3b284f156b" defer></script>
+<script src="/assets/global-companion.js?v=2fde58e0c8" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -1015,6 +1015,22 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
   <input id="deskCursor" type="range" aria-label="Last visible candle" hidden>
 </section>
       <section class="card" id="whatif" data-tab="test" data-sub="chart" aria-label="What-if simulator"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i>What-if simulator<span class="sp"></span><span class="meta" id="wiNote">Drag, then release to run again</span></h2><div class="wi-g" id="wiG"></div></section>
+      <details class="card" id="aiRunReview" data-tab="test" data-sub="results">
+        <summary><strong>AI second opinion</strong></summary>
+        <p class="meta">Optional. Review the aggregate details below before sending them to a configured AI provider. No market, code, candles, individual trades, notes or account identifiers are sent by this feature.</p>
+        <pre id="aiRunReviewEvidence" class="meta" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+        <button id="aiRunReviewSend" type="button" class="btn small" disabled>Send summary for review</button>
+        <p class="meta" id="aiRunReviewStatus" role="status">Complete a backtest to enable a review.</p>
+        <ol id="aiRunReviewChecks" hidden></ol>
+      </details>
+      <section class="card" aria-labelledby="baselineHeading" id="researchBaseline" data-tab="test" data-sub="results">
+        <p class="baseline-kicker">Local research</p><h2 id="baselineHeading">Research baseline</h2>
+        <p class="baseline-intro">Pin a built-in result, then compare it with the result open in Astraea. One summary per signed-in account on this browser. No code, candles or individual trades are saved or uploaded.</p>
+        <div class="baseline-actions"><button class="btn" type="button" id="baselineSave" disabled>Pin baseline</button><button class="btn small" type="button" id="baselineClear" disabled>Clear baseline</button></div>
+        <p id="baselineState" role="status"></p><p id="baselineNote" aria-live="polite">Run a built-in strategy to pin a baseline.</p>
+        <table id="baselineMetrics" aria-label="Baseline and open run statistics" hidden></table>
+        <details><summary>Inputs and reserved split</summary><div id="baselineCoverage">No inputs to show yet.</div></details>
+      </section>
       <section class="card" aria-label="Results" aria-live="polite" id="out" data-tab="test" data-sub="results"><h2 class="ch"><i class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M7 15l3-3 3 2 5-6"/></svg></i>Results</h2><p class="meta">Run a test to see the summary. The trade list and exports appear here when the run finishes.</p><p class="meta">Tip: press Ctrl + Enter (or ⌘ + Enter) to run the test from anywhere on this tab.</p></section>
       <details class="card work-section" id="limits" data-tab="challenge" hidden>
         <summary>Challenge simulator · closed balance and equity</summary><label class="fl">Monitor<select id="monitorMode"><option value="closed">Closed balance</option><option value="equity">Floating equity at candle closes</option><option value="ticks">Floating equity on recorded quotes</option></select></label><p class="meta">Equity mode checks each candle close and exit against the daily opening balance and fixed or peak equity floor. Uses bar timestamps and estimates accrued costs. Candle mode may miss intrabar breaches. Quote mode marks longs at bid and shorts at ask. Full exits only.</p>
@@ -1256,22 +1272,24 @@ plot(ta.sma(close, 21))</textarea>
 <footer class="sbar" id="sbar" role="status" aria-label="Run status"><span class="dot" aria-hidden="true"></span><span id="sbState">Ready</span><span class="sep" aria-hidden="true"></span><span id="sbSeries">No test yet</span><span class="sep" aria-hidden="true"></span><span id="sbData">no data loaded</span><span class="sp"></span><span id="sbRun"></span><span class="sep" aria-hidden="true"></span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run</footer>
 </div>
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
-<link rel="stylesheet" href="/assets/mx-hdr.css?v=29f0f6038f">
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=0fa44c6a5b">
 <link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
 <link rel="stylesheet" href="/assets/astraea-terminal.css?v=eb223eaefd">
 <link rel="stylesheet" href="/assets/astraea-mission-control.css?v=50665aa6f7">
 <script src="/assets/astraea-mission-control.js?v=e17d2c32e7" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
-<script src="/assets/ms-script.js?v=2e0f6bee35"></script>
+<script src="/assets/ms-script.js?v=2f63354d7d"></script>
 <script src="/assets/astraea-htf.js?v=2ff7c3af2f"></script>
 <script src="/assets/cp-strategy.js?v=b68848df70"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/astraea-run-report.js?v=1b87d12de3"></script>
+<script src="/assets/astraea-review-evidence.js?v=4bc3f2c664"></script>
+<script src="/assets/astraea-baseline.js?v=712e8220c7"></script>
 <script src="/assets/astraea-pine-review.js?v=f85e8c459c"></script>
 <script src="/assets/cp-quant-schema.js?v=d4a931f62e"></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime></script>
-<script src="/assets/mx-nav.js?v=cc71039760" defer></script>
+<script src="/assets/mx-nav.js?v=ae590c9687" defer></script>
 <script>
 (function () {
   'use strict';
@@ -2210,7 +2228,7 @@ async function auditSignals(run,bars,options={}){
   function updateStale(){
     var bar=$('#staleBar'); if(!bar)return;
     var stale=!!(last&&last.key&&fingerprint()!==last.key);
-    bar.hidden=!stale; $('#kpis').classList.toggle('stale',stale); $('#out').classList.toggle('stale',stale); syncWorkflow(stale);
+    bar.hidden=!stale; $('#kpis').classList.toggle('stale',stale); $('#out').classList.toggle('stale',stale); syncWorkflow(stale); if(researchBaseline)researchBaseline.refresh(); syncAiRunReview();
   }
   function hideRunErr(){ workflowFailed=false;var e=$('#runErr'); if(e)e.hidden=true; }
   // Last actual interpreter failure, scoped to the exact source and editor.
@@ -2718,7 +2736,7 @@ async function auditSignals(run,bars,options={}){
   function api(body) {
     var req=fetch('/api/tester', { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var error = new Error(j.error || 'Could not reach the saved list.'); error.status = r.status; throw error; } return j; }); });
-    return body&&['draft','aiCode'].includes(body.action)?req.finally(function(){refreshAIUsage();}):req;
+    return body&&['draft','aiCode','aiRunReview'].includes(body.action)?req.finally(function(){refreshAIUsage();}):req;
   }
   function paintAIUsage(){
     var u=aiUsageSnapshot,b=$('#aiAllowance'),label=$('#aiAllowanceLabel'),reset=$('#aiResetLabel');
@@ -2726,21 +2744,31 @@ async function auditSignals(run,bars,options={}){
     var p=ready?Math.max(0,Math.min(100,u.percent)):0;
     $('#aiEnergyFill').setAttribute('stroke-dasharray',p+' '+(100-p));
     b.dataset.state=aiUsageFailed?'unknown':!ready?'unknown':p<=15?'low':p<=40?'medium':'good';
-    label.textContent=aiUsageFailed?'Energy · Offline':ready?'Energy · '+p+'% left':u&&u.state==='disabled'?'Energy · Disabled':'Energy · Checking';
+    label.textContent=aiUsageFailed?'Energy · Offline':ready?'Energy · '+p+'% left':u&&u.state==='disabled'?'Energy · Disabled':u?.sharedFence?'Energy · Local only':'Energy · Checking';
     var money=function(x){return Number.isFinite(x)?'$'+x.toFixed(3):'—';};
     var date=function(x){return x?new Date(x).toISOString().slice(0,16).replace('T',' ')+' UTC':'—';};
     ['aiDayLeft','aiMonthLeft','aiHardLeft'].forEach(function(id,i){var q=ready?[u.daily,u.monthly,u.lifetime][i]:null;$('#'+id).textContent=q?money(q.remaining)+' / '+money(q.limit):'—';});
     $('#aiCallsLeft').textContent=ready?u.calls.remaining+' / '+u.calls.limit:'—';
     $('#aiDayReset').textContent=u?date(u.dailyReset):'—';$('#aiMonthReset').textContent=u?date(u.monthlyReset):'—';
     if(aiUsageFailed){reset.textContent='Refresh to retry';$('#aiUsageNote').textContent='Usage could not be read. No allowance is assumed.';return;}
-    if(!ready){reset.textContent=u&&u.state==='disabled'?'Server AI off':'Checking allowance…';$('#aiUsageNote').textContent='Server AI allowance is not available.';return;}
+    if(!ready){reset.textContent=u&&u.state==='disabled'?'Server AI off':u?.sharedFence?'Local tools available':'Checking allowance…';$('#aiUsageNote').textContent=u?.sharedFence?'The shared credit guard is unavailable. Network AI is paused; local tools still work.':'Server AI allowance is not available.';return;}
+    var fence=u.sharedFence;
+    if(fence){
+      var message='Shared guard: '+fence.callsRemaining+' provider attempts left today. Reserved allowance remaining: '+money(fence.dailyReservedUsdLeft)+' today, '+money(fence.monthlyReservedUsdLeft)+' this month, '+money(fence.lifetimeReservedUsdLeft)+' lifetime. This is not your provider credit balance.';
+      $('#aiUsageNote').textContent=message;
+      if(u.state==='exhausted'){
+        reset.textContent='Server AI limit reached';
+        $('#aiUsageNote').textContent=message+' Local tools still work.';
+        return;
+      }
+    }
     var target=u.dailyReset,kind='Recharge in';
     if(u.lifetime.remaining<=0&&u.batteryBasis!=='local-requests'){reset.textContent='Safety cap reached';$('#aiUsageNote').textContent='Lifetime safety cap has no automatic reset.';return;}
     if(u.monthly.remaining<=0&&u.batteryBasis!=='local-requests'){target=u.monthlyReset;kind='Monthly recharge in';}
     var ms=Date.parse(target)-(Date.now()+aiUsageClock),mins=Math.max(0,Math.ceil(ms/60000));
     var days=Math.floor(mins/1440),hours=Math.floor(mins%1440/60),minutes=mins%60;
     reset.textContent=kind+' '+(days?days+'d ':'')+hours+'h '+minutes+'m';
-    $('#aiUsageNote').textContent=u.batteryBasis==='local-requests'?'Free model first. Energy shows the shared local request allowance; upstream rate limits and free-model availability are separate. Paid safety limits still apply.':'Energy shows the tightest remaining shared limit. A request may need more budget than remains.';
+    if(!fence)$('#aiUsageNote').textContent=u.batteryBasis==='local-requests'?'Free model first. Energy shows the shared local request allowance; upstream rate limits and free-model availability are separate. Paid safety limits still apply.':'Energy shows the tightest remaining shared limit. A request may need more budget than remains.';
   }
   async function refreshAIUsage(){
     if(aiUsagePending||$('#app').hidden)return;
@@ -3733,10 +3761,47 @@ async function auditSignals(run,bars,options={}){
     button.disabled=inFlight;button.setAttribute('aria-busy',String(inFlight));
     button.textContent=inFlight?'Running…':pine?'Run Pine':'Run backtest';
   }
-  function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));syncWorkflow();}
+  var researchBaseline=window.AstraeaBaseline?.mount($('#researchBaseline'),{
+    getRun:()=>last,getKey:fingerprint,getScope:()=>ME&&ME.account&&ME.account.u,
+    getBusy:()=>runButton.disabled,getRule:rule=>ST.RULES[rule]?.name||rule,
+  });
+  var aiReviewedRun=null,aiRunReviewPending=false;
+  function syncAiRunReview(){
+    const evidence=window.AstraeaReviewEvidence, run=typeof RUNS!=='undefined'&&RUNS[0], control=$('#aiRunReviewSend');
+    if(!control||!evidence)return null;
+    const valid=run&&run===last&&run.key===fingerprint()&&!$('#run').disabled;
+    const x=valid?evidence.fromRun(run):null;
+    control.disabled=!x||aiRunReviewPending;
+    $('#aiRunReviewEvidence').textContent=x?[
+      'Engine: '+x.engine,'Candles: '+x.candles,'Rated trades: '+x.rated,'Unrated trades: '+x.unrated,
+      'Held-out rated trades: '+(x.holdout??'not recorded'),'Rated average: '+(x.averageR??'not recorded')+' R',
+      'Rated drawdown: '+(x.drawdownR??'not recorded')+' R','Training average: '+(x.trainingR??'not recorded')+' R',
+      'Held-out average: '+(x.holdoutR??'not recorded')+' R'
+    ].join(' · '):'';
+    const status=$('#aiRunReviewStatus'),list=$('#aiRunReviewChecks');
+    if(aiReviewedRun!==run||!x){aiReviewedRun=null;list.hidden=true;list.replaceChildren();}
+    if(!aiRunReviewPending&&!aiReviewedRun)status.textContent=x?'Local checks are always available. This sends only the displayed numbers and engine type.':'Open the latest completed backtest with unchanged settings to request a review.';
+    return x?{run,x}:null;
+  }
+  $('#aiRunReview').addEventListener('toggle',function(){if(this.open)syncAiRunReview();});
+  $('#aiRunReviewSend').addEventListener('click',async function(){
+    const request=syncAiRunReview();if(!request||aiRunReviewPending)return;
+    const control=this,status=$('#aiRunReviewStatus'),list=$('#aiRunReviewChecks'), checks=window.AstraeaReviewEvidence.checks;
+    aiReviewedRun=request.run;aiRunReviewPending=true;control.disabled=true;list.hidden=true;list.replaceChildren();
+    status.textContent='Reviewing the displayed simulation summary…';
+    try{
+      const answer=await api({action:'aiRunReview',evidence:request.x});
+      if(aiReviewedRun!==request.run||syncAiRunReview()?.run!==request.run)return;
+      if(!Array.isArray(answer.checks)||answer.checks.length!==2||!answer.checks.every(k=>Object.hasOwn(checks,k)))throw Error('AI review unavailable. Local run checks are available.');
+      for(const key of answer.checks){const li=document.createElement('li');li.textContent=checks[key];list.appendChild(li);}
+      list.hidden=false;status.textContent='AI-ranked review checks for this historical simulation. No settings changed.';
+    }catch(error){if(aiReviewedRun===request.run)status.textContent=error.message;}
+    finally{aiRunReviewPending=false;syncAiRunReview();}
+  });
+  function syncTerminalRun(){terminalRun.disabled=runButton.disabled;terminalRun.setAttribute('aria-busy',String(runButton.disabled));syncWorkflow();if(researchBaseline)researchBaseline.refresh();syncAiRunReview();}
   new MutationObserver(syncTerminalRun).observe(runButton,{attributes:true,attributeFilter:['disabled']});syncTerminalRun();
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
-    ME = me; if (!gate(me)) return; restoreComparisons(); refreshAIUsage();
+    ME = me; if (!gate(me)) return; if(researchBaseline)researchBaseline.refresh(); syncAiRunReview(); restoreComparisons(); refreshAIUsage();
     if(['macro','owner','fred'].includes(me.account.u))mountHyperion().catch(function(e){console.warn('Hyperion unavailable');});
     return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
