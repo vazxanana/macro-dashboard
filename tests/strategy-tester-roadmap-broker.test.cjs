@@ -1,0 +1,114 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const MS=require('../assets/ms-script');
+
+// Hand-calculated local conformance cases, not TradingView exports.
+// Settings and index/timing are explicit; no fixture relies on random candles.
+const candle=(time,[open,high,low,close])=>({time,open,high,low,close});
+function data(...candles){
+ return Array.from({length:6},(_,i)=>candle(i*60,candles[i]||[100,100,100,100]));
+}
+function run(bars,body,settings='',options={}){
+ return MS.run('pine','//@version=6\nstrategy("Roadmap broker"'+settings+')\n'+body,bars,{
+  baseSec:60,scriptFirst:true,executionModel:'tradingview-ohlc',mintick:1,pointValue:1,...options,
+ });
+}
+const start='if bar_index==0\n    strategy.entry("E",strategy.long)';
+const at=(n,body)=>'\nif bar_index=='+n+'\n    '+body;
+const positions='\nplot(strategy.position_size)';
+const execution=t=>[t.i,t.j,t.entry,t.exit,t.qty,t.why];
+
+test('T01: a market order fills next open at 103; a final-bar order has no fill',()=>{
+ const bars=data([100,100,100,100],[103,106,102,105],[104,104,104,104]);
+ const result=run(bars,start+at(1,'strategy.close("E")')+positions);
+ assert.deepEqual(result.strategy.trades.map(execution),[[1,2,103,104,1,'script']]);
+ assert.equal(result.plots[0].v[0],0);
+ assert.equal(result.plots[0].v[1],1);
+ const end=run(bars,at(5,'strategy.entry("Late",strategy.long)')+positions);
+ assert.equal(end.strategy.trades.length,0);
+ assert.equal(end.plots[0].v.at(-1),0);
+ // Result does not expose a pending-order ledger; no fill is all we can assert here.
+});
+
+test('T04: a protective stop gapped through at 90 executes at 90 rather than the 95 stop',()=>{
+ const bars=data([100,100,100,100],[100,103,99,102],[90,93,88,91]);
+ const result=run(bars,start+at(1,'strategy.exit("Stop","E",stop=95)'));
+ assert.deepEqual(result.strategy.trades.map(execution),[[1,2,100,90,1,'stop']]);
+ assert.equal(result.strategy.trades[0].exitId,'Stop');
+});
+
+test('T05: reversing long 2 to short 3 sends 5 units with matching fees',()=>{
+ const r=run(data(),start.replace('strategy.long)','strategy.long,qty=2)')+
+  at(1,'strategy.entry("S",strategy.short,qty=3)')+at(2,'strategy.close("S")')+positions,
+  ',commission_type=strategy.commission.cash_per_contract,commission_value=1');
+ assert.deepEqual(r.plots[0].v,[0,2,-3,0,0,0]);
+ assert.deepEqual(r.strategy.trades.map(t=>[t.qty,t.fees,t.pnl]),[[2,4,-4],[3,6,-6]]);
+ // This reconstructs the five reversing units from the two fees/lots.
+ // The returned ledger does not expose a distinct gross order event.
+});
+
+test('T06: partial wins and losses cancel; six units each cost one in fees',()=>{
+ const bars=data([100,100,100,100],[100,100,100,100],[106,106,106,106],
+  [97,97,97,97],[97,97,97,97],[97,97,97,97]);
+ const result=run(bars,start.replace('strategy.long)','strategy.long,qty=3)')+
+  at(1,'strategy.close("E",qty=1)')+at(2,'strategy.close("E",qty=2)'),
+  ',commission_type=strategy.commission.cash_per_contract,commission_value=1');
+ const t=result.strategy.trades;
+ assert.deepEqual(t.map(x=>[x.j,x.qty,x.entry,x.exit,x.fees,x.pnl]),[[2,1,100,106,2,4],[3,2,100,97,4,-10]]);
+ assert.equal(t.reduce((sum,x)=>sum+(x.exit-x.entry)*x.qty,0),0);
+ assert.equal(t.reduce((sum,x)=>sum+x.pnl,0),-6);
+});
+
+test('T07: one adverse .25 tick each way at point value 20 yields gross 90 and net 86',()=>{
+ const bars=data([20000,20000,20000,20000],[20000,20001,19999,20001],[20005,20006,20004,20005],
+  [20005,20005,20005,20005],[20005,20005,20005,20005],[20005,20005,20005,20005]);
+ const result=run(bars,start+at(1,'strategy.close("E")')+'\nplot(strategy.equity)',
+  ',initial_capital=10000,slippage=1,commission_type=strategy.commission.cash_per_order,commission_value=2',
+  {mintick:.25,pointValue:20});
+ const [t]=result.strategy.trades;
+ assert.deepEqual(execution(t),[1,2,20000.25,20004.75,1,'script']);
+ assert.equal((t.exit-t.entry)*20,90);
+ assert.equal(t.fees,4);
+ assert.equal(t.pnl,86);
+ assert.equal(result.plots[0].v.at(-1),10086);
+});
+
+function t13(){
+ const bars=data([100,100,100,100],[100,101,99,100],[100,104,100,104],[104,104,104,104],
+  [104,106,104,106],[106,107,106,107]);
+ return run(bars,start+'\nplot(strategy.openprofit)\nplot(strategy.closedtrades)');
+}
+test('T13: the final script calculation sees open profit 7 and zero closed trades',()=>{
+ const r=t13();
+ assert.deepEqual(r.plots.map(p=>p.v.at(-1)),[7,0]);
+});
+test('T13 terminal ledger: no closed trade unless the script explicitly exits', {todo:'Current output synthesizes an end-of-data close after plots are evaluated.'},()=>{
+ const r=t13();
+ assert.deepEqual(r.strategy.trades.map(execution),[]);
+});
+
+test('T15: stop-limit fills on a post-activation touch, not on a pre-activation low',()=>{
+ const body=start.replace('strategy.long)','strategy.long,stop=104,limit=96)')+at(2,'strategy.close("E")')+positions;
+ const highFirst=run(data([100,100,100,100],[103,105,95,100],[100,100,100,100]),body);
+ const lowFirst=run(data([100,100,100,100],[97,105,95,100],[100,100,100,100]),body);
+ const laterRetest=run(data([100,100,100,100],[97,105,95,100],[100,101,95,100]),body);
+ assert.deepEqual(highFirst.strategy.trades.map(execution),[[1,3,96,100,1,'script']]);
+ assert.deepEqual(lowFirst.strategy.trades.map(execution),[]);
+ assert.deepEqual(laterRetest.strategy.trades.map(execution),[[2,3,96,100,1,'script']]);
+});
+
+function t19(version, margins){
+ return MS.run('pine','//@version='+version+'\nstrategy("Margin default",initial_capital=100'+margins+')\n'+
+  'if bar_index==0\n    strategy.entry("E",strategy.long,qty=3)\nplot(strategy.position_size)',
+  Array.from({length:6},(_,i)=>candle(i*60,[50,50,50,50])),
+  {baseSec:60,scriptFirst:true,executionModel:'tradingview-ohlc',mintick:1,pointValue:1,quantityStep:1});
+}
+test('T19 explicit 100% margin rejects a 150-notional position on 100 capital in both versions',()=>{
+ for(const v of [5,6])assert.equal(t19(v,',margin_long=100,margin_short=100').plots[0].v[1],0);
+ assert.equal(t19(5,'').plots[0].v[1],3);
+});
+test('T19 omitted v6 margin defaults to 100%, unlike v5', {todo:'Current default is zero for both versions; validate rollout before changing historical results.'},()=>{
+ assert.equal(t19(6,'').plots[0].v[1],0);
+});
