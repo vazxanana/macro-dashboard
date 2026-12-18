@@ -36,3 +36,36 @@ for (const short of [false, true]) {
     });
   }
 }
+
+test('identical parent candles can scale out or stop first based on lower-candle order', () => {
+  const bars = [
+    {time: 0, open: 100, high: 100, low: 100, close: 100},
+    {time: 180, open: 100, high: 108, low: 93, close: 100},
+    {time: 360, open: 100, high: 100, low: 100, close: 100},
+    {time: 540, open: 100, high: 100, low: 100, close: 100},
+    {time: 720, open: 100, high: 100, low: 100, close: 100},
+  ];
+  const magnified = (targetFirst) => Array.from({length: 15}, (_, i) => ({
+    time: i * 60, open: 100, high: 100, low: 100, close: 100,
+    ...(i === (targetFirst ? 3 : 4) ? {high: 108} : {}),
+    ...(i === (targetFirst ? 4 : 3) ? {low: 93} : {}),
+  }));
+  const source = `//@version=6
+strategy("Intrabar reservations", use_bar_magnifier=true)
+if bar_index == 0
+    strategy.entry("E", strategy.long, qty=5)
+    strategy.exit("Scale", "E", limit=105, stop=95, qty_percent=40)
+    strategy.exit("Runner", "E", stop=95)
+plot(strategy.position_size, "Position")
+`;
+  const run = (targetFirst) => MS.run('pine', source, bars, {
+    baseSec: 180, magnifierSec: 60, magnifierBars: magnified(targetFirst),
+    pointValue: 1, scriptFirst: true, executionModel: 'tradingview-ohlc',
+  });
+  const resultRows = (result) => result.strategy.trades.map(t => [t.exitId, t.qty, t.exit, t.t1, t.pnl]);
+  const first = run(true), second = run(false);
+  assert.deepEqual(resultRows(first), [['Scale', 2, 105, 180, 10], ['Runner', 3, 95, 240, -15]]);
+  assert.deepEqual(resultRows(second), [['Scale', 2, 95, 180, -10], ['Runner', 3, 95, 180, -15]]);
+  assert.deepEqual(first.plots[0].v, [0, 0, 0, 0, 0]);
+  assert.deepEqual(second.plots[0].v, [0, 0, 0, 0, 0]);
+});
