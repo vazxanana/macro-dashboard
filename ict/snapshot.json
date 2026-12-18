@@ -1,12 +1,12 @@
 {
- "at": "2026-12-18T20:19:55.032Z",
+ "at": "2026-12-18T20:51:43.145Z",
  "markets": {
   "nq": {
    "label": "Nasdaq 100",
    "short": "NQ",
    "src": "cnbc @ND.1",
-   "price": 28071,
-   "at": 1797624900,
+   "price": 28068.25,
+   "at": 1797627000,
    "lastSignal": {
     "side": "buy",
     "at": 1797390000,
@@ -25,8 +25,8 @@
    "label": "S&P 500",
    "short": "ES",
    "src": "cnbc @SP.1",
-   "price": 7365.25,
-   "at": 1797624900,
+   "price": 7368,
+   "at": 1797627000,
    "lastSignal": {
     "side": "sell",
     "at": 1797433200,
@@ -45,8 +45,8 @@
    "label": "Dow Jones",
    "short": "YM",
    "src": "cnbc @DJ.1",
-   "price": 50055,
-   "at": 1797624900,
+   "price": 50059,
+   "at": 1797627000,
    "lastSignal": {
     "side": "sell",
     "at": 1797552000,
@@ -61,26 +61,29 @@
     "spread": 422.93
    }
   },
-  "gc": {
-   "label": "Gold",
-   "short": "GC",
-   "src": "cnbc @GC.1",
-   "price": 3672.9,
-   "at": 1797624900,
+  "rty": {
+   "label": "Russell 2000",
+   "short": "RTY",
+   "src": "cnbc @TFS.1",
+   "price": 2708.6,
+   "at": 1797627000,
    "lastSignal": {
-    "side": "buy",
-    "at": 1797451200,
-    "entry": 3666.2,
-    "grade": "B+"
+    "side": "sell",
+    "at": 1797483600,
+    "entry": 2630.7,
+    "grade": "A+"
    },
-   "pdh": 3739.1,
-   "pdl": 3671,
+   "pdh": 2693.2,
+   "pdl": 2624.4,
    "open": 0,
-   "d1Roll": null
+   "d1Roll": {
+    "day": "2026-12-14",
+    "spread": 22.4949
+   }
   }
  },
  "errors": {
-  "rty": "Yahoo RTY=F 60m unreachable"
+  "gc": "Yahoo GC=F 60m unreachable"
  },
  "model": {
   "piv": 3,
