@@ -59,7 +59,7 @@ test('rejects malformed, cross-market, and unsupported replay modes',()=>{
   assert.throws(()=>MS.run('pine',source,bars,{...options,realtimeTicks:any}),/Realtime|realtime/);
  assert.throws(()=>MS.run('pine',source,bars,{...options,realtimeTicks:realtimeTicks.slice(0,2)}),/match its chart candle/);
  assert.throws(()=>MS.run('pine',source,bars,{...options,externalSeries:{}}),/external data/);
- for(const body of ['strategy("test")','indicator("test")\nalert("x")','indicator("test")\na=array.from(1)','indicator("test")\nlabel.new(bar_index,close)'])
+ for(const body of ['strategy("test")','indicator("test")\nalert("x")','indicator("test")\na=matrix.new<float>(1, 1)','indicator("test")\nlabel.new(bar_index,close)'])
   assert.throws(()=>MS.run('pine','//@version=6\n'+body,bars,options),/does not yet support/);
 });
 test('the browser engine global reports the same deterministic tick trace',()=>{
@@ -97,4 +97,31 @@ test('a later realtime candle requires earlier replay bars to be confirmed',()=>
 test('the closing update is a new bar when it is its first and only update',()=>{
  const r=MS.run('pine',source,extendedBars,{baseSec:60,realtimeBars:[[realtimeTicks[2]],[nextTicks[1]]]});
  assert.deepEqual(r.realtimeTrace.map(t=>[t.bar,t.confirmed,t.values[1],t.values[7]]),[[5,true,1,1],[6,true,1,1]]);
+});
+
+const arrayBodies=["var a = array.new_float(0)\nalias(ref) =>\n    var b = ref\n    b\nref = alias(a)\na.push(close)\nref.push(close + 100)\nplot(a.size())\nplot(ref.size())\nplot(a.last())\nplot(a.sum())","var a = array.from(10, 20)\nif barstate.isrealtime\n    if close > 104\n        a.remove(0)\n        a.set(0, close)\n    else\n        a.unshift(close)\nplot(a.size())\nplot(a.sum())","varip a = array.from(1)\nplot(a.size())","varip a = 0\na := array.from(1)\nplot(1)","foo() =>\n    varip a = array.from(1)\n    a.size()\nplot(foo())","varip a = if close > 0\n    array.from(1)\nelse\n    array.from(2)\nplot(a.size())"];
+const replayArray=body=>MS.run('pine','//@version=6\nindicator("Arrays")\n'+body,extendedBars,{baseSec:60,realtimeBars:[realtimeTicks,nextTicks]});
+test('realtime scalar arrays roll back once by identity across local and global aliases',()=>{
+ const result=replayArray(arrayBodies[0]);
+ assert.deepEqual(result.realtimeTrace.map(t=>t.values),[
+  [12,12,205,1830],[12,12,209,1838],[12,12,204,1828],[14,14,204,2136],[14,14,207,2142],
+ ]);
+ assert.deepEqual(result.plots[0].v,[2,4,6,8,10,12,14]);
+});
+test('realtime array replacements, removal and insertion roll back independently of closing commits',()=>{
+ const result=replayArray(arrayBodies[1]);
+ assert.deepEqual(result.realtimeTrace.map(t=>t.values),[[1,105],[1,109],[3,134],[4,238],[2,127]]);
+});
+test('varip arrays remain explicitly unsupported, including indirect reassignments and local declarations',()=>{
+ for(const body of arrayBodies.slice(2))assert.throws(()=>replayArray(body),/varip array references/);
+});
+test('thousands of writes on one array snapshot do not copy it once per change',()=>{
+ const result=replayArray([
+  'var a = array.new_float(9000, 0)',
+  'if barstate.isrealtime',
+  '    for i = 0 to 1999',
+  '        a.set(0, i)',
+  'plot(a.get(0))',
+ ].join('\n'));
+ assert.deepEqual(result.realtimeTrace.map(t=>t.values),[[1999],[1999],[1999],[1999],[1999]]);
 });
