@@ -1318,7 +1318,7 @@
       if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
       if(kind==='map'&&/^new(?:_|$)/.test(op))return {collection:'map',v:new Map()};
       if(kind==='matrix'&&/^new(?:_|$)/.test(op)){let rows=integer(a(0,'rows',0),0,limit),cols=integer(a(1,'columns',0),0,limit);if(rows*cols>limit)throw fail('Matrix size limit exceeded',c.ln);charge(rows*cols);return {collection:'matrix',rows,cols,v:Array(rows*cols).fill(scalar(a(2,'initial_value',null)))};}
-      const q=a(0,['put_all','sum','diff'].includes(op)&&kind!=='array'?'id1':'id');if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
+      const q=a(0,op==='covariance'||['put_all','sum','diff'].includes(op)&&kind!=='array'?'id1':'id');if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
       const v=q.v;
       if(realtimeCollectionUndo&&!realtimeCollectionUndo.has(q)){
         const mutates=kind==='array'?['set','push','unshift','pop','shift','clear','insert','remove','concat','reverse','sort','fill'].includes(op):
@@ -1351,6 +1351,47 @@
         if(op==='abs'){
           numbers();
           return {collection:'array',v:v.map(x=>x===null?null:Math.abs(x))};
+        }
+        if(op==='min'||op==='max'){
+          const requested=a(1,'nth',0);
+          if(!v.length)return null;
+          const nth=integer(requested===null?0:requested,0,v.length-1);
+          const available=numbers();
+          if(!available.length)return null;
+          const direction=op==='min'?1:-1;
+          if(nth===0){
+            let best=available[0];
+            for(const item of available)if(direction*item<direction*best)best=item;
+            return best;
+          }
+          // Rank a detached set, counting duplicates without reordering the
+          // shared array. Once valid values are exhausted, missing elements
+          // do not create a new rank past the opposite numeric extreme.
+          sortCost();available.sort((a,b)=>direction*(a-b));
+          return available[Math.min(nth,available.length-1)];
+        }
+        if(op==='variance'||op==='stdev'||op==='covariance'){
+          const covariance=op==='covariance';
+          const right=covariance?a(1,'id2'):q;
+          const biased=a(covariance?2:1,'biased',true);
+          if(!right||right.collection!=='array'||typeof biased!=='boolean')throw fail('Array statistics require numeric arrays and a boolean biased flag',c.ln);
+          if(v.length!==right.v.length)return null;
+          charge(v.length*(covariance?2:1)+1);
+          // Update centered moments online, avoiding sum(x*x)-sum(x)^2
+          // cancellation. For covariance only pairs with both entries count.
+          let n=0,firstX=0,firstY=0,meanX=0,meanY=0,moment=0;
+          for(let i=0;i<v.length;i++){
+            const left=v[i],other=right.v[i];
+            if(left!==null&&!isNum(left)||other!==null&&!isNum(other))throw fail('Numeric array required',c.ln);
+            if(left===null||other===null)continue;
+            if(!n){firstX=left;firstY=other;}
+            const x=left-firstX,y=other-firstY,dx=x-meanX,dy=y-meanY;
+            n++;meanX+=dx/n;meanY+=dy/n;moment+=dx*(y-meanY);
+          }
+          const divisor=biased?n:n-1;
+          if(divisor<=0)return null;
+          const value=moment/divisor;
+          return op==='stdev'?num(Math.sqrt(value)):num(value);
         }
         if(op==='median'||op==='mode'||op==='range'){
           const values=numbers();
@@ -1391,7 +1432,7 @@
           const index=integer(a(1),c.pineVersion>=6?-v.length:0,v.length-(insert?0:1));
           return index<0?v.length+index:index;
         };
-        switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(ix(true),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':case 'min':case 'max':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:op==='avg'?total/z.length:Math[op](...z);}}
+        switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(ix(true),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:total/z.length;}}
       }
       if(kind==='map'){
         if(op==='copy'){
