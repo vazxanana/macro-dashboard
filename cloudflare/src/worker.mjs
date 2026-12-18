@@ -5,6 +5,7 @@
 import pages from './page-scripts.json';
 import { pagePolicy } from './page-policy.mjs';
 import { isPythonWorker, PYTHON_WORKER_CSP } from './python-worker-policy.mjs';
+import { SATURN_PDF_SANDBOX, SATURN_PDF_CSP } from './saturn-pdf-policy.mjs';
 import vercel from '../../vercel.json';
 import { EmailMessage } from 'cloudflare:email';
 import { DurableObject } from 'cloudflare:workers';
@@ -177,6 +178,7 @@ async function dispatch(request, env, ctx) {
     const key = 'Content-Security-Policy';
     res.headers.set(key, pagePolicy(SECURITY[key], pages, url.pathname, res.status));
   }
+  if (!m && url.pathname === SATURN_PDF_SANDBOX) res.headers.set('Content-Security-Policy', SATURN_PDF_CSP);
   if (!m && isPythonWorker(url.pathname)) {
     res.headers.set('Content-Security-Policy', PYTHON_WORKER_CSP);
   }
