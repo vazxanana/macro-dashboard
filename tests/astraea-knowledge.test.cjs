@@ -39,3 +39,19 @@ test('plain BOS request returns an actual causal Pine indicator, advanced reques
  assert.equal(full.plots.length,4);assert.ok(full.plots.slice(0,2).every(p=>p.v.some(Number.isFinite)));assert.ok(full.plots.slice(2).some(p=>p.v.some(Number.isFinite)));
  prefix.plots.forEach((p,i)=>assert.deepEqual(p.v,full.plots[i].v.slice(0,160)));
 });
+
+test('deep references guide actual Pine questions without spending any credits',async()=>{
+ for(const [question,id,expected] of [
+  ['Does Astraea support exported constants?','pine-libraries',/never fetches library code automatically/i],
+  ['Explain Pine v6 migration','pine-migration',/not proof of full Astraea parity/i],
+  ['Can Astraea use request.security?','pine-htf',/barmerge\.gaps_on\/off/],
+ ]){
+  const r=await H.plan(question,{});
+  assert.equal(r.source,'knowledge-local');
+  assert.deepEqual(r.actions,[]);
+  assert.equal(r.knowledge[0].id,id);
+  assert.match(r.reply,expected);
+ }
+ assert.equal(K.retrieve('import library exported constant alias version pinned dependencies',{language:'pine'})[0].id,'pine-libraries');
+ assert.equal(K.retrieve('Pine v5 to v6 migration boolean lazy dynamic requests',{language:'pine'})[0].id,'pine-migration');
+});

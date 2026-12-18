@@ -49,6 +49,15 @@ plot(inSession ? pivot : na, "Pivots")
   const event=page.waitForEvent('download');await q('#dlAllPineFills').click();
   const csv=fs.readFileSync(await (await event).path(),'utf8');
   assert.match(csv,/entry_utc,exit_utc,side,quantity,entry_price,exit_price,net_r\n[^\n]*buy,/);
+  await editor();
+  await q('summary').filter({hasText:'Pine library dependencies'}).click();
+  await q('#pineLibraryDependencies').fill(JSON.stringify({'fixture/Rules/1':
+    '//@version=6\nlibrary("Rules")\nexport const int RANK_LENGTH = 4\nexport const string SESSION = "0000-0430:2"'
+  }));
+  const withLibrary=code.replace('pivot=','import fixture/Rules/1 as rules\npivot=')
+    .replace('"0000-0430:2"','rules.SESSION').replace('ta.rci(close, 4)','ta.rci(close, rules.RANK_LENGTH)');
+  await run(withLibrary,/[1-9]\d* closed execution/);
+  console.log('Exported v6 constants reached real Pine editor inputs and produced simulated fills.');
   assert.deepEqual(errors,[]);assert.ok(!calls.some(a=>['aiCode','aiRunReview','hyperionPlan','draft','ticks'].includes(a)));
   console.log('Curated strategy in built Pine editor: '+report.trim());
  }finally{await b.close();}
