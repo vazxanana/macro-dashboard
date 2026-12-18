@@ -241,3 +241,12 @@ html body #aureumCompanion .ac-console,html body #hyperionPanel #hyperionConsole
  #aureumCompanion[data-pet-side=right] .ac-console{max-width:calc(100vw - 24px)}
  :is(#aureumCompanion,#hyperionPanel) .ac-mood-controls button{min-height:34px;padding-inline:7px}
 }
+
+/* Explicit local mode and scroll/copy controls for the desk-wide composer. */
+#aureumCompanion[hidden],#aureumCompanion .ac-jump[hidden]{display:none!important}
+#aureumCompanion .ac-conversation-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#aureumCompanion .ac-local-mode{display:inline-flex;align-items:center;gap:4px;color:#c5c8d6;font-size:11px;cursor:pointer}
+#aureumCompanion .ac-local-mode input{inline-size:1.05rem;block-size:1.05rem;accent-color:#bcaaff}
+#aureumCompanion .ac-log{overflow-anchor:none}
+#aureumCompanion .ac-log:focus-visible,#aureumCompanion .ac-local-mode input:focus-visible{outline:2px solid #bcaaff;outline-offset:2px}
+#aureumCompanion .ac-vault-tools[hidden]{display:none!important}

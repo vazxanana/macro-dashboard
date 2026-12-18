@@ -75,11 +75,17 @@
   const hexOf = (c) => { const m = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(c); return m ? '#' + [1, 2, 3].map((i) => (+m[i]).toString(16).padStart(2, '0')).join('') : c; };
 
   // ---- data ----
+  const CR=window.CPResearch, FEED=new Map();
+  function recordFeed(k,tf,json) {
+    const source=CR.feedSource(json?.src);
+    FEED.set(k+'|'+tf,source);
+    return C.clean(json?.bars);
+  }
   async function bars(k, tf, q) {
     if (tf === '1Y') return C.yearOf(await bars(k, '1M', String(q).replace(/\bn=(\d+)/, (m, n) => 'n=' + Math.min(5000, Math.max(24, +n * 12 + 12)))));
     if (!C.tfOk(k, tf)) return [];   // a crypto market on a timeframe Kraken does not have
     const src = C.CRYPTO.has(k) ? 'src=kraken&' : '';   // crypto: Kraken's candles through the same service (720 a read)
-    const r = await fetch(`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return C.clean((await r.json()).bars); }
+    const r = await fetch(`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`); if (!r.ok) throw new Error('candles ' + r.status); return recordFeed(k,tf,await r.json()); }
   // Published TradingView chart-interval bands (time-based only, descending). A
   // shared interval does not establish parity or imply the feed has full history.
   const MAGNIFIER_REFERENCE = 'https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/';
@@ -121,7 +127,7 @@
     const d = DAYS[k]; if (d && Date.now() - d.at < 300e3) return d.v;
     try { const v = C.dayRange(await bars(k, '1d', 'n=24')); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
   }
-  const shown = (c) => (c.replay ? c.bars.slice(0, c.replay.at + 1) : c.bars);
+  const shown = (c) => (c.replay ? c.replay.bars.slice(0, c.replay.at + 1) : c.bars);
   const mk = (c) => C.BY[S.cells[c.i].k], tfOf = (c) => C.TF[S.cells[c.i].tf];
   const tl = (b) => ({ ...b, time: b.time + TZ });
 
@@ -150,7 +156,7 @@
       <span class="cp-cd" title="Time until this candle closes"></span><button type="button" class="cp-solo" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg><span>Only this chart</span></button><span class="cp-lg" aria-live="off"></span><div class="cp-il"></div></header><div class="cp-ol" aria-hidden="true"></div>
       <canvas class="cp-sess" aria-hidden="true"></canvas><div class="cp-host ms-chart"></div><div class="cp-lvt" aria-hidden="true"></div><div class="cp-msg" role="status"></div><button type="button" class="cp-now" hidden aria-label="Jump to the latest candle" title="Jump to the latest candle (End)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l5 5-5 5M11 5l5 5-5 5"/></svg><span>Latest</span></button>
       <div class="cp-rp" hidden><button type="button" class="rpi" data-rp="back" title="One candle back (←)" aria-label="One candle back">${RP_IC.back}</button><button type="button" class="rpi rpp" data-rp="play" title="Play / pause (Space)" aria-label="Play">${RP_IC.play}</button><button type="button" class="rpi" data-rp="fwd" title="One candle forward (→)" aria-label="One candle forward">${RP_IC.fwd}</button>
-      <button type="button" data-rp="speed" title="Speed">1×</button><span class="cp-rpt"></span><button type="button" data-rp="exit" aria-label="Exit replay"><i aria-hidden="true">✕</i><span>Exit replay</span></button></div>`;
+      <button type="button" data-rp="speed" title="Speed">1×</button><button type="button" data-rp="restart">Restart</button><span class="cp-rpt"></span><button type="button" data-rp="exit" aria-label="Exit replay"><i aria-hidden="true">✕</i><span>Exit replay</span></button></div>`;
     $('#cp-grid').appendChild(el);
     const host = $('.cp-host', el), chart = LW.createChart(host, chartOpts()), series = chart.addSeries(LW.CandlestickSeries, candleOpts());
     const vol = chart.addSeries(LW.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
@@ -176,7 +182,7 @@
     chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.sync && lead === i && !syncing) crossSync(c, p); });
     chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return; const y = q && q.point ? Math.round(q.point.y) : null; if (y !== c.chY) { c.chY = y; tagPaint(c); } });   // the page's scale numbers step aside for the crosshair's price
     chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); nowBtn(c, r); if (r && r.from < 30) older(c); if (S.sync && lead === i && !syncing) rangeSync(c); });
-    chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const ix = c.bars.findIndex((b) => b.time + TZ === p.time); c.pick = false; c.el.removeAttribute('data-pick'); if (ix > 20) startReplay(c, ix); } });
+    chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const at=p.time-TZ; if(startReplay(c,at)){c.pick=false;c.el.removeAttribute('data-pick');bar();} } });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
     window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
@@ -227,10 +233,10 @@
   const CACHE = new Map(), keep = (key, B) => { if (!B || !B.length) return; CACHE.delete(key); CACHE.set(key, B); if (CACHE.size > 24) CACHE.delete(CACHE.keys().next().value); };
   function first(k, tf) {
     const E = window.CP_EARLY, key = k + '|' + tf, p = E && E.bars && E.bars[key]; if (!p) return bars(k, tf, 'n=500');
-    delete E.bars[key]; return p.then((j) => (j ? C.clean(j.bars) : bars(k, tf, 'n=500')));
+    delete E.bars[key]; return p.then((j) => (j ? recordFeed(k,tf,j) : bars(k, tf, 'n=500')));
   }
   async function load(c) {
-    const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ c.replay = null; $('.cp-rp', c.el).hidden = true;
+    const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ pauseReplay(c); c.replay = null; c.pick=false; c.el.removeAttribute('data-pick'); $('.cp-rp', c.el).hidden = true;
     const hit = CACHE.get(c.key); head(c);
     if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');
     try {
@@ -244,9 +250,9 @@
   }
   function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = Math.max(50, Math.min(260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + Math.max(4, Math.round(see / 12)) }); }
   async function older(c) {
-    if (c.busyOld || c.noOld || c.replay || !c.bars.length || c.bars.length >= 12000) return; c.busyOld = true; const key = c.key, sec = tfOf(c).sec, first = c.bars[0].time;
+    if (c.busyOld || c.noOld || c.replay || !c.bars.length || c.bars.length >= 12000) return; c.busyOld = true; const key=c.key,token=c.token,sec=tfOf(c).sec,first=c.bars[0].time;
     try {
-      const B = await bars(S.cells[c.i].k, S.cells[c.i].tf, `from=${first - 1000 * sec * (sec >= 86400 ? 1.5 : 1)}&to=${first}`); if (key !== c.key) return;
+      const B = await bars(S.cells[c.i].k, S.cells[c.i].tf, `from=${first - 1000 * sec * (sec >= 86400 ? 1.5 : 1)}&to=${first}`); if(key!==c.key||token!==c.token||c.replay)return;
       const add = B.filter((b) => b.time < first); if (!add.length) { c.noOld = true; return; }
       const r = c.chart.timeScale().getVisibleLogicalRange(); c.bars = C.merge(add, c.bars); draw(c);
       if (r) c.chart.timeScale().setVisibleLogicalRange({ from: r.from + add.length, to: r.to + add.length });
@@ -360,7 +366,7 @@
   // with its price sits inside the plot by the line (tagPaint), above it, or below when two would touch
   async function levels(c) {
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = []; c.lvT = null; tagPaint(c);
-    if (!S.lvl || tfOf(c).sec >= 86400) return; const key = c.key, d = await days(S.cells[c.i].k); if (!d || key !== c.key || !S.lvl) return;
+    if(c.replay||!S.lvl||tfOf(c).sec>=86400)return; const key=c.key,token=c.token,d=await days(S.cells[c.i].k);if(!d||key!==c.key||token!==c.token||!S.lvl||c.replay)return;
     for (const l of c.lines) c.series.removePriceLine(l); c.lines = [];
     const ph = TIGHT.matches; c.lvT = ph ? [] : null;
     const add = (price, title, short) => { c.lines.push(c.series.createPriceLine({ price, color: LK.faint, lineWidth: 1, lineStyle: 1, axisLabelVisible: !ph, axisLabelColor: LK.faint, axisLabelTextColor: LK.bg, title: ph ? '' : title })); if (ph) c.lvT.push({ price, t: short }); };
@@ -465,15 +471,38 @@
     setTimeout(() => { syncing = false; }, 0);
   }
   // ---- replay: the chart as it stood at a chosen candle, then one candle at a time (nothing after it is drawn) ----
-  function startReplay(c, at) { c.replay = { at, play: null, speed: 1 }; $('.cp-rp', c.el).hidden = false; draw(c); fit(c); rpText(c); note(matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 'Replay: ▶| one candle forward, ◀ back, ▶ plays, 1× sets the pace, ✕ leaves.' : 'Replay: → one candle forward, ← back, Space plays, Esc leaves.'); }
-  function rpText(c) { const b = c.bars[c.replay.at]; $('.cp-rpt', c.el).textContent = b ? new Date(b.time * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : ''; { const pb = $('[data-rp="play"]', c.el); pb.innerHTML = c.replay.play ? RP_IC.pause : RP_IC.play; pb.setAttribute('aria-label', c.replay.play ? 'Pause' : 'Play'); } $('[data-rp="speed"]', c.el).textContent = c.replay.speed + '×'; }
+  function pauseReplay(c) { const r=c.replay; if(r?.play!=null){clearInterval(r.play);r.play=null;} }
+  function startReplay(c, time) {
+    const cutoff=Date.now()/1000, bars=CR.capture(c.bars,tfOf(c),cutoff), at=bars.findIndex(b=>b.time===time);
+    if(at<21||at>=bars.length-1){note('Choose a closed candle with at least 21 earlier candles and one later closed candle loaded.');return false;}
+    pauseReplay(c);
+    c.replay={at,start:at,bars,cutoff,play:null,speed:1};
+    $('.cp-rp',c.el).hidden=false;draw(c);fit(c);baLines(c);levels(c);stat();rpText(c);
+    note(matchMedia('(pointer: coarse)').matches&&!matchMedia('(any-pointer: fine)').matches?'Replay: ▶| one candle forward, ◀ back, ▶ plays, 1× sets the pace, ✕ leaves.':'Replay uses a fixed closed-candle snapshot. Use →/← to step, Space to play, or Restart to return to the start.');
+    return true;
+  }
+  function rpText(c) {
+    const R=c.replay,b=R.bars[R.at],end=R.at>=R.bars.length-1,status=$('.cp-rpt',c.el);
+    status.textContent=new Date(b.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC · '+(end?'End of loaded history':R.play!=null?'Playing':'Paused');
+    const play=$('[data-rp="play"]',c.el);
+    play.innerHTML=R.play!=null?RP_IC.pause:RP_IC.play;play.setAttribute('aria-label',R.play!=null?'Pause':'Play');
+    play.disabled=end;$('[data-rp="fwd"]',c.el).disabled=end;
+    $('[data-rp="back"]',c.el).disabled=R.at<=21;
+    $('[data-rp="restart"]',c.el).disabled=R.at===R.start&&R.play==null;
+    $('[data-rp="speed"]',c.el).textContent=R.speed+'×';
+  }
   function rp(c, what) {
     const R = c.replay; if (!R) return;
-    if (what === 'exit') { clearInterval(R.play); c.replay = null; $('.cp-rp', c.el).hidden = true; draw(c); fit(c); return; }
-    if (what === 'speed') { R.speed = R.speed === 1 ? 2 : R.speed === 2 ? 5 : R.speed === 5 ? 10 : 1; if (R.play) { clearInterval(R.play); R.play = setInterval(() => rp(c, 'fwd'), 600 / R.speed); } }
-    if (what === 'play') { if (R.play) { clearInterval(R.play); R.play = null; } else R.play = setInterval(() => rp(c, 'fwd'), 600 / R.speed); }
-    if (what === 'fwd') { if (R.at >= c.bars.length - 1) { clearInterval(R.play); R.play = null; } else { R.at++; const b = c.bars[R.at]; if (S.type === 'heikin') draw(c); else { c.series.update({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close }); if (c.over) c.over.update(overData(b)); if (S.vol) c.vol.update({ time: b.time + TZ, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); inds(c, true); legend(c, null); } } }
-    if (what === 'back' && R.at > 21) { R.at--; draw(c); }
+    if(what==='exit'){pauseReplay(c);c.replay=null;$('.cp-rp',c.el).hidden=true;draw(c);fit(c);baLines(c);levels(c);stat();cmpLoad(c);bar();return;}
+    if(what==='restart'){pauseReplay(c);R.at=R.start;draw(c);fit(c);}
+    if(what==='speed'){const playing=R.play!=null;R.speed=R.speed===1?2:R.speed===2?5:R.speed===5?10:1;if(playing){pauseReplay(c);R.play=setInterval(()=>rp(c,'fwd'),600/R.speed);}}
+    if(what==='play'){if(R.play!=null)pauseReplay(c);else if(R.at<R.bars.length-1)R.play=setInterval(()=>rp(c,'fwd'),600/R.speed);}
+    if(what==='fwd'&&R.at<R.bars.length-1){
+      R.at++;
+      const b=R.bars[R.at];if(S.type==='heikin')draw(c);else{c.series.update({time:b.time+TZ,open:b.open,high:b.high,low:b.low,close:b.close});if(c.over)c.over.update(overData(b));if(S.vol)c.vol.update({time:b.time+TZ,value:b.volume,color:alpha(hexOf(b.close>=b.open?LK.up:LK.dn),.35)});inds(c,true);legend(c,null);}
+      if(R.at===R.bars.length-1)pauseReplay(c);
+    }
+    if(what==='back'&&R.at>21){pauseReplay(c);R.at--;draw(c);}
     rpText(c);
   }
   // ---- layout, active chart, toolbar state ----
@@ -481,7 +510,7 @@
   function setAct(i) { if (i >= S.n) i = 0; if (S.act !== i) { S.act = i; save(); } CELLS.forEach((c) => c.el.classList.toggle('act', c.i === S.act && S.n > 1)); bar(); stat(); }
   function layout(n) {
     S.n = n; if (S.act >= n) S.act = 0; save(); $('#cp-grid').dataset.n = n;
-    CELLS.forEach((c) => { const on = c.i < n; c.el.hidden = !on; if (on && c.key !== S.cells[c.i].k + '|' + S.cells[c.i].tf) load(c); });
+    CELLS.forEach((c) => { const on = c.i < n; c.el.hidden = !on; if (!on && c.replay) {pauseReplay(c);rpText(c);} if (on && c.key !== S.cells[c.i].k + '|' + S.cells[c.i].tf) load(c); });
     setAct(S.act); streams(); sizeCells(); document.dispatchEvent(new CustomEvent('cp:layout'));
   }
   // one chart again from any chart of a grid (6 Dec 2026: a member found "a lot of them at the same time", small, and no plain way back)
@@ -503,8 +532,8 @@
     sw.innerHTML = '<div class="tabs" role="tablist" aria-label="Chart in view">' + S.cells.slice(0, Math.min(S.n, C.PHONE_MAX)).map((x, i) => `<button type="button" role="tab" data-i="${i}" aria-selected="${i === S.act}">${esc((C.BY[x.k] || {}).label || x.k)} <span>${esc((C.TF[x.tf] || {}).l || x.tf)}</span></button>`).join('') + '</div>'
       + '<button type="button" class="cp-csw-one" data-one="1" title="Show only this chart (back to one chart)" aria-label="Show only this chart"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11 9M3.5 16.5 9 11"/></svg></button>';   // "Only this chart" beside the tabs, off the legend
   }
-  function setMarket(i, k) { if (!C.BY[k]) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); bar(); wl(); }
-  function setTf(i, tf) { if (!C.TF[tf]) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); bar(); }
+  function setMarket(i, k) { if (!C.BY[k]||S.cells[i].k===k) return; keep(CELLS[i].key, CELLS[i].bars); S.cells[i].k = k; if (!C.tfOk(k, S.cells[i].tf)) S.cells[i].tf = '1h'; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); bar(); wl(); }
+  function setTf(i, tf) { if (!C.TF[tf]||S.cells[i].tf===tf) return; if (!C.tfOk(S.cells[i].k, tf)) { note(`${C.labelOf(S.cells[i].k)} has the 1m, 5m, 15m, 1h, 4h and D timeframes here.`); return; } keep(CELLS[i].key, CELLS[i].bars); S.cells[i].tf = tf; save(); CELLS[i].bars = []; CELLS[i].rng = null; load(CELLS[i]); bar(); }
   function bar() {
     const c = act(); if (!c) return; $('#cp-b-sym').textContent = mk(c).label; $('#cp-b-tf').textContent = tfOf(c).l;
     document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.n === S.n))); rngMark();
@@ -733,8 +762,11 @@
   // ---- status bar: ranges, the day's range against a normal day, the clock ----
   function note(t) { const n = $('#cp-note'); n.textContent = t; clearTimeout(note.t); note.t = setTimeout(() => { n.textContent = ''; }, 5000); }
   async function stat() {
-    const c = act(); if (!c) return; const k = S.cells[c.i].k, d = await days(k); if (d) PREV[k] = d.prevClose; if (k !== S.cells[S.act].k) return; const dec = mk(c).dec, el = $('#cp-st-day');
-    kpi(); if (!d || !d.share) { el.textContent = ''; return; }
+    const c=act(),el=$('#cp-st-day');if(!c||!el)return;
+    if(c.replay){el.textContent='';return;}
+    const k=S.cells[c.i].k,d=await days(k);if(d)PREV[k]=d.prevClose;
+    if(c!==act()||c.replay||k!==S.cells[S.act].k)return;
+    const dec=mk(c).dec;kpi(); if (!d || !d.share) { el.textContent = ''; return; }
     el.innerHTML = `Today's range <b>${C.fmtPx(d.now, dec)}</b> = <b>${Math.round(d.share * 100)}%</b> of a normal day (${C.fmtPx(d.avg, dec)}, last ${d.n} days)`;
     el.title = 'The high minus the low of today against the average of the complete days before it. A description of how far the market has moved, not a forecast.';
   }
@@ -782,12 +814,61 @@
   // ---- tools: a picture, the candles as a file, go to a date, saved setups ----
   function saveFile(text, name, type) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
   function exportCsv() { const c = act(), B = shown(c); if (!B.length) return; saveFile(C.csv(B, mk(c).dec), `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${B.length}-candles.csv`, 'text/csv'); note(`${B.length.toLocaleString()} candles saved as a file (times in UTC).`); }
+  function openEvidence(anchor) {
+    const c=act(),market=S.cells[c.i].k,label=mk(c).label,f=tfOf(c),requested=C.CRYPTO.has(market)?'Kraken':'OANDA';
+    const reported=FEED.get(market+'|'+(f.id==='1Y'?'1M':f.id))||null;
+    const capturedAt=Date.now()/1000, asOf=c.replay?.cutoff??capturedAt;
+    const view=shown(c).map(({time,open,high,low,close,volume})=>({time,open,high,low,close,volume}));
+    const cov=CR.coverage(view,f,asOf);
+    const iso=t=>t==null?'—':new Date(t*1000).toISOString().replace('T',' ').replace(/\.000Z$/,' UTC').replace(/Z$/,' UTC');
+    const cells=[['Scope',c.replay?'Replay snapshot, through cursor only':'Candles currently loaded'],['Requested feed',requested],
+      ['Feed reported by server',reported||'Not reported'],['Last view capture',iso(capturedAt)],['Loaded candles',String(cov.count)],
+      ['First candle open',iso(cov.first)],['Last candle open',iso(cov.last)],['Last elapsed candle open',iso(cov.lastElapsed)],
+      ['Elapsed intervals',String(cov.elapsed)],['Intervals still open',String(cov.stillOpen)],
+      ['Timestamp breaks',String(cov.breaks)],['Overlapping intervals',String(cov.spacing)]];
+    const hint=f.id==='1Y'?'Yearly candles are assembled from the monthly candles this feed returned; underlying years may be partial.':'';
+    const breaks=cov.gaps.length?'<h4>First timestamp breaks</h4><ul>'+cov.gaps.map(g=>'<li>Next expected after prior candle: '+esc(iso(g.expected))+'; next received: '+esc(iso(g.actual))+'</li>').join('')+'</ul>':'';
+    openPop('<h3>Chart data &amp; evidence</h3><p class="how">'+esc(label+' · '+f.l)+'</p><dl class="cp-evidence-list">'+cells.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl><p class="how">Timestamp breaks can include normal market closures. Elapsed periods are not proof that the provider has finalized the candle. '+esc(hint)+'</p>'+breaks+'<button type="button" data-ce="download"'+(!cov.elapsed?' disabled':'')+'>Download elapsed candle evidence (JSON)</button><p class="how" data-ce-status role="status">Raw chart OHLCV at feed precision with a SHA-256 fingerprint when available; no strategy, account, or future replay data.</p>',anchor,'menu tools evidence');
+    const download=pop.querySelector('[data-ce="download"]'),status=pop.querySelector('[data-ce-status]'),replay=!!c.replay;
+    download.addEventListener('click',async()=>{
+      download.disabled=true;status.textContent='Preparing the captured candle data…';
+      try{
+        const result=await CR.evidence(view,f,asOf,market,requested,reported,replay);
+        if(!result)throw Error('No elapsed candles are available.');
+        saveFile(JSON.stringify(result,null,2)+'\n',label.replace(/\W+/g,'')+'-'+f.id+'-candle-evidence.json','application/json');
+        status.textContent=result.count+' candles downloaded'+(result.sha256?' · SHA-256 included.':' · fingerprint unavailable.');
+      }catch(e){status.textContent='The candle evidence could not be downloaded.';}
+      finally{download.disabled=false;}
+    });
+  }
   async function goDate() {
-    const c = act(), B = shown(c); if (!B.length || !window.msAsk) return; const v = await window.msAsk('Date (year-month-day), with a time if you like', new Date(B[B.length - 1].time * 1000).toISOString().slice(0, 10), { title: 'Go to a date', ok: 'Go', placeholder: '2026-11-20 or 2026-11-20 14:30' }); if (v == null) return;
-    const t = Date.parse(String(v).trim().replace(' ', 'T') + (/[T ]\d/.test(String(v).trim()) ? ':00Z' : 'T00:00:00Z')) / 1000; if (!Number.isFinite(t)) { note('That date was not understood. Write it like 2026-11-20.'); return; }
-    if (t < B[0].time) { c.chart.timeScale().setVisibleLogicalRange({ from: -2, to: Math.max(60, Math.round((c.host.clientWidth || 800) / 8)) }); note('That is before the candles loaded so far. These are the oldest; scroll left to load more.'); return; }
-    let ix = B.findIndex((b) => b.time >= t); if (ix < 0) ix = B.length - 1; const see = Math.max(50, Math.min(260, Math.round((c.host.clientWidth || 800) / 8)));
-    c.chart.timeScale().setVisibleLogicalRange({ from: ix - see / 2, to: ix + see / 2 }); c.series.priceScale().applyOptions({ autoScale: true });
+    const c=act(),initial=shown(c),token=c.token,replay=c.replay;
+    if(!initial.length||!window.msAsk)return;
+    const value=await window.msAsk('Enter a UTC date, or include hours and minutes.',new Date(initial.at(-1).time*1000).toISOString().slice(0,10),{title:'Go to a date',ok:'Go',placeholder:'2026-11-20 or 2026-11-20 14:30'});
+    if(value==null)return;
+    if(c!==act()||token!==c.token||replay!==c.replay){note('The chart changed. Open Go to a date again.');return;}
+    const t=CR.utcDate(value),f=tfOf(c);
+    if(t==null){note('Enter a valid UTC date such as 2026-11-20 or 2026-11-20 14:30.');return;}
+    let B=shown(c),match=CR.locate(B,f,t);if(!match)return;
+    // Explicit navigation may request one bounded older window. Replay always
+    // remains inside its existing snapshot; a market change discards any result.
+    if(match.kind==='before'&&!replay&&!C.CRYPTO.has(S.cells[c.i].k)&&f.id!=='1Y'){
+      const market=S.cells[c.i].k,from=Math.max(0,Math.floor(t-240*f.sec)),to=Math.min(Math.floor(t+240*f.sec),B[0].time-1);
+      if(to>=from){
+        note('Looking for earlier candles around that UTC date…');
+        try{
+          const past=(await bars(market,f.id,'from='+from+'&to='+to)).filter(b=>b.time>=from&&b.time<=to);
+          if(c!==act()||token!==c.token||c.replay!==replay){note('The chart changed. Open Go to a date again.');return;}
+          if(past.length){c.bars=C.merge(past,c.bars);B=shown(c);match=CR.locate(B,f,t);draw(c);keep(c.key,c.bars);note('Earlier candles loaded around the requested UTC date.');}
+        }catch(e){if(c!==act()||token!==c.token||c.replay!==replay)return;}
+      }
+    }
+    if(match.kind==='before')note('That date is before the loaded candles. Showing the oldest loaded candle.');
+    if(match.kind==='after')note('That date is past the visible history. Showing its latest candle.');
+    if(match.kind==='break')note('No candle covers that time. Showing the next available candle.');
+    const see=Math.max(50,Math.min(260,Math.round((c.host.clientWidth||800)/8)));
+    c.chart.timeScale().setVisibleLogicalRange({from:match.index-Math.floor(see/2),to:match.index+Math.ceil(see/2)});
+    c.series.priceScale().applyOptions({autoScale:true});
   }
   function useSet(x) { S.ind = C.cleanInd(x.ind); S.col = C.cleanCol(x.col); S.type = x.type; save(); relook(); bar(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); note(`Setup "${x.name}" is on the charts.`); }
   async function addSet() { if (!window.msAsk) return; if ((S.sets || []).length >= 8) { note('Eight setups at most: delete one first.'); return; } const v = await window.msAsk('A name for this setup (its indicators, colours and chart type)', '', { title: 'Save this setup', ok: 'Save', max: 24 }); if (v == null) return;
@@ -795,15 +876,19 @@
   function openTools(anchor) {
     const sets = () => (S.sets || []).map((x, j) => `<div class="set"><button type="button" data-use="${j}">${esc(x.name)}<small>${x.ind.length} indicator${x.ind.length === 1 ? '' : 's'}</small></button><button type="button" data-rm="${j}" aria-label="Delete the setup ${esc(x.name)}" title="Delete">×</button></div>`).join('') || '<p class="none">No setup saved yet. A setup keeps your indicators, their colours and the chart type under a name.</p>';
     // the menu in four groups (15 Dec 2026): the chart itself, alerts and testing, analysis, saved setups
-    const paint = () => { const paper = !!(window.msPaperOn && window.msPaperOn());
-      pop.innerHTML = `<h3>Tools</h3><h4>Chart</h4><button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button>
-        <h4>Alerts and testing</h4><button type="button" data-t="alerts">Alerts…</button><button type="button" data-t="strat">Strategy tester<small>Test a rule, your own indicator's setups or a strategy</small></button>${GUEST ? '' : `<button type="button" data-t="pp" role="menuitemcheckbox" aria-checked="${paper}">Paper trading account<small>${paper ? 'On: play money, every order with a stop' : 'Off: practise trades with play money'}</small></button>`}
+    const chartContext = () => {
+      const current = S.cells[S.act];
+      return savedOk() && current ? window.AstraeaChartContext?.toAstraea(current.k,current.tf) : null;
+    };
+    const paint = () => { const paper = !!(window.msPaperOn && window.msPaperOn()), context = chartContext();
+      pop.innerHTML = `<h3>Tools</h3><h4>Chart</h4><button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="evidence">Chart data &amp; evidence<small>Coverage, source and elapsed candle export</small></button>
+        <h4>Alerts and testing</h4><button type="button" data-t="alerts">Alerts…</button><button type="button" data-t="strat">Strategy tester<small>Test a rule, your own indicator's setups or a strategy</small></button>${savedOk()?`<button type="button" data-t="astraea"${context?'':' disabled'}>Open this chart in Astraea<small>${context?'Copy market and timeframe only':'This market or timeframe is not supported in Astraea'}</small></button>`: ''}${GUEST ? '' : `<button type="button" data-t="pp" role="menuitemcheckbox" aria-checked="${paper}">Paper trading account<small>${paper ? 'On: play money, every order with a stop' : 'Off: practise trades with play money'}</small></button>`}
         <h4>${GUEST ? 'For members' : 'Analysis'}</h4>${GUEST ? '<button type="button" data-t="lock" class="lk">Structure assistant<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Market phase<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Paper trading account<small>Sign in to use it</small></button>' : '<button type="button" data-t="sa">Structure assistant<small>An AI reading of direction, structure and the cycle</small></button><button type="button" data-t="phase">Market phase<small>D1 to M15 for this market: side, stage, storyline</small></button>'}
         <h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
     openPop('', anchor, 'menu tools'); paint();
     pop.onclick = (e) => { const t = e.target.closest('[data-t]'), u = e.target.closest('[data-use]'), r = e.target.closest('[data-rm]');
       if (u) { const x = S.sets[+u.dataset.use]; closePop(); if (x) useSet(x); } else if (r) { S.sets.splice(+r.dataset.rm, 1); save(); paint(); }
-      else if (t) { const k = t.dataset.t; if (k === 'lock') { signPrompt(anchor, t.firstChild.textContent); return; } if (k === 'phase') { openPhase(anchor); return; } if (k === 'strat') { openStrat(anchor); return; } if (k === 'alerts') { openAlerts(anchor); return; } closePop(); if (k === 'sa') { const b = document.getElementById('ms-sa-btn'); if (b) b.click(); return; } if (k === 'shot') shot(); else if (k === 'pp') { if (window.msPaperOn) window.msPaperOn(!window.msPaperOn()); } else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
+      else if (t) { const k = t.dataset.t; if (k === 'lock') { signPrompt(anchor, t.firstChild.textContent); return; } if (k === 'phase') { openPhase(anchor); return; } if (k === 'strat') { openStrat(anchor); return; } if (k === 'alerts') { openAlerts(anchor); return; } if (k === 'evidence') { openEvidence(anchor); return; } if (k === 'astraea') { const href=chartContext(); if(href){closePop();location.assign(href);} return; } closePop(); if (k === 'sa') { const b = document.getElementById('ms-sa-btn'); if (b) b.click(); return; } if (k === 'shot') shot(); else if (k === 'pp') { if (window.msPaperOn) window.msPaperOn(!window.msPaperOn()); } else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
   }
   // ---- the alerts list (15 Dec 2026, from the audit against TradingView): every line alert on every market, in one place
   function openAlerts(anchor) {
@@ -1277,7 +1362,7 @@
     $('#cp-b-focus').addEventListener('click', () => focus(true)); $('#cp-focus-x').addEventListener('click', () => focus(false));
     $('#cp-lay').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) layout(+b.dataset.n); });
     $('#cp-b-sync').addEventListener('click', () => { S.sync = !S.sync; save(); bar(); note(S.sync ? 'Charts move together: the crosshair on every chart, the time window on charts of the same timeframe.' : 'Each chart moves by itself.'); });
-    $('#cp-b-rp').addEventListener('click', () => { const c = act(); if (c.replay) { rp(c, 'exit'); return; } c.pick = true; c.el.dataset.pick = '1'; note('Click the candle the replay should start from.'); });
+    $('#cp-b-rp').addEventListener('click', () => { const c = act(); if (c.replay) { rp(c,'exit');return; } if(c.pick){c.pick=false;c.el.removeAttribute('data-pick');bar();note('Replay selection cancelled.');return;} if(CR.capture(c.bars,tfOf(c),Date.now()/1000).length<23){note('Replay needs at least 23 closed candles loaded.');return;}c.pick=true;c.el.dataset.pick='1';bar();note('Click a closed candle to start the replay, or press Replay again to cancel.'); });
     $('#cp-b-shot').addEventListener('click', (e) => openTools(e.currentTarget));
     $('#cp-b-pop').addEventListener('click', popOut); $('#cp-b-theme').addEventListener('click', theme);
     $('#cp-b-install').addEventListener('click', () => { if (installEv) { const ev = installEv; installEv = null; instBtn(); ev.prompt(); } }); instBtn();
@@ -1310,14 +1395,14 @@
       if (e.key === 'Escape') { if (!pop.hidden) closePop(); else if (!pal.hidden) closePal(); else if (document.body.hasAttribute('data-focus')) focus(false); else { const c = act(); if (c && c.pick) { c.pick = false; c.el.removeAttribute('data-pick'); } else if (c && c.replay) rp(c, 'exit'); } return; }
       if (typing || document.querySelector('dialog[open]')) return;
       const c = act();
-      if (c && c.replay && !e.altKey && !e.ctrlKey && !e.metaKey) { if (e.key === 'ArrowRight') { e.preventDefault(); rp(c, 'fwd'); return; } if (e.key === 'ArrowLeft') { e.preventDefault(); rp(c, 'back'); return; } if (e.key === ' ') { e.preventDefault(); rp(c, 'play'); return; } }
+      if(c&&c.replay&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!(tg?.closest?.('button,a,summary,[role=button]'))) { if (e.key === 'ArrowRight') { e.preventDefault(); rp(c, 'fwd'); return; } if (e.key === 'ArrowLeft') { e.preventDefault(); rp(c, 'back'); return; } if (e.key === ' ') { e.preventDefault(); rp(c, 'play'); return; } }
       if (e.altKey && /^Digit[1-4]$/.test(e.code)) { e.preventDefault(); layout(+e.code.slice(5)); return; }
       if (e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') { e.preventDefault(); focus(!document.body.hasAttribute('data-focus')); return; }
       if (navKey(e, c, tg)) { e.preventDefault(); return; }
       if (e.altKey || e.ctrlKey || e.metaKey || e.key.length !== 1) return;
       if (/[a-z]/i.test(e.key)) { e.preventDefault(); openPal('sym', S.act, e.key); } else if (/\d/.test(e.key)) { e.preventDefault(); openPal('tf', S.act, e.key); }
     });
-    document.addEventListener('visibilitychange', () => { streams(); if (!document.hidden) { CELLS.forEach(poll); wlQuotes(); } });
+    document.addEventListener('visibilitychange', () => { streams(); if (!document.hidden) { CELLS.forEach(poll); wlQuotes(); } else CELLS.forEach(c=>{if(c.replay){pauseReplay(c);rpText(c);}}); });
     new MutationObserver(relook).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }
   // ---- the paper trading account (4 Dec 2026, step 1c): the Desk's own script (assets/ms-paper.js) on the active chart's market.
@@ -1365,10 +1450,10 @@
   async function cmpLoad(c) {
     if (c.cmpS) { try { c.chart.removeSeries(c.cmpS); } catch (e) {} c.cmpS = null; }
     const cell = S.cells[c.i], k = cell.cmp; if (k && k === cell.k) delete cell.cmp; applyMode(); if (!cell.cmp || c.i >= S.n) return;
-    const key = c.key; c.cmpS = c.chart.addSeries(LW.LineSeries, { color: '#6aa5ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, title: C.labelOf(k), crosshairMarkerVisible: false });
-    try { const B = await bars(k, cell.tf, 'n=' + Math.min(1500, Math.max(300, c.bars.length))); if (key === c.key && c.cmpS && cell.cmp === k) c.cmpS.setData(B.map((b) => ({ time: b.time + TZ, value: b.close }))); } catch (e) {}
+    const key = c.key; const series=c.cmpS = c.chart.addSeries(LW.LineSeries, { color: '#6aa5ff', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, visible:!c.replay, title: C.labelOf(k), crosshairMarkerVisible: false });
+    try { const B = await bars(k, cell.tf, 'n=' + Math.min(1500, Math.max(300, c.bars.length))); if (key === c.key && c.cmpS===series && S.cells[c.i].cmp === k) series.setData(B.map((b) => ({ time: b.time + TZ, value: b.close }))); } catch (e) {}
   }
-  async function cmpPoll(c) { const k = S.cells[c.i].cmp; if (!k || !c.cmpS) return; try { const B = await bars(k, S.cells[c.i].tf, 'n=4'); for (const b of B) c.cmpS.update({ time: b.time + TZ, value: b.close }); } catch (e) {} }
+  async function cmpPoll(c) { const k=S.cells[c.i].cmp,series=c.cmpS,key=c.key; if(!k||!series||c.replay)return; try { const B=await bars(k,S.cells[c.i].tf,'n=4');if(c.cmpS!==series||c.key!==key||S.cells[c.i].cmp!==k||c.replay)return;for(const b of B)series.update({time:b.time+TZ,value:b.close}); } catch(e) {} }
   // the structure assistant (assets/ms-struct-assistant.js, the Desk's own): the facts of the active chart's market, read by the
   // markup module from closed D1 to M5 candles (CPM.facts), in the Desk's shape
   window.msStructFacts = () => { const c = act(), m = c && mk(c); return MK && m ? MK.facts(S.cells[S.act].k, m.label, m.dec) : null; };

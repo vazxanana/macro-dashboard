@@ -130,14 +130,16 @@
     const desktop = trigger('mx-launch-desktop'), mobile = trigger('mx-launch-mobile');
     const dialog = document.createElement('dialog');
     dialog.className = 'mx-launch'; dialog.id = 'mx-workspaces'; dialog.setAttribute('aria-labelledby', 'mx-launch-title');
-    dialog.innerHTML = '<header><h2 id="mx-launch-title">Find a workspace</h2><button type="button" class="mx-launch-close" aria-label="Close workspaces">×</button></header><label for="mx-launch-query">Search pages and actions</label><input id="mx-launch-query" type="search" autocomplete="off" placeholder="Try Pine, gold, or replay"><div class="mx-launch-filters" hidden role="group" aria-label="Workspace shortcut filter"><button type="button" aria-pressed="true" data-mx-filter="all">All</button><button type="button" aria-pressed="false" data-mx-filter="starred">Starred</button><small>Saved on this device</small></div><p class="mx-launch-feedback" role="status"></p><p class="mx-launch-count" role="status"></p><ul class="mx-launch-results" aria-label="Matching pages and actions"></ul>';
+    dialog.innerHTML = '<header><h2 id="mx-launch-title">Find a workspace</h2><button type="button" class="mx-launch-close" aria-label="Close workspaces">×</button></header><label for="mx-launch-query">Search pages and actions</label><input id="mx-launch-query" type="search" autocomplete="off" placeholder="Try Pine, gold, or replay"><div class="mx-launch-filters" role="group" aria-label="Workspace shortcut filter"><button type="button" aria-pressed="true" data-mx-filter="all">All</button><button type="button" aria-pressed="false" data-mx-filter="actions">Here</button><button type="button" aria-pressed="false" data-mx-filter="starred" hidden>Starred</button><button type="button" aria-pressed="false" data-mx-filter="recent" hidden>Recent</button><small class="mx-launch-local" hidden>Saved on this device</small></div><div class="mx-launch-recent-tools" hidden><button type="button" class="mx-launch-clear">Clear recent workspaces</button></div><p class="mx-launch-feedback" role="status"></p><p class="mx-launch-count" role="status"></p><ul class="mx-launch-results" aria-label="Matching pages and actions"></ul>';
     document.body.append(dialog); tools.prepend(desktop); nav.append(mobile);
-    const query = dialog.querySelector('input'), list = dialog.querySelector('ul'), count = dialog.querySelector('[role=status]');
+    const query = dialog.querySelector('input'), list = dialog.querySelector('ul'), count = dialog.querySelector('.mx-launch-count');
     const filterBar = dialog.querySelector('.mx-launch-filters');
     const filters = [...filterBar.querySelectorAll('button')];
     const feedback = dialog.querySelector('.mx-launch-feedback');
-    let account = null, ready = false, opener = null, restore = true, starredOnly = false;
-    let storageKey = null, starred = [];
+    const recentTools = dialog.querySelector('.mx-launch-recent-tools');
+    const clearRecent = dialog.querySelector('.mx-launch-clear');
+    let account = null, ready = false, opener = null, restore = true, filter = 'all';
+    let storageKey = null, recentKey = null, starred = [], recent = [];
     function readStars() {
       if (!storageKey) return [];
       try {
@@ -155,9 +157,33 @@
         starred = next; return true;
       } catch (_) { return false; }
     }
-    function showStarred(only) {
-      starredOnly = only;
-      filters.forEach(button => button.setAttribute('aria-pressed', String((button.dataset.mxFilter === 'starred') === only)));
+    function readRecent() {
+      if (!recentKey) return [];
+      try {
+        const raw = localStorage.getItem(recentKey);
+        if (!raw || raw.length > 512) return [];
+        const ids = JSON.parse(raw);
+        return Array.isArray(ids) ? [...new Set(ids.filter(id => shortcutIds.has(id)))].slice(0,6) : [];
+      } catch (_) { return []; }
+    }
+    function visitCurrent() {
+      const current = shortcutPaths.get(path);
+      if (!recentKey || !current || !options().some(o => o.id === current)) return;
+      const next = [current, ...readRecent().filter(id => id !== current)].slice(0,6);
+      try { localStorage.setItem(recentKey, JSON.stringify(next)); recent = next; } catch (_) {}
+    }
+    function selectFilter(name) {
+      filter = name;
+      recentTools.hidden = name !== 'recent';
+      filters.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mxFilter === name)));
+    }
+    const normalized = value => String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    function rank(item, queryText) {
+      const label = normalized(item.label);
+      if (label === queryText) return 4;
+      if (label.startsWith(queryText)) return 3;
+      if (queryText.split(' ').every(w => label.includes(w))) return 2;
+      return 1;
     }
     const path = location.pathname.replace(/\.html$|\/$/g, '') || '/';
     function trigger(className) {
@@ -200,13 +226,16 @@
       return result;
     }
     function render(retainStar) {
-      const words = query.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const queryText = normalized(query.value);
+      const words = queryText.split(' ').filter(Boolean);
       const matches = options().filter(o =>
-        (!starredOnly || starred.includes(o.id)) &&
-        words.every(w => (o.label + ' ' + (o.terms || '')).toLowerCase().includes(w))
+        (filter === 'all' || (filter === 'actions' && o.target) ||
+          (filter === 'starred' && starred.includes(o.id)) || (filter === 'recent' && recent.includes(o.id))) &&
+        words.every(w => normalized(o.label + ' ' + (o.terms || '')).includes(w))
       );
-      // Stable sort preserves normal header ordering within both groups.
-      matches.sort((a, b) => Number(starred.includes(b.id)) - Number(starred.includes(a.id)));
+      matches.sort((a, b) => (queryText ? rank(b, queryText) - rank(a, queryText) : 0) ||
+        (filter === 'recent' ? recent.indexOf(a.id) - recent.indexOf(b.id) :
+          Number(starred.includes(b.id)) - Number(starred.includes(a.id))));
       list.replaceChildren(...matches.map(item => {
         const node = document.createElement('li'), control = document.createElement(item.href ? 'a' : 'button');
         control.className = 'mx-launch-result';
@@ -231,7 +260,7 @@
           pin.title = selected ? 'Remove from starred workspaces' : 'Add to starred workspaces';
           pin.addEventListener('click', () => {
             if (!options().some(o => o.id === item.id && o.href === item.href)) {
-              render(); filters[starredOnly ? 1 : 0].focus(); return;
+              render(); filters.find(button => button.dataset.mxFilter === filter)?.focus(); return;
             }
             const previous = readStars();
             const wasStarred = previous.includes(item.id);
@@ -248,11 +277,14 @@
         return node;
       }));
       count.textContent = matches.length ? matches.length + (matches.length === 1 ? ' match' : ' matches')
-        : starredOnly ? (words.length ? 'No matching starred workspaces.' : 'No starred workspaces available here. Open All to add one.')
+        : filter === 'starred' ? (words.length ? 'No matching starred workspaces.' : 'No starred workspaces available here. Open All to add one.')
+        : filter === 'recent' ? (words.length ? 'No matching recent workspaces.' : 'No recent workspaces available here.')
+        : filter === 'actions' ? 'No matching actions on this page.'
         : 'No matching pages or actions.';
+      clearRecent.disabled = !recent.length;
       if (typeof retainStar === 'string') {
         const button = list.querySelector('[data-mx-star="' + retainStar + '"]');
-        (button || filters[starredOnly ? 1 : 0]).focus();
+        (button || filters.find(option => option.dataset.mxFilter === filter))?.focus();
       }
     }
     function refresh() {
@@ -264,7 +296,7 @@
     function open(from) {
       if (!options().length || dialog.open || document.querySelector('dialog[open]')) return false;
       opener = compact.matches ? sections : from;
-      restore = true; query.value = ''; feedback.textContent = ''; showStarred(false); starred = readStars(); render(); dialog.showModal(); query.focus(); return true;
+      restore = true; query.value = ''; feedback.textContent = ''; selectFilter('all'); starred = readStars(); recent = readRecent(); render(); dialog.showModal(); query.focus(); return true;
     }
     desktop.addEventListener('click', () => open(desktop));
     mobile.addEventListener('click', () => open(mobile));
@@ -273,12 +305,20 @@
     dialog.addEventListener('click', e => { if (e.target === dialog) { const b=dialog.getBoundingClientRect(); if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close(); } });
     query.addEventListener('input', () => render());
     filters.forEach(button => button.addEventListener('click', () => {
-      showStarred(button.dataset.mxFilter === 'starred'); feedback.textContent = ''; render();
+      selectFilter(button.dataset.mxFilter); feedback.textContent = ''; render();
     }));
+    clearRecent.addEventListener('click', () => {
+      if (!recentKey) return;
+      try {
+        localStorage.removeItem(recentKey); recent = [];
+        feedback.textContent = 'Recent workspaces cleared on this device.';
+        filters.find(button => button.dataset.mxFilter === 'recent')?.focus(); render();
+      } catch (_) { feedback.textContent = 'This browser could not clear recent workspaces.'; }
+    });
     window.addEventListener('storage', e => {
-      if (!storageKey || (e.key !== storageKey && e.key !== null)) return;
+      if (!storageKey || (e.key !== storageKey && e.key !== recentKey && e.key !== null)) return;
       const activeId = list.contains(document.activeElement) && document.activeElement.dataset.mxStar;
-      starred = readStars(); if (dialog.open) render(activeId);
+      starred = readStars(); recent = readRecent(); if (dialog.open) render(activeId);
     });
     dialog.addEventListener('keydown', e => {
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
@@ -286,7 +326,9 @@
       const results = [...list.querySelectorAll('.mx-launch-result')];
       const i = results.indexOf(e.target);
       if (e.key === 'Enter' && e.target === query && results.length) { e.preventDefault(); results[0].click(); }
-      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length && (e.target === query || i >= 0)) {
+      else if (i >= 0 && (e.key === 'Home' || e.key === 'End')) {
+        e.preventDefault(); results[e.key === 'Home' ? 0 : results.length - 1].focus();
+      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length && (e.target === query || i >= 0)) {
         e.preventDefault();
         if (e.key === 'ArrowUp' && i === 0) query.focus();
         else results[i < 0 ? (e.key === 'ArrowDown' ? 0 : results.length - 1) : (i + (e.key === 'ArrowDown' ? 1 : -1)) % results.length].focus();
@@ -302,8 +344,12 @@
       // Use the canonical principal from /api/me, never a client hint or a shared guest bucket.
       if (typeof me?.u === 'string' && /^[A-Za-z0-9._@+-]{1,120}$/.test(me.u)) {
         storageKey = 'mx.workspace-stars.v1:' + me.u;
-        starred = readStars();
-        filterBar.hidden = false;
+        recentKey = 'mx.workspace-recent.v1:' + me.u;
+        starred = readStars(); recent = readRecent();
+        filterBar.querySelector('[data-mx-filter="starred"]').hidden = false;
+        filterBar.querySelector('[data-mx-filter="recent"]').hidden = false;
+        filterBar.querySelector('.mx-launch-local').hidden = false;
+        visitCurrent();
       }
       refresh();
     });

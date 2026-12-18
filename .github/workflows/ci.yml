@@ -119,6 +119,15 @@ jobs:
           node scripts/audit/astraea-reference-execution.cjs
           node scripts/audit/targeted-notify.cjs
           node scripts/audit/astraea-private-review.cjs
+          node scripts/audit/astraea-chart-context.cjs
+          node --test tests/astraea-chart-context.test.cjs
+          TEST_BUILT=1 node scripts/audit/astraea-execution-review.cjs
+          TEST_BUILT=1 node scripts/audit/astraea-run-recovery.cjs
+          TEST_BUILT=1 node scripts/audit/charts-pro-research.cjs
+          TEST_BUILT=1 node scripts/audit/chronos-session-ux.cjs
+          TEST_BUILT=1 node scripts/audit/companion-desk-usability.cjs
+          node scripts/audit/markets-monitor-workflow.cjs
+          node --test tests/astraea-execution-review.test.cjs tests/charts-pro-research.test.cjs tests/chronos-session-ux.test.cjs tests/workspace-recent-ranking.test.cjs tests/pine-array-analysis.test.cjs tests/pine-closed-outcomes.test.cjs tests/pine-collection-interop.test.cjs tests/pine-series-tools.test.cjs
           node --test tests/pine-report-accounting.test.cjs tests/astraea-replay-export.test.cjs
           node scripts/audit/astraea-portfolio.cjs
           TEST_BUILT=1 node scripts/audit/astraea-companion-stress.cjs

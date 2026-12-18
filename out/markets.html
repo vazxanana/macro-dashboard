@@ -33,9 +33,9 @@
   })();
 </script>
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
-<script src="assets/mx-nav.js?v=ae590c9687" defer></script>
+<script src="assets/mx-nav.js?v=dd7cbfaa6e" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
-<script src="assets/markets.js?v=a4d9f0753f" defer></script>
+<script src="assets/markets.js?v=d70fa8f042" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
      decisions if he wants to invest, buy or sell"). Since 10 Dec 2026 (owner: "use the normal theme of the other pages") it wears the
@@ -326,6 +326,12 @@
   .drivers { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); display: grid; gap: 3px; }
   .drivers b { color: var(--text); font-weight: 600; }
   .watch { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .mon-controls { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:end; margin:10px 0; }
+  .mon-controls label { display:grid; gap:4px; font-size:12px; color:var(--muted); }
+  .mon-controls :is(input,select) { max-width:100%; min-height:36px; border:1px solid var(--line); padding:4px 8px; border-radius:8px; color:inherit; background:var(--panel-raised); }
+  .mon .mon-date { font-size:10px; white-space:nowrap; color:var(--muted); }
+  .mon .mon-date[data-delayed="true"] { color:var(--down); }
+
   .st-lead { margin-bottom: 12px; } .st-lead a { color: var(--accent); }
   .zr { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: 4px 24px; }
   .zr li { display: grid; grid-template-columns: 64px 1fr 72px; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; font-size: 13px; }
@@ -421,7 +427,7 @@
   @media (prefers-reduced-motion: reduce) { .side .list { transition: none; } .skel { animation: none; } }
 </style>
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
-<link rel="stylesheet" href="/assets/mx-hdr.css?v=0fa44c6a5b">
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=16feae8688">
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -434,10 +440,10 @@
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=56684077a8">
+<link rel="stylesheet" href="/assets/companion.css?v=984f0c95a7">
 <script src="/assets/companion-avatar.js?v=173549c353" defer></script>
-<script src="/assets/companion-library.js?v=16b55ac5df" defer></script>
-<script src="/assets/global-companion.js?v=2fde58e0c8" defer></script>
+<script src="/assets/companion-library.js?v=4e87ce3c2b" defer></script>
+<script src="/assets/global-companion.js?v=a3ad694cbc" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -620,6 +626,14 @@
     <section class="pan" id="mk-pan" aria-label="Four markets side by side" hidden><div class="pan-grid" id="pan-b"></div></section>
     <section class="card glass" id="mk-mon" aria-labelledby="mon-t" hidden>
       <div class="card-head"><h2 id="mon-t"><span class="h-ico" aria-hidden="true">▦</span>Monitor</h2><span class="sub" id="mon-sub">every market on this page, in one table</span><div class="seg inner" id="mon-f" role="group" aria-label="Which markets"><button type="button" data-w="0" aria-pressed="true">All markets</button><button type="button" data-w="1" aria-pressed="false">My watchlist</button></div></div>
+      <div class="mon-controls">
+        <label>Asset group <select id="mon-group"><option value="">All groups</option><option>Major currencies</option><option>Other currencies</option><option>Metals</option><option>Indices</option><option>Crypto</option><option>Energy</option></select></label>
+        <label>Find in monitor <input id="mon-query" type="search" maxlength="80" autocomplete="off" placeholder="Gold, NQ, bitcoin…"></label>
+        <button type="button" class="btn ghost" id="mon-reset">Reset filters</button>
+        <button type="button" class="btn ghost" id="mon-retry" disabled>Retry unavailable markets</button>
+        <button type="button" class="btn ghost" id="mon-csv">Download visible markets CSV</button>
+      </div>
+      <p class="sub" id="mon-coverage" role="status"></p>
       <section class="br-box" id="mon-br" aria-live="polite" hidden></section>
       <div class="so-box" id="mon-so" aria-live="polite" hidden></div>
       <div class="mv-box" id="mon-mv" aria-label="Biggest movers"></div>

@@ -5,11 +5,15 @@ if(window.AureumCompanionLibrary)return;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const button=(label,fn,cls)=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
 function encode(bytes){let chunks=[];for(let i=0;i<bytes.length;i+=16384)chunks.push(String.fromCharCode(...bytes.subarray(i,i+16384)));return btoa(chunks.join(''));}
-function mount({panel,api,name,account,onLoad,isBusy}){
+function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false}){
  const key='aureum-companion-active-v2:'+account;
  let active=null,revision=0,loaded=false,loading=null,writing=Promise.resolve(),busy=false,files=[],chats=[];
  const shell=el('section','ac-vault'),bar=el('div','ac-vault-bar'),label=el('strong','ac-vault-title','New conversation'),status=el('div','ac-vault-status','Private workspace');status.setAttribute('role','status');
  const list=el('div','ac-vault-drawer');list.hidden=true;
+ if(recoveryTools&&panel.id){list.id=panel.id+'-vault';list.setAttribute('aria-label','Private workspace drawer');}
+ const recover=el('div','ac-vault-tools');recover.hidden=true;
+ const failed=[];
+
  const filter=el('input','ac-vault-filter');filter.type='search';filter.placeholder='Search conversations or files';filter.setAttribute('aria-label','Search private workspace');
  const body=el('div','ac-vault-list'),tools=el('div','ac-vault-tools'),evidence=el('div','ac-vault-list');
  evidence.hidden=true;evidence.setAttribute('aria-label','Private Library excerpts');evidence.setAttribute('aria-live','polite');
@@ -19,6 +23,7 @@ function mount({panel,api,name,account,onLoad,isBusy}){
   if(query===null||!query.trim())return;
   clearEvidence();say('Searching private Library…');
   const response=await api({action:'companionEvidence',prompt:query.trim().slice(0,2000)});
+  if(!allowed())return;
   // Excerpts are untrusted document text, not instructions or HTML. Keep them out of chat and model context.
   const refs=Array.isArray(response.references)?response.references.slice(0,5):[];
   for(const ref of refs){
@@ -33,10 +38,23 @@ function mount({panel,api,name,account,onLoad,isBusy}){
  }
  let view='chats';
  const say=s=>{status.textContent=s;};
- const blocked=()=>busy||isBusy?.();
+ const allowed=()=>canRead?.()!==false;
+ const blocked=()=>!allowed()||busy||isBusy?.();
+ const download=(text,name)=>{
+  const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=el('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ };
+ function warnUnconfirmed(batch,error){
+  say('Message not saved: '+error.message);
+  if(!recoveryTools||!allowed())return;
+  // A transport failure can mean the server applied the write before disconnect.
+  // Never resend automatically or retain this material beyond this mounted tab.
+  failed.push(...batch.messages);if(failed.length>32)failed.splice(0,failed.length-32);
+  recover.hidden=false;
+ }
  async function run(fn){if(blocked())return;busy=true;try{await fn();}catch(e){say(e.message||'Private storage unavailable');}finally{busy=false;}}
- function setActive(c,restoring=false){clearEvidence();active=c?.id||null;revision=c?.revision||0;label.textContent=c?.title||'New conversation';try{if(active)sessionStorage.setItem(key,active);else sessionStorage.removeItem(key);}catch{}onLoad?.(c?.messages||[],{restoring});}
- function apply(j){clearEvidence();if(Array.isArray(j.files))files=j.files;if(Array.isArray(j.chats))chats=j.chats;draw();}
+ function setActive(c,restoring=false){if(!allowed())return; clearEvidence();active=c?.id||null;revision=c?.revision||0;label.textContent=c?.title||'New conversation';try{if(active)sessionStorage.setItem(key,active);else sessionStorage.removeItem(key);}catch{}onLoad?.(c?.messages||[],{restoring});}
+ function apply(j){if(!allowed())return;clearEvidence();if(Array.isArray(j.files))files=j.files;if(Array.isArray(j.chats))chats=j.chats;draw();}
  async function refresh(){apply(await api({action:'companionList'}));}
  async function openChat(id,restoring=false){await writing;const j=await api({action:'companionChatRead',id});setActive(j.chat,restoring);draw();}
  async function ensure(){
@@ -45,6 +63,7 @@ function mount({panel,api,name,account,onLoad,isBusy}){
   loading=(async()=>{
    let resume;try{resume=sessionStorage.getItem(key);}catch{}
    const j=await api({action:'companionList',resume});
+   if(!allowed())return;
    apply(j);
    if(resume&&j.resumed?.id===resume)setActive(j.resumed,true);
    else if(resume&&chats.some(c=>c.id===resume))await openChat(resume,true);
@@ -69,35 +88,68 @@ function mount({panel,api,name,account,onLoad,isBusy}){
    pending=batch;
    batch.task=writing.then(async()=>{
     if(pending===batch)pending=null;
-    if(active!==batch.id)throw Error('Conversation changed');
+    if(!allowed()||active!==batch.id)throw Error('Conversation changed');
     const {chat}=await api({action:'companionChatAppend',id:batch.id,revision,messages:batch.messages});
-    revision=chat.revision;label.textContent=chat.title;
+    if(!allowed())return;revision=chat.revision;label.textContent=chat.title;
     const m={id:chat.id,title:chat.title,updatedAt:chat.updatedAt,count:chat.messages.length};
     chats=[m,...chats.filter(c=>c.id!==chat.id)];
     if(!list.hidden)draw();
    });
-   writing=batch.task.catch(e=>say('Message not saved: '+e.message));
+   writing=batch.task.catch(e=>warnUnconfirmed(batch,e));
   }
   pending.messages.push({role,text:value});
   return pending.task;
  }
  async function flush(){await writing;}
- async function upload(f){if(!f)return;if(f.size>4*1024*1024)throw Error('Maximum 4 MB per document');say('Uploading '+f.name+'…');const bytes=new Uint8Array(await f.arrayBuffer());const j=await api({action:'companionUpload',name:f.name,data:encode(bytes),index:!(/\.(png|jpe?g|webp)$/i.test(f.name))||confirm('Index this image with Cloudflare AI? Image conversion may use AI allowance. Cancel stores the original without indexing.')});apply(j);say(j.file.indexed?'Indexed '+f.name:'Saved '+f.name+' · extraction unavailable; add notes to make searchable');}
- const picker=el('input');picker.type='file';picker.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{for(const f of picker.files)await upload(f);picker.value='';}));
- function draw(){body.replaceChildren();tools.replaceChildren();const q=filter.value.toLowerCase();if(view==='chats'){
+ async function upload(f){if(!f)return;if(f.size>4*1024*1024)throw Error('Maximum 4 MB per document');say('Uploading '+f.name+'…');const bytes=new Uint8Array(await f.arrayBuffer());if(!allowed())return;const j=await api({action:'companionUpload',name:f.name,data:encode(bytes),index:!(/\.(png|jpe?g|webp)$/i.test(f.name))||confirm('Index this image with Cloudflare AI? Image conversion may use AI allowance. Cancel stores the original without indexing.')});apply(j);say(j.file.indexed?'Indexed '+f.name:'Saved '+f.name+' · extraction unavailable; add notes to make searchable');}
+ const picker=el('input');picker.type='file';picker.accept='.pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.json,.pine,.py';picker.multiple=true;picker.hidden=true;picker.addEventListener('change',()=>run(async()=>{
+  if(!recoveryTools){for(const f of picker.files)await upload(f);picker.value='';return;}
+  const rejected=[],inventory=Array.from(picker.files);let stored=0;picker.value='';
+  for(const f of inventory){if(!allowed())return;try{await upload(f);stored++;}catch(e){rejected.push(f.name+': '+e.message);}}
+  if(rejected.length)say(stored+' stored; '+rejected.length+' not confirmed. '+rejected.slice(0,3).join(' · '));
+}));
+ function draw(){body.replaceChildren();tools.replaceChildren();const q=recoveryTools?filter.value.trim().toLowerCase():filter.value.toLowerCase();if(view==='chats'){
  tools.append(button('+ New chat',()=>run(create),'ac-vault-primary'));
- for(const c of chats.filter(c=>c.title.toLowerCase().includes(q))){const row=el('div','ac-vault-row');row.dataset.active=String(active===c.id);const title=button(c.title,()=>run(()=>openChat(c.id)),'ac-vault-open');title.title=c.title;row.append(title,button('Delete',()=>run(async()=>{if(!confirm('Delete this saved conversation?'))return;await writing;apply(await api({action:'companionChatDelete',id:c.id}));if(active===c.id)setActive(null);say('Conversation deleted');}),'ac-vault-delete'));body.append(row);}
- if(!body.children.length)body.append(el('p','ac-vault-empty','No saved conversations yet.'));
+ const matchedChats=chats.filter(c=>c.title.toLowerCase().includes(q));
+ if(recoveryTools&&q)tools.append(el('small','',matchedChats.length+' matching '+(matchedChats.length===1?'conversation':'conversations')));
+ for(const c of matchedChats){const row=el('div','ac-vault-row');row.dataset.active=String(active===c.id);const title=button(c.title,()=>run(()=>openChat(c.id)),'ac-vault-open');title.title=c.title;
+ if(recoveryTools){title.setAttribute('aria-current',active===c.id?'true':'false');row.append(title,button('Export text',()=>run(async()=>{
+  await writing;const {chat}=await api({action:'companionChatRead',id:c.id});if(!allowed())return;
+  if(!Array.isArray(chat?.messages))throw Error('No chat text could be read');
+  const content=chat.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.text==='string')
+   .map(m=>(m.role==='user'?'You':name)+': '+m.text).join('\n\n');
+  download(content,'aureum-private-conversation.txt');say('Private conversation exported. Share it only with intended readers.');
+ })));}else row.append(title);
+ row.append(button('Delete',()=>run(async()=>{if(!confirm('Delete this saved conversation?'))return;await writing;apply(await api({action:'companionChatDelete',id:c.id}));if(active===c.id)setActive(null);say('Conversation deleted');}),'ac-vault-delete'));body.append(row);}
+ if(!body.children.length)body.append(el('p','ac-vault-empty',recoveryTools&&q?'No conversations match that search.':'No saved conversations yet.'));
  }else{
  tools.append(button('↑ Upload files',()=>picker.click(),'ac-vault-primary'),button('Search indexed text',()=>run(showEvidence)),el('small','','PDF · images · text/code · 4 MB each'));
- for(const f of files.filter(f=>f.name.toLowerCase().includes(q))){const row=el('article','ac-vault-file'),h=el('strong','',f.name),info=el('small','',Math.ceil(f.size/1024)+' KB · '+(f.indexed?'Searchable':'Stored · not indexed'));row.append(h,info);const acts=el('div','ac-vault-tools');
- acts.append(button('Download',()=>run(async()=>{const j=await api({action:'companionFileRead',id:f.id});const raw=atob(j.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=el('a');a.href=url;a.download=j.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})),button('Re-index',()=>run(async()=>{if(!confirm('Extract searchable text or an AI image description? Image conversion may use AI allowance.'))return;await api({action:'companionReindex',id:f.id});await refresh();say('Document re-indexed');})),button('Add searchable notes',()=>run(async()=>{const text=prompt('Add document text or an image description. This replaces the current search index.');if(!text?.trim())return;await api({action:'companionIndex',id:f.id,text});await refresh();say('Search index updated');})),button('Delete',()=>run(async()=>{if(!confirm('Delete this private document?'))return;apply(await api({action:'companionFileDelete',id:f.id}));say('Document deleted');}),'ac-vault-delete'));row.append(acts);body.append(row);}
- if(!body.children.length)body.append(el('p','ac-vault-empty','Upload research, strategy PDFs, screenshots or code. Searchable contents are available in every conversation.'));
+ const matchedFiles=files.filter(f=>f.name.toLowerCase().includes(q));
+ if(recoveryTools&&q)tools.append(el('small','',matchedFiles.length+' matching '+(matchedFiles.length===1?'document':'documents')));
+ for(const f of matchedFiles){const row=el('article','ac-vault-file'),h=el('strong','',f.name),info=el('small','',Math.ceil(f.size/1024)+' KB · '+(f.indexed?'Searchable':'Stored · not indexed'));row.append(h,info);const acts=el('div','ac-vault-tools');
+ acts.append(button('Download',()=>run(async()=>{const j=await api({action:'companionFileRead',id:f.id});if(!allowed())return;const raw=atob(j.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=el('a');a.href=url;a.download=j.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})),button('Re-index',()=>run(async()=>{if(!confirm('Extract searchable text or an AI image description? Image conversion may use AI allowance.'))return;await api({action:'companionReindex',id:f.id});await refresh();say('Document re-indexed');})),button('Add searchable notes',()=>run(async()=>{const text=prompt('Add document text or an image description. This replaces the current search index.');if(!text?.trim())return;await api({action:'companionIndex',id:f.id,text});await refresh();say('Search index updated');})),button('Delete',()=>run(async()=>{if(!confirm('Delete this private document?'))return;apply(await api({action:'companionFileDelete',id:f.id}));say('Document deleted');}),'ac-vault-delete'));row.append(acts);body.append(row);}
+ if(!body.children.length)body.append(el('p','ac-vault-empty',recoveryTools&&q?'No documents match that search.':'Upload research, strategy PDFs, screenshots or code. Searchable contents are available in every conversation.'));
  }}
- function toggle(v){if(blocked())return;clearEvidence();if(!list.hidden&&view===v){list.hidden=true;return;}view=v;list.hidden=false;filter.value='';draw();run(ensure);}
+ function drawerState(){
+  if(!recoveryTools)return;
+  for(const [b,v] of [[chatsButton,'chats'],[filesButton,'files']])b.setAttribute('aria-expanded',String(!list.hidden&&view===v));
+ }
+ function toggle(v){if(blocked())return;clearEvidence();if(!list.hidden&&view===v){list.hidden=true;drawerState();return;}view=v;list.hidden=false;filter.value='';drawerState();draw();run(ensure);}
  filter.addEventListener('input',draw);
- bar.append(label,button('+ New',()=>run(create),'ac-vault-new'),button('Chats',()=>toggle('chats')),button('Library',()=>toggle('files')));
+ const chatsButton=button('Chats',()=>toggle('chats')),filesButton=button('Library',()=>toggle('files'));
+ bar.append(label,button('+ New',()=>run(create),'ac-vault-new'),chatsButton,filesButton);
  list.append(filter,tools,evidence,body,picker);shell.append(bar,list,status);
+ if(recoveryTools){
+  if(list.id)for(const b of [chatsButton,filesButton])b.setAttribute('aria-controls',list.id);
+  drawerState();
+  const copy=button('Copy messages with unconfirmed saves',()=>run(async()=>{
+   if(!failed.length)return;
+   try{await navigator.clipboard.writeText(failed.map(x=>(x.role==='user'?'You':name)+': '+x.text).join('\n\n'));say('Copied. Check the saved conversation before resending.');}
+   catch{say('Clipboard unavailable. Select the affected message text in the conversation.');}
+  }));
+  const dismiss=button('Dismiss save warning',()=>{failed.length=0;recover.hidden=true;say('Save warning dismissed');});
+  recover.append(copy,dismiss);shell.append(recover);
+ }
  const header=panel.querySelector('header');if(header)header.after(shell);else panel.prepend(shell);
  return {ensure,begin,record,flush,newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files')};
 }

@@ -34,7 +34,9 @@ test('the runner: one value per candle or a clear error, the signs only, and a t
 test('the tester has the code box, marks its runtime for the policy, and keeps the code when saved', () => {
   assert.match(tester, /<script src="\/assets\/py-run\.js" data-py-runtime><\/script>/);
   assert.match(tester, /id="pycode"/);
-  assert.match(tester, /window\.CPPY\.run\(code, B, 'signals', strategyPythonController\.signal\)/);
+  assert.match(tester, /var controller=strategyPythonController=new AbortController\(\)/,'the active controller is registered for the Cancel control');
+  assert.match(tester, /window\.CPPY\.run\(code, B, 'signals', controller\.signal\)/,'this run uses its own abort signal');
+  assert.match(tester, /candles\(market,tf,requestedBars,[\s\S]{0,160}\{signal:controller\.signal\}/,'the same signal cancels candle loading');
   assert.match(tester, /strategyPythonController\.abort\(\)/);
   assert.match(tester, /isPy\(\) \? \{ rule: PY, py: PYCODE \} : \{\}/);
 });

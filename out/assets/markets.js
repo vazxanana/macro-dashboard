@@ -1208,22 +1208,74 @@
   // ---- the monitor (12 Dec 2026, owner: "goal is to become like bloomberg terminal"): every market of the page in one table, the way a
   // terminal's monitor shows a watchlist: last, change over a day, week, month, three months, the year so far and a year, where it sits
   // in its 52-week range, the trend and a small chart. Daily candles only (public data); loaded five at a time and drawn as they arrive.
-  var MONS = { ser: {}, wl: false, calHi: true, on: false, rows: {}, started: false, sort: null, dir: 1, raf: 0 };
+  var MONS = { ser: {}, wl: false, calHi: true, on: false, rows: {}, started: false, busy: false, sort: null, dir: 1, raf: 0, group:'', query:'' };
   var MCOLS = [['d1', '1D', 0.02], ['w1', '1W', 0.04], ['m1', '1M', 0.08], ['m3', '3M', 0.15], ['ytd', 'YTD', 0.25], ['y1', '1Y', 0.30]];
-  function monStats(D) {
-    if (!D || D.length < 30) return null;
-    var cl = D.map(function (b) { return b.close; }), n = cl.length, last = cl[n - 1];
-    var back = function (k) { return n > k && cl[n - 1 - k] > 0 ? last / cl[n - 1 - k] - 1 : null; };
-    var yr = new Date(D[n - 1].time * 1000).getUTCFullYear(), base = null;
-    for (var i = n - 1; i >= 0; i--) if (new Date(D[i].time * 1000).getUTCFullYear() < yr) { base = cl[i]; break; }
-    if (base == null) base = cl[0];
-    var win = D.slice(-252), hi = Math.max.apply(null, win.map(function (b) { return b.high != null ? b.high : b.close; })), lo = Math.min.apply(null, win.map(function (b) { return b.low != null ? b.low : b.close; }));
-    var e50 = ema(cl, 50), e200 = ema(cl, 200), a = e50[e50.length - 1], b2 = e200[e200.length - 1];
-    var ar = []; for (var q = 1; q < n; q++) if (cl[q - 1] > 0) ar.push(Math.abs(cl[q] / cl[q - 1] - 1));
-    var mean = function (v) { return v.length ? v.reduce(function (x, y) { return x + y; }, 0) / v.length : null; }, v20 = ar.length >= 20 ? mean(ar.slice(-20)) : null, vy = ar.length >= 60 ? mean(ar.slice(-250)) : null;
-    return { last: last, d1: back(1), w1: back(5), m1: back(21), m3: back(63), ytd: base > 0 ? last / base - 1 : null, y1: back(252), pos: hi > lo ? (last - lo) / (hi - lo) : null,
-      trend: a != null && b2 != null ? (a > b2 ? 1 : -1) : 0, sp: cl.slice(-40), v20: v20, vr: vy > 0 && v20 != null ? v20 / vy : null, tr10: e50.length > 11 && e200.length > 11 ? (e50[e50.length - 11] > e200[e200.length - 11] ? 1 : -1) : 0 };
+  function monClosed(rows, now) {
+    return (Array.isArray(rows) ? rows : []).filter(function (b) {
+      return b && b.live !== true && b.complete !== false && b.confirmed !== false &&
+        Number.isFinite(b.time) && b.time + 86400 <= now;
+    });
   }
+  function monStats(D) {
+    if (!Array.isArray(D)) return null;
+    // Use real calendar anchors across weekday and seven-day markets.
+    var clean = [], prior = -Infinity;
+    for (var i = 0; i < D.length; i++) {
+      var bar = D[i];
+      if (!bar || !Number.isFinite(bar.time) || bar.time <= prior) return null;
+      prior = bar.time;
+      if (Number.isFinite(bar.close) && bar.close > 0) clean.push(bar);
+    }
+    if (clean.length < 30) return null;
+    var cl = clean.map(function (b) { return b.close; }), n = cl.length, last = cl[n - 1], at = clean[n - 1].time, day = 86400;
+    function anchor(cutoff, tolerance) {
+      for (var j = n - 2; j >= 0; j--) if (clean[j].time <= cutoff) return cutoff - clean[j].time <= tolerance ? clean[j].close : null;
+      return null;
+    }
+    var change = function (base) { return base > 0 ? last / base - 1 : null; };
+    var period = function (days) { return change(anchor(at - days * day, 5 * day)); };
+    var yr = new Date(at * 1000).getUTCFullYear(), base = anchor(Date.UTC(yr, 0, 1) / 1000 - 1, 5 * day);
+    var first = at - 364 * day, fullRange = clean[0].time <= first + 5 * day;
+    var win = clean.filter(function (b) { return b.time >= first; });
+    var hi = Math.max.apply(null, win.map(function (b) { return Number.isFinite(b.high) ? Math.max(b.high,b.close) : b.close; }));
+    var lo = Math.min.apply(null, win.map(function (b) { return Number.isFinite(b.low) ? Math.min(b.low,b.close) : b.close; }));
+    var e50 = ema(cl, 50), e200 = ema(cl, 200), a = e50[e50.length - 1], b2 = e200[e200.length - 1];
+    var direction = function (x,y) { return x != null && y != null && Math.abs(x-y) > Math.max(1,Math.abs(x),Math.abs(y))*1e-10 ? Math.sign(x-y) : 0; };
+    var ar = []; for (var q = 1; q < n; q++) ar.push(Math.abs(cl[q] / cl[q - 1] - 1));
+    var mean = function (v) { return v.length ? v.reduce(function (x, y) { return x + y; }, 0) / v.length : null; }, v20 = ar.length >= 20 ? mean(ar.slice(-20)) : null, vy = ar.length >= 60 ? mean(ar.slice(-250)) : null;
+    return { at:at, last:last, d1:at - clean[n - 2].time <= 6 * day ? change(cl[n - 2]) : null, w1:period(7), m1:period(30), m3:period(91), ytd:change(base), y1:period(365),
+      pos:fullRange && hi > lo ? (last - lo) / (hi - lo) : null, trend:direction(a,b2), trendReady:a != null && b2 != null,
+      sp:cl.slice(-40), v20:v20, vr:vy > 0 && v20 != null ? v20 / vy : null, tr10:n >= 210 ? direction(e50[n - 11],e200[n - 11]) : 0 };
+  }
+  function monSortRows(list, rows, key, dir) {
+    if (!key) return list.slice();
+    return list.slice().sort(function (a,b) {
+      if (key === 'name') return a.name.localeCompare(b.name) * dir;
+      var x = (rows[a.k] || {})[key], y = (rows[b.k] || {})[key], xx = Number.isFinite(x), yy = Number.isFinite(y);
+      return xx !== yy ? (xx ? -1 : 1) : xx && x !== y ? (x - y) * dir : a.name.localeCompare(b.name);
+    });
+  }
+  function monScope(list, watch, watchOnly, group, search) {
+    var words = String(search || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    return list.filter(function (m) {
+      var hay = [m.k,m.tag,m.name,m.grp].join(' ').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase();
+      return (!watchOnly || watch.includes(m.k)) && (!group || m.grp === group) && words.every(function (w) { return hay.includes(w); });
+    });
+  }
+  function monSource(m) {
+    return m.kr ? 'Kraken' : m.cur ? 'Derived currency index' : 'OANDA';
+  }
+  function monCSV(list, rows) {
+    var fields = ['market','symbol','asset group','series','state','last daily UTC','last','1D return','1W return','1M return','3M return','YTD return','1Y return','typical day','52-week range position','trend'];
+    var quote = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"'; };
+    var lines = list.map(function (m) {
+      var r = rows[m.k], stamp = r && Number.isFinite(r.at) ? new Date(r.at * 1000).toISOString() : '';
+      var values = ['last','d1','w1','m1','m3','ytd','y1','v20','pos','trend'].map(function (k) { return Number.isFinite(r && r[k]) ? r[k] : ''; });
+      return [m.name,m.tag,m.grp,monSource(m),!r?'pending':r.err?'unavailable':'available',stamp].concat(values).map(quote).join(',');
+    });
+    return [fields.join(',')].concat(lines).join('\r\n') + '\r\n';
+  }
+  function visibleMon() { return monSortRows(monScope(MK,WATCH,MONS.wl,MONS.group,MONS.query),MONS.rows,MONS.sort,MONS.dir); }
   function monSpark(v) {
     if (!v || v.length < 3) return '';
     var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), up = v[v.length - 1] >= v[0];
@@ -1235,29 +1287,35 @@
     var r = MONS.rows[m.k];
     if (!r || r.err) return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + '</span></td><td colspan="11" style="text-align:left;color:var(--faint)">' + (r ? 'no candles' : 'loading…') + '</td></tr>';
     var dec = m.dec != null ? m.dec : 2, cells = MCOLS.map(function (c) { return '<td class="h ' + cls(r[c[0]]) + '"' + monHeat(r[c[0]], c[2]) + '>' + pc(r[c[0]], c[0] === 'd1' ? 2 : 1) + '</td>'; }).join('');
-    return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + '</span></td><td>' + fmt(r.last, dec) + '</td>' + cells +
+    var stamp = new Date(r.at * 1000).toISOString().slice(0,10), delayed = Date.now() / 1000 - r.at > 4 * 86400;
+    return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + ' · ' + monSource(m) + '</span></td><td>' + fmt(r.last, dec) + '<br><span class="mon-date" data-delayed="' + delayed + '" title="Daily candle timestamp (UTC)">' + stamp + (delayed ? ' · Older data' : '') + '</span></td>' + cells +
       '<td class="vl" title="' + (r.vr != null ? 'The last 20 days against the year: ' + r.vr.toFixed(2) + ' times the usual daily move' : '') + '">' + (r.v20 != null ? '\u00b1' + (r.v20 * 100).toFixed(2) + '%' + (r.vr != null && r.vr >= 1.3 ? ' <i class="hot">\u25b2</i>' : r.vr != null && r.vr <= 0.7 ? ' <i class="cold">\u25bc</i>' : '') : '\u2014') + '</td>' +
       '<td>' + (r.pos != null ? '<span class="rg" title="' + Math.round(r.pos * 100) + '% of the way from the 52-week low to the high"><i style="left:calc(' + (r.pos * 100).toFixed(0) + '% - 1px)"></i></span>' : '—') + '</td>' +
-      '<td class="tr ' + (r.trend > 0 ? 'up' : r.trend < 0 ? 'down' : 'flat') + '" title="' + (r.trend > 0 ? '50-day average above the 200-day' : r.trend < 0 ? '50-day average below the 200-day' : 'not enough candles') + '">' + (r.trend > 0 ? '▲' : r.trend < 0 ? '▼' : '·') + '</td><td>' + monSpark(r.sp) + '</td></tr>';
+      '<td class="tr ' + (r.trend > 0 ? 'up' : r.trend < 0 ? 'down' : 'flat') + '" title="' + (r.trend > 0 ? '50-day average above the 200-day' : r.trend < 0 ? '50-day average below the 200-day' : r.trendReady ? '50-day and 200-day averages are effectively equal' : 'not enough candles') + '">' + (r.trend > 0 ? '▲' : r.trend < 0 ? '▼' : '·') + '</td><td>' + monSpark(r.sp) + '</td></tr>';
   }
   function drawMonitor() {
     if (!MONS.on) return;
     var head = $('mon-h'), body = $('mon-b'); if (!head || !body) return;
     var sk = MONS.sort, ar = function (k) { return sk === k ? (MONS.dir > 0 ? 'ascending' : 'descending') : 'none'; };
     var th = function (k, label, first) { return '<th scope="col" aria-sort="' + ar(k) + '"><button type="button" data-s="' + k + '">' + esc(label) + (sk === k ? (MONS.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; };
-    head.innerHTML = '<tr>' + th('name', 'Market') + '<th scope="col">Last</th>' + MCOLS.map(function (c) { return th(c[0], c[1]); }).join('') + th('v20', 'Typical day') + th('pos', '52-week range') + th('trend', 'Trend') + '<th scope="col">40 days</th></tr>';
-    var html = '', inWl = function (m) { return !MONS.wl || WATCH.indexOf(m.k) >= 0; };
-    if (MONS.wl && !WATCH.length) { body.innerHTML = '<tr><td colspan="12" class="sub">Your watchlist is empty. Choose a market and press its star (\u2606) to add it.</td></tr>'; drawMovers(); return; }
-    if (sk) {
-      var L = MK.filter(inWl).sort(function (a, b) {
-        if (sk === 'name') return a.name.localeCompare(b.name) * MONS.dir;
-        var x = (MONS.rows[a.k] || {})[sk], y = (MONS.rows[b.k] || {})[sk]; x = num(x) ? +x : -Infinity; y = num(y) ? +y : -Infinity; return (x - y) * MONS.dir || a.name.localeCompare(b.name);
-      });
-      html = L.map(monRow).join('');
-    } else GROUPS.forEach(function (g) { var ms = MK.filter(function (m) { return m.grp === g && inWl(m); }); if (ms.length) html += '<tr class="g"><th colspan="12" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
+    var sortFocus = head.contains(document.activeElement) && document.activeElement.dataset.s;
+    head.innerHTML = '<tr>' + th('name', 'Market') + th('last', 'Last daily close') + MCOLS.map(function (c) { return th(c[0], c[1]); }).join('') + th('v20', 'Typical day') + th('pos', '52-week range') + th('trend', 'Trend') + '<th scope="col">40 days</th></tr>';
+    var html = '', visible = visibleMon(), loaded = visible.filter(function (m) { var r=MONS.rows[m.k]; return r && !r.err; }).length;
+    var failed = visible.filter(function (m) { return MONS.rows[m.k] && MONS.rows[m.k].err; }).length;
+    var pending = visible.length - loaded - failed;
+    var focusKey = body.contains(document.activeElement) && document.activeElement.dataset.k;
+    if (!visible.length) html = '<tr><td colspan="12" class="sub">' + (MONS.wl && !WATCH.length ? 'Your watchlist is empty. Choose a market and press its star to add it.' : 'No markets match these filters.') + '</td></tr>';
+    else if (sk) html = visible.map(monRow).join('');
+    else GROUPS.forEach(function (g) { var ms = visible.filter(function (m) { return m.grp === g; }); if (ms.length) html += '<tr class="g"><th colspan="12" scope="rowgroup">' + esc(g) + '</th></tr>' + ms.map(monRow).join(''); });
     body.innerHTML = html; drawMovers();
+    if (focusKey) Array.from(body.querySelectorAll('tr[data-k]')).find(function (r) { return r.dataset.k === focusKey; })?.focus({preventScroll:true});
+    if (sortFocus) Array.from(head.querySelectorAll('button[data-s]')).find(function (x) { return x.dataset.s === sortFocus; })?.focus({preventScroll:true});
+    $('mon-csv').disabled = !loaded;
+    $('mon-retry').disabled = MONS.busy || !failed;
+    var summary=loaded + ' available' + (pending ? ' · ' + pending + ' loading' : '') + (failed ? ' · ' + failed + ' unavailable' : '');
+    if ($('mon-coverage').textContent !== summary) $('mon-coverage').textContent = summary;
     drawCorr(); drawStand(); drawIdeas(); drawBrief();
-    var got = Object.keys(MONS.rows).length; $('mon-sub').textContent = got < MK.length ? 'loading ' + got + ' of ' + MK.length + ' markets…' : MK.length + ' markets, daily candles';
+    $('mon-sub').textContent = visible.length + ' matching markets · daily candles';
   }
   // the movers (12 Dec 2026): the five markets that rose most and the five that fell most over the period of the sorted column (1D when none is)
   function monMovers(rows, mk, key, n) {
@@ -1268,7 +1326,7 @@
   function drawMovers() {
     var box = $('mon-mv'); if (!box) return;
     var key = MONS.sort && MCOLS.some(function (c) { return c[0] === MONS.sort; }) ? MONS.sort : 'd1', lab = MCOLS.filter(function (c) { return c[0] === key; })[0][1];
-    var M = monMovers(MONS.rows, MK, key, 5); if (M.n < 6) { box.innerHTML = ''; return; }
+    var M = monMovers(MONS.rows, visibleMon().filter(function (m) { const r=MONS.rows[m.k]; return r && Number.isFinite(r.at) && Date.now()/1000-r.at <= 4*86400; }), key, 5); if (!M.up.length && !M.down.length) { box.innerHTML = ''; return; }
     var chips = function (a) { return a.length ? a.map(function (x) { return '<button type="button" class="mv ' + cls(x.v) + '" data-k="' + x.k + '"><span>' + esc(x.name) + '</span><b>' + pc(x.v, 1) + '</b></button>'; }).join('') : '<span class="sub">none</span>'; };
     box.innerHTML = '<div class="mv-r"><span class="mv-h">Up, ' + esc(lab) + '</span>' + chips(M.up) + '</div><div class="mv-r"><span class="mv-h">Down, ' + esc(lab) + '</span>' + chips(M.down) + '</div>';
   }
@@ -1608,17 +1666,25 @@
     box.hidden = false; box.innerHTML = '<h3 class="br-h">Today in four lines</h3><ul class="br">' + L.join('') + '</ul>';
   }
   function monDraw() { if (MONS.raf) return; MONS.raf = requestAnimationFrame(function () { MONS.raf = 0; drawMonitor(); }); }
-  function loadMonitor() {
-    if (MONS.started) return; MONS.started = true;
-    var keys = MK.map(function (m) { return m.k; }), idx = 0, active = 0;
+  function loadMonitor(retry) {
+    if (MONS.busy || (MONS.started && !retry)) return;
+    var keys=(retry || MK.map(function (m) { return m.k; })).filter(function(k){return BY[k];}), idx=0, active=0, now=Date.now()/1000;
+    if (!keys.length) return;
+    MONS.started = true; MONS.busy = true;
+    if (retry) keys.forEach(function (k) { delete MONS.rows[k]; delete MONS.ser[k]; });
     function pump() {
       while (active < 5 && idx < keys.length) (function (k) {
         active++;
-        bars(k, '1d', 300).then(function (b) { return isCry(k) ? b : days(b); }).then(function (D) { MONS.rows[k] = monStats(D) || { err: true }; MONS.ser[k] = (D || []).slice(-260).map(function (b) { return [Math.floor(b.time / 86400), b.close]; }); }).catch(function () { MONS.rows[k] = { err: true }; })
-          .then(function () { active--; monDraw(); pump(); });
+        (isCry(k) ? bars(k, '1d', 400) : bars(k, '1d', 300)).then(function (b) { var D=monClosed(b,now); return isCry(k) ? D : days(D); })
+          .then(function (D) {
+            var row=monStats(D);
+            MONS.rows[k] = row || {err:true};
+            MONS.ser[k] = row ? D.slice(-260).filter(function(b){return Number.isFinite(b.close)&&b.close>0;}).map(function (b) { return [Math.floor(b.time/86400),b.close]; }) : [];
+          }).catch(function () { MONS.rows[k]={err:true}; MONS.ser[k]=[]; })
+          .then(function () { active--; if (!active && idx===keys.length) MONS.busy=false; monDraw(); pump(); });
       })(keys[idx++]);
     }
-    pump();
+    drawMonitor(); pump();
   }
   // ---- the panels (12 Dec 2026, step 9 of the road to a terminal): four panels side by side, each on a market of its own choosing (a terminal's workspace). A panel
   // shows the price, the changes, a 120-day line, the 52-week range, the trend, the latest headline and the next release of the market's currency. The choice is kept in the
@@ -1638,7 +1704,7 @@
   var PAN = { on: false, keys: [], rows: {} };
   function panelLoad(k) {
     if (PAN.rows[k]) return; PAN.rows[k] = { wait: true };
-    bars(k, '1d', 300).then(function (b) { return isCry(k) ? b : days(b); }).then(function (D) { PAN.rows[k] = { st: monStats(D), line: (D || []).map(function (x) { return x.close; }) }; }).catch(function () { PAN.rows[k] = { err: true }; }).then(function () { if (PAN.on) drawPanels(); });
+    (isCry(k) ? bars(k, '1d', 400) : bars(k, '1d', 300)).then(function (b) { var D=monClosed(b,Date.now()/1000); return isCry(k) ? D : days(D); }).then(function (D) { PAN.rows[k] = { st: monStats(D), line: (D || []).map(function (x) { return x.close; }) }; }).catch(function () { PAN.rows[k] = { err: true }; }).then(function () { if (PAN.on) drawPanels(); });
   }
   function drawPanels() {
     var box = $('pan-b'); if (!box) return; var c = S.cdat;
@@ -1686,7 +1752,24 @@
     var one = $('mode-one'), mon = $('mode-mon'); if (!one || !mon) return;
     one.addEventListener('click', function () { setMode(false); }); mon.addEventListener('click', function () { setMode(true); });
     var head = $('mon-h'), body = $('mon-b');
-    head.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-s]'); if (!b) return; var k = b.dataset.s, d0 = k === 'name' ? 1 : -1; if (MONS.sort !== k) { MONS.sort = k; MONS.dir = d0; } else if (MONS.dir === d0) MONS.dir = -d0; else { MONS.sort = null; MONS.dir = 1; } drawMonitor(); });
+    $('mon-group').addEventListener('change', function () { MONS.group = this.value; drawMonitor(); });
+    $('mon-query').addEventListener('input', function () { MONS.query = this.value; drawMonitor(); });
+    $('mon-reset').addEventListener('click', function () {
+      MONS.group=''; MONS.query=''; MONS.sort=null; MONS.dir=1; MONS.wl=false;
+      $('mon-group').value=''; $('mon-query').value='';
+      $('mon-f').querySelectorAll('button[data-w]').forEach(function (b) { b.setAttribute('aria-pressed',String(b.dataset.w==='0')); });
+      drawMonitor();
+    });
+    $('mon-retry').addEventListener('click', function () {
+      loadMonitor(visibleMon().filter(function (m) { return MONS.rows[m.k]?.err; }).map(function (m) { return m.k; }));
+    });
+    $('mon-csv').addEventListener('click', function () {
+      if (this.disabled) return;
+      var href=URL.createObjectURL(new Blob([monCSV(visibleMon(),MONS.rows)],{type:'text/csv;charset=utf-8'})), link=document.createElement('a');
+      link.href=href; link.download='aureumdesk-market-monitor.csv'; document.body.append(link); link.click(); link.remove();
+      setTimeout(function () { URL.revokeObjectURL(href); },4000);
+    });
+    head.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-s]'); if (!b) return; var k = b.dataset.s, d0 = k === 'name' ? 1 : -1; if (MONS.sort !== k) { MONS.sort = k; MONS.dir = d0; } else if (MONS.dir === d0) MONS.dir = -d0; else { MONS.sort = null; MONS.dir = 1; } drawMonitor(); head.querySelector('button[data-s="'+k+'"]')?.focus({preventScroll:true}); });
     var rt = $('mon-rt-b'); if (rt) rt.addEventListener('click', function (e) { var tr = e.target.closest && e.target.closest('tr.m'); if (tr) choose(tr.dataset.k, true); });
     var nw = $('mon-nw-b'); if (nw) nw.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-k]'); if (b && BY[b.dataset.k]) choose(b.dataset.k, true); });
     var cf = $('mon-cal-f'); if (cf) cf.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-h]'); if (b) { MONS.calHi = b.dataset.h === '1'; drawCal(); } });
