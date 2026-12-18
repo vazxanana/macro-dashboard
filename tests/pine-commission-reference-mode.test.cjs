@@ -59,3 +59,9 @@ test('raw OHLC is unchanged by broker quantization; unsupported timestamp timezo
  assert.deepEqual(r.plots[0].v,opens);assert.equal(r.plots[1].v[0],Date.UTC(2020,0,2,10));
  assert.throws(()=>MS.run('pine','//@version=6\nindicator("Timezone")\nplot(timestamp("America/New_York",2020,1,2,10,0))',bars,opts),/explicit UTC/);
 });
+test('observed reference-mode positional immediate versus delayed market close semantics',()=>{
+ const src=mixed.replace('strategy.close("L1")','strategy.close("L1","immediate",2,100,"alert",true)').replace('strategy.close("L2")','strategy.close("L2","delayed",2,100,"alert",false)');
+ const fields=['closedtrades','closedtrades.entry_time(strategy.closedtrades-1)','closedtrades.exit_time(strategy.closedtrades-1)','closedtrades.entry_price(strategy.closedtrades-1)','closedtrades.exit_price(strategy.closedtrades-1)','closedtrades.profit(strategy.closedtrades-1)'];
+ const first=[1,bars[1].time*1000,bars[1].time*1000,100,95.01,-11.98],second=[2,bars[4].time*1000,bars[5].time*1000,102.01,99,4.02];
+ compare(src,fields,[[0,null,null,null,null,0],[0,null,null,null,null,0],first,first,first,second,second,second],[[1,1,100,95.01,-11.98],[4,5,102.01,99,4.02]]);
+});

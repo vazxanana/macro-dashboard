@@ -734,7 +734,7 @@
     function tradeField(name,index,node){
       var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
       if(!['entry_id','entry_price','entry_bar_index','entry_time','size','profit','profit_percent','commission'].concat(closed?['exit_id','exit_price','exit_bar_index','exit_time']:[]).includes(field))throw fail('Unsupported trade inspection function strategy.'+name,node.ln);
-      if(!Number.isInteger(index)||index<0||index>=list.length)return !closed&&BR.nativeAccounting&&index===0&&!list.length&&['profit','profit_percent','commission'].includes(field)?0:null;
+      if(!Number.isInteger(index)||index<0||index>=list.length)return BR.nativeAccounting&&!list.length&&(!closed&&index===0&&['profit','profit_percent','commission'].includes(field)||closed&&index===-1&&field==='profit')?0:null;
       var t=list[index],price=closed?t.exit:BR.markAt(B[bar].close),fee=closed?t.fees:(t.entryFee||0)*t.qty/t.initialQty;
       switch(field){
         case 'entry_id':return t.id;
