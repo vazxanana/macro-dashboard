@@ -24,6 +24,7 @@ const rows=Array.from({length:360},(_,i)=>{
      };
      if (!localStorage.getItem('cp-state')) localStorage.setItem('cp-state',JSON.stringify({n:1,sync:false,theme:'dark',cells:[{k:'xau',tf:'1h'}]}));
      if (!localStorage.getItem('ms-dr-fav')) localStorage.setItem('ms-dr-fav','["h","f"]');
+     if (!localStorage.getItem('ms-tpl')) localStorage.setItem('ms-tpl',JSON.stringify([{n:'Fibonacci proof',ty:'fe',s:{fib:[{r:.31,on:true,color:'#008866',label:'Desk level'}],fibReverse:true,fibFont:16}}]));
    });
    await p.route('**/*',r=>{
      const {origin:o,pathname:n}=new URL(r.request().url());
@@ -115,6 +116,15 @@ const rows=Array.from({length:360},(_,i)=>{
    fib=await project();
    assert.ok(Math.abs(fib.levels.find(([r])=>r===.7)[1]-fib.d.p3*Math.pow(fib.d.p2/fib.d.p1,.7))<1e-9);
    await q('#ms-dset [data-x]').click();
+   const fibAnchors=[fib.d.t1,fib.d.p1,fib.d.t2,fib.d.p2,fib.d.t3,fib.d.p3];
+   await p.evaluate(()=>window.msDrawTemplates());
+   await q('#ms-tpl').getByRole('button',{name:/^Fibonacci proof/}).click();
+   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).find(x=>x.type==='fe').fib?.some(v=>v.r===.31));
+   fib=await project();
+   assert.deepEqual([fib.d.t1,fib.d.p1,fib.d.t2,fib.d.p2,fib.d.t3,fib.d.p3],fibAnchors,'restoring a template cannot move anchors');
+   assert.equal(fib.d.fibReverse,true);assert.equal(fib.d.fibLog,undefined);assert.equal(fib.d.fibFont,16);
+   assert.equal(fib.d.fib[0].label,'Desk level');assert.equal(fib.d.fib[0].color,'#008866');
+   await q('#ms-tpl [data-x]').click();
    await group('lines').click();await pop.locator('[data-draw-pick="angle"]').click();
    await p.mouse.click(plot.x+plot.width*.39,plot.y+plot.height*.51);
    await p.mouse.click(plot.x+plot.width*.55,plot.y+plot.height*.38);

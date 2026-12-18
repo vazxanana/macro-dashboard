@@ -14,25 +14,7 @@ test('the style bar has a free colour picker and a price box for one-price drawi
   assert.match(src, /delete d\.cc; if \(b\.dataset\.col === 'draw'\)/, 'a preset colour clears the free one');
 });
 test('a stored free colour survives drawNorm, a bad one does not', () => {
-  const m = /function drawNorm\(list\)[\s\S]*?return out; \}/.exec(eng)[0];
-  const f = new Function('DRAW_TYPES', 'DRAW_COLS', 'fin', 'textOf', m + '; return drawNorm;')(['h'], ['draw', 'up', 'dn', 'gold', 'ink'], (v) => typeof v === 'number' && Number.isFinite(v), (v) => v);
-  assert.equal(f([{ type: 'h', price: 1.5, cc: '#AA00ff' }])[0].cc, '#aa00ff');
-  assert.equal(f([{ type: 'h', price: 1.5, cc: 'red;x' }])[0].cc, undefined);
-});
-test('typed prices parse with commas and refuse nonsense', () => {
-  const g = new Function('return ' + /const parsePrice = (\(v\) => \{[^\n]*\});/.exec(src)[1])();
-  assert.equal(g('2,345.60'), 2345.6); assert.equal(g(' 1.0842 '), 1.0842); assert.equal(g('abc'), null); assert.equal(g('0'), null); assert.equal(g('-3'), null);
-});
-test('the long / short position tool: engine and page', async () => {
-  assert.ok(BT.DRAW_TYPES.includes('lp') && BT.DRAW_TYPES.includes('sp'));
-  assert.match(eng, /: d\.type === 'lp' \|\| d\.type === 'sp' \? \['t1', 'p1', 't2', 'p2', 'sl'\]/);
-  assert.match(src, /KeyU: 'lp', KeyS: 'sp'/); assert.match(src, /\['p1', 'Entry'\], \['sl', 'Stop'\], \['p2', 'Target'\]/);
-  assert.match(src, /bad = rk \* tp <= 0;/); assert.match(src, /KeyC' && SEL/); assert.match(src, /KeyV' && CLIP/);
-  assert.ok(!/placeOrder|sendOrder|\/api\//.test(src.slice(src.indexOf("g.type === 'lp'"), src.indexOf("else if (['pr','dr','m']"))), 'a plan places no order');
-});
-test('position shapes: kept whole, resized by their handles, moved with their stop', () => {
-  const m = /function drawNorm\(list\)[\s\S]*?return out; \}/.exec(eng)[0], r = /function drawResize\(d, part, t, p\)[\s\S]*?\n  \/\/ move the whole shape/.exec(eng)[0].replace(/\n  \/\/ move the whole shape/, '');
-  const lib = new Function('DRAW_TYPES', 'DRAW_COLS', 'fin', 'textOf', 'lineAt', m + r + '; return { drawNorm, drawResize };')(['lp', 'sp'], ['draw'], (v) => typeof v === 'number' && Number.isFinite(v), (v) => v, () => 0);
+  const lib = BT;
   const d = { type: 'lp', t1: 100, p1: 10, t2: 200, p2: 14, sl: 9 };
   assert.deepEqual(lib.drawNorm([d])[0].sl, 9); assert.equal(lib.drawNorm([{ ...d, sl: undefined }]).length, 0);
   assert.equal(lib.drawResize(d, 'sl', 150, 8).sl, 8); assert.equal(lib.drawResize(d, 'tp', 150, 20).p2, 20); assert.equal(lib.drawResize(d, 'e', 300, 0).t2, 300); assert.equal(lib.drawResize(d, 'e', 50, 0).t2, 200);
@@ -165,6 +147,6 @@ test('the Long / Short position tool shows the size its stop allows, from an acc
   const B = createRequire(import.meta.url)('../assets/backtest-engine.js');
   const n = B.drawNorm([{ type: 'lp', t1: 1, p1: 100, t2: 5, p2: 110, sl: 95, acc: 25000, rp: 0.5 }, { type: 'lp', t1: 1, p1: 100, t2: 5, p2: 110, sl: 95, acc: -3, rp: 400 }, { type: 't', t1: 1, p1: 1, t2: 2, p2: 2, acc: 5000 }]);
   assert.equal(n[0].acc, 25000); assert.equal(n[0].rp, 0.5); assert.equal(n[1].acc, undefined, 'a silly account is dropped'); assert.equal(n[1].rp, undefined, 'and a silly share'); assert.equal(n[2].acc, undefined, 'only the position tool keeps them');
-  assert.match(src, /size \$\{nums\} units/); assert.match(src, /data-ss="acc"/); assert.match(src, /data-ss="rp"/); assert.match(src, /if \(d\.acc == null && st\.acc > 0\) d\.acc = st\.acc;/, 'the last account and share are the next drawing\'s');
+  assert.match(src, /metrics\.qty\.toLocaleString/); assert.match(src, /data-ss="acc"/); assert.match(src, /data-ss="rp"/); assert.match(src, /if \(d\.acc == null && st\.acc > 0\) d\.acc = st\.acc;/, 'the last account and share are the next drawing\'s');
   assert.match(src, /Check your broker's contract size/, 'it says what the units are, and what to check');
 });

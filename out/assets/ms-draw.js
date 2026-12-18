@@ -69,6 +69,7 @@
   }
   const size = (cx) => { const ts = cx.chart.timeScale(); let th = 26; try { th = ts.height(); } catch (e) {} let H = Math.max(0, cx.el.clientHeight - th); if (cx.paneH) { try { const p = cx.paneH(); if (p > 0) H = Math.min(H, p); } catch (e) {} } return { W: ts.width(), H }; };
   const geo = (cx, d) => {
+    if(isPosition(d.type)&&!BT().positionVisible(d.posStyle,cx.sec()))return null;
     const { W, H } = size(cx);
     let scale;
     if(d.type==='ft'||d.type==='reg'){
@@ -84,11 +85,74 @@
 
   // ---- drawing ----
   function canvasOf(cx) { if (cx.cv && cx.cv.isConnected) return cx.cv; const c = document.createElement('canvas'); c.className = 'ms-dr-cv'; c.setAttribute('aria-hidden', 'true'); cx.el.appendChild(c); cx.cv = c; return c; }
+  function positionPaint(x,cx,d,g,W,H,col,selected,hovered,axis){
+    const st={...BT().POSSTYLE_DEFAULTS,...d.posStyle};
+    const left=Math.min(g.x1,g.x2),right=Math.max(g.x1,g.x2);
+    if(left>W||right<0)return;
+    x.save();
+    for(const [y,color,opacity] of [[g.yt,st.targetColor,st.targetOpacity],[g.ys,st.stopColor,st.stopOpacity]]){
+      x.globalAlpha=opacity/100;x.fillStyle=color;x.fillRect(left,Math.min(y,g.y1),right-left,Math.abs(y-g.y1));
+    }
+    x.globalAlpha=1;
+    for(const [y,color] of [[g.yt,st.targetColor],[g.ys,st.stopColor],[g.y1,col]]){
+      x.strokeStyle=color;x.beginPath();x.moveTo(left,y);x.lineTo(right,y);x.stroke();
+    }
+    const labelMode=(mode,touch)=>mode==='always'||(mode==='active'&&touch);
+    if(labelMode(st.priceLabels,selected||hovered))for(const [y,price,color] of [[g.y1,d.p1,col],[g.yt,d.p2,st.targetColor],[g.ys,d.sl,st.stopColor]]){
+      if(y>=9&&y<=H-9)axis.push({y,text:cx.fmt(price),color,ink:st.textColor,active:selected});
+    }
+    if(!labelMode(st.stats,selected)){x.restore();return;}
+    const metrics=BT().positionMetrics?.(d,positionContract(cx))??null;
+    const sg=d.type==='lp'?1:-1, risk=sg*(d.p1-d.sl), reward=sg*(d.p2-d.p1);
+    const valid=risk>0&&reward>0;
+    const cur=metrics&&metrics.currency?metrics.currency+' ':'';
+    const money=(n)=>metrics&&fin(n)?cur+n.toLocaleString('en-GB',{maximumFractionDigits:2}):null;
+    const pct=(distance,field)=>metrics&&fin(metrics[field])?Math.abs(metrics[field]):d.p1!==0?Math.abs(distance/d.p1*100):null;
+    const targetTxt=st.compact?'TP':'Target', stopTxt=st.compact?'SL':'Stop';
+    const outcome=valid&&!st.hideOutcome&&BT().positionOutcome?BT().positionOutcome(d,cx.bars()||[],cx.TZ):null;
+    const outcomeText=outcome?.state==='ambiguous'?'Sim: intrabar order unknown':outcome&&fin(outcome.offset)?'Sim '+outcome.state+': '+(outcome.offset>0?'+':'')+cx.fmt(outcome.offset)+' price move':'';
+    const stat=[!st.hideRatio&&valid?(st.compact?'R/R ':'Reward/risk ')+(metrics?.rr??reward/risk).toFixed(2):'',
+      !st.hideSize&&fin(metrics?.qty)?(st.compact?'Qty ':'Quantity ')+metrics.qty.toLocaleString('en-GB',{maximumFractionDigits:Math.max(0,Math.min(8,metrics.precision??2))}):'',outcomeText];
+    function tag(text,y,color,offset){
+      if(!text)return;
+      const height=st.fontSize+8;
+      x.font='600 '+st.fontSize+'px Inter, system-ui, sans-serif';x.textBaseline='middle';
+      const width=Math.min(W-8,x.measureText(text).width+16);
+      if(width<18||y<-height||y>H+height)return;
+      const px=Math.max(4,Math.min(W-width-4,left+5)),py=Math.max(0,Math.min(H-height,y-height/2+offset));
+      x.setLineDash([]);x.fillStyle='#151b25';x.fillRect(px,py,width,height);
+      x.fillStyle=color;x.fillRect(px,py,3,height);x.fillStyle=st.textColor;x.fillText(text,px+8,py+height/2,width-14);
+    }
+    function level(prefix,price,pctValue,ticks,cash,balance){
+      const parts=[prefix+' '+cx.fmt(price)];
+      if(fin(pctValue))parts.push(pctValue.toFixed(2)+'%');
+      if(!st.compact&&fin(ticks))parts.push(ticks.toLocaleString('en-GB',{maximumFractionDigits:4})+' ticks');
+      if(!st.compact&&cash)parts.push(cash);
+      if(!st.compact&&balance)parts.push('Balance '+balance);
+      return parts.join(' · ');
+    }
+    if(!st.hideReward)tag(level(targetTxt,d.p2,pct(reward,'targetPct'),metrics?.targetTicks,money(metrics?.profit)?'+'+money(metrics.profit):null,money(metrics?.targetBalance)),g.yt,st.targetColor,g.yt>g.y1?18:-18);
+    if(!st.hideRisk)tag(level(stopTxt,d.sl,pct(risk,'stopPct'),metrics?.stopTicks,money(metrics?.loss)?'−'+money(metrics.loss):null,money(metrics?.stopBalance)),g.ys,st.stopColor,g.ys>g.y1?18:-18);
+    tag(valid?[(d.type==='lp'?'Long':'Short'),...stat.filter(Boolean)].join(' · '):'Check stop and target sides',g.y1,col,0);
+    x.restore();
+  }
+  function positionAxis(x,cx,w,H,labels){
+    let width;try{width=cx.chart.priceScale('right').width();}catch(e){return;}
+    if(!(width>16)||!labels.length)return;
+    const used=[];x.save();x.font='600 11px Inter, system-ui, sans-serif';x.textBaseline='middle';
+    labels.sort((a,b)=>Number(b.active)-Number(a.active));
+    for(const {y,text,color,ink} of labels){
+      if(y<9||y>H-9||used.some(v=>Math.abs(v-y)<18))continue;
+      used.push(y);x.fillStyle='#151b25';x.fillRect(w-width,y-9,width,18);x.fillStyle=color;x.fillRect(w-width,y-9,3,18);
+      x.fillStyle=ink;x.fillText(text,w-width+6,y,width-9);
+    }
+    x.restore();
+  }
   function paint(cx) { if (!BT() || !cx.el.isConnected) return; const c = canvasOf(cx), dpr = devicePixelRatio || 1, w = cx.el.clientWidth, h = cx.el.clientHeight;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); if (!cx.visible()) return;
     const mk = mkOf(cx), L = load(mk), { W, H } = size(cx); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
-    const list = HIDE ? [] : L.map((d, i) => [d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
+    const axis=[]; const list = HIDE ? [] : L.map((d, i) => [d, i]); if (DRAFT && DRAFT.mk === mk) list.push([DRAFT.d, -1]);
     for (const [d, i] of list) { const g = geo(cx, d); if (!g) continue; const sel = SEL && SEL.mk === mk && SEL.i === i, hov = HOV && HOV.mk === mk && HOV.i === i, col = colOf(d), fcol = HEX.test(d.fc || '') ? d.fc : col;
       x.strokeStyle = col; x.lineWidth = (d.w || 1) + (hov && !sel ? 0.5 : 0); x.setLineDash(d.ls === 'dash' ? [6, 4] : []);
       if(g.type==='ft'){
@@ -120,17 +184,7 @@
         x.fillStyle = fcol + '18'; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.lineTo(ex, eyo); x.lineTo(g.x1, g.y1o); x.closePath(); x.fill();
         x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(ex, ey); x.moveTo(g.x1, g.y1o); x.lineTo(ex, eyo); x.stroke();
         x.setLineDash([4, 4]); x.lineWidth = 1; x.beginPath(); x.moveTo(g.x1, (g.y1 + g.y1o) / 2); x.lineTo(ex, (ey + eyo) / 2); x.stroke(); }
-      else if (g.type === 'lp' || g.type === 'sp') { const buy = css('--buy') || '#26a269', sell = css('--sell') || '#c01c28', lx = Math.min(g.x1, g.x2), pw = Math.abs(g.x2 - g.x1), tp = d.p2 - d.p1, rk = d.p1 - d.sl, rr = rk !== 0 ? Math.abs(tp / rk) : 0, bad = rk * tp <= 0;   /* a long has its stop below the entry and its target above (a short the reverse) */
-        x.setLineDash([]); x.globalAlpha = 0.16; x.fillStyle = buy; x.fillRect(lx, Math.min(g.y1, g.yt), pw, Math.abs(g.yt - g.y1)); x.fillStyle = sell; x.fillRect(lx, Math.min(g.y1, g.ys), pw, Math.abs(g.ys - g.y1)); x.globalAlpha = 1;
-        x.lineWidth = 1; x.strokeStyle = buy; x.beginPath(); x.moveTo(lx, g.yt); x.lineTo(lx + pw, g.yt); x.stroke(); x.strokeStyle = sell; x.beginPath(); x.moveTo(lx, g.ys); x.lineTo(lx + pw, g.ys); x.stroke();
-        x.strokeStyle = col; x.lineWidth = (d.w || 1) + 0.5; x.setLineDash(d.ls === 'dash' ? [6, 4] : []); x.beginPath(); x.moveTo(lx, g.y1); x.lineTo(lx + pw, g.y1); x.stroke(); x.setLineDash([]);
-        const pc = (v) => (d.p1 ? (v - d.p1) / d.p1 * 100 : 0), sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : ''), pill = (s, px, py, c) => { x.font = '600 12px Inter, system-ui, sans-serif'; const w = x.measureText(s).width + 10; x.fillStyle = c; x.fillRect(px, py - 9, w, 18); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(s, px + 5, py); x.textBaseline = 'alphabetic'; };
-        const mx = lx + 6, ty = g.yt + (g.yt < g.y1 ? 12 : -12), sy = g.ys + (g.ys < g.y1 ? 12 : -12);
-        pill(`Target ${cx.fmt(d.p2)} · ${sgn(tp)}${Math.abs(pc(d.p2)).toFixed(2)}%`, mx, ty, buy); pill(`Stop ${cx.fmt(d.sl)} · ${sgn(-rk)}${Math.abs(pc(d.sl)).toFixed(2)}%`, mx, sy, sell);
-        // the size the stop allows (15 Dec 2026): what is risked (the account's share) over the stop distance, in the market's own units; shown, never sent anywhere
-        { const acc = d.acc > 0 ? d.acc : 10000, rsh = d.rp > 0 ? d.rp : 1, amt = acc * rsh / 100, sz = !bad && rk !== 0 ? amt / Math.abs(rk) : 0;
-          if (sz > 0) { const money = '$' + Math.round(amt).toLocaleString('en-US'), nums = sz >= 100 ? Math.round(sz).toLocaleString('en-US') : sz >= 1 ? sz.toFixed(2) : sz.toFixed(4); pill(`Risk ${money} (${rsh}%) · size ${nums} units`, mx, g.y1 + (g.yt < g.y1 ? -36 : 36), col); } }
-        pill(bad ? 'Check the stop and target sides' : `${d.type === 'lp' ? 'Long' : 'Short'} · reward ${rr.toFixed(2)} : risk 1`, mx, g.y1 + (g.yt < g.y1 ? -14 : 14), bad ? sell : col); }
+      else if(isPosition(d.type))positionPaint(x,cx,d,g,W,H,col,!!sel,!!hov,axis);
       else if (['pr','dr','m'].includes(g.type)) { const rx = Math.min(g.x1, g.x2), ry = Math.min(g.y1, g.y2), rw = Math.abs(g.x2 - g.x1), rh = Math.abs(g.y2 - g.y1), up = d.p2 >= d.p1, mc = g.type === 'dr' ? col : css(up ? '--buy' : '--sell') || col;
         x.fillStyle = mc + '22'; x.fillRect(rx, ry, rw, rh); x.strokeStyle = mc; x.lineWidth = 1; x.beginPath(); x.moveTo(g.x2, g.y1); x.lineTo(g.x2, g.y2); x.moveTo(g.x1, g.y2); x.lineTo(g.x2, g.y2); if (g.type==='dr') { x.moveTo(g.x1,g.y1); x.lineTo(g.x1,g.y2); x.moveTo(g.x1,g.y1); x.lineTo(g.x2,g.y1); } x.stroke();
         const v = view(cx), dd = toChart(d, cx.TZ), nb = BT().barsBetween(v.bars, v.n, v.sec, dd.t1, dd.t2), span = Math.abs(d.t2 - d.t1), dur = span >= 86400 ? `${(span / 86400).toFixed(1)} d` : span >= 3600 ? `${Math.floor(span / 3600)} h ${Math.round(span % 3600 / 60)} m` : `${Math.round(span / 60)} m`;
@@ -202,11 +256,11 @@
       if (sel || hov) for (const [, px, py] of g.pts) { x.beginPath(); x.arc(px, py, sel ? 5 : 4, 0, Math.PI * 2); x.fillStyle = sel ? col : css('--panel') || '#fff'; x.fill(); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); }
       if (d.lock && sel) { x.font = '12px system-ui'; x.fillStyle = col; x.fillText('🔒', g.x1 + 6, g.y1 - 6); } }
     if (TOOL && cx.ring) { x.beginPath(); x.arc(cx.ring.x, cx.ring.y, 4, 0, Math.PI * 2); x.strokeStyle = css('--accent') || '#2962ff'; x.lineWidth = 1.5; x.stroke(); }
-    x.restore(); }
+    x.restore(); positionAxis(x,cx,w,H,axis); }
   const paintAll = () => CX.forEach(paint);
   // repaint when a chart's scales move (scroll, zoom, a new candle that rescales, a resize): a cheap key per chart each frame
   (function watch() { for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } let k = ''; try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
-        k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length].join('|'); } catch (e) {}
+        k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length, cx.sec()].join('|'); } catch (e) {}
       if (k !== cx.k) { cx.k = k; paint(cx); favs(); } } requestAnimationFrame(watch); })();
 
   // ---- what is under the pointer ----
@@ -241,7 +295,7 @@
     if(d.type==='info'&&d.t1===d.t2&&d.p1===d.p2){note('Choose a different endpoint for the Info line.');return;}
     const L = load(mk), at = Math.floor(Date.now() / 1000); applySty(d); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
   function lock(cx, on) { try { cx.chart.applyOptions({ handleScroll: !on, handleScale: !on }); } catch (e) {} }
-  let LASTCX = null, CLIP = null;
+  let LASTCX = null, CLIP = null, CLIP_MK = null;
   function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
     { const sz = size(cx); if (a.x > sz.W || a.y > sz.H) return; }   // 17 Dec 2026: a press on the price or time scale is the chart's (rescale), never a drawing's
     if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { const dd = DRAFT.d; if (!P3(dd.type)) a = aligned(cx, dd, a, ev);
@@ -335,17 +389,24 @@
   // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
   // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
   const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
+  const isPosition=(type)=>type==='lp'||type==='sp';
+  const POS_MARKET_KEYS=['posFx','posTick','posPointValue','posLot'];
+  const clearPositionContract=(d)=>{if(isPosition(d.type))for(const k of POS_MARKET_KEYS)delete d[k];return d;};
+  const positionContract=(cx)=> {
+    const spec=cx?.positionContract?.()||{}, dec=cx?.dec?.();
+    return spec.tick||!Number.isInteger(dec)?spec:{...spec,tick:10**-dec};
+  };
   const isFib=(type)=>type==='f'||type==='fe';
   const INFO_LABELS = ['Price change','Percent change','Loaded bars','Elapsed time','On-screen angle'];
   const REG_KEYS=['regSource','regUp','regDn','regHideUp','regHideDn','regLeft','regRight'];
   const FIB_KEYS=['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend','fibOpacity','fibAlign','fibFont','fib','ext','fx'];
-  const styOf = (d) => { const o = {}; if(isFib(d.type))for(const k of FIB_KEYS)if(d[k]!=null)o[k]=k==='fib'?BT().fibRows(d):d[k]; if(d.type==='reg')for(const k of REG_KEYS)if(d[k]!=null)o[k]=d[k]; if(d.type==='info')for(const k of BT().INFO_METRICS)if(d[k]===true)o[k]=true; if (d.acc > 0) o.acc = d.acc; if (d.rp > 0) o.rp = d.rp; if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
-  const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); ls.set(STYK, JSON.stringify(STY)); };
+  const styOf = (d) => { const o = {}; if(isFib(d.type))for(const k of FIB_KEYS)if(d[k]!=null)o[k]=k==='fib'?BT().fibRows(d):d[k]; if(d.type==='reg')for(const k of REG_KEYS)if(d[k]!=null)o[k]=d[k]; if(d.type==='info')for(const k of BT().INFO_METRICS)if(d[k]===true)o[k]=true; if(isPosition(d.type)){Object.assign(o,BT().positionInputs(d));if(d.posStyle){o.posStyle=BT().positionStyle(d.posStyle);delete o.posStyle.visibility;}} if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
+  const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); if(isPosition(d.type))for(const key of POS_MARKET_KEYS)delete STY[d.type][key]; ls.set(STYK, JSON.stringify(STY)); };
   const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if(isFib(d.type))for(const k of FIB_KEYS)if(d[k]==null&&st[k]!=null)d[k]=k==='fib'?BT().fibRows({...st,type:d.type}):k==='fibFont'?fibFont(st):k==='fibAlign'&&!['left','center','right'].includes(st[k])?undefined:st[k]; if(d.type==='reg'){
     if(BT().REG_SOURCES.includes(st.regSource))d.regSource=st.regSource;
     for(const k of ['regUp','regDn'])if(fin(st[k])&&st[k]>=0&&st[k]<=20)d[k]=st[k];
     for(const k of ['regHideUp','regHideDn','regLeft','regRight'])if(st[k]===true)d[k]=true;
-  } if(d.type==='info')for(const k of BT().INFO_METRICS)if(st[k]===true)d[k]=true; if ((d.type === 'lp' || d.type === 'sp') && st) { if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; } return d; };
+  } if(d.type==='info')for(const k of BT().INFO_METRICS)if(st[k]===true)d[k]=true; if ((d.type === 'lp' || d.type === 'sp') && st) { if(d.posStyle==null&&st.posStyle){d.posStyle=BT().positionStyle(st.posStyle);delete d.posStyle.visibility;} if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; for(const [key,value] of Object.entries(BT().positionInputs(st))) if(d[key]==null&&!POS_MARKET_KEYS.includes(key))d[key]=value; } return d; };
   // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
   // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
   const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
@@ -534,10 +595,25 @@
   let SETS = jlist(SETK).filter((t) => t && typeof t.n === 'string' && Array.isArray(t.s)).slice(0, 30);
   const tpSave = () => { ls.set(TPK, JSON.stringify(TPLS)); ls.set(SETK, JSON.stringify(SETS)); };
   const tpName = async (label, v, ok) => { const s = window.msAsk ? await window.msAsk(label, v, { title: label, ok, max: 40 }) : prompt(label, v); const n = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); return n || null; };
-  function applyTpl(d, s) { delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
+  function applyTpl(d, s, type) { delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
     if (/^(up|dn|gold|ink)$/.test(s.col || '')) d.col = s.col; if (HEX.test(s.cc || '')) d.cc = s.cc.toLowerCase(); if (FILLT[d.type] && HEX.test(s.fc || '')) d.fc = s.fc.toLowerCase();
     if ([2, 3].includes(s.w)) d.w = s.w; if (s.ls === 'dash') d.ls = 'dash';
-    if ((d.type === 'lp' || d.type === 'sp') && s.acc > 0) d.acc = s.acc; if ((d.type === 'lp' || d.type === 'sp') && s.rp > 0) d.rp = s.rp; d.editedAt = Math.floor(Date.now() / 1000); }
+    if (isPosition(d.type)) {
+      for(const key of ['acc','rp','posMode','posCash','posLot','posLeverage','posPointValue','posPrecision','posCurrency','posFx','posTick'])if(type===d.type)delete d[key];
+      const next=BT().positionInputs(s);for(const key of POS_MARKET_KEYS)delete next[key];Object.assign(d,next);
+      if(isPosition(type)){
+        const vis=d.posStyle?.visibility, style=BT().positionStyle(s.posStyle);
+        delete style.visibility;
+        if(Array.isArray(vis))style.visibility=vis;
+        if(Object.keys(style).length)d.posStyle=style;else delete d.posStyle;
+      }
+    }
+    if(type===d.type){
+      const keys=isFib(type)?FIB_KEYS:type==='reg'?REG_KEYS:type==='info'?BT().INFO_METRICS:[];
+      const shape=BT().drawNorm([{...s,type,t1:0,t2:1,t3:2,p1:1,p2:2,p3:3}])[0]||{};
+      for(const key of keys){delete d[key]; if(shape[key]!=null)d[key]=shape[key];}
+    }
+    d.editedAt = Math.floor(Date.now() / 1000); }
   let TPL = null, TPLA = null;
   const tpSwatch = (s) => { const c = HEX.test(s.cc || '') ? s.cc : (s.col && COLS[s.col] ? (COLS[s.col].startsWith('--') ? `var(${COLS[s.col]})` : COLS[s.col]) : 'var(--accent)'); return `<i style="--c:${c}"></i>`; };
   const tpNote = (t) => [NAMES[t.ty] || '', t.s.w ? t.s.w + ' px' : '', t.s.ls === 'dash' ? 'dashed' : '', HEX.test(t.s.fc || '') ? 'filled' : ''].filter(Boolean).join(' · ');
@@ -551,11 +627,11 @@
       TPL.addEventListener('pointerdown', (e) => e.stopPropagation());
       TPL.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) { TPL.hidden = true; return; }
         const k = b.dataset.tp, i = +b.dataset.i, cx = LASTCX || CX.find((c) => c.visible()), mk = cx ? mkOf(cx) : null;
-        if (k === 'savestyle') { const d = SEL && load(SEL.mk)[SEL.i]; if (!d) return; const n = await tpName('Template name', (NAMES[d.type] || 'Style'), 'Save'); if (!n) return; TPLS = TPLS.filter((t) => t.n !== n); TPLS.unshift({ n, ty: d.type, s: styOf(d) }); TPLS = TPLS.slice(0, 40); tpSave(); note('Template saved: ' + n); }
-        else if (k === 'apply') { const t = TPLS[i], d = SEL && load(SEL.mk)[SEL.i]; if (!t || !d || d.lock) return; applyTpl(d, t.s); remember(d); save(SEL.mk); bar(); paintAll(); note('Applied: ' + t.n); }
+        if (k === 'savestyle') { const d = SEL && load(SEL.mk)[SEL.i]; if (!d) return; const n = await tpName('Template name', (NAMES[d.type] || 'Style'), 'Save'); if (!n) return; TPLS = TPLS.filter((t) => t.n !== n); TPLS.unshift({ n, ty: d.type, s: clearPositionContract({type:d.type,...styOf(d)}) }); TPLS = TPLS.slice(0, 40); tpSave(); note('Template saved: ' + n); }
+        else if (k === 'apply') { const t = TPLS[i], d = SEL && load(SEL.mk)[SEL.i]; if (!t || !d || d.lock) return; applyTpl(d, t.s, t.ty); remember(d); save(SEL.mk); bar(); paintAll(); note('Applied: ' + t.n); }
         else if (k === 'rmtpl') { TPLS.splice(i, 1); tpSave(); }
         else if (k === 'saveset') { if (!mk) return; const L = load(mk).slice(0, 300); if (!L.length) return; const n = await tpName('Name this set of drawings', String(mk).toUpperCase() + ' drawings', 'Save'); if (!n) return; SETS = SETS.filter((t) => t.n !== n); SETS.unshift({ n, mk, at: Math.floor(Date.now() / 1000), s: L.map((d) => { const c = { ...d }; delete c.alert; delete c.fired; delete c.lock; return c; }) }); SETS = SETS.slice(0, 30); tpSave(); note('Saved ' + L.length + ' drawing' + (L.length === 1 ? '' : 's') + ': ' + n); }
-        else if (k === 'addset') { const t = SETS[i]; if (!t || !mk) return; const L = load(mk), add = BT().drawNorm(t.s), at = Math.floor(Date.now() / 1000); if (L.length + add.length > 400) { note('That would pass 400 drawings on this market: delete some first.'); return; } for (const d of add) L.push(Object.assign(d, { at })); save(mk); paintAll(); bar(); note('Added ' + add.length + ' drawing' + (add.length === 1 ? '' : 's') + ' from ' + t.n + '.'); }
+        else if (k === 'addset') { const t = SETS[i]; if (!t || !mk) return; const L = load(mk), add = BT().drawNorm(t.s), at = Math.floor(Date.now() / 1000); if (L.length + add.length > 400) { note('That would pass 400 drawings on this market: delete some first.'); return; } for (const d of add) L.push(Object.assign(mk===t.mk?d:clearPositionContract(d), { at })); save(mk); paintAll(); bar(); note('Added ' + add.length + ' drawing' + (add.length === 1 ? '' : 's') + ' from ' + t.n + '.'); }
         else if (k === 'rmset') { SETS.splice(i, 1); tpSave(); }
         tpDraw(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && TPL && !TPL.hidden) { TPL.hidden = true; e.stopPropagation(); } }, true); }
@@ -584,6 +660,22 @@
   function infoPanel(d,locked){
     const controls=BT().INFO_METRICS.map((key,i)=>'<label><input type="checkbox" data-info="'+key+'"'+(d[key]?'':' checked')+locked+'> '+INFO_LABELS[i]+'</label>').join('');
     return '<section class="fib-config"><h3>Info line metrics</h3><div class="fib-options">'+controls+'</div><p class="fine">The angle depends on chart zoom and scale. Bar counts require both points to be inside loaded history.</p></section>';
+  }
+  const POS_COLOR=[['targetColor','Target colour'],['stopColor','Stop colour'],['textColor','Text colour']];
+  const POS_NUMBER=[['targetOpacity','Target opacity (%)',0,100],['stopOpacity','Stop opacity (%)',0,100],['fontSize','Stats text size',8,24]];
+  const POS_CHECKS=[['compact','Compact stats'],['hideRisk','Hide stop stats'],['hideReward','Hide target stats'],['hideSize','Hide quantity'],['hideRatio','Hide reward/risk'],['hideOutcome','Hide simulated price result']];
+  const POS_MODES=[['priceLabels','Price-axis labels'],['stats','Stats labels']];
+  function posStylePanel(d,locked){
+    const st={...BT().POSSTYLE_DEFAULTS,...d.posStyle};
+    const sel=(key,label)=>'<label>'+label+' <select data-posstyle="'+key+'"'+locked+'>'+[['always','Always'],['active',key==='stats'?'Only when selected':'When selected or hovered'],['off','Off']].map(([val,name])=>'<option value="'+val+'"'+(st[key]===val?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
+    return '<section class="fib-config pos-settings"><h3>Style</h3><div class="fib-options">'+
+      POS_COLOR.map(([key,label])=>'<label>'+label+' <input type="color" data-posstyle="'+key+'" value="'+st[key]+'"'+locked+'></label>').join('')+
+      POS_NUMBER.map(([key,label,min,max])=>'<label>'+label+' <input type="number" min="'+min+'" max="'+max+'" step="1" data-posstyle="'+key+'" value="'+st[key]+'"'+locked+'></label>').join('')+
+      POS_MODES.map(([key,label])=>sel(key,label)).join('')+
+      POS_CHECKS.map(([key,label])=>'<label><input type="checkbox" data-posstyle="'+key+'"'+(st[key]?' checked':'')+locked+'> '+label+'</label>').join('')+
+      '</div></section><section class="fib-config pos-settings"><h3>Visibility</h3><div class="fib-options">'+
+      BT().POS_VISIBILITY.map(key=>'<label><input type="checkbox" data-pos-vis="'+key+'"'+(!st.visibility||st.visibility.includes(key)?' checked':'')+locked+'> '+key[0].toUpperCase()+key.slice(1)+'</label>').join('')+
+      '</div><p class="fine">This drawing is visible only in the selected timeframe groups. It remains editable from the drawings list.</p></section>';
   }
   function fibPanel(d,locked){
     const rows=BT().fibRows(d);
@@ -616,6 +708,27 @@
       <div class="fib-options">${toggle('regHideUp','Hide upper band')}${toggle('regHideDn','Hide lower band')}${toggle('regLeft','Extend left')}${toggle('regRight','Extend right')}</div></section>`;
   }
 
+  function positionInputsPanel(d,locked,cx){
+    const escv=(v)=>esc(String(v)), m=BT().positionMetrics(d,positionContract(cx)), quote=positionContract(cx).quoteCurrency;
+    const box=(key,label,value,extra='')=>`<label>${label}<input type="number" step="any" data-pos-input="${key}" value="${escv(value??'')}" ${extra}${locked}></label>`;
+    return `<section class="fib-config" data-position-inputs><h3>Position inputs</h3>
+      <div class="fib-options"><label>Account size<input type="text" inputmode="decimal" data-ss="acc" value="${d.acc??10000}" aria-label="Account size, for the position size"${locked}></label>
+      <label>Account currency<input type="text" maxlength="3" data-pos-input="posCurrency" value="${d.posCurrency||''}" placeholder="${quote||'Quote'}"${locked}></label>
+      <label>Risk type<select data-pos-input="posMode"${locked}><option value="percent">Percent</option><option value="cash"${d.posMode==='cash'?' selected':''}>Fixed amount</option></select></label>
+      ${d.posMode==='cash'?box('posCash','Cash risk',d.posCash??100,'min="0.000001"'):`<label>Risk (% of account)<input type="text" inputmode="decimal" data-ss="rp" value="${d.rp??1}" aria-label="Share of the account risked"${locked}></label>`}
+      ${box('posLot','Lot size',d.posLot??1,'min="0.000001"')}${box('posLeverage','Leverage (x)',d.posLeverage??1,'min="0.01"')}${box('posPointValue','Point value',d.posPointValue??1,'min="0.000001"')}${box('posPrecision','Quantity decimals',d.posPrecision??2,'min="0" max="8"')}
+      ${box('posTick','Tick size override',d.posTick,`min="0.000000001" placeholder="${positionContract(cx).tick??''}"`)}
+      ${box('posFx','Quote → account rate',d.posFx,'min="0.000000001" placeholder="Same currency"')}
+      ${box('targetTicks','Target distance (ticks)',m?.targetTicks,'min="1"')}${box('stopTicks','Stop distance (ticks)',m?.stopTicks,'min="1"')}
+      </div><p class="fine" data-pos-preview aria-live="polite">${esc(positionSummary(d,cx))}</p><p class="fine">Check your broker's contract size. A different account currency requires a conversion rate. This drawing never sends an order.</p></section>`;
+  }
+  function positionSummary(d,cx){
+    const m=BT().positionMetrics(d,positionContract(cx));
+    if(!m)return 'Place target and stop on the correct sides of entry.';
+    if(m.qty==null)return 'Enter a quote-to-account conversion rate to show size and balances.';
+    const money=(v)=>v.toLocaleString(undefined,{maximumFractionDigits:2})+(m.currency?' '+m.currency:'');
+    return `Qty ${m.qty.toFixed(m.precision)} · Reward/risk ${m.rr.toFixed(2)} · At target ${money(m.targetBalance)} · At stop ${money(m.stopBalance)}`;
+  }
   function openSettings(mk, i) { const d = load(mk)[i]; if (!d) return; const cx = SELC && SELC.visible() ? SELC : CX.find((c) => c.visible()), dec = (() => { try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } })();
     if (!SETD) { SETD = document.createElement('div'); SETD.id = 'ms-dset'; SETD.className = 'ms-dset'; SETD.setAttribute('role', 'dialog'); SETD.setAttribute('aria-label', 'Drawing settings'); SETD.addEventListener('pointerdown', (e) => e.stopPropagation());
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SETD && !SETD.hidden) { SETD.hidden = true; e.stopPropagation(); } }, true); }
@@ -625,7 +738,7 @@
     SETD.innerHTML = `<div class="dh"><b>${esc(nm)}</b><button type="button" data-x aria-label="Close">✕</button></div>
       <div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'fe', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>
       <table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
-      ${d.type === 'lp' || d.type === 'sp' ? `<div class="ds pos"><label>Account<input type="text" inputmode="decimal" data-ss="acc" value="${d.acc > 0 ? d.acc : 10000}" aria-label="Account size, for the position size" autocomplete="off"${locked}></label><label>Risk (% of account)<input type="text" inputmode="decimal" data-ss="rp" value="${d.rp > 0 ? d.rp : 1}" aria-label="Share of the account risked" autocomplete="off"${locked}></label></div><p class="fine">The size is what you risk divided by the stop distance, in the market's own units (ounces of gold, currency units of a pair, index points). Check your broker's contract size.</p>` : ''}
+      ${isPosition(d.type) ? positionInputsPanel(d,locked,cx)+posStylePanel(d,locked) : ''}
       ${isFib(d.type) ? fibPanel(d,locked) : d.type==='reg' ? regressionPanel(d,locked) : d.type==='info' ? infoPanel(d,locked) : ''}<p class="fine">${d.lock ? 'Locked: unlock it in the style bar to change it.' : 'A field changes the drawing when you leave it.'}</p>`;
     SETD.hidden = false; const r = cx ? cx.el.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, w = Math.min(SETD.offsetWidth || 400, innerWidth - 16), h = SETD.offsetHeight || 300;
     SETD.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2)))}px, ${Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + 70)))}px)`;
@@ -641,7 +754,48 @@
     d.editedAt=Math.floor(Date.now()/1000);save(mk);remember(d);bar();paintAll();openSettings(mk,i);
   });
   document.addEventListener('change', (e) => { const t = e.target; if (!SETD || SETD.hidden || !t.closest || !t.closest('#ms-dset')) return; const mk = SETD.dataset.mk, d = load(mk)[+SETD.dataset.i]; if (!d || d.lock) return; const F = SETF(d);
-    if(d.type==='info'&&BT().INFO_METRICS.includes(t.dataset.info)){
+    const cx=SELC&&SELC.visible()?SELC:CX.find(c=>c.visible());
+    if(isPosition(d.type)&&t.dataset.posInput){
+      const k=t.dataset.posInput, raw=t.value.trim(), value=Number(raw);
+      if(k==='targetTicks'||k==='stopTicks'){
+        const key=k==='targetTicks'?'p2':'sl', price=BT().positionTickPrice(d,key,value,d.posTick??positionContract(cx).tick);
+        if(price==null){note('Enter a positive whole number of ticks within the chart price range.');t.value=BT().positionMetrics(d,positionContract(cx))?.[k]??'';return;}
+        d[key]=price;
+        const f=F.findIndex(row=>row.p===key), field=SETD.querySelector(`[data-sf="p"][data-k="${f}"]`);
+        if(field)field.value=String(price);
+      }else if(k==='posMode'){
+        if(raw==='cash')d.posMode='cash';else delete d.posMode;
+      }else if(k==='posCurrency'){
+        const c=raw.toUpperCase();
+        if(c&&!BT().positionInputs({posCurrency:c}).posCurrency){note('Use a three-letter currency code.');t.value=d.posCurrency||'';return;}
+        if(c!==(d.posCurrency||'')){delete d.posFx;const fx=SETD.querySelector('[data-pos-input="posFx"]');if(fx)fx.value='';}
+        if(c)d.posCurrency=c;else delete d.posCurrency;
+        t.value=c;
+      }else{
+        if(!raw&&['posFx','posTick'].includes(k))delete d[k];
+        else if(raw&&Object.hasOwn(BT().positionInputs({[k]:value}),k))d[k]=value;
+        else {note('Enter a valid value for this position setting.');t.value=d[k]??t.defaultValue;return;}
+      }
+      remember(d);
+    }else if(isPosition(d.type)&&(t.dataset.posstyle||t.dataset.posVis)){
+      const style=BT().positionStyle(d.posStyle),key=t.dataset.posstyle;
+      if(t.dataset.posVis){
+        const category=t.dataset.posVis;if(!BT().POS_VISIBILITY.includes(category))return;
+        const next=new Set(style.visibility||BT().POS_VISIBILITY);if(t.checked)next.add(category);else next.delete(category);
+        // Visibility is per drawing; changing it never alters new position defaults.
+        style.visibility=BT().POS_VISIBILITY.filter(c=>next.has(c));
+      } else {
+        const bounds=POS_NUMBER.find(([name])=>name===key);
+        if(bounds){
+          if(t.value.trim()===''||!Number.isInteger(Number(t.value))||Number(t.value)<bounds[2]||Number(t.value)>bounds[3]){t.value=style[key]??BT().POSSTYLE_DEFAULTS[key];return;}
+          style[key]=Number(t.value);
+        } else if(POS_CHECKS.some(([name])=>name===key)){if(t.checked)style[key]=true;else delete style[key];}
+        else if(POS_COLOR.some(([name])=>name===key)&&HEX.test(t.value))style[key]=t.value;
+        else if(POS_MODES.some(([name])=>name===key)&&['always','active','off'].includes(t.value))style[key]=t.value;
+        else return;
+      }
+      d.posStyle=style;if(!t.dataset.posVis)remember(d);
+    }else if(d.type==='info'&&BT().INFO_METRICS.includes(t.dataset.info)){
       if(t.checked)delete d[t.dataset.info];else d[t.dataset.info]=true;remember(d);
     } else if(d.type==='reg'&&REG_KEYS.includes(t.dataset.reg)){
       const key=t.dataset.reg;
@@ -659,7 +813,16 @@
     else if (t.dataset.ss === 'acc') { const v = Number(String(t.value).replace(/[,\s$]/g, '')); if (!Number.isFinite(v) || v < 1 || v > 1e9) { note('Type an account size of at least 1.'); t.value = d.acc > 0 ? d.acc : 10000; return; } d.acc = v; remember(d); }
     else if (t.dataset.ss === 'rp') { const v = Number(String(t.value).replace(/[,\s%]/g, '')); if (!Number.isFinite(v) || v <= 0 || v > 100) { note('Type a risk between 0 and 100 per cent.'); t.value = d.rp > 0 ? d.rp : 1; return; } d.rp = v; remember(d); }
     else if (t.dataset.ss === 'off') { const v = Number(String(t.value).replace(/[,\s]/g, '')); if (!Number.isFinite(v) || v === 0) { note('Type a width in price, not zero.'); t.value = (+d.off).toFixed(2); return; } d.off = v; }
-    d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll(); if(t.dataset.frow==='r')openSettings(mk,+SETD.dataset.i); });
+    d.editedAt = Math.floor(Date.now() / 1000); save(mk); bar(); paintAll();
+    if(t.dataset.frow==='r'||t.dataset.posInput==='posMode')openSettings(mk,+SETD.dataset.i);
+    else if(isPosition(d.type)){
+      const preview=SETD.querySelector('[data-pos-preview]'), m=BT().positionMetrics(d,positionContract(cx));
+      if(preview)preview.textContent=positionSummary(d,cx);
+      for(const k of ['targetTicks','stopTicks']){
+        const field=SETD.querySelector(`[data-pos-input="${k}"]`);if(field)field.value=m?.[k]??'';
+      }
+    }
+  });
   // ---- right-click menu ----
   function menu(cx, ev) { if (!BT()) return; ev.preventDefault(); if (TOOL) { setTool(null); return; } const r = cx.el.getBoundingClientRect(), xp = ev.clientX - r.left, yp = ev.clientY - r.top, h = hitAt(cx, xp, yp), mk = mkOf(cx), L = load(mk);
     if (h) { SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); }
@@ -694,8 +857,8 @@
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && SEL && !TOOL && !e.ctrlKey && !e.metaKey && !e.altKey) { const L = load(SEL.mk), d = L[SEL.i]; if (d && !d.lock && PRICEF(d).length) { e.preventDefault(); const st = Math.pow(10, -decOf()) * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
       for (const [k] of PRICEF(d)) if (fin(d[k]) && d[k] + st > 0) d[k] = +(d[k] + st).toFixed(decOf() + 2); d.editedAt = Math.floor(Date.now() / 1000); delete d.fired; save(SEL.mk); bar(); paintAll(); return; } }   // arrow keys nudge a level by one tick, Shift by ten (15 Dec 2026)
     // (Ctrl+D is the browser's bookmark key: duplicating is in the right-click menu, 16 Dec 2026)
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyC' && SEL) { const d = load(SEL.mk)[SEL.i]; if (d) { CLIP = { ...d }; note('Drawing copied: Ctrl+V pastes it.'); } return; }   // copy and paste, as on TradingView (15 Dec 2026)
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyV' && CLIP) { e.preventDefault(); const cx = LASTCX || CX.find((c) => c.visible()); if (!cx) return; const mk = mkOf(cx), L = load(mk), c = { ...CLIP }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); delete c.editedAt; L.push(c); SEL = { mk, i: L.length - 1 }; SELC = cx; save(mk); bar(); paintAll(); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyC' && SEL) { const d = load(SEL.mk)[SEL.i]; if (d) { CLIP = { ...d }; CLIP_MK=SEL.mk; note('Drawing copied: Ctrl+V pastes it.'); } return; }   // copy and paste, as on TradingView (15 Dec 2026)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyV' && CLIP) { e.preventDefault(); const cx = LASTCX || CX.find((c) => c.visible()); if (!cx) return; const mk = mkOf(cx), L = load(mk), c = { ...CLIP }; if(CLIP_MK!==mk)clearPositionContract(c); delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); delete c.editedAt; L.push(c); SEL = { mk, i: L.length - 1 }; SELC = cx; save(mk); bar(); paintAll(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && SEL && !e.ctrlKey && !e.metaKey) { e.preventDefault(); remove(SEL.mk, SEL.i); }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) { e.preventDefault(); back(e.code === 'KeyY' || e.shiftKey ? REDO : UNDO, e.code === 'KeyY' || e.shiftKey ? UNDO : REDO); } });
   // ---- the drawings list (27 Nov 2026): every drawing of the market on the chart, newest first; a row selects it and brings it into

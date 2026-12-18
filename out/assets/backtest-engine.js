@@ -609,12 +609,93 @@
     }
     return [price.join(' · '),time.join(' · '),!d.infoHideAngle&&fin(angle)?angle.toFixed(1)+'° on screen':''].filter(Boolean);
   }
+  const POS_VISIBILITY=['seconds','minutes','hours','days','weeks','months'];
+  const POSSTYLE_DEFAULTS={stopColor:'#c84b61',targetColor:'#1ea687',textColor:'#ffffff',stopOpacity:18,targetOpacity:18,fontSize:11,priceLabels:'off',stats:'always'};
+  function positionStyle(raw){
+    const out={};if(!raw || typeof raw!=='object')return out;
+    for(const key of ['stopColor','targetColor','textColor'])if(typeof raw[key]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[key]))out[key]=raw[key].toLowerCase();
+    for(const key of ['stopOpacity','targetOpacity'])if(Number.isInteger(raw[key])&&raw[key]>=0&&raw[key]<=100)out[key]=raw[key];
+    if(Number.isInteger(raw.fontSize)&&raw.fontSize>=8&&raw.fontSize<=24)out.fontSize=raw.fontSize;
+    for(const key of ['priceLabels','stats'])if(['always','active','off'].includes(raw[key]))out[key]=raw[key];
+    for(const key of ['compact','hideRisk','hideReward','hideSize','hideRatio','hideOutcome'])if(raw[key]===true)out[key]=true;
+    if(Array.isArray(raw.visibility))out.visibility=POS_VISIBILITY.filter(className=>raw.visibility.includes(className));
+    return out;
+  }
+  function positionVisible(style,sec){
+    if(!Array.isArray(style?.visibility))return true;
+    const bucket=sec>=2419200?'months':sec>=604800?'weeks':sec>=86400?'days':sec>=3600?'hours':sec>=60?'minutes':'seconds';
+    return style.visibility.includes(bucket);
+  }
+  const POS_NUM = {acc:[1,1e9],rp:[0.000001,100],posCash:[0.000001,1e9],posLot:[0.000001,1e9],
+    posLeverage:[0.01,10000],posPointValue:[0.000001,1e9],posPrecision:[0,8],posTick:[0.000000001,1e9],posFx:[0.000000001,1e9]};
+  const positionCurrency = (s) => typeof s === 'string' && /^[A-Z]{3}$/.test(s) ? s : '';
+  function positionInputs(d) {
+    const result = {};
+    for (const [k,[lo,hi]] of Object.entries(POS_NUM)) {
+      const x=d[k];
+      if(fin(x) && x>=lo && x<=hi && (k!=='posPrecision'||Number.isInteger(x)))result[k]=x;
+    }
+    if (d.posMode==='cash') result.posMode='cash';
+    if (positionCurrency(d.posCurrency)) result.posCurrency=d.posCurrency;
+    return result;
+  }
+  // Drawing only. All distances are unsigned after enforcing the direction. Keep the exact
+  // quantity for P&L, and round it separately for display; no broker order or fill is implied.
+  function positionMetrics(d, spec={}) {
+    if (!d || !['lp','sp'].includes(d.type) || ![d.p1,d.p2,d.sl].every(x=>fin(x)&&x>0)) return null;
+    const dir=d.type==='lp'?1:-1, stop=dir*(d.p1-d.sl), target=dir*(d.p2-d.p1);
+    if (!(stop>0&&target>0))return null;
+    const p=positionInputs(d), account=p.acc??10000, riskBudget=p.posMode==='cash'?(p.posCash??100):account*(p.rp??1)/100;
+    const lot=p.posLot??1, point=p.posPointValue??(fin(spec.pointValue)&&spec.pointValue>0?spec.pointValue:1);
+    const tick=p.posTick??(fin(spec.tick)&&spec.tick>0?spec.tick:null), quote=positionCurrency(spec.quoteCurrency), currency=p.posCurrency||quote;
+    const rate=!p.posCurrency||p.posCurrency===quote?1:(p.posFx??(fin(spec.fxRate)&&spec.fxRate>0?spec.fxRate:null));
+    const base={stop,target,rr:target/stop,stopTicks:tick?Math.round(stop/tick):null,targetTicks:tick?Math.round(target/tick):null,
+      stopPct:100*stop/d.p1,targetPct:100*target/d.p1,riskBudget,currency,account,precision:p.posPrecision??2,
+      qty:null,loss:null,profit:null,stopBalance:null,targetBalance:null};
+    if (!rate) return base;
+    const perLot=point*lot*rate;
+    const qty=Math.min(riskBudget/(stop*perLot),account*(p.posLeverage??1)/(d.p1*perLot));
+    const loss=stop*perLot*qty, profit=target*perLot*qty;
+    if (![qty,loss,profit,account-loss,account+profit].every(fin))return base;
+    return {...base,qty,loss,profit,stopBalance:account-loss,targetBalance:account+profit};
+  }
+  function positionTickPrice(d,key,count,tick) {
+    if (!d || !['lp','sp'].includes(d.type)||!['p2','sl'].includes(key)||!Number.isSafeInteger(count)||count<1||!fin(tick)||tick<=0||!fin(d.p1))return null;
+    const raw=d.p1+count*tick*(d.type==='lp'?1:-1)*(key==='p2'?1:-1);
+    const value=+raw.toPrecision(14);
+    return fin(value)&&value>0&&value!==d.p1?value:null;
+  }
+  // Only use candles in the drawn window; an OHLC bar cannot establish the order of
+  // entry/exit touches inside that bar. Report ambiguity rather than inventing a fill.
+  function positionOutcome(d,bars,tz=0){
+    const m=positionMetrics(d); if(!m||!Array.isArray(bars)||!bars.length||!fin(d.t1)||!fin(d.t2)||!fin(tz))return null;
+    const dir=d.type==='lp'?1:-1, start=Math.min(d.t1,d.t2)+tz, end=Math.max(d.t1,d.t2)+tz;
+    const lower=(time,after)=>{let l=0,h=bars.length;while(l<h){const k=(l+h)>>1;const t=bars[k].time;if(t<time||(after&&t===time))l=k+1;else h=k;}return l;};
+    const first=lower(start,false), last=lower(end,true)-1;
+    let entered=false;
+    for(let i=first;i<=last;i++){
+      const b=bars[i]; if(![b.open,b.high,b.low].every(fin))continue;
+      const started=entered;
+      if(!entered)entered=b.low<=d.p1&&b.high>=d.p1;
+      if(!entered)continue;
+      const tp=dir>0?b.high>=d.p2:b.low<=d.p2, sl=dir>0?b.low<=d.sl:b.high>=d.sl;
+      if(!tp&&!sl)continue;
+      const result=(state,offset)=>({state,offset,time:b.time-tz});
+      if(started&&dir*(b.open-d.p2)>=0)return result('target',m.target);
+      if(started&&dir*(b.open-d.sl)<=0)return result('stop',-m.stop);
+      if((tp&&sl)||(!started&&b.open!==d.p1))return result('ambiguous',null);
+      if(tp)return result('target',m.target);
+      if(sl)return result('stop',-m.stop);
+    }
+    const b=bars[last];
+    return b&&fin(b.close)?{state:'open',offset:dir*(b.close-d.p1),time:b.time-tz}:null;
+  }
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
       const need = ['pf','tri','fe'].includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
       const txt = d.type === 'x' ? textOf(d.text) : ''; if (d.type === 'x' && !txt) continue;
       const o = { type: d.type }; for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
-      if (DRAW_COLS.includes(d.col) && d.col !== 'draw') o.col = d.col; if (typeof d.cc === 'string' && /^#[0-9a-f]{6}$/i.test(d.cc)) o.cc = d.cc.toLowerCase(); if (typeof d.fc === 'string' && /^#[0-9a-f]{6}$/i.test(d.fc)) o.fc = d.fc.toLowerCase(); if ([2, 3].includes(d.w)) o.w = d.w; if (d.ls === 'dash') o.ls = 'dash'; if (d.type === 'lp' || d.type === 'sp') { const ac = +d.acc, rp = +d.rp; if (Number.isFinite(ac) && ac >= 1 && ac <= 1e9) o.acc = ac; if (Number.isFinite(rp) && rp > 0 && rp <= 100) o.rp = rp; }   /* the position tool's account and risk share (15 Dec 2026), for its size */
+      if (DRAW_COLS.includes(d.col) && d.col !== 'draw') o.col = d.col; if (typeof d.cc === 'string' && /^#[0-9a-f]{6}$/i.test(d.cc)) o.cc = d.cc.toLowerCase(); if (typeof d.fc === 'string' && /^#[0-9a-f]{6}$/i.test(d.fc)) o.fc = d.fc.toLowerCase(); if ([2, 3].includes(d.w)) o.w = d.w; if (d.ls === 'dash') o.ls = 'dash'; if (d.type === 'lp' || d.type === 'sp') { Object.assign(o, positionInputs(d)); const style=positionStyle(d.posStyle); if(Object.keys(style).length)o.posStyle=style; }
       if (d.ext === true && ['t', 'f', 'fe', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
       if(d.type==='info') for(const key of INFO_METRICS)if(d[key]===true)o[key]=true;
       if(d.type==='reg'){
@@ -882,6 +963,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -185,7 +185,13 @@
     chart.subscribeClick((p) => { if (c.pick && p && p.time != null) { const at=p.time-TZ; if(startReplay(c,at)){c.pick=false;c.el.removeAttribute('data-pick');bar();} } });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
-    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
+    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl), sec: () => tfOf(c).sec, market: () => S.cells[i].k, TZ, dec: () => mk(c).dec,
+      positionContract: () => {
+        const market = mk(c), k = market.k;
+        const quote = market.group === 'fx' || /^xau(eur|gbp|cnh|xag)$/.test(k) ? k.slice(-3).toUpperCase()
+          : ({de40:'EUR',eu50:'EUR',fr40:'EUR',nl25:'EUR',es35:'EUR',de10yb:'EUR',uk100:'GBP',uk10yb:'GBP',ch20:'CHF',jp225:'JPY',au200:'AUD',hk33:'HKD',cn50:'CNH',sg30:'SGD',in50:'INR'})[k] || 'USD';
+        return {quoteCurrency:quote, tick:10 ** -market.dec};
+      }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
   // an empty chart says what it waits for in a card (6 Dec 2026): the market, a bar that fills once, after 4 s that the feed is slow; a failed read
