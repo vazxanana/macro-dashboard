@@ -195,8 +195,8 @@
     // the Desk's volume profile (assets/ms-vprof.js draws it over the chart for the candles in view): no line of its own here
     vprof: { name: 'Volume profile (visible range)', on: 'price', cum: true, vp: 1, p: [['rows', 'Rows', 60, 10, 200], ['va', 'Value area %', 70, 10, 99]], out: () => [] },
     // a member's own script (assets/cp-scripts.js, window.CPS): on the price, or in a pane of its own
-    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in) : []) },
-    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B, p, x) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in) : []) },
+    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B, p, x, baseSec) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in, baseSec) : []) },
+    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B, p, x, baseSec) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in, baseSec) : []) },
   };
   // the Desk's other studies (4 Dec 2026, "the charts and chart pro should be one"): its own library, copied into the built page as
   // window.MS_IND_DEF (scripts/charts-pro-page.mjs, "@ms-ind"), one source. Each becomes a Pro indicator: the Desk's settings are its

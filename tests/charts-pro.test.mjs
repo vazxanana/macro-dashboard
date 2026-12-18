@@ -578,3 +578,19 @@ test('Charts Pro prepares account Pine strategies on the chart timeframe without
   assert.match(rd('charts-pro.html'), /astraea-htf\.js[\s\S]*charts-pro\.js/);
   assert.match(rd('assets/charts-pro.js'), /C\.runChartStrategy\(window\.MS_SCRIPT, window\.AstraeaHTF/);
 });
+
+test('Charts Pro Pine overlays run confirmed requests and isolate market candle caches', () => {
+  const {runInNewContext}=require('node:vm');
+  const code='//@version=6\nindicator("Private fixture", overlay=true)\nplot(request.security(syminfo.tickerid, "60", close[1], lookahead=barmerge.lookahead_on))';
+  const w={CPC:C, MS_SCRIPT:require('../assets/ms-script.js'), AstraeaHTF:require('../assets/astraea-htf.js')};
+  const items=[{id:'p',code,lang:'pine',at:1},{id:'bad',code:code.replace('close[1]','close'),lang:'pine',at:1}];
+  runInNewContext(rd('assets/cp-scripts.js'), {window:w,localStorage:{getItem:()=>JSON.stringify(items)}});
+  const bars=Array.from({length:48},(_,i)=>({time:i*900,open:100+i,high:102+i,low:99+i,close:101+i}));
+  const second=bars.map((b,i)=>i===bars.length-1 ? b : {...b,open:b.open+10,high:b.high+10,low:b.low+10,close:b.close+10});
+  assert.equal(w.CPS.calc(bars,'p',null,900)[0].v[3],null);
+  assert.equal(w.CPS.calc(bars,'p',null,900)[0].v[4],104);
+  assert.equal(w.CPS.calc(second,'p',null,900)[0].v[4],114);
+  assert.match(w.CPS.error(bars,'bad',null,900),/lookahead/);
+  assert.match(rd('assets/charts-pro.js'),/const res = C\.runChartStrategy\(/);
+  assert.match(rd('assets/cp-scripts.js'),/run\(\{lang: ED\.lang, code:/);
+});
