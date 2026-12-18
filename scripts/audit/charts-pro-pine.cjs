@@ -63,7 +63,7 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   await p.getByRole('textbox',{name:'Code',exact:true}).fill(indicator);
   await p.getByRole('button',{name:'Check compatibility'}).click();
   assert.match(await p.locator('#cp-sc-msg').textContent(),/It runs: 2 lines/);
-  await p.getByRole('button',{name:'Save and show'}).click();
+  await p.getByRole('button',{name:'Add to chart',exact:true}).click();
   await p.locator('.cp-il').getByText(/Confirmed hourly test/).first().waitFor();
   console.log('PASS editor check and rendered confirmed HTF indicator');
   await p.locator('#cp-b-ind').click();

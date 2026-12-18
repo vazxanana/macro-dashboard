@@ -39,3 +39,47 @@ test('plain BOS request returns an actual causal Pine indicator, advanced reques
  assert.equal(full.plots.length,4);assert.ok(full.plots.slice(0,2).every(p=>p.v.some(Number.isFinite)));assert.ok(full.plots.slice(2).some(p=>p.v.some(Number.isFinite)));
  prefix.plots.forEach((p,i)=>assert.deepEqual(p.v,full.plots[i].v.slice(0,160)));
 });
+
+test('deep references guide actual Pine questions without spending any credits',async()=>{
+ for(const [question,id,expected] of [
+  ['Does Astraea support exported constants?','pine-libraries',/never fetches library code automatically/i],
+  ['Explain Pine v6 migration','pine-migration',/not proof of full Astraea parity/i],
+  ['Can Astraea use request.security?','pine-htf',/barmerge\.gaps_on\/off/],
+ ]){
+  const r=await H.plan(question,{});
+  assert.equal(r.source,'knowledge-local');
+  assert.deepEqual(r.actions,[]);
+  assert.equal(r.knowledge[0].id,id);
+  assert.match(r.reply,expected);
+ }
+ assert.equal(K.retrieve('import library exported constant alias version pinned dependencies',{language:'pine'})[0].id,'pine-libraries');
+ assert.equal(K.retrieve('Pine v5 to v6 migration boolean lazy dynamic requests',{language:'pine'})[0].id,'pine-migration');
+});
+
+
+test('the exact market-structure starter is a causal, two-sided Pine strategy',()=>{
+ const G=require('../api/_astraea-generation'),P=require('../assets/ms-script');
+ const prompt='Market structure mapping and trade supply and demand.';
+ const d=G.template(prompt,'pine','strategy');
+ assert.equal(d.source,'local-template');
+ assert.equal(d.requiresReview,true);
+ assert.match(d.explanation,/latest confirmed opposite pivot candle/);
+ assert.equal(G.template(prompt+' add an M15 filter','pine','strategy'),null);
+ assert.equal(G.template(prompt,'pine','indicator'),null);
+ assert.equal(G.template(prompt,'python','strategy'),null);
+ const points=[[100,103,99,102],[102,105,101,103],[102,104,97,101],[101,104,99,103],[103,107,102,106],[106,107,103,105],[105,108,102,105],[105,120,104,119],[119,122,118,121],[121,121,117,118],[118,120,109,110],[110,112,106,108],[109,111,105,107],[107,120,105,110],[110,113,106,108],[108,109,75,79],[79,107,78,101],[101,102,60,62]];
+ const B=points.map(([open,high,low,close],i)=>({open,high,low,close,time:1700000040+60*i}));
+ const code=d.code.replace('input.int(3,','input.int(1,');
+ const result=P.run('pine',code,B);
+ assert.deepEqual(result.strategy.trades.map(t=>[t.id,t.i,t.j,t.entry,t.stop,t.target,t.exit]),[
+  ['Demand',5,8,105,97,121,121],
+  ['Supply',16,17,101,120,63,63]
+ ]);
+ assert.equal(result.plots[0].v[1],null);
+ assert.equal(result.plots[0].v[2],105);
+ for(let n=5;n<B.length;n++)P.run('pine',code,B.slice(0,n)).plots.forEach((p,i)=>{
+  assert.deepEqual(p.v,result.plots[i].v.slice(0,n));
+ });
+ const invalidated=B.map((c,i)=>i===5?{...c,low:95,close:96}:c);
+ assert.ok(P.run('pine',code,invalidated).strategy.trades.every(t=>t.id!=='Demand'));
+});
