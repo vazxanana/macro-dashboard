@@ -11,7 +11,7 @@ const html=fs.readFileSync(root+'tester.html','utf8');
  try{
  for(const width of [1366,390]){
   const p=await b.newPage({viewport:{width,height:860},serviceWorkers:'block'});p.setDefaultTimeout(12000);
-  const errors=[];p.on('pageerror',e=>errors.push(e.message));let planCalls=0,rev=0;
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));let planCalls=0,rev=0,chatWrites=[];
   await p.route('**/*',async r=>{
    const u=new URL(r.request().url()),path=u.pathname;
    if(u.hostname!=='tester.fixture.invalid')return r.abort();
@@ -21,7 +21,7 @@ const html=fs.readFileSync(root+'tester.html','utf8');
     if(a.action==='hyperionPlan'||a.action==='aiCode')planCalls++;
     if(a.action==='companionList')return r.fulfill({json:{chats:[],files:[]}});
     if(a.action==='companionChatNew')return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:rev,messages:[]}}});
-    if(a.action==='companionChatAppend')return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:++rev,messages:a.messages}}});
+    if(a.action==='companionChatAppend'){chatWrites.push(...a.messages);return r.fulfill({json:{chat:{id:'fixture',title:'Fixture',revision:++rev,messages:a.messages}}});}
     return r.fulfill({json:{strategies:[],pine:[],actions:[],revision:0,history:[]}});
    }
    if(path==='/md/bars'){
@@ -42,6 +42,13 @@ const html=fs.readFileSync(root+'tester.html','utf8');
    await q('#hyperionTranscript [data-role=assistant]').filter({hasText:expected}).last().waitFor();
   }
   await ask('Show the latest Astraea backtest','No completed historical backtest');
+  const source='//@version=6\nstrategy("PRIVATE_FIXTURE_SOURCE")\nstrategy.entry("L", strategy.long, qty=2)';
+  await q('#pineSource').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},source);
+  await q('[data-prompt="Review Pine locally"]').click();
+  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:/Entry calls: 1.*Position sizing controls: 1/s}).last().waitFor();
+  assert.equal(await q('#pineSource').inputValue(),source);
+  assert.equal(await q('#runList button.rn').count(),0);
+  assert.doesNotMatch(await q('#hyperionTranscript').innerText(),/PRIVATE_FIXTURE_SOURCE/);
   await q('#hyperionClose').click();
   async function run(expectedCount){
    await q('#terminalRun').click();
@@ -61,8 +68,9 @@ const html=fs.readFileSync(root+'tester.html','utf8');
   await q('#hyperionPet').click();
   await ask('Show the latest Astraea backtest',/Current settings or Pine source differ from that run/);
   assert.equal(planCalls,0);
+  assert.doesNotMatch(JSON.stringify(chatWrites),/PRIVATE_FIXTURE_SOURCE|Position sizing controls/);
   assert.deepEqual(errors,[]);
-  console.log('PASS Astraea companion historical report and same-data comparison at '+width+'px');
+  console.log('PASS Astraea companion local Pine review, historical report and same-data comparison at '+width+'px');
   await p.close();
  }
  }finally{await b.close();}
