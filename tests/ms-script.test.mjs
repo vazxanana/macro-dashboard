@@ -14,12 +14,22 @@ const B = []; { let c = 100; for (let i = 0; i < 400; i++) { const o = c; c = Ma
 const C = B.map((b) => b.close), near = (a, b) => a.length === b.length && a.every((v, i) => (v == null && b[i] == null) || (v != null && b[i] != null && Math.abs(v - b[i]) < 1e-9));
 const err = (lang, code) => { try { S.run(lang, code, B); return null; } catch (e) { return e; } };
 
+// Independent recurrence for Pine. The shared MetaTrader helper starts
+// with an SMA and therefore cannot serve as Pine's warm-up reference.
+function pineEMA(values, length) {
+  let previous = null;
+  return values.map(value => {
+    if (value != null) previous = previous == null ? value : previous + 2 * (value - previous) / (length + 1);
+    return previous;
+  });
+}
+
 test('Pine: the example runs and its lines are the reference averages', () => {
   const o = S.run('pine', S.EXAMPLES.pine, B);
   assert.equal(o.name, 'My EMA cross'); assert.equal(o.overlay, true); assert.equal(o.plots.length, 4);
-  assert.ok(near(o.plots[0].v, S.M.ema(C, 9))); assert.ok(near(o.plots[1].v, S.M.ema(C, 21)));
+  assert.ok(near(o.plots[0].v, pineEMA(C, 9))); assert.ok(near(o.plots[1].v, pineEMA(C, 21)));
   assert.equal(o.plots[1].w, 2); assert.ok(o.plots[2].dots && o.plots[3].dots);
-  const ups = o.plots[2].v.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0), a = S.M.ema(C, 9), b = S.M.ema(C, 21);
+  const ups = o.plots[2].v.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0), a = pineEMA(C, 9), b = pineEMA(C, 21);
   assert.ok(ups.length > 0); for (const i of ups) assert.ok(a[i] > b[i] && a[i - 1] <= b[i - 1]);
 });
 
@@ -31,8 +41,8 @@ test('Pine: variables, history, var, if / else, tuples, functions, colours by ba
   assert.ok(near(o.plots[0].v, rsi)); assert.ok(near(o.plots[1].v, S.M.sma(C, 20)));
   assert.ok(Math.abs(o.plots[2].v[399] - (C[399] - C[0])) < 1e-9); assert.equal(o.plots[2].hist, true);
   assert.ok(Array.isArray(o.plots[0].cols)); assert.equal(o.hlines[0].price, 70);
-  const f = S.M.ema(C, 12), s = S.M.ema(C, 26), mc = C.map((_, i) => (f[i] == null || s[i] == null ? null : f[i] - s[i])), sg = S.M.ema(mc, 9);
-  assert.ok(Math.abs(o.plots[3].v[399] - (mc[399] - sg[399])) < 1e-9);
+  const f = pineEMA(C, 12), s = pineEMA(C, 26), mc = C.map((_, i) => (f[i] == null || s[i] == null ? null : f[i] - s[i])), sg = pineEMA(mc, 9);
+  assert.ok(near(o.plots[3].v, mc.map((v, i) => v - sg[i])));
   assert.ok(near(o.plots[4].v, S.M.sma(C, 5).map((v) => (v == null ? null : v * 2))));
   assert.ok(o.plots[5].v.every((v, i) => rsi[i] == null || v === (rsi[i] > 70 ? 1 : rsi[i] < 30 ? -1 : 0)));
   const hh = S.M.hh(B.map((x) => x.high), 10), ll = S.M.ll(B.map((x) => x.low), 10);
