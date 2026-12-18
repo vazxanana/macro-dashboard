@@ -192,7 +192,7 @@
     validateFlow(program,0);return program;
   }
 
-  var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, atr: 1, stdev: 1, variance: 1, correlation: 1, highest: 1, lowest: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
+  var PINE_ALIAS = { sma: 1, ema: 1, rma: 1, wma: 1, vwma: 1, rsi: 1, atr: 1, stdev: 1, variance: 1, correlation: 1, highest: 1, lowest: 1, highestbars: 1, lowestbars: 1, change: 1, crossover: 1, crossunder: 1, cross: 1, macd: 1, bb: 1, stoch: 1, cci: 1, mom: 1, roc: 1, cum: 1, barssince: 1, valuewhen: 1, tr: 1, vwap: 1, supertrend: 1, pivothigh: 1, pivotlow: 1, dev: 1, swma: 1, hma: 1, linreg: 1, rising: 1, falling: 1 };
   var PINE_MATH = Object.assign(Object.create(null), { abs: Math.abs, sqrt: Math.sqrt, log: Math.log, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, sign: Math.sign, sin: Math.sin, cos: Math.cos, tan: Math.tan, log10: Math.log10, asin: Math.asin, acos: Math.acos, atan: Math.atan, todegrees: x=>x*180/Math.PI, toradians: x=>x*Math.PI/180 });
   var PINE_IGNORED = { bgcolor: 1, fill: 1, barcolor: 1, alertcondition: 1, alert: 1, plotchar: 1, plotarrow: 1, plotcandle: 1, plotbar: 1, 'label.new': 1, 'line.new': 1, 'box.new': 1, 'table.new': 1, 'log.info': 1 };
 
@@ -518,6 +518,53 @@
     opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
     var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),dynamicFor=!!(versionMatch&&+versionMatch[1]>=6),loopBreak={},loopContinue={};
     var baseSec=opts.baseSec||B.slice(1).reduce(function(m,b,i){var delta=b.time-B[i].time;return delta>0?Math.min(m,delta):m;},Infinity);
+    // Deterministic indicator replay. Do not infer realtime updates from final OHLC.
+    var updatesByBar=opts.realtimeBars, tick=null, tickIndex=-1, realtimeStart=n;
+    if(opts.realtimeTicks!==undefined){
+      if(updatesByBar!==undefined)throw fail('Provide realtimeTicks or realtimeBars, not both');
+      updatesByBar=[opts.realtimeTicks];
+    }
+    if(updatesByBar!==undefined){
+      if(!Array.isArray(updatesByBar)||!updatesByBar.length||updatesByBar.length>Math.min(n-1,128))throw fail('Realtime indicator replay needs a nonempty suffix of at most 128 chart bars after history');
+      realtimeStart=n-updatesByBar.length;
+      if(opts.externalSeries||opts.librarySources||opts.magnifierBars||opts.strategy)throw fail('Realtime indicator replay does not support external data, libraries, or broker settings');
+      if(B.some((row,i)=>!Number.isSafeInteger(row.time)||(i&&row.time<=B[i-1].time)||row.high<Math.max(row.open,row.close)||row.low>Math.min(row.open,row.close)||(row.volume!==undefined&&(!isNum(row.volume)||row.volume<0))))
+        throw fail('Realtime indicator replay requires ordered, valid chart candles');
+      var updateCount=0;
+      for(var j=0;j<updatesByBar.length;j++){
+        var b=B[realtimeStart+j],rows=updatesByBar[j],prev=null;
+        if(!Array.isArray(rows)||!rows.length||(updateCount+=rows.length)>512)throw fail('Realtime indicator replay needs 1–512 explicit candle updates');
+        for(var i=0;i<rows.length;i++){
+          var q=rows[i],last=i===rows.length-1;
+          if(!q||!['open','high','low','close'].every(k=>isNum(q[k]))||q.open!==b.open||q.high<Math.max(q.open,q.close)||q.low>Math.min(q.open,q.close)||
+             (q.volume!==undefined&&(!isNum(q.volume)||q.volume<0))||(prev&&(q.high<prev.high||q.low>prev.low||(q.volume||0)<(prev.volume||0)))||
+             typeof q.confirmed!=='boolean'||(q.confirmed&&!last)||(last&&j<updatesByBar.length-1&&!q.confirmed))throw fail('Malformed realtime candle update sequence');
+          prev=q;
+        }
+        if(['high','low','close'].some(k=>prev[k]!==b[k])||(prev.volume||0)!==(b.volume||0))throw fail('Final realtime update must match its chart candle');
+      }
+      // These effects and reference types need separate rollback and delivery semantics.
+      function validateRealtime(node){
+        if(!node||typeof node!=='object')return;
+        if(node.k==='type'||(node.k==='name'&&/^(strategy(?:\.|$)|line\.|label\.|box\.|table\.|request\.|alertcondition$|log\.)/.test(node.v)))
+          throw fail('Realtime indicator replay does not yet support strategies, alertcondition, drawings, or user-defined objects',node.ln);
+        for(var key of Object.keys(node))validateRealtime(node[key]);
+      }
+      validateRealtime(prog);
+    }
+    function barState(name,index){
+      var rt=index>=realtimeStart, current=rt&&index===bar&&tick!==null;
+      var rows=rt?updatesByBar[index-realtimeStart]:null;
+      switch(name){
+        case 'barstate.isfirst':return index===0;
+        case 'barstate.islast':return rt||index===n-1;
+        case 'barstate.islastconfirmedhistory':return index===realtimeStart-1;
+        case 'barstate.isnew':return !rt||(current?tickIndex===0:rows.length===1);
+        case 'barstate.ishistory':return !rt;
+        case 'barstate.isrealtime':return rt;
+        case 'barstate.isconfirmed':return !rt||(current?tick.confirmed:rows[rows.length-1].confirmed);
+      }
+    }
     var timeFormats=Object.create(null);
     function localParts(t,z){
       if(!timeFormats[z])timeFormats[z]=new Intl.DateTimeFormat('en-US',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',weekday:'short'});
@@ -546,9 +593,12 @@
     var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     // On a fill, fork only the call sites actually used. Do not copy entire
     // series histories. The close is the single committed sample per bar.
-    var transient=null;
+    var transient=null,realtimeCollectionUndo=null;
     function forkState(value){
       if(!value||typeof value!=='object')return value;
+      // Preserve object identity across global and local aliases; rollback the
+      // underlying scalar collection once instead of cloning each reference.
+      if(realtimeCollectionUndo&&value.collection)return value;
       if(Array.isArray(value)){
         steps+=value.length;
         if(steps>BUDGET)throw fail('The script takes too long to run');
@@ -560,8 +610,12 @@
     }
     function S(node,key){
       var id=path+'/'+node.id+(key||'');
-      if(!transient||key==='/historicalAlert'||key==='/overload'||
-         (key==='/localVar'&&(node.isVarip||node.target?.isVarip)))return sites[id]||(sites[id]={});
+      if(key==='/localVar'&&(node.isVarip||node.target?.isVarip)){
+        var persistent=sites[id]||(sites[id]={});
+        if(updatesByBar)persistent.replayVarip=true;
+        return persistent;
+      }
+      if(!transient||key==='/historicalAlert'||key==='/overload')return sites[id]||(sites[id]={});
       return transient[id]||(transient[id]=sites[id]?forkState(sites[id]):{});
     }
     var num = function (v) { return isNum(v) ? v : null; };
@@ -576,7 +630,7 @@
     var T = {
       win: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len) q.shift(); return q; },
       valid: function (st,v,len) { chargeWindow(len);var q=st.validValues||(st.validValues=[]);if(v!==null){var next=st.validNext||0;q[next]=v;st.validNext=(next+1)%5000;}if(q.length<len)return null;var end=st.validNext||0,out=new Array(len);for(var i=0;i<len;i++)out[i]=q[(end-len+i+5000)%5000];return out; },
-      sma: function (st, v, len) { var q = T.win(st, v, len); if (q.length < len) return null; var s = 0; for (var i = 0; i < len; i++) { if (q[i] == null) return null; s += q[i]; } return s / len; },
+      sma: function (st, v, len) { var q = T.valid(st, v, len); if (!q) return null; var s = 0; for (var i = 0; i < len; i++) s += q[i]; return s / len; },
       // Pine EMA starts at the first valid sample. The explicit smoothing
       // coefficient selects Wilder's RMA, which needs a full SMA seed.
       ema: function (st,v,len,alpha) {
@@ -592,7 +646,20 @@
         var k=alpha??(2/(len+1));
         return st.v=v*k+st.v*(1-k);
       },
-      prev: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len + 1) q.shift(); return q.length > len ? q[0] : null; },
+      // Keep chronological history independent of the currently requested length.
+      // Series lengths can expand again after any number of short windows.
+      pushHistory: function (st,v) { var q=st.history||(st.history=[]),i=st.historyNext||0;q[i]=v;st.historyNext=(i+1)%5001;return q; },
+      prev: function (st,v,len) { windowLength(len);var q=T.pushHistory(st,v);return q.length>len?q[(st.historyNext-1-len+5001)%5001]:null; },
+      extreme: function (st,v,len,highest,offset) {
+        chargeWindow(len);var q=T.pushHistory(st,v);if(q.length<len)return null;
+        var edge=null,at=null;
+        for(var i=1;i<=len;i++){
+          var x=q[(st.historyNext-i+5001)%5001];
+          if(x==null){if(!offset)return null;continue;}
+          if(edge===null||(highest?x>edge:x<edge)){edge=x;at=1-i;}
+        }
+        return offset?at:edge;
+      },
       sub: function (st, k) { return st[k] || (st[k] = {}); }
     };
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
@@ -648,6 +715,17 @@
         case 'strategy.margin_liquidation_price': return BR.liquidationPrice(); case 'strategy.openprofit': return BR.equityAt(B[bar].close)-BR.cap-BR.net; case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
     function trueRange(handleNa){var b=B[bar];return bar?Math.max(b.high-b.low,Math.abs(b.high-B[bar-1].close),Math.abs(b.low-B[bar-1].close)):handleNa?b.high-b.low:null;}
+    // Extrema and pivots take an optional leading source. Resolve named or
+    // mixed arguments against both signatures, not just positional arity.
+    function optionalSource(c,required,fn){
+      if(c._explicitSource!==undefined)return c._explicitSource;
+      var keys=Object.keys(c.named), supplied=c.args.length+keys.length;
+      var names=supplied===required.length?required:supplied===required.length+1?['source'].concat(required):[];
+      if(!names.length||keys.some(k=>!names.includes(k)||names.indexOf(k)<c.args.length)||
+         names.slice(c.args.length).some(k=>!Object.prototype.hasOwnProperty.call(c.named,k)))
+        throw fail('Invalid arguments for ta.'+fn,c.ln);
+      return c._explicitSource=names[0]==='source';
+    }
     function ta(name, c, env, node) {
       var st = S(node), a = function (i, nm, d) { return arg(c, i, nm, env, d); }, b = B[bar], v, len, x, y;
       switch (name) {
@@ -680,7 +758,7 @@
           for (var i = 0; i < len; i++) { if (q[i] == null) return null; if (name === 'vwma') { s += q[i][0] * q[i][1]; d += q[i][1]; } else { s += q[i] * (i + 1); d += i + 1; } } return d ? s / d : null; }
         case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
         case 'correlation': {len=a(2,'length');x=num(a(0,'source1'));y=num(a(1,'source2'));var pairs=T.valid(st,x===null||y===null?null:[x,y],len);if(!pairs)return null;var mx=0,my=0;for(var pair of pairs){mx+=pair[0];my+=pair[1];}mx/=len;my/=len;var xx=0,yy=0,xy=0;for(var pair of pairs){var dx=pair[0]-mx,dy=pair[1]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}return xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;}
-        case 'highest': case 'lowest': { var one = c.args.length < 2 && c.named.length == null && c.named.source === undefined; len = one ? a(0, 'length') : a(1, 'length'); v = one ? (name === 'highest' ? b.high : b.low) : num(a(0, 'source')); var q3 = T.win(st, v, len); if (q3.length < len || q3.some(function (z) { return z == null; })) return null; return name === 'highest' ? Math.max.apply(null, q3) : Math.min.apply(null, q3); }
+        case 'highest': case 'lowest': case 'highestbars': case 'lowestbars': { var one = !optionalSource(c,['length'],name), high=name.startsWith('highest'); len = one ? a(0, 'length') : a(1, 'length'); v = one ? (high ? b.high : b.low) : num(a(0, 'source')); return T.extreme(st,v,len,high,name.endsWith('bars')); }
         case 'change': case 'mom': case 'roc': {
           var sourceValue = a(0,'source');
           if (name === 'change' && typeof sourceValue === 'boolean') {
@@ -740,7 +818,7 @@
           return [avg, avg + spread, avg - spread];
         }
         case 'supertrend': { var fac = a(0, 'factor'); len = a(1, 'atrPeriod'); var atr = T.ema(T.sub(st, 'a'), trueRange(true), len, 1 / len); if (atr == null) return [null, null]; var mid = (b.high + b.low) / 2, ub = mid + fac * atr, lb = mid - fac * atr, pc = bar ? B[bar - 1].close : b.close; if (st.ub != null) { ub = ub < st.ub || pc > st.ub ? ub : st.ub; lb = lb > st.lb || pc < st.lb ? lb : st.lb; } var dir = st.dir == null ? 1 : st.dir === 1 ? (b.close > ub ? -1 : 1) : (b.close < lb ? 1 : -1); st.ub = ub; st.lb = lb; st.dir = dir; return [dir === -1 ? lb : ub, dir]; }
-        case 'pivothigh': case 'pivotlow': { var three = c.args.length >= 3, lf = a(three ? 1 : 0, 'leftbars'), rt = a(three ? 2 : 1, 'rightbars'); v = three ? num(a(0)) : (name === 'pivothigh' ? b.high : b.low); var q7 = T.win(st, v, lf + rt + 1); if (q7.length < lf + rt + 1) return null; var mid2 = q7[lf]; if (mid2 == null) return null; for (var z2 = 0; z2 < q7.length; z2++) { if (z2 === lf) continue; if (q7[z2] == null || (name === 'pivothigh' ? q7[z2] >= mid2 : q7[z2] <= mid2)) return null; } return mid2; }
+        case 'pivothigh': case 'pivotlow': { var three = optionalSource(c,['leftbars','rightbars'],name), lf = a(three ? 1 : 0, 'leftbars'), rt = a(three ? 2 : 1, 'rightbars'); v = three ? num(a(0, 'source')) : (name === 'pivothigh' ? b.high : b.low); var q7 = T.win(st, v, lf + rt + 1); if (q7.length < lf + rt + 1) return null; var mid2 = q7[lf]; if (mid2 == null) return null; for (var z2 = 0; z2 < q7.length; z2++) { if (z2 === lf) continue; if (q7[z2] == null || (name === 'pivothigh' ? q7[z2] >= mid2 : q7[z2] <= mid2)) return null; } return mid2; }
         case 'linreg': { len = a(1, 'length'); var off = a(2, 'offset', 0), q8 = T.win(st, num(a(0, 'source')), len); if (q8.length < len || q8.some(function (z) { return z == null; })) return null; var sx = 0, sy = 0, sxy = 0, sxx = 0; for (var u2 = 0; u2 < len; u2++) { sx += u2; sy += q8[u2]; sxy += u2 * q8[u2]; sxx += u2 * u2; } var slope = (len * sxy - sx * sy) / (len * sxx - sx * sx || 1), ic = (sy - slope * sx) / len; return ic + slope * (len - 1 - off); }
       }
       throw fail('ta.' + name + ' is not supported', node.ln);
@@ -761,7 +839,7 @@
       if (name === 'math.pi') return Math.PI; if (name === 'math.e') return Math.E;
       if(['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(name))return name;if(name==='timeframe.period')return baseSec===86400?'D':baseSec%60===0?String(baseSec/60):String(baseSec)+'S'; if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
       if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)) return name;
-      if (name === 'barstate.islast' || name === 'barstate.islastconfirmedhistory') return bar === n - 1; if (name === 'barstate.isfirst') return bar === 0; if (name === 'barstate.isconfirmed' || name === 'barstate.ishistory') return true; if (name === 'barstate.isnew' ) return true; if (name === 'barstate.isrealtime') return false;
+      if(name.startsWith('barstate.')){var bs=barState(name,bar);if(bs!==undefined)return bs;}
       throw fail('Unknown name "' + name + '"', node.ln);
     }
     // an input the member can change without touching the code (15 Dec 2026): a number or a switch is listed in out.inputs (its title is its
@@ -783,9 +861,9 @@
       return ov;
     }
     function collection(f,c,a){
-      if(transient)throw fail('Historical fill recalculation cannot roll back collection objects',c.ln);
+      if(transient&&!realtimeCollectionUndo)throw fail('Historical fill recalculation cannot roll back collection objects',c.ln);
       const limit=10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
-      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&!(v&&(v.udt||v.enumType||v.drawing)))throw fail('Unsupported collection value',c.ln);return v;};
+      const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&(updatesByBar||!(v&&(v.udt||v.enumType||v.drawing))))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
       const kind=f.split('.')[0],op=f.split('.')[1];
       if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
@@ -793,9 +871,17 @@
       if(kind==='matrix'&&/^new(?:_|$)/.test(op)){let rows=integer(a(0,'rows',0),0,limit),cols=integer(a(1,'columns',0),0,limit);if(rows*cols>limit)throw fail('Matrix size limit exceeded',c.ln);charge(rows*cols);return {collection:'matrix',rows,cols,v:Array(rows*cols).fill(scalar(a(2,'initial_value',null)))};}
       const q=a(0);if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
       const v=q.v;
+      if(realtimeCollectionUndo&&!realtimeCollectionUndo.has(q)){
+        const mutates=kind==='array'?['set','push','unshift','pop','shift','clear','insert','remove','concat','reverse'].includes(op):
+          kind==='map'?['put','remove','clear'].includes(op):['set','fill'].includes(op);
+        if(mutates){
+          charge((kind==='map'?v.size:v.length)+1);
+          realtimeCollectionUndo.set(q,kind==='map'?new Map(v):v.slice());
+        }
+      }
       if(kind==='array'){
         const ix=()=>integer(a(1),0,v.length-1);
-        switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(integer(a(1),0,v.length),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':case 'min':case 'max':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:op==='avg'?total/z.length:Math[op](...z);}}
+        switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(integer(a(1),0,v.length),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'reverse':charge(v.length);v.reverse();return null;case 'concat':{const other=a(1);if(!other||other.collection!=='array')throw fail('Expected second array reference',c.ln);const length=other.v.length;if(v.length+length>limit)throw fail('Array size limit exceeded',c.ln);charge(length);for(let i=0;i<length;i++)v.push(other.v[i]);return q;}case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':case 'min':case 'max':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:op==='avg'?total/z.length:Math[op](...z);}}
       }
       if(kind==='map'){const k=()=>scalar(a(1));switch(op){case 'size':return v.size;case 'contains':return v.has(k());case 'get':return v.has(k())?v.get(k()):null;case 'put':{const key=k();if(!v.has(key)&&v.size>=limit)throw fail('Map size limit exceeded',c.ln);v.set(key,scalar(a(2)));return null;}case 'remove':{const key=k(),old=v.has(key)?v.get(key):null;v.delete(key);return old;}case 'clear':v.clear();return null;case 'keys':case 'values':charge(v.size);return {collection:'array',v:Array.from(v[op]())};}}
       if(kind==='matrix'){const ix=()=>integer(a(1),0,q.rows-1)*q.cols+integer(a(2),0,q.cols-1);switch(op){case 'rows':return q.rows;case 'columns':return q.cols;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(3));return null;case 'fill':charge(v.length);v.fill(scalar(a(1)));return null;case 'copy':charge(v.length);return {...q,v:v.slice()};}}
@@ -986,7 +1072,7 @@
           var val = a(0, 'series'), ttl = a(1, 'title'), col = c.named.color ? ev(c.named.color, env) : arg(c, 2, null, env, null), lw = arg(c, 3, 'linewidth', env, null), sty = arg(c, 4, 'style', env, null);
           if (f === 'plotshape') { var locn = c.named.location ? ev(c.named.location, env) : 'location.abovebar'; val = val ? (locn === 'location.belowbar' ? B[bar].low : locn === 'location.absolute' ? val : B[bar].high) : null; p.dots = true; col = c.named.color ? ev(c.named.color, env) : null; ttl = c.named.title ? ev(c.named.title, env) : ttl; }
           if (typeof val === 'boolean') val = val ? 1 : 0;
-          if(transient)return null;
+          if(transient&&!tick)return null;
           p.v[bar] = isNum(val) ? val : null; if (typeof ttl === 'string') p.title = ttl.slice(0, 40); if (isNum(lw)) p.w = Math.max(1, Math.min(4, lw));
           if (typeof sty === 'string') { if (/histogram|columns|area/.test(sty)) p.hist = true; if (/circles|cross/.test(sty)) p.dots = true; }
           if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
@@ -996,6 +1082,17 @@
           var message=f==='alert'?a(0,'message'):a(2,'message',''),title=f==='alertcondition'?a(1,'title',''):'',freq=f==='alert'?a(1,'freq','alert.freq_once_per_bar'):'condition';
           if(typeof message!=='string'||typeof title!=='string')throw fail('Alert title and message must be strings',c.ln);
           if(!['condition','alert.freq_once_per_bar','alert.freq_once_per_bar_close','alert.freq_all'].includes(freq))throw fail('Unsupported alert frequency',c.ln);
+          if(updatesByBar){
+            // Preserve simulated events outside transactional script state. No
+            // chart alert, notification, webhook or other delivery is created.
+            if(!tick||(freq==='alert.freq_once_per_bar_close'&&!tick.confirmed))return null;
+            var alertSite=path+'/'+c.id, alertBar=replayAlertBars.get(alertSite);
+            if(freq!=='alert.freq_all'&&alertBar===bar)return null;
+            if(out.replayAlertEvents.length>=10000)throw fail('Realtime replay alert event limit exceeded',c.ln);
+            replayAlertBars.set(alertSite,bar);
+            out.replayAlertEvents.push({bar,time:B[bar].time,update:tickIndex,confirmed:tick.confirmed,line:c.ln,message:message.slice(0,4096),frequency:freq});
+            return null;
+          }
           if(transient&&freq==='alert.freq_once_per_bar_close')return null;
           var state=S(c,'/historicalAlert');if(freq!=='alert.freq_all'&&state.last===bar)return null;state.last=bar;
           if(out.historicalAlerts.length>=10000)throw fail('Historical alert limit exceeded',c.ln);
@@ -1029,20 +1126,27 @@
         case 'idx': { var k = ev(x.i, env); if (!isNum(k) || k < 0) throw fail('The history index must be 0 or more', x.ln); k = Math.round(k);
           if (x.a.k === 'name') { var nm = x.a.v, inEnv = false; for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, nm)) inEnv = true;
             if (!inEnv && G[nm]) return k === 0 ? G[nm].v : bar - k < 0 ? null : (G[nm].hist[bar - k] === undefined ? null : G[nm].hist[bar - k]);
+            if(!inEnv&&nm.startsWith('barstate.')){if(bar-k<0)return null;var bs=barState(nm,bar-k);if(bs!==undefined)return bs;}
             if (!inEnv && SERIES[nm]) { if (bar - k < 0) return null; var keep = bar; bar -= k; var v = src0(nm); bar = keep; return v; } }
           var cur = ev(x.a, env), H = x.histBy || (x.histBy = {}), hh = H[path] || (H[path] = []); hh[bar] = cur; return k === 0 ? cur : bar - k < 0 || hh[bar - k] === undefined ? null : hh[bar - k]; }
       }
       throw fail('Cannot evaluate this', x.ln);
     }
-    function setVar(name, v, env, ln) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop(),obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);obj.fields[field]=v;return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; if(e.persistent&&Object.prototype.hasOwnProperty.call(e.persistent,name))e.persistent[name].value=v; return; } if (G[name]) { G[name].v = v; return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
+    function checkVaripReplay(isVarip,v,ln){
+      if(updatesByBar&&isVarip&&v?.collection)
+        throw fail('Realtime indicator replay does not yet support varip '+v.collection+' references',ln);
+      return v;
+    }
+    function setVar(name, v, env, ln) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop(),obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);obj.fields[field]=v;return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; if(e.persistent&&Object.prototype.hasOwnProperty.call(e.persistent,name))e.persistent[name].value=checkVaripReplay(e.persistent[name].replayVarip,v,ln); return; } if (G[name]) { G[name].v = checkVaripReplay(G[name].isVarip,v,ln); return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
     function conditionalAssign(target,value,env,ln,stmt){
       if(!target)return value;
       if(target.names){
         if(value===null)value=target.names.map(()=>null);
         if(!Array.isArray(value)||value.length!==target.names.length)throw fail('Conditional tuple arity mismatch',ln);
-        target.names.forEach(function(n,i){if(n==='_')return;if(env)env.v[n]=value[i];else (G[n]||(G[n]={v:null,hist:[]})).v=value[i];});
+        target.names.forEach(function(n,i){if(n==='_')return;if(env)env.v[n]=checkVaripReplay(env.persistent?.[n]?.replayVarip,value[i],ln);else{var g=G[n]||(G[n]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,value[i],ln);}});
       }else{
         if(value===null&&target.isBool)value=false;
+        checkVaripReplay(target.isVarip,value,ln);
         if(target.op===':=')setVar(target.name,value,env,ln);
         else if(env){if(target.isVar){var cell=S(stmt,'/localVar');cell.value=value;cell.initialized=true;if(!env.persistent)env.persistent=Object.create(null);env.persistent[target.name]=cell;}else if(env.persistent)delete env.persistent[target.name];env.v[target.name]=value;}
         else {var g=G[target.name]||(G[target.name]={v:null,hist:[],init:false});g.v=value;g.init=true;g.isVarip=target.isVarip;}
@@ -1059,9 +1163,9 @@
           case 'type': if(transient)throw fail('Historical fill recalculation cannot roll back user-defined objects',s.ln);types[s.name]=s;break;
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
           case 'fn': if(s.methodType){var key=s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);}else{registerOverload(fns,s.name,s);}break;
-          case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=ev(s.e,env);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = ev(s.e, env); g.init = true; } last = g.v; } break;
+          case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,ev(s.e,env),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,ev(s.e,env),s.ln); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln); last = nv; break; }
-          case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = tv[q]; else { (G[nm] || (G[nm] = { v: null, hist: [] })).v = tv[q] === undefined ? null : tv[q]; } }); break; }
+          case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
           case 'if': { if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var node = s, done = false, result=null; while (node && !done) { if (node.k === 'block') { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else if (ev(node.c, env)) { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else node = node.els; } last=conditionalAssign(s.target,result,env,s.ln,s);break; }
           case 'break': throw loopBreak;
           case 'continue': throw loopContinue;
@@ -1098,18 +1202,47 @@
       return isFn ? last : last;
     }
     var fillPasses=0;
-    BR.afterFill=function(){
-      if(++fillPasses>128)throw fail('Exceeded 128 historical fill recalculations on one chart bar');
+    function uncommittedPass(){
       var committed=G;
       G=Object.create(null);
       for(var name in committed)G[name]=committed[name].isVarip?committed[name]:{...committed[name]};
       transient=Object.create(null);
+      if(tick)realtimeCollectionUndo=new Map();
       try{
         run(prog,null);
         for(var name in G)if(G[name].isVarip)committed[name]=G[name];
-      }finally{G=committed;transient=null;}
+      }finally{
+        if(realtimeCollectionUndo){for(var [ref,original] of realtimeCollectionUndo)ref.v=original;realtimeCollectionUndo=null;}
+        G=committed;transient=null;
+      }
+    }
+    BR.afterFill=function(){
+      if(++fillPasses>128)throw fail('Exceeded 128 historical fill recalculations on one chart bar');
+      uncommittedPass();
     };
-    for (bar = 0; bar < n; bar++) { fillPasses=0; path = ''; if (BR.on) { BR.bar = bar; BR.brokerBar(); } run(prog, null); if(BR.on){if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);} for (var nm in G) G[nm].hist[bar] = G[nm].v; }
+    var replayAlertBars=updatesByBar?new Map():null;
+    if(updatesByBar){out.realtimeTrace=[];out.replayAlertEvents=[];}
+    for (bar=0;bar<n;bar++) {
+      fillPasses=0;path='';
+      if(bar>=realtimeStart){
+        var candle=B[bar], ticks=updatesByBar[bar-realtimeStart];
+        try{
+          for(tickIndex=0;tickIndex<ticks.length;tickIndex++){
+            tick=ticks[tickIndex];
+            B[bar]={time:candle.time,open:tick.open,high:tick.high,low:tick.low,close:tick.close,volume:tick.volume};
+            for(var plot of out.plots){plot.v[bar]=null;if(plot.cols)plot.cols[bar]=null;}
+            if(tick.confirmed)run(prog,null);else uncommittedPass();
+            out.realtimeTrace.push({bar,time:candle.time,confirmed:tick.confirmed,values:out.plots.map(p=>p.v[bar])});
+          }
+        }finally{B[bar]=candle;tick=null;tickIndex=-1;}
+        if(!ticks[ticks.length-1].confirmed)continue;
+      }else {
+        if(BR.on){BR.bar=bar;BR.brokerBar();}
+        run(prog,null);
+        if(BR.on){if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);}
+      }
+      for(var nm in G)G[nm].hist[bar]=G[nm].v;
+    }
     if (BR.on) { bar = n - 1; BR.bar = n - 1; for(var lot of BR.lots.slice()){BR.cur=lot;BR.closeAt(B[n-1].close,'end');} out.strategy = { trades: BR.trades, skipped: BR.skipped, ...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null}: {}) }; }
     out.plots.forEach(function (p, i) { if (!p.title) p.title = out.name + (out.plots.length > 1 ? ' ' + (i + 1) : ''); });
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');
@@ -1420,6 +1553,10 @@
     if (code.length > 1000000) throw fail('The script is too long (1,000,000 characters at most)');
     var B = (bars || []).filter(function (b) { return b && isNum(b.open) && isNum(b.high) && isNum(b.low) && isNum(b.close); });
     if (B.length < 5) throw fail('No candles to run on yet');
+    if(opts&&(opts.realtimeTicks!==undefined||opts.realtimeBars!==undefined)){
+      if(lang==='mql')throw fail('Realtime replay is supported for Pine indicators only');
+      if(B.length!==(bars||[]).length)throw fail('Realtime replay cannot drop malformed chart candles');
+    }
     var r; if (lang === 'mql' && /\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code) && !(opts && opts.strategy)) opts = Object.assign({ atrN: 14, stopK: 1.5, maxBars: 0 }, opts || {}, { strategy: true });
     try { r = lang === 'mql' ? mqlRun(code, B, opts) : pineRun(code, B, opts); }
     catch (e) { if (e && e.script) throw e; throw fail(e instanceof RangeError ? 'The script nests too deeply' : 'The script could not be run: ' + (e && e.message || e)); }

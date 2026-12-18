@@ -107,6 +107,11 @@ jobs:
           node scripts/workspace-navigation-smoke.cjs
           node scripts/fibonacci-style-browser.cjs
           node scripts/audit/charts-pro-pine.cjs
+          VIEWPORT_WIDTH=390 node scripts/audit/charts-pro-pine.cjs
+          node scripts/audit/companion-first-turn.cjs
+          TEST_BUILT=1 node scripts/audit/companion-local-throughput.cjs
+          TEST_BUILT=1 node scripts/audit/astraea-run-report.cjs
+          node scripts/audit/pine-realtime.cjs
 
       # live candles: each candle request is tried three times inside the audit (scripts/audit/shared.cjs); one retry of the whole
       # audit stays for a longer outage. A retry is never silent: the checks that failed the first time are named as warnings.

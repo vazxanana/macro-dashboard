@@ -859,8 +859,8 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
-<script src="/assets/companion-library.js?v=72c9299146" defer></script>
-<script src="/assets/global-companion.js?v=d985f71934" defer></script>
+<script src="/assets/companion-library.js?v=27d682be6b" defer></script>
+<script src="/assets/global-companion.js?v=41fb38af30" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
@@ -1236,10 +1236,12 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-mission-control.js?v=e17d2c32e7" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
-<script src="/assets/ms-script.js?v=2c02bbfc5d"></script>
+<script src="/assets/ms-script.js?v=37b2d46378"></script>
 <script src="/assets/astraea-htf.js?v=34596b3926"></script>
 <script src="/assets/cp-strategy.js?v=b68848df70"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
+<script src="/assets/astraea-run-report.js?v=6a605d9d21"></script>
+<script src="/assets/astraea-pine-review.js?v=f85e8c459c"></script>
 <script src="/assets/cp-quant-schema.js?v=d4a931f62e"></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime></script>
 <script src="/assets/mx-nav.js?v=3657002144" defer></script>
@@ -1798,7 +1800,8 @@ async function auditSignals(run,bars,options={}){
       host.append(box);
     }
   }
-  var pineText=$('#pineSource'),pineInfo=$('#pineInfo');
+  var pineText=$('#pineSource'),pineInfo=$('#pineInfo'),openedPineVersion=null;
+  pineText.addEventListener('input',function(){openedPineVersion=null;});
   function pineExecutionOptions(){var p=Number($('#pinePointValue').value),t=Number($('#pineTickSize').value),q=Number($('#pineQuantityStep').value),mag=Number($('#pineMagnifierSec').value);return {scriptFirst:$('#pineExecutionMode').value==='script',executionModel:$('#pineHistoricalPath').value,pointValue:Number.isFinite(p)&&p>0?p:undefined,mintick:Number.isFinite(t)&&t>0?t:undefined,quantityStep:Number.isFinite(q)&&q>0?q:undefined,magnifierSec:mag>0?mag:undefined,librarySources:readPineDependencies()};}
   function readPineDependencies(){var input=$('#pineLibraryDependencies').value.trim();if(!input)return {};try{var parsed=JSON.parse(input);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||Object.values(parsed).some(v=>typeof v!=='string'))throw Error('Invalid dependency map');return parsed;}catch(e){return {__invalidDependencyJSON:input};}}
   function syncExecutionEngine(){var pine=$('#executionEngine').value==='pine',strict=pine&&pineExecutionOptions().scriptFirst;$('#pineSetupNote').hidden=$('#openPineFromSetup').hidden=!pine;$('#rule').closest('label').hidden=pine;$('#params').hidden=pine||isPy();$('#pybox').hidden=pine||!isPy();$('#what').hidden=pine;$('#setup [data-section=exits]').hidden=strict;$('#setup [data-section=risk]').hidden=strict;$('#pineSetupNote').textContent=strict?'Script-controlled orders. Manual risk and exit assumptions are off.':'Pine source with explicit manual fallback and risk assumptions.';$('#run').textContent=pine?'Run Pine strategy':'Run the test';$('#terminalRun').textContent=pine?'Run Pine':'Run test';updateContext();syncWhatIf();updateStale();}
@@ -1816,7 +1819,7 @@ async function auditSignals(run,bars,options={}){
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pineText.value],{type:'text/plain'}));a.download='edge-lab.pine';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
   };
   var comparisonCache=new Map();
-  async function loadPineComparisons(code,B,tf,market,execution){
+  async function loadPineComparisons(code,B,tf,market,execution,checkReview){
     var base=ST.TF_SEC[tf],req=window.AstraeaHTF.requirements(code,base),data=Object.create(null),jobs=[],specs=[];
     var mag=execution&&execution.magnifierSec;if(mag){if(mag>=base||base%mag)throw Error('Bar Magnifier interval must be lower than and divide the chart timeframe.');if(!req.some(x=>x.symbol==='self'&&x.sec===mag))req.push({symbol:'self',sec:mag});}
     if(!req.length)return data;
@@ -1835,31 +1838,35 @@ async function auditSignals(run,bars,options={}){
     if(jobs.length>200)throw Error('Comparison requests exceed 200 historical pages. Reduce symbols or chart history.');
     // Bounded concurrency across all symbols/pages rather than serial pages per market or unlimited requests.
     var cursor=0,failure=null,done=0;
-    async function worker(){while(!failure&&cursor<jobs.length){var j=jobs[cursor++];try{j.spec.rows.push(await fetchBars(j.query));done++;$('#pineInfo').textContent='Loading comparison markets · '+done+'/'+jobs.length+' pages';}catch(e){failure=e;}}}
+    async function worker(){while(!failure&&cursor<jobs.length){var j=jobs[cursor++];try{if(checkReview)checkReview();var rows=await fetchBars(j.query);if(checkReview)checkReview();j.spec.rows.push(rows);done++;$('#pineInfo').textContent='Loading comparison markets · '+done+'/'+jobs.length+' pages';}catch(e){failure=e;}}}
     await Promise.all(Array.from({length:Math.min(4,jobs.length)},worker));if(failure)throw failure;
     for(var spec of specs){var sec=Number(spec.key.split(':').pop()),rows=ST.mergeBars(spec.rows).filter(b=>b.time+sec<=to);if(rows.length<5)throw Error('Insufficient comparison data for '+spec.key);data[spec.key]=rows;if(to<Date.now()/1000-86400){comparisonCache.set(spec.cacheKey,rows);while(comparisonCache.size>24)comparisonCache.delete(comparisonCache.keys().next().value);}}
     return data;
   }
-  $('#pineRun').onclick=async function(){
-    if($('#run').disabled||$('#optRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return;}
+  async function runHistoricalPine(reviewStillCurrent){
+    if($('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled){pineInfo.textContent='Wait for the current test to finish.';return {ok:false,error:pineInfo.textContent};}
+    function checkReview(){if(reviewStillCurrent&&!reviewStillCurrent())throw Error('Reviewed test cancelled or its source, account or settings changed. Review again.');}
+    try{checkReview();}catch(e){return {ok:false,error:e.message};}
     $('#executionEngine').value='pine';syncExecutionEngine();var market=$('#mkt').value,tf=$('#tf').value,n=Math.min(5000,Number($('#n').value)||5000),key=fingerprint(),code=pineText.value,settings=readForm(),execution=pineExecutionOptions();
-    clearScriptFailure('pineSource');this.disabled=$('#run').disabled=$('#runQuotes').disabled=true;
+    clearScriptFailure('pineSource');$('#pineRun').disabled=$('#run').disabled=$('#runQuotes').disabled=true;
     pineInfo.textContent='Loading candles…';$('#pinePlots').replaceChildren();
     try{
       var B=(await candles(market,tf,String(n))).slice(-5000);
-      if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
-      var fetchedAt=performance.now();var external=await loadPineComparisons(code,B,tf,market,execution);if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
-      var executeAt=performance.now();pineInfo.textContent='Executing strategy…';await new Promise(resolve=>setTimeout(resolve,0));if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');var runData=pineBacktest(code,B,settings,window.MS_SCRIPT,ST.TF_SEC[tf],external,execution),data=runData.data,r=runData.result,renderAt=performance.now();
+      checkReview();if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
+      var fetchedAt=performance.now();var external=await loadPineComparisons(code,B,tf,market,execution,checkReview);checkReview();if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
+      var executeAt=performance.now();pineInfo.textContent='Executing strategy…';await new Promise(resolve=>setTimeout(resolve,0));checkReview();if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');var runData=pineBacktest(code,B,settings,window.MS_SCRIPT,ST.TF_SEC[tf],external,execution),data=runData.data,r=runData.result,renderAt=performance.now();
       pinePlots(data);
       if(r){
         Object.assign(r,{bars:B,market:'Pine · '+market,frame:tf,t0:B[0].time,t1:B[B.length-1].time,overlays:data.overlay?data.plots.slice(0,2).map(function(p){return p.v.map(function(v){return Number.isFinite(v)?v:null;});}):[]});
-        r.key=key;last=r;RUNS.unshift(r);RUNS=RUNS.slice(0,6);render(r);wireTradeFilters();paintDesk(r);paintRuns(r);paintStatus(r,false);if(r.account)bindReturns(r.account.curve,B);
+        r.key=key;r.companionRun={engine:'pine',feed:'chart',market:market};last=r;RUNS.unshift(r);RUNS=RUNS.slice(0,6);render(r);wireTradeFilters();paintDesk(r);paintRuns(r);paintStatus(r,false);if(r.account)bindReturns(r.account.curve,B);
         $('#challengeStatus').textContent='';$('#plotStatus').textContent='';
       }
       pineInfo.textContent=market+' · '+tf+' · '+B.length+' candles · '+(r?r.trades.length+' simulated trades · '+(r.skipped||0)+' skipped':data.plots.length+' plots · strategy results unchanged')+' · Comparison data '+Math.round(executeAt-fetchedAt)+' ms · Engine '+Math.round(renderAt-executeAt)+' ms · Render '+Math.round(performance.now()-renderAt)+' ms · '+(data.notes||[]).join(' ');
-    }catch(e){pineInfo.textContent=e.message;recordScriptFailure('pineSource',code,e.message);}
-    finally{this.disabled=$('#run').disabled=$('#runQuotes').disabled=false;}
-  };
+      return {ok:true,trades:r?r.trades.length+(r.unratedTrades||[]).length:null,plots:data.plots.length,bars:B.length};
+    }catch(e){pineInfo.textContent=e.message;if(!reviewStillCurrent||reviewStillCurrent())recordScriptFailure('pineSource',code,e.message);return {ok:false,error:e.message};}
+    finally{$('#pineRun').disabled=$('#run').disabled=$('#runQuotes').disabled=false;}
+  }
+  $('#pineRun').onclick=function(){return runHistoricalPine();};
   $('#pyIndSource').addEventListener('input',function(){$('#pyIndTrust').checked=false;$('#pyIndPlots').replaceChildren();});
   $('#pyIndCancel').onclick=function(){window.CPPY.cancel();};
   $('#pyIndRun').onclick=async function(){
@@ -1928,6 +1935,7 @@ async function auditSignals(run,bars,options={}){
       var r=rows[Number(versions.value)];
       if(!r)return;
       setPine(r.spec.source);name.value=r.name;
+      if(pineText.value===r.spec.source)openedPineVersion=Object.freeze({id:scripts.value,revision:r.revision,name:r.name});
       editing={id:scripts.value,expectedRevision:rows[0].revision};
       message.textContent='Opened v'+r.revision+'. Saving creates a new version.';
       controls(false);
@@ -2561,7 +2569,7 @@ async function auditSignals(run,bars,options={}){
       var B = o.B, r = o.r;
       r.bars=B; r.tickSource=!!file; r.quoteGroups=groups; r.market=file ? (typeof brokerLabel==='string'?brokerLabel:'Local bid/ask CSV · '+market) : market; r.frame=tf;
       if (r.error) { runFail(r.error); return; }
-      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
+      r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.ms=Math.round(performance.now()-(window.__t0||performance.now())); r.key = key; r.companionRun={engine:py?'python':'native',feed:file?'quotes':'chart',market:market}; last = r; RUNS.unshift(r); RUNS=RUNS.slice(0,6); render(r); wireTradeFilters(); (function(o){o.classList.remove('fresh'); void o.offsetWidth; o.classList.add('fresh');})($('#out')); paintDesk(r); paintRuns(r); paintStatus(r,false); syncWhatIf(); updateStale(); hideRunErr(); if(tabNow==='test'&&phone.matches)athosGo('test','results',true); $('#plotStatus').textContent=''; if(r.account) bindReturns(r.account.curve,B);
     }).catch(function (e) { if(py)recordScriptFailure('pycode',code,e.message||String(e));runFail(e.message || String(e)); })
       .then(function () { strategyPythonController = null; $('#cancelPythonRun').hidden = true; $('#runQuotes').disabled = b.disabled = false; b.textContent = 'Run the test'; $('#kpis').classList.remove('busy'); $('#kpis').removeAttribute('aria-busy'); });
   }
@@ -3178,22 +3186,23 @@ async function auditSignals(run,bars,options={}){
     var saturn=root.dataset.companion==='saturn',atassa=root.dataset.companion==='atassa',name=atassa?'Atassa':saturn?'Saturn':'Hyperion';
     var avatar=window.AureumCompanionAvatar?window.AureumCompanionAvatar.make(atassa?'atassa':saturn):'<span aria-hidden="true">◉</span>';
     root.setAttribute('aria-label',name+' workspace assistant');
-    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask about a strategy, chart, or completed test.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><section id="hyperionRepair" class="pet-repair" hidden aria-label="Code diagnostics"><div class="pet-repair-top"><strong>Code diagnostics</strong><button type="button" id="petRepairClose" aria-label="Close code diagnostics">×</button></div><label>Source <select id="petRepairTarget"><option value="pineSource">Pine editor</option><option value="pycode">Python strategy</option><option value="pyIndSource">Python indicator</option></select></label><p id="petRepairStatus" role="status"></p><div class="pet-repair-actions"><button type="button" id="petInspect">Check code</button><button type="button" id="petSuggest">Suggest a fix</button></div><div id="petRepairOutput" hidden><p id="petRepairExplanation"></p><details><summary>Original source</summary><pre id="petRepairOriginal"></pre></details><label for="petRepairCode">Suggested replacement</label><textarea id="petRepairCode" readonly spellcheck="false"></textarea><div class="pet-repair-actions"><button type="button" id="petCopyFix">Copy suggestion</button><button type="button" id="petApplyFix">Apply to editor</button></div></div></section><button type="button" id="petDebugOpen" class="pet-debug-open">Inspect / repair code ↗</button><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
+    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask about a strategy, chart, or completed test.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="Review Pine locally">Review Pine locally</button><button type="button" id="petRunReviewedPine" hidden>Run reviewed Pine…</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><section id="hyperionRepair" class="pet-repair" hidden aria-label="Code diagnostics"><div class="pet-repair-top"><strong>Code diagnostics</strong><button type="button" id="petRepairClose" aria-label="Close code diagnostics">×</button></div><label>Source <select id="petRepairTarget"><option value="pineSource">Pine editor</option><option value="pycode">Python strategy</option><option value="pyIndSource">Python indicator</option></select></label><p id="petRepairStatus" role="status"></p><div class="pet-repair-actions"><button type="button" id="petInspect">Check code</button><button type="button" id="petSuggest">Suggest a fix</button></div><div id="petRepairOutput" hidden><p id="petRepairExplanation"></p><details><summary>Original source</summary><pre id="petRepairOriginal"></pre></details><label for="petRepairCode">Suggested replacement</label><textarea id="petRepairCode" readonly spellcheck="false"></textarea><div class="pet-repair-actions"><button type="button" id="petCopyFix">Copy suggestion</button><button type="button" id="petApplyFix">Apply to editor</button></div></div></section><button type="button" id="petDebugOpen" class="pet-debug-open">Inspect / repair code ↗</button><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
     document.body.append(root);
     $('#hyperionPet').setAttribute('aria-label','Open '+name+' assistant');$('#hyperionPet').title=name+' · Workspace assistant';
-    var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript');
+    var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript'),reviewedRun=null,runReviewedButton=$('#petRunReviewedPine');
     if(atassa&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);
     var moods=window.AureumCompanionAvatar?.attach(root,pet,panel);
     var dialogHistory=[],vault=null,dialogKey='aureum-companion-dialog-v1:'+ME.account.u;
     function message(role,body,remember=true){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);while(transcript.children.length>40)transcript.firstChild.remove();transcript.scrollTop=transcript.scrollHeight;}
     try{var stored=JSON.parse(sessionStorage.getItem(dialogKey)||'[]');if(Array.isArray(stored)){dialogHistory=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));dialogHistory.forEach(x=>message(x.role,x.text,false));}}catch(e){}
+    function dropReviewedRun(){reviewedRun=null;runReviewedButton.hidden=true;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
-    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').textContent='New chat';$('#hyperionClearChat').onclick=function(){if(busy)return;if(vault)vault.newChat();else{transcript.replaceChildren();dialogHistory=[];$('#hyperionNotes').replaceChildren();}};
+    $('#hyperionClose').onclick=function(){pet.click();};$('#hyperionClearChat').textContent='New chat';$('#hyperionClearChat').onclick=function(){if(busy)return;dropReviewedRun();if(vault)vault.newChat();else{transcript.replaceChildren();dialogHistory=[];$('#hyperionNotes').replaceChildren();}};
     root.querySelectorAll('[data-prompt]').forEach(function(b){b.onclick=function(){if(busy)return;$('#hyperionPrompt').value=b.dataset.prompt;form.requestSubmit();};});
     root.querySelector('[data-tool]').onclick=function(){if(busy)return;openTool('aiCodePanel',true);pet.click();$('#aiInstructions').focus();};
     $('#hyperionPrompt').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit();}});
     var cancelled=false,lastTask=null,stop=document.createElement('button');stop.type='button';stop.className='btn small';stop.textContent='Cancel remaining actions';stop.hidden=true;undo.before(stop);stop.onclick=function(){cancelled=true;stop.disabled=true;status.textContent='Cancelling remaining actions; already dispatched tasks may continue.';};
-    function working(on){busy=on;if(on)moods?.start();else moods?.finish();stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);pet.title=name+(on?' · Working…':' · Workspace assistant');root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool]').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;vault?.setBusy(on);undo.disabled=on||!state.history.length;}
+    function working(on){busy=on;if(on)moods?.start();else moods?.finish();stop.hidden=!on;stop.disabled=false;if(on)cancelled=false;root.dataset.working=String(on);pet.title=name+(on?' · Working…':' · Workspace assistant');root.querySelector('.pet-caption').textContent=on?'Working on your request…':'Workspace companion · Ready';root.querySelectorAll('[data-prompt],[data-tool],#petRunReviewedPine').forEach(function(b){b.disabled=on;});form.querySelector('button').disabled=on;vault?.setBusy(on);undo.disabled=on||!state.history.length;}
     function render(){
       var p=Object.assign({},baseline),focus=baseFocus,notes=[];
       state.actions.forEach(function(a){if(a.type==='chart')Object.assign(p,a.settings);else if(a.type==='focus')focus=a.enabled;else if(a.type==='note'||a.type==='riskWidget')notes.push(a);});
@@ -3371,23 +3380,72 @@ async function auditSignals(run,bars,options={}){
       var f=scriptFailures.pineSource;
       return {title:title?title[1].slice(0,80):'Untitled Pine',version:version?version[1]:null,requiredMinutes:guard?Number(guard[1]):null,characters:source.length,features:flags,lastError:f&&f.source===source?String(f.error).slice(0,300):null};
     }
+    function reviewedSettings(){return JSON.stringify([readForm(),pineExecutionOptions(),$('#mkt').value,$('#tf').value,$('#n').value]);}
+    function reviewMatches(snapshot){
+      return !$('#app').hidden&&ME?.account?.u===snapshot.account&&pineText.value===snapshot.source&&
+        openedPineVersion===snapshot.version&&reviewedSettings()===snapshot.settings;
+    }
+    runReviewedButton.onclick=async function(){
+      if(busy||!reviewedRun)return;
+      var snapshot=reviewedRun;
+      if(!reviewMatches(snapshot)){dropReviewedRun();status.textContent='Source, saved version or setup changed. Review Pine locally again.';return;}
+      if(prefixTask||job||!$('#ptStop').disabled||['run','optRun','pineRun','pfRun','runQuotes','pyIndRun'].some(id=>$('#'+id).disabled)){
+        status.textContent='Wait for the current test to finish.';return;
+      }
+      var market=$('#mkt').value,frame=$('#tf').value,count=Math.min(5000,Number($('#n').value)||5000);
+      var edition=snapshot.version?'“'+snapshot.version.name+'” v'+snapshot.version.revision+' (opened in the editor)':'the current Pine editor text (not tied to a saved version)';
+      if(!window.confirm('Run '+edition+' on '+market+' '+frame+' using up to '+count+' historical candles and these Pine settings? The browser may fetch market data. No AI, source upload or live orders.'))return;
+      dropReviewedRun();working(true);status.textContent='Running reviewed Pine on historical candles…';
+      var stillCurrent=()=>!cancelled&&reviewMatches(snapshot);
+      try{
+        var result=await runHistoricalPine(stillCurrent);
+        if(!result.ok){status.textContent='Reviewed Pine did not complete.';moods?.outcome('error');message('error',result.error,false);return;}
+        moods?.outcome('success');status.textContent='Historical test completed.';
+        message('assistant','Reviewed Pine historical test completed: '+market+' · '+frame+' · '+result.bars+' candles · '+(result.trades===null?result.plots+' plots; strategy results unchanged':result.trades+' simulated trades')+'. No live orders were placed.',false);
+        context();
+      }finally{working(false);}
+    };
+    function readRunReport(action){
+      return window.AstraeaRunReport.report(action.topic,{runs:RUNS,selected:last,currentKey:fingerprint(),
+        running:$('#run').disabled||$('#optRun').disabled||$('#pineRun').disabled});
+    }
     function workspaceContext(){
       var current=readForm(),r=last?{market:last.market,frame:last.frame,n:last.n,trades:last.trades.length,netR:last.trades.reduce((v,t)=>v+(Number.isFinite(t.R)?t.R:0),0),returnPct:last.account?100*last.account.ret:null,stale:last.key!==fingerprint()}:null;
       return JSON.stringify({market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value,rule:$('#rule').value,parameters:current.p,riskPct:current.riskPct,targetR:current.targetR,stopK:current.stopK,side:current.side,entryType:current.entryType,view:tabNow,tool:selectedTool,pine:selectedTool==='pineLab'||selectedTool==='pineHistory'?pineSummary():null,chartSettings:chartPrefs,chartLayout:$('#multiChartLayout').value,lastResult:r,optimisation:LAST_OPT?{tried:LAST_OPT.tried,market:LAST_OPT.market}:null,lastTask:lastTask?.message||null});
     }
     form.onsubmit=async function(e){
-      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
+      e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
+      const pineReview=window.AstraeaPineReview;
+      if(pineReview?.command(request)){
+        // This local tool needs no chat session or server roundtrip. Neither the
+        // request nor its findings should enter saved chat or the model context.
+        message('user',request,false);$('#hyperionPrompt').value='';
+        dropReviewedRun();
+        var source=pineText.value,scan=pineReview.review(source);
+        if(pineReview.canReview(source)){
+          reviewedRun={account:ME.account.u,source,version:openedPineVersion,settings:reviewedSettings()};
+          runReviewedButton.hidden=false;
+          if(openedPineVersion)scan='Opened saved revision: '+openedPineVersion.name+' v'+openedPineVersion.revision+'.\n'+scan;
+        }
+        moods?.outcome('success');message('assistant',scan,false);status.textContent='Ready';return;
+      }
+      const report=window.AstraeaRunReport?.command(request);
+      const isStatus=/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request);
+      const local=report?readRunReport(report):isStatus?
+        (prefixTask||job||['run','optRun','pineRun','pfRun','runQuotes','pyIndRun'].some(id=>$('#'+id).disabled)?'A workspace task is currently running.':lastTask?.message||(chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.')):
+        window.AureumCompanionLibrary?.quickAnswer?.(request,{
+          page:'Astraea',tester:true,market:$('#mkt').selectedOptions[0]?.textContent,frame:$('#tf').value,
+          setup:['Setup panel', $('#rule').selectedOptions[0]?.textContent, $('#riskPct').value && 'Risk '+$('#riskPct').value+'%'].filter(Boolean).join(' · '),
+          result:last?((last.key!==fingerprint()?'Settings changed since this run. ':'')+resultText(last)):null
+        });
+      if(local){
+        // Read-only workspace replies are transient and independent of private chat storage.
+        message('user',request,false);$('#hyperionPrompt').value='';
+        moods?.outcome('success');message('assistant',local,false);status.textContent='Ready';return;
+      }
+      busy=true;try{await vault?.begin();}catch(e){status.textContent=e.message;return;}finally{busy=false;}
       var recent=dialogHistory.slice(-6).map(x=>x.role+': '+x.text.slice(-320)).join('\n');
       message('user',request);$('#hyperionPrompt').value='';
-      const local=window.AureumCompanionLibrary?.quickAnswer?.(request,{
-        page:'Astraea',tester:true,market:$('#mkt').selectedOptions[0]?.textContent,frame:$('#tf').value,
-        setup:['Setup panel', $('#rule').selectedOptions[0]?.textContent, $('#riskPct').value && 'Risk '+$('#riskPct').value+'%'].filter(Boolean).join(' · '),
-        result:last?((last.key!==fingerprint()?'Settings changed since this run. ':'')+resultText(last)):null
-      });
-      if(local){moods?.outcome('success');message('assistant',local);status.textContent='Ready';return;}
-      if(/^(?:done|finished|status|any update|how.?s (?:it )?going)[?!. ]*$/i.test(request)){
-        message('assistant',lastTask?lastTask.message:$('#run').disabled||$('#optRun').disabled?'A workspace task is currently running.':chartData?'Last completed test: '+resultText(chartData):'No task has been started in this session.');return;
-      }
       if(/^(?:check|inspect|debug|repair|fix|find errors in) (?:the |my )?(?:pine|python|indicator|strategy|code|script)(?: (?:code|script|strategy|indicator|errors?))?[?!. ]*$/i.test(request)&&!(/^(?:check|inspect|debug|repair|fix)\b/i.test(request)&&(/pine/i.test(request)||selectedTool==='pineLab'||selectedTool==='pineHistory'))){var lower=request.toLowerCase();openRepair(lower.includes('pine')?'pineSource':lower.includes('python')&&lower.includes('indicator')?'pyIndSource':lower.includes('python')?'pycode':editorId());message('assistant','I can inspect the selected source and propose a repair. Click Check code or Suggest a fix in Code diagnostics.');return;}
       if(/\b(?:fix|repair|debug|correct)\b/i.test(request)&&(/\bpine\b/i.test(request)||selectedTool==='pineLab'||selectedTool==='pineHistory')){
         openRepair('pineSource');await suggestRepair();return;
@@ -3432,7 +3490,7 @@ async function auditSignals(run,bars,options={}){
         var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
 
-        if(plan.reply)message('assistant',plan.reply);
+        if(plan.reply)message('assistant',window.AureumCompanionLibrary?.withSources?.(plan.reply,plan.librarySources)||plan.reply);
         if(Array.isArray(plan.knowledge)&&plan.knowledge.length){var badge=document.createElement('small');badge.className='pet-knowledge';badge.textContent='Engine references · '+plan.knowledge.map(x=>x.id).join(' · ');transcript.append(badge);}
         for(var a of plan.actions){
           if(cancelled)throw Error('Remaining actions cancelled.');
@@ -3460,6 +3518,7 @@ async function auditSignals(run,bars,options={}){
             continue;
           }
           if(a.type==='setup'){applySetup(a);continue;}
+          if(a.type==='astraeaRunReport'){message('assistant',readRunReport(a));continue;}
           if(a.type==='analyseResults'){analyseCompleted();continue;}
           if(a.type==='researchSuite'){openTool('research',true);lastTask={message:'Running native discovery and walk-forward validation on the selected market.'};status.textContent=lastTask.message;var rr=await startResearch('suite');if(!rr||rr.error)throw Error(rr?.error||$('#researchStatus').textContent||'Research incomplete.');lastTask={message:'Research complete: '+rr.discovery.rows.length+' of '+rr.discovery.tried+' discovery candidates passed; current rule walk-forward '+rr.validation.stats.n+' completed trades, '+rr.validation.stats.total.toFixed(2)+' R. Final reserve excluded; no candidate applied.'};message('assistant',lastTask.message);continue;}
           if(a.type==='backtest'){
@@ -3475,11 +3534,11 @@ async function auditSignals(run,bars,options={}){
             var previousOpt=LAST_OPT;lastTask={message:'Optimisation running on '+$('#mkt').value+' · '+$('#tf').value+'.'};status.textContent=lastTask.message;await runOpt();if(!LAST_OPT||LAST_OPT===previousOpt)throw Error($('#optMsg').textContent||'Optimisation did not complete.');lastTask={message:'Optimisation completed: '+LAST_OPT.tried+' parameter combinations · '+LAST_OPT.rows.length+' displayed results. Training rankings are not out-of-sample proof.'};message('assistant',lastTask.message);
           }
         }
-        status.textContent='Ready';if(!cancelled)moods?.outcome('success');if(!plan.reply&&!plan.actions.some(a=>['backtest','optimise'].includes(a.type)))message('assistant',plan.actions.length?'Workspace updated.':'Ready for your next request.');context();
+        status.textContent='Ready';if(!cancelled)moods?.outcome('success');if(!plan.reply&&!plan.actions.some(a=>['backtest','optimise','astraeaRunReport'].includes(a.type)))message('assistant',plan.actions.length?'Workspace updated.':'Ready for your next request.');context();
       }catch(e){status.textContent=e.message||'Request failed.';lastTask={message:'Request failed: '+status.textContent};message('error',status.textContent);}finally{working(false);}
     };
     undo.onclick=async function(){if(busy)return;working(true);try{state=await api({action:'hyperionUndo',expectedRevision:state.revision});render();status.textContent='Previous workspace restored.';moods?.outcome('success');}catch(e){status.textContent=e.message;moods?.outcome('error');}finally{working(false);}};
-    vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:ME.account.u,isBusy:()=>busy,onLoad:rows=>{dialogHistory=[];transcript.replaceChildren();lastTask=null;$('#hyperionNotes').replaceChildren();for(const row of rows){message(row.role,row.text,false);dialogHistory.push({role:row.role,text:row.text.slice(0,600)});}dialogHistory=dialogHistory.slice(-8);}});
+    vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:ME.account.u,isBusy:()=>busy,onLoad:rows=>{dropReviewedRun();dialogHistory=[];transcript.replaceChildren();lastTask=null;$('#hyperionNotes').replaceChildren();for(const row of rows){message(row.role,row.text,false);dialogHistory.push({role:row.role,text:row.text.slice(0,600)});}dialogHistory=dialogHistory.slice(-8);}});
     render();
   }
   function gate(me) {

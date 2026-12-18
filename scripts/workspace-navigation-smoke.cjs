@@ -2,11 +2,11 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live':'live','/backtest':'backtest','/pro':'charts-pro','/edge-lab.html':'edge-lab','/tester':'tester'};
 (async()=>{
- const browser=await chromium.launch();
+ const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{});
  try {
   const page=await browser.newPage({viewport:{width:1440,height:860},reducedMotion:'reduce'});
   page.setDefaultTimeout(5500);
-  let member={role:'owner',u:'owner',name:'Test'},chat=null,writes=0,plans=0;
+  let member={role:'owner',u:'owner',name:'Test'},chat=null,creates=0,writes=0,plans=0;
   const dir=process.env.ASTRAEA_SCREENSHOTS;
   if(dir)fs.mkdirSync(dir,{recursive:true});
   await page.route('**/*',async r=>{
@@ -16,9 +16,9 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
    if(path==='/api/tester'){
     const b=r.request().postDataJSON()||{};
     if(b.action==='companionList')return r.fulfill({json:{chats:chat?[chat]:[],files:[],resumed:b.resume===chat?.id?chat:null}});
-    if(b.action==='companionChatNew'){chat={id:'fixture',title:'Draft',revision:0,messages:[]};return r.fulfill({json:{chat}});}
+    if(b.action==='companionChatNew'){creates++;assert.equal(b.initialMessage,'Explain the market workspace in more detail');chat={id:'fixture',title:'Draft',revision:1,messages:[{role:'user',text:b.initialMessage}]};return r.fulfill({json:{chat}});}
     if(b.action==='companionChatAppend'){writes++;assert.equal(b.revision,chat.revision);chat.messages.push(...b.messages);chat.title='New';chat.revision++;return r.fulfill({json:{chat}});}
-    if(b.action==='hyperionPlan')plans++;
+    if(b.action==='hyperionPlan'){plans++;assert.doesNotMatch(b.context,/What can you see/);return r.fulfill({json:{reply:'Fixture market workspace explanation.',actions:[]}});}
    }
    const file=routes[path]?'out/'+routes[path]+'.html':/^\/assets\/[a-zA-Z0-9._/-]+$/.test(path)?'out'+path:null;
    if(file&&fs.existsSync(file)&&fs.statSync(file).isFile())return r.fulfill({path:file});
@@ -34,9 +34,16 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
   await page.locator('#aureumCompanion textarea').fill('What can you see?');
   await page.locator('#aureumCompanion textarea').press('Enter');
   await page.locator('.ac-message[data-role="assistant"]').filter({hasText:'Markets'}).waitFor();
-  await page.locator('#aureumCompanion .ac-head button').click();
+  assert.equal(plans,0);assert.equal(creates,0);assert.equal(writes,0);assert.equal(chat,null);
+  await page.locator('#aureumCompanion textarea').fill('Explain the market workspace in more detail');
+  await page.locator('#aureumCompanion textarea').press('Enter');
+  await page.getByText('Fixture market workspace explanation.',{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelector('.ac-vault-title').textContent==='New');
-  assert.equal(plans,0);assert.equal(writes,1);assert.equal(chat.messages.length,2);
+  assert.equal(plans,1);assert.equal(creates,1);assert.equal(writes,1);
+  assert.deepEqual(chat.messages.map(m=>[m.role,m.text]),[
+   ['user','Explain the market workspace in more detail'],['assistant','Fixture market workspace explanation.']
+  ]);
+  await page.locator('#aureumCompanion .ac-head button').click();
   await bar.locator('a').last().click();await page.waitForURL('**/macro-desk');
   await page.locator('#mx-markets-context a[aria-current="page"]').filter({hasText:'Macro desk'}).waitFor();
   assert.ok(await page.locator('header.top .mx-context-parent-current').isVisible());
@@ -87,6 +94,6 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
   member={role:'viewer',u:'viewer',perms:{macro:false}};
   await visit('/markets');await page.waitForFunction(()=>document.documentElement.dataset.signed==='in');
   assert.equal(await page.locator('#mx-markets-context:visible,#aureumCompanion,header.top a[href="/macro-desk"]:visible').count(),0);
-  console.log('Built routes, permissions, keyboard, local pet and single batched save passed');
+  console.log('Built routes, permissions, keyboard, transient local reply and persisted planner reply passed');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
