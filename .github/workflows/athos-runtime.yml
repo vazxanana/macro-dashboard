@@ -16,6 +16,11 @@ on:
       - 'scripts/athos-opaque-runtime.cjs'
       - 'cloudflare/src/python-worker-policy.mjs'
       - 'scripts/tester-performance.cjs'
+      - 'assets/saturn-pdf*'
+      - 'assets/vendor/saturn-pdf-worker-*'
+      - 'cloudflare/src/saturn-pdf-policy.mjs'
+      - 'scripts/audit/astraea-saturn-pdf.cjs'
+      - 'scripts/vendor/saturn-pdf-worker.mjs'
       - '.github/workflows/athos-runtime.yml'
   workflow_dispatch:
 permissions:
@@ -48,7 +53,11 @@ jobs:
         run: node scripts/athos-opaque-runtime.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
-      - name: Verify AI draft retry and Pine fallback with a fixture provider
+      - name: Verify paid-only AI drafting with a fixture provider
         run: node scripts/audit/astraea-code-retry.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
+      - name: Verify bounded local PDF parsing and private preview
+        run: node scripts/audit/astraea-saturn-pdf.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
