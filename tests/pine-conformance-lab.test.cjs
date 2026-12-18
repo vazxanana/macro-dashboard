@@ -60,3 +60,41 @@ test('third-party comparisons retain a pinned engine identity and cannot claim T
  assert.equal(hash({mintick:0.01,pointValue:2}),hash({pointValue:2,mintick:0.01}));
  assert.notEqual(hash({mintick:0.01,pointValue:2}),hash({mintick:0.01,pointValue:3}));
 });
+
+const last=B[B.length-1];
+const realtimeFixture={
+ id:'analytic-realtime',
+ source:'//@version=6\nindicator("Replay")\nplot(close)\nplot(barstate.isconfirmed)',
+ baseSec:60,bars:B,provenance:{kind:'analytic',origin:'Hand-calculated opening and closing snapshots'},
+ options:{realtimeTicks:[{open:last.open,high:last.open,low:last.open,close:last.open,confirmed:false},{...last,confirmed:true}]},
+ reference:{realtimeTrace:[
+  {bar:23,time:last.time,confirmed:false,values:[123,0]},
+  {bar:23,time:last.time,confirmed:true,values:[124,1]},
+ ]},
+};
+test('realtime conformance catches the first divergent tick even if the close matches',()=>{
+ const fixture=structuredClone(realtimeFixture);
+ const correct=compare(fixture);
+ assert.equal(correct.passed,true);
+ assert.equal(correct.checks,13);
+ assert.match(correct.referenceSHA256,/^[a-f0-9]{64}$/);
+ fixture.reference.realtimeTrace[0].values[0]++;
+ const wrong=compare(fixture);
+ assert.equal(wrong.mismatches,1);
+ assert.equal(wrong.firstMismatch.path,'realtime update 0 plot 0');
+ assert.equal(wrong.firstMismatch.bar,23);
+ assert.equal(wrong.firstMismatch.time,last.time);
+ assert.equal(wrong.settingsSHA256,correct.settingsSHA256);
+ assert.notEqual(wrong.referenceSHA256,correct.referenceSHA256);
+});
+test('realtime reference identity fields are exact and missing evidence fails',()=>{
+ const fixture=structuredClone(realtimeFixture);
+ fixture.reference.realtimeTrace[1].time++;
+ fixture.reference.realtimeTrace[1].confirmed=false;
+ const wrong=compare(fixture);
+ assert.deepEqual(wrong.diffs.map(d=>d.path),['realtime update 1 time','realtime update 1 confirmed']);
+ for(const realtimeTrace of [[],[{bar:23,time:last.time,confirmed:true,values:[]}],[{bar:23,time:last.time,confirmed:true,values:[Infinity]}]]){
+  assert.throws(()=>compare({...realtimeFixture,reference:{realtimeTrace}}),/realtime reference/i);
+ }
+ assert.throws(()=>compare({...realtimeFixture,options:{}}),/require explicit replay/);
+});
