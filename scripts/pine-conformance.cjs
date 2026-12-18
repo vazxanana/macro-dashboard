@@ -5,6 +5,20 @@ const MS=require('../assets/ms-script'),HTF=require('../assets/astraea-htf');
 const tradeFields=new Set(['i','j','t0','t1','ticket','dir','entry','exit','qty','fees','pnl','id','why','stop','risk','target']);
 const exactTradeFields=new Set(['i','j','t0','t1','ticket','dir']);
 const stringTradeFields=new Set(['id','why']);
+function referenceIdentity(provenance){
+ if(provenance.kind!=='independent-engine')return {referenceKind:provenance.kind||'unspecified'};
+ const {engine,version}=provenance;
+ if(!['pinets','degenview'].includes(engine))throw Error('Independent reference engine must be pinets or degenview');
+ if(typeof version!=='string'||!/^(?:[a-f0-9]{40}|v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.test(version))
+  throw Error('Independent reference requires a pinned version or full commit SHA');
+ return {referenceKind:'independent-engine',referenceEngine:engine,referenceVersion:version,referenceParityVerified:false};
+}
+function ordered(value){
+ if(Array.isArray(value))return value.map(ordered);
+ if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,ordered(value[key])]));
+ return value;
+}
+const sha256=(value)=>crypto.createHash('sha256').update(value).digest('hex');
 function validateReference(reference,barCount){
  if(!reference||typeof reference!=='object'||Array.isArray(reference))throw Error('Expected reference outputs');
  if(Object.keys(reference).some(k=>k!=='plots'&&k!=='trades'))throw Error('Unknown reference output');
@@ -25,6 +39,7 @@ function validateReference(reference,barCount){
 function compare(fixture){
  if(!fixture||typeof fixture.id!=='string'||typeof fixture.source!=='string'||!Array.isArray(fixture.bars)||!fixture.reference||!fixture.provenance?.origin)throw Error('Fixture requires source, candles, reference outputs and origin');
  if(fixture.bars.length<5||fixture.bars.length>50000||fixture.source.length>1000000)throw Error('Fixture exceeds lab bounds');
+ const identity=referenceIdentity(fixture.provenance);
  validateReference(fixture.reference,fixture.bars.length);
  const barAtTime=new Map(fixture.bars.map((bar,i)=>[bar.time,i]));
  const tolerance=fixture.tolerance??1e-8;if(!Number.isFinite(tolerance)||tolerance<0||tolerance>0.001)throw Error('Invalid tolerance');
@@ -66,7 +81,7 @@ function compare(fixture){
   });
  }
  if(!checks)throw Error('No reference assertions');
- return {id:fixture.id,origin:fixture.provenance.origin,referenceKind:fixture.provenance.kind||'unspecified',sourceSHA256:crypto.createHash('sha256').update(fixture.source).digest('hex'),barsSHA256:crypto.createHash('sha256').update(JSON.stringify(fixture.bars)).digest('hex'),checks,mismatches,passed:mismatches===0,elapsedMs,firstMismatch,diffs};
+ return {id:fixture.id,origin:fixture.provenance.origin,...identity,sourceSHA256:sha256(fixture.source),barsSHA256:sha256(JSON.stringify(fixture.bars)),settingsSHA256:sha256(JSON.stringify(ordered({baseSec:fixture.baseSec,options:fixture.options??{},external:fixture.external??{}}))),checks,mismatches,passed:mismatches===0,elapsedMs,firstMismatch,diffs};
 }
 if(require.main===module){
  const filenames=process.argv.slice(2);if(!filenames.length){console.error('Usage: node scripts/pine-conformance.cjs authorized-fixture.json [...]');process.exitCode=2;}

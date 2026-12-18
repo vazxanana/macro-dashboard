@@ -44,3 +44,19 @@ test('reference reports cannot pass with empty or malformed expected trade and p
   assert.throws(()=>compare({...fixture,reference}),/reference/i);
  }
 });
+
+test('third-party comparisons retain a pinned engine identity and cannot claim TradingView parity', () => {
+ const fixture={id:'label-regression',source:'indicator("Test")\nplot(close)',bars:B,baseSec:60,
+  provenance:{origin:'Analytical test of report metadata',kind:'independent-engine',engine:'pinets',version:'0.13.1'},
+  reference:{plots:[B.map(b=>b.close)]}};
+ const report=compare(fixture);
+ assert.equal(report.passed,true);
+ assert.equal(report.referenceEngine,'pinets');
+ assert.equal(report.referenceVersion,'0.13.1');
+ assert.equal(report.referenceParityVerified,false);
+ for(const version of ['latest','main',undefined])assert.throws(()=>compare({...fixture,provenance:{...fixture.provenance,version}}),/pinned version/);
+ assert.throws(()=>compare({...fixture,provenance:{...fixture.provenance,engine:'tradingview'}}),/reference engine/);
+ const hash=(options)=>compare({...fixture,options}).settingsSHA256;
+ assert.equal(hash({mintick:0.01,pointValue:2}),hash({pointValue:2,mintick:0.01}));
+ assert.notEqual(hash({mintick:0.01,pointValue:2}),hash({mintick:0.01,pointValue:3}));
+});
