@@ -213,3 +213,24 @@ test('a stop-limit activation alone does not recalculate',()=>{
   assert.deepEqual(r.plots[0].v,[0,1,2,3,4,5]);
 });
 }
+
+test('a scoped exit does not attach to entries created after its last call', () => {
+  const B = Array.from({length:6}, (_, i) => ({
+    time:i*60, open:100, high:101, low:i===3?94:99, close:100,
+  }));
+  function run(from, refresh = false) {
+    const exit = 'strategy.exit("Guard"' + (from ? ', from_entry="E"' : '') + ', stop=95)';
+    const source = [
+      '//@version=6', 'strategy("Scoped fixture", pyramiding=2)',
+      'if bar_index == 0', '    strategy.entry("E", strategy.long, qty=1)', '    ' + exit,
+      'if bar_index == 2', '    strategy.entry("E", strategy.long, qty=1)',
+      ...(refresh ? ['    ' + exit] : []),
+    ].join('\n');
+    return MS.run('pine', source, B, {
+      baseSec:60, scriptFirst:true, pointValue:1, mintick:1, executionModel:'tradingview-ohlc',
+    }).strategy.trades.map(t => [t.i,t.j,t.qty,t.exit,t.exitId]);
+  }
+  assert.deepEqual(run(true), [[1,3,1,95,'Guard'],[3,5,1,100,null]]);
+  assert.deepEqual(run(false), [[1,3,1,95,'Guard'],[3,3,1,95,'Guard']]);
+  assert.deepEqual(run(true,true), run(false));
+});
