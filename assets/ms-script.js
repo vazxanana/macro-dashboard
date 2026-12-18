@@ -2247,7 +2247,10 @@
     if (typeof code !== 'string' || !code.trim()) throw fail('Write some code first');
     if (code.length > 1000000) throw fail('The script is too long (1,000,000 characters at most)');
     var B = (bars || []).filter(function (b) { return b && isNum(b.open) && isNum(b.high) && isNum(b.low) && isNum(b.close); });
-    if (B.length < 5) throw fail('No candles to run on yet');
+    // A closed lower-feed projection can legitimately evaluate a single
+    // observed candle. Keep the normal chart/MQL minimum and never add bars.
+    const need=lang==='pine'&&opts?.allowShortProjection===true?1:5;
+    if (B.length < need) throw fail('No candles to run on yet');
     if(opts&&(opts.realtimeTicks!==undefined||opts.realtimeBars!==undefined)){
       if(lang==='mql')throw fail('Realtime replay is supported for Pine indicators only');
       if(B.length!==(bars||[]).length)throw fail('Realtime replay cannot drop malformed chart candles');
