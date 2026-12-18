@@ -3,6 +3,7 @@
 
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const planner=require('../../api/_hyperion');
 const host='http://127.0.0.1:'+(process.env.PORT||8766);
 const t=Date.parse('2026-03-02T00:00:00Z')/1000;
 const bars=Array.from({length:240},(_,i)=>({time:t+i*900,open:100+i/10,high:101+i/10,low:99+i/10,close:100.5+i/10,volume:10}));
@@ -15,9 +16,21 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   const p=await b.newPage({viewport:{width:Number(process.env.VIEWPORT_WIDTH)||1500,height:950},serviceWorkers:'block'});p.setDefaultTimeout(7500);
   const errors=[];p.on('pageerror',e=>errors.push(String(e.message)));
   await p.addInitScript(()=>localStorage.setItem('cp-state',JSON.stringify({n:1,cells:[{k:'xau',tf:'15m'}]})));
-  await p.route('**/*',r=>{
+  let rev=0, companionPlans=0;
+  await p.route('**/*',async r=>{
    const u=new URL(r.request().url());if(u.origin!==host)return r.abort();
    if(u.pathname==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
+   if(u.pathname==='/api/tester'&&r.request().method()==='POST'){
+    const body=r.request().postDataJSON();
+    if(body.action==='companionList')return r.fulfill({json:{chats:[],files:[]}});
+    if(body.action==='companionChatNew')return r.fulfill({json:{chat:{id:'fixture-chat',title:'Fixture chat',revision:rev,messages:[]}}});
+    if(body.action==='companionChatAppend')return r.fulfill({json:{chat:{id:'fixture-chat',title:'Fixture chat',revision:++rev,messages:body.messages}}});
+    if(body.action==='hyperionPlan'){
+     companionPlans++;
+     assert.doesNotMatch(body.context,/Fixture account strategy|long, qty=4|pointvalue/);
+     return r.fulfill({json:await planner.plan(body.prompt,{}, {},body.context,{u:'owner'})});
+    }
+   }
    if(u.pathname==='/api/tester')return r.fulfill({json:{strategies:[],pine:[{id:'p1',name:'Fixture account strategy',revision:1,at:'2026-03-02T00:00:00Z',spec:{source:strategy}}]}});
    if(u.pathname==='/md/bars')return r.fulfill({json:{bars}});
    if(u.pathname.startsWith('/api/')||u.pathname.startsWith('/md/'))return r.fulfill({json:{}});
@@ -25,6 +38,24 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   });
   await p.goto(host+'/charts-pro.html',{waitUntil:'domcontentloaded'});
   await p.getByRole('region',{name:/15m chart, last price/}).waitFor();
+  const pet=p.getByRole('button',{name:'Open Saturn assistant'}), input=p.getByRole('textbox',{name:'Ask Saturn'});
+  const ask=async (q,reply)=>{
+   await input.fill(q);
+   await p.getByRole('button',{name:'Send ↑',exact:true}).click();
+   await p.getByRole('log',{name:'Conversation'}).getByText(reply).waitFor();
+  };
+  await pet.click();
+  await ask('Show chart data coverage',/240 candles loaded in this chart.*not a check of feed completeness/);
+  await ask('Summarize the last chart backtest',/no matching completed chart backtest/);
+  await ask('Run the current chart backtest',/Historical chart backtest completed.*240 candles.*simulated/);
+  await p.locator('#cp-pop .vd').waitFor();
+  if(p.viewportSize().width<=600){
+   assert.equal(companionPlans,3);
+   assert.deepEqual(errors,[]);
+   console.log('PASS mobile companion reported data coverage and ran the selected historical strategy');
+   return;
+  }
+  await p.getByRole('button',{name:'Minimise',exact:true}).click();
   await p.locator('#cp-b-ind').click(); await p.locator('[data-scnew]').click();
   await p.getByRole('textbox',{name:'Code',exact:true}).fill(indicator);
   await p.getByRole('button',{name:'Check compatibility'}).click();
@@ -45,6 +76,11 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   await p.getByRole('button',{name:'Run the test'}).click();
   await p.locator('#cp-pop .vd').waitFor();
   assert.match(await p.locator('#cp-pop .meta').first().textContent(),/Fixture account strategy/);
+  await p.keyboard.press('Escape');
+  await pet.click();
+  await ask('Summarize the last chart backtest',/Last completed historical simulation.*240 candles.*1 simulated trades?.*not a new test or a forecast/);
+  await ask('Run the current chart backtest',/Select “An indicator rule”.*No script or saved strategy was run/);
+  assert.equal(companionPlans,5);
   assert.deepEqual(errors,[]);
   console.log('PASS private account strategy ran with confirmed HTF data and explicit point value');
  }finally{await b.close();}
