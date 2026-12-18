@@ -101,6 +101,9 @@ jobs:
           TEST_BUILT: '1'
         run: node scripts/tester-browser-smoke.cjs
 
+      - name: Astraea desktop quant workspace browser checks
+        run: node scripts/audit/astraea-quant-workspace.cjs
+
       - name: Contextual navigation and companion workspace checks
         run: |
           node scripts/contextual-navigation-smoke.cjs
