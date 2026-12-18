@@ -955,6 +955,7 @@
     openPop('', anchor, 'menu strat'); paint(); if (readLibrary) refreshAccountPine();
 
     const read = () => { const rf = pop.querySelector('[data-f="rule"]'), o = { rule: rf ? rf.value : sp.rule, p: rf ? {} : Object.assign({}, sp.p) }; pop.querySelectorAll('[data-p]').forEach((i) => { o.p[i.dataset.p] = i.value; }); pop.querySelectorAll('[data-f]').forEach((i) => { if (i.dataset.f !== 'rule') o[i.dataset.f] = i.value; }); return o; };
+    pop.chartSettingsSnapshot=()=>ST.cleanSpec(read());
     pop.onchange = (e) => { const t = e.target; if (t.matches('[data-pine-point]')) {
       const value = Number(t.value), key = pineContractKey(act());
       if (Number.isFinite(value) && value > 0) pinePointValues[key] = value;
@@ -980,12 +981,13 @@
       const nbb = e.target.closest('[data-nb]'), csv = e.target.closest('[data-csv]'); if (csv && last && last.trades) { const q = (v) => String(v), rows = ['side,entry time (UTC),entry,stop,target,exit time (UTC),exit,how it ended,gross R,R after costs and slippage,how the rule read the chart'].concat(last.trades.map((t) => [t.dir > 0 ? 'buy' : 'sell', day(t.t0), t.entry, t.stop == null ? '' : t.stop, t.target == null ? '' : t.target, day(t.t1), t.exit, t.why, (t.gross || 0).toFixed(3), t.R.toFixed(3), '"' + String(t.read || '').replace(/"/g, '""') + '"'].map(q).join(','))); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' })); a.download = 'strategy-test-trades.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return; }
       if (nbb && last && !last.error) { const c = act(), B = shown(c), keep = pop.scrollTop; try { last.nb = ST.neighbours(B, Object.assign({}, STRAT, UI.mode === 'sig' ? { rule: 'signals' } : {}), last.sigs); last.nb.rows.forEach((r) => TRIES.add(last.key + 'nb|' + r.label)); } catch (er) { last.nb = { rows: [], good: 0, of: 0 }; } paint(); pop.scrollTop = keep; return; }
       const tr = e.target.closest('[data-tr]'); if (tr) { focusTrade(+tr.dataset.tr); pop.querySelectorAll('[data-tr]').forEach((b) => b.setAttribute('aria-pressed', String(b === tr))); return; } if (e.target.closest('[data-sw]') || e.target.closest('[data-se]')) { if (!window.CPS) return; const ed = e.target.closest('[data-se]'), sg = (ed || e.target.closest('[data-sw]')).dataset[ed ? 'se' : 'sw'] === 'sig'; closePop(); window.CPS.edit(ed ? (sg ? UI.sig : UI.script) : null, shown(act()), (rec) => { if (sg) { UI.mode = 'sig'; UI.sig = rec.id; sp.rule = 'signals'; } else if (isStrat(rec)) { UI.mode = 'script'; UI.script = rec.id; } openStrat(anchor); }, tfOf(act()).sec); return; } if (!e.target.closest('[data-run]')) return; await runHistorical(); };
-    async function runHistorical() {
+    async function runHistorical(reviewStillCurrent) {
       if (STRAT_BUSY || pop.hidden || !pop.classList.contains('strat') || pop.chartBacktest !== runHistorical) return null;
       STRAT_BUSY = true;
       try {
         const modeAtStart = UI.mode, c = act(), runMarket = S.cells[c.i].k, runFrame = S.cells[c.i].tf; STRAT = Object.assign(sp, ST.cleanSpec(read())); let r, sid = ''; const go = pop.querySelector('[data-run]'); if (+UI.hist > shown(c).length) { if (go) { go.disabled = true; go.textContent = 'Loading more history…'; } await loadHistory(c, +UI.hist); if (go) { go.disabled = false; } } if (S.act !== c.i || S.cells[c.i].k !== runMarket || S.cells[c.i].tf !== runFrame || UI.mode !== modeAtStart ||
           pop.hidden || !pop.classList.contains('strat') || pop.chartBacktest !== runHistorical) return null;
+      if(reviewStillCurrent&&!reviewStillCurrent())throw Error('Chart, replay position or setup changed while loading history. Prepare the backtest again.');
       let B = shown(c), lowerForReceipt = null; const wasReplay = !!c.replay, runTime = new Date();
       const evidence = { runAtUtc: runTime.toISOString(), market: runMarket, interval: runFrame,
         frameSeconds: tfOf(c).sec, feed: C.CRYPTO.has(runMarket) ? 'Kraken via AureumDesk' : 'AureumDesk chart candle service',
@@ -1381,24 +1383,46 @@
     if (r.trades < 30) report += ' Small sample; treat it cautiously.';
     return report + ' This is the last run, not a new test or a forecast.';
   }
-  // Explicit display-only bridge for the global companion. No arbitrary selectors or trading actions.
+  function companionBuiltInPlan(allowRunning=false){
+    if(!CELLS[S.act]||!window.CPSTRAT)throw Error('Charts Pro is still loading.');
+    if(STRAT_BUSY&&!allowRunning)throw Error('A chart backtest is already running.');
+    if(STRATUI?.mode&&STRATUI.mode!=='rule')throw Error('Select “An indicator rule” in the Strategy tester first. No script or saved strategy was run.');
+    const c=CELLS[S.act],market=S.cells[c.i].k,frame=S.cells[c.i].tf,B=shown(c),ST=window.CPSTRAT;
+    const sp=!pop.hidden&&pop.classList.contains('strat')&&pop.chartSettingsSnapshot?pop.chartSettingsSnapshot():ST.cleanSpec(STRAT||{});
+    const label=ST.RULES[sp.rule]?.name,hist=+STRATUI?.hist||0;
+    if(!label||!B.length)throw Error('Load chart candles and select a built-in rule before preparing a run.');
+    const scopeKey=JSON.stringify([c.i,market,frame,c.replay?.at??null,hist,sp]);
+    const key=JSON.stringify([scopeKey,B.length,B[0].time,B[B.length-1].time]);
+    const data=hist>B.length?'load more history (target '+hist+' candles)':B.length+' currently loaded candles';
+    const summary=C.labelOf(market)+' · '+frame+' · '+label+' · '+data+' · '+sp.riskPct+'% risk · '+sp.costPct+'% commission · '+sp.slipPct+'% slippage (per fill). Historical simulation only.';
+    return {c,key,scopeKey,summary};
+  }
+  async function runApprovedChartBacktest(plan){
+    const active=plan.c,before=COMPANION_CHART_RESULTS.get(active.i);
+    if(pop.hidden||!pop.classList.contains('strat'))openStrat($('#cp-b-shot'),false);
+    if(pop.hidden||!pop.classList.contains('strat')||!pop.chartBacktest)throw Error('The chart Strategy tester is unavailable.');
+    const r=await pop.chartBacktest(()=>{try{const current=companionBuiltInPlan(true);return current.c===active&&current.scopeKey===plan.scopeKey;}catch{return false;}});
+    if(!r||r.error)throw Error(r?.error||'No new backtest result. The chart or panel may have changed.');
+    if(CELLS[S.act]!==active||COMPANION_CHART_RESULTS.get(active.i)===before)throw Error('The active chart changed; no matching new result to report.');
+    return 'Historical chart backtest completed. '+companionChartReport('backtest',active);
+  }
+  // Typed bridge. A plan returned by a provider cannot confirm a simulation.
   window.AureumPageCompanion=Object.freeze({
+    prepareBacktest(){
+      const plan=companionBuiltInPlan();let used=false;
+      return Object.freeze({summary:plan.summary,async run(){
+        if(used)throw Error('This review has already been used.');
+        used=true;
+        const now=companionBuiltInPlan();
+        if(now.c!==plan.c||now.key!==plan.key)throw Error('Chart, replay position or setup changed. Prepare the backtest again.');
+        return runApprovedChartBacktest(plan);
+      }});
+    },
     readReport(topic){return ['candles','backtest'].includes(topic)&&CELLS[S.act]?companionChartReport(topic,CELLS[S.act]):null;},
-    context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout','chartResearchReport: candles or backtest','runChartBacktest: run selected built-in setup on historical candles only']};},
+    context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout','chartResearchReport: candles or backtest','runChartBacktest: prepare a built-in historical test for explicit confirmation']};},
     async execute(a){
       if(!CELLS[S.act])throw Error('Charts Pro has not finished loading.');
-      if(a.type==='runChartBacktest'){
-        if(Object.keys(a).some(k=>k!=='type'))throw Error('Unexpected backtest field.');
-        if(STRAT_BUSY)throw Error('A chart backtest is already running.');
-        if(STRATUI?.mode && STRATUI.mode!=='rule')throw Error('Select “An indicator rule” in the Strategy tester first. No script or saved strategy was run.');
-        const active=CELLS[S.act], before=COMPANION_CHART_RESULTS.get(active.i);
-        if(pop.hidden || !pop.classList.contains('strat'))openStrat($('#cp-b-shot'), false);
-        if(pop.hidden || !pop.classList.contains('strat') || !pop.chartBacktest)throw Error('The chart Strategy tester is unavailable.');
-        const r=await pop.chartBacktest();
-        if(!r || r.error)throw Error(r?.error || 'No new backtest result. The chart or panel may have changed.');
-        if(CELLS[S.act]!==active || COMPANION_CHART_RESULTS.get(active.i)===before)throw Error('The active chart changed; no matching new result to report.');
-        return 'Historical chart backtest completed. '+companionChartReport('backtest',active);
-      }
+      if(a.type==='runChartBacktest')throw Error('Prepare the backtest for manual confirmation first.');
       if(a.type==='chartResearchReport'){
         if(Object.keys(a).some(k=>!['type','topic'].includes(k)))throw Error('Unexpected chart report field.');
         return companionChartReport(a.topic,CELLS[S.act]);
