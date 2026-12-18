@@ -29,3 +29,10 @@ no saved records changed, and no paid AI or live orders were used.
 Exact TradingView comparison requires authorized same-run chart and fills
 exports and matching settings/data. Real broker-history, paid inference,
 all provider feeds, and all Pine scripts remain outside this audit.
+
+Multi-market runs now freeze the chosen built-in rule settings, market set,
+timeframe, requested candle range and closing-time cutoff when started. The
+report shows each actual coverage window and cannot show a combined book if
+any selected market failed. The JSON run receipt contains settings and
+summary evidence, not source, raw candles, or individual trades. Cancellation
+stops pending candle requests and keeps the previous completed report.

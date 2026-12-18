@@ -126,3 +126,40 @@ test('T19 opt-in default margins follow Pine v5 (0%) and v6 (100%) on both sides
  }
  assert.throws(()=>t19(6,'',{...ref,quantityStep:undefined}),/verified point value and minimum quantity increment/);
 });
+
+test('T26: immediate close_all closes both lots at the signal close, not the next open or the control entry',()=>{
+ const bars=data([100,100,100,100],[101,103,101,103],[104,110,104,109],[120,120,120,120],[125,125,125,125]);
+ for(const immediate of [true,false]){
+  const body=start+at(1,'strategy.entry("B",strategy.long)')+
+   at(2,'strategy.close_all(immediately='+immediate+')\n    strategy.entry("Control",strategy.long)')+
+   at(3,'strategy.close("Control")')+positions;
+  const r=run(bars,body,',pyramiding=2',{preserveOpenPositions:true});
+  assert.deepEqual(r.strategy.trades.map(t=>[t.id,t.i,t.j,t.entry,t.exit,t.qty]),
+   [['E',1,immediate?2:3,101,immediate?109:120,1],['B',2,immediate?2:3,104,immediate?109:120,1],['Control',3,4,120,125,1]]);
+  assert.equal(r.strategy.terminal.positionSize,0);
+ }
+});
+
+test('T26: immediate named close reduces only the named lot under ANY and leaves a regular close pending',()=>{
+ const bars=data([100,100,100,100],[101,103,101,103],[104,110,104,109],[120,120,120,120]);
+ const body=start+at(1,'strategy.entry("B",strategy.long,qty=2)')+
+  at(2,'strategy.close("B",qty=1,immediately=true)\n    strategy.close("E")')+positions;
+ const r=run(bars,body,',pyramiding=2,close_entries_rule="ANY"',{preserveOpenPositions:true});
+ assert.deepEqual(r.strategy.trades.map(t=>[t.id,t.i,t.j,t.entry,t.exit,t.qty]),[['B',2,2,104,109,1],['E',1,3,101,120,1]]);
+ assert.equal(r.strategy.terminal.positionSize,1);
+});
+
+for(const side of ['long','short'])for(const kind of ['target','stop'])test('T21: '+side+' '+kind+' selects the version-specific paired level',()=>{
+ const sign=(side==='long'?1:-1)*(kind==='target'?1:-1);
+ const p=x=>100+sign*x;
+ const reach=x=>[100,Math.max(100,p(x)),Math.min(100,p(x)),100];
+ for(const absDist of [2,8])for(const version of [5,6]){
+  const body='if bar_index==0\n    strategy.entry("E",strategy.'+side+')'+
+   at(1,'strategy.exit("X","E",'+(kind==='target'?'profit=4,limit=':'loss=4,stop=')+p(absDist)+')');
+  const r=MS.run('pine','//@version='+version+'\nstrategy("T21")\n'+body,
+    data(reach(0),reach(0),reach(5),reach(9)),
+    {baseSec:60,scriptFirst:true,executionModel:'tradingview-ohlc',mintick:1,pointValue:1,preserveOpenPositions:true});
+  const dist=version===5?absDist:Math.min(4,absDist);
+  assert.deepEqual(r.strategy.trades.map(t=>[t.i,t.j,t.entry,t.exit,t.qty]),[[1,dist>5?3:2,100,p(dist),1]],'v'+version+', absolute distance '+absDist);
+ }
+});
