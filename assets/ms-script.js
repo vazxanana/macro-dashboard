@@ -646,7 +646,16 @@
         var k=alpha??(2/(len+1));
         return st.v=v*k+st.v*(1-k);
       },
-      prev: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len + 1) q.shift(); return q.length > len ? q[0] : null; },
+      // Keep chronological history independent of the currently requested length.
+      // Series lengths can expand again after any number of short windows.
+      pushHistory: function (st,v) { var q=st.history||(st.history=[]),i=st.historyNext||0;q[i]=v;st.historyNext=(i+1)%5001;return q; },
+      prev: function (st,v,len) { windowLength(len);var q=T.pushHistory(st,v);return q.length>len?q[(st.historyNext-1-len+5001)%5001]:null; },
+      extreme: function (st,v,len,highest) {
+        chargeWindow(len);var q=T.pushHistory(st,v);if(q.length<len)return null;
+        var edge=highest?-Infinity:Infinity;
+        for(var i=1;i<=len;i++){var x=q[(st.historyNext-i+5001)%5001];if(x==null)return null;edge=highest?Math.max(edge,x):Math.min(edge,x);}
+        return edge;
+      },
       sub: function (st, k) { return st[k] || (st[k] = {}); }
     };
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
@@ -745,7 +754,7 @@
           for (var i = 0; i < len; i++) { if (q[i] == null) return null; if (name === 'vwma') { s += q[i][0] * q[i][1]; d += q[i][1]; } else { s += q[i] * (i + 1); d += i + 1; } } return d ? s / d : null; }
         case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
         case 'correlation': {len=a(2,'length');x=num(a(0,'source1'));y=num(a(1,'source2'));var pairs=T.valid(st,x===null||y===null?null:[x,y],len);if(!pairs)return null;var mx=0,my=0;for(var pair of pairs){mx+=pair[0];my+=pair[1];}mx/=len;my/=len;var xx=0,yy=0,xy=0;for(var pair of pairs){var dx=pair[0]-mx,dy=pair[1]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy;}return xx>0&&yy>0?Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))):null;}
-        case 'highest': case 'lowest': { var one = !optionalSource(c,['length'],name); len = one ? a(0, 'length') : a(1, 'length'); v = one ? (name === 'highest' ? b.high : b.low) : num(a(0, 'source')); var q3 = T.win(st, v, len); if (q3.length < len || q3.some(function (z) { return z == null; })) return null; return name === 'highest' ? Math.max.apply(null, q3) : Math.min.apply(null, q3); }
+        case 'highest': case 'lowest': { var one = !optionalSource(c,['length'],name); len = one ? a(0, 'length') : a(1, 'length'); v = one ? (name === 'highest' ? b.high : b.low) : num(a(0, 'source')); return T.extreme(st,v,len,name==='highest'); }
         case 'change': case 'mom': case 'roc': {
           var sourceValue = a(0,'source');
           if (name === 'change' && typeof sourceValue === 'boolean') {
