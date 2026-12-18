@@ -203,7 +203,7 @@
   // neither is not opened (counted in .skipped). Display only: nothing here reaches an order.
   function makeBroker(B, opts) {
     opts = opts || {};
-    var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, verifyTicks:0, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, outcome:{wins:0,losses:0,even:0,gain:0,loss:0}, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
+    var BR = { on: false, bar: 0, pend: [], cur: null, lots: [], pyramiding:1, processOnClose:false, verifyTicks:0, exits: {}, trades: [], skipped: 0, cap: 10000, qty: 1, qtyType:'strategy.fixed', marginLong:0,marginShort:0, magnifier:null,activeCandle:null,ticket: 0, pineExitOrders: new Map(), feeType:null, fee:0, slipTicks:0, net:0, outcome:{wins:0,losses:0,even:0,gain:0,loss:0}, contractsHeld:{long:0,short:0}, MT: opts.mintick > 0 ? opts.mintick : 0.01 }, SAFE = null;
     function atrAt(i) { if (!SAFE) SAFE = M.rma(M.tr(B), opts.atrN || 14); return i >= 0 ? SAFE[i] : null; }
     function exOf(c) { return pineOrders(c)[0] || BR.exits[c.id] || BR.exits['*'] || null; }
     function effStop(c) { if(c.sl!=null)return c.sl;var ex=exOf(c);return (ex&&levels(c,ex).stop)??c.safe; }
@@ -293,7 +293,13 @@
       var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, createdBar: o.createdBar ?? BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: !opts.scriptFirst && a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
       c.fillTime=BR.activeCandle?BR.activeCandle.time:BR.magnifier?B[BR.bar].time+BR.magnifier.base-BR.magnifier.sec:B[BR.bar].time;c.initialQty=c.qty;c.entryFee=feeFor(px,c.qty);var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst&&(st==null||st===px))st=null;else { BR.skipped++; return 0; } }   // no stop, no trade
       if(BR.recalc)c.awaitingBracket=true;
-      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)&&!(opts.scriptFirst&&c.target0===px)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = st==null?null:Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){for(var lot of BR.lots.slice()){BR.cur=lot;closeAt(rawPx,'reverse');}} BR.lots.push(c);BR.cur = c; return c.ticket; }
+      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)&&!(opts.scriptFirst&&c.target0===px)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = st==null?null:Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){for(var lot of BR.lots.slice()){BR.cur=lot;closeAt(rawPx,'reverse');}} BR.lots.push(c);BR.cur = c;
+      // Observe actual filled exposure, including intrabar fills invisible to
+      // a closing-bar position_size sample. Reversal closes precede this step;
+      // an unfilled order or only the closing leg cannot increase the peak.
+      var side=c.dir>0?'long':'short',held=BR.lots.reduce((n,l)=>n+l.qty,0);
+      BR.contractsHeld[side]=Math.max(BR.contractsHeld[side],held);
+      return c.ticket; }
     function fillAt(o, b) { var d = o.dir;
       if(o.stop!=null&&o.limit!=null&&!o.activated){if(d>0?b.high>=o.stop:b.low<=o.stop)o.activated=true;return null;} // conservative: no same-bar stop-limit fill without known tick order
       if (o.stop != null&&!o.activated) { if (d > 0 ? b.open >= o.stop : b.open <= o.stop) return b.open; return (d > 0 ? b.high >= o.stop : b.low <= o.stop) ? o.stop : null; }
@@ -794,13 +800,16 @@
           if(BR.maxPositionSize!=null&&max!==BR.maxPositionSize)throw fail('The Pine maximum position size must not change during the run',c.ln);
           BR.maxPositionSize=max;return null;
         }
-        case 'cancel': { var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return o.id !== cid; });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
-        case 'cancel_all': BR.pend = [];BR.pineExitOrders.clear(); return null;
+        case 'cancel': { if(!w)return null;var cid = String(a(0, 'id')); BR.pend = BR.pend.filter(function (o) { return o.id !== cid; });for(var [key,x] of BR.pineExitOrders)if(x.id===cid)BR.pineExitOrders.delete(key); return null; }
+        case 'cancel_all': if(w){BR.pend=[];BR.pineExitOrders.clear();}return null;
       }
       throw fail('Unsupported strategy function strategy.'+name,c.ln); }
     function stratVar(name) { var lots=BR.lots,qty=lots.reduce((n,l)=>n+l.qty,0),net=BR.net,o=BR.outcome,pv=opts.pointValue>0;
       // Break down closed fills on the existing accounting basis. Do not
       // expose currency stats for an instrument with no verified point value.
+      if(name==='strategy.max_contracts_held_long')return BR.contractsHeld.long;
+      if(name==='strategy.max_contracts_held_short')return BR.contractsHeld.short;
+      if(name==='strategy.max_contracts_held_all')return Math.max(BR.contractsHeld.long,BR.contractsHeld.short);
       if(name==='strategy.wintrades')return o.wins;
       if(name==='strategy.losstrades')return o.losses;
       if(name==='strategy.eventrades')return o.even;
@@ -1339,7 +1348,48 @@
         case 'str.tonumber': {var str=a(0);return typeof str==='string'&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(str)&&isNum(Number(str))?Number(str):null;}
         case 'str.substring': {var str=a(0),start=a(1),end=a(2,'end_pos',typeof str==='string'?str.length:0);if(typeof str!=='string'||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>str.length)throw fail('Invalid substring bounds',c.ln);return str.slice(start,end);}
         case 'str.pos': {var str=a(0),needle=a(1);if(typeof str!=='string'||typeof needle!=='string')return null;var idx=str.indexOf(needle);return idx<0?null:idx;}
-        case 'str.replace_all': {var str=a(0),needle=a(1),repl=a(2);if([str,needle,repl].some(v=>typeof v!=='string')||!needle.length)throw fail('Invalid replacement arguments',c.ln);var pieces=str.split(needle);if(str.length+pieces.length*repl.length>1000000)throw fail('String size limit exceeded',c.ln);return pieces.join(repl);}
+        case 'str.replace': case 'str.replace_all': {
+          // Literal and non-overlapping, per the Pine strings reference.
+          // Meter scans and allocations so generated strings cannot starve a worker.
+          var str=a(0,'source'),needle=a(1,'target'),replacement=a(2,'replacement');
+          var all=f==='str.replace_all',occurrence=all?0:a(3,'occurrence',0),limit=1000000;
+          if(typeof str!=='string'||typeof needle!=='string'||typeof replacement!=='string'||!Number.isInteger(occurrence)||occurrence<0)throw fail('Invalid replacement arguments',c.ln);
+          if(Math.max(str.length,needle.length,replacement.length)>limit)throw fail('String size limit exceeded',c.ln);
+          function replacementWork(n){steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);}
+          replacementWork(Math.ceil((str.length+needle.length)/64));
+          if(needle===''){
+            if(replacement==='')return str;
+            var count=0,offset=0;
+            for(var character of str){
+              if(!all&&count===occurrence)break;
+              offset+=character.length;count++;
+            }
+            if(!all){
+              if(count!==occurrence)return str;
+              if(str.length+replacement.length>limit)throw fail('String size limit exceeded',c.ln);
+              replacementWork(Math.ceil(replacement.length/64));
+              return str.slice(0,offset)+replacement+str.slice(offset);
+            }
+            if(str.length+(count+1)*replacement.length>limit)throw fail('String size limit exceeded',c.ln);
+            replacementWork(count+Math.ceil((count+1)*replacement.length/64));
+            return replacement+Array.from(str).join(replacement)+(count?replacement:'');
+          }
+          var offset=0,index,count=0;
+          while((index=str.indexOf(needle,offset))!==-1){
+            replacementWork(1);
+            if(!all&&count===occurrence){
+              if(str.length-needle.length+replacement.length>limit)throw fail('String size limit exceeded',c.ln);
+              replacementWork(Math.ceil(replacement.length/64));
+              return str.slice(0,index)+replacement+str.slice(index+needle.length);
+            }
+            count++;offset=index+needle.length;
+          }
+          if(!all||count===0||needle===replacement)return str;
+          var size=str.length+count*(replacement.length-needle.length);
+          if(size>limit)throw fail('String size limit exceeded',c.ln);
+          replacementWork(count+Math.ceil(size/64));
+          return str.split(needle).join(replacement);
+        }
         case 'runtime.error': throw fail(String(a(0,'message','Pine runtime error')),c.ln);
         case 'timestamp': {var raw=a(0);if(typeof raw==='string'&&c.args.length===1){var str=raw;if(/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(str))str+=(str.includes('T')?'Z':'T00:00:00Z');var t=Date.parse(str);if(!Number.isFinite(t))throw fail('Invalid timestamp',c.ln);return t;}throw fail('Use a literal ISO timestamp string (UTC or explicit offset)',c.ln);}
         case 'timeframe.change': {
