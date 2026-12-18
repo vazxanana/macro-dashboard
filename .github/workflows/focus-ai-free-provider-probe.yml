@@ -1,0 +1,57 @@
+name: Focus AI synthetic free-provider code probe
+on:
+  push:
+    branches: [codex/focus-ai-free-provider-probe-20261218]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probe exact documented free routes with existing secrets
+        env:
+          testerrequesty: ${{ secrets.testerrequesty }}
+          testeropenrouter: ${{ secrets.testeropenrouter }}
+          TESTER_REQUESTY_MODEL: ${{ vars.TESTER_REQUESTY_MODEL || secrets.TESTER_REQUESTY_MODEL }}
+          TESTER_OPENROUTER_MODEL: ${{ vars.TESTER_OPENROUTER_MODEL || secrets.TESTER_OPENROUTER_MODEL }}
+        run: |
+          node <<'NODE'
+          const {code}=require('./api/_tester-code');
+          const {memoryStore}=require('./api/_academy-store');
+          const MS=require('./assets/ms-script');
+          const base={TESTER_AI_DAILY_USD:'0.10',TESTER_AI_MONTHLY_USD:'1',TESTER_AI_MAX_CALLS_DAY:'2'};
+          const candidates=[
+            {name:'requesty',key:'testerrequesty',model:'TESTER_REQUESTY_MODEL',exact:'google/gemma-4-31b-it'},
+            {name:'openrouter',key:'testeropenrouter',model:'TESTER_OPENROUTER_MODEL',exact:'openrouter/free'}
+          ];
+          (async()=>{
+            let executed=0,passed=0;
+            for(const p of candidates){
+              if(!process.env[p.key] || process.env[p.model]!==p.exact){console.log(JSON.stringify({provider:p.name,result:'no exact documented free route present'}));continue;}
+              executed++;
+              const environment={...base,[p.key]:process.env[p.key],[p.model]:p.exact,TESTER_AI_PROVIDER:p.name};
+              const reply={statusCode:0,body:null,status(n){this.statusCode=n;return this},json(body){this.body=body;return this}};
+              try{
+                await code({operation:'generate',language:'pine',kind:'strategy',prompt:'Write a simple Pine v6 strategy using a 5-period and 10-period SMA crossover, with market entry on the crossover and close on crossunder. No other features.'},environment,reply,{draftStore:memoryStore()});
+                let runnable=false;
+                if(reply.statusCode===200 && typeof reply.body?.code==='string'){
+                  const bars=Array.from({length:100},(_,i)=>{let c=100+Math.sin(i/5)*5;return {time:1700000000+i*60,open:c,high:c+.1,low:c-.1,close:c};});
+                  try{const r=MS.run('pine',reply.body.code,bars,{scriptFirst:true,pointValue:1,executionModel:'tradingview-ohlc'});runnable=!!r.strategy}catch{}
+                }
+                if(runnable)passed++;
+                const e=reply.body?.error||'';
+                const reason=runnable?'verified':reply.statusCode===200?'generated-not-runnable':/authentication/.test(e)?'authentication':/insufficient provider credits/.test(e)?'provider-credit':/endpoint or model/.test(e)?'model-unavailable':/rate or quota/.test(e)?'quota':/truncated/.test(e)?'output-limit':reply.statusCode===422?'malformed-response':'unavailable';
+                console.log(JSON.stringify({provider:p.name,http:reply.statusCode,result:reason,reviewOnly:reply.body?.requiresReview===true}));
+              }catch{console.log(JSON.stringify({provider:p.name,result:'probe-error'}))}
+            }
+            console.log(JSON.stringify({executed,passed,scope:'github-secret free routes only; not Cloudflare production bindings'}));
+            if(executed===0||passed===0)process.exitCode=1;
+          })();
+          NODE
