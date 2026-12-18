@@ -546,8 +546,8 @@
       // These effects and reference types need separate rollback and delivery semantics.
       function validateRealtime(node){
         if(!node||typeof node!=='object')return;
-        if(node.k==='type'||(node.k==='name'&&/^(strategy(?:\.|$)|matrix\.|map\.|line\.|label\.|box\.|table\.|request\.|alert(?:condition|\.|$)|log\.|str\.split$)/.test(node.v)))
-          throw fail('Realtime indicator replay does not yet support strategies, alerts, drawings, maps, matrices, or user-defined objects',node.ln);
+        if(node.k==='type'||(node.k==='name'&&/^(strategy(?:\.|$)|line\.|label\.|box\.|table\.|request\.|alert(?:condition|\.|$)|log\.|str\.split$)/.test(node.v)))
+          throw fail('Realtime indicator replay does not yet support strategies, alerts, drawings, or user-defined objects',node.ln);
         for(var key of Object.keys(node))validateRealtime(node[key]);
       }
       validateRealtime(prog);
@@ -593,12 +593,12 @@
     var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     // On a fill, fork only the call sites actually used. Do not copy entire
     // series histories. The close is the single committed sample per bar.
-    var transient=null,realtimeArrayUndo=null;
+    var transient=null,realtimeCollectionUndo=null;
     function forkState(value){
       if(!value||typeof value!=='object')return value;
       // Preserve object identity across global and local aliases; rollback the
-      // underlying array exactly once instead of cloning each reference.
-      if(realtimeArrayUndo&&value.collection==='array')return value;
+      // underlying scalar collection once instead of cloning each reference.
+      if(realtimeCollectionUndo&&value.collection)return value;
       if(Array.isArray(value)){
         steps+=value.length;
         if(steps>BUDGET)throw fail('The script takes too long to run');
@@ -837,22 +837,25 @@
       return ov;
     }
     function collection(f,c,a){
-      if(transient&&!realtimeArrayUndo)throw fail('Historical fill recalculation cannot roll back collection objects',c.ln);
+      if(transient&&!realtimeCollectionUndo)throw fail('Historical fill recalculation cannot roll back collection objects',c.ln);
       const limit=10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
       const scalar=v=>{if(v!==null&&!['number','string','boolean'].includes(typeof v)&&(updatesByBar||!(v&&(v.udt||v.enumType||v.drawing))))throw fail('Unsupported collection value',c.ln);return v;};
       const charge=n=>{steps+=n;if(steps>BUDGET)throw fail('The script takes too long to run',c.ln);};
       const kind=f.split('.')[0],op=f.split('.')[1];
-      if(updatesByBar&&kind!=='array')throw fail('Realtime indicator replay supports scalar arrays only',c.ln);
       if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
       if(kind==='map'&&/^new(?:_|$)/.test(op))return {collection:'map',v:new Map()};
       if(kind==='matrix'&&/^new(?:_|$)/.test(op)){let rows=integer(a(0,'rows',0),0,limit),cols=integer(a(1,'columns',0),0,limit);if(rows*cols>limit)throw fail('Matrix size limit exceeded',c.ln);charge(rows*cols);return {collection:'matrix',rows,cols,v:Array(rows*cols).fill(scalar(a(2,'initial_value',null)))};}
       const q=a(0);if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
       const v=q.v;
-      if(kind==='array'){
-        if(realtimeArrayUndo&&['set','push','unshift','pop','shift','clear','insert','remove'].includes(op)&&!realtimeArrayUndo.has(q)){
-          charge(v.length+1);
-          realtimeArrayUndo.set(q,v.slice());
+      if(realtimeCollectionUndo&&!realtimeCollectionUndo.has(q)){
+        const mutates=kind==='array'?['set','push','unshift','pop','shift','clear','insert','remove'].includes(op):
+          kind==='map'?['put','remove','clear'].includes(op):['set','fill'].includes(op);
+        if(mutates){
+          charge((kind==='map'?v.size:v.length)+1);
+          realtimeCollectionUndo.set(q,kind==='map'?new Map(v):v.slice());
         }
+      }
+      if(kind==='array'){
         const ix=()=>integer(a(1),0,v.length-1);
         switch(op){case 'size':return v.length;case 'get':return v[ix()];case 'set':v[ix()]=scalar(a(2));return null;case 'push':case 'unshift':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);if(op==='push')v.push(scalar(a(1)));else{charge(v.length);v.unshift(scalar(a(1)));}return null;case 'pop':case 'shift':if(!v.length)throw fail('Empty array',c.ln);if(op==='shift')charge(v.length);return op==='pop'?v.pop():v.shift();case 'clear':v.length=0;return null;case 'first':case 'last':if(!v.length)throw fail('Empty array',c.ln);return v[op==='first'?0:v.length-1];case 'insert':if(v.length>=limit)throw fail('Array size limit exceeded',c.ln);charge(v.length);v.splice(integer(a(1),0,v.length),0,scalar(a(2)));return null;case 'remove':charge(v.length);return v.splice(ix(),1)[0];case 'copy':charge(v.length);return {collection:'array',v:v.slice()};case 'includes':case 'indexof':charge(v.length);return op==='includes'?v.includes(a(1)):v.indexOf(a(1));case 'sum':case 'avg':case 'min':case 'max':{charge(v.length);if(v.some(x=>x!==null&&!isNum(x)))throw fail('Numeric array required',c.ln);const z=v.filter(isNum);if(!z.length)return null;const total=z.reduce((s,x)=>s+x,0);return op==='sum'?total:op==='avg'?total/z.length:Math[op](...z);}}
       }
@@ -1095,8 +1098,8 @@
       throw fail('Cannot evaluate this', x.ln);
     }
     function checkVaripReplay(isVarip,v,ln){
-      if(updatesByBar&&isVarip&&v?.collection==='array')
-        throw fail('Realtime indicator replay does not yet support varip array references',ln);
+      if(updatesByBar&&isVarip&&v?.collection)
+        throw fail('Realtime indicator replay does not yet support varip '+v.collection+' references',ln);
       return v;
     }
     function setVar(name, v, env, ln) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop(),obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);obj.fields[field]=v;return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; if(e.persistent&&Object.prototype.hasOwnProperty.call(e.persistent,name))e.persistent[name].value=checkVaripReplay(e.persistent[name].replayVarip,v,ln); return; } if (G[name]) { G[name].v = checkVaripReplay(G[name].isVarip,v,ln); return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
@@ -1169,12 +1172,12 @@
       G=Object.create(null);
       for(var name in committed)G[name]=committed[name].isVarip?committed[name]:{...committed[name]};
       transient=Object.create(null);
-      if(tick)realtimeArrayUndo=new Map();
+      if(tick)realtimeCollectionUndo=new Map();
       try{
         run(prog,null);
         for(var name in G)if(G[name].isVarip)committed[name]=G[name];
       }finally{
-        if(realtimeArrayUndo){for(var [array,original] of realtimeArrayUndo)array.v=original;realtimeArrayUndo=null;}
+        if(realtimeCollectionUndo){for(var [ref,original] of realtimeCollectionUndo)ref.v=original;realtimeCollectionUndo=null;}
         G=committed;transient=null;
       }
     }

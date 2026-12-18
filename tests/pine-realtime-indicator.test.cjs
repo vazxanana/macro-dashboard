@@ -59,7 +59,7 @@ test('rejects malformed, cross-market, and unsupported replay modes',()=>{
   assert.throws(()=>MS.run('pine',source,bars,{...options,realtimeTicks:any}),/Realtime|realtime/);
  assert.throws(()=>MS.run('pine',source,bars,{...options,realtimeTicks:realtimeTicks.slice(0,2)}),/match its chart candle/);
  assert.throws(()=>MS.run('pine',source,bars,{...options,externalSeries:{}}),/external data/);
- for(const body of ['strategy("test")','indicator("test")\nalert("x")','indicator("test")\na=matrix.new<float>(1, 1)','indicator("test")\nlabel.new(bar_index,close)'])
+ for(const body of ['strategy("test")','indicator("test")\nalert("x")','indicator("test")\nlabel.new(bar_index,close)'])
   assert.throws(()=>MS.run('pine','//@version=6\n'+body,bars,options),/does not yet support/);
 });
 test('the browser engine global reports the same deterministic tick trace',()=>{
@@ -124,4 +124,56 @@ test('thousands of writes on one array snapshot do not copy it once per change',
   'plot(a.get(0))',
  ].join('\n'));
  assert.deepEqual(result.realtimeTrace.map(t=>t.values),[[1999],[1999],[1999],[1999],[1999]]);
+});
+
+test('maps restore removed keys and insertion order across aliased realtime updates',()=>{
+ const r=replayArray([
+  'var m = map.new<int, float>()',
+  'alias(ref) =>',
+  '    var persistent = ref',
+  '    persistent',
+  'other = alias(m)',
+  'if barstate.isfirst',
+  '    m.put(1, 10.0)',
+  '    m.put(2, 20.0)',
+  'if barstate.isrealtime',
+  '    if close > 104',
+  '        other.remove(1)',
+  '        other.put(3, close)',
+  '    else',
+  '        other.clear()',
+  '        other.put(4, close)',
+  'keys = m.keys()',
+  'values = m.values()',
+  'plot(keys.first())',
+  'plot(keys.last())',
+  'plot(values.sum())',
+ ].join('\n'));
+ assert.deepEqual(r.realtimeTrace.map(t=>t.values),[
+  [2,3,125],[2,3,129],[4,4,104],[4,4,104],[4,3,211],
+ ]);
+ assert.deepEqual(r.plots[0].v,[1,1,1,1,1,4,4]);
+});
+test('matrix fill and cell edits roll back across aliases, while copies are independent',()=>{
+ const r=replayArray([
+  'var m = matrix.new<float>(2, 2, 1.0)',
+  'alias = m',
+  'if barstate.isrealtime',
+  '    if close > 104',
+  '        alias.fill(close)',
+  '    else',
+  '        alias.set(0, 0, close)',
+  'duplicate = m.copy()',
+  'duplicate.set(1, 1, 77)',
+  'plot(m.get(0, 0))',
+  'plot(m.get(1, 1))',
+  'plot(duplicate.get(1, 1))',
+ ].join('\n'));
+ assert.deepEqual(r.realtimeTrace.map(t=>t.values),[
+  [105,105,77],[109,109,77],[104,1,77],[104,1,77],[107,107,77],
+ ]);
+});
+test('persistent intrabar maps and matrices are rejected instead of approximated',()=>{
+ assert.throws(()=>replayArray('varip m = map.new<int, float>()\nplot(m.size())'),/varip map references/);
+ assert.throws(()=>replayArray('varip m = 0\nm := matrix.new<float>(2, 2)\nplot(m.rows())'),/varip matrix references/);
 });

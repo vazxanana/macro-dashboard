@@ -26,15 +26,35 @@ const {chromium}=require('playwright');
    const source='//@version=6\nindicator("Replay browser audit")\nvar a = array.new_float(0)\nvarip int updates = 0\nif barstate.isnew\n    updates := 0\nupdates += 1\na.push(close)\nplot(a.size())\nplot(updates)\nplot(ta.ema(close, 3))';
    const engine=window.MS_SCRIPT;
    const trace=engine.run('pine',source,bars,options).realtimeTrace.map(t=>[t.bar,t.confirmed,t.values]);
+   const collections=[
+    '//@version=6',
+    'indicator("Collection rollback")',
+    'var map<int, float> m = map.new<int, float>()',
+    'var matrix<float> grid = matrix.new<float>(1, 2, 0.0)',
+    'if barstate.isfirst',
+    '    m.put(0, 100.0)',
+    'if barstate.isrealtime',
+    '    if close > 104',
+    '        m.clear()',
+    '        grid.fill(close)',
+    '    else',
+    '        m.put(1, close)',
+    '        grid.set(0, 0, close)',
+    'points = m.values()',
+    'plot(points.sum())',
+    'plot(grid.get(0, 1))',
+   ].join('\n');
+   const collectionTrace=engine.run('pine',collections,bars,options).realtimeTrace.map(t=>t.values);
    let strategyError='';try{engine.run('pine','//@version=6\nstrategy("Not supported here")',bars,options);}catch(e){strategyError=e.message;}
-   return {trace,strategyError};
+   return {trace,collectionTrace,strategyError};
   });
   assert.deepEqual(result.trace,[
    [5,false,[6,1,104.03125]],[5,false,[6,2,106.03125]],[5,true,[6,3,103.53125]],
    [6,false,[7,1,103.765625]],[6,true,[7,2,105.265625]],
   ]);
+  assert.deepEqual(result.collectionTrace,[[null,105],[null,109],[204,0],[204,0],[null,107]]);
   assert.match(result.strategyError,/does not yet support/);
   assert.deepEqual(errors,[]);
-  console.log('PASS built Pine browser engine: provisional rollback, closing commits, varip, arrays and unsupported strategy guard');
+  console.log('PASS built Pine browser engine: provisional rollback, closing commits, varip, scalar collections and unsupported strategy guard');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
