@@ -18,9 +18,13 @@ function fitRequest(request,env){
 }
 // Fallback only on explicit, unbilled provider rejection or a budget reservation
 // that prevented a request. Never retry an ambiguous/charged response.
-function mayFallback(a){
- return !!a&&!a.fake&&!a.guardUnavailable&&!a.costEstimated&&!a.costUsd&&
- (a.skipped==='budget'||(!!a.error&&[429,503].includes(a.status)));
+function mayFallback(a,configFallback=false){
+ // Fresh code generation may advance to a separately configured route
+ // after explicit credential, payment or model-not-found rejection.
+ // Never retry the same credential, content denial, billed/ambiguous calls,
+ // or a failed shared credit fence. Source-bearing calls keep the old rule.
+ return !!a&&!a.fake&&!a.guardUnavailable&&!a.costEstimated&&!a.costUsd&&!a.stop&&!a.usage&&
+ (a.skipped==='budget'||(!!a.error&&([429,503].includes(a.status)||(configFallback&&[401,402,404].includes(a.status)))));
 }
 async function completeRouted(routes,request,deps,limits){
  let a;
@@ -32,7 +36,7 @@ async function completeRouted(routes,request,deps,limits){
   const reserve=guarded?reservation=>deps.creditFence?.reserve(env,reservation.usd):undefined;
   a=fitted?await deps.complete(fitted,{store:deps.store,env,reserve,fetch:deps.fetch}):{available:true,skipped:'budget',reason:'ceiling'};
   if(a)a={...a,routedProvider:route.ACADEMY_LLM_PROVIDER||null};
-  if(!mayFallback(a))break;
+  if(!mayFallback(a,deps.configFallback===true))break;
  }
  return a;
 }
