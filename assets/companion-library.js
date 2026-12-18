@@ -82,6 +82,17 @@ function mount({panel,api,name,account,onLoad,isBusy}){
 // These exact questions only read displayed data. No model request or tool execution.
 function quickAnswer(question,info){
  const q=question.trim().toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
+ // Answer specific read-only questions locally. Never mistake a compound request
+ // for a lookup or infer a value that the page adapter did not supply.
+ const field = /^(?:(?:show(?: me)?|tell me|what(?:'s| is)) )?(?:(?:the|my|this) )?(?:(?:current|chart|selected|displayed|active) )?(market|symbol|timeframe|section|price|quote)$/.exec(q);
+ if(field){
+  switch(field[1]){
+   case 'market': case 'symbol': return info.market?'Market: '+info.market:'No market is visible on this page.';
+   case 'timeframe': return info.frame?'Timeframe: '+info.frame:'No timeframe is visible on this page.';
+   case 'section': return info.section?'Section: '+info.section:'No active section is visible on this page.';
+   case 'price': case 'quote': return info.quote||'No quote is visible on this page.';
+  }
+ }
  const where=/^(where am i|what (page|screen) am i on|what (can you|do you) see|summari[sz]e (this|my|the) (screen|page|workspace)|what(?:'s| is) on (my |this |the )?screen)$/.test(q);
  const result=/^(?:(?:show|summari[sz]e|recap|what (?:was|were|are)) )?(?:(?:the|my) )?(?:last (?:run|test|backtest|results?)|backtest results?)(?: results?)?$/.test(q);
  const setup=/^(?:(?:show|summari[sz]e|what(?:'s| is)) )?(?:(?:my|the|this) )?(?:current )?(?:setup|settings|timeframe|market|risk per trade|risk settings)$/.test(q);
