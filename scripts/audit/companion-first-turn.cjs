@@ -25,7 +25,7 @@ const path = require('node:path');
         const b=route.request().postDataJSON();requests.push(b);
         if (b.action==='hyperionPlan') {
           await new Promise(resolve=>setTimeout(resolve,80));
-          return route.fulfill({json:{reply:'I found the historical run.',actions:[]}});
+          return route.fulfill({json:{reply:'I found the historical run.',actions:[],librarySources:['fixture-research.md']}});
         }
         const request = {...b};
         if (legacy && request.action==='companionChatNew') delete request.initialMessage;
@@ -50,6 +50,8 @@ const path = require('node:path');
       for(let i=0;i<60&&store.values.get('companion/macro/index.json')?.value?.chats[0]?.messages.length!==2;i++) await new Promise(r=>setTimeout(r,20));
       const data=store.values.get('companion/macro/index.json').value.chats[0];
       assert.deepEqual(data.messages.map(x=>x.role),['user','assistant']);
+      assert.match(data.messages[1].text,/Library references: fixture-research[.]md/);
+      await page.getByText('Library references: fixture-research.md',{exact:false}).waitFor();
       assert.equal(await page.locator('.ac-message[data-role="user"]').count(),1);
       assert.equal(writes.length,expected);
       assert.equal(requests.filter(b=>b.action==='hyperionPlan').length,1);

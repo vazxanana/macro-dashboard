@@ -3415,7 +3415,7 @@ async function auditSignals(run,bars,options={}){
         var plan=await api({action:'hyperionPlan',prompt:request,context:ctx});refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
 
-        if(plan.reply)message('assistant',plan.reply);
+        if(plan.reply)message('assistant',window.AureumCompanionLibrary?.withSources?.(plan.reply,plan.librarySources)||plan.reply);
         if(Array.isArray(plan.knowledge)&&plan.knowledge.length){var badge=document.createElement('small');badge.className='pet-knowledge';badge.textContent='Engine references · '+plan.knowledge.map(x=>x.id).join(' · ');transcript.append(badge);}
         for(var a of plan.actions){
           if(cancelled)throw Error('Remaining actions cancelled.');

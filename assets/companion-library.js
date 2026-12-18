@@ -110,5 +110,11 @@ function quickAnswer(question,info){
   'Ask “what can you see?”, “open Markets” or “open Astraea”. Use Library to add private research.';
  return null;
 }
-window.AureumCompanionLibrary={mount,quickAnswer};
+// Keep source names as plain text in the same saved chat message, never executable links.
+function withSources(reply,sources){
+ if(typeof reply!=='string'||!reply.trim()||!Array.isArray(sources))return reply;
+ const names=[...new Set(sources.filter(x=>typeof x==='string').slice(0,5).map(x=>x.replace(/\s+/g,' ').trim().slice(0,120)).filter(Boolean))];
+ return names.length?reply+'\n\nLibrary references: '+names.join(' · '):reply;
+}
+window.AureumCompanionLibrary={mount,quickAnswer,withSources};
 })();

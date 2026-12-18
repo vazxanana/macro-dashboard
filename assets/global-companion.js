@@ -61,7 +61,7 @@ async function start(){
     await api({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
    // Actual action outcomes, not the model's claimed results, are authoritative.
-   if(p.reply)message('assistant',p.reply);
+   if(p.reply)message('assistant',window.AureumCompanionLibrary?.withSources?.(p.reply,p.librarySources)||p.reply);
    let unsupported=[];
    for(const a of p.actions){
     if(who.u==='fred'&&a.type==='ictDesk'){await vault?.flush();location.assign('/#ict');return;}
