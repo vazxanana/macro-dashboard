@@ -9809,7 +9809,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "ok · demo Fusion Markets · balance 0.45 · 0 open",
+  "status": "error: timeout waiting for 2101",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -9830,11 +9830,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T16:26:18.000Z",
-   "msg": "not mirrored mosha6:bar-r6-eg-15m-s1796223840: price 3643.38 has run 1.07R from the council entry 3654.965: a different trade now",
-   "trade": "mosha6:bar-r6-eg-15m-s1796223840"
-  },
   {
    "at": "2026-12-02T16:26:18.000Z",
    "msg": "opened sell XAUUSD 0.01 lot (council mosha6)",
@@ -11263,6 +11258,10 @@
    "msg": "error: CANT_ROUTE_REQUEST: Cannot route request",
    "n": 157,
    "lastAt": "2026-12-13T00:54:29.000Z"
+  },
+  {
+   "at": "2026-12-19T10:26:25.000Z",
+   "msg": "error: timeout waiting for 2101"
   }
  ],
  "limits": {
