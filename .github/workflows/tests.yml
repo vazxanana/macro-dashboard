@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -32,9 +32,6 @@ jobs:
       - name: Syntax check (council, ICT desk, Vercel functions)
         run: for f in council/*.mjs ict/*.mjs api/*.js research/edge/*.mjs; do node --check "$f" || exit 1; done
 
-      - name: Unit tests (tests/)
-        run: node --test tests/*.test.mjs tests/*.test.js
-
       - name: ICT desk audit (pinned council-data ict/ copy)
         run: node ict/audit-test.mjs
 
@@ -43,3 +40,37 @@ jobs:
 
       - name: Coach data-source proposal
         run: node council/proposals-test.mjs
+
+  unit:
+    name: Unit tests (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Unit tests (tests/)
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node --test --test-shard="$SHARD/4" tests/*.test.mjs tests/*.test.js
+
+  # Preserve the required check. Any failed, cancelled or skipped prerequisite fails it.
+  test:
+    name: test
+    if: ${{ always() }}
+    needs: [checks, unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require offline checks and all unit shards
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          UNIT_RESULT: ${{ needs.unit.result }}
+        run: test "$CHECKS_RESULT" = success && test "$UNIT_RESULT" = success
