@@ -176,6 +176,8 @@
     style.textContent = `
       #v-obsidian.ov-active > :is(.mo-grid,.v-head),#v-obsidian2[hidden],
       html[data-role="public"] :is(#ov-tabs,#v-obsidian2),html[data-deny~="obsidian"] :is(#ov-tabs,#v-obsidian2){display:none!important}
+      /* The copied Mosha sheet hides replay on its own desk. Restore only Obsidian. */
+      #v-obsidian #mo-rp-dlg[open],#v-obsidian #mo-rp-dlg[open] #mo-replay{display:block!important}
       #v-obsidian2{display:grid;min-width:0;gap:14px}
       #ov-tabs{display:flex;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
       #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 15px;color:var(--au-ink-2);background:none;cursor:pointer}
