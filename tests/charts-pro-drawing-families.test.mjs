@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 36 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,36);
-  assert.equal(new Set(codes).size,36);
+test('six real drawing families expose each of the 40 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,40);
+  assert.equal(new Set(codes).size,40);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -98,4 +98,25 @@ test('catalog settings round-trip only bounded values and leave viewport masks p
  assert.deepEqual(record.hideOnIntervals,['1h']);
  assert.equal(BT.drawNorm([{...d,t3:null}]).length,0);
  assert.equal(BT.drawMove(record,t=>t+60,p=>p+3).p3,53);
+});
+
+test('three-point arcs pass through the third point; curve bend controls are distinct',()=>{
+ const d={type:'arc',t1:10,p1:100,t2:110,p2:100,t3:60,p3:150};
+ const a=geom(d);assert.deepEqual(a.curvedPath[0],[10,100]);assert.deepEqual(a.curvedPath.at(-1),[110,100]);
+ assert.ok(Math.abs(a.curvedPath[32][1]-50)<.001);assert.equal(BT.drawHit(a,60,50,2,1),'c');
+ assert.equal(geom({...d,p3:100}).curvedPath,undefined);
+ const c=geom({...d,type:'curve',shapeStyle:{fill:false,extend:'both'}});
+ assert.deepEqual(c.curvedPath[32],[60,75]);assert.equal(BT.drawHit(c,60,75,2,1),'body');
+ assert.equal(BT.drawHit(c,60,95,2,1),null);assert.equal(c.extensions.length,2);
+ assert.equal(BT.drawNorm([{...d,type:'curve',shapeStyle:{fill:false,extend:'both'}}])[0].shapeStyle.extend,'both');
+});
+
+test('Path remains open; Polyline can close its ring; anchors are bounded and individually editable',()=>{
+ const path={type:'path',vertices:[[20,100],[120,100],[120,150]],closed:true};
+ const [d]=BT.drawNorm([path]);assert.equal(d.closed,undefined);assert.equal(geom(d).edges.length,2);
+ const [p]=BT.drawNorm([{...path,type:'polyline'}]);assert.equal(geom(p).edges.length,3);assert.equal(BT.drawHit(geom(p),100,85),'body');
+ assert.deepEqual(BT.drawResize(p,'vertex1',121,99).vertices[1],[121,99]);
+ assert.deepEqual(p.vertices[1],[120,100]);
+ assert.deepEqual(BT.drawMove(p,t=>t+1,p=>p+2).vertices[2],[121,152]);
+ assert.deepEqual(BT.drawNorm([{...path,vertices:Array.from({length:65},(_,i)=>[i,i])}]),[]);
 });

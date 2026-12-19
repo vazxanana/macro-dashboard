@@ -1256,7 +1256,7 @@
     { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','ft','pf','pfi','pfs','pfm'] },
     { id: 'forecast', name: 'Projection & volume', tools: ['p','w','b'] },
     { id: 'ranges', name: 'Ranges & positions', tools: ['m','pr','dr','lp','sp'] },
-    { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','a'] },
+    { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','arc','curve','path','polyline','a'] },
     { id: 'notes', name: 'Text & notes', tools: ['x','pl'] }
   ];
   const drawButtons = () => [...document.querySelectorAll('#ms-dr-bar > button:not([data-draw-family])')];
