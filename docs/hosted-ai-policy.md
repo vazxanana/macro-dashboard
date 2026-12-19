@@ -7,3 +7,9 @@ The server accepts only the exact hosted Gemini, NVIDIA, Requesty and OpenRouter
 - Before staging any route, confirm provider terms, no-overage/billing policy as applicable, and the feature's data-handling requirements. Never paste credentials or response content into deployment output.
 
 References: [OpenRouter free variants](https://openrouter.ai/collections/free-models/), [OpenRouter price filtering and fallback controls](https://openrouter.ai/docs/guides/routing/provider-selection#max-price), [Gemini API terms](https://ai.google.dev/gemini-api/terms).
+
+
+## Owner-initiated readiness check
+A signed-in Owner can explicitly POST `{"action":"aiProviderReadiness"}` to the same-origin `/api/tester` over HTTPS. This is not a background check or an inference test. A per-Worker 60-second cooldown applies. The server uses existing bindings for up to one GET each to [Requesty key self metadata](https://docs.requesty.ai/api-reference/endpoint/manage-apikey/manage-api-key-get) and [OpenRouter current key metadata](https://openrouter.ai/docs/api-reference/limits). It follows no redirects, waits at most 3.5 seconds per request, and parses at most 16 KiB of each JSON response. Missing bindings are not contacted.
+
+The fixed-order `checks` array contains Requesty then OpenRouter results with only `credential` (`accepted`, `rejected`, `missing`, or `unchecked`) and `providerCap` (`present`, `exhausted`, or `unchecked`). The check recognizes only documented positive key-level limits with finite key spend/remaining fields. It does not expose key identifiers or monetary values, and does not verify organizational credits, auto top-ups, BYOK, billing mode, model entitlement, or generation. `accountBilling` is always `unverified`. Fred and Macro cannot invoke this owner action. Check account billing in the provider console before enabling any metered route.
