@@ -41,7 +41,7 @@ const rows=Array.from({length:360},(_,i)=>{
   fib:['f','fe','fibchannel','ft','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'],
   forecast:['p','w','avp','frvp','b'],
   ranges:['m','pr','dr','lp','sp'],
-  shapes:['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown'],
+  shapes:['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown','xabcd','abcd'],
   notes:['x','pl'],
  };
  const singles=new Set(['avp','h','hr','v','cl','w','b','lp','sp','arrowup','arrowdown','x','pl']);
@@ -75,7 +75,7 @@ const rows=Array.from({length:360},(_,i)=>{
      await p.mouse.move(...xy(.34,.41));await p.mouse.down();
      await p.mouse.move(...xy(.48,.52),{steps:10});await p.mouse.move(...xy(.58,.42),{steps:9});await p.mouse.up();
     }else{
-     const pts=type==='doublecurve'?[[.30,.63],[.68,.46],[.45,.35],[.57,.66]]:type==='circle'?[[.42,.45],[.49,.53]]:
+     const pts=['xabcd','abcd'].includes(type)?[[.24,.40],[.36,.57],[.48,.35],[.60,.56],[.72,.38]].slice(0,type==='xabcd'?5:4):type==='doublecurve'?[[.30,.63],[.68,.46],[.45,.35],[.57,.66]]:type==='circle'?[[.42,.45],[.49,.53]]:
        singles.has(type)?[[.42,.45]]:triples.has(type)?[[.41,.63],[.53,.39],[.57,.56]]:[[.35,.33],[.60,.50]];
      for(const [x,y] of pts){
       if((await read()).length>prior.length)break;

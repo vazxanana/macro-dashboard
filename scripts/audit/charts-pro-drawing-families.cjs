@@ -67,7 +67,7 @@ const rows=Array.from({length:360},(_,i)=>{
      all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
      await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    }
-   assert.equal(all.length,52);assert.equal(new Set(all).size,52);assert.ok(all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox')&&all.includes('frvp'));
+   assert.equal(all.length,54);assert.equal(new Set(all).size,54);assert.ok(all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox')&&all.includes('frvp')&&all.includes('xabcd')&&all.includes('abcd'));
    await group('lines').click();
    const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
    assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');
@@ -341,8 +341,34 @@ const rows=Array.from({length:360},(_,i)=>{
    const box=await readBox();assert.equal(box.shapeStyle.gannBox.time[0].on,false);assert.equal(box.shapeStyle.gannBox.price[0].ratio,.2);
    assert.equal(box.shapeStyle.gannBox.angles,true);assert.deepEqual(box.hideOnIntervals,['1m']);
    await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();assert.deepEqual(await readBox(),box);
+   {
+     const box=await q('.cp-host').first().boundingBox();
+     const pivots=[[.26,.31],[.39,.50],[.52,.34],[.65,.54],[.73,.39]];
+     const patterns=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').filter(d=>['xabcd','abcd'].includes(d.type)));
+     for(const [type,n] of [['xabcd',5],['abcd',4]]){
+       await group('shapes').click();await pop.locator('[data-draw-pick="'+type+'"]').click();
+       for(const [x,y] of pivots.slice(0,n-1))await p.mouse.click(box.x+box.width*x,box.y+box.height*y);
+       assert.equal((await patterns()).some(d=>d.type===type),false,'unfinished pattern is not persisted');
+       const [x,y]=pivots[n-1];await p.mouse.click(box.x+box.width*x,box.y+box.height*y);
+       const before=(await patterns()).find(d=>d.type===type);assert.equal(before.vertices.length,n);
+       await q('#ms-dsel [data-set][aria-label="Settings"]').click();
+       const dlg=q('#ms-dset');await dlg.getByRole('checkbox',{name:'Hide ratios'}).check();
+       await dlg.getByRole('tab',{name:'Coordinates'}).click();
+       assert.equal(await dlg.locator('[data-sf="bar"]:visible').count(),n);
+       const end=dlg.getByRole('textbox',{name:'D price',exact:true});const newPrice=+(+await end.inputValue()+.55).toFixed(2);
+       await end.fill(String(newPrice));await end.press('Tab');
+       await dlg.getByRole('tab',{name:'Visibility'}).click();
+       await dlg.locator('.draw-visibility summary').click();
+       await dlg.locator('[data-draw-interval="1m"]').uncheck();
+       await dlg.locator('[data-x]').click();
+       const after=(await patterns()).find(d=>d.type===type);
+       assert.equal(after.vertices.at(-1)[1],newPrice);assert.deepEqual(after.vertices.slice(0,-1),before.vertices.slice(0,-1));
+       assert.equal(after.shapeStyle.patternHideRatios,true);assert.deepEqual(after.hideOnIntervals,['1m']);
+     }
+     const saved=await patterns();await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();assert.deepEqual(await patterns(),saved);
+   }
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-   console.log('Charts Pro desktop: all 52 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan and Gann Box, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
+   console.log('Charts Pro desktop: all 54 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan, Gann Box, XABCD and ABCD, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
    await p.close();
    const mobile=await setup(390,true),m=mobile.p;
    await m.locator('[data-tab="draw"]').tap();
@@ -379,6 +405,16 @@ const rows=Array.from({length:360},(_,i)=>{
    await gannMenu.locator('[data-draw-pick="gannbox"]').tap();
    for(const [x,y] of [[.25,.39],[.65,.64]])await m.touchscreen.tap(area.x+area.width*x,area.y+area.height*y);
    await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='gannbox'&&d.t2>d.t1&&d.p2<d.p1));
+   for(const [type,n] of [['xabcd',5],['abcd',4]]){
+     await m.locator('[data-tab="draw"]').tap();
+     if(!(await shapes.evaluate(el=>el.open)))await shapes.locator('summary').tap();
+     await shapes.locator('[data-draw-pick="'+type+'"]').tap();
+     for(const [x,y] of [[.20,.50],[.32,.32],[.43,.52],[.53,.34],[.64,.50]].slice(0,n))
+       await m.touchscreen.tap(area.x+area.width*x,area.y+area.height*y);
+     await m.waitForFunction(([type,n])=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type===type&&d.vertices.length===n),[type,n]);
+   }
+   await m.reload();await m.getByRole('region',{name:/1h chart, last price/}).waitFor();
+   assert.equal(await m.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).filter(d=>['xabcd','abcd'].includes(d.type)).length),2);
    assert.deepEqual(mobile.errors,[]);assert.deepEqual(mobile.writes,[]);
    await m.locator('[data-tab="draw"]').tap();
    const fibMobile=m.locator('#cp-pop .cp-draw-section').filter({hasText:'Fibonacci & pitchfork'});
@@ -388,7 +424,7 @@ const rows=Array.from({length:360},(_,i)=>{
    for(const [x,y] of [[.26,.59],[.48,.35],[.60,.50]])await m.touchscreen.tap(touchPlot.x+touchPlot.width*x,touchPlot.y+touchPlot.height*y);
    await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='pitchfan'));
    assert.deepEqual(mobile.errors,[]);assert.deepEqual(mobile.writes,[]);
-   console.log('Charts Pro mobile: named Draw sheet families and valid touch placements for Double Curve, Pitchfan and Gann Box, no overflow or app writes/errors.');
+   console.log('Charts Pro mobile: named Draw sheet families and valid touch placements for Double Curve, Pitchfan, Gann Box, XABCD and ABCD, no overflow or app writes/errors.');
    await m.close();
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

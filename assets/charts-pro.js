@@ -1257,7 +1257,7 @@
     { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','fibchannel','ft','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'] },
     { id: 'forecast', name: 'Projection & volume', tools: ['p','w','avp','frvp','b'] },
     { id: 'ranges', name: 'Ranges & positions', tools: ['m','pr','dr','lp','sp'] },
-    { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown'] },
+    { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown','xabcd','abcd'] },
     { id: 'notes', name: 'Text & notes', tools: ['x','pl'] }
   ];
   const drawButtons = () => [...document.querySelectorAll('#ms-dr-bar > button:not([data-draw-family])')];

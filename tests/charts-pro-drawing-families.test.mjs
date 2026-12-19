@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 52 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,52);
-  assert.equal(new Set(codes).size,52);
+test('six real drawing families expose each of the 54 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,54);
+  assert.equal(new Set(codes).size,54);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -209,4 +209,15 @@ test('Gann Box has independent bounded price and logical candle divisions and re
  assert.equal(BT.drawGeom({...n,t2:10},t=>t,p=>p,300,300),null);
  assert.equal(BT.gannBoxStyle({price:[{ratio:9}],timeFill:101}).price[0].ratio,.125);
  assert.equal(BT.gannBoxStyle({timeFill:101}).timeFill,7);
+});
+
+test('fixed pivot patterns compute ratios from price, omit zero denominator, and keep real handles',()=>{
+ const raw=[{type:'xabcd',vertices:[[10,10],[20,20],[30,15],[40,18],[50,12]]},{type:'abcd',vertices:[[10,20],[20,20],[30,15],[40,20]]}];
+ const [x,a]=BT.drawNorm(raw);
+ assert.equal(geom(x).pts.length,5);
+ assert.deepEqual(geom(x).patternRatios.map(v=>[v.key,v.value]),[['AB/XA',.5],['BC/AB',.6],['CD/BC',2]]);
+ assert.deepEqual(geom(a).patternRatios.map(v=>[v.key,v.value]),[['CD/BC',1]]);
+ assert.equal(BT.drawNorm([{type:'abcd',vertices:x.vertices}]).length,0);
+ assert.deepEqual(BT.drawResize(x,'vertex4',55,11).vertices.at(-1),[55,11]);
+ assert.equal(BT.drawHit(geom(x),50,188,1,1),'vertex4');
 });

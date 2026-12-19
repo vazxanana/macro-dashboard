@@ -78,6 +78,8 @@
   const CATALOG = Object.freeze({
     pitchfan:['Pitchfan','M3 20L21 3M3 20L22 9M3 20L22 14M3 20L22 19M11 8l2 8',['the start of the trend','the trend extreme','the first correction extreme']],
     gannbox:['Gann Box','M3 3H21V21H3ZM3 9H21M3 15H21M9 3V21M15 3V21',['the first time/price corner','the opposite time/price corner']],
+    xabcd:['XABCD Pattern','M2 18L7 5L12 14L17 8L22 19',['the X pivot']],
+    abcd:['ABCD Pattern','M3 5L9 16L15 9L21 20',['the A pivot']],
     gannfan:['Gann Fan','M3 20L21 3M3 20L22 10M3 20L22 17',['the fan origin','the 1/1 calibration point']],
     arrowmarker:['Arrow Marker','M4 20L20 4M12 4H20V12',['the tail','the point to highlight']],
     arrowup:['Arrow Mark Up','M12 3L4 12H9V21H15V12H20Z',['the point to mark']],
@@ -241,6 +243,21 @@
   }
   const catalogDash=v=>v==='dash'?[6,4]:v==='dot'?[1,3]:[];
   function paintCatalog(x,cx,d,g,col,fcol,W,H){
+    if(g.patternPivots){
+      const s={...BT().CATALOG_DEFAULTS,...d.shapeStyle},edge=s.lineColor||col,ink=s.textColor||edge;
+      x.save();x.lineWidth=s.width;x.strokeStyle=edge;x.setLineDash(catalogDash(s.line));
+      if(s.fill)for(const polygon of g.patternFill||[]){
+        x.globalAlpha=s.fillOpacity/100;x.fillStyle=s.fillColor||edge;x.beginPath();
+        polygon.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fill();
+      }
+      x.globalAlpha=s.opacity/100;x.beginPath();g.curvedPath.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.stroke();
+      x.globalAlpha=1;x.fillStyle=ink;x.font=(s.textItalic?'italic ':'')+(s.textBold?'700 ':'500 ')+s.textFont+'px system-ui';
+      x.textAlign='center';
+      g.patternPoints.forEach(([px,py],i)=>{if(px>=0&&px<=W&&py>=0&&py<=H)x.fillText(g.patternPivots[i],px,Math.max(11,py-9));});
+      if(!s.patternHideRatios)for(const {key,value,point:[px,py]} of g.patternRatios)if(px>=0&&px<=W&&py>=0&&py<=H)
+        x.fillText(key+' '+value.toLocaleString('en-GB',{maximumFractionDigits:3}),px,Math.max(11,py-5));
+      x.restore();return;
+    }
     if(BT().strokeTool(d.type)){
       const style=BT().strokeAppearance(d);
       x.save();x.globalAlpha=style.opacity;x.strokeStyle=style.color||col;x.lineWidth=style.width;x.lineCap='round';x.lineJoin='round';
@@ -572,7 +589,7 @@
   let LASTCX = null, CLIP = null, CLIP_MK = null;
   function finishVertices(closed=false){
     const d=DRAFT;
-    if(!d||!BT().vertexTool(d.d.type)||BT().strokeTool(d.d.type)||d.d.vertices.length<2)return false;
+    if(!d||!BT().vertexTool(d.d.type)||BT().strokeTool(d.d.type)||d.d.vertices.length<2||BT().patternPivots(d.d.type)&&d.d.vertices.length!==BT().patternPivots(d.d.type).length)return false;
     const shape={...d.d};if(closed)shape.closed=true;
     commit(d.mk,shape);return true;
   }
@@ -622,6 +639,9 @@
       const vertices=DRAFT.d.vertices,first=vertices[0],last=vertices.at(-1);
       if(TOOL==='polyline'&&vertices.length>=3&&Math.hypot(X(cx,first[0]+cx.TZ)-a.x,Y(cx,first[1])-a.y)<=10){finishVertices(true);return;}
       if(last[0]!==p[0]||last[1]!==p[1])vertices.push(p);
+      const pattern=BT().patternPivots(TOOL);
+      if(pattern){if(vertices.length===pattern.length)finishVertices();else{hint();paint(cx);}return;}
+
       if(ev.detail>=2||vertices.length>=BT().VERTEX_LIMIT)finishVertices();else{hint();paint(cx);}
       return;
     }
@@ -718,6 +738,8 @@
   let STAY = false, HINTCX = null;
   function hintText() { const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
     if(BT().strokeTool(TOOL))return DRAFT?'Release to finish this stroke.':'Press and drag directly on the chart.';
+    const pattern=BT().patternPivots(TOOL);
+    if(pattern)return v+' the '+pattern[DRAFT?.d.vertices?.length||0]+' pivot';
     if(DRAFT&&BT().vertexTool(TOOL))return DRAFT.d.vertices.length+' points · '+(TOOL==='polyline'?'tap the start to close or finish open':'add points, then finish');
     return DRAFT ? `${v} ${st[DRAFT.stage] || st[1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
   function hint() { let el = document.getElementById('ms-dhint'); if (!TOOL) { HINTCX = null; if (el) el.hidden = true; return; }
@@ -725,7 +747,7 @@
       el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if(b.hasAttribute('data-finish-path'))finishVertices(); else if (b.hasAttribute('data-x')) setTool(null); else { STAY = !STAY; setTool(TOOL, STAY); } }); }
     const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
     const cx = (DRAFT && DRAFT.cx) || (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); HINTCX = cx || null; if (!cx) { el.hidden = true; return; }
-    el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY));el.querySelector('[data-finish-path]').hidden=!(DRAFT&&BT().vertexTool(TOOL)&&!BT().strokeTool(TOOL)&&DRAFT.d.vertices.length>=2); el.hidden = false;
+    el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY));el.querySelector('[data-finish-path]').hidden=!(DRAFT&&BT().vertexTool(TOOL)&&!BT().strokeTool(TOOL)&&!BT().patternPivots(TOOL)&&DRAFT.d.vertices.length>=2); el.hidden = false;
     const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 260, h = el.offsetHeight || 48;
     const x = Math.max(8, Math.min(innerWidth - w - 8, POS_EDIT ? r.right - w - 8 : r.left + (r.width - w) / 2));
     let y = innerWidth <= 640 ? Math.max(8, r.bottom - h - 40) : Math.max(8, r.top + 8);
@@ -1024,7 +1046,7 @@
     if(markArrow(T))return [{l:'Anchor',t:'t1',p:'p1'}];
     if(T==='disjoint'||T==='rotbox')return [{l:'Point 1',t:'t1',p:'p1'},{l:'Point 2',t:'t2',p:'p2'},{l:T==='rotbox'?'Width anchor':'Second line start',t:'t3',p:'p3'}];
     if(BT().strokeTool(T))return [0,d.vertices.length-1].map(i=>({l:i?'End':'Start',t:'vertexT'+i,p:'vertexP'+i}));
-    if(BT().vertexTool(T))return d.vertices.map((_,i)=>({l:'Point '+(i+1),t:'vertexT'+i,p:'vertexP'+i}));
+    if(BT().vertexTool(T))return d.vertices.map((_,i)=>({l:BT().patternPivots(T)[i]||'Point '+(i+1),t:'vertexT'+i,p:'vertexP'+i}));
     if(T==='doublecurve')return [{l:'Start',t:'t1',p:'p1'},{l:'End',t:'t2',p:'p2'},{l:'First bend control',t:'t3',p:'p3'},{l:'Second bend control',t:'t4',p:'p4'}];
     if(T==='arc'||T==='curve')return [{l:'Start',t:'t1',p:'p1'},{l:'End',t:'t2',p:'p2'},{l:T==='arc'?'Arc point':'Bend control',t:'t3',p:'p3'}];
     if(T==='circle')return [{l:'Centre',t:'t1',p:'p1'},{l:'Radius anchor',t:'t2',p:'p2'}];
@@ -1207,6 +1229,10 @@
         [['left','Left labels'],['right','Right labels'],['top','Top labels'],['bottom','Bottom labels'],['angles','Corner diagonals'],['reverse','Reverse levels']].map(([k,label])=>checkBox(k,label)).join('')+
         ['price','time'].map(axis=>'<label>'+axis[0].toUpperCase()+axis.slice(1)+' background (%) '+field('number',axis+'Fill',axis+' background opacity',box[axis+'Fill'],null,' min="0" max="100" step="1"')+'</label>').join('')+
         '</div>'+levels('price')+levels('time')+'</section>',text:''};
+    }
+    if(BT().patternPivots(d.type)){
+      return {style:'<section class="fib-config"><p class="fine">Manual pivot annotation. Ratio labels compare absolute price distances, not pixel lengths. A missing label means its denominator is zero. No pattern detection or trade signals.</p><div class="fib-options">'+stroke+fill+
+        color('textColor','Pivot & ratio label colour',st.textColor)+num('textFont','Label size',8,24)+check('textBold','Bold labels')+check('textItalic','Italic labels')+check('patternHideRatios','Hide ratios')+'</div></section>',text:''};
     }
     if(d.type==='gannfan'){
       const labels=['1/8','1/4','1/3','1/2','1/1','2/1','3/1','4/1','8/1'];
