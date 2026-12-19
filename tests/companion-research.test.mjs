@@ -65,6 +65,7 @@ test('what-if questions calculate on the current sample without changing trades'
  const get=()=>({trades:Object.freeze(trades),executionCount:4});
  assert.match(scenario('What if we remove the biggest winner?',get),/2 R to -2 R across 3/);
  assert.match(scenario('Would this still work without the best week?',get),/2026-01-05.*2 R to -1 R across 2/);
+ assert.match(scenario('What if we lose our best week?',()=>({trades:[trades[0],trades[2]]})),/1 remaining trade\./);
  assert.match(scenario('Drop the best day',get),/2026-01-05.*-2 R/);
  assert.match(scenario('Add 0.25 R costs per trade',get),/2 R to 1 R.*0.25 R/);
  assert.match(scenario('Add zero point zero five are per trade',get),/2 R to 1.8 R/);
