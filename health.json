@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19T22:58:49.000Z",
+ "at": "2026-12-19T23:12:09.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
@@ -83,7 +83,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T22:55:00.000Z",
+     "last": "2026-12-19T23:10:00.000Z",
      "staleMin": 0,
      "maxJump": 4.34,
      "clipped": 0,
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T22:55:00.000Z",
+     "last": "2026-12-19T23:10:00.000Z",
      "staleMin": 0,
      "maxJump": 7.5,
      "clipped": 0,
@@ -105,7 +105,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T22:55:00.000Z",
+     "last": "2026-12-19T23:10:00.000Z",
      "staleMin": 0,
      "maxJump": 5.06,
      "clipped": 0,
@@ -116,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T22:55:00.000Z",
+     "last": "2026-12-19T23:10:00.000Z",
      "staleMin": 0,
      "maxJump": 6.97,
      "clipped": 0,
@@ -248,7 +248,7 @@
     "ctrader/mirror-10152145.json": {
      "label": "cTrader mirror 10152145 (ctrader/mirror-10152145.json)",
      "status": "bad",
-     "ageMin": 18777,
+     "ageMin": 18790,
      "issues": [
       {
        "kind": "stale",
@@ -260,7 +260,7 @@
     "ctrader/mirror-10152146.json": {
      "label": "cTrader mirror 10152146 (ctrader/mirror-10152146.json)",
      "status": "ok",
-     "ageMin": 3,
+     "ageMin": 4,
      "issues": []
     },
     "ctrader/mirror.json": {
@@ -272,7 +272,7 @@
     "ctrader/symbols.json": {
      "label": "cTrader symbol specs (ctrader/symbols.json)",
      "status": "ok",
-     "ageMin": 15,
+     "ageMin": 13,
      "issues": [
       {
        "kind": "source",
@@ -306,7 +306,7 @@
     "macro/forecast.json": {
      "label": "Macro forecast (macro/forecast.json)",
      "status": "bad",
-     "ageMin": 2,
+     "ageMin": 1,
      "issues": [
       {
        "kind": "source",
@@ -320,13 +320,13 @@
       },
       {
        "kind": "source",
-       "sev": "bad",
-       "detail": "fred:DGS10 failed (The operation was aborted due to timeout); Treasury 10Y ok"
+       "sev": "warn",
+       "detail": "fred:T10YIE failed (The operation was aborted due to timeout); Treasury 10Y − real 10Y ok"
       },
       {
        "kind": "source",
-       "sev": "warn",
-       "detail": "fred:T10YIE failed (The operation was aborted due to timeout); Treasury 10Y − real 10Y ok"
+       "sev": "bad",
+       "detail": "fred:DGS10 failed (The operation was aborted due to timeout); Treasury 10Y ok"
       },
       {
        "kind": "source",
@@ -396,17 +396,17 @@
       {
        "kind": "source",
        "sev": "note",
-       "detail": "rss:FXStreet failed (HTTP 403)"
-      },
-      {
-       "kind": "source",
-       "sev": "note",
        "detail": "rss:Guardian economics failed (HTTP 403)"
       },
       {
        "kind": "source",
        "sev": "note",
-       "detail": "rss:GDELT failed (HTTP 429)"
+       "detail": "rss:FXStreet failed (HTTP 403)"
+      },
+      {
+       "kind": "source",
+       "sev": "note",
+       "detail": "rss:GDELT failed (fetch failed)"
       },
       {
        "kind": "source",
@@ -430,7 +430,7 @@
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "warn",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": [
       {
        "kind": "source",
@@ -441,6 +441,11 @@
        "kind": "source",
        "sev": "warn",
        "detail": "odds: failed: nothing parsed (last good copy kept)"
+      },
+      {
+       "kind": "source",
+       "sev": "warn",
+       "detail": "under: failed: nothing parsed (last good copy kept)"
       }
      ]
     },
@@ -469,7 +474,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 1007,
+     "ageMin": 1020,
      "issues": []
     },
     "macro/history.json": {
@@ -496,7 +501,7 @@
     "mosha/desk.json": {
      "label": "Mosha desk trades (mosha/desk.json)",
      "status": "ok",
-     "ageMin": 3,
+     "ageMin": 4,
      "issues": []
     },
     "lyriac/desk.json": {
@@ -514,7 +519,7 @@
     "obsidian/desk.json": {
      "label": "Obsidian desk trades (obsidian/desk.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 1,
      "issues": []
     },
     "dom/desk.json": {
@@ -548,7 +553,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 1377,
+     "ageMin": 1391,
      "issues": []
     },
     "digest.json": {
@@ -559,31 +564,31 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "ok",
-     "ageMin": 74,
+     "ageMin": 12,
      "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 787,
+     "ageMin": 800,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 787,
+     "ageMin": 800,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 787,
+     "ageMin": 800,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 787,
+     "ageMin": 800,
      "issues": []
     },
     "research/ledger.json": {
@@ -604,13 +609,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 611,
+     "ageMin": 625,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 825,
+     "ageMin": 838,
      "issues": [
       {
        "kind": "stale",
@@ -651,7 +656,7 @@
  "summary": "Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, Macro forecast (macro/forecast.json) source, Hard-to-find data (macro/hard-data.json) source",
  "brief": {
   "status": "bad",
-  "line": "4 problems, 17 warnings: cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 13.0 days (expected each Trader pass; alert after 45 min)",
+  "line": "4 problems, 18 warnings: cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 13.0 days (expected each Trader pass; alert after 45 min)",
   "bad": [
    "cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 13.0 days (expected each Trader pass; alert after 45 min)",
    "Macro forecast (macro/forecast.json): fred:DGS2 failed (The operation was aborted due to timeout); Treasury 2Y ok",
@@ -674,8 +679,8 @@
  },
  "alert": {
   "streak": {
-   "files:ctrader/mirror-10152145.json": 721,
-   "files:macro/forecast.json": 66
+   "files:ctrader/mirror-10152145.json": 722,
+   "files:macro/forecast.json": 67
   },
   "sent": {
    "key": "files:ctrader/mirror-10152145.json|files:macro/forecast.json",
