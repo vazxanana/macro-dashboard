@@ -4,9 +4,10 @@ const js=fs.readFileSync(require.resolve('../assets/cp-scripts.js'),'utf8');
 test('Pine Console renders bounded text, resets stale errors, and only offers an existing draft line',()=>{
  const fake=()=>({textContent:'',dataset:{},classList:{toggle(){}},set innerHTML(_){throw Error('Unsafe rendering');}});
  const results={'[data-sc-diagnostic]':fake(),'#cp-sc-console .go':fake(),'[data-sc=console]':fake(),'#cp-sc-code':{value:'a\nb\nc'}};
- const start=js.indexOf('    function diagnostic('),end=js.indexOf('    const msg =',start);
+ for(const key of ['[data-sc-repair-preview]','[data-sc-repair-actions]','[data-sc=repair]','[data-sc-repair-status]','[data-sc=undo-repair]'])results[key]=fake();
+ const ED={lang:'pine'},start=js.indexOf('    function hideRepairPreview('),end=js.indexOf('    async function repairPineDraft(',start);
  assert.ok(start>=0&&end>start);
- const diag=vm.runInNewContext(js.slice(start,end)+'\ndiagnostic;',{ $:s=>results[s] });
+ const diag=vm.runInNewContext(js.slice(start,end)+'\ndiagnostic;',{ $:s=>results[s], ED, canPublish:()=>true });
  diag('<example>',true,3);
  assert.equal(results['[data-sc-diagnostic]'].textContent,'<example>');
  assert.equal(results['#cp-sc-console .go'].dataset.ln,'3');
@@ -14,7 +15,13 @@ test('Pine Console renders bounded text, resets stale errors, and only offers an
  diag('x'.repeat(1200),true,9);
  assert.equal(results['[data-sc-diagnostic]'].textContent.length,1001);
  assert.equal(results['#cp-sc-console .go'].hidden,true);
+ diag('Source error',true,2,Error('fixture edit only'));
+ assert.equal(results['[data-sc=repair]'].hidden,false);
+ assert.equal(ED.pineFailure.source,'a\nb\nc');
+ assert.equal(ED.pineFailure.line,2);
  diag('');
+ assert.equal(results['[data-sc=repair]'].hidden,true);
+ assert.equal(ED.pineFailure,null);
  assert.match(results['[data-sc-diagnostic]'].textContent,/No result for this draft/);
  assert.equal(results['[data-sc=console]'].textContent,'Console');
 });
