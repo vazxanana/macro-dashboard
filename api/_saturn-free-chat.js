@@ -26,6 +26,8 @@ async function complete({prompt,system},env,deps,account){
    {store:testerStore(env,deps),creditFence:deps.creditFence,complete:LLM.complete,fetch:deps.fetch},limits);
  }catch{throw stop('Saturn could not reach Astraea’s shared AI route.');}
  if(answer?.skipped==='budget')throw stop('Astraea’s shared AI allowance is full.',429);
+ if(answer?.status===429&&answer.quotaRateLimit==='upstream-capacity'&&env.SATURN_FLINT_BACKUP!=='off')
+  return require('./_saturn-flint-backup.js').complete({prompt,system},env,deps);
  if(answer?.status===429)throw stop('Astraea’s shared model is rate limited.',429);
  if(answer?.guardUnavailable)throw stop('The shared Astraea AI allowance is unavailable.');
  if(answer?.error||answer?.stop!=='end'||typeof answer.text!=='string'||!answer.text.trim()||answer.text.length>10000||answer.text.includes(LLM.config(route).key))
