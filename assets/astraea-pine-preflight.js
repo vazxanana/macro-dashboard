@@ -27,11 +27,11 @@
   const frameGuard=/timeframe\.period\s*!=\s*["'](\d+)["']/.exec(source);
   const sec=frameGuard?Number(frameGuard[1])*60:60;
   if(!Number.isSafeInteger(sec)||sec<60||sec>86400)throw Error('Choose a supported timeframe for the synthetic test.');
-  if(htf.requirements(source,sec).length)missingData('This draft needs extra symbol or timeframe data. Review and test with those candles in the Pine editor.');
+  if(htf.requirements(source,sec,request.timeframeInputs).length)missingData('This draft needs extra symbol or timeframe data. Review and test with those candles in the Pine editor.');
   if(/^\s*import\s/m.test(source))missingData('This draft needs library sources. Review and test with exact library versions in the Pine editor.');
   let fills=0,finitePlots=0,recorded=0;
   for(let variant=0;variant<2;variant++){
-   const bars=fixture(sec,variant),prepared=htf.prepare(source,bars,parser,sec);
+   const bars=fixture(sec,variant),prepared=htf.prepare(source,bars,parser,sec,undefined,request.timeframeInputs);
    const data=parser.run('pine',prepared.source,prepared.bars,{baseSec:sec,scriptFirst:true,preserveOpenPositions:true,versionedMarginDefaults:true,executionModel:'tradingview-ohlc',mintick:.01,pointValue:1,quantityStep:.001,externalSeries:prepared.externalSeries});
    if(!!data.strategy!==(request.kind==='strategy'))throw Error('The script declaration does not match the requested kind.');
    finitePlots+=(data.plots||[]).filter(p=>p.v.some(Number.isFinite)).length;

@@ -555,7 +555,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg', 'info'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'path', 'polyline'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -721,12 +721,131 @@
     }
     return {points,skipped,reason:points.length?null:'no-volume'};
   }
+  const FORK_TYPES=['pf','pfi','pfs','pfm'],CHANNEL_TYPES=['flat','disjoint'];
+  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','path','polyline',...FORK_TYPES.slice(1)];
+  const THREE_ANCHOR_TYPES=['pf','tri','fe','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve'];
+  const CATALOG_DEFAULTS={opacity:100,width:1,line:'solid',markerStart:false,markerEnd:false,extend:'none',
+    fill:true,fillOpacity:14,showPrices:false,priceFont:11,priceBold:false,priceItalic:false,
+    text:'',textFont:12,textAlign:'center',textBold:false,textItalic:false,forkExtend:true,oneColor:false};
+  const STROKE=['solid','dash','dot'],HEX_DRAW=/^#[0-9a-f]{6}$/i;
+  function catalogStyle(src){
+    if(!src||typeof src!=='object'||Array.isArray(src))return {};
+    const out={};
+    for(const k of ['markerStart','markerEnd','fill','showPrices','priceBold','priceItalic','textBold','textItalic','forkExtend','oneColor'])if(typeof src[k]==='boolean')out[k]=src[k];
+    for(const k of ['lineColor','fillColor','priceColor','priceBg','textColor'])if(typeof src[k]==='string'&&HEX_DRAW.test(src[k]))out[k]=src[k].toLowerCase();
+    for(const [k,min,max] of [['opacity',0,100],['width',1,5],['fillOpacity',0,100],['priceFont',8,24],['textFont',8,24]])if(Number.isInteger(src[k])&&src[k]>=min&&src[k]<=max)out[k]=src[k];
+    if(STROKE.includes(src.line))out.line=src.line;
+    if(['none','left','right','both'].includes(src.extend))out.extend=src.extend;
+    if(['left','center','right'].includes(src.textAlign))out.textAlign=src.textAlign;
+    if(typeof src.text==='string')out.text=textOf(src.text);
+    if(Array.isArray(src.levels)){
+      out.levels=Array.from({length:9},(_,i)=>{
+        const r=src.levels[i]||{},row={ratio:fin(r.ratio)&&r.ratio>=0.001&&r.ratio<=20?r.ratio:FORK_RATIOS[i],on:typeof r.on==='boolean'?r.on:i<2};
+        if(typeof r.color==='string'&&HEX_DRAW.test(r.color))row.color=r.color.toLowerCase();
+        if(Number.isInteger(r.width)&&r.width>=1&&r.width<=5)row.width=r.width;
+        if(STROKE.includes(r.line))row.line=r.line;
+        return row;
+      });
+    }
+    return out;
+  }
+  const FORK_RATIOS=[.5,1,1.5,2,2.5,3,3.5,4,4.5];
+  const catalogLevels=d=>catalogStyle(d.shapeStyle).levels||FORK_RATIOS.map((ratio,i)=>({ratio,on:i<2}));
+  function catalogGeometry(g,d,W,H){
+    const type=d.type,p=[g.x1,g.y1],q=[g.x2,g.y2],r=[g.x3,g.y3];
+    const v=[q[0]-p[0],q[1]-p[1]],L=Math.hypot(...v),st={...CATALOG_DEFAULTS,...catalogStyle(d.shapeStyle)};
+    const mid=(a,b)=>a.map((n,i)=>(n+b[i])/2);
+    const add=(a,b,k=1)=>a.map((n,i)=>n+b[i]*k);
+    const segment=(a,b)=>[a,b];
+    if(type==='arc'||type==='curve'){
+      if(L<1)return g;
+      const pts=[];
+      if(type==='arc'){
+        const u=r.map((n,i)=>n-p[i]),det=2*(v[0]*u[1]-v[1]*u[0]),b=u[0]**2+u[1]**2;
+        if(Math.abs(det)<.01)return g;
+        const center=add(p,[(L*L*u[1]-b*v[1])/det,(v[0]*b-u[0]*L*L)/det]);
+        const angle=a=>Math.atan2(a[1]-center[1],a[0]-center[0]),a=angle(p),turn=2*Math.PI;
+        const mod=n=>(n%turn+turn)%turn,end=mod(angle(q)-a),via=mod(angle(r)-a);
+        const sweep=via<=end?end:end-turn,rad=Math.hypot(p[0]-center[0],p[1]-center[1]);
+        if(rad>1e6)return g;
+        for(let i=0;i<=64;i++){const t=a+sweep*i/64;pts.push(add(center,[Math.cos(t),Math.sin(t)],rad));}
+      } else {
+        for(let i=0;i<=64;i++){const t=i/64,u=1-t;pts.push(p.map((n,k)=>u*u*n+2*u*t*r[k]+t*t*q[k]));}
+      }
+      pts[0]=p;pts[pts.length-1]=q;
+      g.curvedPath=pts;g.polygon=st.fill?pts:null;g.markers=[[p,q]];
+      g.edges=pts.slice(1).map((b,i)=>[pts[i],b]);
+      if(type==='curve'){
+        const ray=(from,control)=>{
+          const dir=from.map((n,i)=>n-control[i]),length=Math.hypot(...dir);
+          return length?[from,add(from,dir,(Math.hypot(W,H)+Math.hypot(...from))*2/length)]:null;
+        };
+        const before=p[0]<=q[0]?p:q,after=before===p?q:p;
+        g.extensions=[['left',before],['right',after]].filter(([side])=>st.extend===side||st.extend==='both').map(([,point])=>ray(point,r)).filter(Boolean);
+        g.edges.push(...g.extensions);
+      }
+      return g;
+    }
+    if(type==='circle'){g.circle={x:p[0],y:p[1],radius:L};return g;}
+    if(type==='rotbox'){
+      if(!L)return g;
+      const n=[-v[1]/L,v[0]/L],h=(r[0]-q[0])*n[0]+(r[1]-q[1])*n[1];
+      const a=add(p,n,h),b=add(q,n,h);
+      g.pts[2]=['c',...b];
+      g.polygon=[p,q,b,a];g.edges=[segment(p,q),segment(q,b),segment(b,a),segment(a,p)];
+      return g;
+    }
+    if(CHANNEL_TYPES.includes(type)){
+      if(!v[0])return g;
+      const slope=v[1]/v[0],oldRight=Math.max(p[0],q[0]),oldLeft=Math.min(p[0],q[0]);
+      const upper=x=>p[1]+(x-p[0])*slope;
+      const lower=x=>type==='flat'?r[1]:r[1]+(x-r[0])*slope;
+      const left=st.extend==='left'||st.extend==='both',right=st.extend==='right'||st.extend==='both';
+      const dl=type==='flat'?oldLeft:Math.min(r[0],r[0]+v[0]),dr=type==='flat'?oldRight:Math.max(r[0],r[0]+v[0]);
+      const boundary=(l,h,f)=>{const a=left?Math.min(l,0):l,b=right?Math.max(h,W):h;return [[a,f(a)],[b,f(b)]];};
+      g.edges=[boundary(oldLeft,oldRight,upper),boundary(dl,dr,lower)];
+      g.polygon=[...g.edges[0],g.edges[1][1],g.edges[1][0]];
+      g.markers=[[[oldLeft,upper(oldLeft)],[oldRight,upper(oldRight)]],[[dl,lower(dl)],[dr,lower(dr)]]];
+      g.labels=[[q,d.p2],[r,d.p3]];
+      if(type==='flat')g.pts[2]=['c',p[0]+v[0]/2,r[1]];
+      return g;
+    }
+    const bc=mid(q,r),ab=mid(p,q);
+    const origin=type==='pfs'?[p[0],ab[1]]:type==='pfm'||type==='pfi'?ab:p;
+    const target=type==='pfi'?r:bc;
+    const dir=target.map((n,i)=>n-origin[i]);
+    if(!Math.hypot(...dir))return g;
+    // Each level is parallel to the median. Offset the ray along the
+    // normal-component of B–C, and place level 1 on B and C by construction.
+    const delta=q.map((n,i)=>n-bc[i]);
+    const levels=catalogLevels(d).filter(x=>x.on);
+    const finish=a=>{
+      if(!st.forkExtend)return add(a,dir);
+      const ks=[dir[0]>0?(W-a[0])/dir[0]:dir[0]<0?-a[0]/dir[0]:Infinity,
+        dir[1]>0?(H-a[1])/dir[1]:dir[1]<0?-a[1]/dir[1]:Infinity].filter(x=>x>=1);
+      return add(a,dir,ks.length?Math.min(...ks):1);
+    };
+    g.median=[origin,finish(origin)];g.forkJoin=[q,r];
+    g.levelRays=levels.flatMap(level=>[-1,1].map(side=>{const a=add(bc,delta,level.ratio*side);return {level,edge:[a,finish(a)]};}));
+    const edge0=levels.length?Math.max(...levels.map(x=>x.ratio)):0;
+    if(edge0){const a=add(bc,delta,edge0),b=add(bc,delta,-edge0);g.polygon=[a,finish(a),finish(b),b];}
+    return g;
+  }
+  const vertexTool=type=>type==='path'||type==='polyline';
+  const VERTEX_LIMIT=64;
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
-      const need = ['pf','tri','fe'].includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
+      const need = vertexTool(d.type)?[]:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
       const txt = d.type === 'x' ? textOf(d.text) : ''; if (d.type === 'x' && !txt) continue;
-      const o = { type: d.type }; for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
+      const o = { type: d.type };
+      if(vertexTool(d.type)){
+        if(!Array.isArray(d.vertices)||d.vertices.length<2||d.vertices.length>VERTEX_LIMIT||d.vertices.some(v=>!Array.isArray(v)||v.length!==2||!v.every(fin)))continue;
+        o.vertices=d.vertices.map(v=>v.slice());
+        if(d.type==='polyline'&&d.closed===true&&o.vertices.length>=3)o.closed=true;
+      }
+      for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
       if (DRAW_COLS.includes(d.col) && d.col !== 'draw') o.col = d.col; if (typeof d.cc === 'string' && /^#[0-9a-f]{6}$/i.test(d.cc)) o.cc = d.cc.toLowerCase(); if (typeof d.fc === 'string' && /^#[0-9a-f]{6}$/i.test(d.fc)) o.fc = d.fc.toLowerCase(); if ([2, 3].includes(d.w)) o.w = d.w; if (d.ls === 'dash') o.ls = 'dash'; if (d.type === 'lp' || d.type === 'sp') { Object.assign(o, positionInputs(d)); const style=positionStyle(d.posStyle); if(Object.keys(style).length)o.posStyle=style; }
+      if(CATALOG_TYPES.includes(d.type)){const style=catalogStyle(d.shapeStyle);if(Object.keys(style).length)o.shapeStyle=style;}
       if (d.ext === true && ['t', 'f', 'fe', 'c'].includes(d.type)) o.ext = true; if (d.lock === true) o.lock = true; if (d.lbl === true && (d.type === 't' || d.type === 'r')) o.lbl = true;
       if(d.type!=='lp'&&d.type!=='sp'&&Array.isArray(d.hideOnIntervals)){
         const hidden=drawingIntervals(d.hideOnIntervals);if(hidden.length)o.hideOnIntervals=hidden;
@@ -807,9 +926,25 @@
     if (d.type === 'h') { const y = Y(d.price); if (y == null) return null; Object.assign(g, { x1: 0, y1: y, x2: W, y2: y }); g.pts = [['a', W / 2, y]]; return g; }
     if (d.type === 'b') { const y = Y(d.price), yt = Y(d.price + d.hw), yb = Y(d.price - d.hw); if (y == null || yt == null || yb == null) return null; Object.assign(g, { x1: 0, y1: y, x2: W, y2: y, yt, yb }); g.pts = [['a', W / 2, y]]; return g; }
     if (d.type === 'v') { const x = X(d.t1); if (x == null) return null; Object.assign(g, { x1: x, y1: 0, x2: x, y2: H }); g.pts = [['a', x, H / 2]]; return g; }
+    if(vertexTool(d.type)){
+      const pts=(d.vertices||[]).map(([t,p])=>[X(t),Y(p)]);
+      if(pts.length<2||!pts.every(q=>q.every(fin)))return null;
+      g.pts=pts.map((q,i)=>['vertex'+i,...q]);
+      g.curvedPath=d.closed?[...pts,pts[0]]:pts;
+      g.edges=g.curvedPath.slice(1).map((b,i)=>[g.curvedPath[i],b]);
+      if(d.type==='polyline'&&d.closed&&d.shapeStyle?.fill!==false)g.polygon=pts;
+      return g;
+    }
     const x1 = X(d.t1), y1 = Y(d.p1); if (x1 == null || y1 == null) return null;
     if (d.type === 'hr') { Object.assign(g, { x1, y1, x2: Math.max(x1, W), y2: y1 }); g.pts = [['a', x1, y1]]; return g; }
     if (d.type === 'w' || d.type === 'pl' || d.type === 'cl') { Object.assign(g, { x1, y1, x2: x1, y2: y1 }); g.pts = [['a', x1, y1]]; return g; }
+    if(CATALOG_TYPES.includes(d.type)){
+      const x2=X(d.t2),y2=Y(d.p2),x3=d.type==='circle'?0:X(d.t3),y3=d.type==='circle'?0:Y(d.p3);
+      if(![x1,y1,x2,y2,x3,y3].every(fin))return null;
+      Object.assign(g,{x1,y1,x2,y2,x3,y3});g.pts=[['a',x1,y1],['b',x2,y2]];
+      if(d.type!=='circle')g.pts.push(['c',x3,y3]);
+      return catalogGeometry(g,d,W,H);
+    }
     if (d.type === 'pf' || d.type === 'tri') { const x2 = X(d.t2), y2 = Y(d.p2), x3 = X(d.t3), y3 = Y(d.p3); if (x2 == null || y2 == null || x3 == null || y3 == null) return null; Object.assign(g, { x1, y1, x2, y2, x3, y3 }); g.pts = [['a', x1, y1], ['b', x2, y2], ['c', x3, y3]]; return g; }
     if (d.type === 'x') { const fs = TEXT_PX[(d.w || 1) - 1] || 13; Object.assign(g, { x1, y1, x2: x1 + Math.max(12, String(d.text || '').length * fs * 0.58) + 8, y2: y1 - fs - 6, fs }); g.pts = [['a', x1, y1]]; return g; }
     if (d.type === 'lp' || d.type === 'sp') { const x2 = X(d.t2), yt = Y(d.p2), ys = Y(d.sl); if (x2 == null || yt == null || ys == null) return null; Object.assign(g, { x1, y1, x2, y2: yt, yt, ys });
@@ -880,6 +1015,14 @@
     if (g.type === 'cl') return Math.abs(yp - g.y1) <= tol || Math.abs(xp - g.x1) <= tol ? 'body' : null;
     if (g.type === 'tri') { const inside = (() => { const d1 = (xp - g.x2) * (g.y1 - g.y2) - (g.x1 - g.x2) * (yp - g.y2), d2 = (xp - g.x3) * (g.y2 - g.y3) - (g.x2 - g.x3) * (yp - g.y3), d3 = (xp - g.x1) * (g.y3 - g.y1) - (g.x3 - g.x1) * (yp - g.y1); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); })(); return inside || segD(xp, yp, g.x1, g.y1, g.x2, g.y2) <= tol || segD(xp, yp, g.x2, g.y2, g.x3, g.y3) <= tol || segD(xp, yp, g.x3, g.y3, g.x1, g.y1) <= tol ? 'body' : null; }
     if (g.type === 'pl') return xp >= g.x1 - 4 && xp <= g.x1 + 92 && yp >= g.y1 - 30 && yp <= g.y1 + 4 ? 'body' : null;
+    if(CATALOG_TYPES.includes(g.type)){
+      if(g.circle)return g.circle.radius>0&&Math.hypot(xp-g.circle.x,yp-g.circle.y)<=g.circle.radius+tol?'body':null;
+      const edges=[...(g.edges||[]),...(g.median?[g.median,g.forkJoin]:[]),...(g.levelRays||[]).map(x=>x.edge)];
+      if(edges.some(([a,b])=>segD(xp,yp,...a,...b)<=tol))return 'body';
+      const path=g.polygon||[];let inside=false;
+      for(let i=0,j=path.length-1;i<path.length;j=i++){const [x,y]=path[i],[xx,yy]=path[j];if((y>yp)!==(yy>yp)&&xp<(xx-x)*(yp-y)/(yy-y)+x)inside=!inside;}
+      return inside?'body':null;
+    }
     if (g.type === 'pf') { const dx = (g.x2 + g.x3) / 2 - g.x1, dy = (g.y2 + g.y3) / 2 - g.y1, k = 80; for (const [px, py] of [[g.x1, g.y1], [g.x2, g.y2], [g.x3, g.y3]]) if (segD(xp, yp, px, py, px + dx * k, py + dy * k) <= tol) return 'body'; return segD(xp, yp, g.x2, g.y2, g.x3, g.y3) <= tol ? 'body' : null; }
     if (g.type === 'lp' || g.type === 'sp') return xp >= Math.min(g.x1, g.x2) - tol && xp <= Math.max(g.x1, g.x2) + tol && yp >= Math.min(g.y1, g.yt, g.ys) - tol && yp <= Math.max(g.y1, g.yt, g.ys) + tol ? 'body' : null;
     if (g.type === 'x') return xp >= g.x1 - tol && xp <= g.x2 + tol && yp >= g.y2 - tol && yp <= g.y1 + tol ? 'body' : null;
@@ -892,10 +1035,11 @@
     const ex = g.xe != null ? g.xe : g.x2, ey = g.ye != null ? g.ye : g.y2; return segD(xp, yp, g.xs ?? g.x1, g.ys ?? g.y1, ex, ey) <= tol ? 'body' : null; }
   // drag a handle to (t, p): a trend line's or ray's end, a box corner (both coordinates) or edge (one), a vertical line's time
   function drawResize(d, part, t, p) { const o = { ...d };
+    if(vertexTool(d.type)){const index=/^vertex(\d+)$/.exec(part)?.[1];if(index!=null)o.vertices=d.vertices.map((q,i)=>i===+index?[fin(t)?t:q[0],fin(p)?p:q[1]]:q);return o;}
     if (d.type === 'h' || d.type === 'b') { if (fin(p)) o.price = p; return o; }
     if (d.type === 'c' && part === 'o') { if (fin(t) && fin(p)) o.off = p - lineAt(d, t); return o; } if (d.type === 'v') { if (fin(t)) o.t1 = t; return o; }
     if (d.type === 'lp' || d.type === 'sp') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'tp') { if (fin(p)) o.p2 = p; } else if (part === 'sl') { if (fin(p)) o.sl = p; } else if (part === 'e') { if (fin(t) && t > d.t1) o.t2 = t; } return o; }
-    if (['pf','tri','fe'].includes(d.type)) { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c') { if (fin(t)) o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
+    if (THREE_ANCHOR_TYPES.includes(d.type)||d.type==='circle') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c'&&d.type!=='circle') { if (fin(t)&&d.type!=='flat') o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
     if (d.type === 'pl' || d.type === 'cl') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; return o; }
     const set = (tk, pk) => { if (tk && fin(t)) o[tk] = t; if (pk && fin(p)) o[pk] = p; };
     if (d.type==='ft'||d.type==='reg') { if (part==='a')set('t1',null);else if(part==='b')set('t2',null);return o; }
@@ -905,7 +1049,7 @@
     ({ c11: () => set('t1', 'p1'), c22: () => set('t2', 'p2'), c12: () => set('t1', 'p2'), c21: () => set('t2', 'p1'), ep1: () => set(null, 'p1'), ep2: () => set(null, 'p2'), et1: () => set('t1', null), et2: () => set('t2', null) }[part] || (() => {}))(); return o; }
   // move the whole shape: every time through fT, every price through fP (the page maps them through pixels, so a move keeps
   // its shape on screen across weekend gaps)
-  function drawMove(d, fT, fP) { const o = { ...d }; for (const k of ['t1', 't2', 't3']) if (fin(d[k])) o[k] = fT(d[k]); for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(d[k])) o[k] = fP(d[k]); return o; }
+  function drawMove(d, fT, fP) { const o = { ...d }; if(vertexTool(d.type))o.vertices=d.vertices.map(([t,p])=>[fT(t),fP(p)]); for (const k of ['t1', 't2', 't3']) if (fin(d[k])) o[k] = fT(d[k]); for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(d[k])) o[k] = fP(d[k]); return o; }
   // the measured move's targets: the A-to-B move again from B (1:1) and 1.618 times it, at the time B + (B - A)
   function measuredMove(d) { const dp = d.p2 - d.p1, dt = d.t2 - d.t1; return { t: d.t2 + dt, one: d.p2 + dp, ext: d.p2 + dp * 1.618 }; }
   // bars from ta to tb: whole candles of the list (n replayed), extended at one per step past the last
@@ -997,6 +1141,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

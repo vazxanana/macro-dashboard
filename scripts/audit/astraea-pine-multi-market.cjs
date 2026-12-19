@@ -5,10 +5,12 @@ const dir=path.resolve(__dirname,'../..'),start=1704067200;
 const html=fs.readFileSync(path.join(dir,'out','tester.html'),'utf8');
 const chart=Array.from({length:1000},(_,i)=>{const close=120+Math.sin(i/20)*3+i*.01;return {time:start+i*3600,open:close-.1,high:close+.5,low:close-.5,close,volume:10};});
 const comparison=Array.from({length:250},(_,i)=>{const open=200+i*.02;return {time:start+i*14400,open,high:open+.75,low:open-.5,close:open+.4,volume:7};});
+const comparisonTwo=Array.from({length:500},(_,i)=>{const open=300+i*.01;return {time:start+i*7200,open,high:open+.75,low:open-.75,close:open-.4,volume:9};});
 const script=`//@version=6
 strategy("Confirmed multi-market OHLC fixtures", initial_capital=25000)
-[baseHigh,baseLow] = request.security(syminfo.tickerid, "240", [high, low])
-[relOpen,relClose,relTime] = request.security("OANDA:EURUSD", "240", [open[1], close[1], time[1]], lookahead=barmerge.lookahead_on)
+clock=input.timeframe("240","Comparison interval",options=["120","240"])
+[baseHigh,baseLow] = request.security(syminfo.tickerid, expression=[high, low], timeframe="240")
+[relOpen,relClose,relTime] = request.security(expression=[open[1], close[1], time[1]], lookahead=barmerge.lookahead_on, symbol="OANDA:EURUSD", timeframe=clock)
 if not na(baseHigh) and relClose > relOpen and bar_index > 0 and bar_index < 82 and bar_index % 8 == 0
     strategy.entry("G", strategy.long, qty=1)
 if bar_index % 8 == 3
@@ -31,7 +33,7 @@ plot(baseHigh)`;
   if(name==='/md/bars'){
     const sym=u.searchParams.get('sym'),tf=u.searchParams.get('tf');
     feedRequests.push({sym,tf,from:u.searchParams.get('from'),to:u.searchParams.get('to')});
-    return r.fulfill({json:{bars:sym==='eurusd'?comparison:chart}});
+    return r.fulfill({json:{bars:sym==='eurusd'?(tf==='2h'?comparisonTwo:comparison):chart}});
   }
   if(/^\/assets\/[\w.-]+$/.test(name)&&fs.existsSync(dir+'/out'+name))return r.fulfill({path:dir+'/out'+name});
   return r.fulfill({status:204});
@@ -46,8 +48,26 @@ plot(baseHigh)`;
  const info=await q('#pineInfo').innerText();
  await q('#openPineRunResults').click();await q('#out .verdict').waitFor();
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ const first=feedRequests.filter(x=>x.sym==='eurusd');
+ assert.equal(first.length,1);assert.equal(first[0].tf,'4h');
+ await q('#tab-tools').click();await q('#toolsGrid [data-open=pineLab]').click();
+ const chooser=p.getByLabel('Comparison interval',{exact:true});
+ await chooser.selectOption('120');await q('#pineRun').click();
+ await q('#pineInfo').filter({hasText:/0 closed executions/}).waitFor().catch(async e=>{
+   console.error(await q('#pineInfo').innerText(),feedRequests,errors);throw e;
+ });
+ const preflight=await p.evaluate(()=>new Promise((resolve,reject)=>{
+  const src=document.getElementById('aiPinePreflightAsset').dataset.workerSrc;
+  const worker=new Worker(src),timeout=setTimeout(()=>{worker.terminate();reject(Error('Pine worker timed out'));},10000);
+  worker.onmessage=e=>{clearTimeout(timeout);worker.terminate();resolve(e.data);};
+  worker.onerror=e=>{clearTimeout(timeout);worker.terminate();reject(Error(e.message));};
+  worker.postMessage({kind:'indicator',code:'//@version=6\nindicator("Selected worker interval")\nclock=input.timeframe("240",options=["120","240"])\nplot(clock=="120"?close:na)',timeframeInputs:{clock:'120'}});
+ }));
+ assert.equal(preflight.ok,true);
+ assert.equal(preflight.result.finitePlots,2);
  const requests=feedRequests.filter(x=>x.sym==='eurusd');
- assert.equal(requests.length,1);assert.equal(requests[0].tf,'4h');
- console.log('Astraea Pine editor: ordinary local and confirmed external tuple ran; one 4h comparison fetch for three fields, Results opened, zero browser errors. '+info.trim());
+ assert.deepEqual(requests.map(x=>x.tf),['4h','2h']);
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ console.log('Astraea Pine editor: default 4h and selected 2h each fetched exactly once; real UI run changed from 10 fills to 0; Results opened, selected worker fixture passed, and no outside requests. '+info.trim());
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
