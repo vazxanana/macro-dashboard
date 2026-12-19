@@ -13,10 +13,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  });
  await page.goto('https://voice.test/');await page.addScriptTag({path:'assets/companion-neural.js'});
  await page.evaluate(async()=>{
-  window.engine=AureumNeural.create();window.frames=[];
+  window.engine=AureumNeural.create();window.audioFrames=[];
   const orig=AudioBuffer.prototype.copyToChannel;
   AudioBuffer.prototype.copyToChannel=function(samples,...args){
-   frames.push({n:samples.length,rms:Math.sqrt(samples.reduce((sum,x)=>sum+x*x,0)/samples.length)});
+   audioFrames.push({n:samples.length,rms:Math.sqrt(samples.reduce((sum,x)=>sum+x*x,0)/samples.length)});
    return orig.call(this,samples,...args);
   };
   await engine.install(n=>{if(n===null)console.log('All data verified');});
@@ -25,12 +25,12 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const initial=requests.length;await page.context().setOffline(true);
  for(const id of ['bm_george','am_michael','af_heart']){
  const result=await page.evaluate(async id=>{
-  frames.length=0;
+  audioFrames.length=0;
   await new Promise((resolve,reject)=>{
    const t=setTimeout(()=>reject(Error('audio timeout')),90000);
    engine.say('Let’s check the baseline. Did the later results hold up?',id,1,()=>{clearTimeout(t);resolve();},()=>reject(Error('Synthesis failed')));
   });
-  return frames;
+  return audioFrames;
  },id);
  console.log('Offline audio',id,JSON.stringify(result));
  assert.equal(result.length,2);assert.ok(result.every(x=>x.n>2400&&x.rms>0.0001));

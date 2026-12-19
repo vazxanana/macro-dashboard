@@ -1368,6 +1368,8 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-appearance.js" defer></script>
 <script src="/assets/ms-script.js"></script>
 <script src="/assets/astraea-htf.js"></script>
+<script src="/assets/astraea-pine-run-client.js"></script>
+<template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js"></template>
 <script src="/assets/cp-strategy.js"></script>
 <script src="/assets/astraea-chart-tools.js"></script>
 <script src="/assets/astraea-run-report.js"></script>
@@ -1910,19 +1912,41 @@ async function auditSignals(run,bars,options={}){
       (r.terminal?'<section class="card" id="pineTerminalLedger" aria-label="End-of-run position"><h2>End-of-run position</h2><p class="meta">'+r.terminal.openTrades.length+' open lot'+(r.terminal.openTrades.length===1?'':'s')+' · Net position '+esc(String(r.terminal.positionSize))+' · Last mark '+esc(String(r.terminal.markPrice))+'</p>'+(r.terminal.hasPointValue?'<p>Realized P/L '+fx(r.terminal.closedNetProfit,2)+' · Unrealized P/L '+fx(r.terminal.openProfit,2)+' · Marked equity '+fx(r.terminal.equity,2)+'</p>':'<p class="meta">Enter verified point value to report monetary P/L and marked equity.</p>')+'<p class="meta">Open lots are not counted as closed trades. The historical account curve uses closed trades only.</p></section>':'')+
       '<details style="margin-top:14px"><summary>What the numbers can and cannot say</summary><ul class="words">' + r.words.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></details>';
   }
+  function pineRunSpec(settings){
+    return ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
+  }
+  function pineEngineOptions(spec,mode,baseSec,external){
+    if(mode.reference===true&&!mode.scriptFirst)throw Error('Reference rules require Script first.');
+    if(mode.librarySources?.__invalidDependencyJSON)throw Error('Pine library dependencies must be valid JSON mapping exact versions to source strings.');
+    return {atrN:spec.atrN,stopK:spec.stopK,maxBars:0,baseSec:baseSec,scriptFirst:mode.scriptFirst,preserveOpenPositions:mode.reference===true,versionedMarginDefaults:mode.reference===true,executionModel:mode.executionModel,pointValue:mode.pointValue,mintick:mode.mintick,quantityStep:mode.quantityStep,magnifierSec:mode.magnifierSec,magnifierBars:external&&external['self:'+mode.magnifierSec],librarySources:mode.librarySources};
+  }
+  async function historicalPineWorker(source,bars,settings,baseSec,external,mode,signal){
+    const client=window.AstraeaPineRun,url=$('#pineRunWorkerAsset')?.dataset.workerSrc;
+    if(!client||!url)throw Error('Pine worker unavailable. Reload the page and try again.');
+    if(!source.trim())throw Error('Enter Pine source first.');
+    if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
+    const spec=pineRunSpec(settings),options=pineEngineOptions(spec,mode,baseSec,external);
+    const data=await client.run({source,bars,baseSec,external,timeframeInputs:mode.timeframeInputs,options},{url,signal});
+    if(!data||!Array.isArray(data.plots))throw Error('Pine worker returned an invalid run.');
+    return {spec,data};
+  }
   function pineBacktest(source,bars,settings,parser,baseSec,external,execution){
     if(!parser)throw Error('Pine engine unavailable. Reload the page.');
     if(!source.trim())throw Error('Enter Pine source first.');if(source.length>1000000)throw Error('Local execution supports up to 1,000,000 characters. Your editor text is unchanged.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
-    var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
+    var spec=pineRunSpec(settings);
     var mode=execution||{...pineExecutionOptions(),timeframeInputs:undefined};
-    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external,mode.timeframeInputs);if(mode.reference===true&&!mode.scriptFirst)throw Error('Reference rules require Script first.');if(mode.librarySources?.__invalidDependencyJSON)throw Error('Pine library dependencies must be valid JSON mapping exact versions to source strings.');var data;try{data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,baseSec:baseSec,scriptFirst:mode.scriptFirst,preserveOpenPositions:mode.reference===true,versionedMarginDefaults:mode.reference===true,executionModel:mode.executionModel,pointValue:mode.pointValue,mintick:mode.mintick,quantityStep:mode.quantityStep,magnifierSec:mode.magnifierSec,magnifierBars:external&&external['self:'+mode.magnifierSec],librarySources:mode.librarySources,externalSeries:prepared.externalSeries});
+    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external,mode.timeframeInputs), options=pineEngineOptions(spec,mode,baseSec,external);var data;
+    try{data=parser.run('pine',prepared.source,prepared.bars,{...options,externalSeries:prepared.externalSeries});
     }catch(error){
       // A prepared HTF expression or linked library can use a different
       // source location. Only publish a jump guaranteed to address this text.
       if(error.script&&Number.isSafeInteger(error.line)&&prepared.source===source&&!/^\s*import\s/m.test(source))error.pineEditorLine=error.line;
       throw error;
     }
+    return pineResult(data,bars,spec);
+  }
+  function pineResult(data,bars,spec){
     if(!data.strategy)return {data:data};
     var r=ST.fromScript(bars,spec,data);
     if(data.strategy.terminal)r.terminal={...data.strategy.terminal,hasPointValue:data.strategy.pointValue>0};
@@ -1979,6 +2003,7 @@ async function auditSignals(run,bars,options={}){
   function paintPineTimeframeInputs(restored){
     var fields=$('#pineTimeframeFields'),specs,previous=pineTimeframeSpecs,choices=restored===undefined?pineTimeframeOverrides:restored;
     pineTimeframeOverrides=Object.create(null);pineTimeframeSpecs=new Map();fields.replaceChildren();fields.hidden=true;
+    if(pineText.value.length>PINE_EXECUTION_LIMIT)return; // Keep oversized source editable; do not parse it on the page.
     try{specs=window.AstraeaHTF&&window.AstraeaHTF.inputTimeframes(pineText.value);}catch{return;}
     if(!specs?.length)return;
     for(var spec of specs){
@@ -2010,10 +2035,15 @@ async function auditSignals(run,bars,options={}){
   if(window.MS_SCRIPT)setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);
   $('#pineStrategy').onclick=function(){setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);};
   $('#pineRSI').onclick=function(){setPine('//@version=5\nindicator("Relative strength", overlay=false)\nperiod = input.int(14, "Period")\nplot(ta.rsi(close, period), "RSI")');};
+  var pineImportEpoch=0;
   $('#pineFile').onchange=async function(){
     var f=this.files[0];this.value='';if(!f)return;
-    if(f.size>4000000){pineInfo.textContent='Import files up to 4 MB; pasted editor text is not truncated.';return;}
-    try{var source=await f.text();setPine(source);}catch(e){pineInfo.textContent=e.message;}
+    var request=++pineImportEpoch,previous=pineText.value;
+    try{
+      var source=await f.text();
+      if(request!==pineImportEpoch||pineText.value!==previous)return;
+      setPine(source);pineInfo.textContent='Full source opened locally. Nothing was executed.';
+    }catch(e){if(request===pineImportEpoch&&pineText.value===previous)pineInfo.textContent='The browser could not open this file. Your original is intact.';}
   };
   $('#pineDownload').onclick=function(){
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pineText.value],{type:'text/plain'}));a.download='edge-lab.pine';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
@@ -2062,7 +2092,10 @@ async function auditSignals(run,bars,options={}){
       var B=(await candles(market,tf,String(n),null,{signal:controller.signal})).slice(-5000);
       checkReview();if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
       var fetchedAt=performance.now();var external=await loadPineComparisons(code,B,tf,market,execution,checkReview,controller.signal);checkReview();if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
-      var executeAt=performance.now();pineInfo.textContent='Executing strategy…';await new Promise(resolve=>setTimeout(resolve,0));checkReview();if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');var runData=pineBacktest(code,B,settings,window.MS_SCRIPT,ST.TF_SEC[tf],external,execution),data=runData.data,r=runData.result,renderAt=performance.now();
+      var executeAt=performance.now();pineInfo.textContent='Executing strategy in a background worker…';
+      var workerResult=await historicalPineWorker(code,B,settings,ST.TF_SEC[tf],external,execution,controller.signal);
+      checkReview();if(key!==fingerprint()||pineText.value!==code)throw Error('Setup or source changed. Run again.');
+      var runData=pineResult(workerResult.data,B,workerResult.spec),data=runData.data,r=runData.result,renderAt=performance.now();
       pinePlots(data);
       if(r){
         Object.assign(r,{bars:B,market:'Pine · '+market,frame:tf,t0:B[0].time,t1:B[B.length-1].time,overlays:data.overlay?data.plots.slice(0,2).map(function(p){return p.v.map(function(v){return Number.isFinite(v)?v:null;});}):[]});

@@ -3,8 +3,8 @@
 'use strict';
 const files={
  'kokoro.web.js':['https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js','6067712fe4c43cdb36c762f860a5ab8d96ea1d9c8882466438eb9f3d0d20be8f'],
- 'ort.mjs':['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort-wasm-simd-threaded.jsep.mjs','b69c8812bf2d8356dd248fef0abb35e22d1f05f9c593ca34d4b942f35ea93592'],
- 'ort.wasm':['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort-wasm-simd-threaded.jsep.wasm','0663b902fb3937883a34375926bdfe3e1c86cd4c99cbc04c06a7cdf46c78bdde'],
+ 'ort.mjs':['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort-wasm-simd-threaded.jsep.mjs','1cbcba8f2c769c1eecbab66a1b1e55ef11704515bf4306373e3db3c37cf6dcd8'],
+ 'ort.wasm':['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort-wasm-simd-threaded.jsep.wasm','b45970d0632383a057c27ca5b660b216f8e00c17cf8db9f6207b5e4abc839368'],
  'config.json':['config.json','df34b4f930b23447cd4dc410fabfb42eb3f24e803e6c3f97d618fb359380a36f'],
  'tokenizer.json':['tokenizer.json','77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34'],
  'tokenizer_config.json':['tokenizer_config.json','be1cb066d6ef6b074b3f15e6a6dd21ac88ff3cdaedf325f0aaed686c70f75d20'],

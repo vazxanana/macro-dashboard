@@ -179,6 +179,8 @@ async function dispatch(request, env, ctx) {
     res.headers.set(key, pagePolicy(SECURITY[key], pages, url.pathname, res.status));
   }
   if (!m && url.pathname === SATURN_PDF_SANDBOX) res.headers.set('Content-Security-Policy', SATURN_PDF_CSP);
+  if (!m && url.pathname === '/assets/astraea-pine-run-worker.js') res.headers.set('Content-Security-Policy', "default-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'");
+  if (!m && url.pathname === '/assets/companion-neural-worker.js') res.headers.set('Content-Security-Policy', "default-src 'none'; script-src blob: 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'");
   if (!m && isPythonWorker(url.pathname)) {
     res.headers.set('Content-Security-Policy', PYTHON_WORKER_CSP);
   }
