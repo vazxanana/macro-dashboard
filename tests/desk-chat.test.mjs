@@ -9,7 +9,7 @@ const M = require('../api/_desk-chat.js'), H = require('../api/desk-chat.js'), S
 const ctx = { day: '2026-12-09', press: [{ title: 'Fed holds rates', at: '2026-12-08', source: 'FT' }], claims: [] };
 const mem = () => { let doc = {}; return { get: async (k, dflt) => doc[k] || dflt, update: async (k, dflt, fn) => { doc[k] = fn(doc[k] || dflt); return doc[k]; } }; };
 const res = () => { const r = { code: 0, body: null, h: {}, setHeader(k, v) { r.h[k] = v; }, status(c) { r.code = c; return r; }, json(b) { r.body = b; return r; } }; return r; };
-const env = { BLOB_READ_WRITE_TOKEN: 'x', DESKCHAT_LLM_KEY: 'k', DESKCHAT_LLM_URL: 'https://x.test/v1/messages', DESKCHAT_LLM_MODEL: 'm1', DESKCHAT_LLM_FORMAT: 'messages', ACADEMY_LLM_PAID_URL:'https://x.test/v1/messages', ACADEMY_LLM_PAID_MODEL:'m1', ACADEMY_LLM_USD_PER_MTOK_IN:'0.01', ACADEMY_LLM_USD_PER_MTOK_OUT:'0.1' };
+const env = { BLOB_READ_WRITE_TOKEN: 'x', testeropenrouter: 'k', DESKCHAT_LLM_KEY: 'k', DESKCHAT_LLM_URL: 'https://openrouter.ai/api/v1/messages', DESKCHAT_LLM_MODEL: 'm1', DESKCHAT_LLM_FORMAT: 'messages', ACADEMY_LLM_PAID_URL:'https://openrouter.ai/api/v1/messages', ACADEMY_LLM_PAID_MODEL:'m1', ACADEMY_LLM_USD_PER_MTOK_IN:'0.01', ACADEMY_LLM_USD_PER_MTOK_OUT:'0.1' };
 
 test('buildRequest refuses bad bodies and builds facts', () => {
   assert.throws(() => M.buildRequest({}, ctx), (e) => e.status === 400);
