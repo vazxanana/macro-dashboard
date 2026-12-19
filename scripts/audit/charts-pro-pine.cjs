@@ -2,6 +2,7 @@
 // Run after scripts/build.sh with out/ served locally. Uses only synthetic candles and account responses.
 
 const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
 const {chromium}=require('playwright');
 const planner=require('../../api/_hyperion');
 const host='http://127.0.0.1:'+(process.env.PORT||8766);
@@ -86,5 +87,29 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   assert.equal(companionPlans,0);
   assert.deepEqual(errors,[]);
   console.log('PASS private account strategy ran with confirmed HTF data and explicit point value');
+  await p.getByRole('button',{name:'Minimise',exact:true}).click();
+  if(await p.locator('dialog.cp-sc[open]').count())await p.locator('dialog.cp-sc[open] [data-sc="x"]').click();
+  if(!await p.locator('[data-scnew]').isVisible())await p.locator('#cp-b-ind').click();
+  await p.locator('[data-scnew]').click();
+  await p.locator('#cp-sc-name').fill('Long private Pine fixture');
+  const oversized='//@version=6\nindicator("Long private Pine fixture")\n'+('// exact local only\n'.repeat(55000))+'plot(close)';
+  assert.ok(oversized.length>1000000);
+  await p.locator('#cp-sc-file').setInputFiles({name:'large.pine',mimeType:'text/plain',buffer:Buffer.from(oversized)});
+  await p.locator('#cp-sc-msg').getByText('Full source opened locally.',{exact:false}).waitFor();
+  assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).evaluate(e=>e.value.length),oversized.length);
+  assert.ok(await p.locator('dialog.cp-sc .gut span').count()<160,'large editor keeps a bounded gutter');
+  await p.getByRole('button',{name:'Check compatibility',exact:true}).click();
+  assert.match(await p.locator('#cp-sc-msg').textContent(),/exceeds the current Pine execution budget/);
+  await p.getByRole('button',{name:'Save source only',exact:true}).click();
+  assert.match(await p.locator('#cp-sc-msg').textContent(),/Saved privately on this device/);
+  const [download]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'Download source',exact:true}).click()]);
+  assert.equal(download.suggestedFilename(),'Long-private-Pine-fixture.pine');
+  assert.equal(await fs.readFile(await download.path(),'utf8'),oversized);
+  await p.reload();await p.getByRole('region',{name:/15m chart, last price/}).waitFor();
+  await p.locator('#cp-b-ind').click();
+  await p.locator('.sc').filter({hasText:'Long private Pine fixture'}).getByRole('button',{name:'Edit',exact:true}).click();
+  assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).inputValue(),oversized);
+  assert.deepEqual(errors,[]);
+  console.log('PASS more than one million characters preserved privately through reload and byte-exact download; execution guard is separate.');
  }finally{await b.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});

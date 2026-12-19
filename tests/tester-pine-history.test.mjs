@@ -26,7 +26,13 @@ test('Pine versions stay private, preserve ordinary strategies, reject stale sav
    assert.equal((await post({...selectable,timeframeInputs:choices})).code,400);
  assert.equal((await post({...selectable,source:selectable.source.replace('clock=','// clock=')})).code,400);
  assert.equal((await post({...selectable,source:selectable.source+'\nclock := "120"'})).code,400);
- assert.equal((await post({...create,source:'x'.repeat(20001)})).code,400);
+ const atBudget='x'.repeat(96*1024-Buffer.byteLength(JSON.stringify({source:''})));
+ const large=await post({...create,name:'large original',source:atBudget});assert.equal(large.code,200);
+ assert.equal((await post({action:'pineHistory',id:large.body.id})).body.revisions[0].spec.source,atBudget);
+ for(const source of [atBudget+'x','金'.repeat(34000),'\u0000'.repeat(17000)]){
+  const result=await post({...create,source});
+  assert.equal(result.code,400);assert.match(result.body.error,/96 KiB/);
+ }
  assert.equal((await post({action:'pineHistory',id},'macro')).code,404);
  assert.equal((await post({action:'pineList'},'other')).code,404);
  for(let i=1;i<=11;i++)assert.equal((await post({...create,id,source:'plot('+i+')',expectedRevision:i})).code,200);
