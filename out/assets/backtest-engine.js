@@ -555,7 +555,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -569,11 +569,20 @@
       seen.add(v.r); const row={r:v.r,on:v.on!==false};
       if (typeof v.color==='string' && /^#[0-9a-f]{6}$/i.test(v.color)) row.color=v.color.toLowerCase();
       const label=fibLabel(v.label); if(label)row.label=label;
+      if(Number.isInteger(v.opacity)&&v.opacity>=0&&v.opacity<=100)row.opacity=v.opacity;
       if(Number.isInteger(v.width)&&v.width>=1&&v.width<=5)row.width=v.width;
       if(['solid','dash','dot'].includes(v.style))row.style=v.style;
       rows.push(row);
     }
     return rows.sort((a,b)=>a.r-b.r);
+  }
+  function fibLineStyle(raw) {
+    const style={};
+    if(typeof raw?.color==='string'&&/^#[0-9a-f]{6}$/i.test(raw.color))style.color=raw.color.toLowerCase();
+    if(Number.isInteger(raw?.opacity)&&raw.opacity>=0&&raw.opacity<=100)style.opacity=raw.opacity;
+    if(Number.isInteger(raw?.width)&&raw.width>=1&&raw.width<=5)style.width=raw.width;
+    if(['solid','dash','dot'].includes(raw?.style))style.style=raw.style;
+    return style;
   }
   function fibPrice(d,r){
     if(d.type==='fe'){
@@ -609,22 +618,47 @@
     }
     return [price.join(' · '),time.join(' · '),!d.infoHideAngle&&fin(angle)?angle.toFixed(1)+'° on screen':''].filter(Boolean);
   }
-  const POS_VISIBILITY=['seconds','minutes','hours','days','weeks','months'];
+  const POS_VISIBILITY_MAX=Object.freeze({seconds:59,minutes:59,hours:24,days:366,weeks:52,months:12});
+  const POS_VISIBILITY=Object.keys(POS_VISIBILITY_MAX);
+  const POS_VISIBILITY_SPECIAL=['ticks','ranges'];
   const POSSTYLE_DEFAULTS={stopColor:'#c84b61',targetColor:'#1ea687',textColor:'#ffffff',stopOpacity:18,targetOpacity:18,fontSize:11,priceLabels:'off',stats:'always'};
+  const POS_STAT_FIELDS=['targetPrice','targetPercent','targetTick','targetAmount','stopPrice','stopPercent','stopTick','stopAmount','openPL','closedPL','quantity','rewardRisk'];
   function positionStyle(raw){
     const out={};if(!raw || typeof raw!=='object')return out;
-    for(const key of ['stopColor','targetColor','textColor'])if(typeof raw[key]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[key]))out[key]=raw[key].toLowerCase();
+    for(const key of ['stopColor','targetColor','textColor','lineColor'])if(typeof raw[key]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[key]))out[key]=raw[key].toLowerCase();
     for(const key of ['stopOpacity','targetOpacity'])if(Number.isInteger(raw[key])&&raw[key]>=0&&raw[key]<=100)out[key]=raw[key];
     if(Number.isInteger(raw.fontSize)&&raw.fontSize>=8&&raw.fontSize<=24)out.fontSize=raw.fontSize;
     for(const key of ['priceLabels','stats'])if(['always','active','off'].includes(raw[key]))out[key]=raw[key];
     for(const key of ['compact','hideRisk','hideReward','hideSize','hideRatio','hideOutcome'])if(raw[key]===true)out[key]=true;
+    if(raw.info&&typeof raw.info==='object'&&!Array.isArray(raw.info)){
+      const info=Object.fromEntries(POS_STAT_FIELDS.filter(k=>typeof raw.info[k]==='boolean').map(k=>[k,raw.info[k]]));
+      if(Object.keys(info).length)out.info=info;
+    }
     if(Array.isArray(raw.visibility))out.visibility=POS_VISIBILITY.filter(className=>raw.visibility.includes(className));
+    const bounds={};
+    for(const key of POS_VISIBILITY){
+      const pair=raw.visibilityBounds?.[key], cap=POS_VISIBILITY_MAX[key];
+      if(!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isInteger)||pair[0]<1||pair[1]>cap||pair[0]>pair[1])continue;
+      if(pair[0]!==1||pair[1]!==cap)bounds[key]=pair.slice();
+    }
+    if(Object.keys(bounds).length)out.visibilityBounds=bounds;
+    if(Array.isArray(raw.visibilitySpecial))out.visibilitySpecial=POS_VISIBILITY_SPECIAL.filter(key=>raw.visibilitySpecial.includes(key));
     return out;
   }
-  function positionVisible(style,sec){
-    if(!Array.isArray(style?.visibility))return true;
-    const bucket=sec>=2419200?'months':sec>=604800?'weeks':sec>=86400?'days':sec>=3600?'hours':sec>=60?'minutes':'seconds';
-    return style.visibility.includes(bucket);
+  function positionVisible(style,sec,interval){
+    const key=typeof interval==='string'?/^([1-9]\d{0,2})([smhdwMY])$/.exec(interval):null;
+    let group,count;
+    if(key){
+      group={s:'seconds',m:'minutes',h:'hours',d:'days',w:'weeks',M:'months',Y:'months'}[key[2]];
+      count=+key[1]*(key[2]==='Y'?12:1);
+    }else if(fin(sec)&&sec>0){
+      const t=sec>=2419200?['months',2629800]:sec>=604800?['weeks',604800]:sec>=86400?['days',86400]:sec>=3600?['hours',3600]:sec>=60?['minutes',60]:['seconds',1];
+      group=t[0];count=Math.max(1,Math.round(sec/t[1]));
+    }else return true;
+    if(Array.isArray(style?.visibility)&&!style.visibility.includes(group))return false;
+    const bounds=style?.visibilityBounds?.[group];
+    // Unset bounds preserve existing group-only behavior.
+    return !bounds||(count>=bounds[0]&&count<=bounds[1]);
   }
   const POS_NUM = {acc:[1,1e9],rp:[0.000001,100],posCash:[0.000001,1e9],posLot:[0.000001,1e9],
     posLeverage:[0.01,10000],posPointValue:[0.000001,1e9],posPrecision:[0,8],posTick:[0.000000001,1e9],posFx:[0.000000001,1e9]};
@@ -688,7 +722,7 @@
       if(sl)return result('stop',-m.stop);
     }
     const b=bars[last];
-    return b&&fin(b.close)?{state:'open',offset:dir*(b.close-d.p1),time:b.time-tz}:null;
+    return entered&&b&&fin(b.close)?{state:'open',offset:dir*(b.close-d.p1),time:b.time-tz}:null;
   }
   // Stored as exact chart keys, not seconds or groups (1m is not 1M).
   const DRAW_INTERVAL_KEY=/^[1-9][0-9]{0,2}[smhdwMY]$/;
@@ -722,8 +756,8 @@
     return {points,skipped,reason:points.length?null:'no-volume'};
   }
   const FORK_TYPES=['pf','pfi','pfs','pfm'],CHANNEL_TYPES=['flat','disjoint'];
-  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter',...FORK_TYPES.slice(1)];
-  const THREE_ANCHOR_TYPES=['pf','tri','fe','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve'];
+  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','doublecurve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter',...FORK_TYPES.slice(1)];
+  const THREE_ANCHOR_TYPES=['pf','tri','fe','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve','doublecurve'];
   const CATALOG_DEFAULTS={opacity:100,width:1,line:'solid',markerStart:false,markerEnd:false,extend:'none',
     fill:true,fillOpacity:14,showPrices:false,priceFont:11,priceBold:false,priceItalic:false,
     text:'',textFont:12,textAlign:'center',textBold:false,textItalic:false,forkExtend:true,oneColor:false};
@@ -757,7 +791,7 @@
     const mid=(a,b)=>a.map((n,i)=>(n+b[i])/2);
     const add=(a,b,k=1)=>a.map((n,i)=>n+b[i]*k);
     const segment=(a,b)=>[a,b];
-    if(type==='arc'||type==='curve'){
+    if(type==='arc'||type==='curve'||type==='doublecurve'){
       if(L<1)return g;
       const pts=[];
       if(type==='arc'){
@@ -769,19 +803,23 @@
         const sweep=via<=end?end:end-turn,rad=Math.hypot(p[0]-center[0],p[1]-center[1]);
         if(rad>1e6)return g;
         for(let i=0;i<=64;i++){const t=a+sweep*i/64;pts.push(add(center,[Math.cos(t),Math.sin(t)],rad));}
+      } else if(type==='doublecurve'){
+        // Two quadratic arcs share a midpoint and matching tangents.
+        const s=[g.x4,g.y4],j=mid(r,s);
+        for(let i=0;i<=64;i++){const [a,b,c,t]=i<=32?[p,r,j,i/32]:[j,s,q,(i-32)/32],u=1-t;pts.push(a.map((n,k)=>u*u*n+2*u*t*b[k]+t*t*c[k]));}
       } else {
         for(let i=0;i<=64;i++){const t=i/64,u=1-t;pts.push(p.map((n,k)=>u*u*n+2*u*t*r[k]+t*t*q[k]));}
       }
       pts[0]=p;pts[pts.length-1]=q;
       g.curvedPath=pts;g.polygon=st.fill?pts:null;g.markers=[[p,q]];
       g.edges=pts.slice(1).map((b,i)=>[pts[i],b]);
-      if(type==='curve'){
+      if(type==='curve'||type==='doublecurve'){
         const ray=(from,control)=>{
           const dir=from.map((n,i)=>n-control[i]),length=Math.hypot(...dir);
           return length?[from,add(from,dir,(Math.hypot(W,H)+Math.hypot(...from))*2/length)]:null;
         };
         const before=p[0]<=q[0]?p:q,after=before===p?q:p;
-        g.extensions=[['left',before],['right',after]].filter(([side])=>st.extend===side||st.extend==='both').map(([,point])=>ray(point,r)).filter(Boolean);
+        g.extensions=[['left',before],['right',after]].filter(([side])=>st.extend===side||st.extend==='both').map(([,point])=>ray(point,type==='doublecurve'&&point===q?[g.x4,g.y4]:r)).filter(Boolean);
         g.edges.push(...g.extensions);
       }
       return g;
@@ -839,7 +877,7 @@
     return {width:(s.width||d.w||(marker?4:2))*(marker?4:1),opacity:(s.opacity??(marker?26:100))/100,color:s.lineColor||(marker&&!d.cc&&!d.col?'#e8ba3d':null)};
   }
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
-      const need = vertexTool(d.type)?[]:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl', 'arrowup', 'arrowdown'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
+      const need = vertexTool(d.type)?[]:d.type==='doublecurve'?['t1','p1','t2','p2','t3','p3','t4','p4']:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl', 'arrowup', 'arrowdown'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
       const txt = d.type === 'x' ? textOf(d.text) : ''; if (d.type === 'x' && !txt) continue;
       const o = { type: d.type };
@@ -862,7 +900,7 @@
         for(const key of ['regUp','regDn'])if(fin(d[key])&&d[key]>=0&&d[key]<=20)o[key]=d[key];
         for(const key of ['regHideUp','regHideDn','regLeft','regRight'])if(d[key]===true)o[key]=true;
       }
-      if (d.type === 'f' || d.type === 'fe') { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
+      if (d.type === 'f' || d.type === 'fe') { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibTrend','fibLevels']){const line=fibLineStyle(d[k]);if(Object.keys(line).length)o[k]=line;} if(typeof d.fibMono==='string'&&/^#[0-9a-f]{6}$/i.test(d.fibMono))o.fibMono=d.fibMono.toLowerCase(); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(d.type==='f'){if(['top','middle','bottom'].includes(d.fibLabelV))o.fibLabelV=d.fibLabelV;if(['left','center','right'].includes(d.fibTextH))o.fibTextH=d.fibTextH;if(['top','middle','bottom'].includes(d.fibTextV))o.fibTextV=d.fibTextV;if(d.fibNoText===true)o.fibNoText=true;} if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
     return out; }
   // a text shape's words: plain, one line, at most 120 characters
   function textOf(v) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : ''; }
@@ -966,6 +1004,7 @@
       if(![x1,y1,x2,y2,x3,y3].every(fin))return null;
       Object.assign(g,{x1,y1,x2,y2,x3,y3});g.pts=[['a',x1,y1],['b',x2,y2]];
       if(d.type!=='circle')g.pts.push(['c',x3,y3]);
+      if(d.type==='doublecurve'){const x4=X(d.t4),y4=Y(d.p4);if(![x4,y4].every(fin))return null;Object.assign(g,{x4,y4});g.pts.push(['d',x4,y4]);}
       return catalogGeometry(g,d,W,H);
     }
     if (d.type === 'pf' || d.type === 'tri') { const x2 = X(d.t2), y2 = Y(d.p2), x3 = X(d.t3), y3 = Y(d.p3); if (x2 == null || y2 == null || x3 == null || y3 == null) return null; Object.assign(g, { x1, y1, x2, y2, x3, y3 }); g.pts = [['a', x1, y1], ['b', x2, y2], ['c', x3, y3]]; return g; }
@@ -990,7 +1029,7 @@
       g.lv=fibRows(d).filter(v=>v.on).flatMap(v=>{
         const price=fibPrice(d,v.r);if(!fin(price))return [];
         const y=Y(price);if(!fin(y))return [];
-        return [v.label||v.width||v.style?[v.r,y,v.color,v]:v.color?[v.r,y,v.color]:[v.r,y]];
+        return [v.label||v.width||v.style||v.opacity!=null?[v.r,y,v.color,v]:v.color?[v.r,y,v.color]:[v.r,y]];
       });
       return g;
     }
@@ -1062,6 +1101,7 @@
     if (d.type === 'h' || d.type === 'b') { if (fin(p)) o.price = p; return o; }
     if (d.type === 'c' && part === 'o') { if (fin(t) && fin(p)) o.off = p - lineAt(d, t); return o; } if (d.type === 'v') { if (fin(t)) o.t1 = t; return o; }
     if (d.type === 'lp' || d.type === 'sp') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'tp') { if (fin(p)) o.p2 = p; } else if (part === 'sl') { if (fin(p)) o.sl = p; } else if (part === 'e') { if (fin(t) && t > d.t1) o.t2 = t; } return o; }
+    if (d.type==='doublecurve'&&part==='d'){if(fin(t))o.t4=t;if(fin(p))o.p4=p;return o;}
     if (THREE_ANCHOR_TYPES.includes(d.type)||d.type==='circle') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c'&&d.type!=='circle') { if (fin(t)&&d.type!=='flat') o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
     if (d.type === 'pl' || d.type === 'cl') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; return o; }
     const set = (tk, pk) => { if (tk && fin(t)) o[tk] = t; if (pk && fin(p)) o[pk] = p; };
@@ -1072,7 +1112,7 @@
     ({ c11: () => set('t1', 'p1'), c22: () => set('t2', 'p2'), c12: () => set('t1', 'p2'), c21: () => set('t2', 'p1'), ep1: () => set(null, 'p1'), ep2: () => set(null, 'p2'), et1: () => set('t1', null), et2: () => set('t2', null) }[part] || (() => {}))(); return o; }
   // move the whole shape: every time through fT, every price through fP (the page maps them through pixels, so a move keeps
   // its shape on screen across weekend gaps)
-  function drawMove(d, fT, fP) { const o = { ...d }; if(vertexTool(d.type))o.vertices=d.vertices.map(([t,p])=>[fT(t),fP(p)]); for (const k of ['t1', 't2', 't3']) if (fin(d[k])) o[k] = fT(d[k]); for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(d[k])) o[k] = fP(d[k]); return o; }
+  function drawMove(d, fT, fP) { const o = { ...d }; if(vertexTool(d.type))o.vertices=d.vertices.map(([t,p])=>[fT(t),fP(p)]); for (const k of ['t1', 't2', 't3', 't4']) if (fin(d[k])) o[k] = fT(d[k]); for (const k of ['p1', 'p2', 'p3', 'p4', 'price', 'sl']) if (fin(d[k])) o[k] = fP(d[k]); return o; }
   // the measured move's targets: the A-to-B move again from B (1:1) and 1.618 times it, at the time B + (B - A)
   function measuredMove(d) { const dp = d.p2 - d.p1, dt = d.t2 - d.t1; return { t: d.t2 + dt, one: d.p2 + dp, ext: d.p2 + dp * 1.618 }; }
   // bars from ta to tb: whole candles of the list (n replayed), extended at one per step past the last
@@ -1164,6 +1204,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
