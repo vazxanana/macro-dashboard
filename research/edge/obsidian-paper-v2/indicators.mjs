@@ -14,7 +14,7 @@ const keys=['base','ema','vwap','stoch','lowVix','highVix','avoid','pullback','b
 const mean=xs=>xs.reduce((a,b)=>a+b,0)/xs.length;
 const date=t=>new Date(t*1000).toISOString().slice(0,10);
 
-async function download(year,start,end,sym) {
+export async function download(year,start,end,sym) {
   const file='.paper-bars/'+sym+'-'+year+'.json';
   if(fs.existsSync(file))return JSON.parse(fs.readFileSync(file,'utf8'));
   const all=[];

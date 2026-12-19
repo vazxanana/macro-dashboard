@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/obsidian-paper-v2-1219]
-    paths: ['.github/workflows/obsidian-indicators.yml','research/edge/obsidian-paper-v2/indicators*.mjs']
+    paths: ['.github/workflows/obsidian-indicators.yml','research/edge/obsidian-paper-v2/indicators*.mjs','research/edge/obsidian-paper-v2/filters*.mjs']
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node --test research/edge/obsidian-paper-v2/indicators.test.mjs
+      - run: node --test research/edge/obsidian-paper-v2/indicators.test.mjs research/edge/obsidian-paper-v2/filters.test.mjs
       - run: |
           curl -fsSL --retry 3 --max-time 40 https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv -o vix.csv
           head -2 vix.csv
@@ -45,6 +45,7 @@ jobs:
           key: obsidian-${{ matrix.market }}-bars-v1-${{ matrix.year }}
           path: .paper-bars
       - run: node research/edge/obsidian-paper-v2/indicators.mjs ${{ matrix.market }} ${{ matrix.year }}
+      - run: node research/edge/obsidian-paper-v2/filters.mjs ${{ matrix.market }} ${{ matrix.year }}
       - uses: actions/upload-artifact@v4
         with:
           name: slice-${{ matrix.market }}-${{ matrix.year }}
@@ -62,8 +63,11 @@ jobs:
           pattern: slice-*
           merge-multiple: true
       - run: node research/edge/obsidian-paper-v2/indicators.mjs report
+      - run: node research/edge/obsidian-paper-v2/filters.mjs report
       - uses: actions/upload-artifact@v4
         with:
           name: indicator-report
-          path: indicator-results.json
+          path: |
+            indicator-results.json
+            filter-results.json
           retention-days: 14
