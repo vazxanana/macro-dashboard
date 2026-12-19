@@ -87,13 +87,13 @@ test('ict-apply.yml: the checks job can only read, uses no secret, and runs main
   const steps = y.split(/\n      - /).slice(1), firstPr = steps.findIndex((s) => /working-directory: pr|desk-ict-guard/.test(s)), verifyStep = steps.findIndex((s) => s.includes('ict-apply-check.mjs'));
   assert.ok(verifyStep >= 0 && verifyStep < firstPr);
   // the same suite tests.yml runs, plus the build check
-  const shardRun = 'node --test --test-shard="$SHARD/4" tests/*.test.mjs tests/*.test.js';
+  const shardRun = 'node --test --test-shard="$SHARD/5" tests/*.test.mjs tests/*.test.js';
   const unitRun = 'node --test tests/*.test.mjs tests/*.test.js';
   const gateRun = 'test "$CHECKS_RESULT" = success && test "$UNIT_RESULT" = success';
   const current = runs(code(TESTS));
   assert.equal(current.filter((r) => r === shardRun).length, 1, 'offline unit shards keep the exact trusted suite');
   assert.equal(current.filter((r) => r === gateRun).length, 1, 'required gate has one explicit fail-closed check');
-  assert.match(TESTS, /shard: \[1, 2, 3, 4\]/);
+  assert.match(TESTS, /shard: \[1, 2, 3, 4, 5\]/);
   assert.match(TESTS, /needs: \[checks, unit\]/);
   for (const r of current) if (r !== gateRun) assert.ok(R.includes(r === shardRun ? unitRun : r), `runs what tests.yml runs: ${r.slice(0, 60)}`);
   assert.ok(R.some((r) => r.includes('sh scripts/build.sh') && r.includes('git status --porcelain -- out/')));
@@ -315,7 +315,7 @@ test('stop guard: fails when the ICT code reaches for the mirror, the API, anoth
 });
 test('the guard is a file a change to the ICT edge cannot reach, and it runs in the normal suite too', () => {
   assert.ok(!RULES.okPath('tests/desk-ict-guard.test.mjs')); assert.ok(!RULES.TEST_RE.test('tests/desk-ict-guard.test.mjs'));
-  assert.match(TESTS, /node --test --test-shard="\$SHARD\/4" tests\/\*\.test\.mjs tests\/\*\.test\.js/);
+  assert.match(TESTS, /node --test --test-shard="\$SHARD\/5" tests\/\*\.test\.mjs tests\/\*\.test\.js/);
 });
 
 test('the screen catches more ways out of a rule file (9 Dec 2026)', () => {
