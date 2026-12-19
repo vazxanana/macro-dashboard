@@ -3069,37 +3069,6 @@ async function auditSignals(run,bars,options={}){
       },function(e){throw aiRequest?aiTransportError(0,'connection'):e;});
     return aiRequest?req.finally(function(){refreshAIUsage();}):req;
   }
-  var aiProviderReadinessEpoch=0;
-  var aiProviderReadinessButton=$('#aiCheckProviderReadiness'),aiProviderReadinessResults=$('#aiProviderReadinessResults'),aiProviderReadinessStatus=$('#aiProviderReadinessStatus');
-  function clearAiProviderReadiness(){
-    aiProviderReadinessEpoch++;aiProviderReadinessButton.disabled=false;aiProviderReadinessResults.hidden=true;aiProviderReadinessStatus.textContent='';
-    $('#aiRequestyConnection').textContent=$('#aiOpenRouterConnection').textContent='';
-  }
-  window.addEventListener('pagehide',clearAiProviderReadiness);
-  aiProviderReadinessButton.addEventListener('click',async function(){
-    if(ME?.account?.u!=='owner'||aiProviderReadinessButton.disabled)return;
-    clearAiProviderReadiness();
-    var request=aiProviderReadinessEpoch;
-    aiProviderReadinessButton.disabled=true;
-    aiProviderReadinessStatus.textContent='Checking provider connections…';
-    var credentials={accepted:'Credential accepted',rejected:'Credential rejected',missing:'Credential not configured',unchecked:'Credential could not be verified'};
-    var caps={present:'a key-level limit is set',exhausted:'the key-level limit is exhausted',unchecked:'key-level limit unverified'};
-    function label(x){
-      return x&&Object.hasOwn(credentials,x.credential)&&Object.hasOwn(caps,x.providerCap)
-        ?credentials[x.credential]+'; '+caps[x.providerCap]+'.':'Connection status could not be verified.';
-    }
-    try{
-      var data=await api({action:'aiProviderReadiness'});
-      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
-      if(!Array.isArray(data?.checks)||data.checks.length!==2)throw Error('Unexpected provider status');
-      $('#aiRequestyConnection').textContent=label(data.checks[0]);$('#aiOpenRouterConnection').textContent=label(data.checks[1]);
-      aiProviderReadinessResults.hidden=false;
-      aiProviderReadinessStatus.textContent='Connection check complete. Billing and live model output are unverified.';
-    }catch(e){
-      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
-      aiProviderReadinessStatus.textContent=e.status===429?'A check was recently run. Try again in a minute.':'Provider connections could not be checked. No model request was made.';
-    }finally{if(request===aiProviderReadinessEpoch)aiProviderReadinessButton.disabled=false;}
-  });
   function paintAIUsage(){
     var u=aiUsageSnapshot,b=$('#aiAllowance'),label=$('#aiAllowanceLabel'),reset=$('#aiResetLabel');
     var ready=u&&['ready','exhausted'].includes(u.state)&&Number.isFinite(u.percent);
@@ -3237,6 +3206,37 @@ async function auditSignals(run,bars,options={}){
   });
   // AI source remains inert. No HTML injection, no automatic execution.
   var aiEpoch=0, aiProposal=null, aiReady=false;
+  var aiProviderReadinessEpoch=0;
+  var aiProviderReadinessButton=$('#aiCheckProviderReadiness'),aiProviderReadinessResults=$('#aiProviderReadinessResults'),aiProviderReadinessStatus=$('#aiProviderReadinessStatus');
+  function clearAiProviderReadiness(){
+    aiProviderReadinessEpoch++;aiProviderReadinessButton.disabled=false;aiProviderReadinessResults.hidden=true;aiProviderReadinessStatus.textContent='';
+    $('#aiRequestyConnection').textContent=$('#aiOpenRouterConnection').textContent='';
+  }
+  window.addEventListener('pagehide',clearAiProviderReadiness);
+  aiProviderReadinessButton.addEventListener('click',async function(){
+    if(ME?.account?.u!=='owner'||aiProviderReadinessButton.disabled)return;
+    clearAiProviderReadiness();
+    var request=aiProviderReadinessEpoch;
+    aiProviderReadinessButton.disabled=true;
+    aiProviderReadinessStatus.textContent='Checking provider connections…';
+    var credentials={accepted:'Credential accepted',rejected:'Credential rejected',missing:'Credential not configured',unchecked:'Credential could not be verified'};
+    var caps={present:'a key-level limit is set',exhausted:'the key-level limit is exhausted',unchecked:'key-level limit unverified'};
+    function label(x){
+      return x&&Object.hasOwn(credentials,x.credential)&&Object.hasOwn(caps,x.providerCap)
+        ?credentials[x.credential]+'; '+caps[x.providerCap]+'.':'Connection status could not be verified.';
+    }
+    try{
+      var data=await api({action:'aiProviderReadiness'});
+      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
+      if(!Array.isArray(data?.checks)||data.checks.length!==2)throw Error('Unexpected provider status');
+      $('#aiRequestyConnection').textContent=label(data.checks[0]);$('#aiOpenRouterConnection').textContent=label(data.checks[1]);
+      aiProviderReadinessResults.hidden=false;
+      aiProviderReadinessStatus.textContent='Connection check complete. Billing and live model output are unverified.';
+    }catch(e){
+      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
+      aiProviderReadinessStatus.textContent=e.status===429?'A check was recently run. Try again in a minute.':'Provider connections could not be checked. No model request was made.';
+    }finally{if(request===aiProviderReadinessEpoch)aiProviderReadinessButton.disabled=false;}
+  });
   function clearAiCode(){
     cancelPinePreflight();aiEpoch++;aiProposal=null;$('#aiCodePreview').value='';$('#aiCodePreview').hidden=true;
     $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=$('#aiPineCheck').hidden=$('#aiPineRepair').hidden=true;aiPineFailure=null;$('#aiPineCheckStatus').textContent='';$('#aiPineCheck').disabled=$('#aiPineRepair').disabled=false;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=personalDraftPending||(!aiReady&&!chosenPersonalKey());
