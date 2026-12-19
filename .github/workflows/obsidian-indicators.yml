@@ -1,0 +1,69 @@
+name: Obsidian indicators
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/obsidian-paper-v2-1219]
+    paths: ['.github/workflows/obsidian-indicators.yml','research/edge/obsidian-paper-v2/indicators*.mjs']
+permissions:
+  contents: read
+jobs:
+  inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test research/edge/obsidian-paper-v2/indicators.test.mjs
+      - run: |
+          curl -fsSL --retry 3 --max-time 40 https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv -o vix.csv
+          head -2 vix.csv
+          tail -2 vix.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-closes
+          path: vix.csv
+          retention-days: 1
+  year:
+    needs: inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      max-parallel: 6
+      fail-fast: false
+      matrix:
+        market: [gold, nasdaq]
+        year: [2021, 2022, 2023, 2024, 2025, 2026]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: daily-closes
+      - uses: actions/cache@v4
+        with:
+          key: obsidian-${{ matrix.market }}-bars-v1-${{ matrix.year }}
+          path: .paper-bars
+      - run: node research/edge/obsidian-paper-v2/indicators.mjs ${{ matrix.market }} ${{ matrix.year }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slice-${{ matrix.market }}-${{ matrix.year }}
+          path: slice-*.json
+          retention-days: 1
+  report:
+    needs: year
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: slice-*
+          merge-multiple: true
+      - run: node research/edge/obsidian-paper-v2/indicators.mjs report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indicator-report
+          path: indicator-results.json
+          retention-days: 14
