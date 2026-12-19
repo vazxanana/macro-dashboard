@@ -33,5 +33,12 @@ jobs:
             {tester_mode:toggle("TESTER_AI"),shared_credit:toggle("TESTER_AI_CREDIT_FENCE"),store_d1:has_binding("STORE_DB"),
              selector:has_binding("TESTER_AI_PROVIDER"),configured_routes:has_binding("TESTER_AI_FUNDED_ROUTES"),
              openrouter_model:has_binding("TESTER_OPENROUTER_MODEL"),openrouter_free_model:has_binding("TESTER_OPENROUTER_FREE_MODEL"),
-             tester_calls_cap:has_binding("TESTER_AI_MAX_CALLS_DAY"),global_calls_cap:has_binding("ACADEMY_LLM_MAX_CALLS_DAY")}
+             tester_calls_cap:has_binding("TESTER_AI_MAX_CALLS_DAY"),global_calls_cap:has_binding("ACADEMY_LLM_MAX_CALLS_DAY"),
+             gemini_key:has_binding("TESTER_GEMINI_API_KEY"),
+             openrouter_key:has_binding("testeropenrouter"),
+             requesty_paid_config:(has_binding("TESTER_REQUESTY_MODEL") and has_binding("TESTER_REQUESTY_PAID_MODEL") and has_binding("TESTER_REQUESTY_USD_PER_MTOK_IN") and has_binding("TESTER_REQUESTY_USD_PER_MTOK_OUT")),
+             nvidia_paid_config:(has_binding("TESTER_NVIDIA_MODEL") and has_binding("TESTER_NVIDIA_PAID_MODEL") and has_binding("TESTER_NVIDIA_USD_PER_MTOK_IN") and has_binding("TESTER_NVIDIA_USD_PER_MTOK_OUT")),
+             gemini_paid_config:(has_binding("TESTER_GEMINI_MODEL") and has_binding("TESTER_GEMINI_PAID_MODEL") and has_binding("TESTER_GEMINI_USD_PER_MTOK_IN") and has_binding("TESTER_GEMINI_USD_PER_MTOK_OUT")),
+             existing_shared_limits:(has_binding("TESTER_AI_FENCE_DAILY_USD") or has_binding("TESTER_AI_FENCE_MONTHLY_USD") or has_binding("TESTER_AI_FENCE_LIFETIME_USD") or has_binding("TESTER_AI_FENCE_CALLS_DAY")),
+             existing_private_mode:has_binding("TESTER_AI_PRIVATE_FREE")}
           else error("Worker readiness unavailable") end'
