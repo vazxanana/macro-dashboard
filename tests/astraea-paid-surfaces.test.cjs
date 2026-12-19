@@ -25,12 +25,11 @@ test('explicitly attested published free routes never invoke draft, companion, r
  assert.equal((await Probe.probe(free,deps)).passed,false);
  assert.equal(calls,0);assert.equal(reservations,0);
 });
-test('a configured funded paid Requesty model is allowed, and mapped to an exact transport attestation',async()=>{
+test('paid Requesty still serves drafts and reviews but cannot serve owner companion chat',async()=>{
  const paid={...free,TESTER_REQUESTY_MODEL:'vendor/metered-model',TESTER_REQUESTY_PAID_MODEL:'vendor/metered-model'};
  const calls=[];
  const drafts=[
   {draft:{rule:'cross',p:{fast:9,slow:21},side:'long',stopK:1.5,targetR:3,riskPct:.25,maxBars:50}},
-  {reply:{actions:[],reply:'Fixture paid companion plan'}},
   {review:{checks:['missing-risk','train-holdout-gap']}},
  ];
  const ctx={draftStore:{},creditFence:{reserve:async()=>({state:'reserved'})},complete:async(q,d)=>{
@@ -38,8 +37,9 @@ test('a configured funded paid Requesty model is allowed, and mapped to an exact
   const next=Object.values(drafts.shift())[0];return {text:JSON.stringify(next),stop:'end'};
  }};
  const draft=r();await Draft.draft('An EMA strategy please',paid,draft,ctx);assert.equal(draft.n,200);
- assert.equal((await Hyperion.plan(question,paid,ctx)).source,'ai');
+ await assert.rejects(Hyperion.plan(question,paid,{...ctx,saturnStrictOrigin:true},undefined,{u:'owner'}),{status:503});
+ assert.equal(calls.length,1,'paid transport was not called for companion chat');
  const review=r();await Review.review({action:'aiRunReview',evidence:Evidence.fromRun(raw)},paid,review,ctx);assert.equal(review.n,200);
- assert.equal(calls.length,3);
+ assert.equal(calls.length,2);
  assert.ok(calls.every(e=>e.ACADEMY_LLM_MODEL==='vendor/metered-model'&&e.ACADEMY_LLM_PAID_MODEL===e.ACADEMY_LLM_MODEL&&e.ACADEMY_LLM_PAID_URL===e.ACADEMY_LLM_URL));
 });
