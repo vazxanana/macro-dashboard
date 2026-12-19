@@ -84,6 +84,7 @@ const path = require('node:path');
       assert.equal(await excerpts.isVisible(),false);
       assert.deepEqual(errors,[]);
       if(!legacy){
+        await page.getByRole('button',{name:'Chat',exact:true}).click();
         await input.fill('Plan a slow workspace change');
         await input.press('Enter');
         await page.getByRole('button',{name:'Stop planning'}).click();
