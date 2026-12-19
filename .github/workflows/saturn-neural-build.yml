@@ -1,0 +1,27 @@
+name: Inspect public speech runtime
+on:
+  push:
+    branches: [codex/saturn-neural-integration-1219]
+    paths: ['.github/workflows/saturn-neural-build.yml']
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check distribution and model availability
+        run: |
+          set -eu
+          npm pack kokoro-js@1.2.1 --silent
+          tar -xzf kokoro-js-1.2.1.tgz
+          ls -l package/dist/
+          head -c 500 package/dist/kokoro.web.js
+          tail -c 500 package/dist/kokoro.web.js
+          echo
+          grep -Eo 'https://[^" ]{1,120}' package/dist/kokoro.web.js | head -25
+          sha256sum package/dist/kokoro.web.js package/voices/{bm_george,am_michael,af_heart}.bin
+          curl --retry 2 -sfL https://huggingface.co/api/models/onnx-community/Kokoro-82M-v1.0-ONNX | jq -r '.sha'
+          for name in config.json tokenizer.json tokenizer_config.json onnx/model_quantized.onnx voices/bm_george.bin; do
+            curl -fsSL --retry 2 "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/$name" -o data && sha256sum data && wc -c data || echo "failed $name"
+          done
