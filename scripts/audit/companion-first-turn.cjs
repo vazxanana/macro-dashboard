@@ -67,6 +67,7 @@ const path = require('node:path');
       assert.deepEqual(errors,[]);
       console.log(label, writes.length-initialWrites,requests.map(b=>b.action).join(' → '));
       await page.getByRole('button',{name:'Library',exact:true}).click();
+      await page.getByText('Search document text',{exact:true}).click();
       await page.getByRole('searchbox',{name:'Search indexed document text'}).fill('Kestrel calibration');
       await page.getByRole('button',{name:'Review indexed text',exact:true}).click();
       const excerpts=page.getByLabel('Private Library excerpts');
