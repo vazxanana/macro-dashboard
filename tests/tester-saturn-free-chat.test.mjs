@@ -68,7 +68,7 @@ test('shared fence and provider limit are distinct, no retry and no leaked body'
 });
 
 test('only explicit upstream capacity tries the approved Flint backup with a second zero-dollar reservation',async()=>{
- const seed={status:0,tag:'recursive/bf16',provider_name:'Recursive',supported_parameters:['response_format'],pricing:{prompt:'0',completion:'0',discount:0}};
+ const seed={status:0,tag:'recursive/bf16',provider_name:'Recursive',supported_parameters:['response_format','reasoning'],pricing:{prompt:'0',completion:'0',discount:0}};
  const model='recursive/flint-v1.1:free';
  const make=({endpoint=seed,finish='stop',cost=0,replyProvider='Recursive',replyModel=model,backupStatus=200,key='unused-private-fixture',extraFence='reserved',primaryStatus=429,source='upstream_provider_shared_pool'}={})=>{
   const {deps,http,reservations}=fixture({configuration:{...env,SATURN_OPENROUTER_KEY:key}});
@@ -77,7 +77,7 @@ test('only explicit upstream capacity tries the approved Flint backup with a sec
    if(url.includes('/models/'))return Response.json({data:{id:model,endpoints:[endpoint]}});
    if(http.length===1)return Response.json({error:{metadata:{limit_source:source}}},{status:primaryStatus});
    return Response.json({model:replyModel,provider:replyProvider,usage:{cost},choices:[{finish_reason:finish,
-    message:{content:JSON.stringify({actions:[],reply:'Flint replied.'})}}]},{status:backupStatus});
+    message:{content:JSON.stringify({actions:[{type:'backtest'}],reply:'Flint replied.'})}}]},{status:backupStatus});
   };
   deps.creditFence.reserve=async(_,n)=>{reservations.push(n);return {state:reservations.length===1?'reserved':extraFence};};
   return {deps,http,reservations};
@@ -91,6 +91,10 @@ test('only explicit upstream capacity tries the approved Flint backup with a sec
  assert.equal(o.headers.Authorization,'Bearer unused-private-fixture');
  assert.equal(body.model,model);assert.equal(body.messages[1].content,prompt);
  assert.deepEqual(body.response_format,{type:'json_object'});
+ assert.equal(body.max_tokens,600);
+ assert.deepEqual(body.reasoning,{max_tokens:96,exclude:true});
+ assert.match(body.messages[0].content,/No tools or workspace actions/);
+ assert.equal(body.messages[0].content.length<400,true);
  assert.deepEqual(body.provider,{only:['recursive/bf16'],order:['recursive/bf16'],allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:false,max_price:{prompt:0,completion:0,request:0,image:0}});
  assert.doesNotMatch(o.body,/PRIVATE_HISTORY|PRIVATE_SOURCE|shared-fixture|unused-private-fixture/);
  for(const [fixture0,status,calls] of [
