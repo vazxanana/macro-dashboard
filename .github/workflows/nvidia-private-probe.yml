@@ -1,0 +1,53 @@
+name: NVIDIA one-shot private test
+on:
+  push:
+    branches: [dot/nvidia-private-probe-1219]
+    paths: [.github/workflows/nvidia-private-probe.yml]
+permissions: {}
+jobs:
+  probe:
+    if: github.run_attempt == 1
+    timeout-minutes: 2
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send one synthetic request without logging the key or response body
+        env:
+          NVIDIA_TEST_API_KEY: ${{ secrets.NVIDIA_TEST_API_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import http.client
+          import json
+          import os
+          import sys
+
+          key = os.environ.get("NVIDIA_TEST_API_KEY", "").strip()
+          if not key:
+              sys.exit("NVIDIA test secret unavailable. No request sent.")
+          payload = json.dumps({
+              "model": "nvidia/nemotron-3.5-bolt-e4b",
+              "messages": [{"role": "user", "content": "Reply with only OK."}],
+              "max_tokens": 16,
+              "temperature": 0,
+              "stream": False,
+              "chat_template_kwargs": {"enable_thinking": False},
+          })
+          conn = http.client.HTTPSConnection("integrate.api.nvidia.com", timeout=35)
+          try:
+              conn.request("POST", "/v1/chat/completions", body=payload,
+                           headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+              response = conn.getresponse()
+              print("NVIDIA HTTP status:", response.status)
+              if response.status != 200:
+                  sys.exit("NVIDIA did not accept the test request. No response body logged.")
+              data = json.loads(response.read(65536))
+              choice = data["choices"][0]
+              answer = choice["message"]["content"]
+              if not isinstance(answer, str) or answer.strip().upper() != "OK" or choice.get("finish_reason") == "length":
+                  sys.exit("Inference returned, but output did not match the test. No response body logged.")
+              print("PASS: authenticated NVIDIA inference returned the expected synthetic response.")
+          except (OSError, ValueError, TypeError, KeyError, IndexError, http.client.HTTPException):
+              sys.exit("NVIDIA test failed: network error or invalid response. No retry; no response body logged.")
+          finally:
+              conn.close()
+          PY
