@@ -43,7 +43,7 @@ const routes={'/markets':'markets','/macro-desk':'macro-desk','/':'index','/live
   assert.deepEqual(chat.messages.map(m=>[m.role,m.text]),[
    ['user','Explain the market workspace in more detail'],['assistant','Fixture market workspace explanation.']
   ]);
-  await page.locator('#aureumCompanion .ac-head button').click();
+  await page.locator('#aureumCompanion .ac-head').getByRole('button',{name:'Minimise',exact:true}).click();
   await bar.locator('a').last().click();await page.waitForURL('**/macro-desk');
   await page.locator('#mx-markets-context a[aria-current="page"]').filter({hasText:'Macro desk'}).waitFor();
   assert.ok(await page.locator('header.top .mx-context-parent-current').isVisible());
