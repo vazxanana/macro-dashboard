@@ -22,6 +22,7 @@ plot(baseHigh)`;
  const executablePath=process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||process.env.CHROMIUM_PATH;
  const browser=await chromium.launch(executablePath?{executablePath}:{});
  try{
+ const revisions=[];
  const p=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'}),errors=[],feedRequests=[],external=[];
  p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(e.message));
  await p.route('**/*',r=>{
@@ -29,7 +30,19 @@ plot(baseHigh)`;
   if(u.hostname!=='local-mtf.fixture.invalid'){external.push(u.hostname);return r.abort();}
   if(name==='/tester')return r.fulfill({body:html,contentType:'text/html',headers:{'Content-Security-Policy':scriptPolicy('tester.html',html)}});
   if(name==='/api/me')return r.fulfill({json:{account:{u:'owner'}}});
-  if(name==='/api/tester')return r.fulfill({json:{strategies:[],files:[],chats:[]}});
+  if(name==='/api/tester'){
+   const body=r.request().postDataJSON();
+   const scripts=revisions.length?[{id:'test-pine',name:'Pine fixture',revision:revisions.length,kind:'strategy'}]:[];
+   if(body?.action==='pineSave'){
+     assert.deepEqual(body.timeframeInputs,{clock:'120'});
+     if(revisions.length){assert.equal(body.id,'test-pine');assert.equal(body.expectedRevision,1);}
+     revisions.unshift({name:body.name,revision:revisions.length+1,spec:{source:body.source,timeframeInputs:body.timeframeInputs}});
+     return r.fulfill({json:{id:'test-pine',scripts:[{id:'test-pine',name:body.name,revision:revisions.length,kind:'strategy'}],revisions}});
+   }
+   if(body?.action==='pineHistory')return r.fulfill({json:{revisions}});
+   if(body?.action==='pineList')return r.fulfill({json:{scripts}});
+   return r.fulfill({json:{strategies:[],files:[],chats:[]}});
+  }
   if(name==='/md/bars'){
     const sym=u.searchParams.get('sym'),tf=u.searchParams.get('tf');
     feedRequests.push({sym,tf,from:u.searchParams.get('from'),to:u.searchParams.get('to')});
@@ -52,7 +65,10 @@ plot(baseHigh)`;
  assert.equal(first.length,1);assert.equal(first[0].tf,'4h');
  await q('#tab-tools').click();await q('#toolsGrid [data-open=pineLab]').click();
  const chooser=p.getByLabel('Comparison interval',{exact:true});
- await chooser.selectOption('120');await q('#pineRun').click();
+ await chooser.selectOption('120');
+ await q('#pineSource').fill(script+'\n// Chart experiment');
+ assert.equal(await chooser.inputValue(),'120');
+ await q('#pineRun').click();
  await q('#pineInfo').filter({hasText:/0 closed executions/}).waitFor().catch(async e=>{
    console.error(await q('#pineInfo').innerText(),feedRequests,errors);throw e;
  });
@@ -65,9 +81,27 @@ plot(baseHigh)`;
  }));
  assert.equal(preflight.ok,true);
  assert.equal(preflight.result.finitePlots,2);
+ await q('#tab-tools').click();await q('#toolsGrid [data-open=pineHistory]').click();
+ await q('#pineName').fill('Pine fixture');
+ await q('#pineCreate').click();
+ await q('#pineMessage').filter({hasText:/Saved Pine fixture v1/}).waitFor();
+ await q('#toolsGrid [data-open=pineLab]').click();
+ await q('#pineSource').fill(script+'\n// Chart experiment, second revision');
+ assert.equal(await chooser.inputValue(),'120');
+ await q('#toolsGrid [data-open=pineHistory]').click();
+ await q('#pineAppend').click();
+ await q('#pineMessage').filter({hasText:/Saved Pine fixture v2/}).waitFor();
+ await p.reload();await q('#tab-tools').click();await q('#toolsGrid [data-open=pineHistory]').click();
+ await q('#pineScripts').locator('option[value="test-pine"]').waitFor({state:'attached'});
+ await q('#pineScripts').selectOption('test-pine');
+ await q('#pineOpen').click();
+ await q('#toolsGrid [data-open=pineLab]').click();
+ assert.equal(await chooser.inputValue(),'120');
+ assert.match(await q('#pineSource').inputValue(),/second revision/);
+ await q('#pineRun').click();await q('#pineInfo').filter({hasText:/0 closed executions/}).waitFor();
  const requests=feedRequests.filter(x=>x.sym==='eurusd');
- assert.deepEqual(requests.map(x=>x.tf),['4h','2h']);
+ assert.deepEqual(requests.map(x=>x.tf),['4h','2h','2h']);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- console.log('Astraea Pine editor: default 4h and selected 2h each fetched exactly once; real UI run changed from 10 fills to 0; Results opened, selected worker fixture passed, and no outside requests. '+info.trim());
+ console.log('Astraea Pine editor: default 4h, selected 2h after comment edit, and 2h again after account-library reload; real UI run changed from 10 fills to 0; Results opened, selected worker fixture passed, and no outside requests. '+info.trim());
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
