@@ -255,7 +255,7 @@ async function handle(req, res, d = {}) {
     if (b.action === 'aiStatus') return res.status(200).json({providers:require('./_tester-providers.js').diagnostics(env,acct),networkChecked:false});
     if (b.action === 'aiRunReview') return await require('./_tester-run-review.js').review(b,env,res,d);
     if (b.action === 'aiCode') {
-      if(Object.hasOwn(b,'keySlot')||Object.hasOwn(b,'keyRevision')||Object.hasOwn(b,'usePersonalKey')){
+      if(Object.hasOwn(b,'keySlot')||Object.hasOwn(b,'keyRevision')||Object.hasOwn(b,'usePersonalKey')||Object.hasOwn(b,'acceptProviderCharges')||Object.hasOwn(b,'keyMode')||Object.hasOwn(b,'keyModel')){
         const {host,origin}=req.headers||{};
         if(req.method!=='POST'||typeof host!=='string'||!host||origin!=='https://'+host)return res.status(403).json({error:'not allowed'});
       }
