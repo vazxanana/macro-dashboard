@@ -246,7 +246,7 @@
    "sent": false
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 1.11 · 0 open",
+  "status": "error: could not reach the cTrader demo server",
   "balance": 1.11,
   "lastRun": "2026-12-19T04:47:27.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
@@ -272,11 +272,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T11:16:47.000Z",
-   "msg": "not mirrored yet usdchf-rscalp-1793978867: USDCHF market closed (paused until 11:26 UTC) (will retry)",
-   "trade": "usdchf-rscalp-1793978867"
-  },
   {
    "at": "2026-11-08T11:16:47.000Z",
    "msg": "not mirrored yet audusd-scalp-1793996278: AUDUSD market closed (paused until 11:26 UTC) (will retry)",
@@ -1687,6 +1682,10 @@
   {
    "at": "2026-12-18T09:00:44.000Z",
    "msg": "balance 1.11 against a day start of 26.77: read as an account reset, the day starts again"
+  },
+  {
+   "at": "2026-12-19T04:49:58.000Z",
+   "msg": "error: could not reach the cTrader demo server"
   }
  ],
  "limits": {
