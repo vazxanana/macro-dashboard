@@ -12,6 +12,8 @@ on:
       - 'api/_tester-routing.js'
       - 'api/_academy-llm.js'
       - 'api/_astraea-generation.js'
+      - 'tester.html'
+      - 'scripts/audit/astraea-ai-transport.cjs'
       - 'scripts/audit/astraea-code-retry.cjs'
       - 'assets/cp-strategy.js'
       - 'assets/cp-scripts.js'
@@ -60,6 +62,10 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
       - name: Verify paid-only AI drafting with a fixture provider
         run: node scripts/audit/astraea-code-retry.cjs
+        env:
+          NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
+      - name: Verify AI transport recovery without a provider
+        run: node scripts/audit/astraea-ai-transport.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
       - name: Verify bounded local PDF parsing and private preview
