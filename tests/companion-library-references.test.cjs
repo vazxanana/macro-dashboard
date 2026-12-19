@@ -17,8 +17,8 @@ async function plan(askedRefs,account={u:'owner'}){
   const data=await H.plan(prompt,env,{
     saturnStrictOrigin:true,creditFence:{reserve:async()=>({state:'reserved'})},
     companionStore:{async get(path){paths.push(path);return fixtures[path];}},
-    verifySaturnFreeAccount:async()=>({sameKey:true,byokDisabled:true,zdrOnly:true,safetyRetentionDisabled:true,enforcedZeroRoute:true,expiresAt:Date.now()+10000}),
     saturnFetch:async(url,options)=>{
+      if(url.endsWith('/key'))return Response.json({data:{is_free_tier:true,is_management_key:false,is_provisioning_key:false,data_policy:{zdr_required:{other:true},free_model_training_disabled:true},free_model_daily_requests:{remaining:38}}});
       if(url.endsWith('/endpoints/zdr'))return Response.json({data:[{...endpoint,safety_retention:false}]});
       if(url.endsWith('/endpoints'))return Response.json({data:{id:model,endpoints:[endpoint]}});
       plans.push(JSON.parse(options.body).messages[1].content);

@@ -10,18 +10,18 @@ const env={BLOB_READ_WRITE_TOKEN:'fixture',SATURN_FREE_CHAT:'on',TESTER_AI_CREDI
 const text='Could you propose a hypothetical testing idea using separate holdout candles?';
 const json=x=>Response.json(x);
 function fixture({proof={},pricing={},zdr={},quota='reserved',respond}={}){
- const http=[],reservations=[],verifications=[];
+ const http=[],reservations=[]; const keyInfo={is_free_tier:true,is_management_key:false,is_provisioning_key:false,data_policy:{zdr_required:{other:true},free_model_training_disabled:true},free_model_daily_requests:{remaining:38}};
  const deps={env,store:{get(){throw Error('unexpected private store read');}},
-  async verifySaturnFreeAccount(x){verifications.push(x);return {sameKey:true,byokDisabled:true,zdrOnly:true,safetyRetentionDisabled:true,enforcedZeroRoute:true,expiresAt:Date.now()+10000,...proof};},
   creditFence:{async reserve(_,n){reservations.push(n);return {state:quota};}},
   async saturnFetch(url,opts){
    http.push([url,opts]);
+   if(url.endsWith('/key'))return json({data:{...keyInfo,...proof}});
    if(url.endsWith('/endpoints/zdr'))return json({data:[{...endpoint,safety_retention:false,...zdr}]});
    if(url.endsWith('/endpoints'))return json({data:{id:MODEL,endpoints:[{...endpoint,pricing:{...endpoint.pricing,...pricing}}]}});
    return respond?respond():json({model:MODEL,provider:'Decart',usage:{cost:0},choices:[{finish_reason:'stop',message:{content:'{"actions":[],"reply":"Use a held-out period."}'}}]});
   }
  };
- return {deps,http,reservations,verifications};
+ return {deps,http,reservations};
 }
 async function call(deps,{prompt=text,context='PRIVATE_HISTORY_SHOULD_NOT_BE_SHARED',account={u:'owner'},headers={host:'aureumdesk.co.uk',origin:'https://aureumdesk.co.uk'}}={}){
  const {res,done}=makeRes();
@@ -29,17 +29,17 @@ async function call(deps,{prompt=text,context='PRIVATE_HISTORY_SHOULD_NOT_BE_SHA
  return done;
 }
 test('Saturn hosted fallback is default-off without actual same-key policy proof and owner origin',async()=>{
- const {deps,http,verifications}=fixture();
- for(const [d,options] of [[{...deps,verifySaturnFreeAccount:undefined},{}],[deps,{headers:{host:'aureumdesk.co.uk'}}],[deps,{account:{u:'macro'}}],[deps,{account:{u:'fred'}}]]){
+ const {deps,http}=fixture();
+ for(const [d,options] of [[{...deps,env:{...env,SATURN_FREE_CHAT:undefined}},{}],[deps,{headers:{host:'aureumdesk.co.uk'}}],[deps,{account:{u:'macro'}}],[deps,{account:{u:'fred'}}]]){
   assert.equal((await call(d,options)).status,503);
  }
  assert.equal((await call(deps,{account:null})).status,401);
- assert.equal(http.length,0);assert.equal(verifications.length,0);
+ assert.equal(http.length,0);
  const local=await call(deps,{account:{u:'fred'},prompt:'add a 200 EMA'});
  assert.equal((await local.json()).source,'local');assert.equal(http.length,0);
 });
 test('unknown account controls, positive costs, and safety-retention cannot use inference',async()=>{
- for(const seed of [{proof:{byokDisabled:false}},{proof:{zdrOnly:false}},{proof:{sameKey:false}},{pricing:{reasoning:'0.1'}},{pricing:{x_new_cost:'0.01'}},{zdr:{safety_retention:true}},{zdr:{tag:'decart'}}]){
+ for(const seed of [{proof:{is_free_tier:false}},{proof:{is_management_key:true}},{proof:{is_provisioning_key:undefined}},{proof:{data_policy:{zdr_required:{other:true}}}},{proof:{data_policy:{zdr_required:{other:false},free_model_training_disabled:true}}},{proof:{free_model_daily_requests:{remaining:'38'}}},{proof:{expires_at:'2000-01-01'}},{pricing:{reasoning:'0.1'}},{pricing:{x_new_cost:'0.01'}},{zdr:{safety_retention:true}},{zdr:{tag:'decart'}}]){
   const {deps,http,reservations}=fixture(seed);
   assert.equal((await call(deps)).status,503);assert.equal(reservations.length,0);
   assert.equal(http.some(([url])=>url.endsWith('chat/completions')),false);
@@ -49,9 +49,12 @@ test('only the current prompt leaves the app after both catalog checks and a per
  const {deps,http,reservations}=fixture();
  const r=await call(deps);
  assert.equal(r.status,200);assert.deepEqual(await r.json(),{actions:[],reply:'Use a held-out period.',source:'ai'});
- assert.deepEqual(reservations,[0]);assert.equal(http.length,3);
+ assert.deepEqual(reservations,[0]);assert.equal(http.length,4);
  for(const [,o] of http){assert.equal(o.redirect,'error');assert.equal(o.cache,'no-store');}
- assert.equal(http.slice(0,2).some(([,o])=>o.headers?.Authorization),false);
+ assert.equal(http.slice(1,3).some(([,o])=>o.headers?.Authorization),false);
+ assert.equal(http[0][0],'https://openrouter.ai/api/v1/key');
+ assert.equal(http[0][1].method,'GET');assert.equal(http[0][1].headers.Authorization,'Bearer fixture-secret');
+ assert.equal(http[0][1].body,undefined);
  const [url,o]=http.at(-1),body=JSON.parse(o.body);
  assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');
  assert.equal(body.model,MODEL);assert.deepEqual(body.messages[1],{role:'user',content:text});
@@ -60,6 +63,7 @@ test('only the current prompt leaves the app after both catalog checks and a per
 });
 test('429 or a route failure never retries, switches provider, or leaks upstream text',async()=>{
  for(const [seed,status,count] of [
+  [{proof:{free_model_daily_requests:{remaining:0}}},429,0],
   [{quota:'limit'},429,0],
   [{respond:()=>new Response('private upstream text',{status:429})},429,1],
   [{respond:()=>new Response('private upstream text',{status:302,headers:{location:'https://invalid.example'}})},503,1],
