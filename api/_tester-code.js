@@ -4,6 +4,7 @@ const {buildDraftPrompt,decodeDraft,parseCodeReply}=require('./_tester-code-draf
 const LLM=require('./_academy-llm.js');
 const {testerStore}=require('./_tester-ledger.js');
 const {paidCodeConfigurations}=require('./_tester-providers.js');
+const providerPolicy=require('./_hosted-ai-policy.js');
 const routing=require('./_tester-routing');
 const generationHealth=routing.timeoutHealth();
 const operations=new Set(['generate','modify','debug','convert','review','verify']);
@@ -26,9 +27,31 @@ async function code(body,env,res,deps={}){
  if(!operations.has(operation)||!languages.has(language)||!kinds.has(kind)||typeof prompt!=='string'||!prompt.trim()||prompt.length>4000)return fail(400,'Invalid AI code request.');
  if(operation!=='generate'&&(typeof source!=='string'||!source.trim()||source.length>20000||body.shareSource!==true))return fail(400,'Explicit source sharing consent and up to 20,000 characters of code are required.');
  if(body.freeOnly===true)return fail(400,'Astraea code assistance uses configured paid models only. No provider request was sent.');
- // The no-charge hosted lane is private fresh generation only. It never
- // sends existing editor source, reviews, verification or session context.
- let routes=paidCodeConfigurations(env,operation==='generate'?deps.verifiedQuotaAccount:undefined);
+ // A selected account credential is mandatory, never an alternate route.
+ // Operator-pinned zero-price OpenRouter is the only eligible personal route.
+ const personal=Object.hasOwn(body,'keySlot')||Object.hasOwn(body,'keyRevision')||Object.hasOwn(body,'usePersonalKey');
+ let routes,personalSecret;
+ if(personal){
+  const slot=body.keySlot,vault=require('./_tester-key-vault');
+  if(operation!=='generate'||body.usePersonalKey!==true||!Number.isInteger(slot)||slot<1||slot>5||!vault.validRevision(body.keyRevision)||source!==undefined||body.shareSource!==undefined||body.freeOnly!==undefined)
+   return fail(400,'A saved key can only be selected for a fresh code draft.');
+  const acct=deps.verifiedQuotaAccount;
+  const url=providerPolicy.routes.find(r=>r[0]==='openrouter')[4];
+  const model=String(env.TESTER_OPENROUTER_FREE_MODEL||'').trim();
+  if(!providerPolicy.privateQuotaAccount(acct)||!providerPolicy.quotaApproved(env,url,model)||!deps.creditFence)
+   return fail(503,'Personal-key drafts are unavailable. No provider request was sent.');
+  let selected;
+  try { selected=await vault.readSelectedKey(env,acct,slot,deps); }
+  catch { return fail(503,'The personal key could not be read. No provider request was sent.'); }
+  if(!selected||selected.provider!=='openrouter'||typeof selected.key!=='string'||!selected.key)
+   return fail(422,'This saved slot is unavailable for drafting. Only eligible OpenRouter keys can be used. No provider request was sent.');
+  if(selected.revision!==body.keyRevision)return fail(409,'This saved key changed. Refresh key settings and choose it again. No provider request was sent.');
+  personalSecret=selected.key;
+  routes=paidCodeConfigurations({...env,testeropenrouter:personalSecret},acct).filter(r=>r[providerPolicy.PRIVATE_QUOTA]===true);
+  if(routes.length!==1)return fail(503,'No eligible personal route. No provider request was sent.');
+ }else{
+  routes=paidCodeConfigurations(env,operation==='generate'?deps.verifiedQuotaAccount:undefined);
+ }
  if(!routes.length)return fail(503,'No approved paid Astraea code model is configured. No provider request was sent.');
  if(operation==='verify'){
   if(typeof body.generatedBy!=='string'||!routes.some(r=>r.ACADEMY_LLM_PROVIDER===body.generatedBy))return fail(400,'A configured original provider is required.');
@@ -42,7 +65,7 @@ async function code(body,env,res,deps={}){
  let a;
  try{
   const store=testerStore(env,deps);
-  a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,configFallback:operation==='generate',routeHealth:operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
+  a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:personal||operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,configFallback:!personal&&operation==='generate',routeHealth:!personal&&operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
  }catch{return fail(503,'AI code assistant unavailable.');}
  if(a?.skipped==='budget')return fail(429,a.reason==='ceiling'?R.CEILING:'AI allowance reached.');
  if(a?.stop==='length')return fail(503,'AI output was truncated. Request a smaller script or increase the configured output allowance.');
@@ -55,12 +78,13 @@ async function code(body,env,res,deps={}){
  }
  if(!a||a.error||a.fake||a.available===false){
   // Fixed messages only; never reflect provider response bodies or credentials.
-  const reason=a?.guardUnavailable?'The shared AI credit guard is unavailable. No provider request was sent.':a?.status===401||a?.status===403?'A configured AI provider rejected authentication or access. Check its credentials and permissions.':a?.status===402?'A configured AI provider rejected the request for insufficient provider credits. Local Energy does not measure provider credit.':a?.status===404?'A configured AI provider could not find the endpoint or model. Check the model configuration.':a?.status===429?'AI provider rate or quota limit reached. Local Energy does not measure provider quota. Try again later.':'AI provider did not return a usable response. Check the AI provider and allowance settings.';
+  const reason=a?.guardUnavailable?'The shared AI credit guard is unavailable. No provider request was sent.':a?.status===401||a?.status===403?'A configured AI provider rejected authentication or access. Check its credentials and permissions.':a?.status===402?'A configured AI provider rejected the request for insufficient provider credits. Local Energy does not measure provider credit.':a?.status===404?'A configured AI provider could not find the endpoint or model. Check the model configuration.':a?.status===429?(a.quotaRateLimit==='upstream-capacity'?'The no-charge model is temporarily at capacity upstream. Try again later.':a.quotaRateLimit==='free-per-minute'?'OpenRouter’s free per-minute limit was reached. Wait a minute before trying again.':'AI provider rate or quota limit reached. Local Energy does not measure provider quota. Try again later.'):'AI provider did not return a usable response. Check the AI provider and allowance settings.';
   return fail(a?.status===429?429:503,reason);
  }
  const draft=decodeDraft(a.text,operation,source);
  if(!draft.ok)return fail(422,draft.error);
  const {candidate,explanation}=draft;
- return res.status(200).json({code:candidate,explanation,language,kind,operation,provider:a.routedProvider||null,requiresReview:true,independent:operation==='verify',knowledge:refs.map(x=>({id:x.id,source:x.source,reference:x.reference||null}))});
+ if(personalSecret&&(candidate.includes(personalSecret)||explanation.includes(personalSecret)))return fail(503,'The provider returned an unusable draft.');
+ return res.status(200).json({code:candidate,explanation,language,kind,operation,provider:a.routedProvider||null,requiresReview:true,...(personal?{personalCredential:true}:{}),independent:operation==='verify',knowledge:refs.map(x=>({id:x.id,source:x.source,reference:x.reference||null}))});
 }
 module.exports={code,enabled,parseCodeReply};
