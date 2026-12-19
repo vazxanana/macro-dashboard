@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        audit: [foundation, charts, matrix, astraea, navigation, chronos-pwa]
+        audit: [foundation, charts, drawings, matrix, astraea, navigation, chronos, offline]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -120,6 +120,16 @@ jobs:
           VIEWPORT_WIDTH=390 node scripts/audit/charts-pro-pine.cjs
           node scripts/audit/charts-pro-saturn-popup.cjs
           node scripts/audit/charts-pro-magnifier.cjs
+          node scripts/audit/charts-pro-publication-contract.cjs
+          node tests/charts-pine-dock.browser.cjs
+          TEST_BUILT=1 node scripts/audit/charts-pro-research.cjs
+          node --test tests/astraea-execution-review.test.cjs tests/charts-pro-research.test.cjs tests/chronos-session-ux.test.cjs tests/workspace-recent-ranking.test.cjs tests/pine-array-analysis.test.cjs tests/pine-closed-outcomes.test.cjs tests/pine-collection-interop.test.cjs tests/pine-series-tools.test.cjs
+          node scripts/audit/charts-pro-run-compare.cjs
+          node scripts/audit/charts-pro-local-review.cjs
+
+      - name: Chart drawing and overlay audits
+        if: matrix.audit == 'drawings'
+        run: |
           node scripts/audit/charts-pro-drawing-families.cjs
           node scripts/audit/charts-pro-fixed-range-profile.browser.cjs
           node scripts/audit/charts-pro-brush.browser.cjs
@@ -130,12 +140,6 @@ jobs:
           node scripts/audit/charts-pro-drawing-visibility.cjs
           node scripts/audit/charts-pro-anchored-vwap.cjs
           node scripts/audit/charts-pro-daily-vwap.cjs
-          node scripts/audit/charts-pro-publication-contract.cjs
-          node tests/charts-pine-dock.browser.cjs
-          TEST_BUILT=1 node scripts/audit/charts-pro-research.cjs
-          node --test tests/astraea-execution-review.test.cjs tests/charts-pro-research.test.cjs tests/chronos-session-ux.test.cjs tests/workspace-recent-ranking.test.cjs tests/pine-array-analysis.test.cjs tests/pine-closed-outcomes.test.cjs tests/pine-collection-interop.test.cjs tests/pine-series-tools.test.cjs
-          node scripts/audit/charts-pro-run-compare.cjs
-          node scripts/audit/charts-pro-local-review.cjs
 
       - name: Matrix fixture audits
         if: matrix.audit == 'matrix'
@@ -184,7 +188,7 @@ jobs:
       # live candles: each candle request is tried three times inside the audit (scripts/audit/shared.cjs); one retry of the whole
       # audit stays for a longer outage. A retry is never silent: the checks that failed the first time are named as warnings.
       - name: ChronosTrade audit
-        if: matrix.audit == 'chronos-pwa'
+        if: matrix.audit == 'chronos'
         env:
           AUDIT_OUT: ${{ runner.temp }}/audit/
         run: |
@@ -199,7 +203,7 @@ jobs:
       # other audits block: first visit, offline, a deploy under open pages, the kill switch, ?sw-reset, manifest, fonts.
       # No network and no colour readings, so nothing of scripts/audit/shared.cjs applies; one retry, the first run's failures named.
       - name: Installable app audit (service worker on)
-        if: matrix.audit == 'chronos-pwa'
+        if: matrix.audit == 'offline'
         env:
           AUDIT_OUT: ${{ runner.temp }}/audit/
           PORT: 8771

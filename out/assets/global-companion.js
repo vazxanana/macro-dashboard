@@ -74,6 +74,8 @@ async function start(){
  localLabel.append(localOnly,document.createTextNode(' On this page only (no planner)'));
  const options=element('details','ac-chat-options'),summary=element('summary','','Tools & settings');
  const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);options.append(summary,conversationTools);
+ function closeResearchTools(){const research=conversationTools.querySelector('.ac-research[open]');if(research)research.open=false;}
+ options.addEventListener('toggle',()=>{if(!options.open)closeResearchTools();});
  const contextBar=element('div','ac-context-bar');contextBar.append(ctx,options);
  const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','','Stop planning');
  input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(input,submit,stop);
@@ -86,7 +88,7 @@ async function start(){
  copy.onclick=async()=>{if(!latestReply||disposed||!identityReady)return;try{await navigator.clipboard.writeText(latestReply);status.textContent='Latest reply copied';}
  catch{status.textContent='Clipboard unavailable. Select the reply text to copy it.';}};
  localOnly.onchange=()=>{status.textContent=localOnly.checked?'On this page only. Unsupported requests will not contact the planner.':'Planner available for supported requests.';};
- function resetConversation(){clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function getPlan(payload){
   const controller=new AbortController();planning=controller;stop.hidden=false;
@@ -105,14 +107,14 @@ async function start(){
  // Per-tab, account-scoped continuity. No code or account records are stored here.
  const key='aureum-companion-dialog-v1:'+who.u;
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true,persist=true,transient=!remember){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'){latestReply=text;copy.disabled=!text;}
+ function message(role,value,remember=true,persist=true,transient=!remember){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'){if(remember||transient)moods?.voice?.reply(text);latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
   const n=document.querySelector(selector);
   return n&&n.getClientRects().length&&!n.closest('[hidden]')?n.textContent.trim().slice(0,100):'';
  }
- function context(){let data={page:pages[route]||'Aureum workspace',route,capabilities:['page navigation','conversation']};try{const adapter=window.AureumPageCompanion;if(adapter)data={...data,...displayContext(adapter.context()||{}),route};}catch{}
+ function context(paint=true){let data={page:pages[route]||'Aureum workspace',route,capabilities:['page navigation','conversation']};try{const adapter=window.AureumPageCompanion;if(adapter)data={...data,...displayContext(adapter.context()||{}),route};}catch{}
   // Only collect approved display fields. Never read arbitrary page text, accounts or source.
   if(data.page==='Markets'){
    const market=visibleText('#m-name'),price=visibleText('#m-px');
@@ -122,12 +124,13 @@ async function start(){
   }
   if(data.page==='Equinox')data.section=visibleText('header.top .hdr-sw [data-hz][aria-current=page]')||visibleText('.view:not([hidden]) > .desk-sw [aria-current=page]');
   if(data.page==='Macro Desk')data.section=visibleText('nav.toc [aria-current=true]');
-  ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');ctx.title=ctx.textContent;return data;}
- function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}}
+  if(paint){ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');ctx.title=ctx.textContent;}return data;}
+ function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
+ const nextIdea=element('button','','Next idea');nextIdea.type='button';nextIdea.onclick=()=>{const saved=input.value;ask('What should we do next?');input.value=saved;};shortcuts.append(nextIdea);
  const reviewBox=element('section','ac-review-box');reviewBox.hidden=true;reviewBox.setAttribute('aria-label','Review historical chart backtest');
  const reviewFacts=element('p','ac-status'),approveBacktest=element('button','','Run reviewed backtest'),cancelBacktest=element('button','','Cancel review');
  approveBacktest.type=cancelBacktest.type='button';const reviewControls=element('div','ac-shortcuts');reviewControls.append(approveBacktest,cancelBacktest);reviewBox.append(reviewFacts,reviewControls);
@@ -161,7 +164,7 @@ async function start(){
   return window.AureumPageCompanion?.readReport?.(topic)||'Charts Pro is still loading. No report was run.';
  }
  async function ask(q){
-  if(busy||!q.trim()||disposed||!identityReady)return;q=q.trim();clearBacktest();
+  if(busy||!q.trim()||disposed||!identityReady)return;q=q.trim();moods?.voice?.stop();clearBacktest();
   if(chartPage&&/^(?:please )?(?:run (?:the |my )?(?:current |selected )?chart backtest|(?:review|prepare|preview) (?:the )?chart backtest(?: setup)?)[?!. ]*$/i.test(q)){
    clearRecovery();message('user',q,false);input.value='';stageBacktest();return;
   }
@@ -176,11 +179,14 @@ async function start(){
    chartFacts[1]==='active chart'?(current.activeChart?'Active chart: '+current.activeChart:'The active chart is not loaded.'):
     (current.ready===false?'Chart indicators are not loaded.':current.indicators?.length?'Chart indicators: '+current.indicators.join(', '):'No chart indicators are visible.')):null;
   const denied=/^(?:place|submit|execute|cancel|close|modify) (?:a |an |the |my )?(?:live |broker |real )?(?:order|position)(?: |$)/.test(normalized);
-  const local=denied?'I cannot place, cancel or change orders. Use your broker controls for orders, or ask me to review a historical simulation.':
+  const idea=window.AureumCompanionAvatar.asksForIdea?.(q);
+  const study=idea&&chartPage&&window.AureumPageCompanion?.study?.();
+  const answer=moods?.coach?.answer(q);
+  const local=answer|| (idea?(study&&moods?.coach?.discuss(study))||window.AureumCompanionAvatar.nextIdea(current):denied?'I cannot place, cancel or change orders. Use your broker controls for orders, or ask me to review a historical simulation.':
    target?'That destination is not available from this page or account. Use the site navigation to check access.':
    isStatus?(lastTask||'No verified task has completed on this page.'):info||
    chartReport(q)||window.AureumCompanionLibrary?.quickAnswer?.(q,current)||
-   (localOnly.checked?'No local action matches this request. Try “what can you see?”, “current market and timeframe”, or open an available workspace.':null);
+   (localOnly.checked?'No local action matches this request. Try “what can you see?”, “current market and timeframe”, or open an available workspace.':null));
   if(local){
    // A display-only answer must not wait for, create, or get appended to a saved chat.
    clearRecovery();message('user',q,false);message('assistant',local,false);input.value='';status.textContent='Ready';moods?.outcome('success');return;
@@ -253,12 +259,14 @@ async function start(){
  placeCommands();shortWindow.addEventListener('change',placeCommands);
 
  if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(conversationTools,api);
- root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel);
+ root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel,api,who.u);
  const petSettings=panel.querySelector('.ac-mood-controls');if(petSettings)conversationTools.append(petSettings);
+ const suggestion=panel.querySelector('.ac-insight');if(suggestion)contextBar.after(suggestion);
  vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
-  const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;
+  const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
- },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
+ },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
+ moods?.coach?.watch(()=>context(false));
  // Revalidate the identity if the page is restored from the back-forward cache.
  function dispose(){disposed=true;shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{

@@ -33,6 +33,7 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
      if(++planAttempts===1)return r.fulfill({status:503,json:{error:'Planner temporarily unavailable.'}});
      return r.fulfill({json:{reply:'Fixture resumed successfully.',actions:[]}});
     }
+    if(body.action==='companionMemoryRead')return r.fulfill({json:{memory:{revision:1,runs:[],goal:'',focus:'balanced'}}});
     if(body.action==='companionEvidence')return r.fulfill({json:{references:[{file:filename,excerpt:'Fixture research excerpt with no hosted AI.',offset:0}]}});
     return r.fulfill({json:{strategies:[],pine:[]}});
    }
@@ -52,14 +53,27 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   assert.equal(await panel.getByRole('button',{name:'Copy latest reply'}).isVisible(),false,'utility out of the composer');
   assert.equal(await tab('Chat').getAttribute('aria-pressed'),'true');
   const compactTools=panel.getByText('Tools & settings',{exact:true});
-  if(height<=500)await compactTools.click();
+  const voice=panel.getByText('Voice',{exact:true}), research=panel.getByText('Research & memory',{exact:true});
+  assert.equal(await voice.isVisible(),false);assert.equal(await research.isVisible(),false);
+  await compactTools.click();
+  assert.equal(await voice.isVisible(),true);assert.equal(await research.isVisible(),true);
+  assert.equal(await tab('Ideas on').isVisible(),true);
+  await voice.click();
+  assert.equal(await panel.getByLabel('On-device English voice').isVisible(),true);
+  await voice.click();
+  if(height>500)await compactTools.click();
   for(let i=0;i<9;i++){await tab('Chart layout').click();await p.waitForFunction(n=>document.querySelectorAll('#ac-console .ac-message[data-role=assistant]').length===n,i+1);}
   if(height<=500)await compactTools.click();
   assert.ok(await log.evaluate(el=>el.scrollHeight>el.clientHeight),'transcript scrolls independently');
   const after=await form.boundingBox();assert.ok(Math.abs(initial.y-after.y)<6,'composer stays pinned when transcript grows');
   await input.fill('Unsent draft stays here');
+  await compactTools.click();await research.click();
+  await panel.getByText('Set a goal or save a completed run.',{exact:true}).waitFor();
   await tab('Library').click();
+  assert.equal(await panel.locator('.ac-research').getAttribute('open'),null,'Account research closes outside Chat and stops its local microphone session');
+  assert.equal(actions.filter(a=>a.action==='companionMemoryRead').length,1);
   assert.equal(await input.isVisible(),false);
+  assert.equal(await voice.isVisible(),false);assert.equal(await research.isVisible(),false);
   assert.equal(await log.isVisible(),false);
   // aria-label on a generic drawer need not expose a region role in all browsers.
   const filesView=panel.locator('.ac-vault-drawer:not([hidden])');
