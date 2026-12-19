@@ -10,11 +10,13 @@ on:
       - 'scripts/audit/astraea-pine-multi-market.cjs'
       - 'api/_hosted-ai-policy.js'
       - 'api/_tester-providers.js'
+      - 'api/_tester-provider-readiness.js'
       - 'api/_tester-usage.js'
       - 'api/tester.js'
       - 'cloudflare/src/tester-credit-fence.mjs'
       - 'tests/tester-credit-fence.test.mjs'
       - 'tests/tester-api.test.mjs'
+      - 'tests/tester-provider-readiness.test.cjs'
       - 'tests/tester-usage.test.mjs'
       - 'tests/llm-paid-policy.test.mjs'
       - 'api/_tester-code.js'
@@ -82,7 +84,7 @@ jobs:
       - name: Verify the guarded code-draft contract and NVIDIA adapter offline
         run: node --test tests/tester-nvidia-adapter.test.cjs tests/tester-code-draft-contract.test.cjs
       - name: Verify authenticated hosted AI policy and shared D1 credit limits (offline)
-        run: node --test tests/tester-api.test.mjs tests/tester-credit-fence.test.mjs tests/tester-usage.test.mjs tests/llm-paid-policy.test.mjs
+        run: node --test tests/tester-api.test.mjs tests/tester-credit-fence.test.mjs tests/tester-usage.test.mjs tests/llm-paid-policy.test.mjs tests/tester-provider-readiness.test.cjs
       - name: Verify bounded local PDF parsing and private preview
         run: node scripts/audit/astraea-saturn-pdf.cjs
         env:

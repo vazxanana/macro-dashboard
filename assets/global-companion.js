@@ -158,11 +158,14 @@ async function start(){
    chartFacts[1]==='active chart'?(current.activeChart?'Active chart: '+current.activeChart:'The active chart is not loaded.'):
     (current.ready===false?'Chart indicators are not loaded.':current.indicators?.length?'Chart indicators: '+current.indicators.join(', '):'No chart indicators are visible.')):null;
   const denied=/^(?:place|submit|execute|cancel|close|modify) (?:a |an |the |my )?(?:live |broker |real )?(?:order|position)(?: |$)/.test(normalized);
-  const local=window.AureumCompanionAvatar.asksForIdea?.(q)?window.AureumCompanionAvatar.nextIdea(current):denied?'I cannot place, cancel or change orders. Use your broker controls for orders, or ask me to review a historical simulation.':
+  const idea=window.AureumCompanionAvatar.asksForIdea?.(q);
+  const study=idea&&chartPage&&window.AureumPageCompanion?.study?.();
+  const answer=moods?.coach?.answer(q);
+  const local=answer|| (idea?(study&&moods?.coach?.discuss(study))||window.AureumCompanionAvatar.nextIdea(current):denied?'I cannot place, cancel or change orders. Use your broker controls for orders, or ask me to review a historical simulation.':
    target?'That destination is not available from this page or account. Use the site navigation to check access.':
    isStatus?(lastTask||'No verified task has completed on this page.'):info||
    chartReport(q)||window.AureumCompanionLibrary?.quickAnswer?.(q,current)||
-   (localOnly.checked?'No local action matches this request. Try “what can you see?”, “current market and timeframe”, or open an available workspace.':null);
+   (localOnly.checked?'No local action matches this request. Try “what can you see?”, “current market and timeframe”, or open an available workspace.':null));
   if(local){
    // A display-only answer must not wait for, create, or get appended to a saved chat.
    message('user',q,false);message('assistant',local,false);input.value='';status.textContent='Ready';moods?.outcome('success');return;

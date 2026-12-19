@@ -3631,7 +3631,7 @@ async function auditSignals(run,bars,options={}){
       if(!moods?.coach)return;
       if(kind==='run'){
         staleIdea=false;
-        moods.coach.offer(window.AureumCompanionAvatar.runInsight(r,RUNS[1]));
+        moods.coach.offer(window.AureumCompanionAvatar.investigate(r,RUNS[1]));
       }else if(kind==='stale'){
         staleIdea=true;
         moods.coach.offer({key:'setup',title:'Setup changed',text:'You changed the setup. Those numbers are still from the previous test. I’d keep them as a baseline and run the new version separately.',detail:'The displayed result is for '+r.market+' '+r.frame+'. Compare both runs over the same dates before attributing a change to your settings.'});
@@ -3884,13 +3884,20 @@ async function auditSignals(run,bars,options={}){
     form.onsubmit=async function(e){
       e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
       moods?.voice?.stop();
-      if(window.AureumCompanionAvatar?.asksForIdea?.(request)){
+      const assistant=window.AureumCompanionAvatar;
+      const wantsIdea=assistant?.asksForIdea?.(request);
+      const followUp=moods?.coach?.answer(request);
+      if(wantsIdea||followUp){
         message('user',request,false,true);$('#hyperionPrompt').value='';
-        message('assistant',window.AureumCompanionAvatar.nextIdea({
+        const active=!!(prefixTask||job||$('#kpis').getAttribute('aria-busy')==='true');
+        const failed=scriptFailures[editorId()]?.source!==undefined&&scriptFailures[editorId()].source===$('#'+editorId()).value;
+        const stale=!!last&&last.key!==fingerprint();
+        const result=!followUp&&last&&!active&&!failed&&!stale?assistant.investigate(last,RUNS[RUNS.indexOf(last)+1]):null;
+        const reply=followUp||(result&&moods?.coach?.discuss(result))||assistant.nextIdea({
           page:'Astraea',market:$('#mkt').selectedOptions[0]?.textContent,frame:$('#tf').value,
-          running:!!(prefixTask||job),failed:!!scriptFailures[editorId()],stale:!!last&&last.key!==fingerprint(),
-          count:last?(last.executionCount??last.trades?.length):null
-        }),false,true);return;
+          running:active,failed,stale,count:last?(last.executionCount??last.trades?.length):null
+        });
+        message('assistant',reply,false,true);return;
       }
       if(vault?.reviewRequest&&window.AureumCompanionLibrary?.documentCommand(request)){
         $('#hyperionPrompt').value='';

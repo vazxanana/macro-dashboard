@@ -80,3 +80,44 @@ test('chart suggestions react to a change, not a price tick or an unloaded chart
  assert.match(viewInsight(before,{...before,frame:'M5'}).text,/M15 to M5/);
  assert.match(viewInsight(before,{...before,indicators:['EMA']}).text,/added EMA/);
 });
+
+test('early discovery is frozen before examining later trades, crossing trades excluded',()=>{
+ const {investigate}=ctx.window.AureumCompanionAvatar;
+ const trades=Array.from({length:60},(_,i)=>({dir:i%2?1:-1,t0:1000+i*2,t1:1001+i*2,R:i%2?1:-0.5}));
+ const check=()=>investigate({trades}).angles.find(a=>a.topic==='split');
+ assert.match(check().text,/same group led/);
+ trades[1].t1=trades[36].t0;
+ for(const t of trades.slice(36))t.R*=-1;
+ const result=check();assert.match(result.text,/disappeared/);
+ assert.match(result.detail,/longs 1.00 R \(17\)/);
+ trades[2].partial=true;assert.equal(check(),undefined);
+});
+test('day dependence and higher costs use actual net R and avoid invented fees',()=>{
+ const {investigate}=ctx.window.AureumCompanionAvatar;
+ const trades=Array.from({length:20},(_,i)=>({R:i<4?2:-0.4,costR:0.2,t0:86400*(1+Math.floor(i/4))}));
+ const angles=()=>investigate({trades}).angles;
+ assert.match(angles().find(a=>a.topic==='day').detail,/-6.40 R/);
+ assert.match(angles().find(a=>a.topic==='cost').text,/-0.40 R/);
+ delete trades[0].costR;assert.ok(!angles().some(a=>a.topic==='cost'));
+ assert.equal(investigate({trades,unratedTrades:[{}]}).angles.length,1);
+});
+test('sweep comparison excludes the forming bar and rejects invalid time series',()=>{
+ const {sweepStudy,questionKind}=ctx.window.AureumCompanionAvatar;
+ const bars=Array.from({length:320},(_,i)=>({time:100000+i*60,low:9,high:i%20===12?13:11,close:i%20===12?(i%40===12?10.5:12):10}));
+ const a=sweepStudy(bars,'XAUUSD M5');
+ assert.match(a.text,/8 of 8/);
+ bars.at(-1).high=4000;
+ assert.deepEqual(sweepStudy(bars,'XAUUSD M5'),a);
+ bars[100].time=0;assert.equal(sweepStudy(bars,'XAUUSD M5'),null);
+ assert.equal(questionKind('What would prove you wrong?'),'challenge');
+ assert.equal(questionKind('show me the numbers'),'detail');
+ assert.equal(questionKind('run backtest'),'');
+});
+
+test('uses configured cutoff rather than learning from the later period',()=>{
+ const trades=Array.from({length:60},(_,i)=>({dir:i%2?1:-1,t0:1000+i*2,t1:1001+i*2,R:i%2?1:-0.5}));
+ const report=ctx.window.AureumCompanionAvatar.investigate({trades,cutTime:1040,inSample:{mean:0.25,n:20},outSample:{mean:-0.3,n:40}});
+ assert.equal(report.topic,'holdout');
+ assert.match(report.angles.find(a=>a.topic==='split').detail,/longs 1.00 R \(10\)/);
+ assert.match(report.angles.find(a=>a.topic==='split').detail,/configured cutoff/);
+});

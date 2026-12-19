@@ -348,7 +348,7 @@ function nextIdea(c){
  if(c.page==='Equinox'||c.page==='Macro Desk')return 'I’d pick one driver for '+(c.section||'this view')+', then look for evidence against it. For gold, try comparing the dollar and yields over the same window.';
  return 'Let’s write down the entry rule and what would invalidate it. Then we can replay a session and check whether the rule was clear enough to follow.';
 }
-function asksForIdea(q){return /^(?:please )?(?:what(?:’s|'s| is) next|what (?:should|can) (?:we|i) do next|(?:give me |suggest )?(?:an idea|a next step)|any ideas|suggest a next move)[?!. ]*$/i.test(q.trim());}
+function asksForIdea(q){return /^(?:please )?(?:what(?:’s|'s| is) next|what (?:should|can) (?:we|i) do next|(?:give me |suggest )?(?:an idea|a next step)|any ideas|what am i missing|think outside the box|what should i test next|find a weakness|what stands out|suggest a next move)[?!. ]*$/i.test(q.trim());}
 // Advice is derived locally from completed results or the page's public display adapter.
 function runInsight(r,previous){
  const n=r.executionCount??r.trades?.length??r.stats?.n;
@@ -391,9 +391,173 @@ function viewInsight(before,now){
  if(['Equinox','Macro Desk'].includes(now.page)&&now.section&&before.section&&now.section!==before.section)return {...item,text:'Now that you’re looking at '+now.section+', what would change your view from '+before.section+'?',detail:'Compare the same time window in both sections. Check for a release between the two observations.'};
  return null;
 }
+// Exploratory comparisons. Pre-entry features only. Never optimise orders or change the run.
+function splitCheck(trades,bars,cutTime){
+ if(trades.length<40||trades.length>50000||trades.some(t=>t.partial||(t.entryQty>0&&t.qty!==t.entryQty)||!Number.isFinite(t.t0)||!Number.isFinite(t.t1)||t.t1<t.t0))return null;
+ const ordered=trades.slice().sort((a,b)=>a.t0-b.t0);
+ const configured=Number.isFinite(cutTime);
+ const cut=configured?cutTime:ordered[Math.floor(ordered.length*0.6)].t0;
+ const early=ordered.filter(t=>t.t1<cut),late=ordered.filter(t=>t.t0>=cut);
+ const features=[
+  ['longs','shorts',t=>Math.abs(t.dir)===1?t.dir===1:null],
+  ['entries from 12 to 18 UTC','other hours',t=>{const hour=Math.floor(t.t0/3600)%24;return hour>=12&&hour<18;}],
+  ['entries with the prior move','entries against it',t=>{
+    if(!Number.isInteger(t.i)||t.i<13||!bars?.[t.i]||bars[t.i].time>t.t0||Math.abs(t.dir)!==1)return null;
+    const delta=bars[t.i-1]?.close-bars[t.i-13]?.close;
+    return Number.isFinite(delta)&&delta!==0?delta*t.dir>0:null;
+  }]
+ ];
+ function measure(rows,feature,min){
+  const bins=[{n:0,sum:0},{n:0,sum:0}];
+  for(const t of rows){
+   const side=feature[2](t);if(side===null)continue;
+   const b=bins[side?0:1];b.n++;b.sum+=t.R;
+  }
+  if(bins.some(b=>b.n<min))return null;
+  return bins.map(b=>({n:b.n,avg:b.sum/b.n}));
+ }
+ let pick=null;
+ for(const feature of features){
+  const fit=measure(early,feature,8);if(!fit)continue;
+  const gap=fit[0].avg-fit[1].avg;
+  if(Math.abs(gap)>=0.15&&(!pick||Math.abs(gap)>Math.abs(pick.gap)))pick={feature,fit,gap};
+ }
+ if(!pick)return null;
+ const {feature,fit,gap}=pick,lead=gap>0?0:1,other=1-lead;
+ const later=measure(late,feature,5);
+ const describe=pair=>[lead,other].map(i=>feature[i]+' '+pair[i].avg.toFixed(2)+' R ('+pair[i].n+')').join(' vs ');
+ const delta=later?later[lead].avg-later[other].avg:null;
+ const verdict=!later?'There weren’t enough later examples to check it.':delta<=0?'That advantage disappeared in the later trades.':delta<Math.abs(gap)/2?'The gap shrank by more than half later.':'The same group led in the later trades too.';
+ return {topic:'split',text:'I tested whether the early advantage for '+feature[lead]+' lasted. '+verdict,
+  detail:'Mean R per execution, counts in brackets. Early sample, '+describe(fit)+'. '+(later?'Later sample, '+describe(later)+'. ':'Later comparison needs five per group. ')+
+  'I selected the largest early gap across direction, UTC window and alignment with the prior 12 bars. The split is '+(configured?'the run’s configured cutoff':'at 60% of entries')+'. Trades open across it are excluded. This is exploratory.',
+  challenge:'A few busy days could drive both groups. Freeze this comparison, then repeat it on untouched dates with equal weight per day. If the gap changes sign, drop the filter.'};
+}
+function researchAngles(r){
+ const rows=r.trades||[],n=rows.length;
+ if(n<2||n>50000||r.unratedTrades?.length||(r.executionCount??n)!==n||rows.some(t=>!Number.isFinite(t.R)||t.why==='end'))return [];
+ const total=rows.reduce((s,t)=>s+t.R,0),angles=[];
+ if(!Number.isFinite(total))return [];
+ const train=r.inSample,test=r.outSample;
+ if(train?.n>=10&&test?.n>=5&&Number.isFinite(train.mean)&&Number.isFinite(test.mean)&&train.mean>0&&test.mean<=0){
+  angles.push({topic:'holdout',text:'The average trade turned from positive to flat or negative after your cutoff. I’d investigate when it changed before retuning the entry.',
+   detail:'Training, '+train.mean.toFixed(3)+' R across '+train.n+' trades. Later period, '+test.mean.toFixed(3)+' R across '+test.n+' trades. Trades spanning the cutoff are excluded. '+(test.n<20?'The later sample is small.':'Reusing the later dates for tuning weakens this check.'),
+   challenge:'A shift in the mix of market conditions can look like a broken strategy. Compare the two periods within the same session and volatility band. If the gap persists inside each group, the mix alone cannot explain it.'});
+ }
+ const days=new Map();
+ let costs=0,known=true,largest=-Infinity;
+ for(const t of rows){
+  if(!Number.isFinite(t.costR)||t.costR<0)known=false;else costs+=t.costR;
+  if(Number.isFinite(t.t0)&&t.t0>0&&t.t0<1e11){
+   const day=Math.floor(t.t0/86400);
+   days.set(day,(days.get(day)||0)+t.R);
+  }
+  largest=Math.max(largest,t.R);
+ }
+ if(total>0&&days.size>=4&&rows.every(t=>t.t0>0&&t.t0<1e11&&Number.isFinite(t.t0))){
+  let top=-Infinity,when;
+  for(const [day,sum] of days)if(sum>top){top=sum;when=day;}
+  if(top>=total*0.5)angles.push({topic:'day',text:'One UTC entry day accounts for '+Math.round(100*top/total)+'% of the net gain. '+(top>=total?'Remove it and the profit disappears.':'I’d check whether this is really a recurring pattern.'),
+   detail:'Entries on '+new Date(when*86400000).toISOString().slice(0,10)+' contributed '+top.toFixed(2)+' R. The other '+(days.size-1)+' entry days combined returned '+(total-top).toFixed(2)+' R. This is a subtraction, not a rerun.',
+   challenge:'A trend strategy can depend on rare days by design. Compare several independent months and remove each month’s strongest day in turn. Does the remainder repeatedly lose money?'});
+ }
+ if(n>=20&&total<=0){
+  let wins=0,up=0,down=0,losses=0;
+  for(const t of rows){if(t.R>0){wins++;up+=t.R;}if(t.R<0){losses++;down-=t.R;}}
+  if(wins&&losses){
+   const win=up/wins,loss=down/losses,rate=loss/(loss+win);
+   angles.push({topic:'payoff',text:'With these average wins and losses, you’d need '+(100*rate).toFixed(1)+'% winners among non-flat exits to break even. You had '+(100*wins/(wins+losses)).toFixed(1)+'%.',
+    detail:'Average winner '+win.toFixed(2)+' R, average loss '+loss.toFixed(2)+' R. Break-even is average loss divided by the sum of both magnitudes. Flat exits excluded.',
+    challenge:'Moving the target changes both the hit rate and payoff. Replay the same entries with a single alternative exit on separate dates, and compare net R per original signal.'});
+  }
+ }
+ const split=splitCheck(rows,r.bars,r.cutTime);if(split)angles.push(split);
+ if(n>=10&&total>0&&known&&costs>0){
+  const stressed=total-costs*0.5;
+  angles.push({topic:'cost',text:'If the recorded costs were 50% higher, the same fills would have returned '+stressed.toFixed(2)+' R instead of '+total.toFixed(2)+' R.',
+   detail:'Recorded costs sum to '+costs.toFixed(2)+' R. Another '+(total/n).toFixed(3)+' R per execution on average would erase the profit. This holds entries, exits and sizing fixed.',
+   challenge:'Slippage may be worst exactly when the signal fires. Rerun with higher costs in fast sessions and compare how many fills disappear. A flat surcharge misses that effect.'});
+ }
+ if(n>=10&&total>1e-9&&largest<total){
+  const sorted=rows.map(t=>t.R).filter(x=>x>0).sort((a,b)=>b-a);
+  let remainder=total,k=0;while(remainder>1e-9&&k<sorted.length)remainder-=sorted[k++];
+  if(k)angles.push({topic:'tail',text:'How many winners could we miss? Taking out the best '+k+' of '+n+' executions would wipe out the gain.',
+   detail:'All executions returned '+total.toFixed(2)+' R together. Removing those winners leaves '+remainder.toFixed(2)+' R. This is a worst-case sensitivity check.',
+   challenge:'Were those wins realistically fillable? Inspect their spreads and entry timing, then delay every signal by one candle on fresh dates. Compare the whole sample, including losers.'});
+ }
+ return angles;
+}
+function investigate(r,previous){
+ const basic=runInsight(r,previous);if(!basic)return null;
+ const angles=researchAngles(r);
+ const priority=angles.find(a=>a.topic==='holdout')||angles.find(a=>a.topic==='day')||(basic.text.startsWith('One trade')?basic:null)||angles.find(a=>a.topic==='split')||angles[0];
+ const ordered=priority?[priority,...angles.filter(a=>a!==priority),...(priority===basic?[]:[basic])]:[basic];
+ return {...ordered[0],key:'run',title:'About your test',angles:ordered};
+}
+function questionKind(q){
+ const s=q.toLowerCase().trim().replace(/[?!.]+$/,'');
+ if(/^(why|how do you know|show me the numbers|show the evidence|explain that|show me why)$/.test(s))return 'detail';
+ if(/^(challenge (it|that|this)|what would prove (you|it|that) wrong|what could go wrong|how (do|can) we test (it|that)|play devil.s advocate)$/.test(s))return 'challenge';
+ if(/^(what else|another angle|another idea|give me another (idea|angle)|think deeper|go deeper)$/.test(s))return 'next';
+ return '';
+}
+function answerIdea(item,kind){
+ if(!item)return '';
+ if(kind==='detail')return item.detail;
+ if(kind==='challenge')return item.challenge||'Try to disprove it on separate dates. Keep the setup fixed and compare the same session with and without the change. If the difference vanishes, leave the rule out.';
+ return item.text+' '+item.detail;
+}
+// Use only the replay prefix. Ignore the newest candle even in replay.
+function sweepStudy(bars,label){
+ const B=bars.slice(-2001,-1);
+ if(B.length<60||B.some((b,i)=>![b.high,b.low,b.close,b.time].every(Number.isFinite)||Math.abs(b.time)>8.64e12||b.low>b.close||b.high<b.close||(i&&b.time<=B[i-1].time)))return null;
+ function classify(i){
+  let high=-Infinity,low=Infinity;
+  for(let j=i-12;j<i;j++){high=Math.max(high,B[j].high);low=Math.min(low,B[j].low);}
+  const b=B[i],up=b.high>high,down=b.low<low;
+  if(up===down)return null;
+  return {side:up?1:-1,back:up?b.close<high:b.close>low};
+ }
+ const latest=classify(B.length-1);
+ const counts=[[0,0],[0,0]];
+ for(let i=12;i+5<B.length-1;i++){
+  const e=classify(i);if(!e||latest&&e.side!==latest.side)continue;
+  const cell=counts[e.back?0:1];cell[0]++;
+  if(e.side*(B[i+5].close-B[i].close)<0)cell[1]++;
+  i+=5;
+ }
+ const [[a,h],[b,k]]=counts;
+ const level=latest?(latest.side===1?'high':'low'):'high or low';
+ const note=latest?'The last bar I checked broke the prior 12-bar '+level+' and '+(latest.back?'closed back inside.':'finished at or beyond it.'):'I compared breaks of the prior 12-bar high or low.';
+ const detail='On '+B.length+' bars through '+new Date(B.at(-1).time*1000).toISOString().slice(0,16)+' UTC, I counted a reversal if the close five bars later moved against the break from the signal close. I skipped two-sided breaks and overlapping outcome windows. Newest candle excluded.';
+ if(a<5||b<5)return {key:'chart',title:'Chart check',text:label+'. '+note+' Only '+a+' returns inside and '+b+' closes at or beyond the level. I’d load more history before comparing them.',detail,challenge:'Use the same timeframe and record both outcomes before adding a confirmation rule.'};
+ const gap=Math.round(100*(h/a-k/b));
+ return {key:'chart',title:'Sweep study',text:label+'. '+note+' Five bars later, '+h+' of '+a+' returns inside had reversed, versus '+k+' of '+b+' breaks that held.',
+  detail:'Difference in reversal frequency, '+gap+' percentage points. '+detail,
+  challenge:'A higher reversal count can hide much larger losses. Compare the size of moves after costs, then repeat on separate dates at the same session hours. These counts alone don’t establish an edge.'};
+}
 function mountCoach(root,pet,panel,badge,voice){
  const make=(tag,label)=>{const el=document.createElement(tag);el.textContent=label||'';if(tag==='button')el.type='button';return el;};
  const toggle=make('button'),card=make('aside'),line=make('div'),body=make('p'),detail=make('p');
+ const challenge=make('button','Challenge it'),next=make('button','Another angle');
+ let topic=null,index=0;
+ function choose(item){topic=item;index=0;}
+ function answer(q){
+  const kind=questionKind(q);
+  if(!kind||!topic)return '';
+  if(kind==='next'){
+   if(!(topic.angles?.length>1))return answerIdea(topic,'challenge');
+   index=(index+1)%topic.angles.length;
+   if(current)renderTopic();
+  }
+  return answerIdea(topic.angles?.[index]||topic,kind);
+ }
+ function renderTopic(){
+  const item=topic.angles?.[index]||topic;
+  body.textContent=item.text;detail.textContent=item.detail;detail.hidden=true;
+  next.hidden=!(topic.angles?.length>1);challenge.hidden=!item.challenge;
+  more.textContent='Show me';more.setAttribute('aria-expanded','false');
+ }
  const more=make('button','Show me'),dismiss=make('button','Dismiss'),hint=make('button');
  const key='aureum.suggestions.v1.'+root.dataset.companion;
  let paused=false,pending=null,current=null,timer,expiry,lastShown=-Infinity,cleanup=()=>{};
@@ -402,20 +566,20 @@ function mountCoach(root,pet,panel,badge,voice){
  sync();badge.append(toggle);
  card.className='ac-insight';card.hidden=hint.hidden=true;hint.className='ac-hint';
  card.setAttribute('aria-label','Workspace suggestion');body.setAttribute('role','status');
- line.append(more,dismiss);card.append(body,detail,line);panel.querySelector('header').after(card);root.append(hint);
+ line.append(more,challenge,next,dismiss);card.append(body,detail,line);panel.querySelector('header').after(card);root.append(hint);
  function clear(){
-  voice?.stopSuggestion();clearTimeout(timer);clearTimeout(expiry);pending=current=null;card.hidden=hint.hidden=true;body.textContent=detail.textContent='';
+  voice?.stopSuggestion();clearTimeout(timer);clearTimeout(expiry);pending=current=null;choose(null);card.hidden=hint.hidden=true;body.textContent=detail.textContent='';
  }
  function update(){hint.hidden=!current||!panel.hidden;card.hidden=!current||panel.hidden;}
  function announce(){
-  if(current&&!panel.hidden&&root.dataset.speaking!=='true'&&!panel.querySelector('textarea:focus')?.value)voice?.suggest(current.text);
+  if(current&&!panel.hidden&&root.dataset.speaking!=='true'&&!panel.querySelector('textarea:focus')?.value)voice?.suggest(body.textContent);
  }
  function show(){
   if(pending&&root.dataset.working==='true'&&Date.now()-pending.at<30000){timer=setTimeout(show,1000);return;}
   if(!pending||paused||document.hidden||root.hidden||!root.isConnected||root.dataset.working==='true'){clear();return;}
   if(panel.querySelector('textarea:focus')?.value){clear();return;}
   current=pending;pending=null;lastShown=Date.now();
-  body.textContent=current.text;detail.textContent=current.detail;detail.hidden=true;
+  choose(current);renderTopic();
   more.textContent='Show me';more.setAttribute('aria-expanded','false');hint.textContent=current.title;
   update();announce();expiry=setTimeout(clear,45000);
  }
@@ -431,9 +595,16 @@ function mountCoach(root,pet,panel,badge,voice){
  toggle.onclick=()=>{paused=!paused;clear();sync();try{sessionStorage.setItem(key,paused?'off':'on');}catch{}};
  hint.onclick=()=>{if(panel.hidden)pet.click();update();announce();};
  dismiss.onclick=()=>{clear();pet.focus({preventScroll:true});};
+ challenge.onclick=()=>{
+  clearTimeout(expiry);detail.hidden=false;detail.textContent=answer('Challenge it');
+  more.textContent='Show me';more.setAttribute('aria-expanded','false');voice?.stopSuggestion();voice?.suggest(detail.textContent);
+ };
+ next.onclick=()=>{clearTimeout(expiry);answer('Another angle');voice?.stopSuggestion();announce();};
  more.onclick=()=>{
+  const evidence=answer('Show me the numbers');
+  if(detail.textContent!==evidence){detail.hidden=true;detail.textContent=evidence;}
   detail.hidden=!detail.hidden;more.textContent=detail.hidden?'Show me':'Less';more.setAttribute('aria-expanded',String(!detail.hidden));
-  if(!detail.hidden){clearTimeout(expiry);voice?.stopSuggestion();voice?.suggest(current.detail);}
+  if(!detail.hidden){clearTimeout(expiry);voice?.stopSuggestion();voice?.suggest(detail.textContent);}
  };
  const observer=new MutationObserver(update);observer.observe(panel,{attributes:true,attributeFilter:['hidden']});
  function visibility(){if(document.hidden)clear();}
@@ -445,7 +616,7 @@ function mountCoach(root,pet,panel,badge,voice){
    clearTimeout(idle);
    idle=setTimeout(()=>{
     if(document.hidden||root.hidden||paused)return;
-    const now=read(),item=viewInsight(before,now);
+    const now=read(),change=viewInsight(before,now);const item=change&&now.page==='Charts Pro'?(window.AureumPageCompanion?.study?.()||change):change;
     if(item)offer(item);
     else if(before.frame!==now.frame||before.market!==now.market||before.section!==now.section||before.layout!==now.layout||String(before.indicators)!==String(now.indicators))clear();
     before=now;
@@ -455,7 +626,9 @@ function mountCoach(root,pet,panel,badge,voice){
   for(const event of events)document.addEventListener(event,changed,true);
   cleanup=()=>{clearTimeout(idle);for(const event of events)document.removeEventListener(event,changed,true);};
  }
- return {offer,watch,clear,dispose(){clear();cleanup();observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',clear);}};
+ return {offer,watch,clear,answer,discuss(item){
+  clear();choose(item);return answerIdea(item,'overview');
+ },dispose(){clear();cleanup();observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',clear);}};
 }
 function attach(root,pet,panel){
  if(!root||!pet||!panel||root.dataset.moodBound)return null;
@@ -532,7 +705,7 @@ function attach(root,pet,panel){
  document.addEventListener('visibilitychange',visibility);visibility();set('idle');arm();
  return {start,finish,outcome,react,voice,coach,dispose(){coach.dispose();voice?.dispose();disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
 }
-window.AureumCompanionAvatar=Object.freeze({make,attach,nextIdea,asksForIdea,runInsight,viewInsight});
+window.AureumCompanionAvatar=Object.freeze({make,attach,nextIdea,asksForIdea,runInsight,viewInsight,investigate,sweepStudy,questionKind});
 })();
 
 /* Atassa's ICT console shares the existing companion assets on every page. */
