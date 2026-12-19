@@ -496,3 +496,11 @@ html body #aureumCompanion #ac-console{
  #aureumCompanion #ac-console .ac-head{padding-top:9px;padding-bottom:8px}
  #aureumCompanion #ac-console .ac-vault-tabs{margin-top:7px}
 }
+/* Short touch viewports: reclaim the launcher space only while the panel is open. */
+@media(max-width:640px) and (max-height:560px){
+ #aureumCompanion:has(#ac-console:not([hidden])){bottom:max(12px,env(safe-area-inset-bottom))}
+ #aureumCompanion .ac-pet[aria-expanded=true]{width:46px;height:46px}
+ html body #aureumCompanion #ac-console{height:calc(100dvh - 82px);max-height:calc(100dvh - 82px)}
+ #aureumCompanion #ac-console .ac-head{padding:6px 12px}
+ #aureumCompanion #ac-console .ac-vault-tabs{margin-top:5px}
+}

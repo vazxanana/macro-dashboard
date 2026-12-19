@@ -11,7 +11,7 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
  const {scriptPolicy}=await import('../../cloudflare/build-page-scripts.mjs');
  const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});
  try{
- for(const [width,height,theme] of [[1440,900,'dark'],[1280,650,'light'],[390,710,'dark']]){
+ for(const [width,height,theme] of [[1440,900,'dark'],[1280,650,'light'],[390,710,'dark'],[390,500,'light']]){
   const p=await browser.newPage({viewport:{width,height},hasTouch:width<500,serviceWorkers:'block',reducedMotion:'reduce'});p.setDefaultTimeout(8500);
   const errors=[],actions=[];let planAttempts=0,revision=1;
   p.on('pageerror',e=>errors.push(e.message));
@@ -51,7 +51,10 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   assert.ok(await log.evaluate(el=>el.clientHeight>=120));
   assert.equal(await panel.getByRole('button',{name:'Copy latest reply'}).isVisible(),false,'utility out of the composer');
   assert.equal(await tab('Chat').getAttribute('aria-pressed'),'true');
+  const compactTools=panel.getByText('Tools & settings',{exact:true});
+  if(height<=500)await compactTools.click();
   for(let i=0;i<9;i++){await tab('Chart layout').click();await p.waitForFunction(n=>document.querySelectorAll('#ac-console .ac-message[data-role=assistant]').length===n,i+1);}
+  if(height<=500)await compactTools.click();
   assert.ok(await log.evaluate(el=>el.scrollHeight>el.clientHeight),'transcript scrolls independently');
   const after=await form.boundingBox();assert.ok(Math.abs(initial.y-after.y)<6,'composer stays pinned when transcript grows');
   await input.fill('Unsent draft stays here');
