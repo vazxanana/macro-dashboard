@@ -1,0 +1,23 @@
+name: Obsidian gold candle check
+on:
+  push:
+    branches: [codex/obsidian-paper-v2-1219]
+    paths: ['.github/workflows/obsidian-gold-replay.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node -v
+          node -e "import('./council/edge-desks-2.mjs').then(m=>console.log(m.OBS_RR))"
+          for year in 2026 2021; do
+            a=$(date -u -d "$year-01-01" +%s)
+            curl --max-time 40 -sSL -o "$RUNNER_TEMP/check" -w '%{http_code}\n' "https://aureumdesk.co.uk/md/bars?sym=xau&tf=5m&from=$a&to=$((a+1470000))"
+            head -c 260 "$RUNNER_TEMP/check"
+            echo
+          done
