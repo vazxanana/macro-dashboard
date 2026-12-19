@@ -247,14 +247,14 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$base/api/status" || echo 000)
           [ "$code" = 200 ] || echo "::error::The Worker's code is not answering (/api/status $code): check that Workers Builds is disconnected from the aureum Worker."
 
-      - name: Verify deployed companion assets match this release
+      - name: Verify deployed companion and desk assets match this release
         if: success()
         shell: bash
         run: |
           set -euo pipefail
           # The public asset contains no private account data. Compare the actual
           # production response against this release, bypassing stale CDN caches.
-          for asset in global-companion.js companion-avatar.js companion.css companion-library.js; do
+          for asset in global-companion.js companion-avatar.js companion.css companion-library.js desk-trades.js; do
             expected=$(sha256sum "out/assets/$asset" | cut -d' ' -f1)
             matched=0
             for attempt in 1 2 3 4 5; do
