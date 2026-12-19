@@ -555,7 +555,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'gannbox', 'pitchfan', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -756,12 +756,27 @@
     return {points,skipped,reason:points.length?null:'no-volume'};
   }
   const FORK_TYPES=['pf','pfi','pfs','pfm'],CHANNEL_TYPES=['flat','disjoint'];
-  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','doublecurve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter','gannfan',...FORK_TYPES.slice(1)];
-  const THREE_ANCHOR_TYPES=['pf','tri','fe','fibchannel','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve','doublecurve'];
+  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','doublecurve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter','gannfan','gannbox','pitchfan',...FORK_TYPES.slice(1)];
+  const THREE_ANCHOR_TYPES=['pf','tri','fe','fibchannel','pitchfan','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve','doublecurve'];
   const CATALOG_DEFAULTS={opacity:100,width:1,line:'solid',markerStart:false,markerEnd:false,extend:'none',
     fill:true,fillOpacity:14,showPrices:false,priceFont:11,priceBold:false,priceItalic:false,
     text:'',textFont:12,textAlign:'center',textBold:false,textItalic:false,forkExtend:true,oneColor:false};
   const STROKE=['solid','dash','dot'],HEX_DRAW=/^#[0-9a-f]{6}$/i;
+  function gannBoxStyle(src){
+    const d=src&&typeof src==='object'?src:{},out={};
+    const num=(v,f)=>Number.isInteger(v)&&v>=0&&v<=100?v:f;
+    for(const axis of ['price','time']){
+      out[axis]=Array.from({length:7},(_,i)=>{
+        const row=d[axis]?.[i]||{};
+        return {ratio:fin(row.ratio)&&row.ratio>0&&row.ratio<1?row.ratio:(i+1)/8,
+          on:typeof row.on==='boolean'?row.on:true,
+          color:typeof row.color==='string'&&HEX_DRAW.test(row.color)?row.color.toLowerCase():axis==='price'?'#4fb5d3':'#b3a0eb',
+          opacity:num(row.opacity,75)};
+      });
+    }
+    for(const k of ['left','right','top','bottom','angles','reverse'])out[k]=typeof d[k]==='boolean'?d[k]:['right','bottom'].includes(k);
+    out.priceFill=num(d.priceFill,8);out.timeFill=num(d.timeFill,7);return out;
+  }
   function catalogStyle(src){
     if(!src||typeof src!=='object'||Array.isArray(src))return {};
     const out={};
@@ -781,13 +796,16 @@
         return row;
       });
     }
+    if(src.gannBox&&typeof src.gannBox==='object')out.gannBox=gannBoxStyle(src.gannBox);
     return out;
   }
   const FORK_RATIOS=[.5,1,1.5,2,2.5,3,3.5,4,4.5];
   const GANN_RATIOS=[1/8,1/4,1/3,1/2,1,2,3,4,8];
   const GANN_LABELS=['1/8','1/4','1/3','1/2','1/1','2/1','3/1','4/1','8/1'];
+  const PITCHFAN_RATIOS=[-1.618,-1,-.618,-.382,0,.382,.618,1,1.618];
   function catalogLevels(d){
     const saved=catalogStyle(d.shapeStyle).levels;
+    if(d.type==='pitchfan')return PITCHFAN_RATIOS.map((ratio,i)=>({on:true,...saved?.[i],ratio}));
     return d.type==='gannfan'?GANN_RATIOS.map((ratio,i)=>({on:true,...saved?.[i],ratio})):saved||FORK_RATIOS.map((ratio,i)=>({ratio,on:i<2}));
   }
   function catalogGeometry(g,d,W,H){
@@ -1059,6 +1077,45 @@
       g.arrowLabel=[tip[0],tip[1],dy>0?-1:1];
       return g;
     }
+    if(d.type==='pitchfan'){
+      const a=scale?.toIndex(d.t1),b=scale?.toIndex(d.t2),c=scale?.toIndex(d.t3),q=[X(d.t2),Y(d.p2)],r=[X(d.t3),Y(d.p3)];
+      if(![a,b,c,...q,...r,scale?.visibleFirst,scale?.visibleLast].every(fin)||a===b||a===c||(b-a)*(c-a)<=0||[d.p1,d.p2,d.p3].some(p=>!(p>0)))return null;
+      const middle=[(b+c)/2,(d.p2+d.p3)/2], dir=Math.sign(b-a);
+      const near=Math.max(0,dir>0?scale.visibleFirst-a:a-scale.visibleLast), far=dir>0?scale.visibleLast-a:a-scale.visibleFirst;
+      const median=(middle[1]-d.p1)/Math.abs(middle[0]-a), extremeB=(d.p2-d.p1)/Math.abs(b-a), extremeC=(d.p3-d.p1)/Math.abs(c-a);
+      if(Math.abs(extremeB-extremeC)<=Number.EPSILON*Math.max(1,Math.abs(extremeB),Math.abs(extremeC)))return null;
+      Object.assign(g,{x1,y1,x2:q[0],y2:q[1],x3:r[0],y3:r[1],pts:[['a',x1,y1],['b',...q],['c',...r]],fanRays:[],edges:[]});
+      if(far<=near)return g;
+      // A is the origin; the median passes through midpoint(B,C) in candle-index/price space.
+      // An absolute ratio of 1 reaches B or C; higher ratios extrapolate from the median.
+      g.fanRays=catalogLevels(d).flatMap((row,i)=>{
+        if(!row.on&&i!==4)return [];
+        const extreme=row.ratio<0?extremeB:extremeC, rate=median+(extreme-median)*Math.abs(row.ratio);
+        const end=rate<0?Math.min(far,(d.p1-Math.min(d.p1*1e-6,1e-6))/-rate):far;
+        if(end<=near)return [];
+        const points=Array.from({length:33},(_,j)=>{
+          const n=near+(end-near)*j/32;
+          return [scale.toX(a+dir*n),Y(d.p1+n*rate)];
+        }).filter(v=>v.every(fin));
+        return points.length>1?[{row,label:row.ratio===0?'Median':String(row.ratio),points,rate}]:[];
+      }).sort((l,r)=>l.rate-r.rate);
+      g.edges=g.fanRays.flatMap(({points})=>points.slice(1).map((p,i)=>[points[i],p]));
+      return g;
+    }
+    if(d.type==='gannbox'){
+      const x2=X(d.t2),y2=Y(d.p2);
+      if(![x1,y1,x2,y2].every(fin)||Math.abs(x2-x1)<.01||Math.abs(y2-y1)<.01)return null;
+      const style=gannBoxStyle(d.shapeStyle?.gannBox),left=Math.min(x1,x2),right=Math.max(x1,x2),top=Math.min(y1,y2),bottom=Math.max(y1,y2);
+      g.pts=[['a',x1,y1],['b',x2,y2]];
+      g.polygon=[[left,top],[right,top],[right,bottom],[left,bottom]];
+      g.edges=g.polygon.map((q,i)=>[q,g.polygon[(i+1)%4]]);
+      const r=q=>style.reverse?1-q:q;
+      const price=style.price.filter(v=>v.on).flatMap(row=>{const value=d.p1+(d.p2-d.p1)*r(row.ratio),y=Y(value);return fin(y)?[{row,y,value}]:[];});
+      // X already maps timestamps through logical candle indices. Interpolate
+      // in that affine chart space, not elapsed wall time over market gaps.
+      const time=style.time.filter(v=>v.on).map(row=>({row,x:x1+(x2-x1)*r(row.ratio)}));
+      g.gannBox={left,right,top,bottom,price,time,style};return g;
+    }
     if(d.type==='gannfan'){
       const ai=scale?.toIndex(d.t1),bi=scale?.toIndex(d.t2),bx=X(d.t2),by=Y(d.p2);
       if(![ai,bi,bx,by].every(fin)||!(d.p1>0)||!(d.p2>0)||ai===bi||d.p1===d.p2)return null;
@@ -1202,7 +1259,7 @@
     const set = (tk, pk) => { if (tk && fin(t)) o[tk] = t; if (pk && fin(p)) o[pk] = p; };
     if (d.type==='ft'||d.type==='reg') { if (part==='a')set('t1',null);else if(part==='b')set('t2',null);return o; }
     if (d.type === 'dr') { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2',null); return o; }
-    if (['ray','extended','pr','angle','info'].includes(d.type)) { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2','p2'); return o; }
+    if (['ray','extended','pr','angle','info','gannbox'].includes(d.type)) { if (part === 'a') set('t1','p1'); else if (part === 'b') set('t2','p2'); return o; }
     if (['hr', 't', 'f', 'a', 'x', 'w', 'p', 'c'].includes(d.type)) { if (part === 'a') set('t1', 'p1'); else if (part === 'b' && ['t', 'f', 'a', 'p', 'c'].includes(d.type)) set('t2', 'p2'); return o; }
     ({ c11: () => set('t1', 'p1'), c22: () => set('t2', 'p2'), c12: () => set('t1', 'p2'), c21: () => set('t2', 'p1'), ep1: () => set(null, 'p1'), ep2: () => set(null, 'p2'), et1: () => set('t1', null), et2: () => set('t2', null) }[part] || (() => {}))(); return o; }
   // move the whole shape: every time through fT, every price through fP (the page maps them through pixels, so a move keeps
@@ -1299,6 +1356,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, anchoredStyle, anchoredProfile, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, gannBoxStyle, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, anchoredStyle, anchoredProfile, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

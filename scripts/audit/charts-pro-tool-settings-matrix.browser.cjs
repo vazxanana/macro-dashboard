@@ -38,14 +38,14 @@ const rows=Array.from({length:360},(_,i)=>{
  }
  const matrix={
   lines:['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'],
-  fib:['f','fe','fibchannel','ft','gannfan','pf','pfi','pfs','pfm'],
+  fib:['f','fe','fibchannel','ft','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'],
   forecast:['p','w','avp','b'],
   ranges:['m','pr','dr','lp','sp'],
   shapes:['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown'],
   notes:['x','pl'],
  };
  const singles=new Set(['avp','h','hr','v','cl','w','b','lp','sp','arrowup','arrowdown','x','pl']);
- const triples=new Set(['fibchannel','flat','disjoint','fe','pf','pfi','pfs','pfm','rotbox','tri','arc','curve','path','polyline']);
+ const triples=new Set(['pitchfan','fibchannel','flat','disjoint','fe','pf','pfi','pfs','pfm','rotbox','tri','arc','curve','path','polyline']);
  function controlInventory(dialog){
   return dialog.locator('input,select,textarea,button').evaluateAll(items=>items.map(el=>{
    const names=Object.entries(el.dataset).map(([a,b])=>a+'='+b).join(',');

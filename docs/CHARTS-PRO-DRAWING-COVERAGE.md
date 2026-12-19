@@ -1,17 +1,17 @@
 # Charts Pro drawing tools
 
-The rail lists **46 implemented drawings**, across six families. This count excludes the cursor, magnet, drawing list, visibility, undo, redo and star controls. In compact layouts the Draw sheet uses the same families. No unavailable tools are shown as if they were usable.
+The rail lists **51 implemented drawings**, across six families. This count excludes the cursor, magnet, drawing list, visibility, undo, redo and star controls. In compact layouts the Draw sheet uses the same families. No unavailable tools are shown as if they were usable.
 
 | Family | Implemented |
 | --- | --- |
 | Lines and channels (13) | Trend line, trend ray, extended line, trend angle, info line, horizontal line, horizontal ray, vertical line, crossline, parallel channel, regression trend, Flat Top/Bottom, Disjoint Channel |
-| Fibonacci and pitchfork (7) | Fibonacci retracement (including editable levels and optional targets), trend-based Fibonacci extension, Fibonacci time zones, classic Andrews pitchfork, plus Inside, Schiff and Modified Schiff variants |
-| Projection and volume (3) | Measured move, anchored VWAP, ATR band |
+| Fibonacci and pitchfork (11) | Fibonacci retracement, trend-based Fibonacci extension, Fib Channel, Fibonacci time zones, Gann Fan, Gann Box, Pitchfan, classic Andrews Pitchfork, plus Inside, Schiff and Modified Schiff variants |
+| Projection and volume (4) | Measured move, Anchored VWAP, Anchored Volume Profile, ATR band |
 | Ranges and positions (5) | Combined price/date range, price range, date range, long position, short position |
 | Shapes and arrows (16) | Rectangle, Rotated Rectangle, Circle, ellipse, triangle, Arc, Curve, Double Curve, Path, Polyline, Brush, Highlighter, arrow, Arrow Marker, Arrow Mark Up, Arrow Mark Down |
 | Text and notes (2) | Text and price label |
 
-[TradingView’s official drawing inventory](https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/) is broader. Important remaining gaps include additional Fibonacci/Gann tools, harmonic/Elliott/cycle patterns, fixed/anchored volume profiles, Forecast/Bars Pattern/Ghost Feed/Sector, and richer annotations/icons. Our existing measured move is not TradingView's Forecast drawing. Drawing synchronisation is local to this browser, not TradingView account or cross-device parity. Anchored VWAP quality depends on the feed's reported volume; these drawing tools do not trade.
+[TradingView’s official drawing inventory](https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/) is broader. Important remaining gaps include additional Fibonacci/Gann tools, harmonic/Elliott/cycle patterns, Fixed Range Volume Profile, Forecast/Bars Pattern/Ghost Feed/Sector, and richer annotations/icons. Our existing measured move is not TradingView's Forecast drawing. Drawing synchronisation is local to this browser, not TradingView account or cross-device parity. Anchored VWAP quality depends on the feed's reported volume; these drawing tools do not trade.
 
 The new ray starts at the first anchor and continues in the direction of the second. The extended line continues both ways. Price Range reports price change and percentage; Date Range reports elapsed time and loaded candle count without using the final price as part of the measure.
 
@@ -26,6 +26,16 @@ The new ray starts at the first anchor and continues in the direction of the sec
 [Regression Trend](https://www.tradingview.com/support/solutions/43000518108-regression-trend-drawing-tool/) fits a least-squares line to 3–5,000 loaded candles between two time anchors. Price source, upper/lower residual-population-deviation multiples, band visibility and extensions are adjustable. This specifies our statistical convention rather than claiming tick-for-tick parity with the TradingView implementation. The calculation does not read candles outside the selected interval.
 
 [Info Line](https://www.tradingview.com/blog/en/new-release-of-stable-charting-library-and-trading-terminal-v1-14-12097/) is a two-anchor segment whose independent labels report signed price and percentage change, spacing in loaded chart bars, elapsed time, and on-screen angle. Bars are not estimated outside loaded data, and a zero starting price does not produce a fabricated percent.
+
+## Fan and profile drawings
+
+[Fib Channel](https://www.tradingview.com/support/solutions/43000791610-fibonacci-channel-drawing-tool/) uses two anchors for its base and one to set a parallel offset. Each enabled ratio draws its own parallel level. Gann Fan uses two anchors to calibrate the signed price change per displayed candle for its 1/1 ray; it does not promise a fixed screen angle across scales.
+
+[Pitchfan](https://www.tradingview.com/support/solutions/43000518143-pitchfan-drawing-tool/) places the trend origin, trend extreme, and correction extreme. Both extremes must lie on the same side of the origin in time. In our convention the median passes through the midpoint of the two extremes in candle-index/price space; the ±1 rays pass through the respective extremes and the other fixed Fibonacci ratios scale the slope around the median. Each nonmedian level has separate visibility, colour, width and stroke. The median has its own controls, with optional shared colour, background fill/opacity, ratio labels, exact prices, loaded-bar coordinates and per-interval visibility. The arithmetic-price rays may curve on log charts. Native TradingView geometry and default ratios are not claimed.
+
+[Anchored Volume Profile](https://www.tradingview.com/support/solutions/43000707989-anchored-volume-profile-drawing-tool/) uses one loaded bar as its start and sums reported chart candle volume from there. Up/Down splits by candle direction; Total and Delta are available. It never invents missing volume. Rows, width, placement, colours, POC, VAH/VAL, and scale labels are configurable. This is explicitly a chart-candle estimate: independent lower-timeframe data, tick-size rows, and developing POC/value-area lines are not supplied. Fixed Range Volume Profile is a different, unimplemented tool.
+
+[Gann Box](https://www.tradingview.com/support/solutions/43000518152-gann-box-drawing-tool/) divides a two-anchor time/price box into independently configurable time and price levels. It supports custom ratios and per-level opacity and colours, area fills, optional diagonals, visibility and independently editable anchors. It does not emulate either Gann Square or guarantee native defaults.
 
 ## Specialty channel, shape and pitchfork settings
 
@@ -47,7 +57,7 @@ The size takes the smaller of the risk and leverage caps, using the [documented 
 
 Named templates restore the per-tool options for the same drawing type (including Fibonacci levels, regression bands and Info Line metrics) without changing coordinates. Visibility remains object-specific. Applying a template across families does not import incompatible geometry or per-family settings.
 
-The other 44 drawing tools let you exclude exact supported intervals in **Settings → Visibility**. This uses the instrument’s timeframe menu, so a 1h exclusion does not hide a drawing on 2h and 1m means minutes, not 1M (months). Hidden objects are removed from rendering and pointer hit-testing on that chart, but remain editable from the drawings list. Masks are stored with each drawing or whole drawing set, not applied to new drawings or style templates, and do not affect alerts. Global hide is independent.
+The other 49 drawing tools let you exclude exact supported intervals in **Settings → Visibility**. This uses the instrument’s timeframe menu, so a 1h exclusion does not hide a drawing on 2h and 1m means minutes, not 1M (months). Hidden objects are removed from rendering and pointer hit-testing on that chart, but remain editable from the drawings list. Masks are stored with each drawing or whole drawing set, not applied to new drawings or style templates, and do not affect alerts. Global hide is independent.
 
 [Anchored VWAP](https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/) uses the documented HLC3 weighted average from the anchor. It ignores zero, missing or invalid volume without using a unit weight; gaps in the weighted samples are not joined on the chart. It shows an unavailable message instead of fabricating an average when no valid weighted bars exist or the anchor predates loaded history. Kraken volume is exchange trade volume; OANDA tick volume is price activity, and the synthetic XAU/CNH tool uses the XAU leg’s tick volume as a proxy. Feed differences mean the same anchor need not yield the same value as TradingView.
 
@@ -56,16 +66,16 @@ The other 44 drawing tools let you exclude exact supported intervals in **Settin
 
 ## Browser acceptance and known inventory gaps
 
-The deterministic desktop fixture placed all **46** tools, opened each Settings dialog and every tab offered, and verified **138** edits across colour, timeframe visibility and price/time coordinates. Each family persisted through reload. The fixture inventoried **2,002** controls across all dialogs, including repeats; it did not individually exercise every control, combination, or TradingView behavior. The Fib editor has separate horizontal and vertical label and text placement, with a compact-layout browser regression. Position supports independent style fields and numeric visibility ranges where a chart timeframe is available; tick and range-chart visibility can be saved but those chart types are not provided. Position and Fib previews are committed with OK or discarded with Cancel/Escape; positions remain drawings and are never orders.
+The deterministic desktop fixture placed all **51** tools, opened each Settings dialog and every tab offered, and verified **153** edits across colour, timeframe visibility and price/time coordinates. Each family persisted through reload. The fixture inventoried **2,389** controls across all dialogs, including repeats; it did not individually exercise every control, combination, or TradingView behavior. The Fib editor has separate horizontal and vertical label and text placement, with a compact-layout browser regression. Position supports independent style fields and numeric visibility ranges where a chart timeframe is available; tick and range-chart visibility can be saved but those chart types are not provided. Position and Fib previews are committed with OK or discarded with Cancel/Escape; positions remain drawings and are never orders.
 
 Build with sh scripts/build.sh, then run node scripts/audit/charts-pro-tool-settings-matrix.browser.cjs for the layout and representative settings audit.
 
-Against [TradingView’s published inventory](https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/), the implemented catalog has 44 named counterparts and two AureumDesk extras. Counting the published families consistently leaves 42 named entries without an exact counterpart:
+Against [TradingView’s published inventory](https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/), the implemented catalog has 49 named counterparts and two AureumDesk extras. Counting the published families consistently leaves 37 named entries without a counterpart in this inventory:
 
-- **Fibonacci / projection (8):** Fib Channel, Fib Speed Resistance Fan, Trend-Based Fib Time, Fib Circles, Fib Spiral, Fib Speed Resistance Arcs, Fib Wedge, Pitchfan.
-- **Gann (4):** Gann Box, Gann Square Fixed, Gann Square, Gann Fan.
+- **Fibonacci / projection (6):** Fib Speed Resistance Fan, Trend-Based Fib Time, Fib Circles, Fib Spiral, Fib Speed Resistance Arcs, Fib Wedge.
+- **Gann (2):** Gann Square Fixed, Gann Square.
 - **Patterns and cycles (14):** XABCD, Cypher, Head & Shoulders, ABCD, Triangle Pattern, Three Drives; Elliott Impulse, Correction, Triangle, Double Combo and Triple Combo; Cyclic Lines, Time Cycles, Sine Line.
-- **Forecasts and volume profiles (6):** Position Forecast, Bars Pattern, Ghost Feed, Sector, Fixed Range Volume Profile, Anchored Volume Profile.
+- **Forecasts and volume profiles (5):** Position Forecast, Bars Pattern, Ghost Feed, Sector, Fixed Range Volume Profile.
 - **Annotations (10):** Note, Price Note, Pin, Table, Callout, Comment, Signpost, Image, X Posts and Ideas, and Icons (counted as a family).
 
 This inventory is not a percentage of settings parity. Native snapping, exact styling and defaults, placement geometry, session rules, account sync, and settings behind TradingView access controls are not inferred from matching names.
