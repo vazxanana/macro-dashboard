@@ -1,0 +1,9 @@
+# Second indicator comparison, 19 December 2026
+
+Exploratory paper research. The first six-year results are known. Compare with the same candles, timing and execution assumptions. Do not select or change live rules. Freeze three two-year review periods, the same intact controls and the previous indicator screen. A full pass requires complete coverage, at least 25% of baseline closed trades per period, higher net R and higher positive double-cost net R with no deeper drawdown in every period.
+
+Gold: for each of the 2R and 6R M30 target books (G2 remains 2R), skip entries where signed M5 z reaches 1.5, 2, 2.5 or 3. Use the same 20-close population deviation as before. Independently test adaptive exits: use a 6R target only when signed z is below 2 and a 2R target otherwise. Recompute the desk's per-rule availability using the target chosen at signal time. Missing values keep 2R on the adaptive book, or pass through unchanged on filter variants. Compare adaptive and all filtered variants against both unfiltered books.
+
+Nasdaq: compare the previous VIX >=20 restriction with (1) prior VIX up over five observed closes, (2) prior close at or above the 75th percentile of the 252 earlier closes, (3) VIX >=20 OR EMA20/50 aligned with direction, (4) upper quartile OR EMA aligned, (5) prior VIX >=20 OR falling over five closes, and (6) upper quartile OR falling. Also test the fixed L8 09 UTC exclusion alone and together with each of the two EMA alternatives. VIX uses only dates before the signal date, maximum five calendar days old. Missing readings leave entries alone.
+
+Extra diagnostic: for each variant compare its net R with its own market control scaled to the same number of closes within each year. This benchmark uses realized counts and cannot be traded. Report the 2025–26 difference separately. No account or sizing changes. Previous forward comparisons remain frozen.
