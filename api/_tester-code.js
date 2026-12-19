@@ -21,6 +21,12 @@ function codeLimits(route){
  return limits;
 }
 const enabled=(env,verifiedAccount)=>!!codeLimits(paidCodeConfigurations(env,verifiedAccount)[0]);
+const hasRepairGuard=(env,creditFence)=>env.TESTER_AI_CREDIT_FENCE==='on'&&typeof creditFence?.reserve==='function';
+function repairProvider(env,creditFence){
+ if(!hasRepairGuard(env,creditFence))return null;
+ const route=paidCodeConfigurations(env)[0];
+ return codeLimits(route)?route.ACADEMY_LLM_PROVIDER:null;
+}
 async function code(body,env,res,deps={}){
  const fail=(status,error)=>res.status(status).json({error});
  const {operation,language,kind,prompt,source}=body;
@@ -61,6 +67,8 @@ async function code(body,env,res,deps={}){
  if(chartRepair){
   if(personal||operation!=='debug'||language!=='pine'||typeof body.chartRepairProvider!=='string')
    return fail(400,'Invalid chart repair request.');
+  if(!hasRepairGuard(env,deps.creditFence))
+   return fail(503,'The shared AI credit guard is unavailable. No source was sent to a provider.');
   if(routes[0]?.ACADEMY_LLM_PROVIDER!==body.chartRepairProvider)
    return fail(409,'The approved repair provider changed. Check compatibility again. No provider request was sent.');
   routes=routes.slice(0,1); // Never send an approved source to a different fallback provider.
@@ -100,4 +108,4 @@ async function code(body,env,res,deps={}){
  if(personalSecret&&(candidate.includes(personalSecret)||explanation.includes(personalSecret)))return fail(503,'The provider returned an unusable draft.');
  return res.status(200).json({code:candidate,explanation,language,kind,operation,provider:a.routedProvider||null,requiresReview:true,...(personal?{personalCredential:true}:{}),independent:operation==='verify',knowledge:refs.map(x=>({id:x.id,source:x.source,reference:x.reference||null}))});
 }
-module.exports={code,enabled,parseCodeReply};
+module.exports={code,enabled,repairProvider,parseCodeReply};
