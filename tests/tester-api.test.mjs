@@ -262,12 +262,17 @@ test('storage uses the authenticated response ETag and rejects another writer in
 });
 
 test('AI status is authenticated, configuration-only and never returns secrets',async()=>{
- const d={env:{TESTER_GEMINI_API_KEY:'DO-NOT-EXPOSE',TESTER_GEMINI_MODEL:'fixture',TESTER_GEMINI_PAID_MODEL:'fixture',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1',testernvidia:'PRIVATE-NVIDIA'},store:memStore(),deps:{},account:{u:'owner'},complete:async()=>{throw Error('must not call a provider');}};
+ const d={env:{TESTER_GEMINI_API_KEY:'DO-NOT-EXPOSE',TESTER_GEMINI_MODEL:'fixture',TESTER_GEMINI_PAID_MODEL:'fixture',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1',testernvidia:'PRIVATE-NVIDIA',TESTER_AI_CREDIT_FENCE:'on',TESTER_AI_FUNDED_ROUTES:'gemini,nvidia'},store:memStore(),deps:{},account:{u:'owner'},creditFence:{reserve:async()=>{throw Error('status must not reserve');}},complete:async()=>{throw Error('must not call a provider');}};
  const r=res();await T.handle(req('POST',{action:'aiStatus'}),r,d);
  assert.equal(r.code,200);assert.equal(r.body.networkChecked,false);
  assert.equal(r.body.sourceRepairConfigured,true);assert.equal(r.body.sourceRepairProvider,'Google Gemini');
+ const missing=res();
+ await T.handle(req('POST',{action:'aiStatus'}),missing,{...d,creditFence:undefined});
+ assert.equal(missing.body.providers.find(x=>x.id==='gemini').configured,true);
+ assert.equal(missing.body.sourceRepairConfigured,false);
+ assert.equal(missing.body.sourceRepairProvider,null);
  const free=res();
- await T.handle(req('POST',{action:'aiStatus'}),free,{...d,env:{...d.env,TESTER_AI_CREDIT_FENCE:'on',TESTER_AI_PRIVATE_FREE:'openrouter',
+ await T.handle(req('POST',{action:'aiStatus'}),free,{...d,env:{...d.env,TESTER_AI_CREDIT_FENCE:'on',TESTER_AI_FUNDED_ROUTES:'',TESTER_AI_PRIVATE_FREE:'openrouter',
   TESTER_OPENROUTER_FREE_MODEL:'fixture/model:free',testeropenrouter:'PRIVATE-OPENROUTER'}});
  assert.equal(free.body.providers.find(x=>x.id==='openrouter').configured,true);
  assert.equal(free.body.sourceRepairConfigured,false,'zero-price fresh generation does not permit sending existing code');assert.equal(free.body.sourceRepairProvider,null);

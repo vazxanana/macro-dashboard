@@ -257,9 +257,9 @@ async function handle(req, res, d = {}) {
     if (b.action === 'aiUsage') return res.status(200).json(await require('./_tester-usage.js').usage(env,{...d,verifiedQuotaAccount:acct}));
     if (b.action === 'aiProviderReadiness') return await require('./_tester-provider-readiness.js').handle(req,res,env,acct,d);
     if (b.action === 'aiStatus') {
-      const providers=require('./_tester-providers.js'), sourceRepairConfigured=require('./_tester-code.js').enabled(env);
-      const sourceRepairProvider=sourceRepairConfigured?providers.paidCodeConfigurations(env)[0]?.ACADEMY_LLM_PROVIDER??null:null;
-      return res.status(200).json({providers:providers.diagnostics(env,acct),sourceRepairConfigured,sourceRepairProvider,networkChecked:false});
+      const providers=require('./_tester-providers.js');
+      const sourceRepairProvider=require('./_tester-code.js').repairProvider(env,d.creditFence);
+      return res.status(200).json({providers:providers.diagnostics(env,acct),sourceRepairConfigured:sourceRepairProvider!==null,sourceRepairProvider,networkChecked:false});
     }
     if (b.action === 'aiRunReview') return await require('./_tester-run-review.js').review(b,env,res,d);
     if (b.action === 'aiCode') {
