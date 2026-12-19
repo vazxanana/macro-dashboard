@@ -323,7 +323,16 @@ globalThis.window=globalThis;
       var a = atrAt(BR.bar - 1), c = { id: o.id, dir: o.dir, qty: o.qty || BR.qty, entry: px, i: BR.bar, createdBar: o.createdBar ?? BR.bar, sl: o.sl == null ? null : o.sl, tp: o.tp == null ? null : o.tp, safe: !opts.scriptFirst && a > 0 && opts.stopK > 0 ? px - o.dir * opts.stopK * a : null, ticket: ++BR.ticket };
       c.fillTime=BR.activeCandle?BR.activeCandle.time:BR.magnifier?B[BR.bar].time+BR.magnifier.base-BR.magnifier.sec:B[BR.bar].time;c.initialQty=c.qty;c.comment=o.comment;c.entryFee=feeFor(px,c.qty);var orders=pineOrders(c);var initialStops=orders.map(x=>levels(c,x).stop).filter(isNum);var st=initialStops.length?(c.dir>0?Math.min(...initialStops):Math.max(...initialStops)):effStop(c); if (!isNum(st) || !(o.dir * (px - st) > 0)) { if(opts.scriptFirst&&(st==null||st===px))st=null;else { BR.skipped++; return 0; } }   // no stop, no trade
       if(BR.recalc)c.awaitingBracket=true;
-      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)&&!(opts.scriptFirst&&c.target0===px)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = st==null?null:Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){for(var lot of BR.lots.slice()){BR.cur=lot;closeAt(rawPx,'reverse',undefined,o);}} BR.lots.push(c);BR.cur = c;
+      c.stop0 = st; c.target0 = effLimit(c); if(c.target0!=null&&!(o.dir*(c.target0-px)>0)&&!(opts.scriptFirst&&c.target0===px)){BR.skipped++;return 0;} c.pendingIntrabar=!!o.pendingIntrabar; c.risk = st==null?null:Math.abs(px - st); if(BR.cur&&BR.cur.dir!==o.dir){
+        var reversed=BR.lots.slice();
+        // One automatically enlarged entry order closes the opposite
+        // position and opens the new one. Allocate the single per-order
+        // commission across ledger rows by their share of execution size.
+        var cashOrder=BR.feeType==='strategy.commission.cash_per_order';
+        var orderQty=cashOrder?c.qty+reversed.reduce((total,lot)=>total+lot.qty,0):0;
+        if(cashOrder)c.entryFee*=c.qty/orderQty;
+        for(var lot of reversed){BR.cur=lot;closeAt(rawPx,'reverse',undefined,o,undefined,undefined,undefined,cashOrder?lot.qty/orderQty:1);}
+      } BR.lots.push(c);BR.cur = c;
       // Observe actual filled exposure, including intrabar fills invisible to
       // a closing-bar position_size sample. Reversal closes precede this step;
       // an unfilled order or only the closing leg cannot increase the peak.

@@ -25,6 +25,18 @@ test('same candle count and dates cannot hide an interior gap or a close mismatc
  assert.equal(p.firstDifference.time,start+2700);
  assert.equal(p.firstDifference.reference.close+0.01,p.firstDifference.candidate.close);
 });
+test('price field counts and signed ticks are exact-input diagnostics, never a tolerance',()=>{
+ const candidate=rows.map(r=>r.slice());candidate[2][4]-=.01;candidate[2][5]+=3;
+ const same=compareFeeds(csv(rows),csv(rows),{mintick:.01});
+ assert.deepEqual(same.priceFields,{compared:24,matched:24,differing:0});
+ const r=compareFeeds(csv(rows),csv(candidate),{mintick:.01});
+ assert.equal(r.aligned,false);
+ assert.equal(r.firstDifference.utc,new Date((start+1800)*1000).toISOString());
+ assert.deepEqual(r.priceFields,{compared:24,matched:23,differing:1});
+ assert.deepEqual(r.firstDifference.fieldDeltas.map(x=>[x.field,x.approxTicks]),[['close',-1],['volume',undefined]]);
+ assert.equal(r.firstDifference.fieldDeltas[1].delta,3);
+ assert.throws(()=>compareFeeds(csv(rows),csv(rows),{mintick:0}),/positive finite instrument tick size/);
+});
 test('CLI reports pass, first differing timestamp, and malformed CSV as separate results',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pine-feed-'));
  try{
