@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 2
     runs-on: ubuntu-latest
     steps:
-      - name: Check existing Worker secret bindings without reading values
+      - name: Check allowlisted Worker readiness flags only
         shell: bash
         env:
           CF_READ_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -20,10 +20,18 @@ jobs:
           [ -n "$CF_READ_TOKEN" ] && [[ "$CF_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]] || { echo "readiness: credentials unavailable"; exit 1; }
           curl --silent --show-error --fail --max-time 15 \
             -H "Authorization: Bearer $CF_READ_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/aureum/secrets" |
-          jq -ce 'if .success == true and (.result|type) == "array" then
-            [.result[] | .name | ascii_downcase] as $n |
-            {nvidia: ($n|index("testernvidia") != null), gemini: ($n|index("testergemini") != null),
-             openrouter: ($n|index("testeropenrouter") != null), requesty: ($n|index("testerrequesty") != null),
-             shared_academy: ($n|index("academy_llm_key") != null), shared_credit_setting: ($n|index("tester_ai_credit_fence") != null)}
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/aureum/settings" |
+          jq -ce 'if .success == true and (.result.bindings|type) == "array" then
+            .result.bindings as $b |
+            def has_binding($k): any($b[]; .name == $k);
+            def toggle($k): ([$b[] | select(.name == $k)] | first) as $x |
+              if $x == null then "absent"
+              elif $x.type == "secret_text" then "secret-present"
+              elif $x.type == "plain_text" and $x.text == "on" then "on"
+              elif $x.type == "plain_text" and $x.text == "off" then "off"
+              else "present" end;
+            {tester_mode:toggle("TESTER_AI"),shared_credit:toggle("TESTER_AI_CREDIT_FENCE"),store_d1:has_binding("STORE_DB"),
+             selector:has_binding("TESTER_AI_PROVIDER"),configured_routes:has_binding("TESTER_AI_FUNDED_ROUTES"),
+             openrouter_model:has_binding("TESTER_OPENROUTER_MODEL"),openrouter_free_model:has_binding("TESTER_OPENROUTER_FREE_MODEL"),
+             tester_calls_cap:has_binding("TESTER_AI_MAX_CALLS_DAY"),global_calls_cap:has_binding("ACADEMY_LLM_MAX_CALLS_DAY")}
           else error("Worker readiness unavailable") end'
