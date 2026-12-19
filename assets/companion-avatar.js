@@ -539,7 +539,7 @@ function sweepStudy(bars,label){
 function mountCoach(root,pet,panel,badge,voice){
  const make=(tag,label)=>{const el=document.createElement(tag);el.textContent=label||'';if(tag==='button')el.type='button';return el;};
  const toggle=make('button'),card=make('aside'),line=make('div'),body=make('p'),detail=make('p');
- const challenge=make('button','Challenge it'),next=make('button','Another angle');
+ const mark=make('button','Mark levels'),challenge=make('button','Challenge it'),next=make('button','Another angle');
  let topic=null,index=0;
  function choose(item){topic=item;index=0;}
  function answer(q){
@@ -554,7 +554,7 @@ function mountCoach(root,pet,panel,badge,voice){
  }
  function renderTopic(){
   const item=topic.angles?.[index]||topic;
-  body.textContent=item.text;detail.textContent=item.detail;detail.hidden=true;
+  mark.hidden=item.key!=='chart';mark.textContent='Mark levels';body.textContent=item.text;detail.textContent=item.detail;detail.hidden=true;
   next.hidden=!(topic.angles?.length>1);challenge.hidden=!item.challenge;
   more.textContent='Show me';more.setAttribute('aria-expanded','false');
  }
@@ -566,7 +566,7 @@ function mountCoach(root,pet,panel,badge,voice){
  sync();badge.append(toggle);
  card.className='ac-insight';card.hidden=hint.hidden=true;hint.className='ac-hint';
  card.setAttribute('aria-label','Workspace suggestion');body.setAttribute('role','status');
- line.append(more,challenge,next,dismiss);card.append(body,detail,line);panel.querySelector('header').after(card);root.append(hint);
+ mark.hidden=true;mark.onclick=()=>{mark.textContent=window.AureumPageCompanion?.markStudy?.()?'Marked for 15s':'Reload chart';};line.append(more,challenge,next,mark,dismiss);card.append(body,detail,line);panel.querySelector('header').after(card);root.append(hint);
  function clear(){
   voice?.stopSuggestion();clearTimeout(timer);clearTimeout(expiry);pending=current=null;choose(null);card.hidden=hint.hidden=true;body.textContent=detail.textContent='';
  }
@@ -583,18 +583,18 @@ function mountCoach(root,pet,panel,badge,voice){
   more.textContent='Show me';more.setAttribute('aria-expanded','false');hint.textContent=current.title;
   update();announce();expiry=setTimeout(clear,45000);
  }
- function offer(item){
+ function offer(item,run){
   const recent=Date.now()-lastShown<30000;
   const same=current?.text===item?.text;
   if(same&&current)return;
   clear();
   if(!item||paused||document.hidden||root.hidden)return;
-  pending={...item,at:Date.now()};
+  item=desk.research?.observe(item,run)||item;pending={...item,at:Date.now()};
   timer=setTimeout(show,recent?Math.max(1200,30000-(Date.now()-lastShown)):1200);
  }
- toggle.onclick=()=>{paused=!paused;clear();sync();try{sessionStorage.setItem(key,paused?'off':'on');}catch{}};
+ toggle.onclick=()=>{paused=!paused;desk.clear();sync();try{sessionStorage.setItem(key,paused?'off':'on');}catch{}};
  hint.onclick=()=>{if(panel.hidden)pet.click();update();announce();};
- dismiss.onclick=()=>{clear();pet.focus({preventScroll:true});};
+ dismiss.onclick=()=>{desk.clear();pet.focus({preventScroll:true});};
  challenge.onclick=()=>{
   clearTimeout(expiry);detail.hidden=false;detail.textContent=answer('Challenge it');
   more.textContent='Show me';more.setAttribute('aria-expanded','false');voice?.stopSuggestion();voice?.suggest(detail.textContent);
@@ -618,7 +618,7 @@ function mountCoach(root,pet,panel,badge,voice){
     if(document.hidden||root.hidden||paused)return;
     const now=read(),change=viewInsight(before,now);const item=change&&now.page==='Charts Pro'?(window.AureumPageCompanion?.study?.()||change):change;
     if(item)offer(item);
-    else if(before.frame!==now.frame||before.market!==now.market||before.section!==now.section||before.layout!==now.layout||String(before.indicators)!==String(now.indicators))clear();
+    else if(before.frame!==now.frame||before.market!==now.market||before.section!==now.section||before.layout!==now.layout||String(before.indicators)!==String(now.indicators))desk.clear();
     before=now;
    },700);
   }
@@ -626,11 +626,11 @@ function mountCoach(root,pet,panel,badge,voice){
   for(const event of events)document.addEventListener(event,changed,true);
   cleanup=()=>{clearTimeout(idle);for(const event of events)document.removeEventListener(event,changed,true);};
  }
- return {offer,watch,clear,answer,discuss(item){
-  clear();choose(item);return answerIdea(item,'overview');
- },dispose(){clear();cleanup();observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',clear);}};
+ const desk={offer,watch,clear:()=>{clear();desk.research?.reset();},answer,discuss(item,run){
+  clear();item=this.research?.observe(item,run)||item;choose(item);return answerIdea(item,'overview');
+ },dispose(){clear();cleanup();observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',clear);}};return desk;
 }
-function attach(root,pet,panel){
+function attach(root,pet,panel,api,user){
  if(!root||!pet||!panel||root.dataset.moodBound)return null;
  root.dataset.moodBound='true';
  const p=personalities[root.dataset.companion]||personalities.hyperion;
@@ -663,6 +663,7 @@ function attach(root,pet,panel){
  badge.append(label,greet,play,rest,motion,dock);(panel.querySelector('.pet-body')||panel).prepend(badge);
  let voice;try{voice=mountVoice(root,panel,badge);}catch{}
  const coach=mountCoach(root,pet,panel,badge,voice);
+ const research=api&&window.AureumResearch?.mount({panel,badge,voice,coach,api,user});coach.research=research;
  const disposeDesk=mountSaturnDesk(root,pet,panel,badge);
  const effects=pet.querySelector('svg');
  if(effects){
@@ -703,7 +704,7 @@ function attach(root,pet,panel){
  const panelObserver=new MutationObserver(()=>{if(!panel.hidden&&!working&&sleeping)wake();arm();});panelObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
  function visibility(){visible=!document.hidden;root.dataset.petVisible=String(visible);if(!visible){clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);raf=0;}else arm();}
  document.addEventListener('visibilitychange',visibility);visibility();set('idle');arm();
- return {start,finish,outcome,react,voice,coach,dispose(){coach.dispose();voice?.dispose();disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
+ return {start,finish,outcome,react,voice,coach,dispose(){research?.dispose();coach.dispose();voice?.dispose();disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
 }
 window.AureumCompanionAvatar=Object.freeze({make,attach,nextIdea,asksForIdea,runInsight,viewInsight,investigate,sweepStudy,questionKind});
 })();

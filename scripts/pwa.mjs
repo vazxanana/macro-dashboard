@@ -26,6 +26,7 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-ease\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-ease.js" defer></script>', false],   // reach and scrolling
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/desk-chat\.js[^"']*["'][^>]*>/i, '<script src="/assets/desk-chat.js" defer></script>', false],   // the owner's chat panel
   [/<link\b[^>]*\bhref=["'][^"']*\/assets\/companion\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/companion.css">', false],
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-research\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-research.js" defer></script>', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-avatar\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-avatar.js" defer></script>', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/companion-library\.js[^"']*["'][^>]*>/i, '<script src="/assets/companion-library.js" defer></script>', false],
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/global-companion\.js[^"']*["'][^>]*>/i, '<script src="/assets/global-companion.js" defer></script>', false],

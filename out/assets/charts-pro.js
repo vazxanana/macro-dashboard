@@ -250,12 +250,11 @@
   }
   async function load(c) {
     const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ pauseReplay(c); c.replay = null; c.pick=false; c.el.removeAttribute('data-pick'); $('.cp-rp', c.el).hidden = true;
-    const hit = CACHE.get(c.key); c.studyKey=hit?c.key:null; head(c);
+    const hit = CACHE.get(c.key); head(c);
     if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');
     try {
       const B = await first(k, tf); if (token !== c.token) return;
       if (!B.length) { if (!hit) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`, 'none'); } return; }
-      c.studyKey=c.key;
       if (hit && B[0].time <= c.bars[c.bars.length - 1].time) { const n0 = c.bars.length; c.bars = C.merge(c.bars, B); if (c.bars.length !== n0) draw(c); else paint(c); }
       else { c.bars = B; say(c, ''); draw(c); fit(c); levels(c); }
       keep(c.key, c.bars);
@@ -1646,12 +1645,6 @@
   }
   // Typed bridge. A plan returned by a provider cannot confirm a simulation.
   window.AureumPageCompanion=Object.freeze({
-    study(){
-      const c=CELLS[S.act],cell=S.cells[S.act];
-      if(!c||!cell||c.studyKey!==cell.k+'|'+cell.tf)return null;
-      const bars=c.replay?c.replay.bars.slice(Math.max(0,c.replay.at-2000),c.replay.at+1):c.bars;
-      return window.AureumCompanionAvatar?.sweepStudy?.(bars,C.labelOf(cell.k)+' '+cell.tf)||null;
-    },
     prepareBacktest(){
       const plan=companionBuiltInPlan();let used=false;
       return Object.freeze({summary:plan.summary,async run(){

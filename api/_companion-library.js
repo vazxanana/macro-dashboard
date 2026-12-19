@@ -73,6 +73,31 @@ async function service(account,b,env,d={}){
  if(!b||typeof b!=='object'||Array.isArray(b)||Object.hasOwn(b,'account')||Object.hasOwn(b,'owner')||Object.hasOwn(b,'path'))throw bad('Invalid request');
  const prefix='companion/'+account.u+'/',path=prefix+'index.json',store=d.companionStore||defaultStore(env,d);
  const read=async()=>{const prior=await store.get(path);return {prior,data:prior?.value||empty()};};
+ // A separate, revisioned record keeps research goals outside chats and the planner.
+ if(b.action==='companionMemoryRead'||b.action==='companionMemorySave'){
+  if(b.expectedUser!==account.u)throw bad('Account changed. Reload the page.',409);
+  const memoryPath=prefix+'research-memory.json';
+  const snapshot=async()=>{const prior=await store.get(memoryPath);return {prior,memory:prior?.value||{revision:0,goal:'',focus:'balanced',runs:[]}};};
+  if(b.action==='companionMemoryRead')return {memory:(await snapshot()).memory};
+  return serial(memoryPath,async()=>{
+   const {prior,memory}=await snapshot();
+   if(b.revision!==memory.revision)throw bad('Memory changed. Reload it before saving.',409);
+   const next={...memory,revision:memory.revision+1};
+   if(b.operation==='clear'){next.goal='';next.focus='balanced';next.runs=[];}
+   else if(b.operation==='goal'){
+    if(typeof b.goal!=='string'||b.goal.length>300||!['balanced','risk','cost','stability'].includes(b.focus))throw bad('Invalid research goal');
+    next.goal=clean(b.goal,300);next.focus=b.focus;
+   }else if(b.operation==='pin'){
+    const r=b.run;
+    if(!r||!['market','frame','engine'].every(k=>typeof r[k]==='string'&&r[k].length>0&&r[k].length<=80&&!/[<>\r\n]/.test(r[k]))||
+       !['mean','dd','n','start','end'].every(k=>Number.isFinite(r[k])&&Math.abs(r[k])<1e12)||
+       !Number.isSafeInteger(r.n)||r.n<1||r.start<0||r.end<=r.start)throw bad('Invalid completed run');
+    const {market,frame,engine,mean,dd,n,start,end}=r;
+    next.runs=[{market,frame,engine,mean,dd,n,start,end,at:new Date().toISOString()},...memory.runs].slice(0,8);
+   }else throw bad('Unknown memory operation');
+   await store.put(memoryPath,next,prior);return {memory:next};
+  });
+ }
  const filePath=id=>prefix+'files/'+id+'.json';
  const listing=data=>({files:data.files.map(meta),chats:data.chats.map(chatMeta).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),limits:{maxFile:MAX_FILE,maxFiles:MAX_FILES,maxTotal:MAX_TOTAL,maxChats:MAX_CHATS}});
  if(b.action==='companionList'){

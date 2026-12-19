@@ -56,7 +56,7 @@ test('malformed selection, disallowed operation, and cross-origin cannot call or
 test('missing, unsupported, locked, or guard-off keys never fall back',async t=>{
  const read=t.mock.method(vault,'readSelectedKey',async (_,actor,slot)=>{
   if(slot===1)return null;
-  if(slot===2)return {provider:'nvidia',key:fakeKey(actor)};
+  if(slot===2)return {provider:'nvidia',revision,key:fakeKey(actor)};
   throw Error('PRIVATE_FAILURE');
  });
  const {deps,fetched}=setup();
@@ -86,4 +86,38 @@ test('model response cannot reflect a stored credential into the returned draft'
  t.mock.method(vault,'readSelectedKey',async()=>({provider:'openrouter',revision,key:fakeKey(owner)}));
  const {deps,fetched}=setup({response:async()=>Response.json({choices:[{message:{content:JSON.stringify({code:'//@version=6\nindicator("Fixture")\nplot(close)',explanation:fakeKey(owner)})},finish_reason:'stop'}],usage:{prompt_tokens:5,completion_tokens:4}})});
  const r=await call(deps);assert.equal(r.statusCode,503);assert.equal(fetched.length,1);assert.doesNotMatch(JSON.stringify(r.body),/fixture-selected/);
+});
+
+test('production-approved Gemini, NVIDIA and Requesty use exactly the selected saved key and model',async t=>{
+ const rows=[
+  ['gemini','gemini-fixture','https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'],
+  ['nvidia','nvidia/fixture','https://integrate.api.nvidia.com/v1/chat/completions'],
+  ['requesty','test-vendor/fixture','https://router.requesty.ai/v1/chat/completions'],
+ ];
+ let selected;
+ t.mock.method(vault,'readSelectedKey',async()=>({...selected,key:fakeKey(owner),revision}));
+ for(const [provider,model,url] of rows){
+  selected={provider};
+  const prefix='TESTER_'+provider.toUpperCase();
+  const approval={account:'owner',slot:2,provider,revision,model,expires:new Date(Date.now()+86400000).toISOString().replace(/\.\d{3}Z$/,'Z')};
+  const runEnv={...env,
+   [prefix+'_MODEL']:model,[prefix+'_PAID_MODEL']:model,[prefix+'_USD_PER_MTOK_IN']:'0.1',[prefix+'_USD_PER_MTOK_OUT']:'0.1',
+   ASTRAEA_PERSONAL_PAID_APPROVALS:JSON.stringify([approval]),
+  };
+  let calls=0,reserves=0;
+  const deps={env:runEnv,store:{get:async()=>null},draftStore:store.memoryStore(),creditFence:{reserve:async(_,usd)=>{assert(usd>0);reserves++;return {state:'reserved'};}},
+   complete:(req,kit)=>LLM.complete(req,{...kit,fetch:async(endpoint,init)=>{
+    assert.equal(endpoint,url);assert.equal(init.headers.Authorization,'Bearer '+fakeKey(owner));assert.equal(init.redirect,'manual');
+    const payload=JSON.parse(init.body);assert.equal(payload.model,model);assert.equal(payload.models,undefined);
+    assert.equal(payload.provider,undefined);assert.equal(reserves,1);calls++;
+    return Response.json({choices:[{message:{content:JSON.stringify({code:'//@version=6\nindicator("Fixture")\nplot(close)',explanation:'Fixture draft'})},finish_reason:'stop'}],usage:{prompt_tokens:4,completion_tokens:4}});
+   }})};
+  const paid={...action,keyMode:'priced',keyModel:model,acceptProviderCharges:true};
+  for(const bad of [action,{...paid,acceptProviderCharges:false},{...paid,keyModel:'some-other-model'}])assert.equal((await call(deps,owner,bad)).statusCode,409);
+  assert.equal((await call(deps,fred,paid)).statusCode,422);
+  assert.equal((await call({...deps,env:{...runEnv,ASTRAEA_PERSONAL_PAID_APPROVALS:'[]'}},owner,paid)).statusCode,422);
+  assert.equal(calls,0);assert.equal(reserves,0);
+  assert.equal((await call(deps,owner,paid)).statusCode,200);
+  assert.equal(calls,1);assert.equal(reserves,1);
+ }
 });
