@@ -256,7 +256,7 @@ async function handle(req, res, d = {}) {
       return await require('./_tester-key-vault.js').handle(req,res,env,acct,b,d);
     if (b.action === 'aiUsage') return res.status(200).json(await require('./_tester-usage.js').usage(env,{...d,verifiedQuotaAccount:acct}));
     if (b.action === 'aiProviderReadiness') return await require('./_tester-provider-readiness.js').handle(req,res,env,acct,d);
-    if (b.action === 'aiStatus') return res.status(200).json({providers:require('./_tester-providers.js').diagnostics(env,acct),networkChecked:false});
+    if (b.action === 'aiStatus') return res.status(200).json({providers:require('./_tester-providers.js').diagnostics(env,acct),sourceRepairConfigured:require('./_tester-code.js').enabled(env),networkChecked:false});
     if (b.action === 'aiRunReview') return await require('./_tester-run-review.js').review(b,env,res,d);
     if (b.action === 'aiCode') {
       if(Object.hasOwn(b,'keySlot')||Object.hasOwn(b,'keyRevision')||Object.hasOwn(b,'usePersonalKey')||Object.hasOwn(b,'acceptProviderCharges')||Object.hasOwn(b,'keyMode')||Object.hasOwn(b,'keyModel')){

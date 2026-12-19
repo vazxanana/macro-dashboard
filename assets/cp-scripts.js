@@ -12,8 +12,8 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const canPublish=()=>['macro','owner','fred'].includes(account);
   const supportsLocalSource=(lang,code)=>typeof code==='string'&&(lang==='pine'||code.length<=MANAGED_SOURCE_LIMIT);
-  async function pineApi(body) {
-    const response=await fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  async function pineApi(body,signal) {
+    const response=await fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
     const data=await response.json();
     if(!response.ok)throw Error(data.error||'Pine publishing request failed.');
     return data;
@@ -90,7 +90,7 @@
       <section class="sc-publish" hidden aria-label="Script publishing"><strong>Publish script</strong><p data-sc-publish-info></p><label data-sc-consent><input type="checkbox"> I understand that anyone with the link can read and copy this code. Revoking the link cannot recall copies.</label><div class="sc-publish-actions"><button type="button" data-sc="publish-now" class="pri" disabled>Publish unlisted</button><button type="button" data-sc="publisher-close">Back to editor</button></div><div class="sc-published" hidden><label>My unlisted links<select data-sc-publications aria-label="My unlisted links"><option value="">No links loaded</option></select></label><p data-sc-list-status role="status"></p><input data-sc-publish-link type="url" aria-label="Published script link" readonly hidden><div class="sc-publish-actions"><button type="button" data-sc="copy-link" hidden>Copy link</button><button type="button" data-sc="revoke" hidden>Revoke selected link</button><button type="button" data-sc="refresh-links">Refresh links</button></div></div><p data-sc-publish-result role="status"></p></section>
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
-      <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic></p><button class="go" type="button" data-sc="go" hidden></button></section>
+      <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic></p><button class="go" type="button" data-sc="go" hidden></button> <button type="button" data-sc="repair" hidden>Fix with AI</button><p data-sc-repair-status role="status"></p><textarea aria-label="AI repair preview" data-sc-repair-preview rows="10" readonly spellcheck="false" hidden></textarea><div data-sc-repair-actions hidden><button type="button" data-sc="apply-repair">Use proposed draft</button><button type="button" data-sc="discard-repair">Discard proposal</button></div><button type="button" data-sc="undo-repair" hidden>Restore original source</button></section>
       <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
       <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device, subject to your browser's storage capacity. Account saves and publication are separate.</p>
       <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="import">Open source file</button><input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
@@ -106,6 +106,7 @@
     // A close event from relayout is queued by dialog.close(); only handle explicit exits.
     const close = () => {
       if (!dlg.open) return;
+      resetRepair();
       lastDraft = {id:ED.id,lang:ED.lang,name:$('#cp-sc-name').value,code:$('#cp-sc-code').value,dirty:!!ED.dirty};
       dlg.close();
       $('#cp-sc-code').blur(); document.getElementById('cp-b-pine')?.setAttribute('aria-expanded','false');
@@ -124,7 +125,20 @@
       $('#cp-sc-console').hidden=!open;
       $('[data-sc=console]').setAttribute('aria-expanded',String(open));
     }
-    function diagnostic(text,bad,line) {
+    function hideRepairPreview(){
+      $('[data-sc-repair-preview]').value='';
+      $('[data-sc-repair-preview]').hidden=$('[data-sc-repair-actions]').hidden=true;
+      ED.repairProposal=null;
+    }
+    function resetRepair(){
+      ED.repairRequest?.abort();ED.repairRequest=null;ED.pineFailure=null;
+      hideRepairPreview();
+      $('[data-sc=repair]').hidden=true;$('[data-sc=repair]').disabled=false;
+      $('[data-sc-repair-status]').textContent='';
+      ED.repairUndo=null;$('[data-sc=undo-repair]').hidden=true;
+    }
+    function diagnostic(text,bad,line,sourceFailure) {
+      resetRepair();
       const panel=$('[data-sc-diagnostic]'),jump=$('#cp-sc-console .go'),toggle=$('[data-sc=console]');
       // The engine may echo user source. Keep only this draft's last check in
       // memory and render it as bounded text, never as HTML or account logs.
@@ -134,6 +148,54 @@
       toggle.textContent=bad?'Console (error)':'Console';
       const valid=Number.isSafeInteger(line)&&line>=1&&line<=$('#cp-sc-code').value.split('\n').length;
       jump.hidden=!valid;jump.dataset.ln=valid?String(line):'';jump.textContent=valid?'Go to line '+line:'';
+      if(bad&&ED.lang==='pine'&&sourceFailure&&canPublish()){
+        ED.pineFailure={source:$('#cp-sc-code').value,detail:String(sourceFailure.message||'Unspecified Pine compatibility error').slice(0,800),line:valid?line:null};
+        $('[data-sc=repair]').hidden=false;
+      }
+    }
+    async function repairPineDraft(){
+      const session=ED, failure=session.pineFailure, code=$('#cp-sc-code'),actor=account,personal=who;
+      if(!canPublish()||!failure||session.repairRequest||!dlg.open||session.lang!=='pine'||failure.source!==code.value)return;
+      const controller=new AbortController(),button=$('[data-sc=repair]'),status=$('[data-sc-repair-status]');
+      session.repairRequest=controller;button.disabled=true;hideRepairPreview();
+      const current=()=>ED===session&&session.pineFailure===failure&&dlg.open&&actor===account&&personal===who&&code.value===failure.source&&!controller.signal.aborted;
+      try{
+        if(failure.source.length>MANAGED_SOURCE_LIMIT){
+          status.textContent='Hosted AI repairs accept up to 20,000 characters. This full source was not sent or changed. Use Download source to keep it.';return;
+        }
+        const pinKind=/^\s*strategy\s*\(/m.test(failure.source)?'strategy':'indicator';
+        status.textContent='Checking whether a hosted code-repair provider is configured…';
+        const availability=await pineApi({action:'aiStatus'},controller.signal);
+        if(!current())return;
+        if(availability?.sourceRepairConfigured!==true){status.textContent='No hosted provider is configured to repair existing source. Nothing was sent to a provider.';return;}
+        const notice='Send the full Pine source and its error to the configured hosted AI provider for a repair draft? This may use API credits. Nothing will be applied or run.';
+        const accepted=await (window.msConfirm?window.msConfirm(notice,{title:'Share source for an AI fix',ok:'Send source'}):Promise.resolve(confirm(notice)));
+        if(!current())return;
+        if(!accepted){status.textContent='Cancelled. Your source was not sent.';return;}
+        status.textContent='Requesting a fix for review…';
+        const prompt='Repair this Pine compatibility error with the smallest change. Preserve the script version, indicator or strategy type, inputs and intended behaviour. Do not remove unsupported logic silently. Return the entire revised script for review. '+(failure.line?'Reported line: '+failure.line+'. ':'')+'Diagnostic: '+failure.detail;
+        const reply=await pineApi({action:'aiCode',operation:'debug',language:'pine',kind:pinKind,prompt,source:failure.source,shareSource:true},controller.signal);
+        if(!current())return;
+        const candidate=reply?.code;
+        const validKind=pinKind==='strategy'?/^\s*strategy\s*\(/m.test(candidate??''):/^\s*(?:indicator|study)\s*\(/m.test(candidate??'')&&!/^\s*strategy\s*\(/m.test(candidate??'');
+        if(reply?.requiresReview!==true||reply.language!=='pine'||reply.operation!=='debug'||reply.kind!==pinKind||typeof candidate!=='string'||!candidate.trim()||candidate.length>MANAGED_SOURCE_LIMIT||!validKind){
+          status.textContent='The provider did not return a valid replacement draft. Your original is unchanged.';return;
+        }
+        if(candidate===failure.source){status.textContent='The provider did not suggest a code change. Your original is unchanged.';return;}
+        session.repairProposal={actor,personal,original:failure.source,code:candidate};
+        const preview=$('[data-sc-repair-preview]');preview.value=candidate;preview.hidden=$('[data-sc-repair-actions]').hidden=false;
+        status.textContent='Proposed fix only. Nothing was saved, run or applied. '+(typeof reply.explanation==='string'?reply.explanation.slice(0,600):'');
+      }catch(e){if(current())status.textContent=typeof e.message==='string'&&e.message.length<=500?e.message:'The repair request could not complete. Your source is unchanged.';}
+      finally{if(ED===session&&session.repairRequest===controller){session.repairRequest=null;button.disabled=false;}}
+    }
+    function applyPineRepair(){
+      const preview=ED.repairProposal,code=$('#cp-sc-code');
+      if(!preview||!dlg.open||ED.lang!=='pine'||preview.actor!==account||preview.personal!==who||code.value!==preview.original){
+        hideRepairPreview();$('[data-sc-repair-status]').textContent='The editor changed. Check compatibility again before requesting another fix.';return;
+      }
+      code.value=preview.code;change();
+      ED.repairUndo=preview;$('[data-sc=undo-repair]').hidden=false;
+      msg('Proposed draft loaded. Check compatibility before saving or adding to chart.');code.focus();
     }
     const msg = (t, bad, line) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); bad = line || 0;
       if (line) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line; m.append(' ', b); }
@@ -252,7 +314,7 @@
       return window.CPPY.run($('#cp-sc-code').value, bars, 'indicator').then((r) => { msg(`It runs: ${r.plots.length} line${r.plots.length === 1 ? '' : 's'}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}. It runs in your browser only.`); return r; },
         (e) => { msg(String((e && e.message) || e), true); return null; }); };
     const check = () => {
-      const report=(text,bad,line)=>{msg(text,bad,line);if(ED.lang==='pine'){diagnostic(text,bad,line);if(bad)toggleConsole(true);}};
+      const report=(text,bad,line,error)=>{msg(text,bad,line);if(ED.lang==='pine'){diagnostic(text,bad,line,error);if(bad)toggleConsole(true);}};
       if (ED.lang === 'python') { pyCheck(); return null; }
       if (!window.MS_SCRIPT) { report('The indicator engine is still loading. Try again in a moment.', true); return null; }
       if(ED.lang==='pine'&&$('#cp-sc-code').value.length>PINE_EXEC_LIMIT){report('This draft exceeds the current Pine execution budget (1,000,000 characters). You can still save or download the full source.',true);return null;}
@@ -260,7 +322,7 @@
       try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, barsOf(), secOf()), nl = r.plots.length, nh = r.hlines.length;
         if (r.strategy) { report(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); return r; }
         report(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
-      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. TradingView may support syntax this engine does not. Save source only preserves your original code.', true, e && e.line); if (e && e.line) toLine(e.line);
+      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. TradingView may support syntax this engine does not. Save source only preserves your original code.', true, e && e.line, e); if (e && e.line) toLine(e.line);
         return null; } };
     $('#cp-sc-file').addEventListener('change',async (ev)=>{
       const input=ev.currentTarget,file=input.files?.[0];input.value='';
@@ -304,6 +366,16 @@
       }
       if (a === 'publish-now' || a === 'revoke') { void publisher(a === 'revoke'); return; }
       if (a === 'go') { toLine(+t.dataset.ln); return; }
+      if(a==='repair'){void repairPineDraft();return;}
+      if(a==='apply-repair'){applyPineRepair();return;}
+      if(a==='undo-repair'){
+        const undo=ED.repairUndo,code=$('#cp-sc-code');
+        if(undo&&undo.actor===account&&undo.personal===who&&code.value===undo.code){
+          code.value=undo.original;change();msg('Original source restored. Nothing was saved or run.');code.focus();
+        }
+        return;
+      }
+      if(a==='discard-repair'){hideRepairPreview();$('[data-sc-repair-status]').textContent='Proposal discarded. Your original is unchanged.';return;}
       if (a === 'ex') { const ta = $('#cp-sc-code'), ex = (window.MS_SCRIPT && window.MS_SCRIPT.EXAMPLES) || {}, cur = ta.value.trim();
         // round 19: the example replaced the code at once, and code typed for an hour was gone; it now asks when there is code of one's own
         const put = () => { ta.value = ED.lang === 'python' ? PY_EX : ex[ED.lang] || ''; ta.scrollTop = 0; change(); };
