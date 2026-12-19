@@ -116,6 +116,40 @@ export function report(groups){
   return {...m,withoutBestTwo:round(closed.reduce((n,t)=>n+t.net,0)-top.reduce((a,b)=>a+b,0)),monthly};
 }
 
+export function reconcile(previous,output) {
+  assert.equal(previous.start,output.start);
+  assert.ok(previous.asOf<=output.asOf,'Observation clock moved backwards');
+  for(const sym of syms)assert.ok(previous.lastCandle[sym]<=output.lastCandle[sym],'Missing recent '+sym+' bars');
+  const firstSeen=new Map();
+  if(!previous.books)assert.equal(previous.asOf<previous.start,true,'Missing prior trade book');
+  else assert.deepEqual(Object.keys(previous.books).sort(),Object.keys(output.books).sort());
+  for(const [name,old] of Object.entries(previous.books||{})){
+    const entries=output.books[name];
+    const byId=new Map(entries.map(r=>[r.id,r]));
+    const past=new Set(old.map(r=>r.id));
+    const cutoff=Math.min(...syms.map(s=>Date.parse(previous.lastCandle[s])/1000))+300;
+    for(const r of old){
+      const current=byId.get(r.id);
+      assert.ok(current,'Previous trade disappeared from '+name);
+      for(const field of (r.R==null?fields.slice(0,6):fields))assert.equal(current[field],r[field],'Revision in '+name+' '+field);
+      current.firstSeen=r.firstSeen;
+      if(name==='control')firstSeen.set(r.id,r.firstSeen);
+    }
+    for(const r of entries)assert.ok(past.has(r.id)||r.t>=cutoff,'Backfilled entry in '+name);
+  }
+  for(const r of output.records)r.firstSeen=firstSeen.get(r.id)||output.asOf;
+}
+
+function summary(output) {
+  const lines=['# Obsidian V2 · paper observations','',output.start.slice(0,10)+' through '+output.asOf.slice(0,16)+' UTC. Simulated from closed candles. Annual resets.','',
+    '| Book | Closed | Open | Net R | Double costs R | Realized drawdown R | Without two best wins R |',
+    '|---|---:|---:|---:|---:|---:|---:|'];
+  for(const [k,v] of Object.entries(output.results))lines.push('| '+[k,v.n,v.open,...[v.ordinary.net,v.double.net,v.ordinary.dd,v.withoutBestTwo].map(n=>n.toFixed(2))].join(' | ')+' |');
+  lines.push('','The 2026 baseline matched all 660 closed trades. The two pause rules use prior-day shadow trades and are research only. No account actions.');
+  if(output.results.control.n<150||output.asOf<'2027-04-01')lines.push('','Waiting for 150 closed V2 trades and three full calendar months before the first review.');
+  return lines.join('\n')+'\n';
+}
+
 async function main(){
   const now=Math.floor(Date.now()/300000)*300;
   assert.ok(now>=cut);
@@ -145,6 +179,17 @@ async function main(){
   const records=control.flatMap(slots).map(x=>({...x.trade,id:'forward-'+x.id,r0:Math.abs(x.trade.entry-x.trade.stop),src:'replay'}));
   const output={asOf:iso(now),start:iso(start),lastCandle:Object.fromEntries(syms.map(k=>[k,iso(data[k].at(-1).time)])),results};
   console.log('Paper observation',JSON.stringify(output));
-  fs.writeFileSync('observations.json',JSON.stringify({...output,records}));
+  output.records=records;
+  output.books=Object.fromEntries(Object.entries(books).map(([name,groups])=>[name,groups.flatMap(slots).map(x=>{
+    const row={id:'forward-'+x.id,firstSeen:output.asOf};
+    for(const field of fields)row[field]=x.trade[field];
+    return row;
+  })]));
+  if(fs.existsSync('previous/observations.json')){
+    reconcile(read('previous/observations.json'),output);
+    console.log('Reconciled prior observations');
+  }else for(const r of records)r.firstSeen=output.asOf;
+  if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary(output));
+  fs.writeFileSync('observations.json',JSON.stringify(output));
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)await main();

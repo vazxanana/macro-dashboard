@@ -8,6 +8,7 @@ on:
     - cron: '43 22 * * 1-5'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: obsidian-observation-${{ github.ref }}
   cancel-in-progress: false
@@ -32,6 +33,16 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: /obsidian/v2.json
           persist-credentials: false
+      - name: Load the last successful observation on this branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          prior=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" -f branch="$GITHUB_REF_NAME" -f status=success -F per_page=100 --jq '[.workflow_runs[] | select(.name=="Obsidian paper observations" and .head_repository.full_name==.repository.full_name)] | first | .id // empty')
+          if [ -n "$prior" ]; then
+            gh run download "$prior" --repo "$GITHUB_REPOSITORY" -n "obsidian-observation-$prior" -D previous
+            test -s previous/observations.json
+          fi
       - run: node --test research/edge/obsidian-forward-check/observe.test.mjs
       - run: |
           curl -fsSL --retry 3 --max-time 40 https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv -o vix.csv
