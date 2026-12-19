@@ -50,7 +50,12 @@ const rows=Array.from({length:360},(_,i)=>{
    assert.ok((await q('#cp-rail').boundingBox()).width<=52);
    assert.equal(await cursor.getAttribute('aria-expanded'),'false');
    // Enter and Esc restore focus; the panel sits right beside the horizontal position of the rail.
+   // Take the name during the click event itself, before the next animation frame.
+   await p.evaluate(()=>document.addEventListener('click',e=>{
+     if(e.target.closest('[data-draw-family="lines"]'))window.__drawingNameOnOpen=document.querySelector('#cp-pop').getAttribute('aria-label');
+   },{once:true}));
    await group('lines').focus();await p.keyboard.press('Enter');await pop.waitFor();
+   assert.equal(await p.evaluate(()=>window.__drawingNameOnOpen),'Lines & channels');
    assert.equal(await group('lines').getAttribute('aria-expanded'),'true');
    assert.equal(await pop.getAttribute('aria-label'),'Lines & channels');
    assert.ok((await pop.boundingBox()).x>(await q('#cp-rail').boundingBox()).x+(await q('#cp-rail').boundingBox()).width);

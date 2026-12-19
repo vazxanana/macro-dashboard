@@ -85,6 +85,31 @@ normalizer cannot establish order lifecycle, unreconciled fees, open trades,
 funding, or all report metrics. Keep real exports, source and results off the
 public repository and away from model APIs unless separately authorized.
 
+For a separate **exact-divisor Bar Magnifier** comparison, use the same
+command with two additional arguments: `reference-lower.csv candidate-lower.csv`.
+Record the exact reference interval and independently noted lower window:
+
+```json
+{
+  "magnifier": {
+    "intervalSec": 30,
+    "volumePolicy": "not-used",
+    "window": { "firstTime": 1700006400, "lastTime": 1700007870, "rows": 50 }
+  }
+}
+```
+
+This example is for five 5-minute chart bars with 30-second children; use
+the actual interval, bounds and count for the recorded run. Match the chart
+and child feed identifiers, symbol and session on both platforms. Include
+only the lower candles inside recorded chart bars and record the full
+warm-up. Keep `magnifierBars` and `magnifierSec` out of `options`. The gate
+compares both candle sets and checks the lower window/coverage before
+replay, then verifies that magnification was actually active. Open trades
+are not force-closed to match a closed-trade CSV. The gate cannot validate
+15m/2m crossing candles, partial history fallback or infer native sub-bar
+timestamps from a chart-bar timestamp.
+
 Choose **Reference** in the Astraea Pine editor to use both changes; existing runs remain reproducible in **Legacy** mode. The terminal panel shows open positions and unrealized P/L separately from the closed-trade curve.
 
 **Next engineering priority:** handle native Magnifier boundary behavior only after matched and authorized child data and native observations are available.
