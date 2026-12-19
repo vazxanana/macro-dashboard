@@ -95,26 +95,3 @@ jobs:
           name: closed-replay
           path: v2.json
           retention-days: 1
-  ledger:
-    needs: report
-    if: github.ref == 'refs/heads/codex/obsidian-paper-v2-1219' && github.event_name == 'push'
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: council-data
-          sparse-checkout-cone-mode: false
-          sparse-checkout: /obsidian/v2.json
-      - uses: actions/download-artifact@v4
-        with:
-          name: closed-replay
-          path: obsidian
-      - run: |
-          set -eu
-          git add --sparse -f obsidian/v2.json
-          git diff --cached --quiet && exit 0
-          test "$(git diff --cached --name-only)" = 'obsidian/v2.json'
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add verified V2 historical paper trades to protected Obsidian data'
-          git push origin HEAD:refs/heads/council-data

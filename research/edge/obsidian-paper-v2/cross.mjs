@@ -206,7 +206,7 @@ function report(){
       const records=accepted.map(x=>{
         const t=detail.get(x.market+'/'+x.id);
         if(!t||t.t!==x.t||!Number.isFinite(t.R)||!Number.isFinite(t.endT)||!Number.isFinite(t.exit)||Math.abs(t.R-x.cost-x.net)>1e-8)throw Error('Invalid closed trade');
-        return {...t,id:'v2-'+t.id};
+        return {...t,r0:Math.abs(t.entry-t.stop),id:'v2-'+t.id};
       });
       if(records.length!==4122||new Set(records.map(x=>x.id)).size!==records.length)throw Error('Incomplete ledger');
       const payload={v:2,desk:'obsidian',since:utc(2021),at:'2026-12-19T00:00:00Z',through:utc(2026,11,19)-1,markets:['xau','nas100'],records};
