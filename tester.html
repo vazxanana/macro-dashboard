@@ -1951,10 +1951,10 @@ async function auditSignals(run,bars,options={}){
   function pineLibrarySizeError(source){
     return source.length>PINE_LIBRARY_LIMIT?'This source exceeds the account library limit of 20,000 characters. It is still in the editor. Use Download .pine to keep it.':'';
   }
-  var pineTimeframeOverrides=Object.create(null);
-  function paintPineTimeframeInputs(){
-    var fields=$('#pineTimeframeFields'),specs;
-    pineTimeframeOverrides=Object.create(null);fields.replaceChildren();fields.hidden=true;
+  var pineTimeframeOverrides=Object.create(null),pineTimeframeSpecs=new Map();
+  function paintPineTimeframeInputs(restored){
+    var fields=$('#pineTimeframeFields'),specs,previous=pineTimeframeSpecs,choices=restored===undefined?pineTimeframeOverrides:restored;
+    pineTimeframeOverrides=Object.create(null);pineTimeframeSpecs=new Map();fields.replaceChildren();fields.hidden=true;
     try{specs=window.AstraeaHTF&&window.AstraeaHTF.inputTimeframes(pineText.value);}catch{return;}
     if(!specs?.length)return;
     for(var spec of specs){
@@ -1962,21 +1962,27 @@ async function auditSignals(run,bars,options={}){
       label.className='fl';caption.textContent=spec.title||spec.name;
       select.dataset.pineTimeframe=spec.name;select.setAttribute('aria-label',spec.title||spec.name);
       for(var value of spec.options){var item=document.createElement('option');item.value=value;item.textContent=value;select.appendChild(item);}
-      select.value=spec.defaultValue;
+      var identity=JSON.stringify([spec.defaultValue,spec.options.slice().sort()]);
+      pineTimeframeSpecs.set(spec.name,identity);
+      var choice=choices&&Object.hasOwn(choices,spec.name)?choices[spec.name]:null;
+      if((restored!==undefined||previous.get(spec.name)===identity)&&choice!==spec.defaultValue&&spec.options.includes(choice))
+        pineTimeframeOverrides[spec.name]=choice;
+      select.value=pineTimeframeOverrides[spec.name]??spec.defaultValue;
       select.addEventListener('change',function(){
-        pineTimeframeOverrides[this.dataset.pineTimeframe]=this.value;
+        const key=this.dataset.pineTimeframe,defaultValue=JSON.parse(pineTimeframeSpecs.get(key))[0];
+        if(this.value===defaultValue)delete pineTimeframeOverrides[key];else pineTimeframeOverrides[key]=this.value;
         updateStale();
       });
       label.append(caption,select);fields.appendChild(label);
     }
     fields.hidden=false;
   }
-  pineText.addEventListener('input',function(){openedPineVersion=null;paintPineTimeframeInputs();});
+  pineText.addEventListener('input',function(e){openedPineVersion=null;paintPineTimeframeInputs(e.detail?.timeframes);});
   function pineExecutionOptions(){var p=Number($('#pinePointValue').value),t=Number($('#pineTickSize').value),q=Number($('#pineQuantityStep').value),mag=Number($('#pineMagnifierSec').value);return {scriptFirst:$('#pineExecutionMode').value==='script',executionModel:$('#pineHistoricalPath').value,reference:$('#pineReferenceRules').value==='reference',pointValue:Number.isFinite(p)&&p>0?p:undefined,mintick:Number.isFinite(t)&&t>0?t:undefined,quantityStep:Number.isFinite(q)&&q>0?q:undefined,magnifierSec:mag>0?mag:undefined,librarySources:readPineDependencies(),timeframeInputs:{...pineTimeframeOverrides}};}
   function readPineDependencies(){var input=$('#pineLibraryDependencies').value.trim();if(!input)return {};try{var parsed=JSON.parse(input);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||Object.values(parsed).some(v=>typeof v!=='string'))throw Error('Invalid dependency map');return parsed;}catch(e){return {__invalidDependencyJSON:input};}}
   function syncExecutionEngine(){var pine=$('#executionEngine').value==='pine',strict=pine&&pineExecutionOptions().scriptFirst;$('#pineSetupNote').hidden=$('#openPineFromSetup').hidden=!pine;$('#rule').closest('label').hidden=pine;$('#params').hidden=pine||isPy();$('#pybox').hidden=pine||!isPy();$('#what').hidden=pine;$('#setup [data-section=exits]').hidden=strict;$('#setup [data-section=risk]').hidden=strict;$('#pineSetupNote').textContent=strict?'Script-controlled orders. Manual risk and exit assumptions are off.':'Pine source with explicit manual fallback and risk assumptions.';$('#run').textContent=pine?'Run Pine strategy':'Run the test';$('#terminalRun').textContent=pine?'Run Pine':'Run test';updateContext();syncWhatIf();updateStale();}
   $('#executionEngine').onchange=syncExecutionEngine;$('#pineExecutionMode').onchange=syncExecutionEngine;$('#pineHistoricalPath').onchange=$('#pineReferenceRules').onchange=updateStale;$('#openPineFromSetup').onclick=function(){openTool('pineLab');};
-  function setPine(code){pineText.value=code;pineText.dispatchEvent(new Event('input'));pineInfo.textContent='';$('#pinePlots').replaceChildren();}
+  function setPine(code,timeframes=null){pineText.value=code;pineText.dispatchEvent(new CustomEvent('input',{detail:{timeframes}}));pineInfo.textContent='';$('#pinePlots').replaceChildren();}
   if(window.MS_SCRIPT)setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);
   $('#pineStrategy').onclick=function(){setPine(window.MS_SCRIPT.STRATEGY_EXAMPLE.pine);};
   $('#pineRSI').onclick=function(){setPine('//@version=5\nindicator("Relative strength", overlay=false)\nperiod = input.int(14, "Period")\nplot(ta.rsi(close, period), "RSI")');};
@@ -2125,14 +2131,14 @@ async function auditSignals(run,bars,options={}){
     open.onclick=function(){
       var r=rows[Number(versions.value)];
       if(!r)return;
-      setPine(r.spec.source);name.value=r.name;
+      setPine(r.spec.source,r.spec.timeframeInputs);name.value=r.name;
       if(pineText.value===r.spec.source)openedPineVersion=Object.freeze({id:scripts.value,revision:r.revision,name:r.name});
       editing={id:scripts.value,expectedRevision:rows[0].revision};
       message.textContent='Opened v'+r.revision+'. Saving creates a new version.';
       controls(false);
     };
     function save(update){
-      var body={action:'pineSave',name:name.value,source:pineText.value};
+      var body={action:'pineSave',name:name.value,source:pineText.value,timeframeInputs:{...pineTimeframeOverrides}};
       var sizeError=pineLibrarySizeError(body.source);
       if(sizeError){quickStatus.textContent=message.textContent=sizeError;return;}
       if(!body.name.trim()||!body.source.trim()){message.textContent='Enter a name and Pine source first.';return;}
@@ -2141,7 +2147,7 @@ async function auditSignals(run,bars,options={}){
         list(data.scripts,data.id);fill(data.revisions);
         var r=rows[0];name.value=r.name;
         editing={id:data.id,expectedRevision:r.revision};
-        message.textContent='Saved '+r.name+' v'+r.revision+(pineText.value===body.source?'.':'. Later edits remain unsaved.');
+        message.textContent='Saved '+r.name+' v'+r.revision+(pineText.value===body.source&&JSON.stringify(pineTimeframeOverrides)===JSON.stringify(body.timeframeInputs)?'.':'. Later edits remain unsaved.');
       });
     }
     $('#pineCreate').onclick=function(){save(false);};

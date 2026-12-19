@@ -193,7 +193,7 @@ async function handle(req, res, d = {}) {
         return res.status(200).json(next);
       });
     }
-    // Pine is source-only, private to this account, and never evaluated on the server.
+    // Pine source and bounded timeframe choices are private to the account. Only static declarations are read; source is never executed.
     if (b.action === 'pineList' || b.action === 'pineHistory' || b.action === 'pineSave') {
       const index = (records) => records.map(({id,name,at,revision,spec}) => ({id,name,at,revision,kind:/\bstrategy\s*\(/.test(spec?.source||'')?'strategy':'script'}));
       if (b.action !== 'pineSave') {
@@ -206,6 +206,21 @@ async function handle(req, res, d = {}) {
       const name=cleanName(b.name), spec={source:b.source};
       if (!name || typeof b.source!=='string' || !b.source.trim() || b.source.length>20000)
         return res.status(400).json({error:'Enter a name and 1–20,000 characters of Pine source.'});
+      if(b.timeframeInputs!==undefined){
+        const raw=b.timeframeInputs;
+        if(!raw||typeof raw!=='object'||Array.isArray(raw))
+          return res.status(400).json({error:'Invalid Pine timeframe choices.'});
+        const keys=Object.keys(raw);
+        if(keys.length>40||keys.some(k=>k.length>100||typeof raw[k]!=='string'||raw[k].length>12))
+          return res.status(400).json({error:'Invalid Pine timeframe choices.'});
+        if(keys.length){
+          try{
+            const options=new Map(require('../assets/astraea-htf.js').inputTimeframes(b.source).map(x=>[x.name,x.options]));
+            if(keys.some(k=>!options.get(k)?.includes(raw[k])))throw Error('Invalid choice');
+            spec.timeframeInputs=Object.fromEntries(keys.map(k=>[k,raw[k]]));
+          }catch(e){return res.status(400).json({error:'Pine timeframe choices must match valid declarations in this source.'});}
+        }
+      }
       if (byteSize(spec)>MAX_SPEC_BYTES)
         return res.status(400).json({error:'Pine source exceeds the 96 KiB saved size after JSON encoding. Download a copy before removing control characters or shortening the script.'});
       return await serialWrite(u, async () => {

@@ -12,6 +12,20 @@ test('Pine versions stay private, preserve ordinary strategies, reject stale sav
  const create={action:'pineSave',name:'test',source:'plot(close)'};
  const made=await post(create);assert.equal(made.code,200);
  const id=made.body.id;
+ assert.deepEqual(made.body.revisions[0].spec,{source:create.source});
+ const selectable={...create,source:'clock=input.timeframe("240",options=["120","240"])\nplot(close)',timeframeInputs:{clock:'120'}};
+ const selected=await post(selectable);assert.equal(selected.code,200);
+ const selectableId=selected.body.id;
+ const latest=await post({...selectable,id:selectableId,expectedRevision:1,timeframeInputs:{clock:'240'}});
+ assert.equal(latest.code,200);
+ const history=(await post({action:'pineHistory',id:selectableId})).body.revisions;
+ assert.deepEqual(history.map(r=>r.spec.timeframeInputs),[{clock:'240'},{clock:'120'}]);
+ assert.equal((await post({action:'pineHistory',id:selectableId},'macro')).code,404);
+ assert.equal((await post({...selectable,id:selectableId,expectedRevision:2},'macro')).code,404);
+ for(const choices of [{clock:'60'},{other:'120'},['120'],{clock:120},{...Object.fromEntries(Array.from({length:41},(_,i)=>['x'+i,'120']))}])
+   assert.equal((await post({...selectable,timeframeInputs:choices})).code,400);
+ assert.equal((await post({...selectable,source:selectable.source.replace('clock=','// clock=')})).code,400);
+ assert.equal((await post({...selectable,source:selectable.source+'\nclock := "120"'})).code,400);
  assert.equal((await post({...create,source:'x'.repeat(20001)})).code,400);
  assert.equal((await post({action:'pineHistory',id},'macro')).code,404);
  assert.equal((await post({action:'pineList'},'other')).code,404);
