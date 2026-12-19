@@ -29,7 +29,7 @@ const fields='(?:open|high|low|close|hl2|hlc3|ohlc4|time)';
 const baseProjection=fields+'|ta\\.(?:ema|sma|rsi)\\(\\s*'+fields+'\\s*,\\s*[1-9]\\d{0,2}\\s*\\)|ta\\.atr\\(\\s*[1-9]\\d{0,2}\\s*\\)';
 const projection=new RegExp(baseProjection,'y');
 const lowerProjection=new RegExp(baseProjection+'|ta\\.change\\(\\s*'+fields+'\\s*(?:,\\s*[1-9]\\d{0,2}\\s*)?\\)','y');
-function parseProjection(text,start,lower=false){
+function parseProjection(text,start,lower=false,valueOnly=false){
   var pattern=lower?lowerProjection:projection,at=start,parts=[];
   function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
   space();
@@ -49,8 +49,54 @@ function parseProjection(text,start,lower=false){
     if(text[at]===']'){at++;break;}
     if(text[at++]!==',')return null;
   }
+  if(valueOnly)return {parts,tuple,end:at};
   var opts=mergeOptions(text.slice(at));
   return opts?{parts,tuple,opts,end:at+opts.length}:null;
+}
+// Bind only known request parameters. Named arguments can be reordered;
+// positional ones must stay before them. No option is silently discarded.
+function fixedSecurity(text){
+  var prefix=/^request\.security\s*\(/.exec(text);
+  if(!prefix)return null;
+  var at=prefix[0].length,keys=['symbol','timeframe','expression','gaps','lookahead'];
+  var args=Object.create(null),named=false;
+  function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
+  for(var i=0;i<keys.length;i++){
+    space();
+    var label=/^([A-Za-z_]\w*)\s*=/.exec(text.slice(at)),key=keys[i];
+    if(label){key=label[1];named=true;at+=label[0].length;space();}
+    else if(named)return null;
+    if(!keys.includes(key)||Object.hasOwn(args,key))return null;
+    if(key==='expression'){
+      var value=parseProjection(text,at,false,true);
+      if(!value)return null;
+      args[key]=value;at=value.end;
+    }else{
+      var rhs=text.slice(at),tok;
+      if(key==='symbol'){
+        tok=/^(syminfo\.tickerid|["'][A-Za-z0-9:._-]{2,30}["'])/.exec(rhs);
+        if(!tok||tok[0]!=='syminfo.tickerid'&&tok[0][0]!==tok[0].at(-1))return null;
+        args[key]=tok[0];
+      }else if(key==='timeframe'){
+        tok=/^(["'])([1-9]\d{0,3}|D|1D)\1/.exec(rhs);
+        if(!tok)return null;
+        args[key]=tok[2];
+      }else{
+        tok=/^barmerge\.(gaps|lookahead)_(on|off)/.exec(rhs);
+        if(!tok||tok[1]!==key)return null;
+        args[key]=tok[2]==='on';
+      }
+      at+=tok[0].length;
+    }
+    space();
+    if(text[at]===')'){
+      if(!args.symbol||!args.timeframe||!args.expression)return null;
+      return {...args.expression,end:at+1,frame:args.timeframe,symbol:args.symbol,
+        opts:{gaps:args.gaps===true,lookahead:args.lookahead===true}};
+    }
+    if(text[at++]!==',')return null;
+  }
+  return null;
 }
 function inspect(source){
       var mask=source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,function(x){return ' '.repeat(x.length);});
@@ -68,17 +114,17 @@ function inspect(source){
       }
       var names=/\b(?:request|security)\b/g,match;
       while((match=names.exec(mask))){
-        var text=source.slice(match.index),req=scalarRequest.exec(text);
-        if(req){
-          var input=parseProjection(text,req[0].length);
+        var text=source.slice(match.index),req;
+        if(/^request\.security(?=\s*\()/.test(text)){
+          var input=fixedSecurity(text);
           if(!input)throw Error('Use request.security(syminfo.tickerid, "60", close), a supported market ID without lookahead, or a supported candle tuple.');
           var {parts,tuple,opts,end}=input;
           // Ordinary expressions align at the chart close that confirms the source
           // bar. Offset expressions align from the next chart open; both paths
           // use closed source candles only, including across requested markets.
           if(parts.some(p=>p.previous!==opts.lookahead))throw Error('Lookahead requires an explicit [1] on every requested expression; without lookahead use unshifted fields.');
-          var frame=/D$/.test(req[3])?86400:Number(req[3])*60;
-          var symbol=req[1]==='syminfo.tickerid'?null:resolveMarket(req[1].slice(1,-1));
+          var frame=/D$/.test(input.frame)?86400:Number(input.frame)*60;
+          var symbol=input.symbol==='syminfo.tickerid'?null:resolveMarket(input.symbol.slice(1,-1));
           var ids=parts.map(p=>reserve(frame,symbol,p.expr,false,p.previous,opts.gaps,false));
           names.lastIndex=match.index+end;
           calls.push([match.index,names.lastIndex,tuple?'['+ids.join(',')+']':ids[0]]);continue;

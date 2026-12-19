@@ -7,8 +7,8 @@ const chart=Array.from({length:1000},(_,i)=>{const close=120+Math.sin(i/20)*3+i*
 const comparison=Array.from({length:250},(_,i)=>{const open=200+i*.02;return {time:start+i*14400,open,high:open+.75,low:open-.5,close:open+.4,volume:7};});
 const script=`//@version=6
 strategy("Confirmed multi-market OHLC fixtures", initial_capital=25000)
-[baseHigh,baseLow] = request.security(syminfo.tickerid, "240", [high, low])
-[relOpen,relClose,relTime] = request.security("OANDA:EURUSD", "240", [open[1], close[1], time[1]], lookahead=barmerge.lookahead_on)
+[baseHigh,baseLow] = request.security(syminfo.tickerid, expression=[high, low], timeframe="240")
+[relOpen,relClose,relTime] = request.security(expression=[open[1], close[1], time[1]], lookahead=barmerge.lookahead_on, symbol="OANDA:EURUSD", timeframe="240")
 if not na(baseHigh) and relClose > relOpen and bar_index > 0 and bar_index < 82 and bar_index % 8 == 0
     strategy.entry("G", strategy.long, qty=1)
 if bar_index % 8 == 3
@@ -48,6 +48,6 @@ plot(baseHigh)`;
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  const requests=feedRequests.filter(x=>x.sym==='eurusd');
  assert.equal(requests.length,1);assert.equal(requests[0].tf,'4h');
- console.log('Astraea Pine editor: ordinary local and confirmed external tuple ran; one 4h comparison fetch for three fields, Results opened, zero browser errors. '+info.trim());
+ console.log('Astraea Pine editor: mixed local and all-named confirmed external tuple ran; one 4h comparison fetch for three fields, Results opened, zero browser errors. '+info.trim());
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
