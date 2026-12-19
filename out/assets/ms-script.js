@@ -531,7 +531,24 @@
       BR.activeCandle=null;
     };
     return BR; }
-  function pineBinary(op,l,r) {
+  const PINE_COMPARISONS=new Set(['==','!=','<','<=','>','>=']);
+  function markV6Comparisons(ast) {
+    // Check syntax regardless of which branches will execute. Only literal
+    // `na` is disallowed; variables and typed expressions can be undefined.
+    const pending=[ast];
+    while(pending.length){
+      const node=pending.pop();
+      if(!node||typeof node!=='object')continue;
+      if(node.k==='bin'&&PINE_COMPARISONS.has(node.o)){
+        if([node.a,node.b].some(operand=>operand.k==='lit'&&operand.v===null))
+          throw fail('Pine v6 cannot compare directly with na. Use na(value) to check for undefined values.',node.ln);
+        node.pineV6Comparison=true;
+      }
+      for(const value of Object.values(node))if(value&&typeof value==='object')pending.push(value);
+    }
+  }
+  function pineBinary(op,l,r,v6Comparison) {
+    if(v6Comparison&&(l==null||r==null))return false;
     if(op==='==')return l===r;if(op==='!=')return l!==r;
     if(op==='+'&&(typeof l==='string'||typeof r==='string'))return String(l)+String(r);
     if(typeof l==='boolean')l=l?1:0;if(typeof r==='boolean')r=r?1:0;
@@ -551,7 +568,7 @@
       case 'name':if(constants.has(expr.v))result=constants.get(expr.v);
         else if(expr.v==='math.pi')result=Math.PI;else if(expr.v==='math.e')result=Math.E;
         else if(expr.v.startsWith('color.')&&Object.prototype.hasOwnProperty.call(COLORS,expr.v.slice(6)))result=COLORS[expr.v.slice(6)];else bad();break;
-      case 'bin':result=pineBinary(expr.o,value(expr.a),value(expr.b));break;
+      case 'bin':result=pineBinary(expr.o,value(expr.a),value(expr.b),expr.pineV6Comparison);break;
       case 'neg':{const a=value(expr.a);result=isNum(a)?-a:null;break;}
       case 'not':result=!value(expr.a);break;
       case 'and':case 'or':{const a=!!value(expr.a),b=!!value(expr.b);result=expr.k==='and'?a&&b:a||b;break;}
@@ -586,6 +603,7 @@
       const ast=pineParse(source,!!id),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),constants=new Map(),namedMethods=new Map(),typeNames=new Set(),ownedObjects=new Set(),publicTypes=new Set();
       const moduleMethods=definitions.filter(d=>d.methodType),publicMethods=moduleMethods.filter(d=>d.exportedMethod);
       let namespace=null;
+      if(version>=6)markV6Comparisons(ast);
       if(id){
         const topCall=(stmt)=>stmt.k==='expr'&&stmt.e.k==='call'?stmt.e.f.v:null;
         if(ast.filter(s=>topCall(s)==='library').length!==1)throw fail('Library '+id+' needs exactly one library() declaration');
@@ -640,6 +658,20 @@
         const item=aliases.get(parts[0])?.get(parts[1]);
         return item?.constant?item:null;
       }
+      function parameterHistoryNames(fn){
+        // Narrowly recognize direct history reads of supported scalar
+        // parameters. Collection, object and untyped parameter behavior is
+        // unchanged, and runtime lexical lookup handles shadowing.
+        const eligible=new Set(fn.parameters.filter(p=>['int','float','string','color'].includes(p.type)).map(p=>p.name));
+        const needed=new Set(),pending=[fn.e,fn.body];
+        while(eligible.size&&pending.length){
+          const node=pending.pop();
+          if(!node||typeof node!=='object')continue;
+          if(node.k==='idx'&&node.a.k==='name'&&eligible.delete(node.a.v))needed.add(node.a.v);
+          for(const value of Object.values(node))if(value&&typeof value==='object')pending.push(value);
+        }
+        return [...needed];
+      }
       function resolve(node){
         if(!node||typeof node!=='object')return;
         // Linked functions keep the syntax and runtime rules of the module
@@ -671,7 +703,7 @@
           if(importedConstant(node.name))throw fail('Cannot reassign immutable library constant '+node.name,node.ln);
           if(constants.has(node.name.split('.')[0]))node.libraryConstWrite=true;
         }
-        if(node.k==='fn'){if(node.parameters)for(const p of node.parameters)p.type=resolveType(p.type,node);if(node.methodType)node.methodType=resolveType(node.methodType,node);}
+        if(node.k==='fn'){node.historyParameterNames=parameterHistoryNames(node);if(node.parameters)for(const p of node.parameters)p.type=resolveType(p.type,node);if(node.methodType)node.methodType=resolveType(node.methodType,node);}
         if(node.k==='type')for(const field of node.fields)field.type=resolveType(field.type,node);
         for(const key of Object.keys(node))resolve(node[key]);
       }
@@ -1611,11 +1643,36 @@
       throw fail('Unsupported drawing operation '+f,c.ln);
     }
     function typeMatches(value,type){if(!type||value===null)return true;if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type||value.drawing===type);}
+    const parameterHistories=new Map();
+    function parameterHistoryAt(history,target){
+      if(!history||target<0||!history.bars.length)return null;
+      const {bars,values}=history;
+      let low=0,high=bars.length;
+      while(low<high){const mid=(low+high)>>>1;if(bars[mid]<=target)low=mid+1;else high=mid;}
+      return low>0?values[low-1]:null;
+    }
     function invoke(fn,c,env,receiver,values){
       var loc={v:Object.create(null),up:null},shift=receiver===undefined?0:1,params=fn.parameters||fn.params.map(name=>({name,type:null,defaultValue:null})),keep=path;
       if(c.args.length>params.length-shift||Object.keys(c.named).some(k=>!params.slice(shift).some(p=>p.name===k)))throw fail('Invalid arguments for '+fn.name,c.ln);
       params.forEach(function(p,i){var j=i-shift,value;if(j<0)value=receiver;else if(c.args[j]!==undefined){if(c.named[p.name]!==undefined)throw fail('Duplicate argument '+p.name,c.ln);value=values?values.pos[j]:ev(c.args[j],env);}else if(c.named[p.name]!==undefined)value=values?values.named[p.name]:ev(c.named[p.name],env);else if(p.defaultValue)value=ev(p.defaultValue,loc);else throw fail('Missing argument '+p.name,c.ln);if(!typeMatches(value,p.type))throw fail('Argument '+p.name+' requires '+p.type,c.ln);loc.v[p.name]=value;});
-      path=keep+'/'+c.id;try{return fn.e?ev(fn.e,loc):run(fn.body,loc,true);}finally{path=keep;}
+      path=keep+'/'+c.id;
+      if(fn.historyParameterNames?.length){
+        loc.paramHistory=Object.create(null);
+        for(const name of fn.historyParameterNames){
+          const key=path+':'+name;
+          let history=parameterHistories.get(key);
+          // Transient replay/fill passes can read prior committed history,
+          // but they never append, overwrite or train the historical buffer.
+          if(!transient){
+            if(!history){history={bars:[],values:[]};parameterHistories.set(key,history);}
+            const i=history.bars.length-1,value=loc.v[name];
+            if(history.bars[i]===bar)history.values[i]=value;
+            else{history.bars.push(bar);history.values.push(value);}
+          }
+          loc.paramHistory[name]=history;
+        }
+      }
+      try{return fn.e?ev(fn.e,loc):run(fn.body,loc,true);}finally{path=keep;}
     }
     function registerOverload(registry,key,fn){
       var list=registry[key]||(registry[key]=[]);if(list.includes(fn))return;
@@ -1865,7 +1922,7 @@
         }
         case 'tern': return ev(x.c, env) ? ev(x.a, env) : ev(x.b, env);
         case 'tuple': return x.items.map(function (q) { return ev(q, env); });
-        case 'bin': return pineBinary(x.o,ev(x.a,env),ev(x.b,env));
+        case 'bin': return pineBinary(x.o,ev(x.a,env),ev(x.b,env),x.pineV6Comparison);
         case 'call': return call(x, env);
         case 'idx': { var k = ev(x.i, env); if (!isNum(k) || k < 0) throw fail('The history index must be 0 or more', x.ln); k = Math.round(k);
           if(x.requireObjectHistoryFirst){
@@ -1876,7 +1933,12 @@
             if(!found)rootValue=G[rootName]?.v;
             if(rootValue?.udt)throw fail('Pine v6 cannot index an object field directly. Use (object[1]).field or assign the field to a variable first.',x.ln);
           }
-          if (x.a.k === 'name') { var nm = x.a.v, inEnv = false; for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, nm)) inEnv = true;
+          if (x.a.k === 'name') { var nm = x.a.v, inEnv = false; for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, nm)){
+            inEnv=true;
+            if(e.paramHistory&&Object.prototype.hasOwnProperty.call(e.paramHistory,nm))
+              return k===0?e.v[nm]:parameterHistoryAt(e.paramHistory[nm],bar-k);
+            break;
+          }
             if(!inEnv&&x.a.libraryConstant)return bar-k<0?null:x.a.libraryConstant.value;
             if (!inEnv && G[nm]) return k === 0 ? G[nm].v : bar - k < 0 ? null : (G[nm].hist[bar - k] === undefined ? null : G[nm].hist[bar - k]);
             if(!inEnv&&nm.startsWith('barstate.')){if(bar-k<0)return null;var bs=barState(nm,bar-k);if(bs!==undefined)return bs;}
