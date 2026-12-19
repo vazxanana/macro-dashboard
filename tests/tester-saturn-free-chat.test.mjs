@@ -15,6 +15,9 @@ function fixture({proof={},pricing={},zdr={},quota='reserved',respond}={}){
   creditFence:{async reserve(_,n){reservations.push(n);return {state:quota};}},
   async saturnFetch(url,opts){
    http.push([url,opts]);
+   // Match the deployed Workers compatibility date: unsupported 'error'
+   // mode fails before opening a connection, even for an otherwise valid URL.
+   if(opts.redirect==='error')throw new TypeError('fetch redirect error mode is unavailable');
    if(url.endsWith('/key'))return json({data:{...keyInfo,...proof}});
    if(url.endsWith('/endpoints/zdr'))return json({data:[{...endpoint,safety_retention:false,...zdr}]});
    if(url.endsWith('/endpoints'))return json({data:{id:MODEL,endpoints:[{...endpoint,pricing:{...endpoint.pricing,...pricing}}]}});
@@ -50,7 +53,7 @@ test('only the current prompt leaves the app after both catalog checks and a per
  const r=await call(deps);
  assert.equal(r.status,200);assert.deepEqual(await r.json(),{actions:[],reply:'Use a held-out period.',source:'ai'});
  assert.deepEqual(reservations,[0]);assert.equal(http.length,4);
- for(const [,o] of http){assert.equal(o.redirect,'error');assert.equal(o.cache,'no-store');}
+ for(const [,o] of http){assert.equal(o.redirect,'manual');assert.equal(o.cache,'no-store');}
  assert.equal(http.slice(1,3).some(([,o])=>o.headers?.Authorization),false);
  assert.equal(http[0][0],'https://openrouter.ai/api/v1/key');
  assert.equal(http[0][1].method,'GET');assert.equal(http[0][1].headers.Authorization,'Bearer fixture-secret');
@@ -109,4 +112,22 @@ test('dedicated Saturn credential is used exclusively and never falls back to th
  const blank=fixture();
  assert.equal((await call({...blank.deps,env:{...blank.deps.env,SATURN_OPENROUTER_KEY:' '}})).status,503);
  assert.equal(blank.http.length,0);
+});
+
+test('redirect from key preflight is rejected without following its location or attempting inference',async()=>{
+ const {deps,http,reservations}=fixture();
+ const ordinary=deps.saturnFetch;
+ deps.saturnFetch=async (url,options)=>{
+  if(url.endsWith('/key')){
+   http.push([url,options]);
+   return new Response('untrusted redirect body',{status:307,headers:{location:'https://invalid.example/redirect'}});
+  }
+  return ordinary(url,options);
+ };
+ const response=await call(deps);
+ assert.equal(response.status,503);
+ assert.equal(http.length,1);
+ assert.equal(http[0][1].redirect,'manual');
+ assert.deepEqual(reservations,[]);
+ assert.doesNotMatch(JSON.stringify(await response.json()),/untrusted redirect body|invalid\.example|fixture-secret/);
 });
