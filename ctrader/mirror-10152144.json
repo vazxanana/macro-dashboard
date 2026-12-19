@@ -10460,7 +10460,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "error: timeout waiting for 2101",
+  "status": "error: CANT_ROUTE_REQUEST: Cannot route request",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10473,11 +10473,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T08:16:16.000Z",
-   "msg": "opened buy EURUSD 0.05 lot (council eqx-fade)",
-   "trade": "eqx:fade:eurusd:fade-m15-b1796199300"
-  },
   {
    "at": "2026-12-02T08:16:16.000Z",
    "msg": "not mirrored eqx:bigfade:usdchf:bigfade-m15-s1796199300: price 0.8479 has run 1.52R from the council entry 0.8481: a different trade now",
@@ -11905,6 +11900,10 @@
   {
    "at": "2026-12-19T10:26:14.000Z",
    "msg": "error: timeout waiting for 2101"
+  },
+  {
+   "at": "2026-12-19T10:29:30.000Z",
+   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
   }
  ],
  "limits": {

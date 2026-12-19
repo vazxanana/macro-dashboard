@@ -9809,7 +9809,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:26.000Z",
-  "status": "error: timeout waiting for 2101",
+  "status": "error: CANT_ROUTE_REQUEST: Cannot route request",
   "skipped": {
    "audusd-position-1793601653": "price 0.66669 has run 2.97R from the council entry 0.70162: a different trade now",
    "xau-position-1794495673": "price 3588.495 has run 1.00R from the council entry 3870.32: a different trade now"
@@ -9830,11 +9830,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T16:26:18.000Z",
-   "msg": "opened sell XAUUSD 0.01 lot (council mosha6)",
-   "trade": "mosha6:bar-r6-tap-eg-15m-s1796223660"
-  },
   {
    "at": "2026-12-02T17:56:00.000Z",
    "msg": "XAUUSD position 52677036 closed at the broker",
@@ -11262,6 +11257,10 @@
   {
    "at": "2026-12-19T10:26:25.000Z",
    "msg": "error: timeout waiting for 2101"
+  },
+  {
+   "at": "2026-12-19T10:29:31.000Z",
+   "msg": "error: CANT_ROUTE_REQUEST: Cannot route request"
   }
  ],
  "limits": {
