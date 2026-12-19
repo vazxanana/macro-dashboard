@@ -1,6 +1,43 @@
 /* Local research. Only explicit memory operations call the signed-in storage API. */
 (function(){
 'use strict';
+// Arithmetic on completed trades only. Never edits the strategy or submits a run.
+function scenario(question,getRun){
+ const digits={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9};
+ const q=String(question).trim().toLowerCase().replace(/[?!.]+$/,'').replace(/\s+/g,' ')
+  .replace(/\b(?:zero |0 )?point ((?:(?:zero|one|two|three|four|five|six|seven|eight|nine)\s+){1,4})(?:r|are)\b/,(_,d)=>'0.'+d.trim().split(' ').map(k=>digits[k]).join('')+' r')
+  .replace(/(\d) are\b/,'$1 r').replace(/^(?:and |how about |what about )?(?:the )?best (day|week|trade) instead$/,'without the best $1');
+ const drop=q.match(/^(?:what if (?:we |i )?|how (?:would|does) (?:it|this) (?:look|hold up) |would (?:this|it) still (?:work|be profitable) )?(?:remove|drop|exclude|ignore|take out|without) (?:the |my |our )?(?:best|biggest|top|largest) (trade|winner|day|week)$/);
+ const cost=q.match(/^(?:what if (?:we |i )?)?(?:add|include|charge|subtract) ((?:\d{1,2})?\.\d{1,4}|\d{1,2})\s*r(?: (?:in |of |extra )?(?:fees|costs|slippage))?(?: per trade)?$/);
+ const limit=/^(?:what(?:'s| is) (?:my |the |our )?(?:break[- ]?even cost|cost buffer)|how much (?:extra )?(?:cost|slippage) can (?:this|it|we) (?:take|handle|absorb))$/.test(q);
+ if(!drop&&!cost&&!limit)return '';
+ const r=getRun(),rows=r?.trades,n=rows?.length;
+ if(!Array.isArray(rows)||n<2||n>50000||r.unratedTrades?.length||(r.executionCount??n)!==n||(r.stats?.n??n)!==n||rows.some(x=>!Number.isFinite(x?.R)||x.why==='end'))
+  return 'I need a current, completed run with 2 to 50,000 fully rated trades. Check the setup and run it again.';
+ const total=rows.reduce((s,x)=>s+x.R,0),fmt=x=>x!==0&&Math.abs(x)<0.00005?'approximately zero R':Number(x.toFixed(4))+' R';
+ if(!Number.isFinite(total))return 'The trade totals are out of range.';
+ const verdict=x=>Math.abs(x)<0.00000001?'breaks even':Math.abs(x)<0.00005?'is too close to zero to call at this precision':x>0?'is above zero':'ends below zero';
+ if(limit)return total>0?'An extra '+fmt(total/n)+' per trade would use up the average gain across '+n+' trades. That assumes fixed fills and equal costs in R.':'There’s no positive cost buffer. The current average is '+fmt(total/n)+' per trade.';
+ if(cost){
+  const extra=Number(cost[1]),net=total-n*extra;
+  return 'With an extra '+fmt(extra)+' on each of '+n+' trades, the total moves from '+fmt(total)+' to '+fmt(net)+'. The average '+verdict(net)+' at '+fmt(net/n)+' per trade, assuming unchanged fills.';
+ }
+ const unit=drop[1]==='winner'?'trade':drop[1],groups=new Map();
+ for(let i=0;i<n;i++){
+  const x=rows[i];
+  if(unit!=='trade'&&(!Number.isFinite(x.t0)||x.t0<=0||x.t0>253402300799))return 'I need valid entry times to group these trades.';
+  const day=Math.floor(x.t0/86400);
+  const key=unit==='trade'?i:unit==='day'?day:day-(day+3)%7;
+  const group=groups.get(key)||{sum:0,count:0,key};group.sum+=x.R;group.count++;groups.set(key,group);
+ }
+ if(groups.size<2)return 'All the entries fall in one '+unit+'. Use a longer sample so there’s something left to compare.';
+ let best;
+ for(const group of groups.values())if(!best||group.sum>best.sum)best=group;
+ if(best.sum<=0)return 'There’s no winning '+unit+' to remove. The full sample totals '+fmt(total)+'.';
+ const date=unit==='trade'?'': ' ('+(unit==='week'?'starting ':'')+new Date(best.key*86400000).toISOString().slice(0,10)+', UTC entries)';
+ const net=total-best.sum;
+ return 'Without the best '+unit+date+', the total moves from '+fmt(total)+' to '+fmt(net)+' across '+(n-best.count)+' remaining trades. It '+verdict(net)+'. '+(net<=0?'Check whether that dependence repeats on fresh dates.':'Next, test a separate period with the rules frozen.');
+}
 function snapshot(r){
  const s=r?.stats;
  if(!s||!s.n||r.unratedTrades?.length||![s.mean,s.maxDD,r.t0,r.t1].every(Number.isFinite)||r.t0>=r.t1)return null;
@@ -179,6 +216,7 @@ function mount({panel,badge,voice,coach,api,user}){
   resume.textContent=memory.next?'Next step · '+memory.next:'';
   remember.disabled=helpful.disabled=less.disabled=clearNext.disabled=busy||!Number.isInteger(memory.revision);
  }
+ if(panel.querySelector('#hyperionForm'))hint.textContent+=' Ask “Without the best week?”, “Add 0.05 R per trade” or “What is my cost buffer?”';
  form.append(talk,interrupt,mic,chatStatus,dialogue,resume,clearNext,goal,focus,save,pin,remember,helpful,less,reload,forget,saved,review,automatic,cancel,hint,info,notes);
  function sync(){
   reflect();const ready=Number.isInteger(memory.revision);
@@ -261,5 +299,5 @@ function mount({panel,badge,voice,coach,api,user}){
  box.ontoggle=()=>{if(!box.open){mute();endTalk();dialogue.replaceChildren();}else if(memory.revision===undefined&&!busy)request();};sync();
  return {observe,reset,reflect,dispose(){available=false;endTalk();stop();mute();watcher.disconnect();document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',leave);}};
 }
-window.AureumResearch=Object.freeze({mount,dayStress,compare,prioritize,localReview});
+window.AureumResearch=Object.freeze({mount,scenario,dayStress,compare,prioritize,localReview});
 })();

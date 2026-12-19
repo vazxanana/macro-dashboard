@@ -588,6 +588,7 @@ function mountCoach(root,pet,panel,badge,voice){
  let topic=null,index=0;
  function choose(item){topic=item;index=0;desk.research?.reflect();}
  function answer(q){
+  const calculation=desk.scenario?.(q);if(calculation)return calculation;
   const kind=questionKind(q);
   if(!kind||!topic)return '';
   if(kind==='next'){

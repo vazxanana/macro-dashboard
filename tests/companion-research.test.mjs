@@ -58,3 +58,28 @@ test('research follow-up and explicit feedback are isolated and reset together',
  const reset=await save(2,{operation:'clear'});
  assert.equal(reset.memory.next,'');assert.deepEqual(reset.memory.ratings,{});
 });
+
+const {scenario}=ctx.window.AureumResearch;
+test('what-if questions calculate on the current sample without changing trades',()=>{
+ const trades=[4,-1,-2,1].map((R,i)=>Object.freeze({R,t0:Date.UTC(2026,0,[5,6,12,12][i])/1000}));
+ const get=()=>({trades:Object.freeze(trades),executionCount:4});
+ assert.match(scenario('What if we remove the biggest winner?',get),/2 R to -2 R across 3/);
+ assert.match(scenario('Would this still work without the best week?',get),/2026-01-05.*2 R to -1 R across 2/);
+ assert.match(scenario('Drop the best day',get),/2026-01-05.*-2 R/);
+ assert.match(scenario('Add 0.25 R costs per trade',get),/2 R to 1 R.*0.25 R/);
+ assert.match(scenario('Add zero point zero five are per trade',get),/2 R to 1.8 R/);
+ assert.match(scenario('What about the best week instead?',get),/2 R to -1 R/);
+ assert.match(scenario('Add .5R',get),/breaks even/);
+ assert.match(scenario('How much extra cost can it absorb?',get),/0.5 R per trade/);
+ assert.equal(scenario('Remove the best day and trade live',get),'');
+ assert.equal(scenario('Add 1% fees',get),'');
+});
+test('what-if answers require complete live evidence and valid grouping',()=>{
+ for(const r of [null,{trades:[{R:2},{R:1,why:'end'}]},{trades:[{R:1},{R:1}],executionCount:3},{trades:[{R:1},{R:NaN}]}]){
+  assert.match(scenario('Without the best trade',()=>r),/current, completed/);
+ }
+ const run=t=>()=>({trades:[{R:1,t0:t},{R:-1,t0:t}]});
+ assert.match(scenario('Without the best week',run(123)),/one week/);
+ assert.match(scenario('Without the best day',run(null)),/entry times/);
+ assert.match(scenario('What is my cost buffer?',run(123)),/no positive/);
+});

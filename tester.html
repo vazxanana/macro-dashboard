@@ -3805,6 +3805,12 @@ async function auditSignals(run,bars,options={}){
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript'),reviewedRun=null,runReviewedButton=$('#petRunReviewedPine');
     if(atassa&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);
     var moods=window.AureumCompanionAvatar?.attach(root,pet,panel,api,ME.account.u);
+    if(moods?.coach)moods.coach.scenario=q=>window.AureumResearch?.scenario?.(q,()=>{
+      if(!last||prefixTask||job||$('#kpis').getAttribute('aria-busy')==='true'||last.key!==fingerprint())return null;
+      const failure=scriptFailures[editorId()];
+      if(failure?.source!==undefined&&failure.source===$('#'+editorId()).value)return null;
+      return last;
+    });
     var staleIdea=false;
     workspaceIdea=function(kind,r){
       if(!moods?.coach)return;
