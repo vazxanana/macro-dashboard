@@ -3,57 +3,23 @@ on:
   push:
     branches: [dot/nvidia-private-probe-1219]
     paths: [.github/workflows/nvidia-private-probe.yml]
-permissions: {}
+permissions:
+  contents: read
 jobs:
   probe:
     if: github.run_attempt == 1
     timeout-minutes: 3
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check transport boundaries without a provider
+        run: node --test scripts/private-probe/nvidia-private-adapter.test.cjs
       - name: Send one synthetic request without logging the key or response body
         env:
           NVIDIA_TEST_API_KEY: ${{ secrets.NVIDIA_TEST_API_KEY }}
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import http.client
-          import json
-          import os
-          import sys
-          import time
-
-          key = os.environ.get("NVIDIA_TEST_API_KEY", "").strip()
-          if not key:
-              print(json.dumps({"http_status": None, "tls_ms": None, "elapsed_ms": 0, "valid_completion": False}))
-              sys.exit(1)
-          payload = json.dumps({
-              "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-              "messages": [{"role": "user", "content": "Reply with only OK."}],
-              "max_tokens": 16,
-              "temperature": 0,
-              "stream": False,
-              "chat_template_kwargs": {"enable_thinking": False},
-          })
-          conn = http.client.HTTPSConnection("integrate.api.nvidia.com", timeout=12)
-          started = time.monotonic()
-          tls_ms, status, valid = None, None, False
-          try:
-              conn.connect()
-              tls_ms = round((time.monotonic() - started) * 1000)
-              conn.sock.settimeout(80)
-              conn.request("POST", "/v1/chat/completions", body=payload,
-                           headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-              response = conn.getresponse()
-              status = response.status
-              if status == 200:
-                  choice = json.loads(response.read(65536))["choices"][0]
-                  answer = choice["message"]["content"]
-                  valid = isinstance(answer, str) and answer.strip().upper() == "OK" and choice.get("finish_reason") != "length"
-          except (OSError, ValueError, TypeError, KeyError, IndexError, http.client.HTTPException):
-              pass
-          finally:
-              conn.close()
-          print(json.dumps({"http_status": status, "tls_ms": tls_ms,
-                            "elapsed_ms": round((time.monotonic() - started) * 1000), "valid_completion": valid}))
-          sys.exit(0 if valid else 1)
-          PY
+        run: node scripts/private-probe/nvidia-private-adapter.cjs
