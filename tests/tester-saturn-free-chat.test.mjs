@@ -131,3 +131,19 @@ test('redirect from key preflight is rejected without following its location or 
  assert.deepEqual(reservations,[]);
  assert.doesNotMatch(JSON.stringify(await response.json()),/untrusted redirect body|invalid\.example|fixture-secret/);
 });
+
+test('Saturn names the source of a limit without exposing provider details or retrying',async()=>{
+ for(const [seed,expected,count] of [
+  [{proof:{free_model_daily_requests:{remaining:0}}},/Saturn’s free key/,1],
+  [{quota:'limit'},/shared AI allowance/,3],
+  [{respond:()=>new Response('private provider text',{status:429})},/free model is rate limited/,4],
+ ]){
+  const {deps,http}=fixture(seed),r=await call(deps);
+  assert.equal(r.status,429);
+  const {error}=await r.json();
+  assert.match(error,expected);
+  assert.match(error,/Local commands remain available/);
+  assert.doesNotMatch(error,/private provider text|fixture-secret/);
+  assert.equal(http.length,count);
+ }
+});

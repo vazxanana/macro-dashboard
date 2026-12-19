@@ -5,7 +5,12 @@ const stop=(message,status=503)=>Object.assign(Error(message),{status});
 const unavailable=()=>stop('Verified free AI is unavailable. Local commands remain available.');
 const failures=Object.freeze({key:'OpenRouter did not confirm an eligible free API key.',route:'OpenRouter did not confirm the approved zero-cost, no-retention route.',fence:'Saturn could not verify its free usage allowance.',reply:'The approved free model did not return a verifiable reply.'});
 const stageError=stage=>stop(failures[stage]+' Local commands remain available.');
-const limited=()=>stop('Free AI allowance reached. Local commands remain available.',429);
+const limitMessages=Object.freeze({
+ key:'OpenRouter is limiting requests for Saturn’s free key.',
+ fence:'AureumDesk’s shared AI allowance is full.',
+ reply:'OpenRouter’s free model is rate limited.',
+});
+const limited=stage=>stop((limitMessages[stage]||'The free AI route is rate limited.')+' Local commands remain available.',429);
 const zero=x=>x===0||typeof x==='string'&&/^0+(?:\.0+)?(?:e[+-]?\d+)?$/i.test(x);
 function match(e){
  return e?.model_id===MODEL&&e.tag===ROUTE&&e.provider_name===PROVIDER&&e.status===0&&
@@ -37,10 +42,11 @@ async function json(response,max){
 async function verifyFreeKey(fetcher,key,base){
  const response=await fetcher(ORIGIN+'/key',{...base,method:'GET',
   headers:{Authorization:'Bearer '+key,Accept:'application/json'}});
+ if(response.status===429)throw limited('key');
  const {data}=await json(response,65536);
  if(data?.is_free_tier!==true||data.is_management_key!==false||data.is_provisioning_key!==false||
     !Number.isSafeInteger(data.free_model_daily_requests?.remaining))throw unavailable();
- if(data.free_model_daily_requests.remaining===0)throw limited();
+ if(data.free_model_daily_requests.remaining===0)throw limited('key');
  if(data.free_model_daily_requests.remaining<0)throw unavailable();
  if(data.expires_at!==null&&data.expires_at!==undefined&&
     (typeof data.expires_at!=='string'||!(Date.parse(data.expires_at)>Date.now())))throw unavailable();
@@ -75,7 +81,7 @@ async function complete({prompt,system},env,deps,account){
   if(controller.signal.aborted||Date.now()>=expiresAt)throw unavailable();
   stage='fence';
   const reserved=await deps.creditFence.reserve(env,0);
-  if(reserved?.state==='limit')throw limited();
+  if(reserved?.state==='limit')throw limited('fence');
   if(reserved?.state!=='reserved'||controller.signal.aborted||Date.now()>=expiresAt)throw unavailable();
   stage='reply';
   const response=await fetcher(ORIGIN+'/chat/completions',{...base,method:'POST',
@@ -84,12 +90,12 @@ async function complete({prompt,system},env,deps,account){
      response_format:{type:'json_object'},provider:{only:[ROUTE],order:[ROUTE],allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:true,
        max_price:{prompt:0,completion:0,request:0,image:0}}})
   });
-  if(response.status===429)throw limited();
+  if(response.status===429)throw limited('reply');
   const result=await json(response,65536),choice=result?.choices?.[0];
   if(result?.model!==MODEL||result?.provider!==PROVIDER||!zero(result?.usage?.cost)||
      choice?.finish_reason!=='stop'||typeof choice?.message?.content!=='string'||choice.message.content.length>10000)throw unavailable();
   return {text:choice.message.content};
- }catch(e){if(e?.status===429)throw limited();throw stageError(stage);}
+ }catch(e){if(e?.status===429)throw limited(stage);throw stageError(stage);}
  finally{clearTimeout(timeout);}
 }
 module.exports={complete};
