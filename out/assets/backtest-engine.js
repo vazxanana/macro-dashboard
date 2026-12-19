@@ -569,11 +569,20 @@
       seen.add(v.r); const row={r:v.r,on:v.on!==false};
       if (typeof v.color==='string' && /^#[0-9a-f]{6}$/i.test(v.color)) row.color=v.color.toLowerCase();
       const label=fibLabel(v.label); if(label)row.label=label;
+      if(Number.isInteger(v.opacity)&&v.opacity>=0&&v.opacity<=100)row.opacity=v.opacity;
       if(Number.isInteger(v.width)&&v.width>=1&&v.width<=5)row.width=v.width;
       if(['solid','dash','dot'].includes(v.style))row.style=v.style;
       rows.push(row);
     }
     return rows.sort((a,b)=>a.r-b.r);
+  }
+  function fibLineStyle(raw) {
+    const style={};
+    if(typeof raw?.color==='string'&&/^#[0-9a-f]{6}$/i.test(raw.color))style.color=raw.color.toLowerCase();
+    if(Number.isInteger(raw?.opacity)&&raw.opacity>=0&&raw.opacity<=100)style.opacity=raw.opacity;
+    if(Number.isInteger(raw?.width)&&raw.width>=1&&raw.width<=5)style.width=raw.width;
+    if(['solid','dash','dot'].includes(raw?.style))style.style=raw.style;
+    return style;
   }
   function fibPrice(d,r){
     if(d.type==='fe'){
@@ -866,7 +875,7 @@
         for(const key of ['regUp','regDn'])if(fin(d[key])&&d[key]>=0&&d[key]<=20)o[key]=d[key];
         for(const key of ['regHideUp','regHideDn','regLeft','regRight'])if(d[key]===true)o[key]=true;
       }
-      if (d.type === 'f' || d.type === 'fe') { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
+      if (d.type === 'f' || d.type === 'fe') { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibTrend','fibLevels']){const line=fibLineStyle(d[k]);if(Object.keys(line).length)o[k]=line;} if(typeof d.fibMono==='string'&&/^#[0-9a-f]{6}$/i.test(d.fibMono))o.fibMono=d.fibMono.toLowerCase(); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
     return out; }
   // a text shape's words: plain, one line, at most 120 characters
   function textOf(v) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : ''; }
@@ -995,7 +1004,7 @@
       g.lv=fibRows(d).filter(v=>v.on).flatMap(v=>{
         const price=fibPrice(d,v.r);if(!fin(price))return [];
         const y=Y(price);if(!fin(y))return [];
-        return [v.label||v.width||v.style?[v.r,y,v.color,v]:v.color?[v.r,y,v.color]:[v.r,y]];
+        return [v.label||v.width||v.style||v.opacity!=null?[v.r,y,v.color,v]:v.color?[v.r,y,v.color]:[v.r,y]];
       });
       return g;
     }
@@ -1170,6 +1179,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

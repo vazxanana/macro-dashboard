@@ -45,6 +45,7 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   await p.waitForFunction(()=>window.__positionPaint.some(r=>r.label.startsWith('Long ·')));
   const [long]=await read();assert.ok(long.p2>long.p1&&long.sl<long.p1);
   await q('#ms-dsel').getByRole('button',{name:'Settings',exact:true}).click();
+  await q('#ms-dset').getByRole('tab',{name:'Style',exact:true}).click();
   await q('[data-posstyle="textColor"]').fill('#ffee77');
   await q('[data-posstyle="targetColor"]').fill('#00ff83');
   await q('[data-posstyle="compact"]').check();
@@ -54,15 +55,16 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   await verifyAxis();
   await p.waitForFunction(()=>window.__positionPaint.some(r=>r.label.startsWith('TP ')&&r.ink==='#ffee77'));
   const opacity=q('[data-posstyle="targetOpacity"]');await opacity.fill('37');await opacity.press('Tab');
-  await q('#ms-dset [data-x]').click();
+  await q('#ms-dset [data-pos-ok]').click();
   await p.evaluate(()=>{window.__positionPaint.length=0;});
   await p.mouse.click(plot.x+plot.width*.18,plot.y+plot.height*.20);
   await verifyAxis();
   assert.equal(await p.evaluate(()=>window.__positionPaint.some(r=>r.label.startsWith('TP '))),false,'selected-only stats disappear after deselection; axis labels stay');
   await p.mouse.click(plot.x+plot.width*.44,plot.y+plot.height*.46);
   await q('#ms-dsel').getByRole('button',{name:'Settings',exact:true}).click();
+  await q('#ms-dset').getByRole('tab',{name:'Visibility',exact:true}).click();
   await q('#ms-dset [data-pos-vis="hours"]').uncheck();
-  await q('#ms-dset [data-x]').click();
+  await q('#ms-dset [data-pos-ok]').click();
   await p.evaluate(()=>{window.__positionPaint.length=0;});
   await p.mouse.click(plot.x+plot.width*.45,plot.y+plot.height*.45);
   assert.equal(await q('#ms-dsel').isVisible(),false,'hidden positions cannot be hit on this timeframe');
