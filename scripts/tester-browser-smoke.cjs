@@ -24,7 +24,7 @@ const browser=await chromium.launch({...(process.env.CHROMIUM_PATH ? {executable
 try {
 for(const width of [1366,390]){
  const page=await browser.newPage({viewport:{width,height:860},serviceWorkers:'block'});page.setDefaultTimeout(15000);
- let viewer='owner', privateRequests=0, keyVaultPosts=0;
+ let viewer='owner', privateRequests=0, keyVaultPosts=0, readinessPosts=0;
  const accountKeys=new Map();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
@@ -34,6 +34,12 @@ for(const width of [1366,390]){
     if(viewer==='macro'&&request.method()==='POST'&&JSON.parse(request.postData()||'{}').action==='hyperionPlan')await new Promise(resolve=>setTimeout(resolve,1000));
     privateRequests++;
     const body=JSON.parse(request.postData()||'{}');
+    if(body.action==='aiProviderReadiness'){
+      assert.equal(viewer,'owner');assert.equal(request.method(),'POST');
+      assert.deepEqual(Object.keys(body),['action']);readinessPosts++;
+      if(readinessPosts>1)return route.fulfill({status:429,json:{error:'SERVER_COOLDOWN_FIXTURE'}});
+      return route.fulfill({json:{checks:[{credential:'accepted',providerCap:'present'},{credential:'rejected',providerCap:'unchecked'}],raw:'DO_NOT_DISPLAY'}});
+    }
     if(['aiKeysList','aiKeySave','aiKeyDelete'].includes(body.action)){
       assert.equal(request.method(),'POST');keyVaultPosts++;
       const keys=accountKeys.get(viewer)||[];
@@ -324,6 +330,19 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
  await tool('aiCodePanel');
  assert.equal(keyVaultPosts,0,'opening the code assistant does not read key settings');
+ assert.equal(readinessPosts,0,'opening AI does not contact providers');
+ await q('#aiProviderReadinessPanel > summary').click();
+ await q('#aiCheckProviderReadiness').click();
+ await q('#aiProviderReadinessStatus').filter({hasText:'Connection check complete'}).waitFor();
+ assert.equal(await q('#aiRequestyConnection').textContent(),'Credential accepted; a key-level limit is set.');
+ assert.equal(await q('#aiOpenRouterConnection').textContent(),'Credential rejected; key-level limit unverified.');
+ assert.equal(readinessPosts,1);
+ await q('#aiCheckProviderReadiness').click();
+ await q('#aiProviderReadinessStatus').filter({hasText:'Try again in a minute'}).waitFor();
+ assert.equal(await q('#aiProviderReadinessResults').isVisible(),false);
+ assert.equal(await q('#aiProviderReadinessPanel').textContent().then(s=>s.includes('SERVER_COOLDOWN_FIXTURE')||s.includes('DO_NOT_DISPLAY')),false);
+ assert.equal(readinessPosts,2);
+ await q('#aiProviderReadinessPanel > summary').click();
  await q('#aiPersonalKeys > summary').click();
  await q('#aiPersonalKeyStatus').filter({hasText:'No personal API keys saved'}).waitFor();
  await q('#aiPersonalKeySlot').selectOption('3');
@@ -566,6 +585,7 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
    await q('#saved').getByText('Nothing saved yet.').waitFor();
    assert.equal(await q('#saved').getByText('Gold sequence '+width,{exact:true}).count(),0);
    viewer='fred';await page.reload();await q('#hyperionPanel[data-companion=atassa]').waitFor();
+   assert.equal(await q('#aiProviderReadinessPanel').getAttribute('hidden'),'');
    assert.equal(await q('#hyperionPet .ac-quasar').count(),1);
    assert.equal(await q('#hyperionPet .ac-outflow').count(),2);
    assert.equal(await q('#hyperionPet .aq-jets').count(),1);
