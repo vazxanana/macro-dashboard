@@ -1140,6 +1140,16 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <label class="fl" id="aiPersonalKeyUseWrap" hidden>Credential for this draft<select id="aiPersonalKeyUse"><option value="">Use site configuration</option></select></label>
             <div class="code-generation-actions"><button class="btn pri" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button></div>
             <p class="meta" role="status" id="aiCodeStatus"></p>
+            <details id="aiProviderReadinessPanel" hidden>
+              <summary>Shared provider connection checks (Owner)</summary>
+              <p class="meta">Checks the already configured site credentials for OpenRouter and Requesty and their key-level limits. No prompts, code, or market data are sent. A successful check does not verify billing or model access.</p>
+              <button class="btn" type="button" id="aiCheckProviderReadiness">Check provider connections</button>
+              <dl id="aiProviderReadinessResults" hidden>
+                <dt>Requesty</dt><dd id="aiRequestyConnection"></dd>
+                <dt>OpenRouter</dt><dd id="aiOpenRouterConnection"></dd>
+              </dl>
+              <p class="meta" id="aiProviderReadinessStatus" role="status"></p>
+            </details>
             <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=26d69008ce"></template>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
             <div class="code-generation-actions"><button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button></div><p class="meta" id="aiPineCheckStatus" role="status"></p>
@@ -3213,6 +3223,37 @@ async function auditSignals(run,bars,options={}){
   });
   // AI source remains inert. No HTML injection, no automatic execution.
   var aiEpoch=0, aiProposal=null, aiReady=false;
+  var aiProviderReadinessEpoch=0;
+  var aiProviderReadinessButton=$('#aiCheckProviderReadiness'),aiProviderReadinessResults=$('#aiProviderReadinessResults'),aiProviderReadinessStatus=$('#aiProviderReadinessStatus');
+  function clearAiProviderReadiness(){
+    aiProviderReadinessEpoch++;aiProviderReadinessButton.disabled=false;aiProviderReadinessResults.hidden=true;aiProviderReadinessStatus.textContent='';
+    $('#aiRequestyConnection').textContent=$('#aiOpenRouterConnection').textContent='';
+  }
+  window.addEventListener('pagehide',clearAiProviderReadiness);
+  aiProviderReadinessButton.addEventListener('click',async function(){
+    if(ME?.account?.u!=='owner'||aiProviderReadinessButton.disabled)return;
+    clearAiProviderReadiness();
+    var request=aiProviderReadinessEpoch;
+    aiProviderReadinessButton.disabled=true;
+    aiProviderReadinessStatus.textContent='Checking provider connections…';
+    var credentials={accepted:'Credential accepted',rejected:'Credential rejected',missing:'Credential not configured',unchecked:'Credential could not be verified'};
+    var caps={present:'a key-level limit is set',exhausted:'the key-level limit is exhausted',unchecked:'key-level limit unverified'};
+    function label(x){
+      return x&&Object.hasOwn(credentials,x.credential)&&Object.hasOwn(caps,x.providerCap)
+        ?credentials[x.credential]+'; '+caps[x.providerCap]+'.':'Connection status could not be verified.';
+    }
+    try{
+      var data=await api({action:'aiProviderReadiness'});
+      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
+      if(!Array.isArray(data?.checks)||data.checks.length!==2)throw Error('Unexpected provider status');
+      $('#aiRequestyConnection').textContent=label(data.checks[0]);$('#aiOpenRouterConnection').textContent=label(data.checks[1]);
+      aiProviderReadinessResults.hidden=false;
+      aiProviderReadinessStatus.textContent='Connection check complete. Billing and live model output are unverified.';
+    }catch(e){
+      if(request!==aiProviderReadinessEpoch||ME?.account?.u!=='owner')return;
+      aiProviderReadinessStatus.textContent=e.status===429?'A check was recently run. Try again in a minute.':'Provider connections could not be checked. No model request was made.';
+    }finally{if(request===aiProviderReadinessEpoch)aiProviderReadinessButton.disabled=false;}
+  });
   function clearAiCode(){
     cancelPinePreflight();aiEpoch++;aiProposal=null;$('#aiCodePreview').value='';$('#aiCodePreview').hidden=true;
     $('#aiDownload').hidden=$('#aiApply').hidden=$('#aiVerify').hidden=$('#aiPineCheck').hidden=$('#aiPineRepair').hidden=true;aiPineFailure=null;$('#aiPineCheckStatus').textContent='';$('#aiPineCheck').disabled=$('#aiPineRepair').disabled=false;$('#aiVerify').disabled=false;$('#aiCodeStatus').textContent='';$('#aiGenerate').disabled=personalDraftPending||(!aiReady&&!chosenPersonalKey());
@@ -4163,7 +4204,7 @@ async function auditSignals(run,bars,options={}){
   function gate(me) {
     var u = me && me.account && me.account.u;
     if (u !== 'owner' && u !== 'macro' && u !== 'fred') { $('#gate').textContent = 'This page is for the owner, the macro account and Fred. Sign in with one of them to use Astraea.'; return false; }
-    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=u!=='owner'; personalKeyPanel.hidden=false; return true;
+    $('#gate').hidden = true; $('#app').hidden = false; $('#tab-saturn-library').hidden=u!=='owner'; personalKeyPanel.hidden=false; $('#aiProviderReadinessPanel').hidden=u!=='owner'; return true;
   }
   if (!ST) { $('#gate').textContent = 'The strategy tester did not load: reload the page.'; return; }
   fill(); axisChoices(); pfFill(); updateContext();
