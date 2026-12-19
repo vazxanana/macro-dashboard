@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-19T08:35:29.000Z",
+ "at": "2026-12-19T08:51:29.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -60,14 +60,14 @@
   },
   "shadow": {
    "d30": {
-    "n": 143,
-    "net": 63.72,
-    "gross": 66.44
+    "n": 142,
+    "net": 64.72,
+    "gross": 67.44
    },
    "all": {
-    "n": 1137,
-    "net": 70.28,
-    "gross": 262
+    "n": 1136,
+    "net": 71.28,
+    "gross": 263
    }
   }
  },
@@ -9689,291 +9689,6 @@
    ]
   },
   {
-   "key": "nq-open:nyflip-trend|shadow",
-   "id": "nq-open:nyflip-trend",
-   "k": "nq-open",
-   "name": "NQ open run, trend-on only · nyflip-trend",
-   "book": "shadow",
-   "src": "research",
-   "variant": "nyflip-trend",
-   "ownerShadow": true,
-   "retired": false,
-   "stopped": false,
-   "shadowed": null,
-   "markets": [
-    "nq"
-   ],
-   "regime": null,
-   "windows": {
-    "d7": {
-     "n": 0,
-     "wins": 0,
-     "losses": 0,
-     "flat": 0,
-     "winRate": null,
-     "days": 0,
-     "gross": {
-      "sum": 0,
-      "mean": 0,
-      "t": 0
-     },
-     "net": {
-      "sum": 0,
-      "mean": 0,
-      "t": 0,
-      "byDay": {
-       "days": 0,
-       "t": null,
-       "p": null
-      }
-     },
-     "cost": {
-      "known": 0,
-      "sum": 0,
-      "perTrade": null,
-      "shareOfGrossWins": null
-     }
-    },
-    "d30": {
-     "n": 3,
-     "wins": 0,
-     "losses": 3,
-     "flat": 0,
-     "winRate": 0,
-     "days": 3,
-     "gross": {
-      "sum": -3,
-      "mean": -1,
-      "t": 0
-     },
-     "net": {
-      "sum": -3,
-      "mean": -1,
-      "t": 0,
-      "byDay": {
-       "days": 3,
-       "t": null,
-       "p": null
-      }
-     },
-     "cost": {
-      "known": 0,
-      "sum": 0,
-      "perTrade": null,
-      "shareOfGrossWins": null
-     }
-    },
-    "all": {
-     "n": 3,
-     "wins": 0,
-     "losses": 3,
-     "flat": 0,
-     "winRate": 0,
-     "days": 3,
-     "gross": {
-      "sum": -3,
-      "mean": -1,
-      "t": 0
-     },
-     "net": {
-      "sum": -3,
-      "mean": -1,
-      "t": 0,
-      "byDay": {
-       "days": 3,
-       "t": null,
-       "p": null
-      }
-     },
-     "cost": {
-      "known": 0,
-      "sum": 0,
-      "perTrade": null,
-      "shareOfGrossWins": null
-     }
-    }
-   },
-   "whereR": {
-    "exits": {
-     "stop": {
-      "n": 3,
-      "net": -3
-     }
-    },
-    "fastStops": {
-     "n": 3,
-     "ofLosses": 3,
-     "share": 1,
-     "net": -3,
-     "within": "30 minutes of the fill"
-    },
-    "reached1R": {
-     "withMfe": 3,
-     "n": 1,
-     "closedAtLoss": 1,
-     "lossNet": -1
-    },
-    "giveback": {
-     "n": 1,
-     "mean": 2.55,
-     "note": "best open R minus the R closed, on trades that reached +1R (candle extremes)"
-    },
-    "lock1R": {
-     "n": 3,
-     "mean": 0.667,
-     "t": 1,
-     "byDay": {
-      "days": 3,
-      "t": null,
-      "p": null
-     },
-     "note": "if every trade had closed at +1R once it reached +1R: the paired change in R a trade, before costs; an approximation from the recorded MFE (which leaves out the exit candle, so a trade closed at +1R or more counts as having reached +1R)"
-    },
-    "targetAfterStop": {
-     "n": 0,
-     "ofLosses": 3,
-     "note": "losses whose target was reached after the stop (post-mortem)"
-    }
-   },
-   "splits": {
-    "session": [
-     {
-      "v": "overlap",
-      "n": 3,
-      "mean": -1,
-      "sum": -3,
-      "t": 0,
-      "rest": {
-       "n": 0,
-       "mean": 0
-      },
-      "vsRest": null
-     }
-    ],
-    "hours": [
-     {
-      "v": "12-16",
-      "n": 3,
-      "mean": -1,
-      "sum": -3,
-      "t": 0,
-      "rest": {
-       "n": 0,
-       "mean": 0
-      },
-      "vsRest": null
-     }
-    ],
-    "side": [
-     {
-      "v": "buy",
-      "n": 2,
-      "mean": -1,
-      "sum": -2,
-      "t": 0,
-      "rest": {
-       "n": 1,
-       "mean": -1
-      },
-      "vsRest": null
-     },
-     {
-      "v": "sell",
-      "n": 1,
-      "mean": -1,
-      "sum": -1,
-      "t": 0,
-      "rest": {
-       "n": 2,
-       "mean": -1
-      },
-      "vsRest": null
-     }
-    ],
-    "market": [],
-    "exit": [
-     {
-      "v": "stop",
-      "n": 3,
-      "sum": -3
-     }
-    ]
-   },
-   "slippage": {
-    "n": 0,
-    "mean": 0,
-    "t": 0,
-    "worse": 0,
-    "note": "fill minus the council entry in R, positive = worse"
-   },
-   "reviews": {
-    "reviewed": 0,
-    "tags": {}
-   },
-   "decay": {
-    "status": "healthy",
-    "few": false,
-    "why": "in line with its backtest: last 30 trades +0.14R a trade, CUSUM 3.6 of 12.73",
-    "ref": 0.331
-   },
-   "expect": {
-    "perTrade": {
-     "exp": -0.018,
-     "lo": -0.073,
-     "hi": 0.037
-    },
-    "src": "research/edge/nq-open-oos"
-   },
-   "flags": [],
-   "review": {
-    "head": "NQ open run, trend-on only · nyflip-trend (shadow): 3 closed, 0% won, −3.00R before costs, no cost on record (too few to judge); last 30 days −3.00R on 3, last 7 days 0.00R on 0.",
-    "working": [],
-    "losing": [
-     "before costs (none on record) −3.00R on 3 trades (−1.00R a trade, too few to judge)",
-     "stop exits −3.00R on 3",
-     "3 of 3 losses stopped within 30 minutes of the fill (−3.00R)"
-    ]
-   },
-   "recent": [
-    {
-     "id": "nq-nyflipt-2026-11-25",
-     "market": "nq",
-     "side": "buy",
-     "e": 1795618860,
-     "t": 1795619700,
-     "R": -1,
-     "net": -1,
-     "exit": "stop",
-     "mfe": 0.82,
-     "session": "overlap"
-    },
-    {
-     "id": "nq-nyflipt-2026-11-27",
-     "market": "nq",
-     "side": "buy",
-     "e": 1795794480,
-     "t": 1795794720,
-     "R": -1,
-     "net": -1,
-     "exit": "stop",
-     "mfe": 0.23,
-     "session": "overlap"
-    },
-    {
-     "id": "nq-nyflipt-2026-12-01",
-     "market": "nq",
-     "side": "sell",
-     "e": 1796135520,
-     "t": 1796136480,
-     "R": -1,
-     "net": -1,
-     "exit": "stop",
-     "mfe": 1.55,
-     "session": "overlap"
-    }
-   ]
-  },
-  {
    "key": "nq-open:nyflip|shadow",
    "id": "nq-open:nyflip",
    "k": "nq-open",
@@ -10807,6 +10522,278 @@
      "exit": "time",
      "mfe": 0.88,
      "session": "asia"
+    }
+   ]
+  },
+  {
+   "key": "nq-open:nyflip-trend|shadow",
+   "id": "nq-open:nyflip-trend",
+   "k": "nq-open",
+   "name": "NQ open run, trend-on only · nyflip-trend",
+   "book": "shadow",
+   "src": "research",
+   "variant": "nyflip-trend",
+   "ownerShadow": true,
+   "retired": false,
+   "stopped": false,
+   "shadowed": null,
+   "markets": [
+    "nq"
+   ],
+   "regime": null,
+   "windows": {
+    "d7": {
+     "n": 0,
+     "wins": 0,
+     "losses": 0,
+     "flat": 0,
+     "winRate": null,
+     "days": 0,
+     "gross": {
+      "sum": 0,
+      "mean": 0,
+      "t": 0
+     },
+     "net": {
+      "sum": 0,
+      "mean": 0,
+      "t": 0,
+      "byDay": {
+       "days": 0,
+       "t": null,
+       "p": null
+      }
+     },
+     "cost": {
+      "known": 0,
+      "sum": 0,
+      "perTrade": null,
+      "shareOfGrossWins": null
+     }
+    },
+    "d30": {
+     "n": 2,
+     "wins": 0,
+     "losses": 2,
+     "flat": 0,
+     "winRate": 0,
+     "days": 2,
+     "gross": {
+      "sum": -2,
+      "mean": -1,
+      "t": 0
+     },
+     "net": {
+      "sum": -2,
+      "mean": -1,
+      "t": 0,
+      "byDay": {
+       "days": 2,
+       "t": null,
+       "p": null
+      }
+     },
+     "cost": {
+      "known": 0,
+      "sum": 0,
+      "perTrade": null,
+      "shareOfGrossWins": null
+     }
+    },
+    "all": {
+     "n": 2,
+     "wins": 0,
+     "losses": 2,
+     "flat": 0,
+     "winRate": 0,
+     "days": 2,
+     "gross": {
+      "sum": -2,
+      "mean": -1,
+      "t": 0
+     },
+     "net": {
+      "sum": -2,
+      "mean": -1,
+      "t": 0,
+      "byDay": {
+       "days": 2,
+       "t": null,
+       "p": null
+      }
+     },
+     "cost": {
+      "known": 0,
+      "sum": 0,
+      "perTrade": null,
+      "shareOfGrossWins": null
+     }
+    }
+   },
+   "whereR": {
+    "exits": {
+     "stop": {
+      "n": 2,
+      "net": -2
+     }
+    },
+    "fastStops": {
+     "n": 2,
+     "ofLosses": 2,
+     "share": 1,
+     "net": -2,
+     "within": "30 minutes of the fill"
+    },
+    "reached1R": {
+     "withMfe": 2,
+     "n": 1,
+     "closedAtLoss": 1,
+     "lossNet": -1
+    },
+    "giveback": {
+     "n": 1,
+     "mean": 2.55,
+     "note": "best open R minus the R closed, on trades that reached +1R (candle extremes)"
+    },
+    "lock1R": {
+     "n": 2,
+     "mean": 1,
+     "t": 1,
+     "byDay": {
+      "days": 2,
+      "t": null,
+      "p": null
+     },
+     "note": "if every trade had closed at +1R once it reached +1R: the paired change in R a trade, before costs; an approximation from the recorded MFE (which leaves out the exit candle, so a trade closed at +1R or more counts as having reached +1R)"
+    },
+    "targetAfterStop": {
+     "n": 0,
+     "ofLosses": 2,
+     "note": "losses whose target was reached after the stop (post-mortem)"
+    }
+   },
+   "splits": {
+    "session": [
+     {
+      "v": "overlap",
+      "n": 2,
+      "mean": -1,
+      "sum": -2,
+      "t": 0,
+      "rest": {
+       "n": 0,
+       "mean": 0
+      },
+      "vsRest": null
+     }
+    ],
+    "hours": [
+     {
+      "v": "12-16",
+      "n": 2,
+      "mean": -1,
+      "sum": -2,
+      "t": 0,
+      "rest": {
+       "n": 0,
+       "mean": 0
+      },
+      "vsRest": null
+     }
+    ],
+    "side": [
+     {
+      "v": "buy",
+      "n": 1,
+      "mean": -1,
+      "sum": -1,
+      "t": 0,
+      "rest": {
+       "n": 1,
+       "mean": -1
+      },
+      "vsRest": null
+     },
+     {
+      "v": "sell",
+      "n": 1,
+      "mean": -1,
+      "sum": -1,
+      "t": 0,
+      "rest": {
+       "n": 1,
+       "mean": -1
+      },
+      "vsRest": null
+     }
+    ],
+    "market": [],
+    "exit": [
+     {
+      "v": "stop",
+      "n": 2,
+      "sum": -2
+     }
+    ]
+   },
+   "slippage": {
+    "n": 0,
+    "mean": 0,
+    "t": 0,
+    "worse": 0,
+    "note": "fill minus the council entry in R, positive = worse"
+   },
+   "reviews": {
+    "reviewed": 0,
+    "tags": {}
+   },
+   "decay": {
+    "status": "healthy",
+    "few": false,
+    "why": "in line with its backtest: last 30 trades +0.14R a trade, CUSUM 3.6 of 12.73",
+    "ref": 0.331
+   },
+   "expect": {
+    "perTrade": {
+     "exp": -0.018,
+     "lo": -0.073,
+     "hi": 0.037
+    },
+    "src": "research/edge/nq-open-oos"
+   },
+   "flags": [],
+   "review": {
+    "head": "NQ open run, trend-on only · nyflip-trend (shadow): 2 closed, 0% won, −2.00R before costs, no cost on record (too few to judge); last 30 days −2.00R on 2, last 7 days 0.00R on 0.",
+    "working": [],
+    "losing": [
+     "before costs (none on record) −2.00R on 2 trades (−1.00R a trade, too few to judge)",
+     "stop exits −2.00R on 2"
+    ]
+   },
+   "recent": [
+    {
+     "id": "nq-nyflipt-2026-11-27",
+     "market": "nq",
+     "side": "buy",
+     "e": 1795794480,
+     "t": 1795794720,
+     "R": -1,
+     "net": -1,
+     "exit": "stop",
+     "mfe": 0.23,
+     "session": "overlap"
+    },
+    {
+     "id": "nq-nyflipt-2026-12-01",
+     "market": "nq",
+     "side": "sell",
+     "e": 1796135520,
+     "t": 1796136480,
+     "R": -1,
+     "net": -1,
+     "exit": "stop",
+     "mfe": 1.55,
+     "session": "overlap"
     }
    ]
   },
@@ -15782,5 +15769,5 @@
    }
   ]
  },
- "hash": "8f663649633450ab"
+ "hash": "2333a25e0368dce5"
 }
