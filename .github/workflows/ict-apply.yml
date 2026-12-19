@@ -55,7 +55,7 @@ jobs:
       # Main's files, in their own folder: the verifier, its rules (api/_ictrules.js), the members list (council/ict-apply.json)
       # and the stop guard are taken from here and never from the pull request. No credentials are left on disk.
       - name: Check out main (trusted copy)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
@@ -63,7 +63,7 @@ jobs:
 
       # The pull request, as data. Its code only runs in the test steps further down, after the verifier has passed.
       - name: Check out the pull request
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr

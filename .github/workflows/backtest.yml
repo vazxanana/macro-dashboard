@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # scripts/own-candles.sh starts council/md-proxy.mjs, which serves api/bars.js (19 Nov 2026: without scripts and api
           # here every run failed at "cannot open scripts/own-candles.sh")
@@ -49,7 +49,7 @@ jobs:
             api
 
       - name: Checkout council data
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: council-data
           path: data
@@ -135,14 +135,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           sparse-checkout: |
             research
             council
 
       - name: Checkout council data (only the files the audit reads)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: council-data
           path: data

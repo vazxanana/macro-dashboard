@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           sparse-checkout: |
             council
@@ -37,7 +37,7 @@ jobs:
             scripts
 
       - name: Checkout council data
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: council-data
           path: data
