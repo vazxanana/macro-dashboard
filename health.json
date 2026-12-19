@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19T00:14:52.000Z",
+ "at": "2026-12-19T00:41:06.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
@@ -83,9 +83,9 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T00:10:00.000Z",
+     "last": "2026-12-19T00:40:00.000Z",
      "staleMin": 0,
-     "maxJump": 4.31,
+     "maxJump": 5.23,
      "clipped": 0,
      "issues": []
     },
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T00:10:00.000Z",
+     "last": "2026-12-19T00:40:00.000Z",
      "staleMin": 0,
      "maxJump": 9.27,
      "clipped": 0,
@@ -105,9 +105,9 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T00:10:00.000Z",
+     "last": "2026-12-19T00:40:00.000Z",
      "staleMin": 0,
-     "maxJump": 4.63,
+     "maxJump": 7.87,
      "clipped": 0,
      "issues": []
     },
@@ -116,9 +116,9 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T00:10:00.000Z",
+     "last": "2026-12-19T00:40:00.000Z",
      "staleMin": 0,
-     "maxJump": 4.66,
+     "maxJump": 5.77,
      "clipped": 0,
      "issues": []
     }
@@ -248,7 +248,7 @@
     "ctrader/mirror-10152145.json": {
      "label": "cTrader mirror 10152145 (ctrader/mirror-10152145.json)",
      "status": "bad",
-     "ageMin": 17413,
+     "ageMin": 17439,
      "issues": [
       {
        "kind": "stale",
@@ -285,7 +285,13 @@
      "label": "ICT desk snapshot (ict/snapshot.json)",
      "status": "ok",
      "ageMin": 0,
-     "issues": []
+     "issues": [
+      {
+       "kind": "source",
+       "sev": "note",
+       "detail": "desk errors: es, rty"
+      }
+     ]
     },
     "ict/shadow.json": {
      "label": "ICT shadow book (ict/shadow.json)",
@@ -306,7 +312,7 @@
     "macro/forecast.json": {
      "label": "Macro forecast (macro/forecast.json)",
      "status": "bad",
-     "ageMin": 25,
+     "ageMin": 51,
      "issues": [
       {
        "kind": "source",
@@ -413,19 +419,19 @@
     "macro/veteran.json": {
      "label": "Macro veteran (macro/veteran.json)",
      "status": "ok",
-     "ageMin": 23,
+     "ageMin": 50,
      "issues": []
     },
     "macro/cot.json": {
      "label": "COT positioning (macro/cot.json)",
      "status": "ok",
-     "ageMin": 23,
+     "ageMin": 50,
      "issues": []
     },
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "warn",
-     "ageMin": 24,
+     "ageMin": 50,
      "issues": [
       {
        "kind": "source",
@@ -437,7 +443,7 @@
     "macro/week-ahead.json": {
      "label": "Week ahead (macro/week-ahead.json)",
      "status": "ok",
-     "ageMin": 23,
+     "ageMin": 50,
      "issues": []
     },
     "macro/source-record.json": {
@@ -448,7 +454,7 @@
     "macro/week-review.json": {
      "label": "Week in review (macro/week-review.json)",
      "status": "ok",
-     "ageMin": 23,
+     "ageMin": 50,
      "issues": []
     },
     "macro/prep-record.json": {
@@ -459,7 +465,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 1092,
+     "ageMin": 1118,
      "issues": []
     },
     "macro/history.json": {
@@ -480,25 +486,25 @@
     "research/trade-review.json": {
      "label": "Trade review (research/trade-review.json)",
      "status": "ok",
-     "ageMin": 23,
+     "ageMin": 49,
      "issues": []
     },
     "mosha/desk.json": {
      "label": "Mosha desk trades (mosha/desk.json)",
      "status": "ok",
-     "ageMin": 26,
+     "ageMin": 14,
      "issues": []
     },
     "lyriac/desk.json": {
      "label": "Lyriac desk trades (lyriac/desk.json)",
      "status": "ok",
-     "ageMin": 25,
+     "ageMin": 13,
      "issues": []
     },
     "nq2/desk.json": {
      "label": "NQ2 desk trades (nq2/desk.json)",
      "status": "ok",
-     "ageMin": 25,
+     "ageMin": 13,
      "issues": []
     },
     "obsidian/desk.json": {
@@ -510,19 +516,19 @@
     "dom/desk.json": {
      "label": "DOM zone desk trades (dom/desk.json)",
      "status": "ok",
-     "ageMin": 25,
+     "ageMin": 13,
      "issues": []
     },
     "eg/desk.json": {
      "label": "Engulfing desk trades (eg/desk.json)",
      "status": "ok",
-     "ageMin": 25,
+     "ageMin": 13,
      "issues": []
     },
     "msnr/desk.json": {
      "label": "MSNR desk trades (msnr/desk.json)",
      "status": "ok",
-     "ageMin": 25,
+     "ageMin": 13,
      "issues": []
     },
     "nq/trades.json": {
@@ -538,7 +544,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 13,
+     "ageMin": 40,
      "issues": []
     },
     "digest.json": {
@@ -549,31 +555,31 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "ok",
-     "ageMin": 44,
+     "ageMin": 18,
      "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 861,
+     "ageMin": 887,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 861,
+     "ageMin": 887,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 861,
+     "ageMin": 887,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 860,
+     "ageMin": 886,
      "issues": []
     },
     "research/ledger.json": {
@@ -594,13 +600,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 651,
+     "ageMin": 678,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 9001,
+     "ageMin": 9027,
      "issues": [
       {
        "kind": "stale",
@@ -660,12 +666,12 @@
    "Macro forecast (macro/forecast.json): fred:SWPT failed (skipped: FRED unreachable this run), using cache to 2026-12-16",
    "Macro forecast (macro/forecast.json): fred:BSCICP03DEM665S failed (skipped: FRED unreachable this run), using cache to 2024-01-01"
   ],
-  "notes": 7
+  "notes": 8
  },
  "alert": {
   "streak": {
-   "files:ctrader/mirror-10152145.json": 661,
-   "files:macro/forecast.json": 6
+   "files:ctrader/mirror-10152145.json": 662,
+   "files:macro/forecast.json": 7
   },
   "sent": {
    "key": "files:ctrader/account.json|files:ctrader/accounts.json|files:ctrader/mirror-10152145.json|files:macro/forecast.json",
