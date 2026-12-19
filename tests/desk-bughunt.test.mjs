@@ -80,7 +80,26 @@ test('the position\'s lines follow the charts that show its market now', () => {
 });
 
 test('a drawing let go outside its chart is let go', () => {
-  assert.match(DRAW, /const endGes = \(\) => \{ if \(GES\) up\(GES\.cx\); \};\s*addEventListener\('pointerup', endGes, true\); addEventListener\('pointercancel', endGes, true\); addEventListener\('blur', endGes\);/);
+  for (const event of ['pointerup', 'pointercancel', 'blur']) {
+    const options = event === 'blur' ? '' : ', true';
+    assert.ok(DRAW.includes(`addEventListener('${event}', endGes${options});`), `window handles ${event}`);
+  }
+  // Run the actual window dispatcher with gesture/renderer boundaries stubbed.
+  // Pointer ownership and cancellation semantics matter, not its formatting.
+  const handler = DRAW.match(/const endGes = \(ev\) => \{[\s\S]*?^  \};/m)?.[0];
+  assert.ok(handler, 'global gesture dispatcher is defined');
+  const routes = new Function('GES','up','endStroke',handler+';return endGes;');
+  const cx={}, stroke={kind:'stroke',id:7,cx}, ordinary={kind:'move',cx}, calls=[];
+  const dispatch = (gesture,event) => routes(gesture, target=>calls.push(['up',target]), (target,cancel,ev)=>calls.push(['stroke',target,cancel,ev.type]))(event);
+  dispatch(stroke,{type:'pointerup',pointerId:6});
+  dispatch(stroke,{type:'pointercancel',pointerId:6});
+  dispatch(null,{type:'blur'});
+  assert.deepEqual(calls,[], 'another pointer or no gesture does not end the stroke');
+  dispatch(stroke,{type:'pointerup',pointerId:7});
+  dispatch(stroke,{type:'pointercancel',pointerId:7});
+  dispatch(stroke,{type:'blur'});
+  dispatch(ordinary,{type:'pointerup',pointerId:7});
+  assert.deepEqual(calls,[['stroke',stroke,false,'pointerup'],['stroke',stroke,true,'pointercancel'],['stroke',stroke,true,'blur'],['up',cx]]);
   assert.match(DRAW, /if \(GES && ev\.pointerType === 'mouse' && ev\.buttons === 0\) up\(GES\.cx\);/, 'a mouse back with no button down (released outside the window)');
   assert.doesNotMatch(DRAW, /el\.addEventListener\('pointerup', \(\) => up\(cx\), true\)/, 'no longer per chart only');
   assert.match(DRAW, /if \(GES\) \{ if \(SEL && GES\.d0\) load\(SEL\.mk\)\[SEL\.i\] = GES\.d0; GES\.cx && lock\(GES\.cx, false\); GES = null; \}/, 'Escape lets go of any gesture and unlocks the chart');
