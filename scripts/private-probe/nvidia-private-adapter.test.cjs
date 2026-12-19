@@ -25,12 +25,39 @@ test('calls the actual transport exactly once with a bounded synthetic Pine prom
     return completion(pine);
   });
   assert.equal(calls, 1);
-  assert.deepEqual(result, { http_status: 200, valid_completion: true });
+  assert.deepEqual(result, { http_status: 200, valid_completion: true, classification: 'validated' });
 });
-test('rejects truncation, malformed content, provider failure, and redirects without replay', async () => {
-  for (const [status, response] of [[200, completion(pine, 'length')], [200, completion('OK')], [429, Response.json({}, { status: 429 })], [302, Response.redirect(endpoint)]]) {
+test('accepts exact bare or fully fenced Pine using the app unwrapping and stop rules', async () => {
+  for (const response of [
+    completion('```pine\n'+pine+'\n```'),
+    completion('```pinescript\r\n'+pine.replaceAll('\n','\r\n')+'\r\n```'),
+    Response.json({choices:[{message:{content:[{text:pine}]}}]}),
+  ]) {
+    assert.deepEqual(await smoke(key, async () => response), {
+      http_status: 200, valid_completion: true, classification: 'validated',
+    });
+  }
+});
+test('reports fixed classifications, never reflecting provider output, with no replay', async () => {
+  for (const [status, classification, response] of [
+    [200, 'truncated', completion(pine, 'length')],
+    [200, 'refused', completion(pine, 'content_filter')],
+    [200, 'stopped', completion(pine, 'tool_calls')],
+    [200, 'empty', completion('')],
+    [200, 'empty', completion('```pine\n```')],
+    [200, 'unexpected_pine', completion('OK')],
+    [200, 'unexpected_pine', completion(pine+'\nplot(open)')],
+    [200, 'unexpected_pine', completion('notes\n```pine\n'+pine+'\n```')],
+    [200, 'unreadable', new Response('<html>upstream secret marker</html>', {status:200})],
+    [429, 'http_error', Response.json({error:'upstream secret marker'}, {status:429})],
+    [302, 'http_error', Response.redirect(endpoint)],
+    [null, 'transport_error', null],
+  ]) {
     let calls = 0;
-    assert.deepEqual(await smoke(key, async () => { calls++; return response; }), { http_status: status, valid_completion: false });
+    assert.deepEqual(await smoke(key, async () => {
+      calls++; if (!response) throw new Error('upstream secret marker');
+      return response;
+    }), { http_status: status, valid_completion: false, classification });
     assert.equal(calls, 1);
   }
 });
@@ -42,8 +69,8 @@ test('cancellation aborts the single request; missing key and pre-cancel send no
     return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
   }, controller.signal);
   controller.abort();
-  const failure = { http_status: null, valid_completion: false };
-  assert.deepEqual(await probe, failure);
+  const failure = { http_status: null, valid_completion: false, classification: 'not_sent' };
+  assert.deepEqual(await probe, { ...failure, classification: 'interrupted' });
   assert.deepEqual(await smoke(key, () => { calls++; }, controller.signal), failure);
   assert.deepEqual(await smoke('', () => { calls++; }), failure);
   assert.equal(calls, 1);

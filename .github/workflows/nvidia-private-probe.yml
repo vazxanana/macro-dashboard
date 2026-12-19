@@ -19,7 +19,7 @@ jobs:
           node-version: '22'
       - name: Check transport boundaries without a provider
         run: node --test scripts/private-probe/nvidia-private-adapter.test.cjs
-      - name: Send one synthetic request without logging the key or response body
+      - name: Classify one synthetic adapter reply without logging key or body
         env:
           NVIDIA_TEST_API_KEY: ${{ secrets.NVIDIA_TEST_API_KEY }}
         run: node scripts/private-probe/nvidia-private-adapter.cjs
