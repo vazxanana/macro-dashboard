@@ -67,7 +67,7 @@ const rows=Array.from({length:360},(_,i)=>{
      all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
      await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    }
-   assert.equal(all.length,45);assert.equal(new Set(all).size,45);
+   assert.equal(all.length,46);assert.equal(new Set(all).size,46);
    await group('lines').click();
    const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
    assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');
@@ -165,9 +165,9 @@ const rows=Array.from({length:360},(_,i)=>{
    await p.waitForFunction(()=>window.__drawnInfoLine&&!window.__drawnInfoLine.includes('%'));
    await q('#ms-dset [data-x]').click();
 
-   for(const [family,type] of [['lines','flat'],['lines','disjoint'],['shapes','circle'],['shapes','rotbox'],['fib','pfi'],['fib','pfs'],['fib','pfm'],['shapes','arc'],['shapes','curve'],['shapes','path'],['shapes','polyline']]){
+   for(const [family,type] of [['lines','flat'],['lines','disjoint'],['shapes','circle'],['shapes','rotbox'],['fib','pfi'],['fib','pfs'],['fib','pfm'],['shapes','arc'],['shapes','curve'],['shapes','doublecurve'],['shapes','path'],['shapes','polyline']]){
      await group(family).click();await pop.locator('[data-draw-pick="'+type+'"]').click();
-     const pts=type==='circle'?[[.42,.45],[.49,.53]]:[[.41,.63],[.53,.39],[.57,.56]];
+     const pts=type==='doublecurve'?[[.30,.63],[.68,.46],[.45,.35],[.57,.66]]:type==='circle'?[[.42,.45],[.49,.53]]:[[.41,.63],[.53,.39],[.57,.56]];
      for(const [x,y] of pts)await p.mouse.click(plot.x+plot.width*x,plot.y+plot.height*y);
      if(type==='path')await q('#ms-dhint [data-finish-path]').click();
      if(type==='polyline')await p.mouse.click(plot.x+plot.width*pts[0][0],plot.y+plot.height*pts[0][1]);
@@ -179,6 +179,10 @@ const rows=Array.from({length:360},(_,i)=>{
      const tabs=q('#ms-dset');
      await tabs.getByRole('tab',{name:'Coordinates'}).click();
      await tabs.getByRole('tabpanel',{name:'Coordinates'}).locator('input[data-sf="p"]').first().waitFor();
+     if(type==='doublecurve'){
+       const field=tabs.getByRole('textbox',{name:'Second bend control loaded bar number'});
+       await field.fill('15');await field.press('Tab');
+     }
      if(type==='path'){
        const field=tabs.getByRole('textbox',{name:'Point 3 loaded bar number'}),date=tabs.getByRole('textbox',{name:'Point 3 date and time, UTC'});
        const prior=await date.inputValue();
@@ -198,8 +202,8 @@ const rows=Array.from({length:360},(_,i)=>{
        const label=tabs.locator('[data-catalog="text"]');
        await label.fill('<note>');await label.press('Tab');
      }
-     if(type==='arc'||type==='curve'){
-       if(type==='curve')await tabs.locator('[data-catalog="extend"]').selectOption('both');
+     if(type==='arc'||type==='curve'||type==='doublecurve'){
+       if(type!=='arc')await tabs.locator('[data-catalog="extend"]').selectOption('both');
        await tabs.getByRole('tab',{name:'Visibility'}).click();
        await tabs.getByRole('tabpanel',{name:'Visibility'}).waitFor();
      }
@@ -213,10 +217,12 @@ const rows=Array.from({length:360},(_,i)=>{
    }
    await p.reload();await group('lines').waitFor();
    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-fav'))),['h','f','ray']);
-   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).map(d=>d.type)),['ray','extended','pr','dr','fe','angle','ft','reg','info','flat','disjoint','circle','rotbox','pfi','pfs','pfm','arc','curve','path','polyline']);
+   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).map(d=>d.type)),['ray','extended','pr','dr','fe','angle','ft','reg','info','flat','disjoint','circle','rotbox','pfi','pfs','pfm','arc','curve','doublecurve','path','polyline']);
    const newDrawing=type=>p.evaluate(t=>JSON.parse(localStorage.getItem('ms-dr-xau')).find(x=>x.type===t),type);
    assert.equal((await newDrawing('arc')).shapeStyle.line,'dot');
    assert.equal((await newDrawing('curve')).shapeStyle.extend,'both');
+   assert.equal((await newDrawing('doublecurve')).t4,start+14*3600);
+   assert.equal((await newDrawing('doublecurve')).shapeStyle.extend,'both');
    assert.equal((await newDrawing('path')).vertices.length,3);
    assert.equal((await newDrawing('path')).vertices[2][0],start+9*3600);
    assert.equal((await newDrawing('polyline')).closed,true);
@@ -255,7 +261,7 @@ const rows=Array.from({length:360},(_,i)=>{
    await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
    assert.deepEqual(await arrowRows(),arrows);
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-   console.log('Charts Pro desktop: all 45 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, nine real catalog placements and persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
+   console.log('Charts Pro desktop: all 46 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, nine real catalog placements and persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
    await p.close();
    const mobile=await setup(390,true),m=mobile.p;
    await m.locator('[data-tab="draw"]').tap();
@@ -278,6 +284,14 @@ const rows=Array.from({length:360},(_,i)=>{
    if(!(await shapes.evaluate(el=>el.open)))await shapes.locator('summary').tap();
    await shapes.locator('[data-draw-pick="curve"]').tap();
    assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'curve');
+   await m.locator('[data-tab="draw"]').tap();
+   if(!(await shapes.evaluate(el=>el.open)))await shapes.locator('summary').tap();
+   await shapes.locator('[data-draw-pick="doublecurve"]').tap();
+   assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'doublecurve');
+   const area=await m.getByRole('region',{name:/1h chart, last price/}).boundingBox();
+   for(const [x,y] of [[.29,.61],[.61,.48],[.43,.37],[.49,.69]])
+     await m.touchscreen.tap(area.x+area.width*x,area.y+area.height*y);
+   await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='doublecurve'&&Number.isFinite(d.t4)));
    assert.deepEqual(mobile.errors,[]);assert.deepEqual(mobile.writes,[]);
    console.log('Charts Pro mobile: named families with Date Range, Info Line and Circle available through Draw sheet, no overflow or app writes/errors.');
    await m.close();

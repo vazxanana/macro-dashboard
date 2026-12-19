@@ -74,14 +74,14 @@ function fixedSecurity(text){
     }else{
       var rhs=text.slice(at),tok;
       if(key==='symbol'){
-        tok=/^(syminfo\.tickerid|["'][A-Za-z0-9:._-]{2,30}["'])/.exec(rhs);
-        if(!tok||tok[0]!=='syminfo.tickerid'&&tok[0][0]!==tok[0].at(-1))return null;
+        tok=/^(?:syminfo\.tickerid|(["'])(?:[A-Za-z0-9:._-]{2,30})?\1)/.exec(rhs);
+        if(!tok)return null;
         args[key]=tok[0];
       }else if(key==='timeframe'){
-        tok=/^(?:(["'])([1-9]\d{0,3}|D|1D)\1|([A-Za-z_]\w*))/.exec(rhs);
+        tok=/^(?:(["'])([1-9]\d{0,3}|D|1D)?\1|(timeframe\.period)|([A-Za-z_]\w*))/.exec(rhs);
         if(!tok)return null;
-        args[key]=tok[2]||tok[3];
-        args.timeframeVariable=!!tok[3];
+        args[key]=tok[2]||tok[4]||'';
+        args.timeframeVariable=!!tok[4];
       }else{
         tok=/^barmerge\.(gaps|lookahead)_(on|off)/.exec(rhs);
         if(!tok||tok[1]!==key)return null;
@@ -91,7 +91,7 @@ function fixedSecurity(text){
     }
     space();
     if(text[at]===')'){
-      if(!args.symbol||!args.timeframe||!args.expression)return null;
+      if(!args.symbol||!Object.hasOwn(args,'timeframe')||!args.expression)return null;
       return {...args.expression,end:at+1,frame:args.timeframe,timeframeVariable:args.timeframeVariable,symbol:args.symbol,
         opts:{gaps:args.gaps===true,lookahead:args.lookahead===true}};
     }
@@ -158,7 +158,7 @@ function timeframeDeclarations(source,mask){
 function inputTimeframes(source){
   return Array.from(timeframeDeclarations(source,maskSource(source)).values()).filter(d=>d.values).map(d=>({name:d.name,...d.values}));
 }
-function inspect(source,inputValues){
+function inspect(source,inputValues,baseSec){
       var mask=maskSource(source),decls=timeframeDeclarations(source,mask);
       var choices=inputValues??{};
       if(typeof choices!=='object'||Array.isArray(choices))throw Error('Invalid Pine timeframe selections.');
@@ -210,8 +210,11 @@ function inspect(source,inputValues){
               throw Error('Use an unmodified top-level input.timeframe with literal choices for request.security timeframe: '+selected+'.');
             selected=binding.get(selected);
           }
-          var frame=/D$/.test(selected)?86400:Number(selected)*60;
-          var symbol=input.symbol==='syminfo.tickerid'?null:resolveMarket(input.symbol.slice(1,-1));
+          // The fixed projection's expression cannot contain another
+          // request, so these aliases resolve against the chart context.
+          var frame=selected===''?(Number.isSafeInteger(baseSec)&&baseSec>0?baseSec:null):
+            /D$/.test(selected)?86400:Number(selected)*60;
+          var symbol=input.symbol==='syminfo.tickerid'||input.symbol.length===2?null:resolveMarket(input.symbol.slice(1,-1));
           var ids=parts.map(p=>reserve(frame,symbol,p.expr,false,p.previous,opts.gaps,false));
           names.lastIndex=match.index+end;
           calls.push([match.index,names.lastIndex,tuple?'['+ids.join(',')+']':ids[0]]);continue;
@@ -233,22 +236,23 @@ function inspect(source,inputValues){
 
 for(var d of decls.values())if(binding.has(d.name))calls.push([d.start,d.end,JSON.stringify(binding.get(d.name))]);
 return {calls,cache,needsVolume:/\b(?:volume|vwma|vwap)\b/i.test(mask)};}
-function requirements(source,baseSec,inputValues){return Array.from(inspect(source,inputValues).cache.values()).filter(x=>x.array||x.symbol||(baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
+function requirements(source,baseSec,inputValues){return Array.from(inspect(source,inputValues,baseSec).cache.values()).filter(x=>x.array||x.symbol||(x.sec!==null&&baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
 function fieldValue(b,expr){
   return expr==='time'?b.time*1000:expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:
     expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr];
 }
 function prepare(source,bars,parser,baseSec,external,inputValues){
-var {calls,cache,needsVolume}=inspect(source,inputValues),series=Object.create(null);
+if(!baseSec&&bars.length>1)baseSec=bars.reduce((minimum,b,i)=>i?Math.min(minimum,b.time-bars[i-1].time):minimum,Infinity);
+var {calls,cache,needsVolume}=inspect(source,inputValues,baseSec),series=Object.create(null);
 if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume<0)||!bars.some(b=>b.volume>0))){
   throw Error('Volume data is unavailable or incomplete for this series. Select candles with reported volume.');
 }
 if(!calls.length)return {source,bars};
 if(!bars.length)throw Error('Load historical chart candles before requesting comparison data.');
-      if(!baseSec)baseSec=bars.reduce(function(a,b,i){return i?Math.min(a,b.time-bars[i-1].time):a;},Infinity);
       var contexts=new Map();
       for(var spec of cache.values()){
       var sec=spec.sec,expr=spec.expr;
+      if(sec===null)throw Error('Use an exact chart interval for chart-context Pine requests.');
       if(!(baseSec>0))throw Error('Invalid chart timeframe.');var lower=sec<baseSec;if(lower&&spec.previous)throw Error('Lower-timeframe lookahead tuples are not supported.');
       if(spec.array&&sec>baseSec)throw Error('security_lower_tf requires a timeframe no higher than the chart.');
       if(spec.closedTuple){

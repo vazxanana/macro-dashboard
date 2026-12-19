@@ -16,8 +16,8 @@
   const KEY = (mk) => 'ms-dr-' + mk, MAGK = 'ms-dr-mag';
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   const fibFont = (d) => Number.isInteger(d.fibFont) && d.fibFont >= 8 && d.fibFont <= 24 ? d.fibFont : 12;
-  const toChart = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3']) if (fin(o[k])) o[k] += TZ; if(d.vertices)o.vertices=d.vertices.map(([t,p])=>[t+TZ,p]); return o; };
-  const toUTC = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3']) if (fin(o[k])) o[k] -= TZ; if(d.vertices)o.vertices=d.vertices.map(([t,p])=>[t-TZ,p]); return o; };
+  const toChart = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3', 't4']) if (fin(o[k])) o[k] += TZ; if(d.vertices)o.vertices=d.vertices.map(([t,p])=>[t+TZ,p]); return o; };
+  const toUTC = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3', 't4']) if (fin(o[k])) o[k] -= TZ; if(d.vertices)o.vertices=d.vertices.map(([t,p])=>[t-TZ,p]); return o; };
   // Loaded-window coordinates, never TradingView's inaccessible chart bar numbering.
   function barWindow(rows,TZ=0){
     if(!Array.isArray(rows)||!Number.isSafeInteger(TZ)||!rows.length||rows.length>50000)return [];
@@ -87,6 +87,7 @@
     path:['Path','M3 16L8 9L13 14L21 5M16 5h5v5',['the first point']],
     polyline:['Polyline','M3 16L8 7L15 10L21 5L19 19Z',['the first point']],
     arc:['Arc','M3 16Q12 1 21 16',['the start','the end','a point on the arc']],
+    doublecurve:['Double Curve','M2 16Q7 1 12 11T22 6',['the start','the end','the first bend control','the second bend control']],
     curve:['Curve','M3 16Q7 1 21 12',['the start','the end','the bend control']],
     rotbox:['Rotated Rectangle','M3 13L16 4L21 11L8 20Z',['the first corner','the length and tilt of the edge','the width of the rectangle']],
     pfi:['Inside Pitchfork','M4 20L20 9M6 13L20 4M10 22L22 14',['point A','point B','point C']],
@@ -408,7 +409,7 @@
     if (markArrow(TOOL)) return commit(mk,{type:TOOL,t1:a.t-cx.TZ,p1:a.p});
     if (TOOL === 'pl') return commit(mk, { type: 'pl', t1: a.t - cx.TZ, p1: a.p });
     if (TOOL === 'cl') return commit(mk, { type: 'cl', t1: a.t - cx.TZ, p1: a.p });
-    if (P3(TOOL)) { const t = a.t - cx.TZ; DRAFT = { mk, d: { type: TOOL, t1: t, p1: a.p, t2: t, p2: a.p, t3: t, p3: a.p }, cx, stage: 1 }; hint(); return; }
+    if (P3(TOOL)) { const t = a.t - cx.TZ; DRAFT = { mk, d: { type: TOOL, t1: t, p1: a.p, t2: t, p2: a.p, t3: t, p3: a.p, ...(TOOL==='doublecurve'?{t4:t,p4:a.p}:{}) }, cx, stage: 1 }; hint(); return; }
     if (TOOL === 'x') { const t1 = a.t - cx.TZ, p1 = a.p, st = STAY; setTool(null); STAY = st; askText('').then((s) => { if (s) commit(mk, { type: 'x', t1, p1, text: s }); }); return; }
     DRAFT = { mk, d: { type: TOOL, t1: a.t - cx.TZ, p1: a.p, t2: a.t - cx.TZ, p2: a.p }, cx }; hint(); }
   // ATR(14) of the chart's closed candles (Wilder): the ATR band's half width, and the parallel channel's first width
@@ -425,7 +426,7 @@
     }
     if(special(d.type)&&LASTCX){
       const g=geo(LASTCX,d), bad=!g||(g.circle?!(g.circle.radius>=2):
-        (['flat','disjoint','rotbox','arc','curve','arrowmarker','arrowup','arrowdown'].includes(d.type)||BT().vertexTool(d.type))?!g.edges:g.median==null);
+        (['flat','disjoint','rotbox','arc','curve','doublecurve','arrowmarker','arrowup','arrowdown'].includes(d.type)||BT().vertexTool(d.type))?!g.edges:g.median==null);
       if(bad){note('Choose distinct, valid drawing anchors.');return;}
     }
     if(d.type==='info'&&d.t1===d.t2&&d.p1===d.p2){note('Choose a different endpoint for the Info line.');return;}
@@ -480,6 +481,13 @@
       return;
     }
     if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { const dd = DRAFT.d; if (!P3(dd.type)||(special(dd.type)&&DRAFT.stage===1)) a = aligned(cx, dd, a, ev);
+        if(dd.type==='doublecurve'){
+          const t=a.t-cx.TZ;
+          if(DRAFT.stage===1){dd.t2=dd.t3=dd.t4=t;dd.p2=dd.p3=dd.p4=a.p;}
+          else if(DRAFT.stage===2){dd.t3=t;dd.p3=a.p;dd.t4=dd.t2;dd.p4=dd.p2;}
+          else{dd.t4=t;dd.p4=a.p;return commit(DRAFT.mk,dd);}
+          DRAFT.stage++;hint();paint(cx);return;
+        }
         if (P3(dd.type) && DRAFT.stage === 1) { dd.t2 = dd.t3 = a.t - cx.TZ; dd.p2 = dd.p3 = a.p; DRAFT.stage = 2; hint(); return; }
         if (P3(dd.type)) { dd.t3 = a.t - cx.TZ; dd.p3 = a.p; return commit(DRAFT.mk, dd); }
         dd.t2 = a.t - cx.TZ; dd.p2 = a.p; return commit(DRAFT.mk, dd); }
@@ -497,12 +505,12 @@
     // a mouse that comes back with no button down let go somewhere else (outside the window: no pointerup reaches the page)
     if (GES && ev.pointerType === 'mouse' && ev.buttons === 0) up(GES.cx);
     let a = pt(cx, ev);
-    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if(dd.type==='info'&&GES&&GES.kind==='draft'&&Math.hypot(a.x-GES.x0,a.y-GES.y0)>6)GES.dragged=true; if (!P3(dd.type)||(special(dd.type)&&DRAFT.stage===1)) a = aligned(cx, dd, a, ev); if (P3(dd.type)) { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
+    if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if(dd.type==='info'&&GES&&GES.kind==='draft'&&Math.hypot(a.x-GES.x0,a.y-GES.y0)>6)GES.dragged=true; if (!P3(dd.type)||(special(dd.type)&&DRAFT.stage===1)) a = aligned(cx, dd, a, ev); if(dd.type==='doublecurve'){const stage=DRAFT.stage;dd['t'+(stage+1)]=a.t-cx.TZ;dd['p'+(stage+1)]=a.p;if(stage===1){dd.t3=dd.t4=dd.t2;dd.p3=dd.p4=dd.p2;}} else if (P3(dd.type)) { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
       if (GES.kind === 'size') L[i] = BT().drawResize(GES.d0, GES.part, a.t - cx.TZ, a.p);
       else { const dx = a.x - GES.a.x, dy = a.y - GES.a.y, d0 = toChart(GES.d0, cx.TZ);
         const fT = (t) => { const xx = X(cx, t); const r = xx == null ? null : T(cx, xx + dx); return r == null ? t : r; }, fP = (p) => { const yy = Y(cx, p), r = yy == null ? null : P(cx, yy + dy); return r == null ? p : r; };
-        let m = BT().drawMove(d0, fT, fP); if (MAG && fin(m.t1)) { const k = fin(m.p1) ? 'p1' : 'price', sp = fin(m[k]) ? snap(cx, m.t1, m[k]) : null; if (sp != null && fin(m[k])) { const dp = sp - m[k]; for (const kk of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(m[kk])) m[kk] += dp; } }
+        let m = BT().drawMove(d0, fT, fP); if (MAG && fin(m.t1)) { const k = fin(m.p1) ? 'p1' : 'price', sp = fin(m[k]) ? snap(cx, m.t1, m[k]) : null; if (sp != null && fin(m[k])) { const dp = sp - m[k]; for (const kk of ['p1', 'p2', 'p3', 'p4', 'price', 'sl']) if (fin(m[kk])) m[kk] += dp; } }
         L[i] = toUTC(m, cx.TZ); }
       L[i].editedAt = Math.floor(Date.now() / 1000); paintAll(); return; }
     const h = hitAt(cx, a.x, a.y), was = HOV ? HOV.mk + ':' + HOV.i : ''; HOV = h ? { mk: h.mk, i: h.i } : null; cx.el.dataset.dcur = h ? (load(h.mk)[h.i].lock ? 'lock' : h.part === 'body' ? 'move' : 'size') : '';
@@ -546,7 +554,7 @@
   function hintText() { const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
     if(BT().strokeTool(TOOL))return DRAFT?'Release to finish this stroke.':'Press and drag directly on the chart.';
     if(DRAFT&&BT().vertexTool(TOOL))return DRAFT.d.vertices.length+' points · '+(TOOL==='polyline'?'tap the start to close or finish open':'add points, then finish');
-    return DRAFT ? `${v} ${st[DRAFT.stage === 2 && st[2] ? 2 : 1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
+    return DRAFT ? `${v} ${st[DRAFT.stage] || st[1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
   function hint() { let el = document.getElementById('ms-dhint'); if (!TOOL) { HINTCX = null; if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-dhint'; el.className = 'ms-dhint'; el.setAttribute('role', 'status'); el.innerHTML = '<b></b><span></span><button type="button" data-k aria-pressed="false" title="Keep this tool on after each drawing">Keep on</button><button type="button" data-x title="Stop drawing (Esc)">Cancel</button><button type="button" data-finish-path hidden>Finish</button>';
       el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if(b.hasAttribute('data-finish-path'))finishVertices(); else if (b.hasAttribute('data-x')) setTool(null); else { STAY = !STAY; setTool(TOOL, STAY); } }); }
@@ -848,6 +856,7 @@
     if(T==='disjoint'||T==='rotbox')return [{l:'Point 1',t:'t1',p:'p1'},{l:'Point 2',t:'t2',p:'p2'},{l:T==='rotbox'?'Width anchor':'Second line start',t:'t3',p:'p3'}];
     if(BT().strokeTool(T))return [0,d.vertices.length-1].map(i=>({l:i?'End':'Start',t:'vertexT'+i,p:'vertexP'+i}));
     if(BT().vertexTool(T))return d.vertices.map((_,i)=>({l:'Point '+(i+1),t:'vertexT'+i,p:'vertexP'+i}));
+    if(T==='doublecurve')return [{l:'Start',t:'t1',p:'p1'},{l:'End',t:'t2',p:'p2'},{l:'First bend control',t:'t3',p:'p3'},{l:'Second bend control',t:'t4',p:'p4'}];
     if(T==='arc'||T==='curve')return [{l:'Start',t:'t1',p:'p1'},{l:'End',t:'t2',p:'p2'},{l:T==='arc'?'Arc point':'Bend control',t:'t3',p:'p3'}];
     if(T==='circle')return [{l:'Centre',t:'t1',p:'p1'},{l:'Radius anchor',t:'t2',p:'p2'}];
     if (BT().FORK_TYPES.includes(T)) return [{ l: 'Handle', t: 't1', p: 'p1' }, { l: 'Tine 1', t: 't2', p: 'p2' }, { l: 'Tine 2', t: 't3', p: 'p3' }];
@@ -977,7 +986,7 @@
         '<td><select aria-label="Level '+(i+1)+' line style" data-fork-level="line" data-fi="'+i+'"'+locked+'>'+opts(lines,l.line||st.line)+'</select></td></tr>').join('')+
       '</tbody></table></details>':'';
     return {style:'<section class="fib-config"><div class="fib-options">'+(markArrow(d.type)?color('lineColor','Arrow colour',st.lineColor||d.cc||(d.col?colOf(d):null)||(d.type==='arrowup'?'#21bb83':'#ef5350'))+num('opacity','Arrow opacity (%)',0,100):stroke)+(d.type==='arrowmarker'||markArrow(d.type)?'':d.type==='path'?check('markerStart','Start arrow')+check('markerEnd','End arrow'):free?'':fill)+
-      ((channel||d.type==='curve')?check('markerStart','Start marker')+check('markerEnd','End marker')+select('extend','Extend',[['none','None'],['left','Left'],['right','Right'],['both','Both']]):'')+
+      ((channel||d.type==='curve'||d.type==='doublecurve')?check('markerStart','Start marker')+check('markerEnd','End marker')+select('extend','Extend',[['none','None'],['left','Left'],['right','Right'],['both','Both']]):'')+
       (fork?check('forkExtend','Extend right')+check('oneColor','Use one colour')+select('variant','Pitchfork type',
         [['pfi','Inside'],['pfs','Schiff'],['pfm','Modified Schiff']],d.type):'')+'</div></section>'+prices+levels,text};
   }

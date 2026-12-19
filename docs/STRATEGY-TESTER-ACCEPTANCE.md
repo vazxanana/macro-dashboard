@@ -60,10 +60,38 @@ window and the exact source the owner is authorized to use. Obtain matching
 candidate candle input separately; do not make a second copy of the reference
 file and call it a candidate export.
 
+Use this original smoke strategy so private strategy code is not needed.
+For a standard 1-hour chart, the example signals at 13:00 and 16:00 UTC on
+16 December 2026. If those candles are not available on **both** feeds,
+replace the two integers in **both** copies with UTC candle-open times in
+one common trading session. The integers in Pine are milliseconds. Include
+the bars before the signals and after both expected next-open fills.
+
+```pine
+//@version=6
+strategy("Offline native parity smoke", initial_capital=1000000, pyramiding=0, commission_type=strategy.commission.percent, commission_value=0, slippage=0, process_orders_on_close=false, calc_on_order_fills=false, calc_on_every_tick=false, use_bar_magnifier=false)
+if time == 1797426000000
+    strategy.entry("Long", strategy.long, qty=1)
+if time == 1797436800000
+    strategy.close("Long")
+plot(close, "Reference close")
+plot(strategy.position_size, "Reference position")
+```
+
+The expected smoke **shape**, before looking at the prices, is one closed
+long of quantity 1 at the next available opens after the two signal
+candles. Do not proceed with an empty strategy report, or manufacture
+missing rows/open positions. Configure `"baseSec":3600`,
+`"plots":["Reference close","Reference position"]` in source order (use
+the exact exported column titles if prefixed), and
+`"volumePolicy":"not-used"` since this script never reads volume. Record
+the actual export windows and verified instrument properties rather
+than reusing the hand-calculated fixture's settings.
+
 Use the existing normalizer and first-difference gate:
 
 ```sh
-node scripts/pine-trade-export.cjs /private/trades.csv /private/trade-config.json > /private/closed-fills.json
+node scripts/pine-trade-export.cjs /private/trades.csv /private/trade-config.json > /private/closed-fills.json &&
 node scripts/pine-reference-gate.cjs /private/reference-chart.csv /private/candidate-chart.csv /private/strategy.pine /private/config.json /private/closed-fills.json
 ```
 
