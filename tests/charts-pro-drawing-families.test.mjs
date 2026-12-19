@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 45 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,45);
-  assert.equal(new Set(codes).size,45);
+test('six real drawing families expose each of the 46 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,46);
+  assert.equal(new Set(codes).size,46);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -137,4 +137,18 @@ test('Arrow Marker has a distinct two-anchor arrowhead; directional marks are fi
    assert.equal(BT.drawHit(a,80,y,2,2),'body');
    assert.equal(BT.drawHit(a,80,200,2,2),null);
  }
+});
+
+test('Double Curve joins two bends, with independent controls and persisted fourth anchor',()=>{
+ const d={type:'doublecurve',t1:10,p1:100,t2:110,p2:100,t3:33,p3:55,t4:87,p4:145,shapeStyle:{extend:'both'}};
+ const g=BT.drawGeom(d,t=>t,p=>p,400,300);
+ assert.equal(g.curvedPath.length,65);assert.deepEqual(g.curvedPath[0],[10,100]);
+ assert.deepEqual(g.curvedPath[32],[60,100]);assert.deepEqual(g.curvedPath.at(-1),[110,100]);
+ assert.ok(g.curvedPath[16][1]<100);assert.ok(g.curvedPath[48][1]>100);
+ assert.equal(g.extensions.length,2);
+ assert.equal(BT.drawHit(g,87,145,2,1),'d');
+ assert.equal(BT.drawHit(g,...g.curvedPath[16],2,1),'body');
+ assert.equal(BT.drawNorm([{...d,t4:null}]).length,0);
+ assert.deepEqual(BT.drawResize(d,'d',91,131),{...d,t4:91,p4:131});
+ assert.equal(BT.drawMove(d,t=>t+60,p=>2*p).p4,290);
 });
