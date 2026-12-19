@@ -7,7 +7,7 @@ function scenario(question,getRun){
  const q=String(question).trim().toLowerCase().replace(/[?!.]+$/,'').replace(/\s+/g,' ')
   .replace(/\b(?:zero |0 )?point ((?:(?:zero|one|two|three|four|five|six|seven|eight|nine)\s+){1,4})(?:r|are)\b/,(_,d)=>'0.'+d.trim().split(' ').map(k=>digits[k]).join('')+' r')
   .replace(/(\d) are\b/,'$1 r').replace(/^(?:and |how about |what about )?(?:the )?best (day|week|trade) instead$/,'without the best $1');
- const drop=q.match(/^(?:what if (?:we |i )?|how (?:would|does) (?:it|this) (?:look|hold up) |would (?:this|it) still (?:work|be profitable) )?(?:remove|drop|exclude|ignore|take out|without) (?:the |my |our )?(?:best|biggest|top|largest) (trade|winner|day|week)$/);
+ const drop=q.match(/^(?:what if (?:we |i )?|how (?:would|does) (?:it|this) (?:look|hold up) |would (?:this|it) still (?:work|be profitable) )?(?:remove|drop|exclude|ignore|take out|without|lose) (?:the |my |our )?(?:best|biggest|top|largest) (trade|winner|day|week)$/);
  const cost=q.match(/^(?:what if (?:we |i )?)?(?:add|include|charge|subtract) ((?:\d{1,2})?\.\d{1,4}|\d{1,2})\s*r(?: (?:in |of |extra )?(?:fees|costs|slippage))?(?: per trade)?$/);
  const limit=/^(?:what(?:'s| is) (?:my |the |our )?(?:break[- ]?even cost|cost buffer)|how much (?:extra )?(?:cost|slippage) can (?:this|it|we) (?:take|handle|absorb))$/.test(q);
  if(!drop&&!cost&&!limit)return '';
@@ -36,7 +36,7 @@ function scenario(question,getRun){
  if(best.sum<=0)return 'There’s no winning '+unit+' to remove. The full sample totals '+fmt(total)+'.';
  const date=unit==='trade'?'': ' ('+(unit==='week'?'starting ':'')+new Date(best.key*86400000).toISOString().slice(0,10)+', UTC entries)';
  const net=total-best.sum;
- return 'Without the best '+unit+date+', the total moves from '+fmt(total)+' to '+fmt(net)+' across '+(n-best.count)+' remaining trades. It '+verdict(net)+'. '+(net<=0?'Check whether that dependence repeats on fresh dates.':'Next, test a separate period with the rules frozen.');
+ return 'Without the best '+unit+date+', the total moves from '+fmt(total)+' to '+fmt(net)+' across '+(n-best.count)+(n-best.count===1?' remaining trade. It ':' remaining trades. It ')+verdict(net)+'. '+(net<=0?'Check whether that dependence repeats on fresh dates.':'Next, test a separate period with the rules frozen.');
 }
 function snapshot(r){
  const s=r?.stats;
