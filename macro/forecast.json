@@ -1,17 +1,17 @@
 {
  "v": 1,
- "at": "2026-12-19T01:05:20.000Z",
+ "at": "2026-12-19T02:17:25.000Z",
  "target": "2026-12-21",
  "targetEvent": null,
  "targetType": null,
  "paperOnly": true,
  "regime": {
-  "label": "Dollar Smile right side (US outperformance) · dollar liquidity rising · VIX curve inverted (stress)",
+  "label": "Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility",
   "smile": "right",
   "smileDetail": "US outperformance: USD and real rates bid",
   "carryUnwind": false,
-  "vix": 20.38,
-  "vixTermRatio": 1.004,
+  "vix": 17.39,
+  "vixTermRatio": 0.857,
   "liquidity": {
    "level": 5900,
    "chg": 75
@@ -244,8 +244,8 @@
   },
   "nq": {
    "label": "NQ (Nasdaq 100)",
-   "pUp": 0.548,
-   "score": -0.2,
+   "pUp": 0.541,
+   "score": -0.333,
    "last": 27849.4,
    "expMovePct": 1.84,
    "naiveMovePct": 1.84,
@@ -274,13 +274,6 @@
      "detail": "+5 bp a week"
     },
     {
-     "k": "vixts",
-     "name": "VIX term structure (VIX / VIX3M)",
-     "dir": "up",
-     "w": 1,
-     "detail": "1.00: inverted (stress), stocks tend to bounce next day"
-    },
-    {
      "k": "trend",
      "name": "Own price trend (close vs 20-day mean)",
      "dir": "up",
@@ -305,8 +298,8 @@
   },
   "es": {
    "label": "ES (S&P 500)",
-   "pUp": 0.532,
-   "score": -0.077,
+   "pUp": 0.521,
+   "score": -0.231,
    "last": 7310,
    "expMovePct": 1.18,
    "naiveMovePct": 1.18,
@@ -326,13 +319,6 @@
      "dir": "down",
      "w": 1,
      "detail": "10Y TIPS 2.84%, rising"
-    },
-    {
-     "k": "vixts",
-     "name": "VIX term structure (VIX / VIX3M)",
-     "dir": "up",
-     "w": 1,
-     "detail": "1.00: inverted (stress), stocks tend to bounce next day"
     },
     {
      "k": "trend",
@@ -399,7 +385,7 @@
    "name": "Risk sentiment (VIX)",
    "cluster": "risk",
    "vote": 0,
-   "detail": "VIX 20.4, normal",
+   "detail": "VIX 17.4, normal",
    "weights": {
     "gold": 1,
     "eurusd": -0.5,
@@ -548,8 +534,8 @@
    "k": "vixts",
    "name": "VIX term structure (VIX / VIX3M)",
    "cluster": "risk",
-   "vote": 1,
-   "detail": "1.00: inverted (stress), stocks tend to bounce next day",
+   "vote": 0,
+   "detail": "0.86: normal contango, no signal",
    "weights": {
     "nq": 1,
     "es": 1
@@ -767,6 +753,12 @@
    "at": "2026-12-19T00:15:00.000Z"
   },
   {
+   "src": "FT",
+   "title": "Trump holds meeting with feuding cabinet members Lutnick and Bessent",
+   "link": "https://www.ft.com/content/e7b56fbc-fd69-45ad-8f92-1772ee2c8e9b?syn-25a6b1a6=1",
+   "at": "2026-12-18T23:46:30.000Z"
+  },
+  {
    "src": "MarketWatch",
    "title": "‘My wife thinks I’d be foolish to give him money’: My brother needs $2,000 to buy his kids Christmas gifts. Do I say yes?",
    "link": "https://www.marketwatch.com/story/i-can-afford-it-my-brother-asked-me-for-2-000-to-buy-his-children-christmas-gifts-do-i-say-yes-1b8d78e5?mod=mw_rss_topstories",
@@ -801,12 +793,6 @@
    "title": "How the cyber hackers stole Australian Christmas",
    "link": "https://www.ft.com/content/b48ce165-7fc3-4e72-97a3-64a7bbca7535",
    "at": "2026-12-18T21:00:09.000Z"
-  },
-  {
-   "src": "FT",
-   "title": "Kevin Warsh’s battle against inflation spells ‘tough love’ for Wall Street",
-   "link": "https://www.ft.com/content/4f679adc-05fb-4b87-9aa0-c8f300a2cbb9?syn-25a6b1a6=1",
-   "at": "2026-12-18T20:44:52.000Z"
   },
   {
    "src": "BBC",
@@ -3457,10 +3443,10 @@
   "method": "Walk-forward: each replay day uses only data published before it (FRED with publication lags, candles before the day); the score-to-probability map (anchored on the base up-rate, strongly shrunk, capped 35-65%) is refitted every 20 days on earlier days only (needs 120). Target: the next UTC weekday candle, up if close > open. Base rate = the share of the more common direction; coin flip (random walk) = 50% every day, Brier 0.25. Pesaran-Timmermann above 1.96 = direction calls better than chance. A 53% hit rate needs about 1,100 forecasts to tell from luck. The live log is append-only, written from 21:00 UTC before each day opens."
  },
  "sources": {
-  "fred:DGS10": "failed (The operation was aborted due to timeout); Treasury 10Y ok",
-  "fred:DGS2": "failed (The operation was aborted due to timeout); Treasury 2Y ok",
   "fred:DFII10": "failed (The operation was aborted due to timeout); Treasury real 10Y ok",
   "fred:T10YIE": "failed (The operation was aborted due to timeout); Treasury 10Y − real 10Y ok",
+  "fred:DGS10": "failed (The operation was aborted due to timeout); Treasury 10Y ok",
+  "fred:DGS2": "failed (The operation was aborted due to timeout); Treasury 2Y ok",
   "fred:VXVCLS": "FRED failed (skipped: FRED unreachable this run), Cboe ok, last 2026-12-18",
   "fred:DTWEXBGS": "failed (skipped: FRED unreachable this run), using cache to 2026-12-11",
   "fred:WALCL": "failed (skipped: FRED unreachable this run), using cache to 2026-12-16",
@@ -3472,32 +3458,32 @@
   "fred:BSCICP03DEM665S": "failed (skipped: FRED unreachable this run), using cache to 2024-01-01",
   "fred:BAMLH0A0HYM2": "failed (The operation was aborted due to timeout), using cache to 2026-12-17",
   "fred:T10Y3M": "failed (The operation was aborted due to timeout); Treasury 10Y − 3M ok",
-  "fred:VIXCLS": "FRED failed (The operation was aborted due to timeout), Cboe ok, last 2026-12-17",
+  "fred:VIXCLS": "FRED failed (The operation was aborted due to timeout), Cboe ok, last 2026-12-18",
   "treasury:nominal": "ok (5 years)",
   "treasury:real": "ok (5 years)",
   "release": "skipped: FRED unreachable this run, kept 2026-12-18",
   "ecb:2y": "ok, last 2026-12-17",
-  "bars:nq": "OANDA ok (1400 days)",
-  "bars:gold": "OANDA ok (1400 days)",
-  "bars:usdjpy": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
-  "bars:gbpusd": "OANDA ok (1400 days)",
-  "bars:es": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
   "bars:eurusd": "OANDA ok (1400 days)",
+  "bars:gold": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
+  "bars:gbpusd": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
+  "bars:es": "OANDA ok (1400 days)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (131 events)",
   "calendar:nextweek": "failed (HTTP 404)",
   "calendar:cache": "using the last good copy for the week that failed (103 cached events)",
   "rss:Fed": "ok (20 items)",
-  "rss:BoJ": "ok (44 items)",
   "rss:ECB": "ok (15 items)",
+  "rss:BoJ": "ok (44 items)",
   "rss:MarketWatch": "ok (10 items)",
   "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:CNBC economy": "ok (30 items)",
   "rss:FXStreet": "failed (HTTP 403)",
+  "rss:BBC business": "ok (49 items)",
+  "rss:CNBC economy": "ok (30 items)",
   "rss:FT global economy": "ok (25 items)",
   "rss:FT markets": "ok (25 items)",
-  "rss:BBC business": "ok (49 items)",
   "rss:GDELT": "failed (fetch failed)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
@@ -3650,5 +3636,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Sat 19 Dec 01:05 UTC, for Mon 21 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · dollar liquidity rising · VIX curve inverted (stress). Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.49% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.37% (20-day average). USD/JPY: 58% up (base rate 57%; macro tilt up 2 pts). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: vix term structure. Expected move ±1.84% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: vix term structure. Expected move ±1.18% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.48 → AUCTION (no macro edge) (real yield 4w z -0.41, DXY 4w z -1.18, 2Y 13w z -0.12, curve 13w z -0.24; 6-week path -0.96 → -0.75 → -0.75 → -0.99 → -0.31 → -0.48; week to 2026-12-18; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.81): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.894% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Sat 19 Dec 02:17 UTC, for Mon 21 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.49% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.37% (20-day average). USD/JPY: 58% up (base rate 57%; macro tilt up 2 pts). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 54% up (base rate 56%; macro tilt down 2 pts). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.84% (20-day average). ES (S&P 500): 52% up (base rate 54%; macro tilt down 2 pts). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.18% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.48 → AUCTION (no macro edge) (real yield 4w z -0.41, DXY 4w z -1.18, 2Y 13w z -0.12, curve 13w z -0.24; 6-week path -0.96 → -0.75 → -0.75 → -0.99 → -0.31 → -0.48; week to 2026-12-18; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.81): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.894% on other days, but no model turned that into a better forecast."
 }
