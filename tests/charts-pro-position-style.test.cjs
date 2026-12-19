@@ -53,3 +53,15 @@ test('position filters use actual interval IDs and keep legacy group-only preset
  assert.equal(BT.positionVisible({visibility:['hours']},86400,'1d'),false);
  assert.equal(BT.positionVisible({visibilitySpecial:[]},3600,'1h'),true,'unavailable chart types do not affect time bars');
 });
+
+test('Long and Short no-fill price reference uses only closes loaded by the right edge',()=>{
+ const bars=[{time:100,close:102},{time:120,close:107},{time:140,close:90}];
+ const d={type:'lp',t1:110,t2:119,p1:100};
+ assert.deepEqual(BT.positionRightEdgeReference(d,bars),{offset:2,time:100});
+ assert.deepEqual(BT.positionRightEdgeReference({...d,type:'sp',t2:120},bars),{offset:-7,time:120});
+ assert.deepEqual(BT.positionRightEdgeReference({...d,t1:150,t2:170},bars),{offset:-10,time:140});
+ assert.deepEqual(BT.positionRightEdgeReference({...d,type:'sp',t1:150,t2:170},bars),{offset:10,time:140});
+ assert.deepEqual(BT.positionRightEdgeReference(d,bars.map(b=>({...b,time:b.time+3600})),3600),{offset:2,time:100});
+ assert.equal(BT.positionRightEdgeReference({...d,t1:80,t2:99},bars),null);
+ assert.equal(BT.positionRightEdgeReference({...d,t2:120},[...bars.slice(0,1),{time:120,close:NaN}]),null);
+});
