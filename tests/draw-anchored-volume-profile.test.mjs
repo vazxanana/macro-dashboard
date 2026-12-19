@@ -18,3 +18,18 @@ test('bounded normalized settings, time-only persistence, no-volume and history 
   assert.equal(d.p1,undefined);assert.equal(d.avpSettings.rows,24);assert.equal(d.avpSettings.width,50);assert.equal(d.avpSettings.mode,'delta');assert.equal(d.avpSettings.vah,true);assert.equal(d.avpSettings.up,'#2962ff');
   assert.deepEqual(BT.drawNorm([d]),[d]);
 });
+
+test('fixed range includes both ends and never consumes candles outside the selected replay prefix',()=>{
+ const sample=[bar(1,1,50,2,3,1e6),bar(2,12,15,13,14,12),bar(3,13,16,14,13,24),bar(4,1,50,2,3,1e6)];
+ const p=BT.fixedRangeProfile(sample,3,2,3,{rows:8,area:80});
+ assert.equal(p.total,36);assert.equal(p.candleCount,2);assert.equal(p.buckets.length,8);
+ assert.deepEqual(BT.fixedRangeProfile(sample,3,3,2,{rows:8,area:80}),p);
+ assert.equal(BT.fixedRangeProfile(sample,3,2,2).total,12);
+ assert.match(BT.fixedRangeProfile(sample,3,2,4).reason,/endpoints/);
+ assert.match(BT.fixedRangeProfile(sample,4,1.5,2).reason,/endpoints/);
+ const many=Array.from({length:5001},(_,i)=>bar(i,10,12,10,11,12));
+ assert.match(BT.fixedRangeProfile(many,many.length,0,5000).reason,/5,000/);
+ const [d]=BT.drawNorm([{type:'frvp',t1:30,t2:40,p1:100,hideOnIntervals:['2h'],avpSettings:{rows:30}}]);
+ assert.deepEqual([d.t1,d.t2,d.p1,d.avpSettings.rows,d.hideOnIntervals],[30,40,undefined,30,['2h']]);
+ assert.equal(BT.drawResize(d,'b',50,900).t2,50);
+});

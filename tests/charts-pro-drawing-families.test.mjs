@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 51 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,51);
-  assert.equal(new Set(codes).size,51);
+test('six real drawing families expose each of the 52 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,52);
+  assert.equal(new Set(codes).size,52);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);

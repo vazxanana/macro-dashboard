@@ -39,7 +39,7 @@ const rows=Array.from({length:360},(_,i)=>{
  const matrix={
   lines:['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'],
   fib:['f','fe','fibchannel','ft','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'],
-  forecast:['p','w','avp','b'],
+  forecast:['p','w','avp','frvp','b'],
   ranges:['m','pr','dr','lp','sp'],
   shapes:['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown'],
   notes:['x','pl'],
@@ -98,7 +98,7 @@ const rows=Array.from({length:360},(_,i)=>{
     const pos=type==='lp'||type==='sp',fib=type==='f',staged=pos||fib,color='#1359a7';
     const original=(await read()).find(d=>d.type===type);
     await returnStyle();
-    const sf=dlg.locator(pos?'[data-posstyle=textColor]':type==='avp'?'[data-avp=areaUp]':type==='fibchannel'?'[data-frow=color]':fib?'[data-fib-line="Trendline:color"]':'[data-catalog=lineColor],[data-ss=cc]').first();
+    const sf=dlg.locator(pos?'[data-posstyle=textColor]':['avp','frvp'].includes(type)?'[data-avp=areaUp]':type==='fibchannel'?'[data-frow=color]':fib?'[data-fib-line="Trendline:color"]':'[data-catalog=lineColor],[data-ss=cc]').first();
     if(await sf.count()){await sf.fill(color);result.edits.push('style colour');}
     else result.gaps.push('no standard colour field');
     if(names.includes('Visibility'))await dlg.getByRole('tab',{name:'Visibility',exact:true}).click();
@@ -131,7 +131,7 @@ const rows=Array.from({length:360},(_,i)=>{
      await dlg.getByRole('button',{name:'OK',exact:true}).click();
     }else await dlg.locator('[data-x]').click();
     const saved=(await read()).find(d=>d.type===type);
-    if(result.edits.includes('style colour'))assert.equal(pos?saved.posStyle?.textColor:type==='avp'?saved.avpSettings?.areaUp:type==='fibchannel'?saved.fib?.[0]?.color:fib?saved.fibTrend?.color:saved.shapeStyle?.lineColor||saved.cc,color,'colour persisted through actual input');
+    if(result.edits.includes('style colour'))assert.equal(pos?saved.posStyle?.textColor:['avp','frvp'].includes(type)?saved.avpSettings?.areaUp:type==='fibchannel'?saved.fib?.[0]?.color:fib?saved.fibTrend?.color:saved.shapeStyle?.lineColor||saved.cc,color,'colour persisted through actual input');
     if(result.edits.includes('position visibility group'))assert.ok(!saved.posStyle.visibility.includes('days'));
     if(result.edits.includes('exact 2h visibility'))assert.deepEqual(saved.hideOnIntervals,['2h']);
     if(result.edits.includes('price coordinate'))assert.ok(Object.keys(saved).some(k=>/^(p[1-4]?|price|sl)$/.test(k)&&saved[k]!==original[k])||JSON.stringify(saved.vertices)!==JSON.stringify(original.vertices),'price coordinate persisted');
