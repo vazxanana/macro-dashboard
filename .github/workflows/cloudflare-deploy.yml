@@ -246,3 +246,30 @@ jobs:
           # 18 Nov 2026: a Workers Builds deploy replaced this one with assets only (every /api and /md path 404).
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$base/api/status" || echo 000)
           [ "$code" = 200 ] || echo "::error::The Worker's code is not answering (/api/status $code): check that Workers Builds is disconnected from the aureum Worker."
+
+      - name: Verify deployed companion assets match this release
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The public asset contains no private account data. Compare the actual
+          # production response against this release, bypassing stale CDN caches.
+          for asset in global-companion.js companion-avatar.js companion.css companion-library.js; do
+            expected=$(sha256sum "out/assets/$asset" | cut -d' ' -f1)
+            matched=0
+            for attempt in 1 2 3 4 5; do
+              if curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://aureumdesk.co.uk/assets/$asset?release=$GITHUB_SHA" -o "$RUNNER_TEMP/live-companion-asset"; then
+                actual=$(sha256sum "$RUNNER_TEMP/live-companion-asset" | cut -d' ' -f1)
+                if [ "$actual" = "$expected" ]; then
+                  echo "Production $asset verified at $GITHUB_SHA"
+                  matched=1
+                  break
+                fi
+              fi
+              sleep 10
+            done
+            if [ "$matched" != 1 ]; then
+              echo "::error::Production $asset does not match the deployed release."
+              exit 1
+            fi
+          done
