@@ -1,0 +1,36 @@
+name: Obsidian paper comparison
+on:
+  push:
+    branches: [codex/obsidian-paper-v2-1219]
+    paths: ['research/edge/obsidian-paper-v2/**','.github/workflows/obsidian-paper-v2.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '15 5 * * 2-6'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            research/edge/obsidian-forward
+            research/edge/obsidian-paper-v2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: council-data
+          path: data
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /obsidian/desk.json
+          persist-credentials: false
+      - name: Run paper tests and publish aggregate results only
+        run: |
+          set -eu
+          node --test research/edge/obsidian-paper-v2/test.mjs
+          node research/edge/obsidian-paper-v2/run.mjs data/obsidian/desk.json > "$RUNNER_TEMP/summary.json"
+          echo "Desk snapshot $(git -C data rev-parse HEAD)"
+          cat "$RUNNER_TEMP/summary.json"
+          sed 's/^/    /' "$RUNNER_TEMP/summary.json" >> "$GITHUB_STEP_SUMMARY"
