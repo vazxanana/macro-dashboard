@@ -139,7 +139,7 @@ function compare(slices){
 }
 
 // Apply the aggregate cap to already accepted market-book opportunities.
-export function combine(groups,cap=Infinity){
+export function combine(groups,cap=Infinity,accepted=[]){
   const events=new Map(),days=new Map();
   let slots=0,rejected=0,n=0,open=0;
   for(const rows of groups){
@@ -150,6 +150,7 @@ export function combine(groups,cap=Infinity){
       active.push(x.end??Infinity);slots=Math.max(slots,active.length);
       if(x.net==null){open++;continue;}
       n++;
+      accepted.push(x);
       const e=events.get(x.end)||[0,0];
       e[0]+=x.net;e[1]+=x.net-x.cost;events.set(x.end,e);
       const d=Math.floor(x.end/day),p=days.get(d)||[0,0];
@@ -197,7 +198,20 @@ function report(){
       (key==='base'?s[i].books.base:s[i].candidate).map(x=>({...x,market}))));
     if(key==='candidate'){
       const prior=read(new URL('cross-results.json',import.meta.url)).portfolio.candidateSingle;
-      if(JSON.stringify(combine(groups,1))!==JSON.stringify(prior.all))throw Error('Single book drift');
+      const accepted=[];
+      if(JSON.stringify(combine(groups,1,accepted))!==JSON.stringify(prior.all))throw Error('Single book drift');
+      const detail=new Map();
+      for(const market of ['gold','nasdaq'])for(const y of years)
+        for(const t of read('slice-records-'+market+'-'+y+'.json'))detail.set(market+'/'+t.id,t);
+      const records=accepted.map(x=>{
+        const t=detail.get(x.market+'/'+x.id);
+        if(!t||t.t!==x.t||!Number.isFinite(t.R)||!Number.isFinite(t.endT)||!Number.isFinite(t.exit)||Math.abs(t.R-x.cost-x.net)>1e-8)throw Error('Invalid closed trade');
+        return {...t,id:'v2-'+t.id};
+      });
+      if(records.length!==4122||new Set(records.map(x=>x.id)).size!==records.length)throw Error('Incomplete ledger');
+      const payload={v:2,desk:'obsidian',since:utc(2021),at:'2026-12-19T00:00:00Z',through:utc(2026,11,19)-1,markets:['xau','nas100'],records};
+      fs.writeFileSync('v2.json',JSON.stringify(payload));
+      console.log('Verified closed ledger',records.length,prior.all.ordinary.net,fs.statSync('v2.json').size);
       for(const size of [60,30,120]){
         const rows=pause(groups,size);
         const periods=[0,2,4].map(i=>combine(rows.slice(i,i+2),1));

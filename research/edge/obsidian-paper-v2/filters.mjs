@@ -68,7 +68,7 @@ async function slice(market,y) {
   const series=features(bars),signals=new Map(),books={},missing={};
   function capture(b,c){
     const trades=obsidianTrades(b,c);
-    for(const t of trades)signals.set(t.id,{time:t.log[0].t,side:t.side});
+    for(const t of trades)signals.set(t.id,{trade:t,time:t.log[0].t,side:t.side});
     return trades;
   }
   function signal(x) {
@@ -132,6 +132,12 @@ async function slice(market,y) {
   check('base',prior.annual[index].base);
   check(isGold?'R2z2':'high',prior.annual[index][isGold?'avoid':'highVix']);
   if(isGold)check('six',ref.annual[y].R6);
+  const records=(isGold?books.R6z2:books.qEMA09).map(x=>{
+    const t=signals.get(x.id).trade;
+    if(t.t!==x.t||!t.log?.length||x.net!=null&&Math.abs(t.R-x.cost-x.net)>1e-8)throw Error('Replay detail mismatch');
+    return {...t,market:isGold?'xau':'nas100',src:'replay'};
+  });
+  fs.writeFileSync('slice-records-'+market+'-'+y+'.json',JSON.stringify(records));
   const hash=createHash('sha256').update(fs.readFileSync('vix.csv')).digest('hex');
   fs.writeFileSync('slice-extra-'+market+'-'+y+'.json',JSON.stringify({books,missing,hash}));
   console.log('Verified extra controls',market,y,JSON.stringify(missing));
