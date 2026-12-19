@@ -16,8 +16,8 @@
   const KEY = (mk) => 'ms-dr-' + mk, MAGK = 'ms-dr-mag';
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   const fibFont = (d) => Number.isInteger(d.fibFont) && d.fibFont >= 8 && d.fibFont <= 24 ? d.fibFont : 12;
-  const toChart = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3']) if (fin(o[k])) o[k] += TZ; return o; };
-  const toUTC = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3']) if (fin(o[k])) o[k] -= TZ; return o; };
+  const toChart = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3']) if (fin(o[k])) o[k] += TZ; if(d.vertices)o.vertices=d.vertices.map(([t,p])=>[t+TZ,p]); return o; };
+  const toUTC = (d, TZ) => { const o = { ...d }; for (const k of ['t1', 't2', 't3']) if (fin(o[k])) o[k] -= TZ; if(d.vertices)o.vertices=d.vertices.map(([t,p])=>[t-TZ,p]); return o; };
   const api = { COLS, toChart, toUTC };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
@@ -62,6 +62,10 @@
     flat:['Flat Top/Bottom','M3 16L21 6M3 19H21',['where the sloped edge starts','where the sloped edge ends','the flat boundary price']],
     disjoint:['Disjoint Channel','M2 14L15 5M8 21L21 12',['where the first line starts','where the first line ends','where the second line starts']],
     circle:['Circle','M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16zM12 12h1',['the centre point','the radius']],
+    path:['Path','M3 16L8 9L13 14L21 5M16 5h5v5',['the first point']],
+    polyline:['Polyline','M3 16L8 7L15 10L21 5L19 19Z',['the first point']],
+    arc:['Arc','M3 16Q12 1 21 16',['the start','the end','a point on the arc']],
+    curve:['Curve','M3 16Q7 1 21 12',['the start','the end','the bend control']],
     rotbox:['Rotated Rectangle','M3 13L16 4L21 11L8 20Z',['the first corner','the length and tilt of the edge','the width of the rectangle']],
     pfi:['Inside Pitchfork','M4 20L20 9M6 13L20 4M10 22L22 14',['point A','point B','point C']],
     pfs:['Schiff Pitchfork','M3 19L19 9M3 12L19 2M8 22L22 13',['point A','point B','point C']],
@@ -180,7 +184,17 @@
       x.strokeStyle=edgeColor;x.lineWidth=s.width;x.setLineDash(catalogDash(s.line));
       x.beginPath();x.arc(g.circle.x,g.circle.y,g.circle.radius,0,Math.PI*2);x.stroke();
     }
-    for(const ab of g.edges||[])edge(ab);
+    if(g.curvedPath){
+      x.strokeStyle=edgeColor;x.lineWidth=s.width;x.setLineDash(catalogDash(s.line));
+      x.beginPath();g.curvedPath.forEach((point,i)=>i?x.lineTo(...point):x.moveTo(...point));x.stroke();
+      for(const ab of g.extensions||[])edge(ab);
+      if(d.type==='path'){
+        const arrow=(tip,from)=>{const a=Math.atan2(tip[1]-from[1],tip[0]-from[0]);x.setLineDash([]);x.beginPath();for(const delta of [-.55,.55]){x.moveTo(...tip);x.lineTo(tip[0]-10*Math.cos(a+delta),tip[1]-10*Math.sin(a+delta));}x.stroke();};
+        const points=g.curvedPath;
+        if(s.markerStart)arrow(points[0],points[1]);
+        if(d.shapeStyle?.markerEnd!==false)arrow(points.at(-1),points.at(-2));
+      }
+    }else for(const ab of g.edges||[])edge(ab);
     if(g.median){
       edge(g.median);edge(g.forkJoin,edgeColor,1,'dash');
       for(const {level,edge:ab} of g.levelRays)
@@ -374,15 +388,31 @@
     }
     if(special(d.type)&&LASTCX){
       const g=geo(LASTCX,d), bad=!g||(g.circle?!(g.circle.radius>=2):
-        ['flat','disjoint','rotbox'].includes(d.type)?!g.edges:g.median==null);
+        (['flat','disjoint','rotbox','arc','curve'].includes(d.type)||BT().vertexTool(d.type))?!g.edges:g.median==null);
       if(bad){note('Choose distinct, valid drawing anchors.');return;}
     }
     if(d.type==='info'&&d.t1===d.t2&&d.p1===d.p2){note('Choose a different endpoint for the Info line.');return;}
     const L = load(mk), at = Math.floor(Date.now() / 1000); applySty(d); L.push(Object.assign(d, { at })); save(mk); DRAFT = null; if (STAY && TOOL) { SEL = null; hint(); } else { SEL = { mk, i: L.length - 1 }; SELC = LASTCX; setTool(null); } paintAll(); bar(); }
   function lock(cx, on) { try { cx.chart.applyOptions({ handleScroll: !on, handleScale: !on }); } catch (e) {} }
   let LASTCX = null, CLIP = null, CLIP_MK = null;
+  function finishVertices(closed=false){
+    const d=DRAFT;
+    if(!d||!BT().vertexTool(d.d.type)||d.d.vertices.length<2)return false;
+    const shape={...d.d};if(closed)shape.closed=true;
+    commit(d.mk,shape);return true;
+  }
   function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
     { const sz = size(cx); if (a.x > sz.W || a.y > sz.H) return; }   // 17 Dec 2026: a press on the price or time scale is the chart's (rescale), never a drawing's
+    if (TOOL&&BT().vertexTool(TOOL)){
+      ev.preventDefault();ev.stopPropagation();
+      const p=[a.t-cx.TZ,a.p];
+      if(!DRAFT||DRAFT.cx!==cx){DRAFT={mk:mkOf(cx),cx,d:{type:TOOL,vertices:[p]}};hint();paint(cx);return;}
+      const vertices=DRAFT.d.vertices,first=vertices[0],last=vertices.at(-1);
+      if(TOOL==='polyline'&&vertices.length>=3&&Math.hypot(X(cx,first[0]+cx.TZ)-a.x,Y(cx,first[1])-a.y)<=10){finishVertices(true);return;}
+      if(last[0]!==p[0]||last[1]!==p[1])vertices.push(p);
+      if(ev.detail>=2||vertices.length>=BT().VERTEX_LIMIT)finishVertices();else{hint();paint(cx);}
+      return;
+    }
     if (TOOL) { ev.preventDefault(); ev.stopPropagation(); if (DRAFT && DRAFT.cx === cx) { const dd = DRAFT.d; if (!P3(dd.type)||(special(dd.type)&&DRAFT.stage===1)) a = aligned(cx, dd, a, ev);
         if (P3(dd.type) && DRAFT.stage === 1) { dd.t2 = dd.t3 = a.t - cx.TZ; dd.p2 = dd.p3 = a.p; DRAFT.stage = 2; hint(); return; }
         if (P3(dd.type)) { dd.t3 = a.t - cx.TZ; dd.p3 = a.p; return commit(DRAFT.mk, dd); }
@@ -442,13 +472,14 @@
     c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
   function hintText() { const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
+    if(DRAFT&&BT().vertexTool(TOOL))return DRAFT.d.vertices.length+' points · '+(TOOL==='polyline'?'tap the start to close or finish open':'add points, then finish');
     return DRAFT ? `${v} ${st[DRAFT.stage === 2 && st[2] ? 2 : 1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
   function hint() { let el = document.getElementById('ms-dhint'); if (!TOOL) { HINTCX = null; if (el) el.hidden = true; return; }
-    if (!el) { el = document.createElement('div'); el.id = 'ms-dhint'; el.className = 'ms-dhint'; el.setAttribute('role', 'status'); el.innerHTML = '<b></b><span></span><button type="button" data-k aria-pressed="false" title="Keep this tool on after each drawing">Keep on</button><button type="button" data-x title="Stop drawing (Esc)">Cancel</button>';
-      el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-x')) setTool(null); else { STAY = !STAY; setTool(TOOL, STAY); } }); }
+    if (!el) { el = document.createElement('div'); el.id = 'ms-dhint'; el.className = 'ms-dhint'; el.setAttribute('role', 'status'); el.innerHTML = '<b></b><span></span><button type="button" data-k aria-pressed="false" title="Keep this tool on after each drawing">Keep on</button><button type="button" data-x title="Stop drawing (Esc)">Cancel</button><button type="button" data-finish-path hidden>Finish</button>';
+      el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if(b.hasAttribute('data-finish-path'))finishVertices(); else if (b.hasAttribute('data-x')) setTool(null); else { STAY = !STAY; setTool(TOOL, STAY); } }); }
     const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
     const cx = (DRAFT && DRAFT.cx) || (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); HINTCX = cx || null; if (!cx) { el.hidden = true; return; }
-    el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY)); el.hidden = false;
+    el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY));el.querySelector('[data-finish-path]').hidden=!(DRAFT&&BT().vertexTool(TOOL)&&DRAFT.d.vertices.length>=2); el.hidden = false;
     const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 260, h = el.offsetHeight || 48;
     const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2));
     let y = innerWidth <= 640 ? Math.max(8, r.bottom - h - 40) : Math.max(8, r.top + 8);
@@ -739,10 +770,19 @@
     if (T === 'tri') return [{ l: 'Corner 1', t: 't1', p: 'p1' }, { l: 'Corner 2', t: 't2', p: 'p2' }, { l: 'Corner 3', t: 't3', p: 'p3' }];
     if(T==='flat')return [{l:'Sloped edge start',t:'t1',p:'p1'},{l:'Sloped edge end',t:'t2',p:'p2'},{l:'Flat boundary',p:'p3'}];
     if(T==='disjoint'||T==='rotbox')return [{l:'Point 1',t:'t1',p:'p1'},{l:'Point 2',t:'t2',p:'p2'},{l:T==='rotbox'?'Width anchor':'Second line start',t:'t3',p:'p3'}];
+    if(BT().vertexTool(T))return d.vertices.map((_,i)=>({l:'Point '+(i+1),t:'vertexT'+i,p:'vertexP'+i}));
+    if(T==='arc'||T==='curve')return [{l:'Start',t:'t1',p:'p1'},{l:'End',t:'t2',p:'p2'},{l:T==='arc'?'Arc point':'Bend control',t:'t3',p:'p3'}];
     if(T==='circle')return [{l:'Centre',t:'t1',p:'p1'},{l:'Radius anchor',t:'t2',p:'p2'}];
     if (BT().FORK_TYPES.includes(T)) return [{ l: 'Handle', t: 't1', p: 'p1' }, { l: 'Tine 1', t: 't2', p: 'p2' }, { l: 'Tine 2', t: 't3', p: 'p3' }];
     if (T === 'lp' || T === 'sp') return [{ l: 'Entry', t: 't1', p: 'p1' }, { l: 'Target', p: 'p2' }, { l: 'Stop', p: 'sl' }, { l: 'Right edge', t: 't2' }];
     return [{ l: 'Start', t: 't1', p: 'p1' }, { l: 'End', t: 't2', p: 'p2' }]; };
+  function coord(d,key,value){
+    const match=/^vertex([TP])(\d+)$/.exec(key);
+    if(!match){if(value!==undefined)d[key]=value;return d[key];}
+    const row=d.vertices[+match[2]],index=match[1]==='T'?0:1;
+    if(value!==undefined)d.vertices=d.vertices.map((q,i)=>i===+match[2]?q.map((v,k)=>k===index?value:v):q);
+    return value===undefined?row[index]:value;
+  }
   const fmtUTC = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
   const parseT = (v) => { const m = /^\s*(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})\s*$/.exec(String(v || '')); if (!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 1000; return Number.isFinite(t) && +m[2] >= 1 && +m[2] <= 12 && +m[4] < 24 && +m[5] < 60 ? t : null; };
   let SETD = null;
@@ -829,7 +869,7 @@
   }
 
   function catalogPanel(d,locked){
-    const st={...BT().CATALOG_DEFAULTS,width:d.w||1,line:d.ls||'solid',...d.shapeStyle};
+    const st={...BT().CATALOG_DEFAULTS,width:d.w||1,line:d.ls||'solid',...(d.type==='path'?{markerEnd:true}:{}),...d.shapeStyle};
     const channel=BT().CHANNEL_TYPES.includes(d.type),fork=BT().FORK_TYPES.includes(d.type);
     const color=(key,label,value)=>'<label>'+label+' <input type="color" aria-label="'+label+'" data-catalog="'+key+'" value="'+(HEX.test(value||'')?value:'#2962ff')+'"'+locked+'></label>';
     const num=(key,label,min,max)=>'<label>'+label+' <input type="number" aria-label="'+label+'" data-catalog="'+key+'" min="'+min+'" max="'+max+'" value="'+st[key]+'"'+locked+'></label>';
@@ -853,8 +893,8 @@
         '<td><select aria-label="Level '+(i+1)+' width" data-fork-level="width" data-fi="'+i+'"'+locked+'>'+opts(['1','2','3','4','5'].map(x=>[x,x]),String(l.width||st.width))+'</select></td>'+
         '<td><select aria-label="Level '+(i+1)+' line style" data-fork-level="line" data-fi="'+i+'"'+locked+'>'+opts(lines,l.line||st.line)+'</select></td></tr>').join('')+
       '</tbody></table></details>':'';
-    return {style:'<section class="fib-config"><div class="fib-options">'+stroke+fill+
-      (channel?check('markerStart','Start marker')+check('markerEnd','End marker')+select('extend','Extend',[['none','None'],['left','Left'],['right','Right'],['both','Both']]):'')+
+    return {style:'<section class="fib-config"><div class="fib-options">'+stroke+(d.type==='path'?check('markerStart','Start arrow')+check('markerEnd','End arrow'):fill)+
+      ((channel||d.type==='curve')?check('markerStart','Start marker')+check('markerEnd','End marker')+select('extend','Extend',[['none','None'],['left','Left'],['right','Right'],['both','Both']]):'')+
       (fork?check('forkExtend','Extend right')+check('oneColor','Use one colour')+select('variant','Pitchfork type',
         [['pfi','Inside'],['pfs','Schiff'],['pfm','Modified Schiff']],d.type):'')+'</div></section>'+prices+levels,text};
   }
@@ -876,7 +916,7 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SETD && !SETD.hidden) { SETD.hidden = true; e.stopPropagation(); } }, true); }
     if (SETD.parentNode !== fsHost()) fsHost().appendChild(SETD); SETD.dataset.mk = mk; SETD.dataset.i = i;
     const locked = d.lock ? ' disabled' : '', F = SETF(d), nm = NAMES[d.type] || d.type;
-    const rows = F.map((f, k) => `<tr><th scope="row">${f.l}</th><td>${f.t ? `<input type="text" data-sf="t" data-k="${k}" value="${fmtUTC(d[f.t])}" placeholder="YYYY-MM-DD HH:MM" aria-label="${f.l} date and time, UTC" autocomplete="off" spellcheck="false"${locked}>` : ''}</td><td>${f.p ? `<input type="text" inputmode="decimal" data-sf="p" data-k="${k}" value="${(+d[f.p]).toFixed(dec)}" aria-label="${f.l} price" autocomplete="off" spellcheck="false"${locked}>` : ''}</td></tr>`).join('');
+    const rows = F.map((f, k) => `<tr><th scope="row">${f.l}</th><td>${f.t ? `<input type="text" data-sf="t" data-k="${k}" value="${fmtUTC(coord(d,f.t))}" placeholder="YYYY-MM-DD HH:MM" aria-label="${f.l} date and time, UTC" autocomplete="off" spellcheck="false"${locked}>` : ''}</td><td>${f.p ? `<input type="text" inputmode="decimal" data-sf="p" data-k="${k}" value="${(+coord(d,f.p)).toFixed(dec)}" aria-label="${f.l} price" autocomplete="off" spellcheck="false"${locked}>` : ''}</td></tr>`).join('');
     const coords=`<table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>`;
     SETD.innerHTML = `<div class="dh"><b>${esc(nm)}</b><button type="button" data-x aria-label="Close">✕</button></div>
       ${special(d.type)?catalogTabs(d,locked,coords,cx):`<div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'fe', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>${coords}`}${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
@@ -981,7 +1021,7 @@
       remember(d);
     } else if(isFib(d.type)&&t.dataset.fopt){const k=t.dataset.fopt;if(k==='fibOpacity'){const v=Number(t.value);if(!Number.isFinite(v)||v<0||v>100){t.value=Math.round(100*(d.fibOpacity==null?.12:d.fibOpacity));return;}d[k]=v/100;}else if(k==='fibFont'){const v=Number(t.value);if(!Number.isInteger(v)||v<8||v>24){t.value=fibFont(d);return;}d.fibFont=v;}else if(k==='fibAlign'){if(!['left','center','right'].includes(t.value))return;d.fibAlign=t.value;delete d.fibRight;}else if(FIB_OPTIONS.some(x=>x[0]===k)){if(t.checked)d[k]=true;else delete d[k];}remember(d);}
     else if(isFib(d.type)&&t.dataset.frow){const rows=BT().fibRows(d),row=rows[+t.dataset.fi];if(!row)return;const k=t.dataset.frow;if(k==='r'){const v=Number(t.value);if(!t.value.trim()||!Number.isFinite(v)||Math.abs(v)>1000||rows.some(x=>x!==row&&x.r===v)){t.value=row.r;note('Use a unique valid ratio between -1000 and 1000.');return;}row.r=v;}else if(k==='on')row.on=t.checked;else if(k==='color'&&HEX.test(t.value))row.color=t.value;else if(k==='label'){const label=BT().fibLabel(t.value);if(label)row.label=label;else delete row.label;t.value=label;}else if(k==='width'){if(/^[1-5]$/.test(t.value))row.width=+t.value;else delete row.width;}else if(k==='style'){if(['solid','dash','dot'].includes(t.value))row.style=t.value;else delete row.style;}d.fib=rows;remember(d);}
-    else if (t.dataset.sf) { const f = F[+t.dataset.k]; if (t.dataset.sf === 't') { const v = parseT(t.value); if (v == null) { note('Write the time as YYYY-MM-DD HH:MM (UTC).'); t.value = fmtUTC(d[f.t]); return; } d[f.t] = v; } else { const v = parsePrice(t.value); if (v == null) { note('Type a price above zero.'); t.value = (+d[f.p]).toFixed(2); return; } d[f.p] = v; delete d.fired; } }
+    else if (t.dataset.sf) { const f = F[+t.dataset.k]; if (t.dataset.sf === 't') { const v = parseT(t.value); if (v == null) { note('Write the time as YYYY-MM-DD HH:MM (UTC).'); t.value = fmtUTC(coord(d,f.t)); return; } coord(d,f.t,v); } else { const v = parsePrice(t.value); if (v == null) { note('Type a price above zero.'); t.value = (+coord(d,f.p)).toFixed(2); return; } coord(d,f.p,v); delete d.fired; } }
     else if (t.dataset.ss === 'cc') { d.cc = t.value.toLowerCase(); delete d.col; remember(d); }
     else if (t.dataset.ss === 'w') { if (t.value) d.w = +t.value; else delete d.w; remember(d); }
     else if (t.dataset.ss === 'ls') { if (t.checked) d.ls = 'dash'; else delete d.ls; remember(d); }
@@ -1029,6 +1069,7 @@
   document.addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || document.querySelector('dialog[open]') || !CX.some((c) => c.visible())) return;
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyH') { e.preventDefault(); setHide(!HIDE); return; }
     if (e.altKey && !e.ctrlKey && !e.metaKey) { const t = { KeyT: 't', KeyH: 'h', KeyJ: 'hr', KeyV: 'v', KeyR: 'r', KeyO: 'o', KeyF: 'f', KeyA: 'a', KeyX: 'x', KeyC: 'c', KeyG: 'm', KeyW: 'w', KeyP: 'p', KeyB: 'b', KeyU: 'lp', KeyS: 'sp', KeyY: 'pf', KeyZ: 'pl', KeyK: 'cl', KeyN: 'tri' }[e.code]; if (t) { e.preventDefault(); setTool(TOOL === t ? null : t); return; } if (e.code === 'KeyM') { e.preventDefault(); setMag((MAG + 1) % 3); return; } if (e.code === 'KeyL') { e.preventDefault(); if (LIST && !LIST.hidden) LIST.hidden = true; else openList(); return; } }
+    if ((e.key==='Escape'||e.key==='Enter')&&finishVertices()){e.preventDefault();return;}
     if (e.key === 'Escape' && (TOOL || SEL || GES)) { if (GES) { if (SEL && GES.d0) load(SEL.mk)[SEL.i] = GES.d0; GES.cx && lock(GES.cx, false); GES = null; } setTool(null); SEL = null; bar(); paintAll(); }
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && SEL && !TOOL && !e.ctrlKey && !e.metaKey && !e.altKey) { const L = load(SEL.mk), d = L[SEL.i]; if (d && !d.lock && PRICEF(d).length) { e.preventDefault(); const st = Math.pow(10, -decOf()) * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
       for (const [k] of PRICEF(d)) if (fin(d[k]) && d[k] + st > 0) d[k] = +(d[k] + st).toFixed(decOf() + 2); d.editedAt = Math.floor(Date.now() / 1000); delete d.fired; save(SEL.mk); bar(); paintAll(); return; } }   // arrow keys nudge a level by one tick, Shift by ten (15 Dec 2026)
@@ -1080,7 +1121,8 @@
   function attach(cx) { if (CX.includes(cx)) return; CX.push(cx); strip(); favs();
     const el = cx.el; el.addEventListener('pointerdown', (e) => down(cx, e), true); el.addEventListener('pointermove', (e) => move(cx, e), true);
     el.addEventListener('pointerleave', () => { cx.ring = null; if (HOV) { HOV = null; paintAll(); } });
-    el.addEventListener('contextmenu', (e) => menu(cx, e));
+    el.addEventListener('dblclick', e=>{if(DRAFT?.cx===cx&&finishVertices()){e.preventDefault();e.stopPropagation();}},true);
+    el.addEventListener('contextmenu', (e) => {if(TOOL==='polyline'&&DRAFT?.cx===cx&&finishVertices()){e.preventDefault();return;}menu(cx,e);});
     el.addEventListener('dblclick', (e) => { if (!BT() || TOOL) return; const r = el.getBoundingClientRect(), h = hitAt(cx, e.clientX - r.left, e.clientY - r.top); if (!h) return; const L = load(h.mk), d = L[h.i];
       if (d && d.type !== 'x' && PRICEF(d).length && !d.lock) { e.preventDefault(); e.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); const f = document.querySelector('#ms-dsel input[data-px]'); if (f) { f.focus({ preventScroll: true }); f.select(); } return; }   // a double-click on a level goes straight to its price box (15 Dec 2026)
       if (d && d.type !== 'x' && !d.lock && !PRICEF(d).length) { e.preventDefault(); e.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); openSettings(h.mk, h.i); return; }   // a double-click on any other drawing opens its settings
