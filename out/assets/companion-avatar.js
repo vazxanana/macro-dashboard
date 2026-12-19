@@ -618,7 +618,7 @@ function mountCoach(root,pet,panel,badge,voice){
  }
  function update(){hint.hidden=!current||!panel.hidden;card.hidden=!current||panel.hidden;}
  function announce(){
-  if(current&&!panel.hidden&&root.dataset.speaking!=='true'&&!panel.querySelector('textarea:focus')?.value)voice?.suggest(body.textContent);
+  if(current&&!panel.hidden&&!card.closest('[hidden]:not(.ac-insight)')&&root.dataset.speaking!=='true'&&!panel.querySelector('textarea:focus')?.value)voice?.suggest(body.textContent);
  }
  function show(){
   if(pending&&root.dataset.working==='true'&&Date.now()-pending.at<30000){timer=setTimeout(show,1000);return;}
