@@ -1,0 +1,84 @@
+name: Saturn Gemini isolated preview smoke
+on:
+  push:
+    branches: [dot/saturn-gemini-preview-smoke-1219]
+    paths: [.github/workflows/saturn-gemini-preview-smoke.yml]
+permissions:
+  contents: read
+concurrency:
+  group: saturn-gemini-preview-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Run one fixed free Gemini request from an isolated Worker Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$(mktemp -d)"
+          cat > wrangler.json <<'EOF'
+          {"name":"aureum","main":"probe.mjs","compatibility_date":"2026-11-01","previews":{}}
+          EOF
+          preview="saturn-free-smoke-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npm install --no-audit --no-fund --save-exact wrangler@4.135.0 >/dev/null
+          wr="$PWD/node_modules/.bin/wrangler"
+          created=no
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if [ "$created" = yes ]; then
+              "$wr" preview delete --name "$preview" --skip-confirmation >cleanup.log 2>&1 || { echo 'Preview cleanup needs review.'; rc=1; }
+            fi
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$secret"
+          digest=$(printf %s "$secret" | sha256sum | cut -d' ' -f1)
+          deadline=$(( $(date +%s) * 1000 + 240000 ))
+          printf 'const digest="%s", deadline=%s;\n' "$digest" "$deadline" >probe.mjs
+          cat >> probe.mjs <<'EOF'
+          const expected='Saturn Gemini free smoke passed.';
+          const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+          export default {async fetch(req,env){
+            if(req.method!=='POST'||new URL(req.url).pathname!=='/probe'||Date.now()>deadline) return new Response(null,{status:404});
+            const header=req.headers.get('authorization')||'';
+            if(!/^Bearer [a-f0-9]{64}$/.test(header)) return new Response(null,{status:404});
+            const got=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(header.slice(7))));
+            const match=new Uint8Array(digest.match(/../g).map(s=>parseInt(s,16)));
+            if(!crypto.subtle.timingSafeEqual(got,match)) return new Response(null,{status:404});
+            if(!env.SATURN_GEMINI_TEST_KEY) return reply({stage:'preview-secret-missing'},503);
+            let result;
+            try {
+              result=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',{
+                method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{'x-goog-api-key':env.SATURN_GEMINI_TEST_KEY,'Content-Type':'application/json'},
+                body:JSON.stringify({contents:[{parts:[{text:'Reply with exactly: '+expected}]}],generationConfig:{temperature:0,maxOutputTokens:48}})
+              });
+            }catch{return reply({stage:'provider-unreachable'},502);}
+            if(!result.ok) return reply({stage:'provider-http',providerStatus:result.status},502);
+            let body;try{body=await result.json();}catch{return reply({stage:'provider-invalid-json'},502);}
+            const c=body?.candidates?.[0];
+            const ok=c?.finishReason==='STOP'&&Array.isArray(c?.content?.parts)&&c.content.parts.filter(p=>p?.thought!==true).map(p=>p?.text||'').join('').trim()===expected;
+            return reply({stage:ok?'pass':'provider-reply-mismatch',providerStatus:result.status},ok?200:502);
+          }};
+          EOF
+          node --check probe.mjs
+          if ! "$wr" preview --name "$preview" --json >preview.log 2>&1; then
+            echo 'Isolated Cloudflare preview creation failed; production was not targeted.'
+            exit 1
+          fi
+          created=yes
+          target=$(grep -Eo "https://$preview-aureum[.][a-z0-9-]+[.]workers[.]dev" preview.log | head -n1 || true)
+          if [ -z "$target" ]; then echo 'No validated preview URL was returned'; exit 1; fi
+          status=$(curl -sS --proto '=https' --max-time 28 -o result.json -w '%{http_code}' -X POST -H "Authorization: Bearer $secret" "$target/probe")
+          node -e 'try{const x=require("./result.json");const allowed=["pass","preview-secret-missing","provider-http","provider-unreachable","provider-invalid-json","provider-reply-mismatch"];if(!allowed.includes(x.stage))throw 0;console.log(JSON.stringify({stage:x.stage,providerStatus:Number.isInteger(x.providerStatus)?x.providerStatus:null}))}catch{console.log("{\"stage\":\"preview-unreachable\"}")}'
+          test "$status" = 200
