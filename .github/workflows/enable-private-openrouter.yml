@@ -1,0 +1,59 @@
+name: Enable the no-charge private code-draft route
+on:
+  push:
+    branches: [dot/enable-private-openrouter-1219]
+    paths: [.github/workflows/enable-private-openrouter.yml]
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-deploy
+  cancel-in-progress: false
+jobs:
+  enable:
+    if: github.repository == 'vazxanana/macro-dashboard' && github.run_attempt == 1
+    timeout-minutes: 8
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 223236c41951dbebf4a5e3616cde9183a195bac1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the pinned Worker CLI without deployment credentials
+        working-directory: cloudflare
+        run: npm ci --no-audit --no-fund
+      - name: Configure only the private zero-price route after guarded preflight
+        working-directory: cloudflare
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set +x
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]]
+          curl -fsS --max-time 12 "https://aureum.meridianx-cloudflare.workers.dev/tester?private-release=223236c41951" > "$RUNNER_TEMP/private-tester.html"
+          grep -Fq "Drafts use configured hosted models." "$RUNNER_TEMP/private-tester.html"
+          curl -fsS --max-time 10 -o /dev/null "https://aureum.meridianx-cloudflare.workers.dev/api/status"
+          url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/aureum/settings"
+          curl -fsS --max-time 12 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$url" |
+            jq -e '(.success==true) and (.result.bindings as $b | any($b[]; .name=="testeropenrouter" and .type=="secret_text") and any($b[]; .name=="STORE_DB" and .type=="d1") and
+              all($b[]; .name as $n | (["TESTER_AI_PRIVATE_FREE","TESTER_OPENROUTER_FREE_MODEL","TESTER_AI_CREDIT_FENCE","TESTER_AI_FENCE_DAILY_USD","TESTER_AI_FENCE_MONTHLY_USD","TESTER_AI_FENCE_LIFETIME_USD","TESTER_AI_FENCE_CALLS_DAY","TESTER_AI_MAX_CALLS_DAY","TESTER_AI_FUNDED_ROUTES","TESTER_AI"]|index($n))==null) and
+              all($b[]; if .name=="ACADEMY_LLM_STOP" then .type=="plain_text" and .text!="on" else true end))' >/dev/null
+          curl -fsS --max-time 10 "https://openrouter.ai/api/v1/models/z-ai/glm-5.3:free/endpoints" |
+            jq -e '(.data.id=="z-ai/glm-5.3:free") and any(.data.endpoints[]?; .provider_name=="Decart" and (.pricing.prompt|tonumber)==0 and (.pricing.completion|tonumber)==0)' >/dev/null
+          npx --no-install wrangler secret bulk --name aureum <<'JSON'
+          {
+            "TESTER_AI_PRIVATE_FREE": "openrouter",
+            "TESTER_OPENROUTER_FREE_MODEL": "z-ai/glm-5.3:free",
+            "TESTER_AI_CREDIT_FENCE": "on",
+            "TESTER_AI_FENCE_DAILY_USD": "0.01",
+            "TESTER_AI_FENCE_MONTHLY_USD": "0.01",
+            "TESTER_AI_FENCE_LIFETIME_USD": "0.01",
+            "TESTER_AI_FENCE_CALLS_DAY": "1000",
+            "TESTER_AI_MAX_CALLS_DAY": "1000"
+          }
+          JSON
+          curl -fsS --max-time 12 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$url" |
+            jq -e '(.success==true) and (.result.bindings as $b | any($b[]; .name=="TESTER_AI_PRIVATE_FREE") and any($b[]; .name=="TESTER_AI_CREDIT_FENCE") and all($b[]; .name!="TESTER_AI_FUNDED_ROUTES" and .name!="TESTER_AI"))' >/dev/null
