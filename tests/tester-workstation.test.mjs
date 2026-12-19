@@ -7,10 +7,11 @@ import broker from '../api/ctrader-link.js';
 import draft from '../api/_tester-draft.js';
 const html=readFileSync(new URL('../tester.html',import.meta.url),'utf8');
 function extract(name){
-  const start=html.indexOf('  function '+name+'(');
-  assert.ok(start>=0);
-  const end=html.indexOf('\n  }\n',start);
-  return new Function('ST','day','window','pineExecutionOptions',html.slice(start,end+4)+'\nreturn '+name)(ST,String,{AstraeaHTF:HTF},()=>({scriptFirst:false}));
+  // Pine's direct test path shares option and reporting helpers with the worker path.
+  const start=html.indexOf('  function '+(name==='pineBacktest'?'pineRunSpec':name)+'(');
+  const end=name==='pineBacktest'?html.indexOf('  function pinePlots(',start):html.indexOf('\n  }\n',start)+4;
+  assert.ok(start>=0&&end>start);
+  return new Function('ST','day','window','pineExecutionOptions',html.slice(start,end)+'\nreturn '+name)(ST,String,{AstraeaHTF:HTF},()=>({scriptFirst:false}));
 }
 test('only finished higher timeframe bars inform crossover studies',()=>{
   const study=extract('study'),B=Array.from({length:500},(_,i)=>({time:1704067200+i*60,open:100,high:105,low:95,close:100+Math.sin(i/20)*4}));
