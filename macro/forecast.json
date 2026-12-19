@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-19T23:40:42.000Z",
+ "at": "2026-12-19T23:50:10.000Z",
  "target": "2026-12-21",
  "targetEvent": null,
  "targetType": null,
@@ -21,7 +21,7 @@
    "chg": 0.05,
    "bias": "bear"
   },
-  "dxyProxy": 106.43,
+  "dxyProxy": 106.42,
   "dxy5d": 0.95,
   "broadUsd20dPct": 2.14,
   "sofrEffrBps": 3,
@@ -33,7 +33,7 @@
  "assets": {
   "gold": {
    "label": "Gold",
-   "pUp": 0.49,
+   "pUp": 0.497,
    "score": -0.563,
    "last": 3657.895,
    "expMovePct": 1.49,
@@ -42,8 +42,8 @@
    "volRatio": 0.93,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
-    "a": 0.1142,
-    "b": 0.2739,
+    "a": 0.119,
+    "b": 0.2316,
     "n": 1000,
     "base": 0.53
    },
@@ -176,7 +176,7 @@
   },
   "usdjpy": {
    "label": "USD/JPY",
-   "pUp": 0.58,
+   "pUp": 0.582,
    "score": 0.842,
    "last": 161.798,
    "expMovePct": 0.19,
@@ -185,8 +185,8 @@
    "volRatio": 0.53,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
-    "a": 0.2552,
-    "b": 0.0824,
+    "a": 0.2536,
+    "b": 0.0899,
     "n": 999,
     "base": 0.566
    },
@@ -244,7 +244,7 @@
   },
   "nq": {
    "label": "NQ (Nasdaq 100)",
-   "pUp": 0.543,
+   "pUp": 0.541,
    "score": -0.333,
    "last": 27849.4,
    "expMovePct": 1.84,
@@ -253,8 +253,8 @@
    "volRatio": 1.39,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
-    "a": 0.2357,
-    "b": 0.1873,
+    "a": 0.2341,
+    "b": 0.2051,
     "n": 999,
     "base": 0.558
    },
@@ -298,7 +298,7 @@
   },
   "es": {
    "label": "ES (S&P 500)",
-   "pUp": 0.524,
+   "pUp": 0.521,
    "score": -0.231,
    "last": 7310,
    "expMovePct": 1.18,
@@ -307,8 +307,8 @@
    "volRatio": 1.49,
    "expBasis": "naive: mean absolute move of the last 20 days",
    "fit": {
-    "a": 0.1505,
-    "b": 0.237,
+    "a": 0.1475,
+    "b": 0.2678,
     "n": 997,
     "base": 0.538
    },
@@ -617,7 +617,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +5.32% in 4 weeks",
+   "detail": "DXY +2.49% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -671,15 +671,15 @@
    "v_dxy4w": {
     "vs": "dxymom",
     "challenger": {
-     "n": 285,
-     "hit": 0.519,
-     "t": 0.65,
+     "n": 628,
+     "hit": 0.5,
+     "t": 0,
      "proven": false
     },
     "incumbent": {
-     "n": 389,
+     "n": 759,
      "hit": 0.494,
-     "t": -0.25,
+     "t": -0.33,
      "proven": false
     },
     "adopted": false
@@ -848,18 +848,18 @@
    "gold": {
     "n": 880,
     "upRate": 0.534,
-    "hit": 0.534,
+    "hit": 0.53,
     "base": 0.534,
-    "edge": 0,
-    "z": 0,
-    "pt": 1.16,
-    "brier": 0.2488,
+    "edge": -0.005,
+    "z": -0.27,
+    "pt": 0.81,
+    "brier": 0.249,
     "brierRW": 0.25,
     "brierClim": 0.2488,
-    "skillRW": 0.0049,
-    "skillClim": 0.0002,
-    "logLoss": 0.6907,
-    "ece": 0.022,
+    "skillRW": 0.0038,
+    "skillClim": -0.0008,
+    "logLoss": 0.6912,
+    "ece": 0.025,
     "calib": [
      {
       "bin": "0-40%",
@@ -869,63 +869,63 @@
      },
      {
       "bin": "40-45%",
-      "n": 28,
-      "p": 0.437,
-      "obs": 0.5
+      "n": 27,
+      "p": 0.433,
+      "obs": 0.481
      },
      {
       "bin": "45-48%",
       "n": 90,
-      "p": 0.465,
-      "obs": 0.5
+      "p": 0.464,
+      "obs": 0.533
      },
      {
       "bin": "48-50%",
-      "n": 100,
-      "p": 0.491,
-      "obs": 0.5
+      "n": 91,
+      "p": 0.489,
+      "obs": 0.495
      },
      {
       "bin": "50-52%",
-      "n": 140,
+      "n": 107,
       "p": 0.512,
-      "obs": 0.479
+      "obs": 0.477
      },
      {
       "bin": "52-55%",
-      "n": 218,
+      "n": 277,
       "p": 0.534,
-      "obs": 0.564
+      "obs": 0.556
      },
      {
       "bin": "55-60%",
-      "n": 299,
-      "p": 0.57,
-      "obs": 0.562
+      "n": 288,
+      "p": 0.566,
+      "obs": 0.552
      },
      {
       "bin": "60-100%",
-      "n": 5,
-      "p": 0.603,
-      "obs": 0.6
+      "n": 0,
+      "p": null,
+      "obs": null
      }
     ]
    },
    "eurusd": {
     "n": 879,
     "upRate": 0.476,
-    "hit": 0.511,
+    "hit": 0.509,
     "base": 0.524,
-    "edge": -0.014,
-    "z": -0.81,
-    "pt": 0.17,
+    "edge": -0.016,
+    "z": -0.95,
+    "pt": 0.02,
     "brier": 0.2503,
     "brierRW": 0.25,
     "brierClim": 0.2494,
-    "skillRW": -0.0013,
-    "skillClim": -0.0037,
+    "skillRW": -0.0012,
+    "skillClim": -0.0036,
     "logLoss": 0.6938,
-    "ece": 0.03,
+    "ece": 0.028,
     "calib": [
      {
       "bin": "0-40%",
@@ -941,27 +941,27 @@
      },
      {
       "bin": "45-48%",
-      "n": 26,
-      "p": 0.471,
-      "obs": 0.615
+      "n": 22,
+      "p": 0.47,
+      "obs": 0.591
      },
      {
       "bin": "48-50%",
-      "n": 559,
+      "n": 565,
       "p": 0.492,
-      "obs": 0.467
+      "obs": 0.471
      },
      {
       "bin": "50-52%",
-      "n": 267,
-      "p": 0.509,
-      "obs": 0.491
+      "n": 272,
+      "p": 0.51,
+      "obs": 0.482
      },
      {
       "bin": "52-55%",
-      "n": 27,
-      "p": 0.527,
-      "obs": 0.37
+      "n": 20,
+      "p": 0.529,
+      "obs": 0.4
      },
      {
       "bin": "55-60%",
@@ -988,10 +988,10 @@
     "brier": 0.2461,
     "brierRW": 0.25,
     "brierClim": 0.2453,
-    "skillRW": 0.0155,
-    "skillClim": -0.0035,
-    "logLoss": 0.6854,
-    "ece": 0.01,
+    "skillRW": 0.0157,
+    "skillClim": -0.0033,
+    "logLoss": 0.6853,
+    "ece": 0.009,
     "calib": [
      {
       "bin": "0-40%",
@@ -1019,25 +1019,25 @@
      },
      {
       "bin": "50-52%",
-      "n": 1,
+      "n": 6,
       "p": 0.519,
-      "obs": 1
+      "obs": 0.667
      },
      {
       "bin": "52-55%",
-      "n": 203,
-      "p": 0.541,
-      "obs": 0.571
+      "n": 195,
+      "p": 0.54,
+      "obs": 0.569
      },
      {
       "bin": "55-60%",
-      "n": 672,
+      "n": 676,
       "p": 0.57,
       "obs": 0.57
      },
      {
       "bin": "60-100%",
-      "n": 3,
+      "n": 2,
       "p": 0.602,
       "obs": 0
      }
@@ -1051,13 +1051,13 @@
     "edge": 0,
     "z": 0,
     "pt": null,
-    "brier": 0.2476,
+    "brier": 0.2475,
     "brierRW": 0.25,
     "brierClim": 0.247,
-    "skillRW": 0.0098,
-    "skillClim": -0.0024,
-    "logLoss": 0.6883,
-    "ece": 0.024,
+    "skillRW": 0.0099,
+    "skillClim": -0.0023,
+    "logLoss": 0.6882,
+    "ece": 0.015,
     "calib": [
      {
       "bin": "0-40%",
@@ -1085,45 +1085,45 @@
      },
      {
       "bin": "50-52%",
-      "n": 11,
-      "p": 0.516,
-      "obs": 0.545
+      "n": 16,
+      "p": 0.512,
+      "obs": 0.625
      },
      {
       "bin": "52-55%",
-      "n": 148,
+      "n": 180,
       "p": 0.539,
-      "obs": 0.581
+      "obs": 0.544
      },
      {
       "bin": "55-60%",
-      "n": 702,
+      "n": 646,
       "p": 0.57,
-      "obs": 0.553
+      "obs": 0.559
      },
      {
       "bin": "60-100%",
-      "n": 18,
-      "p": 0.609,
-      "obs": 0.444
+      "n": 37,
+      "p": 0.608,
+      "obs": 0.514
      }
     ]
    },
    "es": {
     "n": 877,
     "upRate": 0.538,
-    "hit": 0.53,
+    "hit": 0.534,
     "base": 0.538,
-    "edge": -0.008,
-    "z": -0.47,
-    "pt": -0.51,
-    "brier": 0.2488,
+    "edge": -0.005,
+    "z": -0.27,
+    "pt": 0.19,
+    "brier": 0.2487,
     "brierRW": 0.25,
     "brierClim": 0.2485,
-    "skillRW": 0.0047,
-    "skillClim": -0.0011,
-    "logLoss": 0.6908,
-    "ece": 0.014,
+    "skillRW": 0.0054,
+    "skillClim": -0.0005,
+    "logLoss": 0.6904,
+    "ece": 0.022,
     "calib": [
      {
       "bin": "0-40%",
@@ -1139,33 +1139,33 @@
      },
      {
       "bin": "45-48%",
-      "n": 17,
-      "p": 0.473,
-      "obs": 0.471
+      "n": 26,
+      "p": 0.47,
+      "obs": 0.5
      },
      {
       "bin": "48-50%",
-      "n": 30,
-      "p": 0.493,
-      "obs": 0.633
+      "n": 46,
+      "p": 0.494,
+      "obs": 0.543
      },
      {
       "bin": "50-52%",
-      "n": 169,
-      "p": 0.512,
-      "obs": 0.533
+      "n": 185,
+      "p": 0.511,
+      "obs": 0.557
      },
      {
       "bin": "52-55%",
-      "n": 453,
+      "n": 373,
       "p": 0.535,
-      "obs": 0.53
+      "obs": 0.52
      },
      {
       "bin": "55-60%",
-      "n": 208,
-      "p": 0.563,
-      "obs": 0.553
+      "n": 247,
+      "p": 0.565,
+      "obs": 0.555
      },
      {
       "bin": "60-100%",
@@ -3068,10 +3068,22 @@
      "t": 2.21,
      "proven": false
     },
+    "dxymom": {
+     "n": 759,
+     "hit": 0.494,
+     "t": -0.33,
+     "proven": false
+    },
     "curve": {
      "n": 562,
      "hit": 0.53,
      "t": 1.43,
+     "proven": false
+    },
+    "smile": {
+     "n": 576,
+     "hit": 0.51,
+     "t": 0.5,
      "proven": false
     },
     "eugrowth": {
@@ -3098,34 +3110,22 @@
      "t": 1.02,
      "proven": false
     },
+    "v_dxy4w": {
+     "n": 628,
+     "hit": 0.5,
+     "t": 0,
+     "proven": false
+    },
+    "macro": {
+     "n": 606,
+     "hit": 0.541,
+     "t": 2.03,
+     "proven": false
+    },
     "vix": {
      "n": 404,
      "hit": 0.485,
      "t": -0.6,
-     "proven": false
-    },
-    "macro": {
-     "n": 509,
-     "hit": 0.562,
-     "t": 2.79,
-     "proven": false
-    },
-    "dxymom": {
-     "n": 389,
-     "hit": 0.494,
-     "t": -0.25,
-     "proven": false
-    },
-    "smile": {
-     "n": 252,
-     "hit": 0.516,
-     "t": 0.5,
-     "proven": false
-    },
-    "v_dxy4w": {
-     "n": 285,
-     "hit": 0.519,
-     "t": 0.65,
      "proven": false
     },
     "cot": {
@@ -3160,6 +3160,18 @@
      "t": -0.91,
      "proven": false
     },
+    "dxymom": {
+     "n": 758,
+     "hit": 0.489,
+     "t": -0.58,
+     "proven": false
+    },
+    "smile": {
+     "n": 647,
+     "hit": 0.482,
+     "t": -0.9,
+     "proven": false
+    },
     "eugrowth": {
      "n": 260,
      "hit": 0.488,
@@ -3184,28 +3196,16 @@
      "t": 0.44,
      "proven": false
     },
+    "v_dxy4w": {
+     "n": 627,
+     "hit": 0.463,
+     "t": -1.88,
+     "proven": false
+    },
     "vix": {
      "n": 403,
      "hit": 0.499,
      "t": -0.05,
-     "proven": false
-    },
-    "smile": {
-     "n": 324,
-     "hit": 0.488,
-     "t": -0.44,
-     "proven": false
-    },
-    "dxymom": {
-     "n": 389,
-     "hit": 0.47,
-     "t": -1.17,
-     "proven": false
-    },
-    "v_dxy4w": {
-     "n": 285,
-     "hit": 0.439,
-     "t": -2.07,
      "proven": false
     },
     "hy": {
@@ -3240,6 +3240,12 @@
      "t": -0.16,
      "proven": false
     },
+    "dxymom": {
+     "n": 759,
+     "hit": 0.515,
+     "t": 0.83,
+     "proven": false
+    },
     "trend": {
      "n": 999,
      "hit": 0.535,
@@ -3258,28 +3264,22 @@
      "t": 1.5,
      "proven": false
     },
+    "smile": {
+     "n": 321,
+     "hit": 0.536,
+     "t": 1.28,
+     "proven": false
+    },
+    "v_dxy4w": {
+     "n": 628,
+     "hit": 0.516,
+     "t": 0.8,
+     "proven": false
+    },
     "vix": {
      "n": 404,
      "hit": 0.564,
      "t": 2.59,
-     "proven": false
-    },
-    "smile": {
-     "n": 171,
-     "hit": 0.497,
-     "t": -0.08,
-     "proven": false
-    },
-    "dxymom": {
-     "n": 389,
-     "hit": 0.499,
-     "t": -0.05,
-     "proven": false
-    },
-    "v_dxy4w": {
-     "n": 285,
-     "hit": 0.477,
-     "t": -0.77,
      "proven": false
     },
     "hy": {
@@ -3308,6 +3308,18 @@
      "t": 0.14,
      "proven": false
     },
+    "dxymom": {
+     "n": 758,
+     "hit": 0.508,
+     "t": 0.44,
+     "proven": false
+    },
+    "smile": {
+     "n": 398,
+     "hit": 0.543,
+     "t": 1.7,
+     "proven": false
+    },
     "trend": {
      "n": 999,
      "hit": 0.524,
@@ -3326,6 +3338,12 @@
      "t": 1.02,
      "proven": false
     },
+    "v_dxy4w": {
+     "n": 628,
+     "hit": 0.506,
+     "t": 0.32,
+     "proven": false
+    },
     "vix": {
      "n": 404,
      "hit": 0.493,
@@ -3336,24 +3354,6 @@
      "n": 53,
      "hit": 0.528,
      "t": 0.41,
-     "proven": false
-    },
-    "smile": {
-     "n": 224,
-     "hit": 0.5,
-     "t": 0,
-     "proven": false
-    },
-    "dxymom": {
-     "n": 388,
-     "hit": 0.503,
-     "t": 0.1,
-     "proven": false
-    },
-    "v_dxy4w": {
-     "n": 285,
-     "hit": 0.537,
-     "t": 1.24,
      "proven": false
     },
     "hy": {
@@ -3382,6 +3382,18 @@
      "t": 1.06,
      "proven": false
     },
+    "dxymom": {
+     "n": 757,
+     "hit": 0.515,
+     "t": 0.84,
+     "proven": false
+    },
+    "smile": {
+     "n": 397,
+     "hit": 0.529,
+     "t": 1.15,
+     "proven": false
+    },
     "trend": {
      "n": 997,
      "hit": 0.514,
@@ -3400,6 +3412,12 @@
      "t": 1.55,
      "proven": false
     },
+    "v_dxy4w": {
+     "n": 625,
+     "hit": 0.526,
+     "t": 1.32,
+     "proven": false
+    },
     "vix": {
      "n": 403,
      "hit": 0.509,
@@ -3410,24 +3428,6 @@
      "n": 53,
      "hit": 0.528,
      "t": 0.41,
-     "proven": false
-    },
-    "smile": {
-     "n": 223,
-     "hit": 0.48,
-     "t": -0.6,
-     "proven": false
-    },
-    "dxymom": {
-     "n": 387,
-     "hit": 0.496,
-     "t": -0.15,
-     "proven": false
-    },
-    "v_dxy4w": {
-     "n": 283,
-     "hit": 0.512,
-     "t": 0.42,
      "proven": false
     },
     "hy": {
@@ -3463,13 +3463,13 @@
   "treasury:real": "ok (5 years)",
   "release": "skipped: FRED unreachable this run, kept 2026-12-18",
   "ecb:2y": "ok, last 2026-12-17",
-  "bars:es": "OANDA ok (1400 days)",
-  "bars:nq": "OANDA ok (1400 days)",
-  "bars:eurusd": "OANDA ok (1400 days)",
-  "bars:gold": "OANDA ok (1400 days)",
-  "bars:gbpusd": "OANDA ok (1400 days)",
   "bars:usdjpy": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA failed (HTTP 502), Kraken ok (721 days)",
+  "bars:gold": "OANDA ok (1400 days)",
+  "bars:eurusd": "OANDA ok (1400 days)",
+  "bars:nq": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
+  "bars:gbpusd": "OANDA ok (1400 days)",
+  "bars:es": "OANDA ok (1400 days)",
   "bars:usdchf": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (131 events)",
   "calendar:nextweek": "failed (HTTP 404)",
@@ -3477,14 +3477,14 @@
   "rss:Fed": "ok (20 items)",
   "rss:BoJ": "ok (44 items)",
   "rss:ECB": "ok (15 items)",
-  "rss:BBC business": "ok (49 items)",
   "rss:MarketWatch": "ok (10 items)",
   "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:FXStreet": "failed (HTTP 403)",
   "rss:CNBC economy": "ok (30 items)",
+  "rss:BBC business": "ok (49 items)",
+  "rss:FXStreet": "failed (HTTP 403)",
   "rss:FT global economy": "ok (25 items)",
   "rss:FT markets": "ok (25 items)",
-  "rss:GDELT": "failed (HTTP 429)",
+  "rss:GDELT": "failed (fetch failed)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "failed (HTTP 503), using cache",
@@ -3636,5 +3636,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Sat 19 Dec 23:40 UTC, for Mon 21 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.49% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.37% (20-day average). USD/JPY: 58% up (base rate 57%; macro tilt up 1 pt). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 54% up (base rate 56%; macro tilt down 2 pts). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.84% (20-day average). ES (S&P 500): 52% up (base rate 54%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.18% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.48 → AUCTION (no macro edge) (real yield 4w z -0.41, DXY 4w z -1.18, 2Y 13w z -0.12, curve 13w z -0.24; 6-week path -0.96 → -0.75 → -0.75 → -0.99 → -0.31 → -0.48; week to 2026-12-18; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2488 vs 0.25 for a coin flip, Pesaran-Timmermann 1.16): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.894% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Sat 19 Dec 23:50 UTC, for Mon 21 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility. Gold: 50% up (base rate 53%; macro tilt down 3 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.49% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum. Expected move ±0.37% (20-day average). USD/JPY: 58% up (base rate 57%; macro tilt up 2 pts). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 54% up (base rate 56%; macro tilt down 2 pts). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.84% (20-day average). ES (S&P 500): 52% up (base rate 54%; macro tilt down 2 pts). Drivers lean down: real yields, real-yield 1-week momentum; against: own price trend. Expected move ±1.18% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.48 → AUCTION (no macro edge) (real yield 4w z -0.41, DXY 4w z -1.18, 2Y 13w z -0.12, curve 13w z -0.24; 6-week path -0.96 → -0.75 → -0.75 → -0.99 → -0.31 → -0.48; week to 2026-12-18; gold below its 10-week average). Direction only, never a sell; paper reading. No high-impact events in the next 5 days on the calendar we could read (next week's calendar is not published yet; it usually appears over the weekend). Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.249 vs 0.25 for a coin flip, Pesaran-Timmermann 0.81): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.035% on average against 0.894% on other days, but no model turned that into a better forecast."
 }
