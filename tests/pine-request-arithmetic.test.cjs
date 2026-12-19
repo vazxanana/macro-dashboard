@@ -37,5 +37,5 @@ test('unsupported scopes, unsafe offsets, unapproved markets and excessive gramm
  assert.throws(()=>H.prepare(req('high-low[1]'),bars,MS,sec),/Parenthesize/);
  assert.throws(()=>run(source('plot(request.security("","15",high-low,lookahead=barmerge.lookahead_on))')),/explicit \[1\]/);
  assert.throws(()=>run(source('plot(request.security("NYSE:IBM","15",high-low))')),/No exact historical feed/);
- assert.throws(()=>run(source('plot(request.security_lower_tf(syminfo.tickerid,"1",high-low))')),/supported lower timeframe expression/);
+ assert.throws(()=>run(source('plot(request.security_lower_tf(syminfo.tickerid,"1",high-low))')),/Load comparison candles/);
 });
