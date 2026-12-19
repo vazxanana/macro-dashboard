@@ -168,7 +168,9 @@ async function handle(req, res, d = {}) {
       if (b.action === 'hyperionRead') return res.status(200).json((await read()).hyperion || empty());
       if (b.action === 'hyperionPlan') {
         try {
-          return res.status(200).json(await H.plan(b.prompt,env,d,b.context,acct));
+          const {host,origin}=req.headers||{};
+          const saturnStrictOrigin=req.method==='POST'&&typeof host==='string'&&host.length>0&&origin==='https://'+host;
+          return res.status(200).json(await H.plan(b.prompt,env,{...d,saturnStrictOrigin},undefined,acct));
         } catch (e) { return res.status([400,422,429,503].includes(e.status)?e.status:400).json({error:e.message}); }
       }
       if (!['hyperionSave','hyperionUndo'].includes(b.action)) return res.status(400).json({error:'Unsupported Hyperion action'});

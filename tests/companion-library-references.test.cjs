@@ -4,18 +4,26 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const H=require('../api/_hyperion');
-const env={TESTER_AI:'on',TESTER_AI_PROVIDER:'gemini',TESTER_GEMINI_API_KEY:'synthetic-fixture',TESTER_GEMINI_MODEL:'synthetic-fixture',TESTER_GEMINI_PAID_MODEL:'synthetic-fixture',TESTER_GEMINI_USD_PER_MTOK_IN:'1',TESTER_GEMINI_USD_PER_MTOK_OUT:'1'};
+const model='z-ai/glm-5.3:free',route='decart/fp4';
+const env={SATURN_FREE_CHAT:'on',TESTER_AI_CREDIT_FENCE:'on',testeropenrouter:'synthetic-fixture'};
+const endpoint={model_id:model,tag:route,provider_name:'Decart',status:0,pricing:{prompt:'0',completion:'0'},supported_parameters:['response_format']};
 const prompt='Explain the alpha hypothesis in my research notes';
 const fixtures={
   'companion/macro/index.json':{value:{files:[{name:'macro-alpha.md',text:'Research hypothesis alpha: only accept a signal after 3 closes.'}]}},
   'companion/owner/index.json':{value:{files:[{name:'owner-alpha.md',text:'Research hypothesis alpha: private owner-only alternate.'}]}},
 };
-async function plan(askedRefs,account={u:'macro'}){
+async function plan(askedRefs,account={u:'owner'}){
   const paths=[],plans=[];
   const data=await H.plan(prompt,env,{
-    draftStore:{},
+    saturnStrictOrigin:true,creditFence:{reserve:async()=>({state:'reserved'})},
     companionStore:{async get(path){paths.push(path);return fixtures[path];}},
-    complete:async q=>{plans.push(q.prompt);return {available:true,text:JSON.stringify({actions:[],reply:'The rule uses three closes.',libraryRefs:askedRefs})};},
+    verifySaturnFreeAccount:async()=>({sameKey:true,byokDisabled:true,zdrOnly:true,safetyRetentionDisabled:true,enforcedZeroRoute:true,expiresAt:Date.now()+10000}),
+    saturnFetch:async(url,options)=>{
+      if(url.endsWith('/endpoints/zdr'))return Response.json({data:[{...endpoint,safety_retention:false}]});
+      if(url.endsWith('/endpoints'))return Response.json({data:{id:model,endpoints:[endpoint]}});
+      plans.push(JSON.parse(options.body).messages[1].content);
+      return Response.json({model,provider:'Decart',usage:{cost:0},choices:[{finish_reason:'stop',message:{content:JSON.stringify({actions:[],reply:'The rule uses three closes.',libraryRefs:askedRefs})}}]});
+    },
   },'',account);
   return {data,paths,plans};
 }
@@ -32,8 +40,7 @@ test('invented, mixed, and malformed citations do not expose any reference',asyn
   for(const refs of [[2],[1,99],['1'],0,'owner-alpha.md',['https://example.invalid'],[1,1,1,1,1,1]]){
     const {data}=await plan(refs);assert.equal(data.librarySources,undefined);assert.deepEqual(data.actions,[]);
   }
-  const {data}=await plan([1],{u:'fred'});
-  assert.equal(data.librarySources,undefined);
+  await assert.rejects(plan([1],{u:'fred'}),e=>e.status===503);
 });
 test('companion displays bounded source names as plain text in the saved reply',()=>{
   const sandbox={window:{}};
