@@ -154,7 +154,7 @@ assert.equal(await q('#aureumCompanion').count(),0);
  await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
  const starters=q('#hyperionConsole [data-prompt]');
  assert.deepEqual((await starters.evaluateAll(nodes=>nodes.map(el=>el.dataset.prompt))).sort(),
-  ['Add a 200 EMA','Review Pine locally','analyse results','run backtest'].sort());
+  ['Add a 200 EMA','Review Pine locally','What should we do next?','analyse results','run backtest'].sort());
  assert.equal(await q('#hyperionConsole [data-prompt="Review Pine locally"]').isVisible(),true);
  await q('#hyperionPrompt').fill('how are you?');
  await q('#hyperionForm button[type=submit]').click();
