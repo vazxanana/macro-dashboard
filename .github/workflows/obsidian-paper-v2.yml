@@ -26,11 +26,30 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: /obsidian/desk.json
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 054a556d9fa85d51db56d943d49eed42a1318ce8
+          path: historical
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /obsidian/desk.json
+          persist-credentials: false
       - name: Run paper tests and publish aggregate results only
         run: |
           set -eu
-          node --test research/edge/obsidian-paper-v2/test.mjs
+          node --test research/edge/obsidian-paper-v2/test.mjs research/edge/obsidian-paper-v2/monthly.test.mjs
           node research/edge/obsidian-paper-v2/run.mjs data/obsidian/desk.json > "$RUNNER_TEMP/summary.json"
           echo "Desk snapshot $(git -C data rev-parse HEAD)"
           cat "$RUNNER_TEMP/summary.json"
           sed 's/^/    /' "$RUNNER_TEMP/summary.json" >> "$GITHUB_STEP_SUMMARY"
+          node research/edge/obsidian-paper-v2/monthly.mjs historical/obsidian/desk.json > "$RUNNER_TEMP/monthly.json"
+          node research/edge/obsidian-paper-v2/monthly.mjs data/obsidian/desk.json shadow > "$RUNNER_TEMP/gold.json"
+          cat "$RUNNER_TEMP/gold.json"
+          sed 's/^/    /' "$RUNNER_TEMP/gold.json" >> "$GITHUB_STEP_SUMMARY"
+          node -e "const r=require(process.argv[1]); console.log(r.all.control,r.screen); if(r.all.control.n!==1190||r.all.control.net!==220.75776||r.all.g2.delta!==7.06043||r.all.l8.delta!==-61.04299)process.exit(1)" "$RUNNER_TEMP/monthly.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obsidian-monthly-paper
+          path: |
+            ${{ runner.temp }}/monthly.json
+            ${{ runner.temp }}/gold.json
+          retention-days: 14
