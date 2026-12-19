@@ -2,9 +2,9 @@
 // Compare authorized candle exports before comparing execution on them. Never interpolate.
 const fs=require('node:fs');
 const {readChartColumns}=require('./pine-chart-export.cjs');
-function compareFeeds(referenceCSV,candidateCSV){
- const {bars:reference}=readChartColumns(referenceCSV);
- const {bars:candidate}=readChartColumns(candidateCSV);
+function compareFeeds(referenceCSV,candidateCSV,options){
+ const {bars:reference}=readChartColumns(referenceCSV,[],options);
+ const {bars:candidate}=readChartColumns(candidateCSV,[],options);
  const describe=bars=>({rows:bars.length,first:bars[0].time,last:bars.at(-1).time});
  let i=0,j=0,sharedCandles=0,pairedVolumeRows=0,firstDifference=null,differingCandles=0;
  while(i<reference.length||j<candidate.length){

@@ -576,11 +576,13 @@
     // from the keyboard: its button, or (round 17) a line of an open sheet that opens the next one (More, then Markup or Colours)
     const ae = document.activeElement, kb = (!!anchor && anchor.matches && anchor.matches(':focus-visible')) || (!pop.hidden && pop.contains(ae) && ae !== pop && ae.matches(':focus-visible'));
     if (pop.anchor?.hasAttribute('data-draw-family') && pop.anchor !== anchor) pop.anchor.setAttribute('aria-expanded', 'false');
-    pop.oninput = pop.onchange = pop.onclick = pop.onscroll = null; pop.className = 'cp-pop ' + (cls || ''); pop.innerHTML = html; pop.hidden = false;
-    pop.anchor = anchor; placePop();
-    requestAnimationFrame(() => { if (pop.hidden || pop.anchor !== anchor) return; const h = pop.querySelector('h3');
-      pop.setAttribute('aria-label', (h && h.textContent.trim()) || (anchor && (anchor.getAttribute('aria-label') || anchor.textContent.trim())) || 'Menu');
-      if (pop.contains(document.activeElement)) return; const first = kb && popFocusables()[0]; (first || pop).focus({ preventScroll: true }); });
+    pop.oninput = pop.onchange = pop.onclick = pop.onscroll = null; pop.className = 'cp-pop ' + (cls || ''); pop.innerHTML = html;
+    // The accessible name must be present in the same frame the dialog opens.
+    const h = pop.querySelector('h3');
+    pop.setAttribute('aria-label', (h && h.textContent.trim()) || (anchor && (anchor.getAttribute('aria-label') || anchor.textContent.trim())) || 'Menu');
+    pop.hidden = false; pop.anchor = anchor; placePop();
+    requestAnimationFrame(() => { if (pop.hidden || pop.anchor !== anchor || pop.contains(document.activeElement)) return;
+      const first = kb && popFocusables()[0]; (first || pop).focus({ preventScroll: true }); });
   }
   // a sheet drawn again (an indicator opened, hidden or added; a colour preset): the focus goes back to the same control
   function keepFocus(fn) {
