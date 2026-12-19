@@ -80,7 +80,19 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
   const actual=(await read()).find(d=>d.type==='lp').posStyle;
   assert.deepEqual(actual,{textColor:'#ffee77',targetColor:'#00ff83',lineColor:'#4477aa',info:{targetPercent:false},compact:true,priceLabels:'always',stats:'active',targetOpacity:37,visibility:['seconds','minutes','days','weeks','months']});
+  // Both entry prices are deliberately outside the highs/lows of every selected
+  // candle. The tag must show the right-edge close, not the newest loaded close.
+  const range=candles.slice(324,339), edge=range.at(-1);
+  const longEntry=Math.max(...range.map(b=>b.high))+.2, shortEntry=Math.min(...range.map(b=>b.low))-.2;
+  const seeded=[{type:'lp',t1:range[0].time,t2:edge.time,p1:longEntry,p2:longEntry+1,sl:longEntry-1},
+    {type:'sp',t1:range[0].time,t2:edge.time,p1:shortEntry,p2:shortEntry-1,sl:shortEntry+1}];
+  await p.evaluate(drawings=>localStorage.setItem('ms-dr-xau',JSON.stringify(drawings)),seeded);
+  await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
+  const CP=require('../../assets/cp-core.js');
+  const expected=[['Long',edge.close-longEntry],['Short',shortEntry-edge.close]].map(([name,offset])=>[name,CP.fmtPx(offset,CP.BY.xau.dec)]);
+  await p.waitForFunction(labels=>labels.every(([name,offset])=>window.__positionPaint.some(r=>r.label.startsWith(name+' ·')&&r.label.includes('Price reference: '+offset+' (no simulated fill)'))),expected).catch(async e=>{console.error(expected,await p.evaluate(()=>window.__positionPaint?.slice(-28)));throw e;});
+  assert.deepEqual(await read(),seeded,'display reference must not modify the drawings');
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-  console.log('Charts Pro built /pro: Long and Short placed on correct sides, position-specific canvas styles and right-axis price markers verified, selected-only stats, hidden hours non-interactive, reload persistence, zero app writes/errors.');
+  console.log('Charts Pro built /pro: Long and Short placed on correct sides, position-specific canvas styles and right-axis price markers verified, selected-only stats, hidden hours non-interactive, reload persistence, Long/Short no-fill reference from the drawn right-edge close, zero app writes/errors.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
