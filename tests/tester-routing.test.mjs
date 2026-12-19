@@ -17,7 +17,7 @@ test('ambiguous billing, malformed output, refusal and authentication never trig
  for(const x of [{error:'timeout',costEstimated:true,status:503},{error:'failed',status:503,costUsd:.01},{error:'auth',status:401},{text:'malformed'},{stop:'length'},{fake:true,status:429,error:'fake'}])assert.equal(mayFallback(x),false);
 });
 
-const priced={ACADEMY_LLM_KEY:'fixture',ACADEMY_LLM_URL:'https://fixture.invalid/chat',ACADEMY_LLM_MODEL:'fixture',ACADEMY_LLM_PAID_MODEL:'fixture',ACADEMY_LLM_PAID_URL:'https://fixture.invalid/chat',ACADEMY_LLM_DAILY_USD:'0.10',ACADEMY_LLM_MONTHLY_USD:'1',ACADEMY_LLM_USD_PER_MTOK_IN:'10',ACADEMY_LLM_USD_PER_MTOK_OUT:'50'};
+const priced={testeropenrouter:'fixture', ACADEMY_LLM_KEY:'fixture',ACADEMY_LLM_URL:'https://openrouter.ai/api/v1/chat/completions',ACADEMY_LLM_MODEL:'fixture',ACADEMY_LLM_PAID_MODEL:'fixture',ACADEMY_LLM_PAID_URL:'https://openrouter.ai/api/v1/chat/completions',ACADEMY_LLM_DAILY_USD:'0.10',ACADEMY_LLM_MONTHLY_USD:'1',ACADEMY_LLM_USD_PER_MTOK_IN:'10',ACADEMY_LLM_USD_PER_MTOK_OUT:'50'};
 test('4000 requested tokens fit conservative pricing and the configured absolute ceiling',()=>{
  const q={system:'system',prompt:'x'.repeat(4000),maxTokens:4000,cap:'feature'};
  const a=fitRequest(q,priced);assert.ok(a.maxTokens>=256&&a.maxTokens<2000);assert.equal(q.maxTokens,4000);

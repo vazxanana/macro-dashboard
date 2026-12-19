@@ -37,7 +37,10 @@ const env={TESTER_GEMINI_API_KEY:'fixture',TESTER_GEMINI_MODEL:'fixture',TESTER_
   const q=s=>p.locator(s);
   await p.goto('https://'+host+'/tester');
   await q('#tab-tools').click();await q('#toolsGrid [data-open=aiCodePanel]').click();
-  assert.match(await q('#aiCodePolicy').innerText(),/approved paid models only/i);
+  const configured=q('#aiCodePolicy').filter({hasText:'Code drafting uses configured hosted models.'});
+  await configured.waitFor();
+  assert.match(await configured.innerText(),/fresh code drafts on approved private accounts.*No automatic free fallback/i);
+  assert.equal(await q('#aiGenerate').isEnabled(),true);
   assert.equal(await p.getByRole('checkbox',{name:/free models only/i}).count(),0);
   await q('#aiTarget').selectOption('pine:strategy');await q('#aiInstructions').fill('market structure mapping and trade supply and demand');
   await q('#aiGenerate').click();await q('#aiCodeStatus').filter({hasText:'did not contain a readable JSON object'}).waitFor();
@@ -55,10 +58,10 @@ const env={TESTER_GEMINI_API_KEY:'fixture',TESTER_GEMINI_MODEL:'fixture',TESTER_
   missingPaid=true;
   await p.reload();
   await q('#tab-tools').click();await q('#toolsGrid [data-open=aiCodePanel]').click();
-  await q('#aiCodePolicy').filter({hasText:'An approved paid model must be configured'}).waitFor();
+  await q('#aiCodePolicy').filter({hasText:'A hosted model must be configured and enabled for this account'}).waitFor();
   assert.equal(await q('#aiGenerate').isEnabled(),false);
   assert.equal(calls,3);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log('Browser → Astraea AI route → provider fixture: malformed draft rejected, one manual retry accepted, generated Pine passed an automatic two-fixture preflight, and a paid-provider timeout stopped without a free retry or local draft. Code actions stay disabled without an approved paid model.');
+  console.log('Browser → Astraea AI route → provider fixture: malformed draft rejected, one manual retry accepted, generated Pine passed an automatic two-fixture preflight, and a paid-provider timeout stopped without a free retry or local draft. Code actions stay disabled without a configured hosted model.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

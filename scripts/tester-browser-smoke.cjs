@@ -491,7 +491,9 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
    await page.addInitScript(()=>{window.__browserModelCalls=0;Object.defineProperty(window,'LanguageModel',{configurable:true,value:{
      availability:async()=>{window.__browserModelCalls++;return 'available';},create:async()=>{window.__browserModelCalls++;throw Error('unapproved model');}
    }});});
-   await page.reload();await page.waitForFunction(()=>document.querySelector('#aiState').textContent.includes('No approved paid AI engine'));
+   await page.reload();await q('#aiState').filter({hasText:'Native AI setup drafts are unavailable'}).waitFor({state:'attached'});
+   await q('#aiCodePolicy').filter({hasText:'Code assistance is unavailable'}).waitFor({state:'attached'});
+   assert.ok(await q('#aiGenerate').isDisabled());
    assert.ok(await q('#draft').isDisabled());
    assert.equal(await q('#draftEngine option[value=device]').count(),0);
    await TS();await q('#run').click();await q('#dlCsv').waitFor();

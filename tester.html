@@ -1088,7 +1088,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <button type="button" data-open="optbox"><span>03 / REFINE</span><b>Optimise parameters</b><small>Training-only rankings and saved results</small></button></div><p class="research-footnote">Historical simulations only. Review code and validate on unseen data.</p></div>
 <div id="toolWorkArea" aria-label="Selected research tool"><details hidden data-tool-pane class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
-          <p class="meta">Describe a strategy or indicator. Auto selects a native setup or a Pine/Python code draft. Review generated code before running it. Keep credentials and account details out of prompts. Only approved paid AI is used for drafts.</p>
+          <p class="meta">Describe a strategy or indicator. Auto selects a native setup or a Pine/Python code draft. Review generated code before running it. Keep credentials and account details out of prompts. Drafts use configured hosted models. The optional no-charge route is for fresh code drafts on approved private accounts only; it is never an automatic fallback.</p>
           <div class="generation-inputs"><label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Paid server AI</option></select></label>
           <label class="fl"><span>Output</span><select id="draftOutput"><option value="auto">Auto-detect</option><option value="native">Native strategy setup</option><option value="pine:indicator">Pine indicator</option><option value="pine:strategy">Pine strategy</option><option value="python:indicator">Python indicator</option><option value="python:strategy">Python strategy</option></select></label></div><p class="meta" id="aiState" role="status">Checking available engines…</p>
           <label class="fl"><span>Strategy or indicator idea</span><textarea id="idea" rows="4" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
@@ -1106,7 +1106,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <label class="fl">Existing source (for edit, debug, convert, review)<small class="meta">Paste full source without truncation. AI requests and server saves have separate size limits; use local editors for larger scripts.</small><textarea id="aiExisting" rows="5" spellcheck="false"></textarea></label>
             <button class="btn" type="button" id="aiReadPython">Copy Python editor</button><button class="btn" type="button" id="aiReadPine">Copy Pine editor</button> <button class="btn" type="button" id="aiSavePineSource">Save pasted Pine to library</button><p class="meta" id="aiSavePineStatus" role="status"></p>
             <label class="fl"><span><input type="checkbox" id="aiShare"> I agree to send the existing source to the configured AI provider.</span></label>
-            <p class="meta" id="aiCodePolicy">Code assistance uses approved paid models only. No free fallback.</p>
+            <p class="meta" id="aiCodePolicy">Checking which hosted code-draft models are configured. No automatic free fallback.</p>
             <div class="code-generation-actions"><button class="btn pri" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button></div>
             <p class="meta" role="status" id="aiCodeStatus"></p>
             <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js"></template>
@@ -3095,7 +3095,7 @@ async function auditSignals(run,bars,options={}){
   function engines(server) {
     $('#draftEngine').disabled=!server;
     $('#draft').disabled=!server;
-    $('#aiState').textContent=server?'Approved paid server AI configured.':'No approved paid AI engine is enabled. You can still build and test rules manually.';
+    $('#aiState').textContent=server?'A configured hosted model is available for native setup drafts.':'Native AI setup drafts are unavailable. You can still build and test rules manually.';
   }
   function resetDraft() {
     generation++; proposal = null;
@@ -3126,14 +3126,14 @@ async function auditSignals(run,bars,options={}){
     clearAiCode();var epoch=aiEpoch, operation=$('#aiOperation').value, target=$('#aiTarget').value.split(':'),prompt=$('#aiInstructions').value.trim();
     var source=$('#aiExisting').value,share=$('#aiShare').checked;
     if(!prompt || (operation!=='generate'&&(!source.trim()||!share))){$('#aiCodeStatus').textContent='Enter instructions and, for existing source, confirm sharing.';return;}
-    $('#aiGenerate').disabled=true;$('#aiCodeStatus').textContent='Requesting a draft from a paid model…';
+    $('#aiGenerate').disabled=true;$('#aiCodeStatus').textContent='Requesting a draft from a hosted model…';
     try{
       var request={action:'aiCode',operation:operation,language:target[0],kind:target[1],prompt:prompt};
       if(operation!=='generate'){request.source=source;request.shareSource=true;}
       var reply=await api(request);if(epoch!==aiEpoch)return;
       if(reply.requiresReview!==true||!reply.provider||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');
       aiProposal=reply;$('#aiCodePreview').value=reply.code;$('#aiCodePreview').hidden=false;
-      $('#aiCodeStatus').textContent=String(reply.explanation||'')+(' · Paid provider: '+reply.provider)+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
+      $('#aiCodeStatus').textContent=String(reply.explanation||'')+(' · Hosted provider: '+reply.provider)+' · Review before use.'+(Array.isArray(reply.knowledge)?' · Engine references: '+reply.knowledge.map(x=>x.id).join(', '):'');
       $('#aiDownload').hidden=false;$('#aiApply').hidden=operation==='review'||reply.language==='pine';$('#aiVerify').hidden=!reply.provider||operation==='review';$('#aiPineCheck').hidden=reply.language!=='pine';if(reply.language==='pine'&&operation!=='review')showPineCheck(reply);
     }catch(e){if(epoch===aiEpoch)$('#aiCodeStatus').textContent=e.message;}
     finally{if(epoch===aiEpoch)$('#aiGenerate').disabled=!aiReady;}
@@ -4228,7 +4228,7 @@ async function auditSignals(run,bars,options={}){
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (me) {
     ME = me; window.AstraeaPrivateReview?.showIncoming(me); if (!gate(me)) return; if(location.hash==='#saturn-library')athosGo('saturn-library',null,true); incomingChartContext(); window.addEventListener('hashchange',incomingChartContext); if(researchBaseline)researchBaseline.refresh(); syncAiRunReview(); restoreComparisons(); refreshAIUsage();
     if(['macro','owner','fred'].includes(me.account.u))mountHyperion().catch(function(e){console.warn('Hyperion unavailable');});
-    return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; $('#aiCodePolicy').textContent=aiReady?'Code assistance uses approved paid models only. No free fallback.':'Code assistance is unavailable. An approved paid model must be configured and enabled; no free fallback.'; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
+    return api().then(function (j) { engines(j.draftEnabled===true); aiReady=j.aiCodeEnabled===true; $('#aiGenerate').disabled=!aiReady; $('#aiCodePolicy').textContent=aiReady?'Code drafting uses configured hosted models. The optional no-charge route is only for fresh code drafts on approved private accounts. No automatic free fallback.':'Code assistance is unavailable. A hosted model must be configured and enabled for this account. No automatic free fallback.'; saved = j.strategies || []; listSaved(); OPTS = j.opts || []; listOpts(); });
   }).catch(function () { window.AstraeaPrivateReview?.showIncoming(null); $('#gate').textContent = 'The page could not check your sign-in. Reload to try again.'; });
 })();
 </script>

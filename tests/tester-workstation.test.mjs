@@ -36,14 +36,14 @@ test('pair time-ordered quotes without future prices',()=>{
   assert.equal(broker.pairTicks([[2,2,101000],[1,1,100000],[3,1,100500]],2),'time_ms,bid,ask\n2,1,1.01\n3,1.005,1.01');
   assert.throws(()=>broker.pairTicks([[1,1,102000],[2,2,101000]],1));
 });
-test('tester key uses only OpenAI and respects the global stop',async()=>{
-  const e={TESTER_OPENAI_KEY:'test-only',TESTER_OPENAI_MODEL:'test-model',TESTER_OPENAI_PAID_MODEL:'test-model',TESTER_OPENAI_USD_PER_MTOK_IN:'0.1',TESTER_OPENAI_USD_PER_MTOK_OUT:'0.2',ACADEMY_LLM_URL:'https://other.invalid',ACADEMY_LLM_HEADERS:'{"secret":"never"}'};
+test('tester uses only the supplied NVIDIA key and respects the global stop',async()=>{
+  const e={testernvidia:'test-only',TESTER_NVIDIA_MODEL:'test-model',TESTER_NVIDIA_PAID_MODEL:'test-model',TESTER_NVIDIA_USD_PER_MTOK_IN:'0.1',TESTER_NVIDIA_USD_PER_MTOK_OUT:'0.2',ACADEMY_LLM_URL:'https://other.invalid',ACADEMY_LLM_HEADERS:'{"secret":"never"}'};
   assert.equal(draft.enabled({...e,ACADEMY_LLM_STOP:'1'}),false);
-  assert.equal(draft.enabled({...e,TESTER_OPENAI_MODEL:''}),false);
+  assert.equal(draft.enabled({...e,TESTER_NVIDIA_MODEL:''}),false);
   let local;
   await draft.draft('test',e,{status(){return this},json(){}},{draftStore:{},complete:async(_,o)=>{local=o.env;return {available:false}}});
-  assert.equal(local.ACADEMY_LLM_URL,'https://api.openai.com/v1/chat/completions');
-  assert.equal(local.ACADEMY_LLM_MODEL,e.TESTER_OPENAI_MODEL);
+  assert.equal(local.ACADEMY_LLM_URL,'https://integrate.api.nvidia.com/v1/chat/completions');
+  assert.equal(local.ACADEMY_LLM_MODEL,e.TESTER_NVIDIA_MODEL);
   assert.equal(local.ACADEMY_LLM_HEADERS,undefined);
   assert.equal(local.ACADEMY_LLM_MONTHLY_USD,'1');
 });
