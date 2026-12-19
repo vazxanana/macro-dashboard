@@ -36,3 +36,11 @@ test('no shortlist with missing features or a thin sample',()=>{
  x.ema.n=24;
  assert.ok(!qualifies([x,x,x],'ema',false));
 });
+
+test('absent signal candle passes through technical filters without reading a later bar',()=>{
+ const [r]=decisions([{id:'b',t:900}],new Map([['b',{time:300,side:-1}]]),
+   new Map([[900,{ema:-2,vwap:2,stoch:-5,z:3}]]),new Map([['1969-12-31',17]]));
+ for(const k of ['ema','vwap','stoch','avoid','pullback','breakout','combo'])assert.equal(r.flags[k],null);
+ assert.equal(r.flags.lowVix,true);
+ assert.equal(r.flags.base,true);
+});

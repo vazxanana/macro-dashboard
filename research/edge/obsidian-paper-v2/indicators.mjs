@@ -101,8 +101,8 @@ export function flags(f,side,vix) {
 export function decisions(rows,signals,series,values) {
   return rows.map(x=>{
     const signal=signals.get(x.id);
-    if(!signal||signal.time>x.t||!series.has(signal.time))throw Error('Bad signal clock '+x.id+' '+signal?.time+' '+x.t);
-    return {...x,flags:flags(series.get(signal.time),signal.side,priorVix(values,signal.time))};
+    if(!signal||!Number.isFinite(signal.time)||signal.time>x.t)throw Error('Bad signal clock '+x.id+' '+signal?.time+' '+x.t);
+    return {...x,flags:flags(series.get(signal.time)??{},signal.side,priorVix(values,signal.time))};
   });
 }
 const summarize=books=>Object.fromEntries(keys.map(k=>[k,stats(books[k])]));
