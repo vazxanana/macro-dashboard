@@ -43,10 +43,10 @@ function number(raw,optional){
  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)||!Number.isFinite(+raw))throw Error('Invalid numeric field');
  return +raw;
 }
-function readChartColumns(csv,plots=[]){
+function readChartColumns(csv,plots=[],{maxRows=50000}={}){
  if(typeof csv!=='string'||csv.length>32000000)throw Error('Use a chart export up to 32 million characters');
  const lines=csv.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
- if(lines.length<6||lines.length>50001)throw Error('Use 5 to 50,000 chart rows');
+ if(lines.length<6||lines.length>maxRows+1)throw Error('Use 5 to '+maxRows.toLocaleString('en-US')+' chart rows');
  const headers=cells(lines.shift());
  function column(name,optional=false){
   const indices=headers.flatMap((h,i)=>h.toLowerCase()===name.toLowerCase()?[i]:[]);

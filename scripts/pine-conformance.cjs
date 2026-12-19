@@ -116,7 +116,7 @@ function compare(fixture){
   });
  }
  if(!checks)throw Error('No reference assertions');
- return {id:fixture.id,origin:fixture.provenance.origin,...identity,sourceSHA256:sha256(fixture.source),barsSHA256:sha256(JSON.stringify(fixture.bars)),settingsSHA256:sha256(JSON.stringify(ordered({baseSec:fixture.baseSec,options:fixture.options??{},external:fixture.external??{}}))),referenceSHA256:sha256(JSON.stringify(ordered(fixture.reference))),checks,mismatches,passed:mismatches===0,elapsedMs,firstMismatch,diffs};
+ return {id:fixture.id,origin:fixture.provenance.origin,...identity,sourceSHA256:sha256(fixture.source),barsSHA256:sha256(JSON.stringify(fixture.bars)),settingsSHA256:sha256(JSON.stringify(ordered({baseSec:fixture.baseSec,options:fixture.options??{},external:fixture.external??{}}))),referenceSHA256:sha256(JSON.stringify(ordered(fixture.reference))),checks,mismatches,passed:mismatches===0,elapsedMs,firstMismatch,diffs,...(result.strategy?.magnifierInterval?{magnifierInterval:result.strategy.magnifierInterval}:{})};
 }
 if(require.main===module){
  const filenames=process.argv.slice(2);if(!filenames.length){console.error('Usage: node scripts/pine-conformance.cjs authorized-fixture.json [...]');process.exitCode=2;}

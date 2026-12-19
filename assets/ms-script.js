@@ -1937,7 +1937,7 @@
       }else for(var lot of BR.lots.slice()){BR.cur=lot;BR.closeAt(markPrice,'end');}
       out.strategy={trades:BR.trades,skipped:BR.skipped,...(opts.scriptFirst?{scriptFirst:true,initialCapital:BR.cap,pointValue:opts.pointValue||null,
         costs:{commissionType:BR.fee?BR.feeType:'none',commissionValue:BR.fee,slippageTicks:BR.slipTicks,
-          tickSize:opts.mintick>0?opts.mintick:null}}:{}),...(terminal?{terminal}:{})};
+          tickSize:opts.mintick>0?opts.mintick:null}}:{}),...(BR.magnifier?{magnifierInterval:BR.magnifier.sec}:{}),...(terminal?{terminal}:{})};
     }
     out.plots.forEach(function (p, i) { if (!p.title) p.title = out.name + (out.plots.length > 1 ? ' ' + (i + 1) : ''); });
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');
