@@ -2,7 +2,7 @@
 // the strategy, the can see only trades ( only the ones i choose can see it )").
 // /cdata answers the Obsidian files by who asks:
 //   the owner                            every file whole
-//   a member with perms.obsidian === true  obsidian/desk.json cut to the trades (below); every other Obsidian file: not found
+//   a member with perms.obsidian === true  obsidian/desk.json and obsidian/v2.json cut to the trades (below); every other Obsidian file: not found
 //   anyone else                          not found
 // The cut keeps what a trade is (market, side, times, entry, stop, target, result) and drops what names or draws its rule: kind,
 // label, timeframes, the log, the chart marks, the file's notes, counts and detail index. A record's id carried its rule
@@ -12,7 +12,7 @@ const crypto = require('node:crypto');
 // 'desk' = the desk file (cut for an allowed member); 'owner' = the owner's alone; null = not an Obsidian file
 function scope(p) {
   const s = String(p).toLowerCase();
-  if (s === 'obsidian/desk.json') return 'desk';
+  if (s === 'obsidian/desk.json' || s === 'obsidian/v2.json') return 'desk';
   if (s.startsWith('obsidian/') || s === 'research/forward/obsidian.json') return 'owner';
   return null;
 }
