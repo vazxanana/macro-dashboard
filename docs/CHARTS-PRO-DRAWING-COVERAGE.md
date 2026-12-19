@@ -1,6 +1,6 @@
 # Charts Pro drawing tools
 
-The rail lists **40 implemented drawings**, across six families. This count excludes the cursor, magnet, drawing list, visibility, undo, redo and star controls. In compact layouts the Draw sheet uses the same families. No unavailable tools are shown as if they were usable.
+The rail lists **45 implemented drawings**, across six families. This count excludes the cursor, magnet, drawing list, visibility, undo, redo and star controls. In compact layouts the Draw sheet uses the same families. No unavailable tools are shown as if they were usable.
 
 | Family | Implemented |
 | --- | --- |
@@ -8,10 +8,10 @@ The rail lists **40 implemented drawings**, across six families. This count excl
 | Fibonacci and pitchfork (7) | Fibonacci retracement (including editable levels and optional targets), trend-based Fibonacci extension, Fibonacci time zones, classic Andrews pitchfork, plus Inside, Schiff and Modified Schiff variants |
 | Projection and volume (3) | Measured move, anchored VWAP, ATR band |
 | Ranges and positions (5) | Combined price/date range, price range, date range, long position, short position |
-| Shapes and arrows (10) | Rectangle, Rotated Rectangle, Circle, ellipse, triangle, Arc, Curve, Path, Polyline, arrow |
+| Shapes and arrows (15) | Rectangle, Rotated Rectangle, Circle, ellipse, triangle, Arc, Curve, Path, Polyline, Brush, Highlighter, arrow, Arrow Marker, Arrow Mark Up, Arrow Mark Down |
 | Text and notes (2) | Text and price label |
 
-[TradingView’s official drawing inventory](https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/) is broader. Important remaining gaps include additional Fibonacci/Gann tools, harmonic/Elliott/cycle patterns, fixed/anchored volume profiles, Forecast/Bars Pattern/Ghost Feed/Sector, Double Curve, brushes and other advanced shapes, and richer annotations/icons. Our existing measured move is not TradingView's Forecast drawing. Drawing synchronisation is local to this browser, not TradingView account or cross-device parity. Anchored VWAP quality depends on the feed's reported volume; these drawing tools do not trade.
+[TradingView’s official drawing inventory](https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/) is broader. Important remaining gaps include additional Fibonacci/Gann tools, harmonic/Elliott/cycle patterns, fixed/anchored volume profiles, Forecast/Bars Pattern/Ghost Feed/Sector, Double Curve and other advanced shapes, and richer annotations/icons. Our existing measured move is not TradingView's Forecast drawing. Drawing synchronisation is local to this browser, not TradingView account or cross-device parity. Anchored VWAP quality depends on the feed's reported volume; these drawing tools do not trade.
 
 The new ray starts at the first anchor and continues in the direction of the second. The extended line continues both ways. Price Range reports price change and percentage; Date Range reports elapsed time and loaded candle count without using the final price as part of the measure.
 
@@ -50,3 +50,5 @@ Named templates restore the per-tool options for the same drawing type (includin
 The other 38 drawing tools let you exclude exact supported intervals in **Settings → Visibility**. This uses the instrument’s timeframe menu, so a 1h exclusion does not hide a drawing on 2h and 1m means minutes, not 1M (months). Hidden objects are removed from rendering and pointer hit-testing on that chart, but remain editable from the drawings list. Masks are stored with each drawing or whole drawing set, not applied to new drawings or style templates, and do not affect alerts. Global hide is independent.
 
 [Anchored VWAP](https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/) uses the documented HLC3 weighted average from the anchor. It ignores zero, missing or invalid volume without using a unit weight; gaps in the weighted samples are not joined on the chart. It shows an unavailable message instead of fabricating an average when no valid weighted bars exist or the anchor predates loaded history. Kraken volume is exchange trade volume; OANDA tick volume is price activity, and the synthetic XAU/CNH tool uses the XAU leg’s tick volume as a proxy. Feed differences mean the same anchor need not yield the same value as TradingView.
+
+[Brush](https://www.tradingview.com/support/solutions/43000516987-brush-drawing-tool/) and [Highlighter](https://www.tradingview.com/support/solutions/43000791735-highlighter-drawing-tool/) are freehand press-and-drag tools. Brush draws a thin, opaque trace by default; Highlighter starts as a broad, translucent marker with a distinct colour. Strokes store bounded price/time samples, with editable Width, Opacity, Colour, endpoints and timeframe visibility. Long strokes reduce sample density before exceeding 192 saved points. These tools do not place orders.

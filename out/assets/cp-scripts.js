@@ -86,10 +86,11 @@
     dlg.innerHTML = `<form method="dialog" class="cp-sc-c"><div class="cp-sc-top"><div><small>Pine workspace</small><h3 id="cp-sc-h">Pine Editor</h3></div><button type="button" class="x" data-sc="x" aria-label="Close">×</button></div>
       <label class="nm">Script title<input id="cp-sc-name" maxlength="40" placeholder="My indicator"></label>
       <div class="lrow"><div class="lang" role="group" aria-label="Language"><button type="button" data-lang="pine" aria-pressed="true">Pine Script</button><button type="button" data-lang="mql" aria-pressed="false">MetaTrader (MQL4 / MQL5)</button><button type="button" data-lang="python" aria-pressed="false">Python</button></div><span class="exs"><button type="button" class="ex" data-sc="ex">Load an example</button><button type="button" class="ex" data-sc="exs">Strategy example</button></span></div>
-      <div class="sc-top-actions"><button type="button" data-sc="save">Save</button><button type="button" data-sc="add" class="pri">Add to chart</button><button type="button" data-sc="publish">Publish script</button></div>
+      <div class="sc-top-actions"><button type="button" data-sc="save">Save</button><button type="button" data-sc="add" class="pri">Add to chart</button><button type="button" data-sc="publish">Publish script</button><button type="button" data-sc="console" aria-expanded="false" aria-controls="cp-sc-console">Console</button></div>
       <section class="sc-publish" hidden aria-label="Script publishing"><strong>Publish script</strong><p data-sc-publish-info></p><label data-sc-consent><input type="checkbox"> I understand that anyone with the link can read and copy this code. Revoking the link cannot recall copies.</label><div class="sc-publish-actions"><button type="button" data-sc="publish-now" class="pri" disabled>Publish unlisted</button><button type="button" data-sc="publisher-close">Back to editor</button></div><div class="sc-published" hidden><label>My unlisted links<select data-sc-publications aria-label="My unlisted links"><option value="">No links loaded</option></select></label><p data-sc-list-status role="status"></p><input data-sc-publish-link type="url" aria-label="Published script link" readonly hidden><div class="sc-publish-actions"><button type="button" data-sc="copy-link" hidden>Copy link</button><button type="button" data-sc="revoke" hidden>Revoke selected link</button><button type="button" data-sc="refresh-links">Refresh links</button></div></div><p data-sc-publish-result role="status"></p></section>
       <div class="code"><pre class="gut" aria-hidden="true"></pre><textarea id="cp-sc-code" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code" placeholder="//@version=5\nindicator(&quot;My line&quot;, overlay=true)\nplot(ta.ema(close, 20))"></textarea></div>
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
+      <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic></p><button class="go" type="button" data-sc="go" hidden></button></section>
       <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
       <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Kept on this device, shared with the Desk's charts.</p>
       <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
@@ -118,7 +119,23 @@
     const vv = window.visualViewport; dlg._fit = () => { if (!vv || !dlg.open) return; dlg.style.setProperty('--cp-vvh', Math.round(vv.height) + 'px'); dlg.style.setProperty('--cp-vvt', Math.round(vv.offsetTop) + 'px');
       dlg.classList.toggle('kb', vv.height < innerHeight * 0.8 && document.activeElement === dlg.querySelector('#cp-sc-code')); };
     if (vv) { vv.addEventListener('resize', dlg._fit); vv.addEventListener('scroll', dlg._fit); dlg.addEventListener('focusin', dlg._fit); dlg.addEventListener('focusout', () => setTimeout(dlg._fit, 0)); }
-    const $ = (s) => dlg.querySelector(s), msg = (t, bad, line) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); bad = line || 0;
+    const $ = (s) => dlg.querySelector(s);
+    function toggleConsole(open) {
+      $('#cp-sc-console').hidden=!open;
+      $('[data-sc=console]').setAttribute('aria-expanded',String(open));
+    }
+    function diagnostic(text,bad,line) {
+      const panel=$('[data-sc-diagnostic]'),jump=$('#cp-sc-console .go'),toggle=$('[data-sc=console]');
+      // The engine may echo user source. Keep only this draft's last check in
+      // memory and render it as bounded text, never as HTML or account logs.
+      const printable=typeof text==='string'?text:'';
+      panel.textContent=printable?printable.slice(0,1000)+(printable.length>1000?'…':''):'No result for this draft. Select Check compatibility or Add to chart.';
+      panel.classList.toggle('bad',Boolean(bad));
+      toggle.textContent=bad?'Console (error)':'Console';
+      const valid=Number.isSafeInteger(line)&&line>=1&&line<=$('#cp-sc-code').value.split('\n').length;
+      jump.hidden=!valid;jump.dataset.ln=valid?String(line):'';jump.textContent=valid?'Go to line '+line:'';
+    }
+    const msg = (t, bad, line) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); bad = line || 0;
       if (line) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line; m.append(' ', b); }
       if (gut.bad !== bad) { gut.bad = bad; gut.n = -1; } gut(); };
     // round 20: line numbers beside the code, scrolled with it; a tap on a number (or "Go to line N" under an error) selects that line
@@ -135,14 +152,14 @@
       $('[data-sc-cursor]').textContent = 'Ln '+before.split('\n').length+', Col '+(pos-before.lastIndexOf('\n'))+'  ·  '+(ED.lang==='pine'?'Pine Script':ED.lang==='python'?'Python':'MetaTrader');
       $('[data-sc-state]').textContent=(ED.dirty?'Unsaved changes':ED.id?'Saved locally':'New draft')+'  ·  Private';
     }
-    const change = () => { ED.dirty = true; msg(''); updateCursor(); };
+    const change = () => { ED.dirty = true; msg(''); diagnostic(''); updateCursor(); };
     dlg._cursor=updateCursor;
     ['select','keyup','click'].forEach(ev=>$('#cp-sc-code').addEventListener(ev,updateCursor));
     $('#cp-sc-name').addEventListener('input',change);
     $('#cp-sc-code').addEventListener('input',change);
     $('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);
     $('.gut').addEventListener('click', (ev) => { const sp = ev.target.closest('span'); if (sp) toLine(+sp.textContent); });
-    const setLang = (l) => { ED.lang = l === 'mql' ? 'mql' : l === 'python' ? 'python' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); updateCursor(); };
+    const setLang = (l) => { $('[data-sc=console]').hidden=l!=='pine'; if(l!=='pine')toggleConsole(false); diagnostic(''); ED.lang = l === 'mql' ? 'mql' : l === 'python' ? 'python' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); updateCursor(); };
     const consent = $('[data-sc-consent] input');
     consent.addEventListener('change',()=>{ $('[data-sc=publish-now]').disabled=!consent.checked || !canPublish() || !!ED.loadingLinks || !!ED.publishing; });
     const links=$('[data-sc-publications]'), listStatus=$('[data-sc-list-status]');
@@ -222,17 +239,19 @@
       return window.CPPY.run($('#cp-sc-code').value, bars, 'indicator').then((r) => { msg(`It runs: ${r.plots.length} line${r.plots.length === 1 ? '' : 's'}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}. It runs in your browser only.`); return r; },
         (e) => { msg(String((e && e.message) || e), true); return null; }); };
     const check = () => {
+      const report=(text,bad,line)=>{msg(text,bad,line);if(ED.lang==='pine'){diagnostic(text,bad,line);if(bad)toggleConsole(true);}};
       if (ED.lang === 'python') { pyCheck(); return null; }
-      if (!window.MS_SCRIPT) { msg('The indicator engine is still loading. Try again in a moment.', true); return null; }
-      if (!barsOf() || barsOf().length < 60) { msg('Open a chart with candles first, then check again.', true); return null; }
+      if (!window.MS_SCRIPT) { report('The indicator engine is still loading. Try again in a moment.', true); return null; }
+      if (!barsOf() || barsOf().length < 60) { report('Open a chart with candles first, then check again.', true); return null; }
       try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, barsOf(), secOf()), nl = r.plots.length, nh = r.hlines.length;
-        if (r.strategy) { msg(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); return r; }
-        msg(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
-      catch (e) { msg('AureumDesk compatibility check: '+String((e && e.message) || e)+'. TradingView may support syntax this engine does not. Save source only preserves your original code.', true, e && e.line); if (e && e.line) toLine(e.line);
+        if (r.strategy) { report(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); return r; }
+        report(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
+      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. TradingView may support syntax this engine does not. Save source only preserves your original code.', true, e && e.line); if (e && e.line) toLine(e.line);
         return null; } };
     dlg.addEventListener('click', (ev) => { const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.lang) { setLang(t.dataset.lang); change(); return; }
       const a = t.dataset.sc; if (a === 'x') { close(); return; }
+      if (a === 'console') { toggleConsole($('#cp-sc-console').hidden); return; }
       if (a === 'publish' || a === 'publisher-close') {
         const panel=$('.sc-publish'); panel.hidden=a!=='publish';
         if(!panel.hidden){
@@ -316,7 +335,7 @@
       ta.setRangeText('    ',a0,b0,'end'); change();
     });
     dlg.addEventListener('input', (ev) => { const ta = ev.target; if (ta && ta.id === 'cp-sc-code' && window.MS_SCRIPT && !ED.id && ED.lang !== 'python' && !/^\s*def\s+\w+\s*\(/m.test(ta.value) && ta.value.length > 40) { const g = window.MS_SCRIPT.guess(ta.value); if (g !== ED.lang) setLang(g); } });
-    dlg._setLang = setLang; dlg._msg = msg; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
+    dlg._setLang = setLang; dlg._msg = msg; dlg._resetConsole = () => { toggleConsole(false); diagnostic(''); }; dlg._gut = gut; addEventListener('resize', () => { if (dlg.open) { gut.k = ''; gut(); } });
   }
   function edit(id, bars, done, baseSec, options={}) {
     if (!dlg) build();
@@ -325,7 +344,7 @@
     ED = { id: q?.id || null, lang: q?.lang || 'pine', bars: bars || [], done, baseSec, modal: !options.anchor, anchor:options.anchor || document.activeElement, dirty:!!q?.dirty };
     dlg.querySelector('#cp-sc-name').value = q?.name || '';
     const textarea=dlg.querySelector('#cp-sc-code'); textarea.value=q?.code||'';textarea.scrollTop=0;textarea.scrollLeft=0;textarea.setSelectionRange(0,0);
-    dlg._setLang(ED.lang);dlg._msg('');
+    dlg._setLang(ED.lang);dlg._msg('');dlg._resetConsole();
     dlg.querySelector('#cp-sc-h').textContent = 'Pine Editor';dlg.querySelector('[data-sc=account]').hidden=!['macro','owner','fred'].includes(account);
     dlg.querySelector('.sc-publish').hidden=true;
     dlg.querySelector('[data-sc-publish-result]').textContent='';

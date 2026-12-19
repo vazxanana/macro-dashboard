@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 40 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,40);
-  assert.equal(new Set(codes).size,40);
+test('six real drawing families expose each of the 45 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,45);
+  assert.equal(new Set(codes).size,45);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -119,4 +119,22 @@ test('Path remains open; Polyline can close its ring; anchors are bounded and in
  assert.deepEqual(p.vertices[1],[120,100]);
  assert.deepEqual(BT.drawMove(p,t=>t+1,p=>p+2).vertices[2],[121,152]);
  assert.deepEqual(BT.drawNorm([{...path,vertices:Array.from({length:65},(_,i)=>[i,i])}]),[]);
+});
+
+test('Arrow Marker has a distinct two-anchor arrowhead; directional marks are fixed, one-anchor and editable',()=>{
+ const marker={type:'arrowmarker',t1:30,p1:100,t2:100,p2:100,shapeStyle:{text:'Breakout',lineColor:'#112233'},hideOnIntervals:['1h']};
+ const [saved]=BT.drawNorm([marker]);assert.deepEqual(saved,marker);
+ const g=geom(saved);
+ assert.equal(g.pts.length,2);assert.equal(g.edges.length,3);
+ assert.deepEqual(g.edges[0],[[30,100],[100,100]]);
+ assert.equal(BT.drawHit(g,65,100),'body');
+ assert.equal(BT.drawingVisible(saved,'1h'),false);
+ assert.equal(BT.drawingVisible(saved,'15m'),true);
+ for(const [type,y] of [['arrowup',120],['arrowdown',80]]){
+   const [mark]=BT.drawNorm([{type,t1:80,p1:100}]);
+   assert.deepEqual(mark,{type,t1:80,p1:100});
+   const a=geom(mark);assert.equal(a.pts.length,1);
+   assert.equal(BT.drawHit(a,80,y,2,2),'body');
+   assert.equal(BT.drawHit(a,80,200,2,2),null);
+ }
 });
