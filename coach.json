@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-19T00:01:23.000Z",
+  "at": "2026-12-19T06:02:42.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-19T00"
+  "slot": "2026-12-19T06"
  },
  "book": {
-  "at": "2026-12-19T00:01:23.000Z",
+  "at": "2026-12-19T06:02:42.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -578,27 +578,27 @@
    "note": "Expect the clean-half numbers, not the 2018-26 ones: a Sharpe of about 0.3 a year and drawdowns of about 81-189R at this book's budget of 9R (9-21R per 1R of budget)."
   },
   "cost": "after costs: trades.json Rnet; ICT the CME micro round trip (digest.mjs merNet / ictNet)",
-  "nTrades": 62,
-  "nDays": 24,
+  "nTrades": 61,
+  "nDays": 23,
   "ictReplay": 11,
   "ictForward": 27,
   "live": {
-   "R": 22.38,
-   "dd": 9.3,
+   "R": 18.39,
+   "dd": 11.54,
    "ddCur": 0,
-   "sharpe": 4.05,
+   "sharpe": 3.46,
    "worstDay": -4.06,
    "bestDay": 11.63
   },
   "proposed": {
-   "R": 45.75,
-   "dd": 15.67,
+   "R": 38.56,
+   "dd": 19.69,
    "ddCur": 0,
-   "sharpe": 4.55,
+   "sharpe": 3.97,
    "worstDay": -7.3,
    "bestDay": 20.94
   },
-  "diff": 23.37,
+  "diff": 20.17,
   "corr": 1,
   "byIdea": [
    {
@@ -679,11 +679,11 @@
     "desk": "Meridian",
     "gold": false,
     "streams": 1,
-    "n": 7,
+    "n": 6,
     "w": 0.2,
     "m": 1.8,
-    "live": 1.76,
-    "prop": 3.17
+    "live": -2.23,
+    "prop": -4.01
    },
    {
     "id": "ict-a",
@@ -800,114 +800,106 @@
     "cumProp": 17.876
    },
    {
-    "d": "2026-11-25",
-    "n": 1,
-    "live": 3.99,
-    "prop": 7.182,
-    "cumLive": 10.886,
-    "cumProp": 25.058
-   },
-   {
     "d": "2026-12-02",
     "n": 1,
     "live": -1.008,
     "prop": -1.814,
-    "cumLive": 9.879,
-    "cumProp": 23.244
+    "cumLive": 5.889,
+    "cumProp": 16.062
    },
    {
     "d": "2026-12-03",
     "n": 4,
     "live": -1.228,
     "prop": -2.21,
-    "cumLive": 8.651,
-    "cumProp": 21.034
+    "cumLive": 4.661,
+    "cumProp": 13.852
    },
    {
     "d": "2026-12-04",
     "n": 10,
     "live": 11.632,
     "prop": 20.937,
-    "cumLive": 20.283,
-    "cumProp": 41.972
+    "cumLive": 16.293,
+    "cumProp": 34.79
    },
    {
     "d": "2026-12-08",
     "n": 1,
     "live": 0.925,
     "prop": 1.665,
-    "cumLive": 21.208,
-    "cumProp": 43.637
+    "cumLive": 17.218,
+    "cumProp": 36.455
    },
    {
     "d": "2026-12-09",
     "n": 1,
     "live": -1.014,
     "prop": -1.826,
-    "cumLive": 20.194,
-    "cumProp": 41.811
+    "cumLive": 16.204,
+    "cumProp": 34.629
    },
    {
     "d": "2026-12-10",
     "n": 1,
     "live": -0.503,
     "prop": -0.905,
-    "cumLive": 19.691,
-    "cumProp": 40.906
+    "cumLive": 15.701,
+    "cumProp": 33.724
    },
    {
     "d": "2026-12-11",
     "n": 2,
     "live": 1.817,
     "prop": 3.271,
-    "cumLive": 21.508,
-    "cumProp": 44.177
+    "cumLive": 17.518,
+    "cumProp": 36.995
    },
    {
     "d": "2026-12-14",
     "n": 3,
     "live": -4.058,
     "prop": -7.304,
-    "cumLive": 17.451,
-    "cumProp": 36.873
+    "cumLive": 13.461,
+    "cumProp": 29.691
    },
    {
     "d": "2026-12-15",
     "n": 1,
     "live": -0.171,
     "prop": -0.308,
-    "cumLive": 17.279,
-    "cumProp": 36.565
+    "cumLive": 13.289,
+    "cumProp": 29.383
    },
    {
     "d": "2026-12-16",
     "n": 1,
     "live": 0.21,
     "prop": 0.378,
-    "cumLive": 17.489,
-    "cumProp": 36.943
+    "cumLive": 13.499,
+    "cumProp": 29.761
    },
    {
     "d": "2026-12-17",
     "n": 2,
     "live": 0.418,
     "prop": 0.753,
-    "cumLive": 17.908,
-    "cumProp": 37.696
+    "cumLive": 13.918,
+    "cumProp": 30.514
    },
    {
     "d": "2026-12-18",
     "n": 4,
     "live": 4.472,
     "prop": 8.049,
-    "cumLive": 22.379,
-    "cumProp": 45.745
+    "cumLive": 18.389,
+    "cumProp": 38.563
    }
   ],
-  "slot": "2026-12-19T00"
+  "slot": "2026-12-19T06"
  },
  "expect": {
-  "at": "2026-12-19T00:01:23.000Z",
+  "at": "2026-12-19T06:02:42.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1637,10 +1629,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-19T00"
+  "slot": "2026-12-19T06"
  },
  "forward": {
-  "at": "2026-12-19T00:01:23.000Z",
+  "at": "2026-12-19T06:02:42.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1694,10 +1686,10 @@
    ]
   },
   "band": {
-   "months": 1.2156373108221157,
-   "p5": -1.48,
+   "months": 1.2238809034907598,
+   "p5": -1.49,
    "p50": 0.24,
-   "p95": 3.48,
+   "p95": 3.51,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -2263,7 +2255,7 @@
   "alerts": [
    "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 54 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-19T00"
+  "slot": "2026-12-19T06"
  },
  "ledger": [
   {
@@ -3558,10 +3550,10 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 14,
+    "days": 14.25,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-19T00:01:23.000Z"
+    "at": "2026-12-19T06:02:42.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
@@ -3632,7 +3624,7 @@
    }
   }
  ],
- "ledgerSlot": "2026-12-19T00",
+ "ledgerSlot": "2026-12-19T06",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-12-19",
  "at": "2026-12-19T00:01:23.000Z",
@@ -3764,7 +3756,7 @@
    "Against the D1 trend (7×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-12-19T00",
+ "fslot": "2026-12-19T06",
  "notes": [
   "No change today: not enough evidence to move a rule."
  ]
