@@ -57,6 +57,14 @@ async function code(body,env,res,deps={}){
  }else{
   routes=paidCodeConfigurations(env,operation==='generate'?deps.verifiedQuotaAccount:undefined);
  }
+ const chartRepair=Object.hasOwn(body,'chartRepairProvider');
+ if(chartRepair){
+  if(personal||operation!=='debug'||language!=='pine'||typeof body.chartRepairProvider!=='string')
+   return fail(400,'Invalid chart repair request.');
+  if(routes[0]?.ACADEMY_LLM_PROVIDER!==body.chartRepairProvider)
+   return fail(409,'The approved repair provider changed. Check compatibility again. No provider request was sent.');
+  routes=routes.slice(0,1); // Never send an approved source to a different fallback provider.
+ }
  if(!routes.length)return fail(503,'No approved paid Astraea code model is configured. No provider request was sent.');
  if(operation==='verify'){
   if(typeof body.generatedBy!=='string'||!routes.some(r=>r.ACADEMY_LLM_PROVIDER===body.generatedBy))return fail(400,'A configured original provider is required.');

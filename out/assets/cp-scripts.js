@@ -167,18 +167,21 @@
         status.textContent='Checking whether a hosted code-repair provider is configured…';
         const availability=await pineApi({action:'aiStatus'},controller.signal);
         if(!current())return;
-        if(availability?.sourceRepairConfigured!==true){status.textContent='No hosted provider is configured to repair existing source. Nothing was sent to a provider.';return;}
-        const notice='Send the full Pine source and its error to the configured hosted AI provider for a repair draft? This may use API credits. Nothing will be applied or run.';
+        const provider=availability?.sourceRepairProvider;
+        if(availability?.sourceRepairConfigured!==true||!['Google Gemini','NVIDIA','Requesty','OpenRouter'].includes(provider)){
+          status.textContent='No hosted provider is configured to repair existing source. Nothing was sent to a provider.';return;
+        }
+        const notice='Send the full Pine source and its error to '+provider+' for a repair draft? This may use API credits. Nothing will be applied or run.';
         const accepted=await (window.msConfirm?window.msConfirm(notice,{title:'Share source for an AI fix',ok:'Send source'}):Promise.resolve(confirm(notice)));
         if(!current())return;
         if(!accepted){status.textContent='Cancelled. Your source was not sent.';return;}
         status.textContent='Requesting a fix for review…';
         const prompt='Repair this Pine compatibility error with the smallest change. Preserve the script version, indicator or strategy type, inputs and intended behaviour. Do not remove unsupported logic silently. Return the entire revised script for review. '+(failure.line?'Reported line: '+failure.line+'. ':'')+'Diagnostic: '+failure.detail;
-        const reply=await pineApi({action:'aiCode',operation:'debug',language:'pine',kind:pinKind,prompt,source:failure.source,shareSource:true},controller.signal);
+        const reply=await pineApi({action:'aiCode',operation:'debug',language:'pine',kind:pinKind,prompt,source:failure.source,shareSource:true,chartRepairProvider:provider},controller.signal);
         if(!current())return;
         const candidate=reply?.code;
         const validKind=pinKind==='strategy'?/^\s*strategy\s*\(/m.test(candidate??''):/^\s*(?:indicator|study)\s*\(/m.test(candidate??'')&&!/^\s*strategy\s*\(/m.test(candidate??'');
-        if(reply?.requiresReview!==true||reply.language!=='pine'||reply.operation!=='debug'||reply.kind!==pinKind||typeof candidate!=='string'||!candidate.trim()||candidate.length>MANAGED_SOURCE_LIMIT||!validKind){
+        if(reply?.requiresReview!==true||reply.provider!==provider||reply.language!=='pine'||reply.operation!=='debug'||reply.kind!==pinKind||typeof candidate!=='string'||!candidate.trim()||candidate.length>MANAGED_SOURCE_LIMIT||!validKind){
           status.textContent='The provider did not return a valid replacement draft. Your original is unchanged.';return;
         }
         if(candidate===failure.source){status.textContent='The provider did not suggest a code change. Your original is unchanged.';return;}

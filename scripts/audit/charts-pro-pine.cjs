@@ -28,13 +28,13 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
     const body=r.request().postDataJSON();
     if(body.action==='aiStatus'){
      statusCalls++;assert.deepEqual(body,{action:'aiStatus'});
-     return r.fulfill({json:{providers:[],networkChecked:false,sourceRepairConfigured:repairMode!=='unconfigured'}});
+     return r.fulfill({json:{providers:[],networkChecked:false,sourceRepairConfigured:repairMode!=='unconfigured',sourceRepairProvider:repairMode==='unconfigured'?null:'Requesty'}});
     }
     if(body.action==='aiCode'){
      repairCalls++;assert.equal(body.operation,'debug');assert.equal(body.language,'pine');assert.equal(body.kind,'indicator');assert.equal(body.shareSource,true);
-     assert.equal(body.source,badPine);assert.match(body.prompt,/Diagnostic:/);
+     assert.equal(body.source,badPine);assert.equal(body.chartRepairProvider,'Requesty');assert.match(body.prompt,/Diagnostic:/);
      if(holdRepair){await new Promise(resolve=>{releaseRepair=resolve;});}
-     try{return await r.fulfill({json:{ok:true,code:proposal,explanation:'Fixture proposed fix',language:'pine',kind:'indicator',operation:'debug',requiresReview:true,provider:'Fixture'}});}
+     try{return await r.fulfill({json:{ok:true,code:proposal,explanation:'Fixture proposed fix',language:'pine',kind:'indicator',operation:'debug',requiresReview:true,provider:'Requesty'}});}
      catch(e){if(!/aborted|invalid|closed|interception/i.test(String(e)))throw e;return;}
     }
     if(body.action==='companionList')return r.fulfill({json:{chats:[],files:[]}});
