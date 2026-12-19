@@ -28,7 +28,7 @@ async function call(deps,{prompt=text,context='PRIVATE_HISTORY_SHOULD_NOT_BE_SHA
  await tester.handle({method:'POST',headers,body:{action:'hyperionPlan',prompt,context}},res,{...deps,account});
  return done;
 }
-test('Saturn hosted fallback is default-off without actual same-key policy proof and owner origin',async()=>{
+test('Saturn hosted fallback is default-off without same-origin authentication and owner origin',async()=>{
  const {deps,http}=fixture();
  for(const [d,options] of [[{...deps,env:{...env,SATURN_FREE_CHAT:undefined}},{}],[deps,{headers:{host:'aureumdesk.co.uk'}}],[deps,{account:{u:'macro'}}],[deps,{account:{u:'fred'}}]]){
   assert.equal((await call(d,options)).status,503);
@@ -38,8 +38,8 @@ test('Saturn hosted fallback is default-off without actual same-key policy proof
  const local=await call(deps,{account:{u:'fred'},prompt:'add a 200 EMA'});
  assert.equal((await local.json()).source,'local');assert.equal(http.length,0);
 });
-test('unknown account controls, positive costs, and safety-retention cannot use inference',async()=>{
- for(const seed of [{proof:{is_free_tier:false}},{proof:{is_management_key:true}},{proof:{is_provisioning_key:undefined}},{proof:{data_policy:{zdr_required:{other:true}}}},{proof:{data_policy:{zdr_required:{other:false},free_model_training_disabled:true}}},{proof:{free_model_daily_requests:{remaining:'38'}}},{proof:{expires_at:'2000-01-01'}},{pricing:{reasoning:'0.1'}},{pricing:{x_new_cost:'0.01'}},{zdr:{safety_retention:true}},{zdr:{tag:'decart'}}]){
+test('unverified key eligibility, positive costs, and safety retention cannot use inference',async()=>{
+ for(const seed of [{proof:{is_free_tier:false}},{proof:{is_management_key:true}},{proof:{is_provisioning_key:undefined}},{proof:{free_model_daily_requests:{remaining:'38'}}},{proof:{expires_at:'2000-01-01'}},{pricing:{reasoning:'0.1'}},{pricing:{x_new_cost:'0.01'}},{zdr:{safety_retention:true}},{zdr:{tag:'decart'}}]){
   const {deps,http,reservations}=fixture(seed);
   assert.equal((await call(deps)).status,503);assert.equal(reservations.length,0);
   assert.equal(http.some(([url])=>url.endsWith('chat/completions')),false);
@@ -72,5 +72,27 @@ test('429 or a route failure never retries, switches provider, or leaks upstream
   const {deps,http}=fixture(seed),r=await call(deps);
   assert.equal(r.status,status);assert.equal(http.filter(([u])=>u.endsWith('chat/completions')).length,count);
   assert.doesNotMatch(JSON.stringify(await r.json()),/private upstream text|fixture-secret/);
+ }
+});
+
+test('a free key works without workspace-wide privacy switches only when per-request privacy is pinned and verified',async()=>{
+ for(const data_policy of [undefined,{zdr_required:{other:false},free_model_training_disabled:false}]){
+  const good=fixture({proof:{data_policy}}),r=await call(good.deps);
+  assert.equal(r.status,200);assert.equal((await r.json()).source,'ai');
+  const [,options]=good.http.at(-1),{provider}=JSON.parse(options.body);
+  assert.deepEqual(provider,{only:[ROUTE],order:[ROUTE],allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:true,max_price:{prompt:0,completion:0,request:0,image:0}});
+  const bad=fixture({proof:{data_policy},zdr:{safety_retention:true}}),failure=await call(bad.deps);
+  assert.equal(failure.status,503);assert.match((await failure.json()).error,/no-retention route/);
+  assert.equal(bad.http.some(([u])=>u.endsWith('chat/completions')),false);
+ }
+});
+test('owner sees sanitized failure stages without exposing provider messages',async()=>{
+ for(const [seed,expected] of [
+  [{proof:{is_free_tier:false}},/eligible free API key/],
+  [{quota:'unavailable'},/verify its free usage allowance/],
+  [{respond:()=>new Response('provider debug secret',{status:403})},/verifiable reply/],
+ ]){
+  const {deps}=fixture(seed),r=await call(deps);assert.equal(r.status,503);
+  const {error}=await r.json();assert.match(error,expected);assert.doesNotMatch(error,/provider debug secret|fixture-secret/);
  }
 });
