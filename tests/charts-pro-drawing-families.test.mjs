@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 49 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,49);
-  assert.equal(new Set(codes).size,49);
+test('six real drawing families expose each of the 51 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,51);
+  assert.equal(new Set(codes).size,51);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -179,4 +179,34 @@ test('Gann Fan calibrates nine rays to logical candle spacing; respects directio
  assert.equal(BT.drawGeom({...d,t2:10},x=>x,p=>p,80,200,scale),null);
  const left=BT.drawGeom({...d,t1:60,t2:50,p2:70},x=>x,p=>p,80,200,scale);
  assert.ok(left.gannRays.flatMap(v=>v.points).every(([x,p])=>x<=60&&p>0));
+});
+
+test('Pitchfan connects origin, midpoint and each independently editable extreme with price/candle calibrated rays',()=>{
+ const d={type:'pitchfan',t1:10,p1:100,t2:30,p2:140,t3:50,p3:110};
+ const make=v=>BT.drawGeom(v,x=>x,p=>200-p,90,200,{toIndex:x=>x/10,toX:i=>i*10,visibleFirst:0,visibleLast:9});
+ const g=make(d), rate=r=>g.fanRays.find(x=>x.row.ratio===r).rate;
+ assert.equal(g.fanRays.length,9);assert.equal(g.pts.length,3);
+ assert.equal(rate(-1),20);assert.equal(rate(0),25/3);assert.equal(rate(1),2.5);
+ assert.equal(BT.drawHit(g,50,90,1,1),'c');
+ assert.equal(BT.drawHit(g,60,100-5*rate(0),1,1),'body');
+ assert.equal(make({...d,t3:0}),null);assert.equal(make({...d,p3:180}),null);
+ const rows=BT.catalogLevels(d);rows[1].on=false;rows[7].color='#ff11aa';rows[7].width=3;
+ const [saved]=BT.drawNorm([{...d,shapeStyle:{levels:rows,oneColor:true},hideOnIntervals:['2h']}]);
+ assert.equal(make(saved).fanRays.length,8);
+ assert.equal(BT.catalogLevels(saved)[7].color,'#ff11aa');
+ assert.deepEqual(BT.drawResize(saved,'c',55,114),{...saved,t3:55,p3:114});
+ assert.deepEqual(saved.hideOnIntervals,['2h']);
+});
+
+test('Gann Box has independent bounded price and logical candle divisions and resize handles',()=>{
+ const d={type:'gannbox',t1:10,p1:100,t2:90,p2:180,shapeStyle:{gannBox:{price:[{ratio:.2,opacity:20}],time:[{ratio:.75,color:'#112233'}],reverse:true,angles:true}}};
+ const [n]=BT.drawNorm([d]);const g=BT.drawGeom(n,t=>t,p=>300-p,300,300);
+ assert.deepEqual(g.pts,[['a',10,200],['b',90,120]]);
+ assert.equal(g.gannBox.price[0].y,136);assert.equal(g.gannBox.price[0].row.opacity,20);
+ assert.equal(g.gannBox.time[0].x,30);assert.equal(g.gannBox.time[0].row.color,'#112233');
+ assert.equal(BT.drawHit(g,60,160,2,2),'body');assert.equal(BT.drawHit(g,110,160,2,2),null);
+ assert.equal(BT.drawResize(n,'b',120,190).t2,120);
+ assert.equal(BT.drawGeom({...n,t2:10},t=>t,p=>p,300,300),null);
+ assert.equal(BT.gannBoxStyle({price:[{ratio:9}],timeFill:101}).price[0].ratio,.125);
+ assert.equal(BT.gannBoxStyle({timeFill:101}).timeFill,7);
 });

@@ -76,6 +76,8 @@
   const SQ = { r: 1, o: 1 };
   const P3 = (t) => BT()?.THREE_ANCHOR_TYPES.includes(t);
   const CATALOG = Object.freeze({
+    pitchfan:['Pitchfan','M3 20L21 3M3 20L22 9M3 20L22 14M3 20L22 19M11 8l2 8',['the start of the trend','the trend extreme','the first correction extreme']],
+    gannbox:['Gann Box','M3 3H21V21H3ZM3 9H21M3 15H21M9 3V21M15 3V21',['the first time/price corner','the opposite time/price corner']],
     gannfan:['Gann Fan','M3 20L21 3M3 20L22 10M3 20L22 17',['the fan origin','the 1/1 calibration point']],
     arrowmarker:['Arrow Marker','M4 20L20 4M12 4H20V12',['the tail','the point to highlight']],
     arrowup:['Arrow Mark Up','M12 3L4 12H9V21H15V12H20Z',['the point to mark']],
@@ -112,7 +114,7 @@
     if(!onInterval(cx,d))return null;
     const { W, H } = size(cx);
     let scale;
-    if(d.type==='ft'||d.type==='reg'||d.type==='gannfan'){
+    if(d.type==='ft'||d.type==='reg'||d.type==='gannfan'||d.type==='pitchfan'){
       const v=view(cx);
       scale={bars:v.bars,toIndex:t=>BT().tfLogical(v.bars,v.n,v.sec,t),toX:i=>fin(i)?l2x(cx,i):null,
         visibleFirst:x2l(cx,0),visibleLast:x2l(cx,W)};
@@ -242,19 +244,44 @@
       x.setLineDash(catalogDash(d.shapeStyle?.line||d.ls));x.beginPath();
       g.curvedPath.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));x.stroke();x.restore();return;
     }
-    if(d.type==='gannfan'){
-      const s={...BT().CATALOG_DEFAULTS,...d.shapeStyle},rays=g.gannRays||[];
+    if(d.type==='gannbox'){
+      if(!g.gannBox)return;
+      const {left,right,top,bottom,price,time,style}=g.gannBox;
+      const unified=d.shapeStyle?.oneColor,base=d.shapeStyle?.lineColor||col;
+      const line=(a,b,color,opacity=100)=>{x.globalAlpha=opacity/100;x.strokeStyle=color;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();};
+      const label=(row,px,py,color,align)=>{if(px<0||px>W||py<8||py>H-2)return;
+        x.globalAlpha=1;x.fillStyle=color;x.textAlign=align;x.fillText(String(+(100*row.ratio).toFixed(4))+'%',px,py);
+      };
+      x.save(); x.setLineDash([]); x.lineWidth=d.shapeStyle?.width||1; x.font='600 10px system-ui';
+      for(const [rows,k,start,end,opacity] of [[price,'y',top,bottom,style.priceFill],[time,'x',left,right,style.timeFill]]){
+        if(!opacity)continue;
+        const sorted=[...rows].sort((a,b)=>a[k]-b[k]);
+        const bounds=[start,...sorted.map(v=>v[k]),end];x.globalAlpha=opacity/100;
+        for(let j=1;j<bounds.length;j+=2){x.fillStyle=unified?base:sorted[j-1]?.row.color||base;
+          if(k==='y')x.fillRect(left,bounds[j-1],right-left,bounds[j]-bounds[j-1]);
+          else x.fillRect(bounds[j-1],top,bounds[j]-bounds[j-1],bottom-top);}
+      }
+      for(const edge of g.edges)line(...edge,base);
+      if(style.angles){line([left,top],[right,bottom],base,55);line([right,top],[left,bottom],base,55);}
+      for(const {row,y} of price){const c=unified?base:row.color;line([left,y],[right,y],c,row.opacity);
+        if(style.left)label(row,left+3,y-3,c,'left');if(style.right)label(row,right-3,y-3,c,'right');}
+      for(const {row,x:px} of time){const c=unified?base:row.color;line([px,top],[px,bottom],c,row.opacity);
+        if(style.top)label(row,px,top+12,c,'center');if(style.bottom)label(row,px,bottom-3,c,'center');}
+      x.restore();return;
+    }
+    if(d.type==='gannfan'||d.type==='pitchfan'){
+      const pitch=d.type==='pitchfan', s={...BT().CATALOG_DEFAULTS,...d.shapeStyle},rays=(pitch?g.fanRays:g.gannRays)||[];
       const trace=(points,move)=>points.forEach(([px,py],i)=>i||!move?x.lineTo(px,py):x.moveTo(px,py));
       x.save();
       if(s.fill)for(let i=1;i<rays.length;i++){
-        const a=rays[i-1],b=rays[i];x.fillStyle=s.fillColor||s.lineColor||col;x.globalAlpha=s.fillOpacity/100;
+        const a=rays[i-1],b=rays[i];x.fillStyle=(s.oneColor?s.lineColor:s.fillColor||s.lineColor)||col;x.globalAlpha=s.fillOpacity/100;
         x.beginPath();trace(a.points,true);trace([...b.points].reverse(),false);x.closePath();x.fill();
       }
       for(const {label,row,points} of rays){
         const color=(s.oneColor?s.lineColor:row.color||s.lineColor)||col;
         x.strokeStyle=color;x.lineWidth=row.width||s.width;x.globalAlpha=s.opacity/100;x.setLineDash(catalogDash(row.line||s.line));
         x.beginPath();trace(points,true);x.stroke();
-        if(!s.gannHideLabels){
+        if(pitch?s.showPrices:!s.gannHideLabels){
           const q=points.filter(([px,py])=>px>=4&&px<=W-30&&py>=10&&py<=H-5).at(-1);
           if(q){x.fillStyle=color;x.font='600 11px system-ui';x.fillText(label,q[0]+2,q[1]-4);}
         }
@@ -533,7 +560,7 @@
     }
     if(special(d.type)&&LASTCX){
       const g=geo(LASTCX,d), bad=!g||(g.circle?!(g.circle.radius>=2):
-        (['flat','disjoint','rotbox','arc','curve','doublecurve','arrowmarker','arrowup','arrowdown','gannfan'].includes(d.type)||BT().vertexTool(d.type))?!g.edges:g.median==null);
+        (['flat','disjoint','rotbox','arc','curve','doublecurve','arrowmarker','arrowup','arrowdown','gannfan','gannbox','pitchfan'].includes(d.type)||BT().vertexTool(d.type))?!g.edges:g.median==null);
       if(bad){note('Choose distinct, valid drawing anchors.');return;}
     }
     if(d.type==='info'&&d.t1===d.t2&&d.p1===d.p2){note('Choose a different endpoint for the Info line.');return;}
@@ -974,6 +1001,7 @@
     if(T==='doublecurve')return [{l:'Start',t:'t1',p:'p1'},{l:'End',t:'t2',p:'p2'},{l:'First bend control',t:'t3',p:'p3'},{l:'Second bend control',t:'t4',p:'p4'}];
     if(T==='arc'||T==='curve')return [{l:'Start',t:'t1',p:'p1'},{l:'End',t:'t2',p:'p2'},{l:T==='arc'?'Arc point':'Bend control',t:'t3',p:'p3'}];
     if(T==='circle')return [{l:'Centre',t:'t1',p:'p1'},{l:'Radius anchor',t:'t2',p:'p2'}];
+    if(T==='pitchfan')return [{l:'Trend origin',t:'t1',p:'p1'},{l:'Trend extreme',t:'t2',p:'p2'},{l:'Correction extreme',t:'t3',p:'p3'}];
     if (BT().FORK_TYPES.includes(T)) return [{ l: 'Handle', t: 't1', p: 'p1' }, { l: 'Tine 1', t: 't2', p: 'p2' }, { l: 'Tine 2', t: 't3', p: 'p3' }];
     if (T === 'lp' || T === 'sp') return [{ l: 'Entry', t: 't1', p: 'p1' }, { l: 'Target', p: 'p2' }, { l: 'Stop', p: 'sl' }, { l: 'Right edge', t: 't2' }];
     return [{ l: 'Start', t: 't1', p: 'p1' }, { l: 'End', t: 't2', p: 'p2' }]; };
@@ -1140,6 +1168,19 @@
     const text=(channel||markArrow(d.type)||d.type==='arrowmarker')?'<section class="fib-config"><h3>Text</h3><div class="fib-options"><label>Label <input data-catalog="text" maxlength="120" value="'+esc(st.text)+'"'+locked+'></label>'+
       color('textColor','Text colour',st.textColor)+num('textFont','Text size',8,24)+(channel?select('textAlign','Alignment',[['left','Left'],['center','Centre'],['right','Right']]):'')+check('textBold','Bold text')+
       check('textItalic','Italic text')+'</div></section>':'';
+    if(d.type==='gannbox'){
+      const box=BT().gannBoxStyle(d.shapeStyle?.gannBox);
+      const checkBox=(k,label)=>'<label><input type="checkbox" data-gann-box="'+k+'"'+(box[k]?' checked':'')+locked+'> '+label+'</label>';
+      const field=(type,k,name,value,index,range='')=>'<input type="'+type+'" aria-label="'+name+'" data-gann-box="'+k+'"'+(index==null?'':' data-gann-index="'+index+'"')+(type==='checkbox'?(value?' checked':''):' value="'+value+'"')+range+locked+'>';
+      const levels=axis=>'<fieldset class="fib-config"><legend>'+axis[0].toUpperCase()+axis.slice(1)+' levels</legend><table class="dp"><thead><tr><th>Show</th><th>Ratio</th><th>Colour</th><th>Opacity</th></tr></thead><tbody>'+box[axis].map((v,i)=>{
+        const name=axis+' level '+(i+1);
+        return '<tr><td>'+field('checkbox',axis+':on','Show '+name,v.on,i)+'</td><td>'+field('number',axis+':ratio','Ratio for '+name,v.ratio,i,' min=".001" max=".999" step="any"')+'</td><td>'+field('color',axis+':color','Colour for '+name,v.color,i)+'</td><td>'+field('number',axis+':opacity','Opacity for '+name,v.opacity,i,' min="0" max="100" step="1"')+'</td></tr>';
+      }).join('')+'</tbody></table></fieldset>';
+      return {style:'<section class="fib-config"><p class="fine">Two opposite corners set independent time and price ranges. Time levels divide displayed candle spacing; price levels divide the actual price range. Reverse reflects level fractions around the box centre.</p><div class="fib-options">'+color('lineColor','Outline colour',st.lineColor)+check('oneColor','Use one colour')+
+        [['left','Left labels'],['right','Right labels'],['top','Top labels'],['bottom','Bottom labels'],['angles','Corner diagonals'],['reverse','Reverse levels']].map(([k,label])=>checkBox(k,label)).join('')+
+        ['price','time'].map(axis=>'<label>'+axis[0].toUpperCase()+axis.slice(1)+' background (%) '+field('number',axis+'Fill',axis+' background opacity',box[axis+'Fill'],null,' min="0" max="100" step="1"')+'</label>').join('')+
+        '</div>'+levels('price')+levels('time')+'</section>',text:''};
+    }
     if(d.type==='gannfan'){
       const labels=['1/8','1/4','1/3','1/2','1/1','2/1','3/1','4/1','8/1'];
       const rays=BT().catalogLevels(d).map((v,i)=>'<tr><th>'+labels[i]+'</th><td><input type="checkbox" aria-label="Show '+labels[i]+'" data-fork-level="on" data-fi="'+i+'"'+(v.on?' checked':'')+locked+'></td>'+
@@ -1148,6 +1189,18 @@
         '<td><select aria-label="'+labels[i]+' style" data-fork-level="line" data-fi="'+i+'"'+locked+'>'+opts(lines,v.line||st.line)+'</select></td></tr>').join('');
       return {style:'<section class="fib-config"><p class="fine">A sets the origin. B sets the signed price change per displayed candle for 1/1. Changing timeframe recalibrates against that chart’s bars. On a log scale, arithmetic price rays can curve.</p><div class="fib-options">'+stroke+fill+check('oneColor','Use one colour')+check('gannHideLabels','Hide labels')+
        '</div><table class="dp"><thead><tr><th>Ratio</th><th>Show</th><th>Colour</th><th>Width</th><th>Line</th></tr></thead><tbody>'+rays+'</tbody></table></section>',text:''};
+    }
+    if(d.type==='pitchfan'){
+      const rays=BT().catalogLevels(d).flatMap((r,i)=>{
+        if(r.ratio===0)return [];
+        const name='Level '+r.ratio;
+        return ['<tr><th>'+r.ratio+'</th><td><input type="checkbox" aria-label="Show '+name+'" data-fork-level="on" data-fi="'+i+'"'+(r.on?' checked':'')+locked+'></td>'+
+          '<td><input type="color" aria-label="'+name+' colour" data-fork-level="color" data-fi="'+i+'" value="'+(r.color||st.lineColor||'#2962ff')+'"'+locked+'></td>'+
+          '<td><select aria-label="'+name+' width" data-fork-level="width" data-fi="'+i+'"'+locked+'>'+opts(['1','2','3','4','5'].map(w=>[w,w]),String(r.width||st.width))+'</select></td>'+
+          '<td><select aria-label="'+name+' style" data-fork-level="line" data-fi="'+i+'"'+locked+'>'+opts(lines,r.line||st.line)+'</select></td></tr>'];
+      }).join('');
+      return {style:'<section class="fib-config"><p class="fine">The origin faces both extremes. The median passes through their midpoint in candle and price space. Arithmetic price rays may curve in log view.</p><h3>Median</h3><div class="fib-options">'+stroke+fill+check('oneColor','Use one colour')+check('showPrices','Show ratio labels')+
+        '</div><table class="dp"><thead><tr><th>Ratio</th><th>Show</th><th>Colour</th><th>Width</th><th>Line</th></tr></thead><tbody>'+rays+'</tbody></table></section>',text:''};
     }
     const levels=fork?'<details class="fib-config"><summary>Pitchfork levels</summary><table class="dp"><thead><tr><th>Show</th><th>Ratio</th><th>Colour</th><th>Width</th><th>Line style</th></tr></thead><tbody>'+
       BT().catalogLevels(d).map((l,i)=>'<tr><td><input type="checkbox" aria-label="Show level '+(i+1)+'" data-fork-level="on" data-fi="'+i+'"'+(l.on?' checked':'')+locked+'></td>'+
@@ -1354,10 +1407,22 @@
       const next=BT().anchoredStyle({...old,[k]:value});
       if(next[k]!==value){t.value=old[k];return;}
       d.avpSettings=next;
+    }else if(d.type==='gannbox'&&t.dataset.gannBox){
+      const style=BT().catalogStyle(d.shapeStyle),box=BT().gannBoxStyle(style.gannBox);
+      const [key,field]=t.dataset.gannBox.split(':'),idx=+t.dataset.gannIndex;
+      const v=t.type==='checkbox'?t.checked:t.type==='number'?(t.value.trim()?Number(t.value):NaN):t.value;
+      if(field&&['price','time'].includes(key)&&Number.isInteger(idx)&&box[key][idx]&&Object.hasOwn(box[key][idx],field)){
+        const next=BT().gannBoxStyle({...box,[key]:box[key].map((row,i)=>i===idx?{...row,[field]:v}:row)});
+        if(next[key][idx][field]!==v){t.value=box[key][idx][field];return;}
+        style.gannBox=next;
+      }else if(!field&&Object.hasOwn(box,key)&&!['price','time'].includes(key)){
+        const next=BT().gannBoxStyle({...box,[key]:v});if(next[key]!==v){t.value=box[key];return;}style.gannBox=next;
+      }else return;
+      d.shapeStyle=style;remember(d);
     }else if(special(d.type)&&(t.dataset.catalog||t.dataset.forkLevel)){
       const style=BT().catalogStyle(d.shapeStyle);
       if(t.dataset.forkLevel){
-        if(d.type!=='gannfan'&&!BT().FORK_TYPES.includes(d.type))return;
+        if(d.type!=='gannfan'&&d.type!=='pitchfan'&&!BT().FORK_TYPES.includes(d.type))return;
         const level=t.dataset.forkLevel,rows=BT().catalogLevels(d),row=rows[+t.dataset.fi];if(!row)return;
         if(level==='ratio'&&(!t.value.trim()||Number(t.value)<.001||Number(t.value)>20||!fin(Number(t.value)))){t.value=row.ratio;return;}
         row[level]=level==='on'?t.checked:['width','ratio'].includes(level)?Number(t.value):t.value;style.levels=rows;
