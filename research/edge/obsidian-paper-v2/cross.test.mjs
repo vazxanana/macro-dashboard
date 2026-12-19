@@ -34,3 +34,10 @@ test('combine simultaneous exits, release slots and count joint losses',()=>{
   assert.equal(combine([[x,{...y,net:-2}]]).bothLossDays,1);
   assert.throws(()=>choose([{}]),/Two training/);
 });
+
+import {pause} from './cross.mjs';
+test('no same-day leakage, isolated markets and re-entry via shadow results',()=>{
+  const row=(id,t,net,market='gold')=>({id,t,end:t+60,net,market});
+  const groups=[[row('a',d,-2),row('b',d+120,-1)],[row('c',d+day,4),row('d',d+day,1,'nasdaq'),row('e',d+2*day,1)]];
+  assert.deepEqual(pause(groups,2).flat().map(x=>x.id),['a','b','d','e']);
+});

@@ -168,6 +168,22 @@ export function combine(groups,cap=Infinity){
   return {n,open,slots,rejected,ordinary:metrics[0],double:metrics[1],bothLossDays:loss.length,
     jointLoss:round(loss.reduce((s,[,p])=>s+p[0]+p[1],0)),worst:worst?[new Date(worst[0]*day*1000).toISOString().slice(0,10),round(worst[1])]:null};
 }
+export function pause(groups,size){
+  const closed=groups.flat().filter(x=>x.net!=null).sort((a,b)=>a.end-b.end||a.id.localeCompare(b.id));
+  const history=new Map();
+  let i=0;
+  return groups.map(rows=>[...rows].sort((a,b)=>a.t-b.t).filter(x=>{
+    const cutoff=Math.floor(x.t/day)*day;
+    while(i<closed.length&&closed[i].end<cutoff){
+      const r=closed[i++],a=history.get(r.market)||[];
+      a.push(r.net);
+      if(a.length>size)a.shift();
+      history.set(r.market,a);
+    }
+    const a=history.get(x.market)||[];
+    return a.length<size||a.reduce((s,n)=>s+n,0)>0;
+  }));
+}
 function report(){
   const data={},out={};
   for(const m of ['gold','nasdaq']){
@@ -179,6 +195,21 @@ function report(){
   for(const key of ['base','candidate']){
     const groups=years.map((_,i)=>Object.entries(data).flatMap(([market,s])=>
       (key==='base'?s[i].books.base:s[i].candidate).map(x=>({...x,market}))));
+    if(key==='candidate'){
+      const prior=read(new URL('cross-results.json',import.meta.url)).portfolio.candidateSingle;
+      if(JSON.stringify(combine(groups,1))!==JSON.stringify(prior.all))throw Error('Single book drift');
+      for(const size of [60,30,120]){
+        const rows=pause(groups,size);
+        const periods=[0,2,4].map(i=>combine(rows.slice(i,i+2),1));
+        const pass=periods.every((p,i)=>{
+          const c=prior.periods[i];
+          return p.n>=c.n/2&&p.ordinary.net>c.ordinary.net&&p.double.net>c.double.net&&p.ordinary.dd<=c.ordinary.dd;
+        });
+        const result={pass,all:combine(rows,1),periods,annual:rows.map(g=>combine([g],1))};
+        out.portfolio['pause'+size]=result;
+        console.log('PAUSE '+size+' '+JSON.stringify(result));
+      }
+    }
     for(const cap of [Infinity,1]){
       const name=key+(cap===1?'Single':'');
       const v={all:combine(groups,cap),annual:groups.map(g=>combine([g],cap)),
