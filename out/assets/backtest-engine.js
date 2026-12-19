@@ -555,7 +555,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -722,8 +722,8 @@
     return {points,skipped,reason:points.length?null:'no-volume'};
   }
   const FORK_TYPES=['pf','pfi','pfs','pfm'],CHANNEL_TYPES=['flat','disjoint'];
-  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter',...FORK_TYPES.slice(1)];
-  const THREE_ANCHOR_TYPES=['pf','tri','fe','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve'];
+  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','doublecurve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter',...FORK_TYPES.slice(1)];
+  const THREE_ANCHOR_TYPES=['pf','tri','fe','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve','doublecurve'];
   const CATALOG_DEFAULTS={opacity:100,width:1,line:'solid',markerStart:false,markerEnd:false,extend:'none',
     fill:true,fillOpacity:14,showPrices:false,priceFont:11,priceBold:false,priceItalic:false,
     text:'',textFont:12,textAlign:'center',textBold:false,textItalic:false,forkExtend:true,oneColor:false};
@@ -757,7 +757,7 @@
     const mid=(a,b)=>a.map((n,i)=>(n+b[i])/2);
     const add=(a,b,k=1)=>a.map((n,i)=>n+b[i]*k);
     const segment=(a,b)=>[a,b];
-    if(type==='arc'||type==='curve'){
+    if(type==='arc'||type==='curve'||type==='doublecurve'){
       if(L<1)return g;
       const pts=[];
       if(type==='arc'){
@@ -769,19 +769,23 @@
         const sweep=via<=end?end:end-turn,rad=Math.hypot(p[0]-center[0],p[1]-center[1]);
         if(rad>1e6)return g;
         for(let i=0;i<=64;i++){const t=a+sweep*i/64;pts.push(add(center,[Math.cos(t),Math.sin(t)],rad));}
+      } else if(type==='doublecurve'){
+        // Two quadratic arcs share a midpoint and matching tangents.
+        const s=[g.x4,g.y4],j=mid(r,s);
+        for(let i=0;i<=64;i++){const [a,b,c,t]=i<=32?[p,r,j,i/32]:[j,s,q,(i-32)/32],u=1-t;pts.push(a.map((n,k)=>u*u*n+2*u*t*b[k]+t*t*c[k]));}
       } else {
         for(let i=0;i<=64;i++){const t=i/64,u=1-t;pts.push(p.map((n,k)=>u*u*n+2*u*t*r[k]+t*t*q[k]));}
       }
       pts[0]=p;pts[pts.length-1]=q;
       g.curvedPath=pts;g.polygon=st.fill?pts:null;g.markers=[[p,q]];
       g.edges=pts.slice(1).map((b,i)=>[pts[i],b]);
-      if(type==='curve'){
+      if(type==='curve'||type==='doublecurve'){
         const ray=(from,control)=>{
           const dir=from.map((n,i)=>n-control[i]),length=Math.hypot(...dir);
           return length?[from,add(from,dir,(Math.hypot(W,H)+Math.hypot(...from))*2/length)]:null;
         };
         const before=p[0]<=q[0]?p:q,after=before===p?q:p;
-        g.extensions=[['left',before],['right',after]].filter(([side])=>st.extend===side||st.extend==='both').map(([,point])=>ray(point,r)).filter(Boolean);
+        g.extensions=[['left',before],['right',after]].filter(([side])=>st.extend===side||st.extend==='both').map(([,point])=>ray(point,type==='doublecurve'&&point===q?[g.x4,g.y4]:r)).filter(Boolean);
         g.edges.push(...g.extensions);
       }
       return g;
@@ -839,7 +843,7 @@
     return {width:(s.width||d.w||(marker?4:2))*(marker?4:1),opacity:(s.opacity??(marker?26:100))/100,color:s.lineColor||(marker&&!d.cc&&!d.col?'#e8ba3d':null)};
   }
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
-      const need = vertexTool(d.type)?[]:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl', 'arrowup', 'arrowdown'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
+      const need = vertexTool(d.type)?[]:d.type==='doublecurve'?['t1','p1','t2','p2','t3','p3','t4','p4']:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl', 'arrowup', 'arrowdown'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
       const txt = d.type === 'x' ? textOf(d.text) : ''; if (d.type === 'x' && !txt) continue;
       const o = { type: d.type };
@@ -966,6 +970,7 @@
       if(![x1,y1,x2,y2,x3,y3].every(fin))return null;
       Object.assign(g,{x1,y1,x2,y2,x3,y3});g.pts=[['a',x1,y1],['b',x2,y2]];
       if(d.type!=='circle')g.pts.push(['c',x3,y3]);
+      if(d.type==='doublecurve'){const x4=X(d.t4),y4=Y(d.p4);if(![x4,y4].every(fin))return null;Object.assign(g,{x4,y4});g.pts.push(['d',x4,y4]);}
       return catalogGeometry(g,d,W,H);
     }
     if (d.type === 'pf' || d.type === 'tri') { const x2 = X(d.t2), y2 = Y(d.p2), x3 = X(d.t3), y3 = Y(d.p3); if (x2 == null || y2 == null || x3 == null || y3 == null) return null; Object.assign(g, { x1, y1, x2, y2, x3, y3 }); g.pts = [['a', x1, y1], ['b', x2, y2], ['c', x3, y3]]; return g; }
@@ -1062,6 +1067,7 @@
     if (d.type === 'h' || d.type === 'b') { if (fin(p)) o.price = p; return o; }
     if (d.type === 'c' && part === 'o') { if (fin(t) && fin(p)) o.off = p - lineAt(d, t); return o; } if (d.type === 'v') { if (fin(t)) o.t1 = t; return o; }
     if (d.type === 'lp' || d.type === 'sp') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'tp') { if (fin(p)) o.p2 = p; } else if (part === 'sl') { if (fin(p)) o.sl = p; } else if (part === 'e') { if (fin(t) && t > d.t1) o.t2 = t; } return o; }
+    if (d.type==='doublecurve'&&part==='d'){if(fin(t))o.t4=t;if(fin(p))o.p4=p;return o;}
     if (THREE_ANCHOR_TYPES.includes(d.type)||d.type==='circle') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'b') { if (fin(t)) o.t2 = t; if (fin(p)) o.p2 = p; } else if (part === 'c'&&d.type!=='circle') { if (fin(t)&&d.type!=='flat') o.t3 = t; if (fin(p)) o.p3 = p; } return o; }
     if (d.type === 'pl' || d.type === 'cl') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; return o; }
     const set = (tk, pk) => { if (tk && fin(t)) o[tk] = t; if (pk && fin(p)) o[pk] = p; };
@@ -1072,7 +1078,7 @@
     ({ c11: () => set('t1', 'p1'), c22: () => set('t2', 'p2'), c12: () => set('t1', 'p2'), c21: () => set('t2', 'p1'), ep1: () => set(null, 'p1'), ep2: () => set(null, 'p2'), et1: () => set('t1', null), et2: () => set('t2', null) }[part] || (() => {}))(); return o; }
   // move the whole shape: every time through fT, every price through fP (the page maps them through pixels, so a move keeps
   // its shape on screen across weekend gaps)
-  function drawMove(d, fT, fP) { const o = { ...d }; if(vertexTool(d.type))o.vertices=d.vertices.map(([t,p])=>[fT(t),fP(p)]); for (const k of ['t1', 't2', 't3']) if (fin(d[k])) o[k] = fT(d[k]); for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(d[k])) o[k] = fP(d[k]); return o; }
+  function drawMove(d, fT, fP) { const o = { ...d }; if(vertexTool(d.type))o.vertices=d.vertices.map(([t,p])=>[fT(t),fP(p)]); for (const k of ['t1', 't2', 't3', 't4']) if (fin(d[k])) o[k] = fT(d[k]); for (const k of ['p1', 'p2', 'p3', 'p4', 'price', 'sl']) if (fin(d[k])) o[k] = fP(d[k]); return o; }
   // the measured move's targets: the A-to-B move again from B (1:1) and 1.618 times it, at the time B + (B - A)
   function measuredMove(d) { const dp = d.p2 - d.p1, dt = d.t2 - d.t1; return { t: d.t2 + dt, one: d.p2 + dp, ext: d.p2 + dp * 1.618 }; }
   // bars from ta to tb: whole candles of the list (n replayed), extended at one per step past the last
