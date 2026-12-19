@@ -29,6 +29,50 @@ const fields='(?:open|high|low|close|hl2|hlc3|ohlc4|time)';
 const baseProjection=fields+'|ta\\.(?:ema|sma|rsi)\\(\\s*'+fields+'\\s*,\\s*[1-9]\\d{0,2}\\s*\\)|ta\\.atr\\(\\s*[1-9]\\d{0,2}\\s*\\)';
 const projection=new RegExp(baseProjection,'y');
 const lowerProjection=new RegExp(baseProjection+'|ta\\.change\\(\\s*'+fields+'\\s*(?:,\\s*[1-9]\\d{0,2}\\s*)?\\)','y');
+// Recognize closed-context numeric arithmetic without evaluating arbitrary
+// source or resolving chart variables, calls or history inside the expression.
+// The existing Pine interpreter handles precedence and numeric evaluation.
+const projectionNumber=/(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?/y;
+function fixedProjectionArithmetic(text,start){
+  var at=start,count=0,dependent=false,compound=false;
+  function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
+  function operand(depth){
+    if(depth>8||++count>64)return false;
+    space();
+    if(text[at]==='+'||text[at]==='-'){
+      compound=true;at++;
+      return operand(depth+1);
+    }
+    if(text[at]==='('){
+      compound=true;at++;
+      if(!level(depth+1)||text[at]!==')')return false;
+      at++;
+      return true;
+    }
+    projection.lastIndex=at;
+    var field=projection.exec(text);
+    if(field){dependent=true;at=projection.lastIndex;return true;}
+    projectionNumber.lastIndex=at;
+    var literal=projectionNumber.exec(text);
+    if(!literal||!Number.isFinite(Number(literal[0])))return false;
+    at=projectionNumber.lastIndex;
+    return true;
+  }
+  function level(depth){
+    if(!operand(depth))return 0;
+    var terms=1;space();
+    while(text[at]&&'+-*/%'.includes(text[at])){
+      compound=true;at++;
+      if(!operand(depth))return 0;
+      terms++;space();
+    }
+    return terms;
+  }
+  var terms=level(0);
+  if(!terms||!dependent)return null;
+  var raw=text.slice(start,at).replace(/\s+/g,'');
+  return {expr:raw,end:at,compound,offsetSafe:!compound||terms===1&&raw[0]==='('};
+}
 function parseProjection(text,start,lower=false,valueOnly=false){
   var pattern=lower?lowerProjection:projection,at=start,parts=[];
   function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
@@ -36,14 +80,22 @@ function parseProjection(text,start,lower=false,valueOnly=false){
   var tuple=text[at]==='[';
   if(tuple)at++;
   for(;;){
-    space();pattern.lastIndex=at;
-    var field=pattern.exec(text);
+    space();
+    var field;
+    if(lower){
+      pattern.lastIndex=at;
+      var raw=pattern.exec(text);
+      if(raw)field={expr:raw[0].replace(/\s+/g,''),end:pattern.lastIndex,offsetSafe:true};
+    }else field=fixedProjectionArithmetic(text,at);
     if(!field)return null;
-    at=pattern.lastIndex;space();
+    at=field.end;space();
     var offset=/^\[\s*1\s*\]/.exec(text.slice(at));
     var previous=!!offset;
-    if(previous){at+=offset[0].length;space();}
-    parts.push({expr:field[0].replace(/\s+/g,''),previous:previous});
+    if(previous){
+      if(!field.offsetSafe)throw Error('Parenthesize the entire request.security arithmetic expression before adding [1].');
+      at+=offset[0].length;space();
+    }
+    parts.push({expr:field.expr,previous,compound:!!field.compound});
     if(parts.length>MAX_SERIES)throw Error('At most 40 higher timeframe tuple fields per request.');
     if(!tuple)break;
     if(text[at]===']'){at++;break;}
@@ -222,11 +274,11 @@ function inspect(source,inputValues,baseSec){
       if(/\bastraea_htf_(?:\d+|array)\b/.test(mask))throw Error('Reserved internal higher timeframe identifier.');
 
       var calls=[],cache=new Map();
-      function reserve(frame,symbol,expr,array,previous,gaps,closedTuple){
+      function reserve(frame,symbol,expr,array,previous,gaps,closedTuple,compound=false){
         var key=(symbol||'self')+':'+frame+':'+expr+(array?':array':'')+(previous?':previous':'')+(gaps?':gaps':'')+(closedTuple?':closedTuple':'');
         if(!cache.has(key)){
           if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');
-          cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr,symbol,array,previous,gaps,closedTuple});
+          cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr,symbol,array,previous,gaps,closedTuple,compound});
         }
         return cache.get(key).name;
       }
@@ -280,7 +332,7 @@ function inspect(source,inputValues,baseSec){
           var frame=selected===''?(Number.isSafeInteger(baseSec)&&baseSec>0?baseSec:null):
             /D$/.test(selected)?86400:Number(selected)*60;
           var symbol=market===''?null:resolveMarket(market);
-          var ids=parts.map(p=>reserve(frame,symbol,p.expr,false,p.previous,opts.gaps,false));
+          var ids=parts.map(p=>reserve(frame,symbol,p.expr,false,p.previous,opts.gaps,false,p.compound));
           names.lastIndex=match.index+end;
           calls.push([match.index,names.lastIndex,tuple?'['+ids.join(',')+']':ids[0]]);continue;
         }
@@ -358,9 +410,11 @@ if(!bars.length)throw Error('Load historical chart candles before requesting com
         // feed, use the same Pine indicator state and seeds as a longer feed.
         var values=higher.length?parser.run('pine','indicator("Closed lower timeframe")\nplot('+expr+')',higher,{baseSec:sec,allowShortProjection:true}).plots[0].v:[];
       }else{
-        if(higher.length<5)throw Error('Need at least five complete higher timeframe candles.');
-        var values=parser.run('pine','indicator("Closed higher timeframe")\nplot('+expr+')',higher,{baseSec:sec}).plots[0].v;
-        if(!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');
+        if(!spec.compound&&higher.length<5)throw Error('Need at least five complete higher timeframe candles.');
+        var version=spec.compound&&/^\s*\/\/@version\s*=\s*(\d+)\b/m.exec(source)?.[1];
+        var prefix=version?'//@version='+version+'\n':'';
+        var values=higher.length?parser.run('pine',prefix+'indicator("Closed higher timeframe")\nplot('+expr+')',higher,{baseSec:sec,allowShortProjection:spec.compound}).plots[0].v:[];
+        if(!spec.compound&&!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');
       }
       if(spec.array){var cursor=0;series[spec.name]=bars.map(b=>{var arr=[];while(cursor<higher.length&&higher[cursor].time<b.time)cursor++;while(cursor<higher.length&&higher[cursor].time+sec<=b.time+baseSec){var v=values[cursor++];arr.push(Number.isFinite(v)?v:null);if(arr.length>10000)throw Error('Intrabar array exceeds 10,000 values.');}return arr;});continue;}
       var index=-1;
