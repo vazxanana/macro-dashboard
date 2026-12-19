@@ -1126,7 +1126,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <p class="meta" id="aiCodePolicy">Code assistance uses approved paid models only. No free fallback.</p>
             <div class="code-generation-actions"><button class="btn pri" type="button" id="aiGenerate" disabled>Request code draft</button><button class="btn" type="button" id="aiDiscard">Discard</button></div>
             <p class="meta" role="status" id="aiCodeStatus"></p>
-            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=368793c56b"></template>
+            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=8b9bc8bc7e"></template>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
             <div class="code-generation-actions"><button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button></div><p class="meta" id="aiPineCheckStatus" role="status"></p>
           </details>
@@ -1149,7 +1149,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
         </div>
           </details>
 <details hidden data-tool-pane class="work-section" id="pineLab"><summary>Pine editor · Indicators and strategies</summary>
-    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. Supported higher- and lower-timeframe requests vary by feed, for example request.security(syminfo.tickerid, "60", close) on a 15m test. UTC boundaries, no future data. Script-first supports declared orders within the published subset. Feed data and verified contract settings affect which options are available. No live tick fills, financing or broker orders. Results can differ from TradingView.</p>
+    <p class="meta">Uses the Charts Pro Pine subset on up to 5,000 historical candles from Setup. Entries and exits are simulated. Supported higher- and lower-timeframe requests vary by feed, for example request.security(syminfo.tickerid, "60", close) on a 15m test. A literal top-level input.timeframe can select the interval for a fixed request.security call. Choices reset when the source changes. UTC boundaries, no future data. Script-first supports declared orders within the published subset. Feed data and verified contract settings affect which options are available. No live tick fills, financing or broker orders. Results can differ from TradingView.</p>
     <div class="deskLinks"><button id="pineStrategy" type="button">EMA strategy example</button><button id="pineRSI" type="button">RSI example</button><button type="button" id="pineDownload">Download .pine</button><button type="button" id="pineGoToggle" aria-expanded="false" aria-controls="pineGoForm">Go to line</button></div>
     <form id="pineGoForm" class="deskLinks" hidden novalidate>
       <label for="pineGoInput">Line number</label><input id="pineGoInput" type="text" inputmode="numeric" autocomplete="off" size="8" aria-describedby="pineGoMessage">
@@ -1157,6 +1157,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     </form><p id="pineGoMessage" class="meta" role="status"></p>
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
     <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
+    <div id="pineTimeframeFields" class="setup-group" aria-label="Pine timeframe inputs" hidden></div>
     <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="openPineRunResults" class="btn desktop-pine-results" hidden>View Pine results</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Account library: up to 20,000 characters (emoji can count twice). Larger sources remain in the editor and can be downloaded.</p>
     <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>End-of-run and margin assumptions</span><select id="pineReferenceRules"><option value="legacy">Legacy · close positions at end; omitted margin 0%</option><option value="reference">Reference · keep positions open; use Pine version defaults</option></select></label><p class="meta">Reference requires Script first. Omitted margins use 0% in v5 and 100% in v6. Set verified point value and quantity increment for margin. Open P/L is shown separately from the closed-trade curve.</p><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Use source you have permission to use. Pine v6 exported constants can be read as alias.CONSTANT. Astraea does not download dependencies; they stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p><div class="deskLinks"><button type="button" id="pineErrorLine" hidden>Go to error line</button></div>
 <details class="work-section" id="pineTune">
@@ -1359,7 +1360,7 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-quant-challenge.css?v=c2d378549a">
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
 <script src="/assets/ms-script.js?v=c9a17428a8"></script>
-<script src="/assets/astraea-htf.js?v=67ba6a9c1f"></script>
+<script src="/assets/astraea-htf.js?v=d4b545884b"></script>
 <script src="/assets/cp-strategy.js?v=1dd7c1fa53"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/astraea-run-report.js?v=1b87d12de3"></script>
@@ -1907,8 +1908,8 @@ async function auditSignals(run,bars,options={}){
     if(!source.trim())throw Error('Enter Pine source first.');if(source.length>1000000)throw Error('Local execution supports up to 1,000,000 characters. Your editor text is unchanged.');
     if(bars.length<60||bars.length>5000)throw Error('Use 60–5,000 candles.');
     var spec=ST.cleanSpec(Object.assign({},settings,{rule:'signals',p:{},targetMode:'fixed-r',spreadPts:0,swapLong:0,swapShort:0}));
-    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external);
-    var mode=execution||pineExecutionOptions();if(mode.reference===true&&!mode.scriptFirst)throw Error('Reference rules require Script first.');if(mode.librarySources?.__invalidDependencyJSON)throw Error('Pine library dependencies must be valid JSON mapping exact versions to source strings.');var data;try{data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,baseSec:baseSec,scriptFirst:mode.scriptFirst,preserveOpenPositions:mode.reference===true,versionedMarginDefaults:mode.reference===true,executionModel:mode.executionModel,pointValue:mode.pointValue,mintick:mode.mintick,quantityStep:mode.quantityStep,magnifierSec:mode.magnifierSec,magnifierBars:external&&external['self:'+mode.magnifierSec],librarySources:mode.librarySources,externalSeries:prepared.externalSeries});
+    var mode=execution||{...pineExecutionOptions(),timeframeInputs:undefined};
+    var prepared=window.AstraeaHTF.prepare(source,bars,parser,baseSec,external,mode.timeframeInputs);if(mode.reference===true&&!mode.scriptFirst)throw Error('Reference rules require Script first.');if(mode.librarySources?.__invalidDependencyJSON)throw Error('Pine library dependencies must be valid JSON mapping exact versions to source strings.');var data;try{data=parser.run('pine',prepared.source,prepared.bars,{atrN:spec.atrN,stopK:spec.stopK,maxBars:0,baseSec:baseSec,scriptFirst:mode.scriptFirst,preserveOpenPositions:mode.reference===true,versionedMarginDefaults:mode.reference===true,executionModel:mode.executionModel,pointValue:mode.pointValue,mintick:mode.mintick,quantityStep:mode.quantityStep,magnifierSec:mode.magnifierSec,magnifierBars:external&&external['self:'+mode.magnifierSec],librarySources:mode.librarySources,externalSeries:prepared.externalSeries});
     }catch(error){
       // A prepared HTF expression or linked library can use a different
       // source location. Only publish a jump guaranteed to address this text.
@@ -1967,8 +1968,28 @@ async function auditSignals(run,bars,options={}){
   function pineLibrarySizeError(source){
     return source.length>PINE_LIBRARY_LIMIT?'This source exceeds the account library limit of 20,000 characters. It is still in the editor. Use Download .pine to keep it.':'';
   }
-  pineText.addEventListener('input',function(){openedPineVersion=null;});
-  function pineExecutionOptions(){var p=Number($('#pinePointValue').value),t=Number($('#pineTickSize').value),q=Number($('#pineQuantityStep').value),mag=Number($('#pineMagnifierSec').value);return {scriptFirst:$('#pineExecutionMode').value==='script',executionModel:$('#pineHistoricalPath').value,reference:$('#pineReferenceRules').value==='reference',pointValue:Number.isFinite(p)&&p>0?p:undefined,mintick:Number.isFinite(t)&&t>0?t:undefined,quantityStep:Number.isFinite(q)&&q>0?q:undefined,magnifierSec:mag>0?mag:undefined,librarySources:readPineDependencies()};}
+  var pineTimeframeOverrides=Object.create(null);
+  function paintPineTimeframeInputs(){
+    var fields=$('#pineTimeframeFields'),specs;
+    pineTimeframeOverrides=Object.create(null);fields.replaceChildren();fields.hidden=true;
+    try{specs=window.AstraeaHTF&&window.AstraeaHTF.inputTimeframes(pineText.value);}catch{return;}
+    if(!specs?.length)return;
+    for(var spec of specs){
+      var label=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
+      label.className='fl';caption.textContent=spec.title||spec.name;
+      select.dataset.pineTimeframe=spec.name;select.setAttribute('aria-label',spec.title||spec.name);
+      for(var value of spec.options){var item=document.createElement('option');item.value=value;item.textContent=value;select.appendChild(item);}
+      select.value=spec.defaultValue;
+      select.addEventListener('change',function(){
+        pineTimeframeOverrides[this.dataset.pineTimeframe]=this.value;
+        updateStale();
+      });
+      label.append(caption,select);fields.appendChild(label);
+    }
+    fields.hidden=false;
+  }
+  pineText.addEventListener('input',function(){openedPineVersion=null;paintPineTimeframeInputs();});
+  function pineExecutionOptions(){var p=Number($('#pinePointValue').value),t=Number($('#pineTickSize').value),q=Number($('#pineQuantityStep').value),mag=Number($('#pineMagnifierSec').value);return {scriptFirst:$('#pineExecutionMode').value==='script',executionModel:$('#pineHistoricalPath').value,reference:$('#pineReferenceRules').value==='reference',pointValue:Number.isFinite(p)&&p>0?p:undefined,mintick:Number.isFinite(t)&&t>0?t:undefined,quantityStep:Number.isFinite(q)&&q>0?q:undefined,magnifierSec:mag>0?mag:undefined,librarySources:readPineDependencies(),timeframeInputs:{...pineTimeframeOverrides}};}
   function readPineDependencies(){var input=$('#pineLibraryDependencies').value.trim();if(!input)return {};try{var parsed=JSON.parse(input);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||Object.values(parsed).some(v=>typeof v!=='string'))throw Error('Invalid dependency map');return parsed;}catch(e){return {__invalidDependencyJSON:input};}}
   function syncExecutionEngine(){var pine=$('#executionEngine').value==='pine',strict=pine&&pineExecutionOptions().scriptFirst;$('#pineSetupNote').hidden=$('#openPineFromSetup').hidden=!pine;$('#rule').closest('label').hidden=pine;$('#params').hidden=pine||isPy();$('#pybox').hidden=pine||!isPy();$('#what').hidden=pine;$('#setup [data-section=exits]').hidden=strict;$('#setup [data-section=risk]').hidden=strict;$('#pineSetupNote').textContent=strict?'Script-controlled orders. Manual risk and exit assumptions are off.':'Pine source with explicit manual fallback and risk assumptions.';$('#run').textContent=pine?'Run Pine strategy':'Run the test';$('#terminalRun').textContent=pine?'Run Pine':'Run test';updateContext();syncWhatIf();updateStale();}
   $('#executionEngine').onchange=syncExecutionEngine;$('#pineExecutionMode').onchange=syncExecutionEngine;$('#pineHistoricalPath').onchange=$('#pineReferenceRules').onchange=updateStale;$('#openPineFromSetup').onclick=function(){openTool('pineLab');};
@@ -1987,7 +2008,7 @@ async function auditSignals(run,bars,options={}){
   var comparisonCache=new Map(),pineController=null;
   $('#pineCancelRun').onclick=function(){if(pineController)pineController.abort();};
   async function loadPineComparisons(code,B,tf,market,execution,checkReview,signal){
-    var base=ST.TF_SEC[tf],req=window.AstraeaHTF.requirements(code,base),data=Object.create(null),jobs=[],specs=[];
+    var base=ST.TF_SEC[tf],req=window.AstraeaHTF.requirements(code,base,execution?.timeframeInputs),data=Object.create(null),jobs=[],specs=[];
     var mag=execution&&execution.magnifierSec;if(mag){if(mag>=base||base%mag)throw Error('Bar Magnifier interval must be lower than and divide the chart timeframe.');if(!req.some(x=>x.symbol==='self'&&x.sec===mag))req.push({symbol:'self',sec:mag});}
     if(!req.length)return data;
     var from=B[0].time,to=B[B.length-1].time+base;

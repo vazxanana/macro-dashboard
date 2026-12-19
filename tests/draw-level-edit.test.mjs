@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import { drawingHelpers } from './draw-test-helpers.mjs';
 const BT = createRequire(import.meta.url)('../assets/backtest-engine.js');
 const src = fs.readFileSync('assets/ms-draw.js', 'utf8'), eng = fs.readFileSync('assets/backtest-engine.js', 'utf8');
 
@@ -94,14 +95,18 @@ test('undo and redo as buttons in the drawing rail (15 Dec 2026)', () => {
   assert.match(src, /if \(b\.hasAttribute\('data-ud'\)\) \{ back\(UNDO, REDO\); return; \}/); assert.match(src, /udState\(\); if \(typeof listDraw/, 'a save updates the buttons'); assert.match(src, /paintAll\(\); udState\(\); return true; \}/, 'an undo does too');
 });
 test('pitchfork and price label: three points kept whole, three handles, moved with all three, hit on its lines, the three-step placement (15 Dec 2026)', () => {
-  const m = /function drawNorm\(list\)[\s\S]*?return out; \}/.exec(eng)[0], r = /function drawResize\(d, part, t, p\)[\s\S]*?\n  \/\/ move the whole shape/.exec(eng)[0].replace(/\n  \/\/ move the whole shape/, '');
-  const mv = /function drawMove\(d, fT, fP\) \{[^\n]*\n/.exec(eng)[0];
-  const lib = new Function('DRAW_TYPES', 'DRAW_COLS', 'fin', 'textOf', 'lineAt', m + r + mv + '; return { drawNorm, drawResize, drawMove };')(['pf', 'pl'], ['draw'], (v) => typeof v === 'number' && Number.isFinite(v), (v) => v, () => 0);
+  const lib = BT;
   const pf = { type: 'pf', t1: 10, p1: 5, t2: 20, p2: 9, t3: 30, p3: 6 };
   assert.deepEqual(lib.drawNorm([pf])[0].t3, 30); assert.equal(lib.drawNorm([{ ...pf, p3: undefined }]).length, 0, 'a pitchfork needs all three points'); assert.equal(lib.drawNorm([{ type: 'pl', t1: 1, p1: 2 }]).length, 1);
   assert.equal(lib.drawResize(pf, 'c', 31, 7).p3, 7); assert.equal(lib.drawResize(pf, 'b', 21, 8).t2, 21); assert.equal(lib.drawResize(pf, 'a', 11, 4).p1, 4);
   const moved = lib.drawMove(pf, (t) => t + 100, (q) => q * 2); assert.equal(moved.t3, 130); assert.equal(moved.p3, 12);
-  assert.match(eng, /if \(g\.type === 'pf'\) \{ const dx = \(g\.x2 \+ g\.x3\) \/ 2 - g\.x1/); assert.match(src, /DRAFT\.stage === 1\) \{ dd\.t2 = dd\.t3 = a\.t - cx\.TZ/); assert.match(src, /KeyY: 'pf', KeyZ: 'pl', KeyK: 'cl', KeyN: 'tri'/); assert.match(src, /x\.fillText\(lab, g\.x1 \+ 12, g\.y1 - 19\)/);
+  const g=BT.drawGeom(pf,t=>t*3,p=>p*5,300,300);
+  assert.equal(BT.drawHit(g,90,30),'c');
+  assert.equal(BT.drawHit(g,120,40),'body');
+  assert.equal(BT.drawHit(g,120,180),null);
+  const label=BT.drawGeom({type:'pl',t1:30,p1:40},t=>t,p=>p,300,300);
+  assert.equal(BT.drawHit(label,63,22),'body');
+  assert.match(src, /DRAFT\.stage === 1\) \{ dd\.t2 = dd\.t3 = a\.t - cx\.TZ/); assert.match(src, /KeyY: 'pf', KeyZ: 'pl', KeyK: 'cl', KeyN: 'tri'/); assert.match(src, /x\.fillText\(lab, g\.x1 \+ 12, g\.y1 - 19\)/);
 });
 
 test('the price scale\'s own menu: fit, invert (kept), percent, log, a line or an alert at the price (15 Dec 2026)', async () => {
@@ -135,12 +140,12 @@ test('an indicator can run on a higher timeframe without looking ahead', async (
 test('the settings dialog of a drawing: every point\'s exact time and price, colour, width, dash; a gear in the style bar, a double-click (15 Dec 2026)', async () => {
   assert.match(src, /data-set title="Settings: the exact date, time and price of each point/); assert.match(src, /b\.hasAttribute\('data-set'\)\) \{ openSettings\(mk, SEL\.i\); return; \}/);
   assert.match(src, /!PRICEF\(d\)\.length\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); SEL = \{ mk: h\.mk, i: h\.i \}; SELC = cx; bar\(\); paintAll\(\); openSettings\(h\.mk, h\.i\)/);
-  assert.match(src, /Write the time as YYYY-MM-DD HH:MM \(UTC\)/); assert.match(src, /\['ms-dsel', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]/);
-  const m = /const parseT = \(v\) => \{[^\n]*\};/.exec(src)[0], parseT = new Function(m + '; return parseT;')();
+  assert.match(src, /placeholder="YYYY-MM-DD HH:MM\[:SS\]"/); assert.match(src, /\['ms-dsel', 'ms-tpl', 'ms-cmenu', 'ms-ph-menu', 'ms-toasts', 'ms-dlist', 'ms-favbar', 'ms-dset'\]/);
+  const {parseT,SETF:setf}=drawingHelpers(src);
   assert.equal(parseT('2026-12-10 08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000); assert.equal(parseT('2026-12-10T08:30'), Date.UTC(2026, 11, 10, 8, 30) / 1000);
-  for (const bad of ['', 'nonsense', '2026-13-10 08:30', '2026-12-10 25:00', '2026-12-10 08:61']) assert.equal(parseT(bad), null, bad);
-  const F = /const SETF = \(d\) => \{[\s\S]*?return \[\{ l: 'Start'[^\n]*\n/.exec(src)[0], setf = new Function(F + '; return SETF;')();
-  assert.equal(setf({ type: 'pf' }).length, 3); assert.deepEqual(setf({ type: 'lp' }).map((f) => f.p || f.t), ['p1', 'p2', 'sl', 't2']); assert.equal(setf({ type: 'h' })[0].p, 'price'); assert.equal(setf({ type: 'v' })[0].t, 't1'); assert.equal(setf({ type: 't' }).length, 2);
+  assert.equal(parseT('2026-12-10 08:30:15'), Date.UTC(2026, 11, 10, 8, 30, 15) / 1000);
+  for (const bad of ['', 'nonsense', '2026-02-30 08:30', '2026-13-10 08:30', '2026-12-10 25:00', '2026-12-10 08:61', '2026-12-10 08:30:60']) assert.equal(parseT(bad), null, bad);
+  assert.equal(setf({ type: 'pf' }).length, 3); assert.deepEqual(Array.from(setf({ type: 'lp' }),f=>f.p||f.t), ['p1', 'p2', 'sl', 't2']); assert.equal(setf({ type: 'h' })[0].p, 'price'); assert.equal(setf({ type: 'v' })[0].t, 't1'); assert.equal(setf({ type: 't' }).length, 2);
 });
 
 test('the Long / Short position tool shows the size its stop allows, from an account and a risk share kept with the drawing (15 Dec 2026)', () => {

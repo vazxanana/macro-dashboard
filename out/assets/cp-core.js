@@ -364,7 +364,7 @@
   function runChartStrategy(engine, htf, script, bars, baseSec, options) {
     if (script.lang !== 'pine') return engine.run(script.lang, script.code, bars, options);
     if (!htf) throw Error('The Pine data adapter did not load. Reload the page.');
-    const ready = htf.prepare(script.code, bars, engine, baseSec);
+    const ready = htf.prepare(script.code, bars, engine, baseSec, undefined, options?.timeframeInputs);
     return engine.run('pine', ready.source, ready.bars, {...options, baseSec, externalSeries: ready.externalSeries});
   }
   // Local research receipt. Never include source, names, order ledger, or prices.

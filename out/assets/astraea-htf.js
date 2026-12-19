@@ -29,7 +29,7 @@ const fields='(?:open|high|low|close|hl2|hlc3|ohlc4|time)';
 const baseProjection=fields+'|ta\\.(?:ema|sma|rsi)\\(\\s*'+fields+'\\s*,\\s*[1-9]\\d{0,2}\\s*\\)|ta\\.atr\\(\\s*[1-9]\\d{0,2}\\s*\\)';
 const projection=new RegExp(baseProjection,'y');
 const lowerProjection=new RegExp(baseProjection+'|ta\\.change\\(\\s*'+fields+'\\s*(?:,\\s*[1-9]\\d{0,2}\\s*)?\\)','y');
-function parseProjection(text,start,lower=false){
+function parseProjection(text,start,lower=false,valueOnly=false){
   var pattern=lower?lowerProjection:projection,at=start,parts=[];
   function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
   space();
@@ -49,11 +49,125 @@ function parseProjection(text,start,lower=false){
     if(text[at]===']'){at++;break;}
     if(text[at++]!==',')return null;
   }
+  if(valueOnly)return {parts,tuple,end:at};
   var opts=mergeOptions(text.slice(at));
   return opts?{parts,tuple,opts,end:at+opts.length}:null;
 }
-function inspect(source){
-      var mask=source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,function(x){return ' '.repeat(x.length);});
+// Bind only known request parameters. Named arguments can be reordered;
+// positional ones must stay before them. No option is silently discarded.
+function fixedSecurity(text){
+  var prefix=/^request\.security\s*\(/.exec(text);
+  if(!prefix)return null;
+  var at=prefix[0].length,keys=['symbol','timeframe','expression','gaps','lookahead'];
+  var args=Object.create(null),named=false;
+  function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
+  for(var i=0;i<keys.length;i++){
+    space();
+    var label=/^([A-Za-z_]\w*)\s*=/.exec(text.slice(at)),key=keys[i];
+    if(label){key=label[1];named=true;at+=label[0].length;space();}
+    else if(named)return null;
+    if(!keys.includes(key)||Object.hasOwn(args,key))return null;
+    if(key==='expression'){
+      var value=parseProjection(text,at,false,true);
+      if(!value)return null;
+      args[key]=value;at=value.end;
+    }else{
+      var rhs=text.slice(at),tok;
+      if(key==='symbol'){
+        tok=/^(syminfo\.tickerid|["'][A-Za-z0-9:._-]{2,30}["'])/.exec(rhs);
+        if(!tok||tok[0]!=='syminfo.tickerid'&&tok[0][0]!==tok[0].at(-1))return null;
+        args[key]=tok[0];
+      }else if(key==='timeframe'){
+        tok=/^(?:(["'])([1-9]\d{0,3}|D|1D)\1|([A-Za-z_]\w*))/.exec(rhs);
+        if(!tok)return null;
+        args[key]=tok[2]||tok[3];
+        args.timeframeVariable=!!tok[3];
+      }else{
+        tok=/^barmerge\.(gaps|lookahead)_(on|off)/.exec(rhs);
+        if(!tok||tok[1]!==key)return null;
+        args[key]=tok[2]==='on';
+      }
+      at+=tok[0].length;
+    }
+    space();
+    if(text[at]===')'){
+      if(!args.symbol||!args.timeframe||!args.expression)return null;
+      return {...args.expression,end:at+1,frame:args.timeframe,timeframeVariable:args.timeframeVariable,symbol:args.symbol,
+        opts:{gaps:args.gaps===true,lookahead:args.lookahead===true}};
+    }
+    if(text[at++]!==',')return null;
+  }
+  return null;
+}
+const AVAILABLE_TIMEFRAME_INPUTS=['1','2','5','10','15','30','60','120','180','240','360','480','720','1D'];
+const selectedTimeframe=/^(?:[1-9]\d{0,3}|D|1D)$/;
+function maskSource(source){return source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,x=>' '.repeat(x.length));}
+function literal(text){
+  return /^(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')$/.test(text)?text.slice(1,-1).replace(/\\(['"\\])/g,'$1'):null;
+}
+function segments(raw){
+  var out=[],start=0,quote='',depth=0;
+  for(var i=0;i<raw.length;i++){
+    var c=raw[i];
+    if(quote){if(c==='\\')i++;else if(c===quote)quote='';continue;}
+    if(c==='"'||c==="'"){quote=c;continue;}
+    if(c==='['){if(depth++)return null;}
+    else if(c===']'){if(--depth<0)return null;}
+    else if(c===','&&!depth){out.push(raw.slice(start,i).trim());start=i+1;}
+  }
+  if(quote||depth)return null;
+  out.push(raw.slice(start).trim());return out;
+}
+function parseInputTimeframe(text){
+  var fields=['defval','title','options'],args=Object.create(null),named=false;
+  var parts=segments(text);
+  if(!parts||parts.length>fields.length)return null;
+  for(var i=0;i<parts.length;i++){
+    var item=parts[i],label=/^([A-Za-z_]\w*)\s*=\s*/.exec(item),key=fields[i];
+    if(label){key=label[1];item=item.slice(label[0].length);named=true;}
+    else if(named)return null;
+    if(!fields.includes(key)||Object.hasOwn(args,key))return null;
+    if(key==='options'){
+      if(!/^\[[\s\S]*\]$/.test(item))return null;
+      var values=segments(item.slice(1,-1));
+      if(!values||values.length>32)return null;
+      args.options=values.map(literal);
+      if(args.options.some(value=>!selectedTimeframe.test(value||''))||new Set(args.options).size!==args.options.length)return null;
+    }else{
+      args[key]=literal(item);
+      if(args[key]===null)return null;
+    }
+  }
+  if(!selectedTimeframe.test(args.defval||'')||(args.options&&!args.options.includes(args.defval)))return null;
+  return {defaultValue:args.defval,title:(args.title||'').slice(0,100),
+    options:args.options||Array.from(new Set([args.defval,...AVAILABLE_TIMEFRAME_INPUTS]))};
+}
+function timeframeDeclarations(source,mask){
+  var declarations=new Map();
+  var assign=/^(?:string[ \t]+)?([A-Za-z_]\w*)[ \t]*=[ \t]*(input\.timeframe[ \t]*\([^\r\n]*\))[ \t\r]*$/gm;
+  for(var match of mask.matchAll(assign)){
+    var name=match[1],code=match[2],start=match.index+match[0].indexOf(code),end=start+code.length;
+    var values=parseInputTimeframe(source.slice(start+code.indexOf('(')+1,end-1));
+    var writes=new RegExp('^[ \\t]*(?:(?:string|var|varip|simple|const|input|series)[ \\t]+)*'+name+'[ \\t]*[:+*/-]?=(?!=)','gm');
+    var count=0;while(writes.exec(mask)&&count<2)count++;
+    declarations.set(name,{name,start,end,values:count===1?values:null});
+    if(declarations.size>40)throw Error('At most 40 timeframe input declarations per script.');
+  }
+  return declarations;
+}
+function inputTimeframes(source){
+  return Array.from(timeframeDeclarations(source,maskSource(source)).values()).filter(d=>d.values).map(d=>({name:d.name,...d.values}));
+}
+function inspect(source,inputValues){
+      var mask=maskSource(source),decls=timeframeDeclarations(source,mask);
+      var choices=inputValues??{};
+      if(typeof choices!=='object'||Array.isArray(choices))throw Error('Invalid Pine timeframe selections.');
+      var binding=new Map();
+      for(var key of Object.keys(choices)){
+        var d=decls.get(key);
+        if(!d?.values||!d.values.options.includes(choices[key]))throw Error('Invalid or unavailable Pine timeframe selection: '+key+'.');
+      }
+      for(var d of decls.values())if(d.values)binding.set(d.name,Object.hasOwn(choices,d.name)?choices[d.name]:d.values.defaultValue);
       if(/\b(?:obv|pvt|mfi|accdist|nvi|pvi|iii|wad|wvad|vwapband)\b/i.test(mask))throw Error('Volume data is unavailable in Edge Lab.');
       if(/\bastraea_htf_(?:\d+|array)\b/.test(mask))throw Error('Reserved internal higher timeframe identifier.');
 
@@ -66,19 +180,38 @@ function inspect(source){
         }
         return cache.get(key).name;
       }
+      // Follow the current logical statement across wrapped lines; a
+      // request inside a local function cannot bind a top-level input.
+      var loc=0,statement=0,depth=0;
+      function contextualPrefix(at){
+        for(;loc<at;loc++){
+          var char=mask[loc];
+          if(char==='('||char==='[')depth++;
+          else if(char===')'||char===']')depth--;
+          else if(char==='\n'&&depth<=0){depth=0;statement=loc+1;}
+        }
+        return mask.slice(statement,at);
+      }
       var names=/\b(?:request|security)\b/g,match;
       while((match=names.exec(mask))){
-        var text=source.slice(match.index),req=scalarRequest.exec(text);
-        if(req){
-          var input=parseProjection(text,req[0].length);
+        var text=source.slice(match.index),req;
+        if(/^request\.security(?=\s*\()/.test(text)){
+          var input=fixedSecurity(text);
           if(!input)throw Error('Use request.security(syminfo.tickerid, "60", close), a supported market ID without lookahead, or a supported candle tuple.');
           var {parts,tuple,opts,end}=input;
           // Ordinary expressions align at the chart close that confirms the source
           // bar. Offset expressions align from the next chart open; both paths
           // use closed source candles only, including across requested markets.
           if(parts.some(p=>p.previous!==opts.lookahead))throw Error('Lookahead requires an explicit [1] on every requested expression; without lookahead use unshifted fields.');
-          var frame=/D$/.test(req[3])?86400:Number(req[3])*60;
-          var symbol=req[1]==='syminfo.tickerid'?null:resolveMarket(req[1].slice(1,-1));
+          var selected=input.frame;
+          if(input.timeframeVariable){
+            var declared=decls.get(selected),prefix=contextualPrefix(match.index);
+            if(!declared?.values||declared.end>match.index||/^[ \t]/.test(prefix)||prefix.includes('=>'))
+              throw Error('Use an unmodified top-level input.timeframe with literal choices for request.security timeframe: '+selected+'.');
+            selected=binding.get(selected);
+          }
+          var frame=/D$/.test(selected)?86400:Number(selected)*60;
+          var symbol=input.symbol==='syminfo.tickerid'?null:resolveMarket(input.symbol.slice(1,-1));
           var ids=parts.map(p=>reserve(frame,symbol,p.expr,false,p.previous,opts.gaps,false));
           names.lastIndex=match.index+end;
           calls.push([match.index,names.lastIndex,tuple?'['+ids.join(',')+']':ids[0]]);continue;
@@ -98,14 +231,15 @@ function inspect(source){
         calls.push([match.index,names.lastIndex,input.tuple?'['+ids.join(',')+']':ids[0]]);
       }
 
+for(var d of decls.values())if(binding.has(d.name))calls.push([d.start,d.end,JSON.stringify(binding.get(d.name))]);
 return {calls,cache,needsVolume:/\b(?:volume|vwma|vwap)\b/i.test(mask)};}
-function requirements(source,baseSec){return Array.from(inspect(source).cache.values()).filter(x=>x.array||x.symbol||(baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
+function requirements(source,baseSec,inputValues){return Array.from(inspect(source,inputValues).cache.values()).filter(x=>x.array||x.symbol||(baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
 function fieldValue(b,expr){
   return expr==='time'?b.time*1000:expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:
     expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr];
 }
-function prepare(source,bars,parser,baseSec,external){
-var {calls,cache,needsVolume}=inspect(source),series=Object.create(null);
+function prepare(source,bars,parser,baseSec,external,inputValues){
+var {calls,cache,needsVolume}=inspect(source,inputValues),series=Object.create(null);
 if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume<0)||!bars.some(b=>b.volume>0))){
   throw Error('Volume data is unavailable or incomplete for this series. Select candles with reported volume.');
 }
@@ -168,8 +302,8 @@ if(!bars.length)throw Error('Load historical chart candles before requesting com
         var v=values[index];return Number.isFinite(v)?v:null;
       });
       }
-      calls.reverse().forEach(function(pair){source=source.slice(0,pair[0])+pair[2]+source.slice(pair[1]);});
+      calls.sort((a,b)=>b[0]-a[0]).forEach(function(pair){source=source.slice(0,pair[0])+pair[2]+source.slice(pair[1]);});
       return {source:source,bars:bars,externalSeries:series};
     }
-var api={prepare,requirements,resolveMarket};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
+var api={prepare,requirements,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
