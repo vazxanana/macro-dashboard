@@ -14,6 +14,8 @@ on:
       - 'api/_astraea-generation.js'
       - 'tester.html'
       - 'scripts/audit/astraea-ai-transport.cjs'
+      - 'tests/tester-nvidia-adapter.test.cjs'
+      - 'tests/tester-code-draft-contract.test.cjs'
       - 'scripts/audit/astraea-code-retry.cjs'
       - 'assets/cp-strategy.js'
       - 'assets/cp-scripts.js'
@@ -68,6 +70,8 @@ jobs:
         run: node scripts/audit/astraea-ai-transport.cjs
         env:
           NODE_PATH: ${{ runner.temp }}/athos-runtime/node_modules
+      - name: Verify the guarded code-draft contract and NVIDIA adapter offline
+        run: node --test tests/tester-nvidia-adapter.test.cjs tests/tester-code-draft-contract.test.cjs
       - name: Verify bounded local PDF parsing and private preview
         run: node scripts/audit/astraea-saturn-pdf.cjs
         env:
