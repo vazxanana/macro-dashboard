@@ -1319,7 +1319,7 @@
       if(kind==='array'&&(op==='from'||/^new(?:_|$)/.test(op))){let v=op==='from'?c.args.map((_,i)=>scalar(a(i))):Array(integer(a(0,'size',0),0,limit)).fill(scalar(a(1,'initial_value',null)));if(v.length>limit)throw fail('Collection size limit exceeded',c.ln);charge(v.length);return {collection:'array',v};}
       if(kind==='map'&&/^new(?:_|$)/.test(op))return {collection:'map',v:new Map()};
       if(kind==='matrix'&&/^new(?:_|$)/.test(op)){let rows=integer(a(0,'rows',0),0,limit),cols=integer(a(1,'columns',0),0,limit);if(rows*cols>limit)throw fail('Matrix size limit exceeded',c.ln);charge(rows*cols);return {collection:'matrix',rows,cols,v:Array(rows*cols).fill(scalar(a(2,'initial_value',null)))};}
-      const q=a(0,op==='covariance'||['put_all','sum','diff'].includes(op)&&kind!=='array'?'id1':'id');if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
+      const q=a(0,op==='covariance'||['put_all','sum','diff','mult'].includes(op)&&kind!=='array'?'id1':'id');if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
       const v=q.v;
       const writesArray=kind==='array'&&arrayChanges.has(op);
       if(writesArray)delete q.verifiedSearchStore;
@@ -1517,6 +1517,38 @@
             return isNum(value)?value:null;
           });
           return {collection:'matrix',rows:q.rows,cols:q.cols,v:values};
+        }
+        if(op==='mult'){
+          const method=c.f.v!=='matrix.mult',keys=method?['id2']:['id1','id2'];
+          if(c.args.length>keys.length||Object.keys(c.named).some(k=>!keys.includes(k)||c.args[keys.indexOf(k)]!==undefined))
+            throw fail('Invalid or duplicate matrix.mult arguments',c.ln);
+          const right=a(1,'id2'),otherKind=right?.collection;
+          const array=otherKind==='array',matrix=otherKind==='matrix';
+          if(!matrix&&!array&&right!==null&&!isNum(right))throw fail('Expected a numeric matrix, vector or scalar',c.ln);
+          if(q.rows===0||q.cols===0||matrix&&(right.rows===0||right.cols===0))throw fail('Matrix multiplication requires nonempty matrix operands',c.ln);
+          if((matrix||array)&&q.cols!==(array?right.v.length:right.rows))
+            throw fail('Matrix columns must match the right-hand matrix rows or vector length',c.ln);
+          const cols=matrix?right.cols:array?1:q.cols,count=q.rows*cols;
+          if(count>limit)throw fail('Matrix multiplication result exceeds collection size limit',c.ln);
+          // Charge the full dot-product cost before allocating the output.
+          charge(count*(matrix||array?q.cols:1)+v.length+(matrix||array?right.v.length:0));
+          const usable=x=>x===null||isNum(x);
+          if(!v.every(usable)||((matrix||array)&&!right.v.every(usable)))throw fail('Numeric matrix and vector elements required',c.ln);
+          let values;
+          if(!matrix&&!array)values=v.map(x=>x===null||right===null?null:num(x*right));
+          else{
+            values=new Array(count);
+            for(let i=0;i<q.rows;i++)for(let j=0;j<cols;j++){
+              let sum=0;
+              for(let k=0;k<q.cols;k++){
+                const x=v[i*q.cols+k],y=right.v[k*cols+j];
+                if(x===null||y===null){sum=null;break;}
+                sum+=x*y;
+              }
+              values[i*cols+j]=num(sum);
+            }
+          }
+          return array?{collection:'array',v:values}:{collection:'matrix',rows:q.rows,cols,v:values};
         }
         if(op==='trace'){
           if(q.rows!==q.cols)throw fail('Matrix trace requires a square matrix',c.ln);
