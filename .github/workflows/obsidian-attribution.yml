@@ -1,0 +1,59 @@
+name: Obsidian attribution
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/obsidian-paper-v2-1219]
+    paths: ['research/edge/obsidian-paper-v2/attribution.mjs','.github/workflows/obsidian-attribution.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: history
+          ref: 942c20c6aa303f68647bf36ff3ca02544aefc26d
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /obsidian/v2.json
+            /obsidian/desk.json
+            /dom/desk.json
+            /lyriac/desk.json
+            /msnr/desk.json
+            /nq2/desk.json
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-gold-bars-v1-2021
+          path: .paper-bars
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-gold-bars-v1-2022
+          path: .paper-bars
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-gold-bars-v1-2023
+          path: .paper-bars
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-gold-bars-v1-2024
+          path: .paper-bars
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-gold-bars-v1-2025
+          path: .paper-bars
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-gold-bars-v1-2026
+          path: .paper-bars
+      - run: node research/edge/obsidian-paper-v2/attribution.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk-comparison
+          path: attribution.json
+          retention-days: 30
