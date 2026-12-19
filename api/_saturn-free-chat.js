@@ -59,7 +59,9 @@ async function complete({prompt,system},env,deps,account){
  if(!key)throw unavailable();
  const fetcher=deps.saturnFetch||fetch, controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),8000);
- const base={redirect:'error',cache:'no-store',signal:controller.signal};
+ // This Worker predates fetch_redirect_error. Manual mode never follows a
+ // redirect; json() rejects every 3xx before reading the body or location.
+ const base={redirect:'manual',cache:'no-store',signal:controller.signal};
  let stage='key';
  try{
   const expiresAt=await verifyFreeKey(fetcher,key,base);
