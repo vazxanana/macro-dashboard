@@ -9,7 +9,7 @@ const fill=(id,t,kind='l8',rr=6)=>({id,t,kind:'obsidian-'+kind,market:'nas100',e
 test('UTC exclusions, cost and rule-specific hour',()=>{
  const rows=eligible([fill('a',21600,'f1',3),fill('b',21600),fill('c',72000),fill('d',32400)],0,86400);
  assert.deepEqual(rows.map(x=>x.id),['b','d']);
- assert.equal(rows[0].cost,0.108);
+ assert.ok(Math.abs(rows[0].cost-0.108)<1e-12);
  assert.equal(replay(rows,'skip09').length,1);
 });
 test('independent eligibility and exit candle occupancy',()=>{
