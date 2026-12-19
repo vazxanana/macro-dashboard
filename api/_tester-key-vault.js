@@ -1,5 +1,6 @@
 'use strict';
 const crypto=require('node:crypto');
+const {plan}=require('./_tester-personal-routes');
 const ACTORS=new Set(['owner','fred','macro']);
 const PROVIDERS=new Set(['gemini','nvidia','requesty','openrouter']);
 const ACTIONS=new Set(['aiKeysList','aiKeySave','aiKeyDelete']);
@@ -63,6 +64,7 @@ function metadata(slot,provider,at,rev){
  return {slot,provider,updatedAt:at,revision:rev};
 }
 const changed=r=>r?.success===true&&Number.isInteger(r.meta?.changes)?r.meta.changes:-1;
+const publicEntry=(env,account,entry)=>({...entry,draft:plan(env,account,entry)});
 
 // Internal only. Never returned by the public action switch below. Caller
 // must pass the authenticated account from the server session resolver.
@@ -93,7 +95,7 @@ async function handle(req,res,env,verifiedAccount,body,d={}){
   if(action==='aiKeysList'){
    const list=await db.prepare(LIST).bind(actor).all();
    if(list?.success!==true||!Array.isArray(list.results)||list.results.length>LIMIT)throw locked();
-   return res.status(200).json({keys:list.results.map(r=>metadata(r.slot,r.provider,r.updated_at,r.revision)),limit:LIMIT});
+   return res.status(200).json({keys:list.results.map(r=>publicEntry(env,verifiedAccount,metadata(r.slot,r.provider,r.updated_at,r.revision))),limit:LIMIT});
   }
   if(action==='aiKeyDelete'){
    const n=changed(await db.prepare(DELETE).bind(actor,slot).run());
@@ -103,7 +105,7 @@ async function handle(req,res,env,verifiedAccount,body,d={}){
   const at=new Date().toISOString(), rev=crypto.randomUUID();
   const sealed=seal(key,actor,slot,provider,at,rev,value);
   if(changed(await db.prepare(PUT).bind(actor,slot,provider,sealed,at,rev).run())!==1)throw locked();
-  return res.status(200).json({entry:metadata(slot,provider,at,rev)});
+  return res.status(200).json({entry:publicEntry(env,verifiedAccount,metadata(slot,provider,at,rev))});
  }catch{return res.status(503).json({error:'Private key vault is unavailable.'});}
 }
 module.exports={handle,readSelectedKey,validRevision};

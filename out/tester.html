@@ -1126,7 +1126,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
             <p class="meta" id="aiCodePolicy">Checking which hosted code-draft models are configured. No automatic free fallback.</p>
             <details id="aiPersonalKeys" hidden>
               <summary>My provider API keys (up to five)</summary>
-              <p class="meta">Keys are private to your account. Only eligible OpenRouter keys can be used for fresh code drafts at zero model price. Other supported keys can be saved but are not active for drafts. No automatic fallback.</p>
+              <p class="meta">Keys are private to your account. Select an eligible key for one fresh draft. Approved paid keys show their exact model and ask before sending anything. No automatic fallback.</p>
               <ul id="aiPersonalKeyList" aria-label="Saved provider key slots"></ul>
               <div class="row2">
                 <label class="fl">Slot<select id="aiPersonalKeySlot"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
@@ -3140,24 +3140,30 @@ async function auditSignals(run,bars,options={}){
   var personalKeyNames={openrouter:'OpenRouter',requesty:'Requesty',gemini:'Google Gemini',nvidia:'NVIDIA'};
   var personalKeys=[],personalKeysLoaded=false,personalKeysPending=false,personalKeyEpoch=0,personalDraftPending=false;
   function privateKeyAccount(){return ['owner','fred','macro'].includes(ME?.account?.u);}
-  function chosenPersonalKey(){return $('#aiOperation').value==='generate'&&personalKeysLoaded?personalKeys.find(x=>x.provider==='openrouter'&&String(x.slot)===personalKeyUse.value):null;}
+  function chosenPersonalKey(){return $('#aiOperation').value==='generate'&&personalKeysLoaded?personalKeys.find(x=>x.draft.mode!=='unavailable'&&String(x.slot)===personalKeyUse.value):null;}
   function paintPersonalKeys(){
     const current=personalKeyUse.value;
     personalKeyList.replaceChildren();personalKeyUse.replaceChildren(new Option('Use site configuration',''));
     for(const entry of personalKeys){
       const label='Slot '+entry.slot+' · '+personalKeyNames[entry.provider], item=document.createElement('li');
-      item.textContent=label+(entry.provider==='openrouter'?'':' · Stored only');personalKeyList.append(item);if(entry.provider==='openrouter')personalKeyUse.append(new Option(label,String(entry.slot)));
+      const mode=entry.draft.mode;
+      const description=mode==='unavailable'?'Stored only':mode==='priced'?'Paid · '+entry.draft.model:'Zero price · '+entry.draft.model;
+      item.textContent=label+' · '+description;personalKeyList.append(item);if(mode!=='unavailable')personalKeyUse.append(new Option(label+' · '+description,String(entry.slot)));
     }
     if(personalKeys.some(x=>String(x.slot)===current))personalKeyUse.value=current;
     const check=personalKeys.find(x=>String(x.slot)===personalKeySlot.value);
     personalKeySave.disabled=!personalKeysLoaded||personalKeysPending;
     personalKeyDelete.disabled=!personalKeysLoaded||personalKeysPending||!check;
-    personalKeyUseWrap.hidden=!privateKeyAccount()||$('#aiOperation').value!=='generate'||!personalKeys.some(e=>e.provider==='openrouter');
+    personalKeyUseWrap.hidden=!privateKeyAccount()||$('#aiOperation').value!=='generate'||!personalKeys.some(e=>e.draft.mode!=='unavailable');
     if(personalKeyUseWrap.hidden)personalKeyUse.value='';
     $('#aiGenerate').disabled=personalDraftPending||(!aiReady&&!chosenPersonalKey());
   }
   function validKeyEntry(e){return Number.isInteger(e?.slot)&&e.slot>=1&&e.slot<=5&&Object.hasOwn(personalKeyNames,e.provider)&&typeof e.revision==='string'&&/^[0-9a-f-]{36}$/.test(e.revision);}
-  function keyMetadata(e){return {slot:e.slot,provider:e.provider,revision:e.revision};}
+  function keyMetadata(e){
+    const mode=e.draft?.mode,model=e.draft?.model;
+    const draft=(mode==='priced'||mode==='zero-price')&&typeof model==='string'&&model.length<=160&&/^[A-Za-z0-9._:/-]+$/.test(model)?{mode,model}:{mode:'unavailable'};
+    return {slot:e.slot,provider:e.provider,revision:e.revision,draft};
+  }
   function setPersonalEntry(e){personalKeys=personalKeys.filter(x=>x.slot!==e.slot).concat(keyMetadata(e)).sort((x,y)=>x.slot-y.slot);}
   async function usePersonalVault(action, args, update){
     if(!privateKeyAccount()||personalKeysPending)return;
@@ -3229,12 +3235,21 @@ async function auditSignals(run,bars,options={}){
     clearAiCode();var epoch=aiEpoch, operation=$('#aiOperation').value, target=$('#aiTarget').value.split(':'),prompt=$('#aiInstructions').value.trim();
     var source=$('#aiExisting').value,share=$('#aiShare').checked;
     var selectedKey=chosenPersonalKey();
-    if(selectedKey&&!window.confirm('Use your saved '+personalKeyNames[selectedKey.provider]+' key for this zero-price draft? No fallback will be used.'))return;
+    if(selectedKey){
+      const paid=selectedKey.draft.mode==='priced';
+      const message='Use your saved '+personalKeyNames[selectedKey.provider]+' key with '+selectedKey.draft.model+' for this draft? '+
+        (paid?'The provider may use your credits or charge your account. ':'The selected model is zero-price. ')+'No fallback will be used.';
+      if(!window.confirm(message))return;
+    }
     if(!prompt || (operation!=='generate'&&(!source.trim()||!share))){$('#aiCodeStatus').textContent='Enter instructions and, for existing source, confirm sharing.';return;}
     personalDraftPending=true;$('#aiGenerate').disabled=true;$('#aiCodeStatus').textContent='Requesting a draft from a hosted model…';
     try{
       var request={action:'aiCode',operation:operation,language:target[0],kind:target[1],prompt:prompt};
-      if(selectedKey){request.keySlot=selectedKey.slot;request.keyRevision=selectedKey.revision;request.usePersonalKey=true;}
+      if(selectedKey){
+        request.keySlot=selectedKey.slot;request.keyRevision=selectedKey.revision;request.usePersonalKey=true;
+        request.keyMode=selectedKey.draft.mode;request.keyModel=selectedKey.draft.model;
+        if(request.keyMode==='priced')request.acceptProviderCharges=true;
+      }
       if(operation!=='generate'){request.source=source;request.shareSource=true;}
       var reply=await api(request);if(epoch!==aiEpoch)return;
       if(reply.requiresReview!==true||!reply.provider||typeof reply.code!=='string'||!reply.code.trim()||reply.code.length>1000000||reply.language!==target[0]||reply.kind!==target[1]||reply.operation!==operation)throw Error('Invalid draft returned.');

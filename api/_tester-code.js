@@ -28,26 +28,31 @@ async function code(body,env,res,deps={}){
  if(operation!=='generate'&&(typeof source!=='string'||!source.trim()||source.length>20000||body.shareSource!==true))return fail(400,'Explicit source sharing consent and up to 20,000 characters of code are required.');
  if(body.freeOnly===true)return fail(400,'Astraea code assistance uses configured paid models only. No provider request was sent.');
  // A selected account credential is mandatory, never an alternate route.
- // Operator-pinned zero-price OpenRouter is the only eligible personal route.
- const personal=Object.hasOwn(body,'keySlot')||Object.hasOwn(body,'keyRevision')||Object.hasOwn(body,'usePersonalKey');
+ // Existing zero-price or exact operator-approved personal model, never fallback.
+ const personal=Object.hasOwn(body,'keySlot')||Object.hasOwn(body,'keyRevision')||Object.hasOwn(body,'usePersonalKey')||Object.hasOwn(body,'acceptProviderCharges')||Object.hasOwn(body,'keyMode')||Object.hasOwn(body,'keyModel');
  let routes,personalSecret;
  if(personal){
   const slot=body.keySlot,vault=require('./_tester-key-vault');
   if(operation!=='generate'||body.usePersonalKey!==true||!Number.isInteger(slot)||slot<1||slot>5||!vault.validRevision(body.keyRevision)||source!==undefined||body.shareSource!==undefined||body.freeOnly!==undefined)
    return fail(400,'A saved key can only be selected for a fresh code draft.');
   const acct=deps.verifiedQuotaAccount;
-  const url=providerPolicy.routes.find(r=>r[0]==='openrouter')[4];
-  const model=String(env.TESTER_OPENROUTER_FREE_MODEL||'').trim();
-  if(!providerPolicy.privateQuotaAccount(acct)||!providerPolicy.quotaApproved(env,url,model)||!deps.creditFence)
+  if(!providerPolicy.privateQuotaAccount(acct)||env.TESTER_AI==='off'||env.ACADEMY_LLM_STOP==='on'||env.TESTER_AI_CREDIT_FENCE!=='on'||!deps.creditFence)
    return fail(503,'Personal-key drafts are unavailable. No provider request was sent.');
   let selected;
   try { selected=await vault.readSelectedKey(env,acct,slot,deps); }
   catch { return fail(503,'The personal key could not be read. No provider request was sent.'); }
-  if(!selected||selected.provider!=='openrouter'||typeof selected.key!=='string'||!selected.key)
-   return fail(422,'This saved slot is unavailable for drafting. Only eligible OpenRouter keys can be used. No provider request was sent.');
+  if(!selected||typeof selected.key!=='string'||!selected.key)
+   return fail(422,'This saved slot is unavailable. No provider request was sent.');
   if(selected.revision!==body.keyRevision)return fail(409,'This saved key changed. Refresh key settings and choose it again. No provider request was sent.');
   personalSecret=selected.key;
-  routes=paidCodeConfigurations({...env,testeropenrouter:personalSecret},acct).filter(r=>r[providerPolicy.PRIVATE_QUOTA]===true);
+  const route=require('./_tester-personal-routes').select(env,acct,{slot,revision:selected.revision,provider:selected.provider},personalSecret);
+  if(route.selection.mode==='unavailable')return fail(422,'This saved key is not approved for live drafts. No provider request was sent.');
+  if(route.selection.mode==='priced'&&(body.keyMode!=='priced'||body.keyModel!==route.selection.model||body.acceptProviderCharges!==true))
+   return fail(409,'Select the currently approved model and confirm possible provider charges. No provider request was sent.');
+  if(route.selection.mode==='zero-price'&&(body.keyMode!==undefined||body.keyModel!==undefined||body.acceptProviderCharges!==undefined)&&
+    (body.keyMode!=='zero-price'||body.keyModel!==route.selection.model||body.acceptProviderCharges===true))
+   return fail(409,'The saved key route changed. Refresh key settings and choose it again. No provider request was sent.');
+  routes=route.routes;
   if(routes.length!==1)return fail(503,'No eligible personal route. No provider request was sent.');
  }else{
   routes=paidCodeConfigurations(env,operation==='generate'?deps.verifiedQuotaAccount:undefined);

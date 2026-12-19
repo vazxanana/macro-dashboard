@@ -34,7 +34,7 @@ test('signed accounts can save, replace, list and delete only their own slots; H
  const owner=await invoke(db,'owner',{...save(),account:{u:'fred'}});
  assert.equal(owner.statusCode,200);
  assert.equal(owner.headers['Cache-Control'],'private, no-store');
- assert.deepEqual(Object.keys(owner.body.entry),['slot','provider','updatedAt','revision']);
+ assert.deepEqual(Object.keys(owner.body.entry),['slot','provider','updatedAt','revision','draft']);
  assert.equal(owner.body.entry.provider,'openrouter');
  assert.ok(!JSON.stringify(owner).includes(key));
  assert.deepEqual((await invoke(db,'fred',list)).body,{keys:[],limit:5});
