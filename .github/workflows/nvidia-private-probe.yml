@@ -27,7 +27,7 @@ jobs:
               print(json.dumps({"http_status": None, "tls_ms": None, "elapsed_ms": 0, "valid_completion": False}))
               sys.exit(1)
           payload = json.dumps({
-              "model": "stg/nvidia/nemotron-3.5-bolt-e4b",
+              "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
               "messages": [{"role": "user", "content": "Reply with only OK."}],
               "max_tokens": 16,
               "temperature": 0,
