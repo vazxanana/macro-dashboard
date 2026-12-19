@@ -864,7 +864,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
 <script src="/assets/saturn-pdf.js?v=20332503c0" defer></script>
-<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=5a792bcc97"><script src="/assets/companion-avatar.js?v=e456d858f6" defer></script>
+<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=5a792bcc97"><script src="/assets/companion-avatar.js?v=3f77ca9119" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -879,7 +879,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=c47bb992cb" defer></script>
 <script src="/assets/companion-neural.js?v=11725c7176" defer></script>
-<script src="/assets/companion-research.js?v=09b0e12fe4" defer></script>
+<script src="/assets/companion-research.js?v=24e2f3914a" defer></script>
 <script src="/assets/companion-library.js?v=49af4b8f62" defer></script>
 <script src="/assets/global-companion.js?v=cf198ee17c" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
@@ -3824,6 +3824,12 @@ async function auditSignals(run,bars,options={}){
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript'),reviewedRun=null,runReviewedButton=$('#petRunReviewedPine');
     if(atassa&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);
     var moods=window.AureumCompanionAvatar?.attach(root,pet,panel,api,ME.account.u);
+    if(moods?.coach)moods.coach.scenario=q=>window.AureumResearch?.scenario?.(q,()=>{
+      if(!last||prefixTask||job||$('#kpis').getAttribute('aria-busy')==='true'||last.key!==fingerprint())return null;
+      const failure=scriptFailures[editorId()];
+      if(failure?.source!==undefined&&failure.source===$('#'+editorId()).value)return null;
+      return last;
+    });
     var staleIdea=false;
     workspaceIdea=function(kind,r){
       if(!moods?.coach)return;
