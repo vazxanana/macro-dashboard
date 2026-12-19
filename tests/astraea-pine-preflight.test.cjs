@@ -42,3 +42,11 @@ test('built worker packages the exact interpreter and adapter and uses one stamp
  const hash=crypto.createHash('sha256').update(worker).digest('hex').slice(0,10);
  assert.ok(read('out/tester.html').includes('data-worker-src="/assets/astraea-pine-preflight-worker.js?v='+hash+'"'));
 });
+
+test('built Astraea indicator preflight accepts matrix vector products through the editor worker entry point',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const messages=[],context=vm.createContext({postMessage:m=>messages.push(m)});
+ vm.runInContext(fs.readFileSync(require.resolve('../out/assets/astraea-pine-preflight-worker.js'),'utf8'),context);
+ context.onmessage({data:{kind:'indicator',code:'//@version=6\nindicator("Vector preflight")\na=matrix.new<float>(1,2,2.0)\nr=a.mult(array.from(2.0,3.0))\nplot(r.get(0))'}});
+ assert.deepEqual(JSON.parse(JSON.stringify(messages)),[{ok:true,result:{code:null,fills:0,recorded:0,finitePlots:2,fixtures:2}}]);
+});
