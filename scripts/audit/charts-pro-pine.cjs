@@ -18,11 +18,25 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   const errors=[];p.on('pageerror',e=>errors.push(String(e.message)));
   await p.addInitScript(()=>localStorage.setItem('cp-state',JSON.stringify({n:1,cells:[{k:'xau',tf:'15m'}]})));
   let rev=0, companionPlans=0;
+  let repairMode='unconfigured',repairCalls=0,statusCalls=0,holdRepair=null,releaseRepair=null;
+  const badPine='//@version=6\nindicator("Quick repair fixture")\nplot(fixture_undefined)';
+  const proposal='//@version=6\nindicator("Quick repair fixture")\nplot(close)';
   await p.route('**/*',async r=>{
    const u=new URL(r.request().url());if(u.origin!==host)return r.abort();
    if(u.pathname==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
    if(u.pathname==='/api/tester'&&r.request().method()==='POST'){
     const body=r.request().postDataJSON();
+    if(body.action==='aiStatus'){
+     statusCalls++;assert.deepEqual(body,{action:'aiStatus'});
+     return r.fulfill({json:{providers:[],networkChecked:false,sourceRepairConfigured:repairMode!=='unconfigured',sourceRepairProvider:repairMode==='unconfigured'?null:'Requesty'}});
+    }
+    if(body.action==='aiCode'){
+     repairCalls++;assert.equal(body.operation,'debug');assert.equal(body.language,'pine');assert.equal(body.kind,'indicator');assert.equal(body.shareSource,true);
+     assert.equal(body.source,badPine);assert.equal(body.chartRepairProvider,'Requesty');assert.match(body.prompt,/Diagnostic:/);
+     if(holdRepair){await new Promise(resolve=>{releaseRepair=resolve;});}
+     try{return await r.fulfill({json:{ok:true,code:proposal,explanation:'Fixture proposed fix',language:'pine',kind:'indicator',operation:'debug',requiresReview:true,provider:'Requesty'}});}
+     catch(e){if(!/aborted|invalid|closed|interception/i.test(String(e)))throw e;return;}
+    }
     if(body.action==='companionList')return r.fulfill({json:{chats:[],files:[]}});
     if(body.action==='companionChatNew')return r.fulfill({json:{chat:{id:'fixture-chat',title:'Fixture chat',revision:rev,messages:[]}}});
     if(body.action==='companionChatAppend')return r.fulfill({json:{chat:{id:'fixture-chat',title:'Fixture chat',revision:++rev,messages:body.messages}}});
@@ -111,5 +125,50 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).inputValue(),oversized);
   assert.deepEqual(errors,[]);
   console.log('PASS more than one million characters preserved privately through reload and byte-exact download; execution guard is separate.');
+  await p.getByRole('textbox',{name:'Code',exact:true}).fill(badPine);
+  const compatibility=p.getByRole('button',{name:'Check compatibility',exact:true});
+  const aiFix=p.getByRole('button',{name:'Fix with AI',exact:true});
+  const repairStatus=p.locator('[data-sc-repair-status]');
+  const repairPreview=p.getByRole('textbox',{name:'AI repair preview'});
+  await compatibility.click();
+  await aiFix.click();
+  await repairStatus.filter({hasText:'No hosted provider is configured'}).waitFor();
+  assert.equal(repairCalls,0);
+  repairMode='configured';
+  await aiFix.click();
+  await p.getByRole('button',{name:'Cancel',exact:true}).click();
+  await repairStatus.filter({hasText:'Your source was not sent'}).waitFor();
+  assert.equal(repairCalls,0);
+  await aiFix.click();
+  await p.getByRole('button',{name:'Send source',exact:true}).click();
+  await repairPreview.waitFor();
+  assert.equal(await repairPreview.inputValue(),proposal);
+  assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).inputValue(),badPine);
+  assert.equal(repairCalls,1);
+  await p.getByRole('button',{name:'Use proposed draft',exact:true}).click();
+  assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).inputValue(),proposal);
+  await p.getByRole('button',{name:'Restore original source',exact:true}).click();
+  assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).inputValue(),badPine);
+  await compatibility.click();
+  holdRepair=true;
+  await aiFix.click();
+  const began=p.waitForRequest(r=>r.url().endsWith('/api/tester')&&r.method()==='POST'&&r.postDataJSON()?.action==='aiCode');
+  await p.getByRole('button',{name:'Send source',exact:true}).click();
+  await began;
+  await repairStatus.filter({hasText:'Requesting a fix'}).waitFor();
+  const manual='//@version=6\nindicator("Edited independently")\nplot(open)';
+  await p.getByRole('textbox',{name:'Code',exact:true}).fill(manual);
+  releaseRepair?.();
+  assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).inputValue(),manual);
+  assert.equal(await repairPreview.isVisible(),false);
+  const longBroken=badPine+'\n'+('// comment\n'.repeat(1900));
+  await p.getByRole('textbox',{name:'Code',exact:true}).fill(longBroken);
+  await compatibility.click();
+  await aiFix.click();
+  await repairStatus.filter({hasText:'This full source was not sent or changed'}).waitFor();
+  assert.equal(statusCalls,4);
+  assert.equal(repairCalls,2);
+  assert.deepEqual(errors,[]);
+  console.log('PASS repair only with explicit consent, preview and reversible apply, no request for long or unapproved source, and stale response protection.');
  }finally{await b.close();}
 })().catch(e=>{console.error(e.message);process.exitCode=1;});
