@@ -66,3 +66,43 @@ test('shared fence and provider limit are distinct, no retry and no leaked body'
   const x=JSON.stringify(await r.json());assert.match(x,message);assert.doesNotMatch(x,/provider debug secret|example.invalid|shared-fixture/);
  }
 });
+
+test('only explicit upstream capacity tries the approved Flint backup with a second zero-dollar reservation',async()=>{
+ const seed={status:0,tag:'recursive/bf16',provider_name:'Recursive',supported_parameters:['response_format'],pricing:{prompt:'0',completion:'0',discount:0}};
+ const model='recursive/flint-v1.1:free';
+ const make=({endpoint=seed,finish='stop',cost=0,replyProvider='Recursive',replyModel=model,backupStatus=200,key='unused-private-fixture',extraFence='reserved',primaryStatus=429,source='upstream_provider_shared_pool'}={})=>{
+  const {deps,http,reservations}=fixture({configuration:{...env,SATURN_OPENROUTER_KEY:key}});
+  deps.fetch=async(url,o)=>{
+   http.push([url,o]);
+   if(url.includes('/models/'))return Response.json({data:{id:model,endpoints:[endpoint]}});
+   if(http.length===1)return Response.json({error:{metadata:{limit_source:source}}},{status:primaryStatus});
+   return Response.json({model:replyModel,provider:replyProvider,usage:{cost},choices:[{finish_reason:finish,
+    message:{content:JSON.stringify({actions:[],reply:'Flint replied.'})}}]},{status:backupStatus});
+  };
+  deps.creditFence.reserve=async(_,n)=>{reservations.push(n);return {state:reservations.length===1?'reserved':extraFence};};
+  return {deps,http,reservations};
+ };
+ const ok=make(),r=await call(ok.deps);
+ assert.equal(r.status,200);assert.deepEqual(await r.json(),{actions:[],reply:'Flint replied.',source:'ai'});
+ assert.deepEqual(ok.reservations,[0,0]);assert.equal(ok.http.length,3);
+ assert.equal(ok.http[1][1].headers.Authorization,undefined,'never send keys to the catalog');
+ const [url,o]=ok.http[2],body=JSON.parse(o.body);
+ assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');assert.equal(o.redirect,'manual');
+ assert.equal(o.headers.Authorization,'Bearer unused-private-fixture');
+ assert.equal(body.model,model);assert.equal(body.messages[1].content,prompt);
+ assert.deepEqual(body.response_format,{type:'json_object'});
+ assert.deepEqual(body.provider,{only:['recursive/bf16'],order:['recursive/bf16'],allow_fallbacks:false,require_parameters:true,data_collection:'deny',zdr:false,max_price:{prompt:0,completion:0,request:0,image:0}});
+ assert.doesNotMatch(o.body,/PRIVATE_HISTORY|PRIVATE_SOURCE|shared-fixture|unused-private-fixture/);
+ for(const [fixture0,status,calls] of [
+  [{source:'openrouter_free_tier_per_minute'},429,1],[{source:'unknown'},429,1],[{primaryStatus:503},503,1],
+  [{key:''},503,1],[{endpoint:{...seed,pricing:{...seed.pricing,reasoning:'0.001'}}},503,2],
+  [{endpoint:{...seed,tag:'recursive/unapproved'}},503,2],
+  [{endpoint:{...seed,supported_parameters:[]}},503,2],[{extraFence:'limit'},429,2],
+  [{backupStatus:429},429,3],[{replyProvider:'Unapproved'},503,3],[{replyModel:'other/chat:free'},503,3],
+  [{cost:0.001},503,3],[{finish:'length'},503,3],
+ ]){
+  const check=make(fixture0),res=await call(check.deps);
+  assert.equal(res.status,status,JSON.stringify(fixture0));assert.equal(check.http.length,calls);
+  assert.doesNotMatch(JSON.stringify(await res.json()),/unused-private-fixture|shared-fixture|Flint replied/);
+ }
+});
