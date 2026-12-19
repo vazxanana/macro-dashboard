@@ -12,6 +12,14 @@ cp -r market-structure.html manifest.json app.webmanifest pro.webmanifest sw.js 
   printf '\n%s\n' 'delete globalThis.window;'
   cat assets/astraea-pine-preflight.js
 } > out/assets/astraea-pine-preflight-worker.js
+# Pine Run uses the same interpreter and adapter, without network imports.
+{
+  printf '%s\n' '/* Built from the Pine interpreter, HTF adapter and run protocol. */' 'globalThis.window=globalThis;'
+  cat assets/ms-script.js assets/astraea-htf.js
+  printf '\n%s\n' 'delete globalThis.window;'
+  cat assets/astraea-pine-run-worker.js
+} > out/assets/astraea-pine-run-worker.js
+
 cp market-structure.html out/index.html
 node scripts/hoist-styles.mjs out/market-structure.html out/index.html
 cp edge-lab.html backtest.html macro-desk.html out/

@@ -33,12 +33,13 @@ test('members\' scripts: kept with their id, the Desk store and interpreter, no 
   const C = proCore().CPC;
   assert.equal(JSON.stringify(C.cleanInd([{ t: 'custom', sid: 'stest1', p: {} }, { t: 'custom', p: {} }, { t: 'customosc', sid: '<x>', p: {} }]).map((x) => x.sid)), '["stest1"]');
   const src = rd('assets/cp-scripts.js');
-  // Only private account save and explicit unlisted sharing use network transport.
+  // Only private account save and the explicit publication or repair actions use network transport.
   const explicitSave = /fetch\('\/api\/tester',\{method:'POST',credentials:'same-origin',headers:\{'Content-Type':'application\/json'\},body:JSON\.stringify\(\{action:'pineSave',name,source:code\}\)\}\)/g;
   assert.equal((src.match(explicitSave)||[]).length,1,'one explicit account save endpoint');
-  const publicationTransport = /fetch\('\/api\/tester',\{method:'POST',credentials:'same-origin',headers:\{'Content-Type':'application\/json'\},body:JSON\.stringify\(body\)\}\)/g;
-  assert.equal((src.match(publicationTransport)||[]).length,1,'one unlisted publication transport');
+  const publicationTransport = /fetch\('\/api\/tester',\{method:'POST',credentials:'same-origin',headers:\{'Content-Type':'application\/json'\},body:JSON\.stringify\(body\),signal\}\)/g;
+  assert.equal((src.match(publicationTransport)||[]).length,1,'one shared explicit-action transport for publication and repair');
   assert.match(src,/!revoke&&!consent\.checked/,'publishing requires explicit consent');
+  assert.match(src,/if\(!accepted\)\{status\.textContent='Cancelled\. Your source was not sent\.'/,'repair requires an explicit yes before passing source');
   assert.doesNotMatch(src.replace(explicitSave,'').replace(publicationTransport,''), /fetch\(|XMLHttpRequest|\beval\(|new Function/, 'no other network, no eval');
   assert.match(src,/if\(!confirm\('Save a new private account script named '/,'explicit save confirmation');
   assert.match(src, /'ms-scripts-' \+ who/, 'the Desk\'s own store');

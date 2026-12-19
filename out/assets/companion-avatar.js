@@ -249,7 +249,9 @@ function mountVoice(root,panel,badge){
  const button=(caption,handler)=>{const b=make('button',caption);b.type='button';b.onclick=handler;return b;};
  const box=make('details'),summary=make('summary','Voice'),controls=make('div'),note=make('small');
  box.className='ac-voice';note.setAttribute('role','status');box.append(summary,controls,note);badge.append(box);
- if(!synth||!window.SpeechSynthesisUtterance){note.textContent='This browser has no voice support. Chat is still available.';return;}
+ const neural=window.AureumNeural?.create();
+ const native=!!(synth&&window.SpeechSynthesisUtterance);
+ if(!native&&!neural){note.textContent='This browser has no voice support. Chat is still available.';return;}
  let voices=[],auditioned='',active=null,timer,enabled=false,latest='',scheduled;
  const select=make('select'),pace=make('select');
  select.setAttribute('aria-label','On-device English voice');pace.setAttribute('aria-label','Speaking speed');
@@ -260,17 +262,46 @@ function mountVoice(root,panel,badge){
  const replay=button('Read latest',()=>speak(latest));
  const interrupt=button('Stop voice',()=>{stop();sync();});
  (panel.querySelector("header")||badge).prepend(interrupt);interrupt.className="ac-voice-stop";controls.append(select,pace,preview,auto,replay);
+ let packBusy=false,packGeneration=0,pack,removePack,packInfo;
+ const neuralId=()=>select.value.startsWith('kokoro:')?select.value.slice(7):null;
+ if(neural){
+  pack=button('Load neural voices · 120 MB',async()=>{
+   if(packBusy){packGeneration++;packBusy=false;neural.dispose();pack.textContent='Load neural voices · 120 MB';sync('Loading stopped.');return;}
+   const generation=++packGeneration;
+   change();packBusy=true;pack.textContent='Cancel download';sync();
+   try{
+    await neural.install(bytes=>{
+     if(generation===packGeneration)note.textContent=bytes===null?'Starting local speech…':'Preparing voice pack · '+Math.floor(bytes/1000000)+' of 120 MB';
+    });
+    if(generation!==packGeneration)return;
+    packBusy=false;refresh();select.value='kokoro:bm_george';change();
+    sync(neural.cached()?'George is ready. Preview his voice before enabling replies.':'Voice ready for this page. Storage unavailable for offline reuse.');
+   }catch(e){
+    if(generation!==packGeneration)return;
+    packBusy=false;pack.textContent='Retry neural voices · 120 MB';sync('Couldn’t load the voice pack. Check your connection and available memory.');
+   }
+  });
+  removePack=button('Remove voice pack',async()=>{
+   packGeneration++;packBusy=false;change();
+   try{await neural.remove();refresh();sync('Local pack removed.');}
+   catch{refresh();sync('Voice stopped. Browser storage could not be cleared.');}
+  });
+  packInfo=make('small','Optional Kokoro voices · English. Downloads public files from Hugging Face and jsDelivr. Speech stays on this device.');
+  pack.className='ac-neural-load';removePack.hidden=true;controls.append(pack,removePack,packInfo);
+ }
  function sync(info){
+  if(neural){pack.hidden=neural.ready();removePack.hidden=packBusy;if(!packBusy)pack.textContent='Load neural voices · 120 MB';}
   const ready=!!auditioned&&auditioned===select.value;
   summary.textContent=enabled?'Voice on':'Voice';
-  preview.disabled=!select.value;auto.disabled=!ready;replay.disabled=!ready||!latest;
+  preview.disabled=packBusy||!select.value;select.disabled=pace.disabled=packBusy;auto.disabled=!ready;replay.disabled=!ready||!latest;
   auto.setAttribute('aria-pressed',String(enabled));interrupt.hidden=!active;
   root.dataset.speaking=String(!!active);
-  note.textContent=info||(!select.value?'No local English voice found. Install a natural voice on your device, then reopen Voice.':!ready?(/natural|premium|enhanced|neural|studio/i.test(select.selectedOptions[0]?.textContent||'')?'Preview this enhanced voice before enabling.':'Standard local voice. Preview first. For more natural speech, install a neural voice.'):enabled?'New replies will be spoken while chat is open.':'Choose Speak replies to enable voice for this page.');
+  if(packBusy&&!info)return;
+  note.textContent=info||(!select.value&&neural?'Load the neural voice pack to preview George, Michael or Heart.':!select.value?'No local English voice found. Install a natural voice on your device, then reopen Voice.':!ready?(/natural|premium|enhanced|neural|studio/i.test(select.selectedOptions[0]?.textContent||'')?'Preview this enhanced voice before enabling.':'Standard local voice. Preview first. For more natural speech, install a neural voice.'):enabled?'New replies will be spoken while chat is open.':'Choose Speak replies to enable voice for this page.');
  }
  function stop(){
   clearTimeout(scheduled);scheduled=null;clearTimeout(timer);
-  if(active){active=null;synth.cancel();}
+  if(active){const local=active.neural;active=null;if(local)neural.stop();else synth.cancel();}
   sync();
  }
  function reset(){latest='';stop();}
@@ -278,8 +309,9 @@ function mountVoice(root,panel,badge){
  function refresh(){
   const old=select.value;
   const rank=v=>/neural|natural|premium|enhanced|studio/i.test(v.name)?0:1;
-  voices=synth.getVoices().filter(v=>v.localService===true&&v.voiceURI&&/^en(?:-|_|$)/i.test(v.lang))
+  voices=(native?synth.getVoices():[]).filter(v=>v.localService===true&&v.voiceURI&&/^en(?:-|_|$)/i.test(v.lang))
    .sort((a,b)=>rank(a)-rank(b)||Number(b.lang==='en-GB')-Number(a.lang==='en-GB'));
+  if(neural?.ready())voices.unshift(...neural.styles.map(([id,name,lang])=>({name:name+' · Neural',lang,voiceURI:'kokoro:'+id})));
   select.replaceChildren(...voices.map(v=>new Option(v.name+' · '+v.lang,v.voiceURI)));
   if(old&&voices.some(v=>v.voiceURI===old))select.value=old;
   if(old!==select.value)change();else sync();
@@ -287,6 +319,19 @@ function mountVoice(root,panel,badge){
  function speak(value,testing=false){
   stop();
   if(panel.hidden||document.hidden||root.hidden||!root.isConnected||!value)return;
+  const id=neuralId();
+  if(id&&neural?.ready()){
+   if(!testing&&auditioned!==select.value)return;
+   const token={neural:true};active=token;sync('Generating speech locally…');
+   const fail=()=>{if(active!==token)return;enabled=false;auditioned='';stop();refresh();sync('Voice stopped. Reopen Voice or try a different voice.');};
+   timer=setTimeout(fail,120000);
+   neural.say(spokenBrief(value),id,Number(pace.value),()=>{
+    if(active!==token)return;
+    active=null;clearTimeout(timer);if(testing)auditioned='kokoro:'+id;sync();
+   },fail);
+   return;
+  }
+  if(!native){change();return;}
   const voice=synth.getVoices().find(v=>v.voiceURI===select.value&&v.localService===true&&/^en(?:-|_|$)/i.test(v.lang));
   if(!voice||(!testing&&auditioned!==select.value)){change();return;}
   if(synth.speaking||synth.pending){sync('Audio is busy. Try again in a moment.');return;}
@@ -318,12 +363,12 @@ function mountVoice(root,panel,badge){
  for(const el of [root,panel])observer.observe(el,{attributes:true,attributeFilter:['hidden']});
  select.onchange=change;pace.onchange=change;box.ontoggle=()=>{if(box.open)refresh();};
  summary.addEventListener('click',()=>{if(!box.open)refresh();});
- synth.addEventListener?.('voiceschanged',refresh);
+ synth?.addEventListener?.('voiceschanged',refresh);
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',reset);sync();
  let suggestion;
  return {reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
-  reset();observer.disconnect();synth.removeEventListener?.('voiceschanged',refresh);
+  packGeneration++;neural?.dispose();reset();observer.disconnect();synth?.removeEventListener?.('voiceschanged',refresh);
   document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',reset);
  }};
 }
