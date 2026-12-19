@@ -1,11 +1,15 @@
 'use strict';
 // Dedicated private probe only. _t is the Academy transport's existing test
 // seam. This does not call, configure, or change the product's paid routes.
-const { unwrapCode } = require('../../api/_tester-reply.js');
+const { buildDraftPrompt, decodeDraft } = require('../../api/_tester-code-draft.js');
 const { request, send, parse } = require('../../api/_academy-llm.js')._t;
 const URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
-const PROMPT = 'Return only three lines of Pine v6 (no Markdown): the version directive, indicator("Close Probe"), then plot(close).';
+const TASK = Object.freeze({
+  operation: 'generate', language: 'pine', kind: 'indicator',
+  prompt: 'Write a tiny Pine v6 indicator that plots close as its only series. Use exactly a version directive, an indicator declaration with a short title, and plot(close).',
+});
+const MAX_OUT = 144; // Allows the tiny indicator, short explanation and JSON syntax.
 const CANCEL_MS = 25_000;
 
 async function smoke(key, fetchOnce, cancel) {
@@ -17,7 +21,8 @@ async function smoke(key, fetchOnce, cancel) {
     authHeader: 'Authorization', body: { chat_template_kwargs: { enable_thinking: false } },
   };
   try {
-    const reply = await send(config, request(config, { prompt: PROMPT, maxOut: 96 }), {
+    const { groundedSystem, input } = buildDraftPrompt(TASK);
+    const reply = await send(config, request(config, { system: groundedSystem, prompt: input, maxOut: MAX_OUT }), {
       fetch: async (target, init) => {
         if (++count !== 1 || target !== URL || init.method !== 'POST' || init.redirect !== 'manual') {
           throw Error('Unexpected probe transport.');
@@ -40,9 +45,12 @@ async function smoke(key, fetchOnce, cancel) {
     if (stop === 'refusal') return out('refused');
     if (stop === 'other') return out('stopped');
     if (!text) return out('empty');
-    const candidate = unwrapCode(text).trim();
-    if (!candidate) return out('empty');
-    const valid = /^\/\/@version=6[ \t]*\r?\n[ \t]*indicator\([ \t]*"Close Probe"[ \t]*\)[ \t]*\r?\n[ \t]*plot\([ \t]*close[ \t]*\)[ \t]*$/.test(candidate);
+    const draft = decodeDraft(text, TASK.operation, undefined);
+    if (!draft.ok) return out('invalid_draft');
+    // Static assertion only: never compile, interpret or execute provider output.
+    // Accept safe title variation but no additional statements or series.
+    const valid = draft.candidate.length <= 256 &&
+      /^\/\/@version=6[ \t]*\r?\n[ \t]*indicator\([ \t]*(?:title[ \t]*=[ \t]*)?"[A-Za-z0-9 _.-]{1,48}"[ \t]*\)[ \t]*\r?\n[ \t]*plot\([ \t]*close[ \t]*\)[ \t]*$/.test(draft.candidate.trim());
     return out(valid ? 'validated' : 'unexpected_pine');
   } catch {
     return out('internal_error');
