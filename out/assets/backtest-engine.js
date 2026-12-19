@@ -555,7 +555,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'gannbox', 'pitchfan', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp', 'frvp'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'gannbox', 'pitchfan', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp', 'frvp', 'xabcd', 'abcd'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -756,7 +756,7 @@
     return {points,skipped,reason:points.length?null:'no-volume'};
   }
   const FORK_TYPES=['pf','pfi','pfs','pfm'],CHANNEL_TYPES=['flat','disjoint'];
-  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','doublecurve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter','gannfan','gannbox','pitchfan',...FORK_TYPES.slice(1)];
+  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','doublecurve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter','gannfan','gannbox','pitchfan','xabcd','abcd',...FORK_TYPES.slice(1)];
   const THREE_ANCHOR_TYPES=['pf','tri','fe','fibchannel','pitchfan','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve','doublecurve'];
   const CATALOG_DEFAULTS={opacity:100,width:1,line:'solid',markerStart:false,markerEnd:false,extend:'none',
     fill:true,fillOpacity:14,showPrices:false,priceFont:11,priceBold:false,priceItalic:false,
@@ -780,7 +780,7 @@
   function catalogStyle(src){
     if(!src||typeof src!=='object'||Array.isArray(src))return {};
     const out={};
-    for(const k of ['gannHideLabels','markerStart','markerEnd','fill','showPrices','priceBold','priceItalic','textBold','textItalic','forkExtend','oneColor'])if(typeof src[k]==='boolean')out[k]=src[k];
+    for(const k of ['patternHideRatios','gannHideLabels','markerStart','markerEnd','fill','showPrices','priceBold','priceItalic','textBold','textItalic','forkExtend','oneColor'])if(typeof src[k]==='boolean')out[k]=src[k];
     for(const k of ['lineColor','fillColor','priceColor','priceBg','textColor'])if(typeof src[k]==='string'&&HEX_DRAW.test(src[k]))out[k]=src[k].toLowerCase();
     for(const [k,min,max] of [['opacity',0,100],['width',1,5],['fillOpacity',0,100],['priceFont',8,24],['textFont',8,24]])if(Number.isInteger(src[k])&&src[k]>=min&&src[k]<=max)out[k]=src[k];
     if(STROKE.includes(src.line))out.line=src.line;
@@ -893,7 +893,8 @@
     return g;
   }
   const strokeTool=type=>type==='brush'||type==='highlighter';
-  const vertexTool=type=>type==='path'||type==='polyline'||strokeTool(type);
+  const patternPivots=type=>type==='xabcd'?'XABCD':type==='abcd'?'ABCD':'';
+  const vertexTool=type=>type==='path'||type==='polyline'||strokeTool(type)||!!patternPivots(type);
   const VERTEX_LIMIT=64, STROKE_LIMIT=192;
   function strokeAppearance(d){
     const marker=d.type==='highlighter', s=d.shapeStyle||{};
@@ -969,6 +970,8 @@
       const o = { type: d.type };
       if(vertexTool(d.type)){
         if(!Array.isArray(d.vertices)||d.vertices.length<2||d.vertices.length>(strokeTool(d.type)?STROKE_LIMIT:VERTEX_LIMIT)||d.vertices.some(v=>!Array.isArray(v)||v.length!==2||!v.every(fin)))continue;
+        const pivots=patternPivots(d.type);
+        if(pivots&&d.vertices.length!==pivots.length)continue;
         if(strokeTool(d.type)&&!d.vertices.some(([t,p])=>t!==d.vertices[0][0]||p!==d.vertices[0][1]))continue;
         o.vertices=d.vertices.map(v=>v.slice());
         if(d.type==='polyline'&&d.closed===true&&o.vertices.length>=3)o.closed=true;
@@ -1071,6 +1074,19 @@
       if(strokeTool(d.type)){g.strokeWidth=strokeAppearance(d).width;[g.x1,g.y1]=pts[0];}
       g.curvedPath=d.closed?[...pts,pts[0]]:pts;
       g.edges=g.curvedPath.slice(1).map((b,i)=>[g.curvedPath[i],b]);
+      const pivots=patternPivots(d.type);
+      if(pivots){
+        g.patternPivots=pivots;g.patternPoints=pts;[g.x1,g.y1]=pts[0];
+        const dist=(a,b)=>Math.abs(d.vertices[a][1]-d.vertices[b][1]),ratios=[];
+        const add=(key,n,den,i,j)=>{const v=n/den;if(den>0&&fin(v))ratios.push({key,value:v,point:[(pts[i][0]+pts[j][0])/2,(pts[i][1]+pts[j][1])/2]});};
+        if(pivots==='XABCD'&&pts.length===5){
+          add('AB/XA',dist(1,2),dist(0,1),0,2);add('BC/AB',dist(2,3),dist(1,2),1,3);add('CD/BC',dist(3,4),dist(2,3),2,4);
+          g.patternFill=[[pts[0],pts[1],pts[2]],[pts[2],pts[3],pts[4]]];
+        }else if(pivots==='ABCD'&&pts.length===4){
+          add('BC/AB',dist(1,2),dist(0,1),0,2);add('CD/BC',dist(2,3),dist(1,2),1,3);add('CD/AB',dist(2,3),dist(0,1),2,3);
+          g.patternFill=[pts];
+        }g.patternRatios=ratios;
+      }
       if(d.type==='polyline'&&d.closed&&d.shapeStyle?.fill!==false)g.polygon=pts;
       return g;
     }
@@ -1374,6 +1390,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, gannBoxStyle, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, anchoredStyle, anchoredProfile, fixedRangeProfile, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, patternPivots, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, gannBoxStyle, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, anchoredStyle, anchoredProfile, fixedRangeProfile, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
