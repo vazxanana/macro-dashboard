@@ -395,3 +395,15 @@ html body #app[data-view=saturn-library] :is(#workspaceContext,#terminalRun,#qui
 #saturnLibraryWorkspace .saturn-pdf-preview :is(h3,p){margin:0;color:var(--sat-ink)}
 #saturnLibraryWorkspace .saturn-pdf-preview p{font-size:12px;color:var(--sat-muted)}
 #saturnLibraryWorkspace .saturn-pdf-preview textarea{width:100%;max-width:100%;resize:vertical;font:500 12px/1.5 ui-monospace,monospace}
+
+:is(#hyperionPanel,#aureumCompanion) .ac-voice{max-width:100%;min-width:0;color:var(--vault-ink,#eee);font:500 12px/1.45 system-ui,sans-serif}
+.ac-voice[open]{flex:1 1 100%}
+.ac-voice summary{cursor:pointer;padding:6px 8px;color:var(--ac-personality,#d5ddff)}
+.ac-voice summary:focus-visible,.ac-voice select:focus-visible{outline:2px solid currentColor}
+.ac-voice>div{display:flex;flex-wrap:wrap;gap:6px}
+:is(#hyperionPanel,#aureumCompanion) .ac-voice select{min-width:0;max-width:100%;flex:1 1 90px;border:1px solid #525766;background:#20232d;color:#f3f4fb;font:inherit;border-radius:6px;padding:6px}
+.ac-voice select:first-child{flex-basis:100%!important}
+.ac-voice small{display:block;padding:5px 0;line-height:1.45}
+.ac-mood-controls button[hidden]{display:none!important}
+.ac-voice button:disabled{opacity:.55;cursor:default}
+[data-speaking=true] .ac-mood-label i{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent),0 0 10px currentColor}
