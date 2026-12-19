@@ -20,12 +20,14 @@ jobs:
           import json
           import os
           import sys
+          import time
 
           key = os.environ.get("NVIDIA_TEST_API_KEY", "").strip()
           if not key:
-              sys.exit("NVIDIA test secret unavailable. No request sent.")
+              print(json.dumps({"http_status": None, "tls_ms": None, "elapsed_ms": 0, "valid_completion": False}))
+              sys.exit(1)
           payload = json.dumps({
-              "model": "nvidia/nemotron-3.5-bolt-e4b",
+              "model": "stg/nvidia/nemotron-3.5-bolt-e4b",
               "messages": [{"role": "user", "content": "Reply with only OK."}],
               "max_tokens": 16,
               "temperature": 0,
@@ -33,28 +35,25 @@ jobs:
               "chat_template_kwargs": {"enable_thinking": False},
           })
           conn = http.client.HTTPSConnection("integrate.api.nvidia.com", timeout=12)
-          stage = "TLS connection"
+          started = time.monotonic()
+          tls_ms, status, valid = None, None, False
           try:
               conn.connect()
-              print("Connected to NVIDIA over TLS.", flush=True)
+              tls_ms = round((time.monotonic() - started) * 1000)
               conn.sock.settimeout(80)
-              stage = "inference response"
               conn.request("POST", "/v1/chat/completions", body=payload,
                            headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
               response = conn.getresponse()
-              print("NVIDIA HTTP status:", response.status)
-              if response.status != 200:
-                  sys.exit("NVIDIA did not accept the test request. No response body logged.")
-              data = json.loads(response.read(65536))
-              choice = data["choices"][0]
-              answer = choice["message"]["content"]
-              if not isinstance(answer, str) or answer.strip().upper() != "OK" or choice.get("finish_reason") == "length":
-                  sys.exit("Inference returned, but output did not match the test. No response body logged.")
-              print("PASS: authenticated NVIDIA inference returned the expected synthetic response.")
-          except TimeoutError:
-              sys.exit("NVIDIA " + stage + " timed out. No retry; no response body logged.")
+              status = response.status
+              if status == 200:
+                  choice = json.loads(response.read(65536))["choices"][0]
+                  answer = choice["message"]["content"]
+                  valid = isinstance(answer, str) and answer.strip().upper() == "OK" and choice.get("finish_reason") != "length"
           except (OSError, ValueError, TypeError, KeyError, IndexError, http.client.HTTPException):
-              sys.exit("NVIDIA test failed: network error or invalid response. No retry; no response body logged.")
+              pass
           finally:
               conn.close()
+          print(json.dumps({"http_status": status, "tls_ms": tls_ms,
+                            "elapsed_ms": round((time.monotonic() - started) * 1000), "valid_completion": valid}))
+          sys.exit(0 if valid else 1)
           PY
