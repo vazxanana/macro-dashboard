@@ -111,7 +111,7 @@ export function report(groups){
     const k=iso(x.end).slice(0,7);
     (months[k]??=[]).push(x);
   }
-  const monthly=Object.fromEntries(Object.entries(months).map(([k,rs])=>[k,combine([rs],1).ordinary]));
+  const monthly=Object.fromEntries(Object.entries(months).map(([k,rs])=>[k,combine([rs]).ordinary]));
   const top=closed.map(t=>t.net).filter(n=>n>0).sort((a,b)=>b-a).slice(0,2);
   return {...m,withoutBestTwo:round(closed.reduce((n,t)=>n+t.net,0)-top.reduce((a,b)=>a+b,0)),monthly};
 }
