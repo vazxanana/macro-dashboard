@@ -1,0 +1,49 @@
+name: Obsidian nasdaq candle replay
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/obsidian-paper-v2-1219]
+    paths: ['.github/workflows/obsidian-nasdaq-replay.yml','research/edge/obsidian-paper-v2/nasdaq*.mjs']
+permissions:
+  contents: read
+jobs:
+  year:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        year: [2026, 2021, 2022, 2023, 2024, 2025]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test research/edge/obsidian-paper-v2/nasdaq.test.mjs
+      - uses: actions/cache@v4
+        with:
+          key: obsidian-nasdaq-bars-v1-${{ matrix.year }}
+          path: .paper-bars
+      - run: node research/edge/obsidian-paper-v2/nasdaq.mjs year ${{ matrix.year }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nasdaq-${{ matrix.year }}
+          path: paper-*.json
+          retention-days: 7
+  report:
+    needs: year
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nasdaq-*
+          merge-multiple: true
+      - run: node research/edge/obsidian-paper-v2/nasdaq.mjs report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aggregate-nasdaq
+          path: nasdaq-results.json
+          retention-days: 14
