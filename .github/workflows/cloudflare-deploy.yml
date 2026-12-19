@@ -254,7 +254,7 @@ jobs:
           set -euo pipefail
           # The public asset contains no private account data. Compare the actual
           # production response against this release, bypassing stale CDN caches.
-          for asset in global-companion.js companion-avatar.js companion.css companion-library.js desk-trades.js; do
+          for asset in global-companion.js companion-avatar.js companion.css companion-library.js desk-trades.js desk-live.js mosha-sop.js mosha-replay.js; do
             expected=$(sha256sum "out/assets/$asset" | cut -d' ' -f1)
             matched=0
             for attempt in 1 2 3 4 5; do
