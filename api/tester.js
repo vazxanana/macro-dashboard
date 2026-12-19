@@ -204,8 +204,12 @@ async function handle(req, res, d = {}) {
         return res.status(200).json({revisions:[snapshot(item), ...archiveOf(item)]});
       }
       const name=cleanName(b.name), spec={source:b.source};
-      if (!name || typeof b.source!=='string' || !b.source.trim() || b.source.length>20000)
-        return res.status(400).json({error:'Enter a name and 1–20,000 characters of Pine source.'});
+      if (!name || typeof b.source!=='string' || !b.source.trim())
+        return res.status(400).json({error:'Enter a name and Pine source.'});
+      const tooLarge={error:'Pine source exceeds the 96 KiB saved size after JSON encoding. Download the full source or save it on this device.'};
+      // Bound before parsing source for saved timeframe declarations.
+      if(b.source.length>MAX_SPEC_BYTES||byteSize(spec)>MAX_SPEC_BYTES)
+        return res.status(400).json(tooLarge);
       if(b.timeframeInputs!==undefined){
         const raw=b.timeframeInputs;
         if(!raw||typeof raw!=='object'||Array.isArray(raw))
@@ -222,7 +226,7 @@ async function handle(req, res, d = {}) {
         }
       }
       if (byteSize(spec)>MAX_SPEC_BYTES)
-        return res.status(400).json({error:'Pine source exceeds the 96 KiB saved size after JSON encoding. Download a copy before removing control characters or shortening the script.'});
+        return res.status(400).json(tooLarge);
       return await serialWrite(u, async () => {
         const cur=await read(), records=(cur.pine||[]).slice();
         let item;
