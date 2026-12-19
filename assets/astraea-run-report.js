@@ -69,6 +69,25 @@
   if(running)text+=' A new run is still in progress.';
   return text+' Gaps can include normal market closures; this does not verify feed completeness, intrabar coverage, or TradingView parity. No new data was fetched.';
  }
+ // Match the built-in engine's holdout split: enter at or after cut.
+ // Don't infer the result from displayed summaries or unauditable inputs.
+ function strongestHoldoutImpact(r,mode,holdout){
+  if(mode.engine!=='native'||!Number.isSafeInteger(r.cut)||!Number.isSafeInteger(r.n)||
+    r.cut<1||r.cut>=r.n||r.trades.length>100000||!Number.isSafeInteger(holdout.n)||holdout.n<2||
+    !Number.isFinite(holdout.total)||holdout.total<=0)return null;
+  let n=0,total=0,largest=-Infinity;
+  for(const trade of r.trades){
+   if(!trade||!Number.isSafeInteger(trade.i)||!Number.isSafeInteger(trade.j)||
+     trade.i<0||trade.i>trade.j||trade.j>=r.n||!Number.isFinite(trade.R))return null;
+   if(trade.i<r.cut)continue;
+   n++;total+=trade.R;largest=Math.max(largest,trade.R);
+  }
+  const tolerance=1e-9*Math.max(1,Math.abs(total),Math.abs(holdout.total));
+  if(n!==holdout.n||!Number.isFinite(total)||Math.abs(total-holdout.total)>tolerance||largest<=0)return null;
+  const remainder=total-largest;
+  if(remainder>0)return null;
+  return {n,total,largest,remainder};
+ }
  function diagnose({runs,selected,currentKey,running}){
   const r=runs[0],older=runs[1],mode=snapshot(r),finite=Number.isFinite;
   if(!mode||!Array.isArray(r.trades))return 'No completed Astraea backtest is available to diagnose.'+
@@ -88,6 +107,11 @@
   else lines.push('Reserved segment: '+n+' rated '+(n===1?'trade':'trades')+(finite(holdout.mean)?', '+holdout.mean.toFixed(2)+' R per trade':'')+'.'+
     (n<20?' Thin evidence (under 20 is a review flag, not a significance threshold).':'')+
     (finite(train.mean)&&train.mean>0&&finite(holdout.mean)&&holdout.mean<=0?' Training average is positive, but the reserved segment did not stay positive.':''));
+  const concentration=strongestHoldoutImpact(r,mode,holdout);
+  if(concentration){
+   const {n,total,largest,remainder}=concentration;
+   lines.push('One-trade sensitivity: the reserved segment is '+total.toFixed(2)+' R over '+n+' rated trades. Removing its strongest trade (+'+largest.toFixed(2)+' R) leaves '+remainder.toFixed(2)+' R. This is a concentration check, not another backtest.');
+  }
   if(mode.engine==='native'&&finite(r.spec?.costPct)&&finite(r.spec?.slipPct))lines.push('Recorded costs: '+r.spec.costPct+'% commission and '+r.spec.slipPct+'% slippage per fill, expressed as a share of the stop distance.');
   if(olderMode&&Array.isArray(older.trades)){
    const why=deltaReason(r,older);
@@ -97,6 +121,7 @@
   if(running)next='Wait for the active run, then check its own assumptions.';
   else if(stale||frozenSource)next='Check which setup and source version produced this result before comparing it with the editor.';
   else if(unrated)next='Open Trades and check the missing initial-risk assumptions before interpreting R-based totals.';
+  else if(concentration)next='Inspect how the strongest trade was simulated, then keep the rule unchanged and check a separate unseen period for repeatability.';
   else if(n===null||n<20)next='Test a longer unseen period without retuning the rule to the existing reserve.';
   else if(!finite(holdout.mean))next='Inspect the reserved trades before drawing a conclusion from their summary.';
   else if(holdout.mean<=0)next='Inspect the reserved trades and recorded costs; keep the reserve untouched while you investigate.';

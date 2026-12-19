@@ -80,3 +80,27 @@ test('run diagnosis is exact and distinguishes stale risk, held-out sign reversa
  assert.doesNotMatch(pineReview,/Recorded costs/);
  assert.match(R.report('diagnose',{running:true}),/Next: wait for the active run to finish.*Nothing was started/);
 });
+
+test('local diagnosis identifies when one held-out winner supports the entire positive segment',()=>{
+ const {stats}=require('../assets/cp-strategy');
+ const holdout=[{i:100,j:102,R:3.25},{i:104,j:105,R:-1},{i:106,j:107,R:-1},{i:108,j:109,R:-.5}];
+ // The 100 R trade crosses the cut but opened before it, so is excluded.
+ const trades=[{i:98,j:101,R:100},...holdout];
+ const r=run({n:200,cut:100,trades,outSample:stats(holdout.map(x=>x.R))});
+ const originalTrades=structuredClone(trades);
+ const text=R.report('diagnose',{runs:[r],currentKey:r.key});
+ assert.match(text,/reserved segment is 0\.75 R over 4 rated trades.*strongest trade \(\+3\.25 R\) leaves -2\.50 R/s);
+ assert.match(text,/concentration check, not another backtest.*Next: Inspect how the strongest trade was simulated.*keep the rule unchanged.*unseen period/s);
+ assert.match(text,/Nothing was run or changed/);
+ assert.deepEqual(r.trades,originalTrades,'report must not mutate execution records');
+ for(const variant of [
+  {...r,outSample:{...r.outSample,n:3}}, {...r,outSample:{...r.outSample,total:3}}, {...r,cut:0},
+  {...r,trades:[...trades,{i:199,j:200,R:-1}]},
+  {...r,companionRun:{engine:'pine',feed:'chart',market:'xau'}},
+  {...r,trades:[...trades.slice(0,-1),{...trades.at(-1),R:NaN}]},
+ ]){
+  assert.doesNotMatch(R.report('diagnose',{runs:[variant],currentKey:r.key}),/One-trade sensitivity/);
+ }
+ const robust=[{i:100,j:102,R:3.25},{i:104,j:105,R:1},{i:106,j:107,R:-.5}];
+ assert.doesNotMatch(R.report('diagnose',{runs:[{...r,trades:robust,outSample:stats(robust.map(x=>x.R))}],currentKey:r.key}),/One-trade sensitivity/);
+});
