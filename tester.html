@@ -3023,10 +3023,27 @@ async function auditSignals(run,bars,options={}){
     } finally { writing = false; syncSavedControls(); }
   }
   var aiUsageSnapshot=null,aiUsageClock=0,aiUsagePending=false,aiUsageFailed=false;
+  function aiTransportError(status,kind){
+    var detail=status===504?'The Astraea gateway timed out before the app returned a result.':
+      status===502?'The Astraea gateway interrupted the request.':
+      kind==='connection'?'The browser lost its connection to Astraea before a result arrived.':
+      'Astraea returned an empty or unreadable app response.';
+    var e=new Error(detail+' The provider outcome is unknown. No draft was applied and no automatic retry was made.');
+    e.status=status;return e;
+  }
   function api(body) {
+    var aiRequest=body&&['draft','aiCode','aiRunReview'].includes(body.action);
     var req=fetch('/api/tester', { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var error = new Error(j.error || 'Could not reach the saved list.'); error.status = r.status; throw error; } return j; }); });
-    return body&&['draft','aiCode','aiRunReview'].includes(body.action)?req.finally(function(){refreshAIUsage();}):req;
+      .then(function (r) {
+        if(aiRequest&&(r.status===502||r.status===504))throw aiTransportError(r.status,'gateway');
+        return r.json().then(function (j) {
+          if(aiRequest&&(!j||typeof j!=='object'||Array.isArray(j)||!Object.keys(j).length||
+            (!r.ok&&(typeof j.error!=='string'||!j.error.trim()))))throw aiTransportError(r.status,'payload');
+          if(!r.ok){var error=new Error(j.error||'Could not reach the saved list.');error.status=r.status;throw error;}
+          return j;
+        },function(e){throw aiRequest?aiTransportError(r.status,'payload'):e;});
+      },function(e){throw aiRequest?aiTransportError(0,'connection'):e;});
+    return aiRequest?req.finally(function(){refreshAIUsage();}):req;
   }
   function paintAIUsage(){
     var u=aiUsageSnapshot,b=$('#aiAllowance'),label=$('#aiAllowanceLabel'),reset=$('#aiResetLabel');
