@@ -158,11 +158,14 @@
     const targetTxt=st.compact?'TP':'Target', stopTxt=st.compact?'SL':'Stop';
     const info=(key,fallback=true)=>st.info?.[key]??fallback;
     const explicit=!!st.info;
-    const outcome=valid&&!st.hideOutcome&&BT().positionOutcome?BT().positionOutcome(d,cx.bars()||[],cx.TZ):null;
+    const outcomeBars=valid&&!st.hideOutcome?(cx.bars()||[]):null;
+    const outcome=outcomeBars?BT().positionOutcome(d,outcomeBars,cx.TZ):null;
+    const reference=!outcome&&outcomeBars&&info('openPL')?BT().positionRightEdgeReference(d,outcomeBars,cx.TZ):null;
     const outcomeAllowed=outcome&&(outcome.state==='open'?info('openPL'):info('closedPL'));
     const outcomeCash=outcomeAllowed&&fin(outcome.offset)&&fin(metrics?.qty)&&fin(metrics?.profit)&&reward>0?money(Math.abs(outcome.offset)*metrics.profit/reward):null;
     const outcomeText=outcomeAllowed&&outcome.state==='ambiguous'?'Sim: intrabar order unknown':outcomeAllowed&&fin(outcome.offset)?
-      (explicit?'Sim '+(outcome.state==='open'?'open':'closed')+' P/L: ':'Sim '+outcome.state+': ')+(outcome.offset>0?'+':outcome.offset<0&&explicit&&outcomeCash?'−':'')+(explicit&&outcomeCash?outcomeCash:cx.fmt(outcome.offset)+' price move'):'';
+      (explicit?'Sim '+(outcome.state==='open'?'open':'closed')+' P/L: ':'Sim '+outcome.state+': ')+(outcome.offset>0?'+':outcome.offset<0&&explicit&&outcomeCash?'−':'')+(explicit&&outcomeCash?outcomeCash:cx.fmt(outcome.offset)+' price move'):
+      reference?'Price reference: '+(reference.offset>0?'+':'')+cx.fmt(reference.offset)+' (no simulated fill)':'';
     const stat=[!st.hideRatio&&info('rewardRisk')&&valid?(st.compact?'R/R ':'Reward/risk ')+(metrics?.rr??reward/risk).toFixed(2):'',
       !st.hideSize&&info('quantity')&&fin(metrics?.qty)?(st.compact?'Qty ':'Quantity ')+metrics.qty.toLocaleString('en-GB',{maximumFractionDigits:Math.max(0,Math.min(8,metrics.precision??2))}):'',outcomeText];
     function tag(text,y,color,offset){
