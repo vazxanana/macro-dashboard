@@ -453,9 +453,13 @@
   };
   root.msMoshaReplayLesson = function (l) { var sp = specOfLesson(l, Math.floor(Date.now() / 1000)); if (!sp) return false; wire(); open(sp, true); return true; };
   root.msMoshaReplayStop = stop; root.msMoshaReplayLang = relang;
-  // 17 Dec 2026 (owner: "stop mosha replays"): the Mosha desk's chart and replay is off. Nothing opens it; the pure functions above
+  // 17 Dec 2026 (owner: "stop mosha replays"): the Mosha desk's chart and replay is off. The Obsidian desks still use the shared trade dialog; the pure functions above
   // stay (MS_MOSHA_RP) for the tests. Set MOSHA_REPLAY_ON to bring it back.
   var MOSHA_REPLAY_ON = false;
-  if (!MOSHA_REPLAY_ON) { var none = function () { return false; }; root.msMoshaReplay = none; root.msMoshaReplayTrade = none; root.msMoshaReplayLesson = none; if (root.msMoshaReplayDialog) root.msMoshaReplayDialog = none; }
+  if (!MOSHA_REPLAY_ON) { var none = function () { return false; }; root.msMoshaReplay = none; root.msMoshaReplayTrade = none; root.msMoshaReplayLesson = none; var tradeDialog = root.msMoshaReplayDialog;
+    root.msMoshaReplayDialog = function (trade, host) {
+      if (!host || (host.id !== 'v-obsidian' && host.id !== 'v-obsidian2')) return false;
+      return tradeDialog(trade, host);
+    }; }
   else   { var v0 = $('v-mosha'); if (v0 && !v0.hidden) root.msMoshaReplay(); }   // the desk was already open when this file ran
 })(typeof window !== 'undefined' ? window : globalThis);
