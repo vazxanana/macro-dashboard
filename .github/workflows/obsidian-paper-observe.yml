@@ -38,7 +38,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          prior=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" -f branch="$GITHUB_REF_NAME" -f status=success -F per_page=100 --jq '[.workflow_runs[] | select(.name=="Obsidian paper observations" and .head_repository.full_name==.repository.full_name)] | first | .id // empty')
+          workflow=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .workflow_id)
+          prior=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" -f branch="$GITHUB_REF_NAME" -f status=success -F per_page=100 --jq '[.workflow_runs[] | select(.name=="Obsidian paper observations" and .head_repository.full_name==.repository.full_name)] | first | .id // empty')
           if [ -n "$prior" ]; then
             gh run download "$prior" --repo "$GITHUB_REPOSITORY" -n "obsidian-observation-$prior" -D previous
             test -s previous/observations.json

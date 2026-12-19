@@ -121,9 +121,9 @@ export function reconcile(previous,output) {
   assert.ok(previous.asOf<=output.asOf,'Observation clock moved backwards');
   for(const sym of syms)assert.ok(previous.lastCandle[sym]<=output.lastCandle[sym],'Missing recent '+sym+' bars');
   const firstSeen=new Map();
-  if(!previous.books)assert.equal(previous.asOf<previous.start,true,'Missing prior trade book');
-  else assert.deepEqual(Object.keys(previous.books).sort(),Object.keys(output.books).sort());
-  for(const [name,old] of Object.entries(previous.books||{})){
+  assert.ok(previous.books,'Missing prior trade book');
+  assert.deepEqual(Object.keys(previous.books).sort(),Object.keys(output.books).sort());
+  for(const [name,old] of Object.entries(previous.books)){
     const entries=output.books[name];
     const byId=new Map(entries.map(r=>[r.id,r]));
     const past=new Set(old.map(r=>r.id));
@@ -155,6 +155,8 @@ async function main(){
   assert.ok(now>=cut);
   const vix=regimes(parseVix(fs.readFileSync('vix.csv','utf8')));
   const data=Object.fromEntries(await Promise.all(syms.map(async sym=>[sym,await candles(sym,utc(2025,11),now)])));
+  const last=syms.map(k=>data[k].at(-1).time);
+  assert.ok(Math.max(...last)-Math.min(...last)<=3600,'Market feeds out of sync');
   const ref=read('history/obsidian/v2.json').records.filter(t=>t.t>=utc(2026)&&t.t<cut);
   assert.equal(ref.length,660);
   const sample=pair(data,utc(2026),cut,vix);
