@@ -160,7 +160,9 @@ test('Equinox page removed (5 Dec 2026, owner: "Drop equinox"): /equinox opens t
   for (const f of ['market-structure.html', 'edge-lab.html', 'macro-desk.html', 'backtest.html', 'live.html']) assert.doesNotMatch(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /href="\/equinox/, f);
   const dt = fs.readFileSync(new URL('../assets/desk-trades.js', import.meta.url), 'utf8'), dl = fs.readFileSync(new URL('../assets/desk-live.js', import.meta.url), 'utf8');
   for (const k of keys) { assert.ok(dt.includes(`${k}: { file: '${k}/desk.json'`), k); assert.ok(dl.includes(`${k}: { passing: true, file: '${k}/desk.json'`), k); }
-  assert.equal((dt.match(/passing: true/g) || []).length, 4); assert.doesNotMatch(dt, /#v-lit, #v-eg, #v-msnr/);
+  assert.ok(dt.includes("obsidian2: { file: 'obsidian/v2.json'"));
+  assert.ok(dl.includes("obsidian2: { passing: true, file: 'obsidian/v2.json'"));
+  assert.equal((dt.match(/passing: true/g) || []).length, 5); assert.doesNotMatch(dt, /#v-lit, #v-eg, #v-msnr/);
   assert.match(dt, /dom-tick-exec: -0\.111R a filled trade, n 1,706, month t -3\.73/);
   const yml = fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8');
   assert.match(yml, /node council\/edge-desks\.mjs data --only eg,msnr \|\|/);

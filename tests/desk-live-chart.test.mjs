@@ -19,8 +19,8 @@ test('the page loads the asset after the desks\' card code, and every desk view 
   }
   // the borrowed replay slot of desk-trades.js stays as it was: the live chart makes its own host
   assert.equal(page.split('<div class="mo-wide" data-dk="chart"></div>').length - 1, 3);   // eg, msnr and Obsidian (the council's desk since 4 Dec 2026)
-  assert.equal(Object.keys(L.DESKS).join(), 'mosha,eg,msnr,lyriac,nq2,obsidian,dom');   // the last four: the Equinox page (3 Dec 2026: nine desks and LIT dropped)
-  assert.deepEqual(Object.values(L.DESKS).map((d) => d.file), ['mosha', 'eg', 'msnr', 'lyriac', 'nq2', 'obsidian', 'dom'].map((k) => k + '/desk.json'));
+  assert.equal(Object.keys(L.DESKS).join(), 'mosha,eg,msnr,lyriac,nq2,obsidian2,obsidian,dom');   // V2 lives inside the permissioned Obsidian view.
+  assert.deepEqual(Object.values(L.DESKS).map((d) => d.file), ['mosha/desk.json', 'eg/desk.json', 'msnr/desk.json', 'lyriac/desk.json', 'nq2/desk.json', 'obsidian/v2.json', 'obsidian/desk.json', 'dom/desk.json']);
 });
 
 test('the asset parses, runs in Node without a page, and is display only', () => {
