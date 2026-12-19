@@ -45,3 +45,16 @@ test('the shared stylesheet includes the pet and its research controls',()=>{
  const css=fs.readFileSync('assets/companion.css','utf8');
  for(const selector of ['.ac-pet','.ac-eyes','.ac-voice','.ac-insight','.ac-research'])assert.ok(css.includes(selector),selector);
 });
+
+test('research follow-up and explicit feedback are isolated and reset together',async()=>{
+ const map=new Map(),companionStore={get:async k=>map.get(k),put:async(k,v)=>map.set(k,{value:v})};
+ const save=(revision,fields)=>library.service({u:'owner'},{action:'companionMemorySave',expectedUser:'owner',revision,...fields},{},{companionStore});
+ await save(0,{operation:'follow',next:'Repeat on different dates'});
+ await assert.rejects(save(1,{operation:'feedback',topic:'unknown',vote:1}),e=>e.status===400);
+ const {memory}=await save(1,{operation:'feedback',topic:'cost',vote:1});
+ assert.equal(memory.next,'Repeat on different dates');
+ const item={angles:[{topic:'stress'},{topic:'cost'}]};
+ assert.equal(prioritize(item,{},memory).topic,'cost');
+ const reset=await save(2,{operation:'clear'});
+ assert.equal(reset.memory.next,'');assert.deepEqual(reset.memory.ratings,{});
+});

@@ -83,10 +83,16 @@ async function service(account,b,env,d={}){
    const {prior,memory}=await snapshot();
    if(b.revision!==memory.revision)throw bad('Memory changed. Reload it before saving.',409);
    const next={...memory,revision:memory.revision+1};
-   if(b.operation==='clear'){next.goal='';next.focus='balanced';next.runs=[];}
+   if(b.operation==='clear'){next.goal='';next.focus='balanced';next.runs=[];next.next='';next.ratings={};}
    else if(b.operation==='goal'){
     if(typeof b.goal!=='string'||b.goal.length>300||!['balanced','risk','cost','stability'].includes(b.focus))throw bad('Invalid research goal');
     next.goal=clean(b.goal,300);next.focus=b.focus;
+   }else if(b.operation==='follow'){
+    if(typeof b.next!=='string'||b.next.length>480)throw bad('Invalid research follow-up');
+    next.next=clean(b.next,480);
+   }else if(b.operation==='feedback'){
+    if(!['holdout','day','split','cost','stress','payoff','tail','baseline'].includes(b.topic)||![1,-1].includes(b.vote))throw bad('Invalid feedback');
+    next.ratings={...memory.ratings,[b.topic]:Math.max(-3,Math.min(3,(memory.ratings?.[b.topic]||0)+b.vote))};
    }else if(b.operation==='pin'){
     const r=b.run;
     if(!r||!['market','frame','engine'].every(k=>typeof r[k]==='string'&&r[k].length>0&&r[k].length<=80&&!/[<>\r\n]/.test(r[k]))||

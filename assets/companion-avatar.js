@@ -322,7 +322,7 @@ function mountVoice(root,panel,badge){
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',reset);sync();
  let suggestion;
- return {reply,stop,reset,suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
+ return {reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
   reset();observer.disconnect();synth.removeEventListener?.('voiceschanged',refresh);
   document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',reset);
  }};
@@ -541,14 +541,14 @@ function mountCoach(root,pet,panel,badge,voice){
  const toggle=make('button'),card=make('aside'),line=make('div'),body=make('p'),detail=make('p');
  const mark=make('button','Mark levels'),challenge=make('button','Challenge it'),next=make('button','Another angle');
  let topic=null,index=0;
- function choose(item){topic=item;index=0;}
+ function choose(item){topic=item;index=0;desk.research?.reflect();}
  function answer(q){
   const kind=questionKind(q);
   if(!kind||!topic)return '';
   if(kind==='next'){
    if(!(topic.angles?.length>1))return answerIdea(topic,'challenge');
    index=(index+1)%topic.angles.length;
-   if(current)renderTopic();
+   if(current)renderTopic();desk.research?.reflect();
   }
   return answerIdea(topic.angles?.[index]||topic,kind);
  }
@@ -626,7 +626,7 @@ function mountCoach(root,pet,panel,badge,voice){
   for(const event of events)document.addEventListener(event,changed,true);
   cleanup=()=>{clearTimeout(idle);for(const event of events)document.removeEventListener(event,changed,true);};
  }
- const desk={offer,watch,clear:()=>{clear();desk.research?.reset();},answer,discuss(item,run){
+ const desk={offer,watch,selected:()=>topic?.angles?.[index]||topic,clear:()=>{clear();desk.research?.reset();},answer,discuss(item,run){
   clear();item=this.research?.observe(item,run)||item;choose(item);return answerIdea(item,'overview');
  },dispose(){clear();cleanup();observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',clear);}};return desk;
 }

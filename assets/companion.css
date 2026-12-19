@@ -424,3 +424,8 @@ html body #app[data-view=saturn-library] :is(#workspaceContext,#terminalRun,#qui
 .ac-research>div>div,.ac-research small{display:block;flex:1 1 100%;overflow-wrap:anywhere}
 :is(#hyperionPanel,#aureumCompanion) .ac-research :is(input,select){flex:1 1 100%;font:inherit;border:1px solid var(--vault-line);border-radius:6px;background:var(--sat-bg,#18191f);color:var(--vault-ink);padding:7px;min-width:0;max-width:100%}
 .ac-research :focus-visible{outline:2px solid var(--ac-personality)}
+
+.ac-dialogue:empty,.ac-research p[hidden]{display:none}
+.ac-research .ac-dialogue:not(:empty){border-inline-start:2px solid var(--ac-personality);padding-inline-start:8px}
+.ac-research p{margin:4px 0;overflow-wrap:anywhere}
+.ac-research button[aria-pressed=true]{outline:1px solid var(--ac-personality)}

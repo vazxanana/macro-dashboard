@@ -249,14 +249,12 @@
     delete E.bars[key]; return p.then((j) => (j ? recordFeed(k,tf,j) : bars(k, tf, 'n=500')));
   }
   async function load(c) {
-    clearStudy(c);
     const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ pauseReplay(c); c.replay = null; c.pick=false; c.el.removeAttribute('data-pick'); $('.cp-rp', c.el).hidden = true;
-    const hit = CACHE.get(c.key); c.studyKey=hit?c.key:null; head(c);
+    const hit = CACHE.get(c.key); head(c);
     if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');
     try {
       const B = await first(k, tf); if (token !== c.token) return;
       if (!B.length) { if (!hit) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`, 'none'); } return; }
-      c.studyKey=c.key;
       if (hit && B[0].time <= c.bars[c.bars.length - 1].time) { const n0 = c.bars.length; c.bars = C.merge(c.bars, B); if (c.bars.length !== n0) draw(c); else paint(c); }
       else { c.bars = B; say(c, ''); draw(c); fit(c); levels(c); }
       keep(c.key, c.bars);
@@ -281,9 +279,7 @@
   function pxFmt(c) { const d = mk(c).dec; return { type: 'custom', minMove: +Math.pow(10, -d).toFixed(d), formatter: (v) => C.fmtPx(v, d) }; }
   const paneH = (c) => { try { const P = c.chart.panes(); return P.length > 1 ? P[0].getHeight() : c.host.clientHeight - c.chart.timeScale().height(); } catch (e) { return c.host.clientHeight - 26; } };
   function candleData(B) { return (S.type === 'heikin' ? C.heikin(B) : B).map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close })); }
-  function clearStudy(c){clearTimeout(c.studyTimer);c.studyRemove?.();}
   function draw(c) {
-    clearStudy(c);
     if (c.cmpS) c.cmpS.applyOptions({ visible: !c.replay });   // the replay never shows the other market's later closes
     const B = shown(c), t = tfOf(c); c.series.applyOptions({ ...candleOpts(), priceFormat: pxFmt(c) }); c.series.setData(candleData(B));
     if (c.over) { c.chart.removeSeries(c.over); c.over = null; }
@@ -1649,28 +1645,6 @@
   }
   // Typed bridge. A plan returned by a provider cannot confirm a simulation.
   window.AureumPageCompanion=Object.freeze({
-    markStudy(){
-      const c=CELLS[S.act],cell=S.cells[S.act];
-      if(!c||!cell||c.studyKey!==cell.k+'|'+cell.tf)return false;
-      const bars=shown(c),prior=bars.slice(-14,-2);
-      if(prior.length!==12||!c.series?.createPriceLine)return false;
-      clearStudy(c);
-      const series=c.series,lines=[];
-      c.studyRemove=()=>{for(const l of lines)try{series.removePriceLine(l);}catch{}c.studyRemove=null;};
-      try{
-        for(const [price,title] of [[Math.max(...prior.map(x=>x.high)),'12-bar high'],[Math.min(...prior.map(x=>x.low)),'12-bar low']]){
-         lines.push(series.createPriceLine({price,title,color:LK.faint,lineWidth:2,lineStyle:2,axisLabelVisible:true}));
-        }
-        c.studyTimer=setTimeout(()=>clearStudy(c),15000);
-        return true;
-      }catch{clearStudy(c);return false;}
-    },
-    study(){
-      const c=CELLS[S.act],cell=S.cells[S.act];
-      if(!c||!cell||c.studyKey!==cell.k+'|'+cell.tf)return null;
-      const bars=c.replay?c.replay.bars.slice(Math.max(0,c.replay.at-2000),c.replay.at+1):c.bars;
-      return window.AureumCompanionAvatar?.sweepStudy?.(bars,C.labelOf(cell.k)+' '+cell.tf)||null;
-    },
     prepareBacktest(){
       const plan=companionBuiltInPlan();let used=false;
       return Object.freeze({summary:plan.summary,async run(){
