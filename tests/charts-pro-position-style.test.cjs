@@ -26,3 +26,30 @@ test('long and short retain independent entry, stop, target and duration handles
    assert.notEqual(changed.p2,d.p2);
  }
 });
+
+test('position lines and independently disabled stats round-trip with strict keys and booleans',()=>{
+ const BT=require('../assets/backtest-engine.js');
+ const info=Object.fromEntries(BT.POS_STAT_FIELDS.map((k,i)=>[k,i%2===0]));
+ const input={type:'sp',t1:1,p1:200,t2:2,p2:190,sl:210,posStyle:{lineColor:'#ABCDEF',info:{...info,hidden:false}}};
+ assert.deepEqual(BT.drawNorm([input])[0].posStyle,{lineColor:'#abcdef',info});
+ assert.deepEqual(BT.positionStyle({lineColor:'red',info:{openPL:'true'}}),{});
+ assert.equal(BT.positionOutcome(input,[{time:1,open:220,high:225,low:215,close:219}]),null);
+});
+
+test('position visibility mirrors each native group cap and discards bad ranges or unrelated keys',()=>{
+ assert.deepEqual(BT.POS_VISIBILITY_MAX,{seconds:59,minutes:59,hours:24,days:366,weeks:52,months:12});
+ const raw={visibility:['minutes','hours','months'],visibilityBounds:{hours:[2,4],seconds:[1,59],minutes:[40,2],days:[2,367],weeks:['2',4],months:[2,12],junk:[1,3]},visibilitySpecial:['ranges','ranges','unused']};
+ const style=BT.positionStyle(raw);
+ assert.deepEqual(style,{visibility:['minutes','hours','months'],visibilityBounds:{hours:[2,4],months:[2,12]},visibilitySpecial:['ranges']});
+ assert.deepEqual(BT.positionStyle({visibilitySpecial:[]}),{visibilitySpecial:[]});
+ assert.deepEqual(BT.drawNorm([{...lp,posStyle:raw},{...sp,posStyle:raw}]).map(d=>d.posStyle),[style,style]);
+});
+test('position filters use actual interval IDs and keep legacy group-only presets',()=>{
+ const bounds={visibilityBounds:{hours:[2,4],minutes:[2,5],days:[20,35],months:[2,12]}};
+ const cases=[[3600,'1h',false],[7200,'2h',true],[14400,'4h',true],[21600,'6h',false],[60,'1m',false],[120,'2m',true],[86400*31,'31d',true],[86400*31,'1M',false],[86400*365,'1Y',true],[86400,'24h',false],[86400,'1d',false]];
+ for(const [sec,id,want] of cases)assert.equal(BT.positionVisible(bounds,sec,id),want,id);
+ assert.equal(BT.positionVisible({visibility:['hours']},3600,'1h'),true);
+ assert.equal(BT.positionVisible({visibility:['hours']},7200),true);
+ assert.equal(BT.positionVisible({visibility:['hours']},86400,'1d'),false);
+ assert.equal(BT.positionVisible({visibilitySpecial:[]},3600,'1h'),true,'unavailable chart types do not affect time bars');
+});

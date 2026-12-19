@@ -13,6 +13,7 @@ const root = path.join(__dirname, '..');
       await page.route('https://fib.test/', route => route.fulfill({contentType:'text/html',body:'<!doctype html><style>.ms-dset{position:fixed;inset:0 auto auto 0}#chart{width:100%;height:220px}canvas{pointer-events:none}</style><div id="chart"></div>'}));
       await page.goto('https://fib.test/');
       await page.addStyleTag({path:path.join(root,'assets/mx-header-refinement.css')});
+      await page.addStyleTag({path:path.join(root,'assets/charts-pro.css')});
       await page.addScriptTag({path:path.join(root,'assets/backtest-engine.js')});
       await page.addScriptTag({path:path.join(root,'assets/ms-draw.js')});
       await page.evaluate(() => {
@@ -26,16 +27,17 @@ const root = path.join(__dirname, '..');
         window.msDrawSettings('test',0);
       });
       const d = page.getByRole('dialog',{name:'Drawing settings'});
-      const label = d.getByRole('textbox',{name:'Level 0 label'});
+      await d.getByText('Level details',{exact:true}).click();
+      const label = d.getByRole('textbox',{name:'Level label',exact:true});
       await label.fill('T"<x>');
       await label.press('Tab');
-      await d.getByLabel('Level 0 width').selectOption('4');
-      await d.getByLabel('Level 0 style').selectOption('dot');
-      await d.getByLabel('Label alignment').selectOption('center');
+      await d.getByLabel('Level width').selectOption('4');
+      await d.getByLabel('Level style').selectOption('dot');
+      await d.locator('[data-fib-view=align]').selectOption('center');
       const font = d.getByLabel('Label size');
       await font.fill('17');
       await font.press('Tab');
-      await d.getByText('Save as default',{exact:true}).click();
+      await d.getByRole('button',{name:'OK',exact:true}).click();
       const state = await page.evaluate(() => ({
         draw:JSON.parse(localStorage.getItem('ms-dr-test'))[0],
         defaults:JSON.parse(localStorage.getItem('ms-dr-sty')).f,
@@ -45,7 +47,8 @@ const root = path.join(__dirname, '..');
         panelWidth:document.querySelector('#ms-dset').getBoundingClientRect().width
       }));
       for (const d of [state.draw,state.defaults]) {
-        assert.deepEqual(d.fib,[{r:.5,on:true,label:'T"<x>',width:4,style:'dot'}]);
+        assert.equal(d.fib.length,24);
+        assert.deepEqual(d.fib.find(level=>level.r===.5),{r:.5,on:true,label:'T"<x>',width:4,style:'dot'});
         assert.equal(d.fibFont,17);assert.equal(d.fibAlign,'center');
       }
       assert.equal(state.lastLabel[1],'T"<x> (75.00)');
@@ -57,6 +60,8 @@ const root = path.join(__dirname, '..');
       assert.equal(state.dotted,true);
       assert.ok(state.panelWidth<=width-16);
       await page.evaluate(() => window.msDrawSettings('test',0));
+      await d.getByText('Level details',{exact:true}).click();
+      await d.locator('[data-fib-detail]').selectOption({label:'0.5'});
       assert.equal(await label.inputValue(),'T"<x>');
       assert.equal(state.htmlUnchecked,false);
       await label.fill('Wide '.repeat(11));
@@ -64,7 +69,9 @@ const root = path.join(__dirname, '..');
       const longLabel = await page.evaluate(() => window.fibPaint.filter(p=>p[0]==='text').at(-1));
       assert.ok(longLabel[5]>192, 'Long fixture label must exceed the 192 px span');
       assert.ok(Math.abs(longLabel[2]-54)<.2, JSON.stringify(longLabel));
-      await d.getByText('Reset defaults',{exact:true}).click();
+      await d.getByText('Template',{exact:true}).click();
+      await d.getByRole('button',{name:'Apply defaults',exact:true}).click();
+      await d.getByRole('button',{name:'OK',exact:true}).click();
       const reset = await page.evaluate(() => JSON.parse(localStorage.getItem('ms-dr-test'))[0]);
       assert.equal(reset.fib,undefined);assert.equal(reset.fibAlign,undefined);assert.equal(reset.fibFont,undefined);
       await page.close();
