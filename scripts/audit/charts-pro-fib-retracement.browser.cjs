@@ -101,8 +101,36 @@ const rows=Array.from({length:360},(_,i)=>{
   assert.equal(saved.fib.find(r=>r.r===.312345678901).opacity,49);
   assert.deepEqual([saved.fibAlign,saved.fibLabelV,saved.fibTextH,saved.fibTextV,saved.fibPercent],['left','bottom','right','top',true]);
   assert.equal(saved.fibTrend.width,3);assert.deepEqual(saved.hideOnIntervals,['2h']);assert.equal(saved.fib.length,24);
+  const editLevel=async painted=>{
+    await p.waitForFunction(s=>window.__fibLabels.some(v=>v.label===s),painted);
+    const label=await p.evaluate(s=>window.__fibLabels.findLast(v=>v.label===s),painted);
+    const host=await q('.cp-host').first().boundingBox();
+    await p.mouse.dblclick(host.x+label.x+9,host.y+label.y-5);
+    const editor=p.locator('dialog.msd[open]');
+    await editor.getByText('Edit Fibonacci level text',{exact:true}).waitFor();
+    return editor;
+  };
+  let note=await editLevel('Desk level');
+  await note.getByRole('textbox').fill('Cancelled text');
+  await note.getByRole('button',{name:'Cancel'}).click();
+  await q('dialog.msd').waitFor({state:'detached'});
+  assert.deepEqual(await read(),[saved]);
+  note=await editLevel('Desk level');
+  await note.getByRole('textbox').fill('Direct from chart');
+  await note.getByRole('button',{name:'Save'}).click();
+  await q('dialog.msd').waitFor({state:'detached'});
+  await p.waitForFunction(()=>window.__fibLabels.some(x=>x.label==='Direct from chart'));
+  const [renamed]=await read();
+  assert.equal(renamed.fib.find(x=>x.r===.312345678901).label,'Direct from chart');
+  assert.deepEqual(renamed.fib.filter(x=>x.r!==.312345678901),saved.fib.filter(x=>x.r!==.312345678901));
+  note=await editLevel('Direct from chart');
+  await note.getByRole('textbox').fill('');
+  await note.getByRole('button',{name:'Save'}).click();
+  await q('dialog.msd').waitFor({state:'detached'});
+  await p.waitForFunction(()=>!JSON.parse(localStorage.getItem('ms-dr-xau')).at(0).fib.find(x=>x.r===.312345678901).label);
+  const afterText=await read();
   await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
-  assert.deepEqual(await read(),[saved]);assert.deepEqual(desk.errors,[]);assert.deepEqual(desk.writes,[]);
-  console.log('Desktop /pro Fib Retracement: 24 two-column slots, three tabs, real template apply, exact ratio, painted opacity, Cancel rollback, OK persistence and coordinate/visibility sections.');
+  assert.deepEqual(await read(),afterText);assert.deepEqual(desk.errors,[]);assert.deepEqual(desk.writes,[]);
+  console.log('Desktop /pro Fib Retracement: 24 two-column slots, three tabs, real template apply, exact ratio, painted opacity, Cancel rollback, OK persistence coordinate/visibility sections, and direct label edit/cancel/clear with reload.');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

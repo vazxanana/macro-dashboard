@@ -373,7 +373,33 @@
     }
     x.restore();
   }
-  function paint(cx) { if (!BT() || !cx.el.isConnected) return; const c = canvasOf(cx), dpr = devicePixelRatio || 1, w = cx.el.clientWidth, h = cx.el.clientHeight;
+  // Canvas text is painted rather than a DOM element. Retain its clipped hit
+  // region on this chart only; do not turn the entire Fib line into a text target.
+  const fibTextHits=new WeakMap();
+  let fibTextEditing=false;
+  function fibTextHit(cx,px,py){
+    if(HIDE||!cx.visible()||FIB_EDIT||POS_EDIT)return null;
+    const mk=mkOf(cx),list=load(mk);
+    return (fibTextHits.get(cx)||[]).findLast(h=>h.mk===mk&&list[h.i]===h.d&&!h.d.lock&&onInterval(cx,h.d)&&
+      px>=h.left&&px<=h.right&&py>=h.top&&py<=h.bottom)||null;
+  }
+  async function editFibText(cx,h){
+    if(fibTextEditing||!window.msAsk)return;
+    const row=BT().fibRows(h.d).find(v=>v.r===h.r&&v.on);
+    if(!row)return;
+    const before=JSON.stringify(h.d),interval=cx.interval?.();
+    fibTextEditing=true;
+    try{
+      const value=await window.msAsk('Level '+h.r+' text',row.label||'',{title:'Edit Fibonacci level text',ok:'Save',max:60});
+      if(value===null||load(h.mk)[h.i]!==h.d||JSON.stringify(h.d)!==before||h.d.lock||!cx.visible()||mkOf(cx)!==h.mk||
+        cx.interval?.()!==interval||!onInterval(cx,h.d))return;
+      const label=BT().fibLabel(value);
+      if(label===(row.label||''))return;
+      h.d.fib=BT().fibRows({type:'f',fib:BT().fibRows(h.d).map(v=>v.r===h.r?{...v,label}:v)});
+      h.d.editedAt=Math.floor(Date.now()/1000);save(h.mk);bar();paintAll();
+    } finally {fibTextEditing=false;}
+  }
+  function paint(cx) { const textHits=[];fibTextHits.set(cx,textHits);if (!BT() || !cx.el.isConnected) return; const c = canvasOf(cx), dpr = devicePixelRatio || 1, w = cx.el.clientWidth, h = cx.el.clientHeight;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); if (!cx.visible()) return;
     const mk = mkOf(cx), L = load(mk), { W, H } = size(cx); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
@@ -476,14 +502,20 @@
           const label=[d.fibNoRatio?'':separate?ratio:(style?.label||ratio),d.fibNoPrice?'':(d.fibNoRatio?cx.fmt(pr):'('+cx.fmt(pr)+')')].filter(Boolean).join(' ');
           const lineText=separate&&!d.fibNoText?style?.label:'';
           const textH=d.fibTextH||align,textV=d.fibTextV||labelV;
-          const paintLabel=(value,horizontal,vertical,avoid)=>{
+          const paintLabel=(value,horizontal,vertical,avoid,target)=>{
             if(!value)return;
-            const left=Math.max(0,g.fx1)+4,right=Math.max(left,Math.min(W,g.fx2)-x.measureText(value).width-4);
+            const measurement=x.measureText(value), left=Math.max(0,g.fx1)+4,right=Math.max(left,Math.min(W,g.fx2)-measurement.width-4);
             const y=vertical==='middle'?yy+fibFont(d)*.34:vertical==='bottom'?yy+fibFont(d)+2:yy-4;
-            x.fillText(value,horizontal==='right'?right:horizontal==='center'?(left+right)/2:left,avoid?y+fibFont(d)+2:y);
+            const px=horizontal==='right'?right:horizontal==='center'?(left+right)/2:left,py=avoid?y+fibFont(d)+2:y;
+            x.fillText(value,px,py);
+            if(target&&d.type==='f'&&!d.fibNoText&&!d.lock&&!edit&&i>=0&&document.body.classList.contains('cp')){
+              const hit={mk,i,d,r,left:Math.max(0,px-2),right:Math.min(W,px+measurement.width+2),
+                top:Math.max(0,py-fibFont(d)-2),bottom:Math.min(H,py+3)};
+              if(hit.right>hit.left&&hit.bottom>hit.top)textHits.push(hit);
+            }
           };
           x.globalAlpha=1;x.fillStyle=d.fibMono||lc||col;
-          paintLabel(label,align,labelV,false);paintLabel(lineText,textH,textV,!!label&&textH===align&&textV===labelV);
+          paintLabel(label,align,labelV,false,!lineText);paintLabel(lineText,textH,textV,!!label&&textH===align&&textV===labelV,true);
         }
         if(!d.fibNoTrend){x.strokeStyle=d.fibTrend?.color||col;x.globalAlpha=(d.fibTrend?.opacity??100)/100;x.setLineDash(d.fibTrend?.style?catalogDash(d.fibTrend.style):[4,4]); x.lineWidth = d.fibTrend?.width||1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); if(g.type==='fe')x.lineTo(g.x3,g.y3); x.stroke();x.globalAlpha=1;} }
       else if (g.type === 'info') {
@@ -1707,7 +1739,10 @@
     el.addEventListener('pointerleave', () => { cx.ring = null; if (HOV) { HOV = null; paintAll(); } });
     el.addEventListener('dblclick', e=>{if(DRAFT?.cx===cx&&finishVertices()){e.preventDefault();e.stopPropagation();}},true);
     el.addEventListener('contextmenu', (e) => {if(TOOL==='polyline'&&DRAFT?.cx===cx&&finishVertices()){e.preventDefault();return;}menu(cx,e);});
-    el.addEventListener('dblclick', (e) => { if (!BT() || TOOL) return; const r = el.getBoundingClientRect(), h = hitAt(cx, e.clientX - r.left, e.clientY - r.top); if (!h) return; const L = load(h.mk), d = L[h.i];
+    el.addEventListener('dblclick', (e) => { if (!BT() || TOOL) return; const r = el.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+      const text=fibTextHit(cx,px,py);
+      if(text){e.preventDefault();e.stopPropagation();void editFibText(cx,text);return;}
+      const h = hitAt(cx,px,py); if (!h) return; const L = load(h.mk), d = L[h.i];
       if (d && d.type !== 'x' && PRICEF(d).length && !d.lock) { e.preventDefault(); e.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); const f = document.querySelector('#ms-dsel input[data-px]'); if (f) { f.focus({ preventScroll: true }); f.select(); } return; }   // a double-click on a level goes straight to its price box (15 Dec 2026)
       if (d && d.type !== 'x' && !d.lock && !PRICEF(d).length) { e.preventDefault(); e.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); paintAll(); openSettings(h.mk, h.i); return; }   // a double-click on any other drawing opens its settings
       if (!d || d.type !== 'x' || d.lock) return; e.preventDefault(); e.stopPropagation(); askText(d.text).then((s) => { if (s && L[h.i] === d) { d.text = s; d.editedAt = Math.floor(Date.now() / 1000); save(h.mk); bar(); paintAll(); } }); }, true);

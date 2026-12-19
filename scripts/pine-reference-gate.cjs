@@ -39,7 +39,8 @@ function run({referenceCSV,candidateCSV,source,spec,fills,referenceLowerCSV,cand
  validateWindow(spec.chartWindow,'chartWindow',50000);
  const hashes={referenceCSV:sha(referenceCSV),candidateCSV:sha(candidateCSV),source:sha(source),settings:sha(JSON.stringify(spec)),closedFills:sha(fills),
   ...(magnifier?{referenceLowerCSV:sha(referenceLowerCSV),candidateLowerCSV:sha(candidateLowerCSV)}:{})};
- const feed=compareFeeds(referenceCSV,candidateCSV);
+ const priceDiagnostics=spec.options?.mintick===undefined?{}:{mintick:spec.options.mintick};
+ const feed=compareFeeds(referenceCSV,candidateCSV,priceDiagnostics);
  const base={hashes,volumePolicy,referenceParityVerified:false};
  if(!feed.aligned)return {...base,passed:false,stage:'candles',engineRan:false,firstDifference:feed.firstDifference,feed};
  if(volumePolicy==='required'&&!feed.volumeFullyCompared)return {...base,passed:false,stage:'volume',engineRan:false,firstDifference:{kind:'unpaired-volume'},feed};
@@ -48,7 +49,7 @@ function run({referenceCSV,candidateCSV,source,spec,fills,referenceLowerCSV,cand
  let lowerFeed,options={...spec.options,preserveOpenPositions:true};
  if(magnifier){
   const bounds={maxRows:100000};
-  lowerFeed=compareFeeds(referenceLowerCSV,candidateLowerCSV,bounds);
+  lowerFeed=compareFeeds(referenceLowerCSV,candidateLowerCSV,{...bounds,...priceDiagnostics});
   const failure=(stage,firstDifference)=>({...base,passed:false,stage,engineRan:false,firstDifference,feed,lowerFeed});
   if(!lowerFeed.aligned)return failure('lower-candles',lowerFeed.firstDifference);
   if(magnifier.volumePolicy==='required'&&!lowerFeed.volumeFullyCompared)return failure('lower-volume',{kind:'unpaired-volume'});
