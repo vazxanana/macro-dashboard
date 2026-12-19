@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 46 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,46);
-  assert.equal(new Set(codes).size,46);
+test('six real drawing families expose each of the 49 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,49);
+  assert.equal(new Set(codes).size,49);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -151,4 +151,32 @@ test('Double Curve joins two bends, with independent controls and persisted four
  assert.equal(BT.drawNorm([{...d,t4:null}]).length,0);
  assert.deepEqual(BT.drawResize(d,'d',91,131),{...d,t4:91,p4:131});
  assert.equal(BT.drawMove(d,t=>t+60,p=>2*p).p4,290);
+});
+
+test('Fib Channel projects parallel ratios and the 1 line intersects independent width anchor C',()=>{
+ const d={type:'fibchannel',t1:20,p1:100,t2:90,p2:80,t3:50,p3:130};
+ const [n]=BT.drawNorm([d]);assert.deepEqual(n,d);
+ const g=geom(n);assert.equal(g.pts.length,3);
+ const zero=g.fibChannel.find(v=>v.row.r===0),one=g.fibChannel.find(v=>v.row.r===1);
+ assert.deepEqual(zero.a,[20,100]);assert.deepEqual(zero.b,[90,120]);
+ assert.ok(Math.abs(one.a[1]+(50-one.a[0])*(one.b[1]-one.a[1])/(one.b[0]-one.a[0])-70)<1e-10);
+ assert.equal(BT.drawHit(g,50,70,1,1),'c');
+ assert.equal(geom({...d,t2:20}).fibChannel,undefined);
+});
+
+test('Gann Fan calibrates nine rays to logical candle spacing; respects direction, settings and positive prices',()=>{
+ const d={type:'gannfan',t1:10,p1:100,t2:20,p2:120};
+ const scale={toIndex:t=>t/10,toX:i=>10*i,visibleFirst:0,visibleLast:8};
+ const g=BT.drawGeom(d,x=>x,p=>200-p,80,200,scale);
+ assert.equal(g.gannStep,20);assert.equal(g.gannRays.length,9);
+ assert.equal(g.gannRays[4].label,'1/1');
+ assert.deepEqual(g.gannRays[4].points[0],[10,100]);
+ assert.equal(BT.drawHit(g,30,60,1,1),'body');
+ const levels=BT.catalogLevels(d);levels[4].on=false;
+ const [saved]=BT.drawNorm([{...d,shapeStyle:{levels,gannHideLabels:true},hideOnIntervals:['1m']}]);
+ assert.equal(saved.shapeStyle.gannHideLabels,true);assert.equal(BT.catalogLevels(saved)[4].on,false);
+ assert.equal(BT.drawGeom(saved,x=>x,Math.log,80,200,scale).gannRays.length,8);
+ assert.equal(BT.drawGeom({...d,t2:10},x=>x,p=>p,80,200,scale),null);
+ const left=BT.drawGeom({...d,t1:60,t2:50,p2:70},x=>x,p=>p,80,200,scale);
+ assert.ok(left.gannRays.flatMap(v=>v.points).every(([x,p])=>x<=60&&p>0));
 });
