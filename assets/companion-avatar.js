@@ -269,7 +269,7 @@ function mountVoice(root,panel,badge){
   note.textContent=info||(!select.value?'No local English voice found. Install a natural voice on your device, then reopen Voice.':!ready?(/natural|premium|enhanced|neural|studio/i.test(select.selectedOptions[0]?.textContent||'')?'Preview this enhanced voice before enabling.':'Standard local voice. Preview first. For more natural speech, install a neural voice.'):enabled?'New replies will be spoken while chat is open.':'Choose Speak replies to enable voice for this page.');
  }
  function stop(){
-  clearTimeout(scheduled);clearTimeout(timer);
+  clearTimeout(scheduled);scheduled=null;clearTimeout(timer);
   if(active){active=null;synth.cancel();}
   sync();
  }
@@ -321,7 +321,8 @@ function mountVoice(root,panel,badge){
  synth.addEventListener?.('voiceschanged',refresh);
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',reset);sync();
- return {reply,stop,reset,dispose(){
+ let suggestion;
+ return {reply,stop,reset,suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
   reset();observer.disconnect();synth.removeEventListener?.('voiceschanged',refresh);
   document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',reset);
  }};
@@ -348,6 +349,114 @@ function nextIdea(c){
  return 'Let’s write down the entry rule and what would invalidate it. Then we can replay a session and check whether the rule was clear enough to follow.';
 }
 function asksForIdea(q){return /^(?:please )?(?:what(?:’s|'s| is) next|what (?:should|can) (?:we|i) do next|(?:give me |suggest )?(?:an idea|a next step)|any ideas|suggest a next move)[?!. ]*$/i.test(q.trim());}
+// Advice is derived locally from completed results or the page's public display adapter.
+function runInsight(r,previous){
+ const n=r.executionCount??r.trades?.length??r.stats?.n;
+ if(!Number.isInteger(n)||n<0)return null;
+ const label=[r.market,r.frame].filter(Boolean).join(' ')||'this run';
+ const stats=r.stats||{},count=n+' closed '+(n===1?'execution':'executions');
+ const info={key:'run',title:'About your test',detail:label+' · '+count};
+ if(!n)return {...info,text:'No trades closed on '+label+'. I’d check whether the session filter leaves any eligible candles before loosening the entry rule.',detail:info.detail+' · '+r.n+' candles. Check the first signal against the session and exit rules.'};
+ if(r.unratedTrades?.length)return {...info,text:'On '+label+', '+r.unratedTrades.length+' of '+n+' executions have no defined initial risk. Let’s check those before trusting the R figures.',detail:info.detail+'. The R statistics leave those executions out.'};
+ const rated=(r.trades||[]).filter(t=>t.why!=='end'&&Number.isFinite(t.R));
+ if(rated.length===n&&n>1){
+  let sum=0,best=-Infinity;
+  for(const t of rated){sum+=t.R;best=Math.max(best,t.R);}
+  if(sum>0&&best>=sum)return {...info,text:'One trade made the difference on '+label+'. Without the best winner, the run wouldn’t have been profitable. I’d inspect that entry first.',detail:info.detail+'. Total '+sum.toFixed(2)+' R. Best trade '+best.toFixed(2)+' R. Without it, '+(sum-best).toFixed(2)+' R.'};
+ }
+ if(n<20)return {...info,text:'We’ve got '+(n===1?'one closed trade':n+' closed trades')+' on '+label+'. I’d extend the date range before changing the rules.',detail:info.detail+' over '+r.n+' candles. Keep costs and session hours the same for the longer test.'};
+ const old=previous?.stats;
+ if(old&&r.market===previous.market&&r.frame===previous.frame&&r.n===previous.n&&
+    Number.isFinite(r.t0)&&Number.isFinite(r.t1)&&r.t0===previous.t0&&r.t1===previous.t1&&
+    r.companionRun?.feed===previous.companionRun?.feed&&r.companionRun?.engine===previous.companionRun?.engine&&
+    !previous.unratedTrades?.length&&[old.mean,stats.mean,old.maxDD,stats.maxDD].every(Number.isFinite)&&
+    stats.mean>old.mean&&Math.abs(stats.maxDD)>Math.abs(old.maxDD)){
+  return {...info,text:'The average trade improved on '+label+', but the drawdown got deeper. Want to compare the two runs before keeping the change?',detail:'Same date range. Average trade went from '+old.mean.toFixed(3)+' to '+stats.mean.toFixed(3)+' R. Maximum drawdown went from '+Math.abs(old.maxDD).toFixed(2)+' to '+Math.abs(stats.maxDD).toFixed(2)+' R.'};
+ }
+ if(Number.isFinite(stats.mean)&&stats.mean<0&&stats.winRate>=0.5)return {...info,text:'At least half the trades won on '+label+', but the average trade still lost money in risk units. I’d compare the winners with the losses.',detail:info.detail+'. Win rate '+(100*stats.winRate).toFixed(1)+'%. Average trade '+stats.mean.toFixed(3)+' R.'};
+ return {...info,text:'That’s '+count+' on '+label+'. I’d keep the rules fixed and try a fresh date range. Does the result hold up?',detail:info.detail+' over '+r.n+' candles. Use dates outside the tuning period and compare drawdown as well as returns.'};
+}
+function viewInsight(before,now){
+ if(!before||now.ready===false||before.ready===false||before.page!==now.page)return null;
+ const label=[now.market,now.frame].filter(Boolean).join(' ');
+ const item={key:'view',title:'A thought',detail:nextIdea(now)};
+ if(now.page==='Charts Pro'){
+  if(before.market&&now.market&&before.market!==now.market)return {...item,text:'You’ve switched from '+before.market+' to '+now.market+'. I’d check the tick size and session hours before reusing the same setup.'};
+  if(before.frame&&now.frame&&before.frame!==now.frame)return {...item,text:'You moved from '+before.frame+' to '+now.frame+' on '+(now.market||'this chart')+'. Does the swing you were watching still stand out?',detail:'Mark the swing on the original timeframe, then check the same timestamp here. Compare closed candles only.'};
+  const added=now.indicators?.find(x=>!before.indicators?.includes(x));
+  if(added)return {...item,text:'You added '+added+' to '+(label||'the chart')+'. What would it have filtered out on your last few entries?',detail:'Replay the same session with and without '+added+'. Count missed winners as well as avoided losses.'};
+  if(now.layout>1&&now.layout!==before.layout)return {...item,text:nextIdea(now),detail:'Align the timestamps first. Then compare the last completed candle in each panel.'};
+ }
+ if(now.page==='Markets'&&now.market&&before.market&&now.market!==before.market)return {...item,text:'Looking at '+now.market+' now? I’d line up its last update with '+before.market+' before comparing the moves.'};
+ if(['Equinox','Macro Desk'].includes(now.page)&&now.section&&before.section&&now.section!==before.section)return {...item,text:'Now that you’re looking at '+now.section+', what would change your view from '+before.section+'?',detail:'Compare the same time window in both sections. Check for a release between the two observations.'};
+ return null;
+}
+function mountCoach(root,pet,panel,badge,voice){
+ const make=(tag,label)=>{const el=document.createElement(tag);el.textContent=label||'';if(tag==='button')el.type='button';return el;};
+ const toggle=make('button'),card=make('aside'),line=make('div'),body=make('p'),detail=make('p');
+ const more=make('button','Show me'),dismiss=make('button','Dismiss'),hint=make('button');
+ const key='aureum.suggestions.v1.'+root.dataset.companion;
+ let paused=false,pending=null,current=null,timer,expiry,lastShown=-Infinity,cleanup=()=>{};
+ try{paused=sessionStorage.getItem(key)==='off';}catch{}
+ function sync(){toggle.textContent=paused?'Ideas off':'Ideas on';toggle.setAttribute('aria-pressed',String(!paused));}
+ sync();badge.append(toggle);
+ card.className='ac-insight';card.hidden=hint.hidden=true;hint.className='ac-hint';
+ card.setAttribute('aria-label','Workspace suggestion');body.setAttribute('role','status');
+ line.append(more,dismiss);card.append(body,detail,line);panel.querySelector('header').after(card);root.append(hint);
+ function clear(){
+  voice?.stopSuggestion();clearTimeout(timer);clearTimeout(expiry);pending=current=null;card.hidden=hint.hidden=true;body.textContent=detail.textContent='';
+ }
+ function update(){hint.hidden=!current||!panel.hidden;card.hidden=!current||panel.hidden;}
+ function announce(){
+  if(current&&!panel.hidden&&root.dataset.speaking!=='true'&&!panel.querySelector('textarea:focus')?.value)voice?.suggest(current.text);
+ }
+ function show(){
+  if(pending&&root.dataset.working==='true'&&Date.now()-pending.at<30000){timer=setTimeout(show,1000);return;}
+  if(!pending||paused||document.hidden||root.hidden||!root.isConnected||root.dataset.working==='true'){clear();return;}
+  if(panel.querySelector('textarea:focus')?.value){clear();return;}
+  current=pending;pending=null;lastShown=Date.now();
+  body.textContent=current.text;detail.textContent=current.detail;detail.hidden=true;
+  more.textContent='Show me';more.setAttribute('aria-expanded','false');hint.textContent=current.title;
+  update();announce();expiry=setTimeout(clear,45000);
+ }
+ function offer(item){
+  const recent=Date.now()-lastShown<30000;
+  const same=current?.text===item?.text;
+  if(same&&current)return;
+  clear();
+  if(!item||paused||document.hidden||root.hidden)return;
+  pending={...item,at:Date.now()};
+  timer=setTimeout(show,recent?Math.max(1200,30000-(Date.now()-lastShown)):1200);
+ }
+ toggle.onclick=()=>{paused=!paused;clear();sync();try{sessionStorage.setItem(key,paused?'off':'on');}catch{}};
+ hint.onclick=()=>{if(panel.hidden)pet.click();update();announce();};
+ dismiss.onclick=()=>{clear();pet.focus({preventScroll:true});};
+ more.onclick=()=>{
+  detail.hidden=!detail.hidden;more.textContent=detail.hidden?'Show me':'Less';more.setAttribute('aria-expanded',String(!detail.hidden));
+  if(!detail.hidden){clearTimeout(expiry);voice?.stopSuggestion();voice?.suggest(current.detail);}
+ };
+ const observer=new MutationObserver(update);observer.observe(panel,{attributes:true,attributeFilter:['hidden']});
+ function visibility(){if(document.hidden)clear();}
+ document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',clear);
+ function watch(read){
+  let before=read(),idle;
+  function changed(e){
+   if(root.contains(e.target)||paused||document.hidden||root.hidden)return;
+   clearTimeout(idle);
+   idle=setTimeout(()=>{
+    if(document.hidden||root.hidden||paused)return;
+    const now=read(),item=viewInsight(before,now);
+    if(item)offer(item);
+    else if(before.frame!==now.frame||before.market!==now.market||before.section!==now.section||before.layout!==now.layout||String(before.indicators)!==String(now.indicators))clear();
+    before=now;
+   },700);
+  }
+  const events=['click','change','keyup'];
+  for(const event of events)document.addEventListener(event,changed,true);
+  cleanup=()=>{clearTimeout(idle);for(const event of events)document.removeEventListener(event,changed,true);};
+ }
+ return {offer,watch,clear,dispose(){clear();cleanup();observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',clear);}};
+}
 function attach(root,pet,panel){
  if(!root||!pet||!panel||root.dataset.moodBound)return null;
  root.dataset.moodBound='true';
@@ -380,6 +489,7 @@ function attach(root,pet,panel){
  dock.onclick=()=>{position(root.dataset.petSide!=='right');try{localStorage.setItem(sideKey,root.dataset.petSide);}catch{}};
  badge.append(label,greet,play,rest,motion,dock);(panel.querySelector('.pet-body')||panel).prepend(badge);
  let voice;try{voice=mountVoice(root,panel,badge);}catch{}
+ const coach=mountCoach(root,pet,panel,badge,voice);
  const disposeDesk=mountSaturnDesk(root,pet,panel,badge);
  const effects=pet.querySelector('svg');
  if(effects){
@@ -409,7 +519,7 @@ function attach(root,pet,panel){
  function input(){if(sleeping)wake();else arm();}
  greet.onclick=()=>{if(working)return;react('greeting',2600);text.textContent=p.greet;voice?.reply(p.greet);};
  play.onclick=()=>react('happy',2200);
- rest.onclick=()=>{voice?.stop();if(working)return;clear();if(sleeping){wake();return;}sleeping=true;clearTimeout(sleep);set('sleeping');};
+ rest.onclick=()=>{coach.clear();voice?.stop();if(working)return;clear();if(sleeping){wake();return;}sleeping=true;clearTimeout(sleep);set('sleeping');};
  pet.addEventListener('pointerenter',()=>{if(sleeping)wake();if(!working&&current==='idle')react('curious',1600);});
  pet.addEventListener('pointermove',e=>{if(working||root.dataset.petMotion==='quiet'||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;lastMove=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const b=pet.getBoundingClientRect();if(!b.width||!b.height||!lastMove)return;root.style.setProperty('--ac-gaze-x',Math.max(-1,Math.min(1,(lastMove.clientX-b.left)/b.width*2-1)).toFixed(2));root.style.setProperty('--ac-gaze-y',Math.max(-1,Math.min(1,(lastMove.clientY-b.top)/b.height*2-1)).toFixed(2));});},{passive:true});
  pet.addEventListener('pointerleave',()=>{if(raf)cancelAnimationFrame(raf);raf=0;root.style.setProperty('--ac-gaze-x','0');root.style.setProperty('--ac-gaze-y','0');});
@@ -420,9 +530,9 @@ function attach(root,pet,panel){
  const panelObserver=new MutationObserver(()=>{if(!panel.hidden&&!working&&sleeping)wake();arm();});panelObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
  function visibility(){visible=!document.hidden;root.dataset.petVisible=String(visible);if(!visible){clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);raf=0;}else arm();}
  document.addEventListener('visibilitychange',visibility);visibility();set('idle');arm();
- return {start,finish,outcome,react,voice,dispose(){voice?.dispose();disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
+ return {start,finish,outcome,react,voice,coach,dispose(){coach.dispose();voice?.dispose();disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
 }
-window.AureumCompanionAvatar=Object.freeze({make,attach,nextIdea,asksForIdea});
+window.AureumCompanionAvatar=Object.freeze({make,attach,nextIdea,asksForIdea,runInsight,viewInsight});
 })();
 
 /* Atassa's ICT console shares the existing companion assets on every page. */

@@ -60,3 +60,23 @@ test('only a successful local preview unlocks speech and hidden chat cancels it'
   voice.reset();assert.equal(replay.disabled,true);
  }finally{voice.dispose();}
 });
+
+test('companion explains dependence on one winner and avoids misleading comparisons',()=>{
+ const {runInsight}=ctx.window.AureumCompanionAvatar;
+ const run={market:'Gold',frame:'M15',n:500,t0:100,t1:200,trades:[{R:4},{R:-2},{R:-1}]};
+ assert.match(runInsight(run).detail,/Without it, -3.00 R/);
+ assert.match(runInsight({...run,trades:[]}).text,/No trades closed/);
+ assert.match(runInsight({...run,unratedTrades:[{}]}).text,/no defined initial risk/);
+ const next={...run,executionCount:30,stats:{mean:0.4,maxDD:6}};
+ const previous={...run,stats:{mean:0.2,maxDD:3}};
+ assert.match(runInsight(next,previous).text,/drawdown got deeper/);
+ assert.doesNotMatch(runInsight(next,{...previous,t0:99}).text,/drawdown got deeper/);
+});
+test('chart suggestions react to a change, not a price tick or an unloaded chart',()=>{
+ const {viewInsight}=ctx.window.AureumCompanionAvatar;
+ const before={page:'Charts Pro',market:'Gold',frame:'M15',indicators:[]};
+ assert.equal(viewInsight(before,{...before,quote:'100'}),null);
+ assert.equal(viewInsight(before,{...before,ready:false,frame:'M5'}),null);
+ assert.match(viewInsight(before,{...before,frame:'M5'}).text,/M15 to M5/);
+ assert.match(viewInsight(before,{...before,indicators:['EMA']}).text,/added EMA/);
+});
