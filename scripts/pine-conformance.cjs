@@ -74,7 +74,7 @@ function compare(fixture){
   }
   if(diffs.length<100)diffs.push(diff);
  };
- const started=performance.now(),p=HTF.prepare(fixture.source,fixture.bars,MS,fixture.baseSec,fixture.external),result=MS.run('pine',p.source,p.bars,{...fixture.options,externalSeries:p.externalSeries,baseSec:fixture.baseSec});
+ const started=performance.now(),p=HTF.prepare(fixture.source,fixture.bars,MS,fixture.baseSec,fixture.external,fixture.options?.timeframeInputs),result=MS.run('pine',p.source,p.bars,{...fixture.options,externalSeries:p.externalSeries,baseSec:fixture.baseSec});
  const elapsedMs=performance.now()-started;
  if(fixture.reference.plots){
   check('plot count',result.plots.length,fixture.reference.plots.length,null,true);

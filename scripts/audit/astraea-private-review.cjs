@@ -87,7 +87,10 @@ const sources=Object.fromEntries(['tester.html','market-structure.html'].map(p=>
   const admin=await account('owner','/market-structure.html#profile');
   // The account tab may render before the signed-in notice refresh exposes its card.
   // Wait for that real UI state, not for a sleep or a forced click.
-  await admin.waitForFunction(()=>window.MS_WHO==='owner'&&!document.querySelector('#ms-pf-nt').hidden);
+  await admin.waitForFunction(()=>{
+    const notifications=document.querySelector('#ms-pf-nt');
+    return window.MS_WHO==='owner'&&!!notifications&&!notifications.hidden;
+  });
   await admin.locator('#ms-pf-tab-adm').click();
   await admin.getByText('Manage private chart reviews',{exact:true}).click();
   await admin.locator('#ms-review-sent-list').getByText('Fixture chart ready').waitFor();
