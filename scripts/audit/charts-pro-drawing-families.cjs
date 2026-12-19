@@ -67,7 +67,7 @@ const rows=Array.from({length:360},(_,i)=>{
      all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
      await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    }
-   assert.equal(all.length,40);assert.equal(new Set(all).size,40);
+   assert.equal(all.length,45);assert.equal(new Set(all).size,45);
    await group('lines').click();
    const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
    assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');
@@ -229,8 +229,33 @@ const rows=Array.from({length:360},(_,i)=>{
    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).find(d=>d.type==='info').infoHidePercent),true);
    assert.deepEqual(await project(),fib,'three anchors, log mode and custom ratios persist');
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   const nextPlot=await q('.cp-host').first().boundingBox();
+   const arrowClick=(x,y)=>p.mouse.click(nextPlot.x+nextPlot.width*x,nextPlot.y+nextPlot.height*y);
+   for(const [type,x,y] of [['arrowmarker',.43,.47],['arrowup',.55,.50],['arrowdown',.69,.61]]){
+     await group('shapes').click();await pop.locator('[data-draw-pick="'+type+'"]').click();
+     await arrowClick(x,y);
+     if(type==='arrowmarker'){
+       assert.equal(await p.evaluate(()=>window.MSDraw.state().draft),true);
+       await arrowClick(.62,.36);
+     }
+     await p.waitForFunction(k=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type===k),type);
+     await q('#ms-dsel [data-set]').click();
+     await q('#ms-dset [data-catalog-tab="text"]').click();
+     await q('#ms-dset [data-catalog="text"]').fill(type+' proof');
+     await q('#ms-dset [data-catalog="text"]').press('Tab');
+     await q('#ms-dset [data-catalog-tab="visibility"]').click();
+     await q('#ms-dset .draw-visibility summary').click();
+     await q('#ms-dset [data-draw-interval="1m"]').uncheck();
+     await q('#ms-dset [data-x]').click();
+   }
+   const arrowRows=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).filter(d=>d.type.startsWith('arrow')));
+   const arrows=await arrowRows();
+   assert.deepEqual(arrows.map(d=>[d.type,Number.isFinite(d.t2),d.shapeStyle.text,d.hideOnIntervals]),[
+     ['arrowmarker',true,'arrowmarker proof',['1m']],['arrowup',false,'arrowup proof',['1m']],['arrowdown',false,'arrowdown proof',['1m']]]);
+   await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
+   assert.deepEqual(await arrowRows(),arrows);
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-   console.log('Charts Pro desktop: all 40 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, nine real catalog placements and persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
+   console.log('Charts Pro desktop: all 45 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, nine real catalog placements and persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
    await p.close();
    const mobile=await setup(390,true),m=mobile.p;
    await m.locator('[data-tab="draw"]').tap();

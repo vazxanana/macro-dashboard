@@ -1355,3 +1355,11 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 #ms-dset [data-catalog-panel]{padding-top:5px;max-width:100%;overflow-x:auto}
 #ms-dset [data-catalog-panel] input[type="number"]{max-width:7ch}
 #ms-dset [data-catalog-panel] .dp input[type="number"]{min-width:7ch}
+
+
+/* Compact in-editor output; the rest of the editor remains usable on a phone. */
+.cp-sc .sc-console{flex:none;grid-column:1 / -1;max-height:7rem;overflow:auto;overflow-wrap:anywhere;border:1px solid var(--au-line);border-radius:8px;padding:8px 10px;color:var(--au-ink-2);font-size:12px}
+.cp-sc .sc-console p{margin:4px 0}
+.cp-sc .sc-console .bad{color:var(--au-loss,#f23645)}
+.cp-sc .sc-console .go{color:inherit;background:transparent;padding:4px 7px;border:1px solid currentColor;border-radius:6px;cursor:pointer}
+@media (pointer:coarse){.cp-sc :is(.sc-console .go,[data-sc=console]){min-height:44px}}

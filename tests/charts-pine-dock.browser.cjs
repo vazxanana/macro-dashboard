@@ -48,6 +48,27 @@ const symBars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i
  const after=await q('#cp-grid').boundingBox(),dock=await q('.sc-docked').boundingBox();
  assert.ok(after.width < before.width && after.x+after.width <= dock.x && dock.width >= 350);
  assert.equal(await q('.sc-docked').evaluate(e=>e.matches(':modal')),false);
+ const consoleToggle=q('[data-sc="console"]'),pane=q('#cp-sc-console'),diagnostic=pane.locator('[data-sc-diagnostic]');
+ assert.equal(await consoleToggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await pane.isVisible(),false);
+ await consoleToggle.click();await pane.waitFor();
+ assert.match(await diagnostic.innerText(),/No result for this draft/);
+ assert.equal(actions.length,0,'console navigation sends no app request');
+ const expectedError='//@version=6\nindicator("Local console")\nplot(missing_smoke_value)';
+ await q('#cp-sc-code').fill(expectedError);
+ await q('[data-sc="run"]').click();
+ await diagnostic.filter({hasText:'missing_smoke_value'}).waitFor();
+ assert.equal(await consoleToggle.innerText(),'Console (error)');
+ await pane.getByRole('button',{name:'Go to line 3'}).click();
+ assert.equal(await q('#cp-sc-code').evaluate(e=>e.value.slice(e.selectionStart,e.selectionEnd)),'plot(missing_smoke_value)');
+ await q('#cp-sc-code').fill(source);
+ await diagnostic.filter({hasText:'No result for this draft'}).waitFor();
+ await q('[data-sc="run"]').click();
+ await diagnostic.filter({hasText:'It runs: 1 line'}).waitFor();
+ assert.equal(actions.length,0,'compatibility result and console send no app request');
+ assert.equal(await pane.getByRole('button').count(),0,'successful output has no visible jump action');
+ await consoleToggle.click();await pane.waitFor({state:'hidden'});
+
  await q('#cp-sc-name').fill('Dock fixture');await q('#cp-sc-code').fill(source);
  assert.equal(await q('.sc-docked .gut span').count(),4);
  await q('.sc-docked [data-sc=save]').click();
@@ -88,8 +109,16 @@ const symBars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i
  await q('.sc-docked [data-sc=x]').click();
  await q('#cp-b-pine').click();
  assert.match(await q('#cp-sc-code').inputValue(),/retained scratch/);
+ assert.equal(await q('#cp-sc-console').isVisible(),false,'reopened drafts do not retain diagnostic state');
+ await p.setViewportSize({width:390,height:844});
+ await q('dialog.cp-sc[open]:not(.sc-docked)').waitFor();
+ await consoleToggle.click();await pane.waitFor();
+ const compact=await pane.boundingBox();
+ assert.ok(compact.x>=0&&compact.x+compact.width<=391);
+ await consoleToggle.click();await pane.waitFor({state:'hidden'});
+
  assert.equal(await q('#cp-b-pine').getAttribute('aria-expanded'),'true');
  assert.deepEqual(errors,[]);
- console.log('Built Charts Pro: desktop split, private save, compatibility-backed chart add, explicit unlisted publication, read-only snapshot, revoke, preserved scratch.');
+ console.log('Built Charts Pro: desktop split, private console at desktop and compact widths, error location, successful-check reset, private save, compatibility-backed chart add, explicit unlisted publication, read-only snapshot, revoke, preserved scratch.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

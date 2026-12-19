@@ -76,9 +76,14 @@
   const SQ = { r: 1, o: 1 };
   const P3 = (t) => BT()?.THREE_ANCHOR_TYPES.includes(t);
   const CATALOG = Object.freeze({
+    arrowmarker:['Arrow Marker','M4 20L20 4M12 4H20V12',['the tail','the point to highlight']],
+    arrowup:['Arrow Mark Up','M12 3L4 12H9V21H15V12H20Z',['the point to mark']],
+    arrowdown:['Arrow Mark Down','M12 21L4 12H9V3H15V12H20Z',['the point to mark']],
     flat:['Flat Top/Bottom','M3 16L21 6M3 19H21',['where the sloped edge starts','where the sloped edge ends','the flat boundary price']],
     disjoint:['Disjoint Channel','M2 14L15 5M8 21L21 12',['where the first line starts','where the first line ends','where the second line starts']],
     circle:['Circle','M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16zM12 12h1',['the centre point','the radius']],
+    brush:['Brush','M4 20c3-4 5-3 7-7l6-8c1-1 3 1 2 2l-6 8c-2 4-5 5-9 5Z',['draw']],
+    highlighter:['Highlighter','M4 20l2-4 9-12 5 4-9 12-7 1ZM8 21h12',['highlight']],
     path:['Path','M3 16L8 9L13 14L21 5M16 5h5v5',['the first point']],
     polyline:['Polyline','M3 16L8 7L15 10L21 5L19 19Z',['the first point']],
     arc:['Arc','M3 16Q12 1 21 16',['the start','the end','a point on the arc']],
@@ -88,6 +93,7 @@
     pfs:['Schiff Pitchfork','M3 19L19 9M3 12L19 2M8 22L22 13',['point A','point B','point C']],
     pfm:['Modified Schiff Pitchfork','M4 19L21 10M5 11L20 3M10 22L22 15',['point A','point B','point C']]
   });
+  const markArrow=t=>t==='arrowup'||t==='arrowdown';
   const special=t=>Object.hasOwn(CATALOG,t);
   function aligned(cx, d, a, ev) {
     if (!ev || !ev.shiftKey || !d || d.t1 == null || d.p1 == null) return a;
@@ -182,15 +188,22 @@
   }
   const catalogDash=v=>v==='dash'?[6,4]:v==='dot'?[1,3]:[];
   function paintCatalog(x,cx,d,g,col,fcol,W,H){
+    if(BT().strokeTool(d.type)){
+      const style=BT().strokeAppearance(d);
+      x.save();x.globalAlpha=style.opacity;x.strokeStyle=style.color||col;x.lineWidth=style.width;x.lineCap='round';x.lineJoin='round';
+      x.setLineDash(catalogDash(d.shapeStyle?.line||d.ls));x.beginPath();
+      g.curvedPath.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));x.stroke();x.restore();return;
+    }
     const s={...BT().CATALOG_DEFAULTS,width:d.w||1,line:d.ls||'solid',...d.shapeStyle};
-    const edgeColor=s.lineColor||col;
+    const edgeColor=s.lineColor||(markArrow(d.type)&&!d.cc&&!d.col?(d.type==='arrowup'?'#21bb83':'#ef5350'):col);
     const poly=points=>{x.beginPath();points.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));x.closePath();};
     function edge(ab,color=edgeColor,width=s.width,line=s.line){
       x.strokeStyle=color;x.lineWidth=width;x.setLineDash(catalogDash(line));
       x.beginPath();x.moveTo(...ab[0]);x.lineTo(...ab[1]);x.stroke();
     }
     x.save();x.fillStyle=s.oneColor?edgeColor:(s.fillColor||fcol);
-    if(s.fill&&(g.polygon||g.circle?.radius>0)){
+    if(markArrow(d.type)&&g.polygon){x.globalAlpha=s.opacity/100;x.fillStyle=edgeColor;poly(g.polygon);x.fill();}
+    if(!markArrow(d.type)&&s.fill&&(g.polygon||g.circle?.radius>0)){
       x.globalAlpha=s.fillOpacity/100;
       if(g.circle){x.beginPath();x.arc(g.circle.x,g.circle.y,g.circle.radius,0,Math.PI*2);}
       else poly(g.polygon);
@@ -211,7 +224,7 @@
         if(s.markerStart)arrow(points[0],points[1]);
         if(d.shapeStyle?.markerEnd!==false)arrow(points.at(-1),points.at(-2));
       }
-    }else for(const ab of g.edges||[])edge(ab);
+    }else if(!markArrow(d.type)) for(const ab of g.edges||[])edge(ab);
     if(g.median){
       edge(g.median);edge(g.forkJoin,edgeColor,1,'dash');
       for(const {level,edge:ab} of g.levelRays)
@@ -229,7 +242,13 @@
         x.fillStyle=s.priceColor||edgeColor;x.fillText(text,tx+4,ty);
       }
     }
-    if(s.text&&g.polygon?.length){
+    if(s.text&&g.arrowLabel){
+      const [px,py,side]=g.arrowLabel;
+      x.font=(s.textItalic?'italic ':'')+(s.textBold?'700 ':'500 ')+s.textFont+'px system-ui';
+      x.fillStyle=s.textColor||edgeColor;x.textBaseline='middle';x.textAlign='left';
+      const ty=Math.max(s.textFont,Math.min(H-s.textFont,py+side*(markArrow(d.type)?31:14)));
+      const tx=Math.max(3,Math.min(W-20,px+8));x.fillText(s.text,tx,ty,Math.max(8,W-tx-3));
+    }else if(s.text&&g.polygon?.length){
       x.font=(s.textItalic?'italic ':'')+(s.textBold?'700 ':'500 ')+s.textFont+'px system-ui';
       const left=Math.max(3,Math.min(...g.polygon.map(p=>p[0]))),right=Math.min(W-3,Math.max(...g.polygon.map(p=>p[0])));
       const midY=g.polygon.reduce((n,p)=>n+p[1],0)/g.polygon.length,w=right-left;
@@ -386,6 +405,7 @@
     if (TOOL === 'b') { const hw = atrOf(cx); if (!(hw > 0)) { note('Not enough candles for an ATR yet.'); return; } return commit(mk, { type: 'b', price: a.p, hw }); }
     if (TOOL === 'lp' || TOOL === 'sp') { const at = atrOf(cx); if (!(at > 0)) { note('Not enough candles for an ATR yet.'); return; } const sg = TOOL === 'lp' ? 1 : -1;
       return commit(mk, { type: TOOL, t1: a.t - cx.TZ, p1: a.p, t2: a.t - cx.TZ + 24 * (cx.sec() || 3600), p2: a.p + sg * 2 * at, sl: a.p - sg * at }); }
+    if (markArrow(TOOL)) return commit(mk,{type:TOOL,t1:a.t-cx.TZ,p1:a.p});
     if (TOOL === 'pl') return commit(mk, { type: 'pl', t1: a.t - cx.TZ, p1: a.p });
     if (TOOL === 'cl') return commit(mk, { type: 'cl', t1: a.t - cx.TZ, p1: a.p });
     if (P3(TOOL)) { const t = a.t - cx.TZ; DRAFT = { mk, d: { type: TOOL, t1: t, p1: a.p, t2: t, p2: a.p, t3: t, p3: a.p }, cx, stage: 1 }; hint(); return; }
@@ -405,7 +425,7 @@
     }
     if(special(d.type)&&LASTCX){
       const g=geo(LASTCX,d), bad=!g||(g.circle?!(g.circle.radius>=2):
-        (['flat','disjoint','rotbox','arc','curve'].includes(d.type)||BT().vertexTool(d.type))?!g.edges:g.median==null);
+        (['flat','disjoint','rotbox','arc','curve','arrowmarker','arrowup','arrowdown'].includes(d.type)||BT().vertexTool(d.type))?!g.edges:g.median==null);
       if(bad){note('Choose distinct, valid drawing anchors.');return;}
     }
     if(d.type==='info'&&d.t1===d.t2&&d.p1===d.p2){note('Choose a different endpoint for the Info line.');return;}
@@ -414,12 +434,41 @@
   let LASTCX = null, CLIP = null, CLIP_MK = null;
   function finishVertices(closed=false){
     const d=DRAFT;
-    if(!d||!BT().vertexTool(d.d.type)||d.d.vertices.length<2)return false;
+    if(!d||!BT().vertexTool(d.d.type)||BT().strokeTool(d.d.type)||d.d.vertices.length<2)return false;
     const shape={...d.d};if(closed)shape.closed=true;
     commit(d.mk,shape);return true;
   }
+  function freePoint(cx,ev){
+    const r=cx.el.getBoundingClientRect(), sz=size(cx), x=Math.max(0,Math.min(sz.W,ev.clientX-r.left)), y=Math.max(0,Math.min(sz.H,ev.clientY-r.top));
+    return {x,y};
+  }
+  function strokeSample(g,ev){
+    const a=freePoint(g.cx,ev);
+    if(Math.hypot(a.x-g.last.x,a.y-g.last.y)<3)return false;
+    const t=T(g.cx,a.x),p=P(g.cx,a.y);
+    if(!fin(t)||!fin(p))return false;
+    const points=DRAFT.d.vertices, last=points.at(-1), utc=t-g.cx.TZ;
+    if(last[0]===utc&&last[1]===p)return false;
+    if(points.length>=BT().STROKE_LIMIT)DRAFT.d.vertices=points.filter((_,i)=>i%2===0||i===points.length-1);
+    DRAFT.d.vertices.push([utc,p]);g.last=a;return true;
+  }
+  function endStroke(g,cancelled,ev){
+    if(!cancelled&&ev)strokeSample(g,ev);
+    const draft=DRAFT;
+    GES=null;DRAFT=null;lock(g.cx,false);
+    try{if(g.cx.el.hasPointerCapture(g.id))g.cx.el.releasePointerCapture(g.id);}catch(e){}
+    if(!cancelled&&draft?.d.vertices.length>=2)commit(draft.mk,draft.d);else {hint();paint(g.cx);}
+  }
   function down(cx, ev) { if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
     { const sz = size(cx); if (a.x > sz.W || a.y > sz.H) return; }   // 17 Dec 2026: a press on the price or time scale is the chart's (rescale), never a drawing's
+    if(TOOL&&BT().strokeTool(TOOL)){
+      if(GES||ev.button!==0||ev.isPrimary===false)return;
+      const p=P(cx,a.y);if(!fin(p))return; // do not magnet-snap freehand prices
+      ev.preventDefault();ev.stopPropagation();
+      DRAFT={mk:mkOf(cx),cx,d:applySty({type:TOOL,vertices:[[a.t-cx.TZ,p]]})};
+      GES={cx,kind:'stroke',id:ev.pointerId,last:{x:a.x,y:a.y}};
+      lock(cx,true);try{cx.el.setPointerCapture(ev.pointerId);}catch(e){}hint();return;
+    }
     if (TOOL&&BT().vertexTool(TOOL)){
       ev.preventDefault();ev.stopPropagation();
       const p=[a.t-cx.TZ,a.p];
@@ -439,6 +488,12 @@
     ev.preventDefault(); ev.stopPropagation(); SEL = { mk: h.mk, i: h.i }; SELC = cx; bar(); const d = load(h.mk)[h.i];
     if (!d.lock) { GES = { cx, kind: h.part === 'body' ? 'move' : 'size', part: h.part, d0: { ...d }, a }; lock(cx, true); } paintAll(); }
   function move(cx, ev) { if (!BT()) return;
+    if(GES?.kind==='stroke'){
+      if(GES.cx!==cx||GES.id!==ev.pointerId)return;
+      if(ev.pointerType==='mouse'&&ev.buttons===0){endStroke(GES,false,ev);return;}
+      ev.preventDefault();ev.stopPropagation();if(strokeSample(GES,ev))paint(cx);return;
+    }
+    if(TOOL&&BT().strokeTool(TOOL))return;
     // a mouse that comes back with no button down let go somewhere else (outside the window: no pointerup reaches the page)
     if (GES && ev.pointerType === 'mouse' && ev.buttons === 0) up(GES.cx);
     let a = pt(cx, ev);
@@ -479,7 +534,7 @@
     let lp = null; host.addEventListener('pointerdown', (e) => { const b = e.target.closest('button[data-dt]'); if (!b || !b.dataset.dt || e.pointerType === 'mouse') return; lp = setTimeout(() => { lp = null; b.dataset.held = '1'; toggleFav(b.dataset.dt); }, 650); });
     const lpx = () => { if (lp) { clearTimeout(lp); lp = null; } }; host.addEventListener('pointerup', lpx); host.addEventListener('pointercancel', lpx); host.addEventListener('pointerleave', lpx);
     setMag(MAG); setTool(null); favMark(); udState(); }
-  function setTool(t, stay) { if (t && HIDE) setHide(false); TOOL = t || null; STAY = !!(TOOL && stay); DRAFT = null; if (TOOL) SEL = null; document.documentElement.toggleAttribute('data-drawing', !!TOOL);
+  function setTool(t, stay) { if(GES?.kind==='stroke')endStroke(GES,true); if (t && HIDE) setHide(false); TOOL = t || null; STAY = !!(TOOL && stay); DRAFT = null; if (TOOL) SEL = null; document.documentElement.toggleAttribute('data-drawing', !!TOOL);
     document.querySelectorAll('#ms-dr-bar [data-dt]').forEach((b) => { b.setAttribute('aria-pressed', String((b.dataset.dt || null) === TOOL)); b.toggleAttribute('data-stay', STAY && b.dataset.dt === TOOL); });
     CX.forEach((cx) => { cx.ring = null; }); bar(); paintAll(); hint(); favs(); }
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
@@ -489,6 +544,7 @@
     c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
   function hintText() { const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
+    if(BT().strokeTool(TOOL))return DRAFT?'Release to finish this stroke.':'Press and drag directly on the chart.';
     if(DRAFT&&BT().vertexTool(TOOL))return DRAFT.d.vertices.length+' points · '+(TOOL==='polyline'?'tap the start to close or finish open':'add points, then finish');
     return DRAFT ? `${v} ${st[DRAFT.stage === 2 && st[2] ? 2 : 1]}` : `${v} ${st[0]}` + (two ? (touch ? ', or press and drag' : ', or press and drag to the end') : ''); }
   function hint() { let el = document.getElementById('ms-dhint'); if (!TOOL) { HINTCX = null; if (el) el.hidden = true; return; }
@@ -496,7 +552,7 @@
       el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if(b.hasAttribute('data-finish-path'))finishVertices(); else if (b.hasAttribute('data-x')) setTool(null); else { STAY = !STAY; setTool(TOOL, STAY); } }); }
     const host = fsHost(); if (el.parentNode !== host) host.appendChild(el);
     const cx = (DRAFT && DRAFT.cx) || (LASTCX && LASTCX.visible() ? LASTCX : CX.find((c) => c.visible())); HINTCX = cx || null; if (!cx) { el.hidden = true; return; }
-    el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY));el.querySelector('[data-finish-path]').hidden=!(DRAFT&&BT().vertexTool(TOOL)&&DRAFT.d.vertices.length>=2); el.hidden = false;
+    el.firstChild.textContent = NAMES[TOOL] || ''; el.children[1].textContent = hintText(); el.children[2].setAttribute('aria-pressed', String(STAY));el.querySelector('[data-finish-path]').hidden=!(DRAFT&&BT().vertexTool(TOOL)&&!BT().strokeTool(TOOL)&&DRAFT.d.vertices.length>=2); el.hidden = false;
     const r = cx.el.getBoundingClientRect(), w = el.offsetWidth || 260, h = el.offsetHeight || 48;
     const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + (r.width - w) / 2));
     let y = innerWidth <= 640 ? Math.max(8, r.bottom - h - 40) : Math.max(8, r.top + 8);
@@ -519,7 +575,7 @@
   const fsHost = () => document.fullscreenElement || document.querySelector('#v-charts.ch-fake-fs') || document.body;
   window.msFsHost = fsHost;
   const CHIP = ['draw', 'up', 'dn', 'gold', 'ink'];
-  const FILLT = { ...Object.fromEntries(Object.keys(CATALOG).map(k=>[k,1])), r: 1, o: 1, f: 1, fe: 1, reg: 1, c: 1, pf: 1, tri: 1 };   // the drawings that have a fill of their own colour (d.fc)
+  const FILLT = { ...Object.fromEntries(Object.keys(CATALOG).filter(k=>k!=='brush'&&k!=='highlighter').map(k=>[k,1])), r: 1, o: 1, f: 1, fe: 1, reg: 1, c: 1, pf: 1, tri: 1 };   // the drawings that have a fill of their own colour (d.fc)
   // a tool remembers its last style (15 Dec 2026, owner: "drawing tools must remember their previous settings like colour and width"):
   // the colour, width and dash a member last gave a kind of drawing are the start of the next one of that kind. Kept in this browser.
   const STYK = 'ms-dr-sty'; let STY = {}; try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; } catch (e) { STY = {}; }
@@ -581,6 +637,7 @@
       const b = e.target.closest('button[data-dt], [data-fav-cursor]');
       if (e.pointerType !== 'touch' && b && el.classList.contains('fav-open')) glide(b);
     });
+    el.addEventListener('lostpointercapture',e=>{if(GES?.kind==='stroke'&&GES.cx===cx&&GES.id===e.pointerId)endStroke(GES,true);});
     el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { hover = false; dismissed = false; sync(); } });
     el.addEventListener('focusin', (e) => sync(e.target));
     el.addEventListener('focusout', (e) => sync(e.relatedTarget));
@@ -651,7 +708,8 @@
     if (!el) { el = document.createElement('div'); el.id = 'ms-dsel'; el.className = 'ms-dsel'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawing'); fsHost().appendChild(el); el.addEventListener('click', selAct); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('input', selIn); el.addEventListener('change', selIn); el.addEventListener('keydown', (e) => { if (e.target.matches && e.target.matches('input[data-px]')) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'Escape') { e.target.value = priceStr(load(SEL.mk)[SEL.i] || {}, e.target.dataset.px); e.target.blur(); } } }); }
     const on = (b) => (b ? ' aria-pressed="true"' : ' aria-pressed="false"');
     const bkey = SEL.mk + ':' + SEL.i; if (BOPENFOR !== bkey) { BOPEN = null; BOPENFOR = bkey; }
-    const lineC = HEX.test(d.cc || '') ? d.cc : (COLS[d.col || 'draw'].startsWith('--') ? `var(${COLS[d.col || 'draw']})` : COLS[d.col || 'draw']), fillable = !!FILLT[d.type];
+    const free=BT().strokeTool(d.type), swidth=free?BT().strokeAppearance(d).width/(d.type==='highlighter'?4:1):(d.w||1);
+    const lineC = (free&&BT().strokeAppearance(d).color) || (HEX.test(d.cc || '') ? d.cc : (COLS[d.col || 'draw'].startsWith('--') ? `var(${COLS[d.col || 'draw']})` : COLS[d.col || 'draw'])), fillable = !!FILLT[d.type];
     const sw = (slot, lab, c, auto) => `<button type="button" class="cs" data-slot="${slot}" title="${lab} colour" aria-label="${lab} colour" aria-expanded="${BOPEN === slot}"${d.lock ? ' disabled' : ''}><i${auto ? ' class="auto"' : ''} style="--c:${c}"></i><span>${lab}</span></button>`;
     const preset = (attr) => CHIP.map((c) => `<button type="button" class="dc" ${attr}="${c}" title="${c === 'draw' ? 'Accent' : c === 'up' ? 'Green' : c === 'dn' ? 'Red' : c === 'gold' ? 'Gold' : 'Ink'}" aria-label="${c === 'draw' ? 'Accent' : c === 'up' ? 'Green' : c === 'dn' ? 'Red' : c === 'gold' ? 'Gold' : 'Ink'}" style="--c:${COLS[c].startsWith('--') ? `var(${COLS[c]})` : COLS[c]}"><i></i></button>`).join('');
     const pal = BOPEN === 'line' ? `<div class="pal" role="group" aria-label="Line colour">${preset('data-col')}<label class="dc dcc" title="Choose any colour"><input type="color" data-cc aria-label="Choose any colour" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"></label></div>`
@@ -659,8 +717,8 @@
     const ic = (b) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
     el.innerHTML = `<span class="grip" data-grip role="button" tabindex="0" title="Drag to move this bar (double-click: back to its place)" aria-label="Move the style bar: drag, or use the arrow keys">⋮⋮</span>`
       + `<span class="cgrp">${sw('line', 'Line', lineC)}${fillable ? sw('fill', 'Fill', HEX.test(d.fc || '') ? d.fc : 'transparent', !HEX.test(d.fc || '')) : ''}${pal}</span>`
-      + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + [1, 2, 3].map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${w} px"${on((d.w || 1) === w)}>${w}</button>`).join('') + `</span>`
-      + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on(d.ls === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
+      + `<span class="sep"></span><span class="seg" role="group" aria-label="${d.type === 'x' ? 'Text size' : 'Line width'}">` + (free?[1,2,3,4,5]:[1,2,3]).map((w) => d.type === 'x' ? `<button type="button" data-w="${w}" title="Text size"${on((d.w || 1) === w)}>${['S', 'M', 'L'][w - 1]}</button>` : `<button type="button" data-w="${w}" title="Width ${d.type==='highlighter'?w*4:w} px"${on(swidth === w)}>${w}</button>`).join('') + `</span>`
+      + `<button type="button" class="ib" data-ls title="Dashed" aria-label="Dashed"${on((free?d.shapeStyle?.line||d.ls:d.ls) === 'dash')}>${ic('<path d="M3 12h4M10 12h4M17 12h4"/>')}</button>`
       + (d.type === 'f' ? `<button type="button" data-fx title="Add the levels past the second point: -0.272, -0.618, -1 (targets)"${on(d.fx)}>Targets</button>` : '') + (isFib(d.type) ? '<button type="button" data-set title="Edit every Fibonacci level and display setting">Levels</button>' : '') + (['t', 'f', 'fe', 'c'].includes(d.type) ? `<button type="button" class="ib" data-ext title="Extend to the right" aria-label="Extend to the right"${on(d.ext)}>${ic('<path d="M4 12h15M14 7l5 5-5 5"/>')}</button>` : '')
       + (d.type === 'x' ? `<button type="button" data-txt title="Change the words">Edit text</button>` : '')
       + (d.type === 't' || d.type === 'r' ? `<button type="button" data-lbl title="Label: price change, %, bars"${on(d.lbl)}>Label</button>` : '')
@@ -696,7 +754,7 @@
   // the colour picker and the price box (15 Dec 2026, owner: "I can't change its colour or manually edit the price"): the colour
   // follows the picker as it moves and is saved when it closes; a price is read on Enter or when the box loses focus
   function selIn(e) { const t = e.target; if (!SEL || !t.matches) return; const mk = SEL.mk, d = load(mk)[SEL.i]; if (!d || d.lock) return;
-    if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
+    if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; if(BT().strokeTool(d.type))delete d.shapeStyle?.lineColor; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
     if (t.matches('input[data-fc]')) { if (!HEX.test(t.value)) return; d.fc = t.value.toLowerCase(); d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
     if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
       if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
@@ -704,9 +762,9 @@
     if (b.dataset.slot) { BOPEN = BOPEN === b.dataset.slot ? null : b.dataset.slot; bar(); return; }
     if (b.hasAttribute('data-tpl')) { openTpl(b); return; }
     if (b.hasAttribute('data-fcol')) { const c = b.dataset.fcol; if (!c) delete d.fc; else { const v = COLS[c] && (COLS[c].startsWith('--') ? css(COLS[c]) : COLS[c]); if (HEX.test(v || '')) d.fc = v.toLowerCase(); } BOPEN = null; }
-    else if (b.dataset.col) { delete d.cc; if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; BOPEN = null; }
-    else if (b.dataset.w) { if (+b.dataset.w === 1) delete d.w; else d.w = +b.dataset.w; }
-    else if (b.hasAttribute('data-ls')) { if (d.ls) delete d.ls; else d.ls = 'dash'; }
+    else if (b.dataset.col) { if(BT().strokeTool(d.type))delete d.shapeStyle?.lineColor; delete d.cc; if (b.dataset.col === 'draw') delete d.col; else d.col = b.dataset.col; BOPEN = null; }
+    else if (b.dataset.w) { if(BT().strokeTool(d.type)) d.shapeStyle={...d.shapeStyle,width:+b.dataset.w}; else if (+b.dataset.w === 1) delete d.w; else d.w = +b.dataset.w; }
+    else if (b.hasAttribute('data-ls')) { if(BT().strokeTool(d.type)) d.shapeStyle={...d.shapeStyle,line:(d.shapeStyle?.line||d.ls)==='dash'?'solid':'dash'}; else if (d.ls) delete d.ls; else d.ls = 'dash'; }
     else if (b.hasAttribute('data-fx')) { if(Array.isArray(d.fib)){openSettings(mk,SEL.i);return;} if (d.fx) delete d.fx; else d.fx = true; remember(d); }
     else if (b.hasAttribute('data-ext')) { if (d.ext) delete d.ext; else d.ext = true; }
     else if (b.hasAttribute('data-lbl')) { if (d.lbl) delete d.lbl; else d.lbl = true; }
@@ -786,7 +844,9 @@
     if (T === 'dr') return [{ l: 'From date', t: 't1', p: 'p1' }, { l: 'To date', t: 't2' }];
     if (T === 'tri') return [{ l: 'Corner 1', t: 't1', p: 'p1' }, { l: 'Corner 2', t: 't2', p: 'p2' }, { l: 'Corner 3', t: 't3', p: 'p3' }];
     if(T==='flat')return [{l:'Sloped edge start',t:'t1',p:'p1'},{l:'Sloped edge end',t:'t2',p:'p2'},{l:'Flat boundary',p:'p3'}];
+    if(markArrow(T))return [{l:'Anchor',t:'t1',p:'p1'}];
     if(T==='disjoint'||T==='rotbox')return [{l:'Point 1',t:'t1',p:'p1'},{l:'Point 2',t:'t2',p:'p2'},{l:T==='rotbox'?'Width anchor':'Second line start',t:'t3',p:'p3'}];
+    if(BT().strokeTool(T))return [0,d.vertices.length-1].map(i=>({l:i?'End':'Start',t:'vertexT'+i,p:'vertexP'+i}));
     if(BT().vertexTool(T))return d.vertices.map((_,i)=>({l:'Point '+(i+1),t:'vertexT'+i,p:'vertexP'+i}));
     if(T==='arc'||T==='curve')return [{l:'Start',t:'t1',p:'p1'},{l:'End',t:'t2',p:'p2'},{l:T==='arc'?'Arc point':'Bend control',t:'t3',p:'p3'}];
     if(T==='circle')return [{l:'Centre',t:'t1',p:'p1'},{l:'Radius anchor',t:'t2',p:'p2'}];
@@ -892,21 +952,22 @@
 
   function catalogPanel(d,locked){
     const st={...BT().CATALOG_DEFAULTS,width:d.w||1,line:d.ls||'solid',...(d.type==='path'?{markerEnd:true}:{}),...d.shapeStyle};
-    const channel=BT().CHANNEL_TYPES.includes(d.type),fork=BT().FORK_TYPES.includes(d.type);
+    const channel=BT().CHANNEL_TYPES.includes(d.type),fork=BT().FORK_TYPES.includes(d.type),free=BT().strokeTool(d.type);
+    if(free){const app=BT().strokeAppearance(d);st.width=app.width/(d.type==='highlighter'?4:1);st.opacity=app.opacity*100;st.lineColor=app.color||st.lineColor||d.cc;}
     const color=(key,label,value)=>'<label>'+label+' <input type="color" aria-label="'+label+'" data-catalog="'+key+'" value="'+(HEX.test(value||'')?value:'#2962ff')+'"'+locked+'></label>';
     const num=(key,label,min,max)=>'<label>'+label+' <input type="number" aria-label="'+label+'" data-catalog="'+key+'" min="'+min+'" max="'+max+'" value="'+st[key]+'"'+locked+'></label>';
     const check=(key,label)=>'<label><input type="checkbox" data-catalog="'+key+'"'+(st[key]?' checked':'')+locked+'> '+label+'</label>';
     const opts=(pairs,value)=>pairs.map(([v,label])=>'<option value="'+v+'"'+(v===value?' selected':'')+'>'+label+'</option>').join('');
     const select=(key,label,pairs,value=st[key])=>'<label>'+label+' <select data-catalog="'+key+'"'+locked+'>'+opts(pairs,value)+'</select></label>';
     const lines=[['solid','Solid'],['dash','Dashed'],['dot','Dotted']];
-    const stroke=color('lineColor',fork?'Median colour':'Line colour',st.lineColor||d.cc)+num('width','Width',1,5)+
+    const stroke=color('lineColor',fork?'Median colour':'Line colour',st.lineColor||d.cc)+num('width',d.type==='highlighter'?'Marker width (1–5)':'Width',1,5)+
       num('opacity','Line opacity (%)',0,100)+select('line','Line style',lines);
     const fill=check('fill','Background')+color('fillColor','Fill colour',st.fillColor||d.fc)+num('fillOpacity','Fill opacity (%)',0,100);
     const prices=channel?'<section class="fib-config"><h3>Prices</h3><div class="fib-options">'+check('showPrices','Show prices')+
       color('priceColor','Price text colour',st.priceColor)+color('priceBg','Price label background',st.priceBg||'#151a24')+
       num('priceFont','Price text size',8,24)+check('priceBold','Bold prices')+check('priceItalic','Italic prices')+'</div></section>':'';
-    const text=channel?'<section class="fib-config"><h3>Text</h3><div class="fib-options"><label>Label <input data-catalog="text" maxlength="120" value="'+esc(st.text)+'"'+locked+'></label>'+
-      color('textColor','Text colour',st.textColor)+num('textFont','Text size',8,24)+select('textAlign','Alignment',[['left','Left'],['center','Centre'],['right','Right']])+check('textBold','Bold text')+
+    const text=(channel||markArrow(d.type)||d.type==='arrowmarker')?'<section class="fib-config"><h3>Text</h3><div class="fib-options"><label>Label <input data-catalog="text" maxlength="120" value="'+esc(st.text)+'"'+locked+'></label>'+
+      color('textColor','Text colour',st.textColor)+num('textFont','Text size',8,24)+(channel?select('textAlign','Alignment',[['left','Left'],['center','Centre'],['right','Right']]):'')+check('textBold','Bold text')+
       check('textItalic','Italic text')+'</div></section>':'';
     const levels=fork?'<details class="fib-config"><summary>Pitchfork levels</summary><table class="dp"><thead><tr><th>Show</th><th>Ratio</th><th>Colour</th><th>Width</th><th>Line style</th></tr></thead><tbody>'+
       BT().catalogLevels(d).map((l,i)=>'<tr><td><input type="checkbox" aria-label="Show level '+(i+1)+'" data-fork-level="on" data-fi="'+i+'"'+(l.on?' checked':'')+locked+'></td>'+
@@ -915,7 +976,7 @@
         '<td><select aria-label="Level '+(i+1)+' width" data-fork-level="width" data-fi="'+i+'"'+locked+'>'+opts(['1','2','3','4','5'].map(x=>[x,x]),String(l.width||st.width))+'</select></td>'+
         '<td><select aria-label="Level '+(i+1)+' line style" data-fork-level="line" data-fi="'+i+'"'+locked+'>'+opts(lines,l.line||st.line)+'</select></td></tr>').join('')+
       '</tbody></table></details>':'';
-    return {style:'<section class="fib-config"><div class="fib-options">'+stroke+(d.type==='path'?check('markerStart','Start arrow')+check('markerEnd','End arrow'):fill)+
+    return {style:'<section class="fib-config"><div class="fib-options">'+(markArrow(d.type)?color('lineColor','Arrow colour',st.lineColor||d.cc||(d.col?colOf(d):null)||(d.type==='arrowup'?'#21bb83':'#ef5350'))+num('opacity','Arrow opacity (%)',0,100):stroke)+(d.type==='arrowmarker'||markArrow(d.type)?'':d.type==='path'?check('markerStart','Start arrow')+check('markerEnd','End arrow'):free?'':fill)+
       ((channel||d.type==='curve')?check('markerStart','Start marker')+check('markerEnd','End marker')+select('extend','Extend',[['none','None'],['left','Left'],['right','Right'],['both','Both']]):'')+
       (fork?check('forkExtend','Extend right')+check('oneColor','Use one colour')+select('variant','Pitchfork type',
         [['pfi','Inside'],['pfs','Schiff'],['pfm','Modified Schiff']],d.type):'')+'</div></section>'+prices+levels,text};
@@ -983,7 +1044,7 @@
       }else{
         const k=t.dataset.catalog, raw=t.type==='checkbox'?t.checked:t.type==='number'?(t.value.trim()?Number(t.value):NaN):t.value;
         const next=BT().catalogStyle({[k]:raw});
-        if(!Object.hasOwn(next,k)){t.value=style[k]??BT().CATALOG_DEFAULTS[k]??t.defaultValue;return;}
+        if(!Object.hasOwn(next,k)){t.value=style[k]??(BT().strokeTool(d.type)?t.defaultValue:BT().CATALOG_DEFAULTS[k]??t.defaultValue);return;}
         style[k]=next[k];
         if(k==='text')t.value=next[k];
       }
@@ -1144,7 +1205,7 @@
         + `<button type="button" class="dl-ic" data-rm="${i}" title="Delete" aria-label="Delete ${NAMES[d.type] || ''}"${d.lock ? ' disabled' : ''}>✕</button></li>`; }).join(''); }
   function listDraw() { if (!LIST || LIST.hidden || !LISTCX) return; const n = load(mkOf(LISTCX)).length;
     LIST.innerHTML = `<div class="dl-h"><b>Drawings</b><span>${n} on ${String(mkOf(LISTCX)).toUpperCase()}</span><button type="button" class="dl-ic" data-x aria-label="Close">✕</button></div>` + (n ? `<ul>${rowsOf(LISTCX)}</ul>` : '<p class="dl-e">No drawings on this market yet. Pick a tool on the left (or Alt+T, Alt+H, …) and draw.</p>'); }
-  function focusOn(cx, d) { const c = toChart(d, cx.TZ), t = c.t1 || null; if (!t) return; const v = view(cx), lg = BT().tfLogical(v.bars, v.n, v.sec, t); if (lg == null) return;
+  function focusOn(cx, d) { const c = toChart(d, cx.TZ), t = c.t1 ?? c.vertices?.[0]?.[0] ?? null; if (!t) return; const v = view(cx), lg = BT().tfLogical(v.bars, v.n, v.sec, t); if (lg == null) return;
     const ts = cx.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r || (lg > r.from + 2 && lg < r.to - 2)) return; const w = r.to - r.from; ts.setVisibleLogicalRange({ from: lg - w / 2, to: lg + w / 2 }); }
   function openList(cx) { if (!cx) cx = LASTCX || CX.find((c) => c.visible()); if (!cx) return; LISTCX = cx;
     if (!LIST) { LIST = document.createElement('div'); LIST.id = 'ms-dlist'; LIST.className = 'ms-dlist'; LIST.setAttribute('role', 'dialog'); LIST.setAttribute('aria-label', 'Drawings on this market');
@@ -1181,7 +1242,10 @@
     paint(cx); }
   // a gesture ends wherever the pointer is let go (20 Nov 2026): the listeners were on each chart, so a drawing dragged off its
   // chart and released there stayed "held" and followed the mouse with no button down, and the chart stayed locked
-  const endGes = () => { if (GES) up(GES.cx); };
+  const endGes = (ev) => {
+    if(GES?.kind==='stroke'){if(ev.type==='blur'||ev.pointerId===GES.id)endStroke(GES,ev.type!=='pointerup',ev);return;}
+    if(GES)up(GES.cx);
+  };
   addEventListener('pointerup', endGes, true); addEventListener('pointercancel', endGes, true); addEventListener('blur', endGes);
   const reg = window.msCharts = window.msCharts || { list: [], add(cx) { this.list.push(cx); document.dispatchEvent(new CustomEvent('ms:chart', { detail: cx })); } };
   reg.list.forEach(attach); document.addEventListener('ms:chart', (e) => attach(e.detail));

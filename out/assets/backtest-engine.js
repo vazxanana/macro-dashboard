@@ -555,7 +555,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'path', 'polyline'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -722,7 +722,7 @@
     return {points,skipped,reason:points.length?null:'no-volume'};
   }
   const FORK_TYPES=['pf','pfi','pfs','pfm'],CHANNEL_TYPES=['flat','disjoint'];
-  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','path','polyline',...FORK_TYPES.slice(1)];
+  const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter',...FORK_TYPES.slice(1)];
   const THREE_ANCHOR_TYPES=['pf','tri','fe','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve'];
   const CATALOG_DEFAULTS={opacity:100,width:1,line:'solid',markerStart:false,markerEnd:false,extend:'none',
     fill:true,fillOpacity:14,showPrices:false,priceFont:11,priceBold:false,priceItalic:false,
@@ -831,15 +831,21 @@
     if(edge0){const a=add(bc,delta,edge0),b=add(bc,delta,-edge0);g.polygon=[a,finish(a),finish(b),b];}
     return g;
   }
-  const vertexTool=type=>type==='path'||type==='polyline';
-  const VERTEX_LIMIT=64;
+  const strokeTool=type=>type==='brush'||type==='highlighter';
+  const vertexTool=type=>type==='path'||type==='polyline'||strokeTool(type);
+  const VERTEX_LIMIT=64, STROKE_LIMIT=192;
+  function strokeAppearance(d){
+    const marker=d.type==='highlighter', s=d.shapeStyle||{};
+    return {width:(s.width||d.w||(marker?4:2))*(marker?4:1),opacity:(s.opacity??(marker?26:100))/100,color:s.lineColor||(marker&&!d.cc&&!d.col?'#e8ba3d':null)};
+  }
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
-      const need = vertexTool(d.type)?[]:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
+      const need = vertexTool(d.type)?[]:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : d.type === 'v' ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl', 'arrowup', 'arrowdown'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
       const txt = d.type === 'x' ? textOf(d.text) : ''; if (d.type === 'x' && !txt) continue;
       const o = { type: d.type };
       if(vertexTool(d.type)){
-        if(!Array.isArray(d.vertices)||d.vertices.length<2||d.vertices.length>VERTEX_LIMIT||d.vertices.some(v=>!Array.isArray(v)||v.length!==2||!v.every(fin)))continue;
+        if(!Array.isArray(d.vertices)||d.vertices.length<2||d.vertices.length>(strokeTool(d.type)?STROKE_LIMIT:VERTEX_LIMIT)||d.vertices.some(v=>!Array.isArray(v)||v.length!==2||!v.every(fin)))continue;
+        if(strokeTool(d.type)&&!d.vertices.some(([t,p])=>t!==d.vertices[0][0]||p!==d.vertices[0][1]))continue;
         o.vertices=d.vertices.map(v=>v.slice());
         if(d.type==='polyline'&&d.closed===true&&o.vertices.length>=3)o.closed=true;
       }
@@ -929,7 +935,8 @@
     if(vertexTool(d.type)){
       const pts=(d.vertices||[]).map(([t,p])=>[X(t),Y(p)]);
       if(pts.length<2||!pts.every(q=>q.every(fin)))return null;
-      g.pts=pts.map((q,i)=>['vertex'+i,...q]);
+      g.pts=strokeTool(d.type)?[['vertex0',...pts[0]],['vertex'+(pts.length-1),...pts.at(-1)]]:pts.map((q,i)=>['vertex'+i,...q]);
+      if(strokeTool(d.type)){g.strokeWidth=strokeAppearance(d).width;[g.x1,g.y1]=pts[0];}
       g.curvedPath=d.closed?[...pts,pts[0]]:pts;
       g.edges=g.curvedPath.slice(1).map((b,i)=>[g.curvedPath[i],b]);
       if(d.type==='polyline'&&d.closed&&d.shapeStyle?.fill!==false)g.polygon=pts;
@@ -938,6 +945,22 @@
     const x1 = X(d.t1), y1 = Y(d.p1); if (x1 == null || y1 == null) return null;
     if (d.type === 'hr') { Object.assign(g, { x1, y1, x2: Math.max(x1, W), y2: y1 }); g.pts = [['a', x1, y1]]; return g; }
     if (d.type === 'w' || d.type === 'pl' || d.type === 'cl') { Object.assign(g, { x1, y1, x2: x1, y2: y1 }); g.pts = [['a', x1, y1]]; return g; }
+    if(['arrowmarker','arrowup','arrowdown'].includes(d.type)){
+      const start=[x1,y1], marker=d.type==='arrowmarker', tip=marker?[X(d.t2),Y(d.p2)]:start;
+      if(!tip.every(fin))return null;
+      const dx=marker?tip[0]-x1:0,dy=marker?tip[1]-y1:d.type==='arrowup'?-24:24;
+      const n=Math.hypot(dx,dy);
+      g.pts=[['a',...start]]; if(marker)g.pts.push(['b',...tip]);
+      if(n<1)return g;
+      const u=dx/n,v=dy/n,head=Math.min(12,n*.65),wing=head*.6;
+      const map=(back,side)=>[tip[0]-back*u-side*v,tip[1]-back*v+side*u];
+      const polygon=[tip,map(head,-wing),map(head,-wing*.43),map(n,-wing*.43),map(n,wing*.43),map(head,wing*.43),map(head,wing)];
+      g.arrow=marker?[[start,tip],[tip,map(head,-wing)],[tip,map(head,wing)]]:null;
+      g.polygon=marker?null:polygon;
+      g.edges=g.arrow||polygon.map((q,i)=>[q,polygon[(i+1)%polygon.length]]);
+      g.arrowLabel=[tip[0],tip[1],dy>0?-1:1];
+      return g;
+    }
     if(CATALOG_TYPES.includes(d.type)){
       const x2=X(d.t2),y2=Y(d.p2),x3=d.type==='circle'?0:X(d.t3),y3=d.type==='circle'?0:Y(d.p3);
       if(![x1,y1,x2,y2,x3,y3].every(fin))return null;
@@ -1018,7 +1041,7 @@
     if(CATALOG_TYPES.includes(g.type)){
       if(g.circle)return g.circle.radius>0&&Math.hypot(xp-g.circle.x,yp-g.circle.y)<=g.circle.radius+tol?'body':null;
       const edges=[...(g.edges||[]),...(g.median?[g.median,g.forkJoin]:[]),...(g.levelRays||[]).map(x=>x.edge)];
-      if(edges.some(([a,b])=>segD(xp,yp,...a,...b)<=tol))return 'body';
+      if(edges.some(([a,b])=>segD(xp,yp,...a,...b)<=tol+(g.strokeWidth||0)/2))return 'body';
       const path=g.polygon||[];let inside=false;
       for(let i=0,j=path.length-1;i<path.length;j=i++){const [x,y]=path[i],[xx,yy]=path[j];if((y>yp)!==(yy>yp)&&xp<(xx-x)*(yp-y)/(yy-y)+x)inside=!inside;}
       return inside?'body':null;
@@ -1141,6 +1164,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
