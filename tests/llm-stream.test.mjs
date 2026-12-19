@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const LLM = require('../api/_academy-llm.js'), ST = require('../api/_academy-store.js');
-const ENV = { ACADEMY_LLM_KEY: 'k-secret', ACADEMY_LLM_URL: 'https://llm.invalid/v1/messages', ACADEMY_LLM_MODEL: 'm-test', ACADEMY_LLM_PAID_MODEL:'m-test',ACADEMY_LLM_PAID_URL:'https://llm.invalid/v1/messages', ACADEMY_LLM_FORMAT: 'messages',
+const ENV = { testeropenrouter: 'k-secret', ACADEMY_LLM_KEY: 'k-secret', ACADEMY_LLM_URL: 'https://openrouter.ai/api/v1/messages', ACADEMY_LLM_MODEL: 'm-test', ACADEMY_LLM_PAID_MODEL:'m-test',ACADEMY_LLM_PAID_URL:'https://openrouter.ai/api/v1/messages', ACADEMY_LLM_FORMAT: 'messages',
   ACADEMY_LLM_USD_PER_MTOK_IN: '4', ACADEMY_LLM_USD_PER_MTOK_OUT: '20', ACADEMY_LLM_DAILY_USD: '1' };
 const ev = (type, o) => `event: ${type}\ndata: ${JSON.stringify({ type, ...o })}\n\n`;
 const START = ev('message_start', { message: { model: 'm-test', usage: { input_tokens: 900, cache_read_input_tokens: 300, output_tokens: 1 } } });
@@ -78,7 +78,7 @@ test('a stream that breaks off or times out in the middle keeps its reservation 
 
 test('the chat format has no stream here: one ordinary call, the whole text handed over once', async () => {
   const st = ST.memoryStore(), got = [], f = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ choices: [{ message: { content: 'All at once.' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 3 } }) });
-  const r = await LLM.stream({ prompt: 'p', maxTokens: 100 }, { env: { ...ENV, ACADEMY_LLM_FORMAT: 'chat' }, store: st, fetch: f }, (t) => got.push(t));
+  const r = await LLM.stream({ prompt: 'p', maxTokens: 100 }, { env: { ...ENV, ACADEMY_LLM_FORMAT: 'chat', ACADEMY_LLM_URL: 'https://openrouter.ai/api/v1/chat/completions', ACADEMY_LLM_PAID_URL: 'https://openrouter.ai/api/v1/chat/completions' }, store: st, fetch: f }, (t) => got.push(t));
   assert.equal(r.text, 'All at once.'); assert.deepEqual(got, ['All at once.']); assert.ok(r.ms.total >= 0);
   assert.deepEqual(await LLM.stream({ prompt: 'p' }, { env: {}, store: st }), { available: false, reason: 'no language-model key configured' });
 });

@@ -144,7 +144,7 @@ async function handle(req, res, d = {}) {
     if (req.method === 'GET') {
       const cur=await read();
       return res.status(200).json({
-      ...writeResponse(cur), pine:(cur.pine||[]).map(publicStrategy), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-code.js').enabled(env),
+      ...writeResponse(cur), pine:(cur.pine||[]).map(publicStrategy), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-code.js').enabled(env,acct),
     });
     }
     if(['pinePublish','pinePublications','pineUnpublish'].includes(b.action))
@@ -248,10 +248,10 @@ async function handle(req, res, d = {}) {
         return res.status(data.error?422:200).json(data);
       } catch { return res.status(422).json({error:'No complete quote window. Check the link, symbol and UTC date, then retry.'}); }
     }
-    if (b.action === 'aiUsage') return res.status(200).json(await require('./_tester-usage.js').usage(env,d));
-    if (b.action === 'aiStatus') return res.status(200).json({providers:require('./_tester-providers.js').diagnostics(env),networkChecked:false});
+    if (b.action === 'aiUsage') return res.status(200).json(await require('./_tester-usage.js').usage(env,{...d,verifiedQuotaAccount:acct}));
+    if (b.action === 'aiStatus') return res.status(200).json({providers:require('./_tester-providers.js').diagnostics(env,acct),networkChecked:false});
     if (b.action === 'aiRunReview') return await require('./_tester-run-review.js').review(b,env,res,d);
-    if (b.action === 'aiCode') return await require('./_tester-code.js').code(b, env, res, d);
+    if (b.action === 'aiCode') return await require('./_tester-code.js').code(b,env,res,{...d,verifiedQuotaAccount:acct});
     if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);
     if (b.action === 'history') {
       const record = ((await read()).strategies || []).find((x) => x.id === String(b.id));

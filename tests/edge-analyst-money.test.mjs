@@ -11,7 +11,7 @@ const EP = require('../api/edge-analyst.js');
 const ST = require('../api/_academy-store.js');
 const LLM = require('../api/_academy-llm.js');
 
-const PURL = 'https://llm.example.invalid/v1/chat';
+const PURL = 'https://openrouter.ai/api/v1/chat/completions';
 const KEY = 'sk-test-secret-123456';
 const AUTH = { authorization: 'Bearer cron-secret-xyz' };
 const ANSWER = '{"verdict":"TAKE","confidence":"medium","reasons":["with the H4 trend"]}';
@@ -42,7 +42,7 @@ const trade = (i, at, o = {}) => ({ id: `xau-replica-b-${i}`, k: 'replica', mark
 
 function rig({ env = {}, trades = [], research = [], prov = provider(), store = ST.memoryStore(), clock = { t: T0 }, playbook = [] } = {}) {
   const files = { 'trades.json': trades, 'research.json': research, 'macro/forecast.json': { playbook } };
-  const E0 = { CRON_SECRET: 'cron-secret-xyz', EDGE_ANALYST: 'on', OANDA_TOKEN: 'oanda-tok', ACADEMY_LLM_KEY: KEY, ACADEMY_LLM_URL:PURL,ACADEMY_LLM_MODEL:'m',ACADEMY_LLM_PAID_URL:PURL,ACADEMY_LLM_PAID_MODEL:'m',ACADEMY_LLM_USD_PER_MTOK_IN:'10',ACADEMY_LLM_USD_PER_MTOK_OUT:'50', ACADEMY_LLM_RETRIES: '0', ...env };
+  const E0 = { CRON_SECRET: 'cron-secret-xyz', EDGE_ANALYST: 'on', OANDA_TOKEN: 'oanda-tok', testeropenrouter: KEY, ACADEMY_LLM_KEY: KEY, ACADEMY_LLM_URL:PURL,ACADEMY_LLM_MODEL:'m',ACADEMY_LLM_PAID_URL:PURL,ACADEMY_LLM_PAID_MODEL:'m',ACADEMY_LLM_USD_PER_MTOK_IN:'10',ACADEMY_LLM_USD_PER_MTOK_OUT:'50', ACADEMY_LLM_RETRIES: '0', ...env };
   const readFile = async (p) => (files[p] ? { ok: true, status: 200, buf: Buffer.from(JSON.stringify(files[p])) } : { ok: false, status: 404 });
   const d = { store, env: E0, readFile, fetch: oanda(), now: () => clock.t, complete: (req, o) => LLM.complete(req, { ...o, fetch: prov.fetch, sleep: async () => {} }) };
   return { d, files, prov, store, clock, env: E0 };
