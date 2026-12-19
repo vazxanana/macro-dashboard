@@ -7,7 +7,7 @@ permissions: {}
 jobs:
   probe:
     if: github.run_attempt == 1
-    timeout-minutes: 2
+    timeout-minutes: 3
     runs-on: ubuntu-latest
     steps:
       - name: Send one synthetic request without logging the key or response body
@@ -32,8 +32,13 @@ jobs:
               "stream": False,
               "chat_template_kwargs": {"enable_thinking": False},
           })
-          conn = http.client.HTTPSConnection("integrate.api.nvidia.com", timeout=35)
+          conn = http.client.HTTPSConnection("integrate.api.nvidia.com", timeout=12)
+          stage = "TLS connection"
           try:
+              conn.connect()
+              print("Connected to NVIDIA over TLS.", flush=True)
+              conn.sock.settimeout(80)
+              stage = "inference response"
               conn.request("POST", "/v1/chat/completions", body=payload,
                            headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
               response = conn.getresponse()
@@ -46,6 +51,8 @@ jobs:
               if not isinstance(answer, str) or answer.strip().upper() != "OK" or choice.get("finish_reason") == "length":
                   sys.exit("Inference returned, but output did not match the test. No response body logged.")
               print("PASS: authenticated NVIDIA inference returned the expected synthetic response.")
+          except TimeoutError:
+              sys.exit("NVIDIA " + stage + " timed out. No retry; no response body logged.")
           except (OSError, ValueError, TypeError, KeyError, IndexError, http.client.HTTPException):
               sys.exit("NVIDIA test failed: network error or invalid response. No retry; no response body logged.")
           finally:
