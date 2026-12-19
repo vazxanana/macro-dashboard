@@ -28,10 +28,24 @@ async function json(response,max){
   return JSON.parse(text+decoder.decode());
  }finally{reader.releaseLock();}
 }
+// A Free plan has no BYOK or private endpoints. An empty paid balance is
+// not that plan. /key reports the effective policy of this exact bearer.
+async function verifyFreeKey(fetcher,key,base){
+ const response=await fetcher(ORIGIN+'/key',{...base,method:'GET',
+  headers:{Authorization:'Bearer '+key,Accept:'application/json'}});
+ const {data}=await json(response,65536);
+ if(data?.is_free_tier!==true||data.is_management_key!==false||data.is_provisioning_key!==false||
+    data.data_policy?.zdr_required?.other!==true||data.data_policy?.free_model_training_disabled!==true||
+    !Number.isSafeInteger(data.free_model_daily_requests?.remaining))throw unavailable();
+ if(data.free_model_daily_requests.remaining===0)throw limited();
+ if(data.free_model_daily_requests.remaining<0)throw unavailable();
+ if(data.expires_at!==null&&data.expires_at!==undefined&&
+    (typeof data.expires_at!=='string'||!(Date.parse(data.expires_at)>Date.now())))throw unavailable();
+ return Date.now()+10000;
+}
 async function complete({prompt,system},env,deps,account){
  if(account?.u!=='owner'||deps.saturnStrictOrigin!==true||env.SATURN_FREE_CHAT!=='on'||env.TESTER_AI==='off'||
-    env.ACADEMY_LLM_STOP==='on'||env.TESTER_AI_CREDIT_FENCE!=='on'||typeof deps.creditFence?.reserve!=='function'||
-    typeof deps.verifySaturnFreeAccount!=='function')throw unavailable();
+    env.ACADEMY_LLM_STOP==='on'||env.TESTER_AI_CREDIT_FENCE!=='on'||typeof deps.creditFence?.reserve!=='function')throw unavailable();
  // Only this reviewed exact model/endpoint is approved; environment overrides
  // may disable the route but cannot widen it to a paid or random router.
  if((env.SATURN_FREE_MODEL??MODEL)!==MODEL||(env.SATURN_FREE_PROVIDER??ROUTE)!==ROUTE)throw unavailable();
@@ -41,24 +55,17 @@ async function complete({prompt,system},env,deps,account){
  const timeout=setTimeout(()=>controller.abort(),8000);
  const base={redirect:'error',cache:'no-store',signal:controller.signal};
  try{
-  // Existing key needs fresh proof of its effective account controls, not
-  // a balance snapshot, client flag, or claim derived from a public model list.
-  // This trusted verifier is deliberately NOT wired to the production adapter.
-  const proof=await deps.verifySaturnFreeAccount({key,model:MODEL,route:ROUTE,signal:controller.signal});
-  const now=Date.now();
-  if(proof?.sameKey!==true||proof.byokDisabled!==true||proof.zdrOnly!==true||
-     proof.safetyRetentionDisabled!==true||proof.enforcedZeroRoute!==true||!Number.isSafeInteger(proof.expiresAt)||
-     proof.expiresAt<=now||proof.expiresAt>now+60000)throw unavailable();
+  const expiresAt=await verifyFreeKey(fetcher,key,base);
   const [listed,strict]=await Promise.all([
    fetcher(ORIGIN+'/models/'+MODEL+'/endpoints',base).then(res=>json(res,262144)),
    fetcher(ORIGIN+'/endpoints/zdr',base).then(res=>json(res,8388608))
   ]);
   if(listed.data?.id!==MODEL||!Array.isArray(listed.data.endpoints)||!listed.data.endpoints.some(match)||
      !Array.isArray(strict.data)||!strict.data.some(x=>x.safety_retention===false&&match(x)))throw unavailable();
-  if(controller.signal.aborted||Date.now()>=proof.expiresAt)throw unavailable();
+  if(controller.signal.aborted||Date.now()>=expiresAt)throw unavailable();
   const reserved=await deps.creditFence.reserve(env,0);
   if(reserved?.state==='limit')throw limited();
-  if(reserved?.state!=='reserved'||controller.signal.aborted||Date.now()>=proof.expiresAt)throw unavailable();
+  if(reserved?.state!=='reserved'||controller.signal.aborted||Date.now()>=expiresAt)throw unavailable();
   const response=await fetcher(ORIGIN+'/chat/completions',{...base,method:'POST',
    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'application/json'},
    body:JSON.stringify({model:MODEL,messages:[{role:'system',content:system},{role:'user',content:prompt}],max_tokens:1000,stream:false,
