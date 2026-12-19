@@ -152,7 +152,260 @@
     var on = Object.keys(DESKS).filter(function (d) { return $('v-' + d); }).map(function (d) { return '#v-' + d; }); if (!on.length) return;
     el.textContent = src.textContent.replace(/#v-mosha\b/g, on.length === 1 ? on[0] : ':is(' + on.join(', ') + ')');
     el.textContent += '\n:is(' + Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ') + ') #mo-replay :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none; }';   /* the Mosha examples' picker and legend do not belong to another desk's trade */ document.head.appendChild(el); }
-  root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else draw(k); };
+  // Research snapshot from #1967, cross-results.json at 249b9a7. Aggregate data only.
+  function mountV2() {
+    const host = $('v-obsidian');
+    if (!host || !visible() || $('ov-tabs') || (document.documentElement.dataset.deny || '').split(/\s+/).includes('obsidian')) return;
+    const desk = host.querySelector('.mo-grid'), heading = host.querySelector('.v-head');
+    if (!desk || !heading) return;
+    const books = {
+      "base": {
+        "n": 8717,
+        "ordinary": {
+          "net": 95.42492,
+          "dd": 354.87826
+        },
+        "double": {
+          "net": -310.25432,
+          "dd": 654.19058
+        },
+        "years": [
+          [
+            -101.58009,
+            -189.72562
+          ],
+          [
+            -19.22104,
+            -75.21174
+          ],
+          [
+            -85.6215,
+            -173.48601
+          ],
+          [
+            -106.25696,
+            -185.78953
+          ],
+          [
+            152.51914,
+            92.47148
+          ],
+          [
+            255.58537,
+            221.48711
+          ]
+        ]
+      },
+      "baseSingle": {
+        "n": 5164,
+        "ordinary": {
+          "net": 139.43363,
+          "dd": 136.08599
+        },
+        "double": {
+          "net": -65.07225,
+          "dd": 283.66858
+        },
+        "years": [
+          [
+            -24.99992,
+            -69.67658
+          ],
+          [
+            5.09465,
+            -26.01571
+          ],
+          [
+            -40.83248,
+            -86.03481
+          ],
+          [
+            -50.66942,
+            -90.40022
+          ],
+          [
+            135.53105,
+            106.66662
+          ],
+          [
+            115.30976,
+            100.38845
+          ]
+        ]
+      },
+      "candidate": {
+        "n": 6253,
+        "ordinary": {
+          "net": 277.97248,
+          "dd": 153.29774
+        },
+        "double": {
+          "net": -4.53525,
+          "dd": 353.17409
+        },
+        "years": [
+          [
+            -83.0933,
+            -142.97723
+          ],
+          [
+            38.31229,
+            -1.62609
+          ],
+          [
+            -1.4353,
+            -60.14179
+          ],
+          [
+            -63.38451,
+            -120.71184
+          ],
+          [
+            178.35627,
+            136.38425
+          ],
+          [
+            209.21703,
+            184.53744
+          ]
+        ]
+      },
+      "candidateSingle": {
+        "n": 4122,
+        "ordinary": {
+          "net": 207.29592,
+          "dd": 70.52231
+        },
+        "double": {
+          "net": 37.51471,
+          "dd": 190.23596
+        },
+        "years": [
+          [
+            -51.23511,
+            -88.77932
+          ],
+          [
+            30.25648,
+            5.32945
+          ],
+          [
+            -2.66266,
+            -39.00751
+          ],
+          [
+            -21.74928,
+            -55.22387
+          ],
+          [
+            127.49998,
+            104.76264
+          ],
+          [
+            125.18651,
+            110.43332
+          ]
+        ]
+      }
+    };
+    const controls = document.createElement('div');
+    controls.id = 'ov-tabs';
+    controls.setAttribute('role','tablist');
+    controls.setAttribute('aria-label','Obsidian versions');
+    controls.innerHTML = '<button type="button" role="tab" id="ov-original" aria-controls="ov-desk">Original</button><button type="button" role="tab" id="ov-research" aria-controls="ov-paper">Obsidian V2</button>';
+    const panel = document.createElement('section');
+    panel.id = 'ov-paper';
+    panel.className = 'card';
+    panel.setAttribute('role','tabpanel');
+    panel.setAttribute('aria-labelledby','ov-research');
+    panel.innerHTML = `
+      <div class="ov-top"><div><strong>Gold + Nasdaq 100</strong>
+        <div>Paper replay · 1 Jan 2021 – 18 Dec 2026</div></div>
+        <div class="ov-options">
+          <label><input type="checkbox" checked id="ov-cap"> One position</label>
+          <label><input type="checkbox" id="ov-stress"> Double costs</label>
+        </div>
+      </div>
+      <div id="ov-report" aria-live="polite" aria-atomic="true"></div>
+      <details><summary>How the replay works</summary>
+        <p>V2 changes gold profit targets and filters entries using volatility and trend. Both versions use the same two markets. USD/CAD is excluded. One position limits both versions to one filled trade across both markets at a time.</p>
+        <p>1R is the initial risk of one trade. Results deduct estimated costs. Drawdown uses closed trades only. Open positions reset at year end. These periods were used in development. This tab never places orders.</p>
+      </details>`;
+    const style = document.createElement('style');
+    style.textContent = `
+      #v-obsidian.ov-active > :is(.mo-grid,.v-head),#ov-paper[hidden],
+      html[data-role="public"] :is(#ov-tabs,#ov-paper),html[data-deny~="obsidian"] :is(#ov-tabs,#ov-paper){display:none!important}
+      #ov-tabs{display:flex;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
+      #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 15px;color:var(--au-ink-2);background:none;cursor:pointer}
+      #ov-tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--accent)}
+      #ov-tabs button:focus-visible,#ov-paper :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+      #ov-paper{padding:clamp(14px,3vw,30px);font:14px/1.55 var(--au-font);color:var(--au-ink-2);font-variant-numeric:tabular-nums}
+      #ov-paper .ov-top,#ov-paper .ov-options{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+      #ov-paper label,#ov-paper summary{cursor:pointer;color:var(--ink)}
+      #ov-paper input{accent-color:var(--accent);width:16px;height:16px;vertical-align:middle}
+      #ov-paper strong{font-size:20px;color:var(--ink)}
+      #ov-paper .ov-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:16px;margin:22px 0;padding:18px 0;border-block:1px solid var(--line)}
+      #ov-paper b{display:block;color:var(--ink);font:600 clamp(18px,2.4vw,27px)/1.5 var(--au-font-mono)}
+      #ov-paper .ov-pos{color:var(--au-gain)}
+      #ov-paper .ov-neg{color:var(--au-loss)}
+      #ov-paper table{width:100%;border-collapse:collapse;min-width:0;font:inherit}
+      #ov-paper :is(th,td){padding:9px 2px;text-align:right;border-bottom:1px solid var(--line)}
+      #ov-paper th:first-child{text-align:left}
+      #ov-paper .ov-track{width:35%;background:linear-gradient(var(--line),var(--line)) center/1px 65% no-repeat}
+      #ov-paper .ov-track i{height:8px;display:block;background:currentColor;border-radius:2px}
+      #ov-paper .ov-note{margin:18px 0;color:var(--ink)}
+      #ov-paper details{margin-top:16px}
+      @media(max-width:600px){#ov-paper .ov-track{display:none}#ov-paper{font-size:13px}#ov-paper .ov-kpis{grid-template-columns:1fr 1fr;gap:12px}}
+    `;
+    const cap = panel.querySelector('#ov-cap'), stress = panel.querySelector('#ov-stress');
+    function update(){
+      const suffix = cap.checked ? 'Single' : '';
+      const v = books['candidate'+suffix], original = books['base'+suffix];
+      const key = stress.checked ? 'double' : 'ordinary', col = Number(stress.checked);
+      const fmt = n => (n>0?'+':'')+n.toFixed(2)+'R';
+      const tone = n => n<0?'ov-neg':'ov-pos';
+      const metric = (name,val,ref,cls='') => '<div>'+name+'<b class="'+cls+'">'+val+'</b>Original '+ref+'</div>';
+      const yearly = v.years.map(x=>x[col]);
+      const max = Math.max(1,...yearly.map(Math.abs));
+      const sum = a => a.reduce((x,y)=>x+y,0);
+      panel.querySelector('#ov-report').innerHTML = '<div class="ov-kpis">'+
+        metric('V2 net',fmt(v[key].net),fmt(original[key].net),tone(v[key].net))+
+        metric('Max drawdown',v[key].dd.toFixed(2)+'R',original[key].dd.toFixed(2)+'R')+
+        metric('Closed trades',v.n,original.n)+'</div>'+
+        '<table aria-label="Annual net results"><thead><tr><th>Year</th><th>Original</th><th>V2</th><th class="ov-track" aria-hidden="true"></th></tr></thead><tbody>'+
+        yearly.map((n,i)=>{
+          const w = Math.abs(n)/max*49;
+          return '<tr><th scope="row">'+(2021+i)+'</th><td>'+fmt(original.years[i][col])+'</td><td class="'+tone(n)+'">'+fmt(n)+'</td><td aria-hidden="true" class="ov-track '+tone(n)+'"><i style="margin-left:'+(n<0?50-w:50)+'%;width:'+w+'%"></i></td></tr>';
+        }).join('')+'</tbody></table><p class="ov-note">V2 returned '+fmt(sum(yearly.slice(0,4)))+' in 2021–24 and '+fmt(sum(yearly.slice(4)))+' in 2025–26. The gains were concentrated in the last two years.</p>';
+    }
+    const tabs = Array.from(controls.children);
+    function select(i){
+      const wasActive = host.classList.contains("ov-active");
+      host.classList.toggle('ov-active',i===1);
+      panel.hidden = !i;
+      tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
+      if(!i && wasActive) root.dispatchEvent(new Event('resize'));
+    }
+    tabs.forEach((tab,i)=>{
+      tab.onclick=()=>select(i);
+      tab.onkeydown=e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+        e.preventDefault();
+        const next=e.key==='Home'?0:e.key==='End'?1:1-i;
+        select(next);tabs[next].focus();
+      };
+    });
+    panel.addEventListener('change',update);
+    update();
+    document.head.append(style);
+    desk.id='ov-desk';
+    desk.setAttribute('role','tabpanel');
+    desk.setAttribute('aria-labelledby','ov-original');
+    heading.before(controls);
+    desk.after(panel);
+    select(0);
+  }
+  root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') mountV2(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else draw(k); };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };
   root.MS_EDGE_DESKS = { hist: function (k, v) { if (DESKS[k]) st(k).hist = !!v; }, desks: Object.keys(DESKS), state: function (k) { var S = st(k); return { state: S.state, n: S.rows ? S.rows.length : 0 }; } };
   var cur = document.documentElement.dataset.view; if (DESKS[cur]) root.renderEdgeDesk(cur);

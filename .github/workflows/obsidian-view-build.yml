@@ -1,0 +1,32 @@
+name: Build Obsidian view
+on:
+  push:
+    branches: [codex/obsidian-v2-view-1219]
+    paths: ['assets/desk-trades.js', 'scripts/obsidian-view-smoke.cjs', '.github/workflows/obsidian-view-build.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check assets/desk-trades.js
+          sh scripts/build.sh
+          git status --short out/
+          git add out/assets/desk-trades.js out/index.html out/market-structure.html out/sw.js
+          git diff --exit-code --stat -- out/
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh built desk and cache stamps'
+          git push origin HEAD:refs/heads/codex/obsidian-v2-view-1219
+  smoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/ov" playwright@1.56.1
+          "$RUNNER_TEMP/ov/node_modules/.bin/playwright" install chromium
+          NODE_PATH="$RUNNER_TEMP/ov/node_modules" node scripts/obsidian-view-smoke.cjs
