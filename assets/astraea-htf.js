@@ -72,27 +72,30 @@ function fixedSecurity(text){
       if(!value)return null;
       args[key]=value;at=value.end;
     }else{
-      var rhs=text.slice(at),tok;
-      if(key==='symbol'){
-        tok=/^(syminfo\.tickerid|["'][A-Za-z0-9:._-]{2,30}["'])/.exec(rhs);
-        if(!tok||tok[0]!=='syminfo.tickerid'&&tok[0][0]!==tok[0].at(-1))return null;
-        args[key]=tok[0];
-      }else if(key==='timeframe'){
-        tok=/^(?:(["'])([1-9]\d{0,3}|D|1D)\1|([A-Za-z_]\w*))/.exec(rhs);
-        if(!tok)return null;
-        args[key]=tok[2]||tok[3];
-        args.timeframeVariable=!!tok[3];
+      var rhs=text.slice(at),tok=null;
+      if(key==='symbol'||key==='timeframe'){
+        // Keep aliases and simple compile-time string expressions as tokens;
+        // inspect resolves them before selecting or fetching an approved feed.
+        var expr=fixedString(rhs);
+        if(expr){
+          args[key]=expr;
+          at+=expr.end;
+        }else{
+          tok=(key==='symbol'?/^syminfo\.tickerid\b/:/^timeframe\.period\b/).exec(rhs);
+          if(!tok)return null;
+          args[key]={alias:true};
+        }
       }else{
         tok=/^barmerge\.(gaps|lookahead)_(on|off)/.exec(rhs);
         if(!tok||tok[1]!==key)return null;
         args[key]=tok[2]==='on';
       }
-      at+=tok[0].length;
+      if(tok)at+=tok[0].length;
     }
     space();
     if(text[at]===')'){
-      if(!args.symbol||!args.timeframe||!args.expression)return null;
-      return {...args.expression,end:at+1,frame:args.timeframe,timeframeVariable:args.timeframeVariable,symbol:args.symbol,
+      if(!args.symbol||!Object.hasOwn(args,'timeframe')||!args.expression)return null;
+      return {...args.expression,end:at+1,frame:args.timeframe,symbol:args.symbol,
         opts:{gaps:args.gaps===true,lookahead:args.lookahead===true}};
     }
     if(text[at++]!==',')return null;
@@ -104,6 +107,53 @@ const selectedTimeframe=/^(?:[1-9]\d{0,3}|D|1D)$/;
 function maskSource(source){return source.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*/g,x=>' '.repeat(x.length));}
 function literal(text){
   return /^(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')$/.test(text)?text.slice(1,-1).replace(/\\(['"\\])/g,'$1'):null;
+}
+// No runtime code is evaluated to determine a data request. Recognize only
+// bounded literal concatenation and names, with full-token checking by callers.
+function fixedString(text){
+  var at=0,parts=[];
+  do{
+    var part=/^[ \t]*(?:"([^"\\\r\n]*)"|'([^'\\\r\n]*)'|([A-Za-z_]\w*))[ \t]*/.exec(text.slice(at));
+    if(!part||parts.length>=16)return null;
+    parts.push({value:part[1]??part[2],name:part[3]});
+    at+=part[0].length;
+    // Leave member expressions like timeframe.period for alias recognition.
+    if(text[at]==='.')return null;
+    if(text[at]!=='+'||text[at+1]==='=')return {parts,end:at};
+    at++;
+  }while(at<text.length);
+  return null;
+}
+function fixedStringConstants(source,mask){
+  var constants=new Map(),assign=/^const[ \t]+string[ \t]+([A-Za-z_]\w*)[ \t]*=/gm;
+  var candidates=0;
+  for(var match of mask.matchAll(assign)){
+    if(++candidates>100)throw Error('At most 100 fixed Pine string constant declarations per script.');
+    var name=match[1],start=match.index+match[0].length;
+    var end=source.indexOf('\n',start);
+    if(end<0)end=source.length;
+    var expr=fixedString(source.slice(start,end));
+    if(!expr||!/^[ \t\r]*(?:\/\/[^\n]*)?$/.test(source.slice(start+expr.end,end))||
+       /^[ \t\r\n]*\+/.test(mask.slice(end)))continue;
+    var writes=new RegExp('^[ \\t]*(?:(?:string|var|varip|simple|const|input|series)[ \\t]+)*'+name+'[ \\t]*[:+*/%-]?=(?!=)','gm');
+    var count=0;while(writes.exec(mask)&&count<2)count++;
+    if(count!==1)continue;
+    var value=resolveFixedString(expr,constants,start);
+    if(value!==undefined)constants.set(name,{value,end});
+  }
+  return constants;
+}
+function resolveFixedString(expr,constants,before){
+  var value='';
+  for(var part of expr.parts){
+    if(part.name){
+      var known=constants.get(part.name);
+      if(!known||known.end>=before)return undefined;
+      value+=known.value;
+    }else value+=part.value;
+    if(value.length>128)return undefined;
+  }
+  return value;
 }
 function segments(raw){
   var out=[],start=0,quote='',depth=0;
@@ -158,11 +208,11 @@ function timeframeDeclarations(source,mask){
 function inputTimeframes(source){
   return Array.from(timeframeDeclarations(source,maskSource(source)).values()).filter(d=>d.values).map(d=>({name:d.name,...d.values}));
 }
-function inspect(source,inputValues){
+function inspect(source,inputValues,baseSec){
       var mask=maskSource(source),decls=timeframeDeclarations(source,mask);
       var choices=inputValues??{};
       if(typeof choices!=='object'||Array.isArray(choices))throw Error('Invalid Pine timeframe selections.');
-      var binding=new Map();
+      var binding=new Map(),constants=null;
       for(var key of Object.keys(choices)){
         var d=decls.get(key);
         if(!d?.values||!d.values.options.includes(choices[key]))throw Error('Invalid or unavailable Pine timeframe selection: '+key+'.');
@@ -203,15 +253,33 @@ function inspect(source,inputValues){
           // bar. Offset expressions align from the next chart open; both paths
           // use closed source candles only, including across requested markets.
           if(parts.some(p=>p.previous!==opts.lookahead))throw Error('Lookahead requires an explicit [1] on every requested expression; without lookahead use unshifted fields.');
-          var selected=input.frame;
-          if(input.timeframeVariable){
-            var declared=decls.get(selected),prefix=contextualPrefix(match.index);
-            if(!declared?.values||declared.end>match.index||/^[ \t]/.test(prefix)||prefix.includes('=>'))
-              throw Error('Use an unmodified top-level input.timeframe with literal choices for request.security timeframe: '+selected+'.');
-            selected=binding.get(selected);
+          var selected='',market='';
+          function requestString(expr,role){
+            if(expr.alias)return '';
+            if(!expr.parts.some(p=>p.name))return resolveFixedString(expr,new Map(),match.index);
+            var prefix=contextualPrefix(match.index),name=expr.parts.length===1?expr.parts[0].name:null;
+            if(!/^[ \t]/.test(prefix)&&!prefix.includes('=>')){
+              var declared=decls.get(name);
+              if(role==='timeframe'&&declared?.values&&declared.end<=match.index)return binding.get(name);
+              constants??=fixedStringConstants(source,mask);
+              var fixed=resolveFixedString(expr,constants,match.index);
+              if(fixed!==undefined)return fixed;
+            }
+            if(role==='timeframe')
+              throw Error('Use an unmodified top-level input.timeframe with literal choices or an earlier const string for request.security timeframe: '+(name||'expression')+'.');
+            throw Error('Use a supported market ID or an earlier unmodified top-level const string for request.security symbol.');
           }
-          var frame=/D$/.test(selected)?86400:Number(selected)*60;
-          var symbol=input.symbol==='syminfo.tickerid'?null:resolveMarket(input.symbol.slice(1,-1));
+          selected=requestString(input.frame,'timeframe');
+          market=requestString(input.symbol,'symbol');
+          if(selected!==''&&!selectedTimeframe.test(selected||''))
+            throw Error('Use a supported numeric or daily interval for request.security timeframe.');
+          if(market!==''&&!/^[A-Za-z0-9:._-]{2,30}$/.test(market||''))
+            throw Error('Use a supported market ID for request.security symbol.');
+          // The fixed projection's expression cannot contain another
+          // request, so these aliases resolve against the chart context.
+          var frame=selected===''?(Number.isSafeInteger(baseSec)&&baseSec>0?baseSec:null):
+            /D$/.test(selected)?86400:Number(selected)*60;
+          var symbol=market===''?null:resolveMarket(market);
           var ids=parts.map(p=>reserve(frame,symbol,p.expr,false,p.previous,opts.gaps,false));
           names.lastIndex=match.index+end;
           calls.push([match.index,names.lastIndex,tuple?'['+ids.join(',')+']':ids[0]]);continue;
@@ -233,22 +301,23 @@ function inspect(source,inputValues){
 
 for(var d of decls.values())if(binding.has(d.name))calls.push([d.start,d.end,JSON.stringify(binding.get(d.name))]);
 return {calls,cache,needsVolume:/\b(?:volume|vwma|vwap)\b/i.test(mask)};}
-function requirements(source,baseSec,inputValues){return Array.from(inspect(source,inputValues).cache.values()).filter(x=>x.array||x.symbol||(baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
+function requirements(source,baseSec,inputValues){return Array.from(inspect(source,inputValues,baseSec).cache.values()).filter(x=>x.array||x.symbol||(x.sec!==null&&baseSec>0&&(x.sec<baseSec||x.sec%baseSec!==0))).map(x=>({symbol:x.symbol||'self',sec:x.sec})).filter((x,i,a)=>a.findIndex(y=>y.symbol===x.symbol&&y.sec===x.sec)===i);}
 function fieldValue(b,expr){
   return expr==='time'?b.time*1000:expr==='hl2'?(b.high+b.low)/2:expr==='hlc3'?(b.high+b.low+b.close)/3:
     expr==='ohlc4'?(b.open+b.high+b.low+b.close)/4:b[expr];
 }
 function prepare(source,bars,parser,baseSec,external,inputValues){
-var {calls,cache,needsVolume}=inspect(source,inputValues),series=Object.create(null);
+if(!baseSec&&bars.length>1)baseSec=bars.reduce((minimum,b,i)=>i?Math.min(minimum,b.time-bars[i-1].time):minimum,Infinity);
+var {calls,cache,needsVolume}=inspect(source,inputValues,baseSec),series=Object.create(null);
 if(needsVolume&&(!bars.length||bars.some(b=>!Number.isFinite(b.volume)||b.volume<0)||!bars.some(b=>b.volume>0))){
   throw Error('Volume data is unavailable or incomplete for this series. Select candles with reported volume.');
 }
 if(!calls.length)return {source,bars};
 if(!bars.length)throw Error('Load historical chart candles before requesting comparison data.');
-      if(!baseSec)baseSec=bars.reduce(function(a,b,i){return i?Math.min(a,b.time-bars[i-1].time):a;},Infinity);
       var contexts=new Map();
       for(var spec of cache.values()){
       var sec=spec.sec,expr=spec.expr;
+      if(sec===null)throw Error('Use an exact chart interval for chart-context Pine requests.');
       if(!(baseSec>0))throw Error('Invalid chart timeframe.');var lower=sec<baseSec;if(lower&&spec.previous)throw Error('Lower-timeframe lookahead tuples are not supported.');
       if(spec.array&&sec>baseSec)throw Error('security_lower_tf requires a timeframe no higher than the chart.');
       if(spec.closedTuple){
