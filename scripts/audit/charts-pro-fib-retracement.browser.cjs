@@ -16,6 +16,13 @@ const rows=Array.from({length:360},(_,i)=>{
    const p=await browser.newPage({viewport:{width,height:900},hasTouch,serviceWorkers:'block',reducedMotion:'reduce'});
    const errors=[],writes=[];p.setDefaultTimeout(9000);p.on('pageerror',e=>errors.push(e.message));
    await p.addInitScript(()=>{
+     const text=CanvasRenderingContext2D.prototype.fillText;
+     CanvasRenderingContext2D.prototype.fillText=function(label,x,y,...args){
+       if(this.canvas.classList.contains('ms-dr-cv')){
+         const rows=window.__fibLabels||(window.__fibLabels=[]);rows.push({label,x,y});if(rows.length>400)rows.shift();
+       }
+       return text.call(this,label,x,y,...args);
+     };
      const draw=CanvasRenderingContext2D.prototype.stroke;
      CanvasRenderingContext2D.prototype.stroke=function(...args){
        if(this.canvas.classList.contains('ms-dr-cv')){
@@ -72,6 +79,17 @@ const rows=Array.from({length:360},(_,i)=>{
   await opacity.fill('49');await opacity.press('Tab');
   await p.waitForFunction(()=>window.__fibPaint.some(t=>t.color==='#e01f69'&&Math.abs(t.alpha-.49)<.01));
   await dlg.getByRole('combobox',{name:'Trendline width',exact:true}).selectOption('3');
+  await dlg.getByRole('combobox',{name:'Labels horizontal',exact:true}).selectOption('left');
+  await dlg.getByRole('combobox',{name:'Labels vertical',exact:true}).selectOption('bottom');
+  await dlg.getByRole('combobox',{name:'Text horizontal',exact:true}).selectOption('right');
+  await dlg.getByRole('combobox',{name:'Text vertical',exact:true}).selectOption('top');
+  await dlg.locator('[data-fib-view=format]').selectOption('percent');
+  await p.waitForFunction(()=>{
+    const a=window.__fibLabels?.findLast(v=>v.label.startsWith('31.23456789%'));
+    const b=window.__fibLabels?.findLast(v=>v.label==='Desk level');
+    return a&&b&&b.x>a.x&&b.y<a.y;
+  });
+
   await dlg.getByRole('tab',{name:'Coordinates'}).click();
   assert.equal(await dlg.getByRole('textbox',{name:'Start price',exact:true}).isVisible(),true);
   await dlg.getByRole('tab',{name:'Visibility'}).click();
@@ -81,6 +99,7 @@ const rows=Array.from({length:360},(_,i)=>{
   await dlg.getByRole('button',{name:'OK',exact:true}).click();
   const [saved]=await read();
   assert.equal(saved.fib.find(r=>r.r===.312345678901).opacity,49);
+  assert.deepEqual([saved.fibAlign,saved.fibLabelV,saved.fibTextH,saved.fibTextV,saved.fibPercent],['left','bottom','right','top',true]);
   assert.equal(saved.fibTrend.width,3);assert.deepEqual(saved.hideOnIntervals,['2h']);assert.equal(saved.fib.length,24);
   await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
   assert.deepEqual(await read(),[saved]);assert.deepEqual(desk.errors,[]);assert.deepEqual(desk.writes,[]);

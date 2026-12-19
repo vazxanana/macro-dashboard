@@ -1407,9 +1407,15 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 #ms-dset[data-position-dialog] .position-fields label :is(input,select),#ms-dset[data-position-dialog] .position-pair>select{width:100%;min-width:0;max-width:none;height:32px;box-sizing:border-box}
 #ms-dset[data-position-dialog] .position-pair>label{grid-column:1 / 3;grid-template-columns:98px minmax(0,1fr)}
 #ms-dset[data-position-dialog] .position-pair>select{grid-column:3}
-#ms-dset[data-position-dialog] .position-fields h3{text-transform:uppercase;font-size:10px;font-weight:600;letter-spacing:.04em;margin:10px 0 0;color:var(--au-ink-2)}
+#ms-dset[data-position-dialog] .position-fields h3{text-transform:uppercase;font-size:12px;font-weight:600;letter-spacing:.04em;margin:10px 0 0;color:var(--au-ink-2)}
 #ms-dset[data-position-dialog] details>summary{cursor:pointer;padding:8px 0}
 #ms-dset[data-position-dialog] .pos-footer{bottom:0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line,#444);margin-top:8px;padding:8px 0 2px}
 #ms-dset[data-position-dialog] .pos-footer label{display:flex;align-items:center;gap:6px}
 #ms-dset[data-position-dialog] .pos-footer button{min-height:34px;margin-left:4px;padding:0 12px;color:inherit}
 #ms-dset[data-position-dialog] [data-pos-ok]{background:var(--au-accent,#2962ff);color:white}
+
+/* Position timeframe families carry independent visibility and inclusive bounds. */
+#ms-dset[data-position-dialog] .pos-vis-table{display:grid;gap:9px}
+#ms-dset[data-position-dialog] .pos-vrow{display:grid;grid-template-columns:minmax(80px,1fr) minmax(120px,1.25fr);align-items:center;min-height:32px;gap:10px}
+#ms-dset[data-position-dialog] .pos-vrow label,#ms-dset[data-position-dialog] .pos-vrow>div{display:flex;align-items:center;gap:8px}
+#ms-dset[data-position-dialog] .pos-vrow input[type=number]{min-width:0;max-width:68px;width:100%;box-sizing:border-box}

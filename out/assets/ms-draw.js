@@ -106,7 +106,7 @@
     return { x: x1 + dx, y: y1 + dy, t, p };
   }
   const size = (cx) => { const ts = cx.chart.timeScale(); let th = 26; try { th = ts.height(); } catch (e) {} let H = Math.max(0, cx.el.clientHeight - th); if (cx.paneH) { try { const p = cx.paneH(); if (p > 0) H = Math.min(H, p); } catch (e) {} } return { W: ts.width(), H }; };
-  const onInterval = (cx,d) => isPosition(d.type)?BT().positionVisible(d.posStyle,cx.sec()):BT().drawingVisible(d,cx.interval?.());
+  const onInterval = (cx,d) => isPosition(d.type)?BT().positionVisible(d.posStyle,cx.sec(),cx.interval?.()):BT().drawingVisible(d,cx.interval?.());
   const geo = (cx, d) => {
     if(!onInterval(cx,d))return null;
     const { W, H } = size(cx);
@@ -126,6 +126,7 @@
   function canvasOf(cx) { if (cx.cv && cx.cv.isConnected) return cx.cv; const c = document.createElement('canvas'); c.className = 'ms-dr-cv'; c.setAttribute('aria-hidden', 'true'); cx.el.appendChild(c); cx.cv = c; return c; }
   function positionPaint(x,cx,d,g,W,H,col,selected,hovered,axis){
     const st={...BT().POSSTYLE_DEFAULTS,...d.posStyle};
+    const line=st.lineColor||col;
     const left=Math.min(g.x1,g.x2),right=Math.max(g.x1,g.x2);
     if(left>W||right<0)return;
     x.save();
@@ -133,11 +134,11 @@
       x.globalAlpha=opacity/100;x.fillStyle=color;x.fillRect(left,Math.min(y,g.y1),right-left,Math.abs(y-g.y1));
     }
     x.globalAlpha=1;
-    for(const [y,color] of [[g.yt,st.targetColor],[g.ys,st.stopColor],[g.y1,col]]){
+    for(const [y,color] of [[g.yt,st.lineColor||st.targetColor],[g.ys,st.lineColor||st.stopColor],[g.y1,line]]){
       x.strokeStyle=color;x.beginPath();x.moveTo(left,y);x.lineTo(right,y);x.stroke();
     }
     const labelMode=(mode,touch)=>mode==='always'||(mode==='active'&&touch);
-    if(labelMode(st.priceLabels,selected||hovered))for(const [y,price,color] of [[g.y1,d.p1,col],[g.yt,d.p2,st.targetColor],[g.ys,d.sl,st.stopColor]]){
+    if(labelMode(st.priceLabels,selected||hovered))for(const [y,price,color] of [[g.y1,d.p1,line],[g.yt,d.p2,st.targetColor],[g.ys,d.sl,st.stopColor]]){
       if(y>=9&&y<=H-9)axis.push({y,text:cx.fmt(price),color,ink:st.textColor,active:selected});
     }
     if(!labelMode(st.stats,selected)){x.restore();return;}
@@ -148,10 +149,15 @@
     const money=(n)=>metrics&&fin(n)?cur+n.toLocaleString('en-GB',{maximumFractionDigits:2}):null;
     const pct=(distance,field)=>metrics&&fin(metrics[field])?Math.abs(metrics[field]):d.p1!==0?Math.abs(distance/d.p1*100):null;
     const targetTxt=st.compact?'TP':'Target', stopTxt=st.compact?'SL':'Stop';
+    const info=(key,fallback=true)=>st.info?.[key]??fallback;
+    const explicit=!!st.info;
     const outcome=valid&&!st.hideOutcome&&BT().positionOutcome?BT().positionOutcome(d,cx.bars()||[],cx.TZ):null;
-    const outcomeText=outcome?.state==='ambiguous'?'Sim: intrabar order unknown':outcome&&fin(outcome.offset)?'Sim '+outcome.state+': '+(outcome.offset>0?'+':'')+cx.fmt(outcome.offset)+' price move':'';
-    const stat=[!st.hideRatio&&valid?(st.compact?'R/R ':'Reward/risk ')+(metrics?.rr??reward/risk).toFixed(2):'',
-      !st.hideSize&&fin(metrics?.qty)?(st.compact?'Qty ':'Quantity ')+metrics.qty.toLocaleString('en-GB',{maximumFractionDigits:Math.max(0,Math.min(8,metrics.precision??2))}):'',outcomeText];
+    const outcomeAllowed=outcome&&(outcome.state==='open'?info('openPL'):info('closedPL'));
+    const outcomeCash=outcomeAllowed&&fin(outcome.offset)&&fin(metrics?.qty)&&fin(metrics?.profit)&&reward>0?money(Math.abs(outcome.offset)*metrics.profit/reward):null;
+    const outcomeText=outcomeAllowed&&outcome.state==='ambiguous'?'Sim: intrabar order unknown':outcomeAllowed&&fin(outcome.offset)?
+      (explicit?'Sim '+(outcome.state==='open'?'open':'closed')+' P/L: ':'Sim '+outcome.state+': ')+(outcome.offset>0?'+':outcome.offset<0&&explicit&&outcomeCash?'−':'')+(explicit&&outcomeCash?outcomeCash:cx.fmt(outcome.offset)+' price move'):'';
+    const stat=[!st.hideRatio&&info('rewardRisk')&&valid?(st.compact?'R/R ':'Reward/risk ')+(metrics?.rr??reward/risk).toFixed(2):'',
+      !st.hideSize&&info('quantity')&&fin(metrics?.qty)?(st.compact?'Qty ':'Quantity ')+metrics.qty.toLocaleString('en-GB',{maximumFractionDigits:Math.max(0,Math.min(8,metrics.precision??2))}):'',outcomeText];
     function tag(text,y,color,offset){
       if(!text)return;
       const height=st.fontSize+8;
@@ -162,17 +168,18 @@
       x.setLineDash([]);x.fillStyle='#151b25';x.fillRect(px,py,width,height);
       x.fillStyle=color;x.fillRect(px,py,3,height);x.fillStyle=st.textColor;x.fillText(text,px+8,py+height/2,width-14);
     }
-    function level(prefix,price,pctValue,ticks,cash,balance){
-      const parts=[prefix+' '+cx.fmt(price)];
-      if(fin(pctValue))parts.push(pctValue.toFixed(2)+'%');
-      if(!st.compact&&fin(ticks))parts.push(ticks.toLocaleString('en-GB',{maximumFractionDigits:4})+' ticks');
-      if(!st.compact&&cash)parts.push(cash);
-      if(!st.compact&&balance)parts.push('Balance '+balance);
-      return parts.join(' · ');
+    function level(key,prefix,price,pctValue,ticks,cash,balance){
+      const parts=[];
+      if(info(key+'Price'))parts.push(cx.fmt(price));
+      if(info(key+'Percent')&&fin(pctValue))parts.push(pctValue.toFixed(2)+'%');
+      if(info(key+'Tick',!st.compact)&&fin(ticks))parts.push(ticks.toLocaleString('en-GB',{maximumFractionDigits:4})+' ticks');
+      if(info(key+'Amount',!st.compact)&&cash)parts.push(cash);
+      if(!explicit&&!st.compact&&balance)parts.push('Balance '+balance);
+      return parts.length?prefix+' '+parts.join(' · '):'';
     }
-    if(!st.hideReward)tag(level(targetTxt,d.p2,pct(reward,'targetPct'),metrics?.targetTicks,money(metrics?.profit)?'+'+money(metrics.profit):null,money(metrics?.targetBalance)),g.yt,st.targetColor,g.yt>g.y1?18:-18);
-    if(!st.hideRisk)tag(level(stopTxt,d.sl,pct(risk,'stopPct'),metrics?.stopTicks,money(metrics?.loss)?'−'+money(metrics.loss):null,money(metrics?.stopBalance)),g.ys,st.stopColor,g.ys>g.y1?18:-18);
-    tag(valid?[(d.type==='lp'?'Long':'Short'),...stat.filter(Boolean)].join(' · '):'Check stop and target sides',g.y1,col,0);
+    if(!st.hideReward)tag(level('target',targetTxt,d.p2,pct(reward,'targetPct'),metrics?.targetTicks,money(metrics?.profit)?'+'+money(metrics.profit):null,money(metrics?.targetBalance)),g.yt,st.targetColor,g.yt>g.y1?18:-18);
+    if(!st.hideRisk)tag(level('stop',stopTxt,d.sl,pct(risk,'stopPct'),metrics?.stopTicks,money(metrics?.loss)?'−'+money(metrics.loss):null,money(metrics?.stopBalance)),g.ys,st.stopColor,g.ys>g.y1?18:-18);
+    tag(valid?[(d.type==='lp'?'Long':'Short'),...stat.filter(Boolean)].join(' · '):'Check stop and target sides',g.y1,line,0);
     x.restore();
   }
   function positionAxis(x,cx,w,H,labels){
@@ -337,7 +344,21 @@
       else if (isFib(g.type)) { const lw = d.fibLevels?.width||x.lineWidth, dash = catalogDash(d.fibLevels?.style||d.ls); x.font = `600 ${fibFont(d)}px Inter, system-ui, sans-serif`;
         if(!d.fibNoFill)for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = (d.fibOpacity==null?.12:d.fibOpacity)*(k%2?.6:1); x.fillStyle = d.fibMono||g.lv[k][2]||fcol; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
         x.globalAlpha = 1; for (const [r, yy, lc, style] of g.lv) { x.strokeStyle=d.fibMono||lc||col; x.globalAlpha=(style?.opacity??d.fibLevels?.opacity??100)/100; x.lineWidth = style?.width||lw; x.setLineDash(style?.style==='dot'?[1,3]:style?.style==='dash'?[6,4]:style?.style==='solid'?[]:dash); x.beginPath(); x.moveTo(g.fx1, yy); x.lineTo(g.fx2, yy); x.stroke();
-          const pr=BT().fibPrice(d,r), ratio=String(parseFloat((r*(d.fibPercent?100:1)).toFixed(8)))+(d.fibPercent?'%':''), lab=[!d.fibNoRatio?(style?.label||ratio):'',d.fibNoPrice?'':(d.fibNoRatio?cx.fmt(pr):'('+cx.fmt(pr)+')')].filter(Boolean).join(' '); x.globalAlpha=1;x.fillStyle=d.fibMono||lc||col; if(lab){const left=Math.max(0,g.fx1)+4, right=Math.max(left,Math.min(W,g.fx2)-x.measureText(lab).width-4), align=d.fibAlign||(d.fibRight?'right':'left'); x.fillText(lab,align==='right'?right:align==='center'?(left+right)/2:left,yy-4);} }
+          const pr=BT().fibPrice(d,r),ratio=String(parseFloat((r*(d.fibPercent?100:1)).toFixed(8)))+(d.fibPercent?'%':'');
+          const align=d.fibAlign||(d.fibRight?'right':'left'), labelV=d.fibLabelV||'top';
+          const separate=d.type==='f'&&(d.fibTextH||d.fibTextV||d.fibNoText);
+          const label=[d.fibNoRatio?'':separate?ratio:(style?.label||ratio),d.fibNoPrice?'':(d.fibNoRatio?cx.fmt(pr):'('+cx.fmt(pr)+')')].filter(Boolean).join(' ');
+          const lineText=separate&&!d.fibNoText?style?.label:'';
+          const textH=d.fibTextH||align,textV=d.fibTextV||labelV;
+          const paintLabel=(value,horizontal,vertical,avoid)=>{
+            if(!value)return;
+            const left=Math.max(0,g.fx1)+4,right=Math.max(left,Math.min(W,g.fx2)-x.measureText(value).width-4);
+            const y=vertical==='middle'?yy+fibFont(d)*.34:vertical==='bottom'?yy+fibFont(d)+2:yy-4;
+            x.fillText(value,horizontal==='right'?right:horizontal==='center'?(left+right)/2:left,avoid?y+fibFont(d)+2:y);
+          };
+          x.globalAlpha=1;x.fillStyle=d.fibMono||lc||col;
+          paintLabel(label,align,labelV,false);paintLabel(lineText,textH,textV,!!label&&textH===align&&textV===labelV);
+        }
         if(!d.fibNoTrend){x.strokeStyle=d.fibTrend?.color||col;x.globalAlpha=(d.fibTrend?.opacity??100)/100;x.setLineDash(d.fibTrend?.style?catalogDash(d.fibTrend.style):[4,4]); x.lineWidth = d.fibTrend?.width||1; x.beginPath(); x.moveTo(g.x1, g.y1); x.lineTo(g.x2, g.y2); if(g.type==='fe')x.lineTo(g.x3,g.y3); x.stroke();x.globalAlpha=1;} }
       else if (g.type === 'info') {
         x.beginPath();x.moveTo(g.x1,g.y1);x.lineTo(g.x2,g.y2);x.stroke();
@@ -597,14 +618,16 @@
   const isFib=(type)=>type==='f'||type==='fe';
   const INFO_LABELS = ['Price change','Percent change','Loaded bars','Elapsed time','On-screen angle'];
   const REG_KEYS=['regSource','regUp','regDn','regHideUp','regHideDn','regLeft','regRight'];
-  const FIB_KEYS=['fibTrend','fibLevels','fibMono','fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend','fibOpacity','fibAlign','fibFont','fib','ext','fx'];
-  const styOf = (d) => { const o = {}; if(special(d.type)&&d.shapeStyle){o.shapeStyle=BT().catalogStyle(d.shapeStyle);delete o.shapeStyle.text;} if(isFib(d.type))for(const k of FIB_KEYS)if(d[k]!=null)o[k]=k==='fib'?BT().fibRows(d):d[k]; if(d.type==='reg')for(const k of REG_KEYS)if(d[k]!=null)o[k]=d[k]; if(d.type==='info')for(const k of BT().INFO_METRICS)if(d[k]===true)o[k]=true; if(isPosition(d.type)){Object.assign(o,BT().positionInputs(d));if(d.posStyle){o.posStyle=BT().positionStyle(d.posStyle);delete o.posStyle.visibility;}} if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
+  const FIB_KEYS=['fibTrend','fibLevels','fibMono','fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend','fibOpacity','fibAlign','fibLabelV','fibTextH','fibTextV','fibNoText','fibFont','fib','ext','fx'];
+  const POS_VIS_KEYS=['visibility','visibilityBounds','visibilitySpecial'];
+  const removePosVisibility=(style)=>{for(const key of POS_VIS_KEYS)delete style[key];return style;};
+  const styOf = (d) => { const o = {}; if(special(d.type)&&d.shapeStyle){o.shapeStyle=BT().catalogStyle(d.shapeStyle);delete o.shapeStyle.text;} if(isFib(d.type))for(const k of FIB_KEYS)if(d[k]!=null)o[k]=k==='fib'?BT().fibRows(d):d[k]; if(d.type==='reg')for(const k of REG_KEYS)if(d[k]!=null)o[k]=d[k]; if(d.type==='info')for(const k of BT().INFO_METRICS)if(d[k]===true)o[k]=true; if(isPosition(d.type)){Object.assign(o,BT().positionInputs(d));if(d.posStyle){o.posStyle=removePosVisibility(BT().positionStyle(d.posStyle));}} if (d.col) o.col = d.col; if (HEX.test(d.cc || '')) o.cc = d.cc; if (HEX.test(d.fc || '')) o.fc = d.fc; if (d.w) o.w = d.w; if (d.ls) o.ls = d.ls; return o; };
   const remember = (d) => { if (!d || !d.type) return; STY[d.type] = styOf(d); if(isPosition(d.type))for(const key of POS_MARKET_KEYS)delete STY[d.type][key]; ls.set(STYK, JSON.stringify(STY)); };
   const applySty = (d) => { const st = STY[d.type]; if (!st || typeof st !== 'object') return d; if (d.col == null && d.cc == null && /^(draw|up|dn|gold|ink)$/.test(st.col || '') && st.col !== 'draw') d.col = st.col; if (d.col == null && d.cc == null && HEX.test(st.cc || '')) d.cc = st.cc; if (d.fc == null && FILLT[d.type] && HEX.test(st.fc || '')) d.fc = st.fc; if (d.w == null && [2, 3].includes(st.w)) d.w = st.w; if (d.ls == null && st.ls === 'dash') d.ls = 'dash'; if(special(d.type)&&st.shapeStyle){d.shapeStyle=BT().catalogStyle(st.shapeStyle);delete d.shapeStyle.text;} if(isFib(d.type))for(const k of FIB_KEYS)if(d[k]==null&&st[k]!=null)d[k]=k==='fib'?BT().fibRows({...st,type:d.type}):k==='fibFont'?fibFont(st):k==='fibAlign'&&!['left','center','right'].includes(st[k])?undefined:st[k]; if(d.type==='reg'){
     if(BT().REG_SOURCES.includes(st.regSource))d.regSource=st.regSource;
     for(const k of ['regUp','regDn'])if(fin(st[k])&&st[k]>=0&&st[k]<=20)d[k]=st[k];
     for(const k of ['regHideUp','regHideDn','regLeft','regRight'])if(st[k]===true)d[k]=true;
-  } if(d.type==='info')for(const k of BT().INFO_METRICS)if(st[k]===true)d[k]=true; if ((d.type === 'lp' || d.type === 'sp') && st) { if(d.posStyle==null&&st.posStyle){d.posStyle=BT().positionStyle(st.posStyle);delete d.posStyle.visibility;} if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; for(const [key,value] of Object.entries(BT().positionInputs(st))) if(d[key]==null&&!POS_MARKET_KEYS.includes(key))d[key]=value; } return d; };
+  } if(d.type==='info')for(const k of BT().INFO_METRICS)if(st[k]===true)d[k]=true; if ((d.type === 'lp' || d.type === 'sp') && st) { if(d.posStyle==null&&st.posStyle){d.posStyle=removePosVisibility(BT().positionStyle(st.posStyle));} if (d.acc == null && st.acc > 0) d.acc = st.acc; if (d.rp == null && st.rp > 0) d.rp = st.rp; for(const [key,value] of Object.entries(BT().positionInputs(st))) if(d[key]==null&&!POS_MARKET_KEYS.includes(key))d[key]=value; } return d; };
   // favourite tools (15 Dec 2026, owner: "a favourites option for drawing tools"): a right-click (or a long press) on a tool in the rail
   // stars it; the starred tools also stand in a small bar at the foot of the chart, one tap from any chart. Kept in this browser.
   const FAVK = 'ms-dr-fav'; let FAV = []; try { FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) { FAV = []; }
@@ -802,9 +825,9 @@
       for(const key of ['acc','rp','posMode','posCash','posLot','posLeverage','posPointValue','posPrecision','posCurrency','posFx','posTick'])if(type===d.type)delete d[key];
       const next=BT().positionInputs(s);for(const key of POS_MARKET_KEYS)delete next[key];Object.assign(d,next);
       if(isPosition(type)){
-        const vis=d.posStyle?.visibility, style=BT().positionStyle(s.posStyle);
-        delete style.visibility;
-        if(Array.isArray(vis))style.visibility=vis;
+        const prior=BT().positionStyle(d.posStyle);
+        const style=removePosVisibility(BT().positionStyle(s.posStyle));
+        for(const key of POS_VIS_KEYS)if(Object.hasOwn(prior,key))style[key]=prior[key];
         if(Object.keys(style).length)d.posStyle=style;else delete d.posStyle;
       }
     }
@@ -882,22 +905,36 @@
     const controls=BT().INFO_METRICS.map((key,i)=>'<label><input type="checkbox" data-info="'+key+'"'+(d[key]?'':' checked')+locked+'> '+INFO_LABELS[i]+'</label>').join('');
     return '<section class="fib-config"><h3>Info line metrics</h3><div class="fib-options">'+controls+'</div><p class="fine">The angle depends on chart zoom and scale. Bar counts require both points to be inside loaded history.</p></section>';
   }
-  const POS_COLOR=[['targetColor','Target colour'],['stopColor','Stop colour'],['textColor','Text colour']];
+  const POS_COLOR=[['lineColor','Lines colour'],['targetColor','Target colour'],['stopColor','Stop colour'],['textColor','Text colour']];
   const POS_NUMBER=[['targetOpacity','Target opacity (%)',0,100],['stopOpacity','Stop opacity (%)',0,100],['fontSize','Stats text size',8,24]];
   const POS_CHECKS=[['compact','Compact stats'],['hideRisk','Hide stop stats'],['hideReward','Hide target stats'],['hideSize','Hide quantity'],['hideRatio','Hide reward/risk'],['hideOutcome','Hide simulated price result']];
+  const POS_INFO_LABELS=['Target price','Target percent','Target ticks','Target amount','Stop price','Stop percent','Stop ticks','Stop amount','Simulated open P/L','Simulated closed P/L','Quantity','Reward/risk'];
   const POS_MODES=[['priceLabels','Price-axis labels'],['stats','Stats labels']];
   function posStylePanel(d,locked,visibility=false){
     const st={...BT().POSSTYLE_DEFAULTS,...d.posStyle};
     const sel=(key,label)=>'<label>'+label+' <select data-posstyle="'+key+'"'+locked+'>'+[['always','Always'],['active',key==='stats'?'Only when selected':'When selected or hovered'],['off','Off']].map(([val,name])=>'<option value="'+val+'"'+(st[key]===val?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
-    if(visibility)return '<section class="fib-config pos-settings"><div class="fib-options">'+
-      BT().POS_VISIBILITY.map(key=>'<label><input type="checkbox" data-pos-vis="'+key+'"'+(!st.visibility||st.visibility.includes(key)?' checked':'')+locked+'> '+key[0].toUpperCase()+key.slice(1)+'</label>').join('')+
-      '</div><p class="fine">This drawing is visible only in the selected timeframe groups. It remains editable from the drawings list.</p></section>';
+    if(visibility){
+      const title=key=>key[0].toUpperCase()+key.slice(1);
+      const bounds=BT().POS_VISIBILITY.map(key=>{
+        const cap=BT().POS_VISIBILITY_MAX[key], range=st.visibilityBounds?.[key]||[1,cap],label=title(key);
+        const on=!st.visibility||st.visibility.includes(key), dim=on?'':' disabled';
+        return '<div class="pos-vrow" data-pos-vis-row="'+key+'"><label><input type="checkbox" data-pos-vis="'+key+'"'+(on?' checked':'')+locked+'> '+label+'</label>'+
+          '<div><input type="number" aria-label="'+label+' minimum" inputmode="numeric" step="1" min="1" max="'+cap+'" data-pos-vis-bound="min" value="'+range[0]+'"'+(locked||dim)+'>'+
+          '<span aria-hidden="true">–</span><input type="number" aria-label="'+label+' maximum" inputmode="numeric" step="1" min="1" max="'+cap+'" data-pos-vis-bound="max" value="'+range[1]+'"'+(locked||dim)+'></div></div>';
+      }).join('');
+      const special=key=>'<div class="pos-vrow"><label><input type="checkbox" data-pos-vis-special="'+key+'"'+(!st.visibilitySpecial||st.visibilitySpecial.includes(key)?' checked':'')+locked+'> '+title(key)+'</label></div>';
+      return '<section class="fib-config pos-settings pos-visibility"><div class="pos-vis-table">'+special('ticks')+bounds+special('ranges')+
+        '</div><p class="fine">Bounds are inclusive. Annual charts count as 12 months. Tick and range preferences are saved, but Charts Pro does not offer these chart types. Hidden drawings remain editable in the drawings list.</p></section>';
+    }
     return '<section class="fib-config pos-settings"><h3>Style</h3><div class="fib-options">'+
-      POS_COLOR.map(([key,label])=>'<label>'+label+' <input type="color" data-posstyle="'+key+'" value="'+st[key]+'"'+locked+'></label>').join('')+
+      POS_COLOR.map(([key,label])=>'<label>'+label+' <input type="color" data-posstyle="'+key+'" value="'+(st[key]||(HEX.test(colOf(d))?colOf(d):'#2962ff'))+'"'+locked+'></label>').join('')+
       POS_NUMBER.map(([key,label,min,max])=>'<label>'+label+' <input type="number" min="'+min+'" max="'+max+'" step="1" data-posstyle="'+key+'" value="'+st[key]+'"'+locked+'></label>').join('')+
       POS_MODES.map(([key,label])=>sel(key,label)).join('')+
       POS_CHECKS.map(([key,label])=>'<label><input type="checkbox" data-posstyle="'+key+'"'+(st[key]?' checked':'')+locked+'> '+label+'</label>').join('')+
-      '</div></section>';
+      '</div><fieldset class="fib-config"><legend>Info stats</legend><div class="fib-options">'+
+      BT().POS_STAT_FIELDS.map((key,i)=>'<label><input type="checkbox" data-posstyle="info:'+key+'"'+
+        ((st.info?.[key]??(!st.compact||!/(Tick|Amount)$/.test(key)))?' checked':'')+locked+'> '+POS_INFO_LABELS[i]+'</label>').join('')+
+      '</div></fieldset></section>';
   }
   function fibPanel(d,locked){
     const rows=BT().fibRows(d);
@@ -952,7 +989,7 @@
       ${box('posPointValue','Point value',d.posPointValue??1,'min="0.000001"')}
       ${box('posTick','Tick size override',d.posTick,`min="0.000000001" placeholder="${contract.tick??''}"`)}
       ${box('posFx','Quote → account rate',d.posFx,'min="0.000000001" placeholder="Same currency"')}
-      </div><p class="fine">Use the broker’s contract size and an explicit conversion rate when the account currency differs. This drawing never sends an order.</p></details>
+      </div><p class="fine">Check your broker's contract size and enter an explicit conversion rate when the account currency differs. This drawing never sends an order.</p></details>
       <p class="fine" data-pos-preview aria-live="polite">${esc(positionSummary(d,cx))}</p></section>`;
   }
   function positionDialog(d,locked,coords,cx){
@@ -1054,8 +1091,15 @@
       '<label>Label <input aria-label="Level label" maxlength="60" data-fib-cell="label" data-fi="'+n+'" value="'+esc(detailed.label||'')+'"'+locked+'></label></div></details>';
     return controls+grid+'<div class="ret-fib-tools-row">'+toggle('mono','Use one colour',!!d.fibMono)+'<input type="color" aria-label="One colour" data-fib-view="monoColor" value="'+color+'"'+locked+'></div>'+
       '<div class="fib-options ret-fib-display">'+toggle('background','Background',!d.fibNoFill)+'<label>Background opacity (%) <input type="number" min="0" max="100" data-fib-view="fillOpacity" value="'+Math.round(100*(d.fibOpacity??.12))+'"'+locked+'></label>'+
-      toggle('fibReverse','Reverse',!!d.fibReverse)+toggle('prices','Prices',!d.fibNoPrice)+toggle('levels','Levels',!d.fibNoRatio)+toggle('fibPercent','Percent',!!d.fibPercent)+toggle('fibLog','Levels based on log scale',!!d.fibLog)+
-      '<label>Labels <select data-fib-view="align"'+locked+'>'+options([['left','Left'],['center','Centre'],['right','Right']],d.fibAlign||(d.fibRight?'right':'left'))+'</select></label>'+
+      toggle('fibReverse','Reverse',!!d.fibReverse)+toggle('prices','Prices',!d.fibNoPrice)+toggle('levels','Levels',!d.fibNoRatio)+
+      '<label>Level format <select data-fib-view="format"'+locked+'>'+options([['values','Values'],['percent','Percent']],d.fibPercent?'percent':'values')+'</select></label>'+
+      toggle('fibLog','Levels based on log scale',!!d.fibLog)+'</div>'+
+      '<div class="ret-fib-tools"><div class="ret-fib-tools-row"><span>Labels</span><div>'+
+      '<select aria-label="Labels horizontal" data-fib-view="align"'+locked+'>'+options([['left','Left'],['center','Center'],['right','Right']],d.fibAlign||(d.fibRight?'right':'left'))+'</select>'+
+      '<select aria-label="Labels vertical" data-fib-view="labelV"'+locked+'>'+options([['top','Top'],['middle','Middle'],['bottom','Bottom']],d.fibLabelV||'top')+'</select></div></div>'+
+      '<div class="ret-fib-tools-row">'+toggle('text','Text',!d.fibNoText)+'<div>'+
+      '<select aria-label="Text horizontal" data-fib-view="textH"'+locked+'>'+options([['left','Left'],['center','Center'],['right','Right']],d.fibTextH||d.fibAlign||(d.fibRight?'right':'left'))+'</select>'+
+      '<select aria-label="Text vertical" data-fib-view="textV"'+locked+'>'+options([['top','Top'],['middle','Middle'],['bottom','Bottom']],d.fibTextV||d.fibLabelV||'top')+'</select></div></div>'+
       '<label>Label size <input type="number" min="8" max="24" data-fib-view="font" value="'+fibFont(d)+'"'+locked+'></label></div>'+extra;
   }
   function fibFooter(locked){
@@ -1095,7 +1139,11 @@
     else if(view==='fillOpacity'||view==='font'){
       const max=view==='font'?24:100,min=view==='font'?8:0;const v=asInt(min,max);if(v==null){t.value=t.defaultValue;return;}
       if(view==='font')d.fibFont=v;else d.fibOpacity=v/100;
-    }else if(view==='align'){d.fibAlign=t.value;delete d.fibRight;}
+    }else if(view==='align'){if(!['left','center','right'].includes(t.value))return;d.fibAlign=t.value;delete d.fibRight;}
+    else if(view==='labelV'||view==='textV'){if(!['top','middle','bottom'].includes(t.value))return;d[view==='labelV'?'fibLabelV':'fibTextV']=t.value;}
+    else if(view==='textH'){if(!['left','center','right'].includes(t.value))return;d.fibTextH=t.value;}
+    else if(view==='text'){bit('fibNoText',!t.checked);}
+    else if(view==='format'){if(!['values','percent'].includes(t.value))return;bit('fibPercent',t.value==='percent');}
     else if(['trend','background','prices','levels'].includes(view))bit({trend:'fibNoTrend',background:'fibNoFill',prices:'fibNoPrice',levels:'fibNoRatio'}[view],!t.checked);
     else if(['fibReverse','fibPercent','fibLog'].includes(view))bit(view,t.checked);
     paintAll();
@@ -1233,24 +1281,39 @@
         else {note('Enter a valid value for this position setting.');t.value=d[k]??t.defaultValue;return;}
       }
       if(!POS_EDIT)remember(d);
-    }else if(isPosition(d.type)&&(t.dataset.posstyle||t.dataset.posVis)){
+    }else if(isPosition(d.type)&&(t.dataset.posstyle||t.dataset.posVis||t.dataset.posVisSpecial||t.dataset.posVisBound)){
       const style=BT().positionStyle(d.posStyle),key=t.dataset.posstyle;
       if(t.dataset.posVis){
         const category=t.dataset.posVis;if(!BT().POS_VISIBILITY.includes(category))return;
         const next=new Set(style.visibility||BT().POS_VISIBILITY);if(t.checked)next.add(category);else next.delete(category);
         // Visibility is per drawing; changing it never alters new position defaults.
         style.visibility=BT().POS_VISIBILITY.filter(c=>next.has(c));
+        for(const bound of t.closest('[data-pos-vis-row]')?.querySelectorAll('[data-pos-vis-bound]')||[])bound.disabled=!t.checked;
+      }else if(t.dataset.posVisSpecial){
+        const key=t.dataset.posVisSpecial;if(!BT().POS_VISIBILITY_SPECIAL.includes(key))return;
+        const next=new Set(style.visibilitySpecial||BT().POS_VISIBILITY_SPECIAL);if(t.checked)next.add(key);else next.delete(key);
+        style.visibilitySpecial=BT().POS_VISIBILITY_SPECIAL.filter(c=>next.has(c));
+      }else if(t.dataset.posVisBound){
+        const key=t.closest('[data-pos-vis-row]')?.dataset.posVisRow;
+        const cap=BT().POS_VISIBILITY_MAX[key];if(!Number.isInteger(cap))return;
+        const index=t.dataset.posVisBound==='min'?0:1, old=style.visibilityBounds?.[key]||[1,cap], next=old.slice();
+        next[index]=Number(t.value);
+        if(!t.value.trim()||!next.every(Number.isInteger)||next[0]<1||next[1]>cap||next[0]>next[1]){
+          t.value=old[index];note('Enter whole numbers from 1 to '+cap+' with minimum no greater than maximum.');return;
+        }
+        style.visibilityBounds={...style.visibilityBounds,[key]:next};
       } else {
         const bounds=POS_NUMBER.find(([name])=>name===key);
         if(bounds){
           if(t.value.trim()===''||!Number.isInteger(Number(t.value))||Number(t.value)<bounds[2]||Number(t.value)>bounds[3]){t.value=style[key]??BT().POSSTYLE_DEFAULTS[key];return;}
           style[key]=Number(t.value);
-        } else if(POS_CHECKS.some(([name])=>name===key)){if(t.checked)style[key]=true;else delete style[key];}
+        } else if(key?.startsWith('info:')&&BT().POS_STAT_FIELDS.includes(key.slice(5))){style.info={...style.info,[key.slice(5)]:t.checked};}
+        else if(POS_CHECKS.some(([name])=>name===key)){if(t.checked)style[key]=true;else delete style[key];}
         else if(POS_COLOR.some(([name])=>name===key)&&HEX.test(t.value))style[key]=t.value;
         else if(POS_MODES.some(([name])=>name===key)&&['always','active','off'].includes(t.value))style[key]=t.value;
         else return;
       }
-      d.posStyle=style;if(!POS_EDIT&&!t.dataset.posVis)remember(d);
+      d.posStyle=BT().positionStyle(style);if(!POS_EDIT&&t.dataset.posstyle)remember(d);
     }else if(d.type==='info'&&BT().INFO_METRICS.includes(t.dataset.info)){
       if(t.checked)delete d[t.dataset.info];else d[t.dataset.info]=true;remember(d);
     } else if(d.type==='reg'&&REG_KEYS.includes(t.dataset.reg)){

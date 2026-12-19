@@ -48,12 +48,17 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   await q('#ms-dset').getByRole('tab',{name:'Style',exact:true}).click();
   await q('[data-posstyle="textColor"]').fill('#ffee77');
   await q('[data-posstyle="targetColor"]').fill('#00ff83');
+  await q('[data-posstyle="lineColor"]').fill('#4477aa');
   await q('[data-posstyle="compact"]').check();
   await q('[data-posstyle="priceLabels"]').selectOption('always');
   await q('[data-posstyle="stats"]').selectOption('active');
   const verifyAxis=()=>p.waitForFunction(minX=>window.__positionPaint.some(r=>r.ink==='#ffee77'&&r.x>minX&&/^[0-9.,]+$/.test(r.label)),plot.width-100);
   await verifyAxis();
   await p.waitForFunction(()=>window.__positionPaint.some(r=>r.label.startsWith('TP ')&&r.ink==='#ffee77'));
+  await p.evaluate(()=>{window.__positionPaint.length=0;});
+  await q('[data-posstyle="info:targetPercent"]').uncheck();
+  await p.waitForFunction(()=>window.__positionPaint.some(r=>r.label.startsWith('TP ')&&!r.label.includes('%')));
+  assert.equal(await p.evaluate(()=>window.__positionPaint.some(r=>r.label.startsWith('TP ')&&!r.label.includes('%'))),true);
   const opacity=q('[data-posstyle="targetOpacity"]');await opacity.fill('37');await opacity.press('Tab');
   await q('#ms-dset [data-pos-ok]').click();
   await p.evaluate(()=>{window.__positionPaint.length=0;});
@@ -74,7 +79,7 @@ const candles=Array.from({length:360},(_,i)=>{const close=100+Math.sin(i/8)*4+i/
   assert.equal(s.posStyle,undefined,'short styles remain independent');
   await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();
   const actual=(await read()).find(d=>d.type==='lp').posStyle;
-  assert.deepEqual(actual,{textColor:'#ffee77',targetColor:'#00ff83',compact:true,priceLabels:'always',stats:'active',targetOpacity:37,visibility:['seconds','minutes','days','weeks','months']});
+  assert.deepEqual(actual,{textColor:'#ffee77',targetColor:'#00ff83',lineColor:'#4477aa',info:{targetPercent:false},compact:true,priceLabels:'always',stats:'active',targetOpacity:37,visibility:['seconds','minutes','days','weeks','months']});
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
   console.log('Charts Pro built /pro: Long and Short placed on correct sides, position-specific canvas styles and right-axis price markers verified, selected-only stats, hidden hours non-interactive, reload persistence, zero app writes/errors.');
  }finally{await browser.close();}

@@ -27,3 +27,10 @@ test('retracement preserves custom ratio precision and stores separate safe opac
  const g=BT.drawGeom(d,x=>x,y=>y,800,400);
  assert.equal(g.lv[0][3].opacity,37);
 });
+test('retracement keeps independent label and line-text alignment while rejecting unknown alignments',()=>{
+  const drawing={type:'f',t1:1,p1:100,t2:2,p2:80,fibAlign:'center',fibLabelV:'bottom',fibTextH:'right',fibTextV:'top',fibNoText:true};
+  const [normal]=BT.drawNorm([drawing]);
+  for(const key of ['fibAlign','fibLabelV','fibTextH','fibTextV','fibNoText'])assert.equal(normal[key],drawing[key]);
+  const [bad]=BT.drawNorm([{...drawing,fibLabelV:'unknown',fibTextH:'invalid',fibTextV:'invalid',fibNoText:'yes'}]);
+  assert.equal(bad.fibLabelV,undefined);assert.equal(bad.fibTextH,undefined);assert.equal(bad.fibTextV,undefined);assert.equal(bad.fibNoText,undefined);
+});

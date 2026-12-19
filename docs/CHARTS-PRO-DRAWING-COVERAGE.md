@@ -56,7 +56,7 @@ The other 44 drawing tools let you exclude exact supported intervals in **Settin
 
 ## Browser acceptance and known inventory gaps
 
-The deterministic desktop fixture placed all **46** tools, opened each Settings dialog and every tab offered, and verified **138** edits across colour, timeframe visibility and price/time coordinates. Each family persisted through reload. The fixture inventoried **1,944** controls across all dialogs, including repeats; it did not individually exercise every control, combination, or TradingView behavior. The Fib editor also has a compact-layout browser regression. Position and Fib previews are committed with OK or discarded with Cancel/Escape; positions remain drawings and are never orders.
+The deterministic desktop fixture placed all **46** tools, opened each Settings dialog and every tab offered, and verified **138** edits across colour, timeframe visibility and price/time coordinates. Each family persisted through reload. The fixture inventoried **2,002** controls across all dialogs, including repeats; it did not individually exercise every control, combination, or TradingView behavior. The Fib editor has separate horizontal and vertical label and text placement, with a compact-layout browser regression. Position supports independent style fields and numeric visibility ranges where a chart timeframe is available; tick and range-chart visibility can be saved but those chart types are not provided. Position and Fib previews are committed with OK or discarded with Cancel/Escape; positions remain drawings and are never orders.
 
 Build with sh scripts/build.sh, then run node scripts/audit/charts-pro-tool-settings-matrix.browser.cjs for the layout and representative settings audit.
 

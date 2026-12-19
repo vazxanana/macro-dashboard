@@ -618,22 +618,47 @@
     }
     return [price.join(' · '),time.join(' · '),!d.infoHideAngle&&fin(angle)?angle.toFixed(1)+'° on screen':''].filter(Boolean);
   }
-  const POS_VISIBILITY=['seconds','minutes','hours','days','weeks','months'];
+  const POS_VISIBILITY_MAX=Object.freeze({seconds:59,minutes:59,hours:24,days:366,weeks:52,months:12});
+  const POS_VISIBILITY=Object.keys(POS_VISIBILITY_MAX);
+  const POS_VISIBILITY_SPECIAL=['ticks','ranges'];
   const POSSTYLE_DEFAULTS={stopColor:'#c84b61',targetColor:'#1ea687',textColor:'#ffffff',stopOpacity:18,targetOpacity:18,fontSize:11,priceLabels:'off',stats:'always'};
+  const POS_STAT_FIELDS=['targetPrice','targetPercent','targetTick','targetAmount','stopPrice','stopPercent','stopTick','stopAmount','openPL','closedPL','quantity','rewardRisk'];
   function positionStyle(raw){
     const out={};if(!raw || typeof raw!=='object')return out;
-    for(const key of ['stopColor','targetColor','textColor'])if(typeof raw[key]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[key]))out[key]=raw[key].toLowerCase();
+    for(const key of ['stopColor','targetColor','textColor','lineColor'])if(typeof raw[key]==='string'&&/^#[0-9a-f]{6}$/i.test(raw[key]))out[key]=raw[key].toLowerCase();
     for(const key of ['stopOpacity','targetOpacity'])if(Number.isInteger(raw[key])&&raw[key]>=0&&raw[key]<=100)out[key]=raw[key];
     if(Number.isInteger(raw.fontSize)&&raw.fontSize>=8&&raw.fontSize<=24)out.fontSize=raw.fontSize;
     for(const key of ['priceLabels','stats'])if(['always','active','off'].includes(raw[key]))out[key]=raw[key];
     for(const key of ['compact','hideRisk','hideReward','hideSize','hideRatio','hideOutcome'])if(raw[key]===true)out[key]=true;
+    if(raw.info&&typeof raw.info==='object'&&!Array.isArray(raw.info)){
+      const info=Object.fromEntries(POS_STAT_FIELDS.filter(k=>typeof raw.info[k]==='boolean').map(k=>[k,raw.info[k]]));
+      if(Object.keys(info).length)out.info=info;
+    }
     if(Array.isArray(raw.visibility))out.visibility=POS_VISIBILITY.filter(className=>raw.visibility.includes(className));
+    const bounds={};
+    for(const key of POS_VISIBILITY){
+      const pair=raw.visibilityBounds?.[key], cap=POS_VISIBILITY_MAX[key];
+      if(!Array.isArray(pair)||pair.length!==2||!pair.every(Number.isInteger)||pair[0]<1||pair[1]>cap||pair[0]>pair[1])continue;
+      if(pair[0]!==1||pair[1]!==cap)bounds[key]=pair.slice();
+    }
+    if(Object.keys(bounds).length)out.visibilityBounds=bounds;
+    if(Array.isArray(raw.visibilitySpecial))out.visibilitySpecial=POS_VISIBILITY_SPECIAL.filter(key=>raw.visibilitySpecial.includes(key));
     return out;
   }
-  function positionVisible(style,sec){
-    if(!Array.isArray(style?.visibility))return true;
-    const bucket=sec>=2419200?'months':sec>=604800?'weeks':sec>=86400?'days':sec>=3600?'hours':sec>=60?'minutes':'seconds';
-    return style.visibility.includes(bucket);
+  function positionVisible(style,sec,interval){
+    const key=typeof interval==='string'?/^([1-9]\d{0,2})([smhdwMY])$/.exec(interval):null;
+    let group,count;
+    if(key){
+      group={s:'seconds',m:'minutes',h:'hours',d:'days',w:'weeks',M:'months',Y:'months'}[key[2]];
+      count=+key[1]*(key[2]==='Y'?12:1);
+    }else if(fin(sec)&&sec>0){
+      const t=sec>=2419200?['months',2629800]:sec>=604800?['weeks',604800]:sec>=86400?['days',86400]:sec>=3600?['hours',3600]:sec>=60?['minutes',60]:['seconds',1];
+      group=t[0];count=Math.max(1,Math.round(sec/t[1]));
+    }else return true;
+    if(Array.isArray(style?.visibility)&&!style.visibility.includes(group))return false;
+    const bounds=style?.visibilityBounds?.[group];
+    // Unset bounds preserve existing group-only behavior.
+    return !bounds||(count>=bounds[0]&&count<=bounds[1]);
   }
   const POS_NUM = {acc:[1,1e9],rp:[0.000001,100],posCash:[0.000001,1e9],posLot:[0.000001,1e9],
     posLeverage:[0.01,10000],posPointValue:[0.000001,1e9],posPrecision:[0,8],posTick:[0.000000001,1e9],posFx:[0.000000001,1e9]};
@@ -697,7 +722,7 @@
       if(sl)return result('stop',-m.stop);
     }
     const b=bars[last];
-    return b&&fin(b.close)?{state:'open',offset:dir*(b.close-d.p1),time:b.time-tz}:null;
+    return entered&&b&&fin(b.close)?{state:'open',offset:dir*(b.close-d.p1),time:b.time-tz}:null;
   }
   // Stored as exact chart keys, not seconds or groups (1m is not 1M).
   const DRAW_INTERVAL_KEY=/^[1-9][0-9]{0,2}[smhdwMY]$/;
@@ -875,7 +900,7 @@
         for(const key of ['regUp','regDn'])if(fin(d[key])&&d[key]>=0&&d[key]<=20)o[key]=d[key];
         for(const key of ['regHideUp','regHideDn','regLeft','regRight'])if(d[key]===true)o[key]=true;
       }
-      if (d.type === 'f' || d.type === 'fe') { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibTrend','fibLevels']){const line=fibLineStyle(d[k]);if(Object.keys(line).length)o[k]=line;} if(typeof d.fibMono==='string'&&/^#[0-9a-f]{6}$/i.test(d.fibMono))o.fibMono=d.fibMono.toLowerCase(); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
+      if (d.type === 'f' || d.type === 'fe') { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibTrend','fibLevels']){const line=fibLineStyle(d[k]);if(Object.keys(line).length)o[k]=line;} if(typeof d.fibMono==='string'&&/^#[0-9a-f]{6}$/i.test(d.fibMono))o.fibMono=d.fibMono.toLowerCase(); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(d.type==='f'){if(['top','middle','bottom'].includes(d.fibLabelV))o.fibLabelV=d.fibLabelV;if(['left','center','right'].includes(d.fibTextH))o.fibTextH=d.fibTextH;if(['top','middle','bottom'].includes(d.fibTextV))o.fibTextV=d.fibTextV;if(d.fibNoText===true)o.fibNoText=true;} if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
     return out; }
   // a text shape's words: plain, one line, at most 120 characters
   function textOf(v) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : ''; }
@@ -1179,6 +1204,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POSSTYLE_DEFAULTS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
