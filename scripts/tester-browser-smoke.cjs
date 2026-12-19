@@ -40,7 +40,7 @@ for(const width of [1366,390]){
       if(body.action==='aiKeysList')return route.fulfill({json:{keys,limit:5}});
       if(body.action==='aiKeySave'){
         assert.deepEqual(body,{action:'aiKeySave',slot:3,provider:'openrouter',key:'fixture-personal-key-do-not-echo'});
-        const entry={slot:body.slot,provider:body.provider,updatedAt:'2026-12-19T00:00:00Z',revision:'a4c00692-3fcc-4a57-8d24-062f790b19ea'};
+        const entry={slot:body.slot,provider:body.provider,updatedAt:'2026-12-19T00:00:00Z',revision:'a4c00692-3fcc-4a57-8d24-062f790b19ea',draft:{mode:'zero-price',model:'fixture/zero:free'}};
         accountKeys.set(viewer,keys.filter(k=>k.slot!==entry.slot).concat(entry));
         return route.fulfill({json:{entry}});
       }
@@ -49,8 +49,8 @@ for(const width of [1366,390]){
       return route.fulfill({json:{deleted:true}});
     }
     if(body.action==='aiCode'&&Object.hasOwn(body,'keySlot')){
-      assert.equal(viewer,'owner');assert.deepEqual(Object.keys(body).sort(),['action','keyRevision','keySlot','kind','language','operation','prompt','usePersonalKey']);
-      assert.equal(body.keySlot,3);assert.equal(body.keyRevision,'a4c00692-3fcc-4a57-8d24-062f790b19ea');assert.equal(body.usePersonalKey,true);
+      assert.equal(viewer,'owner');assert.deepEqual(Object.keys(body).sort(),['action','keyMode','keyModel','keyRevision','keySlot','kind','language','operation','prompt','usePersonalKey']);
+      assert.equal(body.keyMode,'zero-price');assert.equal(body.keyModel,'fixture/zero:free');assert.equal(body.keySlot,3);assert.equal(body.keyRevision,'a4c00692-3fcc-4a57-8d24-062f790b19ea');assert.equal(body.usePersonalKey,true);
       assert.equal(accountKeys.get(viewer)?.[0]?.provider,'openrouter');
       return route.fulfill({json:{code:'def signals(bars): return [0]*len(bars)',explanation:'One personal draft',language:body.language,kind:body.kind,operation:body.operation,provider:'OpenRouter',requiresReview:true,personalCredential:true}});
     }
@@ -331,11 +331,11 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await q('#aiPersonalKeySave').click();
  await q('#aiPersonalKeyStatus').filter({hasText:'Key saved in slot 3'}).waitFor();
  assert.equal(await q('#aiPersonalKeyValue').inputValue(),'');
- assert.equal(await q('#aiPersonalKeyList').textContent(),'Slot 3 · OpenRouter');
+ assert.equal(await q('#aiPersonalKeyList').textContent(),'Slot 3 · OpenRouter · Zero price · fixture/zero:free');
  assert.equal(await q('#aiPersonalKeyUse').inputValue(),'');
  await q('#aiPersonalKeyUse').selectOption('3');
  await q('#aiInstructions').fill('Synthetic private draft');
- page.once('dialog', async d=>{assert.match(d.message(),/zero-price draft/);await d.accept();});
+ page.once('dialog', async d=>{assert.match(d.message(),/model is zero-price/);await d.accept();});
  await q('#aiGenerate').click();
  await q('#aiCodeStatus').filter({hasText:'One personal draft'}).waitFor();
  assert.equal(await q('#aiVerify').isVisible(),false);

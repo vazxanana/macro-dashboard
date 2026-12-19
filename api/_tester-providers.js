@@ -52,4 +52,4 @@ function diagnostics(env,verifiedAccount){
  });
 }
 const paidCodeConfigurations=configurations;
-module.exports={configurations,paidCodeConfigurations,diagnostics};
+module.exports={configurations,paidCodeConfigurations,diagnostics,paidRoute};
