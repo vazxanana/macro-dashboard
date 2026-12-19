@@ -2505,12 +2505,15 @@ function parseProjection(text,start,lower=false,valueOnly=false){
   if(tuple)at++;
   for(;;){
     space();
-    var field;
-    if(lower){
+    var field=fixedProjectionArithmetic(text,at);
+    // Standalone lower-context ta.change keeps its established sparse-feed
+    // implementation. The shared arithmetic grammar only uses reviewed
+    // OHLC and derived projections; it does not admit nested requests.
+    if(lower&&!field){
       pattern.lastIndex=at;
       var raw=pattern.exec(text);
       if(raw)field={expr:raw[0].replace(/\s+/g,''),end:pattern.lastIndex,offsetSafe:true};
-    }else field=fixedProjectionArithmetic(text,at);
+    }
     if(!field)return null;
     at=field.end;space();
     var offset=/^\[\s*1\s*\]/.exec(text.slice(at));

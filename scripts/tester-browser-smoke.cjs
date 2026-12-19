@@ -24,7 +24,8 @@ const browser=await chromium.launch({...(process.env.CHROMIUM_PATH ? {executable
 try {
 for(const width of [1366,390]){
  const page=await browser.newPage({viewport:{width,height:860},serviceWorkers:'block'});page.setDefaultTimeout(15000);
- let viewer='owner', privateRequests=0;
+ let viewer='owner', privateRequests=0, keyVaultPosts=0;
+ const accountKeys=new Map();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const request=route.request(),url=new URL(request.url()),p=url.pathname;
@@ -33,6 +34,26 @@ for(const width of [1366,390]){
     if(viewer==='macro'&&request.method()==='POST'&&JSON.parse(request.postData()||'{}').action==='hyperionPlan')await new Promise(resolve=>setTimeout(resolve,1000));
     privateRequests++;
     const body=JSON.parse(request.postData()||'{}');
+    if(['aiKeysList','aiKeySave','aiKeyDelete'].includes(body.action)){
+      assert.equal(request.method(),'POST');keyVaultPosts++;
+      const keys=accountKeys.get(viewer)||[];
+      if(body.action==='aiKeysList')return route.fulfill({json:{keys,limit:5}});
+      if(body.action==='aiKeySave'){
+        assert.deepEqual(body,{action:'aiKeySave',slot:3,provider:'openrouter',key:'fixture-personal-key-do-not-echo'});
+        const entry={slot:body.slot,provider:body.provider,updatedAt:'2026-12-19T00:00:00Z',revision:'a4c00692-3fcc-4a57-8d24-062f790b19ea'};
+        accountKeys.set(viewer,keys.filter(k=>k.slot!==entry.slot).concat(entry));
+        return route.fulfill({json:{entry}});
+      }
+      assert.deepEqual(body,{action:'aiKeyDelete',slot:3});
+      accountKeys.set(viewer,keys.filter(k=>k.slot!==body.slot));
+      return route.fulfill({json:{deleted:true}});
+    }
+    if(body.action==='aiCode'&&Object.hasOwn(body,'keySlot')){
+      assert.equal(viewer,'owner');assert.deepEqual(Object.keys(body).sort(),['action','keyRevision','keySlot','kind','language','operation','prompt','usePersonalKey']);
+      assert.equal(body.keySlot,3);assert.equal(body.keyRevision,'a4c00692-3fcc-4a57-8d24-062f790b19ea');assert.equal(body.usePersonalKey,true);
+      assert.equal(accountKeys.get(viewer)?.[0]?.provider,'openrouter');
+      return route.fulfill({json:{code:'def signals(bars): return [0]*len(bars)',explanation:'One personal draft',language:body.language,kind:body.kind,operation:body.operation,provider:'OpenRouter',requiresReview:true,personalCredential:true}});
+    }
     if(viewer==='fred'&&body.action==='atassaTools')return route.fulfill({json:{tools:[{name:'ict_status',title:'ICT tracker status',inputSchema:{type:'object',properties:{},required:[]},requiresConfirmation:false}],apply:true}});
     if(viewer==='fred'&&body.action==='atassaTool')return route.fulfill({json:{tool:body.tool,result:{verdict:'Fixture ICT research'}}});
     const out={setHeader(){},status(n){this.code=n;return this},json(data){this.body=data;return this}};
@@ -302,6 +323,29 @@ await q('#tf').selectOption('15m');await q('#n').selectOption('5000');
  await tool('ideaPanel');await q('#idea').fill('EMA 9/21 long');await q('#draft').click();
  await q('#applyDraft').click();assert.equal(await q('#riskPct').inputValue(),'0.25');
  await tool('aiCodePanel');
+ assert.equal(keyVaultPosts,0,'opening the code assistant does not read key settings');
+ await q('#aiPersonalKeys > summary').click();
+ await q('#aiPersonalKeyStatus').filter({hasText:'No personal API keys saved'}).waitFor();
+ await q('#aiPersonalKeySlot').selectOption('3');
+ await q('#aiPersonalKeyValue').fill('fixture-personal-key-do-not-echo');
+ await q('#aiPersonalKeySave').click();
+ await q('#aiPersonalKeyStatus').filter({hasText:'Key saved in slot 3'}).waitFor();
+ assert.equal(await q('#aiPersonalKeyValue').inputValue(),'');
+ assert.equal(await q('#aiPersonalKeyList').textContent(),'Slot 3 · OpenRouter');
+ assert.equal(await q('#aiPersonalKeyUse').inputValue(),'');
+ await q('#aiPersonalKeyUse').selectOption('3');
+ await q('#aiInstructions').fill('Synthetic private draft');
+ page.once('dialog', async d=>{assert.match(d.message(),/zero-price draft/);await d.accept();});
+ await q('#aiGenerate').click();
+ await q('#aiCodeStatus').filter({hasText:'One personal draft'}).waitFor();
+ assert.equal(await q('#aiVerify').isVisible(),false);
+ page.once('dialog', d=>d.accept());
+ await q('#aiPersonalKeyDelete').click();
+ await q('#aiPersonalKeyStatus').filter({hasText:'Slot 3 is empty'}).waitFor();
+ assert.equal(await q('#aiPersonalKeyUseWrap').isVisible(),false);
+ assert.equal(keyVaultPosts,3);
+ await q('#aiDiscard').click();
+ await q('#aiPersonalKeys > summary').click();
  await q('#aiTarget').selectOption('python:strategy');
  await q('#aiInstructions').fill('Generate a test strategy');
  await q('#aiGenerate').click();await q('#aiCodePreview').waitFor();

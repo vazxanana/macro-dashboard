@@ -273,8 +273,16 @@ async function send(C, rq, d, sink) {
     if (r && r.ok && sink) return { ...(await readStream(r, sink, t0)), attempts, requestId: header(r, 'request-id') || header(r, 'x-request-id') };
     if (r && r.ok) { try { return { ok: true, j: await r.json(), attempts, requestId: header(r, 'request-id') || header(r, 'x-request-id') }; } catch (e) { const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError'; return { ok: false, status: r.status || 200, type: timeout ? 'timeout' : 'unreadable', phase:'body', message: null, retryAfterS: null, billed: true, timeout, attempts }; } }
     let j = null; try { j = r && typeof r.json === 'function' ? await r.json() : null; } catch (e) { j = null; }
-    const err = errorOf(j), status = (r && r.status) || 0, ra = parseFloat(header(r, 'retry-after'));
-    last = { ok: false, status, type: err.type, message: err.message, retryAfterS: Number.isFinite(ra) && ra >= 0 ? ra : null, billed: false, timeout: false, requestId: header(r, 'request-id') || header(r, 'x-request-id') || (j && typeof j.request_id === 'string' ? j.request_id : null) };
+    const status = (r && r.status) || 0, ra = parseFloat(header(r, 'retry-after'));
+    // Only the explicitly no-charge OpenRouter route classifies its 429s.
+    // Translate documented wire values into fixed enums; never propagate the
+    // vendor's message, metadata, provider identifiers, or remedy hint.
+    const quota429 = C.quota === true && status === 429 && C.url === 'https://openrouter.ai/api/v1/chat/completions';
+    const source = quota429 ? j?.error?.metadata?.limit_source : null;
+    const quotaRateLimit = source === 'upstream_provider_shared_pool' ? 'upstream-capacity'
+      : source === 'openrouter_free_tier_per_minute' ? 'free-per-minute' : null;
+    const err = quota429 ? { type: null, message: null } : errorOf(j);
+    last = { ok: false, status, type: err.type, message: err.message, retryAfterS: Number.isFinite(ra) && ra >= 0 ? ra : null, billed: false, timeout: false, requestId: quota429 ? null : header(r, 'request-id') || header(r, 'x-request-id') || (j && typeof j.request_id === 'string' ? j.request_id : null), quotaRateLimit };
     if (!RETRY_STATUS.includes(status) || n >= C.retries) break;
     if (last.retryAfterS != null && last.retryAfterS > RETRY_AFTER_MAX_S) break;   // a long wait is the owner's call, not a silent one
     const wait = last.retryAfterS != null ? last.retryAfterS * 1000 : RETRY_WAIT_MS * 2 ** n;
@@ -363,7 +371,7 @@ async function run(C, q, d, sink, t00) {
   }
   if (!out0.ok) {
     const more = { ...(out0.attempts > 1 ? { retries: out0.attempts - 1 } : {}) };
-    const base = { available: true, status: out0.status, ...(out0.phase ? { transportPhase:out0.phase } : {}), ...(out0.type ? { errorType: clean(out0.type) } : {}), ...(out0.message ? { detail: clean(out0.message) } : {}), ...(out0.retryAfterS != null ? { retryAfterS: out0.retryAfterS } : {}), ...(out0.requestId ? { requestId: clean(out0.requestId) } : {}), attempts: out0.attempts, provider };   // requestId: the provider's own id of the failed request, for its support
+    const base = { available: true, status: out0.status, ...(out0.quotaRateLimit ? {quotaRateLimit:out0.quotaRateLimit} : {}), ...(out0.phase ? { transportPhase:out0.phase } : {}), ...(out0.type ? { errorType: clean(out0.type) } : {}), ...(out0.message ? { detail: clean(out0.message) } : {}), ...(out0.retryAfterS != null ? { retryAfterS: out0.retryAfterS } : {}), ...(out0.requestId ? { requestId: clean(out0.requestId) } : {}), attempts: out0.attempts, provider };   // requestId: the provider's own id of the failed request, for its support
     if (out0.billed) {   // sent, and its cost is not known: the estimate stays in the ledger rather than under-counting
       await store.update(COST_KEY, emptyLedger(), (L) => bump(ledgerOf(L), reservationAt, { errors: 1, unconfirmed: 1, ...more }));
       return { ...base, error: out0.timeout ? 'the language-model call timed out' : 'the language model returned an answer that could not be read', costUsd: est, costEstimated: true, ...msOf(null) };
