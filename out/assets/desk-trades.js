@@ -17,6 +17,7 @@
     nq2: { file: 'nq2/desk.json', title: 'NQ2 trades', sub: 'the two Nasdaq leads the demo job trades (l1, l5) and the gold 8-swing break · paper only · each trade with its log', passing: true,
       what: 'NQ2 is the two Nasdaq 100 readings the Nasdaq demo job trades. l1: an hourly close stretched more than 2 ATR above its 20-hour average AND above the highest high of the 10 hours before; stop 1 ATR, 4R, out after 48 hourly candles. l5: a close stretched above both its 20-hour and 50-hour averages, above the 200-hour average, in high volatility; stop 0.75 ATR, 3R, out after 240 hourly candles. Both buy the next hour\'s open, one position at a time a reading. Filled at the demo broker\'s own quotes for December 2023 to November 2026 they made +0.27R and +0.36R a trade after financing (nq1-leads-exec), but in years the search that found them had already read, out of about 118 million tries: candidates, not proven. The desk records every trade from 1 January 2026, before costs; those months are inside the years already read, and only trades from 26 November 2026 are forward. The two readings are often long at the same time, so their totals do not add. The gold breakout (owner, 26 November 2026) is the Gold breakout desk\'s own rule and trades: gold\'s UTC open plus or minus half the previous day\'s range, stop back at the open, out at 21:00 UTC; it passed at the broker\'s own quotes on years already read and has a forward record running.' },
     // Obsidian (5 Dec 2026, owner): trades only; the rules are not described in this public script (api/_obscut.js)
+    obsidian2: { file: 'obsidian/v2.json', title: 'Obsidian V2 trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'Historical paper trades only. Open positions at each annual reset are excluded. After costs uses 0.20 per gold trade and 0.0054% of Nasdaq entry price.' },
     obsidian: { file: 'obsidian/desk.json', title: 'Obsidian trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'The Obsidian desk\'s trades, each with its entry, stop, target and result.' },
     dom: { file: 'dom/desk.json', title: 'DOM zone trades', sub: 'the H1 dominant-zone limit of the demo job, on gold · paper only · each trade with its log', passing: true,
       what: 'The H1 dominant-zone limit exactly as the demo job reads it (council/dom-demo.mjs): two H1 candles of one colour, the second closing beyond the first\'s extreme, make a zone on the first candle\'s body; with the price on the right side and the zone\'s near edge within 1 ATR(14) of H1, a limit rests there for 24 hours (one order a zone, at most 3 orders and positions a market), the stop past the far side by half the round trip + 0.25 ATR, a 2R target. The rule passed before costs on mid candles 2005-2026 (dom-zone-holdout), but a random recent candle body does as well (dom-placebo), and on the demo broker\'s own bid / ask it lost (dom-tick-exec: -0.111R a filled trade, n 1,706, month t -3.73). This desk is a paper record of the rule as the demo job runs it, not evidence of an edge; the job\'s 20-a-account cap is not applied here. Results are before costs.' } };
@@ -49,7 +50,7 @@
   function load(k) {
     var S = st(k), D = root.msData; if (S.state === 'busy') return; S.state = 'busy'; draw(k);
     Promise.resolve(D && D.json ? D.json(DESKS[k].file) : null).then(function (j) {
-      if (j && Array.isArray(j.records)) { S.trades = j.trades === true; S.rows = fullLabels((S.trades ? j.records.map(tradeOnly) : j.records).filter(function (r) { return !GONE[r.kind] && (k !== 'dom' || r.market === 'xau'); }).sort(function (a, b) { return b.t - a.t; })); S.file = { at: j.at, since: j.since, detail: j.detail || null }; S.state = 'done'; } else S.state = 'failed';
+      if (j && (k !== 'obsidian2' || j.v === 2) && Array.isArray(j.records)) { S.trades = j.trades === true; S.rows = fullLabels((S.trades ? j.records.map(tradeOnly) : j.records).filter(function (r) { return !GONE[r.kind] && (k !== 'dom' || r.market === 'xau'); }).sort(function (a, b) { return b.t - a.t; })); S.file = { at: j.at, since: j.since, detail: j.detail || null }; S.state = 'done'; } else S.state = 'failed';
     }, function () { S.state = 'failed'; }).then(function () { draw(k); });
   }
   // TRADES_ONLY (5 Dec 2026): a desk file the server sent as trades only (Obsidian for a member the owner allows) draws each trade with
@@ -93,7 +94,7 @@
       tb.innerHTML = head + '<div class="ct-empty">' + msg + '</div>'; ol.innerHTML = '<li class="empty">' + (S.state === 'failed' ? 'The open trades could not be read.' : 'Reading the open trades…') + '</li>'; on.textContent = ''; return; }
     if (!S.rows.length) { tb.innerHTML = head + '<p class="mo-sop-ans">No trade recorded yet.</p><p class="ms-note mo-sop-empty">' + esc(D.tradesOnly ? 'Each new trade shows here with its entry, stop, target and result' : 'Each new entry of this desk shows here with its stop, target and result') + (S.file && S.file.since ? ', from ' + SOP.day(S.file.since) : '') + '. <button type="button" class="mo-sop-b" data-dk-run>Refresh</button></p>';   // EMPTY_FILE (6 Dec 2026)
       ol.innerHTML = '<li class="empty">No trade is open now.</li>'; on.textContent = ''; if (SOP.openMore) SOP.openMore(ob, 0); return; }
-    var every = SOP.costed(S.rows), bySrc = S.src === 'both' ? every : every.filter(function (r) { return (r.src === 'live') === (S.src === 'live'); }), nLive = every.filter(function (r) { return r.src === 'live'; }).length;
+    var every = SOP.costed(S.rows, undefined, k), bySrc = S.src === 'both' ? every : every.filter(function (r) { return (r.src === 'live') === (S.src === 'live'); }), nLive = every.filter(function (r) { return r.src === 'live'; }).length;
     var mks = Object.keys(SOP.ALL).filter(function (m) { return bySrc.some(function (r) { return mk(r) === m; }); }), byMk = S.mk === 'all' || mks.indexOf(S.mk) < 0 ? bySrc : bySrc.filter(function (r) { return mk(r) === S.mk; });
     var kinds = []; byMk.forEach(function (r) { if (kinds.indexOf(r.kind) < 0) kinds.push(r.kind); }); kinds.sort();
     var KN = { 'eg-sop3': 'Three-timeframe SOP', 'eg-ef': 'H4 EF barrier → next H4 EG', 'dom-h1': 'H1 DOM zone, buys and sells' };   // a kind whose rows carry different labels (one a chain) gets one name on its filter chip
@@ -101,7 +102,7 @@
     var list = S.kind === 'all' || kinds.indexOf(S.kind) < 0 ? byMk : byMk.filter(function (r) { return r.kind === S.kind; }), shown = list.slice(0, 30 + (+S.all || 0));   // MORE_STEP (6 Dec 2026): 100 more rows a tap, never the whole file at once (Obsidian holds thousands)
     var open = every.filter(function (r) { return r.R == null; }), last = every[0], at = S.file && S.file.at ? utc(Math.floor(Date.parse(S.file.at) / 1000)) : '';
     on.textContent = open.length ? open.length + ' open · paper only' + (at ? ' · last reading ' + at : '') : '';
-    ol.innerHTML = open.length ? open.map(function (r) { return openCard(r, k); }).join('') : '<li class="empty">No trade is open now. The tracker reads these markets about every 35 minutes' + (at ? ' (last reading ' + at + ')' : '') + '; a new entry shows here until it closes.</li>';
+    ol.innerHTML = open.length ? open.map(function (r) { return openCard(r, k); }).join('') : k === 'obsidian2' ? '<li class="empty">Historical replay only. No live positions.</li>' : '<li class="empty">No trade is open now. The tracker reads these markets about every 35 minutes' + (at ? ' (last reading ' + at + ')' : '') + '; a new entry shows here until it closes.</li>';
     if (SOP.openMore) SOP.openMore(ob, open.length);
     var btn = function (attr, v, t, n, cur) { return '<button type="button" class="mo-sop-b" ' + attr + '="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + esc(t) + ' (' + fN(n) + ')</button>'; };
     var sm = SOP.summary(list), tile = function (a, v, sub, cls) { return '<div class="mo-sop-tile"><small>' + a + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b><span>' + sub + '</span></div>'; };
@@ -110,7 +111,7 @@
       '<div class="mo-sop-a mo-sop-f">' + (S.trades ? '' : kindPick(kinds, kl, byMk, S)) +
       (S.trades ? '' : '<span class="mo-sop-sep" aria-hidden="true"></span>') + btn('data-dk-src', 'both', 'Both', every.length, S.src) + btn('data-dk-src', 'live', 'Live', nLive, S.src) + btn('data-dk-src', 'replay', 'Replay', every.length - nLive, S.src) + SOP.costsBtn('data-dk-costs') + '<button type="button" class="mo-sop-b" data-dk-run>Refresh</button></div>' +
       (mks.length > 1 ? '<div class="mo-sop-a mo-sop-f">' + btn('data-dk-mk', 'all', 'All markets', bySrc.length, S.mk === 'all' || mks.indexOf(S.mk) < 0 ? 'all' : S.mk) + mks.map(function (m) { return btn('data-dk-mk', m, SOP.ALL[m].name, bySrc.filter(function (r) { return mk(r) === m; }).length, S.mk); }).join('') + '</div>' : '') +
-      '<p class="ms-note mo-sop-st">Recorded by the tracker in the council loop, about every 35 minutes' + (at ? ' · last run ' + at : '') + (S.file.since ? ' · trades since ' + SOP.day(S.file.since) : '') + '. Live = the tracker recorded it within an hour of its entry; Replay = worked out afterwards from the same closed candles.</p>' +
+      (k === 'obsidian2' ? '<p class="ms-note mo-sop-st">Closed paper trades through 18 Dec 2026. Toggle After costs to compare with the V2 backtest.</p>' : '<p class="ms-note mo-sop-st">Recorded by the tracker in the council loop, about every 35 minutes' + (at ? ' · last run ' + at : '') + (S.file.since ? ' · trades since ' + SOP.day(S.file.since) : '') + '. Live = the tracker recorded it within an hour of its entry; Replay = worked out afterwards from the same closed candles.</p>') +
       '<div class="mo-sop-tiles">' + tile('Entries', fN(sm.n), fN(sm.open) + ' open') + tile('Closed in profit', sm.closed ? fN(sm.wins) + ' of ' + fN(sm.closed) : '—', sm.closed ? Math.round(100 * sm.wins / sm.closed) + '% of closed' : 'none closed') +
       tile('Total, ' + SOP.costsWord(), sm.closed ? fR(sm.total) : '—', sm.closed ? fR(sm.mean) + ' a trade' : 'none closed', sm.total > 0 ? 'pos' : sm.total < 0 ? 'neg' : '') + tile('Can it be judged?', sm.closed < SOP.MIN_JUDGE ? 'Too few' : 'Not a test', sm.closed < SOP.MIN_JUDGE ? sm.closed + ' of ' + SOP.MIN_JUDGE + ' closed' : (sm.t == null ? 'a paper record' : 't-score ' + (sm.t < 0 ? '−' : '') + Math.abs(sm.t).toFixed(2) + ' · ' + (Math.abs(sm.t) < 2 ? 'not clear of zero' : sm.t > 0 ? 'clearly positive' : 'clearly negative') + ', a paper record')) + '</div>' +
       SOP.histOpen(S, list.length) + (shown.length ? '<div class="ct-tw"><table class="ct-t mo-t" aria-label="' + esc(D.title) + '"><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>' + (S.trades ? 'Result' : 'Result and log') + '</th></tr></thead><tbody>' + shown.map(function (r) { return rowHTML(S, r, k); }).join('') + '</tbody></table></div>' +
@@ -152,239 +153,46 @@
     var on = Object.keys(DESKS).filter(function (d) { return $('v-' + d); }).map(function (d) { return '#v-' + d; }); if (!on.length) return;
     el.textContent = src.textContent.replace(/#v-mosha\b/g, on.length === 1 ? on[0] : ':is(' + on.join(', ') + ')');
     el.textContent += '\n:is(' + Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ') + ') #mo-replay :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none; }';   /* the Mosha examples' picker and legend do not belong to another desk's trade */ document.head.appendChild(el); }
-  // Research snapshot from #1967, cross-results.json at 249b9a7. Aggregate data only.
+  // Keep the original and the verified paper ledger in separate instances of this desk.
   function mountV2() {
     const host = $('v-obsidian');
     if (!host || !visible() || $('ov-tabs') || (document.documentElement.dataset.deny || '').split(/\s+/).includes('obsidian')) return;
     const desk = host.querySelector('.mo-grid'), heading = host.querySelector('.v-head');
     if (!desk || !heading) return;
-    const books = {
-      "base": {
-        "n": 8717,
-        "ordinary": {
-          "net": 95.42492,
-          "dd": 354.87826
-        },
-        "double": {
-          "net": -310.25432,
-          "dd": 654.19058
-        },
-        "years": [
-          [
-            -101.58009,
-            -189.72562
-          ],
-          [
-            -19.22104,
-            -75.21174
-          ],
-          [
-            -85.6215,
-            -173.48601
-          ],
-          [
-            -106.25696,
-            -185.78953
-          ],
-          [
-            152.51914,
-            92.47148
-          ],
-          [
-            255.58537,
-            221.48711
-          ]
-        ]
-      },
-      "baseSingle": {
-        "n": 5164,
-        "ordinary": {
-          "net": 139.43363,
-          "dd": 136.08599
-        },
-        "double": {
-          "net": -65.07225,
-          "dd": 283.66858
-        },
-        "years": [
-          [
-            -24.99992,
-            -69.67658
-          ],
-          [
-            5.09465,
-            -26.01571
-          ],
-          [
-            -40.83248,
-            -86.03481
-          ],
-          [
-            -50.66942,
-            -90.40022
-          ],
-          [
-            135.53105,
-            106.66662
-          ],
-          [
-            115.30976,
-            100.38845
-          ]
-        ]
-      },
-      "candidate": {
-        "n": 6253,
-        "ordinary": {
-          "net": 277.97248,
-          "dd": 153.29774
-        },
-        "double": {
-          "net": -4.53525,
-          "dd": 353.17409
-        },
-        "years": [
-          [
-            -83.0933,
-            -142.97723
-          ],
-          [
-            38.31229,
-            -1.62609
-          ],
-          [
-            -1.4353,
-            -60.14179
-          ],
-          [
-            -63.38451,
-            -120.71184
-          ],
-          [
-            178.35627,
-            136.38425
-          ],
-          [
-            209.21703,
-            184.53744
-          ]
-        ]
-      },
-      "candidateSingle": {
-        "n": 4122,
-        "ordinary": {
-          "net": 207.29592,
-          "dd": 70.52231
-        },
-        "double": {
-          "net": 37.51471,
-          "dd": 190.23596
-        },
-        "years": [
-          [
-            -51.23511,
-            -88.77932
-          ],
-          [
-            30.25648,
-            5.32945
-          ],
-          [
-            -2.66266,
-            -39.00751
-          ],
-          [
-            -21.74928,
-            -55.22387
-          ],
-          [
-            127.49998,
-            104.76264
-          ],
-          [
-            125.18651,
-            110.43332
-          ]
-        ]
-      }
-    };
     const controls = document.createElement('div');
     controls.id = 'ov-tabs';
     controls.setAttribute('role','tablist');
     controls.setAttribute('aria-label','Obsidian versions');
-    controls.innerHTML = '<button type="button" role="tab" id="ov-original" aria-controls="ov-desk">Original</button><button type="button" role="tab" id="ov-research" aria-controls="ov-paper">Obsidian V2</button>';
+    controls.innerHTML = '<button type="button" role="tab" id="ov-original" aria-controls="ov-desk">Original</button><button type="button" role="tab" id="ov-research" aria-controls="v-obsidian2">Obsidian V2</button>';
     const panel = document.createElement('section');
-    panel.id = 'ov-paper';
-    panel.className = 'card';
+    panel.id = 'v-obsidian2';
+    panel.hidden = true;
     panel.setAttribute('role','tabpanel');
     panel.setAttribute('aria-labelledby','ov-research');
-    panel.innerHTML = `
-      <div class="ov-top"><div><strong>Gold + Nasdaq 100</strong>
-        <div>Paper replay · 1 Jan 2021 – 18 Dec 2026</div></div>
-        <div class="ov-options">
-          <label><input type="checkbox" checked id="ov-cap"> One position</label>
-          <label><input type="checkbox" id="ov-stress"> Double costs</label>
-        </div>
-      </div>
-      <div id="ov-report" aria-live="polite" aria-atomic="true"></div>
-      <details><summary>How the replay works</summary>
-        <p>V2 changes gold profit targets and filters entries using volatility and trend. Both versions use the same two markets. USD/CAD is excluded. One position limits both versions to one filled trade across both markets at a time.</p>
-        <p>1R is the initial risk of one trade. Results deduct estimated costs. Drawdown uses closed trades only. Open positions reset at year end. These periods were used in development. This tab never places orders.</p>
-      </details>`;
+    panel.innerHTML = '<div class="v-head cx-head"><div><h1 class="h-head">Obsidian V2 <span class="mo-tag">Paper replay</span></h1><p class="ms-note">Gold and Nasdaq 100 · One position at a time · 1 Jan 2021 – 18 Dec 2026</p></div></div>' +
+      '<div class="mo-grid"><div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"></ul></div>' +
+      '<div class="card mo-wide" data-dk="trades"></div><div class="mo-wide" data-dk="chart"></div></div>';
     const style = document.createElement('style');
     style.textContent = `
-      #v-obsidian.ov-active > :is(.mo-grid,.v-head),#ov-paper[hidden],
-      html[data-role="public"] :is(#ov-tabs,#ov-paper),html[data-deny~="obsidian"] :is(#ov-tabs,#ov-paper){display:none!important}
+      #v-obsidian.ov-active > :is(.mo-grid,.v-head),#v-obsidian2[hidden],
+      html[data-role="public"] :is(#ov-tabs,#v-obsidian2),html[data-deny~="obsidian"] :is(#ov-tabs,#v-obsidian2){display:none!important}
+      #v-obsidian2{display:grid;min-width:0;gap:14px}
       #ov-tabs{display:flex;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
       #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 15px;color:var(--au-ink-2);background:none;cursor:pointer}
       #ov-tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--accent)}
-      #ov-tabs button:focus-visible,#ov-paper :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-      #ov-paper{padding:clamp(14px,3vw,30px);font:14px/1.55 var(--au-font);color:var(--au-ink-2);font-variant-numeric:tabular-nums}
-      #ov-paper .ov-top,#ov-paper .ov-options{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-      #ov-paper label,#ov-paper summary{cursor:pointer;color:var(--ink)}
-      #ov-paper input{accent-color:var(--accent);width:16px;height:16px;vertical-align:middle}
-      #ov-paper strong{font-size:20px;color:var(--ink)}
-      #ov-paper .ov-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:16px;margin:22px 0;padding:18px 0;border-block:1px solid var(--line)}
-      #ov-paper b{display:block;color:var(--ink);font:600 clamp(18px,2.4vw,27px)/1.5 var(--au-font-mono)}
-      #ov-paper .ov-pos{color:var(--au-gain)}
-      #ov-paper .ov-neg{color:var(--au-loss)}
-      #ov-paper table{width:100%;border-collapse:collapse;min-width:0;font:inherit}
-      #ov-paper :is(th,td){padding:9px 2px;text-align:right;border-bottom:1px solid var(--line)}
-      #ov-paper th:first-child{text-align:left}
-      #ov-paper .ov-track{width:35%;background:linear-gradient(var(--line),var(--line)) center/1px 65% no-repeat}
-      #ov-paper .ov-track i{height:8px;display:block;background:currentColor;border-radius:2px}
-      #ov-paper .ov-note{margin:18px 0;color:var(--ink)}
-      #ov-paper details{margin-top:16px}
-      @media(max-width:600px){#ov-paper .ov-track{display:none}#ov-paper{font-size:13px}#ov-paper .ov-kpis{grid-template-columns:1fr 1fr;gap:12px}}
+      #ov-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     `;
-    const cap = panel.querySelector('#ov-cap'), stress = panel.querySelector('#ov-stress');
-    function update(){
-      const suffix = cap.checked ? 'Single' : '';
-      const v = books['candidate'+suffix], original = books['base'+suffix];
-      const key = stress.checked ? 'double' : 'ordinary', col = Number(stress.checked);
-      const fmt = n => (n>0?'+':'')+n.toFixed(2)+'R';
-      const tone = n => n<0?'ov-neg':'ov-pos';
-      const metric = (name,val,ref,cls='') => '<div>'+name+'<b class="'+cls+'">'+val+'</b>Original '+ref+'</div>';
-      const yearly = v.years.map(x=>x[col]);
-      const max = Math.max(1,...yearly.map(Math.abs));
-      const sum = a => a.reduce((x,y)=>x+y,0);
-      panel.querySelector('#ov-report').innerHTML = '<div class="ov-kpis">'+
-        metric('V2 net',fmt(v[key].net),fmt(original[key].net),tone(v[key].net))+
-        metric('Max drawdown',v[key].dd.toFixed(2)+'R',original[key].dd.toFixed(2)+'R')+
-        metric('Closed trades',v.n,original.n)+'</div>'+
-        '<table aria-label="Annual net results"><thead><tr><th>Year</th><th>Original</th><th>V2</th><th class="ov-track" aria-hidden="true"></th></tr></thead><tbody>'+
-        yearly.map((n,i)=>{
-          const w = Math.abs(n)/max*49;
-          return '<tr><th scope="row">'+(2021+i)+'</th><td>'+fmt(original.years[i][col])+'</td><td class="'+tone(n)+'">'+fmt(n)+'</td><td aria-hidden="true" class="ov-track '+tone(n)+'"><i style="margin-left:'+(n<0?50-w:50)+'%;width:'+w+'%"></i></td></tr>';
-        }).join('')+'</tbody></table><p class="ov-note">V2 returned '+fmt(sum(yearly.slice(0,4)))+' in 2021–24 and '+fmt(sum(yearly.slice(4)))+' in 2025–26. The gains were concentrated in the last two years.</p>';
-    }
     const tabs = Array.from(controls.children);
     function select(i){
       const wasActive = host.classList.contains("ov-active");
       host.classList.toggle('ov-active',i===1);
       panel.hidden = !i;
       tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
-      if(!i && wasActive) root.dispatchEvent(new Event('resize'));
+      if(i) root.renderEdgeDesk('obsidian2');
+      if(wasActive !== !!i) {
+        document.dispatchEvent(new Event('ms:obsidian-version'));
+        root.dispatchEvent(new Event('resize'));
+      }
     }
     tabs.forEach((tab,i)=>{
       tab.onclick=()=>select(i);
@@ -395,8 +203,7 @@
         select(next);tabs[next].focus();
       };
     });
-    panel.addEventListener('change',update);
-    update();
+
     document.head.append(style);
     desk.id='ov-desk';
     desk.setAttribute('role','tabpanel');
