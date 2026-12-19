@@ -429,3 +429,105 @@ html body #app[data-view=saturn-library] :is(#workspaceContext,#terminalRun,#qui
 .ac-research .ac-dialogue:not(:empty){border-inline-start:2px solid var(--ac-personality);padding-inline-start:8px}
 .ac-research p{margin:4px 0;overflow-wrap:anywhere}
 .ac-research button[aria-pressed=true]{outline:1px solid var(--ac-personality)}
+
+
+/* Global popup: one focused view at a time, with an independent reading area. */
+html body #aureumCompanion #ac-console{
+ width:min(462px,calc(100vw - 28px));height:min(575px,calc(100dvh - 140px));
+ overflow:hidden;gap:0;padding:0;border-radius:16px;background:#151822
+}
+#aureumCompanion #ac-console .ac-head{flex:none;padding:13px 15px 11px;border-color:#363a4a}
+#aureumCompanion #ac-console .ac-head strong{color:#f1eef8;letter-spacing:.09em}
+#aureumCompanion #ac-console .ac-head small{font-size:11px;color:#afb6cb}
+#aureumCompanion #ac-console .ac-vault{
+ display:flex;flex:none;flex-direction:column;gap:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none
+}
+#aureumCompanion #ac-console:not([data-view=chat]) .ac-vault{flex:1}
+#aureumCompanion #ac-console .ac-vault-tabs{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:9px 13px 0;padding:3px;border:1px solid #383d50;border-radius:9px;background:#11141d
+}
+#aureumCompanion #ac-console .ac-vault-tabs button{min-height:31px;color:#bec5d8;background:none;border-color:transparent}
+#aureumCompanion #ac-console .ac-vault-tabs button[aria-pressed=true]{color:#fff;background:#37334f;border-color:#52496b}
+#aureumCompanion #ac-console .ac-vault-title{padding:7px 15px 0;font-size:11px;color:#bec5d8}
+#aureumCompanion #ac-console:not([data-view=chat]) .ac-vault-title{display:none}
+#aureumCompanion #ac-console .ac-vault-status{flex:none;min-height:0;padding:4px 15px 5px;overflow-wrap:anywhere}
+#aureumCompanion #ac-console[data-view=chat] .ac-vault-status[data-quiet=true],
+#aureumCompanion #ac-console .ac-vault-status:empty,
+#aureumCompanion #ac-console:not([data-view=chat]) .ac-vault>.ac-vault-tools{display:none}
+#aureumCompanion #ac-console .ac-vault>.ac-vault-tools{flex:none;padding:0 13px 6px}
+#aureumCompanion #ac-console .ac-vault-drawer:not([hidden]){
+ order:2;flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:7px 13px 12px
+}
+#aureumCompanion #ac-console .ac-vault-drawer .ac-vault-list{flex:none;max-height:none;overflow:visible}
+#aureumCompanion #ac-console .ac-vault-row{grid-template-columns:minmax(0,1fr) auto auto}
+#aureumCompanion #ac-console .ac-vault-open{min-width:0}
+#aureumCompanion #ac-console .ac-file-compact{
+ grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 9px
+}
+#aureumCompanion #ac-console .ac-file-identity{min-width:0;overflow:hidden}
+#aureumCompanion #ac-console :is(.ac-file-identity strong,.ac-evidence-title){min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+#aureumCompanion #ac-console :is(.ac-file-menu,.ac-library-search) summary{
+ cursor:pointer;font-size:11px;line-height:1.5;color:#e2ddf5;padding:5px 4px
+}
+#aureumCompanion #ac-console .ac-file-menu[open]{display:contents}
+#aureumCompanion #ac-console .ac-file-menu[open] summary{justify-self:end}
+#aureumCompanion #ac-console .ac-file-menu .ac-vault-tools{grid-column:1/-1;justify-content:flex-end}
+#aureumCompanion #ac-console .ac-library-search{padding:3px 7px;border:1px solid #383d50;border-radius:7px}
+#aureumCompanion #ac-console .ac-library-search[hidden]{display:none}
+#aureumCompanion #ac-console .ac-library-search form:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:0 2px 5px}
+#aureumCompanion #ac-console .ac-library-search form>select{grid-column:1/-1}
+#aureumCompanion #ac-console .ac-chat-view:not([hidden]){
+ flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;
+ padding:6px 13px 12px;border-top:1px solid #343849
+}
+#aureumCompanion #ac-console .ac-chat-view[hidden]{display:none}
+#aureumCompanion #ac-console .ac-context-bar{flex:none;display:flex;align-items:center;gap:9px;justify-content:space-between;min-width:0}
+#aureumCompanion #ac-console .ac-context{min-width:0;background:none;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b1b9cd}
+#aureumCompanion #ac-console .ac-shortcuts{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:2px 1px 4px}
+#aureumCompanion #ac-console .ac-shortcuts button{flex:none;white-space:nowrap;font-weight:500;background:#25293a;padding:4px 8px}
+#aureumCompanion #ac-console .ac-chat-options{flex:none;position:relative;z-index:2}
+#aureumCompanion #ac-console .ac-chat-options>summary{
+ cursor:pointer;white-space:nowrap;color:#dfd8f3;font-size:11px;padding:3px 4px
+}
+#aureumCompanion #ac-console .ac-chat-options .ac-conversation-tools{
+ position:absolute;right:0;top:calc(100% + 5px);width:min(290px,calc(100vw - 70px));max-height:43dvh;overflow:auto;
+ display:grid;gap:8px;padding:10px;border:1px solid #54506b;border-radius:9px;background:#202437;box-shadow:0 10px 25px #0009
+}
+#aureumCompanion #ac-console .ac-chat-options :is(.ac-local-mode,.ac-mood-controls){margin:0}
+#aureumCompanion #ac-console .ac-transcript-wrap{flex:1;min-height:0;display:flex;position:relative}
+#aureumCompanion #ac-console .ac-log{
+ flex:1;min-height:0;max-height:none;display:flex;flex-direction:column;gap:9px;overflow:auto;overscroll-behavior:contain;
+ padding:4px 4px 5px 2px;scrollbar-width:thin
+}
+#aureumCompanion #ac-console .ac-log:empty::before{content:'Ask a question or choose a page command.';color:#aab3c8;font-size:12px;padding:12px 3px}
+#aureumCompanion #ac-console .ac-message{flex:none;padding:8px 10px;line-height:1.55}
+#aureumCompanion #ac-console .ac-message[data-role=user]{align-self:flex-end}
+#aureumCompanion #ac-console :is(.ac-jump,.ac-status){flex:none}
+#aureumCompanion #ac-console .ac-status{max-height:4.4em;overflow:auto}
+#aureumCompanion #ac-console .ac-jump{position:absolute;right:14px;bottom:7px;background:#302940;border-color:#594c77}
+#aureumCompanion #ac-console .ac-chat-feedback{display:flex;flex:none;align-items:center;gap:7px;justify-content:space-between}
+#aureumCompanion #ac-console .ac-restore{flex:none;color:#ece4ff;border-color:#594c77;background:#302940;padding:4px 7px}
+#aureumCompanion #ac-console .ac-review-box:not([hidden]){max-height:30%;overflow:auto;padding:6px 8px;border:1px solid #45405d;border-radius:8px}
+#aureumCompanion #ac-console .ac-review-box p{margin:0 0 5px}
+#aureumCompanion #ac-console .ac-chat-view>form{flex:none;align-items:stretch;padding-top:7px;border-top:1px solid #373c4c}
+#aureumCompanion #ac-console .ac-chat-view>form textarea{font-size:13px;min-height:42px;max-height:97px;resize:vertical;line-height:1.35}
+#aureumCompanion #ac-console .ac-chat-view>form button[type=submit]{color:#141522;background:#c6b5ff;border-color:transparent;font-weight:750}
+#aureumCompanion #ac-console .ac-chat-view>form button[type=button]:not([hidden]){grid-column:1/-1;justify-self:end}
+#aureumCompanion #ac-console summary:focus-visible{outline:2px solid #bcaaff;outline-offset:2px}
+@media(max-width:640px){
+ html body #aureumCompanion #ac-console{width:min(462px,calc(100vw - 20px));height:min(548px,calc(100dvh - 160px))}
+ #aureumCompanion #ac-console .ac-head{padding:10px 12px 8px}
+ #aureumCompanion #ac-console .ac-chat-view>form textarea{font-size:16px;min-height:44px}
+}
+@media(max-height:500px){
+ #aureumCompanion #ac-console .ac-head small{display:none}
+ #aureumCompanion #ac-console .ac-vault-title{padding-top:4px}
+}
+@media(min-width:641px) and (max-height:700px){
+ #aureumCompanion:has(#ac-console:not([hidden])){bottom:16px}
+ #aureumCompanion .ac-pet[aria-expanded=true]{width:64px;height:64px}
+ html body #aureumCompanion #ac-console{height:min(575px,calc(100dvh - 96px));max-height:calc(100dvh - 96px)}
+ #aureumCompanion #ac-console .ac-head{padding-top:9px;padding-bottom:8px}
+ #aureumCompanion #ac-console .ac-vault-tabs{margin-top:7px}
+}
