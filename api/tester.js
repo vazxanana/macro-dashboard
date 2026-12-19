@@ -248,11 +248,19 @@ async function handle(req, res, d = {}) {
         return res.status(data.error?422:200).json(data);
       } catch { return res.status(422).json({error:'No complete quote window. Check the link, symbol and UTC date, then retry.'}); }
     }
+    if (['aiKeysList','aiKeySave','aiKeyDelete'].includes(b.action))
+      return await require('./_tester-key-vault.js').handle(req,res,env,acct,b,d);
     if (b.action === 'aiUsage') return res.status(200).json(await require('./_tester-usage.js').usage(env,{...d,verifiedQuotaAccount:acct}));
     if (b.action === 'aiProviderReadiness') return await require('./_tester-provider-readiness.js').handle(req,res,env,acct,d);
     if (b.action === 'aiStatus') return res.status(200).json({providers:require('./_tester-providers.js').diagnostics(env,acct),networkChecked:false});
     if (b.action === 'aiRunReview') return await require('./_tester-run-review.js').review(b,env,res,d);
-    if (b.action === 'aiCode') return await require('./_tester-code.js').code(b,env,res,{...d,verifiedQuotaAccount:acct});
+    if (b.action === 'aiCode') {
+      if(Object.hasOwn(b,'keySlot')||Object.hasOwn(b,'keyRevision')||Object.hasOwn(b,'usePersonalKey')){
+        const {host,origin}=req.headers||{};
+        if(req.method!=='POST'||typeof host!=='string'||!host||origin!=='https://'+host)return res.status(403).json({error:'not allowed'});
+      }
+      return await require('./_tester-code.js').code(b,env,res,{...d,verifiedQuotaAccount:acct});
+    }
     if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);
     if (b.action === 'history') {
       const record = ((await read()).strategies || []).find((x) => x.id === String(b.id));
