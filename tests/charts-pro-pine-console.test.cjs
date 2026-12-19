@@ -1,0 +1,20 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const js=fs.readFileSync(require.resolve('../assets/cp-scripts.js'),'utf8');
+test('Pine Console renders bounded text, resets stale errors, and only offers an existing draft line',()=>{
+ const fake=()=>({textContent:'',dataset:{},classList:{toggle(){}},set innerHTML(_){throw Error('Unsafe rendering');}});
+ const results={'[data-sc-diagnostic]':fake(),'#cp-sc-console .go':fake(),'[data-sc=console]':fake(),'#cp-sc-code':{value:'a\nb\nc'}};
+ const start=js.indexOf('    function diagnostic('),end=js.indexOf('    const msg =',start);
+ assert.ok(start>=0&&end>start);
+ const diag=vm.runInNewContext(js.slice(start,end)+'\ndiagnostic;',{ $:s=>results[s] });
+ diag('<example>',true,3);
+ assert.equal(results['[data-sc-diagnostic]'].textContent,'<example>');
+ assert.equal(results['#cp-sc-console .go'].dataset.ln,'3');
+ assert.equal(results['[data-sc=console]'].textContent,'Console (error)');
+ diag('x'.repeat(1200),true,9);
+ assert.equal(results['[data-sc-diagnostic]'].textContent.length,1001);
+ assert.equal(results['#cp-sc-console .go'].hidden,true);
+ diag('');
+ assert.match(results['[data-sc-diagnostic]'].textContent,/No result for this draft/);
+ assert.equal(results['[data-sc=console]'].textContent,'Console');
+});
