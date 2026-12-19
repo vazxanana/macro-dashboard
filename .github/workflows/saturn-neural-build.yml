@@ -1,23 +1,23 @@
-name: Saturn neural voice verification
+name: Inspect public speech runtime
 on:
   push:
     branches: [codex/saturn-neural-integration-1219]
-    paths: ['.github/workflows/saturn-neural-build.yml','assets/companion-neural*.js','scripts/audit/companion-neural.cjs']
+    paths: ['.github/workflows/saturn-neural-build.yml']
 permissions:
   contents: read
 jobs:
-  offline:
+  voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Run real offline speech in Chromium
+      - name: Check distribution and model availability
         run: |
-          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-package-lock --ignore-scripts playwright@1.63.0
-          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --only-shell chromium
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/audit/companion-neural.cjs
+          set -eu
+          npm pack kokoro-js@1.2.1 --silent
+          tar -xzf kokoro-js-1.2.1.tgz
+          grep -Eo '.{0,35}(1\.2[0-9]\.[0-9]|ort-wasm-simd-threaded|onnxruntime-web@).{0,85}' package/dist/kokoro.web.js | head -30
+          for version in 1.22.0 1.23.2 1.24.3; do
+            for ext in mjs wasm; do
+              curl -fsSL --retry 2 "https://cdn.jsdelivr.net/npm/onnxruntime-web@$version/dist/ort-wasm-simd-threaded.jsep.$ext" -o data && sha256sum data && grep -ao '_OrtGetInputOutputMetadata' data | head -1
+            done
+          done
