@@ -249,6 +249,7 @@ async function handle(req, res, d = {}) {
       } catch { return res.status(422).json({error:'No complete quote window. Check the link, symbol and UTC date, then retry.'}); }
     }
     if (b.action === 'aiUsage') return res.status(200).json(await require('./_tester-usage.js').usage(env,{...d,verifiedQuotaAccount:acct}));
+    if (b.action === 'aiProviderReadiness') return await require('./_tester-provider-readiness.js').handle(req,res,env,acct,d);
     if (b.action === 'aiStatus') return res.status(200).json({providers:require('./_tester-providers.js').diagnostics(env,acct),networkChecked:false});
     if (b.action === 'aiRunReview') return await require('./_tester-run-review.js').review(b,env,res,d);
     if (b.action === 'aiCode') return await require('./_tester-code.js').code(b,env,res,{...d,verifiedQuotaAccount:acct});
