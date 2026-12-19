@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-19T10:05:24.000Z",
+ "at": "2026-12-19T11:09:31.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -60,9 +60,9 @@
   },
   "shadow": {
    "d30": {
-    "n": 140,
-    "net": 65.3,
-    "gross": 67.96
+    "n": 139,
+    "net": 64.89,
+    "gross": 67.53
    },
    "all": {
     "n": 1136,
@@ -8139,32 +8139,32 @@
      }
     },
     "d30": {
-     "n": 19,
-     "wins": 10,
+     "n": 18,
+     "wins": 9,
      "losses": 8,
      "flat": 1,
-     "winRate": 0.526,
-     "days": 14,
+     "winRate": 0.5,
+     "days": 13,
      "gross": {
-      "sum": -3.65,
-      "mean": -0.192,
-      "t": -1.13
+      "sum": -4.08,
+      "mean": -0.227,
+      "t": -1.29
      },
      "net": {
-      "sum": -4.17,
-      "mean": -0.219,
-      "t": -1.28,
+      "sum": -4.58,
+      "mean": -0.254,
+      "t": -1.44,
       "byDay": {
-       "days": 12,
-       "t": -0.98,
-       "p": 0.347
+       "days": 11,
+       "t": -1.11,
+       "p": 0.294
       }
      },
      "cost": {
-      "known": 19,
-      "sum": 0.52,
-      "perTrade": 0.027,
-      "shareOfGrossWins": 0.12
+      "known": 18,
+      "sum": 0.5,
+      "perTrade": 0.028,
+      "shareOfGrossWins": 0.128
      }
     },
     "all": {
@@ -8520,7 +8520,7 @@
    "expect": null,
    "flags": [],
    "review": {
-    "head": "Retrace swing (shadow, no longer recorded since the shadow cut of 12 Nov): 29 closed, 52% won, −5.48R before costs, −6.18R after (t −1.55, by day t −1.22 over 19 days); last 30 days −4.17R on 19, last 7 days 0.00R on 0.",
+    "head": "Retrace swing (shadow, no longer recorded since the shadow cut of 12 Nov): 29 closed, 52% won, −5.48R before costs, −6.18R after (t −1.55, by day t −1.22 over 19 days); last 30 days −4.58R on 18, last 7 days 0.00R on 0.",
     "working": [
      "target exits +6.20R on 17",
      "demo copies filled 0.00R a trade better than paper (n 5, t −0.39)"
@@ -15769,5 +15769,5 @@
    }
   ]
  },
- "hash": "d5984b160e4c01ad"
+ "hash": "9209812295f357a1"
 }
