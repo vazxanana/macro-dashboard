@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19T21:17:15.000Z",
+ "at": "2026-12-19T21:37:24.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
@@ -83,7 +83,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T21:15:00.000Z",
+     "last": "2026-12-19T21:35:00.000Z",
      "staleMin": 0,
      "maxJump": 4.34,
      "clipped": 0,
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T21:15:00.000Z",
+     "last": "2026-12-19T21:35:00.000Z",
      "staleMin": 0,
      "maxJump": 7.5,
      "clipped": 0,
@@ -105,7 +105,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T21:15:00.000Z",
+     "last": "2026-12-19T21:35:00.000Z",
      "staleMin": 0,
      "maxJump": 5.06,
      "clipped": 0,
@@ -116,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-19T21:15:00.000Z",
+     "last": "2026-12-19T21:35:00.000Z",
      "staleMin": 0,
      "maxJump": 6.97,
      "clipped": 0,
@@ -192,13 +192,13 @@
     "snapshot.json": {
      "label": "Trader snapshot (snapshot.json)",
      "status": "ok",
-     "ageMin": 5,
+     "ageMin": 6,
      "issues": []
     },
     "state.json": {
      "label": "Trader state (state.json)",
      "status": "ok",
-     "ageMin": 5,
+     "ageMin": 6,
      "issues": []
     },
     "trades.json": {
@@ -219,7 +219,7 @@
     "mt5/signals.csv": {
      "label": "MT5 / cTrader signal file (mt5/signals.csv)",
      "status": "ok",
-     "ageMin": 5,
+     "ageMin": 6,
      "issues": []
     },
     "analysis/latest.md": {
@@ -248,7 +248,7 @@
     "ctrader/mirror-10152145.json": {
      "label": "cTrader mirror 10152145 (ctrader/mirror-10152145.json)",
      "status": "bad",
-     "ageMin": 18675,
+     "ageMin": 18695,
      "issues": [
       {
        "kind": "stale",
@@ -272,7 +272,7 @@
     "ctrader/symbols.json": {
      "label": "cTrader symbol specs (ctrader/symbols.json)",
      "status": "ok",
-     "ageMin": 15,
+     "ageMin": 20,
      "issues": [
       {
        "kind": "source",
@@ -306,13 +306,8 @@
     "macro/forecast.json": {
      "label": "Macro forecast (macro/forecast.json)",
      "status": "bad",
-     "ageMin": 2,
+     "ageMin": 1,
      "issues": [
-      {
-       "kind": "source",
-       "sev": "warn",
-       "detail": "fred:T10YIE failed (The operation was aborted due to timeout); Treasury 10Y − real 10Y ok"
-      },
       {
        "kind": "source",
        "sev": "bad",
@@ -321,12 +316,17 @@
       {
        "kind": "source",
        "sev": "bad",
-       "detail": "fred:DFII10 failed (The operation was aborted due to timeout); Treasury real 10Y ok"
+       "detail": "fred:DGS10 failed (The operation was aborted due to timeout); Treasury 10Y ok"
+      },
+      {
+       "kind": "source",
+       "sev": "warn",
+       "detail": "fred:T10YIE failed (The operation was aborted due to timeout); Treasury 10Y − real 10Y ok"
       },
       {
        "kind": "source",
        "sev": "bad",
-       "detail": "fred:DGS10 failed (The operation was aborted due to timeout); Treasury 10Y ok"
+       "detail": "fred:DFII10 failed (The operation was aborted due to timeout); Treasury real 10Y ok"
       },
       {
        "kind": "source",
@@ -402,6 +402,11 @@
        "kind": "source",
        "sev": "note",
        "detail": "rss:FXStreet failed (HTTP 403)"
+      },
+      {
+       "kind": "source",
+       "sev": "note",
+       "detail": "rss:GDELT failed (HTTP 429)"
       }
      ]
     },
@@ -420,13 +425,8 @@
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "warn",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": [
-      {
-       "kind": "source",
-       "sev": "warn",
-       "detail": "gdpnow: failed: HTTP 403 (last good copy kept)"
-      },
       {
        "kind": "source",
        "sev": "warn",
@@ -459,7 +459,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 905,
+     "ageMin": 925,
      "issues": []
     },
     "macro/history.json": {
@@ -504,7 +504,7 @@
     "obsidian/desk.json": {
      "label": "Obsidian desk trades (obsidian/desk.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 1,
      "issues": []
     },
     "dom/desk.json": {
@@ -516,13 +516,13 @@
     "eg/desk.json": {
      "label": "Engulfing desk trades (eg/desk.json)",
      "status": "ok",
-     "ageMin": 4,
+     "ageMin": 3,
      "issues": []
     },
     "msnr/desk.json": {
      "label": "MSNR desk trades (msnr/desk.json)",
      "status": "ok",
-     "ageMin": 4,
+     "ageMin": 3,
      "issues": []
     },
     "nq/trades.json": {
@@ -538,7 +538,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 1276,
+     "ageMin": 1296,
      "issues": []
     },
     "digest.json": {
@@ -549,31 +549,31 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "ok",
-     "ageMin": 91,
+     "ageMin": 111,
      "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 686,
+     "ageMin": 706,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 686,
+     "ageMin": 706,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 686,
+     "ageMin": 706,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 685,
+     "ageMin": 705,
      "issues": []
     },
     "research/ledger.json": {
@@ -594,13 +594,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 510,
+     "ageMin": 530,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 723,
+     "ageMin": 744,
      "issues": [
       {
        "kind": "stale",
@@ -641,12 +641,12 @@
  "summary": "Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, Macro forecast (macro/forecast.json) source, Hard-to-find data (macro/hard-data.json) source",
  "brief": {
   "status": "bad",
-  "line": "4 problems, 16 warnings: cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 13.0 days (expected each Trader pass; alert after 45 min)",
+  "line": "4 problems, 15 warnings: cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 13.0 days (expected each Trader pass; alert after 45 min)",
   "bad": [
    "cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 13.0 days (expected each Trader pass; alert after 45 min)",
    "Macro forecast (macro/forecast.json): fred:DGS2 failed (The operation was aborted due to timeout); Treasury 2Y ok",
-   "Macro forecast (macro/forecast.json): fred:DFII10 failed (The operation was aborted due to timeout); Treasury real 10Y ok",
-   "Macro forecast (macro/forecast.json): fred:DGS10 failed (The operation was aborted due to timeout); Treasury 10Y ok"
+   "Macro forecast (macro/forecast.json): fred:DGS10 failed (The operation was aborted due to timeout); Treasury 10Y ok",
+   "Macro forecast (macro/forecast.json): fred:DFII10 failed (The operation was aborted due to timeout); Treasury real 10Y ok"
   ],
   "warn": [
    "Macro forecast (macro/forecast.json): fred:T10YIE failed (The operation was aborted due to timeout); Treasury 10Y − real 10Y ok",
@@ -660,12 +660,12 @@
    "Macro forecast (macro/forecast.json): fred:SWPT failed (skipped: FRED unreachable this run), using cache to 2026-12-16",
    "Macro forecast (macro/forecast.json): fred:BSCICP03DEM665S failed (skipped: FRED unreachable this run), using cache to 2024-01-01"
   ],
-  "notes": 6
+  "notes": 7
  },
  "alert": {
   "streak": {
-   "files:ctrader/mirror-10152145.json": 717,
-   "files:macro/forecast.json": 62
+   "files:ctrader/mirror-10152145.json": 718,
+   "files:macro/forecast.json": 63
   },
   "sent": {
    "key": "files:ctrader/mirror-10152145.json|files:macro/forecast.json",
