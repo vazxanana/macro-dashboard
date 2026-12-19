@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 29 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,29);
-  assert.equal(new Set(codes).size,29);
+test('six real drawing families expose each of the 36 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,36);
+  assert.equal(new Set(codes).size,36);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -56,4 +56,46 @@ test('Info Line reports true loaded bar spacing, calendar duration and separate 
   const g=geom({type:'info',...seed});
   assert.equal(BT.drawHit(g,125,125),'body');
   assert.deepEqual(BT.drawResize({type:'info',...seed},'b',170,85),{type:'info',...seed,t2:170,p2:85});
+});
+
+const three={...seed,t3:125,p3:50};
+test('flat and disjoint channels use distinct third anchors and independently extend both edges',()=>{
+ const g=geom({type:'flat',...three,shapeStyle:{extend:'both'}});
+ assert.deepEqual(g.edges,[[[0,150],[300,90]],[[0,150],[300,150]]]);
+ assert.deepEqual(BT.drawResize({type:'flat',...three},'c',258,51),{type:'flat',...three,p3:51});
+ const d=geom({type:'disjoint',...three});
+ assert.deepEqual(d.edges,[[[100,130],[150,120]],[[125,150],[175,140]]]);
+ assert.equal(BT.drawHit(d,145,136),'body');
+ assert.equal(BT.drawHit(d,210,168),null);
+});
+test('circle remains circular and rotated rectangle uses the perpendicular component of anchor 3',()=>{
+ const circle=geom({type:'circle',t1:100,p1:100,t2:130,p2:60});
+ assert.deepEqual(circle.circle,{x:100,y:100,radius:50});
+ assert.equal(BT.drawHit(circle,100,144),'body');
+ assert.equal(BT.drawHit(circle,145,144),null);
+ const rect=geom({type:'rotbox',t1:100,p1:100,t2:140,p2:70,t3:180,p3:40});
+ assert.ok(Math.abs(rect.pts[2][1]-140)<1e-10,'zero orthogonal width for a collinear anchor');
+ const tilted=geom({type:'rotbox',t1:100,p1:100,t2:140,p2:70,t3:110,p3:30});
+ const [a,b,c]=tilted.polygon;
+ assert.ok(Math.abs((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]))<1e-9);
+ assert.equal(tilted.polygon.length,4);
+ assert.equal(BT.drawResize({type:'rotbox',...three},'c',210,62).t3,210);
+});
+test('pitchfork variants have distinct medians and configurable parallel level pairs',()=>{
+ const anchors={t1:50,p1:140,t2:150,p2:75,t3:200,p3:110};
+ const configure={forkExtend:false,levels:[{on:true,ratio:.618,color:'#B31220',width:3,line:'dot'},{on:false,ratio:1}]};
+ const out=['pfi','pfs','pfm'].map(type=>geom({...anchors,type,shapeStyle:configure}));
+ assert.deepEqual(out.map(g=>g.median),[
+  [[100,92.5],[200,90]],[[50,92.5],[175,107.5]],[[100,92.5],[175,107.5]]
+ ]);
+ for(const g of out){assert.equal(g.levelRays.length,2);assert.equal(g.levelRays[0].level.color,'#b31220');assert.equal(g.levelRays[0].level.ratio,.618);}
+});
+test('catalog settings round-trip only bounded values and leave viewport masks per drawing',()=>{
+ const shapeStyle={fill:false,text:'  Plan <test> ',width:4,line:'dot',opacity:87,fillOpacity:12,extend:'left',markerEnd:true,showPrices:true,priceFont:13,priceColor:'#ABCDEF',priceBg:'url(no)',textFont:99};
+ const d={type:'disjoint',...three,shapeStyle,hideOnIntervals:['1h']};
+ const [record]=BT.drawNorm([d]);
+ assert.deepEqual(record.shapeStyle,{markerEnd:true,fill:false,showPrices:true,priceColor:'#abcdef',opacity:87,width:4,fillOpacity:12,priceFont:13,line:'dot',extend:'left',text:'Plan <test>'});
+ assert.deepEqual(record.hideOnIntervals,['1h']);
+ assert.equal(BT.drawNorm([{...d,t3:null}]).length,0);
+ assert.equal(BT.drawMove(record,t=>t+60,p=>p+3).p3,53);
 });

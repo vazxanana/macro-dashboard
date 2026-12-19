@@ -1252,11 +1252,11 @@
   // ---- drawing tools made easy (1 Dec 2026): on a phone the Draw tab opens a sheet of NAMED tools (it was a row of 16 bare icons);
   // with a mouse a tool's name and key show at once beside the rail. Each entry presses the drawing layer's own button.
   const DRAW_FAMILIES = [
-    { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','angle','info','h','hr','v','cl','c','reg'] },
-    { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','ft','pf'] },
+    { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'] },
+    { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','ft','pf','pfi','pfs','pfm'] },
     { id: 'forecast', name: 'Projection & volume', tools: ['p','w','b'] },
     { id: 'ranges', name: 'Ranges & positions', tools: ['m','pr','dr','lp','sp'] },
-    { id: 'shapes', name: 'Shapes & arrows', tools: ['r','o','tri','a'] },
+    { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','a'] },
     { id: 'notes', name: 'Text & notes', tools: ['x','pl'] }
   ];
   const drawButtons = () => [...document.querySelectorAll('#ms-dr-bar > button:not([data-draw-family])')];
