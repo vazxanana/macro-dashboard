@@ -22,6 +22,7 @@ const code=n=>header+pad.repeat(Math.floor((n-header.length)/pad.length))+' '.re
   const p=await ctx.newPage();p.setDefaultTimeout(18000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   let saves=0,reads=0,dialogs=0;
+  let workerLoads=0,holdWorker=false,releaseWorker=null;
   const promptName='Twenty thousand';
   p.on('dialog',d=>{dialogs++;return d.type()==='prompt'?d.accept(promptName):d.accept();});
   await p.route('**/*',async r=>{
@@ -40,6 +41,13 @@ const code=n=>header+pad.repeat(Math.floor((n-header.length)/pad.length))+' '.re
     reads++;
     const step={'1m':60,'5m':300,'15m':900,'1h':3600}[u.searchParams.get('tf')]||3600;
     return r.fulfill({json:{bars:Array.from({length:180},(_,i)=>({time:1609459200+step*i,open:100,high:101,low:99,close:100}))}});
+   }
+   if(path==='/assets/astraea-pine-run-worker.js'){
+     workerLoads++;
+     if(holdWorker)await new Promise(resolve=>{releaseWorker=resolve;});
+     try{return await r.fulfill({path:'out'+path,headers:{'Content-Security-Policy':"default-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'"}});}
+     catch(error){if(!/aborted|invalid|closed|interception|Target/i.test(String(error)))throw error;}
+     return;
    }
    if(/^\/assets\/[\w.-]+$/.test(path)&&fs.existsSync('out'+path))return r.fulfill({path:'out'+path});
    return r.fulfill({status:204});
@@ -93,6 +101,18 @@ const code=n=>header+pad.repeat(Math.floor((n-header.length)/pad.length))+' '.re
   await q('#pineRun').click();
   await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
   const runMs=Math.round(performance.now()-startRun);
+  assert.equal(workerLoads,1);
+  holdWorker=true;
+  await q('#pineRun').click();
+  await q('#pineInfo').filter({hasText:'Executing strategy in a background worker'}).waitFor();
+  await q('#pineCancelRun').click();
+  await q('#pineInfo').filter({hasText:'Pine test cancelled'}).waitFor();
+  holdWorker=false;
+  releaseWorker?.();
+  await q('#pineRun').click();
+  await q('#pineInfo').filter({hasText:'strategy results unchanged'}).waitFor();
+  assert.ok(workerLoads>=2);
+
   await setSource(over);
   const before=reads;
   await q('#pineRun').click();
@@ -105,13 +125,14 @@ const code=n=>header+pad.repeat(Math.floor((n-header.length)/pad.length))+' '.re
   assert.equal(await sameSource(file),true);
   await checkGutter();
   const importMs=Math.round(performance.now()-startFile);
-  await q('#pineFile').setInputFiles({name:'too-large.pine',mimeType:'text/plain',buffer:Buffer.alloc(4000001,32)});
-  await q('#pineInfo').filter({hasText:'Import files up to 4 MB'}).waitFor();
-  assert.equal(await sameSource(file),true);
+  const largerFile=code(4300000);
+  await q('#pineFile').setInputFiles({name:'larger-than-old-import-ceiling.pine',mimeType:'text/plain',buffer:Buffer.from(largerFile)});
+  await p.waitForFunction(n=>document.querySelector('#pineSource').value.length===n,largerFile.length);
+  assert.equal(await sameSource(largerFile),true);
   const [download]=await Promise.all([p.waitForEvent('download'),q('#pineDownload').click()]);
-  assert.ok(fs.readFileSync(await download.path(),'utf8')===file,'download retains exact full text');
+  assert.ok(fs.readFileSync(await download.path(),'utf8')===largerFile,'download retains exact full text');
   assert.deepEqual(errors,[]);
-  console.log('PASS',width,'px · pasted/reopened 20,000; edit samples',samples,'ms; 1,000,000 run',runMs,'ms; 3,900,000 import',importMs,'ms and exact download; peak gutter',peakRows,'rows');
+  console.log('PASS',width,'px · pasted/reopened 20,000; edit samples',samples,'ms; 1,000,000 run',runMs,'ms; 3,900,000 import',importMs,'ms plus exact 4,300,000 download; worker cancel/recover; peak gutter',peakRows,'rows');
   await ctx.close();
  }
  }finally{await browser.close();}
