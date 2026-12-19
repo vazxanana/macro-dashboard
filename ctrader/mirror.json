@@ -246,7 +246,7 @@
    "sent": false
   },
   "startedAt": "2026-11-07T19:38:16.000Z",
-  "status": "ok · demo Fusion Markets · balance 1.11 · 0 open",
+  "status": "error: could not reach the cTrader demo server",
   "balance": 1.11,
   "lastRun": "2026-12-19T11:06:31.000Z",
   "catchUpAt": "2026-11-08T09:14:33.000Z",
@@ -272,11 +272,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-11-08T11:16:47.000Z",
-   "msg": "not mirrored yet audusd-intraday-1793998319: AUDUSD market closed (paused until 11:26 UTC) (will retry)",
-   "trade": "audusd-intraday-1793998319"
-  },
   {
    "at": "2026-11-08T11:16:47.000Z",
    "msg": "not mirrored yet ict:es-s-1793995200: US500 market closed: MARKET_CLOSED: Trading is not available: Market is closed. (will retry)",
@@ -1687,6 +1682,10 @@
    "msg": "error: CANT_ROUTE_REQUEST: Cannot route request",
    "n": 15,
    "lastAt": "2026-12-19T10:53:54.000Z"
+  },
+  {
+   "at": "2026-12-19T11:12:00.000Z",
+   "msg": "error: could not reach the cTrader demo server"
   }
  ],
  "limits": {

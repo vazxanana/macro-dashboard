@@ -10460,7 +10460,7 @@
    "sent": false
   },
   "startedAt": "2026-11-08T11:42:25.000Z",
-  "status": "ok · demo Fusion Markets · balance 1.48 · 0 open",
+  "status": "error: could not reach the cTrader demo server",
   "skipped": {},
   "wait": {},
   "paused": {},
@@ -10473,11 +10473,6 @@
   "lost": {}
  },
  "log": [
-  {
-   "at": "2026-12-02T08:16:16.000Z",
-   "msg": "not mirrored eqx:bigfade:usdchf:bigfade-m15-s1796199300: price 0.8479 has run 1.52R from the council entry 0.8481: a different trade now",
-   "trade": "eqx:bigfade:usdchf:bigfade-m15-s1796199300"
-  },
   {
    "at": "2026-12-02T08:16:16.000Z",
    "msg": "opened sell USDCAD 0.17 lot (council eqx-fvg)",
@@ -11906,6 +11901,10 @@
    "msg": "error: CANT_ROUTE_REQUEST: Cannot route request",
    "n": 14,
    "lastAt": "2026-12-19T10:53:55.000Z"
+  },
+  {
+   "at": "2026-12-19T11:12:04.000Z",
+   "msg": "error: could not reach the cTrader demo server"
   }
  ],
  "limits": {
