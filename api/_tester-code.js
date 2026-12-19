@@ -108,4 +108,4 @@ async function code(body,env,res,deps={}){
  if(personalSecret&&(candidate.includes(personalSecret)||explanation.includes(personalSecret)))return fail(503,'The provider returned an unusable draft.');
  return res.status(200).json({code:candidate,explanation,language,kind,operation,provider:a.routedProvider||null,requiresReview:true,...(personal?{personalCredential:true}:{}),independent:operation==='verify',knowledge:refs.map(x=>({id:x.id,source:x.source,reference:x.reference||null}))});
 }
-module.exports={code,enabled,repairProvider,parseCodeReply};
+module.exports={code,enabled,repairProvider,parseCodeReply,codeLimits};

@@ -4,9 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const H=require('../api/_hyperion');
-const model='z-ai/glm-5.3:free',route='decart/fp4';
-const env={SATURN_FREE_CHAT:'on',TESTER_AI_CREDIT_FENCE:'on',testeropenrouter:'synthetic-fixture'};
-const endpoint={model_id:model,tag:route,provider_name:'Decart',status:0,pricing:{prompt:'0',completion:'0'},supported_parameters:['response_format']};
+const model='fixture/astraea:free';
+const env={SATURN_FREE_CHAT:'on',TESTER_AI_CREDIT_FENCE:'on',TESTER_AI_PRIVATE_FREE:'openrouter',TESTER_OPENROUTER_FREE_MODEL:model,testeropenrouter:'synthetic-fixture'};
 const prompt='Explain the alpha hypothesis in my research notes';
 const fixtures={
   'companion/macro/index.json':{value:{files:[{name:'macro-alpha.md',text:'Research hypothesis alpha: only accept a signal after 3 closes.'}]}},
@@ -17,12 +16,10 @@ async function plan(askedRefs,account={u:'owner'}){
   const data=await H.plan(prompt,env,{
     saturnStrictOrigin:true,creditFence:{reserve:async()=>({state:'reserved'})},
     companionStore:{async get(path){paths.push(path);return fixtures[path];}},
-    saturnFetch:async(url,options)=>{
-      if(url.endsWith('/key'))return Response.json({data:{is_free_tier:true,is_management_key:false,is_provisioning_key:false,data_policy:{zdr_required:{other:true},free_model_training_disabled:true},free_model_daily_requests:{remaining:38}}});
-      if(url.endsWith('/endpoints/zdr'))return Response.json({data:[{...endpoint,safety_retention:false}]});
-      if(url.endsWith('/endpoints'))return Response.json({data:{id:model,endpoints:[endpoint]}});
+    draftStore:require('../api/_academy-store').memoryStore(),
+    fetch:async(url,options)=>{
       plans.push(JSON.parse(options.body).messages[1].content);
-      return Response.json({model,provider:'Decart',usage:{cost:0},choices:[{finish_reason:'stop',message:{content:JSON.stringify({actions:[],reply:'The rule uses three closes.',libraryRefs:askedRefs})}}]});
+      return Response.json({model,usage:{prompt_tokens:120,completion_tokens:10,cost:0},choices:[{finish_reason:'stop',message:{content:JSON.stringify({actions:[],reply:'The rule uses three closes.',libraryRefs:askedRefs})}}]});
     },
   },'',account);
   return {data,paths,plans};
