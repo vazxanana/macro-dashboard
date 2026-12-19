@@ -96,3 +96,17 @@ test('owner sees sanitized failure stages without exposing provider messages',as
   const {error}=await r.json();assert.match(error,expected);assert.doesNotMatch(error,/provider debug secret|fixture-secret/);
  }
 });
+
+test('dedicated Saturn credential is used exclusively and never falls back to the legacy key',async()=>{
+ for(const [proof,expected] of [[{},200],[{is_free_tier:false},503]]){
+  const {deps,http}=fixture({proof});
+  const response=await call({...deps,env:{...deps.env,SATURN_OPENROUTER_KEY:' dedicated-fixture '}});
+  assert.equal(response.status,expected);
+  assert.equal(http[0][1].headers.Authorization,'Bearer dedicated-fixture');
+  for(const [,o] of http)assert.notEqual(o.headers?.Authorization,'Bearer fixture-secret');
+  assert.equal(http.filter(([u])=>u.endsWith('chat/completions')).length,expected===200?1:0);
+ }
+ const blank=fixture();
+ assert.equal((await call({...blank.deps,env:{...blank.deps.env,SATURN_OPENROUTER_KEY:' '}})).status,503);
+ assert.equal(blank.http.length,0);
+});

@@ -52,7 +52,10 @@ async function complete({prompt,system},env,deps,account){
  // Only this reviewed exact model/endpoint is approved; environment overrides
  // may disable the route but cannot widen it to a paid or random router.
  if((env.SATURN_FREE_MODEL??MODEL)!==MODEL||(env.SATURN_FREE_PROVIDER??ROUTE)!==ROUTE)throw unavailable();
- const key=typeof env.testeropenrouter==='string'?env.testeropenrouter.trim():'';
+ // Bind a separate OpenRouter credential to Saturn only. If installed,
+ // it must pass the same live Free-tier check; never fall back on rejection.
+ const chosen=env.SATURN_OPENROUTER_KEY??env.testeropenrouter;
+ const key=typeof chosen==='string'?chosen.trim():'';
  if(!key)throw unavailable();
  const fetcher=deps.saturnFetch||fetch, controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),8000);
