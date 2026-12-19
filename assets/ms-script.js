@@ -57,7 +57,7 @@
 
   // ════════════════════════════════════════════ PINE ════════════════════════════════════════════
   var PINE_TYPES = { int: 1, float: 1, bool: 1, color: 1, string: 1, series: 1, simple: 1, const: 1, input: 1, var: 1, varip: 1 };
-  function pineParse(code) {
+  function pineParse(code, allowExportedMethods=false) {
     var raw = String(code).replace(/\r/g, '').split('\n'), lines = [], nid = 0;
     // logical lines: comments out, an open bracket joins the next line
     for (var i = 0; i < raw.length; i++) {
@@ -134,6 +134,8 @@
       if (first.t === 'id' && first.v === 'switch') return {k:'switch',selector:T.length>1?P(T.slice(1)).expr():null,arms:[],ln:ln};
       if(first.t==='id'&&first.v==='type'){if(T.length!==2||T[1].t!=='id')throw fail('Expected type name',ln);return {k:'type',name:T[1].v,fields:[],ln:ln};}
       if(first.t==='id'&&first.v==='enum'){if(T.length!==2||T[1].t!=='id')throw fail('Expected enum name',ln);return {k:'enum',name:T[1].v,members:[],ln:ln};}
+      var exportedMethod=allowExportedMethods&&L.ind===0&&first.v==='export'&&T[1]?.v==='method';
+      if(exportedMethod){T=T.slice(1);first=T[0];}
       if (first.t === 'id' && (first.v === 'import' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
       var q = topAssign(T);
       if (q > 0) {
@@ -146,7 +148,7 @@
           if(part.length)groups.push(part);var parameters=groups.map(function(group){var eq=topAssign(group),lhs=eq<0?group:group.slice(0,eq),name=lhs[lhs.length-1];if(!name||name.t!=='id'||lhs.some(t=>t.t!=='id'&&!['<','>',',','.'].includes(t.v)))throw fail('Invalid function parameter',ln);var type=lhs.slice(0,-1).map(t=>t.v).filter(v=>!['series','simple','const','input'].includes(v)).join('');return {name:name.v,type:type||null,defaultValue:eq<0?null:P(group.slice(eq+1)).expr()};});
           if(new Set(parameters.map(p=>p.name)).size!==parameters.length)throw fail('Duplicate parameter name',ln);
           if(method&&(!parameters.length||!parameters[0].type||parameters[0].defaultValue))throw fail('Method requires an explicitly typed receiver',ln);
-          return {k:'fn',name:L0[0].v,params:parameters.map(p=>p.name),parameters,methodType:method?parameters[0].type:null,e:R.length?P(R).expr():null,body:[],ln:ln};
+          return {k:'fn',name:L0[0].v,params:parameters.map(p=>p.name),parameters,methodType:method?parameters[0].type:null,exportedMethod,e:R.length?P(R).expr():null,body:[],ln:ln};
         }
         if (R.length && R[0].t === 'id' && (['switch','if','for','while'].includes(R[0].v))){
           var target;
@@ -570,7 +572,7 @@
         if(aliases.has(alias)||['ta','math','strategy','array','map','matrix','request','str','color','input'].includes(alias))throw fail('Duplicate or reserved library alias '+alias);
         aliases.set(alias,load(dep));return '';
       });
-      const exports=new Set(),exportMethods=new Set(),exportConstants=new Set();
+      const exports=new Set(),exportConstants=new Set();
       if(id){
         source=source.replace(/^export[ \t]+const[ \t]+(int|float|bool|string|color)[ \t]+([A-Za-z_]\w*)(?=[ \t]*=)/gm,(_,kind,name)=>{
           if(!/^\s*\/\/@version\s*=\s*6\b/m.test(source))throw fail('Exported constants require a Pine v6 library');
@@ -578,11 +580,12 @@
           exportConstants.add(name);return 'const '+kind+' '+name;
         });
         source=source.replace(/^export\s+(type|enum)\s+([A-Za-z_]\w*)\s*$/gm,(_,kind,name)=>{exports.add(name);return kind+' '+name;});
-        source=source.replace(/^export\s+method\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exportMethods.add(name);return 'method '+name;});
         source=source.replace(/^export\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exports.add(name);return name;});
       }
       const declared=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(source),version=declared?Number(declared[1]):null;
-      const ast=pineParse(source),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),constants=new Map(),namedMethods=new Map(),typeNames=new Set(),publicTypes=new Set();
+      const ast=pineParse(source,!!id),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),constants=new Map(),namedMethods=new Map(),typeNames=new Set(),ownedObjects=new Set(),publicTypes=new Set();
+      const moduleMethods=definitions.filter(d=>d.methodType),publicMethods=moduleMethods.filter(d=>d.exportedMethod);
+      let namespace=null;
       if(id){
         const topCall=(stmt)=>stmt.k==='expr'&&stmt.e.k==='call'?stmt.e.f.v:null;
         if(ast.filter(s=>topCall(s)==='library').length!==1)throw fail('Library '+id+' needs exactly one library() declaration');
@@ -600,16 +603,23 @@
           if(v!==null&&((kind==='int'&&!Number.isSafeInteger(v))||(kind==='float'&&!isNum(v))||(kind==='bool'&&typeof v!=='boolean')||(['string','color'].includes(kind)&&typeof v!=='string')))throw fail('Library constant '+decl.name+' does not match its declared type',decl.ln);
           constants.set(decl.name,v);compileConstants.set(decl.name,v);
         }
-        for(const name of exportConstants)if(!constants.has(name)||exports.has(name)||exportMethods.has(name)){
+        for(const name of exportConstants)if(!constants.has(name)||exports.has(name)||publicMethods.some(m=>m.name===name)){
           throw fail('Invalid or duplicate library constant export '+name);
         }
-        const namespace=prefix+(++serial)+'_';
-        for(const def of definitions){if(def.methodType)continue;if(constants.has(def.name)||local.has(def.name)&&(def.k!=='fn'||typeNames.has(def.name)))throw fail('Duplicate library definition '+def.name);local.set(def.name,namespace+def.name);if(def.k==='type'||def.k==='enum'){typeNames.add(def.name);if(exports.has(def.name))publicTypes.add(def.name);}}
-        if((!exports.size&&!exportMethods.size&&!exportConstants.size)||[...exports].some(n=>!local.has(n)))throw fail('Library '+id+' has no supported exported definitions');
-        for(const m of definitions.filter(d=>d.methodType)){
-          if(!publicTypes.has(m.methodType)||!exportMethods.has(m.name))throw fail('Library methods currently require an exported receiver type and explicit export: '+m.name);
-          if(local.has(m.name)||constants.has(m.name))throw fail('Duplicate library definition '+m.name,m.ln);
-          m.libraryCallable=namespace+m.name;namedMethods.set(m.name,{name:m.libraryCallable,isType:false});
+        namespace=prefix+(++serial)+'_';
+        for(const def of definitions){if(def.methodType)continue;if(constants.has(def.name)||local.has(def.name)&&(def.k!=='fn'||typeNames.has(def.name)))throw fail('Duplicate library definition '+def.name);local.set(def.name,namespace+def.name);if(def.k==='type'||def.k==='enum'){typeNames.add(def.name);if(def.k==='type')ownedObjects.add(def.name);if(exports.has(def.name))publicTypes.add(def.name);}}
+        if((!exports.size&&!publicMethods.length&&!exportConstants.size)||[...exports].some(n=>!local.has(n)))throw fail('Library '+id+' has no supported exported definitions');
+        const methodVisibility=new Map();
+        for(const m of moduleMethods){
+          if(m.exportedMethod?!publicTypes.has(m.methodType):!ownedObjects.has(m.methodType))throw fail('Private library methods currently require a library-owned object receiver; exported methods need an exported receiver: '+m.name,m.ln);
+          const key=m.methodType+'.'+m.name;
+          if(methodVisibility.has(key)&&methodVisibility.get(key)!==m.exportedMethod)
+            throw fail('Mixed private and exported library overloads are not yet supported for '+key,m.ln);
+          methodVisibility.set(key,m.exportedMethod);
+          if(m.exportedMethod){
+            if(local.has(m.name)||constants.has(m.name))throw fail('Duplicate library definition '+m.name,m.ln);
+            m.libraryCallable=namespace+m.name;namedMethods.set(m.name,{name:m.libraryCallable,isType:false});
+          }else m.libraryMethodScope=namespace;
         }
       }
       function resolveName(name,node){
@@ -635,6 +645,7 @@
         // Linked functions keep the syntax and runtime rules of the module
         // they came from, not whichever version called them.
         if(node.k==='for'||node.k==='call')node.pineVersion=version??5;
+        if(node.k==='call'&&namespace)node.libraryMethodScope=namespace;
         if(version!==null){
           if((node.k==='and'||node.k==='or')&&version<=5)node.eagerBoolean=true;
           if(node.k==='name'&&node.v==='timeframe.period')node.pineVersion=version;
@@ -1642,7 +1653,7 @@
       if(f&&/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(f)){
         var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
         if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
-        if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodFn=methods[receiverType+'.'+method[1]];if(methodFn)return overload(methodFn,c,env,receiver);}
+        if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodKey=receiverType+'.'+method[1],methodFn=(c.libraryMethodScope&&methods[c.libraryMethodScope+':'+methodKey])||methods[methodKey];if(methodFn)return overload(methodFn,c,env,receiver);}
         if(receiver&&receiver.drawing)return drawing(receiver.drawing+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
         if(receiver&&receiver.collection)return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
       }
@@ -1914,7 +1925,7 @@
           case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}last=conditionalAssign(s.target,result,env,s.ln,s);break;}
           case 'type': if(transient&&!tick)throw fail('Historical fill recalculation cannot roll back user-defined objects',s.ln);types[s.name]=s;break;
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
-          case 'fn': if(s.methodType){var key=s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
+          case 'fn': if(s.methodType){var key=(s.libraryMethodScope?s.libraryMethodScope+':':'')+s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
           case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,ev(s.e,env),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,ev(s.e,env),s.ln); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln,s.libraryConstWrite); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }

@@ -59,7 +59,7 @@ globalThis.window=globalThis;
 
   // ════════════════════════════════════════════ PINE ════════════════════════════════════════════
   var PINE_TYPES = { int: 1, float: 1, bool: 1, color: 1, string: 1, series: 1, simple: 1, const: 1, input: 1, var: 1, varip: 1 };
-  function pineParse(code) {
+  function pineParse(code, allowExportedMethods=false) {
     var raw = String(code).replace(/\r/g, '').split('\n'), lines = [], nid = 0;
     // logical lines: comments out, an open bracket joins the next line
     for (var i = 0; i < raw.length; i++) {
@@ -136,6 +136,8 @@ globalThis.window=globalThis;
       if (first.t === 'id' && first.v === 'switch') return {k:'switch',selector:T.length>1?P(T.slice(1)).expr():null,arms:[],ln:ln};
       if(first.t==='id'&&first.v==='type'){if(T.length!==2||T[1].t!=='id')throw fail('Expected type name',ln);return {k:'type',name:T[1].v,fields:[],ln:ln};}
       if(first.t==='id'&&first.v==='enum'){if(T.length!==2||T[1].t!=='id')throw fail('Expected enum name',ln);return {k:'enum',name:T[1].v,members:[],ln:ln};}
+      var exportedMethod=allowExportedMethods&&L.ind===0&&first.v==='export'&&T[1]?.v==='method';
+      if(exportedMethod){T=T.slice(1);first=T[0];}
       if (first.t === 'id' && (first.v === 'import' || first.v === 'export')) throw fail('"' + first.v + '" is not supported here', ln);
       var q = topAssign(T);
       if (q > 0) {
@@ -148,7 +150,7 @@ globalThis.window=globalThis;
           if(part.length)groups.push(part);var parameters=groups.map(function(group){var eq=topAssign(group),lhs=eq<0?group:group.slice(0,eq),name=lhs[lhs.length-1];if(!name||name.t!=='id'||lhs.some(t=>t.t!=='id'&&!['<','>',',','.'].includes(t.v)))throw fail('Invalid function parameter',ln);var type=lhs.slice(0,-1).map(t=>t.v).filter(v=>!['series','simple','const','input'].includes(v)).join('');return {name:name.v,type:type||null,defaultValue:eq<0?null:P(group.slice(eq+1)).expr()};});
           if(new Set(parameters.map(p=>p.name)).size!==parameters.length)throw fail('Duplicate parameter name',ln);
           if(method&&(!parameters.length||!parameters[0].type||parameters[0].defaultValue))throw fail('Method requires an explicitly typed receiver',ln);
-          return {k:'fn',name:L0[0].v,params:parameters.map(p=>p.name),parameters,methodType:method?parameters[0].type:null,e:R.length?P(R).expr():null,body:[],ln:ln};
+          return {k:'fn',name:L0[0].v,params:parameters.map(p=>p.name),parameters,methodType:method?parameters[0].type:null,exportedMethod,e:R.length?P(R).expr():null,body:[],ln:ln};
         }
         if (R.length && R[0].t === 'id' && (['switch','if','for','while'].includes(R[0].v))){
           var target;
@@ -572,7 +574,7 @@ globalThis.window=globalThis;
         if(aliases.has(alias)||['ta','math','strategy','array','map','matrix','request','str','color','input'].includes(alias))throw fail('Duplicate or reserved library alias '+alias);
         aliases.set(alias,load(dep));return '';
       });
-      const exports=new Set(),exportMethods=new Set(),exportConstants=new Set();
+      const exports=new Set(),exportConstants=new Set();
       if(id){
         source=source.replace(/^export[ \t]+const[ \t]+(int|float|bool|string|color)[ \t]+([A-Za-z_]\w*)(?=[ \t]*=)/gm,(_,kind,name)=>{
           if(!/^\s*\/\/@version\s*=\s*6\b/m.test(source))throw fail('Exported constants require a Pine v6 library');
@@ -580,11 +582,12 @@ globalThis.window=globalThis;
           exportConstants.add(name);return 'const '+kind+' '+name;
         });
         source=source.replace(/^export\s+(type|enum)\s+([A-Za-z_]\w*)\s*$/gm,(_,kind,name)=>{exports.add(name);return kind+' '+name;});
-        source=source.replace(/^export\s+method\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exportMethods.add(name);return 'method '+name;});
         source=source.replace(/^export\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exports.add(name);return name;});
       }
       const declared=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(source),version=declared?Number(declared[1]):null;
-      const ast=pineParse(source),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),constants=new Map(),namedMethods=new Map(),typeNames=new Set(),publicTypes=new Set();
+      const ast=pineParse(source,!!id),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),constants=new Map(),namedMethods=new Map(),typeNames=new Set(),ownedObjects=new Set(),publicTypes=new Set();
+      const moduleMethods=definitions.filter(d=>d.methodType),publicMethods=moduleMethods.filter(d=>d.exportedMethod);
+      let namespace=null;
       if(id){
         const topCall=(stmt)=>stmt.k==='expr'&&stmt.e.k==='call'?stmt.e.f.v:null;
         if(ast.filter(s=>topCall(s)==='library').length!==1)throw fail('Library '+id+' needs exactly one library() declaration');
@@ -602,16 +605,23 @@ globalThis.window=globalThis;
           if(v!==null&&((kind==='int'&&!Number.isSafeInteger(v))||(kind==='float'&&!isNum(v))||(kind==='bool'&&typeof v!=='boolean')||(['string','color'].includes(kind)&&typeof v!=='string')))throw fail('Library constant '+decl.name+' does not match its declared type',decl.ln);
           constants.set(decl.name,v);compileConstants.set(decl.name,v);
         }
-        for(const name of exportConstants)if(!constants.has(name)||exports.has(name)||exportMethods.has(name)){
+        for(const name of exportConstants)if(!constants.has(name)||exports.has(name)||publicMethods.some(m=>m.name===name)){
           throw fail('Invalid or duplicate library constant export '+name);
         }
-        const namespace=prefix+(++serial)+'_';
-        for(const def of definitions){if(def.methodType)continue;if(constants.has(def.name)||local.has(def.name)&&(def.k!=='fn'||typeNames.has(def.name)))throw fail('Duplicate library definition '+def.name);local.set(def.name,namespace+def.name);if(def.k==='type'||def.k==='enum'){typeNames.add(def.name);if(exports.has(def.name))publicTypes.add(def.name);}}
-        if((!exports.size&&!exportMethods.size&&!exportConstants.size)||[...exports].some(n=>!local.has(n)))throw fail('Library '+id+' has no supported exported definitions');
-        for(const m of definitions.filter(d=>d.methodType)){
-          if(!publicTypes.has(m.methodType)||!exportMethods.has(m.name))throw fail('Library methods currently require an exported receiver type and explicit export: '+m.name);
-          if(local.has(m.name)||constants.has(m.name))throw fail('Duplicate library definition '+m.name,m.ln);
-          m.libraryCallable=namespace+m.name;namedMethods.set(m.name,{name:m.libraryCallable,isType:false});
+        namespace=prefix+(++serial)+'_';
+        for(const def of definitions){if(def.methodType)continue;if(constants.has(def.name)||local.has(def.name)&&(def.k!=='fn'||typeNames.has(def.name)))throw fail('Duplicate library definition '+def.name);local.set(def.name,namespace+def.name);if(def.k==='type'||def.k==='enum'){typeNames.add(def.name);if(def.k==='type')ownedObjects.add(def.name);if(exports.has(def.name))publicTypes.add(def.name);}}
+        if((!exports.size&&!publicMethods.length&&!exportConstants.size)||[...exports].some(n=>!local.has(n)))throw fail('Library '+id+' has no supported exported definitions');
+        const methodVisibility=new Map();
+        for(const m of moduleMethods){
+          if(m.exportedMethod?!publicTypes.has(m.methodType):!ownedObjects.has(m.methodType))throw fail('Private library methods currently require a library-owned object receiver; exported methods need an exported receiver: '+m.name,m.ln);
+          const key=m.methodType+'.'+m.name;
+          if(methodVisibility.has(key)&&methodVisibility.get(key)!==m.exportedMethod)
+            throw fail('Mixed private and exported library overloads are not yet supported for '+key,m.ln);
+          methodVisibility.set(key,m.exportedMethod);
+          if(m.exportedMethod){
+            if(local.has(m.name)||constants.has(m.name))throw fail('Duplicate library definition '+m.name,m.ln);
+            m.libraryCallable=namespace+m.name;namedMethods.set(m.name,{name:m.libraryCallable,isType:false});
+          }else m.libraryMethodScope=namespace;
         }
       }
       function resolveName(name,node){
@@ -637,6 +647,7 @@ globalThis.window=globalThis;
         // Linked functions keep the syntax and runtime rules of the module
         // they came from, not whichever version called them.
         if(node.k==='for'||node.k==='call')node.pineVersion=version??5;
+        if(node.k==='call'&&namespace)node.libraryMethodScope=namespace;
         if(version!==null){
           if((node.k==='and'||node.k==='or')&&version<=5)node.eagerBoolean=true;
           if(node.k==='name'&&node.v==='timeframe.period')node.pineVersion=version;
@@ -1644,7 +1655,7 @@ globalThis.window=globalThis;
       if(f&&/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(f)){
         var method=f.split('.'),receiver;for(var e=env;e;e=e.up)if(Object.prototype.hasOwnProperty.call(e.v,method[0])){receiver=e.v[method[0]];break;}
         if(receiver===undefined&&Object.prototype.hasOwnProperty.call(G,method[0]))receiver=G[method[0]].v;
-        if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodFn=methods[receiverType+'.'+method[1]];if(methodFn)return overload(methodFn,c,env,receiver);}
+        if(receiver){var receiverType=receiver.udt||receiver.enumType||receiver.collection||(typeof receiver==='string'?'string':typeof receiver==='boolean'?'bool':Number.isInteger(receiver)?'int':'float');var methodKey=receiverType+'.'+method[1],methodFn=(c.libraryMethodScope&&methods[c.libraryMethodScope+':'+methodKey])||methods[methodKey];if(methodFn)return overload(methodFn,c,env,receiver);}
         if(receiver&&receiver.drawing)return drawing(receiver.drawing+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
         if(receiver&&receiver.collection)return collection(receiver.collection+'.'+method[1],c,function(i,nm,d){return i===0?receiver:a(i-1,nm,d);});
       }
@@ -1916,7 +1927,7 @@ globalThis.window=globalThis;
           case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}last=conditionalAssign(s.target,result,env,s.ln,s);break;}
           case 'type': if(transient&&!tick)throw fail('Historical fill recalculation cannot roll back user-defined objects',s.ln);types[s.name]=s;break;
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
-          case 'fn': if(s.methodType){var key=s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
+          case 'fn': if(s.methodType){var key=(s.libraryMethodScope?s.libraryMethodScope+':':'')+s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
           case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,ev(s.e,env),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,ev(s.e,env),s.ln); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln,s.libraryConstWrite); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
@@ -2380,6 +2391,50 @@ const fields='(?:open|high|low|close|hl2|hlc3|ohlc4|time)';
 const baseProjection=fields+'|ta\\.(?:ema|sma|rsi)\\(\\s*'+fields+'\\s*,\\s*[1-9]\\d{0,2}\\s*\\)|ta\\.atr\\(\\s*[1-9]\\d{0,2}\\s*\\)';
 const projection=new RegExp(baseProjection,'y');
 const lowerProjection=new RegExp(baseProjection+'|ta\\.change\\(\\s*'+fields+'\\s*(?:,\\s*[1-9]\\d{0,2}\\s*)?\\)','y');
+// Recognize closed-context numeric arithmetic without evaluating arbitrary
+// source or resolving chart variables, calls or history inside the expression.
+// The existing Pine interpreter handles precedence and numeric evaluation.
+const projectionNumber=/(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?/y;
+function fixedProjectionArithmetic(text,start){
+  var at=start,count=0,dependent=false,compound=false;
+  function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
+  function operand(depth){
+    if(depth>8||++count>64)return false;
+    space();
+    if(text[at]==='+'||text[at]==='-'){
+      compound=true;at++;
+      return operand(depth+1);
+    }
+    if(text[at]==='('){
+      compound=true;at++;
+      if(!level(depth+1)||text[at]!==')')return false;
+      at++;
+      return true;
+    }
+    projection.lastIndex=at;
+    var field=projection.exec(text);
+    if(field){dependent=true;at=projection.lastIndex;return true;}
+    projectionNumber.lastIndex=at;
+    var literal=projectionNumber.exec(text);
+    if(!literal||!Number.isFinite(Number(literal[0])))return false;
+    at=projectionNumber.lastIndex;
+    return true;
+  }
+  function level(depth){
+    if(!operand(depth))return 0;
+    var terms=1;space();
+    while(text[at]&&'+-*/%'.includes(text[at])){
+      compound=true;at++;
+      if(!operand(depth))return 0;
+      terms++;space();
+    }
+    return terms;
+  }
+  var terms=level(0);
+  if(!terms||!dependent)return null;
+  var raw=text.slice(start,at).replace(/\s+/g,'');
+  return {expr:raw,end:at,compound,offsetSafe:!compound||terms===1&&raw[0]==='('};
+}
 function parseProjection(text,start,lower=false,valueOnly=false){
   var pattern=lower?lowerProjection:projection,at=start,parts=[];
   function space(){while(at<text.length&&/\s/.test(text[at]))at++;}
@@ -2387,14 +2442,22 @@ function parseProjection(text,start,lower=false,valueOnly=false){
   var tuple=text[at]==='[';
   if(tuple)at++;
   for(;;){
-    space();pattern.lastIndex=at;
-    var field=pattern.exec(text);
+    space();
+    var field;
+    if(lower){
+      pattern.lastIndex=at;
+      var raw=pattern.exec(text);
+      if(raw)field={expr:raw[0].replace(/\s+/g,''),end:pattern.lastIndex,offsetSafe:true};
+    }else field=fixedProjectionArithmetic(text,at);
     if(!field)return null;
-    at=pattern.lastIndex;space();
+    at=field.end;space();
     var offset=/^\[\s*1\s*\]/.exec(text.slice(at));
     var previous=!!offset;
-    if(previous){at+=offset[0].length;space();}
-    parts.push({expr:field[0].replace(/\s+/g,''),previous:previous});
+    if(previous){
+      if(!field.offsetSafe)throw Error('Parenthesize the entire request.security arithmetic expression before adding [1].');
+      at+=offset[0].length;space();
+    }
+    parts.push({expr:field.expr,previous,compound:!!field.compound});
     if(parts.length>MAX_SERIES)throw Error('At most 40 higher timeframe tuple fields per request.');
     if(!tuple)break;
     if(text[at]===']'){at++;break;}
@@ -2573,11 +2636,11 @@ function inspect(source,inputValues,baseSec){
       if(/\bastraea_htf_(?:\d+|array)\b/.test(mask))throw Error('Reserved internal higher timeframe identifier.');
 
       var calls=[],cache=new Map();
-      function reserve(frame,symbol,expr,array,previous,gaps,closedTuple){
+      function reserve(frame,symbol,expr,array,previous,gaps,closedTuple,compound=false){
         var key=(symbol||'self')+':'+frame+':'+expr+(array?':array':'')+(previous?':previous':'')+(gaps?':gaps':'')+(closedTuple?':closedTuple':'');
         if(!cache.has(key)){
           if(cache.size>=MAX_SERIES)throw Error('At most 40 distinct higher timeframe series per script.');
-          cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr,symbol,array,previous,gaps,closedTuple});
+          cache.set(key,{name:'astraea_htf_'+cache.size,sec:frame,expr,symbol,array,previous,gaps,closedTuple,compound});
         }
         return cache.get(key).name;
       }
@@ -2631,7 +2694,7 @@ function inspect(source,inputValues,baseSec){
           var frame=selected===''?(Number.isSafeInteger(baseSec)&&baseSec>0?baseSec:null):
             /D$/.test(selected)?86400:Number(selected)*60;
           var symbol=market===''?null:resolveMarket(market);
-          var ids=parts.map(p=>reserve(frame,symbol,p.expr,false,p.previous,opts.gaps,false));
+          var ids=parts.map(p=>reserve(frame,symbol,p.expr,false,p.previous,opts.gaps,false,p.compound));
           names.lastIndex=match.index+end;
           calls.push([match.index,names.lastIndex,tuple?'['+ids.join(',')+']':ids[0]]);continue;
         }
@@ -2709,9 +2772,11 @@ if(!bars.length)throw Error('Load historical chart candles before requesting com
         // feed, use the same Pine indicator state and seeds as a longer feed.
         var values=higher.length?parser.run('pine','indicator("Closed lower timeframe")\nplot('+expr+')',higher,{baseSec:sec,allowShortProjection:true}).plots[0].v:[];
       }else{
-        if(higher.length<5)throw Error('Need at least five complete higher timeframe candles.');
-        var values=parser.run('pine','indicator("Closed higher timeframe")\nplot('+expr+')',higher,{baseSec:sec}).plots[0].v;
-        if(!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');
+        if(!spec.compound&&higher.length<5)throw Error('Need at least five complete higher timeframe candles.');
+        var version=spec.compound&&/^\s*\/\/@version\s*=\s*(\d+)\b/m.exec(source)?.[1];
+        var prefix=version?'//@version='+version+'\n':'';
+        var values=higher.length?parser.run('pine',prefix+'indicator("Closed higher timeframe")\nplot('+expr+')',higher,{baseSec:sec,allowShortProjection:spec.compound}).plots[0].v:[];
+        if(!spec.compound&&!values.some(Number.isFinite))throw Error('Not enough higher timeframe data for this expression.');
       }
       if(spec.array){var cursor=0;series[spec.name]=bars.map(b=>{var arr=[];while(cursor<higher.length&&higher[cursor].time<b.time)cursor++;while(cursor<higher.length&&higher[cursor].time+sec<=b.time+baseSec){var v=values[cursor++];arr.push(Number.isFinite(v)?v:null);if(arr.length>10000)throw Error('Intrabar array exceeds 10,000 values.');}return arr;});continue;}
       var index=-1;
