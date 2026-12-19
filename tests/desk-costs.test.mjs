@@ -19,6 +19,17 @@ test('every market a desk can show has a cost; the choice is memory only', () =>
   for (const k of Object.keys(M.ALL)) assert.ok(M.COSTS[k] > 0, k);
   const a = src('assets/mosha-sop.js'), b = src('assets/desk-trades.js');
   assert.ok(!/localStorage|sessionStorage/.test(a.slice(a.indexOf('var COSTS'), a.indexOf('function summary(rows)'))));
-  assert.ok(b.includes("SOP.costed(S.rows)") && b.includes('data-dk-costs') && a.includes('data-sop-costs') && a.includes('costed(S.rows || [])'));
+  assert.ok(b.includes("SOP.costed(S.rows, undefined, k)") && b.includes('data-dk-costs') && a.includes('data-sop-costs') && a.includes('costed(S.rows || [])'));
   assert.ok(a.includes("tile('Total, ' + costsWord()") && b.includes("tile('Total, ' + SOP.costsWord()"));
+});
+
+test('Obsidian V2 reproduces the research costs without changing original desk results', () => {
+  const rows = [{market:'xau',entry:4000,stop:3998,R:2},{market:'nas100',entry:20000,stop:20010,R:-1}];
+  const replay = M.costed(rows,true,'obsidian2');
+  assert.equal(replay[0].R,1.9);
+  assert.ok(Math.abs(replay[1].R + 1.108) < 1e-10);
+  assert.deepEqual(M.costed(rows,true,'obsidian'), M.costed(rows,true));
+  assert.deepEqual(M.costed(rows,true).map(x=>x.R),[1.85,-1.1]);
+  assert.equal(M.costed(rows,false,'obsidian2'),rows);
+  assert.deepEqual(rows.map(x=>x.R),[2,-1]);
 });
