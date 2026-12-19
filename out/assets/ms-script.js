@@ -1309,6 +1309,7 @@
       if (it.min != null && ov < it.min) ov = it.min; if (it.max != null && ov > it.max) ov = it.max;
       return ov;
     }
+    const arrayChanges=new Set(['set','push','unshift','pop','shift','clear','insert','remove','concat','reverse','sort','fill']);
     function collection(f,c,a){
       if(transient&&!realtimeCollectionUndo)throw fail('Historical fill recalculation cannot roll back collection objects',c.ln);
       const limit=10000,integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw fail('Collection index or size out of bounds',c.ln);return v;};
@@ -1320,8 +1321,10 @@
       if(kind==='matrix'&&/^new(?:_|$)/.test(op)){let rows=integer(a(0,'rows',0),0,limit),cols=integer(a(1,'columns',0),0,limit);if(rows*cols>limit)throw fail('Matrix size limit exceeded',c.ln);charge(rows*cols);return {collection:'matrix',rows,cols,v:Array(rows*cols).fill(scalar(a(2,'initial_value',null)))};}
       const q=a(0,op==='covariance'||['put_all','sum','diff'].includes(op)&&kind!=='array'?'id1':'id');if(!q||q.collection!==kind)throw fail('Expected '+kind+' reference',c.ln);
       const v=q.v;
+      const writesArray=kind==='array'&&arrayChanges.has(op);
+      if(writesArray)delete q.verifiedSearchStore;
       if(realtimeCollectionUndo&&!realtimeCollectionUndo.has(q)){
-        const mutates=kind==='array'?['set','push','unshift','pop','shift','clear','insert','remove','concat','reverse','sort','fill'].includes(op):
+        const mutates=kind==='array'?writesArray:
           kind==='map'?['put','remove','clear','put_all'].includes(op):['set','fill'].includes(op);
         if(mutates){
           charge((kind==='map'?v.size:v.length)+1);
@@ -1337,6 +1340,44 @@
           return v.filter(isNum);
         }
         function sortCost(){charge(Math.max(1,v.length)*Math.max(1,Math.ceil(Math.log2(v.length+1))));}
+        if(op==='binary_search'||op==='binary_search_leftmost'||op==='binary_search_rightmost'){
+          const value=a(1,'val'),field=a(2,'sort_field',null);
+          if(value!==null&&!isNum(value))throw fail('Binary search needs a numeric target',c.ln);
+          if(field!==null&&(typeof field!=='string'||!/^[A-Za-z_]\w*$/.test(field)))throw fail('Binary search needs a numeric UDT field name',c.ln);
+          function key(entry){
+            if(field===null)return entry;
+            if(!entry?.udt||!Object.hasOwn(entry.fields,field))throw fail('Unknown binary search object field '+field,c.ln);
+            return entry.fields[field];
+          }
+          if(field!==null||q.verifiedSearchStore!==v){
+            // Linked objects can change without an array write. Only cache
+            // verification on scalar storage, by identity (rollback restores
+            // a different storage object).
+            charge(v.length);
+            let earlier=-Infinity;
+            for(const item of v){
+              const current=key(item);
+              if(!isNum(current)||current<earlier)throw fail('Binary search requires ascending finite numeric values',c.ln);
+              earlier=current;
+            }
+            if(field===null)q.verifiedSearchStore=v;
+          }
+          if(value===null)return op==='binary_search'?-1:0;
+          let lo=0,hi=v.length-1,match=-1;
+          while(lo<=hi){
+            charge(1);
+            const mid=Math.floor((lo+hi)/2),current=key(v[mid]);
+            if(current===value){
+              if(op==='binary_search')return mid;
+              match=mid;
+              if(op==='binary_search_leftmost')hi=mid-1;else lo=mid+1;
+            }else if(current<value)lo=mid+1;
+            else hi=mid-1;
+          }
+          if(op==='binary_search')return -1;
+          if(match>=0)return match;
+          return op==='binary_search_leftmost'?Math.max(0,lo-1):lo;
+        }
         if(op==='lastindexof'){
           charge(v.length);
           return v.lastIndexOf(a(1,'value'));
