@@ -1,17 +1,17 @@
 /* Aureum Charts Pro: members' own indicators in Pine Script and MetaTrader code (4 Dec 2026, owner: "the charts and chart pro
    should be one"). The Desk's feature, on Pro: the same interpreter (assets/ms-script.js, window.MS_SCRIPT: parsed and walked
-   with a step budget, never eval), the same store in this browser (localStorage "ms-scripts-<member>", twenty scripts of at most
-   20,000 characters), so a script written on the Desk shows on Pro and the other way round. Display only: a script draws lines,
+   with a step budget, never eval), the same store in this browser (localStorage "ms-scripts-<member>", twenty scripts subject to browser storage capacity), so a script written on the Desk shows on Pro and the other way round. Display only: a script draws lines,
    it never places, changes or refuses an order, and nothing is sent anywhere.
    window.CPS = { setWho(name), list(), get(id), calc(B, id, over), inputs(B, id), edit(id | null, bars, done(rec)), del(id) } */
 (function () {
   'use strict';
   if (typeof window === 'undefined') return;
-  const MAX = 20, LEN = 20000, COLS = ['#e0a84a', '#6aa5ff', '#c78bff', '#4fd1b5', '#ff8fa3', '#9ad36a'];
+  const MAX = 20, MANAGED_SOURCE_LIMIT = 20000, PINE_EXEC_LIMIT = 1000000, COLS = ['#e0a84a', '#6aa5ff', '#c78bff', '#4fd1b5', '#ff8fa3', '#9ad36a'];
   let who = 'guest', account='', author='', mem = null; const cache = new Map();
   const key = () => 'ms-scripts-' + who;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const canPublish=()=>['macro','owner','fred'].includes(account);
+  const supportsLocalSource=(lang,code)=>typeof code==='string'&&(lang==='pine'||code.length<=MANAGED_SOURCE_LIMIT);
   async function pineApi(body) {
     const response=await fetch('/api/tester',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await response.json();
@@ -24,7 +24,7 @@
   }
   function list() {
     if (mem) return mem;
-    try { const L = JSON.parse(localStorage.getItem(key()) || '[]'); mem = Array.isArray(L) ? L.filter((q) => q && typeof q.id === 'string' && typeof q.code === 'string' && q.code.length <= LEN).slice(0, MAX) : []; } catch (e) { mem = []; }
+    try { const L = JSON.parse(localStorage.getItem(key()) || '[]'); mem = Array.isArray(L) ? L.filter((q) => q && typeof q.id === 'string' && supportsLocalSource(q.lang,q.code)).slice(0, MAX) : []; } catch (e) { mem = []; }
     return mem;
   }
   function save(L, requireDisk = false) {
@@ -92,8 +92,8 @@
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic></p><button class="go" type="button" data-sc="go" hidden></button></section>
       <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
-      <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Kept on this device, shared with the Desk's charts.</p>
-      <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
+      <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device, subject to your browser's storage capacity. Account saves and publication are separate.</p>
+      <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="import">Open source file</button><input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
     document.body.appendChild(dlg);
     function layout() {
       const dock = desk?.matches && !ED.modal;
@@ -138,13 +138,26 @@
     const msg = (t, bad, line) => { const m = $('#cp-sc-msg'); m.textContent = t || ''; m.classList.toggle('bad', !!bad); bad = line || 0;
       if (line) { const b = document.createElement('button'); b.type = 'button'; b.className = 'go'; b.dataset.sc = 'go'; b.dataset.ln = line; b.textContent = 'Go to line ' + line; m.append(' ', b); }
       if (gut.bad !== bad) { gut.bad = bad; gut.n = -1; } gut(); };
-    // round 20: line numbers beside the code, scrolled with it; a tap on a number (or "Go to line N" under an error) selects that line
-    const gut = () => { const ta = $('#cp-sc-code'), g = $('.gut'); if (!ta || !g) return; const n = ta.value.split('\n').length;
-      if (gut.n !== n) { gut.n = n; let h = ''; for (let i = 1; i <= n; i++) h += `<span${i === gut.bad ? ' class="bad"' : ''}>${i}</span>\n`; g.innerHTML = h; }
-      // the numbers take the code's own type and top padding (a phone may enlarge the code's type), the code starts past them
-      const cs = getComputedStyle(ta), k = cs.fontSize + cs.lineHeight + cs.paddingTop + n;
-      if (gut.k !== k) { gut.k = k; g.style.fontSize = cs.fontSize; g.style.lineHeight = cs.lineHeight; g.style.paddingTop = cs.paddingTop; ta.style.paddingLeft = (g.offsetWidth + 10) + 'px'; }
-      g.scrollTop = ta.scrollTop; window.CPPineSyntax?.sync(ta,ED.lang==='pine'&&dlg.classList.contains('sc-docked')); };
+    // Paint only visible line numbers; the editor always keeps the complete source.
+    const gut = () => {
+      const ta=$('#cp-sc-code'),g=$('.gut');if(!ta||!g)return;
+      const src=ta.value;
+      if(gut.source!==src){gut.source=src;gut.total=1;for(let i=src.indexOf('\n');i>=0;i=src.indexOf('\n',i+1))gut.total++;}
+      const n=gut.total, cs=getComputedStyle(ta), lh=parseFloat(cs.lineHeight)||19;
+      const first=Math.min(n,Math.max(1,Math.floor(ta.scrollTop/lh)-5)),last=Math.min(n,first+Math.ceil(ta.clientHeight/lh)+12);
+      const range=[first,last,lh,gut.bad,n].join('|');
+      if(gut.range!==range){
+        gut.range=range;
+        const spacer=height=>{const div=document.createElement('i');div.style.display='block';div.style.height=height+'px';return div;};
+        const children=[spacer((first-1)*lh)];
+        for(let i=first;i<=last;i++){const el=document.createElement('span');el.textContent=String(i);if(i===gut.bad)el.className='bad';children.push(el,document.createTextNode('\n'));}
+        children.push(spacer((n-last)*lh));g.replaceChildren(...children);
+      }
+      const k=cs.fontSize+cs.lineHeight+cs.paddingTop+String(n).length;
+      if(gut.k!==k){gut.k=k;g.style.fontSize=cs.fontSize;g.style.lineHeight=cs.lineHeight;g.style.paddingTop=cs.paddingTop;g.style.minWidth=Math.max(2,String(n).length)+'ch';ta.style.paddingLeft=(g.offsetWidth+10)+'px';}
+      g.scrollTop=ta.scrollTop;
+      window.CPPineSyntax?.sync(ta,ED.lang==='pine'&&dlg.classList.contains('sc-docked'));
+    };
     const toLine = (ln) => { const ta = $('#cp-sc-code'), ls = ta.value.split('\n'); ln = Math.max(1, Math.min(ls.length, ln | 0)); let a0 = 0; for (let i = 0; i < ln - 1; i++) a0 += ls[i].length + 1;
       try { ta.focus(); ta.setSelectionRange(a0, a0 + ls[ln - 1].length); const lh = parseFloat(getComputedStyle(ta).lineHeight) || 19; ta.scrollTop = Math.max(0, (ln - 1) * lh - ta.clientHeight / 3); ta.scrollLeft = 0; } catch (e2) {} gut(); };
     function updateCursor() {
@@ -206,7 +219,7 @@
       const session=ED,panel=$('.sc-publish'),result=$('[data-sc-publish-result]'),publish=$('[data-sc=publish-now]');
       if(!canPublish()||session.publishing||session.loadingLinks||(!revoke&&!consent.checked))return;
       const source=$('#cp-sc-code').value,name=($('#cp-sc-name').value.trim()||'Untitled Pine script').slice(0,40);
-      if(!revoke&&(ED.lang!=='pine'||!source.trim()||source.length>LEN)){result.textContent='Enter a complete Pine script of up to 20,000 characters.';return;}
+      if(!revoke&&(ED.lang!=='pine'||!source.trim()||source.length>MANAGED_SOURCE_LIMIT)){result.textContent='Enter a complete Pine script of up to 20,000 characters.';return;}
       const selected=session.publications?.find(row=>row.token===links.value);
       if(revoke&&(!selected||!confirm('Revoke the selected link for "'+selected.name+'"? Existing copies will not be deleted.')))return;
       ED.publishing=true;publish.disabled=undo.disabled=links.disabled=true;consent.checked=false;
@@ -242,12 +255,26 @@
       const report=(text,bad,line)=>{msg(text,bad,line);if(ED.lang==='pine'){diagnostic(text,bad,line);if(bad)toggleConsole(true);}};
       if (ED.lang === 'python') { pyCheck(); return null; }
       if (!window.MS_SCRIPT) { report('The indicator engine is still loading. Try again in a moment.', true); return null; }
+      if(ED.lang==='pine'&&$('#cp-sc-code').value.length>PINE_EXEC_LIMIT){report('This draft exceeds the current Pine execution budget (1,000,000 characters). You can still save or download the full source.',true);return null;}
       if (!barsOf() || barsOf().length < 60) { report('Open a chart with candles first, then check again.', true); return null; }
       try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, barsOf(), secOf()), nl = r.plots.length, nh = r.hlines.length;
         if (r.strategy) { report(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); return r; }
         report(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
       catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. TradingView may support syntax this engine does not. Save source only preserves your original code.', true, e && e.line); if (e && e.line) toLine(e.line);
         return null; } };
+    $('#cp-sc-file').addEventListener('change',async (ev)=>{
+      const input=ev.currentTarget,file=input.files?.[0];input.value='';
+      if(!file)return;
+      const current=ED,editor=$('#cp-sc-code'),before=editor.value;
+      if(current.dirty&&before.trim()&&!await (window.msConfirm?window.msConfirm('Replace the unsaved editor text with this file?',{title:'Open source file',ok:'Replace'}):Promise.resolve(confirm('Replace the unsaved editor text?'))))return;
+      try{
+        const code=await file.text();
+        if(ED!==current||!dlg.open||editor.value!==before)return;
+        if(!code.length){msg('The selected file is empty. The original remains intact.',true);return;}
+        if(/\.pine$/i.test(file.name))setLang('pine');else if(/\.py$/i.test(file.name))setLang('python');else if(/\.mq[45]$/i.test(file.name))setLang('mql');
+        editor.value=code;editor.scrollTop=0;change();msg('Full source opened locally. Nothing was sent or executed.');
+      }catch{msg('The browser could not open this file. The original remains intact.',true);}
+    });
     dlg.addEventListener('click', (ev) => { const t = ev.target.closest('button'); if (!t) return;
       if (t.dataset.lang) { setLang(t.dataset.lang); change(); return; }
       const a = t.dataset.sc; if (a === 'x') { close(); return; }
@@ -286,11 +313,21 @@
       if (a === 'exs') { const ta = $('#cp-sc-code'), E = (window.MS_SCRIPT && window.MS_SCRIPT.STRATEGY_EXAMPLE) || {}, cur = ta.value.trim();
         const put = () => { ta.value = E[ED.lang] || E.pine || ''; ta.scrollTop = 0; if (!$('#cp-sc-name').value.trim()) $('#cp-sc-name').value = 'EMA cross strategy'; change(); msg('A strategy: it places no order. Run it from Tools, Strategy tester.'); gut(); };
         if (!cur) { put(); return; } (window.msConfirm ? window.msConfirm('Replace your code with the strategy example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); }); return; }
+      if(a==='import'){$('#cp-sc-file').click();return;}
+      if(a==='download'){
+        const code=$('#cp-sc-code').value;
+        if(!code.length){msg('There is no source to download.',true);return;}
+        const name=$('#cp-sc-name').value.trim().replace(/[^a-z0-9_-]+/gi,'-').slice(0,60)||'aureum-script';
+        const url=URL.createObjectURL(new Blob([code],{type:'text/plain;charset=utf-8'}));
+        const link=document.createElement('a');link.href=url;link.download=name+({pine:'.pine',python:'.py',mql:'.mq5'}[ED.lang]||'.txt');
+        link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Full source downloaded. Nothing was sent to the server.');return;
+      }
       if (a === 'run') { check(); return; }
       if(a==='account'){
         if(!['macro','owner','fred'].includes(account)||ED.lang!=='pine')return;
         const code=$('#cp-sc-code').value;
-        if(!code.trim()||code.length>LEN||!/^\s*(?:strategy|indicator|study)\s*\(/m.test(code)){msg('Enter a complete Pine script (up to 20,000 characters).',true);return;}
+        const budget=96*1024;if(code.length>budget||new TextEncoder().encode(JSON.stringify({source:code})).byteLength>budget){msg('Private account saves use a 96 KiB encoded-size budget. Save locally or download the full source.',true);return;}
+        if(!code.trim()||!/^\s*(?:strategy|indicator|study)\s*\(/m.test(code)){msg('Enter a complete Pine script.',true);return;}
         const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
         const name=($('#cp-sc-name').value.trim()||title?.[1]||'Pine strategy').slice(0,60);
         if(!confirm('Save a new private account script named '+name+'? This preserves the source without executing it.'))return;
@@ -304,7 +341,8 @@
     });
     async function saveDraft(add, control) {
       const state=ED, code=$('#cp-sc-code').value, inputName=$('#cp-sc-name').value.trim(), lang=ED.lang;
-      if(!code.trim()||code.length>LEN){msg('Enter 1–20,000 characters of source.',true);return;}
+      if(!code.trim()){msg('Enter source code to save.',true);return;}
+      if(!supportsLocalSource(lang,code)){msg('This language uses a 20,000-character local limit. Download Source preserves the full draft.',true);return;}
       let r = null;
       if(add){
         control.disabled=true;
@@ -317,7 +355,7 @@
       const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
       const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?!r.overlay:L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
       if(k>=0)L[k]=rec;else L.push(rec);
-      if(!save(L,true)){msg('The browser could not save this script. Your draft is still open; copy your code before closing the page.',true);return;}
+      if(!save(L,true)){msg('The browser could not save this script. Your draft is still open. Use Download source before closing the page.',true);return;}
       ED.id=id; ED.dirty=false; updateCursor(); $('#cp-sc-name').value=rec.name;
       if(!add){msg('Saved privately on this device. Compatibility not checked.');return;}
       if(ED.done?.(rec)===false){msg('Script saved, but there is no room on the chart.',true);return;}

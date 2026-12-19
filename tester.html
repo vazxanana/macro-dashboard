@@ -1165,7 +1165,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
     <label class="fl">Open a local script<input type="file" id="pineFile" accept=".pine,.txt"></label>
     <div class="editor-shell"><div class="editor-toolbar"><span class="editor-title">Pine source</span><span class="editor-caption">Supported Pine subset · unrestricted editor</span><span class="editor-lines" id="pineLineCount" aria-live="off">1 line</span></div><div class="native-code"><pre class="line-gutter" id="pineLineGutter" aria-hidden="true">1</pre><textarea aria-label="Pine source" id="pineSource" spellcheck="false" wrap="off" rows="14" style="width:100%;font:13px/1.6 monospace;tab-size:4;white-space:pre"></textarea></div></div>
     <div id="pineTimeframeFields" class="setup-group" aria-label="Pine timeframe inputs" hidden></div>
-    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="openPineRunResults" class="btn desktop-pine-results" hidden>View Pine results</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Account library: up to 20,000 characters (emoji can count twice). Larger sources remain in the editor and can be downloaded.</p>
+    <div class="deskLinks"><button type="button" id="pineRun" class="btn pri">Run Pine</button><button type="button" id="pineCancelRun" class="btn" hidden>Cancel Pine test</button><button type="button" id="openPineRunResults" class="btn desktop-pine-results" hidden>View Pine results</button><button type="button" id="pineQuickSave" class="btn">Save to my library</button><button type="button" id="pineQuickOpen" class="btn">Open library</button></div><p id="pineQuickStatus" class="meta" role="status"></p><p id="pineSourceSize" class="meta">Private account saves use a 96 KiB encoded-size budget. Larger sources remain in the editor and can be downloaded.</p>
     <div class="setup-group"><label class="fl"><span>Execution assumptions</span><select id="pineExecutionMode"><option value="script">Script first · no automatic risk overrides</option><option value="manual">Manual ATR fallback and risk model</option></select></label><label class="fl"><span>Historical order fills</span><select id="pineHistoricalPath"><option value="conservative">Conservative · stop first</option><option value="tradingview-ohlc">TradingView-style · inferred OHLC path</option></select></label><p class="meta">TradingView-style replay checks the open, the nearer extreme, the other extreme and the close. Equal distances use the low first. Bar Magnifier applies this sequence inside each lower candle. These paths are estimates. For calc_on_order_fills, select Script first and TradingView-style. Fill calculations can see the final candle values, which may bias results.</p><label class="fl"><span>Verified contract point value (optional)</span><input type="number" id="pinePointValue" min="0.00000001" step="any" placeholder="Broker contract specification"></label><label class="fl"><span>Historical Bar Magnifier interval</span><select id="pineMagnifierSec"><option value="0">Off · chart OHLC</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label><label class="fl"><span>Verified quantity increment (margin)</span><input id="pineQuantityStep" type="number" min="0.00000001" step="any" placeholder="Broker lot increment"></label><label class="fl"><span>End-of-run and margin assumptions</span><select id="pineReferenceRules"><option value="legacy">Legacy · close positions at end; omitted margin 0%</option><option value="reference">Reference · keep positions open; use Pine version defaults</option></select></label><p class="meta">Reference requires Script first. Omitted margins use 0% in v5 and 100% in v6. Set verified point value and quantity increment for margin. Open P/L is shown separately from the closed-trade curve.</p><label class="fl"><span>Verified minimum tick size</span><input id="pineTickSize" type="number" min="0.00000001" step="any" placeholder="Required for declared slippage"></label><p class="meta">Script-first mode permits orders without an initial stop. R-based metrics are unavailable for those executions. Unsupported execution settings block simulation rather than being silently replaced. Account returns require verified contract metadata.</p></div><details class="setup-group"><summary>Pine library dependencies</summary><p class="meta">Provide exact-version library source as JSON keyed by author/library/version. Use source you have permission to use. Pine v6 exported constants can be read as alias.CONSTANT. Astraea does not download dependencies; they stay in this editor session.</p><textarea id="pineLibraryDependencies" aria-label="Version-pinned Pine library sources" rows="5" spellcheck="false" placeholder='{"Author/Library/1":"//@version=6\nlibrary(... )\nexport ..."}'></textarea></details><p id="pineInfo" role="status" class="meta"></p><div class="deskLinks"><button type="button" id="pineErrorLine" hidden>Go to error line</button></div>
 <details class="work-section" id="pineTune">
   <summary>Optimise Pine inputs</summary>
@@ -1969,11 +1969,11 @@ async function auditSignals(run,bars,options={}){
     }
   }
   var pineText=$('#pineSource'),pineInfo=$('#pineInfo'),openedPineVersion=null;
-  // Front-end preflight mirrors the API's 20,000-character account library limit
-  // and MS_SCRIPT's 1,000,000-character execution guard; neither cap is raised.
-  var PINE_LIBRARY_LIMIT=20000,PINE_EXECUTION_LIMIT=1000000;
+  // Editing and export do not share the account storage or execution budgets.
+  var PINE_LIBRARY_BYTES=96*1024,PINE_EXECUTION_LIMIT=1000000;
   function pineLibrarySizeError(source){
-    return source.length>PINE_LIBRARY_LIMIT?'This source exceeds the account library limit of 20,000 characters. It is still in the editor. Use Download .pine to keep it.':'';
+    var oversized=source.length>PINE_LIBRARY_BYTES||new TextEncoder().encode(JSON.stringify({source:source})).byteLength>PINE_LIBRARY_BYTES;
+    return oversized?'This source exceeds the account library limit of 96 KiB after JSON encoding. It is still in the editor. Use Download .pine to keep it.':'';
   }
   var pineTimeframeOverrides=Object.create(null),pineTimeframeSpecs=new Map();
   function paintPineTimeframeInputs(restored){
@@ -3247,7 +3247,8 @@ async function auditSignals(run,bars,options={}){
   $('#aiReadPine').onclick=function(){clearAiCode();$('#aiExisting').value=$('#pineSource').value;$('#aiShare').checked=false;};
   $('#aiSavePineSource').onclick=async function(){
     var b=this,status=$('#aiSavePineStatus'),source=$('#aiExisting').value;
-    if(!source.trim()||source.length>20000||!/^\s*(?:strategy|indicator|study)\s*\(/m.test(source)){status.textContent='Paste a complete Pine script of at most 20,000 characters.';return;}
+    var sizeError=pineLibrarySizeError(source);if(sizeError){status.textContent=sizeError;return;}
+    if(!source.trim()||!/^\s*(?:strategy|indicator|study)\s*\(/m.test(source)){status.textContent='Paste a complete Pine script.';return;}
     var title=source.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
     var name=window.prompt('Save original Pine to your private account library',(title?title[1]:'My Pine strategy').slice(0,60));
     if(name===null||!name.trim())return;
@@ -4220,7 +4221,7 @@ async function auditSignals(run,bars,options={}){
     while((next=source.indexOf('\n',next+1))!==-1)lines++;
     pineLines=lines;
     pineCount.textContent=lines+' line'+(lines===1?'':'s');
-    pineSize.textContent=source.length.toLocaleString('en-GB')+' characters · '+(pineLibrarySizeError(source)||'Account library limit: 20,000 characters (emoji can count twice).');
+    pineSize.textContent=source.length.toLocaleString('en-GB')+' characters · '+(pineLibrarySizeError(source)||'Account library budget: 96 KiB after JSON encoding.');
     var digits=String(lines).length;
     pineGutter.parentElement.style.gridTemplateColumns=digits>=5?(digits*8+16)+'px minmax(0,1fr)':'';
     sizePineGutter();

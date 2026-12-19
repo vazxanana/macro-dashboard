@@ -7,8 +7,8 @@ const fixed=(units,mark)=>head+mark.repeat(Math.floor((units-head.length)/mark.l
 const fixtures=[
  ['ascii-small',fixed(1000,'x'),200],
  ['multiline-CRLF',head.replaceAll('\n','\r\n')+' Café\n// 金📈',200],
- ['ascii-at-cap',fixed(20000,'x'),200],
- ['ascii-over-cap',fixed(20001,'x'),400],
+ ['ascii-over-old-character-cap',fixed(90000,'x'),200],
+ ['ascii-over-byte-budget',fixed(96*1024,'x'),400],
  ['unicode-emoji-at-cap',fixed(20000,'📈'),200],
  ['unicode-CJK-at-cap',fixed(20000,'金'),200],
  ['escaped-controls-under-unit-cap',fixed(18000,'\u0000'),400],
