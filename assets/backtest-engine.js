@@ -555,7 +555,7 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'gannbox', 'pitchfan', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'gannbox', 'pitchfan', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp', 'frvp'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
@@ -915,6 +915,17 @@
     for(const k of ['up','down','areaUp','areaDown','line'])if(/^#[0-9a-f]{6}$/i.test(raw?.[k]||''))out[k]=raw[k].toLowerCase();
     return out;
   }
+  // Inclusive endpoints must exist in the visible/replay prefix. Never
+  // substitute a nearby candle after a timeframe change or read future bars.
+  const FIXED_PROFILE_MAX=5000;
+  function fixedRangeProfile(bars,count,a,b,settings){
+    if(!Array.isArray(bars)||!Number.isInteger(count)||count<1||count>bars.length||![a,b].every(fin))return {reason:'no loaded candles'};
+    const find=t=>{let l=0,r=count;while(l<r){const m=(l+r)>>>1;if(bars[m].time<t)l=m+1;else r=m;}return l<count&&bars[l].time===t?l:-1;};
+    const i=find(Math.min(a,b)),j=find(Math.max(a,b));
+    if(i<0||j<0)return {reason:'both endpoints must be loaded on this timeframe'};
+    if(j-i+1>FIXED_PROFILE_MAX)return {reason:'range exceeds 5,000 candles'};
+    return {...anchoredProfile(bars.slice(i,j+1),bars[i].time,settings),candleCount:j-i+1};
+  }
   function anchoredProfile(bars,anchor,raw) {
     const {rows,area}=anchoredStyle(raw);
     if(!Array.isArray(bars)||!bars.length)return {reason:'no loaded candles'};
@@ -952,7 +963,7 @@
       vah:buckets[vaHi].high,val:buckets[vaLo].low};
   }
   function drawNorm(list) { const out = []; for (const d of Array.isArray(list) ? list : []) { if (!d || !DRAW_TYPES.includes(d.type)) continue;
-      const need = vertexTool(d.type)?[]:d.type==='doublecurve'?['t1','p1','t2','p2','t3','p3','t4','p4']:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : ['v','avp'].includes(d.type) ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl', 'arrowup', 'arrowdown'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
+      const need = d.type==='frvp'?['t1','t2']:vertexTool(d.type)?[]:d.type==='doublecurve'?['t1','p1','t2','p2','t3','p3','t4','p4']:THREE_ANCHOR_TYPES.includes(d.type) ? ['t1', 'p1', 't2', 'p2', 't3', 'p3'] : d.type === 'lp' || d.type === 'sp' ? ['t1', 'p1', 't2', 'p2', 'sl'] : d.type === 'h' ? ['price'] : d.type === 'b' ? ['price', 'hw'] : ['v','avp'].includes(d.type) ? ['t1'] : ['hr', 'x', 'w', 'pl', 'cl', 'arrowup', 'arrowdown'].includes(d.type) ? ['t1', 'p1'] : ['t1', 'p1', 't2', 'p2']; if (!need.every((k) => fin(d[k]))) continue;
       if (d.type === 'b' && !(d.hw > 0)) continue;
       const txt = d.type === 'x' ? textOf(d.text) : ''; if (d.type === 'x' && !txt) continue;
       const o = { type: d.type };
@@ -964,7 +975,7 @@
       }
       for (const k of need) o[k] = d[k]; if (txt) o.text = txt; if (d.type === 'c') o.off = fin(d.off) ? d.off : 0; if (fin(d.at)) o.at = d.at; if (fin(d.editedAt)) o.editedAt = d.editedAt;
       if (DRAW_COLS.includes(d.col) && d.col !== 'draw') o.col = d.col; if (typeof d.cc === 'string' && /^#[0-9a-f]{6}$/i.test(d.cc)) o.cc = d.cc.toLowerCase(); if (typeof d.fc === 'string' && /^#[0-9a-f]{6}$/i.test(d.fc)) o.fc = d.fc.toLowerCase(); if ([2, 3].includes(d.w)) o.w = d.w; if (d.ls === 'dash') o.ls = 'dash'; if (d.type === 'lp' || d.type === 'sp') { Object.assign(o, positionInputs(d)); const style=positionStyle(d.posStyle); if(Object.keys(style).length)o.posStyle=style; }
-      if(d.type==='avp'&&d.avpSettings&&typeof d.avpSettings==='object'){
+      if(['avp','frvp'].includes(d.type)&&d.avpSettings&&typeof d.avpSettings==='object'){
         o.avpSettings=anchoredStyle(d.avpSettings);
       }
       if(CATALOG_TYPES.includes(d.type)){const style=catalogStyle(d.shapeStyle);if(Object.keys(style).length)o.shapeStyle=style;}
@@ -1047,6 +1058,11 @@
     }
     if (d.type === 'h') { const y = Y(d.price); if (y == null) return null; Object.assign(g, { x1: 0, y1: y, x2: W, y2: y }); g.pts = [['a', W / 2, y]]; return g; }
     if (d.type === 'b') { const y = Y(d.price), yt = Y(d.price + d.hw), yb = Y(d.price - d.hw); if (y == null || yt == null || yb == null) return null; Object.assign(g, { x1: 0, y1: y, x2: W, y2: y, yt, yb }); g.pts = [['a', W / 2, y]]; return g; }
+    if(d.type==='frvp'){
+      const x1=X(d.t1),x2=X(d.t2);
+      if(![x1,x2].every(fin))return null;
+      Object.assign(g,{x1,x2,y1:0,y2:H});g.pts=[['a',x1,H*.45],['b',x2,H*.55]];return g;
+    }
     if (d.type === 'v'||d.type==='avp') { const x = X(d.t1); if (x == null) return null; Object.assign(g, { x1: x, y1: 0, x2: x, y2: H }); g.pts = [['a', x, H / 2]]; return g; }
     if(vertexTool(d.type)){
       const pts=(d.vertices||[]).map(([t,p])=>[X(t),Y(p)]);
@@ -1218,6 +1234,7 @@
       return null;
     }
     if (g.type === 'h') return Math.abs(yp - g.y1) <= tol ? 'body' : null;
+    if(g.type==='frvp')return yp>=0&&yp<=g.y2&&Math.min(Math.abs(xp-g.x1),Math.abs(xp-g.x2))<=tol?'body':null;
     if (g.type === 'v'||g.type==='avp') return Math.abs(xp - g.x1) <= tol && yp >= 0 && yp <= g.y2 ? 'body' : null;
     if (g.type === 'w') return null;   // the anchor's handle only (above): the curve is the page's
     if (g.type === 'b') return Math.abs(yp - g.y1) <= tol || (yp >= Math.min(g.yt, g.yb) && yp <= Math.max(g.yt, g.yb) && (Math.abs(yp - g.yt) <= tol || Math.abs(yp - g.yb) <= tol)) ? 'body' : null;
@@ -1251,6 +1268,7 @@
   function drawResize(d, part, t, p) { const o = { ...d };
     if(vertexTool(d.type)){const index=/^vertex(\d+)$/.exec(part)?.[1];if(index!=null)o.vertices=d.vertices.map((q,i)=>i===+index?[fin(t)?t:q[0],fin(p)?p:q[1]]:q);return o;}
     if (d.type === 'h' || d.type === 'b') { if (fin(p)) o.price = p; return o; }
+    if(d.type==='frvp'){if(fin(t)&&['a','b'].includes(part))o[part==='a'?'t1':'t2']=t;return o;}
     if (d.type === 'c' && part === 'o') { if (fin(t) && fin(p)) o.off = p - lineAt(d, t); return o; } if (d.type === 'v'||d.type==='avp') { if (fin(t)) o.t1 = t; return o; }
     if (d.type === 'lp' || d.type === 'sp') { if (part === 'a') { if (fin(t)) o.t1 = t; if (fin(p)) o.p1 = p; } else if (part === 'tp') { if (fin(p)) o.p2 = p; } else if (part === 'sl') { if (fin(p)) o.sl = p; } else if (part === 'e') { if (fin(t) && t > d.t1) o.t2 = t; } return o; }
     if (d.type==='doublecurve'&&part==='d'){if(fin(t))o.t4=t;if(fin(p))o.p4=p;return o;}
@@ -1356,6 +1374,6 @@
     TF_SECS, tfMoment, tfHold, tfPlan, tfFineSec, tfWindow, tfPart, tfEnter, tfSeat, tfUnseat, tfNext, advance, tfResume, tfStamp, tfProgress, sessionName, sessionLabel, plainDay, plainWhen, plainClock,
     COACH, lensSay, closedBy, bucketBars, trendOf, atrOf, swingBreak, coachCtx, coachDraw, lineAt, coachSentence, coachStop, coachFlags, coachSplits,
     GRADES, gatherSessions, exitCf, coachLeaks, coachPatterns, patternMatch, planNorm, planCheck, planAdherence, coachDebrief,
-    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, gannBoxStyle, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, anchoredStyle, anchoredProfile, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
+    DRAW_TYPES, DRAW_COLS, vertexTool, VERTEX_LIMIT, strokeTool, STROKE_LIMIT, strokeAppearance, gannBoxStyle, CATALOG_TYPES, THREE_ANCHOR_TYPES, FORK_TYPES, CHANNEL_TYPES, CATALOG_DEFAULTS, catalogStyle, catalogLevels, anchoredVWAP, anchoredStyle, anchoredProfile, fixedRangeProfile, drawingIntervals, drawingVisible, POS_VISIBILITY, POS_VISIBILITY_MAX, POS_VISIBILITY_SPECIAL, POSSTYLE_DEFAULTS, POS_STAT_FIELDS, positionStyle, positionVisible, positionInputs, positionMetrics, positionTickPrice, positionOutcome, INFO_METRICS, infoLine, FIB_LEVELS, REG_SOURCES, fibTimeIndices, regressionTrend, fibRows, fibLineStyle, fibPrice, fibLabel, TEXT_PX, measuredMove, drawNorm, drawSnap, drawGeom, drawHit, drawResize, drawMove, barsBetween, drawInfo, tfLogical, tfTimeAt, syncRange, syncEcho, closedBarAt, LIVE_EV, liveEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = BT; else root.BT = BT;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

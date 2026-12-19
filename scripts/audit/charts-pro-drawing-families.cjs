@@ -67,7 +67,7 @@ const rows=Array.from({length:360},(_,i)=>{
      all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
      await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    }
-   assert.equal(all.length,51);assert.equal(new Set(all).size,51);assert.ok(all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox'));
+   assert.equal(all.length,52);assert.equal(new Set(all).size,52);assert.ok(all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox')&&all.includes('frvp'));
    await group('lines').click();
    const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
    assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');
@@ -342,7 +342,7 @@ const rows=Array.from({length:360},(_,i)=>{
    assert.equal(box.shapeStyle.gannBox.angles,true);assert.deepEqual(box.hideOnIntervals,['1m']);
    await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();assert.deepEqual(await readBox(),box);
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-   console.log('Charts Pro desktop: all 51 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan and Gann Box, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
+   console.log('Charts Pro desktop: all 52 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan and Gann Box, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
    await p.close();
    const mobile=await setup(390,true),m=mobile.p;
    await m.locator('[data-tab="draw"]').tap();
