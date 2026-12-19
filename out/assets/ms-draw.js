@@ -76,6 +76,7 @@
   const SQ = { r: 1, o: 1 };
   const P3 = (t) => BT()?.THREE_ANCHOR_TYPES.includes(t);
   const CATALOG = Object.freeze({
+    gannfan:['Gann Fan','M3 20L21 3M3 20L22 10M3 20L22 17',['the fan origin','the 1/1 calibration point']],
     arrowmarker:['Arrow Marker','M4 20L20 4M12 4H20V12',['the tail','the point to highlight']],
     arrowup:['Arrow Mark Up','M12 3L4 12H9V21H15V12H20Z',['the point to mark']],
     arrowdown:['Arrow Mark Down','M12 21L4 12H9V3H15V12H20Z',['the point to mark']],
@@ -111,13 +112,14 @@
     if(!onInterval(cx,d))return null;
     const { W, H } = size(cx);
     let scale;
-    if(d.type==='ft'||d.type==='reg'){
+    if(d.type==='ft'||d.type==='reg'||d.type==='gannfan'){
       const v=view(cx);
       scale={bars:v.bars,toIndex:t=>BT().tfLogical(v.bars,v.n,v.sec,t),toX:i=>fin(i)?l2x(cx,i):null,
         visibleFirst:x2l(cx,0),visibleLast:x2l(cx,W)};
     }
     return BT().drawGeom(toChart(d,cx.TZ),t=>X(cx,t),p=>Y(cx,p),W,H,scale);
   };
+  const avpBar=(cx,x)=>(cx.bars()||[])[Math.round(x2l(cx,x)??NaN)];
   const barAt = (cx, t) => { const v = view(cx); return BT().closedBarAt(v.bars, v.n, v.sec, t, Infinity); };
   const snap = (cx, t, p) => BT().drawSnap(barAt(cx, t), p, (q) => Y(cx, q), MAG);
   const pt = (cx, ev) => { const r = cx.el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, t = T(cx, x), p0 = P(cx, y); return { x, y, t, p: t != null && p0 != null ? snap(cx, t, p0) : p0 }; };
@@ -194,6 +196,44 @@
     }
     x.restore();
   }
+  const avpCache=new WeakMap(), avpVolumeFormat=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
+  function paintAVP(x,cx,d,g,W,H,axis,selected){
+    const source=cx.profileSource?.(), B=source?.bars??cx.bars()??[], count=source?.count??B.length, last=B[count-1], st=BT().anchoredStyle(d.avpSettings);
+    const key=[count,B[0]?.time,last?.time,last?.open,last?.high,last?.low,last?.close,last?.volume,d.t1,st.rows,st.area].join('|');
+    if(!avpCache.has(cx))avpCache.set(cx,new WeakMap());
+    const cached=avpCache.get(cx);
+    let cache=cached.get(d);
+    if(cache?.key!==key||cache.bars!==B){
+      cache={key,bars:B,P:BT().anchoredProfile(count===B.length?B:B.slice(0,count),d.t1+(source?0:cx.TZ),st)};
+      cached.set(d,cache);
+    }
+    const {P}=cache, start=Math.max(0,g.x1-3), end=Math.min(W,(X(cx,last&&last.time+(source?cx.TZ:0))??W)+3), width=(end-start)*st.width/100;
+    x.save();x.font='600 11px Inter, system-ui, sans-serif';x.lineWidth=1;x.setLineDash([3,4]);
+    x.strokeStyle='#7287a9';x.beginPath();x.moveTo(g.x1,0);x.lineTo(g.x1,H);x.stroke();x.setLineDash([]);
+    x.fillStyle='#9eabc2';
+    const hint=P.reason?'Anchored VP unavailable: '+P.reason:'Anchored VP · chart-candle estimate · '+(cx.volumeKind?.()||'feed volume')+(P.skipped?' · '+P.skipped+' skipped':'');
+    x.fillText(hint,Math.max(4,Math.min(start+6,W-12)),14,Math.max(1,W-Math.min(start+6,W-12)-4));
+    if(P.reason||!(width>0)){x.restore();return;}
+    const max=Math.max(...P.buckets.map(b=>st.mode==='delta'?Math.abs(b.up-b.down):b.sum));
+    for(const [i,b] of P.buckets.entries()){
+      if(!st.histogram||!b.sum||!max)continue;
+      const top=Y(cx,b.high),bottom=Y(cx,b.low);if(!fin(top)||!fin(bottom))continue;
+      const y=Math.min(top,bottom), h=Math.max(1,Math.abs(bottom-top)-1);
+      const up=st.mode==='total'?b.sum:st.mode==='delta'?Math.max(0,b.up-b.down):b.up;
+      const down=st.mode==='total'?0:st.mode==='delta'?Math.max(0,b.down-b.up):b.down;
+      const a=up/max*width,bw=down/max*width, inside=i>=P.vaLo&&i<=P.vaHi, left=st.side==='left'?start:end-a-bw;
+      x.globalAlpha=inside?.66:.3;x.fillStyle=inside?st.areaUp:st.up;if(a>0)x.fillRect(left,y,a,h);
+      x.fillStyle=inside?st.areaDown:st.down;if(bw>0)x.fillRect(left+a,y,bw,h);
+      if(st.values&&h>=11&&a+bw>22){x.globalAlpha=1;x.fillStyle='#fff';x.fillText(avpVolumeFormat.format(st.mode==='delta'?b.up-b.down:b.sum),left+2,y+10,a+bw-4);}
+    }
+    x.globalAlpha=1;
+    for(const [f,price] of [['poc',P.pocPrice],['vah',P.vah],['val',P.val]]){
+      if(!st[f])continue;const y=Y(cx,price);if(!fin(y))continue;
+      x.setLineDash(f==='poc'?[]:[4,4]);x.strokeStyle=st.line;x.beginPath();x.moveTo(start,y);x.lineTo(end,y);x.stroke();
+      if(st.labels)axis.push({y,text:cx.fmt(price),color:st.line,ink:'#fff',active:selected});
+    }
+    x.restore();
+  }
   const catalogDash=v=>v==='dash'?[6,4]:v==='dot'?[1,3]:[];
   function paintCatalog(x,cx,d,g,col,fcol,W,H){
     if(BT().strokeTool(d.type)){
@@ -201,6 +241,25 @@
       x.save();x.globalAlpha=style.opacity;x.strokeStyle=style.color||col;x.lineWidth=style.width;x.lineCap='round';x.lineJoin='round';
       x.setLineDash(catalogDash(d.shapeStyle?.line||d.ls));x.beginPath();
       g.curvedPath.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));x.stroke();x.restore();return;
+    }
+    if(d.type==='gannfan'){
+      const s={...BT().CATALOG_DEFAULTS,...d.shapeStyle},rays=g.gannRays||[];
+      const trace=(points,move)=>points.forEach(([px,py],i)=>i||!move?x.lineTo(px,py):x.moveTo(px,py));
+      x.save();
+      if(s.fill)for(let i=1;i<rays.length;i++){
+        const a=rays[i-1],b=rays[i];x.fillStyle=s.fillColor||s.lineColor||col;x.globalAlpha=s.fillOpacity/100;
+        x.beginPath();trace(a.points,true);trace([...b.points].reverse(),false);x.closePath();x.fill();
+      }
+      for(const {label,row,points} of rays){
+        const color=(s.oneColor?s.lineColor:row.color||s.lineColor)||col;
+        x.strokeStyle=color;x.lineWidth=row.width||s.width;x.globalAlpha=s.opacity/100;x.setLineDash(catalogDash(row.line||s.line));
+        x.beginPath();trace(points,true);x.stroke();
+        if(!s.gannHideLabels){
+          const q=points.filter(([px,py])=>px>=4&&px<=W-30&&py>=10&&py<=H-5).at(-1);
+          if(q){x.fillStyle=color;x.font='600 11px system-ui';x.fillText(label,q[0]+2,q[1]-4);}
+        }
+      }
+      x.restore();return;
     }
     const s={...BT().CATALOG_DEFAULTS,width:d.w||1,line:d.ls||'solid',...d.shapeStyle};
     const edgeColor=s.lineColor||(markArrow(d.type)&&!d.cc&&!d.col?(d.type==='arrowup'?'#21bb83':'#ef5350'):col);
@@ -311,6 +370,7 @@
         const value = BT().drawInfo(d, nb, null, cx.dec()), s = g.type==='m' ? `${value} · ${dur}` : value;
         x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(s).width + 10, lx = Math.max(1,Math.min(W-tw-1,rx+rw/2-tw/2)), ly = g.type==='dr'||up ? Math.max(14,ry-6) : Math.min(H-6,ry+rh+20);
         x.fillStyle = mc; x.fillRect(lx, ly - 14, tw, 18); x.fillStyle = '#fff'; x.fillText(s, lx + 5, ly); }
+      else if (g.type === 'avp') paintAVP(x,cx,d,g,W,H,axis,!!sel);
       else if (g.type === 'w') {
         const result=BT().anchoredVWAP(cx.bars()||[],d.t1+cx.TZ);
         let last=null, previous=-2;
@@ -341,6 +401,25 @@
         x.font = '600 12px Inter, system-ui, sans-serif'; x.fillStyle = col; x.fillText(`+1 ATR ${cx.fmt(d.price + d.hw)}`, 8, g.yt - 4); x.fillText(`−1 ATR ${cx.fmt(d.price - d.hw)}`, 8, g.yb + 14); x.fillText(`ATR ${cx.fmt(d.hw)}`, 8, g.y1 - 4); }
       else if (g.type === 'x') { x.setLineDash([]); x.font = `600 ${g.fs}px Inter, system-ui, sans-serif`; x.fillStyle = col; x.textBaseline = 'alphabetic'; x.fillText(d.text, g.x1 + 4, g.y1 - 5);
         if (sel || hov) { x.lineWidth = 1; x.strokeRect(g.x1 + 0.5, g.y2 + 0.5, g.x2 - g.x1, g.y1 - g.y2); } }
+      else if(g.type==='fibchannel'){
+        x.save();x.font='600 '+fibFont(d)+'px system-ui';
+        const rows=[...(g.fibChannel||[])].sort((u,v)=>u.a[1]-v.a[1]);
+        if(!d.fibNoFill)for(let j=1;j<rows.length;j++){
+          const p=rows[j-1],q=rows[j];x.globalAlpha=d.fibOpacity??.12;x.fillStyle=d.fibMono||q.row.color||fcol;
+          x.beginPath();x.moveTo(...p.a);x.lineTo(...p.b);x.lineTo(...q.b);x.lineTo(...q.a);x.closePath();x.fill();
+        }
+        for(const {row,a,b} of rows){
+          x.globalAlpha=(row.opacity??d.fibLevels?.opacity??100)/100;x.strokeStyle=d.fibMono||row.color||d.fibLevels?.color||col;
+          x.lineWidth=row.width||d.fibLevels?.width||1;x.setLineDash(catalogDash(row.style||d.fibLevels?.style||d.ls));
+          x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();
+          if(!d.fibNoRatio){
+            const label=row.label||String(+(row.r*(d.fibPercent?100:1)).toFixed(8))+(d.fibPercent?'%':''),align=d.fibAlign||(d.fibRight?'right':'left');
+            const y=align==='right'?b[1]:align==='center'?(a[1]+b[1])/2:a[1];
+            x.globalAlpha=1;x.fillStyle=x.strokeStyle;x.textAlign=align;x.fillText(label,align==='right'?b[0]-4:align==='center'?(a[0]+b[0])/2:a[0]+4,y-4);
+          }
+        }
+        x.restore();
+      }
       else if (isFib(g.type)) { const lw = d.fibLevels?.width||x.lineWidth, dash = catalogDash(d.fibLevels?.style||d.ls); x.font = `600 ${fibFont(d)}px Inter, system-ui, sans-serif`;
         if(!d.fibNoFill)for (let k = 0; k + 1 < g.lv.length; k++) { x.globalAlpha = (d.fibOpacity==null?.12:d.fibOpacity)*(k%2?.6:1); x.fillStyle = d.fibMono||g.lv[k][2]||fcol; x.fillRect(g.fx1, Math.min(g.lv[k][1], g.lv[k + 1][1]), g.fx2 - g.fx1, Math.abs(g.lv[k + 1][1] - g.lv[k][1])); }
         x.globalAlpha = 1; for (const [r, yy, lc, style] of g.lv) { x.strokeStyle=d.fibMono||lc||col; x.globalAlpha=(style?.opacity??d.fibLevels?.opacity??100)/100; x.lineWidth = style?.width||lw; x.setLineDash(style?.style==='dot'?[1,3]:style?.style==='dash'?[6,4]:style?.style==='solid'?[]:dash); x.beginPath(); x.moveTo(g.fx1, yy); x.lineTo(g.fx2, yy); x.stroke();
@@ -412,8 +491,9 @@
   const paintAll = () => CX.forEach(paint);
   // repaint when a chart's scales move (scroll, zoom, a new candle that rescales, a resize): a cheap key per chart each frame
   (function watch() { for (const cx of CX) { if (!cx.visible()) { cx.k = ''; continue; } let k = ''; const interval=cx.interval?.(); if(cx.drawInterval!==interval){cx.drawInterval=interval;if(LISTCX===cx)listDraw();} try { const r = cx.chart.timeScale().getVisibleLogicalRange(), B = cx.bars() || [], ref = B.length ? B[B.length - 1].close : 0;
-        k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length, B.at(-1)?.volume, cx.sec(), cx.volumeKind?.(), interval].join('|'); } catch (e) {}
-      if (k !== cx.k) { cx.k = k; paint(cx); favs(); } } requestAnimationFrame(watch); })();
+        k = [r && r.from.toFixed(3), r && r.to.toFixed(3), Y(cx, ref), Y(cx, ref * 1.01), cx.el.clientWidth, cx.el.clientHeight, B.length, B.at(-1)?.time, B.at(-1)?.open, B.at(-1)?.high, B.at(-1)?.low, B.at(-1)?.volume, cx.sec(), cx.volumeKind?.(), interval].join('|'); } catch (e) {}
+      const source=cx.profileSource?.().bars;
+      if (k !== cx.k || source!==cx.profilePaintSource) { cx.profilePaintSource=source; cx.k = k; paint(cx); favs(); } } requestAnimationFrame(watch); })();
 
   // ---- what is under the pointer ----
   function hitAt(cx, xp, yp) { const mk = mkOf(cx), L = load(mk), touch = matchMedia('(pointer: coarse)').matches, hT = touch ? 22 : 9, tol = touch ? 12 : 8;
@@ -421,7 +501,12 @@
     for (const i of order) { const d = L[i]; if (!d) continue; const part = BT().drawHit(geo(cx, d), xp, yp, tol, hT); if (part) return { mk, i, part }; } return null; }
 
   // ---- gestures ----
-  function place(cx, a) { const mk = mkOf(cx); if (TOOL === 'h') return commit(mk, { type: 'h', price: a.p });
+  function place(cx, a) { const mk = mkOf(cx);
+    if(TOOL==='avp'){
+      const bar=avpBar(cx,a.x);
+      if(!bar){note('Select a loaded candle to anchor the volume profile.');return;}
+      return commit(mk,{type:'avp',t1:bar.time-cx.TZ});
+    } if (TOOL === 'h') return commit(mk, { type: 'h', price: a.p });
     if (TOOL === 'hr') return commit(mk, { type: 'hr', t1: a.t - cx.TZ, p1: a.p }); if (TOOL === 'v') return commit(mk, { type: 'v', t1: a.t - cx.TZ });
     if (TOOL === 'w') return commit(mk, { type: 'w', t1: a.t - cx.TZ, p1: a.p });
     if (TOOL === 'b') { const hw = atrOf(cx); if (!(hw > 0)) { note('Not enough candles for an ATR yet.'); return; } return commit(mk, { type: 'b', price: a.p, hw }); }
@@ -439,6 +524,7 @@
   async function askText(v) { const s = window.msAsk ? await window.msAsk('Text on the chart', v, { title: v ? 'Edit text' : 'Add text', ok: v ? 'Save' : 'Add', max: 120 }) : prompt('Text on the chart', v);
     return s == null ? null : BT().drawNorm([{ type: 'x', t1: 0, p1: 0, text: s }]).map((o) => o.text)[0] || null; }
   function commit(mk, d) { if (d.type === 'c' && !d.off) { const cx = LASTCX, w2 = cx && atrOf(cx); d.off = w2 > 0 ? -2 * w2 : -(Math.abs(d.p2 - d.p1) || 1) / 2; }
+    if(LASTCX&&d.type==='fibchannel'&&!geo(LASTCX,d)?.fibChannel){note('Choose two different candle times and a third point off the base line.');return;}
     if (LASTCX && (d.type==='ft'||d.type==='reg')) {
       const g=geo(LASTCX,d);
       if(!g||(d.type==='ft'&&g.x1===g.x2)||(d.type==='reg'&&g.regUnavailable)){
@@ -447,7 +533,7 @@
     }
     if(special(d.type)&&LASTCX){
       const g=geo(LASTCX,d), bad=!g||(g.circle?!(g.circle.radius>=2):
-        (['flat','disjoint','rotbox','arc','curve','doublecurve','arrowmarker','arrowup','arrowdown'].includes(d.type)||BT().vertexTool(d.type))?!g.edges:g.median==null);
+        (['flat','disjoint','rotbox','arc','curve','doublecurve','arrowmarker','arrowup','arrowdown','gannfan'].includes(d.type)||BT().vertexTool(d.type))?!g.edges:g.median==null);
       if(bad){note('Choose distinct, valid drawing anchors.');return;}
     }
     if(d.type==='info'&&d.t1===d.t2&&d.p1===d.p2){note('Choose a different endpoint for the Info line.');return;}
@@ -528,7 +614,12 @@
     let a = pt(cx, ev);
     if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if(dd.type==='info'&&GES&&GES.kind==='draft'&&Math.hypot(a.x-GES.x0,a.y-GES.y0)>6)GES.dragged=true; if (!P3(dd.type)||(special(dd.type)&&DRAFT.stage===1)) a = aligned(cx, dd, a, ev); if(dd.type==='doublecurve'){const stage=DRAFT.stage;dd['t'+(stage+1)]=a.t-cx.TZ;dd['p'+(stage+1)]=a.p;if(stage===1){dd.t3=dd.t4=dd.t2;dd.p3=dd.p4=dd.p2;}} else if (P3(dd.type)) { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
-      if (GES.kind === 'size') L[i] = BT().drawResize(GES.d0, GES.part, a.t - cx.TZ, a.p);
+      if(GES.d0.type==='avp'){
+        const x=GES.kind==='size'?a.x:X(cx,GES.d0.t1+cx.TZ)+a.x-GES.a.x;
+        const b=avpBar(cx,x);if(!b)return;
+        L[i]={...GES.d0,t1:b.time-cx.TZ};
+      }
+      else if (GES.kind === 'size') L[i] = BT().drawResize(GES.d0, GES.part, a.t - cx.TZ, a.p);
       else { const dx = a.x - GES.a.x, dy = a.y - GES.a.y, d0 = toChart(GES.d0, cx.TZ);
         const fT = (t) => { const xx = X(cx, t); const r = xx == null ? null : T(cx, xx + dx); return r == null ? t : r; }, fP = (p) => { const yy = Y(cx, p), r = yy == null ? null : P(cx, yy + dy); return r == null ? p : r; };
         let m = BT().drawMove(d0, fT, fP); if (MAG && fin(m.t1)) { const k = fin(m.p1) ? 'p1' : 'price', sp = fin(m[k]) ? snap(cx, m.t1, m[k]) : null; if (sp != null && fin(m[k])) { const dp = sp - m[k]; for (const kk of ['p1', 'p2', 'p3', 'p4', 'price', 'sl']) if (fin(m[kk])) m[kk] += dp; } }
@@ -541,18 +632,18 @@
     save(mkOf(cx)); bar(); }
 
   // ---- the strip of tools (in the charts toolbar) and the style bar ----
-  const ICON = { info:'<path d="M4 19L20 5M9 8h6M9 12h3"/><circle cx="4" cy="19" r="1.4"/><circle cx="20" cy="5" r="1.4"/>', ft:'<path d="M4 5v14M8 5v14M12 5v14M16 5v14M21 5v14"/><path d="M3 12h19" stroke-dasharray="1.3 2.5"/>', reg:'<path d="M3 17L21 7M3 12L21 2M3 22L21 12"/><circle cx="8" cy="14" r="1.2"/>', fe:'<path d="M4 17l6-10 5 7m3-9h3m-3 5h3m-3 5h3"/><circle cx="4" cy="17" r="1.25"/><circle cx="10" cy="7" r="1.25"/><circle cx="15" cy="14" r="1.25"/>', angle:'<path d="M4 18h16M4 18L19 5M12 18a8 8 0 0 0-2-5"/>', ray:'<path d="M5 18L21 6"/><circle cx="5" cy="18" r="1.6"/><path d="M16 6h5v5"/>', extended:'<path d="M2 20L22 4"/><circle cx="8" cy="15" r="1.4"/><circle cx="16" cy="9" r="1.4"/>', pr:'<path d="M4 6h16M4 18h16M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3"/>', dr:'<path d="M5 4v16M19 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>', '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
+  const ICON = { avp:'<path d="M4 3v18m3-15h10M7 10h13M7 14h8M7 18h5"/>',  fibchannel:'<path d="M3 17L21 5M3 21L21 9M3 13L21 1"/>', info:'<path d="M4 19L20 5M9 8h6M9 12h3"/><circle cx="4" cy="19" r="1.4"/><circle cx="20" cy="5" r="1.4"/>', ft:'<path d="M4 5v14M8 5v14M12 5v14M16 5v14M21 5v14"/><path d="M3 12h19" stroke-dasharray="1.3 2.5"/>', reg:'<path d="M3 17L21 7M3 12L21 2M3 22L21 12"/><circle cx="8" cy="14" r="1.2"/>', fe:'<path d="M4 17l6-10 5 7m3-9h3m-3 5h3m-3 5h3"/><circle cx="4" cy="17" r="1.25"/><circle cx="10" cy="7" r="1.25"/><circle cx="15" cy="14" r="1.25"/>', angle:'<path d="M4 18h16M4 18L19 5M12 18a8 8 0 0 0-2-5"/>', ray:'<path d="M5 18L21 6"/><circle cx="5" cy="18" r="1.6"/><path d="M16 6h5v5"/>', extended:'<path d="M2 20L22 4"/><circle cx="8" cy="15" r="1.4"/><circle cx="16" cy="9" r="1.4"/>', pr:'<path d="M4 6h16M4 18h16M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3"/>', dr:'<path d="M5 4v16M19 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>', '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
     f: '<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>', a: '<path d="M5 19L18 6"/><path d="M11 6h7v7"/>', x: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
     c: '<path d="M3 15L15 5M9 19L21 9"/>', m: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 8v8M9 13l3 3 3-3"/>', w: '<path d="M4 18c4-1 5-8 9-9s5 3 7 1"/><circle cx="4" cy="18" r="1.8"/>',
     p: '<path d="M4 18L11 9M11 9l7 4" /><path d="M14 5h6M14 9h6" stroke-dasharray="2 2"/>', b: '<path d="M3 12h18"/><path d="M3 7h18M3 17h18" stroke-dasharray="3 3"/>',
     pf: '<path d="M4 18L20 6M4 10l16-6M10 20L20 12" /><circle cx="4" cy="18" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="20" r="1.4"/>', pl: '<path d="M5 19l4-4h10V5H9v6" /><path d="M9 15l-4 4"/>', cl: '<path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="1.6"/>', tri: '<path d="M5 18L12 5l7 13z"/><circle cx="5" cy="18" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="19" cy="18" r="1.4"/>',
     lp: '<rect x="4" y="4" width="16" height="8" rx="1" opacity=".5"/><rect x="4" y="12" width="16" height="6" rx="1"/>', sp: '<rect x="4" y="6" width="16" height="6" rx="1"/><rect x="4" y="12" width="16" height="8" rx="1" opacity=".5"/>' };
   // the rail's order is its grouping (15 Dec 2026): cursor | lines | shapes | fibonacci, pitchfork, channel, measured move | notes | measuring | positions
-  const NAME = { '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', angle:'Trend angle', info:'Info line', ray:'Trend ray', extended:'Extended line', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', fe:'Trend-based Fibonacci extension', ft:'Fibonacci time zones', reg:'Regression trend', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', pr:'Price range', dr:'Date range', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
+  const NAME = {fibchannel:'Fib Channel', avp:'Anchored Volume Profile', '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', angle:'Trend angle', info:'Info line', ray:'Trend ray', extended:'Extended line', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', fe:'Trend-based Fibonacci extension', ft:'Fibonacci time zones', reg:'Regression trend', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', pr:'Price range', dr:'Date range', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
   Object.assign(NAME,Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])));
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CATALOG[k]?`<path d="${CATALOG[k][1]}"/>`:ICON[k]}</svg>`;
   function strip() { const host = document.getElementById('ms-dr-bar'); if (!host || host.dataset.done) return; host.dataset.done = '1';
-    host.innerHTML = Object.keys(NAME).filter((k)=>(!special(k)&&!['ray','extended','pr','dr','fe','angle','ft','reg','info'].includes(k))||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
+    host.innerHTML = Object.keys(NAME).filter((k)=>(!special(k)&&!['ray','extended','pr','dr','fe','angle','ft','reg','info','avp'].includes(k))||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
       + `<button type="button" data-dl title="Drawings list (Alt+L)" aria-label="Drawings list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>`
       + `<button type="button" data-dh aria-pressed="false" title="Hide all drawings (Alt+Shift+H)" aria-label="Hide all drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="dh-x" d="M4 4l16 16"/></svg></button>`
       + `<button type="button" data-ud title="Undo the last drawing change (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>`
@@ -569,7 +660,7 @@
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
-  const STEPS = {info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
+  const STEPS = {fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
     c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
   function hintText() { const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
@@ -615,7 +706,7 @@
     const spec=cx?.positionContract?.()||{}, dec=cx?.dec?.();
     return spec.tick||!Number.isInteger(dec)?spec:{...spec,tick:10**-dec};
   };
-  const isFib=(type)=>type==='f'||type==='fe';
+  const isFib=(type)=>type==='f'||type==='fe'||type==='fibchannel';
   const INFO_LABELS = ['Price change','Percent change','Loaded bars','Elapsed time','On-screen angle'];
   const REG_KEYS=['regSource','regUp','regDn','regHideUp','regHideDn','regLeft','regRight'];
   const FIB_KEYS=['fibTrend','fibLevels','fibMono','fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend','fibOpacity','fibAlign','fibLabelV','fibTextH','fibTextV','fibNoText','fibFont','fib','ext','fx'];
@@ -868,9 +959,10 @@
   // ---- the settings dialog of a drawing (15 Dec 2026, from the audit against TradingView): the exact date, time and price of every point, colour, width and dash.
   // It changes the drawing as each field is left; times are UTC (what is stored), prices are the chart's own.
   const SETF = (d) => { const T = d.type;
-    if (T === 'h' || T === 'b') return [{ l: 'Price', p: 'price' }]; if (T === 'v') return [{ l: 'Time', t: 't1' }];
+    if (T === 'h' || T === 'b') return [{ l: 'Price', p: 'price' }]; if (T === 'v'||T==='avp') return [{ l: T==='avp'?'Anchor':'Time', t: 't1' }];
     if (T === 'hr' || T === 'w' || T === 'pl' || T === 'cl' || T === 'x') return [{ l: 'Point', t: 't1', p: 'p1' }];
     if(T==='ft'||T==='reg')return [{l:'First candle',t:'t1'},{l:'Second candle',t:'t2'}];
+    if(T==='fibchannel')return [{l:'Base start (A)',t:'t1',p:'p1'},{l:'Base end (B)',t:'t2',p:'p2'},{l:'Width point (C)',t:'t3',p:'p3'}];
     if (T === 'fe') return [{ l: 'Move start (A)', t: 't1', p: 'p1' }, { l: 'Move end (B)', t: 't2', p: 'p2' }, { l: 'Pullback end (C)', t: 't3', p: 'p3' }];
     if (T === 'dr') return [{ l: 'From date', t: 't1', p: 'p1' }, { l: 'To date', t: 't2' }];
     if (T === 'tri') return [{ l: 'Corner 1', t: 't1', p: 'p1' }, { l: 'Corner 2', t: 't2', p: 'p2' }, { l: 'Corner 3', t: 't3', p: 'p3' }];
@@ -941,7 +1033,7 @@
     const options=(values,current)=>values.map(([value,label])=>`<option value="${value}"${current===value?' selected':''}>${label}</option>`).join('');
     return `<section class="fib-config"><h3>Fibonacci levels</h3>
       ${d.type==='fe'?'<p class="fine">Levels project the move from A to B from pullback end C. Logarithmic levels project price ratios and require all three prices above zero.</p>':''}
-      <div class="fib-options">${FIB_OPTIONS.map(([k,label])=>`<label><input type="checkbox" data-fopt="${k}"${d[k]?' checked':''}${locked}> ${label}</label>`).join('')}</div>
+      <div class="fib-options">${(d.type==='fibchannel'?[...FIB_OPTIONS,['ext','Extend right']]:FIB_OPTIONS).filter(([k])=>d.type!=='fibchannel'||!['fibLog','fibNoPrice','fibNoTrend'].includes(k)).map(([k,label])=>`<label><input type="checkbox" data-fopt="${k}"${d[k]?' checked':''}${locked}> ${label}</label>`).join('')}</div>
       <div class="fib-options"><label>Background opacity (%) <input type="number" min="0" max="100" data-fopt="fibOpacity" value="${Math.round(100*(d.fibOpacity??.12))}"${locked}></label>
         <label>Label size <input type="number" min="8" max="24" data-fopt="fibFont" value="${fibFont(d)}"${locked}></label>
         <label>Label alignment <select data-fopt="fibAlign"${locked}>${options([['left','Left'],['center','Center'],['right','Right']],d.fibAlign||(d.fibRight?'right':'left'))}</select></label></div>
@@ -1048,6 +1140,15 @@
     const text=(channel||markArrow(d.type)||d.type==='arrowmarker')?'<section class="fib-config"><h3>Text</h3><div class="fib-options"><label>Label <input data-catalog="text" maxlength="120" value="'+esc(st.text)+'"'+locked+'></label>'+
       color('textColor','Text colour',st.textColor)+num('textFont','Text size',8,24)+(channel?select('textAlign','Alignment',[['left','Left'],['center','Centre'],['right','Right']]):'')+check('textBold','Bold text')+
       check('textItalic','Italic text')+'</div></section>':'';
+    if(d.type==='gannfan'){
+      const labels=['1/8','1/4','1/3','1/2','1/1','2/1','3/1','4/1','8/1'];
+      const rays=BT().catalogLevels(d).map((v,i)=>'<tr><th>'+labels[i]+'</th><td><input type="checkbox" aria-label="Show '+labels[i]+'" data-fork-level="on" data-fi="'+i+'"'+(v.on?' checked':'')+locked+'></td>'+
+        '<td><input type="color" aria-label="'+labels[i]+' colour" data-fork-level="color" data-fi="'+i+'" value="'+(v.color||st.lineColor||'#2962ff')+'"'+locked+'></td>'+
+        '<td><select aria-label="'+labels[i]+' width" data-fork-level="width" data-fi="'+i+'"'+locked+'>'+opts(['1','2','3','4','5'].map(w=>[w,w]),String(v.width||st.width))+'</select></td>'+
+        '<td><select aria-label="'+labels[i]+' style" data-fork-level="line" data-fi="'+i+'"'+locked+'>'+opts(lines,v.line||st.line)+'</select></td></tr>').join('');
+      return {style:'<section class="fib-config"><p class="fine">A sets the origin. B sets the signed price change per displayed candle for 1/1. Changing timeframe recalibrates against that chart’s bars. On a log scale, arithmetic price rays can curve.</p><div class="fib-options">'+stroke+fill+check('oneColor','Use one colour')+check('gannHideLabels','Hide labels')+
+       '</div><table class="dp"><thead><tr><th>Ratio</th><th>Show</th><th>Colour</th><th>Width</th><th>Line</th></tr></thead><tbody>'+rays+'</tbody></table></section>',text:''};
+    }
     const levels=fork?'<details class="fib-config"><summary>Pitchfork levels</summary><table class="dp"><thead><tr><th>Show</th><th>Ratio</th><th>Colour</th><th>Width</th><th>Line style</th></tr></thead><tbody>'+
       BT().catalogLevels(d).map((l,i)=>'<tr><td><input type="checkbox" aria-label="Show level '+(i+1)+'" data-fork-level="on" data-fi="'+i+'"'+(l.on?' checked':'')+locked+'></td>'+
         '<td><input type="number" aria-label="Level '+(i+1)+' ratio" data-fork-level="ratio" data-fi="'+i+'" min=".001" max="20" step=".001" value="'+l.ratio+'"'+locked+'></td>'+
@@ -1148,10 +1249,28 @@
     else if(['fibReverse','fibPercent','fibLog'].includes(view))bit(view,t.checked);
     paintAll();
   }
+  function avpPanel(d,locked){
+    const s=BT().anchoredStyle(d.avpSettings);
+    const num=(k,name,max)=>'<label>'+name+'<input type="number" data-avp="'+k+'" min="1" max="'+max+'" value="'+s[k]+'"'+locked+'></label>';
+    const select=(k,name,options)=>'<label>'+name+'<select data-avp="'+k+'"'+locked+'>'+options.map(([v,n])=>'<option value="'+v+'"'+(v===s[k]?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+    const check=(k,name)=>'<label class="ck"><input type="checkbox" data-avp="'+k+'"'+(s[k]?' checked':'')+locked+'> '+name+'</label>';
+    const color=(k,name)=>'<label>'+name+'<input type="color" data-avp="'+k+'" value="'+s[k]+'"'+locked+'></label>';
+    return {inputs:'<p class="fine">Chart-candle approximation. No independent lower-timeframe or trade-at-price data is fetched.</p><div class="ds">'+
+      num('rows','Number of rows',200)+select('mode','Volume',[['split','Up / Down'],['total','Total'],['delta','Delta']])+num('area','Value area %',100)+'</div>',
+      style:'<div class="ds">'+check('histogram','Volume profile')+check('values','Values')+num('width','Width %',100)+
+      select('side','Placement',[['right','Right'],['left','Left']])+color('up','Up volume')+color('down','Down volume')+color('areaUp','Value area up')+color('areaDown','Value area down')+color('line','Level colour')+
+      check('poc','POC')+check('vah','VAH')+check('val','VAL')+check('labels','Price scale labels')+'</div>'};
+  }
   function catalogTabs(d,locked,coordinates,cx){
-    const panels=d.type==='f'?{style:fibRetracementPanel(d,locked)}:catalogPanel(d,locked),rows=[['style','Style',panels.style]];
+    if(d.type==='fibchannel')return drawingPanelTabs([['style','Style',fibPanel(d,locked)],['coordinates','Coordinates',coordinates],['visibility','Visibility',drawingVisibilityPanel(d,cx,locked)]]);
+    const panels=d.type==='avp'?avpPanel(d,locked):d.type==='f'?{style:fibRetracementPanel(d,locked)}:catalogPanel(d,locked),rows=[];
+    if(panels.inputs)rows.push(['inputs','Inputs',panels.inputs]);
+    rows.push(['style','Style',panels.style]);
     if(panels.text)rows.push(['text','Text',panels.text]);
     rows.push(['coordinates','Coordinates',coordinates],['visibility','Visibility',drawingVisibilityPanel(d,cx,locked)]);
+    return drawingPanelTabs(rows);
+  }
+  function drawingPanelTabs(rows){
     return '<div class="catalog-tabs" role="tablist" aria-label="Drawing settings sections">'+rows.map(([key,label],i)=>
       '<button type="button" id="drawing-tab-'+key+'" data-catalog-tab="'+key+'" role="tab" aria-controls="drawing-panel-'+key+'" aria-selected="'+(i===0)+'" tabindex="'+(i?-1:0)+'">'+label+'</button>').join('')+
       '</div>'+rows.map(([key,,body],i)=>'<div id="drawing-panel-'+key+'" data-catalog-panel="'+key+'" role="tabpanel" aria-labelledby="drawing-tab-'+key+'"'+(i?' hidden':'')+'>'+body+'</div>').join('');
@@ -1172,18 +1291,18 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SETD && !SETD.hidden) { if(FIB_EDIT)finishFibSettings(false);else if(POS_EDIT)closePositionSettings();else SETD.hidden=true; e.stopPropagation(); } }, true); }
     if (SETD.parentNode !== fsHost()) fsHost().appendChild(SETD); SETD.dataset.mk = mk; SETD.dataset.i = i; SETD.toggleAttribute('data-fib-retrace',!!FIB_EDIT);SETD.toggleAttribute('data-position-dialog',!!POS_EDIT);
     const locked = d.lock ? ' disabled' : '', F = SETF(d), nm = NAMES[d.type] || d.type;
-    const times=(special(d.type)||d.type==='f')&&cx&&mkOf(cx)===mk?barWindow(view(cx).bars,cx.TZ):[];
+    const times=(special(d.type)||d.type==='f'||d.type==='avp'||d.type==='fibchannel')&&cx&&mkOf(cx)===mk?barWindow(view(cx).bars,cx.TZ):[];
     SETBARS=times.length?{times,cx,d,mk,interval:cx.interval?.(),seconds:cx.sec()}:null;
     const barField=(f,k)=>SETBARS?`<label class="bar-coordinate">Loaded bar <input type="text" inputmode="numeric" data-sf="bar" data-k="${k}" value="${barNumber(times,coord(d,f.t))??''}" placeholder="1–${times.length}" aria-label="${f.l} loaded bar number" autocomplete="off"${locked}></label>`:'';
-    const rows = F.map((f, k) => `<tr><th scope="row">${f.l}</th><td>${f.t ? `<input type="text" data-sf="t" data-k="${k}" value="${fmtUTC(coord(d,f.t))}" placeholder="YYYY-MM-DD HH:MM[:SS]" aria-label="${f.l} date and time, UTC" autocomplete="off" spellcheck="false"${locked}>${barField(f,k)}` : ''}</td><td>${f.p ? `<input type="text" inputmode="decimal" data-sf="p" data-k="${k}" value="${(+coord(d,f.p)).toFixed(dec)}" aria-label="${f.l} price" autocomplete="off" spellcheck="false"${locked}>` : ''}</td></tr>`).join('');
-    const coords=`${SETBARS?'<p class="fine">Loaded bar 1 is the oldest candle in this settings session. Only loaded candles count; use UTC for other times.</p>':''}<table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const rows = F.map((f, k) => `<tr><th scope="row">${f.l}</th><td>${f.t ? `<input type="text" data-sf="t" data-k="${k}" value="${fmtUTC(coord(d,f.t))}" placeholder="YYYY-MM-DD HH:MM[:SS]" aria-label="${f.l} date and time, UTC" autocomplete="off" spellcheck="false"${locked}>${barField(f,k)}` : ''}</td>${d.type==='avp'?'':'<td>'}${f.p ? `<input type="text" inputmode="decimal" data-sf="p" data-k="${k}" value="${(+coord(d,f.p)).toFixed(dec)}" aria-label="${f.l} price" autocomplete="off" spellcheck="false"${locked}>` : ''}${d.type==='avp'?'':'</td>'}</tr>`).join('');
+    const coords=`${SETBARS?'<p class="fine">Loaded bar 1 is the oldest candle in this settings session. Only loaded candles count; use UTC for other times.</p>':''}<table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th>${d.type==='avp'?'':'<th>Price</th>'}</tr></thead><tbody>${rows}</tbody></table>`;
     SETD.innerHTML = `<div class="dh"><b>${esc(nm)}</b><button type="button" data-x aria-label="Close">✕</button></div>
-      ${POS_EDIT?positionDialog(d,locked,coords,cx):special(d.type)||d.type==='f'?catalogTabs(d,locked,coords,cx):`<div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'fe', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>${coords}`}${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
-      ${d.type==='fe' ? fibPanel(d,locked) : d.type==='reg' ? regressionPanel(d,locked) : d.type==='info' ? infoPanel(d,locked) : ''}${!special(d.type)&&!isPosition(d.type)&&d.type!=='f'?drawingVisibilityPanel(d,cx,locked):''}${POS_EDIT?'':FIB_EDIT?fibFooter(locked):'<p class="fine">'+(d.lock?'Locked: unlock it in the style bar to change it.':'A field changes the drawing when you leave it.')+'</p>'}`;
+      ${POS_EDIT?positionDialog(d,locked,coords,cx):special(d.type)||d.type==='f'||d.type==='avp'||d.type==='fibchannel'?catalogTabs(d,locked,coords,cx):`<div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'fe', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>${coords}`}${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
+      ${d.type==='fe' ? fibPanel(d,locked) : d.type==='reg' ? regressionPanel(d,locked) : d.type==='info' ? infoPanel(d,locked) : ''}${!special(d.type)&&!isPosition(d.type)&&d.type!=='f'&&d.type!=='avp'&&d.type!=='fibchannel'?drawingVisibilityPanel(d,cx,locked):''}${POS_EDIT?'':FIB_EDIT?fibFooter(locked):'<p class="fine">'+(d.lock?'Locked: unlock it in the style bar to change it.':'A field changes the drawing when you leave it.')+'</p>'}`;
     SETD.hidden = false; const r = cx ? cx.el.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, w = Math.min(SETD.offsetWidth || 400, innerWidth - 16), h = SETD.offsetHeight || 300;
     SETD.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, POS_EDIT ? r.right - w - 8 : r.left + (r.width - w) / 2)))}px, ${POS_EDIT||FIB_EDIT?8:Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + 70)))}px)`;
     if(FIB_EDIT&&cx&&!onInterval(cx,d))showCatalogTab(SETD.querySelector('[data-catalog-tab=visibility]'));
-    const first = SETD.querySelector(POS_EDIT||special(d.type)||d.type==='f'?'[data-catalog-tab][aria-selected=true]':'input[data-sf]:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
+    const first = SETD.querySelector(POS_EDIT||special(d.type)||d.type==='f'||d.type==='avp'||d.type==='fibchannel'?'[data-catalog-tab][aria-selected=true]':'input[data-sf]:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
   document.addEventListener('click', async (e) => {
     if(!SETD||SETD.hidden||!e.target.closest||!e.target.closest('#ms-dset'))return;
     if(e.target.closest('[data-x],[data-fib-cancel]')){if(FIB_EDIT)finishFibSettings(false);else if(POS_EDIT)closePositionSettings();else SETD.hidden=true;return;}
@@ -1228,10 +1347,17 @@
     }
     if(FIB_EDIT&&t.hasAttribute('data-fib-detail')){FIB_EDIT.detail=+t.value;FIB_EDIT.more=true;openSettings(mk,FIB_EDIT.i);return;}
     if(FIB_EDIT&&(t.dataset.fibView||t.dataset.fibCell||t.dataset.fibLine)){changeFibSetting(d,t);return;}
-    if(special(d.type)&&(t.dataset.catalog||t.dataset.forkLevel)){
+    if(d.type==='avp'&&t.dataset.avp){
+      const k=t.dataset.avp, old=BT().anchoredStyle(d.avpSettings);
+      if(!Object.hasOwn(old,k))return;
+      const value=t.type==='checkbox'?t.checked:t.type==='number'?(t.value?+t.value:NaN):t.value;
+      const next=BT().anchoredStyle({...old,[k]:value});
+      if(next[k]!==value){t.value=old[k];return;}
+      d.avpSettings=next;
+    }else if(special(d.type)&&(t.dataset.catalog||t.dataset.forkLevel)){
       const style=BT().catalogStyle(d.shapeStyle);
       if(t.dataset.forkLevel){
-        if(!BT().FORK_TYPES.includes(d.type))return;
+        if(d.type!=='gannfan'&&!BT().FORK_TYPES.includes(d.type))return;
         const level=t.dataset.forkLevel,rows=BT().catalogLevels(d),row=rows[+t.dataset.fi];if(!row)return;
         if(level==='ratio'&&(!t.value.trim()||Number(t.value)<.001||Number(t.value)>20||!fin(Number(t.value)))){t.value=row.ratio;return;}
         row[level]=level==='on'?t.checked:['width','ratio'].includes(level)?Number(t.value):t.value;style.levels=rows;
@@ -1322,7 +1448,7 @@
       else if(key==='regUp'||key==='regDn'){const value=Number(t.value);if(!t.value.trim()||!fin(value)||value<0||value>20){t.value=d[key]??2;return;}d[key]=value;}
       else if(t.checked)d[key]=true;else delete d[key];
       remember(d);
-    } else if(isFib(d.type)&&t.dataset.fopt){const k=t.dataset.fopt;if(k==='fibOpacity'){const v=Number(t.value);if(!Number.isFinite(v)||v<0||v>100){t.value=Math.round(100*(d.fibOpacity==null?.12:d.fibOpacity));return;}d[k]=v/100;}else if(k==='fibFont'){const v=Number(t.value);if(!Number.isInteger(v)||v<8||v>24){t.value=fibFont(d);return;}d.fibFont=v;}else if(k==='fibAlign'){if(!['left','center','right'].includes(t.value))return;d.fibAlign=t.value;delete d.fibRight;}else if(FIB_OPTIONS.some(x=>x[0]===k)){if(t.checked)d[k]=true;else delete d[k];}remember(d);}
+    } else if(isFib(d.type)&&t.dataset.fopt){const k=t.dataset.fopt;if(k==='fibOpacity'){const v=Number(t.value);if(!Number.isFinite(v)||v<0||v>100){t.value=Math.round(100*(d.fibOpacity==null?.12:d.fibOpacity));return;}d[k]=v/100;}else if(k==='fibFont'){const v=Number(t.value);if(!Number.isInteger(v)||v<8||v>24){t.value=fibFont(d);return;}d.fibFont=v;}else if(k==='fibAlign'){if(!['left','center','right'].includes(t.value))return;d.fibAlign=t.value;delete d.fibRight;}else if((d.type==='fibchannel'&&k==='ext')||FIB_OPTIONS.some(x=>x[0]===k)){if(t.checked)d[k]=true;else delete d[k];}remember(d);}
     else if(isFib(d.type)&&t.dataset.frow){const rows=BT().fibRows(d),row=rows[+t.dataset.fi];if(!row)return;const k=t.dataset.frow;if(k==='r'){const v=Number(t.value);if(!t.value.trim()||!Number.isFinite(v)||Math.abs(v)>1000||rows.some(x=>x!==row&&x.r===v)){t.value=row.r;note('Use a unique valid ratio between -1000 and 1000.');return;}row.r=v;}else if(k==='on')row.on=t.checked;else if(k==='color'&&HEX.test(t.value))row.color=t.value;else if(k==='label'){const label=BT().fibLabel(t.value);if(label)row.label=label;else delete row.label;t.value=label;}else if(k==='width'){if(/^[1-5]$/.test(t.value))row.width=+t.value;else delete row.width;}else if(k==='style'){if(['solid','dash','dot'].includes(t.value))row.style=t.value;else delete row.style;}d.fib=rows;remember(d);}
     else if(t.dataset.sf){
       const f=F[+t.dataset.k],field=t.dataset.sf;
@@ -1341,6 +1467,7 @@
           v=parseT(t.value);
           if(v==null){note('Write a valid UTC time as YYYY-MM-DD HH:MM or HH:MM:SS.');t.value=fmtUTC(coord(d,f.t));return;}
         }
+        if(d.type==='avp'&&(!SETBARS||barNumber(SETBARS.times,v)===null)){t.value=fmtUTC(d.t1);note('Choose the time of a loaded candle.');return;}
         coord(d,f.t,v);
         const row=t.closest('tr'),utc=row.querySelector('[data-sf="t"]'),bar=row.querySelector('[data-sf="bar"]');
         if(utc)utc.value=fmtUTC(v);
@@ -1419,7 +1546,7 @@
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) { e.preventDefault(); back(e.code === 'KeyY' || e.shiftKey ? REDO : UNDO, e.code === 'KeyY' || e.shiftKey ? UNDO : REDO); } });
   // ---- the drawings list (27 Nov 2026): every drawing of the market on the chart, newest first; a row selects it and brings it into
   // view, with lock and delete. Opened from the right-click menu or Alt+L. Nothing new is stored.
-  const NAMES = {...Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])),info:'Info line',ft:'Fibonacci time zones',reg:'Regression trend',fe:'Trend-based Fibonacci extension',angle:'Trend angle',ray:'Trend ray',extended:'Extended line',pr:'Price range',dr:'Date range', cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
+  const NAMES = {fibchannel:'Fib Channel',avp:'Anchored Volume Profile',...Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])),info:'Info line',ft:'Fibonacci time zones',reg:'Regression trend',fe:'Trend-based Fibonacci extension',angle:'Trend angle',ray:'Trend ray',extended:'Extended line',pr:'Price range',dr:'Date range', cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
   let LIST = null, LISTCX = null;
   const fmtP = (cx, p) => (p > 0 ? (cx && cx.fmt ? cx.fmt(p) : (+p).toFixed(2)) : '');
   const fmtT = (t) => { if (!(t > 0)) return ''; const d = new Date(t * 1000); return d.toISOString().slice(5, 16).replace('T', ' ') + ' UTC'; };

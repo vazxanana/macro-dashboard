@@ -192,6 +192,7 @@
         if(source==='OANDA')return k==='xaucnh'?'XAU-leg tick-volume proxy':'OANDA tick volume';
         return 'feed volume';
       },
+      profileSource: () => c.replay ? {bars:c.replay.bars, count:c.replay.at+1} : {bars:c.bars, count:c.bars.length},
       positionContract: () => {
         const market = mk(c), k = market.k;
         const quote = market.group === 'fx' || /^xau(eur|gbp|cnh|xag)$/.test(k) ? k.slice(-3).toUpperCase()
@@ -1253,8 +1254,8 @@
   // with a mouse a tool's name and key show at once beside the rail. Each entry presses the drawing layer's own button.
   const DRAW_FAMILIES = [
     { id: 'lines', name: 'Lines & channels', tools: ['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'] },
-    { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','ft','pf','pfi','pfs','pfm'] },
-    { id: 'forecast', name: 'Projection & volume', tools: ['p','w','b'] },
+    { id: 'fib', name: 'Fibonacci & pitchfork', tools: ['f','fe','fibchannel','ft','gannfan','pf','pfi','pfs','pfm'] },
+    { id: 'forecast', name: 'Projection & volume', tools: ['p','w','avp','b'] },
     { id: 'ranges', name: 'Ranges & positions', tools: ['m','pr','dr','lp','sp'] },
     { id: 'shapes', name: 'Shapes & arrows', tools: ['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown'] },
     { id: 'notes', name: 'Text & notes', tools: ['x','pl'] }
