@@ -40,3 +40,8 @@ test('a local review checks availability, isolates independent reasoning and des
  await assert.rejects(localReview({availability:async()=>'downloadable'},...args),/No ready/);
  controller.abort();await assert.rejects(localReview(model,...args));assert.equal(inputs.length,3);
 });
+
+test('the shared stylesheet includes the pet and its research controls',()=>{
+ const css=fs.readFileSync('assets/companion.css','utf8');
+ for(const selector of ['.ac-pet','.ac-eyes','.ac-voice','.ac-insight','.ac-research'])assert.ok(css.includes(selector),selector);
+});
