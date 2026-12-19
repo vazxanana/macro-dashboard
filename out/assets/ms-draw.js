@@ -121,6 +121,7 @@
     }
     return BT().drawGeom(toChart(d,cx.TZ),t=>X(cx,t),p=>Y(cx,p),W,H,scale);
   };
+  const isVolumeProfile=t=>t==='avp'||t==='frvp';
   const avpBar=(cx,x)=>(cx.bars()||[])[Math.round(x2l(cx,x)??NaN)];
   const barAt = (cx, t) => { const v = view(cx); return BT().closedBarAt(v.bars, v.n, v.sec, t, Infinity); };
   const snap = (cx, t, p) => BT().drawSnap(barAt(cx, t), p, (q) => Y(cx, q), MAG);
@@ -200,20 +201,22 @@
   }
   const avpCache=new WeakMap(), avpVolumeFormat=new Intl.NumberFormat(undefined,{notation:'compact',maximumFractionDigits:1});
   function paintAVP(x,cx,d,g,W,H,axis,selected){
+    const fixed=d.type==='frvp';
     const source=cx.profileSource?.(), B=source?.bars??cx.bars()??[], count=source?.count??B.length, last=B[count-1], st=BT().anchoredStyle(d.avpSettings);
-    const key=[count,B[0]?.time,last?.time,last?.open,last?.high,last?.low,last?.close,last?.volume,d.t1,st.rows,st.area].join('|');
+    const key=[count,B[0]?.time,last?.time,last?.open,last?.high,last?.low,last?.close,last?.volume,d.t1,d.t2,st.rows,st.area].join('|');
     if(!avpCache.has(cx))avpCache.set(cx,new WeakMap());
     const cached=avpCache.get(cx);
     let cache=cached.get(d);
     if(cache?.key!==key||cache.bars!==B){
-      cache={key,bars:B,P:BT().anchoredProfile(count===B.length?B:B.slice(0,count),d.t1+(source?0:cx.TZ),st)};
+      cache={key,bars:B,P:fixed?BT().fixedRangeProfile(B,count,d.t1+(source?0:cx.TZ),d.t2+(source?0:cx.TZ),st):BT().anchoredProfile(count===B.length?B:B.slice(0,count),d.t1+(source?0:cx.TZ),st)};
       cached.set(d,cache);
     }
-    const {P}=cache, start=Math.max(0,g.x1-3), end=Math.min(W,(X(cx,last&&last.time+(source?cx.TZ:0))??W)+3), width=(end-start)*st.width/100;
+    const {P}=cache, start=Math.max(0,Math.min(g.x1,g.x2)-3), end=Math.min(W,(fixed?Math.max(g.x1,g.x2):X(cx,last&&last.time+(source?cx.TZ:0))??W)+3), width=(end-start)*st.width/100;
     x.save();x.font='600 11px Inter, system-ui, sans-serif';x.lineWidth=1;x.setLineDash([3,4]);
-    x.strokeStyle='#7287a9';x.beginPath();x.moveTo(g.x1,0);x.lineTo(g.x1,H);x.stroke();x.setLineDash([]);
+    x.strokeStyle='#7287a9';x.beginPath();x.moveTo(g.x1,0);x.lineTo(g.x1,H);if(fixed&&g.x2!==g.x1){x.moveTo(g.x2,0);x.lineTo(g.x2,H);}x.stroke();x.setLineDash([]);
     x.fillStyle='#9eabc2';
-    const hint=P.reason?'Anchored VP unavailable: '+P.reason:'Anchored VP · chart-candle estimate · '+(cx.volumeKind?.()||'feed volume')+(P.skipped?' · '+P.skipped+' skipped':'');
+    const profileName=fixed?'Fixed Range VP':'Anchored VP';
+    const hint=P.reason?profileName+' unavailable: '+P.reason:profileName+' · chart-candle estimate · '+(cx.volumeKind?.()||'feed volume')+(P.skipped?' · '+P.skipped+' skipped':'');
     x.fillText(hint,Math.max(4,Math.min(start+6,W-12)),14,Math.max(1,W-Math.min(start+6,W-12)-4));
     if(P.reason||!(width>0)){x.restore();return;}
     const max=Math.max(...P.buckets.map(b=>st.mode==='delta'?Math.abs(b.up-b.down):b.sum));
@@ -397,7 +400,7 @@
         const value = BT().drawInfo(d, nb, null, cx.dec()), s = g.type==='m' ? `${value} · ${dur}` : value;
         x.font = '600 12px Inter, system-ui, sans-serif'; const tw = x.measureText(s).width + 10, lx = Math.max(1,Math.min(W-tw-1,rx+rw/2-tw/2)), ly = g.type==='dr'||up ? Math.max(14,ry-6) : Math.min(H-6,ry+rh+20);
         x.fillStyle = mc; x.fillRect(lx, ly - 14, tw, 18); x.fillStyle = '#fff'; x.fillText(s, lx + 5, ly); }
-      else if (g.type === 'avp') paintAVP(x,cx,d,g,W,H,axis,!!sel);
+      else if (isVolumeProfile(g.type)) paintAVP(x,cx,d,g,W,H,axis,!!sel);
       else if (g.type === 'w') {
         const result=BT().anchoredVWAP(cx.bars()||[],d.t1+cx.TZ);
         let last=null, previous=-2;
@@ -596,6 +599,14 @@
   }
   function down(cx, ev) { if(FIB_EDIT||POS_EDIT)return; if (LASTCX !== cx) { LASTCX = cx; if (TOOL) hint(); } if (!BT() || ev.button === 2 || (ev.shiftKey && !(TOOL && DRAFT)) || !cx.visible()) return; let a = pt(cx, ev); if (a.t == null || a.p == null) return;
     { const sz = size(cx); if (a.x > sz.W || a.y > sz.H) return; }   // 17 Dec 2026: a press on the price or time scale is the chart's (rescale), never a drawing's
+    if(TOOL==='frvp'){
+      const b=avpBar(cx,a.x);
+      if(!b){note('Choose a loaded candle for each endpoint.');return;}
+      ev.preventDefault();ev.stopPropagation();
+      const t=b.time-cx.TZ,mk=mkOf(cx);
+      if(DRAFT?.cx===cx&&DRAFT.d.type==='frvp')return commit(mk,{...DRAFT.d,t2:t});
+      DRAFT={cx,mk,d:{type:'frvp',t1:t,t2:t}};hint();paint(cx);return;
+    }
     if(TOOL&&BT().strokeTool(TOOL)){
       if(GES||ev.button!==0||ev.isPrimary===false)return;
       const p=P(cx,a.y);if(!fin(p))return; // do not magnet-snap freehand prices
@@ -635,13 +646,28 @@
       if(ev.pointerType==='mouse'&&ev.buttons===0){endStroke(GES,false,ev);return;}
       ev.preventDefault();ev.stopPropagation();if(strokeSample(GES,ev))paint(cx);return;
     }
+    if(TOOL==='frvp'&&DRAFT?.cx===cx){
+      const r=cx.el.getBoundingClientRect(),b=avpBar(cx,ev.clientX-r.left);
+      if(b){DRAFT.d.t2=b.time-cx.TZ;paint(cx);}return;
+    }
     if(TOOL&&BT().strokeTool(TOOL))return;
     // a mouse that comes back with no button down let go somewhere else (outside the window: no pointerup reaches the page)
     if (GES && ev.pointerType === 'mouse' && ev.buttons === 0) up(GES.cx);
     let a = pt(cx, ev);
     if (TOOL) { if (HINTCX !== cx && !DRAFT) { LASTCX = cx; hint(); } cx.ring = a.t != null && a.p != null ? { x: X(cx, a.t), y: Y(cx, a.p) } : null; if (DRAFT && DRAFT.cx === cx && a.t != null) { const dd = DRAFT.d; if(dd.type==='info'&&GES&&GES.kind==='draft'&&Math.hypot(a.x-GES.x0,a.y-GES.y0)>6)GES.dragged=true; if (!P3(dd.type)||(special(dd.type)&&DRAFT.stage===1)) a = aligned(cx, dd, a, ev); if(dd.type==='doublecurve'){const stage=DRAFT.stage;dd['t'+(stage+1)]=a.t-cx.TZ;dd['p'+(stage+1)]=a.p;if(stage===1){dd.t3=dd.t4=dd.t2;dd.p3=dd.p4=dd.p2;}} else if (P3(dd.type)) { if (DRAFT.stage === 1) { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } dd.t3 = a.t - cx.TZ; dd.p3 = a.p; } else { dd.t2 = a.t - cx.TZ; dd.p2 = a.p; } } paint(cx); return; }
     if (GES && GES.cx === cx) { ev.preventDefault(); const L = load(mkOf(cx)), i = SEL && SEL.i; if (i == null || !L[i] || a.t == null) return;
-      if(GES.d0.type==='avp'){
+      if(GES.d0.type==='frvp'){
+        const d=GES.d0;
+        if(GES.kind==='size'){
+          const b=avpBar(cx,a.x);if(!b)return;
+          L[i]=BT().drawResize(d,GES.part,b.time-cx.TZ);
+        }else{
+          const dx=a.x-GES.a.x,aa=X(cx,d.t1+cx.TZ),bb=X(cx,d.t2+cx.TZ);
+          const first=fin(aa)?avpBar(cx,aa+dx):null,last=fin(bb)?avpBar(cx,bb+dx):null;
+          if(!first||!last)return;L[i]={...d,t1:first.time-cx.TZ,t2:last.time-cx.TZ};
+        }
+      }
+      else if(GES.d0.type==='avp'){
         const x=GES.kind==='size'?a.x:X(cx,GES.d0.t1+cx.TZ)+a.x-GES.a.x;
         const b=avpBar(cx,x);if(!b)return;
         L[i]={...GES.d0,t1:b.time-cx.TZ};
@@ -659,18 +685,18 @@
     save(mkOf(cx)); bar(); }
 
   // ---- the strip of tools (in the charts toolbar) and the style bar ----
-  const ICON = { avp:'<path d="M4 3v18m3-15h10M7 10h13M7 14h8M7 18h5"/>',  fibchannel:'<path d="M3 17L21 5M3 21L21 9M3 13L21 1"/>', info:'<path d="M4 19L20 5M9 8h6M9 12h3"/><circle cx="4" cy="19" r="1.4"/><circle cx="20" cy="5" r="1.4"/>', ft:'<path d="M4 5v14M8 5v14M12 5v14M16 5v14M21 5v14"/><path d="M3 12h19" stroke-dasharray="1.3 2.5"/>', reg:'<path d="M3 17L21 7M3 12L21 2M3 22L21 12"/><circle cx="8" cy="14" r="1.2"/>', fe:'<path d="M4 17l6-10 5 7m3-9h3m-3 5h3m-3 5h3"/><circle cx="4" cy="17" r="1.25"/><circle cx="10" cy="7" r="1.25"/><circle cx="15" cy="14" r="1.25"/>', angle:'<path d="M4 18h16M4 18L19 5M12 18a8 8 0 0 0-2-5"/>', ray:'<path d="M5 18L21 6"/><circle cx="5" cy="18" r="1.6"/><path d="M16 6h5v5"/>', extended:'<path d="M2 20L22 4"/><circle cx="8" cy="15" r="1.4"/><circle cx="16" cy="9" r="1.4"/>', pr:'<path d="M4 6h16M4 18h16M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3"/>', dr:'<path d="M5 4v16M19 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>', '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
+  const ICON = { frvp:'<path d="M3 3V21M21 3V21M5 7H16M5 12H19M5 17H13"/>', avp:'<path d="M4 3v18m3-15h10M7 10h13M7 14h8M7 18h5"/>',  fibchannel:'<path d="M3 17L21 5M3 21L21 9M3 13L21 1"/>', info:'<path d="M4 19L20 5M9 8h6M9 12h3"/><circle cx="4" cy="19" r="1.4"/><circle cx="20" cy="5" r="1.4"/>', ft:'<path d="M4 5v14M8 5v14M12 5v14M16 5v14M21 5v14"/><path d="M3 12h19" stroke-dasharray="1.3 2.5"/>', reg:'<path d="M3 17L21 7M3 12L21 2M3 22L21 12"/><circle cx="8" cy="14" r="1.2"/>', fe:'<path d="M4 17l6-10 5 7m3-9h3m-3 5h3m-3 5h3"/><circle cx="4" cy="17" r="1.25"/><circle cx="10" cy="7" r="1.25"/><circle cx="15" cy="14" r="1.25"/>', angle:'<path d="M4 18h16M4 18L19 5M12 18a8 8 0 0 0-2-5"/>', ray:'<path d="M5 18L21 6"/><circle cx="5" cy="18" r="1.6"/><path d="M16 6h5v5"/>', extended:'<path d="M2 20L22 4"/><circle cx="8" cy="15" r="1.4"/><circle cx="16" cy="9" r="1.4"/>', pr:'<path d="M4 6h16M4 18h16M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3"/>', dr:'<path d="M5 4v16M19 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>', '': '<path d="M6 3l12 9-5.5 1.2L10 19z"/>', t: '<path d="M4.5 18.5L19.5 5.5"/><circle cx="4.5" cy="18.5" r="1.6"/><circle cx="19.5" cy="5.5" r="1.6"/>', h: '<path d="M3 12h18"/>', hr: '<path d="M6 12h15"/><circle cx="5" cy="12" r="1.8"/>', v: '<path d="M12 3v18"/>', r: '<rect x="4" y="6" width="16" height="12" rx="1"/>', o: '<ellipse cx="12" cy="12" rx="8" ry="6"/>', mag: '<path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/>',
     f: '<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/><path d="M5 19L19 5" stroke-dasharray="2 2"/>', a: '<path d="M5 19L18 6"/><path d="M11 6h7v7"/>', x: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
     c: '<path d="M3 15L15 5M9 19L21 9"/>', m: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 8v8M9 13l3 3 3-3"/>', w: '<path d="M4 18c4-1 5-8 9-9s5 3 7 1"/><circle cx="4" cy="18" r="1.8"/>',
     p: '<path d="M4 18L11 9M11 9l7 4" /><path d="M14 5h6M14 9h6" stroke-dasharray="2 2"/>', b: '<path d="M3 12h18"/><path d="M3 7h18M3 17h18" stroke-dasharray="3 3"/>',
     pf: '<path d="M4 18L20 6M4 10l16-6M10 20L20 12" /><circle cx="4" cy="18" r="1.4"/><circle cx="4" cy="10" r="1.4"/><circle cx="10" cy="20" r="1.4"/>', pl: '<path d="M5 19l4-4h10V5H9v6" /><path d="M9 15l-4 4"/>', cl: '<path d="M3 12h18M12 3v18"/><circle cx="12" cy="12" r="1.6"/>', tri: '<path d="M5 18L12 5l7 13z"/><circle cx="5" cy="18" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="19" cy="18" r="1.4"/>',
     lp: '<rect x="4" y="4" width="16" height="8" rx="1" opacity=".5"/><rect x="4" y="12" width="16" height="6" rx="1"/>', sp: '<rect x="4" y="6" width="16" height="6" rx="1"/><rect x="4" y="12" width="16" height="8" rx="1" opacity=".5"/>' };
   // the rail's order is its grouping (15 Dec 2026): cursor | lines | shapes | fibonacci, pitchfork, channel, measured move | notes | measuring | positions
-  const NAME = {fibchannel:'Fib Channel', avp:'Anchored Volume Profile', '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', angle:'Trend angle', info:'Info line', ray:'Trend ray', extended:'Extended line', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', fe:'Trend-based Fibonacci extension', ft:'Fibonacci time zones', reg:'Regression trend', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', pr:'Price range', dr:'Date range', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
+  const NAME = {frvp:'Fixed Range Volume Profile',fibchannel:'Fib Channel', avp:'Anchored Volume Profile', '': 'Cursor (Esc)', t: 'Trend line (Alt+T)', angle:'Trend angle', info:'Info line', ray:'Trend ray', extended:'Extended line', h: 'Horizontal line (Alt+H)', hr: 'Horizontal ray (Alt+J)', v: 'Vertical line (Alt+V)', cl: 'Cross line: a level and a time in one (Alt+K)', r: 'Box (Alt+R)', tri: 'Triangle (Alt+N)', o: 'Ellipse (Alt+O)', f: 'Fibonacci retracement (Alt+F)', fe:'Trend-based Fibonacci extension', ft:'Fibonacci time zones', reg:'Regression trend', pf: 'Pitchfork: a median line and two parallels (Alt+Y)', c: 'Parallel channel (Alt+C)', p: 'Measured move: 1:1 and 1.618 targets (Alt+P)', a: 'Arrow (Alt+A)', x: 'Text (Alt+X)', pl: 'Price label: a flag that names the price (Alt+Z)', m: 'Price and date range (Alt+G)', pr:'Price range', dr:'Date range', w: 'Anchored VWAP (Alt+W)', b: 'ATR band: the typical move around a price (Alt+B)', lp: 'Long position: entry, stop, target and reward-to-risk (Alt+U)', sp: 'Short position: entry, stop, target and reward-to-risk (Alt+S)' };
   Object.assign(NAME,Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])));
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CATALOG[k]?`<path d="${CATALOG[k][1]}"/>`:ICON[k]}</svg>`;
   function strip() { const host = document.getElementById('ms-dr-bar'); if (!host || host.dataset.done) return; host.dataset.done = '1';
-    host.innerHTML = Object.keys(NAME).filter((k)=>(!special(k)&&!['ray','extended','pr','dr','fe','angle','ft','reg','info','avp'].includes(k))||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
+    host.innerHTML = Object.keys(NAME).filter((k)=>(!special(k)&&!['ray','extended','pr','dr','fe','angle','ft','reg','info','avp','frvp'].includes(k))||document.body.classList.contains('cp')).map((k) => `<button type="button" data-dt="${k}" aria-pressed="${k === ''}" title="${NAME[k]}" aria-label="${NAME[k].replace(/ \(.*/, '')}">${svg(k)}</button>`).join('') + `<button type="button" class="dr-mag" data-mag aria-pressed="false" title="Magnet: off (Alt+M)" aria-label="Magnet">${svg('mag')}<small></small></button>`
       + `<button type="button" data-dl title="Drawings list (Alt+L)" aria-label="Drawings list"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>`
       + `<button type="button" data-dh aria-pressed="false" title="Hide all drawings (Alt+Shift+H)" aria-label="Hide all drawings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="dh-x" d="M4 4l16 16"/></svg></button>`
       + `<button type="button" data-ud title="Undo the last drawing change (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>`
@@ -687,7 +713,7 @@
   // ---- what to do next (1 Dec 2026, "make the drawing tools easy to use"): while a tool is on, a small bar at the top of the chart
   // names the tool and the next step, with "Keep on" (draw several without picking the tool again; a double-click on the tool does
   // the same) and Cancel (a phone has no Esc). Display only.
-  const STEPS = {fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
+  const STEPS = {frvp:['the first loaded candle','the other loaded candle'],fibchannel:['the start of the base line','the end of the base line','the parallel width point'],avp:['a loaded candle to anchor the profile'],info:['the starting candle and price','the end candle and price'],ft:['the first candle time (0)','the second candle time (1)'],reg:['the start of the candle sample','the end of the candle sample'],fe:['the start of the move (A)','the end of the move (B)','the end of the pullback (C)'],angle:['the first point','the second point to measure the on-screen angle'],ray:['the ray’s starting point','a point in its direction'],extended:['the first line anchor','the second line anchor'],pr:['the first price','the second price'],dr:['the starting date','the ending date'], t: ['where the line starts', 'where it ends'], h: ['a price'], hr: ['where the ray starts'], v: ['a time'], r: ['one corner', 'the opposite corner'], o: ['one corner', 'the opposite corner'], f: ['the start of the move', 'the end of the move'], a: ['the tail', 'where it points'], x: ['where the text goes'],
     c: ['the start of the channel', 'its end (then drag the middle handle for the width)'], m: ['where to measure from', 'where to measure to'], w: ['the candle to start from'], p: ['the start of the move', 'the end of the move'], b: ['a price'], lp: ['your entry price'], sp: ['your entry price'], pf: ['the handle (point 1)', 'the end of the first tine (point 2)', 'the end of the second tine (point 3)'], pl: ['the candle and price to name'], cl: ['the price and time to cross'], tri: ['the first corner', 'the second corner', 'the third corner'] };
   let STAY = false, HINTCX = null;
   function hintText() { const st = CATALOG[TOOL]?.[2] || STEPS[TOOL] || [''], two = st.length === 2, touch = matchMedia('(pointer: coarse)').matches, v = touch ? 'Tap' : 'Click';
@@ -986,6 +1012,7 @@
   // ---- the settings dialog of a drawing (15 Dec 2026, from the audit against TradingView): the exact date, time and price of every point, colour, width and dash.
   // It changes the drawing as each field is left; times are UTC (what is stored), prices are the chart's own.
   const SETF = (d) => { const T = d.type;
+    if(T==='frvp')return [{l:'First endpoint',t:'t1'},{l:'Second endpoint',t:'t2'}];
     if (T === 'h' || T === 'b') return [{ l: 'Price', p: 'price' }]; if (T === 'v'||T==='avp') return [{ l: T==='avp'?'Anchor':'Time', t: 't1' }];
     if (T === 'hr' || T === 'w' || T === 'pl' || T === 'cl' || T === 'x') return [{ l: 'Point', t: 't1', p: 'p1' }];
     if(T==='ft'||T==='reg')return [{l:'First candle',t:'t1'},{l:'Second candle',t:'t2'}];
@@ -1308,7 +1335,7 @@
     const select=(k,name,options)=>'<label>'+name+'<select data-avp="'+k+'"'+locked+'>'+options.map(([v,n])=>'<option value="'+v+'"'+(v===s[k]?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
     const check=(k,name)=>'<label class="ck"><input type="checkbox" data-avp="'+k+'"'+(s[k]?' checked':'')+locked+'> '+name+'</label>';
     const color=(k,name)=>'<label>'+name+'<input type="color" data-avp="'+k+'" value="'+s[k]+'"'+locked+'></label>';
-    return {inputs:'<p class="fine">Chart-candle approximation. No independent lower-timeframe or trade-at-price data is fetched.</p><div class="ds">'+
+    return {inputs:'<p class="fine">Chart-candle approximation. No independent lower-timeframe or trade-at-price data is fetched.'+(d.type==='frvp'?' Both endpoints must be loaded on this timeframe. Maximum: 5,000 candles; endpoints are inclusive.':'')+'</p><div class="ds">'+
       num('rows','Number of rows',200)+select('mode','Volume',[['split','Up / Down'],['total','Total'],['delta','Delta']])+num('area','Value area %',100)+'</div>',
       style:'<div class="ds">'+check('histogram','Volume profile')+check('values','Values')+num('width','Width %',100)+
       select('side','Placement',[['right','Right'],['left','Left']])+color('up','Up volume')+color('down','Down volume')+color('areaUp','Value area up')+color('areaDown','Value area down')+color('line','Level colour')+
@@ -1316,7 +1343,7 @@
   }
   function catalogTabs(d,locked,coordinates,cx){
     if(d.type==='fibchannel')return drawingPanelTabs([['style','Style',fibPanel(d,locked)],['coordinates','Coordinates',coordinates],['visibility','Visibility',drawingVisibilityPanel(d,cx,locked)]]);
-    const panels=d.type==='avp'?avpPanel(d,locked):d.type==='f'?{style:fibRetracementPanel(d,locked)}:catalogPanel(d,locked),rows=[];
+    const panels=isVolumeProfile(d.type)?avpPanel(d,locked):d.type==='f'?{style:fibRetracementPanel(d,locked)}:catalogPanel(d,locked),rows=[];
     if(panels.inputs)rows.push(['inputs','Inputs',panels.inputs]);
     rows.push(['style','Style',panels.style]);
     if(panels.text)rows.push(['text','Text',panels.text]);
@@ -1344,18 +1371,18 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SETD && !SETD.hidden) { if(FIB_EDIT)finishFibSettings(false);else if(POS_EDIT)closePositionSettings();else SETD.hidden=true; e.stopPropagation(); } }, true); }
     if (SETD.parentNode !== fsHost()) fsHost().appendChild(SETD); SETD.dataset.mk = mk; SETD.dataset.i = i; SETD.toggleAttribute('data-fib-retrace',!!FIB_EDIT);SETD.toggleAttribute('data-position-dialog',!!POS_EDIT);
     const locked = d.lock ? ' disabled' : '', F = SETF(d), nm = NAMES[d.type] || d.type;
-    const times=(special(d.type)||d.type==='f'||d.type==='avp'||d.type==='fibchannel')&&cx&&mkOf(cx)===mk?barWindow(view(cx).bars,cx.TZ):[];
+    const times=(special(d.type)||d.type==='f'||isVolumeProfile(d.type)||d.type==='fibchannel')&&cx&&mkOf(cx)===mk?barWindow(view(cx).bars,cx.TZ):[];
     SETBARS=times.length?{times,cx,d,mk,interval:cx.interval?.(),seconds:cx.sec()}:null;
     const barField=(f,k)=>SETBARS?`<label class="bar-coordinate">Loaded bar <input type="text" inputmode="numeric" data-sf="bar" data-k="${k}" value="${barNumber(times,coord(d,f.t))??''}" placeholder="1–${times.length}" aria-label="${f.l} loaded bar number" autocomplete="off"${locked}></label>`:'';
-    const rows = F.map((f, k) => `<tr><th scope="row">${f.l}</th><td>${f.t ? `<input type="text" data-sf="t" data-k="${k}" value="${fmtUTC(coord(d,f.t))}" placeholder="YYYY-MM-DD HH:MM[:SS]" aria-label="${f.l} date and time, UTC" autocomplete="off" spellcheck="false"${locked}>${barField(f,k)}` : ''}</td>${d.type==='avp'?'':'<td>'}${f.p ? `<input type="text" inputmode="decimal" data-sf="p" data-k="${k}" value="${(+coord(d,f.p)).toFixed(dec)}" aria-label="${f.l} price" autocomplete="off" spellcheck="false"${locked}>` : ''}${d.type==='avp'?'':'</td>'}</tr>`).join('');
-    const coords=`${SETBARS?'<p class="fine">Loaded bar 1 is the oldest candle in this settings session. Only loaded candles count; use UTC for other times.</p>':''}<table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th>${d.type==='avp'?'':'<th>Price</th>'}</tr></thead><tbody>${rows}</tbody></table>`;
+    const rows = F.map((f, k) => `<tr><th scope="row">${f.l}</th><td>${f.t ? `<input type="text" data-sf="t" data-k="${k}" value="${fmtUTC(coord(d,f.t))}" placeholder="YYYY-MM-DD HH:MM[:SS]" aria-label="${f.l} date and time, UTC" autocomplete="off" spellcheck="false"${locked}>${barField(f,k)}` : ''}</td>${isVolumeProfile(d.type)?'':'<td>'}${f.p ? `<input type="text" inputmode="decimal" data-sf="p" data-k="${k}" value="${(+coord(d,f.p)).toFixed(dec)}" aria-label="${f.l} price" autocomplete="off" spellcheck="false"${locked}>` : ''}${isVolumeProfile(d.type)?'':'</td>'}</tr>`).join('');
+    const coords=`${SETBARS?'<p class="fine">Loaded bar 1 is the oldest candle in this settings session. Only loaded candles count; use UTC for other times.</p>':''}<table class="dp"><thead><tr><th></th><th>Date and time (UTC)</th>${isVolumeProfile(d.type)?'':'<th>Price</th>'}</tr></thead><tbody>${rows}</tbody></table>`;
     SETD.innerHTML = `<div class="dh"><b>${esc(nm)}</b><button type="button" data-x aria-label="Close">✕</button></div>
-      ${POS_EDIT?positionDialog(d,locked,coords,cx):special(d.type)||d.type==='f'||d.type==='avp'||d.type==='fibchannel'?catalogTabs(d,locked,coords,cx):`<div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'fe', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>${coords}`}${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
-      ${d.type==='fe' ? fibPanel(d,locked) : d.type==='reg' ? regressionPanel(d,locked) : d.type==='info' ? infoPanel(d,locked) : ''}${!special(d.type)&&!isPosition(d.type)&&d.type!=='f'&&d.type!=='avp'&&d.type!=='fibchannel'?drawingVisibilityPanel(d,cx,locked):''}${POS_EDIT?'':FIB_EDIT?fibFooter(locked):'<p class="fine">'+(d.lock?'Locked: unlock it in the style bar to change it.':'A field changes the drawing when you leave it.')+'</p>'}`;
+      ${POS_EDIT?positionDialog(d,locked,coords,cx):special(d.type)||d.type==='f'||isVolumeProfile(d.type)||d.type==='fibchannel'?catalogTabs(d,locked,coords,cx):`<div class="ds"><label>Colour<input type="color" data-ss="cc" value="${HEX.test(d.cc || '') ? d.cc : '#2962ff'}"${locked}></label><label>Width<select data-ss="w"${locked}><option value="">1 px</option><option value="2"${d.w === 2 ? ' selected' : ''}>2 px</option><option value="3"${d.w === 3 ? ' selected' : ''}>3 px</option></select></label><label class="ck"><input type="checkbox" data-ss="ls"${d.ls === 'dash' ? ' checked' : ''}${locked}> Dashed</label>${['t', 'f', 'fe', 'c'].includes(d.type) ? `<label class="ck"><input type="checkbox" data-ss="ext"${d.ext ? ' checked' : ''}${locked}> Extend right</label>` : ''}</div>${coords}`}${d.type === 'c' ? `<label class="dco">Channel width (price)<input type="text" inputmode="decimal" data-ss="off" value="${(+d.off).toFixed(dec)}" aria-label="Channel width, in price"${locked}></label>` : ''}
+      ${d.type==='fe' ? fibPanel(d,locked) : d.type==='reg' ? regressionPanel(d,locked) : d.type==='info' ? infoPanel(d,locked) : ''}${!special(d.type)&&!isPosition(d.type)&&d.type!=='f'&&!isVolumeProfile(d.type)&&d.type!=='fibchannel'?drawingVisibilityPanel(d,cx,locked):''}${POS_EDIT?'':FIB_EDIT?fibFooter(locked):'<p class="fine">'+(d.lock?'Locked: unlock it in the style bar to change it.':'A field changes the drawing when you leave it.')+'</p>'}`;
     SETD.hidden = false; const r = cx ? cx.el.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }, w = Math.min(SETD.offsetWidth || 400, innerWidth - 16), h = SETD.offsetHeight || 300;
     SETD.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - w - 8, POS_EDIT ? r.right - w - 8 : r.left + (r.width - w) / 2)))}px, ${POS_EDIT||FIB_EDIT?8:Math.round(Math.max(8, Math.min(innerHeight - h - 8, r.top + 70)))}px)`;
     if(FIB_EDIT&&cx&&!onInterval(cx,d))showCatalogTab(SETD.querySelector('[data-catalog-tab=visibility]'));
-    const first = SETD.querySelector(POS_EDIT||special(d.type)||d.type==='f'||d.type==='avp'||d.type==='fibchannel'?'[data-catalog-tab][aria-selected=true]':'input[data-sf]:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
+    const first = SETD.querySelector(POS_EDIT||special(d.type)||d.type==='f'||isVolumeProfile(d.type)||d.type==='fibchannel'?'[data-catalog-tab][aria-selected=true]':'input[data-sf]:not([disabled])'); if (first) first.focus({ preventScroll: true }); }
   document.addEventListener('click', async (e) => {
     if(!SETD||SETD.hidden||!e.target.closest||!e.target.closest('#ms-dset'))return;
     if(e.target.closest('[data-x],[data-fib-cancel]')){if(FIB_EDIT)finishFibSettings(false);else if(POS_EDIT)closePositionSettings();else SETD.hidden=true;return;}
@@ -1400,7 +1427,7 @@
     }
     if(FIB_EDIT&&t.hasAttribute('data-fib-detail')){FIB_EDIT.detail=+t.value;FIB_EDIT.more=true;openSettings(mk,FIB_EDIT.i);return;}
     if(FIB_EDIT&&(t.dataset.fibView||t.dataset.fibCell||t.dataset.fibLine)){changeFibSetting(d,t);return;}
-    if(d.type==='avp'&&t.dataset.avp){
+    if(isVolumeProfile(d.type)&&t.dataset.avp){
       const k=t.dataset.avp, old=BT().anchoredStyle(d.avpSettings);
       if(!Object.hasOwn(old,k))return;
       const value=t.type==='checkbox'?t.checked:t.type==='number'?(t.value?+t.value:NaN):t.value;
@@ -1532,7 +1559,7 @@
           v=parseT(t.value);
           if(v==null){note('Write a valid UTC time as YYYY-MM-DD HH:MM or HH:MM:SS.');t.value=fmtUTC(coord(d,f.t));return;}
         }
-        if(d.type==='avp'&&(!SETBARS||barNumber(SETBARS.times,v)===null)){t.value=fmtUTC(d.t1);note('Choose the time of a loaded candle.');return;}
+        if(isVolumeProfile(d.type)&&(!SETBARS||barNumber(SETBARS.times,v)===null)){t.value=fmtUTC(coord(d,f.t));note('Choose the time of a loaded candle.');return;}
         coord(d,f.t,v);
         const row=t.closest('tr'),utc=row.querySelector('[data-sf="t"]'),bar=row.querySelector('[data-sf="bar"]');
         if(utc)utc.value=fmtUTC(v);
@@ -1611,7 +1638,7 @@
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) { e.preventDefault(); back(e.code === 'KeyY' || e.shiftKey ? REDO : UNDO, e.code === 'KeyY' || e.shiftKey ? UNDO : REDO); } });
   // ---- the drawings list (27 Nov 2026): every drawing of the market on the chart, newest first; a row selects it and brings it into
   // view, with lock and delete. Opened from the right-click menu or Alt+L. Nothing new is stored.
-  const NAMES = {fibchannel:'Fib Channel',avp:'Anchored Volume Profile',...Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])),info:'Info line',ft:'Fibonacci time zones',reg:'Regression trend',fe:'Trend-based Fibonacci extension',angle:'Trend angle',ray:'Trend ray',extended:'Extended line',pr:'Price range',dr:'Date range', cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
+  const NAMES = {frvp:'Fixed Range Volume Profile',fibchannel:'Fib Channel',avp:'Anchored Volume Profile',...Object.fromEntries(Object.entries(CATALOG).map(([k,[name]])=>[k,name])),info:'Info line',ft:'Fibonacci time zones',reg:'Regression trend',fe:'Trend-based Fibonacci extension',angle:'Trend angle',ray:'Trend ray',extended:'Extended line',pr:'Price range',dr:'Date range', cl: 'Cross line', tri: 'Triangle', h: 'Horizontal line', hr: 'Horizontal ray', v: 'Vertical line', t: 'Trend line', r: 'Box', o: 'Ellipse', f: 'Fibonacci', a: 'Arrow', x: 'Text', c: 'Channel', m: 'Price range', w: 'Anchored VWAP', p: 'Measured move', b: 'ATR band', lp: 'Long position', sp: 'Short position', pf: 'Pitchfork', pl: 'Price label' };
   let LIST = null, LISTCX = null;
   const fmtP = (cx, p) => (p > 0 ? (cx && cx.fmt ? cx.fmt(p) : (+p).toFixed(2)) : '');
   const fmtT = (t) => { if (!(t > 0)) return ''; const d = new Date(t * 1000); return d.toISOString().slice(5, 16).replace('T', ' ') + ' UTC'; };
