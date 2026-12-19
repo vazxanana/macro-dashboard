@@ -407,3 +407,5 @@ html body #app[data-view=saturn-library] :is(#workspaceContext,#terminalRun,#qui
 .ac-mood-controls button[hidden]{display:none!important}
 .ac-voice button:disabled{opacity:.55;cursor:default}
 [data-speaking=true] .ac-mood-label i{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent),0 0 10px currentColor}
+.ac-voice-stop[hidden]{display:none!important}
+:is(#hyperionPanel,#aureumCompanion) .ac-voice-stop:not([hidden]){flex:none;width:auto;min-width:fit-content;padding:5px 7px;font:600 11px system-ui,sans-serif;color:var(--vault-ink,#fff);border:1px solid currentColor;border-radius:6px;background:transparent;cursor:pointer}

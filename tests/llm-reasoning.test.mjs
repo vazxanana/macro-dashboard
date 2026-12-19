@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const LLM = require('../api/_academy-llm.js'), ST = require('../api/_academy-store.js');
-const ENV = { ACADEMY_LLM_KEY: 'k-test-123', ACADEMY_LLM_URL: 'https://llm.invalid/v1/messages', ACADEMY_LLM_MODEL: 'm-test', ACADEMY_LLM_PAID_MODEL:'m-test',ACADEMY_LLM_PAID_URL:'https://llm.invalid/v1/messages', ACADEMY_LLM_FORMAT: 'messages',
+const ENV = { testeropenrouter: 'k-test-123', ACADEMY_LLM_KEY: 'k-test-123', ACADEMY_LLM_URL: 'https://openrouter.ai/api/v1/messages', ACADEMY_LLM_MODEL: 'm-test', ACADEMY_LLM_PAID_MODEL:'m-test',ACADEMY_LLM_PAID_URL:'https://openrouter.ai/api/v1/messages', ACADEMY_LLM_FORMAT: 'messages',
   ACADEMY_LLM_USD_PER_MTOK_IN: '4', ACADEMY_LLM_USD_PER_MTOK_OUT: '20', ACADEMY_LLM_DAILY_USD: '5', ACADEMY_LLM_MONTHLY_USD: '50' };
 const src = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 

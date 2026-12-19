@@ -181,7 +181,7 @@ function mountSaturnDesk(root,pet,panel,mood){
  const more=make('details','saturn-desk-more'),summary=make('summary','saturn-desk-summary'),options=make('div','saturn-desk-options');
  const extra=make('div','saturn-desk-extra');
  const core=new Set(['petDiagnoseRun','petRunReviewedPine']);
- const secondary=[...actions.children].filter(b=>!core.has(b.id)&&b.dataset.prompt!=='Review Pine locally'&&b.dataset.prompt!=='What should we do next?');
+ const secondary=[...actions.children].filter(b=>!core.has(b.id)&&b.dataset.prompt!=='Review Pine locally');
  const repair=panel.querySelector('#petDebugOpen');if(repair)secondary.push(repair);
  summary.textContent='Tools & pet';more.append(summary,options);line.append(more);tools.append(line);options.append(extra);
  const destinations=[[context,line],[actions,tools],[status,tools],[form,composer],[footer,composer],[mood,options],...secondary.map(b=>[b,extra])];
@@ -222,131 +222,6 @@ function mountSaturnDesk(root,pet,panel,mood){
  panel.addEventListener('keydown',escape);desktop.addEventListener('change',apply);apply();
  return ()=>{close?.removeEventListener('click',closeFocus);panel.removeEventListener('keydown',escape);desktop.removeEventListener('change',apply);};
 }
-/* Explicit audition before speech. No microphone, remote synthesis or saved transcripts. */
-function spokenBrief(value){
- const words=String(value||'').slice(0,5000)
-  .replace(/```[\s\S]*?(?:```|$)/g,' The code is in the chat. ')
-  .replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/https?:\/\/\S+/gi,'the link in chat')
-  .split('\n').filter(line=>!/(?:[{};]|^ *(?:\/\/|@|import |const |def |var |strategy\.|plot\())/.test(line)).join(' ')
-  .replace(/[*_#`]/g,'').replace(/\s*[·|]\s*/g,', ')
-  .replace(/\bXAU\/?USD\b/gi,'gold against the dollar').replace(/\bDXY\b/g,'the dollar index')
-  .replace(/\bNQ\b/g,'N Q').replace(/\b(EMA|SMA|RSI|VWAP)\b/g,m=>m==='VWAP'?'vee wap':m.split('').join(' '))
-  .replace(/\bM(\d+)\b/gi,'$1 minute').replace(/\b(\d+)m\b/g,'$1 minute')
-  .replace(/\bH(\d+)\b/g,'$1 hour').replace(/\b(\d+)h\b/g,'$1 hour')
-  .replace(/(-?\d+(?:\.\d+)?)%/g,'$1 percent').replace(/\s+/g,' ').trim();
- const parts=words.match(/.+?(?:[.!?](?=\s|$)|$)/g)||[];
- let brief='';
- for(const part of parts.slice(0,3)){
-  if((brief+part).length>330)break;
-  brief+=part;
- }
- if(!brief)return 'I’ve left the details in the chat for you.';
- return brief+(brief.length<words.length?' There’s more in the chat.':'');
-}
-function mountVoice(root,panel,badge){
- const synth=window.speechSynthesis;
- const make=(tag,caption)=>{const el=document.createElement(tag);el.textContent=caption||'';return el;};
- const button=(caption,handler)=>{const b=make('button',caption);b.type='button';b.onclick=handler;return b;};
- const box=make('details'),summary=make('summary','Voice'),controls=make('div'),note=make('small');
- box.className='ac-voice';note.setAttribute('role','status');box.append(summary,controls,note);badge.append(box);
- if(!synth||!window.SpeechSynthesisUtterance){note.textContent='This browser has no voice support. Chat is still available.';return;}
- let voices=[],auditioned='',active=null,timer,enabled=false,latest='',scheduled;
- const select=make('select'),pace=make('select');
- select.setAttribute('aria-label','On-device English voice');pace.setAttribute('aria-label','Speaking speed');
- for(const [label,speed] of [['Relaxed','0.9'],['Natural','1'],['Brisk','1.1']])pace.add(new Option(label,speed));
- pace.value='1';
- const preview=button('Preview',()=>speak('Hey, it’s '+({saturn:'Saturn',hyperion:'Hyperion',atassa:'Atassa'}[root.dataset.companion]||'me')+'. Let’s take a look together. What would you like to work on first?',true));
- const auto=button('Speak replies',()=>{enabled=!enabled;if(!enabled)stop();sync();});
- const replay=button('Read latest',()=>speak(latest));
- const interrupt=button('Stop voice',()=>{stop();sync();});
- badge.prepend(interrupt);controls.append(select,pace,preview,auto,replay);
- function sync(info){
-  const ready=!!auditioned&&auditioned===select.value;
-  summary.textContent=enabled?'Voice on':'Voice';
-  preview.disabled=!select.value;auto.disabled=!ready;replay.disabled=!ready||!latest;
-  auto.setAttribute('aria-pressed',String(enabled));interrupt.hidden=!active;
-  root.dataset.speaking=String(!!active);
-  note.textContent=info||(!select.value?'No local English voice found. Install a natural voice on your device, then reopen Voice.':!ready?'Preview and choose a voice you like. Only local voices are listed.':enabled?'New replies will be spoken while chat is open.':'Choose Speak replies to enable voice for this page.');
- }
- function stop(){
-  clearTimeout(scheduled);clearTimeout(timer);
-  if(active){active=null;synth.cancel();}
-  sync();
- }
- function reset(){latest='';stop();}
- function change(){enabled=false;auditioned='';stop();}
- function refresh(){
-  const old=select.value;
-  const rank=v=>/neural|natural|premium|enhanced|studio/i.test(v.name)?0:1;
-  voices=synth.getVoices().filter(v=>v.localService===true&&/^en(?:-|_|$)/i.test(v.lang))
-   .sort((a,b)=>rank(a)-rank(b)||Number(b.lang==='en-GB')-Number(a.lang==='en-GB'));
-  select.replaceChildren(...voices.map(v=>new Option(v.name+' · '+v.lang,v.voiceURI)));
-  if(old&&voices.some(v=>v.voiceURI===old))select.value=old;
-  if(old!==select.value)change();else sync();
- }
- function speak(value,testing=false){
-  stop();
-  if(panel.hidden||document.hidden||root.hidden||!root.isConnected||!value)return;
-  const voice=synth.getVoices().find(v=>v.voiceURI===select.value&&v.localService===true);
-  if(!voice||(!testing&&auditioned!==select.value)){change();return;}
-  if(synth.speaking||synth.pending){sync('Audio is busy. Try again in a moment.');return;}
-  const u=new SpeechSynthesisUtterance(spokenBrief(value));
-  u.voice=voice;u.lang=voice.lang;u.rate=Number(pace.value);
-  active=u;sync('Speaking…');
-  function failed(){
-   if(active!==u)return;
-   enabled=false;stop();sync('Playback unavailable. Preview another local voice.');
-  }
-  u.onerror=failed;
-  u.onend=()=>{
-   if(active!==u)return;
-   active=null;clearTimeout(timer);
-   if(testing)auditioned=voice.voiceURI;
-   sync();
-  };
-  timer=setTimeout(failed,60000);
-  try{synth.speak(u);}catch{failed();}
- }
- function reply(value){
-  latest=String(value||'');sync();
-  if(!enabled||panel.hidden||document.hidden||root.hidden)return;
-  clearTimeout(scheduled);
-  scheduled=setTimeout(()=>speak(latest),280);
- }
- function visibility(){if(document.hidden||panel.hidden||root.hidden)stop();}
- const observer=new MutationObserver(visibility);
- for(const el of [root,panel])observer.observe(el,{attributes:true,attributeFilter:['hidden']});
- select.onchange=change;pace.onchange=change;box.ontoggle=()=>{if(box.open)refresh();};
- synth.addEventListener?.('voiceschanged',refresh);
- document.addEventListener('visibilitychange',visibility);
- window.addEventListener('pagehide',reset);sync();
- return {reply,stop,reset,dispose(){
-  reset();observer.disconnect();synth.removeEventListener?.('voiceschanged',refresh);
-  document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',reset);
- }};
-}
-function nextIdea(c){
- const subject=[c.market,c.frame].filter(Boolean).join(' on ')||'this setup';
- if(c.running)return 'Let’s let this run finish. While we wait, decide what result would make you drop the idea. That keeps the test honest.';
- if(c.stale)return 'You’ve changed the setup since the last test. I’d run it again before comparing results, so we’re looking at the same rules.';
- if(c.failed)return 'I’d start with the first script error. Open the diagnostic, then check the suggested change against your original before applying it.';
- if(Number.isInteger(c.count)){
-  if(!c.count)return 'There were no closed executions. I’d check the date range and session filter first, then trace one entry condition on the chart.';
-  if(c.count<20)return 'We’ve only got '+c.count+' closed '+(c.count===1?'execution':'executions')+'. I’d keep the rules fixed and test a longer period before tuning anything.';
-  return 'Let’s check how much the best trade contributed. Then run the same rules on a period you haven’t used for tuning.';
- }
- if(c.page==='Astraea')return 'For '+subject+', I’d save a baseline first. Then change just one thing, like the session, and compare the drawdown and trade count.';
- if(c.page==='Charts Pro'){
-  if(c.ready===false)return 'Let’s wait for the chart to load. Then we can check the symbol and timeframe before testing.';
-  if(c.layout>1)return 'You’ve got '+c.layout+' charts open. I’d use one for market structure and another for entries. Check that both show the same session.';
-  if(c.indicators?.length)return 'On '+subject+', I’d test whether '+c.indicators[0]+' actually helps. Compare the same dates with and without it, keeping costs fixed.';
-  return 'On '+subject+', I’d mark the last swing high and low first. Then we can review the historical backtest setup together.';
- }
- if(c.page==='Markets'||c.page==='Live')return 'Before comparing '+(c.market||'these markets')+', check when each quote updated. A delayed price can make two markets look out of sync.';
- if(c.page==='Equinox'||c.page==='Macro Desk')return 'I’d pick one driver for '+(c.section||'this view')+', then look for evidence against it. For gold, try comparing the dollar and yields over the same window.';
- return 'Let’s write down the entry rule and what would invalidate it. Then we can replay a session and check whether the rule was clear enough to follow.';
-}
-function asksForIdea(q){return /^(?:please )?(?:what(?:’s|'s| is) next|what (?:should|can) (?:we|i) do next|(?:give me |suggest )?(?:an idea|a next step)|any ideas|suggest a next move)[?!. ]*$/i.test(q.trim());}
 function attach(root,pet,panel){
  if(!root||!pet||!panel||root.dataset.moodBound)return null;
  root.dataset.moodBound='true';
@@ -378,7 +253,6 @@ function attach(root,pet,panel){
  position(right);
  dock.onclick=()=>{position(root.dataset.petSide!=='right');try{localStorage.setItem(sideKey,root.dataset.petSide);}catch{}};
  badge.append(label,greet,play,rest,motion,dock);(panel.querySelector('.pet-body')||panel).prepend(badge);
- let voice;try{voice=mountVoice(root,panel,badge);}catch{}
  const disposeDesk=mountSaturnDesk(root,pet,panel,badge);
  const effects=pet.querySelector('svg');
  if(effects){
@@ -406,9 +280,9 @@ function attach(root,pet,panel){
  function finish(outcome){if(!working)return;working=false;react(outcome||result||'idle',outcome==='error'||result==='error'?4200:2500);}
  function outcome(m){if(working){if(m==='error'||result!=='error')result=m;}else react(m,m==='error'?4200:2500);}
  function input(){if(sleeping)wake();else arm();}
- greet.onclick=()=>{if(working)return;react('greeting',2600);text.textContent=p.greet;voice?.reply(p.greet);};
+ greet.onclick=()=>{if(working)return;react('greeting',2600);text.textContent=p.greet;};
  play.onclick=()=>react('happy',2200);
- rest.onclick=()=>{voice?.stop();if(working)return;clear();if(sleeping){wake();return;}sleeping=true;clearTimeout(sleep);set('sleeping');};
+ rest.onclick=()=>{if(working)return;clear();if(sleeping){wake();return;}sleeping=true;clearTimeout(sleep);set('sleeping');};
  pet.addEventListener('pointerenter',()=>{if(sleeping)wake();if(!working&&current==='idle')react('curious',1600);});
  pet.addEventListener('pointermove',e=>{if(working||root.dataset.petMotion==='quiet'||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;lastMove=e;if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const b=pet.getBoundingClientRect();if(!b.width||!b.height||!lastMove)return;root.style.setProperty('--ac-gaze-x',Math.max(-1,Math.min(1,(lastMove.clientX-b.left)/b.width*2-1)).toFixed(2));root.style.setProperty('--ac-gaze-y',Math.max(-1,Math.min(1,(lastMove.clientY-b.top)/b.height*2-1)).toFixed(2));});},{passive:true});
  pet.addEventListener('pointerleave',()=>{if(raf)cancelAnimationFrame(raf);raf=0;root.style.setProperty('--ac-gaze-x','0');root.style.setProperty('--ac-gaze-y','0');});
@@ -419,9 +293,9 @@ function attach(root,pet,panel){
  const panelObserver=new MutationObserver(()=>{if(!panel.hidden&&!working&&sleeping)wake();arm();});panelObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
  function visibility(){visible=!document.hidden;root.dataset.petVisible=String(visible);if(!visible){clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);raf=0;}else arm();}
  document.addEventListener('visibilitychange',visibility);visibility();set('idle');arm();
- return {start,finish,outcome,react,voice,dispose(){voice?.dispose();disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
+ return {start,finish,outcome,react,dispose(){disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
 }
-window.AureumCompanionAvatar=Object.freeze({make,attach,nextIdea,asksForIdea});
+window.AureumCompanionAvatar=Object.freeze({make,attach});
 })();
 
 /* Atassa's ICT console shares the existing companion assets on every page. */

@@ -107,7 +107,7 @@ async function start(){
   ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');return data;}
  function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});input.focus({preventScroll:true});}}
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
- for(const [label,cmd] of [['Next idea','What should we do next?'],['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
+ for(const [label,cmd] of [['Next idea','What should we do next?'],['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>{const saved=input.value;ask(cmd);if(label==='Next idea')input.value=saved;};shortcuts.append(b);}
  const clear=element('button','','New chat');clear.type='button';clear.onclick=()=>vault?vault.newChat():resetConversation();shortcuts.append(clear);
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  const reviewBox=element('section');reviewBox.hidden=true;reviewBox.setAttribute('aria-label','Review historical chart backtest');

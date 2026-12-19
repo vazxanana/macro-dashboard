@@ -56,6 +56,7 @@
 // started keeps its reservation as billed. req.cacheSystem marks the system text for the provider's prompt cache.
 'use strict';
 const crypto = require('node:crypto');
+const HOSTED = require('./_hosted-ai-policy.js');
 
 const CACHE_KEY = 'llm-cache.json', COST_KEY = 'cost.json', CACHE_MAX = 200, PROMPT_MAX = 24000, PROMPT_MAX_LONG = 80000, TEXT_MAX = 20000;
 const API_VERSION = '2026-10-21', VERSION_HEADER = 'anthropic-version';   // the 'messages' wire format needs a version header on every request
@@ -71,13 +72,8 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const on = (v) => /^(1|true|yes|on)$/i.test(String(v || ''));
 const estimateTokens = (s) => Math.ceil(String(s == null ? '' : s).length / 4);
 
-function paidRoute(env, url, model) {
-  let endpoint; try { endpoint=new URL(url); } catch { return false; }
-  const name=model.toLowerCase();
-  if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||endpoint.hash||
-    endpoint.hostname==='workers-ai.invalid'||/^(?:free|auto|openrouter\/(?:free|auto))$/i.test(name)||
-    /(?:^|[:/._-])free(?:$|[:/._-])/i.test(name)||
-    (endpoint.hostname==='router.requesty.ai'&&name==='google/gemma-4-31b-it'))return false;
+function paidRoute(env, id, url, model) {
+  if(!id||HOSTED.blockedPricedModel(id,model))return false;
   if(String(env.ACADEMY_LLM_PAID_MODEL||'').trim()!==model||
     String(env.ACADEMY_LLM_PAID_URL||'').trim()!==url)return false;
   const rates=[env.ACADEMY_LLM_USD_PER_MTOK_IN,env.ACADEMY_LLM_USD_PER_MTOK_OUT];
@@ -90,8 +86,9 @@ function config(env = process.env) {
   const format = env.ACADEMY_LLM_FORMAT === 'messages' ? 'messages' : 'chat', inPrice = pos(env.ACADEMY_LLM_USD_PER_MTOK_IN, 10);
   let host = ''; try { host = new URL(url).hostname; } catch (e) { host = ''; }
   const label = String(env.ACADEMY_LLM_PROVIDER || '').replace(/[^\w .:/-]/g, '').trim().slice(0, 60);
-  const paid=paidRoute(env,url,model);
-  return { key, url, model, paid, enabled: !!(key && paid), format,
+  const id=HOSTED.hostedProvider(env,url,key,format);
+  const paid=paidRoute(env,id,url,model), quota=id==='openrouter'&&env[HOSTED.PRIVATE_QUOTA]===true&&HOSTED.quotaApproved(env,url,model);
+  return { key, url, model, paid, quota, enabled: !!model&&(paid||quota), format,
     authHeader: String(env.ACADEMY_LLM_AUTH_HEADER || (format === 'messages' ? 'x-api-key' : 'Authorization')).trim() || 'Authorization', extra: json(env.ACADEMY_LLM_HEADERS), body: json(env.ACADEMY_LLM_BODY),
     apiVersion: format === 'messages' ? String(env.ACADEMY_LLM_API_VERSION || API_VERSION).trim() : '',
     tokensField: format === 'chat' && env.ACADEMY_LLM_MAX_TOKENS_FIELD === 'max_completion_tokens' ? 'max_completion_tokens' : 'max_tokens',
@@ -99,16 +96,16 @@ function config(env = process.env) {
     provider: label && label !== FAKE_PROVIDER ? label : host && host !== FAKE_PROVIDER ? host : 'provider not named',
     daily: pos(env.ACADEMY_LLM_DAILY_USD, 0.5), monthly: pos(env.ACADEMY_LLM_MONTHLY_USD, 5), hard: pos(env.ACADEMY_LLM_HARD_USD, 25), stop: on(env.ACADEMY_LLM_STOP),
     maxCallsDay: Math.round(pos(env.ACADEMY_LLM_MAX_CALLS_DAY, 20)),
-    inPrice, outPrice: pos(env.ACADEMY_LLM_USD_PER_MTOK_OUT, 50), cacheReadPrice: pos(env.ACADEMY_LLM_USD_PER_MTOK_CACHE_READ, inPrice), cacheWritePrice: pos(env.ACADEMY_LLM_USD_PER_MTOK_CACHE_WRITE, inPrice * 2),
+    inPrice: quota ? 0 : inPrice, outPrice: quota ? 0 : pos(env.ACADEMY_LLM_USD_PER_MTOK_OUT, 50), cacheReadPrice: quota ? 0 : pos(env.ACADEMY_LLM_USD_PER_MTOK_CACHE_READ, inPrice), cacheWritePrice: quota ? 0 : pos(env.ACADEMY_LLM_USD_PER_MTOK_CACHE_WRITE, inPrice * 2),
     maxOut: clamp(pos(env.ACADEMY_LLM_MAX_TOKENS, 700), 16, 4000), analystMaxOut: clamp(pos(env.ACADEMY_LLM_ANALYST_MAX_TOKENS, 4000), 256, 16000),
-    timeoutMs: clamp(pos(env.ACADEMY_LLM_TIMEOUT_MS, 45000), 2000, 55000), retries: clamp(pos(env.ACADEMY_LLM_RETRIES, 1), 0, 3) };
+    timeoutMs: clamp(pos(env.ACADEMY_LLM_TIMEOUT_MS, 45000), 2000, 55000), retries: quota ? 0 : clamp(pos(env.ACADEMY_LLM_RETRIES, 1), 0, 3) };
 }
 // why the adapter cannot answer, or null when it is switched on
 function unavailable(C) {
   if (!C.key) return 'no language-model key configured';
   if (!C.url || !C.model) return 'the language-model endpoint or model name is not configured';
   if (!/^https:\/\//i.test(C.url)) return 'the language-model endpoint must be an https address';
-  if (!C.paid) return 'no approved paid language model is configured; no provider request was sent';
+  if (!C.enabled) return 'no approved hosted language model is configured; no provider request was sent';
   return null;
 }
 // the label shown beside an answer: the injected one (the local fake), else the configured one
@@ -152,11 +149,12 @@ async function status(d = {}) {
 // q = { system, prompt, maxOut, schema?, schemaName? }
 function request(C, q, legacyPrompt, legacyMaxOut) {
   if (typeof q === 'string' || q == null) q = { system: q || '', prompt: legacyPrompt, maxOut: legacyMaxOut };   // request(C, system, prompt, maxOut): the older call shape
-  const headers = { 'Content-Type': 'application/json', ...C.extra };
-  headers[C.authHeader] = /^authorization$/i.test(C.authHeader) ? `Bearer ${C.key}` : C.key;
+  const headers = { 'Content-Type': 'application/json', ...(C.quota?{}:C.extra) };
+  headers[C.quota?'Authorization':C.authHeader] = (C.quota||/^authorization$/i.test(C.authHeader)) ? `Bearer ${C.key}` : C.key;
   if (C.apiVersion && !Object.keys(headers).some((h) => h.toLowerCase() === VERSION_HEADER)) headers[VERSION_HEADER] = C.apiVersion;
-  const more = { ...(C.body || {}) }; for (const k of RESERVED_BODY) delete more[k];
+  const more = { ...(C.quota?{}:C.body || {}) }; for (const k of RESERVED_BODY) delete more[k];
   if (new URL(C.url).hostname==='openrouter.ai') more.provider={...(isObj(more.provider)?more.provider:{}),allow_fallbacks:false};
+  if (C.quota) more.provider={allow_fallbacks:false, data_collection:'deny', zdr:true, max_price:{prompt:0,completion:0,request:0,image:0}};
   let body;
   if (C.format === 'messages') {
     // cacheSystem: the fixed system text as one block marked for the provider's prompt cache (a repeated call reads it from the
@@ -307,6 +305,7 @@ async function complete(req, d = {}) {
 function prep(req, d) {
   const env = d.env || process.env, C = config(env), why = unavailable(C);
   if (why) return { early: { available: false, reason: why } };
+  if (C.quota && typeof d.reserve!=='function') return { early: { available:true, error:'Shared AI credit guard unavailable.', status:503, guardUnavailable:true } };
   if (!d.store) throw new Error('the adapter needs the store for its cost ledger');
   const system = String((req && req.system) || ''), prompt = String((req && req.prompt) || '').trim();
   if (!prompt) return { early: { available: true, skipped: 'empty' } };
@@ -314,8 +313,8 @@ function prep(req, d) {
   if (system.length + prompt.length > limit) return { early: { available: true, skipped: 'too-long', limitChars: limit } };
   const top = req && req.cap === 'analyst' ? C.analystMaxOut : req && req.cap === 'feature' ? OUT_CEILING : C.maxOut, maxOut = Math.max(16, Math.min(top, Math.round(pos(req && req.maxTokens, top))));
   const schema = req && isObj(req.schema) ? req.schema : null;
-  const h = crypto.createHash('sha256').update(JSON.stringify(['paid-only-v1', C.url, C.model, C.format, system, prompt, maxOut, schema && C.jsonSchema ? 1 : 0,...(req?.cacheScope?[req.cacheScope]:[])])).digest('hex').slice(0, 40);
-  return { C, q: { system, prompt, maxOut, h, schema, schemaName: req && req.schemaName, fresh: !!(req && req.fresh), noCache: !!(req && req.noCache), acceptReply: req && typeof req.acceptReply === 'function' ? req.acceptReply : null, cacheSystem: !!(req && req.cacheSystem) } };
+  const h = crypto.createHash('sha256').update(JSON.stringify([C.quota?'hosted-quota-v1':'paid-only-v1', C.url, C.model, C.format, system, prompt, maxOut, schema && C.jsonSchema ? 1 : 0,...(req?.cacheScope?[req.cacheScope]:[])])).digest('hex').slice(0, 40);
+  return { C, q: { system, prompt, maxOut, h, schema, schemaName: req && req.schemaName, fresh: !!(req && req.fresh), noCache: C.quota || !!(req && req.noCache), acceptReply: req && typeof req.acceptReply === 'function' ? req.acceptReply : null, cacheSystem: !!(req && req.cacheSystem) } };
 }
 // stream(req, d, onText): the same call as complete(), with the answer's text handed to onText(piece) as the provider writes it
 // ('messages' format; the 'chat' format makes one ordinary call and hands the whole text over at once). Same budget reservation,

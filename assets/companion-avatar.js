@@ -259,14 +259,14 @@ function mountVoice(root,panel,badge){
  const auto=button('Speak replies',()=>{enabled=!enabled;if(!enabled)stop();sync();});
  const replay=button('Read latest',()=>speak(latest));
  const interrupt=button('Stop voice',()=>{stop();sync();});
- badge.prepend(interrupt);controls.append(select,pace,preview,auto,replay);
+ (panel.querySelector("header")||badge).prepend(interrupt);interrupt.className="ac-voice-stop";controls.append(select,pace,preview,auto,replay);
  function sync(info){
   const ready=!!auditioned&&auditioned===select.value;
   summary.textContent=enabled?'Voice on':'Voice';
   preview.disabled=!select.value;auto.disabled=!ready;replay.disabled=!ready||!latest;
   auto.setAttribute('aria-pressed',String(enabled));interrupt.hidden=!active;
   root.dataset.speaking=String(!!active);
-  note.textContent=info||(!select.value?'No local English voice found. Install a natural voice on your device, then reopen Voice.':!ready?'Preview and choose a voice you like. Only local voices are listed.':enabled?'New replies will be spoken while chat is open.':'Choose Speak replies to enable voice for this page.');
+  note.textContent=info||(!select.value?'No local English voice found. Install a natural voice on your device, then reopen Voice.':!ready?(/natural|premium|enhanced|neural|studio/i.test(select.selectedOptions[0]?.textContent||'')?'Preview this enhanced voice before enabling.':'Standard local voice. Preview first. For more natural speech, install a neural voice.'):enabled?'New replies will be spoken while chat is open.':'Choose Speak replies to enable voice for this page.');
  }
  function stop(){
   clearTimeout(scheduled);clearTimeout(timer);
@@ -278,7 +278,7 @@ function mountVoice(root,panel,badge){
  function refresh(){
   const old=select.value;
   const rank=v=>/neural|natural|premium|enhanced|studio/i.test(v.name)?0:1;
-  voices=synth.getVoices().filter(v=>v.localService===true&&/^en(?:-|_|$)/i.test(v.lang))
+  voices=synth.getVoices().filter(v=>v.localService===true&&v.voiceURI&&/^en(?:-|_|$)/i.test(v.lang))
    .sort((a,b)=>rank(a)-rank(b)||Number(b.lang==='en-GB')-Number(a.lang==='en-GB'));
   select.replaceChildren(...voices.map(v=>new Option(v.name+' · '+v.lang,v.voiceURI)));
   if(old&&voices.some(v=>v.voiceURI===old))select.value=old;
@@ -287,7 +287,7 @@ function mountVoice(root,panel,badge){
  function speak(value,testing=false){
   stop();
   if(panel.hidden||document.hidden||root.hidden||!root.isConnected||!value)return;
-  const voice=synth.getVoices().find(v=>v.voiceURI===select.value&&v.localService===true);
+  const voice=synth.getVoices().find(v=>v.voiceURI===select.value&&v.localService===true&&/^en(?:-|_|$)/i.test(v.lang));
   if(!voice||(!testing&&auditioned!==select.value)){change();return;}
   if(synth.speaking||synth.pending){sync('Audio is busy. Try again in a moment.');return;}
   const u=new SpeechSynthesisUtterance(spokenBrief(value));
@@ -317,6 +317,7 @@ function mountVoice(root,panel,badge){
  const observer=new MutationObserver(visibility);
  for(const el of [root,panel])observer.observe(el,{attributes:true,attributeFilter:['hidden']});
  select.onchange=change;pace.onchange=change;box.ontoggle=()=>{if(box.open)refresh();};
+ summary.addEventListener('click',()=>{if(!box.open)refresh();});
  synth.addEventListener?.('voiceschanged',refresh);
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',reset);sync();
@@ -326,7 +327,7 @@ function mountVoice(root,panel,badge){
  }};
 }
 function nextIdea(c){
- const subject=[c.market,c.frame].filter(Boolean).join(' on ')||'this setup';
+ const subject=c.market&&c.frame?c.market+', '+c.frame:c.market||c.frame||'this setup';
  if(c.running)return 'Let’s let this run finish. While we wait, decide what result would make you drop the idea. That keeps the test honest.';
  if(c.stale)return 'You’ve changed the setup since the last test. I’d run it again before comparing results, so we’re looking at the same rules.';
  if(c.failed)return 'I’d start with the first script error. Open the diagnostic, then check the suggested change against your original before applying it.';
@@ -339,7 +340,7 @@ function nextIdea(c){
  if(c.page==='Charts Pro'){
   if(c.ready===false)return 'Let’s wait for the chart to load. Then we can check the symbol and timeframe before testing.';
   if(c.layout>1)return 'You’ve got '+c.layout+' charts open. I’d use one for market structure and another for entries. Check that both show the same session.';
-  if(c.indicators?.length)return 'On '+subject+', I’d test whether '+c.indicators[0]+' actually helps. Compare the same dates with and without it, keeping costs fixed.';
+  if(c.indicators?.length)return 'I’d check whether '+c.indicators[0]+' helps on '+subject+'. Try the same dates with and without it, keeping costs fixed.';
   return 'On '+subject+', I’d mark the last swing high and low first. Then we can review the historical backtest setup together.';
  }
  if(c.page==='Markets'||c.page==='Live')return 'Before comparing '+(c.market||'these markets')+', check when each quote updated. A delayed price can make two markets look out of sync.';
