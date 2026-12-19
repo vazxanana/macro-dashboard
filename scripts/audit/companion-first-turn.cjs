@@ -67,6 +67,7 @@ const path = require('node:path');
       assert.deepEqual(errors,[]);
       console.log(label, writes.length-initialWrites,requests.map(b=>b.action).join(' → '));
       await page.getByRole('button',{name:'Library',exact:true}).click();
+      await page.getByText('Search document text',{exact:true}).click();
       await page.getByRole('searchbox',{name:'Search indexed document text'}).fill('Kestrel calibration');
       await page.getByRole('button',{name:'Review indexed text',exact:true}).click();
       const excerpts=page.getByLabel('Private Library excerpts');
@@ -83,6 +84,7 @@ const path = require('node:path');
       assert.equal(await excerpts.isVisible(),false);
       assert.deepEqual(errors,[]);
       if(!legacy){
+        await page.getByRole('button',{name:'Chat',exact:true}).click();
         await input.fill('Plan a slow workspace change');
         await input.press('Enter');
         await page.getByRole('button',{name:'Stop planning'}).click();

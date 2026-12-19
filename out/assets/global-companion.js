@@ -49,14 +49,34 @@ async function start(){
  const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
  const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
  const panel=element('section','ac-console');panel.id='ac-console';panel.hidden=true;pet.setAttribute('aria-controls',panel.id);
- const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name.toUpperCase()),element('small','','AUREUM / WORKSPACE INTELLIGENCE'));head.append(title,close);
+ const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name.toUpperCase()),element('small','','Workspace assistant'));head.append(title,close);
+ const chat=element('section','ac-chat-view');chat.id='ac-chat-view';chat.setAttribute('aria-label','Chat');
  const ctx=element('div','ac-context'),log=element('div','ac-log');log.setAttribute('role','log');log.setAttribute('aria-label','Conversation');
  const status=element('div','ac-status','Ready');status.setAttribute('role','status');
+ const feedback=element('div','ac-chat-feedback'),restore=element('button','ac-restore','Restore prompt');
+ restore.type='button';restore.hidden=true;feedback.append(status,restore);
+ let failedPrompt='',restoredPrompt=false;
+ function clearRecovery(){failedPrompt='';restoredPrompt=false;restore.hidden=true;}
+ function offerRecovery(q){failedPrompt=q;restoredPrompt=false;restore.hidden=false;}
+ restore.onclick=()=>{
+  if(!failedPrompt||busy||disposed||!identityReady)return;
+  if(input.value.trim()&&input.value.trim()!==failedPrompt){
+   status.textContent='Unsent text is already in the box. Keep a copy before restoring another prompt.';
+   input.focus({preventScroll:true});return;
+  }
+  input.value=failedPrompt;restoredPrompt=true;restore.hidden=true;status.textContent='Prompt restored. Edit it or send when ready.';
+  input.focus({preventScroll:true});
+ };
+
  const jump=element('button','ac-jump','Jump to latest');jump.type='button';jump.hidden=true;
  const copy=element('button','ac-copy','Copy latest reply');copy.type='button';copy.disabled=true;
  const localLabel=element('label','ac-local-mode'),localOnly=element('input');localOnly.type='checkbox';
  localLabel.append(localOnly,document.createTextNode(' On this page only (no planner)'));
- const conversationTools=element('div','ac-conversation-tools');conversationTools.append(jump,copy,localLabel);
+ const options=element('details','ac-chat-options'),summary=element('summary','','Tools & settings');
+ const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);options.append(summary,conversationTools);
+ function closeResearchTools(){const research=conversationTools.querySelector('.ac-research[open]');if(research)research.open=false;}
+ options.addEventListener('toggle',()=>{if(!options.open)closeResearchTools();});
+ const contextBar=element('div','ac-context-bar');contextBar.append(ctx,options);
  const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','','Stop planning');
  input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(input,submit,stop);
  let busy=false,history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
@@ -68,7 +88,7 @@ async function start(){
  copy.onclick=async()=>{if(!latestReply||disposed||!identityReady)return;try{await navigator.clipboard.writeText(latestReply);status.textContent='Latest reply copied';}
  catch{status.textContent='Clipboard unavailable. Select the reply text to copy it.';}};
  localOnly.onchange=()=>{status.textContent=localOnly.checked?'On this page only. Unsupported requests will not contact the planner.':'Planner available for supported requests.';};
- function resetConversation(){moods?.voice?.reset();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function getPlan(payload){
   const controller=new AbortController();planning=controller;stop.hidden=false;
@@ -104,13 +124,14 @@ async function start(){
   }
   if(data.page==='Equinox')data.section=visibleText('header.top .hdr-sw [data-hz][aria-current=page]')||visibleText('.view:not([hidden]) > .desk-sw [aria-current=page]');
   if(data.page==='Macro Desk')data.section=visibleText('nav.toc [aria-current=true]');
-  if(paint)ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');return data;}
- function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});input.focus({preventScroll:true});}}
+  if(paint){ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');ctx.title=ctx.textContent;}return data;}
+ function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
- for(const [label,cmd] of [['Next idea','What should we do next?'],['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']]){const b=element('button','',label);b.type='button';b.onclick=()=>{const saved=input.value;ask(cmd);if(label==='Next idea')input.value=saved;};shortcuts.append(b);}
- const clear=element('button','','New chat');clear.type='button';clear.onclick=()=>vault?vault.newChat():resetConversation();shortcuts.append(clear);
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
- const reviewBox=element('section');reviewBox.hidden=true;reviewBox.setAttribute('aria-label','Review historical chart backtest');
+ shortcuts.setAttribute('aria-label','Suggested workspace commands');
+ for(const [label,cmd] of (chartPage?[['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
+ const nextIdea=element('button','','Next idea');nextIdea.type='button';nextIdea.onclick=()=>{const saved=input.value;ask('What should we do next?');input.value=saved;};shortcuts.append(nextIdea);
+ const reviewBox=element('section','ac-review-box');reviewBox.hidden=true;reviewBox.setAttribute('aria-label','Review historical chart backtest');
  const reviewFacts=element('p','ac-status'),approveBacktest=element('button','','Run reviewed backtest'),cancelBacktest=element('button','','Cancel review');
  approveBacktest.type=cancelBacktest.type='button';const reviewControls=element('div','ac-shortcuts');reviewControls.append(approveBacktest,cancelBacktest);reviewBox.append(reviewFacts,reviewControls);
  let pendingBacktest=null;
@@ -145,14 +166,14 @@ async function start(){
  async function ask(q){
   if(busy||!q.trim()||disposed||!identityReady)return;q=q.trim();moods?.voice?.stop();clearBacktest();
   if(chartPage&&/^(?:please )?(?:run (?:the |my )?(?:current |selected )?chart backtest|(?:review|prepare|preview) (?:the )?chart backtest(?: setup)?)[?!. ]*$/i.test(q)){
-   message('user',q,false);input.value='';stageBacktest();return;
+   clearRecovery();message('user',q,false);input.value='';stageBacktest();return;
   }
   const current=context();
   const isStatus=/^(?:done|status|finished)[?!. ]*$/i.test(q);
   const normalized=q.toLowerCase().replace(/^please +/,'').replace(/[?!. ]+$/,'').replace(/\s+/g,' ');
   const nav=/^(?:open|go to|switch to|take me to) (?:the )?(.+)$/.exec(normalized);
   const target=nav&&Object.hasOwn(navigation,nav[1])?navigation[nav[1]]:null;
-  if(target&&linkAllows(target)){input.value='';location.assign(target);return;}
+  if(target&&linkAllows(target)){clearRecovery();input.value='';location.assign(target);return;}
   const chartFacts=/^(?:(?:show(?: me)?|what is|what's) )?(?:(?:the|my|this|active|current) )?(chart layout|active chart|chart indicators)$/.exec(normalized);
   const info=chartFacts&&chartPage?(chartFacts[1]==='chart layout'?(current.layout?'Chart layout: '+current.layout+(current.layout===1?' chart':' charts'):'Chart layout is not loaded.'):
    chartFacts[1]==='active chart'?(current.activeChart?'Active chart: '+current.activeChart:'The active chart is not loaded.'):
@@ -168,17 +189,21 @@ async function start(){
    (localOnly.checked?'No local action matches this request. Try “what can you see?”, “current market and timeframe”, or open an available workspace.':null));
   if(local){
    // A display-only answer must not wait for, create, or get appended to a saved chat.
-   message('user',q,false);message('assistant',local,false);input.value='';status.textContent='Ready';moods?.outcome('success');return;
+   clearRecovery();message('user',q,false);message('assistant',local,false);input.value='';status.textContent='Ready';moods?.outcome('success');return;
   }
   working(true);let firstSaved=false;
   try{firstSaved=await vault?.begin(q);if(disposed||!identityReady){working(false);return;}}catch(e){status.textContent='Could not open private chat. Your draft is still here. '+e.message;working(false);input.focus({preventScroll:true});return;}
-  const recent=history.slice(-6);message('user',q,true,!firstSaved);input.value='';
+  const exactRetry=restoredPrompt&&q===failedPrompt;
+  const recent=(exactRetry&&history.at(-1)?.role==='user'&&history.at(-1)?.text===q.slice(0,600)?history.slice(0,-1):history).slice(-6);
+  clearRecovery();if(!exactRetry)message('user',q,true,!firstSaved);input.value='';
   status.textContent='Planning…';
+  let planReady=false;
   try{
    const p=await getPlan({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(disposed||!identityReady)return;
-   if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask);status.textContent='Ready';return;}
+   if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask,false);offerRecovery(q);status.textContent='Planning stopped';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
+   planReady=true;
    if(p.actions.some(a=>a?.type==='runChartBacktest')){
     // A proposed run is never a completed action, and a combined plan must not
     // change the chart or scope before asking for review.
@@ -211,16 +236,39 @@ async function start(){
    if(unsupported.length){lastTask='Not executed: '+unsupported.join(', ')+'. These controls are not connected on this page. Open Astraea for its full strategy and code tools.';message('assistant',lastTask);}
    if(!p.actions.length&&!p.reply)message('assistant','Ready for your next request.');
    status.textContent='Ready';moods?.outcome(unsupported.length?'error':'success');
-  }catch(e){lastTask='Request failed: '+String(e.message||e);message('assistant',lastTask);status.textContent='Request failed';moods?.outcome('error');}
+  }catch(e){
+   if(disposed||!identityReady)return;
+   lastTask='Request failed: '+String(e.message||e);message('assistant',lastTask,false);status.textContent='Request failed';
+   if(!planReady)offerRecovery(q); // After a plan starts executing, replay might repeat an action.
+   moods?.outcome('error');
+  }
   finally{working(false);}
  }
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
  pet.onclick=()=>toggle(panel.hidden);close.onclick=()=>{toggle(false);pet.focus();};form.onsubmit=e=>{e.preventDefault();ask(input.value);};
- root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!panel.hidden){e.preventDefault();toggle(false);pet.focus();}});
- panel.append(head,ctx,shortcuts,log,conversationTools,status,reviewBox,form);if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(panel,api);root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel,api,who.u);vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
+ root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!panel.hidden){
+  e.preventDefault();
+  if(chat.hidden){vault?.showChat();return;}
+  if(options.open){options.open=false;summary.focus();return;}
+  toggle(false);pet.focus();
+ }});
+ const transcript=element('div','ac-transcript-wrap');transcript.append(log,jump);
+ chat.append(contextBar,shortcuts,transcript,feedback,reviewBox,form);panel.append(head,chat);
+ const shortWindow=window.matchMedia('(max-height: 550px)');
+ const placeCommands=()=>{if(shortWindow.matches)conversationTools.prepend(shortcuts);else contextBar.after(shortcuts);};
+ placeCommands();shortWindow.addEventListener('change',placeCommands);
+
+ if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(conversationTools,api);
+ root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel,api,who.u);
+ const petSettings=panel.querySelector('.ac-mood-controls');if(petSettings)conversationTools.append(petSettings);
+ const suggestion=panel.querySelector('.ac-insight');if(suggestion)contextBar.after(suggestion);
+ vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
+  const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
+  if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
+ },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
  moods?.coach?.watch(()=>context(false));
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   planning?.abort();clearBacktest();
   if(e.persisted){identityReady=false;root.hidden=true;}

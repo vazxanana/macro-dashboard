@@ -61,7 +61,9 @@ const setup=async(browser,opts={})=>{
   await f.ask('chart indicators');await f.page.getByText('Chart indicators: ema, sma').waitFor();
   f.releaseList();await f.page.getByText('Saved reply from last visit').waitFor();
   await f.page.getByText('Chart indicators: ema, sma').waitFor();
+  await f.page.getByText('Tools & settings',{exact:true}).click();
   await f.page.getByRole('button',{name:'Copy latest reply'}).click();
+  await f.page.getByText('Tools & settings',{exact:true}).click();
   assert.equal(await f.page.evaluate(()=>navigator.clipboard.readText()),'Chart indicators: ema, sma');
   const log=f.page.getByRole('log');
   for(let i=0;i<6;i++)await f.ask('chart layout');
@@ -70,7 +72,7 @@ const setup=async(browser,opts={})=>{
   await f.page.getByRole('button',{name:'Jump to latest'}).click();
   assert.equal(await log.evaluate(el=>el===document.activeElement&&el.scrollHeight-el.scrollTop-el.clientHeight<45),true);
   const chats=f.page.getByRole('button',{name:'Chats',exact:true});await chats.click();
-  assert.equal(await chats.getAttribute('aria-expanded'),'true');
+  assert.equal(await chats.getAttribute('aria-pressed'),'true');
   const filter=f.page.getByRole('searchbox',{name:'Search private workspace'});
   await filter.fill('  non-matching  ');await f.page.getByText('No conversations match that search.').waitFor();
   await f.page.getByText('0 matching conversations').waitFor();
@@ -81,13 +83,16 @@ const setup=async(browser,opts={})=>{
   assert.equal((await download).suggestedFilename(),'aureum-private-conversation.txt');
   assert.match(fs.readFileSync(await (await download).path(),'utf8'),/^Hyperion: Saved reply from last visit$/);
   await f.page.getByRole('textbox',{name:'Outside'}).focus();await f.page.keyboard.press('Escape');
-  assert.equal(await f.input.isVisible(),true);await f.input.focus();await f.page.keyboard.press('Escape');
+  assert.equal(await f.input.isVisible(),false);await filter.focus();await f.page.keyboard.press('Escape');
+  assert.equal(await f.input.isVisible(),true);await f.page.keyboard.press('Escape');
   assert.equal(await f.input.isVisible(),false);
   assert.deepEqual(f.requests.map(x=>x.action),['companionList','companionChatRead']);assert.deepEqual(f.errors,[]);
   await f.cx.close();
 
   f=await setup(browser,{holdList:true});
+  await f.page.getByText('Tools & settings',{exact:true}).click();
   await f.page.getByRole('checkbox',{name:/On this page only/}).check();
+  await f.page.getByText('Tools & settings',{exact:true}).click();
   await f.ask('Explain the current setup in detail');
   await f.page.getByText(/No local action matches/).waitFor();
   await f.ask('submit a live order');await f.page.getByText(/I cannot place, cancel or change orders/).waitFor();

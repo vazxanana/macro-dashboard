@@ -162,7 +162,12 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).inputValue(),manual);
   assert.equal(await repairPreview.isVisible(),false);
   const longBroken=badPine+'\n'+('// comment\n'.repeat(1900));
-  await p.getByRole('textbox',{name:'Code',exact:true}).fill(longBroken);
+  // Use the editor’s full-source import path so a large multiline fixture is
+  // loaded atomically; Playwright fill may stall before inserting any text.
+  await p.locator('#cp-sc-file').setInputFiles({name:'long-repair-fixture.pine',mimeType:'text/plain',buffer:Buffer.from(longBroken)});
+  await p.getByRole('button',{name:'Replace',exact:true}).click();
+  await p.locator('#cp-sc-msg').getByText('Full source opened locally.',{exact:false}).waitFor();
+  assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).inputValue(),longBroken);
   await compatibility.click();
   await aiFix.click();
   await repairStatus.filter({hasText:'This full source was not sent or changed'}).waitFor();
