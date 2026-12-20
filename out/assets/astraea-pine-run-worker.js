@@ -749,6 +749,26 @@ globalThis.window=globalThis;
     opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
     var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),loopBreak={},loopContinue={};
     var baseSec=opts.baseSec||B.slice(1).reduce(function(m,b,i){var delta=b.time-B[i].time;return delta>0?Math.min(m,delta):m;},Infinity);
+    // Astraea supplies fixed candle durations, not tick or calendar-month data.
+    // The chart interval menu represents 604800 seconds as a weekly bar.
+    var chartUnit=baseSec===604800?'W':baseSec>=86400&&baseSec%86400===0?'D':baseSec%60===0?'':'S';
+    var chartMultiplier=baseSec/({W:604800,D:86400,S:1,'':60}[chartUnit]);
+    var chartFrameFlags={
+      isticks:false,isseconds:chartUnit==='S',isminutes:chartUnit==='',
+      isintraday:chartUnit===''||chartUnit==='S',isdaily:chartUnit==='D',
+      isweekly:chartUnit==='W',ismonthly:false,isdwm:chartUnit==='D'||chartUnit==='W'
+    };
+    function timeframeSeconds(tf,ln){
+      if(tf==='')return baseSec;
+      var match=typeof tf==='string'&&/^(?:([1-9][0-9]{0,3})([SDW]?)|([SDW]))$/.exec(tf);
+      if(!match)throw fail('Unsupported timeframe for timeframe.in_seconds: '+String(tf),ln);
+      var mult=+(match[1]||1),unit=match[2]||match[3]||'';
+      if(unit==='S'&&[1,5,10,15,30,45].includes(mult))return mult;
+      if(unit===''&&mult<=1440)return mult*60;
+      if(unit==='D'&&mult<=365)return mult*86400;
+      if(unit==='W'&&mult<=52)return mult*604800;
+      throw fail('Unsupported timeframe for timeframe.in_seconds: '+tf,ln);
+    }
     // Deterministic indicator replay. Do not infer realtime updates from final OHLC.
     var updatesByBar=opts.realtimeBars, tick=null, tickIndex=-1, realtimeStart=n;
     if(opts.realtimeTicks!==undefined){
@@ -1365,7 +1385,14 @@ globalThis.window=globalThis;
       if (name === 'ta.tr') return trueRange(false); if (name === 'ta.vwap' || name === 'vwap') return ta('vwap', null, env, node);
       if (name === 'math.pi') return Math.PI; if (name === 'math.e') return Math.E;
       if(name==='order.ascending'||name==='order.descending')return name;
-      if(['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(name))return name;if(name==='timeframe.period')return baseSec===86400?((node.pineVersion??(BR.v6?6:5))>=6?'1D':'D'):baseSec%60===0?String(baseSec/60):String(baseSec)+'S'; if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
+      if(['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(name))return name;if(name.startsWith('timeframe.')){
+        if(name==='timeframe.period'){
+          var old=(node.pineVersion??(BR.v6?6:5))<6;
+          return old&&chartMultiplier===1&&(chartUnit==='D'||chartUnit==='W')?chartUnit:String(chartMultiplier)+chartUnit;
+        }
+        if(name==='timeframe.multiplier')return chartMultiplier;
+        var flag=name.slice(10);if(Object.hasOwn(chartFrameFlags,flag))return chartFrameFlags[flag];
+      } if(name==='syminfo.pointvalue'){if(!isNum(opts.pointValue)||opts.pointValue<=0)throw fail('Set the instrument contract point value before running this script',node.ln);return opts.pointValue;} if (name === 'syminfo.mintick') return MT; if (name.indexOf('strategy.') === 0 && BR.on) { var sv = stratVar(name); if (sv !== undefined) return sv; }
       if (/^(plot|shape|location|size|hline|display|format|scale|position|extend|xloc|yloc|line|label|text|barmerge|timeframe|syminfo|session|currency|order|alert|strategy|input)\./.test(name)) return name;
       if(name.startsWith('barstate.')){var bs=barState(name,bar);if(bs!==undefined)return bs;}
       throw fail('Unknown name "' + name + '"', node.ln);
@@ -1876,6 +1903,7 @@ globalThis.window=globalThis;
           var z=c.named.timezone!==undefined?a(-1,'timezone'):explicit?raw:opts.timezone||'UTC';
           var values=[a(i,'year'),a(i+1,'month'),a(i+2,'day'),a(i+3,'hour'),a(i+4,'minute'),a(i+5,'second',0)];
           return numericTimestamp(values,z,c.ln);}
+        case 'timeframe.in_seconds': return timeframeSeconds(a(0,'timeframe',''),c.ln);
         case 'timeframe.change': {
           var tf = a(0, 'timeframe');
           if (typeof tf !== 'string') throw fail('Expected a timeframe string', c.ln);
