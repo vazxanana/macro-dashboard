@@ -23,3 +23,27 @@ test('all preserves automatic reversal, and a converted pending close remains ca
  assert.deepEqual(run(body+'\n    strategy.cancel("Opposite")').plots[0].v,[0,2,2,2,2,2,2,2]);
  assert.throws(()=>run(body,'unknown'),/allow_entry_in/);
 });
+function conditionalRisk(rule,body) {
+ const code='//@version=6\nstrategy("Static direction")\n'+rule+'\n'+body+'\nplot(strategy.position_size)';
+ return MS.run('pine',code,bars,{baseSec:60,scriptFirst:true,pointValue:1,executionModel:'tradingview-ohlc'});
+}
+test('a constant long-only risk command applies before its conditional statement is reached',()=>{
+ const r=conditionalRisk('if bar_index>=3\n    strategy.risk.allow_entry_in(value=strategy.direction.long)','if bar_index==0\n    strategy.entry("Blocked short",strategy.short)\nif bar_index==1\n    strategy.entry("Allowed long",strategy.long)\nif bar_index==2\n    strategy.entry("Close not reverse",strategy.short)');
+ assert.deepEqual(r.plots[0].v,[0,0,1,0,0,0,0,0]);
+ assert.deepEqual(r.strategy.trades.map(t=>[t.id,t.i,t.j]),[['Allowed long',2,3]]);
+});
+test('an unreached conditional static rule still restricts entry but not strategy.order',()=>{
+ const rule='if bar_index>100\n    strategy.risk.allow_entry_in(strategy.direction.short)';
+ const r=conditionalRisk(rule,'if bar_index==0\n    strategy.entry("Blocked long",strategy.long)\nif bar_index==1\n    strategy.order("Ordinary order",strategy.long)');
+ assert.deepEqual(r.plots[0].v,[0,0,1,1,1,1,1,1]);
+});
+test('agreeing static rules in branches do not change an already-active direction',()=>{
+ const rule='if bar_index>3\n    strategy.risk.allow_entry_in(strategy.direction.long)\nelse if bar_index==1\n    strategy.risk.allow_entry_in(value=strategy.direction.long)';
+ const r=conditionalRisk(rule,'if bar_index==0\n    strategy.entry("Blocked short",strategy.short)');
+ assert.deepEqual(r.plots[0].v,Array(8).fill(0));
+});
+test('a rule using an alias still follows its existing runtime path',()=>{
+ const rule='direction=strategy.direction.long\nstrategy.risk.allow_entry_in(direction)';
+ const r=conditionalRisk(rule,'if bar_index==0\n    strategy.entry("Blocked short",strategy.short)');
+ assert.deepEqual(r.plots[0].v,Array(8).fill(0));
+});
