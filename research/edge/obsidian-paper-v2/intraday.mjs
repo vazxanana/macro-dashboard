@@ -59,8 +59,18 @@ export function intraday(selected) {
       }
       return file.signals;
     });
-    const keys=Object.keys(sources[0]);
-    for(const source of sources)assert.deepEqual(Object.keys(source),keys);
+    const expected=Object.keys(sources[0]);
+    for(const source of sources) {
+      assert.deepEqual(Object.keys(source),expected);
+      if(market==='nasdaq') {
+        const nq1=new Set(source.nq1.map(pair=>pair.join(':')));
+        assert.ok(source.nq2.every(pair=>nq1.has(pair.join(':'))));
+      }
+    }
+    const keys=expected.filter(key=>sources.every(s=>s[key].length>0));
+    for(const desk of expected.filter(k=>!keys.includes(k))) {
+      console.log(JSON.stringify({market,desk,skipped:true,counts:sources.map(s=>s[desk].length)}));
+    }
     for(const hours of [4,1]) {
       const flags=new Map();
       selected.forEach((rows,i)=>{
@@ -74,13 +84,18 @@ export function intraday(selected) {
         }
       });
       for(const desk of [...keys,'consensus']) {
-        const filtered=selected.map(rows=>rows.filter(x=>x.market!==market||flags.get(x)[desk]>=0));
+        const conflict=x=>x.market===market && flags.get(x)[desk]<0;
+        const filtered=selected.map(rows=>rows.filter(x=>!conflict(x)));
+        const half=selected.map(rows=>rows.map(x=>conflict(x)&&x.net!=null?
+          {...x,net:x.net/2,cost:x.cost/2}:x));
+        const halfScore=score(half);
+        assert.equal(halfScore[0],baseline.length);
         const accepted=[], full=score(filtered,accepted), after=new Set(accepted);
         const delta=(i,j)=>{
           const ref=score(selected.slice(i,j));
           return score(filtered.slice(i,j)).map((v,k)=>round(v-ref[k]));
         };
-        console.log(JSON.stringify({market,hours,desk,full,interval:variation(baseline,accepted),
+        console.log(JSON.stringify({market,hours,desk,full,halfScore,halfRecent:score(half.slice(4)),interval:variation(baseline,accepted),
           removed:baseline.filter(x=>!after.has(x)).length,added:accepted.filter(x=>!before.has(x)).length,
           early:delta(0,4),recent:delta(4,6),annual:years.map((_,i)=>delta(i,i+1)[1])}));
       }
