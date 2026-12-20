@@ -1263,7 +1263,7 @@
         case 'rsi': { v = num(a(0, 'source')); len = a(1, 'length'); x = st.p; st.p = v; if (v == null || x == null) return null; var u = T.ema(T.sub(st, 'u'), Math.max(v - x, 0), len, 1 / len), dn = T.ema(T.sub(st, 'd'), Math.max(x - v, 0), len, 1 / len); return u == null || dn == null ? null : dn === 0 ? 100 : 100 - 100 / (1 + u / dn); }
         case 'tr': return trueRange(c? a(0,'handle_na',false)===true:false);
         case 'atr': len = a(0, 'length'); return T.ema(st, trueRange(true), len, 1 / len);
-        case 'crossover': case 'crossunder': case 'cross': { x = num(a(0)); y = num(a(1)); var px = st.x, py = st.y; st.x = x; st.y = y; if (x == null || y == null || px == null || py == null) return false; var up = x > y && px <= py, dnn = x < y && px >= py; return name === 'crossover' ? up : name === 'crossunder' ? dnn : up || dnn; }
+        case 'crossover': case 'crossunder': case 'cross': { x = num(a(0,'source1')); y = num(a(1,'source2')); var px = st.x, py = st.y; st.x = x; st.y = y; if (x == null || y == null || px == null || py == null) return false; var up = x > y && px <= py, dnn = x < y && px >= py; return name === 'crossover' ? up : name === 'crossunder' ? dnn : up || dnn; }
         case 'dmi': {var dl=windowLength(a(0,'diLength')),al=windowLength(a(1,'adxSmoothing'));if(!bar)return [null,null,null];var upMove=b.high-B[bar-1].high,downMove=B[bar-1].low-b.low;var tr=T.ema(T.sub(st,'tr'),trueRange(true),dl,1/dl),plus=T.ema(T.sub(st,'plus'),upMove>downMove&&upMove>0?upMove:0,dl,1/dl),minus=T.ema(T.sub(st,'minus'),downMove>upMove&&downMove>0?downMove:0,dl,1/dl);if(tr==null||plus==null||minus==null)return [null,null,null];var pd=tr?100*plus/tr:0,md=tr?100*minus/tr:0,dx=pd+md?100*Math.abs(pd-md)/(pd+md):0;return [pd,md,T.ema(T.sub(st,'adx'),dx,al,1/al)];}
         case 'macd': { v = num(a(0, 'source')); var f = T.ema(T.sub(st, 'f'), v, a(1, 'fastlen')), sl = T.ema(T.sub(st, 's'), v, a(2, 'slowlen')), mc = f == null || sl == null ? null : f - sl, sg = mc == null ? null : T.ema(T.sub(st, 'g'), mc, a(3, 'siglen')); return [mc, sg, mc == null || sg == null ? null : mc - sg]; }
         case 'bb': case 'bbw': {
@@ -1288,7 +1288,7 @@
         }
         case 'stoch': { v = num(a(0)); len = a(3, 'length'); var qh = T.win(T.sub(st, 'h'), num(a(1)), len, fixedLength(3)), ql = T.win(T.sub(st, 'l'), num(a(2)), len, fixedLength(3)); if (qh.length < len || v == null) return null; var hi = Math.max.apply(null, qh), lo = Math.min.apply(null, ql); return hi > lo ? 100 * (v - lo) / (hi - lo) : 0; }
         case 'cci': { v = num(a(0, 'source')); len = a(1, 'length'); var q6 = T.win(st, v, len, fixedLength(1)); if (q6.length < len || q6.some(function (z) { return z == null; })) return null; var m6 = q6.reduce(function (s3, z) { return s3 + z; }, 0) / len, d6 = q6.reduce(function (s3, z) { return s3 + Math.abs(z - m6); }, 0) / len; return d6 ? (v - m6) / (0.015 * d6) : 0; }
-        case 'cum': v = num(a(0)); st.s = (st.s || 0) + (v || 0); return st.s;
+        case 'cum': v = num(a(0,'source')); st.s = (st.s || 0) + (v || 0); return st.s;
         case 'barssince': if (a(0)) st.c = 0; else if (st.c != null) st.c++; return st.c == null ? null : st.c;
         case 'valuewhen': {
           // Sample on the event, but evaluate the source on every invocation so
