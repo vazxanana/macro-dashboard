@@ -687,6 +687,51 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       } catch { return res.status(503).json({ error: 'The cTrader connection could not be read' }); }
       finally { release(); }
     }
+    if (['obsidian-auto-status','obsidian-auto-set','obsidian-auto-stop-all'].includes(b.action)) {
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
+      const who = await signedIn(req);
+      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error:'owner only' });
+      if (!demoDb) return res.status(503).json({ error:'V3 controls are unavailable' });
+      const switches = require('./_obsidian-v3-switches');
+      const publicState = x => ({ epoch:x.epoch, stopped:x.stopped,
+        enabled:x.enabled.map(a=>({key:a.key,kind:a.kind})), available:typeof d.verifyV3OrderReadiness === 'function' });
+      try {
+        if (b.action === 'obsidian-auto-stop-all') return res.status(200).json(publicState(await switches.stopAll(demoDb)));
+        if (b.action === 'obsidian-auto-status') {
+          await switches.ensure(demoDb);
+          return res.status(200).json(publicState(await switches.state(demoDb)));
+        }
+        if (!switches.keyOk(b.account)||!switches.kindOk(b.kind)||typeof b.enabled!=='boolean'||
+            !Number.isSafeInteger(b.epoch)||b.epoch<0)
+          return res.status(400).json({error:'Select a V3 account'});
+        let riskBps, accountId;
+        if (b.enabled) {
+          // Production must wire a trusted verifier for the specific account's feed, execution and trade grant.
+          // The current dashboard can turn accounts off, but cannot switch them on on its own.
+          if (typeof d.verifyV3OrderReadiness !== 'function') return res.status(409).json({error:'V3 order routing is not connected'});
+          if (b.confirmation !== (b.kind==='live'?'LIVE':'DEMO')) return res.status(400).json({error:'Confirm the account type'});
+          const ownerView = await deps.store.get(who.u);
+          if (!ownerView?.accessToken || (ownerView.exp && ownerView.exp <= Date.now()))
+            return res.status(409).json({error:'Reconnect the selected account first'});
+          secrets.push(ownerView.accessToken,ownerView.refreshToken);
+          const release=liveSlot(who.u); if (!release) return res.status(429).json({error:'Too many cTrader requests'});
+          try {
+            const listed = selectableAccounts(await (d.readAccounts||readAccounts)(WS,ownerView.accessToken,env,{resolveUnknown:true}));
+            const account = listed.find(a=>linkedKind(a)===b.kind && sameKey(linkedKey(env,a),b.account));
+            if (!account) return res.status(404).json({error:'This account is not linked'});
+            const ready = await d.verifyV3OrderReadiness({account,key:b.account,kind:b.kind,owner:who.u,revision:switches.REVISION});
+            if (ready?.ready!==true || ready.kind!==b.kind || ready.key!==b.account ||
+                !Number.isInteger(ready.riskBps)||ready.riskBps<1||ready.riskBps>50)
+              return res.status(409).json({error:'Order routing is not ready for this account'});
+            riskBps=ready.riskBps; accountId=account.id;
+          } finally { release(); }
+        }
+        const updated = await switches.setAccount(demoDb,{key:b.account,kind:b.kind,enabled:b.enabled,
+          epoch:b.epoch,accountId,riskBps,now:Date.now()});
+        if (!updated) return res.status(409).json({error:'Switch state changed. Review it before trying again.'});
+        return res.status(200).json(publicState(updated));
+      } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
+    }
     if (b.action === 'obsidian-v3-account') {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);
