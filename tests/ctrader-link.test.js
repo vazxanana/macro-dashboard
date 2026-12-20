@@ -199,25 +199,47 @@ test('Obsidian V3 Live connection check is owner-only, read-only and returns cou
   assert.equal(store.m.get('owner').accessToken, 'standalone-read-token');
 });
 
-test('Live starts account-only OAuth and stores a grant only on matching state, signed-in owner and view scope', async () => {
-  const store = memStore(); let exchanges = 0, scope = 'view', user = 'owner';
+test('owner Live requests trading permission and stores only broker-verified grants without arming any account', async () => {
+  const store = memStore(); let exchanges = 0, scope = 'view', user = 'owner', calls = 0, accountRows = [];
   const opts = { env: ENV, deps: { who: async () => user ? { u: user } : null, store,
-    tradeCheck: async () => ({ scope }), fetch: async () => { exchanges++; return { ok: true, json: async () => ({ accessToken: 'view-token', refreshToken: 'refresh-fake', expiresIn: 100 }) }; } } };
-  const start = async (origin) => { const r = res(); await handle({ method: 'POST', headers: { host: 'x.test', origin }, body: { action: 'obsidian-v3-connect' } }, r, opts); return r; };
-  assert.equal((await start(undefined)).code, 403);
-  assert.equal((await start('https://evil.test')).code, 403);
-  user = 'maria'; assert.equal((await start('https://x.test')).code, 403);
-  user = 'owner'; const approved = await start('https://x.test'); assert.equal(approved.code, 200);
-  const url = new URL(approved.body.url); assert.equal(url.origin, 'https://id.ctrader.com'); assert.equal(url.searchParams.get('scope'), 'accounts');
-  const state = url.searchParams.get('state'); assert.match(state, /^[A-Za-z0-9_-]{32}$/);
-  const cookie = approved.headers['set-cookie'].split(';')[0];
-  const callback = async (s) => { const r = res(); await handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: { code: 'fake', state: s } }, r, opts); return r; };
-  assert.equal((await callback('wrong')).loc, '/live?v3ct=expired#v3-live');
-  user = null; assert.equal((await callback(state)).loc, '/live?v3ct=expired#v3-live');
-  assert.equal(exchanges, 0);
-  user = 'owner'; scope = 'trade'; assert.equal((await callback(state)).loc, '/live?v3ct=view-required#v3-live'); assert.equal(store.m.size, 0);
-  scope = undefined; assert.equal((await callback(state)).loc, '/live?v3ct=linked#v3-live'); assert.equal(store.m.get('owner').accessToken, 'view-token');
+    tradeCheck: async () => ({ scope }), readAccounts: async () => accountRows,
+    claimDemoTest: async () => { calls++; return true; },
+    placeDemoTest: async () => { throw Error('connection and review must not submit an order'); },
+    fetch: async () => { exchanges++; return { ok: true, json: async () => ({ accessToken: 'write-fake', refreshToken: 'refresh-fake', expiresIn: 100 }) }; } } };
+  const act = async (action, data = {}, origin = 'https://x.test') => { const r = res(); await handle({ method:'POST',headers:{host:'x.test',origin},body:{action,...data}},r,opts); return r; };
+  assert.equal((await act('obsidian-v3-connect', {}, '')).code, 403);
+  assert.equal((await act('obsidian-v3-connect', {}, 'https://evil.test')).code, 403);
+  user = 'maria'; assert.equal((await act('obsidian-v3-connect')).code,403);
+  user = 'owner';
+  await store.set('owner',{accessToken:'profile-view',exp:Date.now()+100000});
+  const callback = async (change = state => state) => {
+    const r = res(), approved = await act('obsidian-v3-connect');
+    const url = new URL(approved.body.url); assert.equal(url.origin, 'https://id.ctrader.com'); assert.equal(url.searchParams.get('scope'), 'trading');
+    const state = url.searchParams.get('state'); assert.match(state, /^[A-Za-z0-9_-]{32}$/);
+    await handle({method:'GET',headers:{host:'x.test',cookie:approved.headers['set-cookie'].split(';')[0]},query:{code:'fake',state:change(state)}},r,opts);
+    return r;
+  };
+  assert.equal((await callback(()=>'wrong')).loc, '/live?v3ct=expired#v3-live');
+  assert.equal(exchanges,0);
+  assert.equal((await callback()).loc, '/live?v3ct=trade-required#v3-live');
+  scope = undefined; assert.equal((await callback()).loc, '/live?v3ct=trade-required#v3-live');
+  scope = 'trade'; assert.equal((await callback()).loc, '/live?v3ct=noaccount#v3-live');
+  accountRows = [{id:'77',login:'10001234',live:false,demoEligible:true},{id:'88',login:'10005678',live:true}];
+  assert.equal((await callback()).loc, '/live?v3ct=trade-linked#v3-live');
+  assert.equal(store.m.get('owner').accessToken, 'profile-view');
   assert.ok(!store.m.has('trade-owner'));
+  assert.doesNotMatch(JSON.stringify([...store.m]), /write-fake|refresh-fake/);
+  let status = await act('obsidian-v3-check');
+  assert.equal(status.body.permission,'trade');
+  assert.equal(status.body.live,1);
+  assert.equal(status.body.demo,1);
+  let [demo,live] = status.body.accounts;
+  assert.equal((await act('obsidian-demo-prepare',{account:live.key,symbol:'BTCUSD',side:'buy'})).code,403);
+  assert.equal((await act('obsidian-demo-prepare',{account:demo.key,symbol:'BTCUSD',side:'buy'})).body.state,'unlinked');
+  accountRows = accountRows.slice(0,1);
+  assert.equal((await callback()).loc, '/live?v3ct=trade-linked#v3-live');
+  assert.equal((await act('obsidian-demo-prepare',{account:demo.key,symbol:'BTCUSD',side:'buy'})).body.state,'review');
+  assert.equal(calls,0);
 });
 
 test('demo connector has a separate owner-only OAuth grant, and order submission must follow a signed review and claim', async () => {
@@ -371,4 +393,29 @@ test('Live history coverage deduplicates closing deal pages and does not fabrica
       assert.ok(ct.sent.every(m=>_t.READ_ONLY.has(m.payloadType)&&m.url===_t.HOSTS.demo));
     }
   } finally { Date.now=original; }
+});
+
+test('owner Journal reads exact linked positions and retains only the existing note-merge identifiers', async()=>{
+  const store=memStore();
+  await store.set('owner',{accessToken:'view-private',exp:Date.now()+60000});
+  let who='owner', reads=0;
+  const choices=[{id:'77',login:'10001234',live:false,demoEligible:true},{id:'88',login:'10005678',live:true}];
+  const opts={env:ENV,deps:{store,who:async()=>({u:who}),readAccounts:async()=>choices,readAccount:async(_env,_ws,token,account,params)=>{
+    assert.equal(token,'view-private'); assert.equal(account.id,'88'); assert.deepEqual(params,{days:90,reportCoverage:true}); reads++;
+    return {account:{currency:'GBP'},historyComplete:false,open:[{id:'private-position'}],
+      history:[{id:'private-deal',positionId:'101',symbol:'XAUUSD',side:'buy',closedAt:'2026-12-20T18:00:00Z',net:12.2}]};
+  }}};
+  async function hit(action,account,origin='https://x.test'){
+    const r=res();await handle({method:'POST',headers:{host:'x.test',origin},body:{action,account}},r,opts);return r;
+  }
+  const live=(await hit('obsidian-v3-check')).body.accounts.find(x=>x.kind==='live');
+  who='maria'; assert.equal((await hit('obsidian-v3-journal',live.key)).code,403);
+  who='owner'; assert.equal((await hit('obsidian-v3-journal',live.key,'https://other.test')).code,403);
+  assert.equal((await hit('obsidian-v3-journal','F'.repeat(43))).code,404);
+  const r=await hit('obsidian-v3-journal',live.key);
+  assert.equal(reads,1); assert.equal(r.code,200);
+  assert.equal(r.body.historyComplete,false);
+  assert.deepEqual(r.body.account,{id:'88',login:'5678',live:true,currency:'GBP'});
+  assert.equal(r.body.history[0].positionId,'101');
+  assert.doesNotMatch(JSON.stringify(r.body),/private-|10005678|view-private|"open"/);
 });

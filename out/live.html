@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
-<title>Live account · Aureum Desk</title>
+<title>Live &amp; Journal · Aureum Desk</title>
 <meta name="description" content="The owner's live account: its state, its risk and rules, and its statistics.">
 <link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=3ca586dd42">
 <style>@font-face{font-family:'Inter';font-style:normal;font-weight:300 800;font-display:swap;src:url(/assets/fonts/inter-cyrillic-ext-fccca918.woff2?v=fccca918fe) format('woff2');unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
 <script src="assets/mx-nav.js?v=dd7cbfaa6e" defer></script>
 <script src="assets/ms-dialog.js?v=a6bbabd421" defer></script>
+<script src="assets/ms-tj.js?v=5e28e537a6" defer></script>
 <style>
   /* The Live account page (29 Nov 2026, owner: "set up the risk or edges ... the accounts state and statistics"). Owner only.
      Reads /api/live-settings (settings, the live config), /cdata/live/account.json (the broker's snapshot) and
@@ -279,6 +280,16 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
 .live-account-toolbar .live-chip { align-self:center; }
 .live-account-toolbar .live-chip[data-kind="demo"] { color:var(--lc-key); border-color:var(--lc-key); }
 .live-account-toolbar .live-chip[data-kind="live"] { color:var(--lc-fall); border-color:var(--lc-fall); }
+.live-journal-picker { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:10px 0 8px; padding:12px; background:var(--lc-surface); border:1px solid var(--lc-line); border-radius:11px; }
+.live-journal-picker label { color:var(--lc-muted); font-size:12px; font-weight:650; }
+.live-journal-picker select { max-width:100%; min-width:min(225px,100%); min-height:36px; border:1px solid var(--lc-line); border-radius:8px; color:var(--lc-ink); background:var(--lc-well); padding:4px 9px; }
+.live-console #v-journal .tj-head { margin-inline:0; }
+.live-console #v-journal .tj-head p { margin-top:0; }
+.live-console #v-journal #tj-imp[hidden] { display:none !important; }
+.live-console #v-journal .tj-msg:empty { display:none; }
+.live-console #v-journal .tj-brk section { min-width:0; overflow-x:auto; }
+@media(max-width:360px) { .live-console .live-jump a { min-width:0; padding-inline:8px; } .live-console .live-nav-label { white-space:normal; } }
+.live-console .sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .live-account-directory { margin:0 0 14px; padding:12px; border:1px solid var(--lc-line); border-radius:13px; background:var(--lc-well); }
 .live-directory-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px 12px; margin-bottom:10px; }
 .live-directory-head h3 { margin:0; font-size:14px; }
@@ -363,7 +374,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     <div class="head">
       <div>
         <p class="live-kicker"><span aria-hidden="true"></span>AureumDesk / Owner workspace</p>
-        <h1>Live account</h1>
+        <h1>Live &amp; Journal</h1>
         <p class="lede">Monitor positions, manage connections and review execution.</p>
       </div>
       <div class="live-order-actions">
@@ -382,6 +393,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       <a href="#live-overview"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l3-7 4 12 3-5h4"/></svg>Overview</span><small>Balance and open positions</small></a>
       <a href="#live-setup"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Accounts &amp; orders</span><small>Connections and V3 controls</small></a>
       <a href="#live-risk"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>Live risk</span><small>Existing real-money runner</small></a>
+      <a href="#live-journal"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1Zm2 12h12M8 8h7m-7 4h5"/></svg>Journal</span><small>Review trades and keep notes</small></a>
       <a href="#live-history"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16l4-4 3 2 5-6"/></svg>History</span><small>Performance and order log</small></a>
     </nav>
       </aside>
@@ -440,14 +452,14 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       <div class="live-group-head"><h2 id="live-setup-t">Accounts &amp; orders</h2><p>Connections, order controls and demo testing</p></div>
       <div class="grid live-setup-cards">
       <section id="v3-live" class="card" aria-labelledby="v3-live-t">
-        <div class="live-card-head"><h3 id="v3-live-t">Connected accounts</h3><span class="live-chip">Read only</span></div>
-        <p class="sub">Link a cTrader account to view it here. Linking does not turn on orders.</p>
+        <div class="live-card-head"><h3 id="v3-live-t">Connected accounts</h3><span class="live-chip">cTrader</span></div>
+        <p class="sub">Connect to cTrader with permission to read account data and place orders. Choose only the accounts you want to authorize. Connecting does not turn on Obsidian or send an order.</p>
           <div class="setup-block">
             <label for="v3-linked-account">Linked cTrader account</label>
             <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
             <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
             <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
-            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button><button class="btn" id="live-view-selected-account" type="button" disabled>View account stats</button></div>
+            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect with trading access</button><button class="btn" id="live-view-selected-account" type="button" disabled>View account stats</button></div>
           </div>
       </section>
       <section class="card" aria-labelledby="live-paper-review-t">
@@ -505,6 +517,14 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
         <div id="ru-list"></div>
       </section>
       </div>
+    </section>
+    <section class="live-group" id="live-journal" tabindex="-1" aria-labelledby="live-journal-t" hidden>
+      <div class="live-group-head"><h2 id="live-journal-t">Trading journal</h2><p>Closed trades, reviews and private notes</p></div>
+      <div class="live-journal-picker">
+        <label for="live-journal-account">Journal source</label>
+        <select id="live-journal-account"><option value="">Saved entries · all accounts</option></select>
+      </div>
+      <div id="v-journal"></div>
     </section>
     <section class="live-group" id="live-history" tabindex="-1" aria-labelledby="live-history-t">
       <div class="live-group-head"><h2 id="live-history-t">Trade history</h2><p>Existing real-money account</p></div>
@@ -969,14 +989,15 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     var oldKey = view.value;
     view.value = Array.from(view.options).some(o => o.value === shown) ? shown : '';
     drawAccountDirectory();
+    syncJournalPicker(view);
     if (view.value || oldKey !== shown || $('live-runner-view').hidden) viewLinkedAccount(false);
     else syncAccountDirectory(view.options[view.selectedIndex]);
     $('live-directory-status').textContent = autoAccounts.length ?
       autoAccounts.length + (autoAccounts.length === 1 ? ' account' : ' accounts') + ' linked · choose one to view its stats' :
-      'No accounts available from the read-only link.';
+      'No accounts available from the cTrader connection.';
     $('live-view-selected-account').disabled = !field.value;
     $('v3-demo-review').disabled = !selectedLinkedDemo();
-    $('v3-ct-connect').textContent = field.options.length>1 ? 'Manage cTrader connection' : 'Connect cTrader';
+    $('v3-ct-connect').textContent = field.options.length>1 ? 'Manage cTrader connection' : 'Connect with trading access';
     paintV3Switches();
   }
 
@@ -985,18 +1006,20 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     if (checkingLinks) return;
     checkingLinks = true;
     var button = $('v3-ct-connect'), status = $('v3-ct-status');
-    button.disabled = true; status.textContent = 'Checking the read-only link…';
+    button.disabled = true; status.textContent = 'Checking connected accounts…';
     try {
       var r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'obsidian-v3-check' }), signal: AbortSignal.timeout(12000) });
       if (!r.ok) throw new Error('check failed');
       var j = await r.json();
       if (['not-linked','reconnect'].includes(j.state)) setLinkedAccounts([]);
-      if (j.state === 'not-linked') status.textContent = 'No read-only cTrader link. Use Connect cTrader to link an account.';
-      else if (j.state === 'reconnect') status.textContent = 'The read-only link has expired. Use Connect cTrader to reconnect.';
+      if (j.state === 'not-linked') status.textContent = 'No cTrader connection. Use Connect with trading access to link an account.';
+      else if (j.state === 'reconnect') status.textContent = 'The cTrader connection has expired. Use Connect with trading access to reconnect.';
       else if (j.state === 'verified' && Number.isSafeInteger(j.live) && Number.isSafeInteger(j.demo) && j.live >= 0 && j.demo >= 0) {
         setLinkedAccounts(j.accounts);
-        status.textContent = 'Verified: ' + j.live + ' live, ' + j.demo + ' demo. Only a linked demo account can submit a test.';
+        status.textContent = 'Verified: ' + j.live + ' live, ' + j.demo + ' demo. ' +
+          (j.permission === 'trade' ? 'Trading permission granted. Automatic routing is separate.' : 'Current connection can only display stats. Reconnect to grant trading access.');
+        button.textContent = j.permission === 'trade' ? 'Manage cTrader connection' : 'Connect with trading access';
       }
       else throw new Error('unknown status');
     } catch (e) {
@@ -1013,7 +1036,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       if (!r.ok) throw new Error('connect failed');
       var url = new URL((await r.json()).url);
       if (url.origin !== 'https://id.ctrader.com' || url.pathname !== '/my/settings/openapi/grantingaccess/' ||
-          url.searchParams.get('scope') !== 'accounts') throw new Error('unknown link');
+          url.searchParams.get('scope') !== 'trading') throw new Error('unknown link');
       location.assign(url.href);
     } catch (e) { status.textContent = 'Could not open cTrader authorization. Check that you are signed in and try again.'; }
     finally { button.disabled = false; }
@@ -1035,8 +1058,9 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   obsChoice.onchange = function () { selectObsidian(true); };
   try { var savedObsidian = sessionStorage.getItem('mxLiveObsidianReview'); if (['v3', 'v2', 'original'].includes(savedObsidian)) obsChoice.value = savedObsidian; } catch (e) {}
   var ctReturn = new URLSearchParams(location.search).get('v3ct');
-  if (ctReturn && !ctReturn.startsWith('demo-')) $('v3-ct-feedback').textContent = ctReturn === 'linked' ?
-    'cTrader connection saved.' : ctReturn === 'expired' ? 'The cTrader approval expired or returned without a matching request. Start again from this tab.' : ctReturn === 'view-required' ? 'This connection needs view-only access. Use Connect cTrader to try again.' : 'cTrader did not connect. Use Connect cTrader to try again.';
+  if (ctReturn && !ctReturn.startsWith('demo-')) $('v3-ct-feedback').textContent = ctReturn === 'trade-linked' ?
+    'Trading permission saved. No orders were sent or enabled.' : ctReturn === 'linked' ?
+    'cTrader connection saved.' : ctReturn === 'expired' ? 'The cTrader approval expired or returned without a matching request. Start again from this tab.' : ctReturn === 'trade-required' || ctReturn === 'view-required' ? 'cTrader did not confirm trading permission. Reopen Connect with trading access.' : ctReturn === 'noaccount' ? 'cTrader did not return verifiable accounts. Reconnect and select the accounts you want to authorize.' : 'cTrader did not connect. Use Connect with trading access to try again.';
 
   var demoTicket = null, demoBusy = false, needsDemoApproval = false;
   $('v3-demo-review').disabled = true;
@@ -1114,8 +1138,21 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     })[ctReturn] || 'Demo permission was not saved. Please review the selected demo account and try again.';
   }
 
-  var loadedLinks = false;
-  var liveAreas = ['live-overview', 'live-setup', 'live-risk', 'live-history'];
+  var loadedLinks = false, journalUserPicked = false;
+  function showJournal(force) {
+    if (!$('live-journal').hidden && !$('app').hidden && window.msLiveTradeJournal)
+      window.msLiveTradeJournal($('live-journal-account').value, force);
+  }
+  function syncJournalPicker(view) {
+    var picker = $('live-journal-account'), selected = journalUserPicked ? picker.value : view.value;
+    picker.replaceChildren(new Option('Saved entries · all accounts', ''));
+    for (const option of view.options) if (option.value) picker.add(option.cloneNode(true));
+    picker.value = Array.from(picker.options).some(o=>o.value===selected) ? selected : '';
+    showJournal();
+  }
+  $('live-journal-account').onchange = function () { journalUserPicked = true; showJournal(); };
+  document.addEventListener('DOMContentLoaded', function(){ showJournal(); }, {once:true});
+  var liveAreas = ['live-overview', 'live-setup', 'live-risk', 'live-history', 'live-journal'];
   function showLiveArea(hash) {
     var key = hash === '#v3-live' ? 'live-setup' : String(hash || '').slice(1);
     if (!liveAreas.includes(key)) key = 'live-overview';
@@ -1124,6 +1161,9 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       panel.hidden = id !== key;
       if (id === key) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
     });
+    if (key === 'live-journal') {
+      if (!journalUserPicked) syncJournalPicker($('live-account-view')); else showJournal();
+    }
     return $(key);
   }
   function enterLiveArea(hash, move) {
@@ -1155,6 +1195,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     $('when').textContent = 'Loading…';
     get('/api/live-settings').then(function (cfg) {
       S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false;
+      showJournal();
       if (location.hash === '#v3-live' && !loadedLinks) enterLiveArea(location.hash, true);
       if (!obsRequest) selectObsidian(false);
       if (!loadedLinks) { loadedLinks = true; checkV3Account(); refreshV3Switches(); }
