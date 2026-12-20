@@ -186,6 +186,7 @@ html[data-theme="midnight"] .live-console { --lc-bg:#070a11; --lc-surface:#10172
 }
 html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save) { --au-on-primary:#fff; }
 .live-console .acts .btn:disabled { opacity:.56; cursor:not-allowed; }
+.live-console #v3-demo-submit[hidden] { display:none !important; }
 .live-console .acts .btn:focus-visible { outline:2px solid var(--lc-key); outline-offset:3px; }
 .live-console .live-chip { display:inline-block; padding:4px 8px; border:1px solid var(--lc-line); border-radius:6px; color:var(--lc-muted); font-size:10px; font-weight:680; letter-spacing:.065em; text-transform:uppercase; white-space:nowrap; }
 .live-console .live-demo-chip { color:var(--lc-key); background:var(--lc-wash); border-color:transparent; }
@@ -219,6 +220,111 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   .live-console .live-group-head { align-items:flex-start; flex-direction:column; gap:5px; }
   .live-console .tw { padding:0 10px; }
   .live-console .tw tr:nth-child(2n+3) td { background:none; }
+}
+
+/* Compact workspace: system status stays distinct from the existing real-money runner. */
+.live-console .head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 26px; }
+.live-console .head h1 { margin:0; font-size:clamp(29px,4vw,42px); }
+.live-console .head .live-kicker { margin-bottom:7px; }
+.live-console .head .lede { margin-top:6px; }
+.live-mode { display:flex; flex:none; align-items:center; gap:10px; padding:9px 13px; border:1px solid var(--lc-line); border-radius:9px; background:var(--lc-well); }
+.live-mode-dot { width:7px; height:7px; border-radius:50%; background:var(--lc-key); flex:none; }
+.live-mode :is(small,strong) { display:block; line-height:1.35; }
+.live-mode small { color:var(--lc-muted); letter-spacing:.08em; font-size:9px; font-weight:710; }
+.live-mode strong { font-size:13px; color:var(--lc-ink); }
+.live-workspace { display:grid; grid-template-columns:208px minmax(0,1fr); gap:17px; align-items:start; }
+.live-rail { position:sticky; top:78px; min-width:0; padding:12px 8px 8px; border:1px solid var(--lc-line); background:var(--lc-surface); border-radius:13px; }
+.live-rail-label { margin:1px 9px 8px; color:var(--lc-muted); text-transform:uppercase; font-weight:700; font-size:10px; letter-spacing:.11em; }
+.live-console .live-rail .live-jump { grid-template-columns:minmax(0,1fr); background:none; border:0; border-radius:0; margin:0; gap:4px; }
+.live-console .live-rail .live-jump a { min-height:57px; padding:7px 10px; border-radius:8px; }
+.live-console .live-rail .live-jump a[aria-current="location"] { box-shadow:inset 2px 0 var(--lc-key); }
+.live-views { min-width:0; }
+.live-console .live-group-head { display:flex; align-items:center; justify-content:space-between; gap:7px 12px; min-height:37px; }
+.live-console .live-group-head p { font-size:12px; }
+.live-console .glance:not(:empty) { margin-top:12px; }
+.live-console .live-position-table { margin-top:10px; }
+.live-console .live-setup-cards { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.live-console .live-setup-cards .setup-block { padding:12px; }
+.live-console .live-setup-cards .acts { margin-top:10px; }
+.live-console .live-manual-demo { border-inline-start:3px solid var(--lc-key); }
+.live-demo-fields { display:grid; grid-template-columns:repeat(2,minmax(0,170px)); gap:10px; }
+.live-demo-field { min-width:0; }
+.live-demo-field label { display:block; color:var(--lc-muted); font-weight:690; font-size:11px; }
+.live-console .live-demo-field select { width:100%; margin:4px 0 0 !important; }
+.live-console .live-demo-actions { margin-top:12px; }
+.live-console .card { box-shadow:none; }
+@media(max-width:900px) {
+  .live-workspace { display:block; }
+  .live-rail { position:static; padding:6px; margin-bottom:14px; }
+  .live-rail-label { display:none; }
+  .live-console .live-rail .live-jump { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .live-console .live-rail .live-jump a { min-height:48px; }
+  .live-console .live-rail .live-jump a[aria-current="location"] { box-shadow:inset 0 -2px var(--lc-key); }
+}
+@media(max-width:700px) {
+  .live-console .live-rail .live-jump { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:640px) {
+  .live-console .head { align-items:flex-start; flex-direction:column; gap:12px; padding:16px; }
+  .live-console .live-setup-cards { grid-template-columns:minmax(0,1fr); }
+  .live-console .live-group-head { align-items:flex-start; }
+}
+
+.live-account-toolbar { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:8px 14px;
+  margin-top:12px; border:1px solid var(--lc-line); background:var(--lc-surface); border-radius:11px; padding:10px 13px; }
+.live-account-toolbar > div { flex:1; min-width:170px; max-width:360px; }
+.live-account-toolbar label { color:var(--lc-muted); display:block; font-size:11px; font-weight:690; margin-bottom:4px; }
+.live-account-toolbar select { display:block; width:100%; border:1px solid var(--lc-line); border-radius:7px;
+  min-height:41px; padding:6px 9px; background:var(--lc-well); color:var(--lc-ink); font:inherit; }
+.live-account-toolbar .live-chip { align-self:center; }
+.live-account-toolbar .live-chip[data-kind="demo"] { color:var(--lc-key); border-color:var(--lc-key); }
+.live-account-toolbar .live-chip[data-kind="live"] { color:var(--lc-fall); border-color:var(--lc-fall); }
+.live-account-directory { margin:0 0 14px; padding:12px; border:1px solid var(--lc-line); border-radius:13px; background:var(--lc-well); }
+.live-directory-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px 12px; margin-bottom:10px; }
+.live-directory-head h3 { margin:0; font-size:14px; }
+.live-directory-head p { margin:0; color:var(--lc-muted); font-size:12px; }
+.live-account-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:8px; }
+.live-console button.live-account-card { font:inherit; display:flex; align-items:center; justify-content:space-between; gap:9px; min-width:0; min-height:54px; padding:9px 11px; text-align:left; color:inherit; background:var(--lc-surface); border:1px solid var(--lc-line); border-radius:9px; cursor:pointer; }
+.live-account-card strong { display:block; font-size:13px; }
+.live-account-card small { display:block; color:var(--lc-muted); margin-top:2px; font-size:11px; }
+.live-console button.live-account-card:hover { border-color:var(--lc-key); background:var(--lc-raised); color:var(--lc-ink); }
+.live-console button.live-account-card[aria-pressed="true"] { background:var(--lc-raised); color:var(--lc-ink); border-color:var(--lc-key); box-shadow:inset 3px 0 var(--lc-key); }
+.live-console button.live-account-card:focus-visible { outline:2px solid var(--lc-key); outline-offset:2px; }
+.live-account-caption { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin:0 0 9px; }
+.live-account-caption h3 { font-size:15px; margin:0; }
+@media(max-width:520px) {
+  .live-account-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .live-console button.live-account-card { flex-wrap:wrap; gap:5px; }
+  #live-existing-account { grid-column:1/-1; }
+}
+.live-linked-status { color:var(--lc-muted); font-size:12px; margin:10px 0; }
+#live-linked-content:not([hidden]) { display:grid; gap:13px; }
+#live-linked-content .tile { min-width:0; }
+#live-linked-content .tile b { overflow-wrap:anywhere; }
+#linked-curve { margin:12px 0; border:1px solid var(--lc-line); border-radius:10px; background:var(--lc-well); padding:9px 11px; color:var(--lc-muted); font-size:11px; }
+#linked-curve svg { display:block; width:100%; height:clamp(96px,18vw,150px); margin-top:5px; }
+#linked-curve .curve-zero { stroke:var(--lc-line); stroke-dasharray:4 4; vector-effect:non-scaling-stroke; }
+#linked-curve .curve-result { fill:none; stroke:var(--lc-key); stroke-width:2; vector-effect:non-scaling-stroke; }
+@media(max-width:640px) {
+  .live-account-toolbar > div { max-width:none; }
+  .live-account-toolbar .live-chip { font-size:9px; }
+}
+
+.live-order-actions { display:flex; gap:8px; align-items:stretch; justify-content:end; flex-wrap:wrap; max-width:100%; }
+.live-console .v3-stop-all { color:var(--lc-fall); border:1px solid var(--lc-fall); background:var(--lc-well); font-weight:690; }
+.live-console .v3-stop-all:disabled { opacity:.50; cursor:not-allowed; }
+#v3-stop-feedback:not(:empty) { flex:1 0 100%; text-align:right; color:var(--lc-muted); font-size:11px; }
+.v3-switch-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:10px 0;
+  border-top:1px solid var(--lc-line); }
+.v3-switch-row-header { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.v3-switch-status { color:var(--lc-muted); font-size:12px; margin:3px 0 0; }
+.v3-switch-row button { min-height:40px; width:auto; }
+.v3-switch-row button:disabled { opacity:.52; cursor:not-allowed; }
+@media(max-width:640px) {
+  .live-order-actions { justify-content:flex-start; width:100%; }
+  #v3-stop-feedback:not(:empty) { text-align:left; }
+  .v3-switch-row { gap:6px; }
+  .v3-switch-row button { padding-inline:7px; }
 }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
@@ -255,41 +361,98 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   <div class="gate" id="gate" hidden>Only the owner can open the live account. Sign in on the desk first.</div>
   <div id="app" hidden>
     <div class="head">
-      <p class="live-kicker"><span aria-hidden="true"></span>AureumDesk / Owner workspace</p>
-      <h1>Live account</h1>
-      <dl class="glance" id="glance" aria-label="The account at a glance"></dl>
-      <p class="lede">Broker activity, account connections and execution controls.</p>
+      <div>
+        <p class="live-kicker"><span aria-hidden="true"></span>AureumDesk / Owner workspace</p>
+        <h1>Live account</h1>
+        <p class="lede">Monitor positions, manage connections and review execution.</p>
+      </div>
+      <div class="live-order-actions">
+        <div class="live-mode" aria-label="Obsidian V3 automatic orders are off" id="v3-auto-badge">
+          <span class="live-mode-dot" aria-hidden="true"></span>
+          <div><small>OBSIDIAN V3</small><strong id="v3-auto-count">Automatic orders off</strong></div>
+        </div>
+        <button class="btn v3-stop-all" id="v3-stop-all" type="button">Stop all V3 orders</button>
+        <span id="v3-stop-feedback" role="status" aria-live="polite"></span>
+      </div>
     </div>
+    <div class="live-workspace">
+      <aside class="live-rail" aria-label="Workspace navigation">
+        <p class="live-rail-label">Workspace</p>
     <nav class="live-jump" aria-label="Live sections">
       <a href="#live-overview"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l3-7 4 12 3-5h4"/></svg>Overview</span><small>Balance and open positions</small></a>
-      <a href="#live-setup"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Account setup</span><small>cTrader, strategy and demo</small></a>
-      <a href="#live-risk"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>Risk &amp; rules</span><small>Existing real-money runner</small></a>
-      <a href="#live-history"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16l4-4 3 2 5-6"/></svg>Trade history</span><small>Performance and order log</small></a>
+      <a href="#live-setup"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Accounts &amp; orders</span><small>Connections and V3 controls</small></a>
+      <a href="#live-risk"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>Live risk</span><small>Existing real-money runner</small></a>
+      <a href="#live-history"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16l4-4 3 2 5-6"/></svg>History</span><small>Performance and order log</small></a>
     </nav>
+      </aside>
+      <div class="live-views">
     <section class="live-group" id="live-overview" tabindex="-1" aria-labelledby="live-overview-t">
-      <div class="live-group-head"><h2 id="live-overview-t">Overview</h2><p>Real-money account snapshot from the broker.</p></div>
+      <div class="live-group-head"><h2 id="live-overview-t">Account overview</h2><p>View one account at a time</p></div>
+      <section class="live-account-directory" aria-labelledby="live-directory-t">
+        <div class="live-directory-head"><h3 id="live-directory-t">Connected cTrader accounts</h3>
+          <p id="live-directory-status" role="status">Checking account connections…</p></div>
+        <div id="live-account-cards" class="live-account-cards" role="group" aria-label="Account to view"></div>
+        <select id="live-account-view" hidden aria-label="Selected account"><option value="">Existing runner</option></select>
+      </section>
+      <div class="live-account-caption"><h3 id="live-account-name">Existing runner</h3>
+        <span class="live-chip" id="live-account-kind">Real-money runner</span>
+      </div>
+      <div id="live-runner-view">
+      <dl class="glance" id="glance" aria-label="Existing real-money account at a glance"></dl>
       <div class="grid">
       <section class="card wide" aria-labelledby="st-t">
-        <div class="live-card-head"><h3 id="st-t">Current account and positions</h3><span class="live-chip">Broker snapshot</span></div><p class="sub" id="st-sub"></p>
+        <div class="live-card-head"><h3 id="st-t">Balance &amp; protections</h3></div><p class="sub" id="st-sub"></p>
         <div class="tiles" id="st-tiles"></div>
-        <div class="tw" style="margin-top:14px"><table id="st-pos"></table></div>
       </section>
+      <section class="card wide" aria-labelledby="live-positions-t">
+        <div class="live-card-head"><h3 id="live-positions-t">Open positions</h3><span class="live-chip">Real money</span></div>
+        <p class="sub">Open broker positions and their protective orders.</p>
+        <div class="tw live-position-table"><table id="st-pos" aria-label="Open real-money positions"></table></div>
+      </section>
+      </div>
+      </div>
+      <div id="live-linked-view" hidden>
+        <p class="live-linked-status" id="live-linked-status" role="status" aria-live="polite"></p>
+        <div id="live-linked-content" hidden>
+          <section class="card" aria-labelledby="linked-balance-t">
+            <div class="live-card-head"><h3 id="linked-balance-t">Balance &amp; exposure</h3><span class="live-chip">Broker snapshot</span></div>
+            <div class="tiles" id="linked-balance-tiles"></div>
+          </section>
+          <section class="card" aria-labelledby="linked-positions-t">
+            <div class="live-card-head"><h3 id="linked-positions-t">Open positions</h3></div>
+            <p class="sub" id="linked-positions-note"></p>
+            <div class="tw"><table id="linked-position-table" aria-label="Selected account open positions"></table></div>
+          </section>
+          <section class="card" aria-labelledby="linked-results-t">
+            <div class="live-card-head"><h3 id="linked-results-t">Closed activity</h3><span class="live-chip">Last 30 days</span></div>
+            <p class="sub" id="linked-history-note"></p>
+            <div class="tiles" id="linked-performance-tiles"></div>
+            <figure id="linked-curve" hidden>
+              <figcaption>Cumulative closed P&amp;L</figcaption>
+              <svg viewBox="0 0 600 132" preserveAspectRatio="none" role="img" aria-label="Cumulative closed profit and loss over the last 30 days"></svg>
+            </figure>
+            <div class="tw"><table id="linked-close-table" aria-label="Selected account recent closing fills"></table></div>
+          </section>
+        </div>
       </div>
     </section>
     <section class="live-group" id="live-setup" tabindex="-1" aria-labelledby="live-setup-t">
-      <div class="live-group-head"><h2 id="live-setup-t">Account setup</h2><p>Account connection, paper strategy review and demo testing.</p></div>
-      <div class="grid">
-      <section id="v3-live" class="card wide" aria-labelledby="v3-live-t">
-        <div class="live-card-head"><h3 id="v3-live-t">cTrader &amp; strategy</h3><span class="live-chip">Account setup</span></div>
-        <p class="sub">Link or manage cTrader here. Choosing a paper strategy does not change the live runner.</p>
-        <div class="setup-grid">
+      <div class="live-group-head"><h2 id="live-setup-t">Accounts &amp; orders</h2><p>Connections, order controls and demo testing</p></div>
+      <div class="grid live-setup-cards">
+      <section id="v3-live" class="card" aria-labelledby="v3-live-t">
+        <div class="live-card-head"><h3 id="v3-live-t">Connected accounts</h3><span class="live-chip">Read only</span></div>
+        <p class="sub">Link a cTrader account to view it here. Linking does not turn on orders.</p>
           <div class="setup-block">
             <label for="v3-linked-account">Linked cTrader account</label>
             <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
             <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
             <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
-            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button></div>
+            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button><button class="btn" id="live-view-selected-account" type="button" disabled>View account stats</button></div>
           </div>
+      </section>
+      <section class="card" aria-labelledby="live-paper-review-t">
+        <div class="live-card-head"><h3 id="live-paper-review-t">Strategy review</h3><span class="live-chip">Paper</span></div>
+        <p class="sub">Inspect strategy records without changing what the live runner trades.</p>
           <div class="setup-block">
             <label for="live-obs-strategy">Strategy to review</label>
             <select id="live-obs-strategy">
@@ -299,15 +462,27 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
             </select>
             <p class="sub" id="live-obs-status" role="status"></p>
           </div>
-        </div>
+      </section>
+      <section class="card wide" aria-labelledby="v3-auto-title">
+        <div class="live-card-head"><h3 id="v3-auto-title">Obsidian V3 order controls</h3>
+          <span class="live-chip">Demo &amp; live accounts</span></div>
+        <p class="sub">Control each account separately. Stop All blocks new V3 orders across both account types. It does not close positions, cancel pending orders or pause the existing runner.</p>
+        <div id="v3-auto-accounts"></div>
+        <p id="v3-auto-status" class="msg" role="status" aria-live="polite">Checking order controls…</p>
+      </section>
+      <section class="card wide live-manual-demo" aria-labelledby="live-manual-demo-t">
+        <div class="live-card-head"><h3 id="live-manual-demo-t">Manual order test</h3><span class="live-chip live-demo-chip">Demo only</span></div>
+        <p class="sub">Tests the demo connection. This is separate from automatic V3 orders.</p>
         <details id="v3-demo-test">
-          <summary><span>Place a demo test trade</span><span class="live-chip live-demo-chip">Demo only</span></summary>
+          <summary><span>Set up a demo test trade</span></summary>
           <p class="sub">Select a demo account above, then choose a pair and side. Approve only that demo account if cTrader asks. The test uses the broker’s minimum size, up to 0.01 lot, with a stop.</p>
-          <div class="acts">
-            <label for="v3-demo-symbol">Symbol</label>
-            <select id="v3-demo-symbol"><option value="BTCUSD">BTC/USD</option><option value="EURUSD">EUR/USD</option></select>
-            <label for="v3-demo-side">Side</label>
-            <select id="v3-demo-side"><option value="buy">Buy</option><option value="sell">Sell</option></select>
+          <div class="live-demo-fields">
+            <div class="live-demo-field"><label for="v3-demo-symbol">Symbol</label>
+              <select id="v3-demo-symbol"><option value="BTCUSD">BTC/USD</option><option value="EURUSD">EUR/USD</option></select></div>
+            <div class="live-demo-field"><label for="v3-demo-side">Side</label>
+              <select id="v3-demo-side"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
+          </div>
+          <div class="acts live-demo-actions">
             <button class="btn" type="button" id="v3-demo-review">Review demo trade</button>
             <button class="btn gold" type="button" id="v3-demo-submit" hidden>Submit demo trade</button>
           </div>
@@ -317,7 +492,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       </div>
     </section>
     <section class="live-group" id="live-risk" tabindex="-1" aria-labelledby="live-risk-t">
-      <div class="live-group-head"><h2 id="live-risk-t">Risk &amp; rules</h2><p>These settings apply to the existing real-money runner, not paper strategy review or demo tests.</p></div>
+      <div class="live-group-head"><h2 id="live-risk-t">Live risk &amp; rules</h2><p>Existing real-money runner only</p></div>
       <div class="grid">
       <section class="card" aria-labelledby="ct-t">
         <div class="live-card-head"><h3 id="ct-t">Risk and stops</h3><span class="live-chip live-risk-chip">Real money</span></div><p class="sub">Each trade's risk as a share of the balance. Gold: the broker's smallest size (1 oz) risks more than 2 % on a small account.</p>
@@ -332,7 +507,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       </div>
     </section>
     <section class="live-group" id="live-history" tabindex="-1" aria-labelledby="live-history-t">
-      <div class="live-group-head"><h2 id="live-history-t">Trade history</h2><p>Broker results and order activity for the existing live account.</p></div>
+      <div class="live-group-head"><h2 id="live-history-t">Trade history</h2><p>Existing real-money account</p></div>
       <div class="grid">
       <section class="card wide" aria-labelledby="sx-t">
         <div class="live-card-head"><h3 id="sx-t">Performance</h3><span class="live-chip">After costs</span></div><p class="sub" id="sx-sub">Closed live trades, in the account's money after costs (the broker's own figures).</p>
@@ -350,6 +525,8 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       </section>
       </div>
     </section>
+      </div>
+    </div>
   </div>
 </main>
 <script>
@@ -382,6 +559,9 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   function cells(t) { var r0 = t.rows[0], h = r0 && r0.cells[0] && r0.cells[0].tagName === 'TH' ? [].map.call(r0.cells, function (c) { return c.textContent; }) : null; t.classList.toggle('has-h', !!h); if (!h) return;
     for (var i = 1; i < t.rows.length; i++) [].forEach.call(t.rows[i].cells, function (c, j) { c.setAttribute('data-l', h[j] || ''); }); }
   ['st-pos', 'sx-rules', 'tr-list', 'jb-list'].forEach(function (id) { var t = $(id); if (t) new MutationObserver(function () { cells(t); }).observe(t, { childList: true }); });
+  ['linked-position-table','linked-close-table'].forEach(function(id){
+    var t=$(id); new MutationObserver(function(){cells(t);}).observe(t,{childList:true});
+  });
   // the page never waits for that 2 MB file: it draws with "Rule <id>", reads the file in the background, then puts the
   // descriptions into every [data-rn] in place (no re-draw, so an unsaved form keeps its edits). The id → description map is kept
   // in sessionStorage for the tab's life, so a reload reads nothing. 6 Dec 2026.
@@ -437,7 +617,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     return ['Trading', 'on', 'On: new trades are sent when a rule fires']; }
   function renderGlance(A, L, bal, line, dayLine, dayStart) {
     var b = botState(L, bal, line, dayLine), lf = lastFill(), P = (A && A.positions) || [], ns = (A && A.noStop) || 0;
-    var it = [['Bot', b[0], b[1], b[2]],
+    var it = [['Live runner', b[0], b[1], b[2]],
       ['Today', A && dayStart ? money(bal - dayStart) : 'Not yet', A && dayStart ? cls(bal - dayStart) : '', A && dayStart ? 'Since the UTC day\'s first balance' : 'Waits for the UTC day\'s first balance'],
       ['Open', P.length ? P.length + ' position' + (P.length === 1 ? '' : 's') + (ns ? ', ' + ns + ' without a stop' : '') : 'None', ns ? 'off' : '', ''],
       ['Last fill', lf ? ago(lf) : 'None yet', '', lf ? stamp(lf) : 'No order has been filled yet']];
@@ -446,16 +626,14 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     var A = S.acct, L = effective();
     { var b0 = A && A.balance, ln0 = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds0 = L.dayStop || (A && A.dayStop), st0 = A && A.day && A.day.start;
       renderGlance(A, L, b0, ln0, st0 && ds0 ? st0 * (1 - ds0) : null, st0); }
-    if (!A) { $('st-sub').textContent = 'No snapshot of the live account yet (the council reads it every second round).'; $('st-tiles').innerHTML = ''; $('st-pos').innerHTML = ''; return; }
+    if (!A) { $('st-sub').textContent = 'No broker snapshot yet.'; $('st-tiles').innerHTML = ''; $('st-pos').innerHTML = '<tr><td>Position data is unavailable.</td></tr>'; return; }
     var bal = A.balance, line = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds = L.dayStop || A.dayStop, dayStart = A.day && A.day.start;
     var dayLine = dayStart && ds ? dayStart * (1 - ds) : null;
     $('st-sub').textContent = 'Account ' + (A.account || '') + ' · read ' + stamp(A.at) + (L.paused ? ' · PAUSED: no new trades' : '');
     var t = [
       ['Balance', money(bal), ''],
-      dayStart ? ['Today', money(bal - dayStart), cls(bal - dayStart)] : ['Today: waits for the UTC day\'s first balance', 'Not yet', 'mute'],
       dayLine ? ['Room before the daily stop', money(bal - dayLine), ''] : dayStart ? ['Room before the daily stop: no daily stop set', 'Not set', 'mute'] : ['Room before the daily stop: set from the day\'s first balance', 'Not yet', 'mute'],
       lineTile(bal, line),
-      ['Open positions', String((A.positions || []).length), A.noStop ? 'dn' : ''],
       ['Without a stop', String(A.noStop || 0), A.noStop ? 'dn' : 'up']
     ];
     $('st-tiles').innerHTML = t.map(function (x) { return '<div class="tile"><b class="' + x[2] + '">' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
@@ -559,21 +737,253 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     var field = $('v3-linked-account'), option = field.options[field.selectedIndex];
     return option && option.dataset.kind === 'demo' ? option.value : null;
   }
+  var linkedViewRequest = 0, linkedViewController = null, linkedViewLast = null;
+  function accountAmount(n, ccy, digits) {
+    if (!Number.isFinite(n)) return 'Unavailable';
+    var formatted = new Intl.NumberFormat('en-GB', { minimumFractionDigits: ccy ? 2 : 0, maximumFractionDigits: digits == null ? 2 : digits }).format(n);
+    return ccy ? ccy + ' ' + formatted : formatted;
+  }
+  function linkedTiles(items) {
+    return items.map(function(x) { return '<div class="tile"><b class="' + esc(x[2] || '') + '">' +
+      esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
+  }
+  function linkedRows(id, headers, rows, empty) {
+    var t = $(id);
+    if (!rows.length) { t.innerHTML = '<tr><td>' + esc(empty) + '</td></tr>'; return; }
+    t.innerHTML = '<tr>' + headers.map(x => '<th scope="col">' + esc(x) + '</th>').join('') +
+      '</tr>' + rows.map(a => '<tr>' + a.map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('');
+  }
+  function drawLinkedCurve(points) {
+    var fig = $('linked-curve'), graph = fig.querySelector('svg');
+    if (!Array.isArray(points) || points.length !== 31 || !points.every(Number.isFinite)) {
+      fig.hidden = true; graph.replaceChildren(); return;
+    }
+    var hi = Math.max(0,...points), lo = Math.min(0,...points), span = hi-lo;
+    function y(n) { return span > 0 ? (122-112*(n-lo)/span).toFixed(2) : '66'; }
+    var vertices = points.map(function(n,i){return (i*20) + ',' + y(n);}).join(' ');
+    graph.innerHTML = '<line class="curve-zero" x1="0" x2="600" y1="' + y(0) + '" y2="' + y(0) + '"/>' +
+      '<polyline class="curve-result" points="' + vertices + '"/>';
+    fig.hidden = false;
+  }
+  function renderLinkedAccount(j) {
+    var c = j.account.currency, display = function(n){return accountAmount(n,c);};
+    $('linked-balance-tiles').innerHTML = linkedTiles([
+      ['Balance',display(j.balance)],['Equity',display(j.equity)],['Open P&L',display(j.floating),cls(j.floating)],
+      ['Open positions',j.openCount],['Pending orders',j.pendingCount]
+    ]);
+    $('linked-performance-tiles').innerHTML = linkedTiles([
+      ['Net closed P&L',display(j.netClosed),cls(j.netClosed)],
+      ['Closing fills',j.closedCount == null ? 'Unavailable' : j.closedCount],
+      ['Profitable fills',Number.isFinite(j.profitable) ? accountAmount(j.profitable,null,1) + '%' : 'Unavailable']
+    ]);
+    $('linked-positions-note').textContent = j.openCount > j.positions.length ?
+      'Showing ' + j.positions.length + ' of ' + j.openCount + ' positions.' : 'Positions reported by cTrader.';
+    $('linked-history-note').textContent = j.historyComplete ?
+      'Most recent 20 closing fills, including partial closes. P&L uses broker profit, swap and commission.' :
+      'Broker history is incomplete. Full-period totals are not shown.';
+    linkedRows('linked-position-table',['Market','Side','Lots','Entry','Stop','Target','Open P&L'],j.positions.map(function(p) {
+      return [p.symbol,p.side,p.lots == null?'Unavailable':p.lots,p.entry??'Unavailable',p.sl??'None',p.tp??'None',display(p.pnl)];
+    }),'No open positions.');
+    linkedRows('linked-close-table',['Market','Side','Lots','Closed (UTC)','Net P&L'],j.closes.map(function(h) {
+      return [h.symbol,h.side,h.lots == null?'Unavailable':h.lots,h.closedAt?stamp(h.closedAt):'Unavailable',display(h.net)];
+    }),'No closing fills available.');
+    drawLinkedCurve(j.closedCurve);
+    $('live-linked-content').hidden = false;
+    $('live-linked-status').textContent = j.at ? 'Snapshot: ' + stamp(j.at) : 'Broker snapshot.';
+  }
+  var overviewPicked = false, overviewListed = false, overviewButtonByKey = new Map();
+  function rememberOverview(key) {
+    overviewPicked = true;
+    try { sessionStorage.setItem('mxLiveOverviewAccount', key); } catch (e) {}
+  }
+  function drawAccountDirectory() {
+    var cards = $('live-account-cards'), view = $('live-account-view');
+    for (const option of view.options) {
+      const key = option.value, kind = option.dataset.kind;
+      if (overviewButtonByKey.has(key)) continue;
+      const card = document.createElement('button'), body = document.createElement('span'),
+        label = document.createElement('strong'), sub = document.createElement('small'),
+        badge = document.createElement('span');
+      card.type = 'button'; card.className = 'live-account-card';
+      if (!key) card.id = 'live-existing-account';
+      label.textContent = key ? (option.dataset.tail ? 'Account •' + option.dataset.tail : 'Linked account') : 'Existing runner';
+      sub.textContent = key ? 'cTrader account' : 'Separate from Obsidian V3';
+      badge.className = 'live-chip ' + (kind === 'demo' ? 'live-demo-chip' : 'live-risk-chip');
+      badge.textContent = kind === 'demo' ? 'Demo' : key ? 'Live' : 'Real money';
+      card.onclick = function () {
+        if (view.value === key) { rememberOverview(key); return; }
+        view.value = key; rememberOverview(key); viewLinkedAccount(true);
+      };
+      body.append(label, sub); card.append(body, badge); overviewButtonByKey.set(key,card);
+    }
+    const keys = new Set(Array.from(view.options, option => option.value));
+    for (const [key,card] of overviewButtonByKey) {
+      if (!keys.has(key)) { card.remove(); overviewButtonByKey.delete(key); }
+    }
+    for (const key of [...keys].filter(Boolean).concat('')) cards.append(overviewButtonByKey.get(key));
+  }
+  function syncAccountDirectory(option) {
+    for (const [key,card] of overviewButtonByKey) card.setAttribute('aria-pressed',String(key === option.value));
+    $('live-account-name').textContent = !option.value ? 'Existing runner' :
+      option.dataset.tail ? 'Account ending ' + option.dataset.tail : 'Linked cTrader account';
+  }
+  drawAccountDirectory();
+  syncAccountDirectory($('live-account-view').options[0]);
+  async function viewLinkedAccount(force) {
+    var select = $('live-account-view'), option = select.options[select.selectedIndex], key = select.value;
+    syncAccountDirectory(option);
+    if (!force && linkedViewLast && linkedViewLast.key === key && Date.now()-linkedViewLast.at < 300000) return;
+    var seq = ++linkedViewRequest;
+    if (linkedViewController) linkedViewController.abort();
+    linkedViewController = null;
+    $('live-runner-view').hidden = !!key;
+    $('live-linked-view').hidden = !key;
+    $('live-linked-content').hidden = true;
+    var chip = $('live-account-kind');
+    chip.dataset.kind = key ? option.dataset.kind : '';
+    chip.textContent = !key ? 'Real-money runner' : option.dataset.kind === 'demo' ? 'Demo · read only' : 'Live · read only';
+    if (!key) return;
+    var cancel = linkedViewController = new AbortController();
+    $('live-linked-status').textContent = 'Loading selected account…';
+    try {
+      var r = await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'obsidian-v3-account',account:key}),signal:cancel.signal});
+      var j = await r.json();
+      if (seq !== linkedViewRequest || select.value !== key) return;
+      if (j.state === 'reconnect' || j.state === 'not-linked') {
+        $('live-linked-status').textContent = 'Reconnect this account in Accounts & orders to view its stats.'; return;
+      }
+      if (!r.ok || j.state !== 'verified' || j.account?.kind !== option.dataset.kind ||
+          !Array.isArray(j.positions) || !Array.isArray(j.closes)) throw new Error('account snapshot unavailable');
+      renderLinkedAccount(j);
+      linkedViewLast = {key:key,at:Date.now()};
+    } catch (e) {
+      if (seq === linkedViewRequest && select.value === key)
+        $('live-linked-status').textContent = 'Could not load this account. Refresh to try again.';
+    }
+  }
+  $('live-account-view').onchange = function(){ viewLinkedAccount(true); };
+  $('live-view-selected-account').onclick = function(){
+    var key = $('v3-linked-account').value, view = $('live-account-view');
+    if (!key || !Array.from(view.options).some(o => o.value === key)) return;
+    view.value = key; rememberOverview(key);
+    if (location.hash !== '#live-overview') history.pushState(null,'','#live-overview');
+    enterLiveArea('#live-overview',true);
+    viewLinkedAccount(true);
+  };
+  var autoAccounts = [], autoState = null, autoStarting = false, autoStopping = false;
+  function paintV3Switches() {
+    var root = $('v3-auto-accounts'), status = $('v3-auto-status');
+    root.replaceChildren();
+    var enabled = autoState?.enabled || [];
+    var headline = enabled.length ? (autoState.available ? enabled.length + ' V3 account' + (enabled.length === 1 ? ' on' : 's on') : 'V3 routing unavailable') :
+      autoState ? 'Automatic orders off' : 'Order status unavailable';
+    $('v3-auto-count').textContent = headline;
+    $('v3-auto-badge').setAttribute('aria-label', 'Obsidian V3: ' + headline);
+    if (!autoStopping) $('v3-stop-all').disabled = false;
+    for (var a of autoAccounts) {
+      var active = enabled.some(x => x.key === a.key && x.kind === a.kind);
+      var row=document.createElement('div'); row.className='v3-switch-row';
+      var detail=document.createElement('div'), head=document.createElement('div'), name=document.createElement('strong'),
+        badge=document.createElement('span'), text=document.createElement('p'), btn=document.createElement('button');
+      head.className='v3-switch-row-header'; text.className='v3-switch-status';
+      name.textContent=a.tail?'Account ending '+a.tail:'Linked account';
+      badge.className='live-chip '+(a.kind==='demo'?'live-demo-chip':'live-risk-chip');
+      badge.textContent=a.kind==='demo'?'Demo':'Live · real money';
+      text.textContent=!autoState?'Status unavailable':active?(autoState.available?'On for new V3 orders':'Arm saved · routing unavailable'):autoState.available?'Off':'Off · order routing unavailable';
+      btn.className='btn';btn.type='button';btn.textContent=active?'Turn off':'Turn on';
+      btn.setAttribute('aria-label',btn.textContent+' V3 orders for '+(a.kind==='demo'?'demo':'live')+' '+name.textContent);
+      btn.disabled=autoStarting||!autoState||(!active&&!autoState.available);
+      (function(account,on){btn.onclick=function(){changeV3Switch(account,!on);};})(a,active);
+      head.append(name,badge);detail.append(head,text);row.append(detail,btn);root.append(row);
+    }
+    status.textContent=!autoState?'Order controls could not be verified. Refresh to retry.':
+      !autoAccounts.length?'Link cTrader to see account controls.':
+      autoState.available?'Switches apply only to Obsidian V3.':'Order routing is not connected. Turn On is unavailable.';
+  }
+  async function v3SwitchCall(action, params) {
+    var r=await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action,...params})});
+    var data=await r.json();
+    if(!r.ok||!Number.isSafeInteger(data.epoch)||!Array.isArray(data.enabled)) throw Error(data.error||'V3 control could not be verified');
+    if(!autoState||data.epoch>=autoState.epoch)autoState=data;
+    paintV3Switches();
+  }
+  async function refreshV3Switches() {
+    try { await v3SwitchCall('obsidian-auto-status',{}); }
+    catch { paintV3Switches(); }
+  }
+  async function changeV3Switch(account,enable) {
+    if (!autoState || autoStarting) return;
+    // Pin the epoch before confirmation, so a Stop All in another tab invalidates this request.
+    var epoch=autoState.epoch;
+    if (enable) {
+      var live=account.kind==='live', title=live?'Turn on real-money V3 orders?':'Turn on demo V3 orders?';
+      var keyText=account.tail?' for account ending '+account.tail:' for this account';
+      var copy=(live?'This can place real-money orders and lose money':'This can place demo orders')+keyText+'.';
+      var yes=window.msConfirm?await window.msConfirm(copy,{title:title,ok:'Turn on',danger:live}):window.confirm(title+' '+copy);
+      if(!yes) return;
+    }
+    autoStarting=true;paintV3Switches();
+    var error='';
+    try { await v3SwitchCall('obsidian-auto-set',{account:account.key,kind:account.kind,enabled:enable,epoch:epoch,
+      confirmation:enable?(account.kind==='live'?'LIVE':'DEMO'):null}); }
+    catch(e){await refreshV3Switches();error=e.message;}
+    finally {autoStarting=false;paintV3Switches();if(error)$('v3-auto-status').textContent=error;}
+  }
+  $('v3-stop-all').onclick=async function(){
+    if(autoStopping) return;
+    autoStopping=true;this.disabled=true;
+    $('v3-stop-feedback').textContent='Stopping new V3 orders…';
+    try {
+      await v3SwitchCall('obsidian-auto-stop-all',{});
+      $('v3-stop-feedback').textContent='V3 off for every account.';
+    } catch {
+      $('v3-stop-feedback').textContent='Stop not confirmed. Try again.';
+    } finally {autoStopping=false;this.disabled=false;paintV3Switches();}
+  };
   function setLinkedAccounts(accounts) {
     var field = $('v3-linked-account'), prior = field.value;
     if (!prior) try { prior = sessionStorage.getItem('mxLiveCTraderSelected') || ''; } catch (e) {}
     field.replaceChildren(new Option('Select a linked account', ''));
+    var view = $('live-account-view'), shown = view.value;
+    view.replaceChildren(new Option('Existing runner', ''));
+    autoAccounts=[];
     for (var a of Array.isArray(accounts) ? accounts : []) {
       if (!/^[A-Za-z0-9_-]{43}$/.test(a.key) || !['live','demo'].includes(a.kind)) continue;
       var title = (a.kind === 'demo' ? 'Demo' : 'Live') + (/^\d{1,4}$/.test(a.tail) ? ' · ends in ' + a.tail : '');
-      var option = new Option(title, a.key); option.dataset.kind = a.kind; field.add(option);
+      if (autoAccounts.some(item => item.key === a.key)) continue;
+      var option = new Option(title, a.key); option.dataset.kind = a.kind;
+      if (/^\d{1,4}$/.test(a.tail)) option.dataset.tail = a.tail;
+      field.add(option);
+      view.add(option.cloneNode(true));
+      autoAccounts.push({key:a.key,kind:a.kind,tail:/^\d{1,4}$/.test(a.tail||'')?a.tail:null});
     }
     if (Array.from(field.options).some(o => o.value === prior)) field.value = prior;
+    if (!overviewListed && autoAccounts.length) {
+      var saved = null;
+      try { saved = sessionStorage.getItem('mxLiveOverviewAccount'); } catch (e) {}
+      if (!overviewPicked) shown = saved === '' || autoAccounts.some(a => a.key === saved) ? saved : autoAccounts[0].key;
+      overviewListed = true;
+    }
+    var oldKey = view.value;
+    view.value = Array.from(view.options).some(o => o.value === shown) ? shown : '';
+    drawAccountDirectory();
+    if (view.value || oldKey !== shown || $('live-runner-view').hidden) viewLinkedAccount(false);
+    else syncAccountDirectory(view.options[view.selectedIndex]);
+    $('live-directory-status').textContent = autoAccounts.length ?
+      autoAccounts.length + (autoAccounts.length === 1 ? ' account' : ' accounts') + ' linked · choose one to view its stats' :
+      'No accounts available from the read-only link.';
+    $('live-view-selected-account').disabled = !field.value;
     $('v3-demo-review').disabled = !selectedLinkedDemo();
     $('v3-ct-connect').textContent = field.options.length>1 ? 'Manage cTrader connection' : 'Connect cTrader';
+    paintV3Switches();
   }
 
+  var checkingLinks = false;
   async function checkV3Account() {
+    if (checkingLinks) return;
+    checkingLinks = true;
     var button = $('v3-ct-connect'), status = $('v3-ct-status');
     button.disabled = true; status.textContent = 'Checking the read-only link…';
     try {
@@ -589,8 +999,10 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
         status.textContent = 'Verified: ' + j.live + ' live, ' + j.demo + ' demo. Only a linked demo account can submit a test.';
       }
       else throw new Error('unknown status');
-    } catch (e) { setLinkedAccounts([]); status.textContent = 'Could not verify the link. Check it in your cTrader profile and try again.'; }
-    finally { button.disabled = false; }
+    } catch (e) {
+      $('live-directory-status').textContent = 'Could not refresh connections. Try Refresh.';
+      status.textContent = 'Could not verify the link. Try Refresh before reconnecting.';
+    } finally { button.disabled = false; checkingLinks = false; }
   }
 
   $('v3-ct-connect').onclick = async function () {
@@ -686,6 +1098,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   };
   $('v3-linked-account').onchange = function () {
     clearDemoTicket();
+    $('live-view-selected-account').disabled = !this.value;
     try { sessionStorage.setItem('mxLiveCTraderSelected',$('v3-linked-account').value); } catch (e) {}
     needsDemoApproval = false; $('v3-demo-review').textContent = 'Review demo trade';
     $('v3-demo-review').disabled = !selectedLinkedDemo();
@@ -729,8 +1142,10 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     // Keep the section navigation above its content instead of scrolling it behind the fixed header.
     event.preventDefault();
     if (location.hash !== a.hash) history.pushState(null, '', a.hash);
-    showLiveArea(a.hash).focus({ preventScroll:true });
-    liveNav.scrollIntoView({ block:'start' });
+    var section = showLiveArea(a.hash);
+    section.focus({ preventScroll:true });
+    (window.matchMedia('(min-width:901px)').matches ? section : liveNav).scrollIntoView({ block:'start' });
+    if (a.hash === '#live-overview' && $('live-account-view').value) viewLinkedAccount(false);
   });
   window.addEventListener('hashchange', function () { enterLiveArea(location.hash, false); });
   window.addEventListener('popstate', function () { enterLiveArea(location.hash, false); });
@@ -742,15 +1157,19 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false;
       if (location.hash === '#v3-live' && !loadedLinks) enterLiveArea(location.hash, true);
       if (!obsRequest) selectObsidian(false);
-      if (!loadedLinks) { loadedLinks = true; checkV3Account(); }
+      if (!loadedLinks) { loadedLinks = true; checkV3Account(); refreshV3Switches(); }
       return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
   }
-  $('refresh').onclick = load;
+  $('refresh').onclick = function(){ load(); checkV3Account(); refreshV3Switches(); if (!$('live-overview').hidden && $('live-account-view').value) viewLinkedAccount(true); };
   $('save').onclick = function () { save(); };
   $('pause').onclick = function () { var on = $('pause').getAttribute('aria-pressed') !== 'true'; var ask = window.msConfirm ? window.msConfirm('No new trade will be sent until you tap again. Open trades keep their stops and close with their records.', { title: 'Pause the live account?', ok: 'Pause', danger: true }) : Promise.resolve(true);
     (on ? ask : Promise.resolve(true)).then(function (y) { if (!y) return; S.form.paused = on; save({ paused: on }); }); };
-  load(); setInterval(function () { if (!document.hidden) load(); }, 60000);
+  load(); setInterval(function () {
+    if (document.hidden) return;
+    load();
+    if (!$('live-overview').hidden && $('live-account-view').value) viewLinkedAccount(false);
+  }, 60000);
 })();
 </script>
 </body>

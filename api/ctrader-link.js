@@ -193,7 +193,7 @@ async function readAccounts(WS, accessToken, env, { resolveUnknown = false } = {
 }
 
 // everything the profile shows for one account
-async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.now() } = {}) {
+async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.now(), reportCoverage = false } = {}) {
   const s = session(WS, acc.live ? HOSTS.live : HOSTS.demo), ctid = Number(acc.id);
   try {
     await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET });
@@ -209,10 +209,20 @@ async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.no
     const ccy = ((assets.asset || []).find((a) => String(a.assetId) === String(trader.depositAssetId)) || {}).name || null;
     // closed trades: the deal list allows one week per request
     const deals = [], from = now - Math.min(Math.max(+days || 30, 1), 90) * 86400e3;
-    for (let to = now; to > from && deals.length < 1000; to -= 7 * 86400e3) {
+    const seen = new Set(); let historyComplete = true, to = now;
+    for (; to > from && deals.length < 1000; to -= 7 * 86400e3) {
       const r = await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.max(from, to - 7 * 86400e3), toTimestamp: to, maxRows: 500 });
-      deals.push(...(r.deal || []));
+      const page = r.deal || [];
+      if (!reportCoverage) { deals.push(...page); continue; }
+      if (r.hasMore === true || page.length >= 500) historyComplete = false;
+      for (const d of page) {
+        const t = +(d.executionTimestamp || d.createTimestamp), id = String(d.dealId || '');
+        if (!id || !Number.isSafeInteger(t)) { historyComplete = false; continue; }
+        if (t < from || t > now || seen.has(id)) continue;
+        seen.add(id); deals.push(d);
+      }
     }
+    if (to > from) historyComplete = false;
     let pnl = {}; try { const u = await s.send(PT.UNREALIZED_PNL_REQ, { ctidTraderAccountId: ctid }); const d = Number.isFinite(+u.moneyDigits) ? +u.moneyDigits : md;
       for (const x of u.positionUnrealizedPnL || []) pnl[String(x.positionId)] = { gross: money(x.grossUnrealizedPnL, d), net: money(x.netUnrealizedPnL, d) }; } catch (e) { pnl = null; }
     const ids = [...new Set([...(rc.position || []).map((p) => p.tradeData && p.tradeData.symbolId), ...deals.map((d) => d.symbolId)].filter((x) => x != null).map(Number))];
@@ -231,9 +241,9 @@ async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.no
         lots: lots(c.closedVolume != null ? c.closedVolume : d.filledVolume, d.symbolId), entry: c.entryPrice != null ? +c.entryPrice : null, exit: d.executionPrice != null ? +d.executionPrice : null,
         closedAt: new Date(+(d.executionTimestamp || d.createTimestamp)).toISOString(), gross, swap, commission: comm, net: gross == null ? null : +(gross + swap + comm).toFixed(cd) }; })
       .sort((a, b) => (a.closedAt < b.closedAt ? 1 : -1));
-    const balance = money(trader.balance, md), floating = pnl ? +open.reduce((a, p) => a + (p.pnl || 0), 0).toFixed(md) : null;
+    const balance = money(trader.balance, md), floating = (!open.length && reportCoverage) ? 0 : pnl && (!reportCoverage || open.every(p => Number.isFinite(p.pnl))) ? +open.reduce((a, p) => a + (p.pnl || 0), 0).toFixed(md) : null;
     return { account: { ...acc, currency: ccy, leverage: trader.leverageInCents ? trader.leverageInCents / 100 : null }, balance, floating, equity: floating == null || balance == null ? null : +(balance + floating).toFixed(md),
-      open, orders, history, days: Math.round((now - from) / 86400e3), at: new Date(now).toISOString() };
+      open, orders, history, days: Math.round((now - from) / 86400e3), at: new Date(now).toISOString(), ...(reportCoverage ? { historyComplete } : {}) };
   } finally { s.close(); }
 }
 
@@ -675,6 +685,96 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
             accounts: selectable.map(a => ({ key:linkedKey(env, a), kind:linkedKind(a), tail:String(a.login||'').replace(/[^0-9]/g,'').slice(-4) || null })) });
         } catch { return res.status(502).json({ error: 'Could not verify the read-only cTrader connection' }); }
       } catch { return res.status(503).json({ error: 'The cTrader connection could not be read' }); }
+      finally { release(); }
+    }
+    if (['obsidian-auto-status','obsidian-auto-set','obsidian-auto-stop-all'].includes(b.action)) {
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
+      const who = await signedIn(req);
+      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error:'owner only' });
+      if (!demoDb) return res.status(503).json({ error:'V3 controls are unavailable' });
+      const switches = require('./_obsidian-v3-switches');
+      const publicState = x => ({ epoch:x.epoch, stopped:x.stopped,
+        enabled:x.enabled.map(a=>({key:a.key,kind:a.kind})), available:typeof d.verifyV3OrderReadiness === 'function' });
+      try {
+        if (b.action === 'obsidian-auto-stop-all') return res.status(200).json(publicState(await switches.stopAll(demoDb)));
+        if (b.action === 'obsidian-auto-status') {
+          await switches.ensure(demoDb);
+          return res.status(200).json(publicState(await switches.state(demoDb)));
+        }
+        if (!switches.keyOk(b.account)||!switches.kindOk(b.kind)||typeof b.enabled!=='boolean'||
+            !Number.isSafeInteger(b.epoch)||b.epoch<0)
+          return res.status(400).json({error:'Select a V3 account'});
+        let riskBps, accountId;
+        if (b.enabled) {
+          // Production must wire a trusted verifier for the specific account's feed, execution and trade grant.
+          // The current dashboard can turn accounts off, but cannot switch them on on its own.
+          if (typeof d.verifyV3OrderReadiness !== 'function') return res.status(409).json({error:'V3 order routing is not connected'});
+          if (b.confirmation !== (b.kind==='live'?'LIVE':'DEMO')) return res.status(400).json({error:'Confirm the account type'});
+          const ownerView = await deps.store.get(who.u);
+          if (!ownerView?.accessToken || (ownerView.exp && ownerView.exp <= Date.now()))
+            return res.status(409).json({error:'Reconnect the selected account first'});
+          secrets.push(ownerView.accessToken,ownerView.refreshToken);
+          const release=liveSlot(who.u); if (!release) return res.status(429).json({error:'Too many cTrader requests'});
+          try {
+            const listed = selectableAccounts(await (d.readAccounts||readAccounts)(WS,ownerView.accessToken,env,{resolveUnknown:true}));
+            const account = listed.find(a=>linkedKind(a)===b.kind && sameKey(linkedKey(env,a),b.account));
+            if (!account) return res.status(404).json({error:'This account is not linked'});
+            const ready = await d.verifyV3OrderReadiness({account,key:b.account,kind:b.kind,owner:who.u,revision:switches.REVISION});
+            if (ready?.ready!==true || ready.kind!==b.kind || ready.key!==b.account ||
+                !Number.isInteger(ready.riskBps)||ready.riskBps<1||ready.riskBps>50)
+              return res.status(409).json({error:'Order routing is not ready for this account'});
+            riskBps=ready.riskBps; accountId=account.id;
+          } finally { release(); }
+        }
+        const updated = await switches.setAccount(demoDb,{key:b.account,kind:b.kind,enabled:b.enabled,
+          epoch:b.epoch,accountId,riskBps,now:Date.now()});
+        if (!updated) return res.status(409).json({error:'Switch state changed. Review it before trying again.'});
+        return res.status(200).json(publicState(updated));
+      } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
+    }
+    if (b.action === 'obsidian-v3-account') {
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
+      const who = await signedIn(req);
+      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (typeof b.account !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(b.account))
+        return res.status(400).json({ error: 'Select a linked cTrader account' });
+      const release = liveSlot(who.u);
+      if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
+      try {
+        // This is the owner's view grant only. No token writes, trade grants, or cross-account fallback.
+        const rec = await deps.store.get(who.u);
+        if (!rec?.accessToken) return res.status(200).json({ state:'not-linked' });
+        if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state:'reconnect' });
+        secrets.push(rec.accessToken, rec.refreshToken);
+        const listed = selectableAccounts(await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown:true }));
+        const choice = listed.find(a => sameKey(linkedKey(env,a),b.account));
+        if (!choice) return res.status(404).json({ error:'The selected account is no longer linked' });
+        const r = await (d.readAccount || readAccount)(env, WS, rec.accessToken, choice, { days:30, reportCoverage:true });
+        const open = r.open || [], orders = r.orders || [], history = r.history || [];
+        const statsComplete = r.historyComplete === true && history.every(h => Number.isFinite(h.net));
+        const netClosed = statsComplete ? history.reduce((sum,h) => sum+h.net,0) : null;
+        const profitable = statsComplete && history.length ? 100*history.filter(h => h.net>0).length/history.length : null;
+        const currency = /^[A-Z]{3,8}$/.test(r.account?.currency || '') ? r.account.currency : null;
+        // This is cumulative closed P&L, not equity or a balance reconstruction.
+        const endDay = Math.floor(Date.parse(r.at) / 86400e3), daily = new Map();
+        let closedCurve = [];
+        if (statsComplete && history.length && Number.isFinite(endDay)) {
+          for (const h of history) {
+            const day = Math.floor(Date.parse(h.closedAt) / 86400e3);
+            if (day >= endDay-30 && day <= endDay) daily.set(day,(daily.get(day)||0)+h.net);
+          }
+          let cum = 0;
+          closedCurve = Array.from({length:31}, (_,i) => +(cum += daily.get(endDay-30+i)||0).toFixed(6));
+        }
+        return res.status(200).json({
+          state:'verified', account:{ kind:linkedKind(choice), tail:String(choice.login||'').replace(/[^0-9]/g,'').slice(-4)||null, currency },
+          balance:r.balance, floating:r.floating, equity:r.equity, openCount:open.length, pendingCount:orders.length,
+          closedCount:r.historyComplete === true ? history.length : null, netClosed, profitable, days:30, at:r.at,
+          historyComplete:r.historyComplete === true, closedCurve,
+          positions:open.slice(0,50).map(({symbol,side,lots,entry,sl,tp,pnl})=>({symbol,side,lots,entry,sl,tp,pnl})),
+          closes:history.slice(0,20).map(({symbol,side,lots,closedAt,net})=>({symbol,side,lots,closedAt,net}))
+        });
+      } catch { return res.status(502).json({ error:'Could not read this cTrader account' }); }
       finally { release(); }
     }
     if (b.action === 'session') {
