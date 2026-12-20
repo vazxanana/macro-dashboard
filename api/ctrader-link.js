@@ -477,6 +477,24 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') || {} : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
+    if (b.action === 'obsidian-v3-check') {
+      if (!SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
+      const who = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);
+      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      const release = liveSlot(who.u); if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
+      try {
+        // Never use the separate trade-enabled approval and never refresh or store credentials from this check.
+        const rec = await deps.store.get(who.u);
+        if (!rec || !rec.accessToken) return res.status(200).json({ state: 'not-linked' });
+        if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state: 'reconnect' });
+        try {
+          const accounts = await (d.readAccounts || readAccounts)(WS, rec.accessToken, env);
+          return res.status(200).json({ state: 'verified', live: accounts.filter((a) => a.live === true).length,
+            demo: accounts.filter((a) => a.live === false).length });
+        } catch { return res.status(502).json({ error: 'Could not verify the read-only cTrader connection' }); }
+      } catch { return res.status(503).json({ error: 'The cTrader connection could not be read' }); }
+      finally { release(); }
+    }
     if (b.action === 'session') {
       const secs = G.wait(req); if (secs) return G.tooMany(res, secs);   // password guessing (api/_guard.js)
       // 10 Dec 2026 (security pass): this was a second password check that needed no sign-in and, for the owner's password, no username

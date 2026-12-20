@@ -226,3 +226,23 @@ test('the Live page in words: no lone dash in a card, this year\'s dates without
   assert.match(page, /\(d\.getUTCFullYear\(\) === new Date\(\)\.getUTCFullYear\(\) \? '' : ' ' \+ d\.getUTCFullYear\(\)\)/);
   assert.match(page, /\.replace\(\/\\b\(risk\|balance\) \(\\d\+\(\?:\\\.\\d\+\)\?\)\\b\(\?! \?%\)\/g/);
 });
+
+test('Obsidian V3 on Live opens the existing read-only connection and reports account type after a manual check', async () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  const card = page.slice(page.indexOf('<section class="card wide" aria-labelledby="v3-live-t">'), page.indexOf('<section class="card wide" aria-labelledby="st-t">'));
+  assert.match(card, /href="\/market-structure\.html#ctrader"/);
+  assert.match(card, /cannot place live orders/);
+  assert.match(card, /id="v3-ct-status" role="status"/);
+  const code = page.slice(page.indexOf('  async function checkV3Account()'), page.indexOf('  function load() {'));
+  const fields = { 'v3-ct-check': {}, 'v3-ct-status': {} };
+  let calls = 0, body = null;
+  let reply = { ok: true, json: async () => ({ state: 'verified', live: 1, demo: 2, token: 'secret' }) };
+  new Function('$', 'fetch', code)(id => fields[id], async (url, options) => { calls++; assert.equal(url, '/api/ctrader-link'); assert.equal(options.credentials, 'same-origin'); body = JSON.parse(options.body); return reply; });
+  assert.equal(calls, 0);
+  await fields['v3-ct-check'].onclick();
+  assert.deepEqual(body, { action: 'obsidian-v3-check' });
+  assert.equal(fields['v3-ct-status'].textContent, 'Verified: 1 live, 2 demo. Read-only; V3 order submission is off.');
+  reply = { ok: false }; await fields['v3-ct-check'].onclick();
+  assert.match(fields['v3-ct-status'].textContent, /Could not verify/);
+  assert.equal(fields['v3-ct-check'].disabled, false);
+});

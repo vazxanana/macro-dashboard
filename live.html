@@ -103,6 +103,17 @@
       <p class="lede">Real money. The account's state from the broker, the risk and rules it trades with, and what each rule has done. Changes take effect on the council's next pass (about 20 seconds). Every trade keeps its stop.</p>
     </section>
     <div class="grid">
+      <section class="card wide" aria-labelledby="v3-live-t">
+        <h2 id="v3-live-t">Obsidian V3 · cTrader</h2>
+        <p class="sub">Check your cTrader account link here. V3 uses historical paper trades and cannot place live orders. The original Obsidian runner is separate.</p>
+        <div class="acts">
+          <a class="btn gold" href="/market-structure.html#ctrader">Link or manage cTrader</a>
+          <button class="btn" id="v3-ct-check" type="button">Check account link</button>
+          <a class="btn" href="https://app.ctrader.com/" target="_blank" rel="noopener noreferrer">Open cTrader</a>
+        </div>
+        <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
+      </section>
+
       <section class="card wide" aria-labelledby="st-t">
         <h2 id="st-t">The account now</h2><p class="sub" id="st-sub"></p>
         <div class="tiles" id="st-tiles"></div>
@@ -335,6 +346,24 @@
       : '<tr><td>No trade from these jobs yet.</td></tr>';
     capRows('jb-list', 'trades');
   }
+
+  async function checkV3Account() {
+    var button = $('v3-ct-check'), status = $('v3-ct-status');
+    button.disabled = true; status.textContent = 'Checking the read-only link…';
+    try {
+      var r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'obsidian-v3-check' }), signal: AbortSignal.timeout(12000) });
+      if (!r.ok) throw new Error('check failed');
+      var j = await r.json();
+      if (j.state === 'not-linked') status.textContent = 'No read-only cTrader link. Use Link or manage cTrader to connect.';
+      else if (j.state === 'reconnect') status.textContent = 'The read-only link has expired. Use Link or manage cTrader to reconnect.';
+      else if (j.state === 'verified' && Number.isSafeInteger(j.live) && Number.isSafeInteger(j.demo) && j.live >= 0 && j.demo >= 0)
+        status.textContent = 'Verified: ' + j.live + ' live, ' + j.demo + ' demo. Read-only; V3 order submission is off.';
+      else throw new Error('unknown status');
+    } catch (e) { status.textContent = 'Could not verify the link. Check it in your cTrader profile and try again.'; }
+    finally { button.disabled = false; }
+  }
+  $('v3-ct-check').onclick = checkV3Account;
 
   function load() {
     $('when').textContent = 'Loading…';
