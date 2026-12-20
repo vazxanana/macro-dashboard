@@ -3,17 +3,17 @@
 // Never query providers, return credentials or change a budget.
 const LLM=require('./_academy-llm.js');
 const {testerStore}=require('./_tester-ledger.js');
-const {configurations}=require('./_tester-providers.js');
+const {primaryConfigurations}=require('./_tester-providers.js');
 const {enabled:meteredEnabled}=require('./_tester-draft.js');
 async function usage(env,deps={}){
  const now=deps.now?deps.now():Date.now(), date=new Date(now);
  const dailyReset=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()+1)).toISOString();
  const monthlyReset=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,1)).toISOString();
  const base={scope:'shared-astraea-server',estimated:true,asOf:date.toISOString(),dailyReset,monthlyReset};
- const route=configurations(env,deps.verifiedQuotaAccount)[0];
+ const route=primaryConfigurations(env,deps.verifiedQuotaAccount)[0];
  if(!route)return {...base,state:'disabled'};
  const config=LLM.config(route);
- if(config.stop||LLM.unavailable(config)||(!config.quota&&!meteredEnabled(env)))return {...base,state:'disabled'};
+ if(config.stop||LLM.unavailable(config)||(!config.quota&&!meteredEnabled(route)))return {...base,state:'disabled'};
  const local={...route};
  for(const k of ['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY']){
   const cap=Number(route['TESTER_AI_'+k]), global=Number(route['ACADEMY_LLM_'+k]??cap);

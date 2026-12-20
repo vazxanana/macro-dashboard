@@ -110,3 +110,28 @@ test('only explicit upstream capacity tries the approved Flint backup with a sec
   assert.doesNotMatch(JSON.stringify(await res.json()),/unused-private-fixture|shared-fixture|Flint replied/);
  }
 });
+
+test('Lightning chat reserves metered credit, sends only the current prompt and never falls back',async()=>{
+ const model='nvidia/nemotron-3.5-lightning-30b-a3b';
+ const configuration={...env,TESTER_AI:'on',AUREUM_OWNER_AI:model,AUREUM_OWNER_NVIDIA_KEY:'fixture-nvidia',
+  TESTER_AI_FUNDED_ROUTES:'nvidia',TESTER_NVIDIA_PAID_MODEL:model,TESTER_NVIDIA_USD_PER_MTOK_IN:'1',TESTER_NVIDIA_USD_PER_MTOK_OUT:'1'};
+ const {deps,http,reservations}=fixture({configuration,respond:()=>Response.json({model,usage:{prompt_tokens:50,completion_tokens:15},
+  choices:[{finish_reason:'stop',message:{content:JSON.stringify({actions:[],reply:'Use a held-out period.'})}}]})});
+ assert.equal((await call(deps)).status,200);
+ assert.ok(reservations.length===1&&reservations[0]>0);
+ assert.equal(http.length,1);
+ const [url,opts]=http[0],body=JSON.parse(opts.body);
+ assert.equal(url,'https://integrate.api.nvidia.com/v1/chat/completions');
+ assert.equal(opts.headers.Authorization,'Bearer fixture-nvidia');
+ assert.equal(body.model,model);
+ assert.equal(body.messages[1].content,prompt);
+ assert.doesNotMatch(opts.body,/PRIVATE_HISTORY|PRIVATE_SOURCE|forged/);
+ for(const change of [{quota:'denied'},{configuration:{...configuration,AUREUM_OWNER_NVIDIA_KEY:''}},{configuration:{...configuration,ACADEMY_LLM_STOP:'on'}}]){
+  const blocked=fixture({configuration,...change});
+  assert.notEqual((await call(blocked.deps)).status,200);
+  assert.equal(blocked.http.length,0);
+ }
+ const rejected=fixture({configuration,respond:()=>Response.json({error:{}},{status:429})});
+ assert.equal((await call(rejected.deps)).status,429);
+ assert.equal(rejected.http.length,1);
+});

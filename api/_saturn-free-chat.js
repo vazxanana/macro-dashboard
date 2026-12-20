@@ -1,7 +1,7 @@
 'use strict';
 const LLM=require('./_academy-llm.js');
 const {testerStore}=require('./_tester-ledger.js');
-const {paidCodeConfigurations}=require('./_tester-providers.js');
+const {primaryConfigurations,ownerLightning}=require('./_tester-providers.js');
 const {codeLimits}=require('./_tester-code.js');
 const {completeRouted}=require('./_tester-routing.js');
 
@@ -16,8 +16,10 @@ async function complete({prompt,system},env,deps,account){
  // Use exactly the same server-selected site model and credential as a fresh
  // default Astraea code draft. Personal slots are never automatically selected.
  // No metered fallback when the existing no-charge configuration is absent.
- const route=paidCodeConfigurations(env,account)[0];
- if(!route||!LLM.config(route).quota)throw stop('Astraea’s shared no-charge AI route is not configured.');
+ const lightning=ownerLightning(env,account);
+ const route=primaryConfigurations(env,account)[0];
+ if(!route||!(lightning?LLM.config(route).paid:LLM.config(route).quota))
+  throw stop('Astraea’s selected AI route is not configured.');
  const limits=codeLimits(route);
  if(!limits)throw stop('Astraea’s shared AI route is unavailable.');
  let answer;
@@ -26,7 +28,7 @@ async function complete({prompt,system},env,deps,account){
    {store:testerStore(env,deps),creditFence:deps.creditFence,complete:LLM.complete,fetch:deps.fetch},limits);
  }catch{throw stop('Saturn could not reach Astraea’s shared AI route.');}
  if(answer?.skipped==='budget')throw stop('Astraea’s shared AI allowance is full.',429);
- if(answer?.status===429&&answer.quotaRateLimit==='upstream-capacity'&&env.SATURN_FLINT_BACKUP!=='off')
+ if(!lightning&&answer?.status===429&&answer.quotaRateLimit==='upstream-capacity'&&env.SATURN_FLINT_BACKUP!=='off')
   return require('./_saturn-flint-backup.js').complete({prompt},env,deps);
  if(answer?.status===429)throw stop('Astraea’s shared model is rate limited.',429);
  if(answer?.guardUnavailable)throw stop('The shared Astraea AI allowance is unavailable.');
