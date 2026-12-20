@@ -102,7 +102,44 @@
     autoscaleInfo(){return this.range?{priceRange:this.range}:null;}
     draw(target){if(this.axis&&this.series&&this.rows.length)target.useMediaCoordinateSpace(({context,mediaSize})=>paint(context,mediaSize.width,mediaSize.height,this.rows,this.bars,this.axis,this.series));}
   }
-  const api={Layer,forTime,prices,paint};
+  // Paint contiguous price segments in each script's own pane. Group adjacent
+  // segments of the same color without creating per-bar drawing primitives.
+  function paintBands(ctx,w,h,bands,axis,series){
+    const visible=axis.getVisibleLogicalRange?.();
+    if(!visible||!num(visible.from)||!num(visible.to))return;
+    ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+    for(const band of bands){
+      const {upper,lower,colors,fillgaps}=band,n=Math.min(upper.length,lower.length,colors.length);
+      let j=Math.max(0,Math.floor(visible.from)-1),end=Math.min(n-1,Math.ceil(visible.to)+1);
+      const valid=i=>num(upper[i])&&num(lower[i]);
+      if(fillgaps)while(j>0&&!valid(j)&&ink(colors[j]))j--;
+      let prev=null,group=null;
+      const flush=()=>{if(group){ctx.fillStyle=group;ctx.fill();group=null;}};
+      for(;j<=end;j++){
+        const color=ink(colors[j]);
+        if(!color){prev=null;flush();continue;}
+        if(!valid(j)){if(!fillgaps){prev=null;flush();}continue;}
+        const x=axis.logicalToCoordinate(j),y=series.priceToCoordinate(upper[j]),z=series.priceToCoordinate(lower[j]);
+        if(![x,y,z].every(num)){prev=null;flush();continue;}
+        if(prev){
+          if(color!==group){flush();group=color;ctx.beginPath();}
+          ctx.moveTo(prev.x,prev.y);ctx.lineTo(x,y);ctx.lineTo(x,z);ctx.lineTo(prev.x,prev.z);ctx.closePath();
+        }
+        prev={x,y,z};
+      }
+      flush();
+    }
+    ctx.restore();
+  }
+  class BandLayer {
+    constructor(){this.rows=[];this.view={zOrder:()=> 'bottom',renderer:()=>this};}
+    attached(p){this.series=p.series;this.axis=p.chart.timeScale();this.redraw=p.requestUpdate;}
+    detached(){this.series=this.axis=this.redraw=null;}
+    paneViews(){return [this.view];}
+    set(rows){this.rows=rows;this.redraw?.();}
+    draw(target){if(this.axis&&this.series&&this.rows.length)target.useMediaCoordinateSpace(({context,mediaSize})=>paintBands(context,mediaSize.width,mediaSize.height,this.rows,this.axis,this.series));}
+  }
+  const api={Layer,BandLayer,forTime,prices,paint,paintBands};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(root)root.CPPineDraw=api;
 })(typeof window!=='undefined'?window:null);

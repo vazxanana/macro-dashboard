@@ -64,3 +64,14 @@ The 1,000-candle/175-trade Chromium fixture
 objects and 150 dashed connectors remain available without allocating a
 separate chart series for each connector. It also exercises selection and hide.
 Timing data is reported rather than imposing a machine-dependent CI deadline.
+
+## Pine plot band shading
+
+Charts Pro supports `fill(p1, p2, color)` with two IDs returned by `plot()`,
+including a series color, transparent or absent color, an optional title and
+named `fillgaps`. Shading stays in the script's own pane, is clipped to the
+visible interval, and does not change strategy signals, trades or accounting.
+Horizontal-line IDs, gradient overloads, editable fill controls and
+`show_last` are not supported and report a source-line diagnostic. This is a
+historical chart capability; the sampled quote tester's order and data limits
+are unchanged.

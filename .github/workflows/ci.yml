@@ -123,6 +123,7 @@ jobs:
           node scripts/audit/charts-pro-publication-contract.cjs
           node tests/charts-pine-dock.browser.cjs
           node tests/charts-pro-quote-paper.browser.cjs
+          node tests/charts-pro-pine-band.browser.cjs
           node tests/charts-pro-marker-perf.browser.cjs
           TEST_BUILT=1 node scripts/audit/charts-pro-research.cjs
           node --test tests/astraea-execution-review.test.cjs tests/charts-pro-research.test.cjs tests/chronos-session-ux.test.cjs tests/workspace-recent-ranking.test.cjs tests/pine-array-analysis.test.cjs tests/pine-closed-outcomes.test.cjs tests/pine-collection-interop.test.cjs tests/pine-series-tools.test.cjs

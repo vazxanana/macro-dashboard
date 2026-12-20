@@ -347,9 +347,22 @@
   // worked out on a higher timeframe: the candles are folded, the indicator runs on those, each candle reads the last whole bucket
   const htfOuts = (d, B, sec, x) => { const R = C.resample(B, sec); return d.out(srcBars(R.bars, x.src), x.p, x, sec).map((o) => ({ ...o, v: C.htfValues(o.v, R.up) })); };
   function clearPineLayers(c) {
-    if (!c.pineLayers) return;
-    for (const {series,layer} of c.pineLayers.values()) series.detachPrimitive(layer);
-    c.pineLayers.clear();
+    for(const layers of [c.pineLayers,c.pineBands]){
+      if(!layers)continue;
+      for(const {series,layer} of layers.values())series.detachPrimitive(layer);
+      layers.clear();
+    }
+  }
+  function pineBand(c,index,series,bands){
+    const B=window.CPPineDraw?.BandLayer;
+    if(!B||!series||!bands?.length)return;
+    c.pineBands||=new Map();
+    let entry=c.pineBands.get(index);
+    if(entry&&entry.series!==series){entry.series.detachPrimitive(entry.layer);entry=null;}
+    if(!entry){
+      entry={series,layer:new B()};c.pineBands.set(index,entry);series.attachPrimitive(entry.layer);
+    }
+    entry.layer.set(bands);
   }
   function pineLayer(c,x,series,outs,bars,scaleDrawings) {
     if (!window.CPPineDraw || !series || !outs.drawings?.length) return;
@@ -379,7 +392,7 @@
     }
     applyPineMarkers(c,B,customOuts);
     // A script may become runnable once more history arrives; rebuild the chart series when its outputs appear or disappear.
-    const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width])]));
+    const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),Boolean(lines.bands?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width])]));
     const sig = customShape + '|' + JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5) + '|' + tfOf(c).sec + '|' + (window.CPS && window.CPS.pyStamp ? window.CPS.pyStamp() : 0);
     c.fills = S.ind.some((x) => x.fill && !x.off);
     if (c.indSig !== sig) { clearPineLayers(c); for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
@@ -429,6 +442,7 @@
         n++; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc, m });
       }
       if(outs.drawings?.length)pineLayer(c,S.ind.indexOf(x),isOsc?meta[startSeries]:c.series,outs,B,carrier);
+      if(outs.bands?.length)pineBand(c,S.ind.indexOf(x),isOsc?meta[startSeries]:c.series,outs.bands);
       if (isOsc) { if (make) for (const lv of d.lv || []) meta[n - 1].createPriceLine({ price: lv, color: LK.faint, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); band++; }
       c.rows.push(row);
     }
