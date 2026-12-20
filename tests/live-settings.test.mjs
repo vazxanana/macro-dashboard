@@ -155,7 +155,8 @@ test('the Live page on a phone: tables as rows of label / value, and words where
   assert.match(page, /@media \(max-width: 640px\) \{\s*\.tw table\.has-h, \.tw table\.has-h tbody, \.tw table\.has-h tr \{ display: block; \}/);
   assert.match(page, /\.tw table\.has-h td::before \{ content: attr\(data-l\);/);
   assert.match(page, /\['st-pos', 'sx-rules', 'tr-list', 'jb-list'\]\.forEach\(function \(id\) \{ var t = \$\(id\); if \(t\) new MutationObserver/);
-  assert.match(page, /\['Today: waits for the UTC day\\'s first balance', 'Not yet', 'mute'\]/); assert.doesNotMatch(page, /\['Today', dayStart \? money\(bal - dayStart\) : '—'/);
+  assert.match(page, /\['Today', A && dayStart \? money\(bal - dayStart\) : 'Not yet'/);
+  assert.match(page, /Waits for the UTC day/);
 });
 
 test('the Live page on a phone shows the newest 10 orders and job trades, with a button for the rest', () => {
@@ -196,7 +197,8 @@ test('the Live page: an order or job day that never reached the broker is one li
 
 test('the Live page: the account at a glance, the bot, today, open positions and the last fill, in words and with no ids', () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
-  assert.match(page, /<h1>Live account<\/h1>\s*<dl class="glance" id="glance" aria-label="The account at a glance"><\/dl>/);
+  assert.match(page, /<section class="live-group" id="live-overview"[\s\S]*?<dl class="glance" id="glance" aria-label="Existing real-money account at a glance"><\/dl>/);
+  assert.match(page, /aria-label="Obsidian V3 automatic orders are off"/);
   const a = page.indexOf('  function ago(ms)'), b = page.indexOf('  function renderGlance(');
   assert.ok(a > 0 && b > a);
   const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
@@ -214,7 +216,7 @@ test('the Live page: the account at a glance, the bot, today, open positions and
   // the strip says words and numbers only: no rule id, account number or position id goes into it
   const r = page.slice(b, page.indexOf('  function renderState()'));
   assert.doesNotMatch(r, /positionId|accountId|\.rule\b|\.id\b|\.login/);
-  assert.match(r, /\['Bot', b\[0\]/); assert.match(r, /\['Today', /); assert.match(r, /\['Open', /); assert.match(r, /\['Last fill', /);
+  assert.match(r, /\['Live runner', b\[0\]/); assert.match(r, /\['Today', /); assert.match(r, /\['Open', /); assert.match(r, /\['Last fill', /);
   assert.match(page, /\.glance \{ display: grid; grid-template-columns: 1fr 1fr; \}/, 'two columns on a phone, above the fold');
 });
 
@@ -229,10 +231,11 @@ test('the Live page in words: no lone dash in a card, this year\'s dates without
 
 test('Obsidian V3 on Live opens the existing read-only connection and reports account type after a manual check', async () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
-  const begin = page.indexOf('<section id="v3-live" class="card wide" aria-labelledby="v3-live-t">');
+  const begin = page.indexOf('<section id="v3-live" class="card" aria-labelledby="v3-live-t">');
   const card = page.slice(begin, page.indexOf('</section>',begin));
   assert.match(card, /id="v3-ct-connect"/);
-  assert.match(card, /Choosing a paper strategy does not change the live runner/);
+  assert.match(card, /Linking does not turn on orders/);
+  assert.doesNotMatch(card, /id="v3-demo-submit"/);
   assert.match(card, /id="v3-ct-status" role="status"/);
   const code = page.slice(page.indexOf('  async function checkV3Account()'), page.indexOf("  $('v3-ct-connect').onclick"))+';return checkV3Account;';
   const fields = { 'v3-ct-connect': {}, 'v3-ct-status': {} };
@@ -340,4 +343,17 @@ test('the console skin is limited to Live and visually separates demo from real-
   assert.match(css,/@media\(max-width:760px\) \{/);
   assert.match(page,/class="live-chip live-demo-chip">Demo only</);
   assert.match(page,/class="live-chip live-risk-chip">Real money</);
+});
+
+test('the trading workspace uses explicit account, paper and demo cards without an orders toggle', () => {
+  const page=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
+  assert.match(page, /<div class="live-workspace">\s*<aside class="live-rail"/);
+  assert.match(page, /id="live-positions-t">Open positions/);
+  const a=page.indexOf('<section class="live-group" id="live-setup"'),z=page.indexOf('<section class="live-group" id="live-risk"');
+  const account=page.slice(a,z);
+  assert.match(account, /Connected accounts[\s\S]+Read only[\s\S]+Strategy review[\s\S]+Manual order test[\s\S]+Demo only/);
+  assert.doesNotMatch(account,/id="(?:pause|save)"/);
+  assert.match(page, /#v3-demo-submit\[hidden\] \{ display:none !important; \}/);
+  assert.match(page, /aria-label="Obsidian V3 automatic orders are off"/);
+  assert.match(page, /existing real-money account at a glance/i);
 });

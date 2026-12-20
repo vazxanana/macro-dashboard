@@ -176,6 +176,7 @@ html[data-theme="midnight"] .live-console { --lc-bg:#070a11; --lc-surface:#10172
 }
 html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save) { --au-on-primary:#fff; }
 .live-console .acts .btn:disabled { opacity:.56; cursor:not-allowed; }
+.live-console #v3-demo-submit[hidden] { display:none !important; }
 .live-console .acts .btn:focus-visible { outline:2px solid var(--lc-key); outline-offset:3px; }
 .live-console .live-chip { display:inline-block; padding:4px 8px; border:1px solid var(--lc-line); border-radius:6px; color:var(--lc-muted); font-size:10px; font-weight:680; letter-spacing:.065em; text-transform:uppercase; white-space:nowrap; }
 .live-console .live-demo-chip { color:var(--lc-key); background:var(--lc-wash); border-color:transparent; }
@@ -210,6 +211,54 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   .live-console .tw { padding:0 10px; }
   .live-console .tw tr:nth-child(2n+3) td { background:none; }
 }
+
+/* Compact workspace: system status stays distinct from the existing real-money runner. */
+.live-console .head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 26px; }
+.live-console .head h1 { margin:0; font-size:clamp(29px,4vw,42px); }
+.live-console .head .live-kicker { margin-bottom:7px; }
+.live-console .head .lede { margin-top:6px; }
+.live-mode { display:flex; flex:none; align-items:center; gap:10px; padding:9px 13px; border:1px solid var(--lc-line); border-radius:9px; background:var(--lc-well); }
+.live-mode-dot { width:7px; height:7px; border-radius:50%; background:var(--lc-key); flex:none; }
+.live-mode :is(small,strong) { display:block; line-height:1.35; }
+.live-mode small { color:var(--lc-muted); letter-spacing:.08em; font-size:9px; font-weight:710; }
+.live-mode strong { font-size:13px; color:var(--lc-ink); }
+.live-workspace { display:grid; grid-template-columns:208px minmax(0,1fr); gap:17px; align-items:start; }
+.live-rail { position:sticky; top:78px; min-width:0; padding:12px 8px 8px; border:1px solid var(--lc-line); background:var(--lc-surface); border-radius:13px; }
+.live-rail-label { margin:1px 9px 8px; color:var(--lc-muted); text-transform:uppercase; font-weight:700; font-size:10px; letter-spacing:.11em; }
+.live-console .live-rail .live-jump { grid-template-columns:minmax(0,1fr); background:none; border:0; border-radius:0; margin:0; gap:4px; }
+.live-console .live-rail .live-jump a { min-height:57px; padding:7px 10px; border-radius:8px; }
+.live-console .live-rail .live-jump a[aria-current="location"] { box-shadow:inset 2px 0 var(--lc-key); }
+.live-views { min-width:0; }
+.live-console .live-group-head { display:flex; align-items:center; justify-content:space-between; gap:7px 12px; min-height:37px; }
+.live-console .live-group-head p { font-size:12px; }
+.live-console .glance:not(:empty) { margin-top:12px; }
+.live-console .live-position-table { margin-top:10px; }
+.live-console .live-setup-cards { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.live-console .live-setup-cards .setup-block { padding:12px; }
+.live-console .live-setup-cards .acts { margin-top:10px; }
+.live-console .live-manual-demo { border-inline-start:3px solid var(--lc-key); }
+.live-demo-fields { display:grid; grid-template-columns:repeat(2,minmax(0,170px)); gap:10px; }
+.live-demo-field { min-width:0; }
+.live-demo-field label { display:block; color:var(--lc-muted); font-weight:690; font-size:11px; }
+.live-console .live-demo-field select { width:100%; margin:4px 0 0 !important; }
+.live-console .live-demo-actions { margin-top:12px; }
+.live-console .card { box-shadow:none; }
+@media(max-width:900px) {
+  .live-workspace { display:block; }
+  .live-rail { position:static; padding:6px; margin-bottom:14px; }
+  .live-rail-label { display:none; }
+  .live-console .live-rail .live-jump { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .live-console .live-rail .live-jump a { min-height:48px; }
+  .live-console .live-rail .live-jump a[aria-current="location"] { box-shadow:inset 0 -2px var(--lc-key); }
+}
+@media(max-width:700px) {
+  .live-console .live-rail .live-jump { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:640px) {
+  .live-console .head { align-items:flex-start; flex-direction:column; gap:12px; padding:16px; }
+  .live-console .live-setup-cards { grid-template-columns:minmax(0,1fr); }
+  .live-console .live-group-head { align-items:flex-start; }
+}
 </style>
 </head>
 <body class="live-console">
@@ -224,34 +273,48 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   <div class="gate" id="gate" hidden>Only the owner can open the live account. Sign in on the desk first.</div>
   <div id="app" hidden>
     <div class="head">
-      <p class="live-kicker"><span aria-hidden="true"></span>AureumDesk / Owner workspace</p>
-      <h1>Live account</h1>
-      <dl class="glance" id="glance" aria-label="The account at a glance"></dl>
-      <p class="lede">Broker activity, account connections and execution controls.</p>
+      <div>
+        <p class="live-kicker"><span aria-hidden="true"></span>AureumDesk / Owner workspace</p>
+        <h1>Live account</h1>
+        <p class="lede">Monitor positions, manage connections and review execution.</p>
+      </div>
+      <div class="live-mode" aria-label="Obsidian V3 automatic orders are off">
+        <span class="live-mode-dot" aria-hidden="true"></span>
+        <div><small>OBSIDIAN V3</small><strong>Automatic orders off</strong></div>
+      </div>
     </div>
+    <div class="live-workspace">
+      <aside class="live-rail" aria-label="Workspace navigation">
+        <p class="live-rail-label">Workspace</p>
     <nav class="live-jump" aria-label="Live sections">
       <a href="#live-overview"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l3-7 4 12 3-5h4"/></svg>Overview</span><small>Balance and open positions</small></a>
-      <a href="#live-setup"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Account setup</span><small>cTrader, strategy and demo</small></a>
-      <a href="#live-risk"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>Risk &amp; rules</span><small>Existing real-money runner</small></a>
-      <a href="#live-history"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16l4-4 3 2 5-6"/></svg>Trade history</span><small>Performance and order log</small></a>
+      <a href="#live-setup"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Accounts &amp; demo</span><small>Connections and paper testing</small></a>
+      <a href="#live-risk"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>Live risk</span><small>Existing real-money runner</small></a>
+      <a href="#live-history"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16l4-4 3 2 5-6"/></svg>History</span><small>Performance and order log</small></a>
     </nav>
+      </aside>
+      <div class="live-views">
     <section class="live-group" id="live-overview" tabindex="-1" aria-labelledby="live-overview-t">
-      <div class="live-group-head"><h2 id="live-overview-t">Overview</h2><p>Real-money account snapshot from the broker.</p></div>
+      <div class="live-group-head"><h2 id="live-overview-t">Account overview</h2><p>Real-money broker snapshot</p></div>
+      <dl class="glance" id="glance" aria-label="Existing real-money account at a glance"></dl>
       <div class="grid">
       <section class="card wide" aria-labelledby="st-t">
-        <div class="live-card-head"><h3 id="st-t">Current account and positions</h3><span class="live-chip">Broker snapshot</span></div><p class="sub" id="st-sub"></p>
+        <div class="live-card-head"><h3 id="st-t">Balance &amp; protections</h3></div><p class="sub" id="st-sub"></p>
         <div class="tiles" id="st-tiles"></div>
-        <div class="tw" style="margin-top:14px"><table id="st-pos"></table></div>
+      </section>
+      <section class="card wide" aria-labelledby="live-positions-t">
+        <div class="live-card-head"><h3 id="live-positions-t">Open positions</h3><span class="live-chip">Real money</span></div>
+        <p class="sub">Open broker positions and their protective orders.</p>
+        <div class="tw live-position-table"><table id="st-pos" aria-label="Open real-money positions"></table></div>
       </section>
       </div>
     </section>
     <section class="live-group" id="live-setup" tabindex="-1" aria-labelledby="live-setup-t">
-      <div class="live-group-head"><h2 id="live-setup-t">Account setup</h2><p>Account connection, paper strategy review and demo testing.</p></div>
-      <div class="grid">
-      <section id="v3-live" class="card wide" aria-labelledby="v3-live-t">
-        <div class="live-card-head"><h3 id="v3-live-t">cTrader &amp; strategy</h3><span class="live-chip">Account setup</span></div>
-        <p class="sub">Link or manage cTrader here. Choosing a paper strategy does not change the live runner.</p>
-        <div class="setup-grid">
+      <div class="live-group-head"><h2 id="live-setup-t">Accounts &amp; demo</h2><p>Connections, paper strategies and manual demo tests</p></div>
+      <div class="grid live-setup-cards">
+      <section id="v3-live" class="card" aria-labelledby="v3-live-t">
+        <div class="live-card-head"><h3 id="v3-live-t">Connected accounts</h3><span class="live-chip">Read only</span></div>
+        <p class="sub">Link a cTrader account to view it here. Linking does not turn on orders.</p>
           <div class="setup-block">
             <label for="v3-linked-account">Linked cTrader account</label>
             <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
@@ -259,6 +322,10 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
             <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
             <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button></div>
           </div>
+      </section>
+      <section class="card" aria-labelledby="live-paper-review-t">
+        <div class="live-card-head"><h3 id="live-paper-review-t">Strategy review</h3><span class="live-chip">Paper</span></div>
+        <p class="sub">Inspect strategy records without changing what the live runner trades.</p>
           <div class="setup-block">
             <label for="live-obs-strategy">Strategy to review</label>
             <select id="live-obs-strategy">
@@ -268,15 +335,20 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
             </select>
             <p class="sub" id="live-obs-status" role="status"></p>
           </div>
-        </div>
+      </section>
+      <section class="card wide live-manual-demo" aria-labelledby="live-manual-demo-t">
+        <div class="live-card-head"><h3 id="live-manual-demo-t">Manual order test</h3><span class="live-chip live-demo-chip">Demo only</span></div>
+        <p class="sub">Tests the demo connection. This is separate from automatic V3 orders.</p>
         <details id="v3-demo-test">
-          <summary><span>Place a demo test trade</span><span class="live-chip live-demo-chip">Demo only</span></summary>
+          <summary><span>Set up a demo test trade</span></summary>
           <p class="sub">Select a demo account above, then choose a pair and side. Approve only that demo account if cTrader asks. The test uses the broker’s minimum size, up to 0.01 lot, with a stop.</p>
-          <div class="acts">
-            <label for="v3-demo-symbol">Symbol</label>
-            <select id="v3-demo-symbol"><option value="BTCUSD">BTC/USD</option><option value="EURUSD">EUR/USD</option></select>
-            <label for="v3-demo-side">Side</label>
-            <select id="v3-demo-side"><option value="buy">Buy</option><option value="sell">Sell</option></select>
+          <div class="live-demo-fields">
+            <div class="live-demo-field"><label for="v3-demo-symbol">Symbol</label>
+              <select id="v3-demo-symbol"><option value="BTCUSD">BTC/USD</option><option value="EURUSD">EUR/USD</option></select></div>
+            <div class="live-demo-field"><label for="v3-demo-side">Side</label>
+              <select id="v3-demo-side"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
+          </div>
+          <div class="acts live-demo-actions">
             <button class="btn" type="button" id="v3-demo-review">Review demo trade</button>
             <button class="btn gold" type="button" id="v3-demo-submit" hidden>Submit demo trade</button>
           </div>
@@ -286,7 +358,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       </div>
     </section>
     <section class="live-group" id="live-risk" tabindex="-1" aria-labelledby="live-risk-t">
-      <div class="live-group-head"><h2 id="live-risk-t">Risk &amp; rules</h2><p>These settings apply to the existing real-money runner, not paper strategy review or demo tests.</p></div>
+      <div class="live-group-head"><h2 id="live-risk-t">Live risk &amp; rules</h2><p>Existing real-money runner only</p></div>
       <div class="grid">
       <section class="card" aria-labelledby="ct-t">
         <div class="live-card-head"><h3 id="ct-t">Risk and stops</h3><span class="live-chip live-risk-chip">Real money</span></div><p class="sub">Each trade's risk as a share of the balance. Gold: the broker's smallest size (1 oz) risks more than 2 % on a small account.</p>
@@ -301,7 +373,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       </div>
     </section>
     <section class="live-group" id="live-history" tabindex="-1" aria-labelledby="live-history-t">
-      <div class="live-group-head"><h2 id="live-history-t">Trade history</h2><p>Broker results and order activity for the existing live account.</p></div>
+      <div class="live-group-head"><h2 id="live-history-t">Trade history</h2><p>Existing real-money account</p></div>
       <div class="grid">
       <section class="card wide" aria-labelledby="sx-t">
         <div class="live-card-head"><h3 id="sx-t">Performance</h3><span class="live-chip">After costs</span></div><p class="sub" id="sx-sub">Closed live trades, in the account's money after costs (the broker's own figures).</p>
@@ -319,6 +391,8 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       </section>
       </div>
     </section>
+      </div>
+    </div>
   </div>
 </main>
 <script>
@@ -406,7 +480,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     return ['Trading', 'on', 'On: new trades are sent when a rule fires']; }
   function renderGlance(A, L, bal, line, dayLine, dayStart) {
     var b = botState(L, bal, line, dayLine), lf = lastFill(), P = (A && A.positions) || [], ns = (A && A.noStop) || 0;
-    var it = [['Bot', b[0], b[1], b[2]],
+    var it = [['Live runner', b[0], b[1], b[2]],
       ['Today', A && dayStart ? money(bal - dayStart) : 'Not yet', A && dayStart ? cls(bal - dayStart) : '', A && dayStart ? 'Since the UTC day\'s first balance' : 'Waits for the UTC day\'s first balance'],
       ['Open', P.length ? P.length + ' position' + (P.length === 1 ? '' : 's') + (ns ? ', ' + ns + ' without a stop' : '') : 'None', ns ? 'off' : '', ''],
       ['Last fill', lf ? ago(lf) : 'None yet', '', lf ? stamp(lf) : 'No order has been filled yet']];
@@ -415,16 +489,14 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     var A = S.acct, L = effective();
     { var b0 = A && A.balance, ln0 = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds0 = L.dayStop || (A && A.dayStop), st0 = A && A.day && A.day.start;
       renderGlance(A, L, b0, ln0, st0 && ds0 ? st0 * (1 - ds0) : null, st0); }
-    if (!A) { $('st-sub').textContent = 'No snapshot of the live account yet (the council reads it every second round).'; $('st-tiles').innerHTML = ''; $('st-pos').innerHTML = ''; return; }
+    if (!A) { $('st-sub').textContent = 'No broker snapshot yet.'; $('st-tiles').innerHTML = ''; $('st-pos').innerHTML = '<tr><td>Position data is unavailable.</td></tr>'; return; }
     var bal = A.balance, line = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds = L.dayStop || A.dayStop, dayStart = A.day && A.day.start;
     var dayLine = dayStart && ds ? dayStart * (1 - ds) : null;
     $('st-sub').textContent = 'Account ' + (A.account || '') + ' · read ' + stamp(A.at) + (L.paused ? ' · PAUSED: no new trades' : '');
     var t = [
       ['Balance', money(bal), ''],
-      dayStart ? ['Today', money(bal - dayStart), cls(bal - dayStart)] : ['Today: waits for the UTC day\'s first balance', 'Not yet', 'mute'],
       dayLine ? ['Room before the daily stop', money(bal - dayLine), ''] : dayStart ? ['Room before the daily stop: no daily stop set', 'Not set', 'mute'] : ['Room before the daily stop: set from the day\'s first balance', 'Not yet', 'mute'],
       lineTile(bal, line),
-      ['Open positions', String((A.positions || []).length), A.noStop ? 'dn' : ''],
       ['Without a stop', String(A.noStop || 0), A.noStop ? 'dn' : 'up']
     ];
     $('st-tiles').innerHTML = t.map(function (x) { return '<div class="tile"><b class="' + x[2] + '">' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
@@ -698,8 +770,9 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     // Keep the section navigation above its content instead of scrolling it behind the fixed header.
     event.preventDefault();
     if (location.hash !== a.hash) history.pushState(null, '', a.hash);
-    showLiveArea(a.hash).focus({ preventScroll:true });
-    liveNav.scrollIntoView({ block:'start' });
+    var section = showLiveArea(a.hash);
+    section.focus({ preventScroll:true });
+    (window.matchMedia('(min-width:901px)').matches ? section : liveNav).scrollIntoView({ block:'start' });
   });
   window.addEventListener('hashchange', function () { enterLiveArea(location.hash, false); });
   window.addEventListener('popstate', function () { enterLiveArea(location.hash, false); });
