@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { makeDemoJournal, planDemoMarketOrder, runDemoTick, DEMO_HOST, REVISION } from '../council/obsidian-v3-demo-guard.mjs';
+import { makeDemoJournal, planDemoMarketOrder, runDemoTick, recoverClosedDemoIntent, DEMO_HOST, REVISION } from '../council/obsidian-v3-demo-guard.mjs';
 
 const NOW = 1_798_000_100_000;
 const settings = { armed: true, halted: false, armedAt: NOW - 60_000, accountId: '123', riskBps: 25 };
@@ -13,7 +13,7 @@ const snapshot = { accountId: '123', host: DEMO_HOST, environment: 'demo', trade
   currency: 'USD', balanceMicros: 10_000_000_000, equityMicros: 8_000_000_000,
   stepVolume: 100, minVolume: 100, maxVolume: 100_000, tickValueMicrosPerStep: 10_000 };
 const receipt = { host: DEMO_HOST, accountId: '123', positionId: '567', symbolId: 7,
-  reconciled: true, protectedStop: true, protectedTarget: true };
+  reconciled: true, side:'buy', filledVolume:2000, fill:20_001, stop:19_901, target:20_251 };
 const decide = (x = {}, b = {}, s = {}) => planDemoMarketOrder({...signal,...x}, {...snapshot,...b}, {...settings,...s}, NOW);
 function db(t) {
   const local = new DatabaseSync(':memory:');
@@ -21,7 +21,7 @@ function db(t) {
   return { prepare(sql) {
     const stmt = local.prepare(sql);
     const run = (...args) => ({meta: {changes: stmt.run(...args).changes}});
-    return { run, bind: (...args) => ({ run: () => run(...args) }) };
+    return { run, bind: (...args) => ({ run: () => run(...args), first: () => stmt.get(...args) }) };
   }};
 }
 
@@ -88,7 +88,7 @@ test('uses a durable per-account lock, rejects racing plans and replays even wit
 
 test('lost response and missing protection require reconciliation and never silently retry', async t => {
   for (const submitProtectedMarket of [() => { throw new Error('dropped'); },
-    () => ({...receipt,protectedTarget:false}), () => ({...receipt,accountId:'456'})]) {
+    () => ({...receipt,target:null}), () => ({...receipt,accountId:'456'})]) {
     const local = db(t), journal = await makeDemoJournal(local);
     assert.equal((await tick(journal, {broker:{snapshot:()=>snapshot,submitProtectedMarket}})).state,'unconfirmed');
     const restarted = await makeDemoJournal(local);
@@ -110,4 +110,41 @@ test('disarm or stale quote after claim stops sends; unavailable journal and bro
   assert.equal((await tick({claim:()=>{throw new Error('db unavailable');}}, {broker})).reason, 'journal-unavailable');
   assert.equal((await tick(journal, {broker:{...broker,snapshot:()=>{throw new Error('offline');}}})).reason,'broker-unavailable');
   assert.equal(sent, 0);
+});
+
+test('slipped fills compare actual protections in ticks, and a partial fill keeps the lock', async t => {
+  const slipped = {...receipt, fill:20_020, stop:19_920, target:20_270};
+  assert.equal((await tick(await makeDemoJournal(db(t)), {
+    broker:{snapshot:()=>snapshot,submitProtectedMarket:()=>slipped}
+  })).state,'confirmed');
+  for (const bad of [{...slipped,stop:signal.stop,target:signal.target}, {...slipped,filledVolume:1900},
+    {...slipped,fill:20_026,stop:19_926,target:20_276}]) {
+    const journal = await makeDemoJournal(db(t));
+    assert.equal((await tick(journal, {broker:{snapshot:()=>snapshot,submitProtectedMarket:()=>bad}})).state,'unconfirmed');
+    assert.equal((await tick(journal, {signal:{...signal,id:'later'}})).reason,'duplicate-or-unresolved');
+  }
+});
+
+test('closed trade with lost ack recovers from exact order and deal history, never submits twice', async t => {
+  const local = db(t), journal = await makeDemoJournal(local);
+  const actual = { ...receipt, intentId:signal.id, orderId:'890', entryDealId:'1345', exitDealId:'1346',
+    openedAt:NOW-10, closedAt:NOW, closedVolume:receipt.filledVolume };
+  const history = {complete:true, tradeAuthorized:true, grantDemoOnly:true, matches:[actual]};
+  let sent = 0;
+  const broker = {snapshot:()=>snapshot, submitProtectedMarket:()=>{
+    sent++; throw new Error('response lost after simulated fill and close');
+  }};
+  assert.equal((await tick(journal,{broker})).state,'unconfirmed');
+  const restarted = await makeDemoJournal(local);
+  const recover = h => recoverClosedDemoIntent({account:settings.accountId,signalId:signal.id,journal:restarted,
+    clock:()=>NOW+1,broker:{...broker,lookupClosedExecution:o=>{assert.equal(o.id,signal.id);return h;}}});
+  assert.equal((await tick(restarted,{broker})).reason,'duplicate-or-unresolved');
+  for (const h of [{...history,matches:[]}, {...history,complete:false}, {...history,grantDemoOnly:false},
+    {...history,matches:[actual,actual]}, {...history,matches:[{...actual,closedVolume:1000}]},
+    {...history,matches:[{...actual,entryDealId:actual.exitDealId}]},
+    {...history,matches:[{...actual,intentId:'other'}]}]) assert.equal((await recover(h)).state,'unconfirmed');
+  assert.equal((await recover(history)).state,'confirmed-closed');
+  const fresh = {...broker,snapshot:()=>({...snapshot,reconciledAt:NOW+2,quote:{...snapshot.quote,at:NOW+2}})};
+  assert.equal((await tick(restarted,{broker:fresh,clock:()=>NOW+2})).reason,'duplicate-or-unresolved');
+  assert.equal(sent,1);
 });
