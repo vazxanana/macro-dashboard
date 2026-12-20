@@ -1,0 +1,7 @@
+# Gold exits, protocol frozen 19 December 2026
+
+Paper analysis only. Reconstruct the gold book using the desk engine and completed OANDA five-minute bars. Apply today's G1 and G3 2R target to all months. Keep G2 at 2R and test changing both M30 targets together to 3, 4 and 6R. Also compare the current book without G2. Do not mix challengers. Replay all entries including the effect of earlier exits on capacity. Signal generation uses the original walk and its conservative intrabar stop ordering. Entry priority uses timestamp then ID. An exit stamped with a candle open only releases cross-rule capacity on the next bar. No latency or broker sizing simulation.
+
+Review 2021–22, 2023–24 and 2025–26 separately. Reset flat each January with at least 30 days of indicator warm-up. Exclude positions still open at year end from realized totals. Use the existing $0.20 per ounce cost assumption and double it for stress. Record closed drawdown and total R minus the two largest wins. No funding or slippage beyond modelled costs. The 2026 period ends December 19 UTC exclusive. October 2026 is diagnostic only. All years have been used in prior research.
+
+Shortlist only if total and double-cost net R improve against control in all three periods, each period remains profitable at double cost, and closed drawdown does not increase in any period. Missing data or a failed check prevents shortlisting. No live promotion. Keep both prior forward comparisons unchanged.

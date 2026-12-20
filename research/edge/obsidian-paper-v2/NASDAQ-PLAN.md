@@ -1,0 +1,7 @@
+# Nasdaq 100 paper replay protocol, 19 December 2026
+
+Use the repository's four-rule Obsidian Nasdaq research book (F1, L8, L9 and M1, the five-minute limit rule). The current targets are 3R, 6R, 2R and 4R respectively. Include a separate three-rule comparison excluding M1 to match the earlier six-rule gold/Nasdaq paper tracker. Account-specific switches and broker executions are outside this simulation.
+
+Replay completed five-minute OANDA NAS100_USD candles with the desk engine and December warm-up before each calendar year. Use the same 2021–22, 2023–24 and 2025–26 review periods as gold, ending 19 December 2026 exclusive. Reset flat each January. Exclude open P&L. Preserve the 20–23 UTC Nasdaq block and 06 UTC F1 block. One position per side, entry ties by ID, no reuse of an exit candle. Model round-trip friction as 0.000054 times entry price divided by initial stop distance per the locked forward study. Double that for stress. No additional financing, broker slippage, latency or account gates.
+
+Compare each uniform target (2, 3, 4 and 6R) against existing mixed targets, independently test skipping L8 during 09 UTC, and omit each rule individually with portfolio capacity recomputed. Do not combine variants. Shortlist only if total and doubled-cost R improve and doubled-cost R is positive in every period, with no deeper closed drawdown in any period. Report annual and 2026 monthly outcomes. These years have been examined in prior research. No live promotion.

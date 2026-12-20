@@ -1,0 +1,86 @@
+name: Obsidian mix check
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/obsidian-paper-v2-1219]
+    paths: ['research/edge/obsidian-paper-v2/mix.mjs','.github/workflows/obsidian-mix.yml']
+permissions:
+  contents: read
+jobs:
+  inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test research/edge/obsidian-paper-v2/periods.test.mjs research/edge/obsidian-paper-v2/indicators.test.mjs research/edge/obsidian-paper-v2/filters.test.mjs research/edge/obsidian-paper-v2/cross.test.mjs
+      - run: |
+          curl -fsSL --retry 3 --max-time 40 https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv -o vix.csv
+          head -2 vix.csv
+          tail -2 vix.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-closes
+          path: vix.csv
+          retention-days: 1
+  year:
+    needs: inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      max-parallel: 20
+      fail-fast: false
+      matrix:
+        market: [gold, nasdaq]
+        year: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 11f582d48f285e1daf8c37fce28fd0f4e4a75df7
+          path: history
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/daily/xau.json
+            /research/daily/eurusd.json
+            /research/daily/usdjpy.json
+            /research/daily/gbpusd.json
+            /research/daily/usdcad.json
+            /research/daily/usdsek.json
+            /research/daily/usdchf.json
+            /research/daily/spx500.json
+            /research/daily/nas100.json
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: daily-closes
+      - uses: actions/cache@v4
+        with:
+          key: obsidian-${{ matrix.market }}-bars-v1-${{ matrix.year }}
+          path: .paper-bars
+      - run: node research/edge/obsidian-paper-v2/context.mjs ${{ matrix.market }} ${{ matrix.year }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: periods-${{ matrix.market }}-${{ matrix.year }}
+          path: periods-*.json
+          retention-days: 1
+  report:
+    needs: year
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: periods-*
+          merge-multiple: true
+      - run: node research/edge/obsidian-paper-v2/mix.mjs | tee mix-results.jsonl
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-comparison
+          path: mix-results.jsonl
+          retention-days: 30

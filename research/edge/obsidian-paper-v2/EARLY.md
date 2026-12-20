@@ -1,0 +1,3 @@
+# Additional historical check
+
+After inspecting 2018 onward, lock the top pooled setting (gold stochastic 21/3/3 with K veto 90/10 plus 06 UTC exclusion), nearby 34/3/3 at identical thresholds, and the 2021–24 matched selection (21/3/3 plus Nasdaq 48-bar countertrend VWAP without hour exclusion). Run only these against unchanged V2 and the hour exclusion on 2015–17. Do not select again. Compare net, stresses and realized drawdown with and without incomplete rows. Require positive stressed net, better net and no worse drawdown than both controls. These dates precede the grid, but other research may have used them. Execution settings are fixed historical assumptions.

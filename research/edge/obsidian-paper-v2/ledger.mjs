@@ -1,0 +1,63 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {combine} from './cross.mjs';
+const years=Array.from({length:7},(_,i)=>2020+i);
+const data=years.map(y=>['gold','nasdaq'].map(m=>JSON.parse(fs.readFileSync('periods-'+m+'-'+y+'.json'))));
+assert.equal(new Set(data.flat().map(x=>x.vix)).size,1);
+
+// Maintain the same underlying opportunities for every policy, even when paused.
+function annotate(groups,mult){
+  const closed=groups.flat().filter(x=>x.net!=null).sort((a,b)=>a.end-b.end||a.id.localeCompare(b.id));
+  const history=new Map();
+  let i=0;
+  const keys=x=>[x.market,x.rule+'_'+x.direction,x.rule];
+  return groups.map(rows=>[...rows].sort((a,b)=>a.t-b.t).map(x=>{
+    while(i<closed.length&&closed[i].end<x.t){
+      const y=closed[i++];
+      assert.ok(y.end>=y.t);
+      for(const k of keys(y)){
+        const h=history.get(k)||[];
+        h.push(y.net-(mult-1)*y.cost);
+        if(h.length>80)h.shift();
+        history.set(k,h);
+      }
+    }
+    const sums=keys(x).map(k=>{
+      const h=history.get(k)||[];
+      return Object.fromEntries([10,15,20,30,40,60,80].map(n=>[n,h.length<n?null:h.slice(-n).reduce((a,b)=>a+b,0)]));
+    });
+    return {...x,sums};
+  }));
+}
+
+
+
+function allowed(mask,x){
+  const f=x.f;
+  if((mask&1)&&f.london>=-30&&f.london<30)return false;
+  if((mask&2)&&x.market==='nasdaq'&&f.own3>0&&f.other3<0)return false;
+  if((mask&4)&&f.vol>2.5)return false;
+  return true;
+}
+const names=['sweep','L','N','LN','V','LV','NV','LNV'];
+function measure(groups,m,a=[]){
+  const v=combine(groups,1,a),p=m===1?v.ordinary:v.double;
+  return [v.n,p.net,p.dd];
+}
+const round=x=>+x.toFixed(5);
+
+const groups=data.map(pair=>pair.flatMap((s,i)=>s.books[i?'base':'stoch_21_90'].map(j=>s.rows[j]).filter(x=>i||x.hour!==6)));
+for(const market of ['gold','nasdaq'])assert.ok(groups[0].filter(x=>x.net!=null&&x.market===market).length>=20);
+const selected=annotate(groups,1).slice(1).map(xs=>xs.filter(x=>!(x.sums[0][20]<0)&&!(x.f['12_6']>=2)&&allowed(7,x)));
+const accepted=[],metrics=measure(selected,1,accepted);
+assert.deepEqual(metrics,[2175,405.522,21.49753]);
+const ids=new Set();
+const records=accepted.map(x=>{
+  const t=x.record;
+  assert.ok(t&&t.t===x.t&&t.endT+300===x.end&&Number.isFinite(t.exit)&&Number.isFinite(t.target)&&Math.abs(t.R-x.cost-x.net)<1e-8);
+  assert.ok(!ids.has(t.id));ids.add(t.id);
+  return t;
+});
+const payload={v:3,desk:'obsidian',since:Date.UTC(2021,0,1)/1000,at:'2026-12-19T00:00:00Z',through:Date.UTC(2026,11,19)/1000-1,markets:['xau','nas100'],records};
+fs.writeFileSync('v3.json',JSON.stringify(payload));
+console.log('Verified V3',metrics,fs.statSync('v3.json').size,records.filter(x=>x.log?.length).length);
