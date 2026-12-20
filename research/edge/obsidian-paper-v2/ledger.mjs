@@ -72,3 +72,4 @@ if (process.argv.includes('--ema-review')) {
   emaReview(selected,data,!process.argv.includes('--session-partials'),...pair);
 }
 if (process.argv.includes('--oscillators')) (await import('./oscillators.mjs')).review(selected,data);
+if (process.argv.includes('--vwap')) (await import('./vwap.mjs')).review(selected,data);
