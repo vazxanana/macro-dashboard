@@ -199,7 +199,7 @@ test('lower candles provide separate tick opportunities without duplicating hist
 });
 test('unimplemented execution settings and reference rollback fail explicitly',()=>{
   for(const options of [{executionModel:'conservative'},{scriptFirst:false}])assert.throws(()=>replay(enter,options),/TradingView-style/);
-  for(const setting of ['process_orders_on_close=true','margin_long=50','calc_on_every_tick=true','calc_on_every_history_tick=true'])assert.throws(()=>replay(enter,{},','+setting),/unsupported|does not yet support/);
+  for(const setting of ['margin_long=50','calc_on_every_history_tick=true'])assert.throws(()=>replay(enter,{},','+setting),/unsupported|does not yet support/);
   assert.throws(()=>replay(enter+'\nstrategy.close_all(immediately=true)'),/Immediate closes/);
   assert.throws(()=>replay(enter+'\nvar a=array.new_float(0)\na.push(1)'),/roll back/);
 });

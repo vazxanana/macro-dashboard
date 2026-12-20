@@ -1,0 +1,44 @@
+//@version=6
+indicator("Opening-range mechanics fixture", overlay = true, max_lines_count = 4, max_labels_count = 2)
+// Synthetic 18:00–22:00 New York opening-range fixture. Not the user's NQ OP4H source.
+string tz = "America/New_York"
+int openingBucket = time("240", "1800-2200", tz)
+bool inRange = not na(openingBucket)
+int bucketDelta = ta.change(openingBucket)
+bool begins = inRange and (na(openingBucket[1]) or bucketDelta != 0)
+int localHour = hour(time, tz)
+int localMinute = minute(time, tz)
+
+drawLevel(float high, int left, color levelColor) =>
+    line.new(left, high, bar_index, high, color = levelColor, width = 2)
+
+var float rangeHigh = na
+var float rangeLow = na
+var line topLevel = na
+var line bottomLevel = na
+var label caption = na
+varip int insideBars = 0
+if begins
+    insideBars := 1
+    rangeHigh := high
+    rangeLow := low
+    topLevel := drawLevel(rangeHigh, bar_index, #13579b)
+    bottomLevel := drawLevel(rangeLow, bar_index, #2468ac)
+    label.delete(caption)
+    caption := label.new(bar_index, rangeHigh, "Opening range fixture", size = size.small)
+    caption.set_textalign(text.align_left)
+else if inRange
+    insideBars := insideBars + 1
+    rangeHigh := math.max(rangeHigh, high)
+    rangeLow := math.min(rangeLow, low)
+    line.set_y1(topLevel, rangeHigh)
+    topLevel.set_xy2(bar_index, rangeHigh)
+    bottomLevel.set_y1(rangeLow)
+    line.set_xy2(bottomLevel, bar_index, rangeLow)
+    label.set_xy(caption, bar_index, rangeHigh)
+    label.set_size(caption, size.normal)
+
+bool newDay = nz(ta.change(time("D")), 0) != 0
+plot(nz(high[1], open), "Safe high history", color=#506080)
+plot(inRange and localHour >= 18 and localMinute == 0 and not na(time[1]) ? insideBars : na, "Opening samples")
+plot(newDay ? rangeLow : na, "Daily reset")
