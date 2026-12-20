@@ -841,6 +841,8 @@ globalThis.window=globalThis;
     var updatesByBar=opts.realtimeBars, tick=null, tickIndex=-1, realtimeStart=n;
     var replayStrategy=opts.realtimeStrategy===true&&prog.some(s=>s.k==='expr'&&s.e?.k==='call'&&s.e.f?.v==='strategy');
     if(opts.realtimeStrategy===true&&!replayStrategy)throw fail('Explicit strategy replay needs a strategy() declaration');
+    var sampledQuotePaper=opts.sampledQuotePaper===true;
+    if(sampledQuotePaper&&!replayStrategy)throw fail('Sampled quote paper mode requires explicit strategy replay');
     if(opts.realtimeTicks!==undefined){
       if(updatesByBar!==undefined)throw fail('Provide realtimeTicks or realtimeBars, not both');
       updatesByBar=[opts.realtimeTicks];
@@ -873,6 +875,12 @@ globalThis.window=globalThis;
         if(!node||typeof node!=='object')return;
         if(node.k==='name'&&((!replayStrategy&&/^strategy(?:\.|$)/.test(node.v))||/^(line\.|label\.|box\.|table\.|request\.|alertcondition$|log\.)/.test(node.v)))
           throw fail('Realtime indicator replay does not yet support strategies, alertcondition, drawings, requests, or logging',node.ln);
+        if(sampledQuotePaper&&node.k==='name'){
+          if(/^(?:volume|(?:ta\.)?(?:vwap|vwma|mfi|obv|pvt|accdist|nvi|pvi|wad|wvad|iii|volumeosc))$/.test(node.v))
+            throw fail('Sampled quotes have no volume; volume-based strategy calculations are unsupported',node.ln);
+          if(/^strategy\.risk\./.test(node.v))
+            throw fail('Strategy risk commands are unsupported in sampled quote paper mode',node.ln);
+        }
         if(replayStrategy&&node.k==='call'){
           var f=node.f?.v;
           if(f==='strategy.exit'||(['strategy.entry','strategy.order'].includes(f)&&(node.args.length>3||node.named.limit||node.named.stop)))
@@ -1170,7 +1178,10 @@ globalThis.window=globalThis;
           return field==='profit'?profit:100*profit/(Math.abs(t.entry*t.qty*opts.pointValue)+(!closed&&BR.nativeAccounting?fee:0));
       }
     }
-    function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, note=(i,key)=>{var v=a(i,key);return typeof v==='string'?v:null;}, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
+    function strat(name, c, env) {
+      // Closed candles warm up computations, but they must never seed a new paper session with simulated trades.
+      if(sampledQuotePaper&&bar<realtimeStart&&/^(entry|order|close|close_all|cancel|cancel_all)$/.test(name))return null;
+      var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, note=(i,key)=>{var v=a(i,key);return typeof v==='string'?v:null;}, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
       if(/^(open|closed)trades\./.test(name))return tradeField(name,a(0,'trade_num'),c);
       switch (name) {
         case 'default_entry_qty': {

@@ -27,7 +27,7 @@ module.exports = async (req, res) => {
   req.on('close', () => { ac.abort(); done(); });
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.write('retry: 300\n\n');
-  let last = 0, pend = null, flushT = null;
+  let last = 0, pend = null, flushT = null, seq = 0;
   const send = (o) => { try { res.write(`data: ${JSON.stringify(o)}\n\n`); } catch (e) { ac.abort(); } };
   const flush = () => { flushT = null; if (pend) { send(pend); pend = null; last = Date.now(); } };
   try {
@@ -40,8 +40,15 @@ module.exports = async (req, res) => {
         const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue;
         let m; try { m = JSON.parse(line); } catch (e) { continue; }
         if (m.type === 'HEARTBEAT') { res.write('event: hb\ndata: 1\n\n'); continue; }
-        if (m.type !== 'PRICE' || !m.bids || !m.asks) continue;
-        pend = { t: +m.time, b: +m.bids[0].price, a: +m.asks[0].price, ok: m.tradeable !== false };
+        if (m.type !== 'PRICE') continue;
+        // Sequence upstream price messages before coalescing. Consumers can reject gaps
+        // and the initial snapshot instead of treating a display update as a complete tape.
+        seq++;
+        if (m.instrument !== inst) continue;
+        const t = Number(m.time), b = Number(m.bids?.[0]?.price), a = Number(m.asks?.[0]?.price);
+        if (!Number.isFinite(t) || t <= 0 || !Number.isFinite(b) || b <= 0 || !Number.isFinite(a) || a < b) continue;
+        const ok = m.tradeable !== false && (m.status === 'tradeable' || (m.status == null && m.tradeable === true));
+        pend = { t, b, a, ok, instrument: inst, seq, snapshot: seq === 1 };
         const wait = GAP_MS - (Date.now() - last); if (wait <= 0) flush(); else if (!flushT) flushT = setTimeout(flush, wait);
       }
     }

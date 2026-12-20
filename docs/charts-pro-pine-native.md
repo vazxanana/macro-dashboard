@@ -23,3 +23,44 @@ The realised-peak intrabar estimate samples open equity at modeled path turns an
 `process_orders_on_close` with `calc_on_order_fills` runs one rollback-aware callback after actual closing fills. Its new orders wait for the next modeled tick. It does not reuse that candle's high or low and it does not attempt same-close fill chains. Current immediate-close and margin combinations still have explicit limitations.
 
 Historical bars are not tick sequences: `calc_on_every_tick` by itself still runs the historical script at bar close. The internal engine additionally accepts `realtimeStrategy: true` with validated `realtimeTicks` or `realtimeBars` for market orders only, preserving varip state and filling at the next supplied price. This explicit replay is not wired to an exchange tick stream in Charts Pro. Order brackets, instant closes, margin, close processing, fill recalculation and Bar Magnifier are unavailable in that replay. Missing or unordered observations are rejected, never invented; fills are timestamped by chart bar, not by an unavailable exchange timestamp.
+
+## Fast CSV regression
+
+Run `node --test tests/pine-opening-range-csv-baseline.test.cjs` for the
+checked-in synthetic baseline. It checks each opening-range level, drawn line
+coordinates, closed-trade count, entry bar and price, and net P&L through the
+chart simulator and its report export. The expected values are calculated
+independently and should not be regenerated from engine output. This is a
+local regression guard, not a TradingView or live-market comparison.
+
+## Sampled live quote paper test
+
+On a visible, connected **1-minute OANDA chart**, select a saved private Pine
+strategy under **Tools → Strategy tester → My strategy**, then choose **Start quote
+simulation**. The strategy must use `calc_on_every_tick=true`. This mode uses
+sampled mid-quotes from the chart's existing connection and ordinary market entry
+and close commands only. It does not place any actual orders, use the bid/ask as
+execution prices, or assume the last candle describes all intrabar ticks.
+
+The session waits for the next observed minute boundary and uses up to 128
+prior closed candles as indicator warm-up without simulating historical orders.
+The bounded runner executes in a dedicated worker (no network access) and shows
+distinct quote-simulation markers. It retains up to 512 quotes or 32 observed
+minutes per session. No observed quotes are discarded for prioritization; a
+missing sequence, stale quote, chart/strategy change, hidden tab, disconnect, or
+exhausted budget pauses the session rather than stitching in REST data or silently
+restarting. Treat each restart as a new flat paper session.
+
+Stops, limits, trailing stops, volume-based calculations, external data and
+combinations not supported by explicit market-order replay are rejected. Cash
+P&L requires a verified contract point value; slippage also needs the verified
+minimum tick. These results are sampled paper fills, not TradingView, OANDA
+broker fills, or proof of live strategy performance.
+
+## Marker rendering regression
+
+The 1,000-candle/175-trade Chromium fixture
+(`tests/charts-pro-marker-perf.browser.cjs`) checks that all 300 visible marker
+objects and 150 dashed connectors remain available without allocating a
+separate chart series for each connector. It also exercises selection and hide.
+Timing data is reported rather than imposing a machine-dependent CI deadline.

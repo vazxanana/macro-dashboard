@@ -47,3 +47,17 @@ test('unobserved extrema and unsupported price orders, close behavior, and fills
  assert.throws(()=>run(source.replace('strategy.entry("A",strategy.long)','strategy.entry("A",strategy.long,limit=110)')),e=>e.line===10&&/market entries and market closes only/.test(e.message));
  assert.throws(()=>M.run('pine',source,B,{...opts,realtimeStrategy:true}),/requires supplied ordered price updates/);
 });
+
+test('sampled quote paper warms indicators without creating historical positions and rejects volume',()=>{
+ const paper=code=>M.run('pine',code,B,{...opts,realtimeStrategy:true,sampledQuotePaper:true,realtimeTicks:ticks});
+ const seeded=source.replace('if barstate.isrealtime and updates==1',
+    'if bar_index==1\n    strategy.entry("Historical",strategy.long)\nif barstate.isrealtime and updates==1');
+ const legacy=run(seeded).strategy;
+ assert.ok([...legacy.terminal.openTrades,...legacy.trades].some(t=>t.id==='Historical'),'legacy explicit replay still executes history');
+ const r=paper(seeded);
+ assert.deepEqual(r.strategy.trades.map(t=>[t.id,t.i,t.j,t.entry,t.exit]),[['A',5,5,112,109]]);
+ assert.deepEqual(r.realtimeTrace.map(t=>t.values),[[1,0,6],[2,1,6],[3,1,6],[4,0,6]]);
+ for(const extra of ['plot(volume)','plot(ta.vwma(close,3))','plot(ta.obv)'])
+   assert.throws(()=>paper(source+'\n'+extra),e=>e.line===source.split('\n').length+1&&/quotes have no volume/.test(e.message));
+ assert.throws(()=>M.run('pine',source,B,{...opts,sampledQuotePaper:true}),/requires explicit strategy replay/);
+});

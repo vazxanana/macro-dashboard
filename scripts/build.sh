@@ -19,6 +19,14 @@ cp -r market-structure.html manifest.json app.webmanifest pro.webmanifest sw.js 
   printf '\n%s\n' 'delete globalThis.window;'
   cat assets/astraea-pine-run-worker.js
 } > out/assets/astraea-pine-run-worker.js
+# Sampled quote paper sessions use a versioned dedicated worker, never the UI thread.
+{
+  printf '%s\n' '/* Built from the Pine interpreter and Charts Pro quote-paper protocol. */' 'globalThis.window=globalThis;'
+  cat assets/ms-script.js
+  printf '\n%s\n' 'delete globalThis.window;'
+  cat assets/cp-pine-paper-worker.js
+} > out/assets/cp-pine-paper-worker.js
+
 
 cp market-structure.html out/index.html
 node scripts/hoist-styles.mjs out/market-structure.html out/index.html
