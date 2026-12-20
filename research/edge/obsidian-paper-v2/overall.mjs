@@ -13,7 +13,7 @@ export function mask(a,b,gold){
   if(gold)return b?.z>1?4:0;
   return (a?.opposite&&a.z> -0.5?1:0)|(b?.z>0.5&&b.prior<=0.5?2:0);
 }
-function features(rows,lag,windows=false){
+export function features(rows,lag,windows=false){
   const table=new Map();
   for(const market of ['gold','nasdaq']){
     const {closes}=JSON.parse(fs.readFileSync('ema-'+market+'.json'));
