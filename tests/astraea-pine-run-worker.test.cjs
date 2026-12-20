@@ -84,3 +84,10 @@ test('the built Pine worker preserves versioned Boolean history defaults',async(
   assert.equal(actual.plots[1].v[0],null);
  }
 });
+test('the built Pine worker applies fractional division rules per source version',async()=>{
+ for(const v of [5,6]){
+  const source='//@version='+v+'\nindicator("Division")\nn=input.int(2)\nplot(5/2)\nplot(5.0/2)\nplot(5/n)';
+  const actual=await run({...setup,source},{createWorker:factory()});
+  assert.deepEqual(actual.plots.map(p=>p.v[0]),[v===5?2:2.5,2.5,2.5]);
+ }
+});
