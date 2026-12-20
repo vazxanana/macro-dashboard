@@ -71,3 +71,4 @@ if (process.argv.includes('--ema-review')) {
   const pair=process.argv.includes('--ema-shorter')?[80,180]:process.argv.includes('--ema-longer')?[100,220]:[90,200];
   emaReview(selected,data,!process.argv.includes('--session-partials'),...pair);
 }
+if (process.argv.includes('--oscillators')) (await import('./oscillators.mjs')).review(selected,data);
