@@ -70,3 +70,9 @@ plot(ta.wma(close,length))
  const actual=await run({...setup,source,bars},{createWorker:factory()});
  assert.deepEqual(actual.plots[0].v.slice(0,7),[null,null,null,11.5,11.2,15,16.1]);
 });
+test('the built Pine worker identifies a weekly chart and converts fixed intervals',async()=>{
+ const source='//@version=6\nindicator("Weekly frame")\nplot(timeframe.isweekly and timeframe.period == "1W" ? timeframe.in_seconds("W") : 0)';
+ const weekly=bars.map((b,i)=>({...b,time:i*604800}));
+ const actual=await run({...setup,source,bars:weekly,baseSec:604800},{createWorker:factory()});
+ assert.deepEqual(actual.plots[0].v,Array(weekly.length).fill(604800));
+});

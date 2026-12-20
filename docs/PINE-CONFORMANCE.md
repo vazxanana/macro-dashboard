@@ -120,3 +120,14 @@ Fixtures cover independent blocks, function call sites, a historical strategy
 entry, and successive indicator updates where the condition is briefly true
 but false at close. These are documentation-derived checks, not TradingView
 exports. Realtime strategy and drawing limitations above are unchanged.
+
+## Fixed chart timeframe metadata
+
+TradingView documents [chart timeframe flags and multipliers](https://www.tradingview.com/pine-script-docs/concepts/chart-information/#chart-timeframe)
+and [valid timeframe strings](https://www.tradingview.com/pine-script-docs/concepts/timeframes/#timeframe-string-specifications).
+Astraea's fixed-duration chart metadata follows its interval menu: 86,400
+seconds is daily and 604,800 is weekly. Pine v5 displays `D`/`W` for one
+unit; Pine v6 displays `1D`/`1W`. `timeframe.in_seconds()` accepts the
+current chart or a valid fixed second, minute, day, or week interval string
+and rejects tick and calendar-month inputs rather than guessing seconds.
+No tick or monthly chart/data aggregation changes are included.

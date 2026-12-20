@@ -133,9 +133,16 @@
     if (rp.parentNode !== slot) slot.appendChild(rp); return true; }
   function returnChart() { var rp = $('mo-replay'), h = $('mo-replay-home'); if (rp && h && rp.previousSibling !== h) h.parentNode.insertBefore(rp, h.nextSibling); }
   function deskOf(el) { var v = el.closest ? el.closest(Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ')) : null; return v ? v.id.slice(2) : null; }
+  function rememberVisibleHistory(k) {
+    var view = $('v-' + k), history = view && view.querySelector('details[data-hist]');
+    // The native toggle event is async. Read the actual DOM before a
+    // calendar redraw can detach the details element and lose that event.
+    if (history) st(k).hist = history.open;
+  }
   document.addEventListener('change', function (e) { var sl = e.target;
     if (sl && sl.matches && sl.matches('select[data-ov-month]') && isPaper(deskOf(sl))) {
       var key = deskOf(sl), state = st(key);
+      rememberVisibleHistory(key);
       state.calM = sl.value; state.calDay = null; state.all = false; draw(key);
       var month = $('v-' + key).querySelector('[data-ov-month]'); if (month) month.focus(); return;
     }
@@ -144,7 +151,7 @@
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[data-dk-chart][role="button"]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-cal-m], [data-cal-day], [data-ov-clear], [data-dk-log], [data-dk-chart], [data-dk-kind], [data-dk-mk], [data-dk-src], [data-dk-run], [data-dk-costs], [data-dk-all]') : null; if (!b) return; var k = deskOf(b); if (!k) return; var S = st(k);
-    if (b.hasAttribute('data-cal-m')) { if (b.getAttribute('data-cal-m')) { S.calM = b.getAttribute('data-cal-m'); S.calDay = null; if (isPaper(k)) S.all = false; draw(k); } return; }
+    if (b.hasAttribute('data-cal-m')) { if (b.getAttribute('data-cal-m')) { S.calM = b.getAttribute('data-cal-m'); S.calDay = null; if (isPaper(k)) { rememberVisibleHistory(k); S.all = false; } draw(k); } return; }
     if (b.hasAttribute('data-cal-day') || (isPaper(k) && b.hasAttribute('data-ov-clear'))) {
       var clear = b.hasAttribute('data-ov-clear'), cd = clear ? S.calDay : b.getAttribute('data-cal-day');
       S.calDay = clear || S.calDay === cd ? null : cd;
