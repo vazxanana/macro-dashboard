@@ -32,8 +32,8 @@ const fetchOf = async (u) => { const f = Object.keys(FILES).find((k) => String(u
   const b = f && FILES[f]; return b ? { ok: true, status: 200, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) } : { ok: false, status: 404 }; };
 const cookieFor = (u) => { const R = USERS[u], tok = u === 'owner' ? S.issue(ENV, 'owner', A.OWNER_HASH, S.account('owner')) : S.issue(ENV, u, R.hash, S.account(u, R));
   return `${S.COOKIE}=${encodeURIComponent(tok)}`; };
-const ask = async (p, who) => { S._cache.users = null; const r = res();
-  await data.handle({ method: 'GET', headers: { host: 'x.test', ...(who ? { cookie: cookieFor(who) } : {}) }, query: { p } }, r, { env: ENV, fetch: fetchOf, deps }); return r; };
+const ask = async (p, who, paperStore) => { S._cache.users = null; const r = res();
+  await data.handle({ method: 'GET', headers: { host: 'x.test', ...(who ? { cookie: cookieFor(who) } : {}) }, query: { p } }, r, { env: ENV, fetch: fetchOf, deps, paperStore }); return r; };
 const RULE = /obsidian-|CHoCH|engulf|ATR|zone|swing|label|marks|"log"|"h"|"l"|g1|c1|detail|counts|note/;
 
 test('the owner reads every Obsidian file whole', async () => {
@@ -70,4 +70,31 @@ test('the pages carry no Obsidian rule text and draw no rule, log or marks for i
   assert.doesNotMatch(obs, /auto-researcher|engulf|CHoCH|ATR|\bg[1-3]\b|\bc[12]\b|rules? that passed/i, 'the desk entry names no rule');
   assert.doesNotMatch(dt, /'obsidian-[a-z0-9]+':/i, 'no Obsidian rule names in the public script');
   assert.match(dt, /TRADES_ONLY/); assert.match(fs.readFileSync(new URL('../assets/desk-live.js', import.meta.url), 'utf8'), /TRADES_ONLY|tradesOnly/);
+});
+
+test('Obsidian V3 checks access before private KV and never falls back to public files', async () => {
+  const path = 'obsidian/v3.json';
+  let reads = 0;
+  const paperStore = { get: async (key, type) => {
+    reads++;
+    assert.equal(key, 'obsidian-v3-f53a19596b31');
+    assert.equal(type, 'arrayBuffer');
+    return new TextEncoder().encode(JSON.stringify({ ...DESK, v: 3 })).buffer;
+  } };
+  assert.equal((await ask(path, null, paperStore)).code, 401);
+  assert.equal((await ask(path, 'plain', paperStore)).code, 404);
+  assert.equal(reads, 0);
+  assert.equal((await ask(path, 'owner')).code, 503);
+  const owner = await ask(path, 'owner', paperStore), allowed = await ask(path, 'allowed', paperStore);
+  assert.equal(owner.code, 200);
+  assert.equal(allowed.code, 200);
+  assert.deepEqual(JSON.parse(owner.body), { ...DESK, v: 3 });
+  const result = JSON.parse(allowed.body);
+  assert.equal(result.v, 3);
+  assert.equal(result.trades, true);
+  assert.equal(result.records.length, DESK.records.length);
+  assert.ok(result.records.every(r => !r.log && !r.marks && !r.label && r.kind === 'obsidian'));
+  assert.equal(allowed.headers['cache-control'], 'private, no-store');
+  assert.notEqual(owner.headers.etag, allowed.headers.etag);
+  assert.equal(reads, 2);
 });

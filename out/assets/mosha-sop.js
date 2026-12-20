@@ -844,7 +844,7 @@
   function costsOn() { return typeof window !== 'undefined' && !!window.MS_DESK_COSTS; }
   function costsSet(v) { if (typeof window !== 'undefined') window.MS_DESK_COSTS = !!v; }
   function costed(rows, on, desk) { if (!(on === undefined ? costsOn() : on)) return rows || [];
-    return (rows || []).map(function (r) { var c = desk === 'obsidian2' ? (r.market === 'nas100' ? 0.000054 * r.entry : 0.20) / Math.abs(r.entry - r.stop) : costR(r), o = {}; for (var k in r) o[k] = r[k]; o.costR = c; if (r.R != null) { o.grossR = r.R; o.R = r.R - c; } if (r['float'] != null) o['float'] = r['float'] - c; return o; }); }
+    return (rows || []).map(function (r) { var c = (desk === 'obsidian2' || desk === 'obsidian3') ? (r.market === 'nas100' ? 0.000054 * r.entry : 0.20) / Math.abs(r.entry - r.stop) : costR(r), o = {}; for (var k in r) o[k] = r[k]; o.costR = c; if (r.R != null) { o.grossR = r.R; o.R = r.R - c; } if (r['float'] != null) o['float'] = r['float'] - c; return o; }); }
   function costsBtn(attr) { return '<button type="button" class="mo-sop-b" ' + attr + ' aria-pressed="' + costsOn() + '" title="Take one round-trip cost off every trade">After costs</button>'; }
   function costsWord() { return costsOn() ? 'after costs' : 'before costs'; }
   function summary(rows) {
