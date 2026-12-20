@@ -1,0 +1,18 @@
+name: Obsidian desk transfer research
+on:
+  pull_request:
+    paths:
+      - 'research/edge/obsidian-desk-transfer/**'
+      - '.github/workflows/obsidian-desk-transfer.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/edge/obsidian-desk-transfer/feature-audit.test.mjs
