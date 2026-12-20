@@ -73,3 +73,4 @@ if (process.argv.includes('--ema-review')) {
 }
 if (process.argv.includes('--oscillators')) (await import('./oscillators.mjs')).review(selected,data);
 if (process.argv.includes('--vwap')) (await import('./vwap.mjs')).review(selected,data);
+if (process.argv.includes('--trend-volume')) (await import('./trend-volume.mjs')).review(selected,data);

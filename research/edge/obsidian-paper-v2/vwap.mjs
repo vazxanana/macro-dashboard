@@ -70,7 +70,7 @@ function score(groups,out=[]){
   const s=combine(groups,1,out);
   return [s.n,s.ordinary.net,s.ordinary.dd,s.double.net,s.double.dd];
 }
-export function review(selected,data){
+export function prepare(selected,data){
   const fields=new Map();
   for(const [index,market] of ['gold','nasdaq'].entries()){
     const {name,hashes,closes}=read('ema-'+market+'.json');
@@ -97,6 +97,10 @@ export function review(selected,data){
     assert.equal(file.hash,data[i+1][1].hash);
     for(const x of rows)fields.get(x).big=x.market==='nasdaq'&&x.direction*vote(file.signals.big,x.t,3600)<0;
   });
+  return fields;
+}
+export function review(selected,data){
+  const fields=prepare(selected,data);
   for(const paired of [false,true]){
     const label=paired?'Candidate':'V3';
     const simulate=(groups,filter)=>groups.map(g=>allocate(g,{skip:(x,s)=>{
