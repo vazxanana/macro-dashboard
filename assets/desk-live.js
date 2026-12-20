@@ -12,7 +12,7 @@
   var SHUT_POLL = 60, REC_EVERY = 90, N_BARS = 500, N_CLOSED = 10, VIEW_BARS = 160, LIST_N = 4;
   var DESKS = { mosha: { file: 'mosha/desk.json', name: 'Mosha', h4: true }, eg: { file: 'eg/desk.json', name: 'Engulfing', h4: true }, msnr: { file: 'msnr/desk.json', name: 'MSNR' },
     // the passing edges' desks (23 Nov 2026)
-    lyriac: { passing: true, file: 'lyriac/desk.json', name: 'Lyriac' }, nq2: { passing: true, file: 'nq2/desk.json', name: 'NQ2' }, obsidian2: { passing: true, file: 'obsidian/v2.json', name: 'Obsidian V2' }, obsidian: { passing: true, file: 'obsidian/desk.json', name: 'Obsidian' }, dom: { passing: true, file: 'dom/desk.json', name: 'DOM zone' } };   // h4: the card offers the H4 engulf map
+    lyriac: { passing: true, file: 'lyriac/desk.json', name: 'Lyriac' }, nq2: { passing: true, file: 'nq2/desk.json', name: 'NQ2' }, obsidian3: { passing: true, file: 'obsidian/v3.json', name: 'Obsidian V3', version: 3 }, obsidian2: { version: 2, passing: true, file: 'obsidian/v2.json', name: 'Obsidian V2' }, obsidian: { passing: true, file: 'obsidian/desk.json', name: 'Obsidian' }, dom: { passing: true, file: 'dom/desk.json', name: 'DOM zone' } };   // h4: the card offers the H4 engulf map
   // one colour a kind of mark, as the trade chart (assets/mosha-replay.js HUES / hueKey): [light theme, dark theme]
   var HUES = { ef: ['#c62828', '#ff6b6b'], entry: ['#1565c0', '#5aa7ff'], cf: ['#2e7d32', '#5ed08a'], vr: ['#d84315', '#ff9f5a'], bo: ['#6d4c41', '#d7b899'], half: ['#546074', '#a0aabe'],
     d1: ['#6a1b9a', '#c792ea'], h4: ['#b26a00', '#ffc857'], h1: ['#00796b', '#4dd0c4'], m30: ['#ad1457', '#ff7eb6'], m15: ['#ad1457', '#ff7eb6'], m5: ['#00838f', '#5fd3e6'], m1: ['#00838f', '#5fd3e6'], other: ['#5f6b7a', '#9aa3b2'] };
@@ -142,12 +142,12 @@
     var v = $('v-' + k); if (!v) return null; var c = v.querySelector('.dl-card[data-dl="' + k + '"]'); if (c) return c;
     var grid = v.querySelector('.mo-grid'); if (!grid) return null;
     c = document.createElement('div'); c.className = 'dl-card mo-wide'; c.setAttribute('data-dl', k); c.setAttribute('role', 'region'); c.setAttribute('aria-label', 'Live chart');
-    c.innerHTML = '<div class="dl-h"><b>Live chart</b><small>' + ((k === 'obsidian' || k === 'obsidian2') ? '' : esc(DESKS[k].name) + ' trades on live candles · the latest open and closed trades of this market with their marks · ' + (DESKS[k].passing ? 'paper record of a rule that passed its study before costs, not a trade signal' : 'paper record, not a tested rule')) + '</small></div>' +   // Obsidian: no text behind the strategy (owner, 4 Dec 2026)
+    c.innerHTML = '<div class="dl-h"><b>Live chart</b><small>' + ((k === 'obsidian' || !!DESKS[k].version) ? '' : esc(DESKS[k].name) + ' trades on live candles · the latest open and closed trades of this market with their marks · ' + (DESKS[k].passing ? 'paper record of a rule that passed its study before costs, not a trade signal' : 'paper record, not a tested rule')) + '</small></div>' +   // Obsidian: no text behind the strategy (owner, 4 Dec 2026)
       '<div class="dl-bar"><select class="dl-b" data-dl-mk aria-label="Market"></select><div class="dl-seg" role="group" aria-label="Timeframe">' +
       TFS.map(function (t) { return '<button type="button" class="dl-b" data-dl-tf="' + t[0] + '" aria-pressed="false">' + t[1] + '</button>'; }).join('') + '</div>' +
       (DESKS[k].h4 ? '<button type="button" class="dl-b" data-dl-h4 aria-pressed="true" title="The H4 engulf zones still standing and the failed ones (EF) still standing as a barrier the other way">H4 zones</button>' : '') + '</div>' +
       '<div class="dl-wrap"><div class="dl-chart"></div><canvas class="dl-ov" aria-hidden="true"></canvas></div><p class="dl-st" aria-live="polite"></p><ul class="dl-list"></ul>' +
-      ((k === 'obsidian' || k === 'obsidian2') ? '<p class="dl-note">' : '<p class="dl-note">The chosen trade shows its marks, entry, stop and target as the tracker recorded them, from its fill to its end; the others show their entry line only. ') + 'Tap a trade, or its marker on the chart, to choose it; "Chart" opens it Before / After.' +
+      ((k === 'obsidian' || !!DESKS[k].version) ? '<p class="dl-note">' : '<p class="dl-note">The chosen trade shows its marks, entry, stop and target as the tracker recorded them, from its fill to its end; the others show their entry line only. ') + 'Tap a trade, or its marker on the chart, to choose it; "Chart" opens it Before / After.' +
       (DESKS[k].h4 ? ' "H4 zones" draws the H4 engulf zones still standing and the failed ones (EF) still standing as a barrier the other way, from closed H4 candles, the nearest three above and below the price: a map, not a signal.' : '') + '</p>';
     grid.insertBefore(c, grid.firstChild); return c;
   }
@@ -177,9 +177,9 @@
     var from = a - 40, to = Math.max(b + 15, from + 90); if (to > n + 10) { from -= to - (n + 10); to = n + 10; }
     ts.setVisibleLogicalRange({ from: Math.max(-5, from), to: to }); }
   function onScreen(k) {
-    if (k === 'obsidian2' || k === 'obsidian') {
+    if (!!DESKS[k].version || k === 'obsidian') {
       var parent = $('v-obsidian');
-      if (!parent || parent.hidden || parent.classList.contains('ov-active') !== (k === 'obsidian2') ||
+      if (!parent || parent.hidden || parent.classList.contains('ov-active') !== (!!DESKS[k].version) ||
           (H.dataset.deny || '').split(/\s+/).includes('obsidian')) return false;
     } var v = $('v-' + k); return !!(v && !v.hidden && !document.hidden && allowed() && !(k === 'mosha' && teachOnly())); }
   function tfSec(tf) { for (var i = 0; i < TFS.length; i++) if (TFS[i][0] === tf) return TFS[i][2]; return 900; }
@@ -188,7 +188,7 @@
     if (!force && S.recs && Date.now() - S.recAt < REC_EVERY * 1000) return Promise.resolve();
     S.recAt = Date.now();
     return Promise.resolve(D.json(DESKS[k].file)).then(function (j) {
-      if (!j || (k === 'obsidian2' && j.v !== 2) || !Array.isArray(j.records)) { if (!S.recs) S.recs = []; return; }
+      if (!j || (!!DESKS[k].version && j.v !== DESKS[k].version) || !Array.isArray(j.records)) { if (!S.recs) S.recs = []; return; }
       var keep = k === 'mosha' && SOP() ? SOP().MOSHA : null, old = {};
       (S.recs || []).forEach(function (r) { if (r.marks) old[r.id] = r; });
       S.recs = j.records.filter(function (r) { return !keep || keep.indexOf(r.market || 'xau') >= 0; }).map(function (r) { var o = old[r.id]; if (o && o.t === r.t) { r.marks = o.marks; r.log = o.log; } return r; });

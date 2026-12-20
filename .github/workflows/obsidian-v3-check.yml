@@ -1,0 +1,22 @@
+name: Obsidian V3 desk checks
+on:
+  push:
+    branches: [codex/obsidian-v3-desk-1220]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sh scripts/build.sh
+      - run: |
+          git diff --stat -- out/
+          grep '^const VERSION' out/sw.js
+          node --test tests/desk-costs.test.mjs
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/obs" playwright@1.63.0
+          "$RUNNER_TEMP/obs/node_modules/.bin/playwright" install --only-shell chromium
+          NODE_PATH="$RUNNER_TEMP/obs/node_modules" node scripts/obsidian-view-smoke.cjs
