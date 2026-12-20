@@ -10501,6 +10501,7 @@ function msNextSetup(bars, A) {
     if (h0 !== v && VIEWS.includes(h0) && location.hash === HX) try { history.replaceState(null, '', location.pathname + location.search + '#' + v); } catch (e) {}
     if (v === 'ict' && window.renderIct) setTimeout(window.renderIct, 0);
     if (v === 'profile' && window.msProfile) setTimeout(window.msProfile, 0);
+    if (v === 'journal' && document.documentElement.dataset.role === 'owner') { location.replace('/live#live-journal'); return; }
     if (v === 'journal' && window.msTradeJournal) setTimeout(window.msTradeJournal, 0);   // the trade journal (assets/ms-tj.js)
     // the desks' scripts load at the first desk visit (window.msDeskLoad), then the desk draws itself
     if (v === 'mosha' || v === 'eg' || v === 'msnr' || v === 'obsidian') window.msDeskLoad().then(() => { if (v === 'mosha') { if (window.renderMosha) window.renderMosha(); } else if (window.renderEdgeDesk) window.renderEdgeDesk(v); }, () => {});
