@@ -179,8 +179,12 @@ html[data-theme="midnight"] .live-console { --lc-bg:#070a11; --lc-surface:#10172
 .live-console .live-card-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:0 0 9px; }
 .live-console .live-card-head h3 { margin:0; font-size:16px; }
 .live-console .acts .btn { min-height:42px; color:var(--lc-ink); border:1px solid var(--lc-line); border-radius:9px; background:var(--lc-raised); font-weight:680; }
-.live-console .acts .btn.gold { color:var(--lc-bg); border-color:var(--lc-key); background:var(--lc-key); }
-html[data-theme="light"] .live-console .acts .btn.gold { color:#fff; }
+.live-console :is(#v3-ct-connect,#v3-demo-submit,#save) {
+  --au-primary:var(--lc-key); --au-on-primary:var(--lc-bg);
+  color:var(--au-on-primary) !important; border-color:var(--lc-key) !important;
+  background:var(--au-primary) !important; border-radius:9px !important;
+}
+html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save) { --au-on-primary:#fff; }
 .live-console .acts .btn:disabled { opacity:.56; cursor:not-allowed; }
 .live-console .acts .btn:focus-visible { outline:2px solid var(--lc-key); outline-offset:3px; }
 .live-console .live-chip { display:inline-block; padding:4px 8px; border:1px solid var(--lc-line); border-radius:6px; color:var(--lc-muted); font-size:10px; font-weight:680; letter-spacing:.065em; text-transform:uppercase; white-space:nowrap; }
