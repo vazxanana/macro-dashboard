@@ -67,7 +67,7 @@
         const y=py(d.yloc==='yloc.abovebar'?observed?.high:d.yloc==='yloc.belowbar'?observed?.low:d.y);
         if(!num(x)||!num(y)||x< -w||x>w*2||y< -h||y>h*2)continue;
         const col=ink(d.color),tc=ink(d.textcolor);
-        const font=({ 'size.tiny':9,'size.small':11,'size.normal':13,'size.large':16,'size.huge':20 })[d.size]||12;
+        const font=num(d.size)?Math.max(1,Math.min(100,d.size)):({ 'size.tiny':9,'size.small':11,'size.normal':13,'size.large':16,'size.huge':20 })[d.size]||12;
         const text=typeof d.text==='string'?d.text:'';
         const rows=text.split('\n').slice(0,8);
         ctx.font=font+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -85,7 +85,7 @@
             ctx.closePath();ctx.fill();
           }
         }
-        if(tc){ctx.fillStyle=tc;rows.forEach((s,k)=>ctx.fillText(s,cx,cy+(k-(rows.length-1)/2)*sy,Math.max(1,bw-8)));}
+        if(tc){ctx.fillStyle=tc;ctx.textAlign=d.textalign==='text.align_left'?'left':d.textalign==='text.align_right'?'right':'center';const tx=ctx.textAlign==='left'?cx-bw/2+4:ctx.textAlign==='right'?cx+bw/2-4:cx;rows.forEach((s,k)=>ctx.fillText(s,tx,cy+(k-(rows.length-1)/2)*sy,Math.max(1,bw-8)));}
       }
     }
     ctx.restore();

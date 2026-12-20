@@ -898,23 +898,72 @@ globalThis.window=globalThis;
       timestampCache.set(key,matches[0]);
       return matches[0];
     }
-    function pineTime(frame,session,zone,end){
-      var now=B[bar].time*1000, z=zone||opts.timezone||'UTC';
-      if(session!=null){
-        if(typeof session!=='string')throw fail('Session must be a Pine session string');
-        var spec=/^([0-9]{4}-[0-9]{4}(?:,[0-9]{4}-[0-9]{4})*)(?::([1-7]+))?$/.exec(session);
-        if(!spec)throw fail('Unsupported session format: '+session);
-        var p=localParts(now,z),minute=+p.hour*60+ +p.minute,day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday)+1,days=spec[2]||'1234567';
-        var yes=spec[1].split(',').some(function(range){var v=range.split('-').map(function(q){return +q.slice(0,2)*60+ +q.slice(2);});var a=v[0],b=v[1],d=day;if(a>=b&&minute>=a)d=day%7+1;return days.includes(String(d))&&(a===b||(a<b?minute>=a&&minute<b:minute>=a||minute<b));});
-        if(!yes)return null;
+    var sessionSpecs=new Map(),sessionBoundaries=new Map(), DAY_MS=86400000;
+    function rememberTime(cache,key,value,max){
+      if(cache.size>=max)cache.delete(cache.keys().next().value);
+      cache.set(key,value);return value;
+    }
+    function timeSession(value,ln){
+      if(typeof value!=='string'||value.length>256)throw fail('Session must be a Pine session string',ln);
+      if(sessionSpecs.has(value))return sessionSpecs.get(value);
+      var spec=/^([0-9]{4}-[0-9]{4}(?:,[0-9]{4}-[0-9]{4})*)(?::([1-7]+))?$/.exec(value==='24x7'?'0000-0000':value);
+      if(!spec)throw fail('Unsupported session format: '+value,ln);
+      var ranges=spec[1].split(',').map(pair=>pair.split('-').map(q=>{
+        var h=+q.slice(0,2),m=+q.slice(2);
+        if(h>23||m>59)throw fail('Invalid Pine session clock: '+q,ln);
+        return h*60+m;
+      }));
+      return rememberTime(sessionSpecs,value,{ranges,days:spec[2]||'1234567'},64);
+    }
+    function sessionWallInstant(wall,zone,end,ln){
+      var f=timezone(zone,ln);
+      if(!f.fmt)return wall-f.offset;
+      var key=zone+'|'+wall+'|'+Boolean(end);
+      if(sessionBoundaries.has(key))return sessionBoundaries.get(key);
+      function wallAt(at){var p=localParts(at,zone,ln);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);}
+      var possible=[...new Set([wall-DAY_MS,wall,wall+DAY_MS].map(at=>wall-(wallAt(at)-at)))];
+      var matches=possible.filter(at=>wallAt(at)===wall);
+      if(!matches.length)throw fail('Pine session boundary does not exist in '+zone+' because of a clock change; choose another session time',ln);
+      // A repeated opening wall time begins at the first occurrence; a
+      // repeated closing wall time includes the second occurrence.
+      return rememberTime(sessionBoundaries,key,end?Math.max(...matches):Math.min(...matches),128);
+    }
+    function pineTime(frame,session,zone,end,ln){
+      var now=B[bar].time*1000,z=zone==null?(opts.timezone||'UTC'):zone;
+      var daily=frame==='D'||frame==='1D',sec=daily?86400:timeframeSeconds(frame==null?'':frame,ln);
+      if(!Number.isFinite(sec)||sec<=0)throw fail('Unsupported time() timeframe',ln);
+      // Time() supports intraday and one-day approximations on raw OHLCV.
+      // Higher period exchange calendars need trusted metadata beyond this feed.
+      if(!daily&&frame!=null&&frame!==''&&/[DW]$/.test(frame))throw fail('Unsupported time() timeframe: '+frame,ln);
+      var span=sec*1000;
+      if(session==null&&!daily&&sec===baseSec)return now+(end?span:0);
+      if(session==null&&(z==='UTC'||z==='Etc/UTC'||z==='GMT'))
+        return Math.floor(now/span)*span+(end?span:0);
+      var p=localParts(now,z,ln),localDay=Date.UTC(p.year,p.month-1,p.day),minute=p.hour*60+p.minute;
+      var day=weekdays.indexOf(p.weekday)+1;
+      if(session==null){
+        var start=sessionWallInstant(localDay,z,false,ln),finish=sessionWallInstant(localDay+DAY_MS,z,true,ln);
+        if(daily)return end?finish:start;
+        var bucket=start+Math.floor((now-start)/span)*span;
+        return end?Math.min(bucket+span,finish):bucket;
       }
-      if(frame==='D'||frame==='1D'){
-        if(z!=='UTC')throw fail('Daily time() currently requires UTC exchange timezone');
-        return Math.floor(now/86400000)*86400000+(end?86400000:0);
+      var declared=timeSession(session,ln);
+      for(var [a,b] of declared.ranges){
+        var overnight=a>=b&&!(a===0&&b===0),offset=0,sessionDay=day;
+        if(overnight){
+          if(minute>=a)sessionDay=day%7+1;
+          else if(minute<b)offset=-DAY_MS;
+          else continue;
+        }else if(!(a===b||minute>=a&&minute<b))continue;
+        if(!declared.days.includes(String(sessionDay)))continue;
+        var openWall=localDay+offset+a*60000,closeWall=localDay+offset+b*60000+(a>=b?DAY_MS:0);
+        var open=sessionWallInstant(openWall,z,false,ln),close=sessionWallInstant(closeWall,z,true,ln);
+        if(now<open||now>=close)continue;
+        if(daily)return end?close:open;
+        var start0=open+Math.floor((now-open)/span)*span;
+        return end?Math.min(start0+span,close):start0;
       }
-      var sec=frame==null||frame===''?baseSec:/^\d+$/.test(frame)?Number(frame)*60:NaN;
-      if(!Number.isFinite(sec)||sec<=0)throw fail('Unsupported time() timeframe');
-      return Math.floor(now/(sec*1000))*sec*1000+(end?sec*1000:0);
+      return null;
     }
     var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [], historicalAlerts: [], drawings: [] }, plotOf = {}, hlineOf = {}, ignored = {};
     var drawings={line:[],box:[],label:[]},drawingLimits={line:50,box:50,label:50},drawingSerial=0;
@@ -1689,14 +1738,18 @@ globalThis.window=globalThis;
       var names=kind==='line'?['x1','y1','x2','y2']:kind==='box'?['left','top','right','bottom']:['x','y'];
       var coord=(name,value,xloc)=>{if(value===null)return null;if(!isNum(value))throw fail('Invalid drawing coordinate '+name,c.ln);if(['x','x1','x2','left','right'].includes(name)){if(!Number.isSafeInteger(value))throw fail('Drawing x coordinate must be an integer',c.ln);if(xloc==='xloc.bar_index'&&(value<bar-9999||value>bar+500))throw fail('Drawing bar index out of range',c.ln);}return value;};
       var color=v=>{if(v!==null&&!okCol(v))throw fail('Invalid drawing color',c.ln);return v;};
+      var xMode=v=>{if(!['xloc.bar_index','xloc.bar_time'].includes(v))throw fail('Unsupported drawing xloc',c.ln);return v;};
+      var yMode=v=>{if(!['yloc.price','yloc.abovebar','yloc.belowbar'].includes(v))throw fail('Unsupported label yloc',c.ln);return v;};
+      var size=v=>{if(Number.isSafeInteger(v)&&v>=1&&v<=100||['size.auto','size.tiny','size.small','size.normal','size.large','size.huge'].includes(v))return v;throw fail('Unsupported Pine label size',c.ln);};
+      var align=v=>{if(!['text.align_left','text.align_center','text.align_right'].includes(v))throw fail('Unsupported Pine label text alignment',c.ln);return v;};
       var labelText=v=>{if(typeof v!=='string')throw fail('Drawing text must be a string',c.ln);return v.slice(0,4096);};
       var add=o=>{o.id=++drawingSerial;list.push(o);if(list.length>drawingLimits[kind]){var oldest=list.shift();oldest.deleted=true;}return o;};
       if(op==='new'){
-        var xloc=a(kind==='line'?4:kind==='box'?9:3,'xloc','xloc.bar_index');if(!['xloc.bar_index','xloc.bar_time'].includes(xloc))throw fail('Unsupported drawing xloc',c.ln);
+        var xloc=xMode(a(kind==='line'?4:kind==='box'?9:3,'xloc','xloc.bar_index'));
         var obj={drawing:kind,xloc,deleted:false};names.forEach((name,i)=>obj[name]=coord(name,a(i,name,null),xloc));
         if(kind==='line'){obj.extend=a(5,'extend','extend.none');if(!['extend.none','extend.left','extend.right','extend.both'].includes(obj.extend))throw fail('Unsupported line extension',c.ln);obj.color=color(a(6,'color','#2196f3'));obj.style=a(7,'style','line.style_solid');obj.width=a(8,'width',1);}
         if(kind==='box'){obj.color=color(a(4,'border_color','#2196f3'));obj.width=a(5,'border_width',1);obj.style=a(6,'border_style','line.style_solid');obj.bgcolor=color(a(10,'bgcolor','#2196f3'));obj.text=labelText(a(11,'text',''));}
-        if(kind==='label'){obj.text=labelText(a(2,'text',''));obj.yloc=a(4,'yloc','yloc.price');if(!['yloc.price','yloc.abovebar','yloc.belowbar'].includes(obj.yloc))throw fail('Unsupported label yloc',c.ln);obj.color=color(a(5,'color','#2196f3'));obj.style=a(6,'style','label.style_label_down');obj.textcolor=color(a(7,'textcolor','#ffffff'));}
+        if(kind==='label'){obj.text=labelText(a(2,'text',''));obj.yloc=yMode(a(4,'yloc','yloc.price'));obj.color=color(a(5,'color','#2196f3'));obj.style=a(6,'style','label.style_label_down');obj.textcolor=color(a(7,'textcolor','#ffffff'));obj.size=size(a(8,'size','size.normal'));obj.textalign=align(a(9,'textalign','text.align_center'));}
         if(obj.width!==undefined&&(!Number.isInteger(obj.width)||obj.width<1||obj.width>10))throw fail('Drawing width must be 1–10',c.ln);
         return add(obj);
       }
@@ -1707,6 +1760,19 @@ globalThis.window=globalThis;
       if(op==='get_price'&&kind==='line'){if(obj.xloc!=='xloc.bar_index')throw fail('line.get_price requires bar_index coordinates',c.ln);var x=a(1,'x');if(![x,obj.x1,obj.x2,obj.y1,obj.y2].every(isNum)||obj.x1===obj.x2)return null;return obj.y1+(x-obj.x1)*(obj.y2-obj.y1)/(obj.x2-obj.x1);}
       var field=op.slice(4);if(op.startsWith('get_')&&[...names,'text'].includes(field))return obj[field]??null;
       if(op.startsWith('set_')){
+        if(field==='xloc'&&(kind==='line'||kind==='label')){
+          var mode=xMode(a(kind==='line'?3:2,'xloc'));
+          if(kind==='line'){
+            var x1=coord('x1',a(1,'x1'),mode),x2=coord('x2',a(2,'x2'),mode);
+            obj.x1=x1;obj.x2=x2;
+          }else obj.x=coord('x',a(1,'x'),mode);
+          obj.xloc=mode;return null;
+        }
+        if(kind==='label'){
+          if(field==='yloc'){obj.yloc=yMode(a(1,'yloc'));return null;}
+          if(field==='size'){obj.size=size(a(1,'size'));return null;}
+          if(field==='textalign'){obj.textalign=align(a(1,'textalign'));return null;}
+        }
         if(names.includes(field)){obj[field]=coord(field,a(1,field),obj.xloc);return null;}
         if((kind==='line'&&['xy1','xy2'].includes(field))||(kind==='label'&&field==='xy')||(kind==='box'&&['lefttop','rightbottom'].includes(field))){var xy=kind==='box'?(field==='lefttop'?['left','top']:['right','bottom']):kind==='label'?['x','y']:field==='xy1'?['x1','y1']:['x2','y2'];obj[xy[0]]=coord(xy[0],a(1,'x'),obj.xloc);obj[xy[1]]=coord(xy[1],a(2,'y'),obj.xloc);return null;}
         if(['color','textcolor','bgcolor','border_color'].includes(field)){obj[field==='border_color'?'color':field]=color(a(1,field));return null;}
@@ -1718,7 +1784,34 @@ globalThis.window=globalThis;
       throw fail('Unsupported drawing operation '+f,c.ln);
     }
     function typeMatches(value,type){if(!type||value===null)return true;if(type==='int')return Number.isInteger(value);if(type==='float')return isNum(value);if(type==='bool')return typeof value==='boolean';if(type==='string'||type==='color')return typeof value==='string';if(/^(array|map|matrix)(?:<.*>)?$/.test(type))return !!value&&value.collection===type.split('<')[0];return !!value&&(value.udt===type||value.enumType===type||value.drawing===type);}
-    const parameterHistories=new Map();
+    const parameterHistories=new Map(),localHistories=new Map(),localHistoryNames=new Set();
+    // Bind histories at declaration time, not the first time a branch
+    // happens to evaluate an index expression. Each call path owns its buffer.
+    {
+      const pending=[prog];
+      while(pending.length){
+        const node=pending.pop();
+        if(!node||typeof node!=='object')continue;
+        if(node.k==='idx'&&node.a.k==='name')localHistoryNames.add(node.a.v);
+        for(const child of Object.values(node))if(child&&typeof child==='object')pending.push(child);
+      }
+    }
+    function scalarHistoryValue(value){return value===null||['number','string','boolean'].includes(typeof value);}
+    function rememberLocalHistory(history,value){
+      if(!history||transient||!scalarHistoryValue(value))return;
+      const i=history.bars.length-1;
+      if(history.bars[i]===bar)history.values[i]=value;
+      else{history.bars.push(bar);history.values.push(value);}
+    }
+    function bindLocalHistory(env,stmt,value){
+      if(!localHistoryNames.has(stmt.name)||!scalarHistoryValue(value))return;
+      const key=path+'/'+stmt.id;
+      let history=localHistories.get(key);
+      if(!history&&!transient){history={bars:[],values:[]};localHistories.set(key,history);}
+      if(!env.localHistory)env.localHistory=Object.create(null);
+      env.localHistory[stmt.name]=history;
+      rememberLocalHistory(history,value);
+    }
     function parameterHistoryAt(history,target){
       if(!history||target<0||!history.bars.length)return null;
       const {bars,values}=history;
@@ -1942,7 +2035,7 @@ globalThis.window=globalThis;
           frameState.at = bar; frameState.tf = tf; frameState.key = key;
           return changed;
         }
-        case 'time': case 'time_close': return pineTime(a(0,'timeframe'),a(1,'session'),a(2,'timezone'),f==='time_close');
+        case 'time': case 'time_close': return pineTime(a(0,'timeframe'),a(1,'session'),a(2,'timezone'),f==='time_close',c.ln);
         case 'year': case 'month': case 'weekofyear': case 'dayofmonth': case 'dayofweek': case 'hour': case 'minute': case 'second':
           return calendarValue(f,a(0,'time'),a(1,'timezone',opts.timezone||'UTC'),c.ln);
         case 'plot': case 'plotshape': {
@@ -2005,7 +2098,7 @@ globalThis.window=globalThis;
         case 'tuple': return x.items.map(function (q) { return ev(q, env); });
         case 'bin': return pineBinary(x.o,ev(x.a,env),ev(x.b,env),x.pineV6Comparison,x.intDivide);
         case 'call': return call(x, env);
-        case 'idx': { var k = ev(x.i, env); if (!isNum(k) || k < 0) throw fail('The history index must be 0 or more', x.ln); k = Math.round(k);
+        case 'idx': { var k = ev(x.i, env); if(k===null)k=Infinity;else if(!isNum(k)||k<0)throw fail('The history index must be 0 or more',x.ln); k = Math.round(k);
           if(x.requireObjectHistoryFirst){
             // Namespaced time series also contain dots. Reject only actual
             // object fields, not valid history on e.g. barstate or strategy.
@@ -2016,6 +2109,11 @@ globalThis.window=globalThis;
           }
           if (x.a.k === 'name') { var nm = x.a.v, inEnv = false; for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, nm)){
             inEnv=true;
+            if(e.localHistory&&Object.prototype.hasOwnProperty.call(e.localHistory,nm)){
+              if(k===0)return e.v[nm];
+              var previous=parameterHistoryAt(e.localHistory[nm],bar-k);
+              return previous===null&&x.boolHistoryDefault&&typeof e.v[nm]==='boolean'?false:previous;
+            }
             if(e.paramHistory&&Object.prototype.hasOwnProperty.call(e.paramHistory,nm)){
               if(k===0)return e.v[nm];
               var committed=parameterHistoryAt(e.paramHistory[nm],bar-k);
@@ -2056,7 +2154,7 @@ globalThis.window=globalThis;
       }
       obj.fields[field]=value;
     }
-    function setVar(name, v, env, ln, libraryConstWrite) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop();if(libraryConstWrite){var localRoot=false;for(var scope=env;scope;scope=scope.up)if(Object.prototype.hasOwnProperty.call(scope.v,parts[0])){localRoot=true;break;}if(!localRoot)throw fail('Cannot reassign immutable library constant '+parts[0],ln);}var obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);writeObjectField(obj,field,v,ln);return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; if(e.persistent&&Object.prototype.hasOwnProperty.call(e.persistent,name))e.persistent[name].value=checkVaripReplay(e.persistent[name].replayVarip,v,ln); return; } if(libraryConstWrite)throw fail('Cannot reassign immutable library constant '+name,ln); if (G[name]) { G[name].v = checkVaripReplay(G[name].isVarip,v,ln); return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
+    function setVar(name, v, env, ln, libraryConstWrite) { if(name.includes('.')){var parts=name.split('.'),field=parts.pop();if(libraryConstWrite){var localRoot=false;for(var scope=env;scope;scope=scope.up)if(Object.prototype.hasOwnProperty.call(scope.v,parts[0])){localRoot=true;break;}if(!localRoot)throw fail('Cannot reassign immutable library constant '+parts[0],ln);}var obj=lookup(parts.join('.'),env,{ln});if(!obj||!obj.udt||!Object.prototype.hasOwnProperty.call(obj.fields,field))throw fail('Unknown object field '+field,ln);writeObjectField(obj,field,v,ln);return;} for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, name)) { e.v[name] = v; rememberLocalHistory(e.localHistory?.[name],v); if(e.persistent&&Object.prototype.hasOwnProperty.call(e.persistent,name))e.persistent[name].value=checkVaripReplay(e.persistent[name].replayVarip,v,ln); return; } if(libraryConstWrite)throw fail('Cannot reassign immutable library constant '+name,ln); if (G[name]) { G[name].v = checkVaripReplay(G[name].isVarip,v,ln); return; } throw fail('"' + name + '" is not declared: use = first, then :=', ln); }
     function conditionalAssign(target,value,env,ln,stmt){
       if(!target)return value;
       if(target.names){
@@ -2085,7 +2183,7 @@ globalThis.window=globalThis;
           }
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
           case 'fn': if(s.methodType){var key=(s.libraryMethodScope?s.libraryMethodScope+':':'')+s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
-          case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,ev(s.e,env),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,ev(s.e,env),s.ln); g.init = true; } last = g.v; } break;
+          case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,ev(s.e,env),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} bindLocalHistory(env,s,last); } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,ev(s.e,env),s.ln); g.init = true; } last = g.v; } break;
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : s.op === '%=' ? pineModulo(cur,r) : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln,s.libraryConstWrite); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
           case 'if': { if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var node = s, done = false, result=null; while (node && !done) { if (node.k === 'block') { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else if (ev(node.c, env)) { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else node = node.els; } last=conditionalAssign(s.target,result,env,s.ln,s);break; }
