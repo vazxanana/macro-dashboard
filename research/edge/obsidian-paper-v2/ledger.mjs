@@ -66,3 +66,8 @@ if (process.argv.includes('--daily-context')) (await import('./daily-context.mjs
 if (process.argv.includes('--intraday')) (await import('./intraday.mjs')).intraday(selected);
 if (process.argv.includes('--indicator-review')) (await import('./indicator-review.mjs')).review(data,annotate,allowed);
 if (process.argv.includes('--allocation')) (await import('./allocation.mjs')).allocationReview(selected,data);
+if (process.argv.includes('--ema-review')) {
+  const {emaReview}=await import('./ema-review.mjs');
+  const pair=process.argv.includes('--ema-shorter')?[80,180]:process.argv.includes('--ema-longer')?[100,220]:[90,200];
+  emaReview(selected,data,!process.argv.includes('--session-partials'),...pair);
+}
