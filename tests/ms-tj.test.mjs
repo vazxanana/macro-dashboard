@@ -57,6 +57,7 @@ test('the Desk wires the Journal view, its links and the script; nothing in it p
   assert.match(html, /<script src="\/assets\/ms-tj\.js" defer><\/script>/);
   assert.match(html, /<section class="view" id="v-journal" aria-label="Journal" hidden><\/section>/);
   assert.match(html, /const VIEWS = \[[^\]]*'journal'\]/);
+  assert.match(html, /v === 'journal' && document.documentElement.dataset.role === 'owner'[^\n]+\/live#live-journal/);
   assert.match(html, /v === 'journal' && window\.msTradeJournal/);
   assert.ok((html.match(/href="#journal"/g) || []).length >= 3, 'header tabs, foot menu and Home places');
   const js = fs.readFileSync(new URL('../assets/ms-tj.js', import.meta.url), 'utf8');

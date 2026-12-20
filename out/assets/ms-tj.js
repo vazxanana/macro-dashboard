@@ -91,6 +91,7 @@
 
   // ─────────────────────────────── the page ───────────────────────────────
   const D = document, $ = (id) => D.getElementById(id);
+  const onLive = !!$('live-journal');
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } };
@@ -246,6 +247,11 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
 .tj-ferr { color: var(--au-loss, var(--sell)); font-size: 13px; min-height: 1em; margin: 0; }
 @media (max-width: 640px) { .tj-accs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: 0; padding: 2px 4px; } .tj-acc { flex: none; } }
 @media (max-width: 760px) { .tj-row { grid-template-columns: 46px minmax(0, 1fr) auto; } .tj-px, .tj-note { display: none; } .tj-act { margin-left: 0; width: 100%; } .tj-act .tj-btn { flex: 1; } .tj-head { margin-top: 4px; } }
+@media (max-width: 760px) {
+  #live-journal .tj-net { grid-column:3; grid-row:1; }
+  #live-journal .tj-note { display:block; grid-column:2/-1; grid-row:2; }
+  #live-journal .tj-note small { overflow-wrap:anywhere; }
+}
 @media (prefers-reduced-motion: no-preference) { .tj-dlg[open] { animation: tj-in .22s cubic-bezier(.22, 1, .36, 1); } @keyframes tj-in { from { opacity: 0; transform: translateY(10px) scale(.985); } } }
 `;
   const st = D.createElement('style'); st.id = 'ms-tj-css'; st.textContent = css; D.head.appendChild(st);
@@ -435,7 +441,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   // 3 ── the Journal view
   const J = { shown: false, entries: null, trades: [], tradesAt: 0, busy: false, err: '', f: ls('ms-tj-f') || 'all', q: '', sym: '' };
   const tjKey = () => 'ms-tj-ct-' + (user() || 'x');
-  try { const c = JSON.parse(ss(tjKey()) || 'null'); if (c && Array.isArray(c.trades)) { J.trades = c.trades; J.tradesAt = c.at || 0; } } catch (e) {}
+  try { const c = !onLive && JSON.parse(ss(tjKey()) || 'null'); if (c && Array.isArray(c.trades)) { J.trades = c.trades; J.tradesAt = c.at || 0; } } catch (e) {}
   async function api(method, body) {
     const r = await fetch('/api/trade-journal', { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'same-origin' });
     const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.status = r.status; throw e; } return j;
@@ -460,12 +466,12 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   function msg(t, err) { J.msg = t; J.msgErr = !!err; const m = $('tj-msg'); if (m) { m.textContent = t; m.classList.toggle('err', !!err); } }
   function frame() {
     const v = $('v-journal'); if (!v || v.dataset.built) return v; v.dataset.built = '1';
-    v.innerHTML = `<header class="tj-head"><div><h1 id="tj-h">Journal.</h1><p>Your trades and what you learned from them. The closed trades of the cTrader accounts you shared come in by themselves (view only); add any other trade by hand. Private to you.</p></div>
+    v.innerHTML = `<header class="tj-head"><div>${onLive ? '<p>Your saved entries and notes are shared with your existing Journal. Select a broker account to bring in its closed trades.</p>' : '<h1 id="tj-h">Journal.</h1><p>Your trades and what you learned from them. The closed trades of the cTrader accounts you shared come in by themselves (view only); add any other trade by hand. Private to you.</p>'}</div>
       <div class="tj-act"><button type="button" class="tj-btn" id="tj-imp">Refresh from cTrader</button><button type="button" class="tj-btn pri" id="tj-add">Add a trade</button></div></header>
       <p class="tj-msg" id="tj-msg" role="status" aria-live="polite"></p>
-      <section class="tj-cn" id="tj-cn" aria-labelledby="tj-cn-t" hidden><div><h2 id="tj-cn-t">Connect your cTrader account</h2><p>Your closed trades then come into this journal by themselves, and your balance and live floating result show on Home. The link is <b>view only</b>: it cannot place, change or close a trade, and you can remove it any time on your Profile.</p></div>
+      ${onLive ? '' : `<section class="tj-cn" id="tj-cn" aria-labelledby="tj-cn-t" hidden><div><h2 id="tj-cn-t">Connect your cTrader account</h2><p>Your closed trades then come into this journal by themselves, and your balance and live floating result show on Home. The link is <b>view only</b>: it cannot place, change or close a trade, and you can remove it any time on your Profile.</p></div>
         <form id="tj-cn-f" novalidate><label id="tj-cn-pwl">Your Aureum Desk password, to confirm it is you<input type="password" id="tj-cn-pw" autocomplete="current-password"></label><button type="submit" class="tj-btn pri" id="tj-cn-go">Connect cTrader</button><span class="tj-cn-m" id="tj-cn-m" role="status" aria-live="polite"></span></form>
-        <p class="tj-cn-s">You sign in on cTrader's own page (id.ctrader.com) and tick the accounts to share. Your cTrader password never reaches this site.</p></section>
+        <p class="tj-cn-s">You sign in on cTrader's own page (id.ctrader.com) and tick the accounts to share. Your cTrader password never reaches this site.</p></section>`}
       <div class="tj-accs" id="tj-accs"></div>
       <div class="tj-stats" id="tj-stats" role="group" aria-label="Your results"></div>
       <div class="tj-bar"><div class="tj-seg" id="tj-seg" role="group" aria-label="Which trades"><button type="button" data-f="all">All</button><button type="button" data-f="todo">To review</button><button type="button" data-f="done">Journaled</button></div>
@@ -474,8 +480,8 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       <div id="tj-body"></div>
       <div class="tj-brk" id="tj-brk"></div>`;
     $('tj-add').addEventListener('click', () => edit(null));
-    $('tj-imp').addEventListener('click', () => { if (!linked()) { const pw = $('tj-cn-pw'); (pw && !$('tj-cn-pwl').hidden ? pw : $('tj-cn-go')).focus(); return; } importCt(true); });
-    $('tj-cn-f').addEventListener('submit', (e) => { e.preventDefault(); connect(); });
+    $('tj-imp').addEventListener('click', () => { if (onLive) { openLiveJournal(LJ.key,true); return; } if (!linked()) { const pw = $('tj-cn-pw'); (pw && !$('tj-cn-pwl').hidden ? pw : $('tj-cn-go')).focus(); return; } importCt(true); });
+    $('tj-cn-f')?.addEventListener('submit', (e) => { e.preventDefault(); connect(); });
     $('tj-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; J.f = b.dataset.f; ls('ms-tj-f', J.f); drawJournal(); });
     $('tj-sym').addEventListener('change', (e) => { J.sym = e.target.value; drawJournal(); });
     let qt = 0; $('tj-q').addEventListener('input', (e) => { clearTimeout(qt); qt = setTimeout(() => { J.q = e.target.value.trim().toLowerCase(); drawJournal(); }, 120); });
@@ -498,12 +504,14 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     } catch (e) { go.disabled = false; drawConnect(); say(e.status === 401 ? 'Please enter your password again.' : e.status === 403 ? 'That password is not right.' : e.message || 'cTrader could not be opened. Try again.', true); if (!ls(sessKey())) pw.focus(); }
   }
   function drawConnect() {
-    const c = $('tj-cn'); if (!c) return; const show = signedIn() && ONLINE && !linked();
-    c.hidden = !show; if (show) $('tj-cn-pwl').hidden = !!ls(sessKey());
-    const imp = $('tj-imp'); if (imp) imp.hidden = !linked();
+    const c = $('tj-cn'), show = !onLive && signedIn() && ONLINE && !linked();
+    if (c) { c.hidden = !show; if (show) $('tj-cn-pwl').hidden = !!ls(sessKey()); }
+    const imp = $('tj-imp'); if (imp) imp.hidden = onLive ? !LJ.key : !linked();
   }
   const rid = (x) => x.id || x.key;
-  const rowsNow = () => merge(J.entries || [], J.trades || []);
+  const rowsNow = () => merge(onLive && LJ.key ?
+    (J.entries || []).filter(e=>LJ.id && e.src === 'ct' && String(e.key||'').startsWith(LJ.id + ':')) :
+    J.entries || [], J.trades || []);
   const stars = (n) => (n ? '★'.repeat(n) + '<span style="opacity:.3">' + '★'.repeat(5 - n) + '</span>' : '');
   const px = (v) => (v == null ? '—' : String(+v));
   function drawAccs() {
@@ -537,7 +545,9 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       <div><span>To review</span><b>${S.toReview}</b><small>${S.reviewed} journaled</small></div>` : '';
     $('tj-stats').hidden = !S.n;
     if (!rows.length) {
-      $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account above and your closed trades come in by themselves, or add a trade by hand.'}</div>`;
+      if (onLive && !all.length) {
+        $('tj-body').innerHTML = '<div class="tj-empty">' + (J.busy ? 'Reading closed trades…' : LJ.key ? 'No trades to show for this account.' : 'No saved entries yet. Choose a connected account, or add a trade by hand.') + '</div>';
+      } else $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account above and your closed trades come in by themselves, or add a trade by hand.'}</div>`;
     } else {
       let html = '', day = '', LIM = J.lim || 150; const dayNet = new Map();
       for (const x of rows) { const k = (x.closedAt || '').slice(0, 10); if ((x.ccy || '') === (c || '') && x.net != null) dayNet.set(k, r2((dayNet.get(k) || 0) + +x.net)); }
@@ -613,13 +623,46 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       if (man && (!body.symbol || !body.closedAt)) { $('tj-ferr').textContent = !body.symbol ? 'Enter the market, for example XAUUSD.' : 'Enter when the trade closed.'; return; }
       if (man && body.net != null && !isFinite(body.net)) { $('tj-ferr').textContent = 'The result is a number, for example -25.40.'; return; }
       const sv = $('tj-save'); sv.disabled = true; $('tj-ferr').textContent = '';
-      try { const r = await api('POST', { save: body }); const list = (J.entries || []).filter((y) => y.id !== r.entry.id); list.push(r.entry); J.entries = list; close(); drawJournal(); }
+      try { const r = await api('POST', { save: body }); const list = (J.entries || []).filter((y) => y.id !== r.entry.id); list.push(r.entry); J.entries = list; close(); if (onLive && man && LJ.key) { const picker = $('live-journal-account'); picker.value = ''; picker.dispatchEvent(new Event('change')); } else drawJournal(); }
       catch (er) { $('tj-ferr').textContent = er.message; sv.disabled = false; }
     });
     d.showModal();
     const firstIn = d.querySelector(man && !x ? 'input[name="symbol"]' : 'input[name="setup"]'); if (firstIn) firstIn.focus();
   }
 
+  // The owner workspace uses the same saved journal, with a selected Live account as its broker source.
+  // No Profile password, broker order controls or live stream are mounted in this tab.
+  const LJ = { key:'', id:null, seq:0, controller:null, at:0, pendingEntries:null };
+  async function openLiveJournal(key, force = false) {
+    if (!onLive || $('live-journal').hidden || $('app').hidden) return;
+    frame();
+    if (J.entries === null && !LJ.pendingEntries) {
+      LJ.pendingEntries = loadEntries().finally(()=>{ LJ.pendingEntries = null; drawJournal(); });
+    }
+    if (key === LJ.key && !force && (J.busy || LJ.at && Date.now()-LJ.at < 300000)) { drawJournal(); return; }
+    const seq = ++LJ.seq;
+    if (LJ.controller) LJ.controller.abort();
+    LJ.key = key; LJ.id = null; LJ.at = 0; LJ.controller = null; J.trades = []; J.busy = !!key;
+    msg(key ? 'Reading closed trades from the selected account…' : '');
+    drawJournal();
+    if (!key) return;
+    const cancel = LJ.controller = new AbortController();
+    try {
+      const r = await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',cache:'no-store',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'obsidian-v3-journal', account:key}),signal:cancel.signal});
+      const j = await r.json();
+      if (seq !== LJ.seq) return;
+      if (!r.ok || j.state !== 'verified' || !/^[0-9]{1,20}$/.test(j.account?.id||'') || !Array.isArray(j.history))
+        throw Error('Account history unavailable');
+      LJ.id = j.account.id; LJ.at = Date.now(); J.trades = groupDeals(j.history, j.account);
+      msg(j.historyComplete === true ? 'Includes up to 90 days of broker history.' : 'The broker history is incomplete; results reflect only the trades shown.', j.historyComplete !== true);
+    } catch {
+      if (seq === LJ.seq) msg('Could not load broker trades. Refresh this account or switch to Saved entries.', true);
+    } finally {
+      if (seq === LJ.seq) { LJ.controller = null; J.busy = false; drawJournal(); }
+    }
+  }
+  root.msLiveTradeJournal = openLiveJournal;
   root.msTradeJournal = async function () {
     if (!signedIn() || !ONLINE) return;
     J.shown = true; frame();
@@ -633,6 +676,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   root.addEventListener('hashchange', () => { J.shown = (location.hash || '').split('/')[0] === '#journal'; if (!J.shown) J.keep = null; });
 
   function start() {
+    if (onLive) return;
     if (!signedIn() || !ONLINE) return;
     drawChips(); tick();
     const go = () => weekBrief().catch(() => {});

@@ -394,3 +394,28 @@ test('Live history coverage deduplicates closing deal pages and does not fabrica
     }
   } finally { Date.now=original; }
 });
+
+test('owner Journal reads exact linked positions and retains only the existing note-merge identifiers', async()=>{
+  const store=memStore();
+  await store.set('owner',{accessToken:'view-private',exp:Date.now()+60000});
+  let who='owner', reads=0;
+  const choices=[{id:'77',login:'10001234',live:false,demoEligible:true},{id:'88',login:'10005678',live:true}];
+  const opts={env:ENV,deps:{store,who:async()=>({u:who}),readAccounts:async()=>choices,readAccount:async(_env,_ws,token,account,params)=>{
+    assert.equal(token,'view-private'); assert.equal(account.id,'88'); assert.deepEqual(params,{days:90,reportCoverage:true}); reads++;
+    return {account:{currency:'GBP'},historyComplete:false,open:[{id:'private-position'}],
+      history:[{id:'private-deal',positionId:'101',symbol:'XAUUSD',side:'buy',closedAt:'2026-12-20T18:00:00Z',net:12.2}]};
+  }}};
+  async function hit(action,account,origin='https://x.test'){
+    const r=res();await handle({method:'POST',headers:{host:'x.test',origin},body:{action,account}},r,opts);return r;
+  }
+  const live=(await hit('obsidian-v3-check')).body.accounts.find(x=>x.kind==='live');
+  who='maria'; assert.equal((await hit('obsidian-v3-journal',live.key)).code,403);
+  who='owner'; assert.equal((await hit('obsidian-v3-journal',live.key,'https://other.test')).code,403);
+  assert.equal((await hit('obsidian-v3-journal','F'.repeat(43))).code,404);
+  const r=await hit('obsidian-v3-journal',live.key);
+  assert.equal(reads,1); assert.equal(r.code,200);
+  assert.equal(r.body.historyComplete,false);
+  assert.deepEqual(r.body.account,{id:'88',login:'5678',live:true,currency:'GBP'});
+  assert.equal(r.body.history[0].positionId,'101');
+  assert.doesNotMatch(JSON.stringify(r.body),/private-|10005678|view-private|"open"/);
+});

@@ -276,7 +276,7 @@ test('Live strategy review switches paper datasets without touching the live run
 });
 
 test('Live demo test has explicit review then submission with the server-signed ticket', async () => {
-  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), code = page.slice(page.indexOf('  var demoTicket ='), page.indexOf('  var liveAreas ='));
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), code = page.slice(page.indexOf('  var demoTicket ='), page.indexOf('  var loadedLinks ='));
   const fields = Object.fromEntries(['v3-demo-submit','v3-demo-status','v3-demo-review','v3-ct-connect','v3-demo-symbol','v3-demo-side','v3-linked-account'].map(k => [k, {}]));
   fields['v3-demo-symbol'].value = 'BTCUSD'; fields['v3-demo-side'].value = 'sell'; const hits = [];
   new Function('$', 'fetch', 'ctReturn', 'location', 'selectedLinkedDemo', code)(id => fields[id], async (_url, opt) => {
@@ -299,11 +299,11 @@ test('Live demo test has explicit review then submission with the server-signed 
 });
 
 
-test('the Live jump menu matches four ordered sections and keeps demo controls apart from real risk and history', () => {
+test('the Live jump menu matches five ordered sections and keeps demo controls apart from real risk and history', () => {
   const page = fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
   const nav = page.match(/<nav class="live-jump"[^>]*>([\s\S]+?)<\/nav>/)[1];
   const ids=[...nav.matchAll(/href="#([^"]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(ids,['live-overview','live-setup','live-risk','live-history']);
+  assert.deepEqual(ids,['live-overview','live-setup','live-risk','live-journal','live-history']);
   const starts=ids.map(id=>page.indexOf('<section class="live-group" id="'+id+'"'));
   assert.ok(starts.every((a,i)=>a>0&&(!i||a>starts[i-1])));
   const ranges=starts.map((a,i)=>page.slice(a,starts[i+1]));
@@ -311,7 +311,9 @@ test('the Live jump menu matches four ordered sections and keeps demo controls a
   assert.match(ranges[1],/id="v3-linked-account"[\s\S]+id="live-obs-strategy"[\s\S]+id="v3-demo-test"/);
   assert.doesNotMatch(ranges[1],/id="(pause|save)"/);
   assert.match(ranges[2],/id="pause"[\s\S]+id="save"[\s\S]+id="ru-list"/);
-  assert.match(ranges[3],/id="sx-eq"[\s\S]+id="tr-list"[\s\S]+id="jb-list"/);
+  assert.match(ranges[3],/id="live-journal-account"[\s\S]+id="v-journal"/);
+  assert.doesNotMatch(ranges[3],/id="(?:v3-ct-connect|v3-demo-submit|pause|save)"/);
+  assert.match(ranges[4],/id="sx-eq"[\s\S]+id="tr-list"[\s\S]+id="jb-list"/);
   const markup=page.slice(page.indexOf('<main'),page.indexOf('</main>'));
   for(const id of ['v3-live','v3-linked-account','v3-ct-connect','live-obs-strategy','v3-demo-submit','pause','save','st-pos','sx-eq','tr-list'])
     assert.equal(markup.split('id="'+id+'"').length,2,id+' stays unique');
@@ -321,7 +323,7 @@ test('the Live jump menu matches four ordered sections and keeps demo controls a
 test('Live shows one area, respects history and cTrader return, and preserves unsaved controls', () => {
   const page = fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
   const code = page.slice(page.indexOf("  var liveAreas ="),page.indexOf("  var liveNav ="));
-  const ids=['live-overview','live-setup','live-risk','live-history'];
+  const ids=['live-overview','live-setup','live-risk','live-journal','live-history'];
   const fields=Object.fromEntries([...ids,'app','v3-live','ct-form'].map(id=>[id,{hidden:false,focus(){this.focused=true},scrollIntoView(){this.scrolled=true}}]));
   fields['ct-form'].value='unsaved draft';
   const links=Object.fromEntries(ids.map(id=>[id,{attrs:{},setAttribute(name,val){this.attrs[name]=val},removeAttribute(name){delete this.attrs[name]}}]));

@@ -757,7 +757,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         return res.status(200).json(publicState(updated));
       } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
     }
-    if (b.action === 'obsidian-v3-account') {
+    if (b.action === 'obsidian-v3-account' || b.action === 'obsidian-v3-journal') {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);
       if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
@@ -765,6 +765,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         return res.status(400).json({ error: 'Select a linked cTrader account' });
       const release = liveSlot(who.u);
       if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
+      const forJournal = b.action === 'obsidian-v3-journal';
       try {
         // Read-only broker messages. No token writes or cross-account fallback.
         const rec = await ownerLiveLink(deps.store, env);
@@ -774,7 +775,16 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         const listed = selectableAccounts(await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown:true }));
         const choice = listed.find(a => sameKey(linkedKey(env,a),b.account));
         if (!choice) return res.status(404).json({ error:'The selected account is no longer linked' });
-        const r = await (d.readAccount || readAccount)(env, WS, rec.accessToken, choice, { days:30, reportCoverage:true });
+        const r = await (d.readAccount || readAccount)(env, WS, rec.accessToken, choice, { days:forJournal ? 90 : 30, reportCoverage:true });
+        if (forJournal) {
+          // Preserve the existing account:position key so saved journal notes still merge with broker trades.
+          const account = { id:String(choice.id), login:String(choice.login||'').replace(/[^0-9]/g,'').slice(-4) || null,
+            live:linkedKind(choice) === 'live', currency:/^[A-Z]{3}$/.test(r.account?.currency||'') ? r.account.currency : null };
+          const all = Array.isArray(r.history) ? r.history : [];
+          return res.status(200).json({ state:'verified', account, historyComplete:r.historyComplete === true && all.length <= 1000,
+            history:all.slice(0,1000).filter(h=>/^[0-9]{1,20}$/.test(h.positionId||'')).map(({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})=>
+              ({positionId,symbol,side,lots,entry,exit,closedAt,gross,swap,commission,net})) });
+        }
         const open = r.open || [], orders = r.orders || [], history = r.history || [];
         const statsComplete = r.historyComplete === true && history.every(h => Number.isFinite(h.net));
         const netClosed = statsComplete ? history.reduce((sum,h) => sum+h.net,0) : null;
