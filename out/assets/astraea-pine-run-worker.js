@@ -46,7 +46,7 @@ globalThis.window=globalThis;
       if (c === '"' || c === "'") { var j = i + 1, s = ''; while (j < n && src[j] !== c) { if (src[j] === '\\') j++; s += src[j]; j++; } out.push({ t: 'str', v: s, ln: ln }); i = j + 1; continue; }
       if (pine && c === '#' && /^#[0-9a-fA-F]{6}/.test(src.slice(i, i + 7))) { var h = /^#[0-9a-fA-F]{6,8}/.exec(src.slice(i, i + 9))[0]; out.push({ t: 'col', v: h.slice(0, 7).toLowerCase(), ln: ln }); i += h.length; continue; }
       var m = /^(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/.exec(src.slice(i, i + 40));
-      if (m) { out.push({ t: 'num', v: +m[1], ln: ln }); i += m[1].length; continue; }
+      if (m) { out.push({ t: 'num', v: +m[1], ln: ln, intLiteral: pine && /^\d+$/.test(m[1]) && Number.isSafeInteger(+m[1]) }); i += m[1].length; continue; }
       m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i, i + 80));
       if (m) { out.push({ t: 'id', v: m[0], ln: ln }); i += m[0].length; continue; }
       var three = src.slice(i, i + 3), two = src.slice(i, i + 2);
@@ -80,9 +80,15 @@ globalThis.window=globalThis;
       function and() { var a = equality(); while (isId('and')) { p++; a = node({ k: 'and', a: a, b: equality() }); } return a; }
       function equality() { var a = relation(); while (isOp('==') || isOp('!=')) { var o = toks[p++].v; a = node({ k: 'bin', o: o, a: a, b: relation() }); } return a; }
       function relation() { var a = add(); while (isOp('<') || isOp('>') || isOp('<=') || isOp('>=')) { var o = toks[p++].v; a = node({ k: 'bin', o: o, a: a, b: add() }); } return a; }
-      function add() { var a = mul(); while (isOp('+') || isOp('-')) { var o = toks[p++].v; a = node({ k: 'bin', o: o, a: a, b: mul() }); } return a; }
-      function mul() { var a = unary(); while (isOp('*') || isOp('/') || isOp('%')) { var o = toks[p++].v; a = node({ k: 'bin', o: o, a: a, b: unary() }); } return a; }
-      function unary() { if (isId('not')) { p++; return node({ k: 'not', a: unary() }); } if (isOp('-')) { p++; return node({ k: 'neg', a: unary() }); } if (isOp('+')) { p++; return unary(); } return post(); }
+      function arithmetic(o,a,b) {
+        // Avoid inferring Pine qualifiers from runtime Number values. Decimal
+        // and scientific literals, inputs, variables, and calls stay distinct.
+        var constInt = version < 6 && a.constInt === true && b.constInt === true;
+        return node({ k: 'bin', o: o, a: a, b: b, constInt, intDivide: constInt && o === '/' });
+      }
+      function add() { var a = mul(); while (isOp('+') || isOp('-')) { var o = toks[p++].v; a = arithmetic(o,a,mul()); } return a; }
+      function mul() { var a = unary(); while (isOp('*') || isOp('/') || isOp('%')) { var o = toks[p++].v; a = arithmetic(o,a,unary()); } return a; }
+      function unary() { if (isId('not')) { p++; return node({ k: 'not', a: unary() }); } if (isOp('-')) { p++; var a=unary(); return node({ k: 'neg', a, constInt:a.constInt }); } if (isOp('+')) { p++; return unary(); } return post(); }
       function post() {
         var a = prim();
         for (;;) {
@@ -103,7 +109,7 @@ globalThis.window=globalThis;
       }
       function prim() {
         var t = toks[p]; if (!t) throw fail('Unexpected end of line', ln);
-        if (t.t === 'num') { p++; return node({ k: 'lit', v: t.v }); }
+        if (t.t === 'num') { p++; return node({ k: 'lit', v: t.v, constInt: version < 6 && t.intLiteral }); }
         if (t.t === 'str') { p++; return node({ k: 'lit', v: t.v }); }
         if (t.t === 'col') { p++; return node({ k: 'lit', v: t.v }); }
         if (t.t === 'id') { p++; if (t.v === 'true') return node({ k: 'lit', v: true }); if (t.v === 'false') return node({ k: 'lit', v: false }); if (t.v === 'na' && !isOp('(')) return node({ k: 'lit', v: null }); return node({ k: 'name', v: t.v }); }
@@ -567,7 +573,7 @@ globalThis.window=globalThis;
     var rem=l%r;
     return rem===0?0:(rem<0)!==(r<0)?rem+r:rem;
   }
-  function pineBinary(op,l,r,v6Comparison) {
+  function pineBinary(op,l,r,v6Comparison,intDivide) {
     if(v6Comparison&&(l==null||r==null))return false;
     // Pine v5/v6 round floating operands to nine decimal places for
     // comparison only. Farther apart values cannot round to the same bucket.
@@ -578,7 +584,7 @@ globalThis.window=globalThis;
     if(op==='+'&&(typeof l==='string'||typeof r==='string'))return String(l)+String(r);
     if(typeof l==='boolean')l=l?1:0;if(typeof r==='boolean')r=r?1:0;
     if(!isNum(l)||!isNum(r))return ['<','>','<=','>='].includes(op)?false:null;
-    switch(op){case '+':return l+r;case '-':return l-r;case '*':return l*r;case '/':return r===0?null:l/r;case '%':return pineModulo(l,r);case '<':return l<r;case '>':return l>r;case '<=':return l<=r;case '>=':return l>=r;}
+    switch(op){case '+':return l+r;case '-':return l-r;case '*':return l*r;case '/':return r===0?null:intDivide&&Number.isSafeInteger(l)&&Number.isSafeInteger(r)?Math.trunc(l/r)||0:l/r;case '%':return pineModulo(l,r);case '<':return l<r;case '>':return l>r;case '<=':return l<=r;case '>=':return l>=r;}
     return null;
   }
   // Only compile time primitive expressions. No calls, bar series, inputs,
@@ -593,7 +599,7 @@ globalThis.window=globalThis;
       case 'name':if(constants.has(expr.v))result=constants.get(expr.v);
         else if(expr.v==='math.pi')result=Math.PI;else if(expr.v==='math.e')result=Math.E;
         else if(expr.v.startsWith('color.')&&Object.prototype.hasOwnProperty.call(COLORS,expr.v.slice(6)))result=COLORS[expr.v.slice(6)];else bad();break;
-      case 'bin':result=pineBinary(expr.o,value(expr.a),value(expr.b),expr.pineV6Comparison);break;
+      case 'bin':result=pineBinary(expr.o,value(expr.a),value(expr.b),expr.pineV6Comparison,expr.intDivide);break;
       case 'neg':{const a=value(expr.a);result=isNum(a)?-a:null;break;}
       case 'not':result=!value(expr.a);break;
       case 'and':case 'or':{const a=!!value(expr.a),b=!!value(expr.b);result=expr.k==='and'?a&&b:a||b;break;}
@@ -1997,7 +2003,7 @@ globalThis.window=globalThis;
         }
         case 'tern': return ev(x.c, env) ? ev(x.a, env) : ev(x.b, env);
         case 'tuple': return x.items.map(function (q) { return ev(q, env); });
-        case 'bin': return pineBinary(x.o,ev(x.a,env),ev(x.b,env),x.pineV6Comparison);
+        case 'bin': return pineBinary(x.o,ev(x.a,env),ev(x.b,env),x.pineV6Comparison,x.intDivide);
         case 'call': return call(x, env);
         case 'idx': { var k = ev(x.i, env); if (!isNum(k) || k < 0) throw fail('The history index must be 0 or more', x.ln); k = Math.round(k);
           if(x.requireObjectHistoryFirst){
