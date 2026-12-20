@@ -59,3 +59,14 @@ test('unmapped errors retain safe messages, local line evidence and never raise 
  await assert.rejects(run(noSymbol,{createWorker:factory()}),e=>/Unknown/.test(e.message)&&e.pineEditorLine===3);
  assert.throws(()=>solve({...setup,source:'//'+'x'.repeat(1000001)},MS,H),/1,000,000 characters/);
 });
+test('built Pine Run worker uses the current lookback after a series length changes',async()=>{
+ const source=`//@version=6
+indicator("Variable windows")
+length = bar_index == 5 ? 2 : 4
+plot(ta.wma(close,length))
+`;
+ const closes=[22,17,5,11,13,16,19];
+ const bars=Array.from({length:60},(_,i)=>{const close=closes[i%closes.length];return {time:1704067200+i*60,open:close,high:close,low:close,close};});
+ const actual=await run({...setup,source,bars},{createWorker:factory()});
+ assert.deepEqual(actual.plots[0].v.slice(0,7),[null,null,null,11.5,11.2,15,16.1]);
+});

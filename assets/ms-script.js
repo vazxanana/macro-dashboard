@@ -915,7 +915,17 @@
     function chargeWindow(len){windowLength(len);steps+=len;if(steps>BUDGET)throw fail('The script takes too long to run');return len;}
     // incremental studies, one state per call site
     var T = {
-      win: function (st, v, len) { chargeWindow(len); var q = st.q || (st.q = []); q.push(v); if (q.length > len) q.shift(); return q; },
+      win: function (st,v,len,fixed) {
+        chargeWindow(len);
+        // Static windows need no extra history or larger intrabar snapshots.
+        if(fixed){var recent=st.q||(st.q=[]);recent.push(v);if(recent.length>len)recent.shift();return recent;}
+        // Keep the input history even when the requested window shrinks.
+        // Return exactly the newest samples, in chronological order.
+        var q=T.pushHistory(st,v), size=Math.min(len,q.length), out=new Array(size);
+        var start=(st.historyNext-size+5001)%5001;
+        for(var i=0;i<size;i++){out[i]=q[start];if(++start===5001)start=0;}
+        return out;
+      },
       valid: function (st,v,len) { chargeWindow(len);var q=st.validValues||(st.validValues=[]);if(v!==null){var next=st.validNext||0;q[next]=v;st.validNext=(next+1)%5000;}if(q.length<len)return null;var end=st.validNext||0,out=new Array(len);for(var i=0;i<len;i++)out[i]=q[(end-len+i+5000)%5000];return out; },
       sma: function (st,v,len) {
         windowLength(len);if(++steps>BUDGET)throw fail('The script takes too long to run');
@@ -1097,6 +1107,7 @@
     }
     function ta(name, c, env, node) {
       var st = S(node), a = function (i, nm, d) { return arg(c, i, nm, env, d); }, b = B[bar], v, len, x, y;
+      function fixedLength(i){var expr=c.args[i]??c.named.length;return !expr||expr.k==='lit';}
       switch (name) {
         case 'sma': return T.sma(st, num(a(0, 'source')), a(1, 'length'));
         case 'ema': return T.ema(st, num(a(0, 'source')), a(1, 'length'));
@@ -1122,8 +1133,8 @@
           return weights > 0 ? weighted / weights : null;
         }
         case 'wma': case 'vwma': case 'swma': case 'hma': { len = name === 'swma' ? 4 : a(1, 'length'); v = num(a(0, 'source'));
-          if (name === 'hma') { var h1 = T.sub(st, 'a'), h2 = T.sub(st, 'b'), h3 = T.sub(st, 'c'), wm = function (s2, val, L) { var q = T.win(s2, val, L); if (q.length < L) return null; var s = 0, d = L * (L + 1) / 2; for (var i = 0; i < L; i++) { if (q[i] == null) return null; s += q[i] * (i + 1); } return s / d; }; x = wm(h1, v, Math.max(1, Math.floor(len / 2))); y = wm(h2, v, len); return wm(h3, x == null || y == null ? null : 2 * x - y, Math.max(1, Math.round(Math.sqrt(len)))); }
-          var q = T.win(st, name === 'vwma' ? (v == null || !isNum(b.volume) || b.volume < 0 ? null : [v, b.volume]) : v, len); if (q.length < len) return null; var s = 0, d = 0;
+          if (name === 'hma') { var h1 = T.sub(st, 'a'), h2 = T.sub(st, 'b'), h3 = T.sub(st, 'c'), wm = function (s2, val, L) { var q = T.win(s2, val, L, fixedLength(1)); if (q.length < L) return null; var s = 0, d = L * (L + 1) / 2; for (var i = 0; i < L; i++) { if (q[i] == null) return null; s += q[i] * (i + 1); } return s / d; }; x = wm(h1, v, Math.max(1, Math.floor(len / 2))); y = wm(h2, v, len); return wm(h3, x == null || y == null ? null : 2 * x - y, Math.max(1, Math.round(Math.sqrt(len)))); }
+          var q = T.win(st, name === 'vwma' ? (v == null || !isNum(b.volume) || b.volume < 0 ? null : [v, b.volume]) : v, len, name==='swma'||fixedLength(1)); if (q.length < len) return null; var s = 0, d = 0;
           for (var i = 0; i < len; i++) { if (q[i] == null) return null; if (name === 'vwma') { s += q[i][0] * q[i][1]; d += q[i][1]; } else { s += q[i] * (i + 1); d += i + 1; } } return d ? s / d : null; }
         case 'stdev': case 'variance': case 'dev': case 'range': {len=a(1,'length');var q2=T.valid(st,num(a(0,'source')),len);if(!q2)return null;if(name==='range')return Math.max(...q2)-Math.min(...q2);var mm=q2.reduce((sum,z)=>sum+z,0)/len;if(name==='dev')return q2.reduce((sum,z)=>sum+Math.abs(z-mm),0)/len;var denom=a(2,'biased',true)?len:len-1;if(!denom)return null;var variance=q2.reduce((sum,z)=>sum+(z-mm)*(z-mm),0)/denom;return name==='variance'?variance:Math.sqrt(variance);}
         case 'kc': case 'kcw': {
@@ -1226,7 +1237,7 @@
             return prior === null ? (c.pineVersion>=6 ? sourceValue : null) : sourceValue !== prior;
           }
           v = num(sourceValue); len = a(1, 'length', 1); x = T.prev(st, v, len); if (v == null || x == null) return null; return name === 'roc' ? (x ? 100 * (v - x) / x : null) : v - x; }
-        case 'rising': case 'falling': { v = num(a(0, 'source')); len = a(1, 'length', 1); var q4 = T.win(st, v, len + 1); if (q4.length < len + 1) return false; if(v==null)return false;for(var r=0;r<q4.length-1;r++){if(q4[r]==null||(name==='rising'?v<=q4[r]:v>=q4[r]))return false;}return true; }
+        case 'rising': case 'falling': { v = num(a(0, 'source')); len = a(1, 'length', 1); var q4 = T.win(st, v, len + 1, fixedLength(1)); if (q4.length < len + 1) return false; if(v==null)return false;for(var r=0;r<q4.length-1;r++){if(q4[r]==null||(name==='rising'?v<=q4[r]:v>=q4[r]))return false;}return true; }
         case 'mfi': case 'cmo': {
           v=num(a(0,'source'));len=a(1,'length');x=st.flowPrevious;
           var sample=null;
@@ -1270,8 +1281,8 @@
           var lo=T.extreme(T.sub(st,'lo'),b.low,len,false,false);
           return hi===null||lo===null||hi===lo?null:-100*(hi-b.close)/(hi-lo);
         }
-        case 'stoch': { v = num(a(0)); len = a(3, 'length'); var qh = T.win(T.sub(st, 'h'), num(a(1)), len), ql = T.win(T.sub(st, 'l'), num(a(2)), len); if (qh.length < len || v == null) return null; var hi = Math.max.apply(null, qh), lo = Math.min.apply(null, ql); return hi > lo ? 100 * (v - lo) / (hi - lo) : 0; }
-        case 'cci': { v = num(a(0, 'source')); len = a(1, 'length'); var q6 = T.win(st, v, len); if (q6.length < len || q6.some(function (z) { return z == null; })) return null; var m6 = q6.reduce(function (s3, z) { return s3 + z; }, 0) / len, d6 = q6.reduce(function (s3, z) { return s3 + Math.abs(z - m6); }, 0) / len; return d6 ? (v - m6) / (0.015 * d6) : 0; }
+        case 'stoch': { v = num(a(0)); len = a(3, 'length'); var qh = T.win(T.sub(st, 'h'), num(a(1)), len, fixedLength(3)), ql = T.win(T.sub(st, 'l'), num(a(2)), len, fixedLength(3)); if (qh.length < len || v == null) return null; var hi = Math.max.apply(null, qh), lo = Math.min.apply(null, ql); return hi > lo ? 100 * (v - lo) / (hi - lo) : 0; }
+        case 'cci': { v = num(a(0, 'source')); len = a(1, 'length'); var q6 = T.win(st, v, len, fixedLength(1)); if (q6.length < len || q6.some(function (z) { return z == null; })) return null; var m6 = q6.reduce(function (s3, z) { return s3 + z; }, 0) / len, d6 = q6.reduce(function (s3, z) { return s3 + Math.abs(z - m6); }, 0) / len; return d6 ? (v - m6) / (0.015 * d6) : 0; }
         case 'cum': v = num(a(0)); st.s = (st.s || 0) + (v || 0); return st.s;
         case 'barssince': if (a(0)) st.c = 0; else if (st.c != null) st.c++; return st.c == null ? null : st.c;
         case 'valuewhen': {
@@ -1324,7 +1335,7 @@
           }
           return pivot;
         }
-        case 'linreg': { len = a(1, 'length'); var off = a(2, 'offset', 0), q8 = T.win(st, num(a(0, 'source')), len); if (q8.length < len || q8.some(function (z) { return z == null; })) return null; var sx = 0, sy = 0, sxy = 0, sxx = 0; for (var u2 = 0; u2 < len; u2++) { sx += u2; sy += q8[u2]; sxy += u2 * q8[u2]; sxx += u2 * u2; } var slope = (len * sxy - sx * sy) / (len * sxx - sx * sx || 1), ic = (sy - slope * sx) / len; return ic + slope * (len - 1 - off); }
+        case 'linreg': { len = a(1, 'length'); var off = a(2, 'offset', 0), q8 = T.win(st, num(a(0, 'source')), len, fixedLength(1)); if (q8.length < len || q8.some(function (z) { return z == null; })) return null; var sx = 0, sy = 0, sxy = 0, sxx = 0; for (var u2 = 0; u2 < len; u2++) { sx += u2; sy += q8[u2]; sxy += u2 * q8[u2]; sxx += u2 * u2; } var slope = (len * sxy - sx * sy) / (len * sxx - sx * sx || 1), ic = (sy - slope * sx) / len; return ic + slope * (len - 1 - off); }
       }
       throw fail('ta.' + name + ' is not supported', node.ln);
     }
