@@ -116,27 +116,39 @@ async function freshTokens(env, deps, u) {
 
 // --- cTrader Open API (JSON over WebSocket), read-only ---
 // onEvent (optional) receives the messages that answer nothing: prices, executions, disconnects (the live P&L's stream)
-function session(WS, url, onEvent) {
+const DEMO_TEST_WRITE = Symbol('demo-test-write');
+const NEW_ORDER = 2106, CLOSE_POS = 2111;
+function session(WS, url, onEvent, permission) {
+  const demoWriter = permission === DEMO_TEST_WRITE && url === HOSTS.demo;
   if (!Object.values(HOSTS).includes(url)) throw new Error('unknown cTrader host');
   const ws = new WS(url), waiting = new Map(); let n = 0, closed = false;
-  const opened = new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = () => fail(new Error('could not reach cTrader')); });
+  const opened = new Promise((ok, fail) => {
+    const timer = demoWriter ? setTimeout(() => fail(new Error('could not reach cTrader')), 5000) : null;
+    ws.onopen = () => { clearTimeout(timer); ok(); };
+    ws.onerror = () => { clearTimeout(timer); fail(new Error('could not reach cTrader')); };
+  });
   if (onEvent) ws.onclose = () => { if (!closed) onEvent({ payloadType: 'closed', payload: {} }); };
   ws.onmessage = (ev) => {
     let m; try { m = JSON.parse(typeof ev.data === 'string' ? ev.data : String(ev.data)); } catch (e) { return; }
     const w = m.clientMsgId && waiting.get(m.clientMsgId);
     if (!w) { if (onEvent && m && m.payloadType) try { onEvent(m); } catch (e) {} return; }
-    waiting.delete(m.clientMsgId); clearTimeout(w.t);
     const p = m.payload || {};
+    if (w.order && m.payloadType === PT.EXECUTION_EVENT &&
+        [2, 'ORDER_ACCEPTED'].includes(p.executionType)) return;
+    waiting.delete(m.clientMsgId); clearTimeout(w.t);
     if ([PT.OA_ERROR_RES, PT.ERROR_RES, PT.ORDER_ERROR_EVENT].includes(m.payloadType)) w.fail(new Error(`${p.errorCode || 'ERROR'}${p.description ? `: ${String(p.description).slice(0, 120)}` : ''}`));
+    else if (w.order && (m.payloadType !== PT.EXECUTION_EVENT || ![3, 'ORDER_FILLED'].includes(p.executionType)))
+      w.fail(new Error('cTrader did not confirm a full fill'));
     else w.ok(p);
   };
   async function send(payloadType, payload) {
-    if (!READ_ONLY.has(payloadType)) throw new Error(`blocked: message ${payloadType} is not a read`);
+    const order = demoWriter && (payloadType === NEW_ORDER || payloadType === CLOSE_POS);
+    if (!READ_ONLY.has(payloadType) && !order) throw new Error(`blocked: message ${payloadType} is not a read`);
     if (closed) throw new Error('session closed');
     await opened;
     const clientMsgId = `r${++n}`;
     return new Promise((ok, fail) => {
-      const w = { ok, fail, t: setTimeout(() => { waiting.delete(clientMsgId); fail(new Error('cTrader did not answer in time')); }, 10000) };
+      const w = { ok, fail, order, t: setTimeout(() => { waiting.delete(clientMsgId); fail(new Error('cTrader did not answer in time')); }, 10000) };
       waiting.set(clientMsgId, w); ws.send(JSON.stringify({ clientMsgId, payloadType, payload }));
     });
   }
@@ -391,10 +403,82 @@ async function writeCouncil(env, file, body, f = fetch) {
   }
   throw new Error(`${file} moved while saving`);
 }
+const DEMO_STORE = 'obsidian-demo-test-owner-v1';
+const DEMO_SIDE = new Map([['buy', 1], ['sell', 2]]);
+const TEST_SYMBOLS = new Set(['BTCUSD', 'EURUSD']);
+async function brokerDemoList(s, env, token) {
+  await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET });
+  const r = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: token });
+  const accounts = r.ctidTraderAccount;
+  if (scopeOf(r.permissionScope) !== 'trade' || !Array.isArray(accounts) || accounts.length !== 1 || accounts[0].isLive !== false ||
+      !Number.isSafeInteger(Number(accounts[0].ctidTraderAccountId)) || Number(accounts[0].ctidTraderAccountId) <= 0)
+    throw new Error('Select exactly one demo account and no real-money accounts');
+  return accounts[0];
+}
+async function readDemoGrant(WS, env, token) {
+  const s = session(WS, HOSTS.demo);
+  try { const a = await brokerDemoList(s, env, token); return { demoId: +a.ctidTraderAccountId, tail: String(a.traderLogin || '').replace(/[^0-9]/g, '').slice(-4) }; }
+  finally { s.close(); }
+}
+async function claimDemoTest(db, now) {
+  if (!db) return false;
+  await db.prepare('CREATE TABLE IF NOT EXISTS ctrader_demo_test_gate (id INTEGER PRIMARY KEY, until_ms INTEGER NOT NULL)').run();
+  const result = await db.prepare('INSERT INTO ctrader_demo_test_gate (id, until_ms) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET until_ms=excluded.until_ms WHERE ctrader_demo_test_gate.until_ms <= ?')
+    .bind(now + 120000, now).run();
+  return result?.meta?.changes === 1;
+}
+async function placeDemoTest(WS, env, record, symbol, side) {
+  if (!TEST_SYMBOLS.has(symbol) || !DEMO_SIDE.has(side)) throw new Error('invalid demo test');
+  let quoteCheck = null, didSend = false;
+  const s = session(WS, HOSTS.demo, m => { if (m.payloadType === PT.SPOT_EVENT && quoteCheck) quoteCheck(m.payload || {}); }, DEMO_TEST_WRITE);
+  try {
+    const a = await brokerDemoList(s, env, record.accessToken), ctidTraderAccountId = Number(a.ctidTraderAccountId);
+    if (ctidTraderAccountId !== record.demoId) return { state: 'relink' };
+    const account = { ctidTraderAccountId };
+    await s.send(PT.ACCOUNT_AUTH_REQ, { ...account, accessToken: record.accessToken });
+    const names = (await s.send(PT.SYMBOLS_LIST_REQ, account)).symbol || [];
+    const exact = names.filter(a => String(a.symbolName).toUpperCase().replace(/[\s/]/g, '') === symbol && a.enabled !== false);
+    if (exact.length !== 1 || !Number.isSafeInteger(+exact[0].symbolId) || +exact[0].symbolId <= 0) return { state: 'symbol-unavailable' };
+    const symbolId = +exact[0].symbolId, [details, rc] = await Promise.all([
+      s.send(PT.SYMBOL_BY_ID_REQ, { ...account, symbolId: [symbolId] }), s.send(PT.RECONCILE_REQ, account)]);
+    if ([...(rc.position || []), ...(rc.order || [])].some(x => +x.tradeData?.symbolId === symbolId)) return { state: 'symbol-busy' };
+    const spec = (details.symbol || []).find(x => +x.symbolId === symbolId);
+    const volume = +spec?.minVolume, lot = +spec?.lotSize, step = +spec?.stepVolume;
+    if (spec?.tradingMode != null && ![0, 'ENABLED'].includes(spec.tradingMode)) return { state: 'symbol-unavailable' };
+    if (![volume, lot, step].every(x => Number.isSafeInteger(x) && x > 0) || volume > lot / 100 || volume % step !== 0) return { state: 'size-unavailable' };
+    let quoteTimer;
+    const quoted = new Promise(resolve => {
+      quoteCheck = p => {
+        if (+p.ctidTraderAccountId !== ctidTraderAccountId || +p.symbolId !== symbolId) return;
+        const bid = +p.bid, ask = +p.ask;
+        if (Number.isSafeInteger(bid) && bid > 0 && Number.isSafeInteger(ask) && ask >= bid) resolve({ bid, ask });
+      };
+      quoteTimer = setTimeout(() => resolve(null), 3000);
+    });
+    let q; try { await s.send(PT.SUBSCRIBE_SPOTS_REQ, { ...account, symbolId: [symbolId] }); q = await quoted; }
+    finally { clearTimeout(quoteTimer); quoteCheck = null; }
+    if (!q || (q.ask - q.bid) / q.bid > 0.005) return { state: 'quote-unavailable' };
+    const stop = Math.ceil((side === 'buy' ? q.ask : q.bid) / 100);
+    didSend = true;
+    const ev = await s.send(NEW_ORDER, { ...account, symbolId, orderType: 1, timeInForce: 4,
+      tradeSide: DEMO_SIDE.get(side), volume, relativeStopLoss: stop });
+    const positionId = Number(ev.position?.positionId ?? ev.order?.positionId);
+    if (!Number.isSafeInteger(positionId) || positionId <= 0) return { state: 'unconfirmed' };
+    const reconciled = await s.send(PT.RECONCILE_REQ, account);
+    const p = (reconciled.position || []).find(x => +x.positionId === positionId && +x.tradeData?.symbolId === symbolId);
+    if (!p) return { state: 'filled-no-open-position' };
+    if (Number(p.stopLoss) > 0) return { state: 'open', symbol, side, lots: volume / lot };
+    const closeVolume = Number(p.tradeData?.volume);
+    if (!Number.isSafeInteger(closeVolume) || closeVolume <= 0 || closeVolume > volume) return { state: 'unconfirmed' };
+    await s.send(CLOSE_POS, { ...account, positionId, volume: closeVolume });
+    return { state: 'closed-no-stop' };
+  } catch { return { state: didSend ? 'unconfirmed' : 'not-sent' }; }
+  finally { s.close(); }
+}
 const COOKIE = 'ct_link';
 function cookieOf(req) { const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`)); return m ? decodeURIComponent(m[1]) : null; }
 
-async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, deps: d = {} } = {}) {
+async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, deps: d = {}, demoDb = null } = {}) {
   res.setHeader('Cache-Control', 'no-store');
   const ready = ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET', 'CTRADER_LINK_KEY', 'BLOB_READ_WRITE_TOKEN'].every((k) => String(env[k] || '').trim());
   if (!ready) return res.status(503).json({ error: 'cTrader linking is not set up on the server yet' });
@@ -437,7 +521,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
       const q = req.query || {}, st = verify(env, cookieOf(req));
       res.setHeader('Set-Cookie', `${COOKIE}=; Path=/api/ctrader-link; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
-      fromLive = st?.k === 'link' && st.flow === 'obsidian-live';
+      fromLive = st?.k === 'link' && ['obsidian-live', 'obsidian-demo-test'].includes(st.flow);
       if (fromLive && ((await signedIn(req))?.u !== 'owner' || st.u !== 'owner' ||
           typeof q.state !== 'string' || !sameKey(q.state, st.state))) return res.redirect(302, page('ct=expired'));
       if (!st || (st.k !== 'link' && st.k !== 'trade') || !(await current(env, deps, st))) return res.redirect(302, page('ct=expired'));
@@ -476,6 +560,13 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         console.log(`[ctrader-link] trading access given by ${st.u}`);
         return res.redirect(302, page('ct=trading'));
       }
+      if (fromLive && st.flow === 'obsidian-demo-test') {
+        try {
+          const a = await (d.readDemoGrant || readDemoGrant)(WS, env, t.accessToken);
+          await deps.store.set(DEMO_STORE, { ...t, ...a });
+          return res.redirect(302, page('ct=demo-linked'));
+        } catch { return res.redirect(302, page('ct=demo-refused')); }
+      }
       if (fromLive) {
         let approval; try { approval = await (d.tradeCheck || tradeCheck)(WS, t.accessToken, env); } catch { return res.redirect(302, page('ct=failed')); }
         if (approval?.scope !== 'view') return res.redirect(302, page('ct=failed'));
@@ -486,6 +577,35 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') || {} : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
+    if (['obsidian-demo-connect', 'obsidian-demo-status', 'obsidian-demo-prepare', 'obsidian-demo-submit'].includes(b.action)) {
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
+      const who = await signedIn(req); if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      if (!demoDb && !d.claimDemoTest) return res.status(503).json({ error: 'Demo testing is unavailable' });
+      if (b.action === 'obsidian-demo-connect') {
+        const state = crypto.randomBytes(24).toString('base64url');
+        const flow = sign(env, { k: 'link', flow: 'obsidian-demo-test', state, u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 900000 });
+        res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
+        const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
+        return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
+      }
+      const record = await deps.store.get(DEMO_STORE);
+      if (!record?.accessToken || !Number.isSafeInteger(record.demoId) || !(record.exp > Date.now()))
+        return res.status(200).json({ state: 'unlinked' });
+      secrets.push(record.accessToken, record.refreshToken);
+      const tail = /^\d{1,4}$/.test(record.tail) ? record.tail : null;
+      if (b.action === 'obsidian-demo-status') return res.status(200).json({ state: 'linked', tail });
+      if (b.action === 'obsidian-demo-prepare') {
+        if (!TEST_SYMBOLS.has(b.symbol) || !DEMO_SIDE.has(b.side)) return res.status(400).json({ error: 'Choose BTC/USD or EUR/USD and Buy or Sell' });
+        const ticket = sign(env, { k: 'obsidian-demo-test', u: 'owner', demoId: record.demoId, symbol: b.symbol, side: b.side, exp: Date.now() + 60000 });
+        return res.status(200).json({ state: 'review', symbol: b.symbol, side: b.side, tail, ticket });
+      }
+      const ticket = typeof b.ticket === 'string' && b.ticket.length <= 900 && verify(env, b.ticket);
+      if (!ticket || ticket.k !== 'obsidian-demo-test' || ticket.u !== 'owner' || ticket.demoId !== record.demoId ||
+          !TEST_SYMBOLS.has(ticket.symbol) || !DEMO_SIDE.has(ticket.side)) return res.status(400).json({ error: 'Review a fresh demo test first' });
+      if (!(await (d.claimDemoTest || claimDemoTest)(demoDb, Date.now()))) return res.status(429).json({ error: 'A demo test already ran recently' });
+      const result = await (d.placeDemoTest || placeDemoTest)(WS, env, record, ticket.symbol, ticket.side);
+      return res.status(200).json(result);
+    }
     if (b.action === 'obsidian-v3-connect') {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req); if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
@@ -632,7 +752,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
 
 // Called only by the authenticated, allowlisted tester endpoint. No order messages.
 async function testerTicks(env,u,symbol,from,WS=globalThis.WebSocket){

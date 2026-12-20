@@ -266,3 +266,26 @@ test('Live strategy review switches paper datasets without touching the live run
   assert.deepEqual(calls, ['obsidian/v3.json', 'obsidian/v2.json']);
   assert.equal(saved.get('mxLiveObsidianReview'), 'original');
 });
+
+test('Live demo test has explicit review then submission with the server-signed ticket', async () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), code = page.slice(page.indexOf('  var demoTicket ='), page.indexOf('  function load() {'));
+  const fields = Object.fromEntries(['v3-demo-submit','v3-demo-status','v3-demo-review','v3-demo-connect','v3-demo-symbol','v3-demo-side'].map(k => [k, {}]));
+  fields['v3-demo-symbol'].value = 'BTCUSD'; fields['v3-demo-side'].value = 'sell'; const hits = [];
+  new Function('$', 'fetch', 'ctReturn', 'location', code)(id => fields[id], async (_url, opt) => {
+    const b = JSON.parse(opt.body); hits.push(b);
+    return { ok: true, json: async () => b.action === 'obsidian-demo-prepare' ? { state: 'review', ticket: 'signed-ticket', tail: '1234' } : { state: 'open' } };
+  }, null, {});
+  await fields['v3-demo-submit'].onclick(); assert.equal(hits.length, 0);
+  await fields['v3-demo-review'].onclick();
+  assert.match(fields['v3-demo-status'].textContent, /DEMO ONLY: SELL BTCUSD/);
+  fields['v3-demo-symbol'].value = 'EURUSD'; fields['v3-demo-symbol'].onchange();
+  await fields['v3-demo-submit'].onclick(); assert.equal(hits.length, 1);
+  await fields['v3-demo-review'].onclick();
+  await fields['v3-demo-submit'].onclick();
+  assert.deepEqual(hits, [
+    { action: 'obsidian-demo-prepare', symbol: 'BTCUSD', side: 'sell' },
+    { action: 'obsidian-demo-prepare', symbol: 'EURUSD', side: 'sell' },
+    { action: 'obsidian-demo-submit', ticket: 'signed-ticket' }
+  ]);
+  assert.match(fields['v3-demo-status'].textContent, /open with its stop/);
+});
