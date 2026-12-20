@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {combine} from './cross.mjs';
 import {allocate} from './allocation.mjs';
 import {prepare} from './vwap.mjs';
 import {variation} from './intraday.mjs';
+import {runV3} from './v3-policy.mjs';
 
 const round=x=>+x.toFixed(5);
 export function calculate(src,rows,minutes,period=14){
@@ -85,8 +87,8 @@ function score(groups,picks=[]){
   const r=combine(groups,1,picks);
   return [r.n,r.ordinary.net,r.ordinary.dd,r.double.net,r.double.dd];
 }
-export function review(selected,data){
-  const fields=prepare(selected,data),frames=[5,15,60];
+function archivedFields(selected,data,frames){
+  const fields=prepare(selected,data);
   for(const market of ['gold','nasdaq']){
     const {closes}=JSON.parse(fs.readFileSync('ema-'+market+'.json'));
     const rows=selected.flat().filter(x=>x.market===market);
@@ -95,12 +97,47 @@ export function review(selected,data){
       for(const x of rows)fields.get(x)[m]=map.get(x);
     }
   }
+  return fields;
+}
+export function validateReleasedV3(selected,data){
+  const fields=archivedFields(selected,data,[5]);
+  const previous=selected.map(rows=>allocate(rows,{skip:(x,s)=>{
+    const f=fields.get(x),v=f[48][0],m=f[5];
+    return !!(f.ema||f.band||f.big||(s.gap===0&&s.same&&!s.repeat)||
+      (x.market==='gold'&&v&&v.prior>=2&&v.z<2)||
+      (m&&((x.market==='nasdaq'&&m.rv!=null&&m.rv<.5)||(m.adx>=25&&m.dir<0&&m.rising))));
+  }}));
+  const books=runV3(selected,fields);
+  assert.deepEqual(books.map(g=>g.map(x=>x.id)),previous.map(g=>g.map(x=>x.id)));
+  const picked=[],stats=score(books,picked);
+  assert.equal(stats[0],1871);
+  assert.ok(Math.abs(stats[1]-483.17254)<1e-8,'deployed V3 release signature drift');
+  let cutoffs=0;
+  for(const [y,rows] of selected.entries()){
+    const indexed=new Map(rows.map(x=>[x.id,x]));
+    for(const at of [...new Set(Array.from({length:12},(_,i)=>rows[Math.floor(i*rows.length/12)]?.t).filter(Number.isFinite))]){
+      const prefix=rows.filter(x=>x.t<=at).map(x=>x.end>at?{...x,end:null,net:null}:x);
+      const facts=new Map(prefix.map(x=>[x,fields.get(indexed.get(x.id))]));
+      assert.deepEqual(runV3([prefix],facts)[0].map(x=>x.id),books[y].filter(x=>x.t<=at).map(x=>x.id));
+      cutoffs++;
+    }
+  }
+  const digest=createHash('sha256').update(JSON.stringify(picked.map(x=>x.record.id))).digest('hex');
+  const report={stats,cutoffs,ledgerSHA256:digest,years:books.map(b=>b.filter(x=>x.net!=null).length)};
+  console.log(JSON.stringify({verifiedV3Release:report}));
+  return report;
+}
+export function review(selected,data){
+  const fields=archivedFields(selected,data,[5,15,60]);
   const groupsFor=(policy,groups)=>groups.map(rows=>allocate(rows,{skip:(x,s)=>{
     const f=fields.get(x),v=f[48][0];
     if(f.ema||f.band||f.big||(s.gap===0&&s.same&&!s.repeat)||
       (x.market==='gold'&&v&&v.prior>=2&&v.z<2))return true;
     return policy && (policy.scope==='both'||policy.scope===x.market)&&f[policy.m]&&policy.veto(f[policy.m],x);
   }}));
+  const pinned=score(runV3(selected,fields));
+  assert.equal(pinned[0],1871);
+  assert.ok(Math.abs(pinned[1]-483.17254)<1e-8,'deployed V3 release signature drift');
   const base=[],control=groupsFor(null,selected);
   const full=score(control,base),train=score(control.slice(0,4)),recent=score(control.slice(4));
   assert.deepEqual(full,[2027,471.45143,19.48981,389.69058,20.68279]);
