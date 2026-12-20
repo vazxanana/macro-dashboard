@@ -196,3 +196,24 @@ test('Obsidian V3 Live connection check is owner-only, read-only and returns cou
   assert.doesNotMatch(JSON.stringify(unavailable.body), /diagnostics|token/);
   assert.equal(store.m.get('owner').accessToken, 'standalone-read-token');
 });
+
+test('Live starts account-only OAuth and stores a grant only on matching state, signed-in owner and view scope', async () => {
+  const store = memStore(); let exchanges = 0, scope = 'view', user = 'owner';
+  const opts = { env: ENV, deps: { who: async () => user ? { u: user } : null, store,
+    tradeCheck: async () => ({ scope }), fetch: async () => { exchanges++; return { ok: true, json: async () => ({ accessToken: 'view-token', refreshToken: 'refresh-fake', expiresIn: 100 }) }; } } };
+  const start = async (origin) => { const r = res(); await handle({ method: 'POST', headers: { host: 'x.test', origin }, body: { action: 'obsidian-v3-connect' } }, r, opts); return r; };
+  assert.equal((await start(undefined)).code, 403);
+  assert.equal((await start('https://evil.test')).code, 403);
+  user = 'maria'; assert.equal((await start('https://x.test')).code, 403);
+  user = 'owner'; const approved = await start('https://x.test'); assert.equal(approved.code, 200);
+  const url = new URL(approved.body.url); assert.equal(url.origin, 'https://id.ctrader.com'); assert.equal(url.searchParams.get('scope'), 'accounts');
+  const state = url.searchParams.get('state'); assert.match(state, /^[A-Za-z0-9_-]{32}$/);
+  const cookie = approved.headers['set-cookie'].split(';')[0];
+  const callback = async (s) => { const r = res(); await handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: { code: 'fake', state: s } }, r, opts); return r; };
+  assert.equal((await callback('wrong')).loc, '/live?v3ct=expired#v3-live');
+  user = null; assert.equal((await callback(state)).loc, '/live?v3ct=expired#v3-live');
+  assert.equal(exchanges, 0);
+  user = 'owner'; scope = 'trade'; assert.equal((await callback(state)).loc, '/live?v3ct=failed#v3-live'); assert.equal(store.m.size, 0);
+  scope = 'view'; assert.equal((await callback(state)).loc, '/live?v3ct=linked#v3-live'); assert.equal(store.m.get('owner').accessToken, 'view-token');
+  assert.ok(!store.m.has('trade-owner'));
+});

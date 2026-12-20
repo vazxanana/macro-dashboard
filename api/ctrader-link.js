@@ -399,7 +399,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
   const ready = ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET', 'CTRADER_LINK_KEY', 'BLOB_READ_WRITE_TOKEN'].every((k) => String(env[k] || '').trim());
   if (!ready) return res.status(503).json({ error: 'cTrader linking is not set up on the server yet' });
   const deps = { store: d.store || store(env), blobUsers: d.blobUsers || (() => blobUsers(env)), fetch: d.fetch || fetch, builtIns: d.builtIns };
-  const page = (q) => `/market-structure.html?${q}#ctrader`;
+  let fromLive = false;
+  const page = (q) => fromLive ? '/live?v3ct=' + q.slice(3).split('&')[0] + '#v3-live' : '/market-structure.html?' + q + '#ctrader';
+  const signedIn = (r) => (d.who || ((req) => SES.fromRequest(req, env, { blobUsers: deps.blobUsers, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(r).catch(() => null);
   // every secret in play is scrubbed from errors: the app's own and, once read, the user's cTrader tokens and the grant code
   const secrets = [env.CTRADER_CLIENT_SECRET, env.CTRADER_CLIENT_ID, env.CTRADER_LINK_KEY, env.BLOB_READ_WRITE_TOKEN];
   try {
@@ -435,6 +437,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
       const q = req.query || {}, st = verify(env, cookieOf(req));
       res.setHeader('Set-Cookie', `${COOKIE}=; Path=/api/ctrader-link; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+      fromLive = st?.k === 'link' && st.flow === 'obsidian-live';
+      if (fromLive && ((await signedIn(req))?.u !== 'owner' || st.u !== 'owner' ||
+          typeof q.state !== 'string' || !sameKey(q.state, st.state))) return res.redirect(302, page('ct=expired'));
       if (!st || (st.k !== 'link' && st.k !== 'trade') || !(await current(env, deps, st))) return res.redirect(302, page('ct=expired'));
       if (!q.code) return res.redirect(302, page('ct=denied'));
       const code = String(q.code).slice(0, 400); secrets.push(code);
@@ -471,12 +476,25 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         console.log(`[ctrader-link] trading access given by ${st.u}`);
         return res.redirect(302, page('ct=trading'));
       }
+      if (fromLive) {
+        let approval; try { approval = await (d.tradeCheck || tradeCheck)(WS, t.accessToken, env); } catch { return res.redirect(302, page('ct=failed')); }
+        if (approval?.scope !== 'view') return res.redirect(302, page('ct=failed'));
+      }
       await deps.store.set(st.u, { ...t, linkedAt: new Date().toISOString() });
       console.log(`[ctrader-link] linked for ${st.u}`);
       return res.redirect(302, page('ct=linked'));
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'GET or POST' });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') || {} : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
+    if (b.action === 'obsidian-v3-connect') {
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
+      const who = await signedIn(req); if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      const state = crypto.randomBytes(24).toString('base64url');
+      const flow = sign(env, { k: 'link', flow: 'obsidian-live', state, u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 15 * 60e3 });
+      res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
+      const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'accounts', product: 'web', state });
+      return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
+    }
     if (b.action === 'obsidian-v3-check') {
       if (!SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);

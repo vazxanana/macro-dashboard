@@ -189,9 +189,9 @@ test('the Live page: an order or job day that never reached the broker is one li
   assert.match(page, /if \(t\.fill == null && t\.R == null && t\.stop == null\) \{ var why = t\.why \? words\(t\.why\) : '';\s*return '<tr class="sk"><td colspan="6"/);
   // on a phone the one line stands as text, with no "Seen" label in front
   assert.match(page, /\.tw table\.has-h tr\.sk td::before \{ content: none; \}/);
-  // the page still reads only the live files and the owner's desk file, through /cdata
+  // the page still reads only the live files and the owner's selected desk files, through /cdata
   const reads = [...new Set([...page.matchAll(/cdata\('([^']+)'/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(reads, ['live/account.json', 'live/nq.json', 'live/obsidian.json', 'live/vb.json', 'obsidian/desk.json']);
+  assert.deepEqual(reads, ['live/account.json', 'live/nq.json', 'live/obsidian.json', 'live/vb.json', 'obsidian/desk.json', 'obsidian/v2.json', 'obsidian/v3.json']);
 });
 
 test('the Live page: the account at a glance, the bot, today, open positions and the last fill, in words and with no ids', () => {
@@ -229,11 +229,11 @@ test('the Live page in words: no lone dash in a card, this year\'s dates without
 
 test('Obsidian V3 on Live opens the existing read-only connection and reports account type after a manual check', async () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
-  const card = page.slice(page.indexOf('<section class="card wide" aria-labelledby="v3-live-t">'), page.indexOf('<section class="card wide" aria-labelledby="st-t">'));
-  assert.match(card, /href="\/market-structure\.html#ctrader"/);
-  assert.match(card, /cannot place live orders/);
+  const card = page.slice(page.indexOf('<section id="v3-live" class="card wide" aria-labelledby="v3-live-t">'), page.indexOf('<section class="card wide" aria-labelledby="st-t">'));
+  assert.match(card, /id="v3-ct-connect"/);
+  assert.match(card, /never changes the live runner or places orders/);
   assert.match(card, /id="v3-ct-status" role="status"/);
-  const code = page.slice(page.indexOf('  async function checkV3Account()'), page.indexOf('  function load() {'));
+  const code = page.slice(page.indexOf('  async function checkV3Account()'), page.indexOf("  $('v3-ct-connect').onclick"));
   const fields = { 'v3-ct-check': {}, 'v3-ct-status': {} };
   let calls = 0, body = null;
   let reply = { ok: true, json: async () => ({ state: 'verified', live: 1, demo: 2, token: 'secret' }) };
@@ -245,4 +245,24 @@ test('Obsidian V3 on Live opens the existing read-only connection and reports ac
   reply = { ok: false }; await fields['v3-ct-check'].onclick();
   assert.match(fields['v3-ct-status'].textContent, /Could not verify/);
   assert.equal(fields['v3-ct-check'].disabled, false);
+});
+
+test('Live strategy review switches paper datasets without touching the live runner', async () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  const code = page.slice(page.indexOf('  var obsChoice ='), page.indexOf('  var ctReturn ='));
+  const fields = { 'live-obs-strategy': { value: 'v3' }, 'live-obs-status': {} }, saved = new Map();
+  const calls = []; let resolveFirst;
+  const cdata = path => { calls.push(path);
+    return path.endsWith('/v3.json') ? new Promise(r => { resolveFirst = r; }) : Promise.resolve({ records: [{ endT: 100 }, { endT: null }] }); };
+  const select = new Function('$', 'sessionStorage', 'cdata', code + ';return selectObsidian;')(id => fields[id],
+    { setItem: (a, b) => saved.set(a, b), getItem: a => saved.get(a) }, cdata);
+  const pending = select(true);
+  fields['live-obs-strategy'].value = 'v2'; await select(true);
+  assert.match(fields['live-obs-status'].textContent, /V2 · 1 closed paper trades/);
+  resolveFirst({ records: [] }); await pending;
+  assert.match(fields['live-obs-status'].textContent, /V2 · 1 closed paper trades/);
+  fields['live-obs-strategy'].value = 'original'; await select(true);
+  assert.match(fields['live-obs-status'].textContent, /Nothing was changed/);
+  assert.deepEqual(calls, ['obsidian/v3.json', 'obsidian/v2.json']);
+  assert.equal(saved.get('mxLiveObsidianReview'), 'original');
 });
