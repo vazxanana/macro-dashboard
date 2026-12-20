@@ -269,7 +269,7 @@ test('Live strategy review switches paper datasets without touching the live run
 });
 
 test('Live demo test has explicit review then submission with the server-signed ticket', async () => {
-  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), code = page.slice(page.indexOf('  var demoTicket ='), page.indexOf('  function load() {'));
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), code = page.slice(page.indexOf('  var demoTicket ='), page.indexOf('  var liveAreas ='));
   const fields = Object.fromEntries(['v3-demo-submit','v3-demo-status','v3-demo-review','v3-ct-connect','v3-demo-symbol','v3-demo-side','v3-linked-account'].map(k => [k, {}]));
   fields['v3-demo-symbol'].value = 'BTCUSD'; fields['v3-demo-side'].value = 'sell'; const hits = [];
   new Function('$', 'fetch', 'ctReturn', 'location', 'selectedLinkedDemo', code)(id => fields[id], async (_url, opt) => {
@@ -308,4 +308,24 @@ test('the Live jump menu matches four ordered sections and keeps demo controls a
   const markup=page.slice(page.indexOf('<main'),page.indexOf('</main>'));
   for(const id of ['v3-live','v3-linked-account','v3-ct-connect','live-obs-strategy','v3-demo-submit','pause','save','st-pos','sx-eq','tr-list'])
     assert.equal(markup.split('id="'+id+'"').length,2,id+' stays unique');
+});
+
+
+test('Live shows one area, respects history and cTrader return, and preserves unsaved controls', () => {
+  const page = fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
+  const code = page.slice(page.indexOf("  var liveAreas ="),page.indexOf("  var liveNav ="));
+  const ids=['live-overview','live-setup','live-risk','live-history'];
+  const fields=Object.fromEntries([...ids,'app','v3-live','ct-form'].map(id=>[id,{hidden:false,focus(){this.focused=true},scrollIntoView(){this.scrolled=true}}]));
+  fields['ct-form'].value='unsaved draft';
+  const links=Object.fromEntries(ids.map(id=>[id,{attrs:{},setAttribute(name,val){this.attrs[name]=val},removeAttribute(name){delete this.attrs[name]}}]));
+  const f=new Function('$','document',code+';return {showLiveArea,enterLiveArea};')(id=>fields[id],
+    {querySelector:q=>links[q.match(/#(live-[a-z]+)/)[1]]});
+  const active=()=>ids.filter(id=>!fields[id].hidden);
+  f.showLiveArea(''); assert.deepEqual(active(),['live-overview']);
+  f.enterLiveArea('#live-risk',true); assert.deepEqual(active(),['live-risk']); assert.ok(fields['live-risk'].focused);
+  f.enterLiveArea('#v3-live',true); assert.deepEqual(active(),['live-setup']); assert.ok(fields['v3-live'].scrolled);
+  assert.equal(links['live-setup'].attrs['aria-current'],'location'); assert.deepEqual(links['live-risk'].attrs,{});
+  f.showLiveArea('#live-history'); assert.deepEqual(active(),['live-history']);
+  f.showLiveArea('#live-risk'); assert.equal(fields['ct-form'].value,'unsaved draft');
+  f.showLiveArea('#invalid'); assert.deepEqual(active(),['live-overview']);
 });

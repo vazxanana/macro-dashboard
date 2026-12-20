@@ -51,10 +51,19 @@
   .live-jump { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; padding: 8px; margin: 4px 0 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
   .live-jump a { display: grid; place-items: center; padding: 8px 10px; min-height: 44px; color: var(--ink); text-align: center; text-decoration: none; border-radius: 8px; font-weight: 600; }
   .live-jump a:is(:hover,:focus-visible) { background: var(--well,rgba(127,127,127,.12)); }
+  .live-jump a[aria-current="location"] { box-shadow: inset 0 -2px var(--accent); background: var(--well,rgba(127,127,127,.12)); }
+  .live-jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .live-group[hidden] { display: none; }
+  .live-group:focus { outline: none; }
+  .live-group:not([hidden]) { min-height: 240px; }
+  .live-group-head { display: flex; align-items: baseline; gap: 9px 16px; flex-wrap: wrap; }
+  #live-risk .live-group-head h2::after { content: 'Real money'; color: var(--sell); font-size: 11px; letter-spacing: .01em; font-weight: 650; margin-left: 10px; }
+  #live-setup .live-group-head h2::after { content: 'Connection & demo'; color: var(--ink-dim); font-size: 11px; letter-spacing: .01em; font-weight: 650; margin-left: 10px; }
+
   .live-group, #v3-live { scroll-margin-top: 86px; }
   .live-group { padding: 0 0 18px; }
-  .live-group + .live-group { border-top: 1px solid var(--line); padding-top: 22px; }
-  .live-group-head h2 { margin: 0 0 5px; font: 650 clamp(18px,2.4vw,22px)/1.2 var(--sans); letter-spacing: -.02em; }
+  .live-group + .live-group { padding-top: 0; }
+  .live-group-head h2 { margin: 0; font: 650 clamp(18px,2.4vw,22px)/1.2 var(--sans); letter-spacing: -.02em; }
   .live-group-head p { margin: 0; color: var(--ink-dim); font-size: 13px; }
   .live-group > .grid { margin: 12px 0 6px; }
   .setup-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
@@ -590,10 +599,42 @@
   }
 
   var loadedLinks = false;
+  var liveAreas = ['live-overview', 'live-setup', 'live-risk', 'live-history'];
+  function showLiveArea(hash) {
+    var key = hash === '#v3-live' ? 'live-setup' : String(hash || '').slice(1);
+    if (!liveAreas.includes(key)) key = 'live-overview';
+    liveAreas.forEach(function (id) {
+      var panel = $(id), link = document.querySelector('.live-jump a[href="#' + id + '"]');
+      panel.hidden = id !== key;
+      if (id === key) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
+    });
+    return $(key);
+  }
+  function enterLiveArea(hash, move) {
+    var panel = showLiveArea(hash);
+    if (move && !$('app').hidden) {
+      var anchor = hash === '#v3-live' ? $('v3-live') : panel;
+      panel.focus({ preventScroll:true });
+      anchor.scrollIntoView({ block:'start' });
+    }
+  }
+  var liveNav = document.querySelector('.live-jump');
+  liveNav.addEventListener('click', function (event) {
+    var a = event.target.closest('a[href^="#live-"]');
+    if (!a || !liveNav.contains(a) || event.defaultPrevented || event.button !== 0 ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    // Reveal before the browser follows the fragment, keeping native URL history and keyboard semantics.
+    enterLiveArea(a.hash, true);
+  });
+  window.addEventListener('hashchange', function () { enterLiveArea(location.hash, false); });
+  enterLiveArea(location.hash, false);
+
   function load() {
     $('when').textContent = 'Loading…';
     get('/api/live-settings').then(function (cfg) {
-      S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false; if (!obsRequest) selectObsidian(false);
+      S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false;
+      if (location.hash === '#v3-live' && !loadedLinks) enterLiveArea(location.hash, true);
+      if (!obsRequest) selectObsidian(false);
       if (!loadedLinks) { loadedLinks = true; checkV3Account(); }
       return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
