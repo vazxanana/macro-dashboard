@@ -39,9 +39,23 @@ function configurations(env,verifiedAccount){
  });
  return routes;
 }
+// Only the authenticated owner's primary chat and fresh draft may opt in.
+// Do not override explicit slots, source repair or independent verification.
+const LIGHTNING='nvidia/nemotron-3.5-lightning-30b-a3b';
+const ownerLightning=(env,account)=>account?.u==='owner'&&env.AUREUM_OWNER_AI===LIGHTNING;
+function primaryEnv(env,account){
+ if(!ownerLightning(env,account))return env;
+ return {...env,TESTER_AI_PROVIDER:'nvidia',TESTER_AI_PRIVATE_FREE:'',
+  TESTER_AI:env.TESTER_AI==='on'&&env.TESTER_AI_CREDIT_FENCE==='on'?'on':'off',
+  TESTER_NVIDIA_MODEL:LIGHTNING,testernvidia:env.AUREUM_OWNER_NVIDIA_KEY};
+}
+function primaryConfigurations(env,account){
+ return configurations(primaryEnv(env,account),account);
+}
 // Configuration-only diagnostic. Never return keys, secret values, prompts,
 // account data, provider error text or inferred live availability.
 function diagnostics(env,verifiedAccount){
+ env=primaryEnv(env,verifiedAccount);
  const routes=configurations(env,verifiedAccount),funded=fundedRoutes(env);
  const privateFree=P.privateQuotaAccount(verifiedAccount)&&env.TESTER_AI_PRIVATE_FREE==='openrouter';
  return providers.map(([id,label,key,model])=>{
@@ -52,4 +66,4 @@ function diagnostics(env,verifiedAccount){
  });
 }
 const paidCodeConfigurations=configurations;
-module.exports={configurations,paidCodeConfigurations,diagnostics,paidRoute};
+module.exports={primaryConfigurations,ownerLightning,configurations,paidCodeConfigurations,diagnostics,paidRoute};

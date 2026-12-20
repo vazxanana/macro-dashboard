@@ -3,7 +3,7 @@ const R=require('./_tester-reply.js');
 const {buildDraftPrompt,decodeDraft,parseCodeReply}=require('./_tester-code-draft.js');
 const LLM=require('./_academy-llm.js');
 const {testerStore}=require('./_tester-ledger.js');
-const {paidCodeConfigurations}=require('./_tester-providers.js');
+const {paidCodeConfigurations,primaryConfigurations,ownerLightning}=require('./_tester-providers.js');
 const providerPolicy=require('./_hosted-ai-policy.js');
 const routing=require('./_tester-routing');
 const generationHealth=routing.timeoutHealth();
@@ -20,7 +20,7 @@ function codeLimits(route){
  }
  return limits;
 }
-const enabled=(env,verifiedAccount)=>!!codeLimits(paidCodeConfigurations(env,verifiedAccount)[0]);
+const enabled=(env,verifiedAccount)=>!!codeLimits(primaryConfigurations(env,verifiedAccount)[0]);
 const hasRepairGuard=(env,creditFence)=>env.TESTER_AI_CREDIT_FENCE==='on'&&typeof creditFence?.reserve==='function';
 function repairProvider(env,creditFence){
  if(!hasRepairGuard(env,creditFence))return null;
@@ -36,6 +36,8 @@ async function code(body,env,res,deps={}){
  // A selected account credential is mandatory, never an alternate route.
  // Existing zero-price or exact operator-approved personal model, never fallback.
  const personal=Object.hasOwn(body,'keySlot')||Object.hasOwn(body,'keyRevision')||Object.hasOwn(body,'usePersonalKey')||Object.hasOwn(body,'acceptProviderCharges')||Object.hasOwn(body,'keyMode')||Object.hasOwn(body,'keyModel');
+ const lightning=!personal&&operation==='generate'&&ownerLightning(env,deps.verifiedQuotaAccount);
+ if(lightning&&!hasRepairGuard(env,deps.creditFence))return fail(503,'The shared AI credit guard is unavailable.');
  let routes,personalSecret;
  if(personal){
   const slot=body.keySlot,vault=require('./_tester-key-vault');
@@ -61,7 +63,7 @@ async function code(body,env,res,deps={}){
   routes=route.routes;
   if(routes.length!==1)return fail(503,'No eligible personal route. No provider request was sent.');
  }else{
-  routes=paidCodeConfigurations(env,operation==='generate'?deps.verifiedQuotaAccount:undefined);
+  routes=operation==='generate'?primaryConfigurations(env,deps.verifiedQuotaAccount):paidCodeConfigurations(env);
  }
  const chartRepair=Object.hasOwn(body,'chartRepairProvider');
  if(chartRepair){
@@ -86,7 +88,7 @@ async function code(body,env,res,deps={}){
  let a;
  try{
   const store=testerStore(env,deps);
-  a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:personal||operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,configFallback:!personal&&operation==='generate',routeHealth:!personal&&operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
+  a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:personal||lightning||operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,configFallback:!personal&&operation==='generate',routeHealth:!personal&&operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
  }catch{return fail(503,'AI code assistant unavailable.');}
  if(a?.skipped==='budget')return fail(429,a.reason==='ceiling'?R.CEILING:'AI allowance reached.');
  if(a?.stop==='length')return fail(503,'AI output was truncated. Request a smaller script or increase the configured output allowance.');
@@ -105,7 +107,8 @@ async function code(body,env,res,deps={}){
  const draft=decodeDraft(a.text,operation,source);
  if(!draft.ok)return fail(422,draft.error);
  const {candidate,explanation}=draft;
- if(personalSecret&&(candidate.includes(personalSecret)||explanation.includes(personalSecret)))return fail(503,'The provider returned an unusable draft.');
+ const secret=lightning?routes[0].ACADEMY_LLM_KEY:personalSecret;
+ if(secret&&(candidate.includes(secret)||explanation.includes(secret)))return fail(503,'The provider returned an unusable draft.');
  return res.status(200).json({code:candidate,explanation,language,kind,operation,provider:a.routedProvider||null,requiresReview:true,...(personal?{personalCredential:true}:{}),independent:operation==='verify',knowledge:refs.map(x=>({id:x.id,source:x.source,reference:x.reference||null}))});
 }
 module.exports={code,enabled,repairProvider,parseCodeReply,codeLimits};

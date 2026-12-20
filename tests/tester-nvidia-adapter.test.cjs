@@ -68,3 +68,21 @@ test('an upstream rejection cannot retry or fall back in the isolated NVIDIA fix
  assert.equal(calls,1);
  assert.equal(reservations,1);
 });
+
+test('owner primary overrides private free only for the selected account and requires dedicated approval',async()=>{
+ const env={...paid,TESTER_AI_PRIVATE_FREE:'openrouter',testeropenrouter:'unused',TESTER_OPENROUTER_FREE_MODEL:'fixture/example:free',
+  TESTER_AI_PROVIDER:'openrouter',testernvidia:'unrelated',AUREUM_OWNER_AI:model,AUREUM_OWNER_NVIDIA_KEY:key};
+ const {res,wire}=await run(env);
+ assert.equal(res.statusCode,200);
+ assert.equal(wire.authorization,'Bearer '+key);
+ assert.equal(wire.body.model,model);
+ const p=require('../api/_tester-providers.js');
+ assert.equal(p.primaryConfigurations(env,{u:'fred'})[0].ACADEMY_LLM_PROVIDER,'OpenRouter');
+ assert.equal(p.configurations(env,{u:'owner'})[0].ACADEMY_LLM_PROVIDER,'OpenRouter');
+ assert.equal(p.diagnostics(env,{u:'owner'}).find(x=>x.id==='nvidia').configured,true);
+ for(const change of [{AUREUM_OWNER_NVIDIA_KEY:''},{TESTER_AI:'off'},{TESTER_NVIDIA_PAID_MODEL:'other'},{TESTER_AI_CREDIT_FENCE:'off'},{TESTER_AI_FUNDED_ROUTES:'openrouter'}]){
+  const blocked=await run({...env,...change});
+  assert.equal(blocked.calls,0);
+  assert.equal(blocked.res.statusCode,503);
+ }
+});
