@@ -1,10 +1,10 @@
 {
- "at": "2026-12-20T14:27:04.000Z",
+ "at": "2026-12-20T14:55:21.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
    "label": "OANDA spot (md/bars)",
-   "status": "closed",
+   "status": "bad",
    "markets": {
     "xau": {
      "label": "XAU/USD",
@@ -20,13 +20,15 @@
     "eurusd": {
      "label": "EUR/USD",
      "sym": "eurusd",
-     "status": "closed",
-     "n": 300,
-     "last": "2026-12-18T21:55:00.000Z",
-     "staleMin": 0,
-     "maxJump": 2.83,
-     "clipped": 0,
-     "issues": []
+     "status": "bad",
+     "n": 0,
+     "issues": [
+      {
+       "kind": "error",
+       "sev": "bad",
+       "detail": "unreachable: HTTP 502: OANDA 520: <!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\"/>\n    <title>"
+      }
+     ]
     },
     "gbpusd": {
      "label": "GBP/USD",
@@ -83,7 +85,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-20T14:25:00.000Z",
+     "last": "2026-12-20T14:55:00.000Z",
      "staleMin": 0,
      "maxJump": 14.2,
      "clipped": 0,
@@ -94,7 +96,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-20T14:25:00.000Z",
+     "last": "2026-12-20T14:55:00.000Z",
      "staleMin": 0,
      "maxJump": 23.74,
      "clipped": 0,
@@ -105,7 +107,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-20T14:25:00.000Z",
+     "last": "2026-12-20T14:55:00.000Z",
      "staleMin": 0,
      "maxJump": 11.44,
      "clipped": 0,
@@ -116,7 +118,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-20T14:25:00.000Z",
+     "last": "2026-12-20T14:55:00.000Z",
      "staleMin": 0,
      "maxJump": 13.59,
      "clipped": 0,
@@ -248,7 +250,7 @@
     "ctrader/mirror-10152145.json": {
      "label": "cTrader mirror 10152145 (ctrader/mirror-10152145.json)",
      "status": "bad",
-     "ageMin": 19705,
+     "ageMin": 19733,
      "issues": [
       {
        "kind": "stale",
@@ -272,7 +274,7 @@
     "ctrader/symbols.json": {
      "label": "cTrader symbol specs (ctrader/symbols.json)",
      "status": "ok",
-     "ageMin": 10,
+     "ageMin": 15,
      "issues": [
       {
        "kind": "source",
@@ -306,7 +308,7 @@
     "macro/forecast.json": {
      "label": "Macro forecast (macro/forecast.json)",
      "status": "bad",
-     "ageMin": 23,
+     "ageMin": 51,
      "issues": [
       {
        "kind": "source",
@@ -403,19 +405,19 @@
     "macro/veteran.json": {
      "label": "Macro veteran (macro/veteran.json)",
      "status": "ok",
-     "ageMin": 22,
+     "ageMin": 50,
      "issues": []
     },
     "macro/cot.json": {
      "label": "COT positioning (macro/cot.json)",
      "status": "ok",
-     "ageMin": 22,
+     "ageMin": 50,
      "issues": []
     },
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "warn",
-     "ageMin": 22,
+     "ageMin": 50,
      "issues": [
       {
        "kind": "source",
@@ -432,7 +434,7 @@
     "macro/week-ahead.json": {
      "label": "Week ahead (macro/week-ahead.json)",
      "status": "ok",
-     "ageMin": 22,
+     "ageMin": 50,
      "issues": []
     },
     "macro/source-record.json": {
@@ -443,7 +445,7 @@
     "macro/week-review.json": {
      "label": "Week in review (macro/week-review.json)",
      "status": "ok",
-     "ageMin": 22,
+     "ageMin": 50,
      "issues": []
     },
     "macro/prep-record.json": {
@@ -454,7 +456,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 496,
+     "ageMin": 524,
      "issues": []
     },
     "macro/history.json": {
@@ -475,49 +477,49 @@
     "research/trade-review.json": {
      "label": "Trade review (research/trade-review.json)",
      "status": "ok",
-     "ageMin": 21,
+     "ageMin": 49,
      "issues": []
     },
     "mosha/desk.json": {
      "label": "Mosha desk trades (mosha/desk.json)",
      "status": "ok",
-     "ageMin": 24,
+     "ageMin": 18,
      "issues": []
     },
     "lyriac/desk.json": {
      "label": "Lyriac desk trades (lyriac/desk.json)",
      "status": "ok",
-     "ageMin": 23,
+     "ageMin": 17,
      "issues": []
     },
     "nq2/desk.json": {
      "label": "NQ2 desk trades (nq2/desk.json)",
      "status": "ok",
-     "ageMin": 23,
+     "ageMin": 17,
      "issues": []
     },
     "obsidian/desk.json": {
      "label": "Obsidian desk trades (obsidian/desk.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 3,
      "issues": []
     },
     "dom/desk.json": {
      "label": "DOM zone desk trades (dom/desk.json)",
      "status": "ok",
-     "ageMin": 23,
+     "ageMin": 17,
      "issues": []
     },
     "eg/desk.json": {
      "label": "Engulfing desk trades (eg/desk.json)",
      "status": "ok",
-     "ageMin": 24,
+     "ageMin": 17,
      "issues": []
     },
     "msnr/desk.json": {
      "label": "MSNR desk trades (msnr/desk.json)",
      "status": "ok",
-     "ageMin": 24,
+     "ageMin": 17,
      "issues": []
     },
     "nq/trades.json": {
@@ -533,7 +535,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 867,
+     "ageMin": 895,
      "issues": []
     },
     "digest.json": {
@@ -544,31 +546,31 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "ok",
-     "ageMin": 3,
+     "ageMin": 31,
      "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 266,
+     "ageMin": 294,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 266,
+     "ageMin": 294,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 266,
+     "ageMin": 294,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 265,
+     "ageMin": 294,
      "issues": []
     },
     "research/ledger.json": {
@@ -589,13 +591,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 93,
+     "ageMin": 122,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 1753,
+     "ageMin": 1782,
      "issues": [
       {
        "kind": "stale",
@@ -633,11 +635,12 @@
    }
   }
  },
- "summary": "Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, Macro forecast (macro/forecast.json) source, Hard-to-find data (macro/hard-data.json) source",
+ "summary": "OANDA spot (md/bars): EUR/USD error · Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, Macro forecast (macro/forecast.json) source, Hard-to-find data (macro/hard-data.json) source",
  "brief": {
   "status": "bad",
-  "line": "4 problems, 15 warnings: cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 13.7 days (expected each Trader pass; alert after 45 min)",
+  "line": "5 problems, 15 warnings: OANDA spot (md/bars) EUR/USD: unreachable: HTTP 502: OANDA 520: <!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\"/>\n    <title>",
   "bad": [
+   "OANDA spot (md/bars) EUR/USD: unreachable: HTTP 502: OANDA 520: <!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"utf-8\"/>\n    <title>",
    "cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 13.7 days (expected each Trader pass; alert after 45 min)",
    "Macro forecast (macro/forecast.json): fred:DGS2 failed (The operation was aborted due to timeout); Treasury 2Y ok",
    "Macro forecast (macro/forecast.json): fred:DFII10 failed (The operation was aborted due to timeout); Treasury real 10Y ok",
@@ -659,8 +662,9 @@
  },
  "alert": {
   "streak": {
-   "files:ctrader/mirror-10152145.json": 760,
-   "files:macro/forecast.json": 105
+   "oanda:eurusd": 1,
+   "files:ctrader/mirror-10152145.json": 761,
+   "files:macro/forecast.json": 106
   },
   "sent": {
    "key": "files:ctrader/mirror-10152145.json|files:macro/forecast.json",
