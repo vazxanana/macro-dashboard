@@ -4,7 +4,7 @@ import {aggregate,features} from './oscillators.mjs';
 import {snapshots} from './ema-review.mjs';
 import {reading} from './vwap.mjs';
 import {calculate} from './trend-volume.mjs';
-import {forwardV3} from './v3-policy.mjs';
+import {forwardV3,V3_PAPER_REVISION} from './v3-policy.mjs';
 
 const M5=300;
 function closed(input,edge) {
@@ -49,7 +49,8 @@ export function forwardFeatures(group, candles, edge) {
 }
 
 export function evaluateForwardV3(group, candles, context) {
-  const {now}=context||{};
+  const {now,releaseRevision}=context||{};
+  if(releaseRevision!==V3_PAPER_REVISION)return {state:'release-mismatch',intents:[]};
   if(!Number.isSafeInteger(now))return {state:'not-ready',intents:[]};
   const end=Math.floor(now/M5)*M5, features=forwardFeatures(group,candles,end);
   if(!features)return {state:'not-ready',intents:[]};

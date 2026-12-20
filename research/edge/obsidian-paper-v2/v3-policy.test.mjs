@@ -5,7 +5,7 @@ const t=1800000000;
 const row=(id,market='gold',over={})=>({id,market,rule:market==='gold'?'g1':'l9',t,direction:1,net:null,end:Infinity,
   record:{status:'open',kind:market==='gold'?'obsidian-g1':'obsidian-l9',t,market:market==='gold'?'xau':'nas100',side:1,first:t,entry:100,stop:98,target:104},...over});
 const ready=()=>({readyThrough:t,ema:false,big:false,band:false,48:[{prior:1.5,z:1}],5:{end:t,rv:1,adx:25,dir:1,rising:true}});
-const ctx=(over={})=>({source:'oanda-mid-m5-forward',now:t+5,start:t-3600,readThrough:{xau:t,nas100:t},seen:new Set(),brokerFlat:true,...over});
+const ctx=(over={})=>({source:'oanda-mid-m5-forward',releaseRevision:'7b86f4d67e56',now:t+5,start:t-3600,readThrough:{xau:t,nas100:t},seen:new Set(),brokerFlat:true,...over});
 test('V3 matches the pinned thresholds and advances to another market only after a veto',()=>{
   const a=row('g'),b=row('n','nasdaq'),g=ready(),n=ready();
   const fields=new Map([[a,g],[b,n]]);
@@ -41,4 +41,11 @@ test('retrospective limit-fill rows never produce market-intent tickets',()=>{
     const x=row('limit',market,{rule}); x.record.kind='obsidian-'+rule;
     assert.deepEqual(forwardV3([x],new Map([[x,ready()]]),ctx()),{state:'requires-resting-limit',intents:[]});
   }
+});
+
+test('direct evaluation never emits an old-policy ticket for the combined V3 release',()=>{
+  const a=row('g'), facts=new Map([[a,ready()]]);
+  assert.deepEqual(forwardV3([a],facts,ctx({releaseRevision:'043c34464cc5'})),{state:'release-mismatch',intents:[]});
+  const result=forwardV3([a],facts,ctx());
+  assert.equal(result.intents[0].releaseRevision,'7b86f4d67e56');
 });

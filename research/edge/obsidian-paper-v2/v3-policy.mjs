@@ -1,6 +1,8 @@
 import {allocate} from './allocation.mjs';
 
 export const V3_VERSION = 'obsidian-v3-volume20-50-adx14';
+// Binds this historical policy to the exact paper release it reproduced.
+export const V3_PAPER_REVISION = '7b86f4d67e56';
 
 // Keep backtest behavior unchanged: missing readings never veto a historical row.
 export function v3Reason(row, state, facts) {
@@ -30,7 +32,8 @@ const current = (v,t) => Number.isSafeInteger(v) && v<=t && t-v<step;
 // The caller must supply the same eligible opportunity set and features as the historical model,
 // plus feed, as-of and observation metadata from an actual forward replay. A historical export
 // of closed trades deliberately cannot pass this boundary.
-export function forwardV3(group, facts, {now,start,readThrough,source,seen,brokerFlat}={}) {
+export function forwardV3(group, facts, {now,start,readThrough,source,seen,brokerFlat,releaseRevision}={}) {
+  if(releaseRevision!==V3_PAPER_REVISION)return {state:'release-mismatch',intents:[]};
   if (source!=='oanda-mid-m5-forward' || !Number.isSafeInteger(now) || !Number.isSafeInteger(start) ||
       start>now || brokerFlat!==true || !(seen instanceof Set) || !Array.isArray(group) || !(facts instanceof Map) ||
       !current(readThrough?.xau,now) || !current(readThrough?.nas100,now)) return {state:'not-ready',intents:[]};
@@ -65,7 +68,7 @@ export function forwardV3(group, facts, {now,start,readThrough,source,seen,broke
       ![r.entry,r.stop].every(n=>Number.isFinite(n)&&n>0)||(r.entry-r.stop)*r.side<=0||
       (r.target!=null&&(!Number.isFinite(r.target)||r.target<=0||(r.target-r.entry)*r.side<=0)))
     return {state:'invalid-ticket',intents:[]};
-  const intent={id:V3_VERSION+':'+x.id,model:V3_VERSION,kind:'shadow-only',orderType:'market-review',symbol:marketOf[x.market],side:r.side===1?'buy':'sell',
+  const intent={id:V3_VERSION+':'+x.id,model:V3_VERSION,releaseRevision:V3_PAPER_REVISION,kind:'shadow-only',orderType:'market-review',symbol:marketOf[x.market],side:r.side===1?'buy':'sell',
     entryReference:r.entry,stop:r.stop,target:r.target??null,signalAt:x.t,expiresAt:x.t+step};
   if(seen.has(intent.id))return {state:'already-seen',intents:[]};
   return {state:'review',intents:[intent]};
