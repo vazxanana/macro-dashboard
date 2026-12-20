@@ -72,7 +72,7 @@
     { const sc0 = get(id); if (sc0 && sc0.lang === 'python') return B && B.length ? pyCalc(B, sc0) : []; }
     const r = res(B,id,over,baseSec,context); if (!r) return [];
     if (r.plots.some((p) => p.v.length !== B.length)) return [];
-    const sc = get(id), out = r.plots.map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
+    const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
     (r.hlines || []).forEach((h) => out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: 1, col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
     if(sc.lang==='pine'&&r.strategy)out.strategy=r.strategy;
     if (sc.lang === 'pine' && Array.isArray(r.drawings)) out.drawings = r.drawings;
@@ -431,7 +431,7 @@
       const L=list().slice(),id=ED.id||'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k=L.findIndex(x=>x.id===id);
       if(k<0&&L.length>=MAX){msg('Script library full. Delete one first.',true);return;}
       const title=code.match(/\b(?:strategy|indicator|study)\s*\(\s*["']([^"']+)["']/);
-      const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?(!r.overlay&&Boolean(!r.strategy||r.plots.length||r.hlines.length||r.drawings?.length)):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
+      const rec={id,name:(inputName||r?.name||title?.[1]||'Untitled script').slice(0,40),lang,code,osc:r?(!r.overlay&&Boolean(!r.strategy||r.plots.some(p=>!p.hidden)||r.hlines.length||r.drawings?.length)):L[k]?.osc||false,at:Date.now(),sourceOnly:!r};
       if(k>=0)L[k]=rec;else L.push(rec);
       if(!save(L,true)){msg('The browser could not save this script. Your draft is still open. Use Download source before closing the page.',true);return;}
       ED.id=id; ED.dirty=false; updateCursor(); $('#cp-sc-name').value=rec.name;

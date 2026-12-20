@@ -104,7 +104,7 @@ const symBars=Array.from({length:220},(_,i)=>({time:Date.parse('2024-03-08T00:00
  assert.equal(await p.evaluate(()=>CPS.list()[0].code),openingFixture);
  assert.equal(actions.length,0,'opening-range fixture remains a private local run');
  const strategy=`//@version=6
-strategy("Native simulator", overlay=true, initial_capital=5000)
+strategy("Native simulator", overlay=true, initial_capital=5000, calc_on_every_tick=true, process_orders_on_close=true, calc_on_order_fills=true)
 if bar_index == 208
     strategy.entry("L",strategy.long)
 if bar_index == 211

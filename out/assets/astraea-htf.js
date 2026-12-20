@@ -299,7 +299,8 @@ function inspect(source,inputValues,baseSec){
       }
       var names=/\b(?:request|security)\b/g,match;
       while((match=names.exec(mask))){
-        var text=source.slice(match.index),req;
+        var text=source.slice(match.index),req,requestAt=match.index;
+        try{
         if(/^request\.security(?=\s*\()/.test(text)){
           var input=fixedSecurity(text);
           if(!input)throw Error('Use request.security(syminfo.tickerid, "60", close), a supported market ID without lookahead, or a supported candle tuple.');
@@ -352,6 +353,10 @@ function inspect(source,inputValues,baseSec){
         var ids=input.parts.map(p=>'astraea_htf_array('+reserve(frame,symbol,p.expr,true,false,false,input.tuple)+')');
         names.lastIndex=match.index+input.end;
         calls.push([match.index,names.lastIndex,input.tuple?'['+ids.join(',')+']':ids[0]]);
+        }catch(e){
+          if(e&&typeof e==='object'&&!e.line){e.line=source.slice(0,requestAt).split('\n').length;e.message+=' (line '+e.line+')';}
+          throw e;
+        }
       }
 
 for(var d of decls.values())if(binding.has(d.name))calls.push([d.start,d.end,JSON.stringify(binding.get(d.name))]);

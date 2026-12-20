@@ -19,14 +19,13 @@ for(let mask=0;mask<16;mask++){
  const title=bits.map(x=>+x).join('');
  test('T30 historical flags '+title,()=>{
   const run=()=>MS.run('pine',source(bits),bars,{...opt,...(mag?{magnifierSec:30,magnifierBars:lower}:{})});
-  if(fill&&close){assert.throws(run,/process_orders_on_close with calc_on_order_fills is unsupported/);return;}
-  if(tick){assert.throws(run,/does not yet support strategy setting calc_on_every_tick/);return;}
   const result=run();
   assert.equal(result.strategy.trades.length,1);
   const t=result.strategy.trades[0];
   assert.deepEqual([t.i,t.j,t.entry,t.exit,t.why],close?[1,4,103,106,'script']:[2,5,102,105,'script']);
   assert.equal(result.notes.some(n=>n.includes('Historical lower-candle broker replay')),mag);
   assert.equal(result.notes.some(n=>n.includes('Historical fill recalculation')),fill);
+  assert.equal(result.notes.some(n=>n.includes('calc_on_every_tick has no effect on historical bars')),tick);
  });
  test('T30 explicit realtime strategy replay fails closed '+title,()=>{
   assert.throws(()=>MS.run('pine',source(bits),bars,{...opt,realtimeTicks:ticks}),/Realtime indicator replay does not yet support strategies/);

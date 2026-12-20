@@ -39,7 +39,9 @@ globalThis.window=globalThis;
     if(!hex&&!rgb)return c;
     var n=hex?parseInt(hex[1],16):0,ch=hex?[n>>16&255,n>>8&255,n&255]:rgb.slice(1,4).map(Number);
     if(transp<=0)return '#'+ch.map(v=>v.toString(16).padStart(2,'0')).join('');
-    return 'rgba('+ch.join(',')+','+Number(Math.max(0,Math.min(1,1-transp/100)).toFixed(8))+')';
+    var alpha=Math.max(0,Math.min(1,1-transp/100)),encoded=alpha.toFixed(8).replace(/0+$/,'');
+    if(encoded.endsWith('.'))encoded+='00';else if(encoded.split('.')[1]?.length===1)encoded+='0';
+    return 'rgba('+ch.join(',')+','+encoded+')';
   }
 
   // ───────────────────────────────────────── tokens (both languages) ─────────────────────────────────────────
@@ -251,17 +253,36 @@ globalThis.window=globalThis;
     // the known instrument tick; keep raw prices in Pine OHLC expressions.
     // Do not guess a tick for a contract with no supplied metadata.
     var nativeAccounting=opts.scriptFirst&&opts.executionModel==='tradingview-ohlc';
+    // Sample only the path actually traversed while a position exists,
+    // with realised equity as the reference peak. The independent marked
+    // high-water metric is deliberately not labelled as TradingView's.
+    var trackRisk=nativeAccounting&&opts.pointValue>0,riskPeak=null,markedPeak=null,intrabarDD=0,intrabarMarkedDD=0;
+    function observeIntrabar(px){
+      if(!trackRisk||!isNum(px))return;
+      var realized=BR.cap+BR.net,marked=equityAt(px);
+      riskPeak=Math.max(riskPeak??BR.cap,realized);
+      markedPeak=Math.max(markedPeak??BR.cap,marked);
+      intrabarDD=Math.max(intrabarDD,riskPeak-marked);
+      intrabarMarkedDD=Math.max(intrabarMarkedDD,markedPeak-marked);
+    }
+    BR.intrabarRisk=()=>({
+      maxIntrabarDrawdown:trackRisk?intrabarDD:null,
+      maxIntrabarMarkedDrawdown:trackRisk?intrabarMarkedDD:null,
+      intrabarDrawdownModel:trackRisk?(opts.realtimeStrategy?'explicit-updates-and-historical-ohlc-realised-peak':'historical-ohlc-realised-peak'):null
+    });
     function markAt(px){return nativeAccounting&&opts.mintick>0?Math.round(px/BR.MT)*BR.MT:px;}
     function activeEntryFees(){return BR.lots.reduce((n,l)=>n+(l.entryFee||0)*l.qty/l.initialQty,0);}
     function closeAt(px, why, amount, ex, stop, target, noSlip, exitFeeShare) { var c = BR.cur; if (!c) return; var qty=amount==null?c.qty:Math.min(c.qty,amount);if(!(qty>0))return;
       if(why==='script'||why==='reverse'||why==='order'&&!noSlip)px=markAt(px);
       if(why!=='target'&&!noSlip&&BR.slipTicks)px-=c.dir*BR.slipTicks*BR.MT;var fees=(c.entryFee||0)*qty/c.initialQty+feeFor(px,qty)*(exitFeeShare??1),pnl=opts.pointValue>0?c.dir*(px-c.entry)*qty*opts.pointValue-fees:null;var realized=pnl!=null?pnl:c.dir*(px-c.entry)*qty;
+      observeIntrabar(px);
       BR.net+=realized;
       if(realized>0){BR.outcome.wins++;BR.outcome.gain+=realized;}
       else if(realized<0){BR.outcome.losses++;BR.outcome.loss-=realized;}
       else BR.outcome.even++;
       BR.trades.push({ id: c.id, dir: c.dir, qty: qty, fees:fees, pnl:pnl, entryQty:c.initialQty||c.qty, ticket:c.ticket, entryComment:c.comment??c.id, exitId:ex?ex.id:null, exitComment:ex?.comment??null, i: c.i, j: BR.bar, entry: c.entry, exit: px, stop: c.stop0, finalStop: stop===undefined?effStop(c):stop, target: c.target0, finalTarget: target===undefined?effLimit(c):target, risk: c.risk, why: why, t0: c.fillTime==null?B[c.i].time:c.fillTime, t1: BR.activeCandle?BR.activeCandle.time:B[BR.bar].time });
       c.qty-=qty;if(c.qty<=1e-10){BR.lots=BR.lots.filter(l=>l!==c);BR.cur=null;for(var [id,x] of BR.pineExitOrders){if(x.states)x.states.delete(c.ticket);if((x.from===c.id||x.from==='*')&&!BR.lots.some(l=>x.from===l.id||x.from==='*'))BR.pineExitOrders.delete(id);}}
+      observeIntrabar(px);
     }
     function priceExitAt(px,why,amount,ex,stop,target,trailing){
       var origin=BR.cur;
@@ -384,6 +405,7 @@ globalThis.window=globalThis;
     function executeEntry(o,px,P){
         var before=BR.trades.length,ticket=openAt(o,px),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
         if(filled>0&&o.ocaName&&o.ocaType!=='strategy.oca.none')for(var sibling of P){if(sibling===o||sibling.cancelled||sibling.t!=='entry'||sibling.ocaName!==o.ocaName||sibling.ocaType!==o.ocaType)continue;if(o.ocaType==='strategy.oca.cancel')sibling.cancelled=true;else{if(sibling.qty==null&&BR.qtyType!=='strategy.fixed')throw fail('OCA reduce with cash/equity sizing requires explicit sibling quantity');var remaining=(sibling.qty||BR.qty)-filled;if(remaining<=1e-10)sibling.cancelled=true;else sibling.qty=remaining;}}
+        observeIntrabar(px);
     }
     // Historical path mode only. Each monotone leg begins at the last actual
     // trigger, not at a slipped fill price. No event can see an earlier extreme.
@@ -422,6 +444,7 @@ globalThis.window=globalThis;
       var highFirst=b.high-b.open < b.open-b.low;
       var points=highFirst?[b.open,b.high,b.low,b.close]:[b.open,b.low,b.high,b.close];
       var here=b.open;
+      observeIntrabar(here);
       for(var leg=0;leg<points.length;leg++){
         var end=points[leg],changed=false;
         point++;
@@ -487,6 +510,7 @@ globalThis.window=globalThis;
           }
           if(!next)break;
           here=next.at;
+          observeIntrabar(here);
           var e=next.event;
           if(e.activate){e.order.activated=true;continue;}
           var ticket=BR.ticket,closed=BR.trades.length;
@@ -507,6 +531,7 @@ globalThis.window=globalThis;
           if(BR.recalc&&(closed!==BR.trades.length||BR.lots.some(l=>l.ticket>ticket)))changed=true;
         }
         here=end;
+        observeIntrabar(here);
       }
       // A new trailing high/low at the close must carry into the next gap.
       for(var lot of BR.lots.slice()){
@@ -521,6 +546,7 @@ globalThis.window=globalThis;
       BR.cur=BR.lots[0]||null;
     }
     function pending(atClose) { var b = BR.activeCandle||B[BR.bar], P = BR.pend; BR.pend = [];
+      var closeRecalc=atClose&&BR.processOnClose&&BR.recalc,tickets=BR.ticket,trades=BR.trades.length;
       P.forEach(function (o) {
         if(o.cancelled)return;
         if(atClose&&!BR.processOnClose){
@@ -536,7 +562,14 @@ globalThis.window=globalThis;
         if(o.t==='close'){closeOrder(o,price);return;}
         var px;if(o.marketStop||o.limit==null&&o.stop==null)px=price;else if(atClose){if(o.stop!=null&&o.limit!=null&&!o.activated){if(o.dir>0?price>=o.stop:price<=o.stop)o.activated=true;px=null;}else if(o.stop!=null&&!o.activated)px=(o.dir>0?price>=o.stop:price<=o.stop)?price:null;else px=(o.dir>0?price<=limitTrigger(o.limit,-o.dir):price>=limitTrigger(o.limit,-o.dir))?(BR.verifyTicks?o.limit:price):null;}else px=fillAt(o,b);if(px==null){BR.pend.push(o);return;}o.pendingIntrabar=!!atClose||(o.limit!=null||o.stop!=null)&&px!==b.open;
         executeEntry(o,px,P);
-      });BR.pend=BR.pend.filter(o=>!o.cancelled); }
+      });BR.pend=BR.pend.filter(o=>!o.cancelled);
+      if(closeRecalc&&(BR.ticket!==tickets||BR.trades.length!==trades)){
+        // The closing price is already the final modeled tick of this
+        // candle; never let a fill callback reuse its earlier extremes.
+        BR.fillPrice=b.close;BR.defer=point+1;
+        try{BR.afterFill();BR.captureBracket();}finally{BR.fillPrice=BR.defer=undefined;}
+      }
+    }
     BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;BR.equityAt=equityAt;BR.defaultQty=defaultQty;BR.liquidationPrice=liquidationPrice;BR.marginAtClose=marginAtClose;BR.nativeAccounting=nativeAccounting;BR.markAt=markAt;BR.activeEntryFees=activeEntryFees;BR.feeFor=feeFor;
     BR.enableMagnifier=function(base){
       var sec=opts.magnifierSec,rows=opts.magnifierBars;
@@ -548,6 +581,11 @@ globalThis.window=globalThis;
       var groups=B.map(function(c){if(!Number.isSafeInteger(c.time)||c.time%sec)throw fail('Unaligned Bar Magnifier chart candle');var sub=[];for(var j=0;j<ratio;j++){var row=byTime.get(c.time+j*sec);if(!row)throw fail('Incomplete Bar Magnifier data at '+c.time+'; no OHLC fallback is applied');sub.push(row);}
         if(!eq(sub[0].open,c.open)||!eq(sub[sub.length-1].close,c.close)||!eq(Math.max(...sub.map(r=>r.high)),c.high)||!eq(Math.min(...sub.map(r=>r.low)),c.low))throw fail('Bar Magnifier feed does not reconcile with chart OHLC at '+c.time);return sub;});
       BR.magnifier={base,sec,groups};
+    };
+    BR.brokerTick=function(price,time){
+      // An explicit observation is a single price, not another OHLC path.
+      BR.activeCandle={time,open:price,high:price,low:price,close:price};
+      try{observeIntrabar(price);pending(false);observeIntrabar(price);}finally{BR.activeCandle=null;}
     };
     BR.brokerBar = function () {
       var candles=BR.magnifier?BR.magnifier.groups[BR.bar]:[B[BR.bar]];
@@ -767,6 +805,16 @@ globalThis.window=globalThis;
   }
   function pineRun(code, B, opts) {
     opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
+    if(opts.strictChartSyntax){
+      const unsupported=new Set(['bgcolor','barcolor','fill','plotchar','plotarrow','plotcandle','plotbar','log.info']),pending=[prog];
+      while(pending.length){
+        const node=pending.pop();
+        if(!node||typeof node!=='object')continue;
+        if(node.k==='call'&&(unsupported.has(node.f?.v)||node.f?.v?.startsWith('table.')))
+          throw fail(node.f.v+' is not supported',node.ln);
+        for(const child of Object.values(node))if(child&&typeof child==='object')pending.push(child);
+      }
+    }
     var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),loopBreak={},loopContinue={};
     var baseSec=opts.baseSec||B.slice(1).reduce(function(m,b,i){var delta=b.time-B[i].time;return delta>0?Math.min(m,delta):m;},Infinity);
     // Astraea supplies fixed candle durations, not tick or calendar-month data.
@@ -791,14 +839,18 @@ globalThis.window=globalThis;
     }
     // Deterministic indicator replay. Do not infer realtime updates from final OHLC.
     var updatesByBar=opts.realtimeBars, tick=null, tickIndex=-1, realtimeStart=n;
+    var replayStrategy=opts.realtimeStrategy===true&&prog.some(s=>s.k==='expr'&&s.e?.k==='call'&&s.e.f?.v==='strategy');
+    if(opts.realtimeStrategy===true&&!replayStrategy)throw fail('Explicit strategy replay needs a strategy() declaration');
     if(opts.realtimeTicks!==undefined){
       if(updatesByBar!==undefined)throw fail('Provide realtimeTicks or realtimeBars, not both');
       updatesByBar=[opts.realtimeTicks];
     }
+    if(replayStrategy&&updatesByBar===undefined)throw fail('Explicit strategy replay requires supplied ordered price updates');
     if(updatesByBar!==undefined){
       if(!Array.isArray(updatesByBar)||!updatesByBar.length||updatesByBar.length>Math.min(n-1,128))throw fail('Realtime indicator replay needs a nonempty suffix of at most 128 chart bars after history');
       realtimeStart=n-updatesByBar.length;
-      if(opts.externalSeries||opts.librarySources||opts.magnifierBars||opts.strategy)throw fail('Realtime indicator replay does not support external data, libraries, or broker settings');
+      if(opts.externalSeries||opts.librarySources||opts.magnifierBars||(!replayStrategy&&opts.strategy))throw fail('Realtime indicator replay does not support external data, libraries, or broker settings');
+      if(replayStrategy&&(!opts.scriptFirst||opts.executionModel!=='tradingview-ohlc'))throw fail('Explicit strategy replay requires Script first and TradingView-style historical order fills');
       if(B.some((row,i)=>!Number.isSafeInteger(row.time)||(i&&row.time<=B[i-1].time)||row.high<Math.max(row.open,row.close)||row.low>Math.min(row.open,row.close)||(row.volume!==undefined&&(!isNum(row.volume)||row.volume<0))))
         throw fail('Realtime indicator replay requires ordered, valid chart candles');
       var updateCount=0;
@@ -810,6 +862,8 @@ globalThis.window=globalThis;
           if(!q||!['open','high','low','close'].every(k=>isNum(q[k]))||q.open!==b.open||q.high<Math.max(q.open,q.close)||q.low>Math.min(q.open,q.close)||
              (q.volume!==undefined&&(!isNum(q.volume)||q.volume<0))||(prev&&(q.high<prev.high||q.low>prev.low||(q.volume||0)<(prev.volume||0)))||
              typeof q.confirmed!=='boolean'||(q.confirmed&&!last)||(last&&j<updatesByBar.length-1&&!q.confirmed))throw fail('Malformed realtime candle update sequence');
+          if(replayStrategy&&(q.high!==Math.max(prev?.high??b.open,q.close)||q.low!==Math.min(prev?.low??b.open,q.close)||(!prev&&q.close!==b.open)))
+            throw fail('Explicit strategy replay needs the first observation at the open and every new high/low observed in order');
           prev=q;
         }
         if(['high','low','close'].some(k=>prev[k]!==b[k])||(prev.volume||0)!==(b.volume||0))throw fail('Final realtime update must match its chart candle');
@@ -817,8 +871,15 @@ globalThis.window=globalThis;
       // These effects and reference types need separate rollback and delivery semantics.
       function validateRealtime(node){
         if(!node||typeof node!=='object')return;
-        if(node.k==='name'&&/^(strategy(?:\.|$)|line\.|label\.|box\.|table\.|request\.|alertcondition$|log\.)/.test(node.v))
+        if(node.k==='name'&&((!replayStrategy&&/^strategy(?:\.|$)/.test(node.v))||/^(line\.|label\.|box\.|table\.|request\.|alertcondition$|log\.)/.test(node.v)))
           throw fail('Realtime indicator replay does not yet support strategies, alertcondition, drawings, requests, or logging',node.ln);
+        if(replayStrategy&&node.k==='call'){
+          var f=node.f?.v;
+          if(f==='strategy.exit'||(['strategy.entry','strategy.order'].includes(f)&&(node.args.length>3||node.named.limit||node.named.stop)))
+            throw fail('Explicit strategy replay currently supports market entries and market closes only; bracket, stop, limit and trailing orders are unsupported',node.ln);
+          if((f==='strategy.close'&&(node.args.length>5||node.named.immediately))||(f==='strategy.close_all'&&(node.args.length>2||node.named.immediately)))
+            throw fail('Immediate closes are unsupported in explicit strategy replay',node.ln);
+        }
         for(var key of Object.keys(node))validateRealtime(node[key]);
       }
       validateRealtime(prog);
@@ -1190,6 +1251,7 @@ globalThis.window=globalThis;
       if(name==='strategy.avg_winning_trade')return pv&&o.wins?o.gain/o.wins:null;
       if(name==='strategy.avg_losing_trade')return pv&&o.losses?loss/o.losses:null;
       if(opts.requireVerifiedStrategyCash&&!pv&&['strategy.netprofit','strategy.equity','strategy.openprofit'].includes(name))return null;
+      if(name==='strategy.max_drawdown')return BR.intrabarRisk().maxIntrabarDrawdown;
       switch (name) { case 'strategy.position_size': return lots.length?lots[0].dir*qty:0; case 'strategy.position_avg_price': return qty?lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty:null; case 'strategy.netprofit': return net; case 'strategy.equity': return BR.equityAt(B[bar].close);
         case 'strategy.margin_liquidation_price': return BR.liquidationPrice(); case 'strategy.openprofit': return BR.equityAt(B[bar].close)-BR.cap-net; case 'strategy.initial_capital': return BR.cap; case 'strategy.opentrades': return lots.length; case 'strategy.closedtrades': return BR.trades.length; case 'strategy.long': case 'strategy.short': return name; }
       return undefined; }
@@ -1951,12 +2013,19 @@ globalThis.window=globalThis;
             if(typeof recalc!=='boolean'&&recalc!==0)throw fail('calc_on_order_fills must be a boolean',c.ln);
             if(recalc){
               if(!opts.scriptFirst||opts.executionModel!=='tradingview-ohlc')throw fail('calc_on_order_fills requires Script first and TradingView-style historical order fills in Setup',c.ln);
-              if(BR.processOnClose)throw fail('process_orders_on_close with calc_on_order_fills is unsupported',c.ln);
+              if(BR.processOnClose)out.notes.push('Closing fills recalculate once; orders created by that recalculation wait for the next modeled tick.');
               BR.recalc=true;
               out.notes.push('Historical fill recalculation uses inferred ticks and completed chart OHLC. Final candle values may introduce lookahead bias.');
             }
           }
-          if(opts.scriptFirst&&bar===0){for(var key of ['calc_on_every_history_tick','calc_on_every_tick']){var val=setup(key,false);if(val!==0&&val!==false)throw fail('Script-first execution does not yet support strategy setting '+key+'; it will not silently override it.',c.ln);} var marginDefault=opts.versionedMarginDefaults===true&&BR.v6?100:0,ml=setup('margin_long',marginDefault),ms=setup('margin_short',marginDefault);if(!isNum(ml)||!isNum(ms)||ml<0||ms<0)throw fail('Invalid margin percentage',c.ln);if(BR.recalc&&(ml||ms))throw fail('Margin simulation with calc_on_order_fills is unsupported',c.ln);if((ml||ms)&&(!(opts.pointValue>0)||!(opts.quantityStep>0)))throw fail('Margin requires verified point value and minimum quantity increment',c.ln);BR.marginLong=ml;BR.marginShort=ms;var fee=setup('commission_value',0),ft=setup('commission_type','strategy.commission.percent'),slip=setup('slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=setup('default_qty_type','strategy.fixed');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} if(bar===0){var ic=setup('initial_capital',10000),dq=setup('default_qty_value',1);if(!isNum(ic)||ic<=0||!isNum(dq)||dq<=0)throw fail('Strategy initial capital and default quantity must be positive',c.ln);BR.cap=ic;BR.qty=dq;} } return null; }
+          if(opts.scriptFirst&&bar===0){var historicalTicks=setup('calc_on_every_history_tick',false),everyTick=setup('calc_on_every_tick',false);
+            if(historicalTicks!==false&&historicalTicks!==0)throw fail('calc_on_every_history_tick is unsupported',c.ln);
+            if(everyTick!==true&&everyTick!==false&&everyTick!==0)throw fail('calc_on_every_tick must be a boolean',c.ln);
+            if(replayStrategy){
+              if(everyTick!==true)throw fail('Explicit strategy replay requires calc_on_every_tick=true',c.ln);
+              if(BR.recalc||BR.processOnClose||BR.magnifier||BR.verifyTicks)throw fail('Explicit strategy updates do not yet support fill recalculation, close processing, Bar Magnifier or limit verification',c.ln);
+              out.notes.push('Market orders on supplied realtime observations fill at the next supplied price. Timestamps are chart-bar times.');
+            }else if(everyTick===true)out.notes.push('calc_on_every_tick has no effect on historical bars. No ordered realtime observations were supplied.'); var marginDefault=opts.versionedMarginDefaults===true&&BR.v6?100:0,ml=setup('margin_long',marginDefault),ms=setup('margin_short',marginDefault);if(!isNum(ml)||!isNum(ms)||ml<0||ms<0)throw fail('Invalid margin percentage',c.ln);if(BR.recalc&&(ml||ms))throw fail('Margin simulation with calc_on_order_fills is unsupported',c.ln);if(replayStrategy&&(ml||ms))throw fail('Margin simulation is unsupported in explicit strategy replay',c.ln);if((ml||ms)&&(!(opts.pointValue>0)||!(opts.quantityStep>0)))throw fail('Margin requires verified point value and minimum quantity increment',c.ln);BR.marginLong=ml;BR.marginShort=ms;var fee=setup('commission_value',0),ft=setup('commission_type','strategy.commission.percent'),slip=setup('slippage',0);if(!isNum(fee)||fee<0||!Number.isInteger(slip)||slip<0)throw fail('Invalid commission or slippage',c.ln);if(fee&&(!['strategy.commission.percent','strategy.commission.cash_per_contract','strategy.commission.cash_per_order'].includes(ft)||!(opts.pointValue>0)))throw fail('Commission requires a supported type and verified contract point value',c.ln);if(slip&&!(opts.mintick>0))throw fail('Set verified minimum tick size for script slippage',c.ln);BR.fee=fee;BR.feeType=ft;BR.slipTicks=slip;var qt=setup('default_qty_type','strategy.fixed');if(!['strategy.fixed','strategy.cash','strategy.percent_of_equity'].includes(qt))throw fail('Unsupported default quantity type',c.ln);if(qt!=='strategy.fixed'&&!(opts.pointValue>0))throw fail('Cash and equity sizing require verified contract point value',c.ln);BR.qtyType=qt;} if(bar===0){var ic=setup('initial_capital',10000),dq=setup('default_qty_value',1);if(!isNum(ic)||ic<=0||!isNum(dq)||dq<=0)throw fail('Strategy initial capital and default quantity must be positive',c.ln);BR.cap=ic;BR.qty=dq;} } return null; }
         case 'input': case 'input.int': case 'input.float': case 'input.bool': case 'input.string': case 'input.source': case 'input.color': case 'input.price': case 'input.time': case 'input.timeframe': case 'input.session': case 'input.symbol': return pineInput(f, c, a);
         case 'nz': { var v1 = a(0,'source'); if(c.pineVersion>=6&&typeof v1==='boolean')throw fail('nz() does not accept bool in Pine v6',c.ln); return v1 == null || (typeof v1 === 'number' && !isFinite(v1)) ? a(1, 'replacement', 0) : v1; }
         case 'na': { var v2 = a(0,'x'); if(c.pineVersion>=6&&typeof v2==='boolean')throw fail('na() does not accept bool in Pine v6',c.ln); return v2 == null || (typeof v2 === 'number' && isNaN(v2)); }
@@ -2099,6 +2168,12 @@ globalThis.window=globalThis;
           var p = plotOf[path + '/' + c.id]; if (!p) { if (out.plots.length >= 24) throw fail('Too many plots (24 at most)', c.ln); p = plotOf[path + '/' + c.id] = { title: '', color: null, w: 1.5, hist: false, dots: false, v: new Array(n).fill(null), cols: null }; out.plots.push(p); }
           var val = a(0, 'series'), ttl = a(1, 'title'), col = c.named.color ? ev(c.named.color, env) : arg(c, 2, null, env, null), lw = arg(c, 3, 'linewidth', env, null), sty = arg(c, 4, 'style', env, null);
           if (f === 'plotshape') { var locn = c.named.location ? ev(c.named.location, env) : 'location.abovebar'; val = val ? (locn === 'location.belowbar' ? B[bar].low : locn === 'location.absolute' ? val : B[bar].high) : null; p.dots = true; col = c.named.color ? ev(c.named.color, env) : null; ttl = c.named.title ? ev(c.named.title, env) : ttl; }
+          if(c.named.display){
+            var visibility=ev(c.named.display,env);
+            if(visibility==='display.none')p.hidden=true;
+            else if(visibility==='display.all')delete p.hidden;
+            else if(opts.strictChartSyntax)throw fail('Charts Pro supports display.all or display.none for this plot',c.ln);
+          }
           if (typeof val === 'boolean') val = val ? 1 : 0;
           if(transient&&!tick)return null;
           p.v[bar] = isNum(val) ? val : null; if (typeof ttl === 'string') p.title = ttl.slice(0, 40); if (isNum(lw)) p.w = Math.max(1, Math.min(4, lw));
@@ -2319,6 +2394,7 @@ globalThis.window=globalThis;
     };
     var replayAlertBars=updatesByBar?new Map():null;
     if(updatesByBar){out.realtimeTrace=[];out.replayAlertEvents=[];}
+    var retainOpen=opts.preserveOpenPositions===true||replayStrategy;
     var cashPeak=null,maxCloseDrawdown=0,maxCloseDrawdownPercent=0;
     for (bar=0;bar<n;bar++) {
       fillPasses=0;path='';
@@ -2328,6 +2404,7 @@ globalThis.window=globalThis;
           for(tickIndex=0;tickIndex<ticks.length;tickIndex++){
             tick=ticks[tickIndex];
             B[bar]={time:candle.time,open:tick.open,high:tick.high,low:tick.low,close:tick.close,volume:tick.volume};
+            if(replayStrategy){BR.bar=bar;BR.brokerTick(tick.close,candle.time);}
             for(var plot of out.plots){plot.v[bar]=null;if(plot.cols)plot.cols[bar]=null;}
             if(tick.confirmed)run(prog,null);else uncommittedPass();
             out.realtimeTrace.push({bar,time:candle.time,confirmed:tick.confirmed,values:out.plots.map(p=>p.v[bar])});
@@ -2339,7 +2416,7 @@ globalThis.window=globalThis;
         run(prog,null);
         if(BR.on){if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);}
       }
-      if(BR.on&&opts.preserveOpenPositions===true&&opts.pointValue>0){
+      if(BR.on&&retainOpen&&opts.pointValue>0){
         var marked=BR.equityAt(B[bar].close);
         cashPeak=Math.max(cashPeak??BR.cap,marked);
         maxCloseDrawdown=Math.max(maxCloseDrawdown,cashPeak-marked);
@@ -2350,13 +2427,14 @@ globalThis.window=globalThis;
     if(BR.on){
       bar=n-1;BR.bar=bar;
       var terminal=null,markPrice=B[bar].close;
-      if(opts.preserveOpenPositions===true){
+      if(retainOpen){
         var equity=BR.equityAt(markPrice);
         var cashKnown=!opts.requireVerifiedStrategyCash||opts.pointValue>0;
         var netAtClose=BR.net-(BR.nativeAccounting&&opts.pointValue>0?BR.activeEntryFees():0);
         terminal={markPrice,equity:cashKnown?equity:null,openProfit:cashKnown?equity-BR.cap-netAtClose:null,closedNetProfit:cashKnown?BR.net:null,
           netProfit:cashKnown?netAtClose:null,
           maxCloseDrawdown:cashPeak===null?null:maxCloseDrawdown,maxCloseDrawdownPercent:cashPeak===null?null:maxCloseDrawdownPercent,
+          ...BR.intrabarRisk(),
           positionSize:BR.lots.reduce((sum,l)=>sum+l.dir*l.qty,0),positionAvgPrice:stratVar('strategy.position_avg_price'),
           openTrades:BR.lots.map(l=>({id:l.id,dir:l.dir,qty:l.qty,entry:l.entry,i:l.i,t0:l.fillTime??B[l.i].time,ticket:l.ticket}))};
       }else for(var lot of BR.lots.slice()){BR.cur=lot;BR.closeAt(markPrice,'end');}
@@ -3000,7 +3078,8 @@ function inspect(source,inputValues,baseSec){
       }
       var names=/\b(?:request|security)\b/g,match;
       while((match=names.exec(mask))){
-        var text=source.slice(match.index),req;
+        var text=source.slice(match.index),req,requestAt=match.index;
+        try{
         if(/^request\.security(?=\s*\()/.test(text)){
           var input=fixedSecurity(text);
           if(!input)throw Error('Use request.security(syminfo.tickerid, "60", close), a supported market ID without lookahead, or a supported candle tuple.');
@@ -3053,6 +3132,10 @@ function inspect(source,inputValues,baseSec){
         var ids=input.parts.map(p=>'astraea_htf_array('+reserve(frame,symbol,p.expr,true,false,false,input.tuple)+')');
         names.lastIndex=match.index+input.end;
         calls.push([match.index,names.lastIndex,input.tuple?'['+ids.join(',')+']':ids[0]]);
+        }catch(e){
+          if(e&&typeof e==='object'&&!e.line){e.line=source.slice(0,requestAt).split('\n').length;e.message+=' (line '+e.line+')';}
+          throw e;
+        }
       }
 
 for(var d of decls.values())if(binding.has(d.name))calls.push([d.start,d.end,JSON.stringify(binding.get(d.name))]);
