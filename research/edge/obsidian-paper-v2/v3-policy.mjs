@@ -22,6 +22,8 @@ export function runV3(groups, facts) {
 const step = 300;
 const marketOf = { gold:'XAUUSD', nasdaq:'NAS100' };
 const feeds = { gold:'xau',nasdaq:'nas100' };
+const rulesOf = { gold:new Set(['g1','g2','g3']),nasdaq:new Set(['f1','l8','l9','m1']) };
+const pendingLimit = new Set(['g3','m1']);
 const current = (v,t) => Number.isSafeInteger(v) && v<=t && t-v<step;
 
 // A shadow consumer only. It never reads broker credentials, writes a queue or submits an order.
@@ -36,7 +38,7 @@ export function forwardV3(group, facts, {now,start,readThrough,source,seen,broke
   const ids=new Set();
   for(const x of group) {
     if(!x || typeof x.id!=='string'||!x.id||ids.has(x.id)||!Object.hasOwn(marketOf,x.market)||
-        !Number.isSafeInteger(x.t)||x.t>edge||![1,-1].includes(x.direction)||
+        !rulesOf[x.market].has(x.rule)||!Number.isSafeInteger(x.t)||x.t>edge||![1,-1].includes(x.direction)||
         (x.end!=null&&x.end!==Infinity&&(!Number.isSafeInteger(x.end)||x.end<x.t||x.end>edge)))
       return {state:'invalid-opportunities',intents:[]};
     ids.add(x.id);
@@ -55,12 +57,15 @@ export function forwardV3(group, facts, {now,start,readThrough,source,seen,broke
   if(!recentPicks.length)return {state:'no-signal',intents:[]};
   const x=recentPicks.at(-1), r=x.record;
   if(seen.has(x.id))return {state:'already-seen',intents:[]};
-  if(!r||r.status!=='open'||r.t!==x.t||r.side!==x.direction||r.market!==feeds[x.market]||
+  // These research records describe a limit fill after the touch. A future broker integration
+  // must see and reconcile the resting limit, never substitute a market order after the fill.
+  if(pendingLimit.has(x.rule))return {state:'requires-resting-limit',intents:[]};
+  if(!r||r.kind!=='obsidian-'+x.rule||r.status!=='open'||r.t!==x.t||r.side!==x.direction||r.market!==feeds[x.market]||
       !Number.isSafeInteger(r.first)||r.first<x.t||r.first>now||!current(r.first,now)||
       ![r.entry,r.stop].every(n=>Number.isFinite(n)&&n>0)||(r.entry-r.stop)*r.side<=0||
       (r.target!=null&&(!Number.isFinite(r.target)||r.target<=0||(r.target-r.entry)*r.side<=0)))
     return {state:'invalid-ticket',intents:[]};
-  const intent={id:V3_VERSION+':'+x.id,model:V3_VERSION,kind:'shadow-only',symbol:marketOf[x.market],side:r.side===1?'buy':'sell',
+  const intent={id:V3_VERSION+':'+x.id,model:V3_VERSION,kind:'shadow-only',orderType:'market-review',symbol:marketOf[x.market],side:r.side===1?'buy':'sell',
     entryReference:r.entry,stop:r.stop,target:r.target??null,signalAt:x.t,expiresAt:x.t+step};
   if(seen.has(intent.id))return {state:'already-seen',intents:[]};
   return {state:'review',intents:[intent]};

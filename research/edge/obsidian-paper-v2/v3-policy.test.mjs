@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {runV3,v3Reason,forwardV3} from './v3-policy.mjs';
 const t=1800000000;
-const row=(id,market='gold',over={})=>({id,market,t,direction:1,net:null,end:Infinity,
-  record:{status:'open',t,market:market==='gold'?'xau':'nas100',side:1,first:t,entry:100,stop:98,target:104},...over});
+const row=(id,market='gold',over={})=>({id,market,rule:market==='gold'?'g1':'l9',t,direction:1,net:null,end:Infinity,
+  record:{status:'open',kind:market==='gold'?'obsidian-g1':'obsidian-l9',t,market:market==='gold'?'xau':'nas100',side:1,first:t,entry:100,stop:98,target:104},...over});
 const ready=()=>({readyThrough:t,ema:false,big:false,band:false,48:[{prior:1.5,z:1}],5:{end:t,rv:1,adx:25,dir:1,rising:true}});
 const ctx=(over={})=>({source:'oanda-mid-m5-forward',now:t+5,start:t-3600,readThrough:{xau:t,nas100:t},seen:new Set(),brokerFlat:true,...over});
 test('V3 matches the pinned thresholds and advances to another market only after a veto',()=>{
@@ -34,4 +34,11 @@ test('partial feed, stale studies, lookahead exits and expired opportunities fai
   f.set(a,ready()); a.end=t+300; assert.equal(forwardV3([a,b],f,ctx()).state,'invalid-opportunities');
   a.end=Infinity; assert.equal(forwardV3([a,b],f,ctx({now:t+300,readThrough:{xau:t+300,nas100:t+300}})).state,'no-signal');
   a.record.first=t+10; assert.equal(forwardV3([a,b],f,ctx()).state,'invalid-ticket');
+});
+
+test('retrospective limit-fill rows never produce market-intent tickets',()=>{
+  for(const [market,rule] of [['gold','g3'],['nasdaq','m1']]){
+    const x=row('limit',market,{rule}); x.record.kind='obsidian-'+rule;
+    assert.deepEqual(forwardV3([x],new Map([[x,ready()]]),ctx()),{state:'requires-resting-limit',intents:[]});
+  }
 });

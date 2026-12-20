@@ -4,7 +4,7 @@ import {evaluateForwardV3,forwardFeatures} from './v3-forward-features.mjs';
 
 const t=1800000000;
 const input=Array.from({length:30*288},(_,i)=>({time:t-(30*288-i)*300,open:100,high:101,low:99,close:100,volume:100,complete:true}));
-const x={id:'n',market:'nasdaq',direction:1,t,net:null,end:Infinity,record:{t,first:t,status:'open',market:'nas100',side:1,entry:100,stop:99,target:103}};
+const x={id:'n',market:'nasdaq',rule:'l9',direction:1,t,net:null,end:Infinity,record:{t,first:t,status:'open',kind:'obsidian-l9',market:'nas100',side:1,entry:100,stop:99,target:103}};
 const ctx={now:t+1,start:t-600,source:'oanda-mid-m5-forward',seen:new Set(),brokerFlat:true};
 test('completed OANDA candles create a V3 shadow ticket using the same research feature functions',()=>{
   const data={nas100:input,xau:input};

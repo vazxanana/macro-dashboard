@@ -9,3 +9,11 @@ Use `node research/edge/obsidian-paper-v2/ledger.mjs --verify-v3-forward-archive
 Synthetic tests exercise cutoff, completed-bar validation, shared slot replacement, and relative volume. The separate manual BTC/EURUSD connectivity test does not exercise V3.
 
 Before wiring demo execution, validate the independent upstream incremental book on both markets against the archived reference. Demonstrate stable observations at the right boundary, upstream Gold/Nasdaq opportunity parity, broker symbol mapping and stop/distance handling with no real-money route. Persist signal identifiers and reconcile demo fills before any retry. No live runner or release configuration changes here.
+
+## Candle-by-candle timing probe
+
+`node v3-prefix-probe.mjs <archive directory> <raw OANDA candle directory>` compares founding candles, prior-only prefixes and the frozen archived opening geometry. Use OANDA midpoint M5 data from 1 Nov to 19 Dec 2026 UTC, with the end exclusive. The two raw series supplied 19,168 candles; all archived times, highs, lows, closes and volumes matched. Opens were taken from the returned raw feed and checked against the candle range. This is retrospective simulation, not a native cTrader quote or live-fill test.
+
+Across 97 archived upstream opportunities from 1–18 Dec, the full-window engine reproduced all 97 entry, stop and target levels. Of 75 market entries, 74 appeared with only the opening tick. The one exception was Gold at a session reopen, with 65 minutes between M5 opens. It did not show as an actionable entry in the next three observed candles. Of 22 historical limit fills, only two could be seen at the open; the other 20 required completing that candle. These results are on the upstream opportunity book and are not a count of downstream portfolio admissions.
+
+The forward gate now refuses historical-limit-fill records as market-intent tickets, including the two limits that happen to fill at the open. A pending intent must be generated from the actual setup and reconciled against subsequent broker quotes; delayed fill sightings are not market instructions. The market-reopen case likewise needs a fresh eligible decision rather than replaying a stale entry. Demo submission and the existing live runner are unchanged.
