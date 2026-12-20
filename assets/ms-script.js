@@ -57,7 +57,7 @@
 
   // ════════════════════════════════════════════ PINE ════════════════════════════════════════════
   var PINE_TYPES = { int: 1, float: 1, bool: 1, color: 1, string: 1, series: 1, simple: 1, const: 1, input: 1, var: 1, varip: 1 };
-  function pineParse(code, allowExportedMethods=false) {
+  function pineParse(code, allowExportedMethods=false, version=5) {
     var raw = String(code).replace(/\r/g, '').split('\n'), lines = [], nid = 0;
     // logical lines: comments out, an open bracket joins the next line
     for (var i = 0; i < raw.length; i++) {
@@ -114,6 +114,7 @@
     var topAssign = function (T) { var d = 0; for (var q = 0; q < T.length; q++) { var t = T[q]; if (t.t !== 'op') continue; if (t.v === '(' || t.v === '[') d++; else if (t.v === ')' || t.v === ']') d--; else if (d === 0 && ['=', ':=', '+=', '-=', '*=', '/=', '=>'].indexOf(t.v) >= 0) return q; } return -1; };
     function stmt(L) {
       var T = L.toks, ln = L.ln, first = T[0];
+      if (version>=6&&first.t==='id'&&first.v==='once') return {k:'once',c:T.length>1?P(T.slice(1)).expr():null,body:[],ln,id:++nid};
       if (first.t === 'id' && first.v === 'if') return { k: 'if', c: P(T.slice(1)).expr(), body: [], els: null, ln: ln };
       if (first.t === 'id' && first.v === 'else') { if (T[1] && T[1].t === 'id' && T[1].v === 'if') return { k: 'elif', c: P(T.slice(2)).expr(), body: [], ln: ln }; return { k: 'else', body: [], ln: ln }; }
       if(first.t==='id'&&['break','continue'].includes(first.v)&&T.length===1)return {k:first.v,ln:ln};
@@ -150,6 +151,7 @@
           if(method&&(!parameters.length||!parameters[0].type||parameters[0].defaultValue))throw fail('Method requires an explicitly typed receiver',ln);
           return {k:'fn',name:L0[0].v,params:parameters.map(p=>p.name),parameters,methodType:method?parameters[0].type:null,exportedMethod,e:R.length?P(R).expr():null,body:[],ln:ln};
         }
+        if(version>=6&&R[0]?.t==='id'&&R[0].v==='once')throw fail('once cannot return a value',ln);
         if (R.length && R[0].t === 'id' && (['switch','if','for','while'].includes(R[0].v))){
           var target;
           if(L0[0].v==='['){
@@ -169,7 +171,8 @@
         var declarationType=L0.slice(0,-1).map(t=>t.v).join(' ');
         return { k: op === '=' ? 'decl' : 'set', name: name.v, op: op, isVar: isVar, isVarip: ids.some(t=>t.v==='varip'), declarationType:declarationType, e: P(R).expr(), ln: ln, id: ++nid };
       }
-      return { k: 'expr', e: P(T).expr(), ln: ln };
+      var expression=P(T).expr();if(expression.k==='call')expression.statementCall=true;
+      return { k: 'expr', e: expression, ln: ln };
     }
     // blocks by indentation
     var pos = 0;
@@ -614,7 +617,7 @@
         source=source.replace(/^export\s+([A-Za-z_]\w*)\s*(?=\()/gm,(_,name)=>{exports.add(name);return name;});
       }
       const declared=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(source),version=declared?Number(declared[1]):null;
-      const ast=pineParse(source,!!id),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),constants=new Map(),namedMethods=new Map(),typeNames=new Set(),ownedObjects=new Set(),publicTypes=new Set();
+      const ast=pineParse(source,!!id,version??5),definitions=ast.filter(x=>['fn','type','enum'].includes(x.k)),local=new Map(),constants=new Map(),namedMethods=new Map(),typeNames=new Set(),ownedObjects=new Set(),publicTypes=new Set();
       const moduleMethods=definitions.filter(d=>d.methodType),publicMethods=moduleMethods.filter(d=>d.exportedMethod);
       let namespace=null;
       if(version>=6)markV6Comparisons(ast);
@@ -1683,6 +1686,7 @@
       return low>0?values[low-1]:null;
     }
     function invoke(fn,c,env,receiver,values){
+      if(!c.statementCall&&!fn.e&&fn.body.at(-1)?.k==='once')throw fail('A function ending in once cannot return a value',c.ln);
       var loc={v:Object.create(null),up:null},shift=receiver===undefined?0:1,params=fn.parameters||fn.params.map(name=>({name,type:null,defaultValue:null})),keep=path;
       if(c.args.length>params.length-shift||Object.keys(c.named).some(k=>!params.slice(shift).some(p=>p.name===k)))throw fail('Invalid arguments for '+fn.name,c.ln);
       params.forEach(function(p,i){var j=i-shift,value;if(j<0)value=receiver;else if(c.args[j]!==undefined){if(c.named[p.name]!==undefined)throw fail('Duplicate argument '+p.name,c.ln);value=values?values.pos[j]:ev(c.args[j],env);}else if(c.named[p.name]!==undefined)value=values?values.named[p.name]:ev(c.named[p.name],env);else if(p.defaultValue)value=ev(p.defaultValue,loc);else throw fail('Missing argument '+p.name,c.ln);if(!typeMatches(value,p.type))throw fail('Argument '+p.name+' requires '+p.type,c.ln);loc.v[p.name]=value;});
@@ -2031,6 +2035,20 @@
           case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln,s.libraryConstWrite); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
           case 'if': { if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var node = s, done = false, result=null; while (node && !done) { if (node.k === 'block') { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else if (ev(node.c, env)) { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else node = node.els; } last=conditionalAssign(s.target,result,env,s.ln,s);break; }
+          case 'once': {
+            var onceState=S(s,'/once');
+            if(!onceState.fired){
+              var condition=s.c?ev(s.c,env):true;
+              if(typeof condition!=='boolean')throw fail('once condition requires a bool',s.ln);
+              if(condition){
+                // Tentative passes use forked state; only closing evaluation
+                // commits the flag, independently of any varip side effects.
+                onceState.fired=true;
+                run(s.body,{v:Object.create(null),up:env});
+              }
+            }
+            last=null;break;
+          }
           case 'break': throw loopBreak;
           case 'continue': throw loopContinue;
           case 'for': case 'forin': case 'while': {

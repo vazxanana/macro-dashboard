@@ -109,3 +109,14 @@ engines and are not asserted as matching; neither this check nor DegenView
 establishes native TradingView agreement. Arbitrary nested or dynamic request
 expressions, live intrabars, and native broker equivalence remain outside
 this fixture.
+
+## Pine v6 `once`
+
+The [TradingView conditional-structures guide](https://www.tradingview.com/pine-script-docs/language/conditional-structures/#once-structure)
+specifies that a `once` block fires when its optional Boolean condition first
+holds, then disables itself after that execution commits at bar close.
+Astraea uses the existing rollback-aware call-site state for this flag.
+Fixtures cover independent blocks, function call sites, a historical strategy
+entry, and successive indicator updates where the condition is briefly true
+but false at close. These are documentation-derived checks, not TradingView
+exports. Realtime strategy and drawing limitations above are unchanged.
