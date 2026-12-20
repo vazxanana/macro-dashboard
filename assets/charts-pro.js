@@ -130,6 +130,10 @@
   const shown = (c) => (c.replay ? c.replay.bars.slice(0, c.replay.at + 1) : c.bars);
   const mk = (c) => C.BY[S.cells[c.i].k], tfOf = (c) => C.TF[S.cells[c.i].tf];
   const tl = (b) => ({ ...b, time: b.time + TZ });
+  // Contract values are manually verified in the Strategy Tester for
+  // this market; quote display precision is not evidence of a tick size.
+  const chartPinePoints=Object.create(null),chartPineTicks=Object.create(null);
+  const chartPineContext=c=>c?{pointValue:chartPinePoints[mk(c).k],mintick:chartPineTicks[mk(c).k],indicatorDisplayDecimals:mk(c).dec}:undefined;
 
   // ---- one chart cell ----
   function chartOpts() {
@@ -336,18 +340,43 @@
   const tfHide = (x, c) => { const sec = tfOf(c).sec; return x.tfs === 'm' ? sec >= 3600 : x.tfs === 'h' ? sec < 3600 || sec >= 86400 : x.tfs === 'd' ? sec < 86400 : false; };
   // worked out on a higher timeframe: the candles are folded, the indicator runs on those, each candle reads the last whole bucket
   const htfOuts = (d, B, sec, x) => { const R = C.resample(B, sec); return d.out(srcBars(R.bars, x.src), x.p, x, sec).map((o) => ({ ...o, v: C.htfValues(o.v, R.up) })); };
+  function clearPineLayers(c) {
+    if (!c.pineLayers) return;
+    for (const {series,layer} of c.pineLayers.values()) series.detachPrimitive(layer);
+    c.pineLayers.clear();
+  }
+  function pineLayer(c,x,series,outs,bars,scaleDrawings) {
+    if (!window.CPPineDraw || !series || !outs.drawings?.length) return;
+    c.pineLayers ||= new Map();
+    let entry=c.pineLayers.get(x);
+    if (entry && entry.series!==series) { entry.series.detachPrimitive(entry.layer); entry=null; }
+    if (!entry) {
+      entry={series,layer:new window.CPPineDraw.Layer(scaleDrawings)};
+      c.pineLayers.set(x,entry);
+      series.attachPrimitive(entry.layer);
+    }
+    entry.layer.set(outs.drawings,bars);
+  }
+  function applyPineMarkers(c,B,custom){
+    const up=hexOf(LK.up),down=hexOf(LK.dn),marks=[];
+    for(const outs of custom.values()) if(outs.strategy)marks.push(...C.pineTradeMarkers(outs.strategy,B,TZ,up,down));
+    if(!c.pineMarks&&!marks.length)return;
+    if(!c.pineMarks)c.pineMarks=LW.createSeriesMarkers(c.series,[]);
+    c.pineMarks.setMarkers(marks.sort((a,b)=>a.time-b.time).slice(-450));
+  }
   function inds(c, lastOnly) {
     const B = shown(c), customOuts = new Map();
     if (B.length >= 5) for (const x of S.ind) {
       const d = C.IND[x.t]; if (!d.mine || x.off || tfHide(x, c)) continue;
       const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0;
-      customOuts.set(x, hs ? htfOuts(d, B, hs, x) : d.out(srcBars(B, x.src), x.p, x, tfOf(c).sec));
+      customOuts.set(x, hs ? htfOuts(d, B, hs, x) : d.out(srcBars(B,x.src),x.p,x,tfOf(c).sec,chartPineContext(c)));
     }
+    applyPineMarkers(c,B,customOuts);
     // A script may become runnable once more history arrives; rebuild the chart series when its outputs appear or disappear.
-    const customShape = JSON.stringify([...customOuts.values()].map(lines => lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col])));
+    const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width])]));
     const sig = customShape + '|' + JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5) + '|' + tfOf(c).sec + '|' + (window.CPS && window.CPS.pyStamp ? window.CPS.pyStamp() : 0);
     c.fills = S.ind.some((x) => x.fill && !x.off);
-    if (c.indSig !== sig) { for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
+    if (c.indSig !== sig) { clearPineLayers(c); for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
     c.rows = []; c.series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: S.vol ? 0.14 : 0.06 } }); if (B.length < 5) return;
     // every oscillator gets a pane of its own under the price, with its own scale (drag the line between panes to resize); four at most
     const osc = S.ind.filter((x) => !x.off && !tfHide(x, c) && C.IND[x.t].on === 'osc').slice(0, 4), make = !c.indMeta, meta = make ? [] : c.indMeta;
@@ -360,14 +389,31 @@
       // whole compute are kept and patched, so twelve thousand candles are not recomputed four times a second
       const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0, tn = !d.mine && !hs && lastOnly && c.indCache ? C.tailOf(x) : null, T = tn && B.length > tn ? B.slice(B.length - tn) : B, part = T !== B;
       const pane = isOsc ? 1 + band : 0, outs = d.mine ? customOuts.get(x) : hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x, tfOf(c).sec), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d }; let oi = 0;
+      const startSeries=n;
+      // An oscillator consisting only of drawing objects still needs a
+      // pane with its own scale. The carrier has no visible line or legend.
+      const carrier=Boolean(isOsc&&outs.drawings?.length&&!outs.length&&window.CPPineDraw);
+      if(carrier){
+        let m=meta[n];
+        if(make){
+          m=c.chart.addSeries(LW.LineSeries,{lineVisible:false,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false},pane);
+          meta.push(m);c.inds.push(m);
+        }
+        const range=window.CPPineDraw.prices(outs.drawings),v=range?.minValue??0;
+        m.setData([{time:B[0].time+TZ,value:v},{time:B[L].time+TZ,value:v}]);
+        cache.push(null);n++;
+      }
       for (const o of outs) {
         const own = x.c && x.c[oi++], color = own || o.col || (o.dim ? alpha(IND_COL[col % 8], 0.5) : IND_COL[col % 8]); if (!o.dim) col++;
         if (part) { const keep = c.indCache[n]; if (keep && keep.length === B.length) { keep[L] = o.v[T.length - 1]; o.v = keep; } else o.v = d.out(srcBars(B, x.src), x.p, x, tfOf(c).sec)[oi - 1].v; }
         cache.push(o.v);
-        const pt = (j) => (o.hist ? { time: B[j].time + TZ, value: o.v[j], color: o.v[j] >= 0 ? up : dn } : { time: B[j].time + TZ, value: o.v[j] });
+        const pt = (j) => {
+          const c0=own || o.cols?.[j] || (d.mine ? o.col : null);
+          return {time:B[j].time+TZ,value:o.v[j],...(c0?{color:c0}:o.hist?{color:o.v[j]>=0?up:dn}:{})};
+        };
         let m = meta[n];
         if (make) { const fm = isOsc ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
-          m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, priceLineVisible: false, lastValueVisible: false }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, color, lineWidth: x.w || 1.5, ...(o.dots ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5 } : {}), ...(x.ls ? { lineStyle: x.ls === 'dot' ? 1 : 2 } : o.dash ? { lineStyle: 2 } : {}), priceLineVisible: false, lastValueVisible: isOsc && !o.dim, crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
+          m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, priceLineVisible: false, lastValueVisible: false }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, color, lineWidth: x.w || o.width || 1.5, ...(o.dots ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5 } : {}), ...(x.ls ? { lineStyle: x.ls === 'dot' ? 1 : 2 } : o.dash ? { lineStyle: 2 } : {}), priceLineVisible: false, lastValueVisible: isOsc && !o.dim, crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
         if (!m) { n++; continue; }   // no series for this line (a script's lines changed since they were made): the next draw makes them
         // A VWAP candle without a usable weight stays whitespace, including
         // a live candle replacing a formerly valid point at the same time.
@@ -376,6 +422,7 @@
         else { const data=[];for(let j=0;j<=L;j++){const value=point(j);if(value)data.push(value);}m.setData(data); }
         n++; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc, m });
       }
+      if(outs.drawings?.length)pineLayer(c,S.ind.indexOf(x),isOsc?meta[startSeries]:c.series,outs,B,carrier);
       if (isOsc) { if (make) for (const lv of d.lv || []) meta[n - 1].createPriceLine({ price: lv, color: LK.faint, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); band++; }
       c.rows.push(row);
     }
@@ -696,12 +743,17 @@
   }
   const EYE = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"/><circle cx="10" cy="10" r="2.3"/></svg>', EYE_OFF = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l14 14M8.3 5c.6-.3 1.100-.5 1.700-.5 5 0 8 5.500 8 5.500s-.8 1.500-2.300 2.900M12 14.900c-.6.4-1.300.6-2 .6-5 0-8-5.500-8-5.500s1.100-2 3.100-3.600"/></svg>';
   function openInd(anchor, at, editor = false) {
-    const lineCols = (x) => { let col = 0; const before = S.ind.slice(0, S.ind.indexOf(x)); for (const y of before) col += C.IND[y.t].out([], y.p, y).filter((o) => !o.dim).length; return C.IND[x.t].out(shown(CELLS[S.act]) || [], x.p, x, tfOf(CELLS[S.act]).sec).map((o, k) => { const def = IND_COL[col % 8]; if (!o.dim) col++; return { t: o.t, hist: o.hist, lv: !!(o.dim && o.col), k, v: (x.c && x.c[k]) || def }; }); };
+    const lineCols = (x) => { let col = 0; const before = S.ind.slice(0, S.ind.indexOf(x)); for (const y of before) col += C.IND[y.t].out([], y.p, y).filter((o) => !o.dim).length; return C.IND[x.t].out(shown(CELLS[S.act]) || [], x.p, x, tfOf(CELLS[S.act]).sec,chartPineContext(CELLS[S.act])).map((o, k) => { const def = IND_COL[col % 8]; if (!o.dim) col++; return { t: o.t, hist: o.hist, lv: !!(o.dim && o.col), k, v: (x.c && x.c[k]) || def }; }); };
     // each indicator on the charts is one row (its colour, name and settings in short) that opens to its fields (6 Dec 2026)
     const sumOf = (x) => { const d = C.IND[x.t]; return d.p.map(([key]) => x.p[key]).filter((v) => v != null && v !== '').join(', '); };
     // the inputs the script itself declares (input.int(9, "Fast") ...) as fields: change them here, the code stays as written (15 Dec 2026)
-    const inputRows = (x, j) => { const B = shown(CELLS[S.act]) || [], L = window.CPS && B.length ? window.CPS.inputs(B, x.sid, tfOf(CELLS[S.act]).sec) : []; return L.map((q) => { const v = x.in && x.in[q.k] != null ? x.in[q.k] : q.def;
-      return q.kind === 'bool' ? `<label class="wd"><input type="checkbox" data-j="${j}" data-in="${esc(q.k)}"${v ? ' checked' : ''}> ${esc(q.k)}</label>` : `<label>${esc(q.k)}<input type="number"${q.min != null ? ` min="${q.min}"` : ''}${q.max != null ? ` max="${q.max}"` : ''} step="${q.step || (q.kind === 'int' ? 1 : 'any')}" value="${v}" data-j="${j}" data-in="${esc(q.k)}"></label>`; }).join(''); };
+    const inputRows = (x, j) => { const B = shown(CELLS[S.act]) || [], L = window.CPS && B.length ? window.CPS.inputs(B,x.sid,tfOf(CELLS[S.act]).sec,chartPineContext(CELLS[S.act])) : []; return L.map((q) => { const v = x.in && x.in[q.k] != null ? x.in[q.k] : q.def;
+      const attr=`data-j="${j}" data-in="${esc(q.k)}"`,name=esc(q.k);
+      if(q.kind==='bool')return `<label class="wd"><input type="checkbox" ${attr}${v?' checked':''}> ${name}</label>`;
+      const numeric=q.kind==='int'||q.kind==='float';
+      if(q.options?.length)return `<label>${name}<select ${attr} data-in-kind="${numeric?'number':'text'}">${q.options.map(o=>`<option value="${esc(o)}"${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+      if(!numeric)return `<label>${name}<input type="text" maxlength="256" ${attr} data-in-kind="text" value="${esc(v)}"></label>`;
+      return `<label>${name}<input type="number"${q.min!=null?` min="${q.min}"`:''}${q.max!=null?` max="${q.max}"`:''} step="${q.step||(q.kind==='int'?1:'any')}" value="${esc(v)}" ${attr}></label>`; }).join(''); };
     const rows = () => S.ind.map((x, j) => { const d = C.IND[x.t], op = openJ.has(j), lc = lineCols(x).find((o) => !o.hist && !o.lv), sm = sumOf(x);
       return `<li class="${x.off ? 'hid' : ''}${op ? ' open' : ''}"><button type="button" class="hd" data-open="${j}" aria-expanded="${op}" title="${op ? 'Fold' : 'Open'} the settings of ${esc(indName(x))}"><i class="dot" style="background:${lc ? hex6(lc.v) : 'transparent'}" aria-hidden="true"></i><b>${esc(indName(x))}</b>${sm ? `<small>${esc(sm)}</small>` : ''}</button><span class="acts"><button type="button" data-eye="${j}" aria-pressed="${!x.off}" title="${x.off ? 'Show on the charts' : 'Hide from the charts (kept in the list)'}" aria-label="${x.off ? 'Show' : 'Hide'} ${esc(d.name)}">${x.off ? EYE_OFF : EYE}</button><button type="button" data-del="${j}" title="Remove" aria-label="Remove ${esc(d.name)}">×</button></span><div class="set">${d.mine ? `<button type="button" class="ed" data-sced="${esc(x.sid)}">Edit code</button><button type="button" class="ed" data-bt="${esc(x.sid)}" title="Run its buy and sell shapes through the strategy tester">Backtest its setups</button>` : ''}${d.mine ? inputRows(x, j) : ''}${d.p.map(([key, lab, , mn = 1, mx = 500, dc]) => `<label>${lab}<input type="number" min="${mn}" max="${mx}" step="${dc != null ? 1 / 10 ** dc : key === 'k' ? 0.1 : 1}" value="${x.p[key]}" data-j="${j}" data-k="${key}"></label>`).join('')}
         ${lineCols(x).filter((o) => !o.hist && !o.lv).map((o) => `<label class="sw"><input type="color" data-j="${j}" data-lc="${o.k}" value="${hex6(o.v)}" aria-label="Colour of ${esc(o.t)}"><span>${esc(o.t.replace(/ \d+$/, ''))}</span></label>`).join('')}
@@ -731,14 +783,14 @@
     };
     if (editor) {
       closePop();
-      window.CPS?.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, { retain: true, anchor });
+      window.CPS?.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {retain:true,anchor,context:()=>chartPineContext(CELLS[S.act])});
       return;
     }
     const scClick = async (e) => { const n = e.target.closest('[data-scnew]'), ed = e.target.closest('[data-sced]'), ad = e.target.closest('[data-scadd]'), dl = e.target.closest('[data-scdel]'); if (!window.CPS || !(n || ed || ad || dl)) return false;
       const B = shown(CELLS[S.act]) || [];
-      if (n) { closePop(); window.CPS.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, { anchor }); } else if (ed) { closePop(); window.CPS.edit(ed.dataset.sced, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, { anchor }); }
+      if (n) { closePop(); window.CPS.edit(null, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {anchor,context:()=>chartPineContext(CELLS[S.act])}); } else if (ed) { closePop(); window.CPS.edit(ed.dataset.sced, () => shown(CELLS[S.act]) || [], scShow, () => tfOf(CELLS[S.act]).sec, {anchor,context:()=>chartPineContext(CELLS[S.act])}); }
       else if (ad) { const q = window.CPS.get(ad.dataset.scadd); if (q) {
-        const error = window.CPS.error(B, q.id, null, tfOf(CELLS[S.act]).sec);
+        const error = window.CPS.error(B,q.id,null,tfOf(CELLS[S.act]).sec,chartPineContext(CELLS[S.act]));
         if (error) note(error); else scShow(q);
       } }
       else if (dl) { const q = window.CPS.get(dl.dataset.scdel); if (q && (window.msConfirm ? await window.msConfirm(`Delete "${q.name}"? Its code is removed from this device.`, { title: 'Delete this indicator', ok: 'Delete', danger: true }) : confirm(`Delete "${q.name}"?`))) { window.CPS.del(q.id); S.ind = S.ind.filter((x) => x.sid !== q.id); apply(); paint(); } }
@@ -748,7 +800,7 @@
       if (t.dataset.lc != null) { const c = (x.c || []).slice(); while (c.length < 4) c.push(null); c[+t.dataset.lc] = t.value; x.c = c; apply(); }
       else if (t.hasAttribute('data-fc')) { const was = !!x.fill; x.fill = { c: t.value, a: x.fill ? x.fill.a : 0.12 }; apply(); if (!was) paint(); }
       else if (t.hasAttribute('data-fa') && x.fill) { x.fill = { c: x.fill.c, a: +t.value / 100 }; apply(); } };
-    pop.onchange = (e) => { const j = e.target.dataset.j, k = e.target.dataset.k; const xs = j != null ? S.ind[+j] : null; if (xs && e.target.hasAttribute('data-in')) { const key = e.target.dataset.in, bool = e.target.type === 'checkbox', val = bool ? e.target.checked : parseFloat(e.target.value); if (bool || Number.isFinite(val)) xs.in = { ...(xs.in || {}), [key]: val }; apply(); return; } if (xs && e.target.hasAttribute('data-src')) { if (e.target.value === 'close') delete xs.src; else xs.src = e.target.value; apply(); return; } if (xs && e.target.hasAttribute('data-htf')) { if (e.target.value) xs.htf = e.target.value; else delete xs.htf; apply(); return; } if (xs && e.target.hasAttribute('data-ls')) { if (e.target.value) xs.ls = e.target.value; else delete xs.ls; apply(); return; } if (xs && e.target.hasAttribute('data-tfs')) { if (e.target.value) xs.tfs = e.target.value; else delete xs.tfs; apply(); paint(); return; } if (j != null && e.target.hasAttribute('data-w')) { const w = +e.target.value; if (w > 1) S.ind[+j].w = w; else delete S.ind[+j].w; apply(); } else if (j != null && k) { S.ind[+j].p[k] = +e.target.value; apply(); } };
+    pop.onchange = (e) => { const j = e.target.dataset.j, k = e.target.dataset.k; const xs = j != null ? S.ind[+j] : null; if (xs && e.target.hasAttribute('data-in')) { const key = e.target.dataset.in, bool = e.target.type === 'checkbox', text=e.target.dataset.inKind==='text', val = bool ? e.target.checked : text ? e.target.value : parseFloat(e.target.value); if (bool || text && val.length<=256 || Number.isFinite(val)) xs.in = { ...(xs.in || {}), [key]: val }; apply(); return; } if (xs && e.target.hasAttribute('data-src')) { if (e.target.value === 'close') delete xs.src; else xs.src = e.target.value; apply(); return; } if (xs && e.target.hasAttribute('data-htf')) { if (e.target.value) xs.htf = e.target.value; else delete xs.htf; apply(); return; } if (xs && e.target.hasAttribute('data-ls')) { if (e.target.value) xs.ls = e.target.value; else delete xs.ls; apply(); return; } if (xs && e.target.hasAttribute('data-tfs')) { if (e.target.value) xs.tfs = e.target.value; else delete xs.tfs; apply(); paint(); return; } if (j != null && e.target.hasAttribute('data-w')) { const w = +e.target.value; if (w > 1) S.ind[+j].w = w; else delete S.ind[+j].w; apply(); } else if (j != null && k) { S.ind[+j].p[k] = +e.target.value; apply(); } };
   }
   // ---- quick type: a letter opens the market search, a digit the timeframe box ----
   const pal = $('#cp-pal'), palIn = $('#cp-pal-in'), palList = $('#cp-pal-list'); let palMode = 'sym', palSel = 0, palRows = [];
@@ -961,7 +1013,7 @@
     const ST = window.CPSTRAT; if (!ST) { note('The strategy tester did not load: reload the page.'); return; }
     const sp = STRAT || (STRAT = ST.cleanSpec({})), UI = STRATUI || (STRATUI = { mode: 'rule', script: '' });
     // Contract specifications are per market and never inferred from price display precision.
-    const pinePointValues = UI.pinePointValues || (UI.pinePointValues = Object.create(null));
+    const pinePointValues=chartPinePoints;
     const pineContractKey = (c) => mk(c).k;
     const fx = (v, d = 2) => (v == null || !Number.isFinite(v) ? (v === Infinity ? '∞' : '–') : v.toFixed(d));
     const day = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
@@ -1001,7 +1053,7 @@
       if (UI.mode === 'script') { if (!L.some((q) => q.id === UI.script) && !(accountPineState==='loading'&&String(UI.script).startsWith('account-pine:'))) UI.script = L.length ? L[0].id : '';
         return head + `<p class="what">Your strategy places its own orders: strategy.entry / exit / close in Pine Script, OrderSend or CTrade in a MetaTrader expert advisor (MQL4 / MQL5). It runs candle by candle: an order given on a candle's close fills at the next open (an expert advisor runs at each candle's open: read shift 1 and older). A trade whose script gives no stop gets the safety stop below, so every trade has one.</p>
           ${fld('Strategy', `<select data-u="script" aria-label="Which of your strategies to test">${L.length ? L.map((q) => `<option value="${esc(q.id)}"${q.id === UI.script ? ' selected' : ''}>${esc(q.name)}</option>`).join('') : '<option value="">None saved yet</option>'}</select>`)}
-          ${L.find((q) => q.id === UI.script)?.lang === 'pine' ? fld('Verified contract point value', num('step="any" min="0" data-pine-point', pinePointValues[pineContractKey(act())] || '', 'Instrument value for a full price point; enter only if verified')) : ''}
+          ${L.find((q) => q.id === UI.script)?.lang === 'pine' ? fld('Verified contract point value', num('step="any" min="0" data-pine-point', pinePointValues[pineContractKey(act())] || '', 'Instrument value for a full price point; enter only if verified')) + fld('Verified minimum tick',num('step="any" min="0" data-pine-tick',chartPineTicks[pineContractKey(act())]||'', 'Instrument minimum price increment; enter only if verified')) : ''}
           ${L.find((q) => q.id === UI.script)?.lang === 'pine' ? fld('Bar Magnifier lower timeframe', magnifierPicker(S.cells[act().i].k,tfOf(act()),UI.magnifier)) : ''}
           <div class="g2 bt2"><button type="button" data-sw>Write a strategy</button><button type="button" data-se${UI.script && !sharedSelection() ? '' : ' disabled'}>Edit it</button></div>${savedOk()?`<p class="what">${accountPineState==='loading'?'Reading your private Pine library…':accountPineState==='error'?'Account Pine library unavailable.':'Account strategies are shared with Astraea. Edit and version them there.'} <button type="button" data-pine-refresh>Refresh library</button> <a href="/tester#tool-pineLab">Open Astraea ↗</a></p>`:''} </section>${common()}`; }
       if (UI.mode === 'saved') { const L = SAVED || []; if (!L.some((q) => q.id === UI.saved)) UI.saved = L.length ? L[0].id : '';
@@ -1053,7 +1105,8 @@
       </section>`;
     };
     const refreshComparison=()=>{const el=pop.querySelector('[data-run-compare]');if(el)el.innerHTML=comparison();};
-    const result = () => { if (!last) return '<div class="st-empty"><i class="ei" aria-hidden="true"></i><b>Set it up, then press Run.</b><span>Every trade enters at the next candle\'s open and carries a stop. The result says how far to trust it.</span></div>'; if (last.error) return `<p class="none">${esc(last.error)}</p>`;
+    const tradeList=()=>last?.trades?[...last.trades,...(last.unratedTrades||[])].sort((a,b)=>a.j-b.j||a.t1-b.t1):[];
+    const result = () => { if (!last) return '<div class="st-empty"><i class="ei" aria-hidden="true"></i><b>Set it up, then press Run.</b><span>Pine strategies use their own simulated order rules. The result says how far to trust it.</span></div>'; if (last.error) return `<p class="none">${esc(last.error)}</p>`;
       const a = last.stats, i = last.inSample, o = last.outSample, pc = (v) => (v == null ? '–' : Math.round(v * 100) + '%'), sgn = (v, d = 2) => (v == null || !Number.isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d)), dir = (v) => (v == null ? '' : v > 0 ? 'up' : v < 0 ? 'dn' : '');
       const tone = a.n < 30 ? ['warn', '!', 'Too few trades to say anything'] : a.t == null || Math.abs(a.t) < 2 ? ['neutral', '≈', 'Cannot be told from luck'] : a.t >= 2 ? ['good', '✓', 'Promising, on candles already seen'] : ['bad', '✕', 'Loses after costs'];
       const E = last.equity, W = 320, H = 100, PD = 8; let chart = ''; if (E.length) { const lo = Math.min(0, ...E), hi = Math.max(0, ...E), rg = hi - lo || 1, fxp = (k) => k / Math.max(1, E.length - 1), fy = (v) => (PD + (H - 2 * PD) - (v - lo) / rg * (H - 2 * PD)) / H, X = (k) => (fxp(k) * W).toFixed(1), Y = (v) => (fy(v) * H).toFixed(1), z = Y(0);
@@ -1065,9 +1118,13 @@
       const mx = Math.max(0.01, Math.abs(i.mean || 0), Math.abs(o.mean || 0)), bar = (lab, x, n) => `<div class="cb"><span>${lab}<small>${x.n} trades</small></span><div class="cbt"><i class="${dir(x.mean)}" style="--w:${Math.min(50, Math.abs(x.mean || 0) / mx * 50).toFixed(1)}%"></i></div><b class="${dir(x.mean)}">${x.n ? sgn(x.mean) + ' R' : '–'}</b></div>`;
       const srow = (n, x) => `<tr><th scope="row">${n}</th><td>${x.n}</td><td>${pc(x.winRate)}</td><td class="${dir(x.mean)}">${sgn(x.mean)}</td><td class="${dir(x.total)}">${sgn(x.total, 1)}</td><td>${fx(x.pf)}</td><td>${fx(x.maxDD, 1)}</td><td>${fx(x.t)}</td></tr>`;
       const row = (n, x) =>`<tr><th scope="row">${n}</th><td>${x.n}</td><td>${pc(x.winRate)}</td><td class="${dir(x.mean)}">${sgn(x.mean)}</td><td class="${dir(x.total)}">${sgn(x.total, 1)}</td><td>${fx(x.pf)}</td><td>${fx(x.t)}</td></tr>`;
+      const all=tradeList(),cash=last.pineTerminal,nativeDD=Number.isFinite(cash?.maxCloseDrawdown)?cash.maxCloseDrawdown:null,intrabarDD=cash?.maxIntrabarDrawdown??null;
+      const model=last.scriptFirst
+        ? `Pine script fills · ${last.scriptCosts?.commissionType==='none'?'no commission':esc(last.scriptCosts?.commissionType||'commission')+' '+fx(last.scriptCosts?.commissionValue)} · ${last.scriptCosts?.slippageTicks||0} ticks slippage`
+        : `a commission of ${last.spec.costPct}% and slippage of ${last.spec.slipPct}% of the stop on each fill`;
       return `<div class="vd ${tone[0]}" role="status"><i class="vi" aria-hidden="true">${tone[1]}</i><div><b>${tone[2]}</b><span>${esc(last.words[0] || '')}</span></div></div>
-        <div class="tiles">${tile('Trades', a.n)}${tile('Won', pc(a.winRate))}${tile('Avg a trade', sgn(a.mean) + '<em> R</em>', dir(a.mean))}${tile('Profit factor', fx(a.pf))}${tile('t of the avg', fx(a.t))}${tile('Worst fall', fx(a.maxDD, 1) + '<em> R</em>', '', last.account ? (last.account.maxDD * 100).toFixed(1) + '% · ' + mon(last.account.money) : '')}</div>
-        <section class="st-card flat">${chart}<p class="meta">${last.name ? esc(last.name) + ' · ' : ''}${last.n} candles, ${day(last.t0)} to ${day(last.t1)} UTC · a commission of ${last.spec.costPct}% and slippage of ${last.spec.slipPct}% of the stop on each fill${last.skipped ? ` · ${last.skipped} entr${last.skipped === 1 ? 'y' : 'ies'} skipped: no stop could be set` : ''}</p></section>
+        <div class="tiles">${tile('Trades', last.scriptFirst?all.length:a.n,'',last.scriptFirst&&all.length!==a.n?a.n+' with initial risk':'')}${tile('Won', pc(a.winRate))}${tile('Avg a trade', sgn(a.mean) + '<em> R</em>', dir(a.mean))}${tile('Profit factor', fx(a.pf))}${tile('t of the avg', fx(a.t))}${tile('Worst fall', fx(a.maxDD, 1) + '<em> R</em>', '', last.account ? (last.account.maxDD * 100).toFixed(1) + '% · ' + mon(last.account.money) : '')}</div>
+        <section class="st-card flat">${chart}<p class="meta">${last.name ? esc(last.name) + ' · ' : ''}${last.n} candles, ${day(last.t0)} to ${day(last.t1)} UTC · ${model}${last.skipped ? ` · ${last.skipped} entr${last.skipped === 1 ? 'y' : 'ies'} skipped` : ''}</p></section>
         <section class="st-card"><h4 class="gh first">Does it hold on candles it never saw?</h4><div class="cmpb">${bar('Earlier part', i)}${bar('Last ' + last.spec.oos + '% (unseen)', o)}</div><p class="meta">The average a trade on the earlier candles against the newest ones, which nothing was fitted to. A rule that is only good on the first is fitted to the past.</p></section>
         ${tries > 1 ? `<p class="warn">You have tried ${tries} rule settings on this chart. Try enough and one will look good by luck: a t of 2 turns up by chance about one time in twenty.</p>` : ''}
         <div class="acts3"><label class="ck"><input type="checkbox" data-show${show ? ' checked' : ''}> Trades on the chart</label>${UI.mode === 'script' || nb ? '' : '<button type="button" class="go2" data-nb>Check nearby settings</button>'}<button type="button" class="go2" data-csv>Download the trades (CSV)</button>${last.receipt ? '<button type="button" class="go2" data-receipt>Download run receipt (JSON)</button>' : ''}</div>
@@ -1078,10 +1135,10 @@
           <tr><th scope="row">Expectancy a trade</th><td>${sgn(d.expectancy)} R</td><td>Sharpe per trade ${fx(d.sharpe)}</td></tr>
           <tr><th scope="row">Candles held</th><td>winners ${fx(d.barsWin, 1)}</td><td>losers ${fx(d.barsLoss, 1)}</td></tr>
           <tr><th scope="row">Longest run of losses</th><td>${d.worstRun}</td><td>${['target', 'stop', 'trail', 'breakeven', 'time', 'end', 'signal'].filter((k) => WY[k]).map((k) => WY[k] + ' ' + k).join(', ')}</td></tr></tbody></table></details>
-        <details class="sec"><summary>As an account${A ? `<small>${sgn(A.ret * 100, 1)}% · worst fall ${(A.maxDD * 100).toFixed(1)}%</small>` : ''}</summary>${A ? `<p class="meta">Risking ${A.riskPct}% of an account on every trade: ${sgn(A.ret * 100, 1)}% over these candles, worst fall from a peak ${(A.maxDD * 100).toFixed(1)}%.</p>${accChart(A)}<p class="meta">Buying and holding over the same candles: ${sgn(A.bh * 100, 1)}%. The worst fall from a peak is ${mon(A.money)} of a ${mon(A.startBal)} account.</p>` : ''}${mc ? `<p class="meta">The same trades in another order would typically fall ${fx(mc.ddMid, 1)} R from a peak, and one time in twenty ${fx(mc.ddBad, 1)} R or more (${mc.runs} shuffles). Plan for the bad one, not the typical one.</p>` : '<p class="meta">Too few trades to shuffle.</p>'}</details>
+        <details class="sec"><summary>As an account${A ? `<small>${sgn(A.ret * 100, 1)}% · worst fall ${(A.maxDD * 100).toFixed(1)}%</small>` : ''}</summary>${A ? `<p class="meta">${last.scriptFirst?'Realised return on closed trades':'Risking '+A.riskPct+'% of an account on every trade'}: ${sgn(A.ret * 100, 1)}% over these candles, worst realised fall from a peak ${(A.maxDD * 100).toFixed(1)}%.${nativeDD==null?'':' Marked drawdown at candle closes: '+mon(nativeDD)+'.'}${intrabarDD==null?'':' Estimated intrabar drawdown from the realised peak: '+mon(intrabarDD)+'.'}</p>${accChart(A)}<p class="meta">Buying and holding over the same candles: ${sgn(A.bh * 100, 1)}%. The worst fall from a peak is ${mon(A.money)} of a ${mon(A.startBal)} account.</p>` : ''}${mc ? `<p class="meta">The same trades in another order would typically fall ${fx(mc.ddMid, 1)} R from a peak, and one time in twenty ${fx(mc.ddBad, 1)} R or more (${mc.runs} shuffles). Plan for the bad one, not the typical one.</p>` : '<p class="meta">Too few trades to shuffle.</p>'}</details>
         ${nb ? `<details class="sec" open><summary>Nearby settings<small>${nb.good} of ${nb.of} still make money</small></summary><table class="st nb"><thead><tr><th>Setting next to yours</th><th>Trades</th><th>Avg R</th><th>t</th></tr></thead><tbody>${nb.rows.map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${r.n}</td><td class="${r.mean > 0 ? 'up' : 'dn'}">${fx(r.mean)}</td><td>${fx(r.t)}</td></tr>`).join('')}</tbody></table>
           <p class="${nb.of && nb.good / nb.of < 0.5 ? 'warn' : 'meta'}">${nb.of && nb.good / nb.of < 0.5 ? 'A result that only works at exactly these numbers is most likely luck.' : 'A result that survives small changes is more believable than one that does not, but it is still candles already seen.'}</p></details>` : ''}
-        <details class="sec" open><summary>All ${last.trades.length} trades<small>select one to see it on the chart</small></summary><div class="tl" role="list">${last.trades.map((t, k) => `<button type="button" role="listitem" data-tr="${k}"${k === sel ? ' aria-pressed="true"' : ''}><b class="bd ${t.dir > 0 ? 'up' : 'dn'}">${t.dir > 0 ? 'Buy' : 'Sell'}</b><span class="tm"><span>${C.fmtPx(t.entry, dec)} → ${C.fmtPx(t.exit, dec)}<i class="why">${t.why}</i></span><small>${day(t.t0)}${t.stop != null ? ` · stop ${C.fmtPx(t.stop, dec)}${t.target != null ? ', target ' + C.fmtPx(t.target, dec) : ''}` : ''}${t.read ? `<br>${esc(t.read)}` : ''}</small></span><b class="rc ${t.R > 0 ? 'up' : 'dn'}">${t.R > 0 ? '+' : '−'}${Math.abs(t.R).toFixed(2)} R</b></button>`).reverse().join('')}</div></details>
+        <details class="sec" open><summary>All ${all.length} closed trades<small>select one to see it on the chart</small></summary><div class="tl" role="list">${all.map((t, k) => `<button type="button" role="listitem" data-tr="${k}"${k === sel ? ' aria-pressed="true"' : ''}><b class="bd ${t.dir > 0 ? 'up' : 'dn'}">${t.dir > 0 ? 'Buy' : 'Sell'}</b><span class="tm"><span>${C.fmtPx(t.entry, dec)} → ${C.fmtPx(t.exit, dec)}<i class="why">${t.why}</i></span><small>${day(t.t0)}${t.stop != null ? ` · stop ${C.fmtPx(t.stop, dec)}${t.target != null ? ', target ' + C.fmtPx(t.target, dec) : ''}` : ''}${t.read ? `<br>${esc(t.read)}` : ''}</small></span><b class="rc ${t.R > 0 ? 'up' : 'dn'}">${t.R==null?'R unavailable':(t.R>0?'+':'−')+Math.abs(t.R).toFixed(2)+' R'}</b></button>`).reverse().join('')}</div></details>
         <details class="sec"><summary>What the numbers can and cannot say</summary><ul class="words">${last.words.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>`; };
     // the trades on the chart (15 Dec 2026): an arrow at each entry and a dot at each exit with its result, a dashed line from the entry to the exit (green a win,
     // red a loss), and for the trade picked in the list its stop and target as lines. The newest 150 trades; the last 40 carry their price and result in words.
@@ -1089,35 +1146,36 @@
     const line = (c, pts, col, style, w) => { try { const l = c.chart.addSeries(LW.LineSeries, { color: col, lineWidth: w || 1, lineStyle: style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }); l.setData(pts); return l; } catch (e) { return null; } };
     const marks = () => { const c = act(); if (!c) return; try { if (!c.stMk) c.stMk = LW.createSeriesMarkers(c.series, []); } catch (e) { return; }
       clearLines(c); const B = shown(c), up = hexOf(LK.up), dn = hexOf(LK.dn), M = [], dec = mk(c).dec;
-      if (show && last && last.trades) { const T = last.trades.slice(-150), tail = T.length - 40;
-        T.forEach((t, q) => { if (!B[t.i] || !B[t.j]) return; const w = q >= tail, tx = (v) => C.fmtPx(v, dec);
+      if (show && last && last.trades) { const all=tradeList(),T=all.slice(-150),tail = T.length - 40;
+        T.forEach((t, q) => { if (!B[t.i] || !B[t.j]) return; const w=q>=tail,gain=t.R??(t.dir*(t.exit-t.entry)), tx = (v) => C.fmtPx(v, dec);
           M.push({ time: B[t.i].time + TZ, position: t.dir > 0 ? 'belowBar' : 'aboveBar', color: t.dir > 0 ? up : dn, shape: t.dir > 0 ? 'arrowUp' : 'arrowDown', text: w ? (t.dir > 0 ? 'Buy ' : 'Sell ') + tx(t.entry) : '' });
-          M.push({ time: B[t.j].time + TZ, position: 'inBar', color: t.R > 0 ? up : dn, shape: 'circle', text: w ? (t.R > 0 ? '+' : '−') + Math.abs(t.R).toFixed(1) + 'R' : '' });
-          if (t.j > t.i) { const l = line(c, [{ time: B[t.i].time + TZ, value: t.entry }, { time: B[t.j].time + TZ, value: t.exit }], t.R > 0 ? up : dn, 2, 1); if (l) c.stLn.push(l); } });
-        const t = sel >= 0 ? last.trades[sel] : null;   // the one picked: its stop and target over the candles it lived through
+          M.push({ time: B[t.j].time + TZ, position: 'inBar', color:gain>0?up:dn,shape:'circle',text:w?(t.R==null?'Sim exit':(t.R>0?'+':'−')+Math.abs(t.R).toFixed(1)+'R'):'' });
+          if (t.j > t.i) { const l = line(c, [{ time: B[t.i].time + TZ, value: t.entry }, { time: B[t.j].time + TZ, value: t.exit }], gain>0?up:dn,2,1); if (l) c.stLn.push(l); } });
+        const t = sel>=0?all[sel]:null;   // the one picked: its stop and target over the candles it lived through
         if (t && B[t.i] && B[t.j]) { const t0 = B[t.i].time + TZ, t1 = B[Math.max(t.j, t.i + 1)] ? B[Math.max(t.j, t.i + 1)].time + TZ : B[t.j].time + TZ + 1, add = (v, col, st) => { const l = line(c, [{ time: t0, value: v }, { time: t1, value: v }], col, st, 2); if (l) c.stSel.push(l); };
           add(t.entry, hexOf(LK.accent || LK.up), 0); if (t.stop != null) add(t.stop, dn, 1); if (t.target != null) add(t.target, up, 1); } }
       M.sort((x, y) => x.time - y.time); try { c.stMk.setMarkers(M); } catch (e) {} };
     // more history for a long test: the chart loads older candles the way scrolling left does, up to the number asked (a thousand a read)
     const loadHistory = async (c, n) => { for (let q = 0; q < 12 && c.bars.length < n && !c.noOld && !c.replay; q++) { const before = c.bars.length; if (c.busyOld) { await new Promise((ok) => setTimeout(ok, 500)); continue; } await older(c); if (c.bars.length === before) break; } };
     // the picked trade is put on the left of the chart, clear of the panel
-    const focusTrade = (k) => { const c = act(), t = last && last.trades && last.trades[k], B = c && shown(c); if (!t || !B || !B[t.i]) return; sel = k; show = true; marks();
+    const focusTrade = (k) => { const c = act(), t=tradeList()[k], B = c && shown(c); if (!t || !B || !B[t.i]) return; sel = k; show = true; marks();
       const from = Math.max(0, t.i - 15), to = Math.min(B.length - 1, t.j + Math.max(60, (t.j - t.i) * 6)); try { c.chart.timeScale().setVisibleRange({ from: B[from].time + TZ, to: B[to].time + TZ }); } catch (e) {} };
     const paint = () => { const c = act();
       pop.innerHTML = `<div class="st-top"><i class="ti" aria-hidden="true"></i><div><h3>Strategy tester</h3><small>Test a rule on the candles of this chart</small></div><span class="chip">${esc(mk(c).label)} · ${esc(tfOf(c).l)}</span></div>
         <details class="st-setup"${UI.setupOpen !== false ? ' open' : ''}><summary><b>Setup</b><em>${esc(setupLine())}</em></summary>${fields()}</details>
         <div class="out" aria-live="polite"><div data-run-compare>${comparison()}</div><div data-run-result>${result()}</div></div>
-        <p class="fine">A test on candles already seen is not an edge. It shows what a rule would have done here, after costs, with a stop on every trade.</p>
+        <p class="fine">A test on candles already seen is not an edge. It shows what a rule would have done here, after modeled costs. Pine scripts can omit protective stops.</p>
         <div class="st-foot"><button type="button" class="go" data-run>Run the test</button></div>`; };
     if (pop.stT) pop.removeEventListener('toggle', pop.stT, true); pop.stT = (e) => { if (e.target.classList && e.target.classList.contains('st-setup')) UI.setupOpen = e.target.open; }; pop.addEventListener('toggle', pop.stT, true);
     openPop('', anchor, 'menu strat'); paint(); if (readLibrary) refreshAccountPine();
 
     const read = () => { const rf = pop.querySelector('[data-f="rule"]'), o = { rule: rf ? rf.value : sp.rule, p: rf ? {} : Object.assign({}, sp.p) }; pop.querySelectorAll('[data-p]').forEach((i) => { o.p[i.dataset.p] = i.value; }); pop.querySelectorAll('[data-f]').forEach((i) => { if (i.dataset.f !== 'rule') o[i.dataset.f] = i.value; }); return o; };
     pop.chartSettingsSnapshot=()=>ST.cleanSpec(read());
-    pop.onchange = (e) => { const t = e.target; if (t.matches('[data-pine-point]')) {
-      const value = Number(t.value), key = pineContractKey(act());
-      if (Number.isFinite(value) && value > 0) pinePointValues[key] = value;
-      else { delete pinePointValues[key]; t.value = ''; }
+    pop.onchange = (e) => { const t = e.target; if (t.matches('[data-pine-point],[data-pine-tick]')) {
+      const value=Number(t.value),key=pineContractKey(act()),settings=t.hasAttribute('data-pine-tick')?chartPineTicks:pinePointValues;
+      if(Number.isFinite(value)&&value>0)settings[key]=value;
+      else{delete settings[key];t.value='';}
+      CELLS.forEach(c=>{if(c.i<S.n&&c.bars.length&&mk(c).k===key){inds(c);legend(c,null);}});
       last = null; pop.querySelector('[data-run-result]').innerHTML = result(); refreshComparison(); return;
     } if (t.matches('[data-u]')) { UI[t.dataset.u] = t.value; if (t.dataset.u === 'mode') { if (t.value === 'sig') sp.rule = 'signals'; else if (sp.rule === 'signals') { sp.rule = 'cross'; sp.p = ST.defaults('cross'); } } last = null; const keep = pop.scrollTop; paint(); pop.scrollTop = keep; return; } if (t.matches('[data-show]')) { show = t.checked; marks(); return; } if (!t.matches('[data-f],[data-p]')) return; const was = sp.rule, n = read(); if (n.rule !== was) n.p = {}; STRAT = Object.assign(sp, ST.cleanSpec(n)); if (n.rule !== was) { const keep = pop.scrollTop; paint(); pop.scrollTop = keep; } };
     pop.onclick = async (e) => { if(e.target.closest('[data-pine-refresh]')){await refreshAccountPine();return;} const sgb = e.target.closest('[data-seg]'), stb = e.target.closest('[data-step]');
@@ -1161,12 +1219,12 @@
       if (UI.mode === 'script') { let sc = window.CPS && window.CPS.get(UI.script); const shared=sharedSelection(); if(shared)sc=shared; if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your strategies first, or write one.' }; paint(); return; } sid = 'script:' + sc.id + ':' + sc.at + '|';
         try {
           const base=tfOf(c).sec, selected=pop.querySelector('[data-u="magnifier"]')?.value||'', scriptId=UI.script;
-          const frame=magnifierFrames(runMarket,base).find(x=>x.id===selected), key=pineContractKey(c),point=pinePointValues[key],setup=JSON.stringify(STRAT);
+          const frame=magnifierFrames(runMarket,base).find(x=>x.id===selected), key=pineContractKey(c),point=pinePointValues[key],tickSize=chartPineTicks[key],setup=JSON.stringify(STRAT);
           const effectiveSource=()=>sharedSelection()?.code||(window.CPS&&window.CPS.get(UI.script)?.code);
           const current=()=>S.act===c.i&&S.cells[c.i].k===runMarket&&S.cells[c.i].tf===runFrame&&!!c.replay===wasReplay&&
-            UI.mode===modeAtStart&&UI.script===scriptId&&effectiveSource()===sc.code&&pinePointValues[key]===point&&JSON.stringify(STRAT)===setup&&
+            UI.mode===modeAtStart&&UI.script===scriptId&&effectiveSource()===sc.code&&pinePointValues[key]===point&&chartPineTicks[key]===tickSize&&JSON.stringify(STRAT)===setup&&
             !pop.hidden&&pop.classList.contains('strat')&&pop.chartBacktest===runHistorical&&(pop.querySelector('[data-u="magnifier"]')?.value||'')===selected;
-          const options={atrN:14,stopK:STRAT.stopK,maxBars:STRAT.maxBars,mintick:Math.pow(10,-mk(c).dec),pointValue:point};
+          const options={atrN:14,stopK:STRAT.stopK,maxBars:STRAT.maxBars,mintick:sc.lang==='pine'?tickSize:Math.pow(10,-mk(c).dec),pointValue:point};
           Object.assign(evidence, {language: sc.lang, minTick: options.mintick, pointValue: point});
           if(selected){
             if(!frame||sc.lang!=='pine')throw Error('Choose a supported lower timeframe for this Pine strategy.');
@@ -1178,7 +1236,7 @@
           }
           const data=C.runChartStrategy(window.MS_SCRIPT,window.AstraeaHTF,sc,B,base,options);
           if(selected&&!data.notes?.some(note=>note.startsWith('Historical lower-candle broker replay')))throw Error('This Pine strategy disables Bar Magnifier. Set use_bar_magnifier=true or remove the false declaration.');
-          r=ST.fromScript(B,STRAT,data);r.name=sc.name; if(selected){r.name+=' · Bar Magnifier '+selected;sid+='magnifier:'+selected+'|';}
+          r=ST.fromScript(B,STRAT,data);r.name=sc.name;r.pineTerminal=data.strategy?.terminal||null; if(selected){r.name+=' · Bar Magnifier '+selected;sid+='magnifier:'+selected+'|';}
         } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
         evidence.language = sc.lang; const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
         try { if (sc.lang === 'python') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const go2 = pop.querySelector('[data-run]'); if (go2) go2.textContent = 'Running your Python…'; const sg2 = await window.CPPY.run(sc.code, B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg2); r.sigs = sg2; r.name = sc.name; } else {
