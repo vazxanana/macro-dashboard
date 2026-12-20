@@ -23,10 +23,10 @@ function exits(bars,start,end,t){
   }
   return result;
 }
-const toy=[0,1.3,.7,.5].map((v,i)=>({time:i*300,close:v,open:v}));
+const testBars=[0,1.3,.7,.5].map((v,i)=>({time:i*300,close:v,open:v}));
 for(const side of [1,-1]){
   const t={entry:0,stop:-side,target:3*side,side};
-  const bars=toy.map(b=>({...b,open:b.open*side,close:b.close*side}));
+  const bars=testBars.map(b=>({...b,open:b.open*side,close:b.close*side}));
   assert.deepEqual(exits(bars,0,1200,t),{take1:.7,pull1:.5});
   assert.deepEqual(exits(bars,0,600,t),{});
 }
