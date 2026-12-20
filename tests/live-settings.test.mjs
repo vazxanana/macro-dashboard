@@ -229,9 +229,10 @@ test('the Live page in words: no lone dash in a card, this year\'s dates without
 
 test('Obsidian V3 on Live opens the existing read-only connection and reports account type after a manual check', async () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
-  const card = page.slice(page.indexOf('<section id="v3-live" class="card wide" aria-labelledby="v3-live-t">'), page.indexOf('<section class="card wide" aria-labelledby="st-t">'));
+  const begin = page.indexOf('<section id="v3-live" class="card wide" aria-labelledby="v3-live-t">');
+  const card = page.slice(begin, page.indexOf('</section>',begin));
   assert.match(card, /id="v3-ct-connect"/);
-  assert.match(card, /never changes the live runner or places orders/);
+  assert.match(card, /Choosing a paper strategy does not change the live runner/);
   assert.match(card, /id="v3-ct-status" role="status"/);
   const code = page.slice(page.indexOf('  async function checkV3Account()'), page.indexOf("  $('v3-ct-connect').onclick"))+';return checkV3Account;';
   const fields = { 'v3-ct-connect': {}, 'v3-ct-status': {} };
@@ -288,4 +289,23 @@ test('Live demo test has explicit review then submission with the server-signed 
     { action: 'obsidian-demo-submit', account:'approved-demo-key', ticket: 'signed-ticket' }
   ]);
   assert.match(fields['v3-demo-status'].textContent, /open with its stop/);
+});
+
+
+test('the Live jump menu matches four ordered sections and keeps demo controls apart from real risk and history', () => {
+  const page = fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
+  const nav = page.match(/<nav class="live-jump"[^>]*>([\s\S]+?)<\/nav>/)[1];
+  const ids=[...nav.matchAll(/href="#([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(ids,['live-overview','live-setup','live-risk','live-history']);
+  const starts=ids.map(id=>page.indexOf('<section class="live-group" id="'+id+'"'));
+  assert.ok(starts.every((a,i)=>a>0&&(!i||a>starts[i-1])));
+  const ranges=starts.map((a,i)=>page.slice(a,starts[i+1]));
+  assert.match(ranges[0],/id="st-pos"/);
+  assert.match(ranges[1],/id="v3-linked-account"[\s\S]+id="live-obs-strategy"[\s\S]+id="v3-demo-test"/);
+  assert.doesNotMatch(ranges[1],/id="(pause|save)"/);
+  assert.match(ranges[2],/id="pause"[\s\S]+id="save"[\s\S]+id="ru-list"/);
+  assert.match(ranges[3],/id="sx-eq"[\s\S]+id="tr-list"[\s\S]+id="jb-list"/);
+  const markup=page.slice(page.indexOf('<main'),page.indexOf('</main>'));
+  for(const id of ['v3-live','v3-linked-account','v3-ct-connect','live-obs-strategy','v3-demo-submit','pause','save','st-pos','sx-eq','tr-list'])
+    assert.equal(markup.split('id="'+id+'"').length,2,id+' stays unique');
 });

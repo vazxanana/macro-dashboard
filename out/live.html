@@ -47,8 +47,27 @@
   @media (max-width: 640px) { .glance { display: grid; grid-template-columns: 1fr 1fr; } .glance > div { border-radius: 10px; flex-direction: column; gap: 1px; } }
   .lede { margin: 0; color: var(--ink-dim); max-width: 70ch; font-size: 14.5px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin: 16px 0 32px; }
+  .live-kicker { color: var(--ink-dim); margin: 0 0 8px; font: 650 11px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .12em; }
+  .live-jump { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; padding: 8px; margin: 4px 0 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .live-jump a { display: grid; place-items: center; padding: 8px 10px; min-height: 44px; color: var(--ink); text-align: center; text-decoration: none; border-radius: 8px; font-weight: 600; }
+  .live-jump a:is(:hover,:focus-visible) { background: var(--well,rgba(127,127,127,.12)); }
+  .live-group, #v3-live { scroll-margin-top: 86px; }
+  .live-group { padding: 0 0 18px; }
+  .live-group + .live-group { border-top: 1px solid var(--line); padding-top: 22px; }
+  .live-group-head h2 { margin: 0 0 5px; font: 650 clamp(18px,2.4vw,22px)/1.2 var(--sans); letter-spacing: -.02em; }
+  .live-group-head p { margin: 0; color: var(--ink-dim); font-size: 13px; }
+  .live-group > .grid { margin: 12px 0 6px; }
+  .setup-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .setup-block { background: var(--well, rgba(127,127,127,.08)); border-radius: 10px; min-width: 0; padding: 12px; }
+  .setup-block label { display: block; font-size: 13px; font-weight: 650; }
+  .setup-block .sub, .setup-block .msg { margin: 5px 0 0; }
+  .setup-block :is(.sub,.msg):empty { display: none; }
+  .setup-block select { width: 100%; margin-left: 0 !important; }
+  #v3-demo-test { border-top: 1px solid var(--line); padding-top: 12px; }
+  #v3-demo-test[open] summary { margin-bottom: 9px; }
+  @media (max-width: 640px) { .live-jump { grid-template-columns: repeat(2,minmax(0,1fr)); } .setup-grid { grid-template-columns: minmax(0,1fr); } }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
-  .card h2 { font: 650 16px/1.3 var(--sans); margin: 0 0 4px; }
+  .card h2, .card h3 { font: 650 16px/1.3 var(--sans); margin: 0 0 4px; }
   .card .sub { color: var(--ink-dim); font-size: 13px; margin: 0 0 14px; }
   .wide { grid-column: 1 / -1; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
@@ -132,32 +151,53 @@
 <main class="wrap" id="main">
   <div class="gate" id="gate" hidden>Only the owner can open the live account. Sign in on the desk first.</div>
   <div id="app" hidden>
-    <section class="head">
+    <div class="head">
+      <p class="live-kicker">Owner workspace</p>
       <h1>Live account</h1>
       <dl class="glance" id="glance" aria-label="The account at a glance"></dl>
-      <p class="lede">Real money. The account's state from the broker, the risk and rules it trades with, and what each rule has done. Changes take effect on the council's next pass (about 20 seconds). Every trade keeps its stop.</p>
+      <p class="lede">See what’s running, connect cTrader, and keep real orders separate from demo tests.</p>
+    </div>
+    <nav class="live-jump" aria-label="Live sections">
+      <a href="#live-overview">Overview</a><a href="#live-setup">Account setup</a>
+      <a href="#live-risk">Risk &amp; rules</a><a href="#live-history">Trade history</a>
+    </nav>
+    <section class="live-group" id="live-overview" tabindex="-1" aria-labelledby="live-overview-t">
+      <div class="live-group-head"><h2 id="live-overview-t">Overview</h2><p>Real-money account snapshot from the broker.</p></div>
+      <div class="grid">
+      <section class="card wide" aria-labelledby="st-t">
+        <h3 id="st-t">Current account and positions</h3><p class="sub" id="st-sub"></p>
+        <div class="tiles" id="st-tiles"></div>
+        <div class="tw" style="margin-top:14px"><table id="st-pos"></table></div>
+      </section>
+      </div>
     </section>
-    <div class="grid">
+    <section class="live-group" id="live-setup" tabindex="-1" aria-labelledby="live-setup-t">
+      <div class="live-group-head"><h2 id="live-setup-t">Account setup</h2><p>Account connection, paper strategy review and demo testing.</p></div>
+      <div class="grid">
       <section id="v3-live" class="card wide" aria-labelledby="v3-live-t">
-        <h2 id="v3-live-t">cTrader &amp; strategy</h2>
-        <p class="sub">Connect to cTrader to view your accounts. Choose an Obsidian strategy to review. This selector never changes the live runner or places orders.</p>
-        <label for="live-obs-strategy">Strategy to review</label>
-        <select id="live-obs-strategy">
-          <option value="v3" selected>Obsidian V3 · paper</option>
-          <option value="v2">Obsidian V2 · paper</option>
-          <option value="original">Obsidian Original · existing runner</option>
-        </select>
-        <p class="sub" id="live-obs-status" role="status"></p>
-        <div class="acts">
-          <button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button>
+        <h3 id="v3-live-t">cTrader &amp; strategy</h3>
+        <p class="sub">Link or manage cTrader here. Choosing a paper strategy does not change the live runner.</p>
+        <div class="setup-grid">
+          <div class="setup-block">
+            <label for="v3-linked-account">Linked cTrader account</label>
+            <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
+            <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
+            <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
+            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button></div>
+          </div>
+          <div class="setup-block">
+            <label for="live-obs-strategy">Strategy to review</label>
+            <select id="live-obs-strategy">
+              <option value="v3" selected>Obsidian V3 · paper</option>
+              <option value="v2">Obsidian V2 · paper</option>
+              <option value="original">Obsidian Original · existing runner</option>
+            </select>
+            <p class="sub" id="live-obs-status" role="status"></p>
+          </div>
         </div>
-        <label for="v3-linked-account">Linked cTrader account</label>
-        <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
-        <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
-        <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
         <details id="v3-demo-test">
           <summary>Place a demo test trade</summary>
-          <p class="sub">Separate from V3 and the real-money runner. Select an already-linked demo account above. If cTrader asks for permission to place a demo trade, approve that same demo account only. Tests use the broker’s smallest size up to 0.01 lot, with a stop. Manage any open demo position in cTrader.</p>
+          <p class="sub">Select a demo account above, then choose a pair and side. Approve only that demo account if cTrader asks. The test uses the broker’s minimum size, up to 0.01 lot, with a stop.</p>
           <div class="acts">
             <label for="v3-demo-symbol">Symbol</label>
             <select id="v3-demo-symbol"><option value="BTCUSD">BTC/USD</option><option value="EURUSD">EUR/USD</option></select>
@@ -169,42 +209,42 @@
           <p class="msg" id="v3-demo-status" role="status" aria-live="polite"></p>
         </details>
       </section>
-
-      <section class="card wide" aria-labelledby="st-t">
-        <h2 id="st-t">The account now</h2><p class="sub" id="st-sub"></p>
-        <div class="tiles" id="st-tiles"></div>
-        <div class="tw" style="margin-top:14px"><table id="st-pos"></table></div>
-      </section>
-
+      </div>
+    </section>
+    <section class="live-group" id="live-risk" tabindex="-1" aria-labelledby="live-risk-t">
+      <div class="live-group-head"><h2 id="live-risk-t">Risk &amp; rules</h2><p>These settings apply to the existing real-money runner, not paper strategy review or demo tests.</p></div>
+      <div class="grid">
       <section class="card" aria-labelledby="ct-t">
-        <h2 id="ct-t">Risk and stops</h2><p class="sub">Each trade's risk as a share of the balance. Gold: the broker's smallest size (1 oz) risks more than 2 % on a small account.</p>
+        <h3 id="ct-t">Risk and stops</h3><p class="sub">Each trade's risk as a share of the balance. Gold: the broker's smallest size (1 oz) risks more than 2 % on a small account.</p>
         <button class="pause" id="pause" type="button" aria-pressed="false">Pause: send no new trades</button>
         <div id="ct-form" style="margin-top:12px"></div>
-        <div class="acts"><button class="btn gold" id="save" type="button">Save</button><span class="msg" id="save-msg" aria-live="polite"></span></div>
+        <div class="acts"><button class="btn gold" id="save" type="button">Save risk settings</button><span class="msg" id="save-msg" aria-live="polite"></span></div>
       </section>
-
       <section class="card" aria-labelledby="ru-t">
-        <h2 id="ru-t">Rules (edges)</h2><p class="sub">The Obsidian rules the account trades. Off = no new trade of that rule; an open one keeps its stop and closes with its record.</p>
+        <h3 id="ru-t">Live rules</h3><p class="sub">The Obsidian rules the account trades. Off = no new trade of that rule; an open one keeps its stop and closes with its record.</p>
         <div id="ru-list"></div>
       </section>
-
+      </div>
+    </section>
+    <section class="live-group" id="live-history" tabindex="-1" aria-labelledby="live-history-t">
+      <div class="live-group-head"><h2 id="live-history-t">Trade history</h2><p>Broker results and order activity for the existing live account.</p></div>
+      <div class="grid">
       <section class="card wide" aria-labelledby="sx-t">
-        <h2 id="sx-t">Statistics</h2><p class="sub" id="sx-sub">Closed live trades, in the account's money after costs (the broker's own figures).</p>
+        <h3 id="sx-t">Performance</h3><p class="sub" id="sx-sub">Closed live trades, in the account's money after costs (the broker's own figures).</p>
         <div class="tiles" id="sx-tiles"></div>
         <svg class="eq" id="sx-eq" role="img" aria-label="Closed profit over time"></svg>
         <div class="tw"><table id="sx-rules"></table></div>
       </section>
-
       <section class="card wide" aria-labelledby="tr-t">
-        <h2 id="tr-t">Every live order</h2><p class="sub">Newest first: sent, skipped (and why), open and closed.</p>
+        <h3 id="tr-t">Order log</h3><p class="sub">Newest first: sent, skipped (and why), open and closed.</p>
         <div class="tw"><table id="tr-list"></table></div>
       </section>
-
       <section class="card wide" aria-labelledby="jb-t">
-        <h2 id="jb-t">Nasdaq and breakout jobs</h2><p class="sub">The other live jobs on this account (the Nasdaq leads l1 and l5, the USD/JPY morning breakout, the gold 8-swing break and the two breakouts of the day), newest first. R before costs.</p>
+        <h3 id="jb-t">Other live jobs</h3><p class="sub">The other live jobs on this account (the Nasdaq leads l1 and l5, the USD/JPY morning breakout, the gold 8-swing break and the two breakouts of the day), newest first. R before costs.</p>
         <div class="tw"><table id="jb-list"></table></div>
       </section>
-    </div>
+      </div>
+    </section>
   </div>
 </main>
 <script>
