@@ -188,7 +188,9 @@ test('Obsidian V3 Live connection check is owner-only, read-only and returns cou
   await store.set('owner', { accessToken: 'standalone-read-token', exp: Date.now() + 60000 });
   const good = await check('owner');
   assert.equal(good.code, 200); assert.equal(good.headers['cache-control'], 'no-store');
-  assert.deepEqual(good.body, { state: 'verified', live: 1, demo: 0 });
+  assert.equal(good.body.state, 'verified'); assert.equal(good.body.live, 1); assert.equal(good.body.demo, 0);
+  assert.deepEqual(good.body.accounts.map(a=>[a.kind,a.tail]), [['live','1001']]);
+  assert.match(good.body.accounts[0].key,/^[A-Za-z0-9_-]{43}$/);
   assert.deepEqual(ct.sent.map(m => m.payloadType), [_t.PT.APP_AUTH_REQ, _t.PT.ACCOUNTS_BY_TOKEN_REQ]);
   assert.equal(ct.sent[1].payload.accessToken, 'standalone-read-token');
   const unavailable = await check('owner', 'https://x.test', { readAccounts: async () => { throw new Error('private broker diagnostics'); } });
@@ -213,48 +215,58 @@ test('Live starts account-only OAuth and stores a grant only on matching state, 
   assert.equal((await callback('wrong')).loc, '/live?v3ct=expired#v3-live');
   user = null; assert.equal((await callback(state)).loc, '/live?v3ct=expired#v3-live');
   assert.equal(exchanges, 0);
-  user = 'owner'; scope = 'trade'; assert.equal((await callback(state)).loc, '/live?v3ct=failed#v3-live'); assert.equal(store.m.size, 0);
-  scope = 'view'; assert.equal((await callback(state)).loc, '/live?v3ct=linked#v3-live'); assert.equal(store.m.get('owner').accessToken, 'view-token');
+  user = 'owner'; scope = 'trade'; assert.equal((await callback(state)).loc, '/live?v3ct=view-required#v3-live'); assert.equal(store.m.size, 0);
+  scope = undefined; assert.equal((await callback(state)).loc, '/live?v3ct=linked#v3-live'); assert.equal(store.m.get('owner').accessToken, 'view-token');
   assert.ok(!store.m.has('trade-owner'));
 });
 
 test('demo connector has a separate owner-only OAuth grant, and order submission must follow a signed review and claim', async () => {
-  const store = memStore(), calls = []; let claims = 0, allowed = true, user = 'owner';
+  const store = memStore(), calls = []; let claims = 0, allowed = true, user = 'owner', grantId = 77;
   const opts = { env: ENV, deps: { store, who: async () => user && { u: user },
     claimDemoTest: async () => ++claims === 1,
-    readDemoGrant: async () => { if (!allowed) throw Error('mixed grant'); return { demoId: 77, tail: '1234' }; },
+    readAccounts: async () => [{id:'77',login:'10001234',live:false,demoEligible:true},{id:'88',login:'10005678',live:true}],
+    readDemoGrant: async () => { if (!allowed) throw Error('mixed grant'); return { demoId: grantId, tail: '1234' }; },
     fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'demo-token', refreshToken: 'demo-refresh', expiresIn: 100 }) }),
     placeDemoTest: async (_WS, _env, record, symbol, side) => { calls.push([record.demoId, symbol, side]); return { state: 'open', symbol, side }; }
   } };
   const act = async (action, data = {}) => { const r = res(); await handle({ method: 'POST', headers: { host: 'x.test', origin: 'https://x.test' }, body: { action, ...data } }, r, opts); return r; };
   user = 'maria'; assert.equal((await act('obsidian-demo-connect')).code, 403); user = 'owner';
-  assert.deepEqual((await act('obsidian-demo-status')).body, { state: 'unlinked' });
-  const start = await act('obsidian-demo-connect'), url = new URL(start.body.url);
+  assert.equal((await act('obsidian-demo-status')).code, 400);
+  await store.set('owner',{accessToken:'existing-view-grant',exp:Date.now()+1000000});
+  const status = await act('obsidian-v3-check');
+  assert.deepEqual(status.body.accounts.map(a=>[a.kind,a.tail]),[['demo','1234'],['live','5678']]);
+  const [selected,real]=status.body.accounts;
+  const account=selected.key;
+  assert.equal((await act('obsidian-demo-connect',{account:real.key})).code,403);
+  assert.deepEqual((await act('obsidian-demo-status',{account})).body,{state:'unlinked'});
+  const start = await act('obsidian-demo-connect',{account}), url = new URL(start.body.url);
   assert.equal(url.searchParams.get('scope'), 'trading');
   const callback = async () => { const r = res(); await handle({ method: 'GET', headers: { host: 'x.test', cookie: start.headers['set-cookie'].split(';')[0] },
     query: { code: 'fake', state: url.searchParams.get('state') } }, r, opts); return r; };
-  allowed = false; assert.equal((await callback()).loc, '/live?v3ct=demo-refused#v3-live'); assert.equal(store.m.size, 0);
-  allowed = true; assert.equal((await callback()).loc, '/live?v3ct=demo-linked#v3-live'); assert.ok(!store.m.has('owner')); assert.ok(!store.m.has('trade-owner'));
-  assert.equal((await act('obsidian-demo-prepare', { symbol: 'XAUUSD', side: 'buy' })).code, 400);
-  assert.equal((await act('obsidian-demo-submit', { ticket: 'not-a-ticket' })).code, 400);
-  const review = await act('obsidian-demo-prepare', { symbol: 'BTCUSD', side: 'sell' });
+  allowed = false; assert.equal((await callback()).loc, '/live?v3ct=demo-refused#v3-live'); assert.equal(store.m.size, 1);
+  allowed = true; grantId=123; assert.equal((await callback()).loc, '/live?v3ct=demo-mismatch#v3-live'); assert.equal(store.m.size,1);
+  grantId=77; assert.equal((await callback()).loc, '/live?v3ct=demo-linked#v3-live'); assert.equal(store.m.get('owner').accessToken,'existing-view-grant'); assert.ok(!store.m.has('trade-owner'));
+  assert.equal((await act('obsidian-demo-prepare', { account, symbol: 'XAUUSD', side: 'buy' })).code, 400);
+  assert.equal((await act('obsidian-demo-submit', { account, ticket: 'not-a-ticket' })).code, 400);
+  const review = await act('obsidian-demo-prepare', { account, symbol: 'BTCUSD', side: 'sell' });
   assert.equal(review.body.state, 'review'); assert.equal(calls.length, 0); assert.equal(claims, 0);
-  const opened = await act('obsidian-demo-submit', { ticket: review.body.ticket, symbol: 'EURUSD', side: 'buy' });
+  const opened = await act('obsidian-demo-submit', { account, ticket: review.body.ticket, symbol: 'EURUSD', side: 'buy' });
   assert.deepEqual(opened.body, { state: 'open', symbol: 'BTCUSD', side: 'sell' });
   assert.deepEqual(calls, [[77, 'BTCUSD', 'sell']]);
-  assert.equal((await act('obsidian-demo-submit', { ticket: review.body.ticket })).code, 429);
+  assert.equal((await act('obsidian-demo-submit', { account, ticket: review.body.ticket })).code, 429);
   assert.equal(calls.length, 1);
 });
 
 test('demo wire path refuses live or ambiguous grants, uses only the demo host, and attaches and verifies a stop', async () => {
-  const demo = ({ accounts = [{ ctidTraderAccountId: 77, isLive: false }], stop = 1.08, min = 100000 } = {}) => {
+  const demo = ({ accounts = [{ ctidTraderAccountId: 77, isLive: false }], stop = 1.08, min = 100000, authorizeUnknown = false, scope = '1' } = {}) => {
     const sent = []; let placed = false;
     class WS {
       constructor(url) { assert.equal(url, _t.HOSTS.demo); queueMicrotask(() => this.onopen()); }
       send(raw) {
         const m = JSON.parse(raw); sent.push(m);
         const P = _t.PT, send = (payloadType, payload, correlate = true) => queueMicrotask(() => this.onmessage({ data: JSON.stringify({ ...(correlate ? { clientMsgId: m.clientMsgId } : {}), payloadType, payload }) }));
-        if (m.payloadType === P.ACCOUNTS_BY_TOKEN_REQ) send(P.ACCOUNTS_BY_TOKEN_RES, { permissionScope: 1, ctidTraderAccount: accounts });
+        if (m.payloadType === P.ACCOUNTS_BY_TOKEN_REQ) send(P.ACCOUNTS_BY_TOKEN_RES, { permissionScope: scope, ctidTraderAccount: accounts });
+        else if (m.payloadType === P.ACCOUNT_AUTH_REQ) send(P.ACCOUNT_AUTH_RES, authorizeUnknown ? {ctidTraderAccountId:m.payload.ctidTraderAccountId} : {});
         else if (m.payloadType === P.SYMBOLS_LIST_REQ) send(P.SYMBOLS_LIST_RES, { symbol: [{ symbolName: 'EURUSD', symbolId: 5 }, { symbolName: 'BTCUSD', symbolId: 6 }] });
         else if (m.payloadType === P.SYMBOL_BY_ID_REQ) send(P.SYMBOL_BY_ID_RES, { symbol: [{ symbolId: m.payload.symbolId[0], lotSize: 10000000, minVolume: min, stepVolume: 100, tradingMode: 0 }] });
         else if (m.payloadType === P.SUBSCRIBE_SPOTS_REQ) {
@@ -288,6 +300,15 @@ test('demo wire path refuses live or ambiguous grants, uses only the demo host, 
     assert.equal(o.symbolId, id); assert.equal(o.tradeSide, side === 'buy' ? 1 : 2);
     assert.ok(o.relativeStopLoss > 0); assert.equal(o.timeInForce, 4);
   }
+  const absentFlag = demo({ accounts:[{ctidTraderAccountId:77}], authorizeUnknown:true });
+  assert.equal((await _t.placeDemoTest(absentFlag.WS, ENV, record, 'EURUSD', 'buy')).state, 'open');
+  assert.equal(absentFlag.sent.filter(m=>m.payloadType===_t.PT.ACCOUNT_AUTH_REQ).length,1,'a verified account does not authenticate twice');
+  const several = demo({ accounts:[{ctidTraderAccountId:77,isLive:false},{ctidTraderAccountId:88,isLive:false}] });
+  assert.equal((await _t.placeDemoTest(several.WS, ENV, record, 'EURUSD', 'buy')).state, 'open');
+  assert.equal(several.sent.filter(m=>m.payloadType===2106)[0].payload.ctidTraderAccountId,77);
+  const readOnly = demo({ scope:'0' });
+  assert.equal((await _t.placeDemoTest(readOnly.WS, ENV, record, 'EURUSD', 'buy')).state, 'not-sent');
+  assert.ok(!readOnly.sent.some(m=>m.payloadType===2106));
   const large = demo({ min: 200000 }); assert.equal((await _t.placeDemoTest(large.WS, ENV, record, 'EURUSD', 'buy')).state, 'size-unavailable');
   assert.ok(!large.sent.some(m => m.payloadType === 2106));
   const nostop = demo({ stop: null }); assert.equal((await _t.placeDemoTest(nostop.WS, ENV, record, 'EURUSD', 'buy')).state, 'closed-no-stop');

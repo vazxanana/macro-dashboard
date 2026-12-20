@@ -160,7 +160,7 @@ const money = (v, d) => (v == null ? null : +(+v / 10 ** d).toFixed(d));
 const sideOf = (s) => (s === 2 || s === 'SELL' ? 'sell' : 'buy');
 
 // what the token may do, as cTrader itself says in the account list (2 Dec 2026): 'trade', 'view', or null when it does not say
-const scopeOf = (v) => (v === 1 || v === 'SCOPE_TRADE' ? 'trade' : v === 0 || v === 'SCOPE_VIEW' ? 'view' : null);
+const scopeOf = (v) => (v === 1 || v === '1' || v === 'SCOPE_TRADE' ? 'trade' : v === 0 || v === '0' || v === 'SCOPE_VIEW' ? 'view' : null);
 async function tradeCheck(WS, accessToken, env) {
   const s = session(WS, HOSTS.demo);
   try {
@@ -170,12 +170,25 @@ async function tradeCheck(WS, accessToken, env) {
     return { scope: scopeOf(list.permissionScope), logins: all.filter((a) => a.isLive === true).map((a) => String(a.traderLogin)), accounts: all.map((a) => ({ login: String(a.traderLogin), live: a.isLive === true })) };
   } finally { s.close(); }
 }
-async function readAccounts(WS, accessToken, env) {   // cTrader answers the account list only after the app has authenticated
+// isLive is optional in the protocol. An omitted flag is never assumed to mean demo:
+// require the DEMO proxy to authorize and return this exact account instead.
+async function confirmDemoOnProxy(demoSession, accessToken, id) {
+  const ctidTraderAccountId = Number(id);
+  if (!Number.isSafeInteger(ctidTraderAccountId) || ctidTraderAccountId <= 0) return false;
+  try {
+    const ack = await demoSession.send(PT.ACCOUNT_AUTH_REQ, { ctidTraderAccountId, accessToken });
+    return Number(ack.ctidTraderAccountId) === ctidTraderAccountId;
+  } catch { return false; }
+}
+async function readAccounts(WS, accessToken, env, { resolveUnknown = false } = {}) {   // cTrader answers the account list only after the app has authenticated
   const s = session(WS, HOSTS.demo);
   try {
     await s.send(PT.APP_AUTH_REQ, { clientId: String(env.CTRADER_CLIENT_ID).trim(), clientSecret: String(env.CTRADER_CLIENT_SECRET).trim() });
     const list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken });
-    return (list.ctidTraderAccount || []).map((a) => ({ id: String(a.ctidTraderAccountId), login: a.traderLogin != null ? String(a.traderLogin) : null, live: a.isLive === true, broker: a.brokerTitleShort || a.brokerName || null }));
+    const rows = list.ctidTraderAccount || [];
+    return await Promise.all(rows.map(async (a, i) => ({ id: String(a.ctidTraderAccountId), login: a.traderLogin != null ? String(a.traderLogin) : null,
+      live: a.isLive === true, demoEligible: a.isLive === false || (resolveUnknown && i < 8 && a.isLive == null && await confirmDemoOnProxy(s, accessToken, a.ctidTraderAccountId)),
+      broker: a.brokerTitleShort || a.brokerName || null })));
   } finally { s.close(); }
 }
 
@@ -406,18 +419,33 @@ async function writeCouncil(env, file, body, f = fetch) {
 const DEMO_STORE = 'obsidian-demo-test-owner-v1';
 const DEMO_SIDE = new Map([['buy', 1], ['sell', 2]]);
 const TEST_SYMBOLS = new Set(['BTCUSD', 'EURUSD']);
-async function brokerDemoList(s, env, token) {
-  await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET });
-  const r = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: token });
-  const accounts = r.ctidTraderAccount;
-  if (scopeOf(r.permissionScope) !== 'trade' || !Array.isArray(accounts) || accounts.length !== 1 || accounts[0].isLive !== false ||
-      !Number.isSafeInteger(Number(accounts[0].ctidTraderAccountId)) || Number(accounts[0].ctidTraderAccountId) <= 0)
-    throw new Error('Select exactly one demo account and no real-money accounts');
-  return accounts[0];
+const linkedKind = a => a.live === true ? 'live' : a.demoEligible === true ? 'demo' : null;
+const linkedKey = (env, a) => crypto.createHmac('sha256', keyOf(env, 'linked-account')).update('owner:' + linkedKind(a) + ':' + a.id).digest('base64url');
+function selectableAccounts(accounts) {
+  return accounts.filter(a => linkedKind(a) && Number.isSafeInteger(Number(a.id)) && Number(a.id)>0 &&
+    accounts.filter(b=>String(b.id)===String(a.id)).length===1);
 }
-async function readDemoGrant(WS, env, token) {
+
+async function brokerDemoList(s, env, token, selectedId) {
+  await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET });
+  const r = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: token }), accounts = r.ctidTraderAccount;
+  if (scopeOf(r.permissionScope) !== 'trade') throw Object.assign(new Error('Demo permission not granted'), { demoCode:'demo-scope' });
+  if (!Array.isArray(accounts) || !accounts.length || accounts.length > 8 ||
+      accounts.some(a=>!Number.isSafeInteger(Number(a.ctidTraderAccountId)) || Number(a.ctidTraderAccountId)<=0 || a.isLive===true) ||
+      new Set(accounts.map(a=>Number(a.ctidTraderAccountId))).size!==accounts.length)
+    throw Object.assign(new Error('Mixed or unverifiable account grant'), { demoCode:'demo-refused' });
+  const selected = accounts.find(a => Number(a.ctidTraderAccountId) === selectedId);
+  if (!selected) throw Object.assign(new Error('Selected demo account not granted'), { demoCode:'demo-mismatch' });
+  for (const a of accounts) {
+    if (a.isLive===false) continue;
+    if (a.isLive!=null || !(await confirmDemoOnProxy(s, token, a.ctidTraderAccountId)))
+      throw Object.assign(new Error('Account environment could not be verified on demo'), { demoCode:'demo-refused' });
+  }
+  return { ...selected, authenticatedOnDemo: selected.isLive == null };
+}
+async function readDemoGrant(WS, env, token, selectedId) {
   const s = session(WS, HOSTS.demo);
-  try { const a = await brokerDemoList(s, env, token); return { demoId: +a.ctidTraderAccountId, tail: String(a.traderLogin || '').replace(/[^0-9]/g, '').slice(-4) }; }
+  try { const a = await brokerDemoList(s, env, token, selectedId); return { demoId: +a.ctidTraderAccountId, tail: String(a.traderLogin || '').replace(/[^0-9]/g, '').slice(-4) }; }
   finally { s.close(); }
 }
 async function claimDemoTest(db, now) {
@@ -432,10 +460,10 @@ async function placeDemoTest(WS, env, record, symbol, side) {
   let quoteCheck = null, didSend = false;
   const s = session(WS, HOSTS.demo, m => { if (m.payloadType === PT.SPOT_EVENT && quoteCheck) quoteCheck(m.payload || {}); }, DEMO_TEST_WRITE);
   try {
-    const a = await brokerDemoList(s, env, record.accessToken), ctidTraderAccountId = Number(a.ctidTraderAccountId);
+    const a = await brokerDemoList(s, env, record.accessToken, record.demoId), ctidTraderAccountId = Number(a.ctidTraderAccountId);
     if (ctidTraderAccountId !== record.demoId) return { state: 'relink' };
     const account = { ctidTraderAccountId };
-    await s.send(PT.ACCOUNT_AUTH_REQ, { ...account, accessToken: record.accessToken });
+    if (!a.authenticatedOnDemo) await s.send(PT.ACCOUNT_AUTH_REQ, { ...account, accessToken: record.accessToken });
     const names = (await s.send(PT.SYMBOLS_LIST_REQ, account)).symbol || [];
     const exact = names.filter(a => String(a.symbolName).toUpperCase().replace(/[\s/]/g, '') === symbol && a.enabled !== false);
     if (exact.length !== 1 || !Number.isSafeInteger(+exact[0].symbolId) || +exact[0].symbolId <= 0) return { state: 'symbol-unavailable' };
@@ -562,14 +590,18 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       }
       if (fromLive && st.flow === 'obsidian-demo-test') {
         try {
-          const a = await (d.readDemoGrant || readDemoGrant)(WS, env, t.accessToken);
-          await deps.store.set(DEMO_STORE, { ...t, ...a });
+          const a = await (d.readDemoGrant || readDemoGrant)(WS, env, t.accessToken, st.demoId);
+          if (a.demoId !== st.demoId) return res.redirect(302, page('ct=demo-mismatch'));
+          await deps.store.set(DEMO_STORE + ':' + st.demoId, { ...t, ...a });
           return res.redirect(302, page('ct=demo-linked'));
-        } catch { return res.redirect(302, page('ct=demo-refused')); }
+        } catch (err) {
+          const detail = ['demo-refused','demo-scope','demo-mismatch'].includes(err?.demoCode) ? err.demoCode : 'demo-refused';
+          return res.redirect(302, page('ct=' + detail));
+        }
       }
       if (fromLive) {
         let approval; try { approval = await (d.tradeCheck || tradeCheck)(WS, t.accessToken, env); } catch { return res.redirect(302, page('ct=failed')); }
-        if (approval?.scope !== 'view') return res.redirect(302, page('ct=failed'));
+        if (approval?.scope === 'trade') return res.redirect(302, page('ct=view-required'));
       }
       await deps.store.set(st.u, { ...t, linkedAt: new Date().toISOString() });
       console.log(`[ctrader-link] linked for ${st.u}`);
@@ -581,15 +613,25 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req); if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
       if (!demoDb && !d.claimDemoTest) return res.status(503).json({ error: 'Demo testing is unavailable' });
+      if (!/^[A-Za-z0-9_-]{43}$/.test(typeof b.account === 'string' ? b.account : ''))
+        return res.status(400).json({ error: 'Select a demo account already linked on Live' });
+      const linked = await deps.store.get(who.u);
+      if (!linked?.accessToken || !(linked.exp > Date.now())) return res.status(200).json({ state: 'unlinked' });
+      secrets.push(linked.accessToken, linked.refreshToken);
+      const slot = liveSlot(who.u); if (!slot) return res.status(429).json({ error: 'Too many cTrader requests' });
+      let visible;
+      try { visible = selectableAccounts(await (d.readAccounts || readAccounts)(WS, linked.accessToken, env, { resolveUnknown: true })); } finally { slot(); }
+      const chosen = visible.find(a => linkedKey(env, a) === b.account && linkedKind(a) === 'demo');
+      if (!chosen) return res.status(403).json({ error: 'The selected demo account is not linked on Live' });
       if (b.action === 'obsidian-demo-connect') {
         const state = crypto.randomBytes(24).toString('base64url');
-        const flow = sign(env, { k: 'link', flow: 'obsidian-demo-test', state, u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 900000 });
+        const flow = sign(env, { k: 'link', flow: 'obsidian-demo-test', state, demoId: Number(chosen.id), u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 900000 });
         res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
         const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
         return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
       }
-      const record = await deps.store.get(DEMO_STORE);
-      if (!record?.accessToken || !Number.isSafeInteger(record.demoId) || !(record.exp > Date.now()))
+      const record = await deps.store.get(DEMO_STORE + ':' + chosen.id) || await deps.store.get(DEMO_STORE);
+      if (!record?.accessToken || record.demoId !== Number(chosen.id) || !(record.exp > Date.now()))
         return res.status(200).json({ state: 'unlinked' });
       secrets.push(record.accessToken, record.refreshToken);
       const tail = /^\d{1,4}$/.test(record.tail) ? record.tail : null;
@@ -626,9 +668,11 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         if (!rec || !rec.accessToken) return res.status(200).json({ state: 'not-linked' });
         if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state: 'reconnect' });
         try {
-          const accounts = await (d.readAccounts || readAccounts)(WS, rec.accessToken, env);
-          return res.status(200).json({ state: 'verified', live: accounts.filter((a) => a.live === true).length,
-            demo: accounts.filter((a) => a.live === false).length });
+          const accounts = await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown: true });
+          const selectable = selectableAccounts(accounts);
+          return res.status(200).json({ state: 'verified', live: selectable.filter((a) => linkedKind(a) === 'live').length,
+            demo: selectable.filter((a) => linkedKind(a) === 'demo').length,
+            accounts: selectable.map(a => ({ key:linkedKey(env, a), kind:linkedKind(a), tail:String(a.login||'').replace(/[^0-9]/g,'').slice(-4) || null })) });
         } catch { return res.status(502).json({ error: 'Could not verify the read-only cTrader connection' }); }
       } catch { return res.status(503).json({ error: 'The cTrader connection could not be read' }); }
       finally { release(); }
