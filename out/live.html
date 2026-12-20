@@ -47,8 +47,36 @@
   @media (max-width: 640px) { .glance { display: grid; grid-template-columns: 1fr 1fr; } .glance > div { border-radius: 10px; flex-direction: column; gap: 1px; } }
   .lede { margin: 0; color: var(--ink-dim); max-width: 70ch; font-size: 14.5px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin: 16px 0 32px; }
+  .live-kicker { color: var(--ink-dim); margin: 0 0 8px; font: 650 11px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .12em; }
+  .live-jump { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; padding: 8px; margin: 4px 0 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .live-jump a { display: grid; place-items: center; padding: 8px 10px; min-height: 44px; color: var(--ink); text-align: center; text-decoration: none; border-radius: 8px; font-weight: 600; }
+  .live-jump a:is(:hover,:focus-visible) { background: var(--well,rgba(127,127,127,.12)); }
+  .live-jump a[aria-current="location"] { box-shadow: inset 0 -2px var(--accent); background: var(--well,rgba(127,127,127,.12)); }
+  .live-jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .live-group[hidden] { display: none; }
+  .live-group:focus { outline: none; }
+  .live-group:not([hidden]) { min-height: 240px; }
+  .live-group-head { display: flex; align-items: baseline; gap: 9px 16px; flex-wrap: wrap; }
+  #live-risk .live-group-head h2::after { content: 'Real money'; color: var(--sell); font-size: 11px; letter-spacing: .01em; font-weight: 650; margin-left: 10px; }
+  #live-setup .live-group-head h2::after { content: 'Connection & demo'; color: var(--ink-dim); font-size: 11px; letter-spacing: .01em; font-weight: 650; margin-left: 10px; }
+
+  .live-group, #v3-live { scroll-margin-top: 86px; }
+  .live-group { padding: 0 0 18px; }
+  .live-group + .live-group { padding-top: 0; }
+  .live-group-head h2 { margin: 0; font: 650 clamp(18px,2.4vw,22px)/1.2 var(--sans); letter-spacing: -.02em; }
+  .live-group-head p { margin: 0; color: var(--ink-dim); font-size: 13px; }
+  .live-group > .grid { margin: 12px 0 6px; }
+  .setup-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .setup-block { background: var(--well, rgba(127,127,127,.08)); border-radius: 10px; min-width: 0; padding: 12px; }
+  .setup-block label { display: block; font-size: 13px; font-weight: 650; }
+  .setup-block .sub, .setup-block .msg { margin: 5px 0 0; }
+  .setup-block :is(.sub,.msg):empty { display: none; }
+  .setup-block select { width: 100%; margin-left: 0 !important; }
+  #v3-demo-test { border-top: 1px solid var(--line); padding-top: 12px; }
+  #v3-demo-test[open] summary { margin-bottom: 9px; }
+  @media (max-width: 640px) { .live-jump { grid-template-columns: repeat(2,minmax(0,1fr)); } .setup-grid { grid-template-columns: minmax(0,1fr); } }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
-  .card h2 { font: 650 16px/1.3 var(--sans); margin: 0 0 4px; }
+  .card h2, .card h3 { font: 650 16px/1.3 var(--sans); margin: 0 0 4px; }
   .card .sub { color: var(--ink-dim); font-size: 13px; margin: 0 0 14px; }
   .wide { grid-column: 1 / -1; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
@@ -99,6 +127,100 @@
 </style>
 <link rel="stylesheet" href="/assets/soft.css?v=4044b41e3b">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=16feae8688">
+<style id="live-console-skin">
+/* Console palette is scoped to Live and respects the owner’s existing theme. */
+.live-console {
+  --lc-ink:#edf1f8; --lc-muted:#a7b2c3; --lc-quiet:#8290a5;
+  --lc-bg:#090e17; --lc-surface:#111b2a; --lc-raised:#162335; --lc-well:#0c1421;
+  --lc-line:#29374c; --lc-key:#e7c989; --lc-wash:#332d22; --lc-rise:#79d5b6; --lc-fall:#ff9caa;
+  background:radial-gradient(ellipse at 75% -8%,#1d2c43 0%,transparent 44rem),var(--lc-bg);
+}
+html[data-theme="light"] .live-console {
+  --lc-ink:#17243a; --lc-muted:#4e6079; --lc-quiet:#58708a;
+  --lc-bg:#edf1f7; --lc-surface:#fbfcff; --lc-raised:#f0f4fa; --lc-well:#eaf0f8;
+  --lc-line:#cbd6e4; --lc-key:#79581c; --lc-wash:#f3e9d7; --lc-rise:#176b55; --lc-fall:#a02c45;
+  background:radial-gradient(ellipse at 75% -8%,#dae8f7 0%,transparent 44rem),var(--lc-bg);
+}
+html[data-theme="midnight"] .live-console { --lc-bg:#070a11; --lc-surface:#101723; --lc-raised:#141f2d; }
+.live-console #main { max-width:1360px; color:var(--lc-ink); }
+.live-console .head {
+  position:relative; padding:clamp(20px,3.8vw,46px); margin:22px 0 14px;
+  isolation:isolate; overflow:hidden; border:1px solid var(--lc-line); border-radius:17px;
+  background:linear-gradient(125deg,var(--lc-raised),var(--lc-surface) 53%,var(--lc-well));
+}
+.live-console .head::after {
+  content:""; position:absolute; z-index:-1; top:0; right:0; width:50%; height:100%; pointer-events:none;
+  opacity:.42; background-image:linear-gradient(var(--lc-line) 1px,transparent 1px),linear-gradient(90deg,var(--lc-line) 1px,transparent 1px);
+  background-size:29px 29px; mask-image:linear-gradient(90deg,transparent,#000);
+}
+.live-console .live-kicker { display:flex; align-items:center; gap:9px; color:var(--lc-key); letter-spacing:.16em; margin-bottom:12px; }
+.live-console .live-kicker span { width:8px; height:8px; border-radius:2px; background:var(--lc-key); transform:rotate(45deg); }
+.live-console h1 { font-size:clamp(30px,5vw,48px); letter-spacing:-.055em; font-weight:720; }
+.live-console .lede { color:var(--lc-muted); margin-top:14px; }
+.live-console .glance:not(:empty) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; margin:20px 0 0; border:1px solid var(--lc-line); border-radius:11px; overflow:hidden; background:var(--lc-line); }
+.live-console .glance > div { display:block; min-width:0; padding:13px 15px; border:none; border-radius:0; background:var(--lc-surface); }
+.live-console .glance dt { color:var(--lc-muted); font-size:10px; text-transform:uppercase; font-weight:680; letter-spacing:.095em; }
+.live-console .glance dd { line-height:1.26; padding-top:6px; font-size:clamp(14px,2.1vw,21px); letter-spacing:-.02em; white-space:normal; overflow-wrap:anywhere; }
+.live-console .glance dd.up,.live-console .tile .up { color:var(--lc-rise); }
+.live-console .glance dd.dn,.live-console .tile .dn { color:var(--lc-fall); }
+.live-console .live-jump { scroll-margin-top:74px; gap:1px; padding:0; border:1px solid var(--lc-line); background:var(--lc-line); border-radius:13px; overflow:hidden; margin:0 0 28px; }
+.live-console .live-jump a { min-height:69px; place-items:start; align-content:center; gap:4px; text-align:left; padding:9px 17px; border-radius:0; background:var(--lc-surface); color:var(--lc-ink); }
+.live-console .live-jump a[aria-current="location"] { background:var(--lc-raised); color:var(--lc-key); box-shadow:inset 0 -2px 0 var(--lc-key); }
+.live-console .live-jump a:hover { background:var(--lc-raised); }
+.live-console .live-jump a:focus-visible { z-index:1; outline:2px solid var(--lc-key); outline-offset:-3px; }
+.live-console .live-nav-label { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:690; white-space:nowrap; }
+.live-console .live-nav-label svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.live-console .live-jump small { color:var(--lc-muted); font-size:11px; line-height:1.3; padding-left:26px; text-wrap:balance; }
+.live-console .live-group-head { border-bottom:1px solid var(--lc-line); padding-bottom:11px; }
+.live-console .live-group-head h2 { letter-spacing:-.035em; font-weight:700; }
+.live-console .live-group-head p,.live-console .card .sub,.live-console .msg { color:var(--lc-muted); }
+.live-console #live-risk .live-group-head h2::after,.live-console #live-setup .live-group-head h2::after { content:none; }
+.live-console .card { border-color:var(--lc-line); background:var(--lc-surface); padding:clamp(14px,2.4vw,24px); box-shadow:0 9px 24px rgba(3,10,21,.12); border-radius:14px; }
+.live-console .live-card-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:0 0 9px; }
+.live-console .live-card-head h3 { margin:0; font-size:16px; }
+.live-console .acts .btn { min-height:42px; color:var(--lc-ink); border:1px solid var(--lc-line); border-radius:9px; background:var(--lc-raised); font-weight:680; }
+.live-console :is(#v3-ct-connect,#v3-demo-submit,#save) {
+  --au-primary:var(--lc-key); --au-on-primary:var(--lc-bg);
+  color:var(--au-on-primary) !important; border-color:var(--lc-key) !important;
+  background:var(--au-primary) !important; border-radius:9px !important;
+}
+html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save) { --au-on-primary:#fff; }
+.live-console .acts .btn:disabled { opacity:.56; cursor:not-allowed; }
+.live-console .acts .btn:focus-visible { outline:2px solid var(--lc-key); outline-offset:3px; }
+.live-console .live-chip { display:inline-block; padding:4px 8px; border:1px solid var(--lc-line); border-radius:6px; color:var(--lc-muted); font-size:10px; font-weight:680; letter-spacing:.065em; text-transform:uppercase; white-space:nowrap; }
+.live-console .live-demo-chip { color:var(--lc-key); background:var(--lc-wash); border-color:transparent; }
+.live-console .live-risk-chip { color:var(--lc-fall); }
+.live-console .tiles { gap:8px; }
+.live-console #sx-eq { margin-top:14px; padding:8px; border:1px solid var(--lc-line); background:var(--lc-well); border-radius:10px; }
+.live-console .tile { background:var(--lc-well); border:1px solid var(--lc-line); padding:13px; }
+.live-console .tile b { font-family:var(--mono,monospace); font-size:clamp(15px,2.35vw,21px); color:var(--lc-ink); }
+.live-console .tile span { color:var(--lc-muted); }
+.live-console .setup-block { background:var(--lc-well); border:1px solid var(--lc-line); padding:16px; }
+.live-console .setup-block label { color:var(--lc-muted); font-size:11px; letter-spacing:.075em; text-transform:uppercase; margin-bottom:6px; }
+.live-console :is(.setup-block select,.row select,.row input[type="number"],#v3-demo-symbol,#v3-demo-side) { background:var(--lc-surface); border-color:var(--lc-line); color:var(--lc-ink); min-height:42px; }
+.live-console #v3-demo-test { border:1px solid var(--lc-line); border-radius:10px; padding:12px 15px; background:var(--lc-well); }
+.live-console #v3-demo-test summary { color:var(--lc-ink); }
+.live-console #v3-demo-test summary .live-chip { margin-left:9px; }
+.live-console .row { border-color:var(--lc-line); }
+.live-console .tw { border:1px solid var(--lc-line); border-radius:10px; margin-top:12px; }
+.live-console :is(th,td) { border-color:var(--lc-line); padding:10px 12px; }
+.live-console th { color:var(--lc-muted); background:var(--lc-well); font-size:10px; text-transform:uppercase; letter-spacing:.08em; }
+.live-console tr:last-child td { border-bottom:0; }
+.live-console .tw tr:nth-child(2n+3) td { background:var(--lc-raised); }
+.live-console .pause { color:var(--lc-fall); border-color:var(--lc-fall); }
+.live-console .pause[aria-pressed="true"] { color:var(--lc-bg); background:var(--lc-fall); }
+@media(max-width:760px) {
+  .live-console .head { margin-top:13px; }
+  .live-console .glance:not(:empty) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .live-console .live-jump { grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:22px; }
+  .live-console .live-jump a { min-height:54px; padding:8px 11px; }
+  .live-console .live-jump small { display:none; }
+  .live-console .live-nav-label { font-size:13px; }
+  .live-console .live-group-head { align-items:flex-start; flex-direction:column; gap:5px; }
+  .live-console .tw { padding:0 10px; }
+  .live-console .tw tr:nth-child(2n+3) td { background:none; }
+}
+</style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -121,7 +243,7 @@
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
-<body>
+<body class="live-console">
 <header class="top">
   <div class="wrap">
     <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
@@ -132,32 +254,55 @@
 <main class="wrap" id="main">
   <div class="gate" id="gate" hidden>Only the owner can open the live account. Sign in on the desk first.</div>
   <div id="app" hidden>
-    <section class="head">
+    <div class="head">
+      <p class="live-kicker"><span aria-hidden="true"></span>AureumDesk / Owner workspace</p>
       <h1>Live account</h1>
       <dl class="glance" id="glance" aria-label="The account at a glance"></dl>
-      <p class="lede">Real money. The account's state from the broker, the risk and rules it trades with, and what each rule has done. Changes take effect on the council's next pass (about 20 seconds). Every trade keeps its stop.</p>
+      <p class="lede">Broker activity, account connections and execution controls.</p>
+    </div>
+    <nav class="live-jump" aria-label="Live sections">
+      <a href="#live-overview"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l3-7 4 12 3-5h4"/></svg>Overview</span><small>Balance and open positions</small></a>
+      <a href="#live-setup"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Account setup</span><small>cTrader, strategy and demo</small></a>
+      <a href="#live-risk"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>Risk &amp; rules</span><small>Existing real-money runner</small></a>
+      <a href="#live-history"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16l4-4 3 2 5-6"/></svg>Trade history</span><small>Performance and order log</small></a>
+    </nav>
+    <section class="live-group" id="live-overview" tabindex="-1" aria-labelledby="live-overview-t">
+      <div class="live-group-head"><h2 id="live-overview-t">Overview</h2><p>Real-money account snapshot from the broker.</p></div>
+      <div class="grid">
+      <section class="card wide" aria-labelledby="st-t">
+        <div class="live-card-head"><h3 id="st-t">Current account and positions</h3><span class="live-chip">Broker snapshot</span></div><p class="sub" id="st-sub"></p>
+        <div class="tiles" id="st-tiles"></div>
+        <div class="tw" style="margin-top:14px"><table id="st-pos"></table></div>
+      </section>
+      </div>
     </section>
-    <div class="grid">
+    <section class="live-group" id="live-setup" tabindex="-1" aria-labelledby="live-setup-t">
+      <div class="live-group-head"><h2 id="live-setup-t">Account setup</h2><p>Account connection, paper strategy review and demo testing.</p></div>
+      <div class="grid">
       <section id="v3-live" class="card wide" aria-labelledby="v3-live-t">
-        <h2 id="v3-live-t">cTrader &amp; strategy</h2>
-        <p class="sub">Connect to cTrader to view your accounts. Choose an Obsidian strategy to review. This selector never changes the live runner or places orders.</p>
-        <label for="live-obs-strategy">Strategy to review</label>
-        <select id="live-obs-strategy">
-          <option value="v3" selected>Obsidian V3 · paper</option>
-          <option value="v2">Obsidian V2 · paper</option>
-          <option value="original">Obsidian Original · existing runner</option>
-        </select>
-        <p class="sub" id="live-obs-status" role="status"></p>
-        <div class="acts">
-          <button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button>
+        <div class="live-card-head"><h3 id="v3-live-t">cTrader &amp; strategy</h3><span class="live-chip">Account setup</span></div>
+        <p class="sub">Link or manage cTrader here. Choosing a paper strategy does not change the live runner.</p>
+        <div class="setup-grid">
+          <div class="setup-block">
+            <label for="v3-linked-account">Linked cTrader account</label>
+            <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
+            <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
+            <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
+            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button></div>
+          </div>
+          <div class="setup-block">
+            <label for="live-obs-strategy">Strategy to review</label>
+            <select id="live-obs-strategy">
+              <option value="v3" selected>Obsidian V3 · paper</option>
+              <option value="v2">Obsidian V2 · paper</option>
+              <option value="original">Obsidian Original · existing runner</option>
+            </select>
+            <p class="sub" id="live-obs-status" role="status"></p>
+          </div>
         </div>
-        <label for="v3-linked-account">Linked cTrader account</label>
-        <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
-        <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
-        <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
         <details id="v3-demo-test">
-          <summary>Place a demo test trade</summary>
-          <p class="sub">Separate from V3 and the real-money runner. Select an already-linked demo account above. If cTrader asks for permission to place a demo trade, approve that same demo account only. Tests use the broker’s smallest size up to 0.01 lot, with a stop. Manage any open demo position in cTrader.</p>
+          <summary><span>Place a demo test trade</span><span class="live-chip live-demo-chip">Demo only</span></summary>
+          <p class="sub">Select a demo account above, then choose a pair and side. Approve only that demo account if cTrader asks. The test uses the broker’s minimum size, up to 0.01 lot, with a stop.</p>
           <div class="acts">
             <label for="v3-demo-symbol">Symbol</label>
             <select id="v3-demo-symbol"><option value="BTCUSD">BTC/USD</option><option value="EURUSD">EUR/USD</option></select>
@@ -169,42 +314,42 @@
           <p class="msg" id="v3-demo-status" role="status" aria-live="polite"></p>
         </details>
       </section>
-
-      <section class="card wide" aria-labelledby="st-t">
-        <h2 id="st-t">The account now</h2><p class="sub" id="st-sub"></p>
-        <div class="tiles" id="st-tiles"></div>
-        <div class="tw" style="margin-top:14px"><table id="st-pos"></table></div>
-      </section>
-
+      </div>
+    </section>
+    <section class="live-group" id="live-risk" tabindex="-1" aria-labelledby="live-risk-t">
+      <div class="live-group-head"><h2 id="live-risk-t">Risk &amp; rules</h2><p>These settings apply to the existing real-money runner, not paper strategy review or demo tests.</p></div>
+      <div class="grid">
       <section class="card" aria-labelledby="ct-t">
-        <h2 id="ct-t">Risk and stops</h2><p class="sub">Each trade's risk as a share of the balance. Gold: the broker's smallest size (1 oz) risks more than 2 % on a small account.</p>
+        <div class="live-card-head"><h3 id="ct-t">Risk and stops</h3><span class="live-chip live-risk-chip">Real money</span></div><p class="sub">Each trade's risk as a share of the balance. Gold: the broker's smallest size (1 oz) risks more than 2 % on a small account.</p>
         <button class="pause" id="pause" type="button" aria-pressed="false">Pause: send no new trades</button>
         <div id="ct-form" style="margin-top:12px"></div>
-        <div class="acts"><button class="btn gold" id="save" type="button">Save</button><span class="msg" id="save-msg" aria-live="polite"></span></div>
+        <div class="acts"><button class="btn gold" id="save" type="button">Save risk settings</button><span class="msg" id="save-msg" aria-live="polite"></span></div>
       </section>
-
       <section class="card" aria-labelledby="ru-t">
-        <h2 id="ru-t">Rules (edges)</h2><p class="sub">The Obsidian rules the account trades. Off = no new trade of that rule; an open one keeps its stop and closes with its record.</p>
+        <h3 id="ru-t">Live rules</h3><p class="sub">The Obsidian rules the account trades. Off = no new trade of that rule; an open one keeps its stop and closes with its record.</p>
         <div id="ru-list"></div>
       </section>
-
+      </div>
+    </section>
+    <section class="live-group" id="live-history" tabindex="-1" aria-labelledby="live-history-t">
+      <div class="live-group-head"><h2 id="live-history-t">Trade history</h2><p>Broker results and order activity for the existing live account.</p></div>
+      <div class="grid">
       <section class="card wide" aria-labelledby="sx-t">
-        <h2 id="sx-t">Statistics</h2><p class="sub" id="sx-sub">Closed live trades, in the account's money after costs (the broker's own figures).</p>
+        <div class="live-card-head"><h3 id="sx-t">Performance</h3><span class="live-chip">After costs</span></div><p class="sub" id="sx-sub">Closed live trades, in the account's money after costs (the broker's own figures).</p>
         <div class="tiles" id="sx-tiles"></div>
-        <svg class="eq" id="sx-eq" role="img" aria-label="Closed profit over time"></svg>
+        <svg class="eq" id="sx-eq" role="img" aria-label="Closed profit over time" preserveAspectRatio="none"></svg>
         <div class="tw"><table id="sx-rules"></table></div>
       </section>
-
       <section class="card wide" aria-labelledby="tr-t">
-        <h2 id="tr-t">Every live order</h2><p class="sub">Newest first: sent, skipped (and why), open and closed.</p>
+        <div class="live-card-head"><h3 id="tr-t">Order log</h3><span class="live-chip">Newest first</span></div><p class="sub">Newest first: sent, skipped (and why), open and closed.</p>
         <div class="tw"><table id="tr-list"></table></div>
       </section>
-
       <section class="card wide" aria-labelledby="jb-t">
-        <h2 id="jb-t">Nasdaq and breakout jobs</h2><p class="sub">The other live jobs on this account (the Nasdaq leads l1 and l5, the USD/JPY morning breakout, the gold 8-swing break and the two breakouts of the day), newest first. R before costs.</p>
+        <h3 id="jb-t">Other live jobs</h3><p class="sub">The other live jobs on this account (the Nasdaq leads l1 and l5, the USD/JPY morning breakout, the gold 8-swing break and the two breakouts of the day), newest first. R before costs.</p>
         <div class="tw"><table id="jb-list"></table></div>
       </section>
-    </div>
+      </div>
+    </section>
   </div>
 </main>
 <script>
@@ -371,7 +516,14 @@
     var W = svg.clientWidth || 600, H = 160;
     if (done.length > 1) { var pts = [0], e2 = 0; done.forEach(function (x) { e2 += x.net; pts.push(e2); }); var mn = Math.min.apply(null, pts), mx = Math.max.apply(null, pts), sp = mx - mn || 1;
       var p = pts.map(function (v, i) { return (i / (pts.length - 1) * (W - 8) + 4).toFixed(1) + ',' + (H - 6 - (v - mn) / sp * (H - 12)).toFixed(1); }).join(' '), z = H - 6 - (0 - mn) / sp * (H - 12);
-      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = '<line x1="0" x2="' + W + '" y1="' + z.toFixed(1) + '" y2="' + z.toFixed(1) + '" stroke="currentColor" opacity=".25"/><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="' + p + '"/>';
+      var floor = H - 3;
+      var chartFill = '4,' + floor + ' ' + p + ' ' + (W - 4) + ',' + floor;
+      var guides = [0.25,0.5,0.75].map(function (r) { var y = (H*r).toFixed(1);
+        return '<line x1="0" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="var(--lc-line)" vector-effect="non-scaling-stroke"/>'; }).join('');
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.innerHTML = '<defs><linearGradient id="live-equity-fill" x2="0%" y2="100%"><stop stop-color="var(--lc-key)" stop-opacity=".22"/><stop offset="1" stop-color="var(--lc-key)" stop-opacity="0"/></linearGradient></defs>'
+        + guides + '<line x1="0" x2="' + W + '" y1="' + z.toFixed(1) + '" y2="' + z.toFixed(1) + '" stroke="var(--lc-muted)" opacity=".55" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>'
+        + '<polygon fill="url(#live-equity-fill)" points="' + chartFill + '"/><polyline fill="none" stroke="var(--lc-key)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="' + p + '"/>';
     } else svg.innerHTML = '';
     var by = {}; done.forEach(function (x) { var k = String(x.t.kind || '').replace('obsidian-', '') || '?'; (by[k] = by[k] || []).push(x); });
     var ks = Object.keys(by).sort();
@@ -550,10 +702,46 @@
   }
 
   var loadedLinks = false;
+  var liveAreas = ['live-overview', 'live-setup', 'live-risk', 'live-history'];
+  function showLiveArea(hash) {
+    var key = hash === '#v3-live' ? 'live-setup' : String(hash || '').slice(1);
+    if (!liveAreas.includes(key)) key = 'live-overview';
+    liveAreas.forEach(function (id) {
+      var panel = $(id), link = document.querySelector('.live-jump a[href="#' + id + '"]');
+      panel.hidden = id !== key;
+      if (id === key) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
+    });
+    return $(key);
+  }
+  function enterLiveArea(hash, move) {
+    var panel = showLiveArea(hash);
+    if (move && !$('app').hidden) {
+      var anchor = hash === '#v3-live' ? $('v3-live') : panel;
+      panel.focus({ preventScroll:true });
+      anchor.scrollIntoView({ block:'start' });
+    }
+  }
+  var liveNav = document.querySelector('.live-jump');
+  liveNav.addEventListener('click', function (event) {
+    var a = event.target.closest('a[href^="#live-"]');
+    if (!a || !liveNav.contains(a) || event.defaultPrevented || event.button !== 0 ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    // Keep the section navigation above its content instead of scrolling it behind the fixed header.
+    event.preventDefault();
+    if (location.hash !== a.hash) history.pushState(null, '', a.hash);
+    showLiveArea(a.hash).focus({ preventScroll:true });
+    liveNav.scrollIntoView({ block:'start' });
+  });
+  window.addEventListener('hashchange', function () { enterLiveArea(location.hash, false); });
+  window.addEventListener('popstate', function () { enterLiveArea(location.hash, false); });
+  enterLiveArea(location.hash, false);
+
   function load() {
     $('when').textContent = 'Loading…';
     get('/api/live-settings').then(function (cfg) {
-      S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false; if (!obsRequest) selectObsidian(false);
+      S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false;
+      if (location.hash === '#v3-live' && !loadedLinks) enterLiveArea(location.hash, true);
+      if (!obsRequest) selectObsidian(false);
       if (!loadedLinks) { loadedLinks = true; checkV3Account(); }
       return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
