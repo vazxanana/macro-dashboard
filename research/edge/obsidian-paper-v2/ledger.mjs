@@ -52,7 +52,8 @@ const selected=annotate(groups,1).slice(1).map(xs=>xs.filter(x=>!(x.sums[0][20]<
 const accepted=[],metrics=measure(selected,1,accepted);
 assert.deepEqual(metrics,[2175,405.522,21.49753]);
 const exporting=process.argv.includes('--export-v3-volume');
-const rows=exporting?(await import('./trend-volume.mjs')).review(selected,data,true):accepted;
+const combined=process.argv.includes('--export-v3-combined');
+const rows=combined?(await import('./combined.mjs')).combined(selected,data):exporting?(await import('./trend-volume.mjs')).review(selected,data,true):accepted;
 const ids=new Set();
 const records=rows.map(x=>{
   const t=x.record;
@@ -61,7 +62,7 @@ const records=rows.map(x=>{
   return t;
 });
 const payload={v:3,desk:'obsidian',since:Date.UTC(2021,0,1)/1000,at:'2026-12-19T00:00:00Z',through:Date.UTC(2026,11,19)/1000-1,markets:['xau','nas100'],records};
-const output=exporting?'v3-volume.json':'v3.json';
+const output=combined?'v3-combined.json':exporting?'v3-volume.json':'v3.json';
 fs.writeFileSync(output,JSON.stringify(payload));
 assert.ok(records.every(x=>x.log?.length));
 console.log('Verified export',output,fs.statSync(output).size,records.length);

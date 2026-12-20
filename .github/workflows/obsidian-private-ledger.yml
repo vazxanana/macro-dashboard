@@ -1,0 +1,51 @@
+name: Store verified V3 paper ledger
+on:
+  push:
+    branches: [codex/obsidian-v3-combined-store-1220]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'periods-*'
+          run-id: 50622828028
+          merge-multiple: true
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'signals-nasdaq-*'
+          run-id: 50632448272
+          merge-multiple: true
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'ema-*'
+          run-id: 50641308081
+          merge-multiple: true
+          github-token: ${{ github.token }}
+      - run: |
+          node --test research/edge/obsidian-paper-v2/{daily-context,intraday,allocation,ema-review,oscillators,vwap,trend-volume,confluence-grid,subsets}.test.mjs
+          node research/edge/obsidian-paper-v2/ledger.mjs --export-v3-combined
+          mv v3-combined.json v3.json
+      - name: Verify the exact paper export
+        run: echo '043c34464cc581913cf82101089dac45bad2dbcaf4fc47a2e451fb94b55dcb59  v3.json' | sha256sum --check
+      - name: Write versioned ledger to private KV and verify readback
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          url="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/storage/kv/namespaces/ef06eea1b4834f3e913b3fbd82302039/values/obsidian-v3-043c34464cc5"
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/octet-stream' --data-binary @v3.json "$url" | jq -e '.success == true'
+          for i in {1..8}; do
+            if curl -fsS -H "Authorization: Bearer $TOKEN" "$url" -o check.json && cmp -s v3.json check.json; then echo 'Private ledger verified'; exit 0; fi
+            sleep 10
+          done
+          exit 1
