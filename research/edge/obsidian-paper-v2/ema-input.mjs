@@ -11,6 +11,6 @@ for(let y=2020;y<=2026;y++){
   const bars=JSON.parse(fs.readFileSync('.paper-bars/'+symbol+'-'+y+'.json'));
   const end=y===2026?utc(2026,11,19):utc(y+1);
   hashes.push(validate(bars,utc(y-1,11),end).sha256);
-  for(const b of bars)if(b.time>=utc(y))closes.push([b.time,b.close]);
+  for(const b of bars)if(b.time>=utc(y))closes.push([b.time,b.close,b.high,b.low]);
 }
 fs.writeFileSync('ema-'+name+'.json',JSON.stringify({name,hashes,closes}));
