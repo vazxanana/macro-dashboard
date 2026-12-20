@@ -62,3 +62,4 @@ const payload={v:3,desk:'obsidian',since:Date.UTC(2021,0,1)/1000,at:'2026-12-19T
 fs.writeFileSync('v3.json',JSON.stringify(payload));
 console.log('Verified V3',metrics,fs.statSync('v3.json').size,records.filter(x=>x.log?.length).length);
 if (process.argv.includes('--desk-audit')) (await import('./desk-audit.mjs')).audit(selected);
+if (process.argv.includes('--daily-context')) (await import('./daily-context.mjs')).dailyAudit(selected);
