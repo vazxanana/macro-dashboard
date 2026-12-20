@@ -52,6 +52,8 @@ test('rejects old or historical signals, replays before activation, stale quotes
   assert.equal(decide({kind:'limit'}).reason,'pending-intent-not-supported');
   assert.equal(decide({createdAt:NOW-60_000}).reason,'stale-signal');
   assert.equal(decide({createdAt:NOW+1}).reason,'stale-signal');
+  assert.equal(decide({expiresAt:NOW-1}).reason,'stale-signal');
+  assert.equal(decide({expiresAt:NOW+31_000}).reason,'stale-signal');
   assert.equal(decide({}, {quote:{...snapshot.quote,at:NOW-3001}}).reason,'quote-outside-entry-band');
   assert.equal(decide({}, {quote:{...snapshot.quote,ask:20_022}}).reason,'quote-outside-entry-band');
   assert.equal(decide({stop:20_001}).reason,'invalid-protection');
@@ -106,6 +108,10 @@ test('disarm or stale quote after claim stops sends; unavailable journal and bro
   const journal2 = await makeDemoJournal(db(t));
   let clocks = 0;
   assert.equal((await tick(journal2, {broker,clock:()=>++clocks === 1 ? NOW : NOW+3100})).reason,
+    'changed-after-claim-review-required');
+  const journal3 = await makeDemoJournal(db(t));
+  clocks = 0;
+  assert.equal((await tick(journal3, {broker,signal:{...signal,expiresAt:NOW+50},clock:()=>++clocks===1?NOW:NOW+51})).reason,
     'changed-after-claim-review-required');
   assert.equal((await tick({claim:()=>{throw new Error('db unavailable');}}, {broker})).reason, 'journal-unavailable');
   assert.equal((await tick(journal, {broker:{...broker,snapshot:()=>{throw new Error('offline');}}})).reason,'broker-unavailable');

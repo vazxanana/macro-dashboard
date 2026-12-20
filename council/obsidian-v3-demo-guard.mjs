@@ -8,6 +8,9 @@ const accountId = (v) => typeof v === 'string' && /^[1-9][0-9]{0,19}$/.test(v);
 const positive = (v) => Number.isSafeInteger(v) && v > 0;
 const elapsed = (now, then, max) => positive(now) && positive(then) && now >= then && now - then <= max;
 const LIMITS = Object.freeze({ signalMs: 30_000, quoteMs: 3_000, maxRiskBps: 50 });
+const freshSignal=(s,now)=>elapsed(now,s.createdAt,LIMITS.signalMs)&&
+  (s.expiresAt==null||(positive(s.expiresAt)&&s.expiresAt>s.createdAt&&
+    s.expiresAt-s.createdAt<=LIMITS.signalMs&&now<=s.expiresAt));
 
 // Volume is in native broker volume units. Cash uses integer USD millionths.
 // tickValueMicrosPerStep must come from verified symbol economics, never a request body.
@@ -17,7 +20,7 @@ export function planDemoMarketOrder(signal, snapshot, settings, now) {
   if (signal?.revision !== REVISION || signal.origin !== 'verified-incremental' || !key(signal.id))
     return block('invalid-source');
   if (signal.kind !== 'market') return block('pending-intent-not-supported');
-  if (!elapsed(now, signal.createdAt, LIMITS.signalMs) || !positive(settings.armedAt) ||
+  if (!freshSignal(signal,now) || !positive(settings.armedAt) ||
       signal.createdAt <= settings.armedAt) return block('stale-signal');
   if (!accountId(settings.accountId) || snapshot?.accountId !== settings.accountId ||
       snapshot?.host !== DEMO_HOST || snapshot?.environment !== 'demo' || snapshot?.tradeAuthorized !== true ||
@@ -136,7 +139,7 @@ export async function runDemoTick({ signal, broker, journal, readSettings, clock
     const current = await readSettings(), sendAt = clock();
     if (current?.armed !== true || current.halted !== false || current.armedAt !== settings.armedAt ||
         current.accountId !== settings.accountId || current.riskBps !== settings.riskBps ||
-        !elapsed(sendAt, signal.createdAt, LIMITS.signalMs) ||
+        !freshSignal(signal,sendAt) ||
         !elapsed(sendAt, snapshot.reconciledAt, LIMITS.quoteMs) ||
         !elapsed(sendAt, order.latestQuoteAt, LIMITS.quoteMs))
       return { state: 'blocked', reason: 'changed-after-claim-review-required' };
