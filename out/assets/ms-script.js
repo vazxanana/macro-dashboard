@@ -879,12 +879,12 @@
     var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     // On a fill, fork only the call sites actually used. Do not copy entire
     // series histories. The close is the single committed sample per bar.
-    var transient=null,realtimeCollectionUndo=null,realtimeObjectUndo=null;
+    var transient=null,realtimeCollectionUndo=null,transientObjectUndo=null;
     function forkState(value){
       if(!value||typeof value!=='object')return value;
       // Keep aliases to the same object/collection across call sites. Mutation
       // is journaled on the reference, not by cloning each local value.
-      if(realtimeCollectionUndo&&(value.collection||value.udt))return value;
+      if(value.udt||(realtimeCollectionUndo&&value.collection))return value;
       if(Array.isArray(value)){
         steps+=value.length;
         if(steps>BUDGET)throw fail('The script takes too long to run');
@@ -1965,9 +1965,10 @@
     function writeObjectField(obj,field,value,ln){
       var persistentType=types[obj.udt]?.varipFields[field];
       if(persistentType&&!typeMatches(value,persistentType))throw fail('varip field '+field+' requires '+persistentType,ln);
-      if(realtimeObjectUndo&&!persistentType){
-        var originals=realtimeObjectUndo.get(obj);
-        if(!originals){originals=new Map();realtimeObjectUndo.set(obj,originals);}
+      if(transient&&!persistentType){
+        if(!transientObjectUndo)transientObjectUndo=new Map();
+        var originals=transientObjectUndo.get(obj);
+        if(!originals){originals=new Map();transientObjectUndo.set(obj,originals);}
         if(!originals.has(field))originals.set(field,obj.fields[field]);
       }
       obj.fields[field]=value;
@@ -1995,7 +1996,10 @@
         var s = body[i]; if (++steps > BUDGET) throw fail('The script takes too long to run');
         switch (s.k) {
           case 'switch': {if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var key=s.selector?ev(s.selector,env):null,result=null;for(var arm of s.arms){if(arm.cond===null||(s.selector?ev(arm.cond,env)===key:!!ev(arm.cond,env))){result=arm.e?ev(arm.e,env):run(arm.body,{v:Object.create(null),up:env});break;}}last=conditionalAssign(s.target,result,env,s.ln,s);break;}
-          case 'type': if(transient&&!tick)throw fail('Historical fill recalculation cannot roll back user-defined objects',s.ln);types[s.name]=s;break;
+          case 'type': {
+            if(transient&&!tick&&types[s.name]!==s)throw fail('A user-defined type must be declared before historical fill recalculation',s.ln);
+            types[s.name]=s;break;
+          }
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
           case 'fn': if(s.methodType){var key=(s.libraryMethodScope?s.libraryMethodScope+':':'')+s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
           case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,ev(s.e,env),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,ev(s.e,env),s.ln); g.init = true; } last = g.v; } break;
@@ -2042,15 +2046,15 @@
       G=Object.create(null);
       for(var name in committed)G[name]=committed[name].isVarip?committed[name]:{...committed[name]};
       transient=Object.create(null);
-      if(tick){realtimeCollectionUndo=new Map();realtimeObjectUndo=new Map();}
+      if(tick)realtimeCollectionUndo=new Map();
       try{
         run(prog,null);
         for(var name in G)if(G[name].isVarip)committed[name]=G[name];
       }finally{
         if(realtimeCollectionUndo){for(var [ref,original] of realtimeCollectionUndo)ref.v=original;realtimeCollectionUndo=null;}
-        if(realtimeObjectUndo){
-          for(var [object,fields] of realtimeObjectUndo)for(var [field,original] of fields)object.fields[field]=original;
-          realtimeObjectUndo=null;
+        if(transientObjectUndo){
+          for(var [object,fields] of transientObjectUndo)for(var [field,original] of fields)object.fields[field]=original;
+          transientObjectUndo=null;
         }
         G=committed;transient=null;
       }
