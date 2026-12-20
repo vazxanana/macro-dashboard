@@ -285,6 +285,8 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
 .live-journal-picker select { max-width:100%; min-width:min(225px,100%); min-height:36px; border:1px solid var(--lc-line); border-radius:8px; color:var(--lc-ink); background:var(--lc-well); padding:4px 9px; }
 .live-console #v-journal .tj-head { margin-inline:0; }
 .live-console #v-journal .tj-head p { margin-top:0; }
+.live-console #v-journal #tj-imp[hidden] { display:none !important; }
+.live-console #v-journal .tj-msg:empty { display:none; }
 .live-console #v-journal .tj-brk section { min-width:0; overflow-x:auto; }
 @media(max-width:360px) { .live-console .live-jump a { min-width:0; padding-inline:8px; } .live-console .live-nav-label { white-space:normal; } }
 .live-console .sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
