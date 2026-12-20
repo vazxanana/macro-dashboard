@@ -9,10 +9,10 @@ const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const html = rd('market-structure.html'), trades = rd('assets/desk-trades.js'), replay = rd('assets/mosha-replay.js'), soft = rd('assets/soft.css');
 
 test('desk trade lists grow 100 rows a tap, never the whole file at once', () => {
-  assert.match(trades, /shown = list\.slice\(0, 30 \+ \(\+S\.all \|\| 0\)\);/);
+  assert.match(trades, /shown = ledger\.slice\(0, 30 \+ \(\+S\.all \|\| 0\)\);/);
   assert.match(trades, /if \(b\.hasAttribute\('data-dk-all'\)\) \{ S\.all = \(\+S\.all \|\| 0\) \+ 100; draw\(k\); return; \}/);
-  assert.match(trades, /data-dk-all>Show ' \+ Math\.min\(100, list\.length - shown\.length\) \+ ' more<\/button> <span class="mo-sop-cnt">' \+ shown\.length \+ ' of ' \+ list\.length \+ ' shown<\/span>/);
-  assert.doesNotMatch(trades, /Show all ' \+ list\.length/);
+  assert.match(trades, /data-dk-all>Show ' \+ Math\.min\(100, ledger\.length - shown\.length\) \+ ' more<\/button> <span class="mo-sop-cnt">' \+ shown\.length \+ ' of ' \+ ledger\.length \+ ' shown<\/span>/);
+  assert.doesNotMatch(trades, /Show all ' \+ ledger\.length/);
 });
 
 test('an empty desk file reads as one plain line, with no zero tiles or empty filters, and names no rule', () => {
