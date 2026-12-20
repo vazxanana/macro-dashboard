@@ -1,11 +1,11 @@
 # Charts Pro drawing tools
 
-The rail lists **54 implemented drawings**, across six families. This count excludes the cursor, magnet, drawing list, visibility, undo, redo and star controls. In compact layouts the Draw sheet uses the same families. No unavailable tools are shown as if they were usable.
+The rail lists **55 implemented drawings**, across six families. This count excludes the cursor, magnet, drawing list, visibility, undo, redo and star controls. In compact layouts the Draw sheet uses the same families. No unavailable tools are shown as if they were usable.
 
 | Family | Implemented |
 | --- | --- |
 | Lines and channels (13) | Trend line, trend ray, extended line, trend angle, info line, horizontal line, horizontal ray, vertical line, crossline, parallel channel, regression trend, Flat Top/Bottom, Disjoint Channel |
-| Fibonacci and pitchfork (11) | Fibonacci retracement, trend-based Fibonacci extension, Fib Channel, Fibonacci time zones, Gann Fan, Gann Box, Pitchfan, classic Andrews Pitchfork, plus Inside, Schiff and Modified Schiff variants |
+| Fibonacci and pitchfork (12) | Fibonacci retracement, trend-based Fibonacci extension, Fib Channel, Fibonacci time zones, Trend-Based Fib Time, Gann Fan, Gann Box, Pitchfan, classic Andrews Pitchfork, plus Inside, Schiff and Modified Schiff variants |
 | Projection and volume (5) | Measured move, Anchored VWAP, Anchored Volume Profile, Fixed Range Volume Profile, ATR band |
 | Ranges and positions (5) | Combined price/date range, price range, date range, long position, short position |
 | Shapes, arrows and patterns (18) | Rectangle, Rotated Rectangle, Circle, ellipse, triangle, Arc, Curve, Double Curve, Path, Polyline, Brush, Highlighter, arrow, Arrow Marker, Arrow Mark Up, Arrow Mark Down, XABCD Pattern, ABCD Pattern |
@@ -26,6 +26,8 @@ The new ray starts at the first anchor and continues in the direction of the sec
 [Regression Trend](https://www.tradingview.com/support/solutions/43000518108-regression-trend-drawing-tool/) fits a least-squares line to 3–5,000 loaded candles between two time anchors. Price source, upper/lower residual-population-deviation multiples, band visibility and extensions are adjustable. This specifies our statistical convention rather than claiming tick-for-tick parity with the TradingView implementation. The calculation does not read candles outside the selected interval.
 
 [Info Line](https://www.tradingview.com/blog/en/new-release-of-stable-charting-library-and-trading-terminal-v1-14-12097/) is a two-anchor segment whose independent labels report signed price and percentage change, spacing in loaded chart bars, elapsed time, and on-screen angle. Bars are not estimated outside loaded data, and a zero starting price does not produce a fabricated percent.
+
+[Trend-Based Fib Time](https://www.tradingview.com/support/solutions/43000518136-trend-based-fib-time-drawing-tool/) projects configurable vertical levels from a third anchor C. In this implementation ratio r maps to C + r × (B − A) in logical candle space; Reverse flips the projection from C. All three anchors remain editable in UTC, loaded-bar number and price. Prices draw the trend segment and handles, not the projection itself, so changing to log price does not move the vertical levels. Per-level colour, opacity, width, line and label, background opacity, templates, and per-interval visibility are supported. Settings previews require OK; Cancel and Escape discard them. Future locations are chart-space projections, not exchange calendar promises. TradingView's help describes the tool and settings but does not publish its precise projection formula, defaults, or snapping behavior; exact native rendering is not asserted.
 
 ## Fan and profile drawings
 
@@ -57,7 +59,7 @@ The size takes the smaller of the risk and leverage caps, using the [documented 
 
 Named templates restore the per-tool options for the same drawing type (including Fibonacci levels, regression bands and Info Line metrics) without changing coordinates. Visibility remains object-specific. Applying a template across families does not import incompatible geometry or per-family settings.
 
-The other 52 drawing tools let you exclude exact supported intervals in **Settings → Visibility**. This uses the instrument’s timeframe menu, so a 1h exclusion does not hide a drawing on 2h and 1m means minutes, not 1M (months). Hidden objects are removed from rendering and pointer hit-testing on that chart, but remain editable from the drawings list. Masks are stored with each drawing or whole drawing set, not applied to new drawings or style templates, and do not affect alerts. Global hide is independent.
+The other 53 drawing tools let you exclude exact supported intervals in **Settings → Visibility**. This uses the instrument’s timeframe menu, so a 1h exclusion does not hide a drawing on 2h and 1m means minutes, not 1M (months). Hidden objects are removed from rendering and pointer hit-testing on that chart, but remain editable from the drawings list. Masks are stored with each drawing or whole drawing set, not applied to new drawings or style templates, and do not affect alerts. Global hide is independent.
 
 [Anchored VWAP](https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/) uses the documented HLC3 weighted average from the anchor. It ignores zero, missing or invalid volume without using a unit weight; gaps in the weighted samples are not joined on the chart. It shows an unavailable message instead of fabricating an average when no valid weighted bars exist or the anchor predates loaded history. Kraken volume is exchange trade volume; OANDA tick volume is price activity, and the synthetic XAU/CNH tool uses the XAU leg’s tick volume as a proxy. Feed differences mean the same anchor need not yield the same value as TradingView.
 
@@ -68,13 +70,13 @@ The other 52 drawing tools let you exclude exact supported intervals in **Settin
 
 ## Browser acceptance and known inventory gaps
 
-The deterministic desktop fixture placed all **54** tools, opened each Settings dialog and every tab offered, and verified **162** edits across colour, timeframe visibility and price/time coordinates. Each family persisted through reload. The fixture inventoried **2,536** controls across all dialogs, including repeats; it did not individually exercise every control, combination, or TradingView behavior. The Fib editor has separate horizontal and vertical label and text placement, with a compact-layout browser regression. Position supports independent style fields and numeric visibility ranges where a chart timeframe is available; tick and range-chart visibility can be saved but those chart types are not provided. Position and Fib previews are committed with OK or discarded with Cancel/Escape; positions remain drawings and are never orders.
+Before Trend-Based Fib Time, the deterministic desktop fixture placed all **54** tools, opened each Settings dialog and every tab offered, and verified **162** edits across colour, timeframe visibility and price/time coordinates. Each family persisted through reload. The fixture inventoried **2,536** controls across all dialogs, including repeats; it did not individually exercise every control, combination, or TradingView behavior. The Fib editor has separate horizontal and vertical label and text placement, with a compact-layout browser regression. Position supports independent style fields and numeric visibility ranges where a chart timeframe is available; tick and range-chart visibility can be saved but those chart types are not provided. Position and Fib previews are committed with OK or discarded with Cancel/Escape; positions remain drawings and are never orders.
 
 Build with sh scripts/build.sh, then run node scripts/audit/charts-pro-tool-settings-matrix.browser.cjs for the layout and representative settings audit.
 
-Against [TradingView’s published inventory](https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/), the implemented catalog has 52 named counterparts and two AureumDesk extras. Counting the published families consistently leaves 34 named entries without a counterpart in this inventory:
+Against [TradingView’s published inventory](https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/), the implemented catalog has 53 named counterparts and two AureumDesk extras. Counting the published families consistently leaves 33 named entries without a counterpart in this inventory:
 
-- **Fibonacci / projection (6):** Fib Speed Resistance Fan, Trend-Based Fib Time, Fib Circles, Fib Spiral, Fib Speed Resistance Arcs, Fib Wedge.
+- **Fibonacci / projection (5):** Fib Speed Resistance Fan, Fib Circles, Fib Spiral, Fib Speed Resistance Arcs, Fib Wedge.
 - **Gann (2):** Gann Square Fixed, Gann Square.
 - **Patterns and cycles (12):** Cypher, Head & Shoulders, Triangle Pattern, Three Drives; Elliott Impulse, Correction, Triangle, Double Combo and Triple Combo; Cyclic Lines, Time Cycles, Sine Line.
 - **Forecasts (4):** Position Forecast, Bars Pattern, Ghost Feed, Sector.

@@ -38,14 +38,14 @@ const rows=Array.from({length:360},(_,i)=>{
  }
  const matrix={
   lines:['t','ray','extended','angle','info','h','hr','v','cl','c','reg','flat','disjoint'],
-  fib:['f','fe','fibchannel','ft','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'],
+  fib:['f','fe','fibchannel','ft','fbt','gannfan','gannbox','pitchfan','pf','pfi','pfs','pfm'],
   forecast:['p','w','avp','frvp','b'],
   ranges:['m','pr','dr','lp','sp'],
   shapes:['r','rotbox','o','circle','tri','arc','curve','doublecurve','path','polyline','brush','highlighter','a','arrowmarker','arrowup','arrowdown','xabcd','abcd'],
   notes:['x','pl'],
  };
  const singles=new Set(['avp','h','hr','v','cl','w','b','lp','sp','arrowup','arrowdown','x','pl']);
- const triples=new Set(['pitchfan','fibchannel','flat','disjoint','fe','pf','pfi','pfs','pfm','rotbox','tri','arc','curve','path','polyline']);
+ const triples=new Set(['pitchfan','fibchannel','fbt','flat','disjoint','fe','pf','pfi','pfs','pfm','rotbox','tri','arc','curve','path','polyline']);
  function controlInventory(dialog){
   return dialog.locator('input,select,textarea,button').evaluateAll(items=>items.map(el=>{
    const names=Object.entries(el.dataset).map(([a,b])=>a+'='+b).join(',');
@@ -95,9 +95,22 @@ const rows=Array.from({length:360},(_,i)=>{
     const controls=await controlInventory(dlg);
     result.controlCount=controls.length;result.controls=controls;
     const returnStyle=async()=>{if(names.includes('Style'))await dlg.getByRole('tab',{name:'Style',exact:true}).click();};
-    const pos=type==='lp'||type==='sp',fib=type==='f',staged=pos||fib,color='#1359a7';
+    const pos=type==='lp'||type==='sp',fib=type==='f'||type==='fbt',staged=pos||fib,color='#1359a7';
     const original=(await read()).find(d=>d.type===type);
     await returnStyle();
+    if(type==='fbt'){
+     assert.deepEqual(names,['Style','Coordinates','Visibility']);
+     const ratio=dlg.getByRole('spinbutton',{name:'Ratio 3',exact:true});
+     await ratio.fill('0.4');await ratio.press('Tab');
+     assert.deepEqual((await read()).find(d=>d.type===type),original,'preview must not persist');
+     await dlg.getByRole('button',{name:'Cancel',exact:true}).click();
+     assert.deepEqual((await read()).find(d=>d.type===type),original,'Cancel must discard time-level edits');
+     await q('#ms-dsel').getByRole('button',{name:'Settings',exact:true}).click();
+     assert.equal(await ratio.inputValue(),'0.382');
+     await ratio.fill('0.4');await ratio.press('Tab');result.edits.push('time level ratio');
+     await dlg.getByRole('checkbox',{name:'Reverse',exact:true}).check();
+     result.edits.push('time level reversal');
+    }
     const sf=dlg.locator(pos?'[data-posstyle=textColor]':['avp','frvp'].includes(type)?'[data-avp=areaUp]':type==='fibchannel'?'[data-frow=color]':fib?'[data-fib-line="Trendline:color"]':'[data-catalog=lineColor],[data-ss=cc]').first();
     if(await sf.count()){await sf.fill(color);result.edits.push('style colour');}
     else result.gaps.push('no standard colour field');
@@ -132,6 +145,7 @@ const rows=Array.from({length:360},(_,i)=>{
     }else await dlg.locator('[data-x]').click();
     const saved=(await read()).find(d=>d.type===type);
     if(result.edits.includes('style colour'))assert.equal(pos?saved.posStyle?.textColor:['avp','frvp'].includes(type)?saved.avpSettings?.areaUp:type==='fibchannel'?saved.fib?.[0]?.color:fib?saved.fibTrend?.color:saved.shapeStyle?.lineColor||saved.cc,color,'colour persisted through actual input');
+    if(type==='fbt'){assert.ok(saved.fib.some(row=>row.r===.4&&row.on));assert.equal(saved.fibReverse,true);}
     if(result.edits.includes('position visibility group'))assert.ok(!saved.posStyle.visibility.includes('days'));
     if(result.edits.includes('exact 2h visibility'))assert.deepEqual(saved.hideOnIntervals,['2h']);
     if(result.edits.includes('price coordinate'))assert.ok(Object.keys(saved).some(k=>/^(p[1-4]?|price|sl)$/.test(k)&&saved[k]!==original[k])||JSON.stringify(saved.vertices)!==JSON.stringify(original.vertices),'price coordinate persisted');
