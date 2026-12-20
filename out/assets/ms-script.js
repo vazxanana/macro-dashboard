@@ -308,7 +308,7 @@
     function liquidationPrice(){if(!BR.lots.length)return null;var dir=BR.lots[0].dir,r=marginRatio(dir),pv=opts.pointValue,qty=BR.lots.reduce((n,l)=>n+l.qty,0);if(!r||!(pv>0)||!qty||r===dir)return null;var avg=BR.lots.reduce((n,l)=>n+l.entry*l.qty,0)/qty,fees=BR.lots.reduce((n,l)=>n+(l.entryFee||0)*l.qty/l.initialQty,0),p=(BR.cap+BR.net-fees-dir*avg*qty*pv)/((r-dir)*qty*pv);return Number.isFinite(p)&&p>0?p:null;}
     function marginAtClose(px){if(!BR.lots.length)return;var dir=BR.lots[0].dir,r=marginRatio(dir),pv=opts.pointValue;if(!r)return;if(!(px>0))throw fail('Margin simulation requires positive prices');var qty=BR.lots.reduce((n,l)=>n+l.qty,0),required=qty*px*pv*r,deficit=required-equityAt(px);if(deficit<=0)return;var step=opts.quantityStep,amount=Math.min(qty,4*Math.floor((deficit/(px*pv*r))/step+1e-10)*step);if(!(amount>0))return;for(var lot of BR.lots.slice()){if(amount<=1e-10)break;BR.cur=lot;var q=Math.min(amount,lot.qty);closeAt(px,'margin',q,null,undefined,undefined,true);amount-=q;}BR.cur=BR.lots[0]||null;}
     function defaultQty(px){if(BR.qtyType==='strategy.fixed')return BR.qty;if(!(opts.pointValue>0&&px>0))throw fail('Cash and equity sizing require verified contract point value and positive execution price');var cash=BR.qtyType==='strategy.cash'?BR.qty:equityAt(px)*BR.qty/100;return Math.max(0,cash/(px*opts.pointValue));}
-    function openAt(o, px) {
+    function openAt(o, px, batchHeadroom) {
       if(!o.netting&&BR.allowedEntryDirection&&BR.allowedEntryDirection!==o.dir)return 0;
       if(o.qty==null){var amount=defaultQty(px);if(!(amount>0)){BR.skipped++;return 0;}o=Object.assign({},o,{qty:amount});}
       if(!o.netting&&BR.maxPositionSize!=null){
@@ -322,7 +322,7 @@
         }
       }
       if(o.netting&&BR.cur&&BR.cur.dir!==o.dir){var left=o.qty||BR.qty;for(var lot of BR.lots.slice()){if(left<=1e-10)break;BR.cur=lot;var amount=Math.min(left,lot.qty);closeAt(px,'order',amount,o,undefined,undefined,o.limit!=null);left-=amount;}BR.cur=BR.lots[0]||null;if(left<=1e-10)return 0;o=Object.assign({},o,{qty:left});}
-      if(BR.cur&&BR.cur.dir===o.dir&&BR.lots.length>=(o.netting?100:BR.pyramiding))return 0;
+      if(BR.cur&&BR.cur.dir===o.dir&&BR.lots.length>=(o.netting?100:BR.pyramiding)&&!batchHeadroom)return 0;
       if(o.limit==null&&o.stop==null)px=markAt(px);
       var rawPx=px;
       if(o.limit==null&&BR.slipTicks)px+=o.dir*BR.slipTicks*BR.MT;
@@ -371,8 +371,19 @@
         left-=amount;
       }BR.cur=BR.lots[0]||null;
     }
-    function executeEntry(o,px,P){
-        var before=BR.trades.length,ticket=openAt(o,px),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
+    function executeEntry(o,px,P,batch){
+        // A successful price entry can admit siblings created in the same
+        // calculation only at this execution event. Prior exposure cannot
+        // grant the exception, and other execution/risk rules still apply.
+        var group=batch&&!o.netting&&!o.marketStop&&o.entryPass!=null&&(o.limit!=null||o.stop!=null)
+          ?o.entryPass+':'+o.dir:null;
+        var siblingTickets=group===null?null:batch.get(group);
+        var headroom=!!siblingTickets&&BR.lots.some(l=>l.dir===o.dir&&siblingTickets.has(l.ticket));
+        var before=BR.trades.length,ticket=openAt(o,px,headroom),opened=ticket?BR.lots.find(l=>l.ticket===ticket):null,filled=BR.trades.slice(before).reduce((n,t)=>n+t.qty,0)+(opened?opened.initialQty:0);
+        if(opened&&group!==null){
+          if(!siblingTickets)batch.set(group,siblingTickets=new Set());
+          siblingTickets.add(ticket);
+        }
         if(filled>0&&o.ocaName&&o.ocaType!=='strategy.oca.none')for(var sibling of P){if(sibling===o||sibling.cancelled||sibling.t!=='entry'||sibling.ocaName!==o.ocaName||sibling.ocaType!==o.ocaType)continue;if(o.ocaType==='strategy.oca.cancel')sibling.cancelled=true;else{if(sibling.qty==null&&BR.qtyType!=='strategy.fixed')throw fail('OCA reduce with cash/equity sizing requires explicit sibling quantity');var remaining=(sibling.qty||BR.qty)-filled;if(remaining<=1e-10)sibling.cancelled=true;else sibling.qty=remaining;}}
     }
     // Historical path mode only. Each monotone leg begins at the last actual
@@ -413,7 +424,7 @@
       var points=highFirst?[b.open,b.high,b.low,b.close]:[b.open,b.low,b.high,b.close];
       var here=b.open;
       for(var leg=0;leg<points.length;leg++){
-        var end=points[leg],changed=false;
+        var end=points[leg],changed=false,entryBatch=new Map();
         point++;
         while(changed||BR.pend.length||BR.lots.length){
           var next=null;
@@ -476,6 +487,7 @@
             }
           }
           if(!next)break;
+          if(next.at!==here)entryBatch.clear();
           here=next.at;
           var e=next.event;
           if(e.activate){e.order.activated=true;continue;}
@@ -485,7 +497,7 @@
             if(e.order.t==='close')closeOrder(e.order,here);
             else{
               e.order.pendingIntrabar=here!==b.open;
-              executeEntry(e.order,e.limit&&BR.verifyTicks?e.order.limit:here,BR.pend);
+              executeEntry(e.order,e.limit&&BR.verifyTicks?e.order.limit:here,BR.pend,entryBatch);
               BR.pend=BR.pend.filter(o=>!o.cancelled);
             }
           }else{
@@ -511,6 +523,7 @@
       BR.cur=BR.lots[0]||null;
     }
     function pending(atClose) { var b = BR.activeCandle||B[BR.bar], P = BR.pend; BR.pend = [];
+      var batch=atClose&&opts.executionModel==='tradingview-ohlc'?new Map():null;
       P.forEach(function (o) {
         if(o.cancelled)return;
         if(atClose&&!BR.processOnClose){
@@ -525,7 +538,7 @@
         var price=atClose?b.close:b.open;
         if(o.t==='close'){closeOrder(o,price);return;}
         var px;if(o.marketStop||o.limit==null&&o.stop==null)px=price;else if(atClose){if(o.stop!=null&&o.limit!=null&&!o.activated){if(o.dir>0?price>=o.stop:price<=o.stop)o.activated=true;px=null;}else if(o.stop!=null&&!o.activated)px=(o.dir>0?price>=o.stop:price<=o.stop)?price:null;else px=(o.dir>0?price<=limitTrigger(o.limit,-o.dir):price>=limitTrigger(o.limit,-o.dir))?(BR.verifyTicks?o.limit:price):null;}else px=fillAt(o,b);if(px==null){BR.pend.push(o);return;}o.pendingIntrabar=!!atClose||(o.limit!=null||o.stop!=null)&&px!==b.open;
-        executeEntry(o,px,P);
+        executeEntry(o,px,P,batch);
       });BR.pend=BR.pend.filter(o=>!o.cancelled); }
     BR.atrAt = atrAt; BR.openAt = openAt; BR.closeAt = closeAt; BR.checkExits = checkExits; BR.pending = pending; BR.effStop = effStop; BR.effLimit = effLimit;BR.equityAt=equityAt;BR.defaultQty=defaultQty;BR.liquidationPrice=liquidationPrice;BR.marginAtClose=marginAtClose;BR.nativeAccounting=nativeAccounting;BR.markAt=markAt;BR.activeEntryFees=activeEntryFees;BR.feeFor=feeFor;
     BR.enableMagnifier=function(base){
@@ -1099,7 +1112,7 @@
             }
             return null;
           }
-          var oca=a(6,'oca_type','strategy.oca.none'),ocaName=a(5,'oca_name',null);if(oca==null)oca='strategy.oca.none';if(!['strategy.oca.none','strategy.oca.cancel','strategy.oca.reduce'].includes(oca))throw fail('Unknown OCA type',c.ln);if(oca!=='strategy.oca.none'&&(typeof ocaName!=='string'||!ocaName))throw fail('OCA cancel/reduce requires a group name',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));if(BR.pend.length>=256)throw fail('Too many pending orders',c.ln);BR.pend.push({t:'entry',defer:BR.defer,createdBar:previous?.createdBar??bar,id,dir:d,qty,limit,stop,ocaName,ocaType:oca,netting:name==='order',comment:note(7,'comment'),
+          var oca=a(6,'oca_type','strategy.oca.none'),ocaName=a(5,'oca_name',null);if(oca==null)oca='strategy.oca.none';if(!['strategy.oca.none','strategy.oca.cancel','strategy.oca.reduce'].includes(oca))throw fail('Unknown OCA type',c.ln);if(oca!=='strategy.oca.none'&&(typeof ocaName!=='string'||!ocaName))throw fail('OCA cancel/reduce requires a group name',c.ln);var id=String(a(0,'id')),qty=num(a(2,'qty')),limit=num(a(3,'limit')),stop=num(a(4,'stop')),previous=BR.pend.find(o=>o.t==='entry'&&o.id===id);if(qty!=null&&qty<=0)throw fail('Invalid entry quantity',c.ln);BR.pend=BR.pend.filter(o=>!(o.t==='entry'&&o.id===id));if(BR.pend.length>=256)throw fail('Too many pending orders',c.ln);BR.pend.push({t:'entry',defer:BR.defer,entryPass:BR.entryPass,createdBar:previous?.createdBar??bar,id,dir:d,qty,limit,stop,ocaName,ocaType:oca,netting:name==='order',comment:note(7,'comment'),
             marketStop:opts.executionModel==='tradingview-ohlc'&&stop!=null&&limit==null&&d*((BR.fillPrice??B[bar].close)-stop)>=0,
             activated:(opts.executionModel==='tradingview-ohlc'&&stop!=null&&limit!=null&&d*((BR.fillPrice??B[bar].close)-stop)>=0)||!!(previous&&previous.activated&&previous.dir===d&&previous.stop===stop&&previous.limit===limit)}); return null; }
         case 'exit': { if (!w) return null; var from=a(1,'from_entry'),id=String(a(0,'id')),key=JSON.stringify([from||'*',id]),old=BR.pineExitOrders.get(key),qty=num(a(2,'qty')),percent=num(a(3,'qty_percent')),offset=num(a(10,'trail_offset')),trailPrice=num(a(8,'trail_price')),trailPoints=num(a(9,'trail_points'));
@@ -2161,7 +2174,7 @@
       }
       return isFn ? last : last;
     }
-    var fillPasses=0;
+    var fillPasses=0,entryPass=0;
     function uncommittedPass(){
       var committed=G;
       G=Object.create(null);
@@ -2182,6 +2195,7 @@
     }
     BR.afterFill=function(){
       if(++fillPasses>128)throw fail('Exceeded 128 historical fill recalculations on one chart bar');
+      BR.entryPass=++entryPass;
       uncommittedPass();
     };
     var replayAlertBars=updatesByBar?new Map():null;
@@ -2202,6 +2216,7 @@
         if(!ticks[ticks.length-1].confirmed)continue;
       }else {
         if(BR.on){BR.bar=bar;BR.brokerBar();}
+        BR.entryPass=++entryPass;
         run(prog,null);
         if(BR.on){if(BR.recalc)BR.captureBracket();BR.bar=bar;if(BR.processOnClose||BR.pend.some(o=>o.immediately))BR.pending(true);}
       }

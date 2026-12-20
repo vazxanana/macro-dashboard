@@ -97,3 +97,9 @@ test('the built Pine worker enforces a conditional literal direction before the 
  assert.deepEqual(actual.plots[0].v,Array(bars.length).fill(0));
  assert.deepEqual(actual.strategy.trades,[]);
 });
+test('the built Pine worker fills a same-event pair of price entries despite pyramiding one',async()=>{
+ const source='//@version=6\nstrategy("Price event",pyramiding=1)\nif bar_index == 0\n    strategy.entry("A",strategy.long,limit=99,qty=1)\n    strategy.entry("B",strategy.long,limit=99,qty=1)\nplot(strategy.position_size)';
+ const actual=await run({...setup,source},{createWorker:factory()});
+ assert.deepEqual(actual.plots[0].v.slice(0,3),[0,2,2]);
+ assert.deepEqual(actual.strategy.trades.map(t=>t.id),['A','B']);
+});
