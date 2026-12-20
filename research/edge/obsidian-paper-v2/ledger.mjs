@@ -84,3 +84,7 @@ if (process.argv.includes('--overall')) (await import('./overall.mjs')).study(se
 if (process.argv.includes('--fx-study')) (await import('./fx-study.mjs')).study(selected,data);
 if (process.argv.includes('--cad-slot')) (await import('./cad-slot.mjs')).study(selected,data);
 if (process.argv.includes('--engulf-slot')) (await import('./engulf-slot.mjs')).study(selected,data);
+if (process.argv.includes('--a77-grid')) (await import('./a77-grid.mjs')).study(selected,data);
+if (process.argv.includes('--confluence-grid')) (await import('./confluence-grid.mjs')).study(selected,data);
+if (process.argv.includes('--stacks')) (await import('./confluence-grid.mjs')).stacks(selected,data);
+if (process.argv.includes('--stack-check')) (await import('./confluence-grid.mjs')).stacks(selected,data,true);
