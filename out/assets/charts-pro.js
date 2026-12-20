@@ -336,6 +336,23 @@
   const tfHide = (x, c) => { const sec = tfOf(c).sec; return x.tfs === 'm' ? sec >= 3600 : x.tfs === 'h' ? sec < 3600 || sec >= 86400 : x.tfs === 'd' ? sec < 86400 : false; };
   // worked out on a higher timeframe: the candles are folded, the indicator runs on those, each candle reads the last whole bucket
   const htfOuts = (d, B, sec, x) => { const R = C.resample(B, sec); return d.out(srcBars(R.bars, x.src), x.p, x, sec).map((o) => ({ ...o, v: C.htfValues(o.v, R.up) })); };
+  function clearPineLayers(c) {
+    if (!c.pineLayers) return;
+    for (const {series,layer} of c.pineLayers.values()) series.detachPrimitive(layer);
+    c.pineLayers.clear();
+  }
+  function pineLayer(c,x,series,outs,bars,scaleDrawings) {
+    if (!window.CPPineDraw || !series || !outs.drawings?.length) return;
+    c.pineLayers ||= new Map();
+    let entry=c.pineLayers.get(x);
+    if (entry && entry.series!==series) { entry.series.detachPrimitive(entry.layer); entry=null; }
+    if (!entry) {
+      entry={series,layer:new window.CPPineDraw.Layer(scaleDrawings)};
+      c.pineLayers.set(x,entry);
+      series.attachPrimitive(entry.layer);
+    }
+    entry.layer.set(outs.drawings,bars);
+  }
   function inds(c, lastOnly) {
     const B = shown(c), customOuts = new Map();
     if (B.length >= 5) for (const x of S.ind) {
@@ -344,10 +361,10 @@
       customOuts.set(x, hs ? htfOuts(d, B, hs, x) : d.out(srcBars(B, x.src), x.p, x, tfOf(c).sec));
     }
     // A script may become runnable once more history arrives; rebuild the chart series when its outputs appear or disappear.
-    const customShape = JSON.stringify([...customOuts.values()].map(lines => lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col])));
+    const customShape = JSON.stringify([...customOuts.values()].map(lines => [Boolean(lines.drawings?.length),lines.map(o => [o.t, o.hist, o.dots, o.dash, o.col, o.width])]));
     const sig = customShape + '|' + JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5) + '|' + tfOf(c).sec + '|' + (window.CPS && window.CPS.pyStamp ? window.CPS.pyStamp() : 0);
     c.fills = S.ind.some((x) => x.fill && !x.off);
-    if (c.indSig !== sig) { for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
+    if (c.indSig !== sig) { clearPineLayers(c); for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
     c.rows = []; c.series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: S.vol ? 0.14 : 0.06 } }); if (B.length < 5) return;
     // every oscillator gets a pane of its own under the price, with its own scale (drag the line between panes to resize); four at most
     const osc = S.ind.filter((x) => !x.off && !tfHide(x, c) && C.IND[x.t].on === 'osc').slice(0, 4), make = !c.indMeta, meta = make ? [] : c.indMeta;
@@ -360,14 +377,31 @@
       // whole compute are kept and patched, so twelve thousand candles are not recomputed four times a second
       const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0, tn = !d.mine && !hs && lastOnly && c.indCache ? C.tailOf(x) : null, T = tn && B.length > tn ? B.slice(B.length - tn) : B, part = T !== B;
       const pane = isOsc ? 1 + band : 0, outs = d.mine ? customOuts.get(x) : hs ? htfOuts(d, B, hs, x) : d.out(srcBars(T, x.src), x.p, x, tfOf(c).sec), row = { name: indName(x) + (hs ? ' · ' + ({ h1: '1H', h4: '4H', d1: '1D', w1: '1W' })[x.htf] : ''), vals: [], pane, x, d }; let oi = 0;
+      const startSeries=n;
+      // An oscillator consisting only of drawing objects still needs a
+      // pane with its own scale. The carrier has no visible line or legend.
+      const carrier=Boolean(isOsc&&outs.drawings?.length&&!outs.length&&window.CPPineDraw);
+      if(carrier){
+        let m=meta[n];
+        if(make){
+          m=c.chart.addSeries(LW.LineSeries,{lineVisible:false,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false},pane);
+          meta.push(m);c.inds.push(m);
+        }
+        const range=window.CPPineDraw.prices(outs.drawings),v=range?.minValue??0;
+        m.setData([{time:B[0].time+TZ,value:v},{time:B[L].time+TZ,value:v}]);
+        cache.push(null);n++;
+      }
       for (const o of outs) {
         const own = x.c && x.c[oi++], color = own || o.col || (o.dim ? alpha(IND_COL[col % 8], 0.5) : IND_COL[col % 8]); if (!o.dim) col++;
         if (part) { const keep = c.indCache[n]; if (keep && keep.length === B.length) { keep[L] = o.v[T.length - 1]; o.v = keep; } else o.v = d.out(srcBars(B, x.src), x.p, x, tfOf(c).sec)[oi - 1].v; }
         cache.push(o.v);
-        const pt = (j) => (o.hist ? { time: B[j].time + TZ, value: o.v[j], color: o.v[j] >= 0 ? up : dn } : { time: B[j].time + TZ, value: o.v[j] });
+        const pt = (j) => {
+          const c0=own || o.cols?.[j] || (d.mine ? o.col : null);
+          return {time:B[j].time+TZ,value:o.v[j],...(c0?{color:c0}:o.hist?{color:o.v[j]>=0?up:dn}:{})};
+        };
         let m = meta[n];
         if (make) { const fm = isOsc ? { priceFormat: { type: 'price', precision: 2, minMove: 0.01 } } : { priceFormat: pxFmt(c) };
-          m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, priceLineVisible: false, lastValueVisible: false }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, color, lineWidth: x.w || 1.5, ...(o.dots ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5 } : {}), ...(x.ls ? { lineStyle: x.ls === 'dot' ? 1 : 2 } : o.dash ? { lineStyle: 2 } : {}), priceLineVisible: false, lastValueVisible: isOsc && !o.dim, crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
+          m = o.hist ? c.chart.addSeries(LW.HistogramSeries, { ...fm, priceLineVisible: false, lastValueVisible: false }, pane) : c.chart.addSeries(LW.LineSeries, { ...fm, color, lineWidth: x.w || o.width || 1.5, ...(o.dots ? { lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5 } : {}), ...(x.ls ? { lineStyle: x.ls === 'dot' ? 1 : 2 } : o.dash ? { lineStyle: 2 } : {}), priceLineVisible: false, lastValueVisible: isOsc && !o.dim, crosshairMarkerVisible: false }, pane); meta.push(m); c.inds.push(m); }
         if (!m) { n++; continue; }   // no series for this line (a script's lines changed since they were made): the next draw makes them
         // A VWAP candle without a usable weight stays whitespace, including
         // a live candle replacing a formerly valid point at the same time.
@@ -376,6 +410,7 @@
         else { const data=[];for(let j=0;j<=L;j++){const value=point(j);if(value)data.push(value);}m.setData(data); }
         n++; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc, m });
       }
+      if(outs.drawings?.length)pineLayer(c,S.ind.indexOf(x),isOsc?meta[startSeries]:c.series,outs,B,carrier);
       if (isOsc) { if (make) for (const lv of d.lv || []) meta[n - 1].createPriceLine({ price: lv, color: LK.faint, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); band++; }
       c.rows.push(row);
     }

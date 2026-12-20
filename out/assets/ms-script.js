@@ -57,7 +57,7 @@
 
   // ════════════════════════════════════════════ PINE ════════════════════════════════════════════
   var PINE_TYPES = { int: 1, float: 1, bool: 1, color: 1, string: 1, series: 1, simple: 1, const: 1, input: 1, var: 1, varip: 1 };
-  function pineParse(code, allowExportedMethods=false, version=5, strictNames=false) {
+  function pineParse(code, allowExportedMethods=false, version=5) {
     var raw = String(code).replace(/\r/g, '').split('\n'), lines = [], nid = 0;
     // logical lines: comments out, an open bracket joins the next line
     for (var i = 0; i < raw.length; i++) {
@@ -100,7 +100,7 @@
             continue;
           }
           if(isOp('<')&&a.k==='name'&&/^(array\.new|matrix\.new|map\.new)$/.test(a.v)){p++;var types=[];while(!isOp('>')){var typ=toks[p++];if(!typ||typ.t!=='id'||!/^[A-Za-z_]\w*$/.test(typ.v))throw fail('Unsupported collection element type',ln);types.push(typ.v);if(isOp(','))p++;else if(!isOp('>'))throw fail('Expected >',ln);}p++;a.v+='_'+types.join('_');continue;}
-          if (isOp('(')) { p++; var args = [], named = Object.create(null); while (!isOp(')')) { if (toks[p] && toks[p].t === 'id' && toks[p + 1] && toks[p + 1].t === 'op' && toks[p + 1].v === '=') { var nm = toks[p].v, duplicate=Object.hasOwn(named,nm); if(duplicate&&(version>=6||strictNames))throw fail('Duplicate named argument '+nm,toks[p].ln); p += 2; var value=ternary(); if(!duplicate)named[nm]=value; } else args.push(ternary()); if (isOp(',')) p++; else if (!isOp(')')) throw fail('Expected "," or ")"', (toks[p] || { ln: ln }).ln); } p++; a = node({ k: 'call', f: a, args: args, named: named }); continue; }
+          if (isOp('(')) { p++; var args = [], named = Object.create(null); while (!isOp(')')) { if (toks[p] && toks[p].t === 'id' && toks[p + 1] && toks[p + 1].t === 'op' && toks[p + 1].v === '=') { var nm = toks[p].v, duplicate=Object.hasOwn(named,nm); if(duplicate&&version>=6)throw fail('Duplicate named argument '+nm,toks[p].ln); p += 2; var value=ternary(); if(!duplicate)named[nm]=value; } else args.push(ternary()); if (isOp(',')) p++; else if (!isOp(')')) throw fail('Expected "," or ")"', (toks[p] || { ln: ln }).ln); } p++; a = node({ k: 'call', f: a, args: args, named: named }); continue; }
           if (isOp('[')) { p++; var ix = ternary(); eat(']'); a = node({ k: 'idx', a: a, i: ix, hist: [], boolHistoryDefault: version >= 6 }); continue; }
           return a;
         }
@@ -2525,41 +2525,7 @@
     (r.drawings||[]).forEach(d=>{d.color=safeCol(d.color);if(d.bgcolor!==undefined)d.bgcolor=safeCol(d.bgcolor);if(d.textcolor!==undefined)d.textcolor=safeCol(d.textcolor);});
     return r;
   }
-  // Read-only IR for the Charts Pro historical JavaScript exporter.
-  function parseForIndicatorExport(source) {
-    if (typeof source !== 'string' || !source.trim()) throw fail('Enter a Pine indicator first');
-    if (source.length > 65536) throw fail('JavaScript export supports up to 65,536 source characters; your Pine source is unchanged');
-    var versions = [...source.matchAll(/^\s*\/\/@version\s*=\s*(\d+)[ \t]*$/gm)];
-    if (versions.length !== 1 || !['5','6'].includes(versions[0][1])) throw fail('JavaScript export requires an explicit Pine version 5 or 6');
-    var version = Number(versions[0][1]), depth=0, count=0, total=0;
-    for (var [index,line] of source.split('\n').entries()) {
-      if (/^\s*\/\/@/.test(line)) continue;
-      // This parser's token representation does not preserve escaped strings
-      // or the alpha byte of a hex literal. Do not export a lossy translation.
-      var rawTokens = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/.*|\/\*|#[0-9a-f]{8}\b|["']/gi;
-      for (var match of line.matchAll(rawTokens)) {
-        var token=match[0];
-        if(token.startsWith('//'))break;
-        if(token.startsWith('#')||token==='/*'||token.length===1||token.includes('\\'))
-          throw fail('Escaped or unclosed strings, block comments, and alpha hex literals are not supported in JavaScript export',index+1);
-      }
-      if (/^(?: {64}|\t{16})/.test(line)) throw fail('JavaScript export exceeds the nesting budget',index+1);
-      for(var tok of lex(line,index+1,true)){
-        if(++count>192||++total>6000)throw fail('JavaScript export exceeds the token budget',index+1);
-        if(tok.t==='op'){
-          if(tok.v==='('||tok.v==='[')depth++;
-          if(tok.v===')'||tok.v===']')depth--;
-          if(depth>20||depth<0)throw fail('Invalid or deeply nested expression',index+1);
-        }
-      }
-      if(!depth)count=0;
-    }
-    if(depth!==0)throw fail('Unclosed expression');
-    var ast=pineParse(source,false,version,true);
-    if(version===6)markV6Comparisons(ast);
-    return {version,ast,colors:{...COLORS}};
-  }
-  var API = { parseForIndicatorExport, run: run, EXAMPLES: EXAMPLES, STRATEGY_EXAMPLE: STRATEGY_EXAMPLE, M: M, safeCol: safeCol, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(|\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code || '') ? 'mql' : 'pine'; } };
+  var API = { run: run, EXAMPLES: EXAMPLES, STRATEGY_EXAMPLE: STRATEGY_EXAMPLE, M: M, safeCol: safeCol, guess: function (code) { return /#property|OnCalculate|SetIndexBuffer|\bint\s+start\s*\(|\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code || '') ? 'mql' : 'pine'; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (root) root.MS_SCRIPT = API;
 })(typeof window !== 'undefined' ? window : null);

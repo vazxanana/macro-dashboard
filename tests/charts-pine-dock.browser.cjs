@@ -17,6 +17,13 @@ const symBars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i
  const context=await browser.newContext({viewport:{width:1440,height:920},serviceWorkers:'block'}),p=await context.newPage();
  p.on('pageerror', e=>errors.push(e.message));
  p.setDefaultTimeout(7500);
+ await p.addInitScript(()=>{
+   const stroke=CanvasRenderingContext2D.prototype.stroke, fill=CanvasRenderingContext2D.prototype.fillRect, text=CanvasRenderingContext2D.prototype.fillText;
+   window.pinePainted={lines:0,boxes:0,labels:0,pane:0};
+   CanvasRenderingContext2D.prototype.stroke=function(...a){if(this.strokeStyle==='#123456')window.pinePainted.lines++;return stroke.apply(this,a);};
+   CanvasRenderingContext2D.prototype.fillRect=function(...a){if(this.fillStyle==='#654321')window.pinePainted.boxes++;return fill.apply(this,a);};
+   CanvasRenderingContext2D.prototype.fillText=function(s,...a){if(s==='Pine drawing rendered')window.pinePainted.labels++;if(s==='Pine pane drawing rendered')window.pinePainted.pane++;return text.call(this,s,...a);};
+ });
  await p.context().route('**/*', r=>{
    const u=new URL(r.request().url()), pathname=u.pathname;
    if(u.hostname!=='pine-dock.fixture.invalid')return r.abort();
@@ -71,28 +78,26 @@ const symBars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i
 
  await q('#cp-sc-name').fill('Dock fixture');await q('#cp-sc-code').fill(source);
  assert.equal(await q('.sc-docked .gut span').count(),4);
- const exportToggle=q('[data-sc=export-js]'),exportPanel=q('#cp-sc-js'),exportText=exportPanel.locator('textarea');
- await exportToggle.click();
- await exportPanel.waitFor();
- assert.match(await exportText.inputValue(),/^function runIndicator\(bars, inputs, helpers, draw\)/);
- assert.equal(await exportText.getAttribute('readonly'),'');
- assert.equal(await exportToggle.getAttribute('aria-expanded'),'true');
- const download=p.waitForEvent('download');await exportPanel.getByRole('button',{name:'Download .js'}).click();
- assert.equal((await download).suggestedFilename(),'Dock-fixture.js');
- assert.equal(await q('#cp-sc-code').inputValue(),source);
- assert.equal(actions.length,0,'export did not send Pine or execute generated JavaScript');
- await q('#cp-sc-code').fill('//@version=6\nindicator("Not supported")\nplot(ta.atr(14))');
- await exportPanel.waitFor({state:'hidden'});
- await exportToggle.click();
- await q('#cp-sc-msg').filter({hasText:'ta.atr'}).waitFor();
- assert.equal(await exportText.inputValue(),'');
- await q('#cp-sc-code').fill(source);
  await q('.sc-docked [data-sc=save]').click();
  await q('#cp-sc-msg').filter({hasText:'Saved privately'}).waitFor();
  assert.equal(await p.evaluate(()=>CPS.list()[0].sourceOnly),true);
  await q('.sc-docked .sc-top-actions [data-sc=add]').click();
  await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
  assert.equal(await p.evaluate(()=>CPS.list()[0].sourceOnly),false);
+ const drawn='//@version=6\nindicator("Drawing fixture", overlay=true)\nif bar_index == 210\n    line.new(bar_index-2, low, bar_index, high, color=#123456, width=2)\n    box.new(bar_index-2, high, bar_index-1, low, bgcolor=#654321)\n    label.new(bar_index, high, "Pine drawing rendered")';
+ const add=q('.sc-docked .sc-top-actions [data-sc=add]');
+ await q('#cp-sc-code').fill(drawn);await add.click();
+ await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ await p.waitForFunction(()=>{const p=window.pinePainted;return p.lines>0&&p.boxes>0&&p.labels>0;});
+ assert.equal(await p.evaluate(()=>CPS.list()[0].code),drawn);
+ assert.equal(actions.length,0,'source was not sent to any provider or publish endpoint');
+ // Overlay=false uses the indicator's own pane, including drawings without plots.
+ await p.evaluate(()=>window.pinePainted={lines:0,boxes:0,labels:0,pane:0});
+ await q('#cp-sc-code').fill(drawn.replace('overlay=true','overlay=false').replace('Pine drawing rendered','Pine pane drawing rendered'));await add.click();
+ await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ await p.waitForFunction(()=>{const p=window.pinePainted;return p.lines>0&&p.boxes>0&&p.pane>0;});
+ await q('#cp-sc-code').fill(source);await add.click();
+ await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
  await q('.sc-docked [data-sc=publish]').click();
  assert.match(await q('[data-sc-publish-info]').innerText(),/Fixture author.*unlisted/);
  assert.equal(await q('[data-sc=publish-now]').isDisabled(),true);
@@ -135,6 +140,6 @@ const symBars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i
 
  assert.equal(await q('#cp-b-pine').getAttribute('aria-expanded'),'true');
  assert.deepEqual(errors,[]);
- console.log('Built Charts Pro: desktop split, private console at desktop and compact widths, error location, successful-check reset, private save, compatibility-backed chart add, explicit unlisted publication, read-only snapshot, revoke, preserved scratch.');
+ console.log('Built Charts Pro: desktop split, private console at desktop and compact widths, error location, successful-check reset, private save, compatibility-backed chart add, Pine drawings in price and indicator panes, explicit unlisted publication, read-only snapshot, revoke, preserved scratch.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
