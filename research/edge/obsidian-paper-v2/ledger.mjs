@@ -51,16 +51,20 @@ for(const market of ['gold','nasdaq'])assert.ok(groups[0].filter(x=>x.net!=null&
 const selected=annotate(groups,1).slice(1).map(xs=>xs.filter(x=>!(x.sums[0][20]<0)&&!(x.f['12_6']>=2)&&allowed(7,x)));
 const accepted=[],metrics=measure(selected,1,accepted);
 assert.deepEqual(metrics,[2175,405.522,21.49753]);
+const exporting=process.argv.includes('--export-v3-volume');
+const rows=exporting?(await import('./trend-volume.mjs')).review(selected,data,true):accepted;
 const ids=new Set();
-const records=accepted.map(x=>{
+const records=rows.map(x=>{
   const t=x.record;
   assert.ok(t&&t.t===x.t&&t.endT+300===x.end&&Number.isFinite(t.exit)&&Number.isFinite(t.target)&&Math.abs(t.R-x.cost-x.net)<1e-8);
   assert.ok(!ids.has(t.id));ids.add(t.id);
   return t;
 });
 const payload={v:3,desk:'obsidian',since:Date.UTC(2021,0,1)/1000,at:'2026-12-19T00:00:00Z',through:Date.UTC(2026,11,19)/1000-1,markets:['xau','nas100'],records};
-fs.writeFileSync('v3.json',JSON.stringify(payload));
-console.log('Verified V3',metrics,fs.statSync('v3.json').size,records.filter(x=>x.log?.length).length);
+const output=exporting?'v3-volume.json':'v3.json';
+fs.writeFileSync(output,JSON.stringify(payload));
+assert.ok(records.every(x=>x.log?.length));
+console.log('Verified export',output,fs.statSync(output).size,records.length);
 if (process.argv.includes('--desk-audit')) (await import('./desk-audit.mjs')).audit(selected);
 if (process.argv.includes('--daily-context')) (await import('./daily-context.mjs')).dailyAudit(selected);
 if (process.argv.includes('--intraday')) (await import('./intraday.mjs')).intraday(selected);
