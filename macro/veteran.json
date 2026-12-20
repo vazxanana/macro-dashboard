@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-20T05:35:36.000Z",
+ "at": "2026-12-20T06:48:18.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-20T05:34:07.000Z",
+ "strategistAt": "2026-12-20T06:46:51.000Z",
  "shock": {
   "shock": "Positive growth / demand news",
   "clues": [
@@ -123,7 +123,7 @@
   },
   {
    "topic": "Inflation and the next release",
-   "macro": "2.14%, +5 bp a week (vote up)",
+   "macro": "2.14%, +5 bp a week (vote up); playbook: Core PCE Price Index m/m 2026-12-23 13:30 UTC",
    "veteran": "10Y breakeven 2.14%, +5 bp on the week. No red-folder event within 72 hours.",
    "stance": "qualify",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
@@ -331,6 +331,122 @@
  },
  "releases": [
   {
+   "event": "BOJ Gov Ueda Speaks",
+   "country": "JPY",
+   "scheduledUtc": "2026-12-24T01:05:00.000Z",
+   "consensus": null,
+   "previous": null,
+   "firstPrint": null,
+   "checks": [
+    {
+     "k": "expectation",
+     "ok": false,
+     "text": "no expectation captured: print minus previous is not a surprise"
+    },
+    {
+     "k": "clock",
+     "ok": null,
+     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
+    },
+    {
+     "k": "vintage",
+     "ok": null,
+     "text": "no print yet"
+    }
+   ],
+   "trusted": false,
+   "surprise": null,
+   "surpriseNote": "pending",
+   "claim": "descriptive association"
+  },
+  {
+   "event": "GDP m/m",
+   "country": "CAD",
+   "scheduledUtc": "2026-12-23T13:30:00.000Z",
+   "consensus": "0.2%",
+   "previous": "-0.3%",
+   "firstPrint": null,
+   "checks": [
+    {
+     "k": "expectation",
+     "ok": true,
+     "text": "expectation 0.2% captured 2026-12-20 06:48 UTC, before the release (calendar consensus, not a verified survey)"
+    },
+    {
+     "k": "clock",
+     "ok": null,
+     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
+    },
+    {
+     "k": "vintage",
+     "ok": null,
+     "text": "no print yet"
+    }
+   ],
+   "trusted": false,
+   "surprise": null,
+   "surpriseNote": "pending",
+   "claim": "descriptive association"
+  },
+  {
+   "event": "Core PCE Price Index m/m",
+   "country": "USD",
+   "scheduledUtc": "2026-12-23T13:30:00.000Z",
+   "consensus": "0.2%",
+   "previous": "0.3%",
+   "firstPrint": null,
+   "checks": [
+    {
+     "k": "expectation",
+     "ok": true,
+     "text": "expectation 0.2% captured 2026-12-20 06:48 UTC, before the release (calendar consensus, not a verified survey)"
+    },
+    {
+     "k": "clock",
+     "ok": null,
+     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
+    },
+    {
+     "k": "vintage",
+     "ok": null,
+     "text": "no print yet"
+    }
+   ],
+   "trusted": false,
+   "surprise": null,
+   "surpriseNote": "pending",
+   "claim": "descriptive association"
+  },
+  {
+   "event": "Final GDP q/q",
+   "country": "USD",
+   "scheduledUtc": "2026-12-23T13:30:00.000Z",
+   "consensus": "4.3%",
+   "previous": "4.3%",
+   "firstPrint": null,
+   "checks": [
+    {
+     "k": "expectation",
+     "ok": true,
+     "text": "expectation 4.3% captured 2026-12-20 06:48 UTC, before the release (calendar consensus, not a verified survey)"
+    },
+    {
+     "k": "clock",
+     "ok": null,
+     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
+    },
+    {
+     "k": "vintage",
+     "ok": null,
+     "text": "no print yet"
+    }
+   ],
+   "trusted": false,
+   "surprise": null,
+   "surpriseNote": "pending",
+   "claim": "descriptive association"
+  },
+  {
    "event": "BOJ Press Conference",
    "country": "JPY",
    "scheduledUtc": "2026-12-18T06:30:00.000Z",
@@ -356,7 +472,7 @@
    ],
    "trusted": false,
    "surprise": null,
-   "surpriseNote": "pending",
+   "surpriseNote": "no first print was captured within 48 hours of the release: no surprise is scored",
    "claim": "descriptive association"
   },
   {
@@ -429,122 +545,6 @@
      "k": "expectation",
      "ok": false,
      "text": "no expectation captured: print minus previous is not a surprise"
-    },
-    {
-     "k": "clock",
-     "ok": null,
-     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
-    },
-    {
-     "k": "vintage",
-     "ok": null,
-     "text": "no print yet"
-    }
-   ],
-   "trusted": false,
-   "surprise": null,
-   "surpriseNote": "no first print was captured within 48 hours of the release: no surprise is scored",
-   "claim": "descriptive association"
-  },
-  {
-   "event": "Main Refinancing Rate",
-   "country": "EUR",
-   "scheduledUtc": "2026-12-17T13:15:00.000Z",
-   "consensus": "2.90%",
-   "previous": "2.65%",
-   "firstPrint": null,
-   "checks": [
-    {
-     "k": "expectation",
-     "ok": true,
-     "text": "expectation 2.90% captured 2026-12-13 06:22 UTC, before the release (calendar consensus, not a verified survey)"
-    },
-    {
-     "k": "clock",
-     "ok": null,
-     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
-    },
-    {
-     "k": "vintage",
-     "ok": null,
-     "text": "no print yet"
-    }
-   ],
-   "trusted": false,
-   "surprise": null,
-   "surpriseNote": "no first print was captured within 48 hours of the release: no surprise is scored",
-   "claim": "descriptive association"
-  },
-  {
-   "event": "Monetary Policy Statement",
-   "country": "EUR",
-   "scheduledUtc": "2026-12-17T13:15:00.000Z",
-   "consensus": null,
-   "previous": null,
-   "firstPrint": null,
-   "checks": [
-    {
-     "k": "expectation",
-     "ok": false,
-     "text": "no expectation captured: print minus previous is not a surprise"
-    },
-    {
-     "k": "clock",
-     "ok": null,
-     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
-    },
-    {
-     "k": "vintage",
-     "ok": null,
-     "text": "no print yet"
-    }
-   ],
-   "trusted": false,
-   "surprise": null,
-   "surpriseNote": "no first print was captured within 48 hours of the release: no surprise is scored",
-   "claim": "descriptive association"
-  },
-  {
-   "event": "Monetary Policy Summary",
-   "country": "GBP",
-   "scheduledUtc": "2026-12-17T12:00:00.000Z",
-   "consensus": null,
-   "previous": null,
-   "firstPrint": null,
-   "checks": [
-    {
-     "k": "expectation",
-     "ok": false,
-     "text": "no expectation captured: print minus previous is not a surprise"
-    },
-    {
-     "k": "clock",
-     "ok": null,
-     "text": "the scheduled time is the announced time, not verified first availability (May 2024: part of the CPI files were public about 31 minutes early, DOL OIG 17-26-001-11-001)"
-    },
-    {
-     "k": "vintage",
-     "ok": null,
-     "text": "no print yet"
-    }
-   ],
-   "trusted": false,
-   "surprise": null,
-   "surpriseNote": "no first print was captured within 48 hours of the release: no surprise is scored",
-   "claim": "descriptive association"
-  },
-  {
-   "event": "MPC Official Bank Rate Votes",
-   "country": "GBP",
-   "scheduledUtc": "2026-12-17T12:00:00.000Z",
-   "consensus": "6-0-3",
-   "previous": "9-0-0",
-   "firstPrint": null,
-   "checks": [
-    {
-     "k": "expectation",
-     "ok": true,
-     "text": "expectation 6-0-3 captured 2026-12-13 06:22 UTC, before the release (calendar consensus, not a verified survey)"
     },
     {
      "k": "clock",
@@ -1412,11 +1412,46 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-20T05:35:36.000Z",
+  "at": "2026-12-20T06:48:18.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
     "rank": 1,
+    "lean": 0,
+    "fx": "Hot → EUR/USD down (DXY up), USD/JPY up; cool the reverse.",
+    "k": "event",
+    "score": 2.38,
+    "event": {
+     "title": "Core PCE Price Index m/m",
+     "country": "USD",
+     "at": "2026-12-23T13:30:00.000Z",
+     "consensus": "0.2%",
+     "previous": "0.3%",
+     "goldMovePct": 1.49
+    },
+    "title": "USD Core PCE Price Index m/m on Wed 23 Dec is the week's pivot",
+    "evidence": [
+     {
+      "text": "Core PCE Price Index m/m at 2026-12-23 13:30 UTC: consensus 0.2%, previous 0.3%",
+      "asOf": "2026-12-20 06:48 UTC (captured before the release)",
+      "source": "economic calendar (Forex Factory feed via the strategist); veteran-expectations.json"
+     },
+     {
+      "text": "typical gold day move 1.49% (naive: mean absolute move of the last 20 days)",
+      "asOf": "2026-12-20",
+      "source": "macro/forecast.json playbook"
+     },
+     {
+      "text": "also this week: GDP m/m, Final GDP q/q, BOJ Gov Ueda Speaks",
+      "asOf": "2026-12-20",
+      "source": "calendar"
+     }
+    ],
+    "why": "Hot (above 0.2%) → gold down; cool → gold up. The path runs through real yields and the dollar: a hot print helps gold only if real yields do not reprice higher.",
+    "change": "the print against the captured 0.2% and the reaction of real yields and the dollar in the first hours"
+   },
+   {
+    "rank": 2,
     "lean": 1,
     "fx": null,
     "k": "analogs",
@@ -1433,7 +1468,7 @@
     "change": "a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set"
    },
    {
-    "rank": 2,
+    "rank": 3,
     "lean": -1,
     "fx": "DXY up 4 weeks means EUR/USD down, the majors against the USD softer.",
     "k": "usd",
@@ -1450,7 +1485,7 @@
     "change": "DXY through 104.82 (−1.5%) would turn the dollar channel"
    },
    {
-    "rank": 3,
+    "rank": 4,
     "lean": -1,
     "fx": null,
     "k": "price",
@@ -1472,7 +1507,7 @@
     "change": "a weekly close above the 10-week average 3865, or the score crossing +0.25"
    },
    {
-    "rank": 4,
+    "rank": 5,
     "lean": -1,
     "fx": "A falling US 2Y against a steady EA 2Y narrows the rate gap: EUR/USD support.",
     "k": "policy",
@@ -1494,7 +1529,7 @@
     "change": "the 2Y down 15 bp"
    },
    {
-    "rank": 5,
+    "rank": 6,
     "lean": 0,
     "fx": null,
     "k": "stress",
@@ -1519,23 +1554,6 @@
     ],
     "why": "No stress premium: gold trades on rates and the dollar.",
     "change": "VIX above 25 or an inverted VIX curve"
-   },
-   {
-    "rank": 6,
-    "lean": 0,
-    "fx": "Falling US real yields usually weigh on the dollar (EUR/USD up, USD/JPY down) unless risk-off demand for dollars dominates.",
-    "k": "real",
-    "score": 0.31,
-    "title": "Real yields flat 7 bp in 4 weeks (10Y TIPS 2.84%)",
-    "evidence": [
-     {
-      "text": "10Y TIPS 2.84%, +7 bp over 4 weeks (z +0.3 vs every week since 2007-03-16)",
-      "asOf": "2026-12-18",
-      "source": "FRED DFII10 (US Treasury real par curve)"
-     }
-    ],
-    "why": "Real yields are gold's opportunity cost: a falling 4-week change is the strongest single input of the tested Gold Macro Score (2007-26). A high level caps the upside; the change sets the near-term lean.",
-    "change": "10Y TIPS back above 2.99% (+15 bp)"
    }
   ],
   "hypotheses": [
@@ -1568,7 +1586,7 @@
      "claim": "If gold holds above $3,614 (last week's low), it closes at or above $3,674 (20-day average) by 2026-12-25 before any close below $3,614",
      "p": 0.65,
      "why": "Of 20 analogs, 14 (70%) made this move first within 5 sessions vs 62% of all 1019 weeks since 2007-03-16; the analogs favour this side, council tilt −2 pts applied.",
-     "invalid": "a daily close below $3,614 before the target; and watch: a week that moves the fingerprint (real yields, the dollar or gold's place in its range) changes the analog set"
+     "invalid": "a daily close below $3,614 before the target; and watch: the print against the captured 0.2% and the reaction of real yields and the dollar in the first hours"
     }
    },
    {
@@ -3316,11 +3334,16 @@
   "label": "From the 2022-24 first-print record (veteran batch 1.6-1.8): facts and descriptive fits, not a tested edge or a forecast on the record.",
   "items": [
    {
+    "kind": "NFP",
+    "title": "ADP Weekly Employment Change",
+    "at": "2026-12-22T13:15:00.000Z",
+    "point": "The prior two months get revised with this report: in 2022-24 the revisions were negative in 22 of 35 releases (median size 71k, average −16k). Read the headline with them."
+   },
+   {
     "kind": "PCE",
-    "title": "PCE (Personal Income and Outlays)",
+    "title": "Core PCE Price Index m/m",
     "at": "2026-12-23T13:30:00.000Z",
-    "point": "Core CPI for November printed 0.24% m/m (the Cleveland Fed's file of actual prints, read 2026-12-18). On the 2022-24 record a core CPI of 0.2% went with core PCE near 0.20% (fit on 36 months, typical miss ±0.07 pp): a descriptive fit on past months, not a forecast on the record.",
-    "src": "schedule"
+    "point": "Core CPI for November printed 0.24% m/m (the Cleveland Fed's file of actual prints, read 2026-12-18). On the 2022-24 record a core CPI of 0.2% went with core PCE near 0.20% (fit on 36 months, typical miss ±0.07 pp): a descriptive fit on past months, not a forecast on the record."
    }
   ]
  },
@@ -3416,7 +3439,7 @@
     "also": "china-local-fiscal-pulse-2026-09.md",
     "asOf": "2026-09",
     "text": "China, Jan-Sep 2026 (your NBS and MOF briefs, year on year): property investment −20.6%, developer funds −21.6% (domestic loans the steepest fall); new-home sales area −13.2% while resale area +10.7%: a shift between channels, not proof of higher demand; local land-sale revenue −27.9% and government-fund revenue −22.3%, local spending +0.2%. The briefs read this as a strained property-linked local revenue base, not a measure of home demand.",
-    "watch": "2 newer releases should be out by now (Jan-Nov): these September figures may be stale; refresh the brief before relying on them. No China release on the calendar in the next two weeks.",
+    "watch": "2 newer releases should be out by now (Jan-Nov): these September figures may be stale; refresh the brief before relying on them. Next China release on the calendar: 1-y Loan Prime Rate, 2026-12-21 01:00 UTC.",
     "caveat": "Cumulative nominal figures, not seasonally adjusted; a land-transfer receipt is not a home sale, and sales value divided by area is not a price (your briefs' own limits)."
    },
    {
@@ -3542,7 +3565,7 @@
   }
  },
  "summary": {
-  "sentence": "This week: the macro leans against gold (52% chance it is higher by 15 Jan, base 56%). No major release in the next 72 hours; next on the schedule: US PCE (Wed 23 Dec, 13:30 UTC). Watch $3,674 above and $3,614 below. Levels as of the 18 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed).",
+  "sentence": "This week: the macro leans against gold (52% chance it is higher by 15 Jan, base 56%). USD Core PCE Price Index m/m (Wed 23 Dec, 13:30 UTC) is the event that matters most. Watch $3,674 above and $3,614 below. Levels as of the 18 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed).",
   "bias": {
    "lean": "against",
    "p": 0.52,
@@ -3564,13 +3587,14 @@
    "why": "The tested Gold Macro Score shows no edge, so the odds stay near the base rate.",
    "gapPct": 0
   },
-  "event": null,
-  "next": {
-   "title": "PCE",
+  "event": {
+   "title": "Core PCE Price Index m/m",
    "country": "USD",
    "at": "2026-12-23T13:30:00.000Z",
-   "when": "Wed 23 Dec, 13:30 UTC",
-   "src": "schedule"
+   "consensus": "0.2%",
+   "previous": "0.3%",
+   "goldMovePct": 1.49,
+   "when": "Wed 23 Dec, 13:30 UTC"
   },
   "levels": {
    "px": 3657.895,
@@ -3623,7 +3647,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-20 05:35 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, Inflation and the next release, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 2.99% (+15 bp from 2.84%) ends the real-rate support; DXY above 108.0 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3865: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.75 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 2. Dollar firmer over 4 weeks (DXY 106.42, +2.49%) | 3. Gold below its 10-week average (−5.4%); Gold Macro Score −0.48 (AUCTION) | H1 (65%): If gold holds above $3,614 (last week's low), it closes at or above $3,674 (20-day average) by 2026-12-25 before any close below $3,614 | H2 (49%): Gold's daily closes stay between $3,614 (last week's low) and $3,748 (last week's high) every day through 2026-12-25 | H3 (53%): DXY closes 2027-01-15 below 106.42 (the 2026-12-18 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 15 Jan, base 56%). No major release in the next 72 hours; next on the schedule: US PCE (Wed 23 Dec, 13:30 UTC). Watch $3,674 above and $3,614 below. Levels as of the 18 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed).",
+ "brief": "Macro veteran, 2026-12-20 06:48 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, Inflation and the next release, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Fails if 10Y TIPS real yield above 2.99% (+15 bp from 2.84%) ends the real-rate support; DXY above 108.0 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3865: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.75 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Core PCE Price Index m/m on Wed 23 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 3. Dollar firmer over 4 weeks (DXY 106.42, +2.49%) | H1 (65%): If gold holds above $3,614 (last week's low), it closes at or above $3,674 (20-day average) by 2026-12-25 before any close below $3,614 | H2 (49%): Gold's daily closes stay between $3,614 (last week's low) and $3,748 (last week's high) every day through 2026-12-25 | H3 (53%): DXY closes 2027-01-15 below 106.42 (the 2026-12-18 close) At a glance: This week: the macro leans against gold (52% chance it is higher by 15 Jan, base 56%). USD Core PCE Price Index m/m (Wed 23 Dec, 13:30 UTC) is the event that matters most. Watch $3,674 above and $3,614 below. Levels as of the 18 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed).",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
@@ -3750,12 +3774,7 @@
    },
    {
     "area": "insight",
-    "text": "Moved up to #2 (from #4): Dollar firmer over 4 weeks (DXY 106.42, +2.49%)",
-    "dir": 0
-   },
-   {
-    "area": "insight",
-    "text": "New: Real yields flat 7 bp in 4 weeks (10Y TIPS 2.84%)",
+    "text": "New: USD Core PCE Price Index m/m on Wed 23 Dec is the week's pivot",
     "dir": 0
    },
    {
@@ -3825,6 +3844,6 @@
    }
   ],
   "first": false,
-  "line": "11 changes since the briefing of 2026-12-18."
+  "line": "10 changes since the briefing of 2026-12-18."
  }
 }
