@@ -64,11 +64,11 @@ function goldPaper(trades,from,to){
       cost:COST.xau(x)/risk,end:open?Infinity:x.endT+300};
   }).sort((a,b)=>a.t-b.t||a.id.localeCompare(b.id));
 }
-async function produce(market,from,to,historicalYear){
+async function produce(market,from,to,historicalYear,source){
   const gold=market==='gold',sym=gold?'xau':'nas100';
   const warm=historicalYear?date(historicalYear-1,11):date(2026,10);
   const key=historicalYear||('paper-'+to);
-  const bars=await download(key,warm,to,sym);
+  const bars=source??await download(key,warm,to,sym);
   const check=validate(bars,warm,to);
   if(historicalYear)assert.equal(check.sha256,local(market+'-results.json').coverage[historicalYear-2021].sha256);
   console.log('FEED',market,check.count,check.sha256,bars.at(-1).time+300);
@@ -125,19 +125,37 @@ function last20(events){
   }
   return {gold:h.gold.slice(-20),nasdaq:h.nasdaq.slice(-20)};
 }
+async function verifyPrefix(){
+  const from=date(2026,11,1),mid=date(2026,11,10),warm=date(2026,10);
+  for(const market of ['gold','nasdaq']){
+    const sym=market==='gold'?'xau':'nas100';
+    const fresh=await download('check-'+cutoff,warm,cutoff,sym);
+    const cached=read('.paper-bars/'+sym+'-2026.json').filter(b=>b.time>=warm);
+    const prices=bars=>bars.map(b=>[b.time,b.open,b.high,b.low,b.close,b.volume]);
+    assert.ok(JSON.stringify(prices(fresh))===JSON.stringify(prices(cached)),'Recent candles differ '+market);
+    const prefix=await produce(market,from,mid,null,fresh.filter(b=>b.time<mid));
+    const later=await produce(market,from,cutoff,null,fresh);
+    const earlier=later.filter(x=>x.type==='entry'?x.t<mid:x.t<=mid);
+    assert.ok(prefix.length>0&&later.length>prefix.length);
+    assert.deepEqual(earlier,prefix);
+    console.log('PREFIX',market,fresh.length,prefix.length,later.length);
+  }
+}
 const seed=local('mix-seed.json');
 if(process.argv[2]==='verify'){
   const history=await stream(date(2025),date(2026),2025);
   const events=await stream(date(2026),cutoff,2026);
   assert.deepEqual(last20(events),seed);
+  await verifyPrefix();
   const out=evaluate(last20(history),events,date(2026));
   console.log('CHECK',JSON.stringify(out));
   assert.deepEqual(out.results.map(x=>+x.net.toFixed(5)),[131.06943,121.93176,117.29985,111.67005]);
 }else{
   const until=read('history/obsidian/desk.json').through;
   assert.ok(Number.isInteger(until)&&until<=Date.now()/1000);
-  const events=until>start?await stream(start,Math.floor(until/300)*300):[];
-  const result={through:until,mode:'paper',status:until<=start?'waiting':'replay',...evaluate(seed,events)};
+  const end=Math.floor(until/300)*300;
+  const events=end>start?await stream(start,end):[];
+  const result={through:until,mode:'paper',status:end<=start?'waiting':'replay',...evaluate(seed,events)};
   console.log('PAPER',JSON.stringify(result));
   fs.writeFileSync('paper-events.jsonl',events.map(x=>JSON.stringify(x)).join('\n')+'\n');
   fs.writeFileSync('paper-score.json',JSON.stringify(result,null,2));
