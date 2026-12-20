@@ -17,7 +17,8 @@
     nq2: { file: 'nq2/desk.json', title: 'NQ2 trades', sub: 'the two Nasdaq leads the demo job trades (l1, l5) and the gold 8-swing break · paper only · each trade with its log', passing: true,
       what: 'NQ2 is the two Nasdaq 100 readings the Nasdaq demo job trades. l1: an hourly close stretched more than 2 ATR above its 20-hour average AND above the highest high of the 10 hours before; stop 1 ATR, 4R, out after 48 hourly candles. l5: a close stretched above both its 20-hour and 50-hour averages, above the 200-hour average, in high volatility; stop 0.75 ATR, 3R, out after 240 hourly candles. Both buy the next hour\'s open, one position at a time a reading. Filled at the demo broker\'s own quotes for December 2023 to November 2026 they made +0.27R and +0.36R a trade after financing (nq1-leads-exec), but in years the search that found them had already read, out of about 118 million tries: candidates, not proven. The desk records every trade from 1 January 2026, before costs; those months are inside the years already read, and only trades from 26 November 2026 are forward. The two readings are often long at the same time, so their totals do not add. The gold breakout (owner, 26 November 2026) is the Gold breakout desk\'s own rule and trades: gold\'s UTC open plus or minus half the previous day\'s range, stop back at the open, out at 21:00 UTC; it passed at the broker\'s own quotes on years already read and has a forward record running.' },
     // Obsidian (5 Dec 2026, owner): trades only; the rules are not described in this public script (api/_obscut.js)
-    obsidian2: { file: 'obsidian/v2.json', title: 'Obsidian V2 trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'Historical paper trades only. Open positions at each annual reset are excluded. After costs uses 0.20 per gold trade and 0.0054% of Nasdaq entry price.' },
+    obsidian3: { version: 3, file: 'obsidian/v3.json', title: 'Obsidian V3 trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'Historical paper trades only. Open positions at each annual reset are excluded. After costs uses 0.20 per gold trade and 0.0054% of Nasdaq entry price.' },
+    obsidian2: { version: 2, file: 'obsidian/v2.json', title: 'Obsidian V2 trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'Historical paper trades only. Open positions at each annual reset are excluded. After costs uses 0.20 per gold trade and 0.0054% of Nasdaq entry price.' },
     obsidian: { file: 'obsidian/desk.json', title: 'Obsidian trades', sub: 'every trade with its stop', passing: true, tradesOnly: true, what: 'The Obsidian desk\'s trades, each with its entry, stop, target and result.' },
     dom: { file: 'dom/desk.json', title: 'DOM zone trades', sub: 'the H1 dominant-zone limit of the demo job, on gold · paper only · each trade with its log', passing: true,
       what: 'The H1 dominant-zone limit exactly as the demo job reads it (council/dom-demo.mjs): two H1 candles of one colour, the second closing beyond the first\'s extreme, make a zone on the first candle\'s body; with the price on the right side and the zone\'s near edge within 1 ATR(14) of H1, a limit rests there for 24 hours (one order a zone, at most 3 orders and positions a market), the stop past the far side by half the round trip + 0.25 ATR, a 2R target. The rule passed before costs on mid candles 2005-2026 (dom-zone-holdout), but a random recent candle body does as well (dom-placebo), and on the demo broker\'s own bid / ask it lost (dom-tick-exec: -0.111R a filled trade, n 1,706, month t -3.73). This desk is a paper record of the rule as the demo job runs it, not evidence of an edge; the job\'s 20-a-account cap is not applied here. Results are before costs.' } };
@@ -46,11 +47,12 @@
   var GONE = { 'nq2-t1': 1, 'lyriac-gotobi': 1 };
   var ST = {};
   function st(k) { return ST[k] || (ST[k] = { state: 'idle', rows: null, file: null, open: {}, kind: 'all', mk: 'all', src: 'both', all: false }); }
+  function isPaper(k) { return k === 'obsidian2' || k === 'obsidian3'; }
   function visible() { var ds = document.documentElement.dataset; return ds.role !== 'public'; }
   function load(k) {
     var S = st(k), D = root.msData; if (S.state === 'busy') return; S.state = 'busy'; draw(k);
     Promise.resolve(D && D.json ? D.json(DESKS[k].file) : null).then(function (j) {
-      if (j && (k !== 'obsidian2' || j.v === 2) && Array.isArray(j.records)) { S.trades = j.trades === true; S.rows = fullLabels((S.trades ? j.records.map(tradeOnly) : j.records).filter(function (r) { return !GONE[r.kind] && (k !== 'dom' || r.market === 'xau'); }).sort(function (a, b) { return b.t - a.t; })); S.file = { at: j.at, since: j.since, detail: j.detail || null }; S.state = 'done'; } else S.state = 'failed';
+      if (j && (!isPaper(k) || j.v === DESKS[k].version) && Array.isArray(j.records)) { S.trades = j.trades === true; S.rows = fullLabels((S.trades ? j.records.map(tradeOnly) : j.records).filter(function (r) { return !GONE[r.kind] && (k !== 'dom' || r.market === 'xau'); }).sort(function (a, b) { return b.t - a.t; })); S.file = { at: j.at, since: j.since, detail: j.detail || null }; S.state = 'done'; } else S.state = 'failed';
     }, function () { S.state = 'failed'; }).then(function () { draw(k); });
   }
   // TRADES_ONLY (5 Dec 2026): a desk file the server sent as trades only (Obsidian for a member the owner allows) draws each trade with
@@ -90,7 +92,8 @@
     var ob = view.querySelector('[data-dk="open"]'), tb = view.querySelector('[data-dk="trades"]'); if (!ob || !tb) return;
     var ok = visible(); ob.hidden = tb.hidden = !ok; if (!ok) return;
     var head = '<div class="ms-k"><span>' + esc(D.title) + '</span><small>' + esc(D.sub) + '</small></div>' + (D.key ? '<p class="ms-note mo-sop-key">' + esc(D.key) + '</p>' : ''), ol = ob.querySelector('ul'), on = ob.querySelector('.ms-k small');
-    if (S.state !== 'done') { var msg = S.state === 'failed' ? 'The tracker has not stored trades for this desk yet, or they could not be read. <button type="button" class="mo-sop-b" data-dk-run>Try again</button>' : 'Reading the trades…';
+    if (S.state !== 'done') { if (isPaper(k)) ob.hidden = true;
+      var msg = S.state === 'failed' ? (isPaper(k) ? 'This version’s paper history is unavailable.' : 'The tracker has not stored trades for this desk yet, or they could not be read.') + ' <button type="button" class="mo-sop-b" data-dk-run>Try again</button>' : 'Reading the trades…';
       tb.innerHTML = head + '<div class="ct-empty">' + msg + '</div>'; ol.innerHTML = '<li class="empty">' + (S.state === 'failed' ? 'The open trades could not be read.' : 'Reading the open trades…') + '</li>'; on.textContent = ''; return; }
     if (!S.rows.length) { tb.innerHTML = head + '<p class="mo-sop-ans">No trade recorded yet.</p><p class="ms-note mo-sop-empty">' + esc(D.tradesOnly ? 'Each new trade shows here with its entry, stop, target and result' : 'Each new entry of this desk shows here with its stop, target and result') + (S.file && S.file.since ? ', from ' + SOP.day(S.file.since) : '') + '. <button type="button" class="mo-sop-b" data-dk-run>Refresh</button></p>';   // EMPTY_FILE (6 Dec 2026)
       ol.innerHTML = '<li class="empty">No trade is open now.</li>'; on.textContent = ''; if (SOP.openMore) SOP.openMore(ob, 0); return; }
@@ -102,26 +105,26 @@
     var list = S.kind === 'all' || kinds.indexOf(S.kind) < 0 ? byMk : byMk.filter(function (r) { return r.kind === S.kind; });   // MORE_STEP (6 Dec 2026): 100 more rows a tap, never the whole file at once (Obsidian holds thousands)
     var open = every.filter(function (r) { return r.R == null; }), last = every[0], at = S.file && S.file.at ? utc(Math.floor(Date.parse(S.file.at) / 1000)) : '';
     on.textContent = open.length ? open.length + ' open · paper only' + (at ? ' · last reading ' + at : '') : '';
-    ol.innerHTML = open.length ? open.map(function (r) { return openCard(r, k); }).join('') : k === 'obsidian2' ? '<li class="empty">Historical replay only. No live positions.</li>' : '<li class="empty">No trade is open now. The tracker reads these markets about every 35 minutes' + (at ? ' (last reading ' + at + ')' : '') + '; a new entry shows here until it closes.</li>';
+    ol.innerHTML = open.length ? open.map(function (r) { return openCard(r, k); }).join('') : isPaper(k) ? '<li class="empty">Historical replay only. No live positions.</li>' : '<li class="empty">No trade is open now. The tracker reads these markets about every 35 minutes' + (at ? ' (last reading ' + at + ')' : '') + '; a new entry shows here until it closes.</li>';
     if (SOP.openMore) SOP.openMore(ob, open.length);
     var btn = function (attr, v, t, n, cur) { return '<button type="button" class="mo-sop-b" ' + attr + '="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + esc(t) + ' (' + fN(n) + ')</button>'; };
     var sm = SOP.summary(list), tile = function (a, v, sub, cls) { return '<div class="mo-sop-tile"><small>' + a + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b><span>' + sub + '</span></div>'; };
-    var v2 = k === 'obsidian2', day = v2 ? S.calDay : null, start = day ? Date.parse(day + 'T00:00:00Z') / 1000 : 0;
+    var paper = isPaper(k), day = paper ? S.calDay : null, start = day ? Date.parse(day + 'T00:00:00Z') / 1000 : 0;
     var ledger = day ? list.filter(function (r) { return r.R != null && r.endT >= start && r.endT < start + 86400; }) : list;
     var shown = ledger.slice(0, 30 + (+S.all || 0));
-    var cal = SOP.calHTML(list, S, 'data-dk-chart', function (r) { return nm(r) + ' · ' + SOP.label(r); }, v2);
-    var scope = v2 ? '<div class="mo-sop-a ov-review" role="group" aria-label="Paper trade history scope"><p class="ms-note" role="status">' +
+    var cal = SOP.calHTML(list, S, 'data-dk-chart', function (r) { return nm(r) + ' · ' + SOP.label(r); }, paper);
+    var scope = paper ? '<div class="mo-sop-a ov-review" role="group" aria-label="Paper trade history scope"><p class="ms-note" role="status">' +
       (day ? '<b>Closed on ' + esc(day) + ' UTC</b> · ' + fN(ledger.length) + (ledger.length === 1 ? ' trade' : ' trades') + (ledger.length ? ' · ' + fR(SOP.summary(ledger).total) + ' ' + SOP.costsWord() : ' in the current filters') : 'All dates · select a calendar date to review the trades closed that day. Headline totals above cover all dates in the current filters.') +
       '</p>' + (day ? '<button type="button" class="mo-sop-b" data-ov-clear>Clear date</button>' : '') + '</div>' : '';
     tb.innerHTML = head + '<p class="mo-sop-ans">' + esc((open.length ? open.length + (open.length === 1 ? ' trade is' : ' trades are') + ' open now. ' : 'No trade is open now. ') + (last ? 'Latest entry: ' + nm(last) + ' ' + word(last.side) + ' at ' + fPd(last, last.entry) + ', ' + utc(last.t) + '.' : '')) + '</p>' +
       '<div class="mo-sop-a mo-sop-f">' + (S.trades ? '' : kindPick(kinds, kl, byMk, S)) +
       (S.trades ? '' : '<span class="mo-sop-sep" aria-hidden="true"></span>') + btn('data-dk-src', 'both', 'Both', every.length, S.src) + btn('data-dk-src', 'live', 'Live', nLive, S.src) + btn('data-dk-src', 'replay', 'Replay', every.length - nLive, S.src) + SOP.costsBtn('data-dk-costs') + '<button type="button" class="mo-sop-b" data-dk-run>Refresh</button></div>' +
       (mks.length > 1 ? '<div class="mo-sop-a mo-sop-f">' + btn('data-dk-mk', 'all', 'All markets', bySrc.length, S.mk === 'all' || mks.indexOf(S.mk) < 0 ? 'all' : S.mk) + mks.map(function (m) { return btn('data-dk-mk', m, SOP.ALL[m].name, bySrc.filter(function (r) { return mk(r) === m; }).length, S.mk); }).join('') + '</div>' : '') +
-      (k === 'obsidian2' ? '<p class="ms-note mo-sop-st">Closed paper trades through 18 Dec 2026. Toggle After costs to compare with the V2 backtest.</p>' : '<p class="ms-note mo-sop-st">Recorded by the tracker in the council loop, about every 35 minutes' + (at ? ' · last run ' + at : '') + (S.file.since ? ' · trades since ' + SOP.day(S.file.since) : '') + '. Live = the tracker recorded it within an hour of its entry; Replay = worked out afterwards from the same closed candles.</p>') +
+      (isPaper(k) ? '<p class="ms-note mo-sop-st">Closed paper trades through 18 Dec 2026. Toggle After costs to compare with the V' + D.version + ' backtest.</p>' : '<p class="ms-note mo-sop-st">Recorded by the tracker in the council loop, about every 35 minutes' + (at ? ' · last run ' + at : '') + (S.file.since ? ' · trades since ' + SOP.day(S.file.since) : '') + '. Live = the tracker recorded it within an hour of its entry; Replay = worked out afterwards from the same closed candles.</p>') +
       '<div class="mo-sop-tiles">' + tile('Entries', fN(sm.n), fN(sm.open) + ' open') + tile('Closed in profit', sm.closed ? fN(sm.wins) + ' of ' + fN(sm.closed) : '—', sm.closed ? Math.round(100 * sm.wins / sm.closed) + '% of closed' : 'none closed') +
       tile('Total, ' + SOP.costsWord(), sm.closed ? fR(sm.total) : '—', sm.closed ? fR(sm.mean) + ' a trade' : 'none closed', sm.total > 0 ? 'pos' : sm.total < 0 ? 'neg' : '') + tile('Can it be judged?', sm.closed < SOP.MIN_JUDGE ? 'Too few' : 'Not a test', sm.closed < SOP.MIN_JUDGE ? sm.closed + ' of ' + SOP.MIN_JUDGE + ' closed' : (sm.t == null ? 'a paper record' : 't-score ' + (sm.t < 0 ? '−' : '') + Math.abs(sm.t).toFixed(2) + ' · ' + (Math.abs(sm.t) < 2 ? 'not clear of zero' : sm.t > 0 ? 'clearly positive' : 'clearly negative') + ', a paper record')) + '</div>' +
-      (v2 ? cal + scope : '') + SOP.histOpen(S, ledger.length) + (shown.length ? '<div class="ct-tw"><table class="ct-t mo-t" aria-label="' + esc(D.title) + '"><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>' + (S.trades ? 'Result' : 'Result and log') + '</th></tr></thead><tbody>' + shown.map(function (r) { return rowHTML(S, r, k); }).join('') + '</tbody></table></div>' +
-        (ledger.length > shown.length ? '<p class="ms-note"><button type="button" class="mo-sop-b" data-dk-all>Show ' + Math.min(100, ledger.length - shown.length) + ' more</button> <span class="mo-sop-cnt">' + shown.length + ' of ' + ledger.length + ' shown</span></p>' : '') : '<div class="ct-empty">' + (day ? 'No trade closed on this UTC date in the current filters.' : 'No trade to show.') + '</div>') + '</details>' + (v2 ? '' : cal) +
+      (paper ? cal + scope : '') + SOP.histOpen(S, ledger.length) + (shown.length ? '<div class="ct-tw"><table class="ct-t mo-t" aria-label="' + esc(D.title) + '"><thead><tr><th>Entry time</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>' + (S.trades ? 'Result' : 'Result and log') + '</th></tr></thead><tbody>' + shown.map(function (r) { return rowHTML(S, r, k); }).join('') + '</tbody></table></div>' +
+        (ledger.length > shown.length ? '<p class="ms-note"><button type="button" class="mo-sop-b" data-dk-all>Show ' + Math.min(100, ledger.length - shown.length) + ' more</button> <span class="mo-sop-cnt">' + shown.length + ' of ' + ledger.length + ' shown</span></p>' : '') : '<div class="ct-empty">' + (day ? 'No trade closed on this UTC date in the current filters.' : 'No trade to show.') + '</div>') + '</details>' + (paper ? '' : cal) +
       '<details class="mo-sop-more"><summary>What this is</summary><p class="ms-note">' + esc(D.what) + '</p>' + (D.passing && !D.tradesOnly ? '<p class="ms-note">A paper record of the rule, not a trade signal: every step uses closed candles only, results are before costs, a stop is counted first when one candle holds both, and nothing was traded. The study\'s verdict is about its own years; these trades are the same rule on the candles since January 2026.</p></details>' : D.tradesOnly ? '</details>' : '') + (D.passing ? '' : '<p class="ms-note">A paper record: every step uses closed candles only, results are before costs, a stop is counted first when one candle holds both. Nothing was traded, and a record of one reading cannot show whether a rule makes money. On a market other than gold the stop buffer and size limits are the same share of price as on gold: the desk\'s own choice.</p></details>');
   }
   // the one replay chart of the page lives on the Mosha desk: it is lent to the desk that opens a trade and put back when Mosha opens
@@ -131,20 +134,21 @@
   function returnChart() { var rp = $('mo-replay'), h = $('mo-replay-home'); if (rp && h && rp.previousSibling !== h) h.parentNode.insertBefore(rp, h.nextSibling); }
   function deskOf(el) { var v = el.closest ? el.closest(Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ')) : null; return v ? v.id.slice(2) : null; }
   document.addEventListener('change', function (e) { var sl = e.target;
-    if (sl && sl.matches && sl.matches('select[data-ov-month]') && deskOf(sl) === 'obsidian2') {
-      var v2 = st('obsidian2'); v2.calM = sl.value; v2.calDay = null; v2.all = false; draw('obsidian2');
-      var month = $('v-obsidian2').querySelector('[data-ov-month]'); if (month) month.focus(); return;
+    if (sl && sl.matches && sl.matches('select[data-ov-month]') && isPaper(deskOf(sl))) {
+      var key = deskOf(sl), state = st(key);
+      state.calM = sl.value; state.calDay = null; state.all = false; draw(key);
+      var month = $('v-' + key).querySelector('[data-ov-month]'); if (month) month.focus(); return;
     }
     if (!sl || !sl.matches || !sl.matches('select[data-dk-kind-sel]')) return; var k = deskOf(sl); if (!k) return; var S = st(k);
     S.kind = sl.value; S.all = false; draw(k); var ns = $('v-' + k).querySelector('select[data-dk-kind-sel]'); if (ns) ns.focus(); });
   document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('[data-dk-chart][role="button"]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-cal-m], [data-cal-day], [data-ov-clear], [data-dk-log], [data-dk-chart], [data-dk-kind], [data-dk-mk], [data-dk-src], [data-dk-run], [data-dk-costs], [data-dk-all]') : null; if (!b) return; var k = deskOf(b); if (!k) return; var S = st(k);
-    if (b.hasAttribute('data-cal-m')) { if (b.getAttribute('data-cal-m')) { S.calM = b.getAttribute('data-cal-m'); S.calDay = null; if (k === 'obsidian2') S.all = false; draw(k); } return; }
-    if (b.hasAttribute('data-cal-day') || (k === 'obsidian2' && b.hasAttribute('data-ov-clear'))) {
+    if (b.hasAttribute('data-cal-m')) { if (b.getAttribute('data-cal-m')) { S.calM = b.getAttribute('data-cal-m'); S.calDay = null; if (isPaper(k)) S.all = false; draw(k); } return; }
+    if (b.hasAttribute('data-cal-day') || (isPaper(k) && b.hasAttribute('data-ov-clear'))) {
       var clear = b.hasAttribute('data-ov-clear'), cd = clear ? S.calDay : b.getAttribute('data-cal-day');
       S.calDay = clear || S.calDay === cd ? null : cd;
-      if (k === 'obsidian2') { S.all = false; if (S.calDay) S.hist = true; }
+      if (isPaper(k)) { S.all = false; if (S.calDay) S.hist = true; }
       draw(k);
       var review = $('v-' + k), nd = Array.from(review.querySelectorAll('[data-cal-day]')).find(function (x) { return x.getAttribute('data-cal-day') === cd; });
       if (!nd && clear) nd = review.querySelector('[data-ov-month], details[data-hist] summary');
@@ -173,7 +177,7 @@
     el.textContent = src.textContent.replace(/#v-mosha\b/g, on.length === 1 ? on[0] : ':is(' + on.join(', ') + ')');
     el.textContent += '\n:is(' + Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ') + ') #mo-replay :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none; }';   /* the Mosha examples' picker and legend do not belong to another desk's trade */ document.head.appendChild(el); }
   // Keep the original and the verified paper ledger in separate instances of this desk.
-  function mountV2() {
+  function mountVersions() {
     const host = $('v-obsidian');
     if (!host || !visible() || $('ov-tabs') || (document.documentElement.dataset.deny || '').split(/\s+/).includes('obsidian')) return;
     const desk = host.querySelector('.mo-grid'), heading = host.querySelector('.v-head');
@@ -182,38 +186,41 @@
     controls.id = 'ov-tabs';
     controls.setAttribute('role','tablist');
     controls.setAttribute('aria-label','Obsidian versions');
-    controls.innerHTML = '<button type="button" role="tab" id="ov-original" aria-controls="ov-desk">Original</button><button type="button" role="tab" id="ov-research" aria-controls="v-obsidian2">Obsidian V2</button>';
-    const panel = document.createElement('section');
-    panel.id = 'v-obsidian2';
-    panel.hidden = true;
-    panel.setAttribute('role','tabpanel');
-    panel.setAttribute('aria-labelledby','ov-research');
-    panel.innerHTML = '<div class="v-head cx-head"><div><h1 class="h-head">Obsidian V2 <span class="mo-tag">Paper replay</span></h1><p class="ms-note">Gold and Nasdaq 100 · One position at a time · 1 Jan 2021 – 18 Dec 2026</p></div></div>' +
-      '<div class="mo-grid"><div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"></ul></div>' +
-      '<div class="card mo-wide" data-dk="trades"></div><div class="mo-wide" data-dk="chart"></div></div>';
+    controls.innerHTML = '<button type="button" role="tab" id="ov-original" aria-controls="ov-desk">Original</button><button type="button" role="tab" id="ov-research" aria-controls="v-obsidian2">Obsidian V2</button><button type="button" role="tab" id="ov-v3" aria-controls="v-obsidian3">Obsidian V3</button>';
+    const panels = [2,3].map(version => {
+      const panel = document.createElement('section');
+      panel.id = 'v-obsidian' + version;
+      panel.hidden = true;
+      panel.setAttribute('role','tabpanel');
+      panel.setAttribute('aria-labelledby',version === 2 ? 'ov-research' : 'ov-v3');
+      panel.innerHTML = '<div class="v-head cx-head"><div><h1 class="h-head">Obsidian V' + version + ' <span class="mo-tag">Paper replay</span></h1><p class="ms-note">Gold and Nasdaq 100 · One position at a time · 1 Jan 2021 – 18 Dec 2026</p></div></div>' +
+        '<div class="mo-grid"><div class="card mo-wide mo-open-c" data-dk="open"><div class="ms-k"><span>Open now</span><small></small></div><ul class="mo-open"></ul></div>' +
+        '<div class="card mo-wide" data-dk="trades"></div><div class="mo-wide" data-dk="chart"></div></div>';
+      return panel;
+    });
     const style = document.createElement('style');
     style.textContent = `
-      #v-obsidian.ov-active > :is(.mo-grid,.v-head),#v-obsidian2[hidden],
-      html[data-role="public"] :is(#ov-tabs,#v-obsidian2),html[data-deny~="obsidian"] :is(#ov-tabs,#v-obsidian2){display:none!important}
+      #v-obsidian.ov-active > :is(.mo-grid,.v-head),:is(#v-obsidian2,#v-obsidian3)[hidden],
+      html[data-role="public"] :is(#ov-tabs,:is(#v-obsidian2,#v-obsidian3)),html[data-deny~="obsidian"] :is(#ov-tabs,:is(#v-obsidian2,#v-obsidian3)){display:none!important}
       /* The copied Mosha sheet hides replay on its own desk. Restore only Obsidian. */
       #v-obsidian #mo-rp-dlg[open],#v-obsidian #mo-rp-dlg[open] #mo-replay{display:block!important}
-      #v-obsidian2{display:grid;min-width:0;gap:14px}
-      #v-obsidian2 .ov-review{justify-content:space-between;margin:9px 0}
-      #v-obsidian2 .ov-review p{margin:0}
-      #v-obsidian2 label.ov-month{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0}
-      #ov-tabs{display:flex;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
-      #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 15px;color:var(--au-ink-2);background:none;cursor:pointer}
+      :is(#v-obsidian2,#v-obsidian3){display:grid;min-width:0;gap:14px}
+      :is(#v-obsidian2,#v-obsidian3) .ov-review{justify-content:space-between;margin:9px 0}
+      :is(#v-obsidian2,#v-obsidian3) .ov-review p{margin:0}
+      :is(#v-obsidian2,#v-obsidian3) label.ov-month{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0}
+      #ov-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
+      #ov-tabs button{font:600 14px var(--au-font);border:none;border-radius:0;padding:11px 9px;color:var(--au-ink-2);background:none;cursor:pointer}
       #ov-tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -2px var(--accent)}
       #ov-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     `;
     const tabs = Array.from(controls.children);
     function select(i){
-      const wasActive = host.classList.contains("ov-active");
-      host.classList.toggle('ov-active',i===1);
-      panel.hidden = !i;
+      const changed = tabs[0].hasAttribute('aria-selected') && tabs[i].getAttribute("aria-selected") !== "true";
+      host.classList.toggle('ov-active',i>0);
+      panels.forEach((panel,j)=>{panel.hidden = i !== j+1;});
       tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
-      if(i) root.renderEdgeDesk('obsidian2');
-      if(wasActive !== !!i) {
+      if(i) root.renderEdgeDesk(panels[i-1].id.slice(2));
+      if(changed) {
         document.dispatchEvent(new Event('ms:obsidian-version'));
         root.dispatchEvent(new Event('resize'));
       }
@@ -223,7 +230,7 @@
       tab.onkeydown=e=>{
         if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
         e.preventDefault();
-        const next=e.key==='Home'?0:e.key==='End'?1:1-i;
+        const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
         select(next);tabs[next].focus();
       };
     });
@@ -233,10 +240,10 @@
     desk.setAttribute('role','tabpanel');
     desk.setAttribute('aria-labelledby','ov-original');
     heading.before(controls);
-    desk.after(panel);
+    desk.after(...panels);
     select(0);
   }
-  root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') mountV2(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else draw(k); };
+  root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') mountVersions(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else draw(k); };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };
   root.MS_EDGE_DESKS = { hist: function (k, v) { if (DESKS[k]) st(k).hist = !!v; }, desks: Object.keys(DESKS), state: function (k) { var S = st(k); return { state: S.state, n: S.rows ? S.rows.length : 0 }; } };
   var cur = document.documentElement.dataset.view; if (DESKS[cur]) root.renderEdgeDesk(cur);

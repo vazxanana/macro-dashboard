@@ -26,6 +26,8 @@ test('every market a desk can show has a cost; the choice is memory only', () =>
 test('Obsidian V2 reproduces the research costs without changing original desk results', () => {
   const rows = [{market:'xau',entry:4000,stop:3998,R:2},{market:'nas100',entry:20000,stop:20010,R:-1}];
   const replay = M.costed(rows,true,'obsidian2');
+  assert.deepEqual(M.costed(rows,true,'obsidian3'),replay);
+  assert.equal(M.costed(rows,false,'obsidian3'),rows);
   assert.equal(replay[0].R,1.9);
   assert.ok(Math.abs(replay[1].R + 1.108) < 1e-10);
   assert.deepEqual(M.costed(rows,true,'obsidian'), M.costed(rows,true));

@@ -92,7 +92,13 @@ async function handle(req, res, d = {}) {
   }
   const open = guest && !marked;   // publicly cacheable: a guest file asked for without a cookie or a member mark
   try {
-    const r = await readFile(p, env, d.fetch || fetch);
+    // This export includes private strategy notes. Only read it after the session and desk checks above.
+    let r;
+    if (p === 'obsidian/v3.json') {
+      const bytes = await d.paperStore?.get('obsidian-v3-f53a19596b31', 'arrayBuffer');
+      if (!bytes) return res.status(503).json({ error: 'paper history unavailable' });
+      r = { ok: true, buf: Buffer.from(bytes) };
+    } else r = await readFile(p, env, d.fetch || fetch);
     if (!r.ok) { res.setHeader('Cache-Control', open ? 's-maxage=15' : 'private, no-store'); return res.status(r.status === 404 ? 404 : 502).json({ error: `GitHub ${r.status}` }); }
     let body = r.buf;
     // not signed in: the cut copy (api/_guestcut.js). A file that does not parse, or a cut that throws, is a 503: never the full file.
