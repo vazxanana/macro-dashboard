@@ -217,3 +217,79 @@ test('Live starts account-only OAuth and stores a grant only on matching state, 
   scope = 'view'; assert.equal((await callback(state)).loc, '/live?v3ct=linked#v3-live'); assert.equal(store.m.get('owner').accessToken, 'view-token');
   assert.ok(!store.m.has('trade-owner'));
 });
+
+test('demo connector has a separate owner-only OAuth grant, and order submission must follow a signed review and claim', async () => {
+  const store = memStore(), calls = []; let claims = 0, allowed = true, user = 'owner';
+  const opts = { env: ENV, deps: { store, who: async () => user && { u: user },
+    claimDemoTest: async () => ++claims === 1,
+    readDemoGrant: async () => { if (!allowed) throw Error('mixed grant'); return { demoId: 77, tail: '1234' }; },
+    fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'demo-token', refreshToken: 'demo-refresh', expiresIn: 100 }) }),
+    placeDemoTest: async (_WS, _env, record, symbol, side) => { calls.push([record.demoId, symbol, side]); return { state: 'open', symbol, side }; }
+  } };
+  const act = async (action, data = {}) => { const r = res(); await handle({ method: 'POST', headers: { host: 'x.test', origin: 'https://x.test' }, body: { action, ...data } }, r, opts); return r; };
+  user = 'maria'; assert.equal((await act('obsidian-demo-connect')).code, 403); user = 'owner';
+  assert.deepEqual((await act('obsidian-demo-status')).body, { state: 'unlinked' });
+  const start = await act('obsidian-demo-connect'), url = new URL(start.body.url);
+  assert.equal(url.searchParams.get('scope'), 'trading');
+  const callback = async () => { const r = res(); await handle({ method: 'GET', headers: { host: 'x.test', cookie: start.headers['set-cookie'].split(';')[0] },
+    query: { code: 'fake', state: url.searchParams.get('state') } }, r, opts); return r; };
+  allowed = false; assert.equal((await callback()).loc, '/live?v3ct=demo-refused#v3-live'); assert.equal(store.m.size, 0);
+  allowed = true; assert.equal((await callback()).loc, '/live?v3ct=demo-linked#v3-live'); assert.ok(!store.m.has('owner')); assert.ok(!store.m.has('trade-owner'));
+  assert.equal((await act('obsidian-demo-prepare', { symbol: 'XAUUSD', side: 'buy' })).code, 400);
+  assert.equal((await act('obsidian-demo-submit', { ticket: 'not-a-ticket' })).code, 400);
+  const review = await act('obsidian-demo-prepare', { symbol: 'BTCUSD', side: 'sell' });
+  assert.equal(review.body.state, 'review'); assert.equal(calls.length, 0); assert.equal(claims, 0);
+  const opened = await act('obsidian-demo-submit', { ticket: review.body.ticket, symbol: 'EURUSD', side: 'buy' });
+  assert.deepEqual(opened.body, { state: 'open', symbol: 'BTCUSD', side: 'sell' });
+  assert.deepEqual(calls, [[77, 'BTCUSD', 'sell']]);
+  assert.equal((await act('obsidian-demo-submit', { ticket: review.body.ticket })).code, 429);
+  assert.equal(calls.length, 1);
+});
+
+test('demo wire path refuses live or ambiguous grants, uses only the demo host, and attaches and verifies a stop', async () => {
+  const demo = ({ accounts = [{ ctidTraderAccountId: 77, isLive: false }], stop = 1.08, min = 100000 } = {}) => {
+    const sent = []; let placed = false;
+    class WS {
+      constructor(url) { assert.equal(url, _t.HOSTS.demo); queueMicrotask(() => this.onopen()); }
+      send(raw) {
+        const m = JSON.parse(raw); sent.push(m);
+        const P = _t.PT, send = (payloadType, payload, correlate = true) => queueMicrotask(() => this.onmessage({ data: JSON.stringify({ ...(correlate ? { clientMsgId: m.clientMsgId } : {}), payloadType, payload }) }));
+        if (m.payloadType === P.ACCOUNTS_BY_TOKEN_REQ) send(P.ACCOUNTS_BY_TOKEN_RES, { permissionScope: 1, ctidTraderAccount: accounts });
+        else if (m.payloadType === P.SYMBOLS_LIST_REQ) send(P.SYMBOLS_LIST_RES, { symbol: [{ symbolName: 'EURUSD', symbolId: 5 }, { symbolName: 'BTCUSD', symbolId: 6 }] });
+        else if (m.payloadType === P.SYMBOL_BY_ID_REQ) send(P.SYMBOL_BY_ID_RES, { symbol: [{ symbolId: m.payload.symbolId[0], lotSize: 10000000, minVolume: min, stepVolume: 100, tradingMode: 0 }] });
+        else if (m.payloadType === P.SUBSCRIBE_SPOTS_REQ) {
+          send(P.SUBSCRIBE_SPOTS_RES, {});
+          send(P.SPOT_EVENT, { ctidTraderAccountId: 77, symbolId: m.payload.symbolId[0], bid: 109900, ask: 110000 }, false);
+        } else if (m.payloadType === 2106) {
+          placed = m.payload.symbolId;
+          send(P.EXECUTION_EVENT, { executionType: 2 });
+          send(P.EXECUTION_EVENT, { executionType: 3, position: { positionId: 99 } });
+        } else if (m.payloadType === 2111) send(P.EXECUTION_EVENT, { executionType: 3 });
+        else if (m.payloadType === P.RECONCILE_REQ) send(P.RECONCILE_RES, { position: placed ? [{ positionId: 99, stopLoss: stop, tradeData: { symbolId: placed, volume: min } }] : [] });
+        else send(P.APP_AUTH_RES, {});
+      }
+      close() {}
+    }
+    return { sent, WS };
+  };
+  const record = { demoId: 77, accessToken: 'fake' };
+  for (const accounts of [
+    [{ ctidTraderAccountId: 77, isLive: true }],
+    [{ ctidTraderAccountId: 77 }],
+    [{ ctidTraderAccountId: 77, isLive: false }, { ctidTraderAccountId: 90, isLive: true }]
+  ]) {
+    const d = demo({ accounts });
+    assert.equal((await _t.placeDemoTest(d.WS, ENV, record, 'BTCUSD', 'buy')).state, 'not-sent');
+    assert.ok(!d.sent.some(m => m.payloadType === 2106 || m.payloadType === 2111));
+  }
+  for (const [symbol, side, id] of [['EURUSD', 'buy', 5], ['BTCUSD', 'sell', 6]]) {
+    const d = demo(); assert.deepEqual(await _t.placeDemoTest(d.WS, ENV, record, symbol, side), { state: 'open', symbol, side, lots: 0.01 });
+    const o = d.sent.find(m => m.payloadType === 2106).payload;
+    assert.equal(o.symbolId, id); assert.equal(o.tradeSide, side === 'buy' ? 1 : 2);
+    assert.ok(o.relativeStopLoss > 0); assert.equal(o.timeInForce, 4);
+  }
+  const large = demo({ min: 200000 }); assert.equal((await _t.placeDemoTest(large.WS, ENV, record, 'EURUSD', 'buy')).state, 'size-unavailable');
+  assert.ok(!large.sent.some(m => m.payloadType === 2106));
+  const nostop = demo({ stop: null }); assert.equal((await _t.placeDemoTest(nostop.WS, ENV, record, 'EURUSD', 'buy')).state, 'closed-no-stop');
+  assert.equal(nostop.sent.filter(m => m.payloadType === 2111).length, 1);
+});
