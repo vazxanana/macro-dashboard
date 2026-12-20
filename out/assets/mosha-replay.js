@@ -458,7 +458,7 @@
   var MOSHA_REPLAY_ON = false;
   if (!MOSHA_REPLAY_ON) { var none = function () { return false; }; root.msMoshaReplay = none; root.msMoshaReplayTrade = none; root.msMoshaReplayLesson = none; var tradeDialog = root.msMoshaReplayDialog;
     root.msMoshaReplayDialog = function (trade, host) {
-      if (!host || (host.id !== 'v-obsidian' && host.id !== 'v-obsidian2')) return false;
+      if (!host || (host.id !== 'v-obsidian' && host.id !== 'v-obsidian2' && host.id !== 'v-obsidian3')) return false;
       return tradeDialog(trade, host);
     }; }
   else   { var v0 = $('v-mosha'); if (v0 && !v0.hidden) root.msMoshaReplay(); }   // the desk was already open when this file ran

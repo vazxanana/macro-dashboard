@@ -48,7 +48,7 @@
       m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i, i + 80));
       if (m) { out.push({ t: 'id', v: m[0], ln: ln }); i += m[0].length; continue; }
       var three = src.slice(i, i + 3), two = src.slice(i, i + 2);
-      if (['==', '!=', '<=', '>=', ':=', '+=', '-=', '*=', '/=', '=>', '&&', '||', '++', '--'].indexOf(two) >= 0) { out.push({ t: 'op', v: two, ln: ln }); i += 2; continue; }
+      if (pine && two === '%=' || ['==', '!=', '<=', '>=', ':=', '+=', '-=', '*=', '/=', '=>', '&&', '||', '++', '--'].indexOf(two) >= 0) { out.push({ t: 'op', v: two, ln: ln }); i += 2; continue; }
       if ('+-*/%<>=!?:,()[]{}.;&'.indexOf(c) >= 0) { out.push({ t: 'op', v: c, ln: ln }); i++; continue; }
       throw fail('Unexpected character "' + c + '"', ln); void three;
     }
@@ -75,12 +75,12 @@
       var node = function (o) { o.id = ++nid; o.ln = (toks[Math.min(p, toks.length - 1)] || { ln: ln }).ln; return o; };
       function ternary() { var c = or(); if (isOp('?')) { p++; var a = ternary(); eat(':'); var b = ternary(); return node({ k: 'tern', c: c, a: a, b: b }); } return c; }
       function or() { var a = and(); while (isId('or')) { p++; a = node({ k: 'or', a: a, b: and() }); } return a; }
-      function and() { var a = not(); while (isId('and')) { p++; a = node({ k: 'and', a: a, b: not() }); } return a; }
-      function not() { if (isId('not')) { p++; return node({ k: 'not', a: not() }); } return cmp(); }
-      function cmp() { var a = add(); while (toks[p] && toks[p].t === 'op' && ['==', '!=', '<', '>', '<=', '>='].indexOf(toks[p].v) >= 0) { var o = toks[p++].v; a = node({ k: 'bin', o: o, a: a, b: add() }); } return a; }
+      function and() { var a = equality(); while (isId('and')) { p++; a = node({ k: 'and', a: a, b: equality() }); } return a; }
+      function equality() { var a = relation(); while (isOp('==') || isOp('!=')) { var o = toks[p++].v; a = node({ k: 'bin', o: o, a: a, b: relation() }); } return a; }
+      function relation() { var a = add(); while (isOp('<') || isOp('>') || isOp('<=') || isOp('>=')) { var o = toks[p++].v; a = node({ k: 'bin', o: o, a: a, b: add() }); } return a; }
       function add() { var a = mul(); while (isOp('+') || isOp('-')) { var o = toks[p++].v; a = node({ k: 'bin', o: o, a: a, b: mul() }); } return a; }
       function mul() { var a = unary(); while (isOp('*') || isOp('/') || isOp('%')) { var o = toks[p++].v; a = node({ k: 'bin', o: o, a: a, b: unary() }); } return a; }
-      function unary() { if (isOp('-')) { p++; return node({ k: 'neg', a: unary() }); } if (isOp('+')) { p++; return unary(); } return post(); }
+      function unary() { if (isId('not')) { p++; return node({ k: 'not', a: unary() }); } if (isOp('-')) { p++; return node({ k: 'neg', a: unary() }); } if (isOp('+')) { p++; return unary(); } return post(); }
       function post() {
         var a = prim();
         for (;;) {
@@ -94,7 +94,7 @@
             continue;
           }
           if(isOp('<')&&a.k==='name'&&/^(array\.new|matrix\.new|map\.new)$/.test(a.v)){p++;var types=[];while(!isOp('>')){var typ=toks[p++];if(!typ||typ.t!=='id'||!/^[A-Za-z_]\w*$/.test(typ.v))throw fail('Unsupported collection element type',ln);types.push(typ.v);if(isOp(','))p++;else if(!isOp('>'))throw fail('Expected >',ln);}p++;a.v+='_'+types.join('_');continue;}
-          if (isOp('(')) { p++; var args = [], named = {}; while (!isOp(')')) { if (toks[p] && toks[p].t === 'id' && toks[p + 1] && toks[p + 1].t === 'op' && toks[p + 1].v === '=') { var nm = toks[p].v; p += 2; named[nm] = ternary(); } else args.push(ternary()); if (isOp(',')) p++; else if (!isOp(')')) throw fail('Expected "," or ")"', (toks[p] || { ln: ln }).ln); } p++; a = node({ k: 'call', f: a, args: args, named: named }); continue; }
+          if (isOp('(')) { p++; var args = [], named = Object.create(null); while (!isOp(')')) { if (toks[p] && toks[p].t === 'id' && toks[p + 1] && toks[p + 1].t === 'op' && toks[p + 1].v === '=') { var nm = toks[p].v, duplicate=Object.hasOwn(named,nm); if(duplicate&&version>=6)throw fail('Duplicate named argument '+nm,toks[p].ln); p += 2; var value=ternary(); if(!duplicate)named[nm]=value; } else args.push(ternary()); if (isOp(',')) p++; else if (!isOp(')')) throw fail('Expected "," or ")"', (toks[p] || { ln: ln }).ln); } p++; a = node({ k: 'call', f: a, args: args, named: named }); continue; }
           if (isOp('[')) { p++; var ix = ternary(); eat(']'); a = node({ k: 'idx', a: a, i: ix, hist: [] }); continue; }
           return a;
         }
@@ -111,7 +111,7 @@
       }
       return { expr: function () { var e = ternary(); if (p < toks.length) throw fail('Unexpected "' + toks[p].v + '"', toks[p].ln); return e; } };
     }
-    var topAssign = function (T) { var d = 0; for (var q = 0; q < T.length; q++) { var t = T[q]; if (t.t !== 'op') continue; if (t.v === '(' || t.v === '[') d++; else if (t.v === ')' || t.v === ']') d--; else if (d === 0 && ['=', ':=', '+=', '-=', '*=', '/=', '=>'].indexOf(t.v) >= 0) return q; } return -1; };
+    var topAssign = function (T) { var d = 0; for (var q = 0; q < T.length; q++) { var t = T[q]; if (t.t !== 'op') continue; if (t.v === '(' || t.v === '[') d++; else if (t.v === ')' || t.v === ']') d--; else if (d === 0 && ['=', ':=', '+=', '-=', '*=', '/=', '%=', '=>'].indexOf(t.v) >= 0) return q; } return -1; };
     function stmt(L) {
       var T = L.toks, ln = L.ln, first = T[0];
       if (version>=6&&first.t==='id'&&first.v==='once') return {k:'once',c:T.length>1?P(T.slice(1)).expr():null,body:[],ln,id:++nid};
@@ -559,6 +559,12 @@
       for(const value of Object.values(node))if(value&&typeof value==='object')pending.push(value);
     }
   }
+  function pineModulo(l,r){
+    if(r===0)return null;
+    // Pine uses a floored quotient. JS remainder uses truncation instead.
+    var rem=l%r;
+    return rem===0?0:(rem<0)!==(r<0)?rem+r:rem;
+  }
   function pineBinary(op,l,r,v6Comparison) {
     if(v6Comparison&&(l==null||r==null))return false;
     // Pine v5/v6 round floating operands to nine decimal places for
@@ -570,7 +576,7 @@
     if(op==='+'&&(typeof l==='string'||typeof r==='string'))return String(l)+String(r);
     if(typeof l==='boolean')l=l?1:0;if(typeof r==='boolean')r=r?1:0;
     if(!isNum(l)||!isNum(r))return ['<','>','<=','>='].includes(op)?false:null;
-    switch(op){case '+':return l+r;case '-':return l-r;case '*':return l*r;case '/':return r===0?null:l/r;case '%':return r===0?null:l%r;case '<':return l<r;case '>':return l>r;case '<=':return l<=r;case '>=':return l>=r;}
+    switch(op){case '+':return l+r;case '-':return l-r;case '*':return l*r;case '/':return r===0?null:l/r;case '%':return pineModulo(l,r);case '<':return l<r;case '>':return l>r;case '<=':return l<=r;case '>=':return l>=r;}
     return null;
   }
   // Only compile time primitive expressions. No calls, bar series, inputs,
@@ -2060,7 +2066,7 @@
           case 'enum': if(!enums[s.name]){var members=Object.create(null);for(var member of s.members)members[member.name]=Object.freeze({enumType:s.name,name:member.name,title:member.title});enums[s.name]=members;}break;
           case 'fn': if(s.methodType){var key=(s.libraryMethodScope?s.libraryMethodScope+':':'')+s.methodType.split('<')[0]+'.'+s.name;registerOverload(methods,key,s);if(s.libraryCallable)registerOverload(fns,s.libraryCallable,s);}else{registerOverload(fns,s.name,s);}break;
           case 'decl': if (env) { if(s.isVar){var cell=S(s,'/localVar');if(!cell.initialized){cell.value=checkVaripReplay(s.isVarip,ev(s.e,env),s.ln);cell.initialized=true;}if(!env.persistent)env.persistent=Object.create(null);env.persistent[s.name]=cell;last=env.v[s.name]=cell.value;}else{if(env.persistent)delete env.persistent[s.name];last=env.v[s.name]=ev(s.e,env);} } else { var g = G[s.name] || (G[s.name] = { v: null, hist: [], isVar: s.isVar, isVarip:s.isVarip, init: false }); if (!s.isVar || !g.init) { g.v = checkVaripReplay(s.isVarip||g.isVarip,ev(s.e,env),s.ln); g.init = true; } last = g.v; } break;
-          case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln,s.libraryConstWrite); last = nv; break; }
+          case 'set': { var cur = s.op === ':=' ? null : lookup(s.name, env, s), r = ev(s.e, env), nv = s.op === ':=' ? r : !isNum(cur) || !isNum(r) ? null : s.op === '+=' ? cur + r : s.op === '-=' ? cur - r : s.op === '*=' ? cur * r : s.op === '%=' ? pineModulo(cur,r) : r === 0 ? null : cur / r; setVar(s.name, nv, env, s.ln,s.libraryConstWrite); last = nv; break; }
           case 'tup': { var tv = ev(s.e, env); if (!Array.isArray(tv)) throw fail('The right side does not return several values', s.ln); s.names.forEach(function (nm, q) { if (env) env.v[nm] = checkVaripReplay(env.persistent?.[nm]?.replayVarip,tv[q],s.ln); else { var g=G[nm]||(G[nm]={v:null,hist:[]});g.v=checkVaripReplay(g.isVarip,tv[q]===undefined?null:tv[q],s.ln); } }); break; }
           case 'if': { if(initializedConditional(s.target,env,s)){last=env?env.v[s.target.name]:G[s.target.name].v;break;}var node = s, done = false, result=null; while (node && !done) { if (node.k === 'block') { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else if (ev(node.c, env)) { result = run(node.body, { v: Object.create(null), up: env }); done = true; } else node = node.els; } last=conditionalAssign(s.target,result,env,s.ln,s);break; }
           case 'once': {
