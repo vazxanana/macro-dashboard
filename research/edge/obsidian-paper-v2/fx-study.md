@@ -4,7 +4,7 @@ Use ledger.mjs --fx-study with the overall study inputs, the daily history check
 
 ## USD/CAD
 
-Prioritize C2 for a separate timestamped paper replay. The existing [broker tick study](../usdcad-auto6-exec/RESULT.md) reports +0.237R per resolved C2 order (332 of 334) and +0.173R for C1 (629 of 640) after commission and assumed financing. These rules were selected using the same years. C2 fades an M15 structure change with a 200-bar average and elevated ATR, a 1.5 ATR stop, 2R target and 48-bar time limit.
+The subsequent shared-slot review in slot-study.md found negative 2021–24 holdout returns for both rules. Keep both out of V3. The existing [broker tick study](../usdcad-auto6-exec/RESULT.md) reports +0.237R per resolved C2 order (332 of 334) and +0.173R for C1 (629 of 640) after commission and assumed financing. These rules were selected using the same years. C2 fades an M15 structure change with a 200-bar average and elevated ATR, a 1.5 ATR stop, 2R target and 48-bar time limit.
 
 The new test checks the slot at USD/CAD entry, giving existing positions priority and respecting annual resets. Results below use the archived midpoint model from January 2025 through November 21, 2026. Double cost subtracts another 0.00007 divided by each stop distance. The final quarter is partial.
 

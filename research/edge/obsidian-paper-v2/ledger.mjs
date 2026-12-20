@@ -82,3 +82,5 @@ if (process.argv.includes('--band-study')) (await import('./band-study.mjs')).st
 if (process.argv.includes('--range-study')) (await import('./range-study.mjs')).study(selected,data);
 if (process.argv.includes('--overall')) (await import('./overall.mjs')).study(selected,data);
 if (process.argv.includes('--fx-study')) (await import('./fx-study.mjs')).study(selected,data);
+if (process.argv.includes('--cad-slot')) (await import('./cad-slot.mjs')).study(selected,data);
+if (process.argv.includes('--engulf-slot')) (await import('./engulf-slot.mjs')).study(selected,data);
