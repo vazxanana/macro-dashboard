@@ -54,10 +54,15 @@ assert.ok(!limited.records[0].log&&!limited.records[0].marks&&!limited.records[0
   assert.equal(await history.count(),1);
   assert.equal(await history.evaluate(x=>x.open),false);
   assert.equal(await originalHistory.evaluate(x=>x.open),false);
-  await history.locator('summary').click();
   assert.equal(await history.locator('tbody tr').count(),30);
   assert.equal(await history.locator('[data-dk-chart="older-cross"]').count(),0);
-  await desk.getByLabel('Jump to month').selectOption('2021-01');
+  // A native details toggle is delivered asynchronously. Change the month
+  // in the same event-loop turn so the regression cannot pass by timing.
+  await desk.evaluate(el=>{
+    el.querySelector('details[data-hist] summary').click();
+    const month=el.querySelector('[data-ov-month]');
+    month.value='2021-01'; month.dispatchEvent(new Event('change',{bubbles:true}));
+  });
   assert.equal(await desk.getByLabel('Jump to month').evaluate(x=>document.activeElement===x),true);
   assert.equal(await history.evaluate(x=>x.open),true);
   await history.locator('summary').click();
