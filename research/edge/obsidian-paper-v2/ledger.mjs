@@ -61,3 +61,4 @@ const records=accepted.map(x=>{
 const payload={v:3,desk:'obsidian',since:Date.UTC(2021,0,1)/1000,at:'2026-12-19T00:00:00Z',through:Date.UTC(2026,11,19)/1000-1,markets:['xau','nas100'],records};
 fs.writeFileSync('v3.json',JSON.stringify(payload));
 console.log('Verified V3',metrics,fs.statSync('v3.json').size,records.filter(x=>x.log?.length).length);
+if (process.argv.includes('--desk-audit')) (await import('./desk-audit.mjs')).audit(selected);
