@@ -58,6 +58,9 @@ const resume='11111111-1111-4111-8111-111111111111';
     input.value=i%2?'status':'timeframe';form.requestSubmit();
     if(i%8===0){pet.click();pet.click();}
    }
+   // A scroll notification queued by the preceding focus/layout can arrive after
+   // the transcript grew, but before its scheduled scroll-to-latest runs.
+   document.querySelector('#hyperionConsole .pet-body').dispatchEvent(new Event('scroll'));
    return {ms:performance.now()-start,count:document.querySelector('#hyperionTranscript').children.length};
   });
   assert.equal(burst.count,40);
