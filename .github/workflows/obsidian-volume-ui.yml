@@ -1,0 +1,17 @@
+name: Check V3 paper interface
+on:
+  push:
+    branches: [codex/obsidian-volume-ui-1220]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/desk-costs.test.mjs tests/obsidian-trades-only.test.mjs
+      - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
+      - run: CHROMIUM_PATH=$(which google-chrome) node scripts/obsidian-view-smoke.cjs
