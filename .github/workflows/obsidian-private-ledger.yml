@@ -1,0 +1,31 @@
+name: Store verified V3 paper ledger
+on:
+  push:
+    branches: [codex/obsidian-v3-private-store-1220]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: v3-ledger
+          run-id: 50622828028
+          github-token: ${{ github.token }}
+      - name: Verify the exact paper export
+        run: echo 'f53a19596b318495a2b92a7f29283d621571431160f3e94b769808ea08fa149a  v3.json' | sha256sum --check
+      - name: Write versioned ledger to private KV and verify readback
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          url="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/storage/kv/namespaces/ef06eea1b4834f3e913b3fbd82302039/values/obsidian-v3-f53a19596b31"
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/octet-stream' --data-binary @v3.json "$url" | jq -e '.success == true'
+          for i in {1..8}; do
+            if curl -fsS -H "Authorization: Bearer $TOKEN" "$url" -o check.json && cmp -s v3.json check.json; then echo 'Private ledger verified'; exit 0; fi
+            sleep 10
+          done
+          exit 1
