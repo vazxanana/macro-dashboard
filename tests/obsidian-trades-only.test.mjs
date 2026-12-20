@@ -77,7 +77,7 @@ test('Obsidian V3 checks access before private KV and never falls back to public
   let reads = 0;
   const paperStore = { get: async (key, type) => {
     reads++;
-    assert.equal(key, 'obsidian-v3-7b86f4d67e56');
+    assert.equal(key, 'obsidian-v3-043c34464cc5');
     assert.equal(type, 'arrayBuffer');
     return new TextEncoder().encode(JSON.stringify({ ...DESK, v: 3 })).buffer;
   } };
