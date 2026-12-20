@@ -237,17 +237,21 @@ test('Obsidian V3 on Live opens the existing read-only connection and reports ac
   assert.match(card, /Linking does not turn on orders/);
   assert.doesNotMatch(card, /id="v3-demo-submit"/);
   assert.match(card, /id="v3-ct-status" role="status"/);
-  const code = page.slice(page.indexOf('  async function checkV3Account()'), page.indexOf("  $('v3-ct-connect').onclick"))+';return checkV3Account;';
-  const fields = { 'v3-ct-connect': {}, 'v3-ct-status': {} };
+  const code = page.slice(page.indexOf('  var checkingLinks ='), page.indexOf("  $('v3-ct-connect').onclick"))+';return checkV3Account;';
+  const fields = { 'v3-ct-connect': {}, 'v3-ct-status': {}, 'live-directory-status': {} };
+  const listed = [];
   let calls = 0, body = null;
-  let reply = { ok: true, json: async () => ({ state: 'verified', live: 1, demo: 2, token: 'secret' }) };
-  const check = new Function('$', 'fetch', 'setLinkedAccounts', code)(id => fields[id], async (url, options) => { calls++; assert.equal(url, '/api/ctrader-link'); assert.equal(options.credentials, 'same-origin'); body = JSON.parse(options.body); return reply; }, () => {});
+  let reply = { ok: true, json: async () => ({ state: 'verified', live: 1, demo: 2, accounts: [{ kind:'live' }], token: 'secret' }) };
+  const check = new Function('$', 'fetch', 'setLinkedAccounts', code)(id => fields[id], async (url, options) => { calls++; assert.equal(url, '/api/ctrader-link'); assert.equal(options.credentials, 'same-origin'); body = JSON.parse(options.body); return reply; }, accounts => listed.push(accounts));
   assert.equal(calls, 0);
-  await check();
+  await Promise.all([check(), check()]);
+  assert.equal(calls, 1);
   assert.deepEqual(body, { action: 'obsidian-v3-check' });
   assert.equal(fields['v3-ct-status'].textContent, 'Verified: 1 live, 2 demo. Only a linked demo account can submit a test.');
   reply = { ok: false }; await check();
   assert.match(fields['v3-ct-status'].textContent, /Could not verify/);
+  assert.match(fields['live-directory-status'].textContent, /Could not refresh/);
+  assert.deepEqual(listed, [[{kind:'live'}]], 'transient errors do not erase existing accounts');
   assert.equal(fields['v3-ct-connect'].disabled, false);
 });
 
