@@ -755,6 +755,28 @@
     let next=0;function renumber(node){if(!node||typeof node!=='object')return;if(typeof node.id==='number')node.id=++next;for(const key of Object.keys(node))renumber(node[key]);}
     renumber(program);return program;
   }
+  const PINE_ENTRY_DIRECTIONS=Object.freeze({'strategy.direction.all':0,'strategy.direction.long':1,'strategy.direction.short':-1});
+  function pineStaticEntryDirection(program){
+    // Preconfigure only a single unambiguous, literal direction. Parameterized
+    // calls and functions keep the existing execution path until qualifier and
+    // call-site resolution can prove which configuration they declare.
+    const todo=[[program,true]];
+    let direction;
+    while(todo.length){
+      const [node,supported]=todo.pop();
+      if(!node||typeof node!=='object')continue;
+      if(node.k==='call'&&node.f?.k==='name'&&node.f.v==='strategy.risk.allow_entry_in'){
+        const names=Object.keys(node.named),pos=node.args.length;
+        const value=pos===1&&names.length===0?node.args[0]:pos===0&&names.length===1?node.named.value:undefined;
+        if(!supported||!node.statementCall||value?.k!=='name'||!Object.hasOwn(PINE_ENTRY_DIRECTIONS,value.v))return undefined;
+        const d=PINE_ENTRY_DIRECTIONS[value.v];
+        if(direction!==undefined&&direction!==d)return undefined;
+        direction=d;
+      }
+      for(const value of Object.values(node))if(value&&typeof value==='object')todo.push([value,supported&&node.k!=='fn']);
+    }
+    return direction;
+  }
   function pineRun(code, B, opts) {
     opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
     var versionMatch=/^\s*\/\/@version\s*=\s*(\d+)/m.exec(code),loopBreak={},loopContinue={};
@@ -1023,6 +1045,10 @@
     // ── strategies: strategy.entry / exit / close and friends are recorded and filled by the shared broker (makeBroker, above), one candle at a time
     var BR = makeBroker(B, opts), MT = BR.MT;
     BR.v6=!!(versionMatch&&+versionMatch[1]>=6);
+    if(code.includes('allow_entry_in')){
+      const direction=pineStaticEntryDirection(prog);
+      if(direction!==undefined)BR.allowedEntryDirection=direction;
+    }
     function dirOf(v) { return v === 'strategy.long' || v === true || v === 'long' ? 1 : v === 'strategy.short' || v === false || v === 'short' ? -1 : 0; }
     function tradeField(name,index,node){
       var parts=name.split('.'),closed=parts[0]==='closedtrades',field=parts[1],list=closed?BR.trades:BR.lots;
@@ -1091,7 +1117,7 @@
           if(BR.lots.some(l=>l.id===entryId))BR.pend.push({t:'close',defer:BR.defer,id:entryId,through:BR.ticket,qty,percent,immediately:now,comment:note(1,'comment')});}return null;
         case 'close_all': if(w&&BR.lots.length){var now=a(2,'immediately',false)===true;if(now&&BR.recalc)throw fail('Immediate closes with calc_on_order_fills are unsupported',c.ln);BR.pend.push({t:'close',defer:BR.defer,all:true,through:BR.ticket,immediately:now,comment:note(0,'comment')});}return null;
         case 'risk.allow_entry_in': {
-          var direction=a(0,'value'),directions={'strategy.direction.all':0,'strategy.direction.long':1,'strategy.direction.short':-1};
+          var direction=a(0,'value'),directions=PINE_ENTRY_DIRECTIONS;
           if(!Object.prototype.hasOwnProperty.call(directions,direction))throw fail('strategy.risk.allow_entry_in requires all, long or short',c.ln);
           if(BR.allowedEntryDirection!=null&&directions[direction]!==BR.allowedEntryDirection)throw fail('The Pine allowed entry direction must not change during the run',c.ln);
           BR.allowedEntryDirection=directions[direction];return null;

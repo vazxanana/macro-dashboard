@@ -91,3 +91,9 @@ test('the built Pine worker applies fractional division rules per source version
   assert.deepEqual(actual.plots.map(p=>p.v[0]),[v===5?2:2.5,2.5,2.5]);
  }
 });
+test('the built Pine worker enforces a conditional literal direction before the first order',async()=>{
+ const source='//@version=6\nstrategy("Direction")\nif bar_index > 100\n    strategy.risk.allow_entry_in(value=strategy.direction.long)\nif bar_index == 0\n    strategy.entry("Block short",strategy.short)\nplot(strategy.position_size)';
+ const actual=await run({...setup,source},{createWorker:factory()});
+ assert.deepEqual(actual.plots[0].v,Array(bars.length).fill(0));
+ assert.deepEqual(actual.strategy.trades,[]);
+});
