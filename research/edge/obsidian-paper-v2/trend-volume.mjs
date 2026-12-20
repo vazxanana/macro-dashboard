@@ -4,6 +4,7 @@ import {combine} from './cross.mjs';
 import {allocate} from './allocation.mjs';
 import {prepare} from './vwap.mjs';
 import {variation} from './intraday.mjs';
+import {runV3} from './v3-policy.mjs';
 
 const round=x=>+x.toFixed(5);
 export function calculate(src,rows,minutes,period=14){
@@ -101,6 +102,9 @@ export function review(selected,data){
       (x.market==='gold'&&v&&v.prior>=2&&v.z<2))return true;
     return policy && (policy.scope==='both'||policy.scope===x.market)&&f[policy.m]&&policy.veto(f[policy.m],x);
   }}));
+  const pinned=score(runV3(selected,fields));
+  assert.equal(pinned[0],1871);
+  assert.ok(Math.abs(pinned[1]-483.17254)<1e-8,'deployed V3 release signature drift');
   const base=[],control=groupsFor(null,selected);
   const full=score(control,base),train=score(control.slice(0,4)),recent=score(control.slice(4));
   assert.deepEqual(full,[2027,471.45143,19.48981,389.69058,20.68279]);
