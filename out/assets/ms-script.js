@@ -1752,11 +1752,14 @@
       if (f.indexOf('ta.') === 0) return ta(f.slice(3), c, env, c);
       if (PINE_ALIAS[f]) return ta(f, c, env, c);
       if (f.indexOf('math.') === 0) {
-        var mf = f.slice(5), x = a(0, mf === 'round' || mf === 'round_to_mintick' ? 'number' : null);
+        var mf=f.slice(5), first=mf==='pow'?'base':mf==='sum'?'source':
+          mf==='toradians'?'degrees':mf==='todegrees'?'radians':
+          /^(sin|cos|tan|asin|acos|atan)$/.test(mf)?'angle':'number';
+        var x=a(0,first);
         if (PINE_MATH[mf]) {var mv=isNum(x)?PINE_MATH[mf](x):null;return isNum(mv)?mv:null;}
         if(mf==='round_to_mintick'){if(!(opts.mintick>0))throw fail('Set verified minimum tick size for math.round_to_mintick',c.ln);return isNum(x)?Math.round(x/opts.mintick)*opts.mintick:null;}
         if (mf === 'max' || mf === 'min' || mf === 'avg') { var vs = c.args.map(function (q) { return ev(q, env); }); if (vs.some(function (q) { return !isNum(q); })) return null; return mf === 'avg' ? vs.reduce(function (s, q) { return s + q; }, 0) / vs.length : Math[mf].apply(null, vs); }
-        if (mf === 'pow') { var y = a(1); return isNum(x) && isNum(y) ? Math.pow(x, y) : null; }
+        if (mf === 'pow') { var y = a(1, 'exponent'); return isNum(x) && isNum(y) ? Math.pow(x, y) : null; }
         if (mf === 'round') { var d = a(1, 'precision', 0); if (!isNum(x)) return null; var k = Math.pow(10, d); return Math.round(x * k) / k; }
         if (mf === 'sum') { var st = S(c), q = T.valid(st, num(x), a(1, 'length')); if (!q) return null; return q.reduce(function (s, z) { return s + z; }, 0); }
         throw fail(f + ' is not supported', c.ln); }
