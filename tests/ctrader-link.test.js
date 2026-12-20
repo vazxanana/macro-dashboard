@@ -215,8 +215,8 @@ test('Live starts account-only OAuth and stores a grant only on matching state, 
   assert.equal((await callback('wrong')).loc, '/live?v3ct=expired#v3-live');
   user = null; assert.equal((await callback(state)).loc, '/live?v3ct=expired#v3-live');
   assert.equal(exchanges, 0);
-  user = 'owner'; scope = 'trade'; assert.equal((await callback(state)).loc, '/live?v3ct=failed#v3-live'); assert.equal(store.m.size, 0);
-  scope = 'view'; assert.equal((await callback(state)).loc, '/live?v3ct=linked#v3-live'); assert.equal(store.m.get('owner').accessToken, 'view-token');
+  user = 'owner'; scope = 'trade'; assert.equal((await callback(state)).loc, '/live?v3ct=view-required#v3-live'); assert.equal(store.m.size, 0);
+  scope = undefined; assert.equal((await callback(state)).loc, '/live?v3ct=linked#v3-live'); assert.equal(store.m.get('owner').accessToken, 'view-token');
   assert.ok(!store.m.has('trade-owner'));
 });
 
@@ -258,14 +258,15 @@ test('demo connector has a separate owner-only OAuth grant, and order submission
 });
 
 test('demo wire path refuses live or ambiguous grants, uses only the demo host, and attaches and verifies a stop', async () => {
-  const demo = ({ accounts = [{ ctidTraderAccountId: 77, isLive: false }], stop = 1.08, min = 100000 } = {}) => {
+  const demo = ({ accounts = [{ ctidTraderAccountId: 77, isLive: false }], stop = 1.08, min = 100000, authorizeUnknown = false, scope = '1' } = {}) => {
     const sent = []; let placed = false;
     class WS {
       constructor(url) { assert.equal(url, _t.HOSTS.demo); queueMicrotask(() => this.onopen()); }
       send(raw) {
         const m = JSON.parse(raw); sent.push(m);
         const P = _t.PT, send = (payloadType, payload, correlate = true) => queueMicrotask(() => this.onmessage({ data: JSON.stringify({ ...(correlate ? { clientMsgId: m.clientMsgId } : {}), payloadType, payload }) }));
-        if (m.payloadType === P.ACCOUNTS_BY_TOKEN_REQ) send(P.ACCOUNTS_BY_TOKEN_RES, { permissionScope: 1, ctidTraderAccount: accounts });
+        if (m.payloadType === P.ACCOUNTS_BY_TOKEN_REQ) send(P.ACCOUNTS_BY_TOKEN_RES, { permissionScope: scope, ctidTraderAccount: accounts });
+        else if (m.payloadType === P.ACCOUNT_AUTH_REQ) send(P.ACCOUNT_AUTH_RES, authorizeUnknown ? {ctidTraderAccountId:m.payload.ctidTraderAccountId} : {});
         else if (m.payloadType === P.SYMBOLS_LIST_REQ) send(P.SYMBOLS_LIST_RES, { symbol: [{ symbolName: 'EURUSD', symbolId: 5 }, { symbolName: 'BTCUSD', symbolId: 6 }] });
         else if (m.payloadType === P.SYMBOL_BY_ID_REQ) send(P.SYMBOL_BY_ID_RES, { symbol: [{ symbolId: m.payload.symbolId[0], lotSize: 10000000, minVolume: min, stepVolume: 100, tradingMode: 0 }] });
         else if (m.payloadType === P.SUBSCRIBE_SPOTS_REQ) {
@@ -299,6 +300,14 @@ test('demo wire path refuses live or ambiguous grants, uses only the demo host, 
     assert.equal(o.symbolId, id); assert.equal(o.tradeSide, side === 'buy' ? 1 : 2);
     assert.ok(o.relativeStopLoss > 0); assert.equal(o.timeInForce, 4);
   }
+  const absentFlag = demo({ accounts:[{ctidTraderAccountId:77}], authorizeUnknown:true });
+  assert.equal((await _t.placeDemoTest(absentFlag.WS, ENV, record, 'EURUSD', 'buy')).state, 'open');
+  const several = demo({ accounts:[{ctidTraderAccountId:77,isLive:false},{ctidTraderAccountId:88,isLive:false}] });
+  assert.equal((await _t.placeDemoTest(several.WS, ENV, record, 'EURUSD', 'buy')).state, 'open');
+  assert.equal(several.sent.filter(m=>m.payloadType===2106)[0].payload.ctidTraderAccountId,77);
+  const readOnly = demo({ scope:'0' });
+  assert.equal((await _t.placeDemoTest(readOnly.WS, ENV, record, 'EURUSD', 'buy')).state, 'not-sent');
+  assert.ok(!readOnly.sent.some(m=>m.payloadType===2106));
   const large = demo({ min: 200000 }); assert.equal((await _t.placeDemoTest(large.WS, ENV, record, 'EURUSD', 'buy')).state, 'size-unavailable');
   assert.ok(!large.sent.some(m => m.payloadType === 2106));
   const nostop = demo({ stop: null }); assert.equal((await _t.placeDemoTest(nostop.WS, ENV, record, 'EURUSD', 'buy')).state, 'closed-no-stop');

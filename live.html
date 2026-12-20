@@ -119,17 +119,15 @@
         <p class="sub" id="live-obs-status" role="status"></p>
         <div class="acts">
           <button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button>
-          <button class="btn" id="v3-ct-check" type="button">Check account link</button>
-          <a class="btn" href="https://app.ctrader.com/" target="_blank" rel="noopener noreferrer">Open cTrader</a>
         </div>
         <label for="v3-linked-account">Linked cTrader account</label>
-        <select id="v3-linked-account"><option value="">Check account link to load accounts</option></select>
+        <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
         <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
+        <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
         <details id="v3-demo-test">
           <summary>Place a demo test trade</summary>
           <p class="sub">Separate from V3 and the real-money runner. Select an already-linked demo account above. If cTrader asks for permission to place a demo trade, approve that same demo account only. Tests use the broker’s smallest size up to 0.01 lot, with a stop. Manage any open demo position in cTrader.</p>
           <div class="acts">
-            <button class="btn" type="button" id="v3-demo-connect">Connect demo account</button>
             <label for="v3-demo-symbol">Symbol</label>
             <select id="v3-demo-symbol"><option value="BTCUSD">BTC/USD</option><option value="EURUSD">EUR/USD</option></select>
             <label for="v3-demo-side">Side</label>
@@ -388,11 +386,12 @@
       var option = new Option(title, a.key); option.dataset.kind = a.kind; field.add(option);
     }
     if (Array.from(field.options).some(o => o.value === prior)) field.value = prior;
-    $('v3-demo-connect').disabled = $('v3-demo-review').disabled = !selectedLinkedDemo();
+    $('v3-demo-review').disabled = !selectedLinkedDemo();
+    $('v3-ct-connect').textContent = field.options.length>1 ? 'Manage cTrader connection' : 'Connect cTrader';
   }
 
   async function checkV3Account() {
-    var button = $('v3-ct-check'), status = $('v3-ct-status');
+    var button = $('v3-ct-connect'), status = $('v3-ct-status');
     button.disabled = true; status.textContent = 'Checking the read-only link…';
     try {
       var r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
@@ -410,7 +409,6 @@
     } catch (e) { setLinkedAccounts([]); status.textContent = 'Could not verify the link. Check it in your cTrader profile and try again.'; }
     finally { button.disabled = false; }
   }
-  $('v3-ct-check').onclick = checkV3Account;
 
   $('v3-ct-connect').onclick = async function () {
     var button = $('v3-ct-connect'), status = $('v3-ct-status'); button.disabled = true;
@@ -442,11 +440,11 @@
   obsChoice.onchange = function () { selectObsidian(true); };
   try { var savedObsidian = sessionStorage.getItem('mxLiveObsidianReview'); if (['v3', 'v2', 'original'].includes(savedObsidian)) obsChoice.value = savedObsidian; } catch (e) {}
   var ctReturn = new URLSearchParams(location.search).get('v3ct');
-  if (ctReturn) $('v3-ct-status').textContent = ctReturn === 'linked' ?
-    'Read-only cTrader approval saved. Use Check account link to verify.' : 'cTrader did not connect. Use Connect cTrader to try again.';
+  if (ctReturn && !ctReturn.startsWith('demo-')) $('v3-ct-feedback').textContent = ctReturn === 'linked' ?
+    'cTrader connection saved.' : ctReturn === 'expired' ? 'The cTrader approval expired or returned without a matching request. Start again from this tab.' : ctReturn === 'view-required' ? 'This connection needs view-only access. Use Connect cTrader to try again.' : 'cTrader did not connect. Use Connect cTrader to try again.';
 
-  var demoTicket = null, demoBusy = false;
-  $('v3-demo-connect').disabled = $('v3-demo-review').disabled = true;
+  var demoTicket = null, demoBusy = false, needsDemoApproval = false;
+  $('v3-demo-review').disabled = true;
   function clearDemoTicket() { demoTicket = null; $('v3-demo-submit').hidden = true; }
   async function demoCall(action, body) {
     var r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
@@ -457,11 +455,11 @@
   }
   async function demoAction(kind) {
     if (demoBusy) return;
-    var status = $('v3-demo-status'), review = $('v3-demo-review'), connect = $('v3-demo-connect'),
+    var status = $('v3-demo-status'), review = $('v3-demo-review'), connect = $('v3-ct-connect'),
       symbol = $('v3-demo-symbol').value, side = $('v3-demo-side').value, ticket = demoTicket;
     var account = selectedLinkedDemo();
     if (!account) { clearDemoTicket(); status.textContent = 'Select a linked demo account first.'; return; }
-    clearDemoTicket(); demoBusy = review.disabled = connect.disabled = $('v3-linked-account').disabled = $('v3-ct-check').disabled = $('v3-demo-symbol').disabled = $('v3-demo-side').disabled = true;
+    clearDemoTicket(); demoBusy = review.disabled = connect.disabled = $('v3-linked-account').disabled = $('v3-demo-symbol').disabled = $('v3-demo-side').disabled = true;
     try {
       if (kind === 'connect') {
         var next = await demoCall('obsidian-demo-connect', { account: account });
@@ -472,7 +470,11 @@
       }
       if (kind === 'review') {
         var checked = await demoCall('obsidian-demo-prepare', { account: account, symbol: symbol, side: side });
-        if (checked.state !== 'review') { status.textContent = 'Connect one demo account before reviewing a test.'; return; }
+        if (checked.state !== 'review') {
+          needsDemoApproval = true; review.textContent = 'Authorize this demo account';
+          status.textContent = 'To submit a demo test, authorize this selected account. Do not approve any live accounts.';
+          return;
+        }
         status.textContent = 'DEMO ONLY: ' + side.toUpperCase() + ' ' + symbol + (checked.tail ? ' · account ending ' + checked.tail : '') +
           '. Market order at minimum size (max 0.01 lot), with stop. Confirm within 60 seconds.';
         demoTicket = checked.ticket; $('v3-demo-submit').hidden = false; return;
@@ -492,10 +494,9 @@
       status.textContent = text[result.state] || 'Submission not confirmed. Check cTrader before trying again.';
     } catch (e) { status.textContent = kind === 'submit' ? 'Submission not confirmed. Check cTrader before trying again.' :
       'Could not complete the demo request. Confirm the demo account link and try again.'; }
-    finally { demoBusy = $('v3-linked-account').disabled = $('v3-ct-check').disabled = $('v3-demo-symbol').disabled = $('v3-demo-side').disabled = false; review.disabled = connect.disabled = !selectedLinkedDemo(); }
+    finally { demoBusy = $('v3-linked-account').disabled = $('v3-demo-symbol').disabled = $('v3-demo-side').disabled = false; review.disabled = !selectedLinkedDemo(); connect.disabled = false; }
   }
-  $('v3-demo-connect').onclick = function () { return demoAction('connect'); };
-  $('v3-demo-review').onclick = function () { return demoAction('review'); };
+  $('v3-demo-review').onclick = function () { return demoAction(needsDemoApproval ? 'connect' : 'review'); };
   $('v3-demo-submit').onclick = function () { return demoAction('submit'); };
   $('v3-demo-symbol').onchange = $('v3-demo-side').onchange = function () {
     clearDemoTicket(); $('v3-demo-status').textContent = 'Review the new selection before submitting.';
@@ -503,14 +504,18 @@
   $('v3-linked-account').onchange = function () {
     clearDemoTicket();
     try { sessionStorage.setItem('mxLiveCTraderSelected',$('v3-linked-account').value); } catch (e) {}
-    $('v3-demo-connect').disabled = $('v3-demo-review').disabled = !selectedLinkedDemo();
+    needsDemoApproval = false; $('v3-demo-review').textContent = 'Review demo trade';
+    $('v3-demo-review').disabled = !selectedLinkedDemo();
     $('v3-demo-status').textContent = selectedLinkedDemo() ? 'Review a test for this demo account.' : 'Real-money accounts cannot submit a demo test.';
   };
   if (ctReturn && ctReturn.indexOf('demo-') === 0) {
-    $('v3-ct-status').textContent = '';
     $('v3-demo-test').open = true;
-    $('v3-demo-status').textContent = ctReturn === 'demo-linked' ? 'Demo permission saved. Check account link and select that demo account.' :
-      'Demo connection not accepted. Approve only the same demo account you selected on Live.';
+    $('v3-demo-status').textContent = ({
+      'demo-linked':'Demo permission saved. Choose a symbol and review your test.',
+      'demo-mismatch':'cTrader did not approve the account selected on Live. Choose that same demo account on the approval screen.',
+      'demo-scope':'cTrader returned viewing permission only. The demo test needs permission to place a demo order.',
+      'demo-refused':'Only demo accounts can be approved for this test. Remove any live accounts from the approval and retry.'
+    })[ctReturn] || 'Demo permission was not saved. Please review the selected demo account and try again.';
   }
 
   var loadedLinks = false;

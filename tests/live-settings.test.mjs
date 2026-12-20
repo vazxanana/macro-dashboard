@@ -233,18 +233,18 @@ test('Obsidian V3 on Live opens the existing read-only connection and reports ac
   assert.match(card, /id="v3-ct-connect"/);
   assert.match(card, /never changes the live runner or places orders/);
   assert.match(card, /id="v3-ct-status" role="status"/);
-  const code = page.slice(page.indexOf('  async function checkV3Account()'), page.indexOf("  $('v3-ct-connect').onclick"));
-  const fields = { 'v3-ct-check': {}, 'v3-ct-status': {} };
+  const code = page.slice(page.indexOf('  async function checkV3Account()'), page.indexOf("  $('v3-ct-connect').onclick"))+';return checkV3Account;';
+  const fields = { 'v3-ct-connect': {}, 'v3-ct-status': {} };
   let calls = 0, body = null;
   let reply = { ok: true, json: async () => ({ state: 'verified', live: 1, demo: 2, token: 'secret' }) };
-  new Function('$', 'fetch', 'setLinkedAccounts', code)(id => fields[id], async (url, options) => { calls++; assert.equal(url, '/api/ctrader-link'); assert.equal(options.credentials, 'same-origin'); body = JSON.parse(options.body); return reply; }, () => {});
+  const check = new Function('$', 'fetch', 'setLinkedAccounts', code)(id => fields[id], async (url, options) => { calls++; assert.equal(url, '/api/ctrader-link'); assert.equal(options.credentials, 'same-origin'); body = JSON.parse(options.body); return reply; }, () => {});
   assert.equal(calls, 0);
-  await fields['v3-ct-check'].onclick();
+  await check();
   assert.deepEqual(body, { action: 'obsidian-v3-check' });
   assert.equal(fields['v3-ct-status'].textContent, 'Verified: 1 live, 2 demo. Only a linked demo account can submit a test.');
-  reply = { ok: false }; await fields['v3-ct-check'].onclick();
+  reply = { ok: false }; await check();
   assert.match(fields['v3-ct-status'].textContent, /Could not verify/);
-  assert.equal(fields['v3-ct-check'].disabled, false);
+  assert.equal(fields['v3-ct-connect'].disabled, false);
 });
 
 test('Live strategy review switches paper datasets without touching the live runner', async () => {
@@ -269,7 +269,7 @@ test('Live strategy review switches paper datasets without touching the live run
 
 test('Live demo test has explicit review then submission with the server-signed ticket', async () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), code = page.slice(page.indexOf('  var demoTicket ='), page.indexOf('  function load() {'));
-  const fields = Object.fromEntries(['v3-demo-submit','v3-demo-status','v3-demo-review','v3-demo-connect','v3-demo-symbol','v3-demo-side','v3-linked-account','v3-ct-check'].map(k => [k, {}]));
+  const fields = Object.fromEntries(['v3-demo-submit','v3-demo-status','v3-demo-review','v3-ct-connect','v3-demo-symbol','v3-demo-side','v3-linked-account'].map(k => [k, {}]));
   fields['v3-demo-symbol'].value = 'BTCUSD'; fields['v3-demo-side'].value = 'sell'; const hits = [];
   new Function('$', 'fetch', 'ctReturn', 'location', 'selectedLinkedDemo', code)(id => fields[id], async (_url, opt) => {
     const b = JSON.parse(opt.body); hits.push(b);
