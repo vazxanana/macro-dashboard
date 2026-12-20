@@ -20,10 +20,10 @@ const symBars=Array.from({length:220},(_,i)=>({time:Date.parse('2024-03-08T00:00
  p.setDefaultTimeout(7500);
  await p.addInitScript(()=>{
    const stroke=CanvasRenderingContext2D.prototype.stroke, fill=CanvasRenderingContext2D.prototype.fillRect, text=CanvasRenderingContext2D.prototype.fillText;
-   window.pinePainted={lines:0,boxes:0,labels:0,pane:0,openingLines:0,opening:0};
+   window.pinePainted={lines:0,boxes:0,labels:0,pane:0,openingLines:0,opening:0,buy:0,sell:0,exit:0};
    CanvasRenderingContext2D.prototype.stroke=function(...a){if(this.strokeStyle==='#123456')window.pinePainted.lines++;if(['#13579b','#2468ac'].includes(this.strokeStyle))window.pinePainted.openingLines++;return stroke.apply(this,a);};
    CanvasRenderingContext2D.prototype.fillRect=function(...a){if(this.fillStyle==='#654321')window.pinePainted.boxes++;return fill.apply(this,a);};
-   CanvasRenderingContext2D.prototype.fillText=function(s,...a){if(s==='Pine drawing rendered')window.pinePainted.labels++;if(s==='Pine pane drawing rendered')window.pinePainted.pane++;if(s==='Opening range fixture')window.pinePainted.opening++;return text.call(this,s,...a);};
+   CanvasRenderingContext2D.prototype.fillText=function(s,...a){if(s==='Pine drawing rendered')window.pinePainted.labels++;if(s==='Pine pane drawing rendered')window.pinePainted.pane++;if(s==='Opening range fixture')window.pinePainted.opening++;const event={'Sim buy':'buy','Sim sell':'sell','Sim exit':'exit'}[s];if(event)window.pinePainted[event]++;return text.call(this,s,...a);};
  });
  await p.context().route('**/*', r=>{
    const u=new URL(r.request().url()), pathname=u.pathname;
@@ -93,7 +93,7 @@ const symBars=Array.from({length:220},(_,i)=>({time:Date.parse('2024-03-08T00:00
  assert.equal(await p.evaluate(()=>CPS.list()[0].code),drawn);
  assert.equal(actions.length,0,'source was not sent to any provider or publish endpoint');
  // Overlay=false uses the indicator's own pane, including drawings without plots.
- await p.evaluate(()=>window.pinePainted={lines:0,boxes:0,labels:0,pane:0,openingLines:0,opening:0});
+ await p.evaluate(()=>window.pinePainted={lines:0,boxes:0,labels:0,pane:0,openingLines:0,opening:0,buy:0,sell:0,exit:0});
  await q('#cp-sc-code').fill(drawn.replace('overlay=true','overlay=false').replace('Pine drawing rendered','Pine pane drawing rendered'));await add.click();
  await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
  await p.waitForFunction(()=>{const p=window.pinePainted;return p.lines>0&&p.boxes>0&&p.pane>0;});
@@ -103,6 +103,31 @@ const symBars=Array.from({length:220},(_,i)=>({time:Date.parse('2024-03-08T00:00
  await p.waitForFunction(()=>window.pinePainted.opening>0&&window.pinePainted.openingLines>0);
  assert.equal(await p.evaluate(()=>CPS.list()[0].code),openingFixture);
  assert.equal(actions.length,0,'opening-range fixture remains a private local run');
+ const strategy=`//@version=6
+strategy("Native simulator", overlay=true, initial_capital=5000)
+if bar_index == 208
+    strategy.entry("L",strategy.long)
+if bar_index == 211
+    strategy.close("L")
+if bar_index == 217
+    strategy.entry("S",strategy.short)`;
+ await q('#cp-sc-code').fill(strategy);await add.click();
+ await q('#cp-sc-msg').filter({hasText:'Markers are simulated'}).waitFor();
+ await p.waitForFunction(()=>{const k=window.pinePainted;return k.buy>0&&k.sell>0&&k.exit>0;});
+ assert.equal(await p.evaluate(()=>CPS.list()[0].code),strategy);
+ assert.equal(actions.length,0,'native Pine strategy markers never use the trade or AI endpoints');
+ const tweak=`//@version=6
+indicator("Settings fixture", overlay=true)
+mode=input.string("Close","Mode",options=["Close","High"])
+plot(mode=="High"?high:close)`;
+ await q('#cp-sc-code').fill(tweak);await add.click();
+ await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
+ await p.evaluate(()=>{const calc=CPS.calc;CPS.calc=(...a)=>{const r=calc(...a);if(a[2]?.Mode==='High')window.pineInputValue=r[0]?.v.at(-1);return r;};});
+ await q('#cp-b-ind').click();
+ await q('#cp-pop .on .hd').filter({hasText:'Dock fixture'}).click();
+ await q('#cp-pop select[data-in="Mode"]').selectOption('High');
+ await p.waitForFunction(expected=>window.pineInputValue===expected,symBars.at(-1).high);
+ await q('#cp-b-ind').click();
  await q('#cp-sc-code').fill(source);await add.click();
  await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
  await q('.sc-docked [data-sc=publish]').click();

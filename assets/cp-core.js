@@ -209,8 +209,8 @@
     // the Desk's volume profile (assets/ms-vprof.js draws it over the chart for the candles in view): no line of its own here
     vprof: { name: 'Volume profile (visible range)', on: 'price', cum: true, vp: 1, p: [['rows', 'Rows', 60, 10, 200], ['va', 'Value area %', 70, 10, 99]], out: () => [] },
     // a member's own script (assets/cp-scripts.js, window.CPS): on the price, or in a pane of its own
-    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B, p, x, baseSec) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in, baseSec) : []) },
-    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B, p, x, baseSec) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B, x.sid, x.in, baseSec) : []) },
+    custom: { name: 'My indicator', on: 'price', cum: true, mine: 1, p: [], out: (B,p,x,baseSec,ctx) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B,x.sid,x.in,baseSec,ctx) : []) },
+    customosc: { name: 'My indicator', on: 'osc', cum: true, mine: 1, p: [], out: (B,p,x,baseSec,ctx) => (typeof window !== 'undefined' && window.CPS && x && x.sid ? window.CPS.calc(B,x.sid,x.in,baseSec,ctx) : []) },
   };
   // the Desk's other studies (4 Dec 2026, "the charts and chart pro should be one"): its own library, copied into the built page as
   // window.MS_IND_DEF (scripts/charts-pro-page.mjs, "@ms-ind"), one source. Each becomes a Pro indicator: the Desk's settings are its
@@ -268,7 +268,7 @@
       if (x.w === 2 || x.w === 3) o.w = x.w;   // line width (1 = thin, the default)
       if (SRC_OK.has(x.t) && SRC_LIST.includes(x.src) && x.src !== 'close') o.src = x.src;
       if (x.ls === 'dot' || x.ls === 'dash') o.ls = x.ls;
-      if (d.mine && x.in && typeof x.in === 'object') { const m = {}; let n = 0; for (const k of Object.keys(x.in)) { const v = x.in[k]; if (n < 24 && k.length <= 41 && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)))) { m[k] = v; n++; } } if (n) o.in = m; }   // the member's own values for the script's inputs
+      if (d.mine && x.in && typeof x.in === 'object') { const m = {}; let n = 0; for (const k of Object.keys(x.in)) { const v = x.in[k]; if (n < 24 && k.length <= 41 && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length<=256))) { m[k] = v; n++; } } if (n) o.in = m; }   // the member's own values for the script's inputs
       if (x.htf in HTF) o.htf = x.htf;   // worked out on a higher timeframe
       if (x.tfs === 'm' || x.tfs === 'h' || x.tfs === 'd') o.tfs = x.tfs;   // show on minutes only / hours only / days and longer only
       out.push(o);
@@ -364,8 +364,47 @@
   function runChartStrategy(engine, htf, script, bars, baseSec, options) {
     if (script.lang !== 'pine') return engine.run(script.lang, script.code, bars, options);
     if (!htf) throw Error('The Pine data adapter did not load. Reload the page.');
-    const ready = htf.prepare(script.code, bars, engine, baseSec, undefined, options?.timeframeInputs);
-    return engine.run('pine', ready.source, ready.bars, {...options, baseSec, externalSeries: ready.externalSeries});
+    const timeframeInputs={...(options?.timeframeInputs||{})};
+    const frames=typeof htf.inputTimeframes==='function'?htf.inputTimeframes(script.code):[];
+    if(options?.inputs){
+      for(const req of frames){
+        const label=req.title?.slice(0,40)||req.name;
+        if(!Object.hasOwn(timeframeInputs,req.name)&&Object.hasOwn(options.inputs,label)&&req.options.includes(options.inputs[label]))
+          timeframeInputs[req.name]=options.inputs[label];
+      }
+    }
+    const ready=htf.prepare(script.code,bars,engine,baseSec,undefined,timeframeInputs);
+    const result=engine.run('pine',ready.source,ready.bars,{scriptFirst:true,executionModel:'tradingview-ohlc',preserveOpenPositions:true,requireVerifiedStrategyCash:true,strictChartSyntax:true,...options,timeframeInputs,baseSec,externalSeries:ready.externalSeries});
+    // The HTF binder rewrites a selected declaration to a literal to
+    // prevent runtime and feed selections from disagreeing. Keep its field.
+    if(Array.isArray(result.inputs))for(const req of frames){
+      const k=req.title?.slice(0,40)||req.name;
+      const found=result.inputs.find(row=>row.k===k&&row.kind==='timeframe');
+      if(found)found.options=req.options.slice();
+      else if(!result.inputs.some(row=>row.k===k))result.inputs.push({k,kind:'timeframe',def:req.defaultValue,options:req.options.slice()});
+    }
+    return result;
+  }
+  // Pure simulated marker adapter for the Add-to-chart path. Keep
+  // stopless and open trades; drop legacy end-of-history force closes.
+  function pineTradeMarkers(result,bars,offset,up,down){
+    if(!result||!bars.length)return [];
+    const seen=new Set(),out=[];
+    function entry(t){
+      if(!Number.isInteger(t.i)||!bars[t.i]||![-1,1].includes(t.dir))return;
+      const key=t.ticket??[t.id,t.i,t.dir,t.entry].join('|');
+      if(seen.has(key))return;seen.add(key);
+      const buy=t.dir===1;
+      out.push({time:bars[t.i].time+offset,position:buy?'belowBar':'aboveBar',shape:buy?'arrowUp':'arrowDown',color:buy?up:down,text:buy?'Sim buy':'Sim sell'});
+    }
+    for(const t of (result.trades||[]).slice(-150)){
+      entry(t);
+      if(t.why==='end'||!Number.isInteger(t.j)||!bars[t.j])continue;
+      const move=t.dir*(t.exit-t.entry),change=Number.isFinite(t.pnl)?t.pnl:move;
+      out.push({time:bars[t.j].time+offset,position:'inBar',shape:'circle',color:change>=0?up:down,text:'Sim exit'});
+    }
+    for(const t of (result.terminal?.openTrades||[]).slice(-100))entry(t);
+    return out.sort((a,b)=>a.time-b.time);
   }
   // Local research receipt. Never include source, names, order ledger, or prices.
   async function runReceipt(result, candles, context, lowerCandles) {
@@ -448,7 +487,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, runReceipt, runCanPin, compareRunReceipts };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();
