@@ -50,6 +50,16 @@ const resume='11111111-1111-4111-8111-111111111111';
   await p.goto('https://stress.fixture.invalid/tester');
   await q('#hyperionPet').click();await restoring;
   const started=Date.now();
+  if(width===390)await p.evaluate(()=>{
+   const panel=document.querySelector('#hyperionConsole'),body=panel.querySelector('.pet-body'),prompt=document.querySelector('#hyperionPrompt');
+   const trace=[];
+   window.__astraeaTailTrace=trace;
+   function note(kind,details={}){trace.push({kind,ms:Math.round(performance.now()),hidden:panel.hidden,...details});if(trace.length>50)trace.shift();}
+   document.querySelector('#hyperionPet').addEventListener('click',()=>note('toggle'),true);
+   body.addEventListener('scroll',()=>note('body-scroll',{top:body.scrollTop,trusted:window.event?.isTrusted}),{passive:true});
+   prompt.addEventListener('focus',()=>note('composer-focus'));
+   prompt.addEventListener('blur',()=>note('composer-blur'));
+  });
   // Burst through the actual form. Report timings describe this synthetic benchmark only.
   const burst=await p.evaluate(()=>{
    const input=document.querySelector('#hyperionPrompt'),form=document.querySelector('#hyperionForm'),pet=document.querySelector('#hyperionPet');
@@ -62,7 +72,20 @@ const resume='11111111-1111-4111-8111-111111111111';
   });
   assert.equal(burst.count,40);
   const distanceFromTail=()=>p.evaluate(()=>{const body=document.querySelector('#hyperionConsole .pet-body');return body.scrollHeight-body.scrollTop-body.clientHeight;});
-  await p.waitForFunction(()=>{const b=document.querySelector('#hyperionConsole .pet-body');return b.scrollHeight-b.scrollTop-b.clientHeight<=24;},null,{timeout:1600});
+  await p.waitForFunction(()=>{const b=document.querySelector('#hyperionConsole .pet-body');return b.scrollHeight-b.scrollTop-b.clientHeight<=24;},null,{timeout:1600}).catch(async error=>{
+   if(width===390)console.error('ASTRAEA_TAIL_TIMEOUT',JSON.stringify(await p.evaluate(()=>{
+    const box=selector=>{
+     const e=document.querySelector(selector),r=e.getBoundingClientRect(),s=getComputedStyle(e);
+     return {top:r.top,bottom:r.bottom,height:r.height,client:e.clientHeight,scrollHeight:e.scrollHeight,scrollTop:e.scrollTop,display:s.display,overflowY:s.overflowY,position:s.position,overflowAnchor:s.overflowAnchor};
+    };
+    return {viewport:[innerWidth,innerHeight,visualViewport?.height],active:document.activeElement?.id,
+     panelHidden:document.querySelector('#hyperionConsole').hidden,jumpHidden:document.querySelector('#petJumpLatest').hidden,
+     count:document.querySelector('#hyperionTranscript').children.length,
+     panel:box('#hyperionConsole'),body:box('#hyperionConsole .pet-body'),transcript:box('#hyperionTranscript'),
+     last:box('#hyperionTranscript .pet-message:last-child'),composer:box('#hyperionForm'),trace:window.__astraeaTailTrace};
+   })));
+   throw error;
+  });
 
   await q('#pineSource').evaluate(el=>{el.value='//@version=6\nstrategy("Stress fixture")\nstrategy.entry("L", strategy.long)';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await q('[data-prompt="Review Pine locally"]').click();
