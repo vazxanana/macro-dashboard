@@ -175,7 +175,7 @@ async function readAccounts(WS, accessToken, env) {   // cTrader answers the acc
   try {
     await s.send(PT.APP_AUTH_REQ, { clientId: String(env.CTRADER_CLIENT_ID).trim(), clientSecret: String(env.CTRADER_CLIENT_SECRET).trim() });
     const list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken });
-    return (list.ctidTraderAccount || []).map((a) => ({ id: String(a.ctidTraderAccountId), login: a.traderLogin != null ? String(a.traderLogin) : null, live: a.isLive === true, broker: a.brokerTitleShort || a.brokerName || null }));
+    return (list.ctidTraderAccount || []).map((a) => ({ id: String(a.ctidTraderAccountId), login: a.traderLogin != null ? String(a.traderLogin) : null, live: a.isLive === true, demoEligible: a.isLive === false, broker: a.brokerTitleShort || a.brokerName || null }));
   } finally { s.close(); }
 }
 
@@ -406,6 +406,13 @@ async function writeCouncil(env, file, body, f = fetch) {
 const DEMO_STORE = 'obsidian-demo-test-owner-v1';
 const DEMO_SIDE = new Map([['buy', 1], ['sell', 2]]);
 const TEST_SYMBOLS = new Set(['BTCUSD', 'EURUSD']);
+const linkedKind = a => a.live === true ? 'live' : a.demoEligible === true ? 'demo' : null;
+const linkedKey = (env, a) => crypto.createHmac('sha256', keyOf(env, 'linked-account')).update('owner:' + linkedKind(a) + ':' + a.id).digest('base64url');
+function selectableAccounts(accounts) {
+  return accounts.filter(a => linkedKind(a) && Number.isSafeInteger(Number(a.id)) && Number(a.id)>0 &&
+    accounts.filter(b=>String(b.id)===String(a.id)).length===1);
+}
+
 async function brokerDemoList(s, env, token) {
   await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET });
   const r = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: token });
@@ -563,6 +570,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (fromLive && st.flow === 'obsidian-demo-test') {
         try {
           const a = await (d.readDemoGrant || readDemoGrant)(WS, env, t.accessToken);
+          if (a.demoId !== st.demoId) return res.redirect(302, page('ct=demo-mismatch'));
           await deps.store.set(DEMO_STORE, { ...t, ...a });
           return res.redirect(302, page('ct=demo-linked'));
         } catch { return res.redirect(302, page('ct=demo-refused')); }
@@ -581,15 +589,25 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req); if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
       if (!demoDb && !d.claimDemoTest) return res.status(503).json({ error: 'Demo testing is unavailable' });
+      if (!/^[A-Za-z0-9_-]{43}$/.test(typeof b.account === 'string' ? b.account : ''))
+        return res.status(400).json({ error: 'Select a demo account already linked on Live' });
+      const linked = await deps.store.get(who.u);
+      if (!linked?.accessToken || !(linked.exp > Date.now())) return res.status(200).json({ state: 'unlinked' });
+      secrets.push(linked.accessToken, linked.refreshToken);
+      const slot = liveSlot(who.u); if (!slot) return res.status(429).json({ error: 'Too many cTrader requests' });
+      let visible;
+      try { visible = selectableAccounts(await (d.readAccounts || readAccounts)(WS, linked.accessToken, env)); } finally { slot(); }
+      const chosen = visible.find(a => linkedKey(env, a) === b.account && linkedKind(a) === 'demo');
+      if (!chosen) return res.status(403).json({ error: 'The selected demo account is not linked on Live' });
       if (b.action === 'obsidian-demo-connect') {
         const state = crypto.randomBytes(24).toString('base64url');
-        const flow = sign(env, { k: 'link', flow: 'obsidian-demo-test', state, u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 900000 });
+        const flow = sign(env, { k: 'link', flow: 'obsidian-demo-test', state, demoId: Number(chosen.id), u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 900000 });
         res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
         const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
         return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
       }
       const record = await deps.store.get(DEMO_STORE);
-      if (!record?.accessToken || !Number.isSafeInteger(record.demoId) || !(record.exp > Date.now()))
+      if (!record?.accessToken || record.demoId !== Number(chosen.id) || !(record.exp > Date.now()))
         return res.status(200).json({ state: 'unlinked' });
       secrets.push(record.accessToken, record.refreshToken);
       const tail = /^\d{1,4}$/.test(record.tail) ? record.tail : null;
@@ -627,8 +645,10 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state: 'reconnect' });
         try {
           const accounts = await (d.readAccounts || readAccounts)(WS, rec.accessToken, env);
-          return res.status(200).json({ state: 'verified', live: accounts.filter((a) => a.live === true).length,
-            demo: accounts.filter((a) => a.live === false).length });
+          const selectable = selectableAccounts(accounts);
+          return res.status(200).json({ state: 'verified', live: selectable.filter((a) => linkedKind(a) === 'live').length,
+            demo: selectable.filter((a) => linkedKind(a) === 'demo').length,
+            accounts: selectable.map(a => ({ key:linkedKey(env, a), kind:linkedKind(a), tail:String(a.login||'').replace(/[^0-9]/g,'').slice(-4) || null })) });
         } catch { return res.status(502).json({ error: 'Could not verify the read-only cTrader connection' }); }
       } catch { return res.status(503).json({ error: 'The cTrader connection could not be read' }); }
       finally { release(); }

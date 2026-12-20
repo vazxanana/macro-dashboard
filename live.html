@@ -122,10 +122,12 @@
           <button class="btn" id="v3-ct-check" type="button">Check account link</button>
           <a class="btn" href="https://app.ctrader.com/" target="_blank" rel="noopener noreferrer">Open cTrader</a>
         </div>
+        <label for="v3-linked-account">Linked cTrader account</label>
+        <select id="v3-linked-account"><option value="">Check account link to load accounts</option></select>
         <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
         <details id="v3-demo-test">
           <summary>Place a demo test trade</summary>
-          <p class="sub">Separate from V3 and the real-money runner. Authorize exactly one cTrader demo account. Tests use the broker’s smallest size up to 0.01 lot, with a stop. Manage any open demo position in cTrader.</p>
+          <p class="sub">Separate from V3 and the real-money runner. Select an already-linked demo account above. If cTrader asks for permission to place a demo trade, approve that same demo account only. Tests use the broker’s smallest size up to 0.01 lot, with a stop. Manage any open demo position in cTrader.</p>
           <div class="acts">
             <button class="btn" type="button" id="v3-demo-connect">Connect demo account</button>
             <label for="v3-demo-symbol">Symbol</label>
@@ -372,6 +374,23 @@
     capRows('jb-list', 'trades');
   }
 
+  function selectedLinkedDemo() {
+    var field = $('v3-linked-account'), option = field.options[field.selectedIndex];
+    return option && option.dataset.kind === 'demo' ? option.value : null;
+  }
+  function setLinkedAccounts(accounts) {
+    var field = $('v3-linked-account'), prior = field.value;
+    if (!prior) try { prior = sessionStorage.getItem('mxLiveCTraderSelected') || ''; } catch (e) {}
+    field.replaceChildren(new Option('Select a linked account', ''));
+    for (var a of Array.isArray(accounts) ? accounts : []) {
+      if (!/^[A-Za-z0-9_-]{43}$/.test(a.key) || !['live','demo'].includes(a.kind)) continue;
+      var title = (a.kind === 'demo' ? 'Demo' : 'Live') + (/^\d{1,4}$/.test(a.tail) ? ' · ends in ' + a.tail : '');
+      var option = new Option(title, a.key); option.dataset.kind = a.kind; field.add(option);
+    }
+    if (Array.from(field.options).some(o => o.value === prior)) field.value = prior;
+    $('v3-demo-connect').disabled = $('v3-demo-review').disabled = !selectedLinkedDemo();
+  }
+
   async function checkV3Account() {
     var button = $('v3-ct-check'), status = $('v3-ct-status');
     button.disabled = true; status.textContent = 'Checking the read-only link…';
@@ -380,12 +399,15 @@
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'obsidian-v3-check' }), signal: AbortSignal.timeout(12000) });
       if (!r.ok) throw new Error('check failed');
       var j = await r.json();
+      if (['not-linked','reconnect'].includes(j.state)) setLinkedAccounts([]);
       if (j.state === 'not-linked') status.textContent = 'No read-only cTrader link. Use Connect cTrader to link an account.';
       else if (j.state === 'reconnect') status.textContent = 'The read-only link has expired. Use Connect cTrader to reconnect.';
-      else if (j.state === 'verified' && Number.isSafeInteger(j.live) && Number.isSafeInteger(j.demo) && j.live >= 0 && j.demo >= 0)
-        status.textContent = 'Verified: ' + j.live + ' live, ' + j.demo + ' demo. Read-only; V3 order submission is off.';
+      else if (j.state === 'verified' && Number.isSafeInteger(j.live) && Number.isSafeInteger(j.demo) && j.live >= 0 && j.demo >= 0) {
+        setLinkedAccounts(j.accounts);
+        status.textContent = 'Verified: ' + j.live + ' live, ' + j.demo + ' demo. Only a linked demo account can submit a test.';
+      }
       else throw new Error('unknown status');
-    } catch (e) { status.textContent = 'Could not verify the link. Check it in your cTrader profile and try again.'; }
+    } catch (e) { setLinkedAccounts([]); status.textContent = 'Could not verify the link. Check it in your cTrader profile and try again.'; }
     finally { button.disabled = false; }
   }
   $('v3-ct-check').onclick = checkV3Account;
@@ -424,6 +446,7 @@
     'Read-only cTrader approval saved. Use Check account link to verify.' : 'cTrader did not connect. Use Connect cTrader to try again.';
 
   var demoTicket = null, demoBusy = false;
+  $('v3-demo-connect').disabled = $('v3-demo-review').disabled = true;
   function clearDemoTicket() { demoTicket = null; $('v3-demo-submit').hidden = true; }
   async function demoCall(action, body) {
     var r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
@@ -436,17 +459,19 @@
     if (demoBusy) return;
     var status = $('v3-demo-status'), review = $('v3-demo-review'), connect = $('v3-demo-connect'),
       symbol = $('v3-demo-symbol').value, side = $('v3-demo-side').value, ticket = demoTicket;
-    clearDemoTicket(); demoBusy = review.disabled = connect.disabled = $('v3-demo-symbol').disabled = $('v3-demo-side').disabled = true;
+    var account = selectedLinkedDemo();
+    if (!account) { clearDemoTicket(); status.textContent = 'Select a linked demo account first.'; return; }
+    clearDemoTicket(); demoBusy = review.disabled = connect.disabled = $('v3-linked-account').disabled = $('v3-ct-check').disabled = $('v3-demo-symbol').disabled = $('v3-demo-side').disabled = true;
     try {
       if (kind === 'connect') {
-        var next = await demoCall('obsidian-demo-connect');
+        var next = await demoCall('obsidian-demo-connect', { account: account });
         var u = new URL(next.url);
         if (u.origin !== 'https://id.ctrader.com' || u.pathname !== '/my/settings/openapi/grantingaccess/' || u.searchParams.get('scope') !== 'trading')
           throw new Error('Invalid cTrader link');
         return location.assign(u.href);
       }
       if (kind === 'review') {
-        var checked = await demoCall('obsidian-demo-prepare', { symbol: symbol, side: side });
+        var checked = await demoCall('obsidian-demo-prepare', { account: account, symbol: symbol, side: side });
         if (checked.state !== 'review') { status.textContent = 'Connect one demo account before reviewing a test.'; return; }
         status.textContent = 'DEMO ONLY: ' + side.toUpperCase() + ' ' + symbol + (checked.tail ? ' · account ending ' + checked.tail : '') +
           '. Market order at minimum size (max 0.01 lot), with stop. Confirm within 60 seconds.';
@@ -454,7 +479,7 @@
       }
       if (!ticket) return;
       status.textContent = 'Sending to your demo account…';
-      var result = await demoCall('obsidian-demo-submit', { ticket: ticket });
+      var result = await demoCall('obsidian-demo-submit', { account: account, ticket: ticket });
       var text = { 'open': 'Confirmed: demo position is open with its stop. Manage it in cTrader.',
         'closed-no-stop': 'The demo order filled without a confirmed stop and was closed.',
         'filled-no-open-position': 'The demo order filled. No matching open position was found; check cTrader history.',
@@ -467,7 +492,7 @@
       status.textContent = text[result.state] || 'Submission not confirmed. Check cTrader before trying again.';
     } catch (e) { status.textContent = kind === 'submit' ? 'Submission not confirmed. Check cTrader before trying again.' :
       'Could not complete the demo request. Confirm the demo account link and try again.'; }
-    finally { demoBusy = review.disabled = connect.disabled = $('v3-demo-symbol').disabled = $('v3-demo-side').disabled = false; }
+    finally { demoBusy = $('v3-linked-account').disabled = $('v3-ct-check').disabled = $('v3-demo-symbol').disabled = $('v3-demo-side').disabled = false; review.disabled = connect.disabled = !selectedLinkedDemo(); }
   }
   $('v3-demo-connect').onclick = function () { return demoAction('connect'); };
   $('v3-demo-review').onclick = function () { return demoAction('review'); };
@@ -475,17 +500,25 @@
   $('v3-demo-symbol').onchange = $('v3-demo-side').onchange = function () {
     clearDemoTicket(); $('v3-demo-status').textContent = 'Review the new selection before submitting.';
   };
+  $('v3-linked-account').onchange = function () {
+    clearDemoTicket();
+    try { sessionStorage.setItem('mxLiveCTraderSelected',$('v3-linked-account').value); } catch (e) {}
+    $('v3-demo-connect').disabled = $('v3-demo-review').disabled = !selectedLinkedDemo();
+    $('v3-demo-status').textContent = selectedLinkedDemo() ? 'Review a test for this demo account.' : 'Real-money accounts cannot submit a demo test.';
+  };
   if (ctReturn && ctReturn.indexOf('demo-') === 0) {
     $('v3-ct-status').textContent = '';
     $('v3-demo-test').open = true;
-    $('v3-demo-status').textContent = ctReturn === 'demo-linked' ? 'Demo account connected. Choose a symbol and side.' :
-      'Demo connection not accepted. Select exactly one demo account and no real-money accounts.';
+    $('v3-demo-status').textContent = ctReturn === 'demo-linked' ? 'Demo permission saved. Check account link and select that demo account.' :
+      'Demo connection not accepted. Approve only the same demo account you selected on Live.';
   }
 
+  var loadedLinks = false;
   function load() {
     $('when').textContent = 'Loading…';
     get('/api/live-settings').then(function (cfg) {
       S.cfg = cfg; $('gate').hidden = true; $('app').hidden = false; if (!obsRequest) selectObsidian(false);
+      if (!loadedLinks) { loadedLinks = true; checkV3Account(); }
       return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
   }

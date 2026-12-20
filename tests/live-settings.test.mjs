@@ -237,11 +237,11 @@ test('Obsidian V3 on Live opens the existing read-only connection and reports ac
   const fields = { 'v3-ct-check': {}, 'v3-ct-status': {} };
   let calls = 0, body = null;
   let reply = { ok: true, json: async () => ({ state: 'verified', live: 1, demo: 2, token: 'secret' }) };
-  new Function('$', 'fetch', code)(id => fields[id], async (url, options) => { calls++; assert.equal(url, '/api/ctrader-link'); assert.equal(options.credentials, 'same-origin'); body = JSON.parse(options.body); return reply; });
+  new Function('$', 'fetch', 'setLinkedAccounts', code)(id => fields[id], async (url, options) => { calls++; assert.equal(url, '/api/ctrader-link'); assert.equal(options.credentials, 'same-origin'); body = JSON.parse(options.body); return reply; }, () => {});
   assert.equal(calls, 0);
   await fields['v3-ct-check'].onclick();
   assert.deepEqual(body, { action: 'obsidian-v3-check' });
-  assert.equal(fields['v3-ct-status'].textContent, 'Verified: 1 live, 2 demo. Read-only; V3 order submission is off.');
+  assert.equal(fields['v3-ct-status'].textContent, 'Verified: 1 live, 2 demo. Only a linked demo account can submit a test.');
   reply = { ok: false }; await fields['v3-ct-check'].onclick();
   assert.match(fields['v3-ct-status'].textContent, /Could not verify/);
   assert.equal(fields['v3-ct-check'].disabled, false);
@@ -269,12 +269,12 @@ test('Live strategy review switches paper datasets without touching the live run
 
 test('Live demo test has explicit review then submission with the server-signed ticket', async () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), code = page.slice(page.indexOf('  var demoTicket ='), page.indexOf('  function load() {'));
-  const fields = Object.fromEntries(['v3-demo-submit','v3-demo-status','v3-demo-review','v3-demo-connect','v3-demo-symbol','v3-demo-side'].map(k => [k, {}]));
+  const fields = Object.fromEntries(['v3-demo-submit','v3-demo-status','v3-demo-review','v3-demo-connect','v3-demo-symbol','v3-demo-side','v3-linked-account','v3-ct-check'].map(k => [k, {}]));
   fields['v3-demo-symbol'].value = 'BTCUSD'; fields['v3-demo-side'].value = 'sell'; const hits = [];
-  new Function('$', 'fetch', 'ctReturn', 'location', code)(id => fields[id], async (_url, opt) => {
+  new Function('$', 'fetch', 'ctReturn', 'location', 'selectedLinkedDemo', code)(id => fields[id], async (_url, opt) => {
     const b = JSON.parse(opt.body); hits.push(b);
     return { ok: true, json: async () => b.action === 'obsidian-demo-prepare' ? { state: 'review', ticket: 'signed-ticket', tail: '1234' } : { state: 'open' } };
-  }, null, {});
+  }, null, {}, ()=>'approved-demo-key');
   await fields['v3-demo-submit'].onclick(); assert.equal(hits.length, 0);
   await fields['v3-demo-review'].onclick();
   assert.match(fields['v3-demo-status'].textContent, /DEMO ONLY: SELL BTCUSD/);
@@ -283,9 +283,9 @@ test('Live demo test has explicit review then submission with the server-signed 
   await fields['v3-demo-review'].onclick();
   await fields['v3-demo-submit'].onclick();
   assert.deepEqual(hits, [
-    { action: 'obsidian-demo-prepare', symbol: 'BTCUSD', side: 'sell' },
-    { action: 'obsidian-demo-prepare', symbol: 'EURUSD', side: 'sell' },
-    { action: 'obsidian-demo-submit', ticket: 'signed-ticket' }
+    { action: 'obsidian-demo-prepare', account:'approved-demo-key', symbol: 'BTCUSD', side: 'sell' },
+    { action: 'obsidian-demo-prepare', account:'approved-demo-key', symbol: 'EURUSD', side: 'sell' },
+    { action: 'obsidian-demo-submit', account:'approved-demo-key', ticket: 'signed-ticket' }
   ]);
   assert.match(fields['v3-demo-status'].textContent, /open with its stop/);
 });
