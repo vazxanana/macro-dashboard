@@ -357,3 +357,15 @@ test('the trading workspace uses explicit account, paper and demo cards without 
   assert.match(page, /aria-label="Obsidian V3 automatic orders are off"/);
   assert.match(page, /existing real-money account at a glance/i);
 });
+
+test('the account overview is read-only and guards account changes against stale responses', () => {
+  const page=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
+  const view=page.slice(page.indexOf('  async function viewLinkedAccount'),page.indexOf('  function setLinkedAccounts'));
+  assert.match(view, /linkedViewController\.abort\(\)/);
+  assert.match(view, /seq !== linkedViewRequest \|\| select\.value !== key/);
+  assert.match(view, /action:'obsidian-v3-account',account:key/);
+  assert.doesNotMatch(view, /obsidian-demo-submit|trade-box/);
+  assert.match(page, /id="linked-position-table"/);
+  assert.match(page, /id="linked-close-table"/);
+  assert.match(page, /Cumulative closed P&amp;L/);
+});

@@ -14,7 +14,7 @@ function res() { const r = { code: 0, body: null, headers: {}, loc: null };
   r.redirect = (c, l) => { r.code = c; r.loc = l; return r; }; return r; }
 const post = (body, opts) => { const r = res(); return handle({ method: 'POST', headers: { host: 'x.test' }, body }, r, opts).then(() => r); };
 
-function fakeCtrader({ live = false } = {}) {
+function fakeCtrader({ live = false, repeatDeals = false, capped = false, missingPnl = false } = {}) {
   const sent = [];
   class WS { constructor(url) { this.url = url; setTimeout(() => this.onopen(), 0); }
     send(text) { const m = JSON.parse(text); sent.push({ url: this.url, ...m }); const P = _t.PT, p = m.payload;
@@ -28,9 +28,9 @@ function fakeCtrader({ live = false } = {}) {
         case P.ASSET_LIST_REQ: return r(P.ASSET_LIST_RES, { asset: [{ assetId: 9, name: 'USD' }] });
         case P.SYMBOLS_LIST_REQ: return r(P.SYMBOLS_LIST_RES, { symbol: [{ symbolId: 1, symbolName: 'EURUSD' }, { symbolId: 41, symbolName: 'XAUUSD' }] });
         case P.RECONCILE_REQ: return r(P.RECONCILE_RES, { position: [{ positionId: 5, price: 1.1, stopLoss: 1.09, tradeData: { symbolId: 1, volume: 1000000, tradeSide: 1, openTimestamp: 1794000000000 }, swap: -12, commission: -30, moneyDigits: 2 }], order: [] });
-        case P.DEAL_LIST_REQ: return r(P.DEAL_LIST_RES, p.toTimestamp === 1794600000000 ? { deal: [{ dealId: 9, positionId: 4, symbolId: 41, tradeSide: 2, filledVolume: 100, executionPrice: 2400, executionTimestamp: 1794500000000,
+        case P.DEAL_LIST_REQ: return r(P.DEAL_LIST_RES, (repeatDeals || p.toTimestamp === 1794600000000) ? { hasMore:capped, deal: [{ dealId: 9, positionId: 4, symbolId: 41, tradeSide: 2, filledVolume: 100, executionPrice: 2400, executionTimestamp: 1794500000000,
           closePositionDetail: { entryPrice: 2380, grossProfit: 2000, swap: 0, commission: -70, closedVolume: 100, moneyDigits: 2 } }] } : { deal: [] });
-        case P.UNREALIZED_PNL_REQ: return r(P.UNREALIZED_PNL_RES, { positionUnrealizedPnL: [{ positionId: 5, grossUnrealizedPnL: 2500, netUnrealizedPnL: 2458 }], moneyDigits: 2 });
+        case P.UNREALIZED_PNL_REQ: return r(P.UNREALIZED_PNL_RES, { positionUnrealizedPnL: missingPnl ? [] : [{ positionId: 5, grossUnrealizedPnL: 2500, netUnrealizedPnL: 2458 }], moneyDigits: 2 });
         case P.SUBSCRIBE_SPOTS_REQ: (WS.all = WS.all || []).push(this); r(P.SUBSCRIBE_SPOTS_RES, {});   // the first price follows the answer
           return setTimeout(() => this.onmessage({ data: JSON.stringify({ payloadType: P.SPOT_EVENT, payload: { ctidTraderAccountId: 77, symbolId: 1, bid: 110250, ask: 110260 } }) }), 0);
         case P.SYMBOL_BY_ID_REQ: return r(P.SYMBOL_BY_ID_RES, { symbol: p.symbolId.map((id) => ({ symbolId: id, lotSize: id === 1 ? 10000000 : 10000, digits: id === 1 ? 5 : 2 })) });
@@ -313,4 +313,62 @@ test('demo wire path refuses live or ambiguous grants, uses only the demo host, 
   assert.ok(!large.sent.some(m => m.payloadType === 2106));
   const nostop = demo({ stop: null }); assert.equal((await _t.placeDemoTest(nostop.WS, ENV, record, 'EURUSD', 'buy')).state, 'closed-no-stop');
   assert.equal(nostop.sent.filter(m => m.payloadType === 2111).length, 1);
+});
+
+test('Live account stats verify one selected linked account and never use a trading token or expose broker IDs',async()=>{
+  const store=memStore();
+  await store.set('owner',{accessToken:'read-only-fixture',exp:Date.now()+60000});
+  await store.set('obsidian-demo-test-owner-v1:77',{accessToken:'trading-fixture'});
+  const broker=fakeCtrader(), choices=[{id:'77',login:'10001234',live:false,demoEligible:true},{id:'88',login:'10005678',live:true}];
+  let who='owner', reads=0, partial=false;
+  const opts={env:ENV,WS:broker.WS,deps:{store,who:async()=>who?{u:who}:null,readAccounts:async(_w,key)=>{
+    assert.equal(key,'read-only-fixture');return choices;
+  },readAccount:async(_env,_w,key,acc,s)=>{
+    reads++;assert.equal(key,'read-only-fixture');assert.deepEqual(s,{days:30,reportCoverage:true});
+    return {account:{id:acc.id,login:acc.login,currency:acc.live?'GBP':'USD'},balance:acc.live?1000:300,
+      floating:0,equity:acc.live?1000:300,open:[{id:'private-position',symbol:'XAUUSD',side:'buy',pnl:0,label:'private-label'}],
+      orders:[],history:[{id:'private-deal',positionId:'private-position',symbol:'EURUSD',net:8},
+        {id:'private-deal-2',symbol:'XAUUSD',net:-2}],historyComplete:!partial};
+  }}};
+  async function hit(action,account,origin='https://x.test'){
+    const r=res();await handle({method:'POST',headers:{host:'x.test',origin},body:{action,account}},r,opts);return r;
+  }
+  const list=(await hit('obsidian-v3-check')).body.accounts;
+  assert.equal((await hit('obsidian-v3-account','77')).code,400);
+  assert.equal((await hit('obsidian-v3-account','F'.repeat(43))).code,404);
+  assert.equal((await hit('obsidian-v3-account',list[0].key,'https://elsewhere.test')).code,403);
+  who='maria';assert.equal((await hit('obsidian-v3-account',list[0].key)).code,403);
+  who=null;assert.equal((await hit('obsidian-v3-account',list[0].key)).code,401);who='owner';
+  assert.equal(reads,0);
+  const demo=(await hit('obsidian-v3-account',list[0].key)).body;
+  assert.deepEqual(demo.account,{kind:'demo',tail:'1234',currency:'USD'});
+  assert.deepEqual([demo.balance,demo.netClosed,demo.profitable,demo.closedCount,demo.openCount],[300,6,50,2,1]);
+  assert.doesNotMatch(JSON.stringify(demo),/private-|read-only-fixture|trading-fixture|10001234|"id"/);
+  const live=(await hit('obsidian-v3-account',list[1].key)).body;
+  assert.deepEqual(live.account,{kind:'live',tail:'5678',currency:'GBP'});assert.equal(live.balance,1000);
+  partial=true;
+  const trimmed=(await hit('obsidian-v3-account',list[1].key)).body;
+  assert.equal(trimmed.historyComplete,false);assert.equal(trimmed.netClosed,null);assert.equal(trimmed.closedCount,null);
+  assert.equal(reads,3);
+});
+
+
+test('Live history coverage deduplicates closing deal pages and does not fabricate missing broker figures', async()=>{
+  const original=Date.now;Date.now=()=>1794600000000;
+  try {
+    for(const capped of [false,true]) {
+      const ct=fakeCtrader({repeatDeals:true,capped,missingPnl:true});
+      const store=memStore();await store.set('owner',{accessToken:'read-only-fixture',exp:Date.now()+60000});
+      const opts={env:ENV,WS:ct.WS,deps:{store,who:async()=>({u:'owner'})}};
+      async function hit(action,account){
+        const r=res();await handle({method:'POST',headers:{host:'x.test',origin:'https://x.test'},body:{action,account}},r,opts);return r;
+      }
+      const list=await hit('obsidian-v3-check');const r=await hit('obsidian-v3-account',list.body.accounts[0].key);
+      assert.equal(r.code,200);assert.equal(r.body.closes.length,1);assert.equal(r.body.closedCount,capped?null:1);
+      assert.equal(r.body.netClosed,capped?null:19.3);assert.equal(r.body.historyComplete,!capped);
+      assert.equal(r.body.closedCurve.length,capped?0:31);if(!capped)assert.equal(r.body.closedCurve.at(-1),19.3);
+      assert.equal(r.body.floating,null);assert.equal(r.body.equity,null);
+      assert.ok(ct.sent.every(m=>_t.READ_ONLY.has(m.payloadType)&&m.url===_t.HOSTS.demo));
+    }
+  } finally { Date.now=original; }
 });
