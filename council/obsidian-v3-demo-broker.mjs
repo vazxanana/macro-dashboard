@@ -64,7 +64,8 @@ export function demoRangePayload(order,snapshot,spec,now) {
 // requires verified demo OAuth, real symbol economics and a production market-data producer.
 export function makeDemoWireBroker({selection,wire,readSnapshot,readArm,clock}) {
   if(selection?.environment!=='demo'||!accountKey(selection.accountId)||selection.owned!==true||
-      wire?.host!==DEMO_HOST||typeof clock!=='function'||typeof readArm!=='function'||!positive(selection.armedAt)||!positive(selection.riskBps)||selection.riskBps>50)throw new Error('verified demo account required');
+      wire?.host!==DEMO_HOST||typeof clock!=='function'||typeof readArm!=='function'||!positive(selection.armedAt)||!positive(selection.riskBps)||selection.riskBps>50||
+      !Number.isSafeInteger(selection.controlEpoch)||selection.controlEpoch<0)throw new Error('verified demo account required');
   let active=null,attempted=false;
   async function verified(account,market){
     if(wire.host!==DEMO_HOST||account!==selection.accountId||!marketSet.has(market))throw new Error('demo selection mismatch');
@@ -94,7 +95,7 @@ export function makeDemoWireBroker({selection,wire,readSnapshot,readArm,clock}) 
         ![snapshot.balanceMicros,snapshot.equityMicros].every(positive))throw new Error('contract or account balance changed');
       const arm=await readArm();
       if(arm?.accountId!==selection.accountId||arm.armed!==true||arm.halted!==false||
-          arm.armedAt!==selection.armedAt||arm.riskBps!==selection.riskBps||
+          arm.armedAt!==selection.armedAt||arm.riskBps!==selection.riskBps||arm.controlEpoch!==selection.controlEpoch||
           wire.host!==DEMO_HOST||wire.ready!==true)throw new Error('demo authorization changed');
       const p=demoRangePayload(order,snapshot,spec,clock());
       if(!p)throw new Error('unsafe demo order');

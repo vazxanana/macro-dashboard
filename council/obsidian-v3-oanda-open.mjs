@@ -1,0 +1,102 @@
+// Read-only prices for the reviewed Obsidian V3 opening evaluator. No schedule or HTTP route.
+const instruments = Object.freeze({xau:'XAU_USD', nas100:'NAS100_USD'});
+const STEP = 300, KEEP = 3300, REQUIRED = 3000, WINDOW = 10000;
+const hosts = new Set(['https://api-fxtrade.oanda.com','https://api-fxpractice.oanda.com']);
+const isMs = v => Number.isSafeInteger(v) && v > 0;
+const amount = v => typeof v === 'string' && /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(v) && +v > 0 && Number.isFinite(+v) ? +v : null;
+
+export function makeOandaCandles({origin, token, request = fetch}) {
+  if (!hosts.has(origin) || typeof token !== 'string' || !token || /\s/.test(token)) throw Error('OANDA market data configuration is missing');
+  return async (instrument, count) => {
+    if (!Object.values(instruments).includes(instrument) || !Number.isInteger(count) || count < 2 || count > 3310)
+      throw Error('unsupported candle request');
+    const u = new URL('/v3/instruments/'+instrument+'/candles',origin);
+    u.search = new URLSearchParams({granularity:'M5',price:'M',smooth:'false',count:String(count)});
+    const r = await request(u,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(3000)});
+    if (!r.ok) throw Error('OANDA prices unavailable');
+    return r.json();
+  };
+}
+function readRows(body,instrument,edge,count) {
+  if (body?.instrument !== instrument || body.granularity !== 'M5' ||
+      !Array.isArray(body.candles) || !body.candles.length || body.candles.length > count) throw Error('bad candle response');
+  const rows=[], seen=new Set();
+  for (const [i,c] of body.candles.entries()) {
+    if (typeof c?.time !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.0+)?Z$/.test(c.time))
+      throw Error('bad candle timestamp');
+    const time=Date.parse(c.time)/1000;
+    const [open,high,low,close]=['o','h','l','c'].map(k=>amount(c.mid?.[k]));
+    if (!isMs(time) || time%STEP||time>edge||seen.has(time)||(i&&time<=rows[i-1].time)||
+        typeof c.complete !== 'boolean'||(c.complete && time===edge)||
+        (!c.complete&&(time!==edge||i!==body.candles.length-1))||
+        ![open,high,low,close].every(Boolean)||low>Math.min(open,close)||high<Math.max(open,close)||
+        !Number.isSafeInteger(c.volume)||c.volume<0)throw Error('bad candle');
+    seen.add(time);
+    rows.push(Object.freeze({time,complete:c.complete,open,high,low,close,volume:c.volume}));
+  }
+  return rows;
+}
+const shares=(a,b)=>['time','open','high','low','close','volume','complete'].every(k=>a[k]===b[k]);
+
+export function makeOandaOpeningFeed({readCandles,clock}) {
+  if (typeof readCandles !== 'function' || typeof clock !== 'function') throw Error('candle reader and clock required');
+  let warm = null, busy = false;
+  const timeEdge=now=>Math.floor(now/300000)*STEP;
+  async function readBatch(count,edge) {
+    const frames=await Promise.all(Object.entries(instruments).map(async ([key,instrument])=>{
+      const json=await readCandles(instrument,count);
+      const receivedAt=clock(); // when validated server code receives the OANDA response, never a caller's timestamp
+      if (!isMs(receivedAt)||timeEdge(receivedAt)!==edge)throw Error('crossed candle boundary');
+      return [key,{rows:readRows(json,instrument,edge,count),receivedAt}];
+    }));
+    return Object.fromEntries(frames);
+  }
+  return {
+    async prime() {
+      const start=clock(); if (busy||!isMs(start)) return {state:'blocked',reason:'feed-busy-or-clock-invalid'};
+      // Warmup and signal observation are separate. Never prime retrospectively inside the opening window.
+      if(start-timeEdge(start)*1000<=WINDOW) return {state:'blocked',reason:'prime-outside-opening-window'};
+      busy=true;
+      try{
+        const data=await readBatch(KEEP+1,timeEdge(start)), built={};
+        for(const key of Object.keys(instruments)){
+          const closed=data[key].rows.filter(x=>x.complete).slice(-KEEP);
+          if(closed.length<REQUIRED)throw Error('insufficient history');
+          built[key]=closed;
+        }
+        warm=built;return {state:'primed'};
+      }catch{warm=null;return {state:'blocked',reason:'warmup-unavailable'};}
+      finally{busy=false;}
+    },
+    async observe() {
+      const start=clock();
+      if(busy||!isMs(start)||!warm)return {state:'blocked',reason:'feed-not-primed'};
+      const edge=timeEdge(start);
+      if(start-edge*1000>WINDOW)return {state:'blocked',reason:'opening-window-expired'};
+      busy=true;
+      try{
+        const data=await readBatch(20,edge), frames={}, next={};
+        for (const [key,instrument] of Object.entries(instruments)){
+          const {rows,receivedAt}=data[key], open=rows.at(-1);
+          if(receivedAt<start||receivedAt-edge*1000>WINDOW||open.complete||open.time!==edge||
+             rows.at(-2)?.time!==edge-STEP)return {state:'blocked',reason:'opening-not-observed'};
+          const completed=rows.slice(0,-1), tail=warm[key].at(-1), anchor=completed.find(r=>r.time===tail.time);
+          if(!anchor||!shares(anchor,tail))throw Error('feed overlap lost');
+          const oldByTime=new Map(warm[key].map(r=>[r.time,r]));
+          if(completed.some(r=>oldByTime.has(r.time)&&!shares(oldByTime.get(r.time),r)))throw Error('prices changed');
+          let prior=tail.time;
+          const newBars=completed.filter(r=>r.time>tail.time);
+          for(const b of newBars){if(b.time!==prior+STEP)throw Error('completed candle gap');prior=b.time;}
+          const closed=Object.freeze([...warm[key],...newBars].slice(-KEEP));
+          next[key]=closed;
+          frames[key]=Object.freeze({source:'OANDA',instrument,closed,
+            open:Object.freeze({time:edge,price:open.open,receivedAt})});
+        }
+        if(clock()-edge*1000>WINDOW)return {state:'blocked',reason:'opening-window-expired'};
+        warm=next;
+        return {state:'observed',frames:Object.freeze(frames)};
+      }catch{warm=null;return {state:'blocked',reason:'candle-feed-unverified'};}
+      finally{busy=false;}
+    }
+  };
+}

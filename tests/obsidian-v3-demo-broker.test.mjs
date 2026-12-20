@@ -17,10 +17,10 @@ const ack={payloadType:2126,payload:{ctidTraderAccountId:123,executionType:3,pos
 const position={positionId:7,price:200.03,stopLoss:199.03,takeProfit:202.53,
   tradeData:{symbolId:42,tradeSide:1,volume:2000}};
 const confirmation={payloadType:2125,payload:{ctidTraderAccountId:123,position:[position],order:[]}};
-const selection={accountId:'123',environment:'demo',owned:true,armedAt:NOW-10000,riskBps:25};
+const selection={accountId:'123',environment:'demo',owned:true,armedAt:NOW-10000,riskBps:25,controlEpoch:4};
 const signal={id:'dec:test:1',revision:REVISION,origin:'verified-incremental',kind:'market',market:'xau',
   side:'buy',entry:20000,stop:19900,target:20250,createdAt:NOW-10,expiresAt:NOW+100};
-const settings={accountId:'123',armed:true,halted:false,riskBps:25,armedAt:NOW-10000};
+const settings={accountId:'123',armed:true,halted:false,riskBps:25,armedAt:NOW-10000,controlEpoch:4};
 const decide=(o={},s={},f={})=>demoRangePayload({...order,...o},{...snapshot,...s},{...spec,...f},NOW);
 test('builds a bounded fill-or-kill market-range order with correctly scaled brackets',()=>{
   assert.deepEqual(decide(),{ctidTraderAccountId:123,symbolId:42,orderType:5,timeInForce:4,tradeSide:1,
@@ -60,7 +60,7 @@ test('does not send if the account flips to live or carries exposure on the seco
     const f=fakes({read:n=>({snapshot:n===1?snapshot:{...snapshot,...changes},spec})});
     assert.equal((await f.run()).state,'unconfirmed');assert.equal(f.sends.length,0);
   }
-  for(const opts of [{ready:false},{readArm:()=>({...settings,halted:true})},{readArm:()=>({...settings,riskBps:20})}]){
+  for(const opts of [{ready:false},{readArm:()=>({...settings,halted:true})},{readArm:()=>({...settings,riskBps:20})},{readArm:()=>({...settings,controlEpoch:5})}]){
     const f=fakes(opts);
     assert.equal((await f.run()).state,'unconfirmed');assert.equal(f.sends.length,0);
   }

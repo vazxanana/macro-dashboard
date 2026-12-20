@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {makeOandaOpeningFeed} from '../../../council/obsidian-v3-oanda-open.mjs';
+import {makeDemoRunner} from '../../../council/obsidian-v3-demo-runner.mjs';
 import {parseVix} from './indicators.mjs';
 import {evaluateFreshMarketOpen,runCombinedDemoOpen} from './v3-combined-market-open.mjs';
 import {DEMO_HOST} from '../../../council/obsidian-v3-demo-guard.mjs';
@@ -74,7 +77,7 @@ assert.equal(trials.filter(x=>x.match&&x.kind==='market').length,17);
 assert.equal(trials.filter(x=>x.kind==='limit'&&x.result!=='candidate').length,5);
 assert.equal(trials.filter(x=>x.market==='xau'&&x.reason==='opening-feed-not-ready').length,1);
 assert.ok(trials.every(x=>x.result!=='candidate'||x.match));
-const simulated=[];
+const simulated=[], adapterProof=[];
 for(const market of Object.keys(assets)){
   const t=expectations.find(x=>x.signal.market===market);if(!t)continue;
   const {input,signal}=t, now=input.now;
@@ -97,7 +100,51 @@ for(const market of Object.keys(assets)){
   assert.equal((await runCombinedDemoOpen(input,deps)).reason,'duplicate-or-unresolved');assert.equal(submitted,1);
   assert.equal((await runCombinedDemoOpen(input,{...deps,broker:{...broker,snapshot:()=>({...info,tickSize:0.1})}})).reason,
     'broker-unavailable');assert.equal(submitted,1);
+  // Private replay harness only: opening responses are shaped like OANDA; D1 SQL runs against SQLite.
+  // The archive-derived model is a fixture, never a permitted production input.
+  const edge=signal.createdAt/1000, selected={kind:'demo',owned:true,key:'D'.repeat(43),accountId:'123'};
+  function d1(sqlite){return {prepare(sql){
+    const st=sqlite.prepare(sql), run=(...args)=>({meta:{changes:st.run(...args).changes}});
+    return {run,bind:(...args)=>({run:()=>run(...args),first:()=>st.get(...args)})};
+  }};}
+  for(const stoppedInFlight of [false,true]){
+    const sqlite=new DatabaseSync(':memory:');
+    let tNow=(edge-300)*1000+60000, reads=0, wireOrders=0, wireCloses=0, p=null;
+    const provider=makeOandaOpeningFeed({clock:()=>tNow,readCandles:async(instrument,n)=>{
+      const symbol=Object.keys(instruments).find(k=>instruments[k]===instrument);
+      const boundary=Math.floor(tNow/300000)*300;
+      const rows=raw[symbol].filter(x=>x.time<=boundary).slice(-n).map(b=>({time:new Date(b.time*1000).toISOString(),
+        complete:b.time<boundary,volume:b.volume,mid:{o:String(b.open),h:String(b.high),l:String(b.low),c:String(b.close)}}));
+      return {instrument,granularity:'M5',candles:rows};
+    }});
+    assert.equal((await provider.prime()).state,'primed'); tNow=now;
+    const digits=2, unit=0.01, value=x=>+x.toFixed(digits);
+    const spec={accountId:'123',symbolId:7,symbolName:market==='xau'?'XAUUSD':'NAS100',digits,
+      shortSelling:true,contractVerified:true,marketRangeVerified:true,pointDistancesVerified:true,stepVolume:100,
+      minVolume:100,maxVolume:10000,tickValueMicrosPerStep:200,minProtectionTicks:1};
+    const runner=makeDemoRunner({db:d1(sqlite),feed:provider,clock:()=>tNow,loadModel:()=>input,
+      readControl:()=>({...readSettings(),controlEpoch:stoppedInFlight&&++reads>=5?2:1}),
+      openDemo:async()=>({grant:{trade:true,demoOnly:true,accountId:'123'},readSnapshot:()=>({snapshot:info,spec}),
+        close:()=>{wireCloses++},wire:{ready:true,host:DEMO_HOST,send:async (type,payload)=>{
+          if (type===2106){p=payload;wireOrders++;return {payloadType:2126,payload:{ctidTraderAccountId:123,executionType:3,position:{positionId:56}}};}
+          assert.equal(type,2124);assert.ok(p);
+          const q=signal.side==='buy'?1:-1, price=signal.entry*unit;
+          return {payloadType:2125,payload:{ctidTraderAccountId:123,order:[],position:[{positionId:56,price:value(price),
+            stopLoss:value(price-q*p.relativeStopLoss/1e5),takeProfit:value(price+q*p.relativeTakeProfit/1e5),
+            tradeData:{symbolId:7,tradeSide:p.tradeSide,volume:p.volume}}]}};
+        }}})});
+    const result=await runner.run(selected);
+    assert.equal(result.state,stoppedInFlight?'unconfirmed':'confirmed',JSON.stringify({market,result}));
+    assert.equal(wireOrders,stoppedInFlight?0:1); assert.equal(wireCloses,1);
+    if(!stoppedInFlight){
+      assert.equal((await runner.run(selected)).reason,'duplicate-or-unresolved');
+      assert.equal(wireOrders,1);
+    }
+    adapterProof.push({market,result:result.state,wireOrders,controlEpochChanged:stoppedInFlight});
+    sqlite.close();
+  }
   simulated.push({market,confirmed:submitted});
 }
 assert.equal(simulated.length,2);
-console.log(JSON.stringify({trials,simulated},null,2));
+assert.equal(adapterProof.length,4);
+console.log(JSON.stringify({trials,simulated,adapterProof},null,2));
