@@ -46,7 +46,7 @@
     const sc = get(id); if (!sc || sc.lang === 'python' || !window.MS_SCRIPT || !B || !B.length) return null;
     if (!candleIds.has(B)) candleIds.set(B, ++nextCandleId);
     const last = B[B.length - 1], iv = over && Object.keys(over).length ? over : null;
-    const k = [id, sc.at, candleIds.get(B), baseSec, context?.pointValue, context?.mintick, B.length, B[0].time, last.time, last.open, last.high, last.low, last.close, last.volume, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
+    const k = [id, sc.at, candleIds.get(B), baseSec, context?.pointValue, context?.mintick, context?.indicatorDisplayDecimals, B.length, B[0].time, last.time, last.open, last.high, last.low, last.close, last.volume, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
     if (!r) { try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); }
     return r;
   }

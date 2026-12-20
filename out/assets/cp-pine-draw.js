@@ -85,7 +85,7 @@
             ctx.closePath();ctx.fill();
           }
         }
-        if(tc){ctx.fillStyle=tc;ctx.textAlign=d.textalign==='text.align_left'?'left':d.textalign==='text.align_right'?'right':'center';const tx=ctx.textAlign==='left'?cx-bw/2+4:ctx.textAlign==='right'?cx+bw/2-4:cx;rows.forEach((s,k)=>ctx.fillText(s,tx,cy+(k-(rows.length-1)/2)*sy,Math.max(1,bw-8)));}
+        if(tc){ctx.fillStyle=tc;ctx.textAlign=d.textalign==='text.align_left'?'left':d.textalign==='text.align_right'?'right':'center';const tx=none?cx:ctx.textAlign==='left'?cx-bw/2+4:ctx.textAlign==='right'?cx+bw/2-4:cx;rows.forEach((s,k)=>ctx.fillText(s,tx,cy+(k-(rows.length-1)/2)*sy,Math.max(1,bw-8)));}
       }
     }
     ctx.restore();

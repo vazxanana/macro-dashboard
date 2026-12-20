@@ -133,7 +133,7 @@
   // Contract values are manually verified in the Strategy Tester for
   // this market; quote display precision is not evidence of a tick size.
   const chartPinePoints=Object.create(null),chartPineTicks=Object.create(null);
-  const chartPineContext=c=>c?{pointValue:chartPinePoints[mk(c).k],mintick:chartPineTicks[mk(c).k]}:undefined;
+  const chartPineContext=c=>c?{pointValue:chartPinePoints[mk(c).k],mintick:chartPineTicks[mk(c).k],indicatorDisplayDecimals:mk(c).dec}:undefined;
 
   // ---- one chart cell ----
   function chartOpts() {

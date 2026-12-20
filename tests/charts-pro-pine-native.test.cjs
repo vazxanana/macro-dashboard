@@ -96,3 +96,16 @@ test('color.new replaces alpha at 0–100 and unsupported visuals fail at their 
  assert.deepEqual(r.plots.map(p=>p.color),['rgba(120,123,134,0.65)','#787b86','#787b8680']);
  assert.throws(()=>run(code+'\nbgcolor(color.red)'),e=>e.line===6&&/bgcolor is not supported/.test(e.message));
 });
+test('indicator label formatting can use chart decimals without becoming an execution tick',()=>{
+ const code=`//@version=6
+indicator("Price formatting",overlay=true)
+label.new(bar_index,high,str.tostring(100.26,format.mintick))`;
+ const without=()=>run(code);
+ assert.throws(without,/Verified minimum tick size/);
+ const display=run(code,{indicatorDisplayDecimals:1});
+ assert.equal(display.drawings.at(-1).text,'100.3');
+ assert.equal(display.notes.filter(n=>n.includes('chart display precision')).length,1);
+ assert.equal(run(code,{mintick:0.25,indicatorDisplayDecimals:1}).drawings.at(-1).text,'100.25');
+ assert.throws(()=>run(code.replace('100.26','math.round_to_mintick(100.26)'),{indicatorDisplayDecimals:1}),/verified minimum tick size/);
+ assert.throws(()=>run(code.replace('indicator(', 'strategy('),{indicatorDisplayDecimals:1}),/Verified minimum tick size/);
+});

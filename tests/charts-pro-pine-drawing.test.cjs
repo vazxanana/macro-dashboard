@@ -38,3 +38,12 @@ test('drawing-only panes get a scale; normal price chart does not autoscale off 
   own.set([],B);assert.equal(calls,1);assert.equal(own.autoscaleInfo(),null);
   own.detached();own.set(objects,B);assert.equal(calls,1);
 });
+test('unboxed text aligns around the actual chart anchor, including a right-ended tag',()=>{
+ const {ctx,calls}=canvas();
+ paint(ctx,100,90,[
+  {drawing:'label',xloc:'xloc.bar_index',x:1,y:10,style:'label.style_none',textalign:'text.align_center',textcolor:'#123456',text:'Center'},
+  {drawing:'label',xloc:'xloc.bar_index',x:2,y:10,style:'label.style_none',textalign:'text.align_right',textcolor:'#123456',text:'At end'}
+ ],B,axis,series);
+ assert.deepEqual(calls.filter(c=>c[0]==='fillText').map(c=>c.slice(1,4)),[['Center',40,70],['At end',70,70]]);
+ assert.equal(ctx.textAlign,'right');
+});

@@ -1966,7 +1966,22 @@
         case 'str.tostring': case 'tostring': {
           var value=a(0,'value'),fmt=a(1,'format','#.########');
           function numeric(v, pattern){
-            if(pattern==='format.mintick'){var tick=opts.mintick;if(!isNum(tick)||tick<=0)throw fail('Verified minimum tick size required for format.mintick',c.ln);var digits=0;while(digits<12&&Math.abs(tick*10**digits-Math.round(tick*10**digits))>1e-8)digits++;return (Math.round(v/tick)*tick).toFixed(digits);}
+            if(pattern==='format.mintick'){
+              var tick=opts.mintick;
+              if(!isNum(tick)||tick<=0){
+                // Charts Pro can format display-only indicator labels at the
+                // quote's visible precision. Never promote that to broker tick
+                // metadata or accept it for strategy math, orders or slippage.
+                if(!BR.on&&Number.isInteger(opts.indicatorDisplayDecimals)&&opts.indicatorDisplayDecimals>=0&&opts.indicatorDisplayDecimals<=12){
+                  if(!Number.isFinite(v)||Math.abs(v)>=1e21)throw fail('Numeric formatting value out of range',c.ln);
+                  if(!out.displayMintickFallback){out.displayMintickFallback=true;out.notes.push('Price labels use chart display precision; no verified contract tick is set.');}
+                  return v.toFixed(opts.indicatorDisplayDecimals);
+                }
+                throw fail('Verified minimum tick size required for format.mintick',c.ln);
+              }
+              var digits=0;while(digits<12&&Math.abs(tick*10**digits-Math.round(tick*10**digits))>1e-8)digits++;
+              return (Math.round(v/tick)*tick).toFixed(digits);
+            }
             if(pattern==='format.percent')return numeric(v,'0.##')+'%';
             if(typeof pattern!=='string'||pattern.length>80||! /^(?=[#0,]*[#0])[#0,]+(?:\.[#0]{1,12})?%?$/.test(pattern))throw fail('Unsupported numeric formatting pattern: '+String(pattern),c.ln);
             var pct=pattern.endsWith('%');if(pct){v*=100;pattern=pattern.slice(0,-1);}
