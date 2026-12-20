@@ -820,7 +820,11 @@ test('the trade history is one dropdown, closed by default and kept open across 
   const f = new Function('return ' + sop.slice(sop.indexOf('function histOpen('), sop.indexOf('  if (typeof document', sop.indexOf('function histOpen('))))();
   assert.equal(f({}, 3), '<details class="mo-hist" data-hist><summary>Trade history <small>3 trades, newest first</small></summary>');
   assert.match(f({ hist: true }, 1), /data-hist open><summary>Trade history <small>1 trade,/);
-  for (const src of [sop, dt]) { assert.match(src, /histOpen\(S, list\.length\)/); assert.match(src, /No trade to show\.<\/div>'\) \+ '<\/details>'/); }
+  assert.match(sop, /histOpen\(S, list\.length\)/);
+  assert.match(sop, /No trade to show\.<\/div>'\) \+ '<\/details>'/);
+  assert.match(dt, /histOpen\(S, ledger\.length\)/);
+  assert.match(dt, /ledger = day \? list\.filter\(.*\) : list;/);
+  assert.match(dt, /No trade to show\.'\) \+ '<\/div>'\) \+ '<\/details>'/);
   assert.match(dt, /hist: function \(k, v\) \{ if \(DESKS\[k\]\) st\(k\)\.hist = !!v; \}/);
 });
 
