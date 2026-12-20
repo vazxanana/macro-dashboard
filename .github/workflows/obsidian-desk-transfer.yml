@@ -29,6 +29,7 @@ jobs:
             /msnr/desk.json
             /nq2/desk.json
       - run: node research/edge/obsidian-desk-transfer/ledger.mjs
+      - run: cat desk-transfer-results.json
       - uses: actions/upload-artifact@v4
         with:
           name: desk-transfer-results
