@@ -6,7 +6,7 @@ test('every non-position tool persists explicit interval keys through normalized
  const all=BT.DRAW_TYPES.filter(type=>!['lp','sp'].includes(type));
  const drawings=all.map(type=>({type,vertices:type==='xabcd'?[[1,2],[3,4],[5,6],[7,8],[9,10]]:type==='abcd'?[[1,2],[3,4],[5,6],[7,8]]:[[1,2],[3,4]],price:1,hw:2,t1:1,p1:2,t2:3,p2:4,t3:5,p3:6,t4:7,p4:8,text:'fixture',hideOnIntervals:['1m','1m','2h','1M','1Y',false,'2H','<svg>','__proto__']}));
  const restored=BT.drawNorm(drawings);
- assert.equal(restored.length,52);
+ assert.equal(restored.length,53);
  for(const draw of restored){
   assert.deepEqual(draw.hideOnIntervals,['1m','2h','1M','1Y']);
   assert.deepEqual(ids.filter(id=>!BT.drawingVisible(draw,id)),['1m','2h','1M','1Y']);

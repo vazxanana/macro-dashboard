@@ -67,7 +67,7 @@ const rows=Array.from({length:360},(_,i)=>{
      all.push(...await pop.locator('[data-draw-pick]').evaluateAll(els=>els.map(e=>e.dataset.drawPick)));
      await p.keyboard.press('Escape');await pop.waitFor({state:'hidden'});
    }
-   assert.equal(all.length,54);assert.equal(new Set(all).size,54);assert.ok(all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox')&&all.includes('frvp')&&all.includes('xabcd')&&all.includes('abcd'));
+   assert.equal(all.length,55);assert.equal(new Set(all).size,55);assert.ok(all.includes('fbt')&&all.includes('avp')&&all.includes('pitchfan')&&all.includes('gannbox')&&all.includes('frvp')&&all.includes('xabcd')&&all.includes('abcd'));
    await group('lines').click();
    const star=pop.locator('[data-draw-star="ray"]');await star.click();assert.equal(await star.getAttribute('aria-pressed'),'true');
    assert.ok(await pop.isVisible(),'starring does not make a drawing or close the menu');
@@ -368,7 +368,7 @@ const rows=Array.from({length:360},(_,i)=>{
      const saved=await patterns();await p.reload();await p.getByRole('region',{name:/1h chart, last price/}).waitFor();assert.deepEqual(await patterns(),saved);
    }
    assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
-   console.log('Charts Pro desktop: all 54 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan, Gann Box, XABCD and ABCD, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
+   console.log('Charts Pro desktop: all 55 drawings grouped exactly once; real Info Line/Fib/time-zone/regression/angle placements, catalog placements including Pitchfan, Gann Box, XABCD and ABCD, plus persisted style/text/level settings; keyboard, stars, favourites drag, reload, zero app writes/errors.');
    await p.close();
    const mobile=await setup(390,true),m=mobile.p;
    await m.locator('[data-tab="draw"]').tap();
@@ -423,8 +423,22 @@ const rows=Array.from({length:360},(_,i)=>{
    const touchPlot=await m.locator('.cp-host').first().boundingBox();
    for(const [x,y] of [[.26,.59],[.48,.35],[.60,.50]])await m.touchscreen.tap(touchPlot.x+touchPlot.width*x,touchPlot.y+touchPlot.height*y);
    await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='pitchfan'));
+   await m.locator('[data-tab="draw"]').tap();
+   if(!(await fibMobile.evaluate(el=>el.open)))await fibMobile.locator('summary').tap();
+   await fibMobile.locator('[data-draw-pick="fbt"]').tap();
+   assert.equal(await m.evaluate(()=>window.MSDraw.state().tool),'fbt');
+   for(const [x,y] of [[.25,.48],[.50,.34],[.61,.62]])await m.touchscreen.tap(touchPlot.x+touchPlot.width*x,touchPlot.y+touchPlot.height*y);
+   await m.waitForFunction(()=>JSON.parse(localStorage.getItem('ms-dr-xau')||'[]').some(d=>d.type==='fbt'&&d.t1<d.t2&&d.t3>d.t2));
+   await m.locator('#ms-dsel').getByRole('button',{name:'Settings',exact:true}).tap();
+   const timeSettings=m.locator('#ms-dset');
+   await timeSettings.getByRole('tab',{name:'Coordinates',exact:true}).tap();
+   assert.equal(await timeSettings.locator('[data-sf=bar]').count(),3,'all three anchors expose loaded-bar coordinates');
+   await timeSettings.getByRole('button',{name:'Cancel',exact:true}).tap();
+   await m.reload();await m.getByRole('region',{name:/1h chart, last price/}).waitFor();
+   assert.equal(await m.evaluate(()=>JSON.parse(localStorage.getItem('ms-dr-xau')).filter(d=>d.type==='fbt').length),1);
+   assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    assert.deepEqual(mobile.errors,[]);assert.deepEqual(mobile.writes,[]);
-   console.log('Charts Pro mobile: named Draw sheet families and valid touch placements for Double Curve, Pitchfan, Gann Box, XABCD and ABCD, no overflow or app writes/errors.');
+   console.log('Charts Pro mobile: named Draw sheet families and valid touch placements for Trend-Based Fib Time, Double Curve, Pitchfan, Gann Box, XABCD and ABCD, no overflow or app writes/errors.');
    await m.close();
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
