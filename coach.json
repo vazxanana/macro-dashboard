@@ -57,7 +57,7 @@
   }
  ],
  "decay": {
-  "at": "2026-12-20T06:02:23.000Z",
+  "at": "2026-12-20T12:09:04.000Z",
   "v": 1,
   "baseAt": "2026-11-11T22:19:46.138Z",
   "financing": {
@@ -545,10 +545,10 @@
   ],
   "decaying": [],
   "watch": [],
-  "slot": "2026-12-20T06"
+  "slot": "2026-12-20T12"
  },
  "book": {
-  "at": "2026-12-20T06:02:23.000Z",
+  "at": "2026-12-20T12:09:04.000Z",
   "v": 1,
   "label": "paper comparison, no live change",
   "from": "2026-11-04",
@@ -896,10 +896,10 @@
     "cumProp": 38.563
    }
   ],
-  "slot": "2026-12-20T06"
+  "slot": "2026-12-20T12"
  },
  "expect": {
-  "at": "2026-12-20T06:02:23.000Z",
+  "at": "2026-12-20T12:09:04.000Z",
   "v": 1,
   "baseAt": "2026-11-12T09:34:49.973Z",
   "rule": "expectations only: nothing here changes a rule, a size or a filter; the owner decides",
@@ -1629,10 +1629,10 @@
    }
   ],
   "out": [],
-  "slot": "2026-12-20T06"
+  "slot": "2026-12-20T12"
  },
  "forward": {
-  "at": "2026-12-20T06:02:23.000Z",
+  "at": "2026-12-20T12:09:04.000Z",
   "v": 1,
   "label": "protocol adopted by the owner, 12 Nov 2026 (decision 43)",
   "decision": 43,
@@ -1676,7 +1676,7 @@
    "ddMarked": 1,
    "firstAt": 1794491160,
    "lastAt": 1794491160,
-   "months": 1.26,
+   "months": 1.27,
    "from": "2026-11-12",
    "path": [
     [
@@ -1686,10 +1686,10 @@
    ]
   },
   "band": {
-   "months": 1.2567278880523234,
-   "p5": -1.53,
+   "months": 1.265093923492281,
+   "p5": -1.54,
    "p50": 0.25,
-   "p95": 3.6,
+   "p95": 3.63,
    "clamp": false,
    "where": "inside",
    "show": 12
@@ -2255,7 +2255,7 @@
   "alerts": [
    "Forward book: execution check E5 fails (nothing on the account the mirror did not place): 54 on the Council demo account with no mirror record: deal 50836523 USDCAD buy; deal 50838523 CADJPY sell; deal 50885979 EURJPY sell. Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed."
   ],
-  "slot": "2026-12-20T06"
+  "slot": "2026-12-20T12"
  },
  "ledger": [
   {
@@ -3550,10 +3550,10 @@
     "deltaR": 0,
     "shrunk": 0,
     "pPos": 0.5,
-    "days": 15.25,
+    "days": 15.51,
     "status": "running",
     "why": "trade the overlap session (challenger) vs skip the overlap session (champion): 0 of 20 disagreeing forward signals so far, challenger +0.00R against the champion.",
-    "at": "2026-12-20T06:02:23.000Z"
+    "at": "2026-12-20T12:09:04.000Z"
    },
    "d30": {
     "due": "2027-01-04T00:01:18.000Z"
@@ -3622,9 +3622,31 @@
    "d30": {
     "due": "2027-01-17T09:57:56.000Z"
    }
+  },
+  {
+   "id": "ch-1797760879-intraday-back-to-the-first-target-backte",
+   "at": "2026-12-20T10:01:19.000Z",
+   "by": "coach-backtest",
+   "change": "intraday: back to the first target (backtest)",
+   "scope": {
+    "setups": [
+     "intraday"
+    ]
+   },
+   "evidence": {
+    "why": "219 trades over the last 30 days: the second target -0.00R per trade versus the first (t = -0.0), +0.01R and -0.01R in the two halves."
+   },
+   "before": {
+    "n": 0,
+    "R": 0,
+    "exp": 0
+   },
+   "d30": {
+    "due": "2027-01-19T10:01:19.000Z"
+   }
   }
  ],
- "ledgerSlot": "2026-12-20T06",
+ "ledgerSlot": "2026-12-20T12",
  "ledgerSince": "2026-11-07T20:36:23.000Z",
  "date": "2026-12-20",
  "at": "2026-12-20T00:00:13.000Z",
@@ -3756,7 +3778,7 @@
    "Against the D1 trend (7×): Favour trades with the D1 trend, or demand more reward:risk against it."
   ]
  },
- "fslot": "2026-12-20T06",
+ "fslot": "2026-12-20T12",
  "notes": [
   "intraday: back to the first target (backtest): 219 trades over the last 30 days: the second target -0.00R per trade versus the first (t = -0.0), +0.01R and -0.01R in the two halves."
  ],

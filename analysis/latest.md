@@ -8,9 +8,9 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-20 11:59 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-20 12:09 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
-Session now: **london**.
+Session now: **overlap**.
 
 | Market | D1 (source) | Live Scalp would | Scalp now | Replay, live rule |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 261 trades, −0.55R a trade (−144
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-20 11:59 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-20 12:09 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -45,13 +45,13 @@ Built by the Trader at 2026-12-20 11:59 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-20 11:59 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-20 12:09 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 4 signals (0 open, 4 closed, +6.95R, 75% won); 8 other signals tracked, not A-setups.
 
 **Dip-buy candidate (NQ/ES, paper only):** 2 signals in 7 days, 2 closed +1.84R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 1.11 · 0 open (checked 2026-12-20 11:58 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 1.11 · 0 open (checked 2026-12-20 12:01 UTC).
 
 **Execution vs paper:** 7 demo fills; slippage against the council entry +0.03R on average (median +0.02R, worst +0.09R; positive = worse than paper), median 107s from council fill to demo order.
 
@@ -66,7 +66,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-20 11:59 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-20 12:09 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -76,6 +76,7 @@ Built by the Trader at 2026-12-20 11:59 UTC. Every rule the Coach changed by its
 
 | Date | Change | Evidence | Before → after (the sample it used) | Trial | 30 days later |
 |---|---|---|---|---|---|
+| 2026-12-20 | intraday: back to the first target (backtest) | 219 trades over the last 30 days: the second target -0.00R per trade versus the first (t = -0.0), +0.01R and - | no trades in the 30 days before | — | due 2027-01-19 |
 | 2026-12-18 | scalp: back to the first target (backtest) | 456 trades over the last 30 days: the second target -0.06R per trade versus the first (t = -0.5), +0.04R and - | no trades in the 30 days before | — | due 2027-01-17 |
 | 2026-12-18 | News guard off for a re-test | 21 days old: re-testing without it. | 134 at +0.30R in the 30 days before | — | due 2027-01-17 |
 | 2026-12-09 | intraday: "only a continuation BO as the confirming break" dropped (backtest) | +0.06R each over 100, the excluded side +0.09R over 144: the filter no longer helps. | 34 at +0.95R in the 30 days before | — | due 2027-01-08 |
@@ -95,7 +96,6 @@ Built by the Trader at 2026-12-20 11:59 UTC. Every rule the Coach changed by its
 | 2026-11-06 | scalp: skip the overlap session (from history) | -1.00R over 9 trades there; +0.04R elsewhere. | 234 at −0.08R in the 30 days before | — | 254 at +0.31R (better by +0.39R a trade) |
 | 2026-11-06 | rscalp: skip the newyork session (from history) | -0.51R over 31 trades there; +0.02R elsewhere. | 140 at +0.11R in the 30 days before | — | 140 at −0.34R (worse by +0.45R a trade) |
 | 2026-11-06 | m30m1: only with D1 (from history) | against: -0.62R over 8 trades, too costly to keep taking while with is tested. | 19 at −0.15R in the 30 days before | — | 96 at +0.09R (better by +0.24R a trade) |
-| 2026-11-06 | m30m1: dropped the D1 rule (from history) | The trades it blocked made +0.45R over 9. | 16 at −0.18R in the 30 days before | — | 96 at +0.09R (better by +0.27R a trade) |
 
 38 changes with a 30-day result: 24 helped, 14 did not. Changes outside the trials (stop buffer, minimum stop, pauses) are a before/after, not a controlled test.
 <!-- coach-ledger:end -->
@@ -184,7 +184,7 @@ Checked 2026-12-20 10:01 UTC; live signals 2026-11-20 to 2026-12-20.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-20 11:59 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-20 12:09 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
