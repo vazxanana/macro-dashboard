@@ -1,0 +1,37 @@
+name: Obsidian desk transfer research
+on:
+  pull_request:
+    paths:
+      - 'research/edge/obsidian-desk-transfer/**'
+      - '.github/workflows/obsidian-desk-transfer.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/edge/obsidian-desk-transfer/feature-audit.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: history
+          ref: 942c20c6aa303f68647bf36ff3ca02544aefc26d
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /obsidian/v2.json
+            /dom/desk.json
+            /lyriac/desk.json
+            /msnr/desk.json
+            /nq2/desk.json
+      - run: node research/edge/obsidian-desk-transfer/ledger.mjs
+      - run: cat desk-transfer-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk-transfer-results
+          path: desk-transfer-results.json
+          retention-days: 30
