@@ -117,8 +117,98 @@
 </style>
 <link rel="stylesheet" href="/assets/soft.css">
 <link rel="stylesheet" href="/assets/mx-hdr.css">
+<style id="live-console-skin">
+/* Console palette is scoped to Live and respects the owner’s existing theme. */
+.live-console {
+  --lc-ink:#edf1f8; --lc-muted:#a7b2c3; --lc-quiet:#8290a5;
+  --lc-bg:#090e17; --lc-surface:#111b2a; --lc-raised:#162335; --lc-well:#0c1421;
+  --lc-line:#29374c; --lc-key:#e7c989; --lc-wash:#332d22; --lc-rise:#79d5b6; --lc-fall:#ff9caa;
+  background:radial-gradient(ellipse at 75% -8%,#1d2c43 0%,transparent 44rem),var(--lc-bg);
+}
+html[data-theme="light"] .live-console {
+  --lc-ink:#17243a; --lc-muted:#4e6079; --lc-quiet:#58708a;
+  --lc-bg:#edf1f7; --lc-surface:#fbfcff; --lc-raised:#f0f4fa; --lc-well:#eaf0f8;
+  --lc-line:#cbd6e4; --lc-key:#79581c; --lc-wash:#f3e9d7; --lc-rise:#176b55; --lc-fall:#a02c45;
+  background:radial-gradient(ellipse at 75% -8%,#dae8f7 0%,transparent 44rem),var(--lc-bg);
+}
+html[data-theme="midnight"] .live-console { --lc-bg:#070a11; --lc-surface:#101723; --lc-raised:#141f2d; }
+.live-console #main { max-width:1360px; color:var(--lc-ink); }
+.live-console .head {
+  position:relative; padding:clamp(20px,3.8vw,46px); margin:22px 0 14px;
+  isolation:isolate; overflow:hidden; border:1px solid var(--lc-line); border-radius:17px;
+  background:linear-gradient(125deg,var(--lc-raised),var(--lc-surface) 53%,var(--lc-well));
+}
+.live-console .head::after {
+  content:""; position:absolute; z-index:-1; top:0; right:0; width:50%; height:100%; pointer-events:none;
+  opacity:.42; background-image:linear-gradient(var(--lc-line) 1px,transparent 1px),linear-gradient(90deg,var(--lc-line) 1px,transparent 1px);
+  background-size:29px 29px; mask-image:linear-gradient(90deg,transparent,#000);
+}
+.live-console .live-kicker { display:flex; align-items:center; gap:9px; color:var(--lc-key); letter-spacing:.16em; margin-bottom:12px; }
+.live-console .live-kicker span { width:8px; height:8px; border-radius:2px; background:var(--lc-key); transform:rotate(45deg); }
+.live-console h1 { font-size:clamp(30px,5vw,48px); letter-spacing:-.055em; font-weight:720; }
+.live-console .lede { color:var(--lc-muted); margin-top:14px; }
+.live-console .glance:not(:empty) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; margin:20px 0 0; border:1px solid var(--lc-line); border-radius:11px; overflow:hidden; background:var(--lc-line); }
+.live-console .glance > div { display:block; min-width:0; padding:13px 15px; border:none; border-radius:0; background:var(--lc-surface); }
+.live-console .glance dt { color:var(--lc-muted); font-size:10px; text-transform:uppercase; font-weight:680; letter-spacing:.095em; }
+.live-console .glance dd { line-height:1.26; padding-top:6px; font-size:clamp(14px,2.1vw,21px); letter-spacing:-.02em; white-space:normal; overflow-wrap:anywhere; }
+.live-console .glance dd.up,.live-console .tile .up { color:var(--lc-rise); }
+.live-console .glance dd.dn,.live-console .tile .dn { color:var(--lc-fall); }
+.live-console .live-jump { scroll-margin-top:74px; gap:1px; padding:0; border:1px solid var(--lc-line); background:var(--lc-line); border-radius:13px; overflow:hidden; margin:0 0 28px; }
+.live-console .live-jump a { min-height:69px; place-items:start; align-content:center; gap:4px; text-align:left; padding:9px 17px; border-radius:0; background:var(--lc-surface); color:var(--lc-ink); }
+.live-console .live-jump a[aria-current="location"] { background:var(--lc-raised); color:var(--lc-key); box-shadow:inset 0 -2px 0 var(--lc-key); }
+.live-console .live-jump a:hover { background:var(--lc-raised); }
+.live-console .live-jump a:focus-visible { z-index:1; outline:2px solid var(--lc-key); outline-offset:-3px; }
+.live-console .live-nav-label { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:690; white-space:nowrap; }
+.live-console .live-nav-label svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.live-console .live-jump small { color:var(--lc-muted); font-size:11px; line-height:1.3; padding-left:26px; text-wrap:balance; }
+.live-console .live-group-head { border-bottom:1px solid var(--lc-line); padding-bottom:11px; }
+.live-console .live-group-head h2 { letter-spacing:-.035em; font-weight:700; }
+.live-console .live-group-head p,.live-console .card .sub,.live-console .msg { color:var(--lc-muted); }
+.live-console #live-risk .live-group-head h2::after,.live-console #live-setup .live-group-head h2::after { content:none; }
+.live-console .card { border-color:var(--lc-line); background:var(--lc-surface); padding:clamp(14px,2.4vw,24px); box-shadow:0 9px 24px rgba(3,10,21,.12); border-radius:14px; }
+.live-console .live-card-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:0 0 9px; }
+.live-console .live-card-head h3 { margin:0; font-size:16px; }
+.live-console .acts .btn { min-height:42px; color:var(--lc-ink); border:1px solid var(--lc-line); border-radius:9px; background:var(--lc-raised); font-weight:680; }
+.live-console .acts .btn.gold { color:var(--lc-bg); border-color:var(--lc-key); background:var(--lc-key); }
+html[data-theme="light"] .live-console .acts .btn.gold { color:#fff; }
+.live-console .acts .btn:disabled { opacity:.56; cursor:not-allowed; }
+.live-console .acts .btn:focus-visible { outline:2px solid var(--lc-key); outline-offset:3px; }
+.live-console .live-chip { display:inline-block; padding:4px 8px; border:1px solid var(--lc-line); border-radius:6px; color:var(--lc-muted); font-size:10px; font-weight:680; letter-spacing:.065em; text-transform:uppercase; white-space:nowrap; }
+.live-console .live-demo-chip { color:var(--lc-key); background:var(--lc-wash); border-color:transparent; }
+.live-console .live-risk-chip { color:var(--lc-fall); }
+.live-console .tiles { gap:8px; }
+.live-console #sx-eq { margin-top:14px; padding:8px; border:1px solid var(--lc-line); background:var(--lc-well); border-radius:10px; }
+.live-console .tile { background:var(--lc-well); border:1px solid var(--lc-line); padding:13px; }
+.live-console .tile b { font-family:var(--mono,monospace); font-size:clamp(15px,2.35vw,21px); color:var(--lc-ink); }
+.live-console .tile span { color:var(--lc-muted); }
+.live-console .setup-block { background:var(--lc-well); border:1px solid var(--lc-line); padding:16px; }
+.live-console .setup-block label { color:var(--lc-muted); font-size:11px; letter-spacing:.075em; text-transform:uppercase; margin-bottom:6px; }
+.live-console :is(.setup-block select,.row select,.row input[type="number"],#v3-demo-symbol,#v3-demo-side) { background:var(--lc-surface); border-color:var(--lc-line); color:var(--lc-ink); min-height:42px; }
+.live-console #v3-demo-test { border:1px solid var(--lc-line); border-radius:10px; padding:12px 15px; background:var(--lc-well); }
+.live-console #v3-demo-test summary { color:var(--lc-ink); }
+.live-console #v3-demo-test summary .live-chip { margin-left:9px; }
+.live-console .row { border-color:var(--lc-line); }
+.live-console .tw { border:1px solid var(--lc-line); border-radius:10px; margin-top:12px; }
+.live-console :is(th,td) { border-color:var(--lc-line); padding:10px 12px; }
+.live-console th { color:var(--lc-muted); background:var(--lc-well); font-size:10px; text-transform:uppercase; letter-spacing:.08em; }
+.live-console tr:last-child td { border-bottom:0; }
+.live-console .tw tr:nth-child(2n+3) td { background:var(--lc-raised); }
+.live-console .pause { color:var(--lc-fall); border-color:var(--lc-fall); }
+.live-console .pause[aria-pressed="true"] { color:var(--lc-bg); background:var(--lc-fall); }
+@media(max-width:760px) {
+  .live-console .head { margin-top:13px; }
+  .live-console .glance:not(:empty) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .live-console .live-jump { grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:22px; }
+  .live-console .live-jump a { min-height:54px; padding:8px 11px; }
+  .live-console .live-jump small { display:none; }
+  .live-console .live-nav-label { font-size:13px; }
+  .live-console .live-group-head { align-items:flex-start; flex-direction:column; gap:5px; }
+  .live-console .tw { padding:0 10px; }
+  .live-console .tw tr:nth-child(2n+3) td { background:none; }
+}
+</style>
 </head>
-<body>
+<body class="live-console">
 <header class="top">
   <div class="wrap">
     <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
@@ -130,20 +220,22 @@
   <div class="gate" id="gate" hidden>Only the owner can open the live account. Sign in on the desk first.</div>
   <div id="app" hidden>
     <div class="head">
-      <p class="live-kicker">Owner workspace</p>
+      <p class="live-kicker"><span aria-hidden="true"></span>AureumDesk / Owner workspace</p>
       <h1>Live account</h1>
       <dl class="glance" id="glance" aria-label="The account at a glance"></dl>
-      <p class="lede">See what’s running, connect cTrader, and keep real orders separate from demo tests.</p>
+      <p class="lede">Broker activity, account connections and execution controls.</p>
     </div>
     <nav class="live-jump" aria-label="Live sections">
-      <a href="#live-overview">Overview</a><a href="#live-setup">Account setup</a>
-      <a href="#live-risk">Risk &amp; rules</a><a href="#live-history">Trade history</a>
+      <a href="#live-overview"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l3-7 4 12 3-5h4"/></svg>Overview</span><small>Balance and open positions</small></a>
+      <a href="#live-setup"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></svg>Account setup</span><small>cTrader, strategy and demo</small></a>
+      <a href="#live-risk"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-4 7-11V5l-7-3-7 3v6c0 7 7 11 7 11Zm-3-10 2 2 4-4"/></svg>Risk &amp; rules</span><small>Existing real-money runner</small></a>
+      <a href="#live-history"><span class="live-nav-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16l4-4 3 2 5-6"/></svg>Trade history</span><small>Performance and order log</small></a>
     </nav>
     <section class="live-group" id="live-overview" tabindex="-1" aria-labelledby="live-overview-t">
       <div class="live-group-head"><h2 id="live-overview-t">Overview</h2><p>Real-money account snapshot from the broker.</p></div>
       <div class="grid">
       <section class="card wide" aria-labelledby="st-t">
-        <h3 id="st-t">Current account and positions</h3><p class="sub" id="st-sub"></p>
+        <div class="live-card-head"><h3 id="st-t">Current account and positions</h3><span class="live-chip">Broker snapshot</span></div><p class="sub" id="st-sub"></p>
         <div class="tiles" id="st-tiles"></div>
         <div class="tw" style="margin-top:14px"><table id="st-pos"></table></div>
       </section>
@@ -153,7 +245,7 @@
       <div class="live-group-head"><h2 id="live-setup-t">Account setup</h2><p>Account connection, paper strategy review and demo testing.</p></div>
       <div class="grid">
       <section id="v3-live" class="card wide" aria-labelledby="v3-live-t">
-        <h3 id="v3-live-t">cTrader &amp; strategy</h3>
+        <div class="live-card-head"><h3 id="v3-live-t">cTrader &amp; strategy</h3><span class="live-chip">Account setup</span></div>
         <p class="sub">Link or manage cTrader here. Choosing a paper strategy does not change the live runner.</p>
         <div class="setup-grid">
           <div class="setup-block">
@@ -174,7 +266,7 @@
           </div>
         </div>
         <details id="v3-demo-test">
-          <summary>Place a demo test trade</summary>
+          <summary><span>Place a demo test trade</span><span class="live-chip live-demo-chip">Demo only</span></summary>
           <p class="sub">Select a demo account above, then choose a pair and side. Approve only that demo account if cTrader asks. The test uses the broker’s minimum size, up to 0.01 lot, with a stop.</p>
           <div class="acts">
             <label for="v3-demo-symbol">Symbol</label>
@@ -193,7 +285,7 @@
       <div class="live-group-head"><h2 id="live-risk-t">Risk &amp; rules</h2><p>These settings apply to the existing real-money runner, not paper strategy review or demo tests.</p></div>
       <div class="grid">
       <section class="card" aria-labelledby="ct-t">
-        <h3 id="ct-t">Risk and stops</h3><p class="sub">Each trade's risk as a share of the balance. Gold: the broker's smallest size (1 oz) risks more than 2 % on a small account.</p>
+        <div class="live-card-head"><h3 id="ct-t">Risk and stops</h3><span class="live-chip live-risk-chip">Real money</span></div><p class="sub">Each trade's risk as a share of the balance. Gold: the broker's smallest size (1 oz) risks more than 2 % on a small account.</p>
         <button class="pause" id="pause" type="button" aria-pressed="false">Pause: send no new trades</button>
         <div id="ct-form" style="margin-top:12px"></div>
         <div class="acts"><button class="btn gold" id="save" type="button">Save risk settings</button><span class="msg" id="save-msg" aria-live="polite"></span></div>
@@ -208,13 +300,13 @@
       <div class="live-group-head"><h2 id="live-history-t">Trade history</h2><p>Broker results and order activity for the existing live account.</p></div>
       <div class="grid">
       <section class="card wide" aria-labelledby="sx-t">
-        <h3 id="sx-t">Performance</h3><p class="sub" id="sx-sub">Closed live trades, in the account's money after costs (the broker's own figures).</p>
+        <div class="live-card-head"><h3 id="sx-t">Performance</h3><span class="live-chip">After costs</span></div><p class="sub" id="sx-sub">Closed live trades, in the account's money after costs (the broker's own figures).</p>
         <div class="tiles" id="sx-tiles"></div>
-        <svg class="eq" id="sx-eq" role="img" aria-label="Closed profit over time"></svg>
+        <svg class="eq" id="sx-eq" role="img" aria-label="Closed profit over time" preserveAspectRatio="none"></svg>
         <div class="tw"><table id="sx-rules"></table></div>
       </section>
       <section class="card wide" aria-labelledby="tr-t">
-        <h3 id="tr-t">Order log</h3><p class="sub">Newest first: sent, skipped (and why), open and closed.</p>
+        <div class="live-card-head"><h3 id="tr-t">Order log</h3><span class="live-chip">Newest first</span></div><p class="sub">Newest first: sent, skipped (and why), open and closed.</p>
         <div class="tw"><table id="tr-list"></table></div>
       </section>
       <section class="card wide" aria-labelledby="jb-t">
@@ -389,7 +481,14 @@
     var W = svg.clientWidth || 600, H = 160;
     if (done.length > 1) { var pts = [0], e2 = 0; done.forEach(function (x) { e2 += x.net; pts.push(e2); }); var mn = Math.min.apply(null, pts), mx = Math.max.apply(null, pts), sp = mx - mn || 1;
       var p = pts.map(function (v, i) { return (i / (pts.length - 1) * (W - 8) + 4).toFixed(1) + ',' + (H - 6 - (v - mn) / sp * (H - 12)).toFixed(1); }).join(' '), z = H - 6 - (0 - mn) / sp * (H - 12);
-      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = '<line x1="0" x2="' + W + '" y1="' + z.toFixed(1) + '" y2="' + z.toFixed(1) + '" stroke="currentColor" opacity=".25"/><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="' + p + '"/>';
+      var floor = H - 3;
+      var chartFill = '4,' + floor + ' ' + p + ' ' + (W - 4) + ',' + floor;
+      var guides = [0.25,0.5,0.75].map(function (r) { var y = (H*r).toFixed(1);
+        return '<line x1="0" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="var(--lc-line)" vector-effect="non-scaling-stroke"/>'; }).join('');
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.innerHTML = '<defs><linearGradient id="live-equity-fill" x2="0%" y2="100%"><stop stop-color="var(--lc-key)" stop-opacity=".22"/><stop offset="1" stop-color="var(--lc-key)" stop-opacity="0"/></linearGradient></defs>'
+        + guides + '<line x1="0" x2="' + W + '" y1="' + z.toFixed(1) + '" y2="' + z.toFixed(1) + '" stroke="var(--lc-muted)" opacity=".55" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>'
+        + '<polygon fill="url(#live-equity-fill)" points="' + chartFill + '"/><polyline fill="none" stroke="var(--lc-key)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="' + p + '"/>';
     } else svg.innerHTML = '';
     var by = {}; done.forEach(function (x) { var k = String(x.t.kind || '').replace('obsidian-', '') || '?'; (by[k] = by[k] || []).push(x); });
     var ks = Object.keys(by).sort();
@@ -592,10 +691,14 @@
     var a = event.target.closest('a[href^="#live-"]');
     if (!a || !liveNav.contains(a) || event.defaultPrevented || event.button !== 0 ||
         event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    // Reveal before the browser follows the fragment, keeping native URL history and keyboard semantics.
-    enterLiveArea(a.hash, true);
+    // Keep the section navigation above its content instead of scrolling it behind the fixed header.
+    event.preventDefault();
+    if (location.hash !== a.hash) history.pushState(null, '', a.hash);
+    showLiveArea(a.hash).focus({ preventScroll:true });
+    liveNav.scrollIntoView({ block:'start' });
   });
   window.addEventListener('hashchange', function () { enterLiveArea(location.hash, false); });
+  window.addEventListener('popstate', function () { enterLiveArea(location.hash, false); });
   enterLiveArea(location.hash, false);
 
   function load() {

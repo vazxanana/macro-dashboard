@@ -329,3 +329,15 @@ test('Live shows one area, respects history and cTrader return, and preserves un
   f.showLiveArea('#live-risk'); assert.equal(fields['ct-form'].value,'unsaved draft');
   f.showLiveArea('#invalid'); assert.deepEqual(active(),['live-overview']);
 });
+
+
+test('the console skin is limited to Live and visually separates demo from real-money controls', () => {
+  const page = fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
+  const css=page.match(/<style id="live-console-skin">([\s\S]+?)<\/style>/)[1];
+  assert.match(page,/<body class="live-console">/);
+  assert.match(css,/html\[data-theme="light"\] \.live-console/);
+  assert.match(css,/\.live-console \.live-jump a\[aria-current="location"\]/);
+  assert.match(css,/@media\(max-width:760px\) \{/);
+  assert.match(page,/class="live-chip live-demo-chip">Demo only</);
+  assert.match(page,/class="live-chip live-risk-chip">Real money</);
+});
