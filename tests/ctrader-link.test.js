@@ -302,6 +302,7 @@ test('demo wire path refuses live or ambiguous grants, uses only the demo host, 
   }
   const absentFlag = demo({ accounts:[{ctidTraderAccountId:77}], authorizeUnknown:true });
   assert.equal((await _t.placeDemoTest(absentFlag.WS, ENV, record, 'EURUSD', 'buy')).state, 'open');
+  assert.equal(absentFlag.sent.filter(m=>m.payloadType===_t.PT.ACCOUNT_AUTH_REQ).length,1,'a verified account does not authenticate twice');
   const several = demo({ accounts:[{ctidTraderAccountId:77,isLive:false},{ctidTraderAccountId:88,isLive:false}] });
   assert.equal((await _t.placeDemoTest(several.WS, ENV, record, 'EURUSD', 'buy')).state, 'open');
   assert.equal(several.sent.filter(m=>m.payloadType===2106)[0].payload.ctidTraderAccountId,77);

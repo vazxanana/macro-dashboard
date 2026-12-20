@@ -441,7 +441,7 @@ async function brokerDemoList(s, env, token, selectedId) {
     if (a.isLive!=null || !(await confirmDemoOnProxy(s, token, a.ctidTraderAccountId)))
       throw Object.assign(new Error('Account environment could not be verified on demo'), { demoCode:'demo-refused' });
   }
-  return selected;
+  return { ...selected, authenticatedOnDemo: selected.isLive == null };
 }
 async function readDemoGrant(WS, env, token, selectedId) {
   const s = session(WS, HOSTS.demo);
@@ -463,7 +463,7 @@ async function placeDemoTest(WS, env, record, symbol, side) {
     const a = await brokerDemoList(s, env, record.accessToken, record.demoId), ctidTraderAccountId = Number(a.ctidTraderAccountId);
     if (ctidTraderAccountId !== record.demoId) return { state: 'relink' };
     const account = { ctidTraderAccountId };
-    await s.send(PT.ACCOUNT_AUTH_REQ, { ...account, accessToken: record.accessToken });
+    if (!a.authenticatedOnDemo) await s.send(PT.ACCOUNT_AUTH_REQ, { ...account, accessToken: record.accessToken });
     const names = (await s.send(PT.SYMBOLS_LIST_REQ, account)).symbol || [];
     const exact = names.filter(a => String(a.symbolName).toUpperCase().replace(/[\s/]/g, '') === symbol && a.enabled !== false);
     if (exact.length !== 1 || !Number.isSafeInteger(+exact[0].symbolId) || +exact[0].symbolId <= 0) return { state: 'symbol-unavailable' };
