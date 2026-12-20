@@ -169,3 +169,51 @@ test('live action: server-sent events over the POST answer, after the session ch
   assert.doesNotMatch(text, /AT-1|RT-1|csecret/);
   const forged = await post({ action: 'live', session: sess.replace(/.$/, 'x') }, { env: ENV, WS: ct.WS, deps: { store, blobUsers: async () => USERS } }); assert.equal(forged.code, 401);
 });
+
+test('Obsidian V3 Live connection check is owner-only, read-only and returns counts without account details', async () => {
+  const ct = fakeCtrader({ live: true }), store = memStore();
+  await store.set('trade-owner', { box: { accessToken: 'do-not-use' } });
+  const check = (who, origin = 'https://x.test', deps = {}) => {
+    const r = res();
+    return handle({ method: 'POST', headers: { host: 'x.test', origin }, body: { action: 'obsidian-v3-check' } }, r,
+      { env: ENV, WS: ct.WS, deps: { store, who: async () => who && { u: who }, ...deps } }).then(() => r);
+  };
+  assert.equal((await check(null)).code, 401);
+  assert.equal((await check('maria')).code, 403);
+  assert.equal((await check('owner', 'https://not-x.test')).code, 403);
+  assert.deepEqual((await check('owner')).body, { state: 'not-linked' });
+  await store.set('owner', { accessToken: 'expired', exp: 1 });
+  assert.deepEqual((await check('owner')).body, { state: 'reconnect' });
+  assert.equal(ct.sent.length, 0);
+  await store.set('owner', { accessToken: 'standalone-read-token', exp: Date.now() + 60000 });
+  const good = await check('owner');
+  assert.equal(good.code, 200); assert.equal(good.headers['cache-control'], 'no-store');
+  assert.deepEqual(good.body, { state: 'verified', live: 1, demo: 0 });
+  assert.deepEqual(ct.sent.map(m => m.payloadType), [_t.PT.APP_AUTH_REQ, _t.PT.ACCOUNTS_BY_TOKEN_REQ]);
+  assert.equal(ct.sent[1].payload.accessToken, 'standalone-read-token');
+  const unavailable = await check('owner', 'https://x.test', { readAccounts: async () => { throw new Error('private broker diagnostics'); } });
+  assert.equal(unavailable.code, 502);
+  assert.doesNotMatch(JSON.stringify(unavailable.body), /diagnostics|token/);
+  assert.equal(store.m.get('owner').accessToken, 'standalone-read-token');
+});
+
+test('Live starts account-only OAuth and stores a grant only on matching state, signed-in owner and view scope', async () => {
+  const store = memStore(); let exchanges = 0, scope = 'view', user = 'owner';
+  const opts = { env: ENV, deps: { who: async () => user ? { u: user } : null, store,
+    tradeCheck: async () => ({ scope }), fetch: async () => { exchanges++; return { ok: true, json: async () => ({ accessToken: 'view-token', refreshToken: 'refresh-fake', expiresIn: 100 }) }; } } };
+  const start = async (origin) => { const r = res(); await handle({ method: 'POST', headers: { host: 'x.test', origin }, body: { action: 'obsidian-v3-connect' } }, r, opts); return r; };
+  assert.equal((await start(undefined)).code, 403);
+  assert.equal((await start('https://evil.test')).code, 403);
+  user = 'maria'; assert.equal((await start('https://x.test')).code, 403);
+  user = 'owner'; const approved = await start('https://x.test'); assert.equal(approved.code, 200);
+  const url = new URL(approved.body.url); assert.equal(url.origin, 'https://id.ctrader.com'); assert.equal(url.searchParams.get('scope'), 'accounts');
+  const state = url.searchParams.get('state'); assert.match(state, /^[A-Za-z0-9_-]{32}$/);
+  const cookie = approved.headers['set-cookie'].split(';')[0];
+  const callback = async (s) => { const r = res(); await handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: { code: 'fake', state: s } }, r, opts); return r; };
+  assert.equal((await callback('wrong')).loc, '/live?v3ct=expired#v3-live');
+  user = null; assert.equal((await callback(state)).loc, '/live?v3ct=expired#v3-live');
+  assert.equal(exchanges, 0);
+  user = 'owner'; scope = 'trade'; assert.equal((await callback(state)).loc, '/live?v3ct=failed#v3-live'); assert.equal(store.m.size, 0);
+  scope = 'view'; assert.equal((await callback(state)).loc, '/live?v3ct=linked#v3-live'); assert.equal(store.m.get('owner').accessToken, 'view-token');
+  assert.ok(!store.m.has('trade-owner'));
+});
