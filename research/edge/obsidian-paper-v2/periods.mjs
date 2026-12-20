@@ -141,16 +141,19 @@ async function slice(market,y){
   const series=indicators(bars,new Set(rows.map(x=>raw.get(x.id).log[0].t)));
   const flags=rows.map((x,i)=>{
     const t=raw.get(x.id),clock=t.log[0].t;
-    assert.ok(clock<=x.t&&series.has(clock),'Signal timing '+clock);
+    assert.ok(Number.isFinite(clock)&&clock<=x.t,'Signal timing '+clock);
     x.market=market;x.index=i;
-    return rules(gold,series.get(clock),vix(clock),t.side,Math.abs(t.entry-t.stop));
+    return series.has(clock)?rules(gold,series.get(clock),vix(clock),t.side,Math.abs(t.entry-t.stop)):{};
   });
-  const books={},missing={};
-  for(const key of Object.keys(flags[0])){
+  const books={},matched={},missing={};
+  const keys=Object.keys(flags.find(f=>f.base!==undefined));
+  const complete=flags.map(f=>keys.every(k=>f[k]!=null));
+  for(const key of keys){
     missing[key]=flags.filter(x=>x[key]==null).length;
+    matched[key]=replay(rows.filter((x,i)=>complete[i]&&flags[i][key]),gold?'control':'skip09').map(x=>x.index);
     books[key]=replay(rows.filter((x,i)=>flags[i][key]!==false),gold?'control':'skip09').map(x=>x.index);
   }
-  fs.writeFileSync('periods-'+market+'-'+y+'.json',JSON.stringify({hash,vix:createHash('sha256').update(csv).digest('hex'),rows,books,missing}));
+  fs.writeFileSync('periods-'+market+'-'+y+'.json',JSON.stringify({hash,vix:createHash('sha256').update(csv).digest('hex'),rows,books,matched,missing,excluded:complete.filter(x=>!x).length}));
 }
 
 const metric=groups=>{
@@ -158,19 +161,22 @@ const metric=groups=>{
   return {n:m.n,net:m.ordinary.net,dd:m.ordinary.dd,stress:m.double.net,stressDD:m.double.dd};
 };
 const blocks=[[0,3],[3,5],[5,7],[7,9]];
-function report(){
+function report(clean){
   const data=years.map(y=>['gold','nasdaq'].map(m=>read('periods-'+m+'-'+y+'.json')));
   assert.equal(new Set(data.flat().map(x=>x.vix)).size,1);
+  if(clean)for(const pair of data)for(const s of pair){s.books=s.matched;for(const k in s.missing)s.missing[k]=0;}
   const keys=data[0].map(x=>Object.keys(x.books));
   const groups=(p,hour)=>data.map(pair=>pair.flatMap((s,i)=>s.books[p[i]].map(j=>s.rows[j]).filter(t=>!(hour&&!i&&t.hour===6))));
   const control=['base','base'];
   const original=groups(control,false),accepted=[];
+  if(!clean){
   assert.deepEqual(combine(original.slice(3),1,accepted),ref('cross').portfolio.candidateSingle.all);
   const ids=new Set(accepted.map(x=>'v2-'+x.id));
   const old=read('history/obsidian/v2.json').records;
   assert.equal(ids.size,old.length);
   assert.ok(old.every(t=>ids.has(t.id)));
   assert.equal(metric(groups(control,true).slice(3)).net,236.42403);
+  }
   const missing=(p,i,j)=>data.slice(i,j).reduce((a,pair)=>a+pair[0].missing[p[0]]+pair[1].missing[p[1]],0);
   const summarize=(p,hour=false)=>{
     const gs=groups(p,hour);
@@ -207,19 +213,19 @@ function report(){
   }
   const walk={annual,total:metric(rolling),base:metric(original.slice(3))};
   const pass=grid.filter(x=>x.pass);
-  const best=(mode)=>[...grid].filter(x=>!x.missing).sort((a,b)=>b[mode].net-a[mode].net)[0];
+  const best=(mode)=>[...grid].sort((a,b)=>b[mode].net-a[mode].net)[0];
   const families={};
   for(const i of [0,1])for(const k of ['ema','vw','stoch','z','atr','vix','rsi']){
     const set=grid.filter(v=>!v.hour&&!v.missing&&v.p[i].startsWith(k+'_'));
     const top=set.sort((a,b)=>b.recent.net-a.recent.net)[0];
     families[(i?'nasdaq':'gold')+'_'+k]={key:top?.p[i],n:set.length,improve:set.filter(x=>x.recent.net>bases[0].recent.net).length,net:top?.recent.net,dd:top?.recent.dd,stress:top?.recent.stress,early:top?.periods[0].net};
   }
-  const summary={count:grid.length,complete:grid.filter(x=>!x.missing).length,bases,locked,walk,pass:pass.length,bestRecent:best('recent'),bestAll:best('all'),families};
-  for(const [k,v] of Object.entries(summary))console.log('STUDY '+k+' '+JSON.stringify(v));
-  for(const v of grid)console.log('GRID '+JSON.stringify(v));
-  fs.writeFileSync('period-study.json',JSON.stringify({summary,grid,hashes:data.map(row=>row.map(x=>x.hash)),vix:data[0][0].vix},null,2));
+  const summary={excluded:data.map(pair=>pair.map(x=>x.excluded)),count:grid.length,complete:grid.filter(x=>!x.missing).length,bases,locked,walk,pass:pass.length,bestRecent:best('recent'),bestAll:best('all'),families};
+  for(const [k,v] of Object.entries(summary))console.log((clean?'CLEAN ':'STUDY ')+k+' '+JSON.stringify(v));
+  for(const v of grid)console.log((clean?'MATCH ':'GRID ')+JSON.stringify([...v.p,+v.hour,v.missing,+v.pass,...[v.recent,v.all,...v.periods].flatMap(b=>[b.n,b.net,b.dd,b.stress])]));
+  fs.writeFileSync(clean?'period-clean.json':'period-study.json',JSON.stringify({summary,grid,hashes:data.map(row=>row.map(x=>x.hash)),vix:data[0][0].vix},null,2));
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  if(process.argv[2]==='report')report();
+  if(process.argv[2]==='report'){report(false);report(true);}
   else await slice(process.argv[2],Number(process.argv[3]));
 }
