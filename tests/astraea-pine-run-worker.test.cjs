@@ -76,3 +76,11 @@ test('the built Pine worker identifies a weekly chart and converts fixed interva
  const actual=await run({...setup,source,bars:weekly,baseSec:604800},{createWorker:factory()});
  assert.deepEqual(actual.plots[0].v,Array(weekly.length).fill(604800));
 });
+test('the built Pine worker preserves versioned Boolean history defaults',async()=>{
+ const source=v=>'//@version='+v+'\nindicator("Boolean history")\nbool first = barstate.isfirst\nplot(first[1])\nplot(close[1])';
+ for(const v of [5,6]){
+  const actual=await run({...setup,source:source(v)},{createWorker:factory()});
+  assert.deepEqual(actual.plots[0].v.slice(0,3),[v===6?0:null,1,0]);
+  assert.equal(actual.plots[1].v[0],null);
+ }
+});

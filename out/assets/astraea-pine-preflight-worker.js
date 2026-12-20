@@ -97,7 +97,7 @@ globalThis.window=globalThis;
           }
           if(isOp('<')&&a.k==='name'&&/^(array\.new|matrix\.new|map\.new)$/.test(a.v)){p++;var types=[];while(!isOp('>')){var typ=toks[p++];if(!typ||typ.t!=='id'||!/^[A-Za-z_]\w*$/.test(typ.v))throw fail('Unsupported collection element type',ln);types.push(typ.v);if(isOp(','))p++;else if(!isOp('>'))throw fail('Expected >',ln);}p++;a.v+='_'+types.join('_');continue;}
           if (isOp('(')) { p++; var args = [], named = Object.create(null); while (!isOp(')')) { if (toks[p] && toks[p].t === 'id' && toks[p + 1] && toks[p + 1].t === 'op' && toks[p + 1].v === '=') { var nm = toks[p].v, duplicate=Object.hasOwn(named,nm); if(duplicate&&version>=6)throw fail('Duplicate named argument '+nm,toks[p].ln); p += 2; var value=ternary(); if(!duplicate)named[nm]=value; } else args.push(ternary()); if (isOp(',')) p++; else if (!isOp(')')) throw fail('Expected "," or ")"', (toks[p] || { ln: ln }).ln); } p++; a = node({ k: 'call', f: a, args: args, named: named }); continue; }
-          if (isOp('[')) { p++; var ix = ternary(); eat(']'); a = node({ k: 'idx', a: a, i: ix, hist: [] }); continue; }
+          if (isOp('[')) { p++; var ix = ternary(); eat(']'); a = node({ k: 'idx', a: a, i: ix, hist: [], boolHistoryDefault: version >= 6 }); continue; }
           return a;
         }
       }
@@ -2010,15 +2010,27 @@ globalThis.window=globalThis;
           }
           if (x.a.k === 'name') { var nm = x.a.v, inEnv = false; for (var e = env; e; e = e.up) if (Object.prototype.hasOwnProperty.call(e.v, nm)){
             inEnv=true;
-            if(e.paramHistory&&Object.prototype.hasOwnProperty.call(e.paramHistory,nm))
-              return k===0?e.v[nm]:parameterHistoryAt(e.paramHistory[nm],bar-k);
+            if(e.paramHistory&&Object.prototype.hasOwnProperty.call(e.paramHistory,nm)){
+              if(k===0)return e.v[nm];
+              var committed=parameterHistoryAt(e.paramHistory[nm],bar-k);
+              return committed===null&&x.boolHistoryDefault&&typeof e.v[nm]==='boolean'?false:committed;
+            }
             break;
           }
             if(!inEnv&&x.a.libraryConstant)return bar-k<0?null:x.a.libraryConstant.value;
-            if (!inEnv && G[nm]) return k === 0 ? G[nm].v : bar - k < 0 ? null : (G[nm].hist[bar - k] === undefined ? null : G[nm].hist[bar - k]);
-            if(!inEnv&&nm.startsWith('barstate.')){if(bar-k<0)return null;var bs=barState(nm,bar-k);if(bs!==undefined)return bs;}
+            if (!inEnv && G[nm]) {
+              if(k===0)return G[nm].v;
+              var saved=bar-k<0?undefined:G[nm].hist[bar-k];
+              return saved===undefined?(x.boolHistoryDefault&&typeof G[nm].v==='boolean'?false:null):saved;
+            }
+            if(!inEnv&&nm.startsWith('barstate.')){
+              if(bar-k<0){
+                if(x.boolHistoryDefault&&typeof barState(nm,bar)==='boolean')return false;
+                if(!x.boolHistoryDefault)return null;
+              }else{var bs=barState(nm,bar-k);if(bs!==undefined)return bs;}
+            }
             if (!inEnv && SERIES[nm]) { if (bar - k < 0) return null; var keep = bar; bar -= k; var v = src0(nm); bar = keep; return v; } }
-          var cur = ev(x.a, env), H = x.histBy || (x.histBy = {}), hh = H[path] || (H[path] = []); hh[bar] = cur; return k === 0 ? cur : bar - k < 0 || hh[bar - k] === undefined ? null : hh[bar - k]; }
+          var cur = ev(x.a, env), H = x.histBy || (x.histBy = {}), hh = H[path] || (H[path] = []); hh[bar] = cur; return k===0?cur:bar-k<0||hh[bar-k]===undefined?(x.boolHistoryDefault&&typeof cur==='boolean'?false:null):hh[bar-k]; }
       }
       throw fail('Cannot evaluate this', x.ln);
     }
