@@ -79,3 +79,4 @@ if (process.argv.includes('--oscillators')) (await import('./oscillators.mjs')).
 if (process.argv.includes('--vwap')) (await import('./vwap.mjs')).review(selected,data);
 if (process.argv.includes('--trend-volume')) (await import('./trend-volume.mjs')).review(selected,data);
 if (process.argv.includes('--band-study')) (await import('./band-study.mjs')).study(selected,data);
+if (process.argv.includes('--range-study')) (await import('./range-study.mjs')).study(selected,data);
