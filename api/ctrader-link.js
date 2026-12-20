@@ -1,7 +1,7 @@
 // Each user's own cTrader account in their profile (owner, 7 Nov 2026: "in the profile should be able to see the cTrader
 // account: live P&L, open trades, history, linked to each account; they will have their own").
-// VIEW ONLY: the link asks cTrader for the read-only "accounts" scope, and this file only ever sends read messages
-// (READ_ONLY below). Demo and live accounts may be linked (owner's choice, 7 Nov).
+// Profile statistics use a view-only grant. The owner Live console has a separate, encrypted trading grant.
+// Only the separately reviewed demo test is allowed to send order messages in this module.
 //
 //   POST /api/ctrader-link { action: 'session', user, pw }   -> { session }      proves the password once; session lasts 30 days
 //   POST /api/ctrader-link { action: 'start', session }      -> { url } + cookie  where to send the browser to grant access
@@ -427,6 +427,17 @@ async function writeCouncil(env, file, body, f = fetch) {
   throw new Error(`${file} moved while saving`);
 }
 const DEMO_STORE = 'obsidian-demo-test-owner-v1';
+const OWNER_EXEC_LINK = 'obsidian-owner-execution-link-v1';
+async function ownerLiveLink(store, env) {
+  const saved = await store.get(OWNER_EXEC_LINK);
+  if (saved?.box) {
+    const grant = unseal(env, saved.box);
+    if (!grant?.accessToken || !Number.isSafeInteger(grant.exp) || grant.scope !== 'trade')
+      throw new Error('The Live trading link could not be read');
+    return grant;
+  }
+  return store.get('owner'); // Legacy links still show stats. They never become trade grants.
+}
 const DEMO_SIDE = new Map([['buy', 1], ['sell', 2]]);
 const TEST_SYMBOLS = new Set(['BTCUSD', 'EURUSD']);
 const linkedKind = a => a.live === true ? 'live' : a.demoEligible === true ? 'demo' : null;
@@ -559,7 +570,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
       const q = req.query || {}, st = verify(env, cookieOf(req));
       res.setHeader('Set-Cookie', `${COOKIE}=; Path=/api/ctrader-link; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
-      fromLive = st?.k === 'link' && ['obsidian-live', 'obsidian-demo-test'].includes(st.flow);
+      fromLive = st?.k === 'link' && ['obsidian-live', 'obsidian-execution-link', 'obsidian-demo-test'].includes(st.flow);
       if (fromLive && ((await signedIn(req))?.u !== 'owner' || st.u !== 'owner' ||
           typeof q.state !== 'string' || !sameKey(q.state, st.state))) return res.redirect(302, page('ct=expired'));
       if (!st || (st.k !== 'link' && st.k !== 'trade') || !(await current(env, deps, st))) return res.redirect(302, page('ct=expired'));
@@ -609,6 +620,16 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           return res.redirect(302, page('ct=' + detail));
         }
       }
+      if (fromLive && st.flow === 'obsidian-execution-link') {
+        const approval = await (d.tradeCheck || tradeCheck)(WS, t.accessToken, env);
+        if (approval?.scope !== 'trade') return res.redirect(302, page('ct=trade-required'));
+        const all = await (d.readAccounts || readAccounts)(WS, t.accessToken, env, { resolveUnknown:true });
+        const accounts = selectableAccounts(all);
+        if (!accounts.length || accounts.length !== all.length) return res.redirect(302, page('ct=noaccount'));
+        const grant = { ...t, scope:'trade', demoOnly:accounts.every(a => linkedKind(a) === 'demo') };
+        await deps.store.set(OWNER_EXEC_LINK, { box:seal(env, grant) });
+        return res.redirect(302, page('ct=trade-linked'));
+      }
       if (fromLive) {
         let approval; try { approval = await (d.tradeCheck || tradeCheck)(WS, t.accessToken, env); } catch { return res.redirect(302, page('ct=failed')); }
         if (approval?.scope === 'trade') return res.redirect(302, page('ct=view-required'));
@@ -625,7 +646,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!demoDb && !d.claimDemoTest) return res.status(503).json({ error: 'Demo testing is unavailable' });
       if (!/^[A-Za-z0-9_-]{43}$/.test(typeof b.account === 'string' ? b.account : ''))
         return res.status(400).json({ error: 'Select a demo account already linked on Live' });
-      const linked = await deps.store.get(who.u);
+      const linked = await ownerLiveLink(deps.store, env);
       if (!linked?.accessToken || !(linked.exp > Date.now())) return res.status(200).json({ state: 'unlinked' });
       secrets.push(linked.accessToken, linked.refreshToken);
       const slot = liveSlot(who.u); if (!slot) return res.status(429).json({ error: 'Too many cTrader requests' });
@@ -640,7 +661,11 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
         return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
       }
-      const record = await deps.store.get(DEMO_STORE + ':' + chosen.id) || await deps.store.get(DEMO_STORE);
+      let record = await deps.store.get(DEMO_STORE + ':' + chosen.id) || await deps.store.get(DEMO_STORE);
+      // A mixed or live grant is never sent to the manual demo execution path.
+      if (linked.scope === 'trade' && linked.demoOnly === true && !visible.some(a => linkedKind(a) === 'live')) {
+        record = { ...linked, demoId:Number(chosen.id), tail:String(chosen.login||'').replace(/[^0-9]/g,'').slice(-4) };
+      }
       if (!record?.accessToken || record.demoId !== Number(chosen.id) || !(record.exp > Date.now()))
         return res.status(200).json({ state: 'unlinked' });
       secrets.push(record.accessToken, record.refreshToken);
@@ -662,9 +687,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req); if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
       const state = crypto.randomBytes(24).toString('base64url');
-      const flow = sign(env, { k: 'link', flow: 'obsidian-live', state, u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 15 * 60e3 });
+      const flow = sign(env, { k: 'link', flow: 'obsidian-execution-link', state, u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 15 * 60e3 });
       res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
-      const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'accounts', product: 'web', state });
+      const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
       return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
     }
     if (b.action === 'obsidian-v3-check') {
@@ -673,17 +698,17 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
       const release = liveSlot(who.u); if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
       try {
-        // Never use the separate trade-enabled approval and never refresh or store credentials from this check.
-        const rec = await deps.store.get(who.u);
+        // Read-only broker messages, even when the owner granted trading access.
+        const rec = await ownerLiveLink(deps.store, env);
         if (!rec || !rec.accessToken) return res.status(200).json({ state: 'not-linked' });
         if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state: 'reconnect' });
         try {
           const accounts = await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown: true });
           const selectable = selectableAccounts(accounts);
-          return res.status(200).json({ state: 'verified', live: selectable.filter((a) => linkedKind(a) === 'live').length,
+          return res.status(200).json({ state: 'verified', permission:rec.scope === 'trade' ? 'trade' : 'view', live: selectable.filter((a) => linkedKind(a) === 'live').length,
             demo: selectable.filter((a) => linkedKind(a) === 'demo').length,
             accounts: selectable.map(a => ({ key:linkedKey(env, a), kind:linkedKind(a), tail:String(a.login||'').replace(/[^0-9]/g,'').slice(-4) || null })) });
-        } catch { return res.status(502).json({ error: 'Could not verify the read-only cTrader connection' }); }
+        } catch { return res.status(502).json({ error: 'Could not verify the cTrader connection' }); }
       } catch { return res.status(503).json({ error: 'The cTrader connection could not be read' }); }
       finally { release(); }
     }
@@ -710,7 +735,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           // The current dashboard can turn accounts off, but cannot switch them on on its own.
           if (typeof d.verifyV3OrderReadiness !== 'function') return res.status(409).json({error:'V3 order routing is not connected'});
           if (b.confirmation !== (b.kind==='live'?'LIVE':'DEMO')) return res.status(400).json({error:'Confirm the account type'});
-          const ownerView = await deps.store.get(who.u);
+          const ownerView = await ownerLiveLink(deps.store, env);
           if (!ownerView?.accessToken || (ownerView.exp && ownerView.exp <= Date.now()))
             return res.status(409).json({error:'Reconnect the selected account first'});
           secrets.push(ownerView.accessToken,ownerView.refreshToken);
@@ -741,8 +766,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const release = liveSlot(who.u);
       if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
       try {
-        // This is the owner's view grant only. No token writes, trade grants, or cross-account fallback.
-        const rec = await deps.store.get(who.u);
+        // Read-only broker messages. No token writes or cross-account fallback.
+        const rec = await ownerLiveLink(deps.store, env);
         if (!rec?.accessToken) return res.status(200).json({ state:'not-linked' });
         if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state:'reconnect' });
         secrets.push(rec.accessToken, rec.refreshToken);

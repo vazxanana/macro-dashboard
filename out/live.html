@@ -440,14 +440,14 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       <div class="live-group-head"><h2 id="live-setup-t">Accounts &amp; orders</h2><p>Connections, order controls and demo testing</p></div>
       <div class="grid live-setup-cards">
       <section id="v3-live" class="card" aria-labelledby="v3-live-t">
-        <div class="live-card-head"><h3 id="v3-live-t">Connected accounts</h3><span class="live-chip">Read only</span></div>
-        <p class="sub">Link a cTrader account to view it here. Linking does not turn on orders.</p>
+        <div class="live-card-head"><h3 id="v3-live-t">Connected accounts</h3><span class="live-chip">cTrader</span></div>
+        <p class="sub">Connect to cTrader with permission to read account data and place orders. Choose only the accounts you want to authorize. Connecting does not turn on Obsidian or send an order.</p>
           <div class="setup-block">
             <label for="v3-linked-account">Linked cTrader account</label>
             <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
             <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
             <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
-            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect cTrader</button><button class="btn" id="live-view-selected-account" type="button" disabled>View account stats</button></div>
+            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect with trading access</button><button class="btn" id="live-view-selected-account" type="button" disabled>View account stats</button></div>
           </div>
       </section>
       <section class="card" aria-labelledby="live-paper-review-t">
@@ -973,10 +973,10 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     else syncAccountDirectory(view.options[view.selectedIndex]);
     $('live-directory-status').textContent = autoAccounts.length ?
       autoAccounts.length + (autoAccounts.length === 1 ? ' account' : ' accounts') + ' linked · choose one to view its stats' :
-      'No accounts available from the read-only link.';
+      'No accounts available from the cTrader connection.';
     $('live-view-selected-account').disabled = !field.value;
     $('v3-demo-review').disabled = !selectedLinkedDemo();
-    $('v3-ct-connect').textContent = field.options.length>1 ? 'Manage cTrader connection' : 'Connect cTrader';
+    $('v3-ct-connect').textContent = field.options.length>1 ? 'Manage cTrader connection' : 'Connect with trading access';
     paintV3Switches();
   }
 
@@ -985,18 +985,20 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     if (checkingLinks) return;
     checkingLinks = true;
     var button = $('v3-ct-connect'), status = $('v3-ct-status');
-    button.disabled = true; status.textContent = 'Checking the read-only link…';
+    button.disabled = true; status.textContent = 'Checking connected accounts…';
     try {
       var r = await fetch('/api/ctrader-link', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'obsidian-v3-check' }), signal: AbortSignal.timeout(12000) });
       if (!r.ok) throw new Error('check failed');
       var j = await r.json();
       if (['not-linked','reconnect'].includes(j.state)) setLinkedAccounts([]);
-      if (j.state === 'not-linked') status.textContent = 'No read-only cTrader link. Use Connect cTrader to link an account.';
-      else if (j.state === 'reconnect') status.textContent = 'The read-only link has expired. Use Connect cTrader to reconnect.';
+      if (j.state === 'not-linked') status.textContent = 'No cTrader connection. Use Connect with trading access to link an account.';
+      else if (j.state === 'reconnect') status.textContent = 'The cTrader connection has expired. Use Connect with trading access to reconnect.';
       else if (j.state === 'verified' && Number.isSafeInteger(j.live) && Number.isSafeInteger(j.demo) && j.live >= 0 && j.demo >= 0) {
         setLinkedAccounts(j.accounts);
-        status.textContent = 'Verified: ' + j.live + ' live, ' + j.demo + ' demo. Only a linked demo account can submit a test.';
+        status.textContent = 'Verified: ' + j.live + ' live, ' + j.demo + ' demo. ' +
+          (j.permission === 'trade' ? 'Trading permission granted. Automatic routing is separate.' : 'Current connection can only display stats. Reconnect to grant trading access.');
+        button.textContent = j.permission === 'trade' ? 'Manage cTrader connection' : 'Connect with trading access';
       }
       else throw new Error('unknown status');
     } catch (e) {
@@ -1013,7 +1015,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       if (!r.ok) throw new Error('connect failed');
       var url = new URL((await r.json()).url);
       if (url.origin !== 'https://id.ctrader.com' || url.pathname !== '/my/settings/openapi/grantingaccess/' ||
-          url.searchParams.get('scope') !== 'accounts') throw new Error('unknown link');
+          url.searchParams.get('scope') !== 'trading') throw new Error('unknown link');
       location.assign(url.href);
     } catch (e) { status.textContent = 'Could not open cTrader authorization. Check that you are signed in and try again.'; }
     finally { button.disabled = false; }
@@ -1035,8 +1037,9 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   obsChoice.onchange = function () { selectObsidian(true); };
   try { var savedObsidian = sessionStorage.getItem('mxLiveObsidianReview'); if (['v3', 'v2', 'original'].includes(savedObsidian)) obsChoice.value = savedObsidian; } catch (e) {}
   var ctReturn = new URLSearchParams(location.search).get('v3ct');
-  if (ctReturn && !ctReturn.startsWith('demo-')) $('v3-ct-feedback').textContent = ctReturn === 'linked' ?
-    'cTrader connection saved.' : ctReturn === 'expired' ? 'The cTrader approval expired or returned without a matching request. Start again from this tab.' : ctReturn === 'view-required' ? 'This connection needs view-only access. Use Connect cTrader to try again.' : 'cTrader did not connect. Use Connect cTrader to try again.';
+  if (ctReturn && !ctReturn.startsWith('demo-')) $('v3-ct-feedback').textContent = ctReturn === 'trade-linked' ?
+    'Trading permission saved. No orders were sent or enabled.' : ctReturn === 'linked' ?
+    'cTrader connection saved.' : ctReturn === 'expired' ? 'The cTrader approval expired or returned without a matching request. Start again from this tab.' : ctReturn === 'trade-required' || ctReturn === 'view-required' ? 'cTrader did not confirm trading permission. Reopen Connect with trading access.' : ctReturn === 'noaccount' ? 'cTrader did not return verifiable accounts. Reconnect and select the accounts you want to authorize.' : 'cTrader did not connect. Use Connect with trading access to try again.';
 
   var demoTicket = null, demoBusy = false, needsDemoApproval = false;
   $('v3-demo-review').disabled = true;

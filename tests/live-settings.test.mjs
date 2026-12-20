@@ -229,12 +229,12 @@ test('the Live page in words: no lone dash in a card, this year\'s dates without
   assert.match(page, /\.replace\(\/\\b\(risk\|balance\) \(\\d\+\(\?:\\\.\\d\+\)\?\)\\b\(\?! \?%\)\/g/);
 });
 
-test('Obsidian V3 on Live opens the existing read-only connection and reports account type after a manual check', async () => {
+test('Obsidian V3 on Live labels the permissions reported for connected accounts', async () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
   const begin = page.indexOf('<section id="v3-live" class="card" aria-labelledby="v3-live-t">');
   const card = page.slice(begin, page.indexOf('</section>',begin));
   assert.match(card, /id="v3-ct-connect"/);
-  assert.match(card, /Linking does not turn on orders/);
+  assert.match(card, /Connecting does not turn on Obsidian/);
   assert.doesNotMatch(card, /id="v3-demo-submit"/);
   assert.match(card, /id="v3-ct-status" role="status"/);
   const code = page.slice(page.indexOf('  var checkingLinks ='), page.indexOf("  $('v3-ct-connect').onclick"))+';return checkV3Account;';
@@ -247,7 +247,7 @@ test('Obsidian V3 on Live opens the existing read-only connection and reports ac
   await Promise.all([check(), check()]);
   assert.equal(calls, 1);
   assert.deepEqual(body, { action: 'obsidian-v3-check' });
-  assert.equal(fields['v3-ct-status'].textContent, 'Verified: 1 live, 2 demo. Only a linked demo account can submit a test.');
+  assert.equal(fields['v3-ct-status'].textContent, 'Verified: 1 live, 2 demo. Current connection can only display stats. Reconnect to grant trading access.');
   reply = { ok: false }; await check();
   assert.match(fields['v3-ct-status'].textContent, /Could not verify/);
   assert.match(fields['live-directory-status'].textContent, /Could not refresh/);
@@ -355,7 +355,7 @@ test('the trading workspace keeps account, paper, demo and V3 controls distinct'
   assert.match(page, /id="live-positions-t">Open positions/);
   const a=page.indexOf('<section class="live-group" id="live-setup"'),z=page.indexOf('<section class="live-group" id="live-risk"');
   const account=page.slice(a,z);
-  assert.match(account, /Connected accounts[\s\S]+Read only[\s\S]+Strategy review[\s\S]+Manual order test[\s\S]+Demo only/);
+  assert.match(account, /Connected accounts[\s\S]+permission to read account data and place orders[\s\S]+Strategy review[\s\S]+Manual order test[\s\S]+Demo only/);
   assert.doesNotMatch(account,/id="(?:pause|save)"/);
   assert.match(page, /#v3-demo-submit\[hidden\] \{ display:none !important; \}/);
   assert.match(page, /aria-label="Obsidian V3 automatic orders are off"/);
@@ -385,4 +385,22 @@ test('account switches and Stop All cover V3 only and protect real-money confirm
   assert.match(block,/confirmation:enable\?\(account\.kind==='live'\?'LIVE':'DEMO'\)/);
   assert.match(block,/v3SwitchCall\('obsidian-auto-stop-all',\{\}\)/);
   assert.doesNotMatch(block,/obsidian-demo-submit|api\/live-settings/);
+});
+
+test('the main Live Connect button only follows the cTrader trading consent URL', async () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  const code = page.slice(page.indexOf("  $('v3-ct-connect').onclick"), page.indexOf('  var obsChoice ='));
+  const fields = { 'v3-ct-connect':{}, 'v3-ct-status':{} }, destinations = [], calls = [];
+  const root = 'https://id.ctrader.com/my/settings/openapi/grantingaccess/';
+  let url = root + '?scope=accounts';
+  new Function('$','fetch','location',code)(id=>fields[id], async (p, options)=>{
+    calls.push([p,JSON.parse(options.body)]);
+    return {ok:true,json:async()=>({url})};
+  }, {assign: u=>destinations.push(u)});
+  await fields['v3-ct-connect'].onclick();
+  assert.equal(destinations.length,0);
+  url = root + '?scope=trading';
+  await fields['v3-ct-connect'].onclick();
+  assert.deepEqual(destinations,[url]);
+  assert.deepEqual(calls,Array(2).fill(['/api/ctrader-link',{action:'obsidian-v3-connect'}]));
 });
