@@ -560,6 +560,11 @@ globalThis.window=globalThis;
   }
   function pineBinary(op,l,r,v6Comparison) {
     if(v6Comparison&&(l==null||r==null))return false;
+    // Pine v5/v6 round floating operands to nine decimal places for
+    // comparison only. Farther apart values cannot round to the same bucket.
+    if(PINE_COMPARISONS.has(op)&&isNum(l)&&isNum(r)&&l!==r&&Math.abs(l-r)<2e-9){
+      l=Number(l.toFixed(9));r=Number(r.toFixed(9));
+    }
     if(op==='==')return l===r;if(op==='!=')return l!==r;
     if(op==='+'&&(typeof l==='string'||typeof r==='string'))return String(l)+String(r);
     if(typeof l==='boolean')l=l?1:0;if(typeof r==='boolean')r=r?1:0;
