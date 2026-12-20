@@ -7,9 +7,9 @@ const host=fs.readFileSync(new URL('../assets/charts-pro.js',import.meta.url),'u
 const DRAW=fs.readFileSync(new URL('../assets/ms-draw.js',import.meta.url),'utf8');
 const familyBlock=host.slice(host.indexOf('  const DRAW_FAMILIES = ['));
 const codes=[...familyBlock.slice(0,familyBlock.indexOf('];')).matchAll(/tools: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(t=>t[1]));
-test('six real drawing families expose each of the 54 engine drawing types exactly once',()=>{
-  assert.equal(codes.length,54);
-  assert.equal(new Set(codes).size,54);
+test('six real drawing families expose each of the 55 engine drawing types exactly once',()=>{
+  assert.equal(codes.length,55);
+  assert.equal(new Set(codes).size,55);
   assert.deepEqual([...codes].sort(),[...BT.DRAW_TYPES].sort());
   // Pick and star delegate to the same drawing and favourite state.
   assert.match(host,/buzz\(\); closePop\(\); src\.click\(\)/);
@@ -220,4 +220,51 @@ test('fixed pivot patterns compute ratios from price, omit zero denominator, and
  assert.equal(BT.drawNorm([{type:'abcd',vertices:x.vertices}]).length,0);
  assert.deepEqual(BT.drawResize(x,'vertex4',55,11).vertices.at(-1),[55,11]);
  assert.equal(BT.drawHit(geom(x),50,188,1,1),'vertex4');
+});
+
+
+const fibFixtureBars=[0,3600,7200,183600,187200,190800,194400,198000,201600].map(time=>({time}));
+const fibFixture={type:'fbt',t1:3600,t2:183600,t3:187200,p1:100,p2:120,p3:108,
+  fib:[{r:0,on:true},{r:.618,on:true,color:'#123abc',opacity:65},{r:1,on:true},{r:1.618,on:false},{r:2,on:true}]};
+const fibFixtureScale={toIndex:t=>BT.tfLogical(fibFixtureBars,fibFixtureBars.length,3600,t),toX:i=>i*20};
+const fibGeom=(d,Y=p=>250-p)=>BT.drawGeom(d,t=>t,Y,200,170,fibFixtureScale);
+const levelIndices=g=>Object.fromEntries(g.fibTimeLevels.map(({row,index})=>[row.r,+index.toFixed(5)]));
+
+test('trend-based Fib Time counts displayed bars across a closure and preserves fractional levels',()=>{
+  const g=fibGeom(fibFixture);
+  assert.deepEqual(g.pts,[['a',20,150],['b',60,130],['c',80,142]]);
+  assert.deepEqual(levelIndices(g),{0:4,.618:5.236,1:6,2:8});
+  assert.equal(g.fibTimeLevels[1].row.color,'#123abc');
+  assert.equal(g.fibTimeLevels[1].row.opacity,65);
+  assert.equal(BT.drawHit(g,104.72,10),'body');
+  assert.equal(BT.drawHit(g,40,140),'body','trend segment is selectable');
+  assert.equal(BT.drawHit(g,80,142),'c','third handle takes priority over a level');
+  assert.equal(BT.drawHit(g,104.72,190),null,'no hit outside the price pane');
+  assert.deepEqual(levelIndices(fibGeom(fibFixture,p=>1000/Math.log(p))),levelIndices(g),'price scale does not move time levels');
+});
+test('trend-based Fib Time supports declining time, reversal, and zero-span recovery',()=>{
+  assert.deepEqual(levelIndices(fibGeom({...fibFixture,t1:fibFixture.t2,t2:fibFixture.t1})),{0:4,.618:2.764,1:2,2:0});
+  assert.deepEqual(levelIndices(fibGeom({...fibFixture,fibReverse:true})),{0:4,.618:2.764,1:2,2:0});
+  const bad=fibGeom({...fibFixture,t2:fibFixture.t1});
+  assert.equal(bad.fibTimeInvalid,true);
+  assert.equal(bad.fibTimeLevels.length,0);
+  assert.equal(bad.pts.length,3,'invalid settings still expose recovery handles');
+  assert.equal(fibGeom({...fibFixture,t3:NaN}),null);
+  const hidden=fibGeom({...fibFixture,fibNoTrend:true});
+  assert.equal(BT.drawHit(hidden,40,140),null);
+});
+test('trend-based Fib Time independently edits anchors, sanitizes styles and preserves exact interval visibility',()=>{
+  const moved=BT.drawResize(fibFixture,'c',190800,107);
+  assert.deepEqual([moved.t1,moved.p1,moved.t2,moved.p2,moved.t3,moved.p3],[3600,100,183600,120,190800,107]);
+  assert.equal(levelIndices(fibGeom(moved))['1'],7);
+  const [clean]=BT.drawNorm([{...moved,hideOnIntervals:['2h','bogus'],fibLabelV:'bottom',
+    fibTrend:{color:'#ABCDEF',width:3},fibLevels:{style:'dot',opacity:55},fibOpacity:.28,
+    fib:[{r:1,on:true},{r:1,color:'#ffffff'},{r:Infinity,on:true},{r:.618,color:'#123abc',opacity:80}]}]);
+  assert.deepEqual(clean.fib,[{r:.618,on:true,color:'#123abc',opacity:80},{r:1,on:true}]);
+  assert.deepEqual(clean.fibTrend,{color:'#abcdef',width:3});
+  assert.deepEqual(clean.fibLevels,{style:'dot',opacity:55});
+  assert.equal(clean.fibLabelV,'bottom');assert.equal(clean.fibOpacity,.28);
+  assert.equal(BT.drawingVisible(clean,'2h'),false);assert.equal(BT.drawingVisible(clean,'1h'),true);
+  assert.deepEqual(BT.drawNorm(JSON.parse(JSON.stringify([clean]))),[clean]);
+  assert.deepEqual(BT.drawNorm([{...clean,p3:undefined}]),[]);
 });
