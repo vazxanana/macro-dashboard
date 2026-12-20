@@ -88,3 +88,7 @@ if (process.argv.includes('--a77-grid')) (await import('./a77-grid.mjs')).study(
 if (process.argv.includes('--confluence-grid')) (await import('./confluence-grid.mjs')).study(selected,data);
 if (process.argv.includes('--stacks')) (await import('./confluence-grid.mjs')).stacks(selected,data);
 if (process.argv.includes('--stack-check')) (await import('./confluence-grid.mjs')).stacks(selected,data,true);
+if (process.argv.includes('--subsets')) (await import('./subsets.mjs')).study(selected,data);
+if (process.argv.includes('--thresholds')) (await import('./thresholds.mjs')).study(selected,data);
+if (process.argv.includes('--residual')) (await import('./residual.mjs')).study(selected,data);
+if (process.argv.includes('--residual-check')) (await import('./residual.mjs')).study(selected,data,true);

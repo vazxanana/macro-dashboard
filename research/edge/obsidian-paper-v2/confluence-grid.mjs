@@ -5,7 +5,7 @@ import {aggregate,features as osc} from './oscillators.mjs';
 import {reading} from './vwap.mjs';
 import {review} from './trend-volume.mjs';
 const round=x=>+x.toFixed(4);
-export function flags(b,i,d,n,v){
+export function flags(b,i,d,n,v,settings={}){
   const zone=b.slice(i-n,i);
   const [,c,h,l]=b[i],prior=b[i-1][1];
   const roof=Math.max(...zone.map(x=>x[2])),floor=Math.min(...zone.map(x=>x[3]));
@@ -18,10 +18,10 @@ export function flags(b,i,d,n,v){
     breakout:d===1?c>roof:c<floor,
     inside:h<=b[i-1][2]&&l>=b[i-1][3],
     outside:h>b[i-1][2]&&l<b[i-1][3],
-    weak:pos<-.25&&d*(c-prior)<0
+    weak:pos<((settings.tail??.25)-.5)&&d*(c-prior)<0
   };
-  const filters={hot:f.k14>30,cold:f.k14< -30,turn:f.turn14,bb:f.z20>1.5,
-    mid:Math.abs(f.z20)<.75,against:f.rsi<0,with:f.rsi>=0,far:v?.z>1.5,wrong:v?.z<0};
+  const filters={hot:f.k14>(settings.hot??30),cold:f.k14< -30,turn:f.turn14,bb:f.z20>1.5,
+    mid:Math.abs(f.z20)<(settings.mid??.75),against:f.rsi<(settings.rsi??0),with:f.rsi>=0,far:v?.z>(settings.far??1.5),wrong:v?.z<(settings.wrong??0)};
   const out=[];
   for(const [k,yes] of Object.entries(a))if(yes){
     if(n!==12&&['inside','outside','weak'].includes(k))continue;
@@ -67,9 +67,9 @@ const shortlist=[
   ['nasdaq',15,'reclaim-6-with'],['nasdaq',15,'weak-12-against'],
   ['gold',5,'weak-12-wrong'],['nasdaq',60,'fail-6-turn']
 ];
-export function stacks(selected,data,check=false){
+export function stacks(selected,data,check=false,probe=null){
   const rows=selected.flat(),table=features(rows,0);
-  const tables=check?[table,features(rows,300),features(rows,600)]:[table];
+  const tables=check||probe?[table,features(rows,300),features(rows,600)]:[table];
   const configs=check?[10,12,14].flatMap(n=>[5,6,7].flatMap(k=>[40,48,56].map(w=>({n,k,w})))):[{n:12,k:6,w:48}];
   for(const config of configs)config.masks=[0,300,600].map(()=>new Map());
   for(const market of ['gold','nasdaq']){
@@ -91,6 +91,7 @@ export function stacks(selected,data,check=false){
     }
   }
   review(selected,data,true,simulate=>{
+    if(probe)return probe(rows,tables,configs[0].masks,simulate);
     const skip=x=>table.get(x).bits!==0||table.get(x).hits.has('16/70');
     const base=simulate(skip),control=measure(base),years=base.map(g=>measure([g]).net);
     assert.equal(control.net,534.41888);
