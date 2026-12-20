@@ -28,3 +28,12 @@ test('refuses the older V3, an occupied paper slot, and unpaired open frames bef
   }
   assert.equal(called,0);
 });
+
+test('a full-year opening prefix must match every recent OHLC and volume on both feeds',()=>{
+  const nas={...xau,instrument:'NAS100_USD'};
+  const live={frames:{xau,nas100:nas},model:{revision:COMBINED_REVISION,base:{},paper:{through:edge,open:false}},now};
+  const altered=candles.map((b,i)=>i===2200?{...b,open:b.open+0.1}:b);
+  assert.equal(evaluateFreshMarketOpen({...live,openingHistory:{xau:altered,nas100:candles}}).reason,'opening-history-not-verified');
+  const future=[...candles,{...candles.at(-1),time:edge}];
+  assert.equal(evaluateFreshMarketOpen({...live,openingHistory:{xau:future,nas100:candles}}).reason,'opening-history-not-verified');
+});

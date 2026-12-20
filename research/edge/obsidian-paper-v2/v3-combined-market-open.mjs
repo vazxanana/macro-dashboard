@@ -48,13 +48,13 @@ export function freshOpenFrame(frame, symbol, boundary, now) {
     Number.isFinite(b.volume)&&b.volume>=0);
 }
 
-function scan(frame, symbol, edge){
+function scan(frame, symbol, edge, closed = frame.closed){
   const opening={time:edge,open:frame.open.price,high:frame.open.price,low:frame.open.price,close:frame.open.price};
   // This is synchronous. Restore the existing paper engine config before returning or throwing.
   const g1=OBS_RR.g1,g3=OBS_RR.g3;
   try{
     if(symbol==='xau')OBS_RR.g1=OBS_RR.g3=6;
-    return obsidianTrades({'5m':frame.closed,live5:opening},{from:edge,market:symbol})
+    return obsidianTrades({'5m':closed,live5:opening},{from:edge,market:symbol})
       .filter(x=>x.t===edge&&map[symbol].rules.includes(x.kind.replace(/^obsidian-/,'')));
   }finally{OBS_RR.g1=g1;OBS_RR.g3=g3;}
 }
@@ -102,7 +102,7 @@ function ticks(p,unit){const n=Math.round(p/unit);return Number.isSafeInteger(n)
 
 // Inputs are internal server snapshots. Never accept these structures from a client or the
 // historical trade ledger. The broker and paper state builders have separate provenance checks.
-export function evaluateFreshMarketOpen({frames, overlayHistory, bigForTime, model, contract, now}={}){
+export function evaluateFreshMarketOpen({frames, openingHistory, overlayHistory, bigForTime, model, contract, now}={}){
   if(!validTime(now)||model?.revision!==COMBINED_REVISION||!model.base)return block('state-not-ready');
   const edge=Math.floor(now/300_000)*STEP;
   if(model.paper?.through!==edge || model.paper.open!==false)return block('paper-book-not-flat');
@@ -111,14 +111,23 @@ export function evaluateFreshMarketOpen({frames, overlayHistory, bigForTime, mod
     return block('paper-book-not-ready');
   for(const s of Object.keys(map))if(!freshOpenFrame(frames?.[s],s,edge,now))return block('opening-feed-not-ready');
   try{
+    const bars={};
+    for(const s of Object.keys(map)){
+      const window=frames[s].closed, prior=openingHistory?.[s]??window;
+      if(!Array.isArray(prior)||prior.length<window.length||prior.length>100000||
+        !freshOpenFrame({...frames[s],closed:prior},s,edge,now)||
+        window.some((b,i)=>['time','open','high','low','close','volume'].some(k=>prior[prior.length-window.length+i]?.[k]!==b[k])))
+        return block('opening-history-not-verified');
+      bars[s]=prior;
+    }
     const admitted=[];
-    for(const s of Object.keys(map))for(const r of scan(frames[s],s,edge)){
+    for(const s of Object.keys(map))for(const r of scan(frames[s],s,edge,bars[s])){
       const rule=r.kind.replace(/^obsidian-/,'');
       if(limits.has(rule))return block('pending-limit-unsupported');
       if(r.status!=='open'||![1,-1].includes(r.side)||![r.entry,r.stop,r.target].every(positive))
         return block('market-intent-invalid');
       const row={record:r,t:edge,rule,id:r.id,market:map[s].market,direction:r.side};
-      const reason=baseDecision(row,frames[s].closed,model);
+      const reason=baseDecision(row,bars[s],model);
       if(unavailable.has(reason))return block(reason);
       if(!reason)admitted.push(row);
     }
@@ -128,7 +137,7 @@ export function evaluateFreshMarketOpen({frames, overlayHistory, bigForTime, mod
       if(seen.has(slot))continue;
       seen.add(slot);
       const symbol=row.record.market;
-      const reason=contextDecision(row,frames[symbol].closed,model);
+      const reason=contextDecision(row,bars[symbol],model);
       if(unavailable.has(reason))return block(reason);
       if(!reason)rows.push(row);
     }
@@ -136,7 +145,7 @@ export function evaluateFreshMarketOpen({frames, overlayHistory, bigForTime, mod
     if(!overlayHistory||typeof bigForTime!=='function')return block('overlay-feed-not-ready');
     // Bind the overlay stream to the exact completed bars that induced the raw signal.
     for(const [s,k] of Object.entries(map)){
-      const prefix=overlayHistory[k.market], candles=frames[s].closed;
+      const prefix=overlayHistory[k.market], candles=bars[s];
       if(!Array.isArray(prefix)||prefix.length<candles.length||
           candles.some((b,i)=>[b.time,b.close,b.high,b.low,b.volume].some((v,j)=>prefix[prefix.length-candles.length+i]?.[j]!==v)))
         return block('overlay-feed-not-ready');
