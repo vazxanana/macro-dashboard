@@ -555,13 +555,13 @@
   //   pl price label { t1, p1 } (a flag at a candle that names the price)
   //   o  ellipse { t1, p1, t2, p2 } (15 Dec 2026: the box's corners, drawn as an ellipse inside them)
   //   b  ATR band { price, hw } (the typical move around a price: hw = the chart's ATR(14) when it was drawn)
-  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'gannbox', 'pitchfan', 'angle', 'ft', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp', 'frvp', 'xabcd', 'abcd'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
+  const DRAW_TYPES = ['h', 'hr', 'v', 't', 'r', 'f', 'a', 'x', 'c', 'm', 'w', 'p', 'b', 'lp', 'sp', 'o', 'pf', 'pl', 'cl', 'tri', 'ray', 'extended', 'pr', 'dr', 'fe', 'fibchannel', 'gannfan', 'gannbox', 'pitchfan', 'angle', 'ft', 'fbt', 'reg', 'info', 'flat', 'disjoint', 'circle', 'rotbox', 'pfi', 'pfs', 'pfm', 'arc', 'curve', 'doublecurve', 'path', 'polyline', 'arrowmarker', 'arrowup', 'arrowdown', 'brush', 'highlighter', 'avp', 'frvp', 'xabcd', 'abcd'], FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], FIB_EXT = [-1, -0.618, -0.272],   /* 15 Dec 2026: levels past the second point (targets) */ DRAW_COLS = ['draw', 'up', 'dn', 'gold', 'ink'];
   const FIB_PROJECTION_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
   const fin = (v) => typeof v === 'number' && Number.isFinite(v);
   // Custom Fibonacci rows are bounded and sanitised before use or persistence.
   const fibLabel = (v) => textOf(v).slice(0,60);
   function fibRows(d) {
-    const defaults = (d.type === 'fe' ? FIB_PROJECTION_LEVELS : d.fx ? FIB_EXT.concat(FIB_LEVELS) : FIB_LEVELS).map(r => ({r,on:true}));
+    const defaults = (['fe','fbt'].includes(d.type) ? FIB_PROJECTION_LEVELS : d.fx ? FIB_EXT.concat(FIB_LEVELS) : FIB_LEVELS).map(r => ({r,on:true}));
     if (!Array.isArray(d.fib)) return defaults;
     const rows = [], seen = new Set();
     for (const v of d.fib.slice(0,64)) {
@@ -768,7 +768,7 @@
   }
   const FORK_TYPES=['pf','pfi','pfs','pfm'],CHANNEL_TYPES=['flat','disjoint'];
   const CATALOG_TYPES=[...CHANNEL_TYPES,'circle','rotbox','arc','curve','doublecurve','path','polyline','arrowmarker','arrowup','arrowdown','brush','highlighter','gannfan','gannbox','pitchfan','xabcd','abcd',...FORK_TYPES.slice(1)];
-  const THREE_ANCHOR_TYPES=['pf','tri','fe','fibchannel','pitchfan','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve','doublecurve'];
+  const THREE_ANCHOR_TYPES=['pf','tri','fe','fibchannel','fbt','pitchfan','pfi','pfs','pfm','flat','disjoint','rotbox','arc','curve','doublecurve'];
   const CATALOG_DEFAULTS={opacity:100,width:1,line:'solid',markerStart:false,markerEnd:false,extend:'none',
     fill:true,fillOpacity:14,showPrices:false,priceFont:11,priceBold:false,priceItalic:false,
     text:'',textFont:12,textAlign:'center',textBold:false,textItalic:false,forkExtend:true,oneColor:false};
@@ -1003,7 +1003,7 @@
         for(const key of ['regUp','regDn'])if(fin(d[key])&&d[key]>=0&&d[key]<=20)o[key]=d[key];
         for(const key of ['regHideUp','regHideDn','regLeft','regRight'])if(d[key]===true)o[key]=true;
       }
-      if (d.type === 'f' || d.type === 'fe' || d.type==='fibchannel') { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibTrend','fibLevels']){const line=fibLineStyle(d[k]);if(Object.keys(line).length)o[k]=line;} if(typeof d.fibMono==='string'&&/^#[0-9a-f]{6}$/i.test(d.fibMono))o.fibMono=d.fibMono.toLowerCase(); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(d.type==='f'){if(['top','middle','bottom'].includes(d.fibLabelV))o.fibLabelV=d.fibLabelV;if(['left','center','right'].includes(d.fibTextH))o.fibTextH=d.fibTextH;if(['top','middle','bottom'].includes(d.fibTextV))o.fibTextV=d.fibTextV;if(d.fibNoText===true)o.fibNoText=true;} if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
+      if (['f','fe','fibchannel','fbt'].includes(d.type)) { if (d.type === 'f' && d.fx === true) o.fx = true; if(Array.isArray(d.fib))o.fib=fibRows(d); for(const k of ['fibTrend','fibLevels']){const line=fibLineStyle(d[k]);if(Object.keys(line).length)o[k]=line;} if(typeof d.fibMono==='string'&&/^#[0-9a-f]{6}$/i.test(d.fibMono))o.fibMono=d.fibMono.toLowerCase(); for(const k of ['fibReverse','fibLog','fibLeft','fibNoPrice','fibNoRatio','fibPercent','fibRight','fibNoFill','fibNoTrend'])if(d[k]===true)o[k]=true; if(fin(d.fibOpacity))o.fibOpacity=Math.max(0,Math.min(1,d.fibOpacity)); if(['left','center','right'].includes(d.fibAlign))o.fibAlign=d.fibAlign; if(['f','fbt'].includes(d.type)&&['top','middle','bottom'].includes(d.fibLabelV))o.fibLabelV=d.fibLabelV; if(d.type==='f'){if(['left','center','right'].includes(d.fibTextH))o.fibTextH=d.fibTextH;if(['top','middle','bottom'].includes(d.fibTextV))o.fibTextV=d.fibTextV;if(d.fibNoText===true)o.fibNoText=true;} if(fin(d.fibFont))o.fibFont=Math.max(8,Math.min(24,Math.round(d.fibFont))); } if (d.alert === true && ['h', 'hr', 't'].includes(d.type)) o.alert = true; if (fin(d.fired)) o.fired = d.fired; out.push(o); }
     return out; }
   // a text shape's words: plain, one line, at most 120 characters
   function textOf(v) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : ''; }
@@ -1043,6 +1043,23 @@
   }
   // pixel geometry of a shape: X maps a time to x, Y a price to y, W / H the price pane. null when a point is off the scales.
   function drawGeom(d, X, Y, W, H, scale) { const g = { type: d.type, pts: [] };
+    if(d.type==='fbt'){
+      if(!scale)return null;
+      const anchors=[1,2,3].map(n=>Math.round(scale.toIndex(d['t'+n])??NaN));
+      const [a,b,c]=anchors, xs=anchors.map(i=>scale.toX(i)), ys=[d.p1,d.p2,d.p3].map(Y);
+      if(!anchors.concat(xs,ys).every(fin))return null;
+      Object.assign(g,{x1:xs[0],x2:xs[1],x3:xs[2],y1:ys[0],y2:ys[1],y3:ys[2],H,
+        pts:['a','b','c'].map((key,i)=>[key,xs[i],ys[i]]),fibTimeInvalid:a===b,fibTimeLevels:[],fibTimeTrend:!d.fibNoTrend});
+      if(a!==b){
+        const span=(b-a)*(d.fibReverse?-1:1);
+        // Keep fractional logical coordinates; gaps in wall time are not additional candles.
+        g.fibTimeLevels=fibRows(d).filter(row=>row.on).map(row=>{
+          const index=c+row.r*span;
+          return {row,index,x:scale.toX(index)};
+        }).filter(level=>fin(level.x)).sort((l,r)=>l.x-r.x);
+      }
+      return g;
+    }
     if(d.type==='ft'||d.type==='reg'){
       if(!scale)return null;
       const a=Math.round(scale.toIndex(d.t1)??NaN),b=Math.round(scale.toIndex(d.t2)??NaN),x1=scale.toX(a),x2=scale.toX(b);
@@ -1254,6 +1271,8 @@
   // 'et2') within hTol px, else the body (the line, the box's inside or outline) within tol px, else null
   function drawHit(g, xp, yp, tol = 6, hTol = 7) { if (!g) return null; let best = null, bd = Infinity;
     for (const [k, x, y] of g.pts) { const dd = Math.hypot(xp - x, yp - y); if (dd <= hTol && dd < bd) { bd = dd; best = k; } } if (best) return best;
+    if(g.type==='fbt')return (yp>=0&&yp<=g.H&&g.fibTimeLevels.some(({x})=>Math.abs(xp-x)<=tol))||
+      (g.fibTimeTrend&&segD(xp,yp,g.x1,g.y1,g.x2,g.y2)<=tol)?'body':null;
     if(g.type==='ft')return yp>=0&&yp<=g.H&&g.timeLevels.some(([,x])=>Math.abs(xp-x)<=tol)?'body':null;
     if(g.type==='reg'){
       if(!g.regPath)return null;
