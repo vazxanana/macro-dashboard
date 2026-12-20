@@ -93,7 +93,7 @@
       <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic></p><button class="go" type="button" data-sc="go" hidden></button> <button type="button" data-sc="repair" hidden>Fix with AI</button><p data-sc-repair-status role="status"></p><textarea aria-label="AI repair preview" data-sc-repair-preview rows="10" readonly spellcheck="false" hidden></textarea><div data-sc-repair-actions hidden><button type="button" data-sc="apply-repair">Use proposed draft</button><button type="button" data-sc="discard-repair">Discard proposal</button></div><button type="button" data-sc="undo-repair" hidden>Restore original source</button></section>
       <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
       <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device, subject to your browser's storage capacity. Account saves and publication are separate.</p>
-      <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="import">Open source file</button><input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
+      <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="export-js" aria-controls="cp-sc-js" aria-expanded="false">Export JavaScript</button><button type="button" data-sc="import">Open source file</button><input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div><section id="cp-sc-js" class="sc-js" aria-label="JavaScript export" hidden><p>Historical indicator code only. Uses OHLCV bars, helpers and draw; generated locally and never run here.</p><textarea aria-label="Generated JavaScript" readonly spellcheck="false" wrap="off" rows="7"></textarea><div class="sc-publish-actions"><button type="button" data-sc="copy-js">Copy JavaScript</button><button type="button" data-sc="save-js">Download .js</button><button type="button" data-sc="close-js">Close export</button></div></section></form>`;
     document.body.appendChild(dlg);
     function layout() {
       const dock = desk?.matches && !ED.modal;
@@ -107,6 +107,7 @@
     const close = () => {
       if (!dlg.open) return;
       resetRepair();
+      resetExport();
       lastDraft = {id:ED.id,lang:ED.lang,name:$('#cp-sc-name').value,code:$('#cp-sc-code').value,dirty:!!ED.dirty};
       dlg.close();
       $('#cp-sc-code').blur(); document.getElementById('cp-b-pine')?.setAttribute('aria-expanded','false');
@@ -230,14 +231,18 @@
       $('[data-sc-cursor]').textContent = 'Ln '+before.split('\n').length+', Col '+(pos-before.lastIndexOf('\n'))+'  ·  '+(ED.lang==='pine'?'Pine Script':ED.lang==='python'?'Python':'MetaTrader');
       $('[data-sc-state]').textContent=(ED.dirty?'Unsaved changes':ED.id?'Saved locally':'New draft')+'  ·  Private';
     }
-    const change = () => { ED.dirty = true; msg(''); diagnostic(''); updateCursor(); };
+    function resetExport() {
+      const pane=$('#cp-sc-js');pane.hidden=true;pane.querySelector('textarea').value='';
+      $('[data-sc=export-js]').setAttribute('aria-expanded','false');
+    }
+    const change = () => { resetExport(); ED.dirty = true; msg(''); diagnostic(''); updateCursor(); };
     dlg._cursor=updateCursor;
     ['select','keyup','click'].forEach(ev=>$('#cp-sc-code').addEventListener(ev,updateCursor));
     $('#cp-sc-name').addEventListener('input',change);
     $('#cp-sc-code').addEventListener('input',change);
     $('#cp-sc-code').addEventListener('scroll', gut); $('#cp-sc-code').addEventListener('input', gut);
     $('.gut').addEventListener('click', (ev) => { const sp = ev.target.closest('span'); if (sp) toLine(+sp.textContent); });
-    const setLang = (l) => { $('[data-sc=console]').hidden=l!=='pine'; if(l!=='pine')toggleConsole(false); diagnostic(''); ED.lang = l === 'mql' ? 'mql' : l === 'python' ? 'python' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); updateCursor(); };
+    const setLang = (l) => { resetExport(); $('[data-sc=export-js]').hidden=l!=='pine'; $('[data-sc=console]').hidden=l!=='pine'; if(l!=='pine')toggleConsole(false); diagnostic(''); ED.lang = l === 'mql' ? 'mql' : l === 'python' ? 'python' : 'pine'; dlg.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === ED.lang))); updateCursor(); };
     const consent = $('[data-sc-consent] input');
     consent.addEventListener('change',()=>{ $('[data-sc=publish-now]').disabled=!consent.checked || !canPublish() || !!ED.loadingLinks || !!ED.publishing; });
     const links=$('[data-sc-publications]'), listStatus=$('[data-sc-list-status]');
@@ -389,6 +394,34 @@
         const put = () => { ta.value = E[ED.lang] || E.pine || ''; ta.scrollTop = 0; if (!$('#cp-sc-name').value.trim()) $('#cp-sc-name').value = 'EMA cross strategy'; change(); msg('A strategy: it places no order. Run it from Tools, Strategy tester.'); gut(); };
         if (!cur) { put(); return; } (window.msConfirm ? window.msConfirm('Replace your code with the strategy example? Your code is not kept.', { title: 'Load an example', ok: 'Replace', danger: true }) : Promise.resolve(confirm('Replace your code with the example?'))).then((ok) => { if (ok) put(); }); return; }
       if(a==='import'){$('#cp-sc-file').click();return;}
+      if(a==='export-js'){
+        if(ED.lang!=='pine')return;
+        resetExport();
+        try{
+          if(!window.CPPineExport)throw Error('The exporter is still loading. Try again.');
+          const code=window.CPPineExport.compile($('#cp-sc-code').value);
+          const panel=$('#cp-sc-js'), output=panel.querySelector('textarea');
+          output.value=code;panel.hidden=false;
+          t.setAttribute('aria-expanded','true');output.focus();
+          msg('JavaScript ready to review. Nothing was sent, saved or executed.');
+        }catch(e){msg(e.message||'This indicator could not be exported.',true,e.line||e.ln);}
+        return;
+      }
+      if(a==='close-js'){resetExport();$('[data-sc=export-js]').focus();return;}
+      if(a==='copy-js'||a==='save-js'){
+        const panel=$('#cp-sc-js'), output=panel.querySelector('textarea'),code=output.value;
+        if(panel.hidden||ED.lang!=='pine'||!code)return;
+        if(a==='copy-js'){
+          navigator.clipboard?.writeText(code).then(()=>{if(output.value===code&&!panel.hidden)msg('JavaScript copied.');},()=>{if(output.value===code&&!panel.hidden){output.focus();output.select();msg('Select and copy the JavaScript from the preview.');}});
+          if(!navigator.clipboard){output.focus();output.select();msg('Select and copy the JavaScript from the preview.');}
+        }else{
+          const name=$('#cp-sc-name').value.trim().replace(/[^a-z0-9_-]+/gi,'-').slice(0,60)||'indicator';
+          const url=URL.createObjectURL(new Blob([code],{type:'text/javascript;charset=utf-8'}));
+          const link=document.createElement('a');link.href=url;link.download=name+'.js';
+          link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('JavaScript downloaded. Your Pine source is unchanged.');
+        }
+        return;
+      }
       if(a==='download'){
         const code=$('#cp-sc-code').value;
         if(!code.length){msg('There is no source to download.',true);return;}
@@ -439,7 +472,7 @@
     }
     dlg.addEventListener('keydown', (ev) => {
       const ta=ev.target;
-      if(ev.key==='Escape'&&!ED.modal){ev.stopPropagation();ev.preventDefault();if(!$('.sc-publish').hidden){$('.sc-publish').hidden=true;$('[data-sc=publish]').focus();}else close();return;}
+      if(ev.key==='Escape'&&!ED.modal){ev.stopPropagation();ev.preventDefault();if(!$('#cp-sc-js').hidden){resetExport();$('[data-sc=export-js]').focus();}else if(!$('.sc-publish').hidden){$('.sc-publish').hidden=true;$('[data-sc=publish]').focus();}else close();return;}
       if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='s'){
         ev.preventDefault();ev.stopPropagation();void saveDraft(false,$('[data-sc=save]'));return;
       }

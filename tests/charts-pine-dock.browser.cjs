@@ -71,6 +71,22 @@ const symBars=Array.from({length:220},(_,i)=>({time:1700000000+i*3600,open:100+i
 
  await q('#cp-sc-name').fill('Dock fixture');await q('#cp-sc-code').fill(source);
  assert.equal(await q('.sc-docked .gut span').count(),4);
+ const exportToggle=q('[data-sc=export-js]'),exportPanel=q('#cp-sc-js'),exportText=exportPanel.locator('textarea');
+ await exportToggle.click();
+ await exportPanel.waitFor();
+ assert.match(await exportText.inputValue(),/^function runIndicator\(bars, inputs, helpers, draw\)/);
+ assert.equal(await exportText.getAttribute('readonly'),'');
+ assert.equal(await exportToggle.getAttribute('aria-expanded'),'true');
+ const download=p.waitForEvent('download');await exportPanel.getByRole('button',{name:'Download .js'}).click();
+ assert.equal((await download).suggestedFilename(),'Dock-fixture.js');
+ assert.equal(await q('#cp-sc-code').inputValue(),source);
+ assert.equal(actions.length,0,'export did not send Pine or execute generated JavaScript');
+ await q('#cp-sc-code').fill('//@version=6\nindicator("Not supported")\nplot(ta.atr(14))');
+ await exportPanel.waitFor({state:'hidden'});
+ await exportToggle.click();
+ await q('#cp-sc-msg').filter({hasText:'ta.atr'}).waitFor();
+ assert.equal(await exportText.inputValue(),'');
+ await q('#cp-sc-code').fill(source);
  await q('.sc-docked [data-sc=save]').click();
  await q('#cp-sc-msg').filter({hasText:'Saved privately'}).waitFor();
  assert.equal(await p.evaluate(()=>CPS.list()[0].sourceOnly),true);
