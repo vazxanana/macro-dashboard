@@ -794,7 +794,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
 #hyperionConsole{width:min(440px,calc(100vw - 24px));overflow:hidden;border-radius:16px;background:#18191c;border-color:#393b40;box-shadow:0 22px 60px #000a;display:flex;flex-direction:column}
 #hyperionConsole header{flex:none;background:linear-gradient(120deg,#23262e,#1c1e23);padding:14px 16px}
-#hyperionConsole .pet-body{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:12px 14px;gap:8px;scrollbar-width:thin}
+#hyperionConsole .pet-body{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overflow-anchor:none;scroll-behavior:auto;padding:12px 14px;gap:8px;scrollbar-width:thin}
 #hyperionConsole .pet-intro{font-size:11px;margin:0;color:#aeb4c1}
 #hyperionConsole .pet-context{margin:0;gap:4px}
 #hyperionConsole .pet-context span{font-size:10px;border:0;background:#252830;border-radius:5px;padding:5px 7px}
@@ -1152,7 +1152,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
               </dl>
               <p class="meta" id="aiProviderReadinessStatus" role="status"></p>
             </details>
-            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=808cef7f45"></template>
+            <template id="aiPinePreflightAsset" data-worker-src="/assets/astraea-pine-preflight-worker.js?v=94c7459da4"></template>
             <textarea id="aiCodePreview" rows="10" readonly hidden aria-label="AI code preview" spellcheck="false"></textarea>
             <div class="code-generation-actions"><button class="btn" type="button" id="aiDownload" hidden>Download draft</button><button class="btn" type="button" id="aiApply" hidden>Apply to editor</button><button class="btn" type="button" id="aiVerify" hidden>Independent review</button><button class="btn" type="button" id="aiPineCheck" hidden>Test Pine draft</button><button class="btn" type="button" id="aiPineRepair" hidden>Repair and retest once</button></div><p class="meta" id="aiPineCheckStatus" role="status"></p>
           </details>
@@ -1385,10 +1385,10 @@ plot(ta.sma(close, 21))</textarea>
 <link rel="stylesheet" href="/assets/astraea-quant-workspaces.css?v=7604a770ee">
 <link rel="stylesheet" href="/assets/astraea-quant-challenge.css?v=c2d378549a">
 <script src="/assets/astraea-appearance.js?v=0fa2fb7d2d" defer></script>
-<script src="/assets/ms-script.js?v=22377dd53a"></script>
+<script src="/assets/ms-script.js?v=a522104d4b"></script>
 <script src="/assets/astraea-htf.js?v=8e16400d77"></script>
 <script src="/assets/astraea-pine-run-client.js?v=b107e7720e"></script>
-<template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=c7a282a1a1"></template>
+<template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=44f0c144da"></template>
 <script src="/assets/cp-strategy.js?v=1dd7c1fa53"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
 <script src="/assets/astraea-run-report.js?v=50f84f8755"></script>
@@ -3842,27 +3842,44 @@ async function auditSignals(run,bars,options={}){
       }else if(kind==='reset'||staleIdea){staleIdea=false;moods.coach.clear();}
     };
     var dialogHistory=[],vault=null,dialogKey='aureum-companion-dialog-v1:'+ME.account.u;
-    var transcriptScrollQueued=false,followingTail=true,scrollBody=transcript.closest('.pet-body');
+    var transcriptScrollQueued=false,followingTail=true,scrollBody=transcript.closest('.pet-body'),lastTranscriptTop=0,lastTranscriptHeight=0,lastTranscriptViewport=0;
     var jumpLatest=document.createElement('button');jumpLatest.id='petJumpLatest';jumpLatest.type='button';jumpLatest.hidden=true;
     jumpLatest.textContent='Latest ↓';jumpLatest.setAttribute('aria-label','Jump to latest reply');jumpLatest.setAttribute('aria-controls',transcript.id);
     $('#hyperionClose').before(jumpLatest);
     function atTranscriptTail(){return scrollBody.scrollHeight-scrollBody.scrollTop-scrollBody.clientHeight<=24;}
     function updateJump(){if(!panel.hidden)jumpLatest.hidden=!transcript.children.length||atTranscriptTail();}
+    function rememberTranscriptPosition(){
+      lastTranscriptTop=scrollBody.scrollTop;
+      lastTranscriptHeight=scrollBody.scrollHeight;
+      lastTranscriptViewport=scrollBody.clientHeight;
+    }
+    function moveToTranscriptTail(){scrollBody.scrollTop=scrollBody.scrollHeight;rememberTranscriptPosition();updateJump();}
     scrollBody.addEventListener('scroll',function(){
       if(panel.hidden)return;
-      followingTail=atTranscriptTail();updateJump();
+      // A restore, reopen or mobile resize can reset or clamp the position
+      // before the queued tail move. That layout event is not reader intent.
+      const layoutChanged=lastTranscriptHeight!==scrollBody.scrollHeight||lastTranscriptViewport!==scrollBody.clientHeight;
+      if(transcriptScrollQueued&&followingTail&&layoutChanged)return;
+      if(atTranscriptTail())followingTail=true;
+      else if(scrollBody.scrollTop<lastTranscriptTop-1)followingTail=false;
+      rememberTranscriptPosition();updateJump();
     },{passive:true});
     function scrollTranscript(){
       if(transcriptScrollQueued)return;transcriptScrollQueued=true;
       requestAnimationFrame(()=>{
         transcriptScrollQueued=false;if(panel.hidden)return;
         // The entire companion body scrolls; the log itself is not a scroll container.
-        if(followingTail)scrollBody.scrollTop=scrollBody.scrollHeight;
-        updateJump();
+        if(followingTail)moveToTranscriptTail();else updateJump();
       });
     }
+    // Keep a followed tail attached when the mobile viewport or transcript
+    // resizes; do not move a reader who has deliberately scrolled up.
+    if(typeof ResizeObserver==='function'){
+      const tailLayout=new ResizeObserver(()=>{if(!panel.hidden&&followingTail)scrollTranscript();});
+      tailLayout.observe(scrollBody);tailLayout.observe(transcript);
+    }
     jumpLatest.onclick=function(){
-      followingTail=true;scrollTranscript();$('#hyperionPrompt').focus({preventScroll:true});
+      followingTail=true;moveToTranscriptTail();$('#hyperionPrompt').focus({preventScroll:true});
     };
     function message(role,body,remember=true,transient=false){if(remember&&role==='error')moods?.outcome('error');if(remember){dialogHistory.push({role:role,text:String(body).slice(0,600)});dialogHistory=dialogHistory.slice(-8);if(vault)vault.record(role,body).catch(()=>{});else try{sessionStorage.setItem(dialogKey,JSON.stringify(dialogHistory));}catch(e){}}var el=document.createElement('div'),label=document.createElement('small'),content=document.createElement('span');el.className='pet-message';el.dataset.role=role;if(transient)el.dataset.transient='true';label.textContent=role==='user'?'You':name;content.textContent=body;el.append(label,content);transcript.append(el);if(role==='assistant'&&(remember||transient))moods?.voice?.reply(body);else if(role==='error')moods?.voice?.stop();while(transcript.children.length>40)transcript.firstChild.remove();scrollTranscript();}
     try{var stored=JSON.parse(sessionStorage.getItem(dialogKey)||'[]');if(Array.isArray(stored)){dialogHistory=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));dialogHistory.forEach(x=>message(x.role,x.text,false));}}catch(e){}
@@ -3916,7 +3933,7 @@ async function auditSignals(run,bars,options={}){
       p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.'+bootstrapText;
       report.append(h,p);$('#hyperionNotes').append(report);
     }
-    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();scrollTranscript();vault?.ensure().catch(e=>{status.textContent=e.message;});$('#hyperionPrompt').focus();}};
+    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();scrollTranscript();vault?.ensure().catch(e=>{status.textContent=e.message;});$('#hyperionPrompt').focus({preventScroll:true});}};
     // Diagnostics never send source until the user explicitly requests sharing.
     // Generated Python is never executed by this repair flow.
     var repair=$('#hyperionRepair'),repairTarget=$('#petRepairTarget'),repairStatus=$('#petRepairStatus'),repairEpoch=0,repairProposal=null,repairSnapshot=null,repairLock=false;

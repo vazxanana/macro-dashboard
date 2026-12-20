@@ -15,7 +15,7 @@ let n = 0;
 for (const p of pages) {
   const s = fs.readFileSync(p, 'utf8');
   // /macro-dashboard/assets/ too (the /macro page: the same path works on GitHub Pages and, rewritten, on Vercel)
-  const t = s.replace(/((?:src|href)=["'])(\/(?:macro-dashboard\/)?assets\/|(?:\.\.?\/)?assets\/)([^"'?#]+)(["'])/g, (m, a, pre, rel, q) => { const h = v(rel); if (!h) return m; n++; return `${a}${pre}${rel}?v=${h}${q}`; })
+  const t = s.replace(/((?:src|href|data-paper-worker)=["'])(\/(?:macro-dashboard\/)?assets\/|(?:\.\.?\/)?assets\/)([^"'?#]+)(["'])/g, (m, a, pre, rel, q) => { const h = v(rel); if (!h) return m; n++; return `${a}${pre}${rel}?v=${h}${q}`; })
     // url(/assets/...) in inline styles too (the self-hosted @font-face rules from self-host-fonts.mjs)
     .replace(/(url\(\s*["']?)(\/(?:macro-dashboard\/)?assets\/)([^"')?#\s]+)(["']?\s*\))/g, (m, a, pre, rel, q) => { const h = v(rel); if (!h) return m; n++; return `${a}${pre}${rel}?v=${h}${q}`; });
   if (t !== s) fs.writeFileSync(p, t);

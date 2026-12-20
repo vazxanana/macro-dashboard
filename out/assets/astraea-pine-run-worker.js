@@ -806,7 +806,7 @@ globalThis.window=globalThis;
   function pineRun(code, B, opts) {
     opts=opts||{};var prog = linkLibraries(code,opts.librarySources), n = B.length, steps = 0, bar = 0;
     if(opts.strictChartSyntax){
-      const unsupported=new Set(['bgcolor','barcolor','fill','plotchar','plotarrow','plotcandle','plotbar','log.info']),pending=[prog];
+      const unsupported=new Set(['bgcolor','barcolor',...(!opts.chartPlotFills?['fill']:[]),'plotchar','plotarrow','plotcandle','plotbar','log.info']),pending=[prog];
       while(pending.length){
         const node=pending.pop();
         if(!node||typeof node!=='object')continue;
@@ -841,6 +841,8 @@ globalThis.window=globalThis;
     var updatesByBar=opts.realtimeBars, tick=null, tickIndex=-1, realtimeStart=n;
     var replayStrategy=opts.realtimeStrategy===true&&prog.some(s=>s.k==='expr'&&s.e?.k==='call'&&s.e.f?.v==='strategy');
     if(opts.realtimeStrategy===true&&!replayStrategy)throw fail('Explicit strategy replay needs a strategy() declaration');
+    var sampledQuotePaper=opts.sampledQuotePaper===true;
+    if(sampledQuotePaper&&!replayStrategy)throw fail('Sampled quote paper mode requires explicit strategy replay');
     if(opts.realtimeTicks!==undefined){
       if(updatesByBar!==undefined)throw fail('Provide realtimeTicks or realtimeBars, not both');
       updatesByBar=[opts.realtimeTicks];
@@ -873,6 +875,12 @@ globalThis.window=globalThis;
         if(!node||typeof node!=='object')return;
         if(node.k==='name'&&((!replayStrategy&&/^strategy(?:\.|$)/.test(node.v))||/^(line\.|label\.|box\.|table\.|request\.|alertcondition$|log\.)/.test(node.v)))
           throw fail('Realtime indicator replay does not yet support strategies, alertcondition, drawings, requests, or logging',node.ln);
+        if(sampledQuotePaper&&node.k==='name'){
+          if(/^(?:volume|(?:ta\.)?(?:vwap|vwma|mfi|obv|pvt|accdist|nvi|pvi|wad|wvad|iii|volumeosc))$/.test(node.v))
+            throw fail('Sampled quotes have no volume; volume-based strategy calculations are unsupported',node.ln);
+          if(/^strategy\.risk\./.test(node.v))
+            throw fail('Strategy risk commands are unsupported in sampled quote paper mode',node.ln);
+        }
         if(replayStrategy&&node.k==='call'){
           var f=node.f?.v;
           if(f==='strategy.exit'||(['strategy.entry','strategy.order'].includes(f)&&(node.args.length>3||node.named.limit||node.named.stop)))
@@ -1035,6 +1043,7 @@ globalThis.window=globalThis;
       return null;
     }
     var out = { name: 'Pine script', overlay: false, plots: [], hlines: [], notes: [], inputs: [], historicalAlerts: [], drawings: [] }, plotOf = {}, hlineOf = {}, ignored = {};
+    var plotIds=new Map(),plotIdByRow=new WeakMap(),bandOf=new Map();
     var drawings={line:[],box:[],label:[]},drawingLimits={line:50,box:50,label:50},drawingSerial=0;
     var G = Object.create(null), fns = Object.create(null), types=Object.create(null), enums=Object.create(null),methods=Object.create(null), sites = {}, path = '';   // G: name -> { v, hist, isVar, init }
     // On a fill, fork only the call sites actually used. Do not copy entire
@@ -1170,7 +1179,10 @@ globalThis.window=globalThis;
           return field==='profit'?profit:100*profit/(Math.abs(t.entry*t.qty*opts.pointValue)+(!closed&&BR.nativeAccounting?fee:0));
       }
     }
-    function strat(name, c, env) { var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, note=(i,key)=>{var v=a(i,key);return typeof v==='string'?v:null;}, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
+    function strat(name, c, env) {
+      // Closed candles warm up computations, but they must never seed a new paper session with simulated trades.
+      if(sampledQuotePaper&&bar<realtimeStart&&/^(entry|order|close|close_all|cancel|cancel_all)$/.test(name))return null;
+      var a = function (i, nm, d) { return arg(c, i, nm, env, d); }, note=(i,key)=>{var v=a(i,key);return typeof v==='string'?v:null;}, w = c.named.when !== undefined ? ev(c.named.when, env) : true;
       if(/^(open|closed)trades\./.test(name))return tradeField(name,a(0,'trade_num'),c);
       switch (name) {
         case 'default_entry_qty': {
@@ -2175,11 +2187,31 @@ globalThis.window=globalThis;
             else if(opts.strictChartSyntax)throw fail('Charts Pro supports display.all or display.none for this plot',c.ln);
           }
           if (typeof val === 'boolean') val = val ? 1 : 0;
-          if(transient&&!tick)return null;
+          var plotId=null;
+          if(f==='plot'&&opts.chartPlotFills&&!updatesByBar){
+            plotId=plotIdByRow.get(p);
+            if(!plotId){plotId=Symbol('Pine plot');plotIdByRow.set(p,plotId);plotIds.set(plotId,out.plots.indexOf(p));}
+          }
+          if(transient&&!tick)return plotId;
           p.v[bar] = isNum(val) ? val : null; if (typeof ttl === 'string') p.title = ttl.slice(0, 40); if (isNum(lw)) p.w = Math.max(1, Math.min(4, lw));
           if (typeof sty === 'string') { if (/histogram|columns|area/.test(sty)) p.hist = true; if (/circles|cross/.test(sty)) p.dots = true; }
           if (okCol(col)) { if (p.color == null) p.color = col; else if (col !== p.color && !p.cols) { p.cols = new Array(n).fill(p.color); } if (p.cols) p.cols[bar] = col; }
-          return null; }
+          return plotId; }
+        case 'fill': {
+          if(!opts.chartPlotFills||updatesByBar){if(opts.strictChartSyntax||updatesByBar)throw fail('fill is not supported in this Pine mode',c.ln);ignored.fill=1;return null;}
+          if(c.args.length>4||Object.keys(c.named).some(k=>!['plot1','plot2','color','title','fillgaps'].includes(k)))
+            throw fail('Charts Pro fill supports two plots, color, title and named fillgaps',c.ln);
+          var p1=plotIds.get(a(0,'plot1')),p2=plotIds.get(a(1,'plot2')),shade=a(2,'color'),title=a(3,'title',''),fillgaps=a(6,'fillgaps',true);
+          if(p1==null||p2==null)throw fail('Charts Pro fill requires two IDs returned by plot()',c.ln);
+          if(shade!=null&&!okCol(shade)||typeof title!=='string'||typeof fillgaps!=='boolean')throw fail('Invalid plot fill color, title or fillgaps',c.ln);
+          if(transient)return null;
+          var key=path+'/'+c.id,band=bandOf.get(key);
+          if(!band){
+            if(bandOf.size>=12)throw fail('Too many plot fills (12 at most)',c.ln);
+            band={p1,p2,title:title.slice(0,40),fillgaps,colors:new Array(n).fill(null)};
+            bandOf.set(key,band);
+          }else if(band.p1!==p1||band.p2!==p2||band.fillgaps!==fillgaps)throw fail('Plot fill IDs and gap behavior must stay fixed',c.ln);
+          band.colors[bar]=shade??null;return null; }
         case 'alert': case 'alertcondition': {
           var condition=f==='alert'||!!a(0,'condition');if(!condition)return null;
           var message=f==='alert'?a(0,'message'):a(2,'message',''),title=f==='alertcondition'?a(1,'title',''):'',freq=f==='alert'?a(1,'freq','alert.freq_once_per_bar'):'condition';
@@ -2444,6 +2476,7 @@ globalThis.window=globalThis;
     }
     out.plots.forEach(function (p, i) { if (!p.title) p.title = out.name + (out.plots.length > 1 ? ' ' + (i + 1) : ''); });
     var ig = Object.keys(ignored); if (ig.length) out.notes.push('Not drawn here: ' + ig.join(', ') + '.');
+    if(bandOf.size)out.bands=Array.from(bandOf.values());
     out.drawings=Object.values(drawings).flat().filter(d=>!d.deleted).map(d=>({...d}));
     if (!out.plots.length && !out.hlines.length && !out.drawings.length && !BR.on) throw fail('The script draws nothing: add a plot(…) line');
     return out;
@@ -2770,6 +2803,7 @@ globalThis.window=globalThis;
   function cleanOut(r) {
     (r.plots || []).forEach(function (p) { p.color = safeCol(p.color); if (p.cols) p.cols = p.cols.map(function (c) { return c == null ? c : safeCol(c); }); });
     (r.hlines || []).forEach(function (h) { h.color = safeCol(h.color); });
+    (r.bands||[]).forEach(b=>{b.colors=b.colors.map(safeCol);});
     (r.drawings||[]).forEach(d=>{d.color=safeCol(d.color);if(d.bgcolor!==undefined)d.bgcolor=safeCol(d.bgcolor);if(d.textcolor!==undefined)d.textcolor=safeCol(d.textcolor);});
     return r;
   }

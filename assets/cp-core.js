@@ -374,7 +374,7 @@
       }
     }
     const ready=htf.prepare(script.code,bars,engine,baseSec,undefined,timeframeInputs);
-    const result=engine.run('pine',ready.source,ready.bars,{scriptFirst:true,executionModel:'tradingview-ohlc',preserveOpenPositions:true,requireVerifiedStrategyCash:true,strictChartSyntax:true,...options,timeframeInputs,baseSec,externalSeries:ready.externalSeries});
+    const result=engine.run('pine',ready.source,ready.bars,{scriptFirst:true,executionModel:'tradingview-ohlc',preserveOpenPositions:true,requireVerifiedStrategyCash:true,strictChartSyntax:true,chartPlotFills:true,...options,timeframeInputs,baseSec,externalSeries:ready.externalSeries});
     // The HTF binder rewrites a selected declaration to a literal to
     // prevent runtime and feed selections from disagreeing. Keep its field.
     if(Array.isArray(result.inputs))for(const req of frames){
