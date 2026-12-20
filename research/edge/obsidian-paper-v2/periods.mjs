@@ -117,7 +117,7 @@ export function rules(gold,f,v,side,risk){
   }
   return flags;
 }
-async function slice(market,y){
+export async function slice(market,y,annotate){
   const gold=market==='gold',from=utc(y),start=utc(y-1,11),end=y===2026?utc(y,11,19):utc(y+1);
   const bars=await download(y,start,end,gold?'xau':'nas100');
   const hash=validate(bars,start,end).sha256;
@@ -145,6 +145,7 @@ async function slice(market,y){
     x.market=market;x.index=i;
     return series.has(clock)?rules(gold,series.get(clock),vix(clock),t.side,Math.abs(t.entry-t.stop)):{};
   });
+  if(annotate)annotate(rows,raw,bars);
   const books={},matched={},missing={};
   const keys=Object.keys(flags.find(f=>f.base!==undefined));
   const complete=flags.map(f=>keys.every(k=>f[k]!=null));
