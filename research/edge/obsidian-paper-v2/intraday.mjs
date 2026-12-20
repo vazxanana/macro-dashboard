@@ -71,6 +71,17 @@ export function intraday(selected) {
     for(const desk of expected.filter(k=>!keys.includes(k))) {
       console.log(JSON.stringify({market,desk,skipped:true,counts:sources.map(s=>s[desk].length)}));
     }
+    if(market==='nasdaq') {
+      // Exploratory stability checks selected after viewing the one-hour result.
+      for(const [minutes,delay] of [[30,0],[45,0],[60,0],[75,0],[90,0],[120,0],[60,1440],[60,10080]]) {
+        const filtered=selected.map((rows,i)=>rows.filter(x=>x.market!==market ||
+          x.direction*vote(sources[i].big,x.t-delay*60,minutes*60)>=0));
+        const accepted=[], full=score(filtered,accepted), after=new Set(accepted);
+        console.log(JSON.stringify({sensitivity:true,minutes,delay,full,
+          removed:baseline.filter(x=>!after.has(x)).length,
+          recent:score(filtered.slice(4)),annual:years.map((_,i)=>round(score([filtered[i]])[1]-score([selected[i]])[1]))}));
+      }
+    }
     for(const hours of [4,1]) {
       const flags=new Map();
       selected.forEach((rows,i)=>{
