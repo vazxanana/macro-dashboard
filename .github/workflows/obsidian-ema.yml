@@ -1,0 +1,61 @@
+name: Obsidian V3 ema research
+on:
+  pull_request:
+    branches: [codex/obsidian-paper-v2-1219]
+    paths: ['.github/workflows/obsidian-ema.yml','research/edge/obsidian-paper-v2/ema-input.mjs']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        market: [gold, nasdaq]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-${{ matrix.market }}-bars-v1-2020
+          path: .paper-bars
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-${{ matrix.market }}-bars-v1-2021
+          path: .paper-bars
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-${{ matrix.market }}-bars-v1-2022
+          path: .paper-bars
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-${{ matrix.market }}-bars-v1-2023
+          path: .paper-bars
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-${{ matrix.market }}-bars-v1-2024
+          path: .paper-bars
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-${{ matrix.market }}-bars-v1-2025
+          path: .paper-bars
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-${{ matrix.market }}-bars-v1-2026
+          path: .paper-bars
+          fail-on-cache-miss: true
+      - run: node research/edge/obsidian-paper-v2/ema-input.mjs ${{ matrix.market }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ema-${{ matrix.market }}
+          path: ema-*.json
+          retention-days: 1
