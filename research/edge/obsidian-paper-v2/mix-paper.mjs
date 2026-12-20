@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
-const start=Date.UTC(2026,11,21)/1000;
+const inception=Date.UTC(2026,11,21)/1000;
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
 const models=['sweep','LNV'];
-export function evaluate(seed,events){
+export function evaluate(seed,events,start=inception){
   const closed=new Set(),entries=new Map();
   const portfolios=[1,2].flatMap(mult=>models.map(model=>({model,mult,active:null,ids:new Set(),net:0,peak:0,dd:0,n:0})));
   const history=new Map();

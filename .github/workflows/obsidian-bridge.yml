@@ -1,0 +1,51 @@
+name: Obsidian paper bridge
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/obsidian-paper-v2-1219]
+    paths: ['research/edge/obsidian-paper-v2/mix-bridge.mjs','research/edge/obsidian-paper-v2/mix-paper*.mjs','.github/workflows/obsidian-bridge.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test research/edge/obsidian-paper-v2/mix-paper.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: council-data
+          path: history
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/daily/spx500.json
+            /research/daily/nas100.json
+            /obsidian/desk.json
+          persist-credentials: false
+      - run: curl -fsSL --retry 3 --max-time 40 https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv -o vix.csv
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-gold-bars-v1-2025
+          path: .paper-bars
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-gold-bars-v1-2026
+          path: .paper-bars
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-nasdaq-bars-v1-2025
+          path: .paper-bars
+      - uses: actions/cache/restore@v4
+        with:
+          key: obsidian-nasdaq-bars-v1-2026
+          path: .paper-bars
+      - run: node research/edge/obsidian-paper-v2/mix-bridge.mjs verify
+      - run: node research/edge/obsidian-paper-v2/mix-bridge.mjs paper
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obsidian-paper-observation
+          path: paper-*
+          retention-days: 30
