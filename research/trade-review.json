@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-20T03:14:53.000Z",
+ "at": "2026-12-20T04:28:03.000Z",
  "rule": "proposals only: nothing here changes a rule, a size, a stop, a filter or config.json; the owner decides (absolute rule 3). ICT is a separate edge and is not read.",
  "inSample": "In sample: found by looking at these same trades, so it proves nothing until a pre-registered test on other data confirms it.",
  "windows": {
@@ -60,9 +60,9 @@
   },
   "shadow": {
    "d30": {
-    "n": 128,
-    "net": 51,
-    "gross": 53.42
+    "n": 126,
+    "net": 53.1,
+    "gross": 55.42
    },
    "all": {
     "n": 1136,
@@ -6701,32 +6701,32 @@
      }
     },
     "d30": {
-     "n": 32,
+     "n": 30,
      "wins": 20,
-     "losses": 12,
+     "losses": 10,
      "flat": 0,
-     "winRate": 0.625,
+     "winRate": 0.667,
      "days": 13,
      "gross": {
-      "sum": 48.22,
-      "mean": 1.507,
-      "t": 2.06
+      "sum": 50.22,
+      "mean": 1.674,
+      "t": 2.18
      },
      "net": {
-      "sum": 47.61,
-      "mean": 1.488,
-      "t": 2.04,
+      "sum": 49.71,
+      "mean": 1.657,
+      "t": 2.16,
       "byDay": {
        "days": 9,
-       "t": 1.74,
-       "p": 0.121
+       "t": 1.9,
+       "p": 0.095
       }
      },
      "cost": {
-      "known": 32,
-      "sum": 0.61,
-      "perTrade": 0.019,
-      "shareOfGrossWins": 0.01
+      "known": 30,
+      "sum": 0.51,
+      "perTrade": 0.017,
+      "shareOfGrossWins": 0.008
      }
     },
     "all": {
@@ -7204,7 +7204,7 @@
     "position|shadow|exit-runs"
    ],
    "review": {
-    "head": "Position (shadow, no longer recorded since the shadow cut of 12 Nov): 53 closed, 66% won, +76.85R before costs, +75.37R after (t 3.09, by day t 2.60 over 20 days); last 30 days +47.61R on 32, last 7 days +6.04R on 3.",
+    "head": "Position (shadow, no longer recorded since the shadow cut of 12 Nov): 53 closed, 66% won, +76.85R before costs, +75.37R after (t 3.09, by day t 2.60 over 20 days); last 30 days +49.71R on 30, last 7 days +6.04R on 3.",
     "working": [
      "after costs +75.37R on 53 trades (+1.42R a trade, t 3.09)",
      "target exits +94.05R on 35",
@@ -11341,25 +11341,25 @@
    },
    "windows": {
     "d7": {
-     "n": 557,
+     "n": 556,
      "wins": 204,
-     "losses": 353,
+     "losses": 352,
      "flat": 0,
-     "winRate": 0.366,
+     "winRate": 0.367,
      "days": 10,
      "gross": {
-      "sum": 52.89,
-      "mean": 0.095,
-      "t": 1.56
+      "sum": 53.89,
+      "mean": 0.097,
+      "t": 1.59
      },
      "net": {
-      "sum": 52.89,
-      "mean": 0.095,
-      "t": 1.56,
+      "sum": 53.89,
+      "mean": 0.097,
+      "t": 1.59,
       "byDay": {
        "days": 8,
-       "t": 0.72,
-       "p": 0.494
+       "t": 0.74,
+       "p": 0.486
       }
      },
      "cost": {
@@ -12050,7 +12050,7 @@
     "replica|research|strong-side:sell"
    ],
    "review": {
-    "head": "Replica (research): 1917 closed, 36% won, +118.84R before costs, no cost on record (t 1.90, by day t 1.30 over 25 days before costs); last 30 days +118.84R on 1917, last 7 days +52.89R on 557.",
+    "head": "Replica (research): 1917 closed, 36% won, +118.84R before costs, no cost on record (t 1.90, by day t 1.30 over 25 days before costs); last 30 days +118.84R on 1917, last 7 days +53.89R on 556.",
     "working": [
      "before costs (none on record) +118.84R on 1917 trades (+0.06R a trade, t 1.90)",
      "other win exits +2.02R on 1",
@@ -15760,5 +15760,5 @@
    }
   ]
  },
- "hash": "5974eaa42133965a"
+ "hash": "b90f994a73535d22"
 }
