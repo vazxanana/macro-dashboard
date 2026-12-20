@@ -53,7 +53,7 @@ export function planDemoMarketOrder(signal, snapshot, settings, now) {
   const volume = Number((steps < capSteps ? steps : capSteps) * BigInt(stepVolume));
   if (volume < minVolume) return block('below-minimum-volume');
   return { state: 'planned', order: { accountId: settings.accountId, id: signal.id, revision: REVISION,
-    symbolId: snapshot.symbolId, side: signal.side, volume, lossTicks, profitTicks, entryReference: entry, latestQuoteAt: at, reconciledAt: snapshot.reconciledAt } };
+    symbolId: snapshot.symbolId, side: signal.side, volume, lossTicks, profitTicks, entryReference: entry, latestQuoteAt: at, reconciledAt: snapshot.reconciledAt, expiresAt: signal.expiresAt ?? null } };
 }
 
 export async function makeDemoJournal(db) {

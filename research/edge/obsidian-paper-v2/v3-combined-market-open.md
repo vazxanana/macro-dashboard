@@ -16,3 +16,9 @@ node --test research/edge/obsidian-paper-v2/v3-combined-market-open.test.mjs tes
 ```
 
 **Before turning it on:** wire the server-owned candle-open event stream and persist the causal paper/base state. The offline fixture reconstructs as-of state from an archive; it is not a suitable production input. Connect a separate real demo-only broker adapter for account, symbol metadata, freshness, range protection and reconciliation. Test restarts, disarm and bounded recovery without touching live accounts or replacing the manual test endpoint. There are no deployment, OAuth, account-picker or broker settings changes here.
+
+## Demo protocol adapter
+
+`council/obsidian-v3-demo-broker.mjs` now builds the documented cTrader MARKET_RANGE request using fill-or-kill, a bounded price range and both relative protections. It refuses to open when the demo-only scope, selected account, broker economics or current quote is missing. It rereads exposure, quote, contract and the arm/stop state immediately before sending. It checks full execution and reads the actual protected position back; ambiguous outcomes retain the existing durable lock. Tests use an injected fake wire session, including permission flips, an expired quote, a stop toggle, partial fills and an invalid price.
+
+Still required in production: an owner-authorized trade-scope demo grant tied to the selected account, a real demo-only session and independently verified symbol economics, a live opening feed with server-owned causal model state, and an arm/stop setting wired to the runner. No account is armed by this commit.
