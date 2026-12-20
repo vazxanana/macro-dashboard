@@ -1,7 +1,7 @@
 name: Obsidian V3 intraday research
 on:
-  push:
-    branches: [codex/obsidian-v3-desk-audit-1220]
+  pull_request:
+    branches: [codex/obsidian-paper-v2-1219]
     paths: ['.github/workflows/obsidian-intraday.yml','research/edge/obsidian-paper-v2/desk-signals.mjs']
 permissions:
   contents: read
@@ -23,6 +23,7 @@ jobs:
         with:
           key: obsidian-${{ matrix.market }}-bars-v1-${{ matrix.year }}
           path: .paper-bars
+          fail-on-cache-miss: true
       - run: node research/edge/obsidian-paper-v2/desk-signals.mjs ${{ matrix.market }} ${{ matrix.year }}
       - uses: actions/upload-artifact@v4
         with:
