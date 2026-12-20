@@ -1276,7 +1276,13 @@ globalThis.window=globalThis;
         case 'cci': { v = num(a(0, 'source')); len = a(1, 'length'); var q6 = T.win(st, v, len); if (q6.length < len || q6.some(function (z) { return z == null; })) return null; var m6 = q6.reduce(function (s3, z) { return s3 + z; }, 0) / len, d6 = q6.reduce(function (s3, z) { return s3 + Math.abs(z - m6); }, 0) / len; return d6 ? (v - m6) / (0.015 * d6) : 0; }
         case 'cum': v = num(a(0)); st.s = (st.s || 0) + (v || 0); return st.s;
         case 'barssince': if (a(0)) st.c = 0; else if (st.c != null) st.c++; return st.c == null ? null : st.c;
-        case 'valuewhen': { var occ = a(2, 'occurrence', 0), L2 = st.l || (st.l = []); if (a(0)) { L2.unshift(a(1)); if (L2.length > 50) L2.pop(); } return L2[occ] === undefined ? null : L2[occ]; }
+        case 'valuewhen': {
+          // Sample on the event, but evaluate the source on every invocation so
+          // nested series (change, SMA, etc.) retain their own bar history.
+          var matched = a(0), sample = a(1), occ = a(2, 'occurrence', 0), L2 = st.l || (st.l = []);
+          if (matched) { L2.unshift(sample); if (L2.length > 50) L2.pop(); }
+          return L2[occ] === undefined ? null : L2[occ];
+        }
         case 'vwap': {
           // Explicit anchors may span sessions. Wait for the first reset before accumulating.
           var anchored = c && (c.args.length > 1 || c.named.anchor !== undefined);
