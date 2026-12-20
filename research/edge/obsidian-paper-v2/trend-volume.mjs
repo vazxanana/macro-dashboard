@@ -85,7 +85,7 @@ function score(groups,picks=[]){
   const r=combine(groups,1,picks);
   return [r.n,r.ordinary.net,r.ordinary.dd,r.double.net,r.double.dd];
 }
-export function review(selected,data){
+export function review(selected,data,exportDesk=false,probe=null){
   const fields=prepare(selected,data),frames=[5,15,60];
   for(const market of ['gold','nasdaq']){
     const {closes}=JSON.parse(fs.readFileSync('ema-'+market+'.json'));
@@ -95,15 +95,25 @@ export function review(selected,data){
       for(const x of rows)fields.get(x)[m]=map.get(x);
     }
   }
-  const groupsFor=(policy,groups)=>groups.map(rows=>allocate(rows,{skip:(x,s)=>{
+  const groupsFor=(policy,groups,extra=()=>false)=>groups.map(rows=>allocate(rows,{skip:(x,s)=>{
     const f=fields.get(x),v=f[48][0];
     if(f.ema||f.band||f.big||(s.gap===0&&s.same&&!s.repeat)||
       (x.market==='gold'&&v&&v.prior>=2&&v.z<2))return true;
-    return policy && (policy.scope==='both'||policy.scope===x.market)&&f[policy.m]&&policy.veto(f[policy.m],x);
+    return extra(x) || policy && (policy.scope==='both'||policy.scope===x.market)&&f[policy.m]&&policy.veto(f[policy.m],x);
   }}));
   const base=[],control=groupsFor(null,selected);
   const full=score(control,base),train=score(control.slice(0,4)),recent=score(control.slice(4));
   assert.deepEqual(full,[2027,471.45143,19.48981,389.69058,20.68279]);
+  if(exportDesk){
+    const policy={m:5,scope:'both',veto:(f,x)=>
+      (x.market==='nasdaq'&&f.rv!=null&&f.rv<0.5)||tests.trend.accelerating(f)};
+    const picks=[];
+    const scores=score(groupsFor(policy,selected),picks);
+    assert.deepEqual(scores,[1871,483.17254,18.25281,412.16964,19.20878]);
+    console.log('Verified V3 volume and ADX',scores);
+    if(probe)return probe(extra=>groupsFor(policy,selected,extra));
+    return picks;
+  }
   const annual=control.map(g=>score([g])[1]);
   console.log(JSON.stringify({full,train,recent,annual}));
   for(const [family,rules] of Object.entries(tests)){
