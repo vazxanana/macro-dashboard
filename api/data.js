@@ -95,7 +95,7 @@ async function handle(req, res, d = {}) {
     // This export includes private strategy notes. Only read it after the session and desk checks above.
     let r;
     if (p === 'obsidian/v3.json') {
-      const bytes = await d.paperStore?.get('obsidian-v3-7b86f4d67e56', 'arrayBuffer');
+      const bytes = await d.paperStore?.get('obsidian-v3-043c34464cc5', 'arrayBuffer');
       if (!bytes) return res.status(503).json({ error: 'paper history unavailable' });
       r = { ok: true, buf: Buffer.from(bytes) };
     } else r = await readFile(p, env, d.fetch || fetch);
