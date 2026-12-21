@@ -469,6 +469,49 @@ async function readDemoGrant(WS, env, token, selectedId) {
   try { const a = await brokerDemoList(s, env, token, selectedId); return { demoId: +a.ctidTraderAccountId, tail: String(a.traderLogin || '').replace(/[^0-9]/g, '').slice(-4) }; }
   finally { s.close(); }
 }
+// Internal bridge for the automatic demo process. Only the dedicated owner's
+// demo-only Live grant can be used; profile, mixed, legacy and real-money grants
+// are never a fallback. The transport must recheck broker scope on every connection.
+async function readOwnerV3DemoGrant({env=process.env,backend, key,accountId,kind,now=Date.now()}={}) {
+  const canonical = typeof accountId === 'string' && /^[1-9][0-9]{0,15}$/.test(accountId) &&
+    Number.isSafeInteger(Number(accountId));
+  if (kind !== 'demo' || !canonical || !/^[A-Za-z0-9_-]{43}$/.test(typeof key==='string'?key:'') ||
+      !Number.isSafeInteger(now) || !sameKey(key,linkedKey(env,{id:accountId,demoEligible:true,live:false}))) return null;
+  const record = await (backend || store(env)).get(OWNER_EXEC_LINK);
+  if (!record?.box) return null;
+  const grant = unseal(env,record.box);
+  if (grant.scope !== 'trade' || grant.demoOnly !== true || typeof grant.accessToken !== 'string' ||
+      !grant.accessToken || !Number.isSafeInteger(grant.exp) || grant.exp <= now) return null;
+  return {accountId,kind:'demo',trade:true,demoOnly:true,accessToken:grant.accessToken,exp:grant.exp};
+}
+
+// Read messages only. It verifies the same grant the automatic runner will use;
+// it does not verify fill mechanics or turn the execution switch on.
+async function readOwnerDemoProbe(WS,env,grant) {
+  const s = session(WS,HOSTS.demo);
+  try {
+    const id = Number(grant.accountId), field = {ctidTraderAccountId:id};
+    const a = await brokerDemoList(s,env,grant.accessToken,id);
+    if (!a.authenticatedOnDemo) {
+      const ack = await s.send(PT.ACCOUNT_AUTH_REQ,{...field,accessToken:grant.accessToken});
+      if (Number(ack.ctidTraderAccountId)!==id) throw Error('demo account authentication mismatch');
+    }
+    const [trader,assets,names,book] = await Promise.all([
+      s.send(PT.TRADER_REQ,field),s.send(PT.ASSET_LIST_REQ,field),
+      s.send(PT.SYMBOLS_LIST_REQ,field),s.send(PT.RECONCILE_REQ,field)]);
+    const positions=book.position===undefined?[]:book.position, orders=book.order===undefined?[]:book.order;
+    if ([trader,assets,names,book].some(r=>Number(r?.ctidTraderAccountId)!==id)||
+      !Array.isArray(names.symbol)||!Array.isArray(assets.asset)||
+      !Array.isArray(positions)||!Array.isArray(orders)||!trader.trader) throw Error('demo snapshot mismatch');
+    const currency = assets.asset.find(v=>Number(v.assetId)===Number(trader.trader.depositAssetId))?.name;
+    const quoteUSD = new Set(assets.asset.filter(a=>a.name==='USD').map(a=>Number(a.assetId)));
+    const markets = Object.fromEntries([['gold',['XAUUSD']],['nasdaq',['NAS100','NDXUSD']]].map(([key,aliases])=>{
+      const matches = names.symbol.filter(s=>s.enabled!==false && aliases.includes(String(s.symbolName||'').toUpperCase().replace(/[^A-Z0-9]/g,'')));
+      return [key,matches.length===1&&quoteUSD.has(Number(matches[0].quoteAssetId))];
+    }));
+    return {verified:true,usd:currency==='USD',flat:!positions.length&&!orders.length,markets};
+  } finally { s.close(); }
+}
 async function claimDemoTest(db, now) {
   if (!db) return false;
   await db.prepare('CREATE TABLE IF NOT EXISTS ctrader_demo_test_gate (id INTEGER PRIMARY KEY, until_ms INTEGER NOT NULL)').run();
@@ -691,6 +734,30 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
       const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
       return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
+    }
+    if (b.action === 'obsidian-v3-demo-preflight') {
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
+      const who = await signedIn(req);
+      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error:'owner only' });
+      if (typeof b.account !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(b.account)) return res.status(400).json({ error:'Select a linked demo account' });
+      const release = liveSlot('owner');
+      if (!release) return res.status(429).json({ error:'Too many cTrader requests' });
+      try {
+        const rec = await ownerLiveLink(deps.store,env);
+        if (rec?.scope !== 'trade' || rec.demoOnly !== true || !rec.accessToken || rec.exp<=Date.now())
+          return res.status(200).json({ state:'demo-grant-needed' });
+        const rows = selectableAccounts(await (d.readAccounts || readAccounts)(WS,rec.accessToken,env,{resolveUnknown:true}));
+        if (rows.some(a=>linkedKind(a)==='live')) return res.status(200).json({ state:'demo-grant-needed' });
+        const selected = rows.find(a=>linkedKind(a)==='demo' && sameKey(linkedKey(env,a),b.account));
+        if (!selected) return res.status(404).json({ error:'The selected demo account is no longer linked' });
+        const grant = await readOwnerV3DemoGrant({env,backend:deps.store,key:b.account,accountId:String(selected.id),kind:'demo'});
+        if (!grant) return res.status(200).json({ state:'demo-grant-needed' });
+        const checked = await (d.readOwnerDemoProbe || readOwnerDemoProbe)(WS,env,grant);
+        if (checked?.verified!==true) return res.status(502).json({ error:'Demo verification did not finish' });
+        return res.status(200).json({state:'verified-demo', usd:checked.usd===true, flat:checked.flat===true,
+          markets:{gold:checked.markets?.gold===true,nasdaq:checked.markets?.nasdaq===true},ordersSent:0,automaticRouting:false});
+      } catch { return res.status(502).json({ error:'Could not verify the selected cTrader demo account' }); }
+      finally{release();}
     }
     if (b.action === 'obsidian-v3-check') {
       if (!SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
@@ -931,7 +998,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
-module.exports._t = { placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports.readOwnerV3DemoGrant = readOwnerV3DemoGrant;
+module.exports._t = { readOwnerDemoProbe, placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
 
 // Called only by the authenticated, allowlisted tester endpoint. No order messages.
 async function testerTicks(env,u,symbol,from,WS=globalThis.WebSocket){
