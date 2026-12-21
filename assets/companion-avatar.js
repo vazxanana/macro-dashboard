@@ -5,7 +5,7 @@ if(window.AureumCompanionAvatar)return;
 let uid=0;
 function make(kind){
  // Saturn and Atassa share ring geometry. Atassa uses a warmer copper/rose palette.
- const atassa=kind==='atassa',saturn=kind===true||kind==='saturn'||atassa;
+ const atassa=kind==='atassa',aureum=kind===true||kind==='saturn',saturn=aureum||atassa;
  const id='acv'+(++uid),a=atassa?'#fff0e8':saturn?'#edf5ff':'#f4dcff',
   b=atassa?'#ffac91':saturn?'#82adff':'#b36cff',c=atassa?'#a95574':saturn?'#4868bb':'#702bce',
   hot=atassa?'#ffd1ad':saturn?'#b9f4ff':'#ff9df3';
@@ -14,7 +14,7 @@ function make(kind){
  function spiral(offset,start,end,turns,stretch=1){
   let d='';for(let i=0;i<=84;i++){const t=i/84,r=start*Math.pow(end/start,t),ang=offset+t*turns;d+=(i?'L':'M')+(50+r*Math.cos(ang)).toFixed(2)+' '+(50+stretch*r*Math.sin(ang)).toFixed(2)+' ';}return d;
  }
- // The ringed companions keep the original ring system and face; only Hyperion builds the accretion spiral.
+ // The ringed companions keep the original ring system; only Hyperion builds the accretion spiral.
  if(!saturn){
   // Core six plasma streams: curved wakes, glowing edges and fast inward knots.
   for(let arm=0;arm<6;arm++){
@@ -41,6 +41,7 @@ function make(kind){
  '<radialGradient id="'+id+'h"><stop offset=".64" stop-color="#010103"/><stop offset=".88" stop-color="#020105"/><stop offset="1" stop-color="'+a+'" stop-opacity=".98"/></radialGradient>'+
  '<radialGradient id="'+id+'r"><stop offset=".3" stop-color="'+hot+'" stop-opacity="0"/><stop offset=".57" stop-color="'+b+'" stop-opacity=".72"/><stop offset=".72" stop-color="'+c+'" stop-opacity=".18"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>'+
  '<linearGradient id="'+id+'d" x1="0%" y1="10%" x2="100%" y2="90%"><stop stop-color="'+hot+'"/><stop offset=".23" stop-color="'+a+'"/><stop offset=".5" stop-color="'+c+'" stop-opacity=".38"/><stop offset=".74" stop-color="'+b+'"/><stop offset="1" stop-color="'+a+'"/></linearGradient>'+
+ (aureum?'<radialGradient id="'+id+'m" cx="300" cy="230" r="150" gradientUnits="userSpaceOnUse"><stop stop-color="#2a3d6e"/><stop offset="1" stop-color="#0a1226"/></radialGradient>':'')+
  '</defs>'+
  '<g class="ac-vortex-field">'+
  (saturn?'':'<circle class="ac-corona" cx="50" cy="50" r="49" fill="url(#'+id+'a)"/>')+
@@ -54,11 +55,14 @@ function make(kind){
  '<g class="ac-disk" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'d)"><ellipse cx="50" cy="50" rx="37" ry="14" opacity=".2" stroke-width="6"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".68" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".95" stroke-width=".68"/><path class="ac-disk-current" d="M16 50A34 12.8 0 1 1 84 50A34 12.8 0 1 1 16 50" stroke-width="1.5" stroke-dasharray="3 16 5 10" pathLength="100"/></g>'+
  '<path class="ac-lens" d="M23 47Q28 22 50 26Q72 23 77 47" stroke="'+b+'" stroke-width="1.5" opacity=".48" fill="none"/><path d="M29 42Q50 23 71 42" stroke="'+a+'" stroke-width=".6" opacity=".8" fill="none"/>'+
  '</g><g class="ac-core">'+
+ // Use the canonical Aureum mark's planet and rim paths (assets/aureum-mark.svg).
+ // Saturn's existing rear and front arcs replace the mark's own ring.
+ (aureum?'<g class="ac-aureum-planet" transform="translate(50 50) scale(.14) translate(-256 -262)"><path fill="url(#'+id+'m)" stroke="#82adff" stroke-width="3" d="M152 262A104 104 0 1 0 360 262A104 104 0 1 0 152 262Z"/><path fill="#dce4f7" d="M256 158A104 104 0 0 1 256 366A116 116 0 0 0 256 158Z"/></g>':
  '<circle cx="50" cy="50" r="13.8" fill="url(#'+id+'h)" stroke="'+b+'" stroke-width=".62"/>'+
  '<circle class="ac-photon" cx="50" cy="50" r="13.9" fill="none" stroke="'+a+'" stroke-width="1.4" stroke-dasharray="20 67.34" transform="rotate(-22 50 50)"/>'+
  '<circle cx="50" cy="50" r="11.4" fill="#010103"/>'+
  // The eyes remain upright while the accretion disk rotates around them.
- '<g class="ac-eyes" stroke-linecap="round" stroke-linejoin="round"><g class="ac-eye-left"><path d="M41.6 46.5Q45.2 44.7 47.8 47.6L47.2 51Q44.7 53.8 42.3 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M41.9 46.6Q45.1 45.3 47.6 47.6L47 50.8Q44.7 53 42.5 50.7Z" fill="'+a+'"/><path d="M44.7 47.6L44.9 50.4" stroke="'+c+'" stroke-width=".95"/></g><g class="ac-eye-right"><path d="M52.2 47.6Q54.8 44.7 58.4 46.5L57.7 51Q55.3 53.8 52.8 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M52.4 47.6Q54.9 45.3 58.1 46.6L57.5 50.7Q55.3 53 53 50.8Z" fill="'+a+'"/><path d="M55.1 47.6L55.3 50.4" stroke="'+c+'" stroke-width=".95"/></g></g>'+
+ '<g class="ac-eyes" stroke-linecap="round" stroke-linejoin="round"><g class="ac-eye-left"><path d="M41.6 46.5Q45.2 44.7 47.8 47.6L47.2 51Q44.7 53.8 42.3 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M41.9 46.6Q45.1 45.3 47.6 47.6L47 50.8Q44.7 53 42.5 50.7Z" fill="'+a+'"/><path d="M44.7 47.6L44.9 50.4" stroke="'+c+'" stroke-width=".95"/></g><g class="ac-eye-right"><path d="M52.2 47.6Q54.8 44.7 58.4 46.5L57.7 51Q55.3 53.8 52.8 51Z" fill="'+b+'" opacity=".22" stroke="'+b+'" stroke-width="2.5"/><path class="ac-eye-light" d="M52.4 47.6Q54.9 45.3 58.1 46.6L57.5 50.7Q55.3 53 53 50.8Z" fill="'+a+'"/><path d="M55.1 47.6L55.3 50.4" stroke="'+c+'" stroke-width=".95"/></g></g>')+
 
  '</g><g class="ac-vortex-foreground">'+
  '<path class="ac-front-lens" d="M19 63Q50 70 81 37" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".37"/>'+
