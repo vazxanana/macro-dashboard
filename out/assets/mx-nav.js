@@ -13,6 +13,7 @@
     var deny = (me && me.perms && me.perms.macro === false) || (me && me.role === 'public');
     document.querySelectorAll('[data-mx-members]').forEach(function (el) { el.hidden = !me; });
     document.querySelectorAll('[data-mx-owner]').forEach(function (el) { el.hidden = !(me && me.role === 'owner'); });
+    document.querySelectorAll('[data-mx-live]').forEach(function (el) { el.hidden = !(me && (me.role === 'owner' || me.u === 'carlosfx')); });
     if (deny) document.querySelectorAll('[data-mx-macro]').forEach(function (el) { el.hidden = true; });
     // Equinox (23 Nov 2026): the owner, and a member with the desks permission (an explicit perms.desks, else the reviewer default)
     var desks = !!me && (me.role === 'owner' || (me.perms && me.perms.desks != null ? !!me.perms.desks : me.role === 'reviewer'));
@@ -203,7 +204,7 @@
       if (url.pathname === '/pro') return !!account;
       if (url.pathname === '/macro-desk') return !!account && account.role !== 'public' && account.perms?.macro !== false;
       if (url.pathname === '/tester') return ['owner','macro','fred'].includes(account?.u);
-      if (url.pathname === '/live') return !!account && account.role === 'owner';
+      if (url.pathname === '/live') return !!account && (account.role === 'owner' || account.u === 'carlosfx');
       return true;
     }
     function options() {

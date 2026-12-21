@@ -16,6 +16,7 @@
 </script>
 <link rel="stylesheet" href="assets/mx-page.css">
 <script src="assets/mx-nav.js" defer></script>
+<script src="assets/member-live.js" defer></script>
 <script src="assets/ms-dialog.js" defer></script>
 <script src="assets/ms-tj.js" defer></script>
 <style>
@@ -107,6 +108,7 @@
   .pause { width: 100%; min-height: 48px; font-weight: 650; border-radius: 10px; border: 1px solid var(--sell); background: transparent; color: var(--sell); cursor: pointer; font-size: 15px; }
   .pause[aria-pressed=true] { background: var(--sell); color: #fff; }
   .gate { padding: 48px 0; color: var(--ink-dim); }
+  html:not([data-live-allowed]) #refresh { display: none; }
   svg.eq { width: 100%; height: 160px; display: block; }
   .bar { height: 8px; border-radius: 4px; background: var(--well, rgba(127,127,127,.15)); overflow: hidden; margin-top: 6px; }
   .bar i { display: block; height: 100%; background: var(--accent); }
@@ -543,7 +545,15 @@ html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
   </div>
 </header>
 <main class="wrap" id="main">
-  <div class="gate" id="gate" hidden>Only the owner can open the live account. Sign in on the desk first.</div>
+  <div class="gate" id="gate" hidden>This workspace is not available for this account. <a href="/#home">Return to the desk</a>.</div>
+  <section id="member-live" hidden aria-labelledby="member-live-title">
+    <div class="head"><div><p class="live-kicker"><span aria-hidden="true"></span>Hydrogen / Member workspace</p><h1 id="member-live-title">My Live Accounts</h1><p class="lede">Review your own cTrader accounts, positions and recent trades.</p></div></div>
+    <div class="card" style="margin-top:20px;padding:20px">
+      <nav aria-label="Member account links"><a class="btn" href="/#profile/trade">Manage connection</a> <a class="btn" href="/#journal">Open my Journal</a></nav>
+      <form id="member-live-form" style="margin-top:14px" hidden><label for="member-live-password">Confirm your AureumDesk password</label> <input id="member-live-password" type="password" autocomplete="current-password" required> <button class="btn" type="submit">Show my accounts</button></form>
+      <p id="member-live-status" role="status"></p><div id="member-live-accounts"></div>
+    </div>
+  </section>
   <div id="app" hidden>
     <div class="head">
       <div>
@@ -1434,15 +1444,24 @@ html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
       return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
   }
-  $('refresh').onclick = function(){ load(); checkV3Account(); refreshV3Switches(); if (!$('live-overview').hidden && $('live-account-view').value) viewLinkedAccount(true); };
+  function refreshOwner() { load(); checkV3Account(); refreshV3Switches(); if (!$('live-overview').hidden && $('live-account-view').value) viewLinkedAccount(true); }
   $('save').onclick = function () { save(); };
   $('pause').onclick = function () { var on = $('pause').getAttribute('aria-pressed') !== 'true'; var ask = window.msConfirm ? window.msConfirm('No new trade will be sent until you tap again. Open trades keep their stops and close with their records.', { title: 'Pause the live account?', ok: 'Pause', danger: true }) : Promise.resolve(true);
     (on ? ask : Promise.resolve(true)).then(function (y) { if (!y) return; S.form.paused = on; save({ paused: on }); }); };
-  load(); setInterval(function () {
-    if (document.hidden) return;
-    load();
-    if (!$('live-overview').hidden && $('live-account-view').value) viewLinkedAccount(false);
-  }, 60000);
+  document.addEventListener('DOMContentLoaded', async function () {
+    const who = await window.MX_ME;
+    if (who?.u === 'carlosfx') { document.documentElement.setAttribute('data-live-allowed',''); window.openMemberLive(who); return; }
+    if (who?.u !== 'owner' || who.role !== 'owner') {
+      $('gate').hidden = false; $('when').textContent = ''; return;
+    }
+    document.documentElement.setAttribute('data-live-allowed','');
+    $('refresh').onclick = refreshOwner;
+    load(); setInterval(function () {
+      if (document.hidden) return;
+      load();
+      if (!$('live-overview').hidden && $('live-account-view').value) viewLinkedAccount(false);
+    }, 60000);
+  }, { once:true });
 })();
 </script>
 </body>

@@ -976,7 +976,12 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     // balance which account open trades and pnl history, and a button to place a random test trade ... he can choose which
     // account"). Read with the member's own trading approval, read messages only (READ_ONLY); logins are never returned, only
     // the kind and last digits. `light` skips the broker and returns only the loop's own results (check, test trade).
-    if (b.action === 'trade-account' || b.action === 'trade-test') {
+    if (b.action === 'member-live-view') {
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
+      const me = await signedIn(req);
+      if (!me || me.u !== 'carlosfx' || me.u !== ses.u) return res.status(me ? 403 : 401).json({ error: 'not allowed' });
+    }
+    if (b.action === 'trade-account' || b.action === 'trade-test' || b.action === 'member-live-view') {
       const rule = await tradeRule(deps, ses.u); if (rule.refused || !rule.by) return res.status(403).json({ error: 'trading access is not open to this account' });
       const rec = await deps.store.get('trade-' + ses.u); if (!rec || !rec.box) return res.status(200).json({ approved: false });
       const accs = tradeAccounts(ses.u, rec.box);
