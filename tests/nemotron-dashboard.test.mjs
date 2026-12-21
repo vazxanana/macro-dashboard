@@ -18,7 +18,7 @@ function fixture(state='reserved'){
     assert.equal(options.redirect,'error');
     const req=JSON.parse(options.body);assert.equal(req.model,model);
     assert.ok(!options.body.includes(key));
-    const reply=req.max_tokens===1200?{actions:[],reply:'OK'}:{code:'plot(close)',explanation:'Review'};
+    const reply=req.max_tokens===1200?{actions:[],reply:'OK'}:{code:'//@version=6\nindicator("Close")\nplot(close)',explanation:'Review'};
     return Response.json({model,choices:[{finish_reason:'stop',message:{content:JSON.stringify(reply)}}]});
    }});
   return done;

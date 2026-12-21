@@ -8,8 +8,9 @@ const {completeRouted}=require('./_tester-routing.js');
 const stop=(message,status=503)=>Object.assign(Error(message+' Local commands remain available.'),{status});
 
 async function complete({prompt,system},env,deps,account){
- if(account?.u!=='owner'||deps.saturnStrictOrigin!==true||env.SATURN_FREE_CHAT!=='on')
-  throw stop('Saturn’s hosted chat is unavailable.');
+ const privateChat=deps.privateChat===true&&['macro','fred'].includes(account?.u)&&env.TESTER_AI_PRIVATE_FREE==='openrouter';
+ if((account?.u!=='owner'&&!privateChat)||deps.saturnStrictOrigin!==true||env.SATURN_FREE_CHAT!=='on')
+  throw stop('Hosted companion chat is unavailable.');
  if(env.TESTER_AI_CREDIT_FENCE!=='on'||typeof deps.creditFence?.reserve!=='function')
   throw stop('The shared Astraea AI allowance is unavailable.');
 
@@ -28,7 +29,7 @@ async function complete({prompt,system},env,deps,account){
    {store:testerStore(env,deps),creditFence:deps.creditFence,complete:LLM.complete,fetch:deps.fetch},limits);
  }catch{throw stop('Saturn could not reach Astraea’s shared AI route.');}
  if(answer?.skipped==='budget')throw stop('Astraea’s shared AI allowance is full.',429);
- if(!lightning&&answer?.status===429&&answer.quotaRateLimit==='upstream-capacity'&&env.SATURN_FLINT_BACKUP!=='off')
+ if(!lightning&&answer?.status===429&&answer.quotaRateLimit==='upstream-capacity'&&!privateChat&&env.SATURN_FLINT_BACKUP!=='off')
   return require('./_saturn-flint-backup.js').complete({prompt},env,deps);
  if(answer?.status===429)throw stop('Astraea’s shared model is rate limited.',429);
  if(answer?.guardUnavailable)throw stop('The shared Astraea AI allowance is unavailable.');

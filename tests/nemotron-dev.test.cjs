@@ -17,7 +17,7 @@ test('development uses the pinned model, isolates requests and validates both dr
   assert.equal(b.response_format.type,'json_schema');
   assert.ok(!opts.body.includes(key));
   calls.push(b.messages[1].content);
-  return calls.length===1?answer({reply:'Example',actions:[]}):answer({code:'sample',explanation:'Draft'});
+  return calls.length===1?answer({reply:'Example',actions:[]}):answer({code:calls.length===2?'//@version=6\nindicator("Test")\nplot(close)':'def signals(bars): return [0]*len(bars)',explanation:'Draft'});
  });
  assert.equal((await ask('chat','first prompt')).reply,'Example');
  for(const mode of ['pine-indicator','python-strategy']){
@@ -51,4 +51,10 @@ test('a failed request counts toward the 20 request session cap, without retries
  for(let i=0;i<20;i++)await assert.rejects(ask('chat','test'),/No retry/);
  await assert.rejects(ask('chat','test'),/limit reached/);
  assert.equal(calls,20);
+});
+
+test('development rejects headerless Pine and generator strategies',async()=>{
+ for(const [mode,code] of [['pine-indicator','indicator("Close")\nplot(close)'],['python-strategy','def signals(bars):\n    yield 0']]){
+  await assert.rejects(session(key,async()=>answer({code,explanation:'Draft'}))(mode,'test'),/Expected/);
+ }
 });

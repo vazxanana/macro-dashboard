@@ -22,9 +22,9 @@ function codeLimits(route){
 }
 const enabled=(env,verifiedAccount)=>!!codeLimits(primaryConfigurations(env,verifiedAccount)[0]);
 const hasRepairGuard=(env,creditFence)=>env.TESTER_AI_CREDIT_FENCE==='on'&&typeof creditFence?.reserve==='function';
-function repairProvider(env,creditFence){
+function repairProvider(env,creditFence,account){
  if(!hasRepairGuard(env,creditFence))return null;
- const route=paidCodeConfigurations(env)[0];
+ const route=paidCodeConfigurations(env,account)[0];
  return codeLimits(route)?route.ACADEMY_LLM_PROVIDER:null;
 }
 async function code(body,env,res,deps={}){
@@ -63,7 +63,18 @@ async function code(body,env,res,deps={}){
   routes=route.routes;
   if(routes.length!==1)return fail(503,'No eligible personal route. No provider request was sent.');
  }else{
-  routes=operation==='generate'?primaryConfigurations(env,deps.verifiedQuotaAccount):paidCodeConfigurations(env);
+  const free=env.TESTER_AI_PRIVATE_FREE==='openrouter'&&providerPolicy.privateQuotaAccount(deps.verifiedQuotaAccount);
+  if(operation!=='generate'&&free){
+   if(!hasRepairGuard(env,deps.creditFence))return fail(503,'Shared guard unavailable. No source was sent.');
+   if(operation==='verify')return fail(503,'Independent verification needs a second approved provider. No source was sent.');
+   // Charts confirms the provider by name. Astraea separately confirms source sharing.
+   if(body.shareWithFreeModel!==true&&!Object.hasOwn(body,'chartRepairProvider'))
+    return fail(503,'Confirm sharing with the private free model. No source was sent.');
+   routes=paidCodeConfigurations(env,deps.verifiedQuotaAccount).filter(r=>LLM.config(r).quota);
+  }else{
+   if(body.shareWithFreeModel===true&&!free)return fail(409,'Private model selection changed. No source was sent.');
+   routes=operation==='generate'?primaryConfigurations(env,deps.verifiedQuotaAccount):paidCodeConfigurations(env);
+  }
  }
  const chartRepair=Object.hasOwn(body,'chartRepairProvider');
  if(chartRepair){
@@ -75,6 +86,7 @@ async function code(body,env,res,deps={}){
    return fail(409,'The approved repair provider changed. Check compatibility again. No provider request was sent.');
   routes=routes.slice(0,1); // Never send an approved source to a different fallback provider.
  }
+ if(!routes.length&&env.TESTER_AI_PRIVATE_FREE==='openrouter')return fail(503,'Private AI model unavailable. No provider request was sent.');
  if(!routes.length)return fail(503,'No approved paid Astraea code model is configured. No provider request was sent.');
  if(operation==='verify'){
   if(typeof body.generatedBy!=='string'||!routes.some(r=>r.ACADEMY_LLM_PROVIDER===body.generatedBy))return fail(400,'A configured original provider is required.');
@@ -88,7 +100,7 @@ async function code(body,env,res,deps={}){
  let a;
  try{
   const store=testerStore(env,deps);
-  a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:personal||lightning||operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,configFallback:!personal&&operation==='generate',routeHealth:!personal&&operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
+  a=await routing.completeRouted(routes,{system:groundedSystem,prompt:input,maxTokens:4000,cap:'feature',long:true,cacheScope:'astraea-paid-code-v1',noCache:personal||lightning||operation!=='generate',acceptReply:text=>decodeDraft(text,operation,source).ok},{store,creditFence:deps.creditFence,complete:deps.complete||LLM.complete,fetch:deps.fetch,configFallback:!personal&&operation==='generate',routeHealth:!personal&&operation==='generate'&&(deps.complete===undefined||deps.routeHealth)?deps.routeHealth||generationHealth:null},limits);
  }catch{return fail(503,'AI code assistant unavailable.');}
  if(a?.skipped==='budget')return fail(429,a.reason==='ceiling'?R.CEILING:'AI allowance reached.');
  if(a?.stop==='length')return fail(503,'AI output was truncated. Request a smaller script or increase the configured output allowance.');

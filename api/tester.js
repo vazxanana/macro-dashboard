@@ -142,11 +142,15 @@ async function handle(req, res, d = {}) {
     if(req.query?.dev==='nemotron'||b.action==='nemotronDev')
       return await require('./_nemotron-dashboard').handle(req,res,acct,b,env,d);
     const u = acct.u;
+    const privateFree=env.TESTER_AI_PRIVATE_FREE==='openrouter'&&require('./_hosted-ai-policy').privateQuotaAccount(acct);
+    const strict=!!req.headers?.host&&req.headers.origin==='https://'+req.headers.host;
+    if(privateFree&&['aiCode','aiRunReview','draft'].includes(b.action)&&!strict)
+      return res.status(403).json({error:'Same-origin access required.'});
     const read = async () => (await store.get(u)) || { strategies: [] };
     if (req.method === 'GET') {
       const cur=await read();
       return res.status(200).json({
-      ...writeResponse(cur), pine:(cur.pine||[]).map(publicStrategy), draftEnabled: require('./_tester-draft.js').enabled(env), aiCodeEnabled: require('./_tester-code.js').enabled(env,acct),
+      ...writeResponse(cur), privateFreeSource:privateFree, pine:(cur.pine||[]).map(publicStrategy), draftEnabled: require('./_tester-draft.js').enabled(env,acct), aiCodeEnabled: require('./_tester-code.js').enabled(env,acct),
     });
     }
     if(['pinePublish','pinePublications','pineUnpublish'].includes(b.action))
@@ -172,7 +176,7 @@ async function handle(req, res, d = {}) {
         try {
           const {host,origin}=req.headers||{};
           const saturnStrictOrigin=req.method==='POST'&&typeof host==='string'&&host.length>0&&origin==='https://'+host;
-          return res.status(200).json(await H.plan(b.prompt,env,{...d,saturnStrictOrigin},undefined,acct));
+          return res.status(200).json(await H.plan(b.prompt,env,{...d,saturnStrictOrigin,privateChat:privateFree&&b.allowHostedChat===true},undefined,acct));
         } catch (e) { return res.status([400,422,429,503].includes(e.status)?e.status:400).json({error:e.message}); }
       }
       if (!['hyperionSave','hyperionUndo'].includes(b.action)) return res.status(400).json({error:'Unsupported Hyperion action'});
@@ -262,10 +266,10 @@ async function handle(req, res, d = {}) {
     if (b.action === 'aiProviderReadiness') return await require('./_tester-provider-readiness.js').handle(req,res,env,acct,d);
     if (b.action === 'aiStatus') {
       const providers=require('./_tester-providers.js');
-      const sourceRepairProvider=require('./_tester-code.js').repairProvider(env,d.creditFence);
+      const sourceRepairProvider=require('./_tester-code.js').repairProvider(env,d.creditFence,acct);
       return res.status(200).json({providers:providers.diagnostics(env,acct),sourceRepairConfigured:sourceRepairProvider!==null,sourceRepairProvider,networkChecked:false});
     }
-    if (b.action === 'aiRunReview') return await require('./_tester-run-review.js').review(b,env,res,d);
+    if (b.action === 'aiRunReview') return await require('./_tester-run-review.js').review(b,env,res,{...d,verifiedQuotaAccount:acct});
     if (b.action === 'aiCode') {
       if(Object.hasOwn(b,'chartRepairProvider')||Object.hasOwn(b,'keySlot')||Object.hasOwn(b,'keyRevision')||Object.hasOwn(b,'usePersonalKey')||Object.hasOwn(b,'acceptProviderCharges')||Object.hasOwn(b,'keyMode')||Object.hasOwn(b,'keyModel')){
         const {host,origin}=req.headers||{};
@@ -273,7 +277,7 @@ async function handle(req, res, d = {}) {
       }
       return await require('./_tester-code.js').code(b,env,res,{...d,verifiedQuotaAccount:acct});
     }
-    if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, d);
+    if (b.action === 'draft') return await require('./_tester-draft.js').draft(b.prompt, env, res, {...d,verifiedQuotaAccount:acct});
     if (b.action === 'history') {
       const record = ((await read()).strategies || []).find((x) => x.id === String(b.id));
       if (!record) return res.status(404).json({ error: 'no such strategy' });
