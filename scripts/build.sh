@@ -32,5 +32,6 @@ node scripts/veteran-index.mjs out
 node scripts/self-host-fonts.mjs out
 node scripts/pwa.mjs out
 node scripts/charts-pro-page.mjs out --manifest   # /pro installs as an app of its own
+node scripts/aureum-site-header.mjs out
 node scripts/pwa.mjs out --version-only   # the worker's version must hash the pages as the steps above left them
 node scripts/stamp-assets.mjs out
