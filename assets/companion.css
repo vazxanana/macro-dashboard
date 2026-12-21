@@ -570,3 +570,282 @@ html body #aureumCompanion #ac-console{
 @media(max-width:600px){
  #hyperionPanel:is([data-companion=saturn],[data-companion=atassa]){--sat-pet-size:127.75px;--sat-desk-avatar:122.5px;}
 }
+
+/* Companion drawer: screenshot-inspired glass, scoped to the two chat surfaces. */
+:is(#aureumCompanion,#hyperionPanel) {
+ --acd-shell:#1a1e28eb;--acd-card:#262c39;--acd-raised:#2e3544;
+ --acd-border:#495268;--acd-ink:#f2f4fb;--acd-muted:#b9c4d6;--acd-soft:#9caac1;
+ --acd-shadow:0 26px 68px #04060b66,0 4px 14px #03040940;
+ --acd-accent:var(--ac-personality,#a3bceb);
+ --acd-accent-ink:#10141c;
+}
+html[data-theme="light"] :is(#aureumCompanion,#hyperionPanel){
+ --acd-shell:#fafbfff2;--acd-card:#fff;--acd-raised:#edf0f8;
+ --acd-border:#c9d0df;--acd-ink:#182135;--acd-muted:#46536b;--acd-soft:#586681;
+ --acd-shadow:0 26px 62px #212a5233,0 4px 14px #2936511a;
+}
+html body #aureumCompanion #ac-console,
+html body #hyperionPanel #hyperionConsole,
+html body #hyperionPanel[data-companion=saturn] #hyperionConsole[data-saturn-desk=true]:not([hidden]){
+ --vault-bg:var(--acd-shell);--vault-surface:var(--acd-card);--vault-ink:var(--acd-ink);
+ --vault-muted:var(--acd-muted);--vault-line:var(--acd-border);--vault-accent:var(--acd-accent);
+ --sat-bg:var(--acd-shell);--sat-rail:var(--acd-card);--sat-line:var(--acd-border);
+ --sat-muted:var(--acd-muted);--sat-ink:var(--acd-ink);
+ width:min(428px,calc(100vw - 30px));max-height:calc(100dvh - 138px);
+ color:var(--acd-ink);border:1px solid var(--acd-border);border-radius:22px;
+ background:var(--acd-shell);box-shadow:var(--acd-shadow);
+ backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);
+ box-sizing:border-box;isolation:isolate;
+}
+html body #aureumCompanion #ac-console {height:min(705px,calc(100dvh - 140px));}
+html body #hyperionPanel[data-companion=saturn] #hyperionConsole[data-saturn-desk=true]:not([hidden]){
+ height:min(705px,calc(100dvh - 90px));max-height:calc(100dvh - 84px);
+}
+:is(#aureumCompanion,#hyperionPanel)[data-pet-side=right] :is(#ac-console,#hyperionConsole){
+ max-width:calc(100vw - 2 * max(13px,env(safe-area-inset-right)));
+}
+:is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole)>header{
+ position:relative;min-height:39px;flex:none;padding:8px 12px;border-bottom:1px solid var(--acd-border);
+ background:transparent;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole)>header::after{
+ content:"";position:absolute;top:8px;left:50%;width:22px;height:5px;
+ transform:translateX(-50%);border-radius:999px;pointer-events:none;
+ background:radial-gradient(circle,var(--acd-soft) 1px,transparent 1.6px) left center/7px 5px repeat-x;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole)>header strong{
+ color:var(--acd-ink);font-size:10px;letter-spacing:.10em;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole)>header small{
+ color:var(--acd-muted);font-size:10px;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(.ac-panel-close,#hyperionClose){
+ display:inline-grid;place-items:center;flex:none;width:32px;min-width:32px;height:30px;
+ margin-left:auto;padding:0!important;border-radius:50%;border:1px solid transparent!important;
+ background:transparent!important;color:var(--acd-ink)!important;line-height:1;font-size:18px!important;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(.ac-panel-close,#hyperionClose):hover{
+ background:var(--acd-raised)!important;border-color:var(--acd-border)!important;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-redesign-welcome:not([hidden]){
+ align-self:center;display:grid;justify-items:center;gap:6px;width:100%;margin:0;
+ padding:clamp(11px,3.5dvh,30px) 7px 9px;text-align:center;color:var(--acd-ink);
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-welcome-mark{
+ display:grid;place-items:center;inline-size:34px;block-size:34px;line-height:1;
+ border-radius:12px;background:color-mix(in srgb,var(--acd-accent) 29%,var(--acd-card));
+ color:var(--acd-ink);font-size:20px;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-welcome-mark :is(svg,img){display:block;inline-size:23px;block-size:23px}
+:is(#aureumCompanion,#hyperionPanel) .ac-welcome-identity{
+ margin:0;color:var(--acd-muted);font-size:9px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-welcome-title{
+ margin:0;color:var(--acd-ink);font-size:clamp(19px,4.8vw,23px);font-weight:650;letter-spacing:-.035em;line-height:1.22;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-welcome-copy{
+ max-width:31ch;margin:0;color:var(--acd-muted);font-size:11px;line-height:1.45;text-wrap:balance;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-redesign-chips:not([hidden]){
+ justify-content:center;display:flex;flex-wrap:wrap;gap:5px;max-width:340px;margin:3px auto 0;overflow:visible;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-redesign-chips :is(button,a){
+ min-height:32px;max-width:100%;padding:4px 9px;border:1px solid var(--acd-border)!important;border-radius:999px!important;
+ background:var(--acd-card)!important;color:var(--acd-ink)!important;font:550 10.5px/1.3 system-ui,sans-serif;
+ white-space:normal;text-decoration:none;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-redesign-chips :is(button,a):hover{
+ background:color-mix(in srgb,var(--acd-accent) 17%,var(--acd-card))!important;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(.ac-log,#hyperionTranscript):has(.ac-redesign-welcome)::before{content:none!important}
+:is(#aureumCompanion,#hyperionPanel) :is(.ac-message,.pet-message){
+ position:relative;max-width:94%;margin-bottom:4px;
+ border:1px solid var(--acd-border)!important;border-radius:12px!important;
+ background:var(--acd-card)!important;color:var(--acd-ink)!important;
+ box-shadow:0 2px 8px #0000000a;font-size:12px;overflow-wrap:anywhere;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(.ac-message,.pet-message)[data-role=user]{
+ margin-left:auto;background:color-mix(in srgb,var(--acd-accent) 19%,var(--acd-card))!important;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(.ac-message,.pet-message) small{color:var(--acd-muted)!important}
+:is(#aureumCompanion,#hyperionPanel) .ac-message-tools:not([hidden]){
+ position:absolute;z-index:1;right:7px;top:4px;display:flex;align-items:center;gap:2px;
+ padding:1px 3px;border:1px solid #414a60;border-radius:8px;background:#1c2331;color:#fff;
+ box-shadow:0 3px 12px #141b3e4a;opacity:0;pointer-events:none;transition:opacity .13s;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(.ac-message,.pet-message):is(:hover,:focus-within) .ac-message-tools{
+ opacity:1;pointer-events:auto;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-message-tools button{
+ display:inline-grid;place-items:center;min-width:29px;min-height:26px;padding:3px 5px!important;
+ background:transparent!important;color:#fff!important;border:0!important;border-radius:5px;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-message-tools button:hover{background:#414a60!important}
+:is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole) .ac-redesign-composer:not([hidden]){
+ display:flex!important;flex:none;flex-direction:column;align-items:stretch;gap:0;padding:0!important;
+ margin:5px 0 0;border:1px solid var(--acd-border)!important;border-radius:13px;
+ background:var(--acd-card);box-shadow:0 4px 15px #0000000a;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-composer-main{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:5px;
+ padding:5px 6px 2px 8px;min-width:0;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole) .ac-redesign-composer textarea{
+ display:block;min-width:0;width:100%;min-height:36px!important;max-height:88px!important;
+ padding:6px 1px!important;border:0!important;border-radius:0;background:transparent!important;color:var(--acd-ink);
+ box-shadow:none;resize:vertical;line-height:1.35;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-redesign-composer textarea::placeholder{color:var(--acd-soft);opacity:1}
+:is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole) .ac-redesign-composer button[type=submit]{
+ display:inline-grid;place-items:center;flex:none;min-width:32px;min-height:30px!important;
+ padding:3px 7px;background:var(--acd-accent);color:var(--acd-accent-ink);
+ border:1px solid transparent;border-radius:9px;font-weight:700;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-composer-footer{
+ display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px 6px 4px;
+ border-top:1px solid var(--acd-border);font-size:10px;color:var(--acd-muted);
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-composer-footer :is(button,summary,.ac-icon-action){
+ display:inline-flex;align-items:center;gap:4px;min-height:27px;max-width:100%;padding:2px 6px;
+ background:transparent;color:var(--acd-muted);border:1px solid transparent;border-radius:6px;font-size:10px;line-height:1.2;
+}
+:is(#aureumCompanion,#hyperionPanel) .ac-composer-footer :is(button,summary,.ac-icon-action):hover{
+ background:var(--acd-raised);color:var(--acd-ink);border-color:var(--acd-border);
+}
+:is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole) :is(button,textarea,input,a,summary):focus-visible{
+ outline:2px solid var(--acd-ink);outline-offset:2px;
+}
+@media(max-width:640px){
+ html body #aureumCompanion #ac-console,html body #hyperionPanel #hyperionConsole{
+  width:min(428px,calc(100vw - 24px));border-radius:18px;
+ }
+ :is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole) .ac-redesign-composer textarea{font-size:16px}
+}
+@media(min-width:641px) and (max-height:700px){
+ html body #aureumCompanion #ac-console{height:calc(100dvh - 96px);max-height:calc(100dvh - 96px)}
+}
+@media(max-width:640px) and (max-height:560px){
+ html body #aureumCompanion #ac-console{height:calc(100dvh - 82px);max-height:calc(100dvh - 82px)}
+ :is(#aureumCompanion,#hyperionPanel) .ac-redesign-welcome:not([hidden]){padding-top:8px;gap:4px}
+ :is(#aureumCompanion,#hyperionPanel) .ac-welcome-mark{inline-size:25px;block-size:25px}
+ :is(#aureumCompanion,#hyperionPanel) .ac-welcome-mark :is(svg,img){inline-size:17px;block-size:17px}
+}
+@media(pointer:coarse){
+ :is(#aureumCompanion,#hyperionPanel) .ac-message-tools:not([hidden]){opacity:1;pointer-events:auto}
+ :is(#aureumCompanion,#hyperionPanel) :is(.ac-message,.pet-message):has(.ac-message-tools){padding-right:76px}
+ :is(#aureumCompanion,#hyperionPanel) .ac-composer-footer :is(button,summary,.ac-icon-action){min-height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(#aureumCompanion,#hyperionPanel) .ac-message-tools{transition:none}
+}
+@media(prefers-contrast:more){
+ :is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole){
+  --acd-shell:var(--acd-card);--acd-border:var(--acd-muted);backdrop-filter:none;
+ }
+}
+@media(forced-colors:active){
+ :is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole){backdrop-filter:none;box-shadow:none}
+ :is(#aureumCompanion,#hyperionPanel) .ac-message-tools{background:Canvas;color:CanvasText}
+}
+
+/* Recolour existing tabs/tool drawers; leave their layout and behavior intact. */
+html body #aureumCompanion #ac-console .ac-vault-tabs{
+ border-color:var(--acd-border);background:var(--acd-raised);
+}
+html body #aureumCompanion #ac-console .ac-vault-tabs button{
+ color:var(--acd-muted);background:transparent;
+}
+html body #aureumCompanion #ac-console .ac-vault-tabs button[aria-pressed=true]{
+ color:var(--acd-ink);background:var(--acd-card);border-color:var(--acd-border);
+}
+html body #aureumCompanion #ac-console :is(.ac-vault-title,.ac-context,.ac-status,.ac-chat-options>summary){
+ color:var(--acd-muted);
+}
+html body #aureumCompanion #ac-console :is(.ac-file-menu,.ac-library-search) summary{color:var(--acd-ink)}
+html body #aureumCompanion #ac-console :is(.ac-library-search,.ac-chat-view,.ac-review-box){
+ border-color:var(--acd-border);
+}
+html body #aureumCompanion #ac-console .ac-chat-options .ac-conversation-tools{
+ border-color:var(--acd-border);background:var(--acd-card);color:var(--acd-ink);box-shadow:var(--acd-shadow);
+}
+html body #aureumCompanion #ac-console :is(.ac-jump,.ac-restore){
+ border-color:var(--acd-border);background:var(--acd-raised);color:var(--acd-ink);
+}
+html body #aureumCompanion #ac-console .ac-chat-view>form .ac-composer-footer button[type=button]:not([hidden]){
+ justify-self:auto;
+}
+@media(min-width:641px) and (min-height:701px){
+ html body #aureumCompanion[data-pet-side=right] #ac-console{
+  height:min(705px,calc(100dvh - 188px));max-height:calc(100dvh - 188px);
+ }
+}
+@media(max-width:640px) and (min-height:561px){
+ html body #aureumCompanion #ac-console{
+  height:min(705px,calc(100dvh - 162px));max-height:calc(100dvh - 162px);
+ }
+}
+
+/* Welcome lives above the scrollable conversation on the global surface. */
+html body #aureumCompanion #ac-console .ac-transcript-wrap:has(>.ac-redesign-welcome){
+ flex-direction:column;overflow:auto;overscroll-behavior:contain;
+}
+html body #aureumCompanion #ac-console .ac-transcript-wrap:has(>.ac-redesign-welcome:not([hidden]))>.ac-log:empty::before{
+ content:none;
+}
+:is(#aureumCompanion,#hyperionPanel) :is(
+ .ac-redesign-welcome,.ac-redesign-chips,.ac-message-tools,.ac-redesign-composer,
+ .ac-composer-main,.ac-composer-footer,.ac-stop-planning
+)[hidden]{display:none!important}
+:is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole) .ac-stop-planning:not([hidden]){
+ align-self:flex-end;justify-self:end;margin:0 6px 4px;padding:2px 6px;min-height:27px;
+ background:var(--acd-raised);color:var(--acd-ink);border:1px solid var(--acd-border);
+ border-radius:6px;font-size:10px;
+}
+@media(max-width:640px){
+ html body #aureumCompanion #ac-console,html body #hyperionPanel #hyperionConsole{
+  --acd-shell:#1a1e28;backdrop-filter:none;-webkit-backdrop-filter:none;
+ }
+ html[data-theme="light"] body #aureumCompanion #ac-console,
+ html[data-theme="light"] body #hyperionPanel #hyperionConsole{
+  --acd-shell:#fafbff;
+ }
+}
+
+/* Keep contextual tools discoverable without reserving a second toolbar. */
+#ac-console .ac-redesign-composer .ac-shortcuts[hidden]{display:none!important}
+#hyperionConsole[data-ac-redesigned][data-shortcuts=false] #hyperionShortcutsList:not(:has(#petRunReviewedPine:not([hidden]))){display:none!important}
+#hyperionConsole[data-ac-redesigned] .ac-redesign-welcome:not([hidden]){flex:none}
+
+@media(max-height:560px){
+ html body #aureumCompanion #ac-console .ac-redesign-composer textarea{
+  height:36px;min-height:36px!important;resize:none;
+ }
+ html body #aureumCompanion #ac-console[data-view=chat] .ac-vault-title{display:none}
+ html body #aureumCompanion #ac-console .ac-redesign-welcome:not([hidden]){
+  padding-block:7px 4px;gap:4px;
+ }
+ html body #aureumCompanion #ac-console .ac-welcome-title{font-size:17px}
+ html body #aureumCompanion #ac-console .ac-welcome-copy{font-size:10px;line-height:1.3}
+ html body #aureumCompanion #ac-console .ac-redesign-chips button{min-height:28px;padding:3px 6px}
+}
+html body :is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole)>header strong{
+ color:var(--acd-ink)!important;
+}
+@media(max-height:560px){
+ html body #aureumCompanion #ac-console .ac-redesign-welcome:not([hidden]){padding-block:3px 2px;gap:2px}
+ html body #aureumCompanion #ac-console .ac-welcome-mark{inline-size:22px;block-size:22px}
+ html body #aureumCompanion #ac-console .ac-redesign-chips{gap:3px;margin-top:2px}
+ html body #aureumCompanion #ac-console .ac-redesign-chips button{min-height:26px}
+}
+
+/* In the embedded drawer, keep repair controls from being overlapped by a
+   shrinking grid of message cards, and clear the sticky mobile composer. */
+#hyperionConsole[data-ac-redesigned] .pet-body{scroll-padding-block-end:96px}
+#hyperionConsole[data-ac-redesigned] .pet-body>:is(#hyperionTranscript,#hyperionRepair,#hyperionNotes,.pet-footer){
+ flex:none;
+}
+#hyperionConsole[data-ac-redesigned] #hyperionTranscript{isolation:isolate}
+
+#hyperionConsole[data-ac-redesigned] #hyperionTranscript{position:relative;z-index:0}
+#hyperionConsole[data-ac-redesigned] :is(#hyperionRepair,.pet-footer){position:relative;z-index:1}
+#hyperionConsole[data-ac-redesigned] .pet-footer{background:var(--acd-card)}

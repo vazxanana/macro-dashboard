@@ -213,6 +213,14 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   for(const f of inventory){if(!allowed())return;try{await upload(f);stored++;}catch(e){rejected.push(f.name+': '+e.message);}}
   if(rejected.length)say(stored+' stored; '+rejected.length+' not confirmed. '+rejected.slice(0,3).join(' · '));
 }));
+ // Reuse the existing private-library picker and upload route. This is only a
+ // synchronous chooser launch: it does not send a message or start a planner.
+ function chooseAttachment(){
+  if(blocked())return false;
+  picker.value='';
+  picker.click();
+  return true;
+ }
  function draw(){body.replaceChildren();tools.replaceChildren();(searchDrawer||search).hidden=view!=='files';const q=recoveryTools?filter.value.trim().toLowerCase():filter.value.toLowerCase();if(view==='chats'){
  tools.append(button('+ New chat',()=>run(async()=>{await create();if(compact)showChat();}),'ac-vault-primary'));
  const matchedChats=chats.filter(c=>c.title.toLowerCase().includes(q));
@@ -292,7 +300,7 @@ function mount({panel,api,name,account,onLoad,isBusy,canRead,recoveryTools=false
   recover.append(copy,dismiss);shell.append(recover);
  }
  const header=panel.querySelector('header');if(header)header.after(shell);else panel.prepend(shell);
- return {ensure,begin,record,flush,reviewRequest,dispose:clearPDF,newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files'),showChat,focusView};
+ return {ensure,begin,record,flush,reviewRequest,chooseAttachment,dispose:clearPDF,newChat:()=>run(create),setBusy:on=>{shell.querySelectorAll('button').forEach(b=>b.disabled=on);},showLibrary:()=>toggle('files'),showChat,focusView};
 }
 // These exact questions only read displayed data. No model request or tool execution.
 function quickAnswer(question,info){
