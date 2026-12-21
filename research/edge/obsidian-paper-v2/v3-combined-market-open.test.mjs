@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {freshOpenFrame,evaluateFreshMarketOpen,runCombinedDemoOpen} from './v3-combined-market-open.mjs';
+import {freshOpenFrame,evaluateFreshMarketOpen,evaluateClosedMarketShadow,runCombinedDemoOpen} from './v3-combined-market-open.mjs';
 import {COMBINED_REVISION} from './v3-combined-forward-policy.mjs';
 
 const edge=1_795_000_200;
@@ -36,4 +36,20 @@ test('a full-year opening prefix must match every recent OHLC and volume on both
   assert.equal(evaluateFreshMarketOpen({...live,openingHistory:{xau:altered,nas100:candles}}).reason,'opening-history-not-verified');
   const future=[...candles,{...candles.at(-1),time:edge}];
   assert.equal(evaluateFreshMarketOpen({...live,openingHistory:{xau:future,nas100:candles}}).reason,'opening-history-not-verified');
+});
+
+test('closed shadow needs both completed candles and cannot treat a late open as live',()=>{
+  const after=edge*1000+301_000;
+  const completed={...candles.at(-1),time:edge};
+  const f={source:'OANDA',instrument:'XAU_USD',closed:candles,completed,observedAt:after-500};
+  const frames={xau:f,nas100:{...f,instrument:'NAS100_USD'}};
+  const model={revision:COMBINED_REVISION,base:{},paper:{through:edge,open:false}};
+  const input={frames,edge,now:after,model};
+  assert.deepEqual(evaluateClosedMarketShadow(input),{state:'no-signal',ordersSent:0});
+  assert.equal(evaluateClosedMarketShadow({...input,now:edge*1000+299999}).reason,'outside-closed-candle-window');
+  assert.equal(evaluateClosedMarketShadow({...input,frames:{xau:f}}).reason,'paired-completed-candles-unverified');
+  assert.equal(evaluateClosedMarketShadow({...input,frames:{...frames,xau:{...f,completed:{...completed,complete:false}}}}).reason,'paired-completed-candles-unverified');
+  assert.equal(evaluateClosedMarketShadow({...input,frames:{...frames,xau:{...f,closed:[...candles,completed]}}}).reason,'paired-completed-candles-unverified');
+  assert.equal(evaluateClosedMarketShadow({...input,model:{...model,paper:{...model.paper,through:edge+300}}}).reason,'paper-book-not-flat');
+  assert.equal(evaluateFreshMarketOpen({...input,frames:{xau,nas100:{...xau,instrument:'NAS100_USD'}}}).reason,'paper-book-not-flat');
 });

@@ -1,0 +1,31 @@
+name: Obsidian V3 demo handoff rehearsal
+on:
+  push:
+    branches: [codex/v3-original-mechanic-shadow-1221]
+    paths:
+      - .github/workflows/obsidian-v3-demo-rehearsal.yml
+      - council/obsidian-v3-demo-cutover-fence.mjs
+      - council/obsidian-v3-protected-proof.mjs
+      - tests/obsidian-v3-protected-*.test.mjs
+      - tests/obsidian-v3-demo-cutover-fence.test.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: obsidian-v3-demo-handoff-rehearsal
+  cancel-in-progress: false
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rehearse handoff, restart, and protected fills using simulated broker and SQLite
+        run: node --test research/edge/obsidian-paper-v2/*.test.mjs tests/obsidian-v3*.test.mjs

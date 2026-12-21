@@ -11,7 +11,7 @@ const enabled = (x,a) => x?.accountId===a && x.armed===true && x.halted===false 
 const unchanged=(a,b)=>enabled(b,a.accountId)&&a.armedAt===b.armedAt&&a.riskBps===b.riskBps&&a.controlEpoch===b.controlEpoch;
 const block=reason=>({state:'blocked',reason});
 
-export function makeDemoRunner({db,feed,loadModel,openDemo,readControl,clock}) {
+export function makeDemoRunner({db,feed,loadModel,openDemo,readControl,clock,admitDemoWire}) {
   if(!db||typeof feed?.observe!=='function'||![loadModel,openDemo,readControl,clock].every(x=>typeof x==='function'))
     throw Error('demo runner dependencies missing');
   return { async run(selection){
@@ -33,12 +33,15 @@ export function makeDemoRunner({db,feed,loadModel,openDemo,readControl,clock}) {
       if(!hasDemoConfirmationTime(candidate.signal.expiresAt,clock()))return block('broker-confirmation-window-too-short');
       if(!unchanged(arm,await readSettings()))return block('control-changed');
       if(!hasDemoConfirmationTime(candidate.signal.expiresAt,clock()))return block('broker-confirmation-window-too-short');
+      if(typeof admitDemoWire!=='function')return block('demo-cutover-admission-not-configured');
       ctx=await openDemo({key,accountId,host:DEMO_HOST,dispatchBy:candidate.signal.expiresAt-DEMO_CONFIRMATION_RESERVE_MS});
       if(ctx?.wire?.host!==DEMO_HOST||ctx?.grant?.trade!==true||ctx?.grant?.demoOnly!==true||
           ctx?.grant?.accountId!==accountId||typeof ctx?.readSnapshot!=='function')return block('demo-grant-not-verified');
+      const wire=admitDemoWire({wire:ctx.wire,selection,expiresAt:candidate.signal.expiresAt,
+        stillAllowed:async()=>unchanged(arm,await readSettings())});
       const journal=await makeDemoJournal(db);
       const broker=makeDemoWireBroker({selection:{accountId,environment:'demo',owned:true,
-        armedAt:arm.armedAt,riskBps:arm.riskBps,controlEpoch:arm.controlEpoch},wire:ctx.wire,clock,readArm:readSettings,
+        armedAt:arm.armedAt,riskBps:arm.riskBps,controlEpoch:arm.controlEpoch},wire,clock,readArm:readSettings,
         readSnapshot:async s=>{
           const data=await ctx.readSnapshot(s);
           if(data?.snapshot?.tickSize!==candidate.tickSize)throw Error('broker price scale changed');

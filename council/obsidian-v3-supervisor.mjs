@@ -57,11 +57,11 @@ export function makeBoundarySupervisor({readConfig,claim,shadow,run,clock=Date.n
 // Internal composition root. readOwnerDemoGrant is supplied by the application's
 // private cTrader module; readContract and readConfig must be server-side stores.
 export async function makeOwnerV3Supervisor({db,env,clock=Date.now,readConfig,readCandles,seed,readContext,
-  readOwnerDemoGrant,readContract,readControl,WS}={}){
+  readOwnerDemoGrant,readContract,readControl,admitDemoWire,WS}={}){
   const feed=makeOandaOpeningFeed({readCandles,clock});
   const loadModel=makeCausalModelLoader({seed,readContext,clock});
   const openDemo=makeCtraderDemoTransport({env,clock,WS,readGrant:readOwnerDemoGrant,readContract});
-  const runner=makeDemoRunner({db,feed,loadModel,openDemo,readControl,clock});
+  const runner=makeDemoRunner({db,feed,loadModel,openDemo,readControl,clock,admitDemoWire});
   const claim=await makeBoundaryClaims(db);
   const shadow=async()=>{
     const observation=await feed.observe();
