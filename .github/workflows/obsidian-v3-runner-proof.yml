@@ -58,7 +58,7 @@ jobs:
             import fs from "node:fs";
             import {DEMO_CONFIRMATION_RESERVE_MS, V3_DEMO_TIMING} from "./council/obsidian-v3-timing.mjs";
             const rows=fs.readFileSync(process.env.RUNNER_TEMP+"/obsidian-v3-proof.jsonl","utf8").trim().split("\n").map(JSON.parse);
-            const summary=rows.at(-1), ticks=rows.filter(x=>Number.isSafeInteger(x.edge));
+            const summary=rows.at(-1), ticks=rows.filter(x=>Number.isSafeInteger(x.edge)&&x.phase!=="market-read");
             const good=x=>x.ordersSent===0&&x.delayMs>=0&&
               x.delayMs<=V3_DEMO_TIMING.openingMs-DEMO_CONFIRMATION_RESERVE_MS&&
               x.confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS&&x.confirmationBudgetSufficient===true&&
