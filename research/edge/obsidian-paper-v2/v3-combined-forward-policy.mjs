@@ -76,29 +76,24 @@ function levels(bars,t,side,key,minutes,lookback=6){
   return {z,prior,swept,opposite};
 }
 
-function flags(b,i,d,n,v,settings={}){
-  const zone=b.slice(i-n,i);
-  const [,c,h,l]=b[i],prior=b[i-1][1];
-  const roof=Math.max(...zone.map(x=>x[2])),floor=Math.min(...zone.map(x=>x[3]));
+function matchesFlag(b,i,d,n,v,key,hot=30){
+  const [pattern,,filter]=key.split('-');
+  const [,c,h,l]=b[i],p=b[i-1];
+  let roof=-Infinity,floor=Infinity;
+  for(let j=i-n;j<i;j++){roof=Math.max(roof,b[j][2]);floor=Math.min(floor,b[j][3]);}
+  if(h<=l||roof<=floor)return false;
+  const yes=pattern==='fail'?(d===1?h>roof&&c<roof:l<floor&&c>floor):
+    pattern==='inside'?n===12&&h<=p[2]&&l>=p[3]:
+    pattern==='weak'?n===12&&d*((c-l)/(h-l)-.5)<-.25&&d*(c-p[1])<0:false;
+  if(!yes)return false;
+  if(filter==='far')return v?.z>1.5;
+  if(filter==='wrong')return v?.z<0;
   const f=osc(b,i,d);
-  if(h<=l||roof<=floor)return [];
-  const pos=d*((c-l)/(h-l)-.5);
-  const a={
-    fail:d===1?h>roof&&c<roof:l<floor&&c>floor,
-    reclaim:d===1?l<floor&&c>floor:h>roof&&c<roof,
-    breakout:d===1?c>roof:c<floor,
-    inside:h<=b[i-1][2]&&l>=b[i-1][3],
-    outside:h>b[i-1][2]&&l<b[i-1][3],
-    weak:pos<((settings.tail??.25)-.5)&&d*(c-prior)<0
-  };
-  const filters={hot:f.k14>(settings.hot??30),cold:f.k14< -30,turn:f.turn14,bb:f.z20>1.5,
-    mid:Math.abs(f.z20)<(settings.mid??.75),against:f.rsi<(settings.rsi??0),with:f.rsi>=0,far:v?.z>(settings.far??1.5),wrong:v?.z<(settings.wrong??0)};
-  const out=[];
-  for(const [k,yes] of Object.entries(a))if(yes){
-    if(n!==12&&['inside','outside','weak'].includes(k))continue;
-    for(const [name,ok] of Object.entries(filters))if(ok)out.push(k+'-'+n+'-'+name);
-  }
-  return out;
+  if(filter==='mid')return Math.abs(f.z20)<.75;
+  if(filter==='against')return f.rsi<0;
+  if(filter==='turn')return f.turn14;
+  if(filter==='hot')return f.k14>hot;
+  return false;
 }
 
 function mask(a,b,gold){
@@ -149,7 +144,7 @@ export function combinedFacts(group, feeds, bigForTime) {
       if(gold&&b15.get(x)?.failed&&b60.get(x)?.htf<0)extra??='gold-band';
       for(const [n,lookback,k,hot] of CHECKS[market]){
         const b=frames[n],j=frameAt(n,x.t);
-        if(j>=50&&flags(b,j,x.direction,lookback,v,hot?{hot}:{}).includes(k))extra??=k;
+        if(j>=50&&matchesFlag(b,j,x.direction,lookback,v,k,hot))extra??=k;
       }
       result.set(x,{baseline,extra,ready:i!=null && framesReady && trendAt.end<=x.t &&
         x.t-trendAt.end<3600 && !!volume && (gold?!!v:!!big && Number.isFinite(volume.rv))});

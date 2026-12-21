@@ -36,8 +36,8 @@ export function features(b,i,side){
   for(const n of [14,21]){
     const raw=[];
     for(let j=i-5;j<=i;j++){
-      const sample=b.slice(j-n+1,j+1);
-      const h=Math.max(...sample.map(x=>x[2])),l=Math.min(...sample.map(x=>x[3]));
+      let h=-Infinity,l=Infinity;
+      for(let q=j-n+1;q<=j;q++){h=Math.max(h,b[q][2]);l=Math.min(l,b[q][3]);}
       raw.push(h===l?50:100*(b[j][1]-l)/(h-l));
     }
     const k=[0,1,2,3].map(a=>mean(raw.slice(a,a+3)));
@@ -47,8 +47,12 @@ export function features(b,i,side){
   }
   for(const n of [20,30]){
     const z=j=>{
-      const sample=b.slice(j-n+1,j+1).map(x=>x[1]), mid=mean(sample);
-      const sd=Math.sqrt(mean(sample.map(c=>(c-mid)**2)));
+      let sum=0;
+      for(let q=j-n+1;q<=j;q++)sum+=b[q][1];
+      const mid=sum/n;
+      let sq=0;
+      for(let q=j-n+1;q<=j;q++)sq+=(b[q][1]-mid)**2;
+      const sd=Math.sqrt(sq/n);
       return sd?side*(b[j][1]-mid)/sd:0;
     };
     f['z'+n]=z(i);
