@@ -33,3 +33,23 @@ test('thresholds are directional and missing data remains visible',()=>{
   assert.equal(buy.atr_14_2,false);
   assert.equal(buy['z_20_1.5'],false);
 });
+test('the replay projections retain the full research engine’s exact flags',()=>{
+  const noisy=Array.from({length:1200},(_,i)=>{
+    const close=100+Math.sin(i/17)*10+(i%13)*.02;
+    return {time:i*300+(i>=600?900:0),close,high:close+(i%7)*.23,low:close-(i%9)*.13,volume:i%19};
+  });
+  const need=new Set(noisy.slice(199).filter((_,i)=>i%5===0).map(b=>b.time+300));
+  const baseline=indicators(noisy,need);
+  for(const [market,flag] of [['gold','stoch_21_90'],['nasdaq','base']]){
+    const compact=indicators(noisy,need,market);
+    assert.deepEqual([...baseline.keys()],[...compact.keys()]);
+    for(const [time,original] of baseline){
+      const f=compact.get(time),gold=market==='gold';
+      if(gold){assert.equal(f.z[20],original.z[20]);assert.deepEqual(f.stoch[21],original.stoch[21]);}
+      else assert.equal(f.ema['20_50'],original.ema['20_50']);
+      for(const v of [{},{'252_75':false},{'252_75':true}])for(const side of [1,-1]){
+        assert.equal(rules(gold,f,v,side,0,'v3-base'),rules(gold,original,v,side,5)[flag]);
+      }
+    }
+  }
+});

@@ -15,7 +15,7 @@ function rig({skip=0,abort=false,initialError=null,initialErrorMs=0}={}){
   let failed=false;
   const events=[],reads=[],ctl=new AbortController();
   const clock=()=>now;
-  const sleep=async ms=>{now+=ms;if(now>=START+750&&now<START+750+skip)now+=skip;if(abort&&now>=START-2000)ctl.abort();};
+  const sleep=async ms=>{now+=ms;if(now>=START+400&&now<START+400+skip)now+=skip;if(abort&&now>=START-2000)ctl.abort();};
   const readCandles=async (instrument,count)=>{
     reads.push({count,now,instrument});
     if(!failed&&initialError&&count===20&&instrument==='NAS100_USD'){

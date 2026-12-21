@@ -58,34 +58,44 @@ export function prior(values){
     return {};
   };
 }
-export function indicators(bars,needed){
-  const ema={},out=new Map(),lengths=[...new Set(pairs.flat())],state={};
+const allLengths=[...new Set(pairs.flat())];
+// The replay needs only the already-selected base flags, not the research sweep.
+const projections={
+  gold:{ema:[],pairs:[],z:[20],stoch:[21],full:false},
+  nasdaq:{ema:[20,50],pairs:[[20,50]],z:[],stoch:[],full:false},
+  research:{ema:allLengths,pairs,z:[10,20,30,50,100],stoch:[5,9,14,21,34],full:true},
+};
+export function indicators(bars,needed,projection='research'){
+  const {ema:lengths,pairs:usedPairs,z:zLengths,stoch:stochLengths,full}=projections[projection];
+  const ema={},out=new Map(),state={};
+  const price=x=>(x.high+x.low+x.close)/3;
   let vol=0,pv=0;
   for(let i=0;i<bars.length;i++){
     const b=bars[i],prev=bars[i-1],c=b.close;
-    const change=i?c-prev.close:0;
-    const tr=Math.max(b.high-b.low,Math.abs(b.high-(prev?.close??c)),Math.abs(b.low-(prev?.close??c)));
     for(const n of lengths)ema[n]=i?ema[n]+(c-ema[n])*2/(n+1):c;
-    for(const n of [7,14,28]){
-      const a=state[n]??=[0,0,0];
-      if(i) [Math.max(0,change),Math.max(0,-change),tr].forEach((v,j)=>a[j]+=(v-a[j])/Math.min(n,i));
+    if(full){
+      const change=i?c-prev.close:0;
+      const tr=Math.max(b.high-b.low,Math.abs(b.high-(prev?.close??c)),Math.abs(b.low-(prev?.close??c)));
+      for(const n of [7,14,28]){
+        const a=state[n]??=[0,0,0];
+        if(i) [Math.max(0,change),Math.max(0,-change),tr].forEach((v,j)=>a[j]+=(v-a[j])/Math.min(n,i));
+      }
+      if(!i||Math.floor(prev.time/86400)!==Math.floor(b.time/86400))vol=pv=0;
+      vol+=b.volume;pv+=price(b)*b.volume;
     }
-    if(!i||Math.floor(prev.time/86400)!==Math.floor(b.time/86400))vol=pv=0;
-    const price=x=>(x.high+x.low+x.close)/3;
-    vol+=b.volume;pv+=price(b)*b.volume;
     if(!needed.has(b.time+300))continue;
     assert.ok(i>=199,'Insufficient warm-up');
-    const f={ema:{},z:{},vw:{day:c-pv/vol},stoch:{},rsi:{},atr:{}};
-    for(const [a,d] of pairs)f.ema[a+'_'+d]=ema[a]-ema[d];
-    for(const n of [10,20,30,50,100]){
+    const f={ema:{},z:{},vw:full?{day:c-pv/vol}:{},stoch:{},rsi:{},atr:{}};
+    for(const [a,d] of usedPairs)f.ema[a+'_'+d]=ema[a]-ema[d];
+    for(const n of zLengths){
       const x=bars.slice(i-n+1,i+1).map(x=>x.close),u=mean(x);
       f.z[n]=(c-u)/Math.sqrt(mean(x.map(v=>(v-u)**2)));
     }
-    for(const n of [12,24,48,96]){
+    if(full)for(const n of [12,24,48,96]){
       const x=bars.slice(i-n+1,i+1);
       f.vw[n]=c-x.reduce((s,v)=>s+price(v)*v.volume,0)/x.reduce((s,v)=>s+v.volume,0);
     }
-    for(const n of [5,9,14,21,34]){
+    for(const n of stochLengths){
       const raw=[0,1,2,3,4].map(j=>{
         const w=bars.slice(i-j-n+1,i-j+1);
         const lo=Math.min(...w.map(t=>t.low)),hi=Math.max(...w.map(t=>t.high));
@@ -94,7 +104,7 @@ export function indicators(bars,needed){
       const ks=[0,1,2].map(j=>mean(raw.slice(j,j+3)));
       f.stoch[n]=[ks[0],mean(ks)];
     }
-    for(const n of [7,14,28]){
+    if(full)for(const n of [7,14,28]){
       const [up,down,atr]=state[n];
       f.rsi[n]=100*up/(up+down);f.atr[n]=atr;
     }
@@ -102,7 +112,7 @@ export function indicators(bars,needed){
   }
   return out;
 }
-export function rules(gold,f,v,side,risk){
+export function rules(gold,f,v,side,risk,only){
   const valid=Number.isFinite,flags={};
   const trend=x=>valid(x)?side*x>0:null;
   const z=(n,k)=>valid(f.z[n])?side*f.z[n]<k:null;
@@ -111,6 +121,7 @@ export function rules(gold,f,v,side,risk){
   const base=gold?z(20,2):either(mainVix,mainEMA);
   const add=flag=>base==null||flag==null?null:base&&flag;
   const limit=(v,k)=>valid(v)?(side===1?v<k:v>100-k):null;
+  if(only==='v3-base')return gold?add(limit(f.stoch[21]?.[0],90)):base;
   flags.base=base;
   for(const [key,val] of Object.entries(f.ema)){
     if(!gold&&key==='20_50')continue;

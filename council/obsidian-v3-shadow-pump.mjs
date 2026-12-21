@@ -7,7 +7,7 @@ import {REVISION} from './obsidian-v3-demo-guard.mjs';
 
 import {V3_DEMO_TIMING,DEMO_CONFIRMATION_RESERVE_MS} from './obsidian-v3-timing.mjs';
 
-const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=750, RETRY=1500, RECOVER=18000;
+const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=400, RETRY=1500, RECOVER=18000;
 const clockValid=t=>Number.isSafeInteger(t)&&t>0;
 const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -53,7 +53,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     let result={state:'blocked',reason:primed.reason??'opening-window-expired',feedDetail:primed.feedDetail};
     if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
       let obs=await feed.observe();
-      // The first HTTP read starts after 750ms and can time out at ~3750ms.
+      // The first HTTP read starts after 400ms and can time out at ~3400ms.
       // Leave space for exactly one short retry and preserve the original deadline.
       const firstElapsed=clock()-edge;
       const noCandle=obs.reason==='opening-not-observed'&&firstElapsed<3600;
