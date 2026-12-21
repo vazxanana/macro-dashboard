@@ -1,5 +1,6 @@
 import {obsidianTrades,OBS_RR} from '../../../council/edge-desks-2.mjs';
 import {compareLegacyEntry} from '../../../council/obsidian-v3-legacy-shadow.mjs';
+import {reviewClosedDemoCandidate} from '../../../council/obsidian-v3-closed-demo-preview.mjs';
 import {runDemoTick} from '../../../council/obsidian-v3-demo-guard.mjs';
 import {indicators,prior,rules} from './periods.mjs';
 import {combinedFacts,combinedReason,COMBINED_REVISION} from './v3-combined-forward-policy.mjs';
@@ -184,7 +185,7 @@ function evaluateAtEdge({frames,openingHistory,overlayHistory,bigForTime,model,c
 // signal discovery; its high/low can only veto an already selected candidate.
 // This entry point never returns an orderable signal or imports a transport.
 export function evaluateClosedMarketShadow({frames,openingHistory,overlayHistory,bigForTime,model,
-  contract,quotes,edge,now}={}){
+  contract,quotes,demoPreview,edge,now}={}){
   const skip=reason=>({state:'skip',reason,ordersSent:0});
   if(!validTime(edge)||edge%STEP||!validTime(now)||now<edge*1000+STEP*1000||
     now-edge*1000>900_000)return skip('outside-closed-candle-window');
@@ -212,8 +213,11 @@ export function evaluateClosedMarketShadow({frames,openingHistory,overlayHistory
   const low=Math.floor(b.low/decision.tickSize),high=Math.ceil(b.high/decision.tickSize);
   if(side==='buy'?low<=stop||high>=target:high>=stop||low<=target)
     return skip('first-candle-touched-protection');
-  return compareLegacyEntry({candidate:{market,side,kind,entry,stop,target,
-    openedAt:edge*1000,completedThrough:(edge+STEP)*1000,observedAt},quote:quotes?.[market],now});
+  const candidate={market,side,kind,entry,stop,target,tickSize:decision.tickSize,
+    openedAt:edge*1000,completedThrough:(edge+STEP)*1000,observedAt};
+  if(demoPreview)return reviewClosedDemoCandidate({selection:demoPreview.selection,candidate,
+    contract:demoPreview.contracts?.[symbol],snapshot:demoPreview.snapshots?.[symbol],now});
+  return compareLegacyEntry({candidate,quote:quotes?.[market],now});
 }
 
 // Library entry point for the demo integration. Not registered with a production route or job.
