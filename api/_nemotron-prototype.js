@@ -18,12 +18,14 @@ function prototypeSession(key,transport=globalThis.fetch){
   const [language,kind]=mode.split('-');
   const {groundedSystem,input}=chat?{groundedSystem:saturnSystem()+'\nDevelopment chat only. Answer in reply and always set actions to [].',input:prompt.trim()}:
    buildDraftPrompt({operation:'generate',language,kind,prompt});
+  const contract=chat?'':language==='pine'?' Start with //@version=6 on its own line, followed by the requested '+kind+' declaration.':
+   kind==='strategy'?' Define def signals(bars): and return an actual list, one result per bar. Never use yield.':' Define def indicator(bars): and return the requested dictionary. Never use yield.';
   // This terminal offers conversation and review-only drafts. No action dispatch.
   const properties=chat?{actions:{type:'array',items:{type:'string'},maxItems:0},reply:{type:'string'}}:
    {code:{type:'string'},explanation:{type:'string'}};
   const schema={type:'object',properties,required:Object.keys(properties),additionalProperties:false};
   const body={model,response_format:{type:'json_schema',json_schema:{name:'development',strict:true,schema}},stream:false,temperature:0,max_tokens:chat?1200:4000,
-   chat_template_kwargs:{enable_thinking:false},messages:[{role:'system',content:groundedSystem},{role:'user',content:input}]};
+   chat_template_kwargs:{enable_thinking:false},messages:[{role:'system',content:groundedSystem+contract},{role:'user',content:input}]};
   busy=true;left--;
   try{
    let data;
@@ -43,6 +45,15 @@ function prototypeSession(key,transport=globalThis.fetch){
    }
    const draft=decodeDraft(text,'generate');
    if(!draft.ok||draft.candidate.includes(key)||draft.explanation.includes(key))fail('Invalid Astraea draft.');
+   // Structural checks only. Never run a generated draft on the server.
+   const src=draft.candidate.trim();
+   if(language==='pine'){
+    const declaration=kind==='indicator'?/^\s*indicator\s*\(/m:/^\s*strategy\s*\(/m;
+    if(!/^\/\/@version=6[ \t]*\r?\n/.test(src)||!declaration.test(src))fail('Expected a Pine v6 declaration.');
+   }else{
+    const entry=kind==='strategy'?/^def signals\s*\(\s*bars\s*\)/m:/^def indicator\s*\(\s*bars\s*\)/m;
+    if(!entry.test(src)||! /\breturn\b/.test(src)||/\byield\b/.test(src.replace(/#.*/g,'')))fail('Expected an Astraea Python return value.');
+   }
    return {code:draft.candidate,explanation:draft.explanation,requiresReview:true,remaining:left};
   }finally{busy=false;}
  };

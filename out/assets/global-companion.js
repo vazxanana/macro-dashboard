@@ -74,6 +74,12 @@ async function start(){
  localLabel.append(localOnly,document.createTextNode(' On this page only (no planner)'));
  const options=element('details','ac-chat-options'),summary=element('summary','','Tools & settings');
  const conversationTools=element('div','ac-conversation-tools');conversationTools.append(copy,localLabel);options.append(summary,conversationTools);
+ const privateChat=element('input');privateChat.type='checkbox';
+ if(who.u!=='owner'){
+  const label=element('label','ac-local-mode');
+  label.append(privateChat,document.createTextNode(' Allow free OpenRouter chat for unmatched prompts (current message only)'));
+  conversationTools.append(label);
+ }
  function closeResearchTools(){const research=conversationTools.querySelector('.ac-research[open]');if(research)research.open=false;}
  options.addEventListener('toggle',()=>{if(!options.open)closeResearchTools();});
  const contextBar=element('div','ac-context-bar');contextBar.append(ctx,options);
@@ -199,7 +205,7 @@ async function start(){
   status.textContent='Planning…';
   let planReady=false;
   try{
-   const p=await getPlan({action:'hyperionPlan',prompt:q,context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
+   const p=await getPlan({action:'hyperionPlan',prompt:q,...(privateChat.checked?{allowHostedChat:true}:{}),context:JSON.stringify({activePage:current,lastTask:lastTask.slice(0,350),recent:recent.slice(-5).map(x=>({...x,text:x.text.slice(-400)}))}).slice(0,3500)});
    if(disposed||!identityReady)return;
    if(!p){lastTask='Stopped planning. No workspace actions were applied.';message('assistant',lastTask,false);offerRecovery(q);status.textContent='Planning stopped';return;}
    if(!Array.isArray(p.actions))throw Error('Invalid plan.');
