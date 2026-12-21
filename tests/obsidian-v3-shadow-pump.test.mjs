@@ -10,7 +10,7 @@ const candle=(instrument,i)=>{
 };
 const instruments={xau:'XAU_USD',nas100:'NAS100_USD'};
 const seed=Object.fromEntries(Object.entries(instruments).map(([m,k])=>[m,Array.from({length:3302},(_,i)=>candle(k,i))]));
-function rig({skip=0,abort=false,initialError=null,initialErrorMs=0}={}){
+function rig({skip=0,abort=false,initialError=null,initialErrorMs=0,publishMs=0}={}){
   let now=START-80000;
   let failed=false;
   const events=[],reads=[],ctl=new AbortController();
@@ -21,7 +21,8 @@ function rig({skip=0,abort=false,initialError=null,initialErrorMs=0}={}){
     if(!failed&&initialError&&count===20&&instrument==='NAS100_USD'){
       failed=true;now+=initialErrorMs;throw initialError;
     }
-    const edge=Math.floor(now/STEP)*300;
+    const sourceNow=count===20&&now%STEP<publishMs?now-publishMs:now;
+    const edge=Math.floor(sourceNow/STEP)*300;
     const idx=3303+(edge-START/1000)/300;
     const candles=Array.from({length:count},(_,i)=>{
       const x=candle(instrument,idx-count+1+i);
@@ -94,3 +95,18 @@ test('late transient response does not trigger a retry or extend the opening',as
   assert.deepEqual(events.map(x=>x.transportWarm),[false,false]);
   assert.equal(reads.filter(r=>r.count===20&&r.now<START).length,0);
  });
+
+test('one absolute retry observes a publication delayed to 1.9 seconds',async()=>{
+  const {events,options,reads}=rig({publishMs:1900});
+  assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:2,ordersSent:0});
+  assert.deepEqual(reads.filter(r=>r.count===20&&r.now<START+STEP).map(r=>r.now-START),
+    [400,400,1950,1950]);
+  assert.ok(events.every(e=>e.retried&&e.confirmationBudgetSufficient&&e.ordersSent===0));
+});
+
+test('missing publication after the single retry never opens or sends',async()=>{
+  const {events,options,reads}=rig({publishMs:2300});
+  assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:0,ordersSent:0});
+  assert.equal(reads.filter(r=>r.count===20).length,8);
+  assert.ok(events.every(e=>e.reason==='opening-not-observed'&&e.ordersSent===0));
+});
