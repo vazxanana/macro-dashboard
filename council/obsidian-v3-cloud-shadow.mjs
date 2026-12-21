@@ -19,16 +19,18 @@ export function cloudMarketReader({request=fetch,clock=Date.now}={}){
     const url=new URL('/md/bars',ORIGIN);
     url.search=new URLSearchParams({sym:markets[instrument],tf:'5m',n:String(count)});
     if(count===20)url.searchParams.set('observe',String(clock()));
-    const r=await request(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(count===20?2400:14000)});
+    const r=await request(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(count===20?3000:14000)});
     if(!r.ok){
       const error=Error('market data unavailable');
+      error.code=r.status===429?'http-rate-limited':r.status===401||r.status===403?'http-unauthorized':
+        r.status>=500?'http-upstream':'http-rejected';
       if([502,503,504].includes(r.status)&&!r.headers.get('retry-after'))error.name='MarketTransportError';
       throw error;
     }
     const j=await r.json();
     if(j?.src!=='OANDA'||j.inst!==instrument||j.tf!=='5m'||!Array.isArray(j.bars)||
       j.bars.length<2||j.bars.length>count||j.bars.some(b=>!safeTime(b.time)||!Object.values(fields).every(k=>positive(b[k]))||
-      !Number.isSafeInteger(b.volume)||b.volume<0||b.live!=null&&typeof b.live!=='boolean'))throw Error('unexpected market data');
+      !Number.isSafeInteger(b.volume)||b.volume<0||b.live!=null&&typeof b.live!=='boolean'))throw Object.assign(Error('unexpected market data'),{code:'invalid-payload'});
     return {instrument,granularity:'M5',candles:j.bars.map(b=>({
       time:new Date(b.time*1000).toISOString(),complete:b.live!==true,volume:b.volume,
       mid:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,String(b[v])]))}))};

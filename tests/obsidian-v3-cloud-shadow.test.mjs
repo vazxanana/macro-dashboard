@@ -37,3 +37,11 @@ test('bootstrap rejects unverified input and never exposes future VIX or index c
     await assert.rejects(readCloudBootstrap(file),/market data invalid/);
   }finally{await rm(dir,{recursive:true,force:true});}
 });
+test('rate limits and upstream advice do not become retryable failures',async()=>{
+  for(const [status,expected] of [[429,'http-rate-limited'],[403,'http-unauthorized'],[503,'http-upstream']]){
+    const read=cloudMarketReader({request:async()=>new Response('private provider detail',{status,headers:{'Retry-After':'30'}})});
+    await assert.rejects(read('NAS100_USD',20),error=>error.code===expected&&error.name==='Error'&&!error.message.includes('private'));
+  }
+  const read=cloudMarketReader({request:async()=>new Response('',{status:502})});
+  await assert.rejects(read('NAS100_USD',20),error=>error.code==='http-upstream'&&error.name==='MarketTransportError');
+});

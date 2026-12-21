@@ -47,7 +47,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     await wait(edge+EARLY_SAMPLE);
     if(signal?.aborted)break;
     const sampledAt=clock();
-    let result={state:'blocked',reason:primed.reason??'opening-window-expired'};
+    let result={state:'blocked',reason:primed.reason??'opening-window-expired',feedDetail:primed.feedDetail};
     if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
       let obs=await feed.observe();
       if(['opening-not-observed','candle-feed-temporarily-unavailable'].includes(obs.reason)&&clock()-edge<3600){
@@ -64,11 +64,11 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
         result=model.state==='completed-book'
           ?evaluateFreshMarketOpen({...model,frames:obs.frames,now:clock()}):model;
       }else if(['candle-feed-unverified','feed-not-primed'].includes(obs.reason)){
-        primed={state:'blocked',reason:obs.reason};
+        primed={state:'blocked',reason:obs.reason,feedDetail:obs.feedDetail};
       }
     }
     await report({edge,state:result.state==='candidate'?'shadow-signal':result.state,
-      reason:result.reason??null,market:result.state==='candidate'?result.signal.market:null,
+      reason:result.reason??null,feedDetail:result.feedDetail??null,market:result.state==='candidate'?result.signal.market:null,
       delayMs:clock()-edge,ordersSent:0});
   }
   return {state:signal?.aborted?'stopped':'complete',opened,ordersSent:0};

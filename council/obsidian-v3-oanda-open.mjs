@@ -4,6 +4,13 @@ const STEP = 300, KEEP = 3300, REQUIRED = 3000, WINDOW = 10000;
 const hosts = new Set(['https://api-fxtrade.oanda.com','https://api-fxpractice.oanda.com']);
 const isMs = v => Number.isSafeInteger(v) && v > 0;
 const transient=error=>error?.name==='TimeoutError'||error?.name==='MarketTransportError';
+// Externally visible diagnostics are finite labels; never echo a fetch error,
+// provider payload, URL, token or account. Unclassified failures stay unknown.
+const SAFE_FAILURES=new Set(['http-unauthorized','http-rate-limited','http-upstream',
+  'http-rejected','invalid-payload','overlap-missing','overlap-changed','history-gap','crossed-boundary']);
+const label=error=>error?.name==='TimeoutError'?'timeout':SAFE_FAILURES.has(error?.code)?error.code:'unknown';
+const invalid=code=>Object.assign(new Error('market frame did not verify'),{code});
+
 const amount = v => typeof v === 'string' && /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(v) && +v > 0 && Number.isFinite(+v) ? +v : null;
 
 export function makeOandaCandles({origin, token, request = fetch}) {
@@ -47,8 +54,11 @@ export function makeOandaOpeningFeed({readCandles,clock}) {
     const settled=await Promise.allSettled(Object.entries(instruments).map(async ([key,instrument])=>{
       const json=await readCandles(instrument,count);
       const receivedAt=clock(); // when validated server code receives the OANDA response, never a caller's timestamp
-      if (!isMs(receivedAt)||timeEdge(receivedAt)!==edge)throw Error('crossed candle boundary');
-      return [key,{rows:readRows(json,instrument,edge,count),receivedAt}];
+      if (!isMs(receivedAt)||timeEdge(receivedAt)!==edge)throw invalid('crossed-boundary');
+      let rows;
+      try{rows=readRows(json,instrument,edge,count);}
+      catch{throw invalid('invalid-payload');}
+      return [key,{rows,receivedAt}];
     }));
     const errors=settled.filter(x=>x.status==='rejected').map(x=>x.reason);
     if(errors.length)throw errors.find(x=>!transient(x))??errors[0];
@@ -68,7 +78,7 @@ export function makeOandaOpeningFeed({readCandles,clock}) {
           built[key]=closed;
         }
         warm=built;return {state:'primed'};
-      }catch{warm=null;return {state:'blocked',reason:'warmup-unavailable'};}
+      }catch(error){warm=null;return {state:'blocked',reason:'warmup-unavailable',feedDetail:label(error)};}
       finally{busy=false;}
     },
     async observe() {
@@ -84,12 +94,12 @@ export function makeOandaOpeningFeed({readCandles,clock}) {
           if(receivedAt<start||receivedAt-edge*1000>WINDOW||open.complete||open.time!==edge||
              rows.at(-2)?.time!==edge-STEP)return {state:'blocked',reason:'opening-not-observed'};
           const completed=rows.slice(0,-1), tail=warm[key].at(-1), anchor=completed.find(r=>r.time===tail.time);
-          if(!anchor||!shares(anchor,tail))throw Error('feed overlap lost');
+          if(!anchor||!shares(anchor,tail))throw invalid('overlap-missing');
           const oldByTime=new Map(warm[key].map(r=>[r.time,r]));
-          if(completed.some(r=>oldByTime.has(r.time)&&!shares(oldByTime.get(r.time),r)))throw Error('prices changed');
+          if(completed.some(r=>oldByTime.has(r.time)&&!shares(oldByTime.get(r.time),r)))throw invalid('overlap-changed');
           let prior=tail.time;
           const newBars=completed.filter(r=>r.time>tail.time);
-          for(const b of newBars){if(b.time!==prior+STEP)throw Error('completed candle gap');prior=b.time;}
+          for(const b of newBars){if(b.time!==prior+STEP)throw invalid('history-gap');prior=b.time;}
           const closed=Object.freeze([...warm[key],...newBars].slice(-KEEP));
           next[key]=closed;
           frames[key]=Object.freeze({source:'OANDA',instrument,closed,
@@ -99,8 +109,8 @@ export function makeOandaOpeningFeed({readCandles,clock}) {
         warm=next;
         return {state:'observed',frames:Object.freeze(frames)};
       }catch(error){
-        if(transient(error))return {state:'blocked',reason:'candle-feed-temporarily-unavailable'};
-        warm=null;return {state:'blocked',reason:'candle-feed-unverified'};
+        if(transient(error))return {state:'blocked',reason:'candle-feed-temporarily-unavailable',feedDetail:label(error)};
+        warm=null;return {state:'blocked',reason:'candle-feed-unverified',feedDetail:label(error)};
       }
       finally{busy=false;}
     }
