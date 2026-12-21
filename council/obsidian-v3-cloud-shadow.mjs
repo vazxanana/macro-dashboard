@@ -48,6 +48,27 @@ export function cloudMarketReader({request=fetch,clock=Date.now}={}){
   };
 }
 
+// Diagnostic only. Log neither candle values nor error messages, and do not
+// add requests or change what the shadow evaluator accepts.
+export function watchMarketPublication(read,{clock=Date.now,report}){
+  return async (instrument,count)=>{
+    if(count!==20||!Object.hasOwn(markets,instrument))return read(instrument,count);
+    const start=clock(),edge=Math.floor(start/300000)*300000;
+    const emit=state=>{
+      const end=clock();
+      try{report({phase:'market-read',market:markets[instrument],edge,
+        requestedMs:start-edge,receivedMs:end-edge,elapsedMs:end-start,state});}catch{}
+    };
+    let value;
+    try{value=await read(instrument,count);}
+    catch(error){emit(error?.name==='TimeoutError'?'timeout':'unavailable');throw error;}
+    const last=value?.candles?.at(-1);
+    emit(last?.complete===false&&Date.parse(last.time)===edge?'current-provisional':
+      Date.parse(last?.time)===edge-300000?'previous-candle':'other');
+    return value;
+  };
+}
+
 export async function readCloudBootstrap(path){
   const metadata=await stat(path);
   if(!metadata.isFile()||metadata.size<100||metadata.size>MAX_FILE)throw Error('bootstrap file size invalid');
@@ -79,7 +100,7 @@ async function main(){
   try{
     const options=await readCloudBootstrap(bootstrap);
     const report=row=>console.log(JSON.stringify(row));
-    const result=await runTimedShadow({...options,readCandles:cloudMarketReader(),preconnect:warmCloudTransport,report,maxOpenings:+count,signal:ctl.signal,prewarm:true});
+    const result=await runTimedShadow({...options,readCandles:watchMarketPublication(cloudMarketReader(),{report}),preconnect:warmCloudTransport,report,maxOpenings:+count,signal:ctl.signal,prewarm:true});
     report(result);
     if(result.state==='blocked'||result.state==='complete'&&result.opened===0)process.exitCode=2;
   }finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}

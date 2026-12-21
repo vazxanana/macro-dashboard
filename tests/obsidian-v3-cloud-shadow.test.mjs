@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cloudMarketReader,readCloudBootstrap,warmCloudTransport} from '../council/obsidian-v3-cloud-shadow.mjs';
+import {cloudMarketReader,readCloudBootstrap,warmCloudTransport,watchMarketPublication} from '../council/obsidian-v3-cloud-shadow.mjs';
 
 const t=1796870100,bar=time=>({time,open:12,close:12,low:11,high:13,volume:2,complete:true});
 test('cloud market input uses one fixed read-only origin, without credentials',async()=>{
@@ -59,3 +59,20 @@ test('rate limits and upstream advice do not become retryable failures',async()=
  }
  assert.equal(await warmCloudTransport({request:async()=>new Response(null,{status:503})}),false);
  });
+
+test('publication diagnostic preserves the reader and reports timings without values',async()=>{
+  let now=t*1000+400;
+  const reports=[],value={candles:[{time:new Date(t*1000).toISOString(),complete:false,price:789}]};
+  const err=new DOMException('private upstream text','TimeoutError');
+  const read=watchMarketPublication(async (inst)=>{
+    now+=140;if(inst==='NAS100_USD')throw err;return value;
+  },{clock:()=>now,report:r=>reports.push(r)});
+  assert.equal(await read('XAU_USD',3301),value);
+  assert.deepEqual(reports,[]);
+  assert.equal(await read('XAU_USD',20),value);
+  await assert.rejects(read('NAS100_USD',20),e=>e===err);
+  assert.deepEqual(reports.map(r=>[r.market,r.requestedMs,r.receivedMs,r.state]),[
+    ['xau',540,680,'current-provisional'],['nas100',680,820,'timeout']
+  ]);
+  assert.ok(!JSON.stringify(reports).match(/789|private upstream/));
+});
