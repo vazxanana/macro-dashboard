@@ -139,16 +139,17 @@ function session(WS, url, onEvent, permission) {
     if ([PT.OA_ERROR_RES, PT.ERROR_RES, PT.ORDER_ERROR_EVENT].includes(m.payloadType)) w.fail(new Error(`${p.errorCode || 'ERROR'}${p.description ? `: ${String(p.description).slice(0, 120)}` : ''}`));
     else if (w.order && (m.payloadType !== PT.EXECUTION_EVENT || ![3, 'ORDER_FILLED'].includes(p.executionType)))
       w.fail(new Error('cTrader did not confirm a full fill'));
+    else if (w.expected != null && m.payloadType !== w.expected) w.fail(new Error('unexpected cTrader response'));
     else w.ok(p);
   };
-  async function send(payloadType, payload) {
+  async function send(payloadType, payload, expected) {
     const order = demoWriter && (payloadType === NEW_ORDER || payloadType === CLOSE_POS);
     if (!READ_ONLY.has(payloadType) && !order) throw new Error(`blocked: message ${payloadType} is not a read`);
     if (closed) throw new Error('session closed');
     await opened;
     const clientMsgId = `r${++n}`;
     return new Promise((ok, fail) => {
-      const w = { ok, fail, order, t: setTimeout(() => { waiting.delete(clientMsgId); fail(new Error('cTrader did not answer in time')); }, 10000) };
+      const w = { ok, fail, order, expected, t: setTimeout(() => { waiting.delete(clientMsgId); fail(new Error('cTrader did not answer in time')); }, 10000) };
       waiting.set(clientMsgId, w); ws.send(JSON.stringify({ clientMsgId, payloadType, payload }));
     });
   }
@@ -485,32 +486,94 @@ async function readOwnerV3DemoGrant({env=process.env,backend, key,accountId,kind
   return {accountId,kind:'demo',trade:true,demoOnly:true,accessToken:grant.accessToken,exp:grant.exp};
 }
 
+// Symbol metadata describes constraints, not execution support. MARKET_RANGE/FOK,
+// tick economics and attached protections must not be certified from these fields.
+const PROBE_MARKETS = Object.freeze({gold:['XAUUSD'],nasdaq:['NAS100','NDXUSD']});
+const CONTRACT_STATES = new Set(['not-listed','metadata-unavailable','metadata-incomplete','not-tradable',
+  'unsupported-protection','incompatible-account','compatible-metadata']);
+function safeBrokerInt(value, minimum=0) {
+  const n=typeof value==='string' && /^(?:0|[1-9][0-9]*)$/.test(value) ? Number(value) : value;
+  return Number.isSafeInteger(n)&&n>=minimum?n:null;
+}
+function symbolMetadataState(detail, trader, usd) {
+  if (!detail) return 'metadata-unavailable';
+  if (!usd || trader.isLimitedRisk===true ||
+      (trader.accessRights!=null && ![0,'FULL_ACCESS'].includes(trader.accessRights))) return 'incompatible-account';
+  if (detail.tradingMode==null) return 'metadata-incomplete';
+  if (![0,'ENABLED'].includes(detail.tradingMode)) return 'not-tradable';
+  if (detail.distanceSetIn==null || typeof detail.slDistance==='undefined' ||
+      typeof detail.tpDistance==='undefined') return 'metadata-incomplete';
+  if (![1,'SYMBOL_DISTANCE_IN_POINTS'].includes(detail.distanceSetIn) ||
+      detail.guaranteedStopLoss===true) return 'unsupported-protection';
+  const d=safeBrokerInt(detail.digits), moneyDigits=safeBrokerInt(trader.moneyDigits);
+  const lot=safeBrokerInt(detail.lotSize,1), min=safeBrokerInt(detail.minVolume,1);
+  const max=safeBrokerInt(detail.maxVolume,1), step=safeBrokerInt(detail.stepVolume,1);
+  if (d===null||d>5||moneyDigits===null||moneyDigits>6||lot===null||min===null||
+      max===null||step===null||min>max||Math.ceil(min/step)>Math.floor(max/step)||
+      typeof detail.enableShortSelling!=='boolean'||safeBrokerInt(detail.slDistance)===null||
+      safeBrokerInt(detail.tpDistance)===null) return 'metadata-incomplete';
+  return 'compatible-metadata';
+}
+function publicContractMetadata(result) {
+  const status=k=>CONTRACT_STATES.has(result?.[k])?result[k]:'metadata-unavailable';
+  return {gold:status('gold'),nasdaq:status('nasdaq'),
+    marketRangeVerified:false,protectedFillVerified:false,economicsVerified:false};
+}
+
 // Read messages only. It verifies the same grant the automatic runner will use;
 // it does not verify fill mechanics or turn the execution switch on.
 async function readOwnerDemoProbe(WS,env,grant) {
-  const s = session(WS,HOSTS.demo);
+  const conn = session(WS,HOSTS.demo);
+  const responses=new Map([[PT.APP_AUTH_REQ,PT.APP_AUTH_RES],[PT.ACCOUNTS_BY_TOKEN_REQ,PT.ACCOUNTS_BY_TOKEN_RES],
+    [PT.ACCOUNT_AUTH_REQ,PT.ACCOUNT_AUTH_RES],[PT.TRADER_REQ,PT.TRADER_RES],[PT.ASSET_LIST_REQ,PT.ASSET_LIST_RES],
+    [PT.SYMBOLS_LIST_REQ,PT.SYMBOLS_LIST_RES],[PT.RECONCILE_REQ,PT.RECONCILE_RES],[PT.SYMBOL_BY_ID_REQ,PT.SYMBOL_BY_ID_RES]]);
+  const s={send(type,payload){
+    if(!responses.has(type)) throw Error('unexpected demo diagnostic request');
+    return conn.send(type,payload,responses.get(type));
+  }};
   try {
-    const id = Number(grant.accountId), field = {ctidTraderAccountId:id};
+    const id = safeBrokerInt(grant.accountId,1), field = {ctidTraderAccountId:id};
+    if (id===null) throw Error('demo account invalid');
     const a = await brokerDemoList(s,env,grant.accessToken,id);
     if (!a.authenticatedOnDemo) {
       const ack = await s.send(PT.ACCOUNT_AUTH_REQ,{...field,accessToken:grant.accessToken});
-      if (Number(ack.ctidTraderAccountId)!==id) throw Error('demo account authentication mismatch');
+      if (safeBrokerInt(ack.ctidTraderAccountId,1)!==id) throw Error('demo account authentication mismatch');
     }
     const [trader,assets,names,book] = await Promise.all([
       s.send(PT.TRADER_REQ,field),s.send(PT.ASSET_LIST_REQ,field),
       s.send(PT.SYMBOLS_LIST_REQ,field),s.send(PT.RECONCILE_REQ,field)]);
     const positions=book.position===undefined?[]:book.position, orders=book.order===undefined?[]:book.order;
-    if ([trader,assets,names,book].some(r=>Number(r?.ctidTraderAccountId)!==id)||
+    if ([trader,assets,names,book].some(r=>safeBrokerInt(r?.ctidTraderAccountId,1)!==id)||
       !Array.isArray(names.symbol)||!Array.isArray(assets.asset)||
-      !Array.isArray(positions)||!Array.isArray(orders)||!trader.trader) throw Error('demo snapshot mismatch');
-    const currency = assets.asset.find(v=>Number(v.assetId)===Number(trader.trader.depositAssetId))?.name;
-    const quoteUSD = new Set(assets.asset.filter(a=>a.name==='USD').map(a=>Number(a.assetId)));
-    const markets = Object.fromEntries([['gold',['XAUUSD']],['nasdaq',['NAS100','NDXUSD']]].map(([key,aliases])=>{
-      const matches = names.symbol.filter(s=>s.enabled!==false && aliases.includes(String(s.symbolName||'').toUpperCase().replace(/[^A-Z0-9]/g,'')));
-      return [key,matches.length===1&&quoteUSD.has(Number(matches[0].quoteAssetId))];
+      !Array.isArray(positions)||!Array.isArray(orders)||
+      safeBrokerInt(trader.trader?.ctidTraderAccountId,1)!==id) throw Error('demo snapshot mismatch');
+    const assetName=n=>{
+      if(n===null) return null;
+      const matches=assets.asset.filter(a=>safeBrokerInt(a?.assetId,1)===n);
+      return matches.length===1?matches[0].name:null;
+    };
+    const usd=assetName(safeBrokerInt(trader.trader.depositAssetId,1))==='USD';
+    const ids = Object.fromEntries(Object.entries(PROBE_MARKETS).map(([key,aliases])=>{
+      const matches = names.symbol.filter(s=>s?.enabled!==false && aliases.includes(String(s?.symbolName||'').toUpperCase().replace(/[^A-Z0-9]/g,'')));
+      const match=matches.length===1?matches[0]:null;
+      return [key,match && assetName(safeBrokerInt(match.quoteAssetId,1))==='USD'?safeBrokerInt(match.symbolId,1):null];
     }));
-    return {verified:true,usd:currency==='USD',flat:!positions.length&&!orders.length,markets};
-  } finally { s.close(); }
+    if(ids.gold!==null && ids.gold===ids.nasdaq) ids.gold=ids.nasdaq=null;
+    const available=Object.values(ids).filter(x=>x!==null);
+    let details=[];
+    if (available.length) {
+      const detail = await s.send(PT.SYMBOL_BY_ID_REQ,{...field,symbolId:available}).catch(()=>null);
+      if (detail && (safeBrokerInt(detail.ctidTraderAccountId,1)!==id ||
+        !Array.isArray(detail.symbol) || detail.symbol.some(x=>!available.includes(safeBrokerInt(x?.symbolId,1))) ||
+        new Set(detail.symbol.map(x=>safeBrokerInt(x.symbolId,1))).size!==detail.symbol.length))
+        throw Error('demo contract snapshot mismatch');
+      details=detail?.symbol??[];
+    }
+    const markets=Object.fromEntries(Object.entries(ids).map(([key,symbol])=>[key,symbol!==null]));
+    const metadata=Object.fromEntries(Object.entries(ids).map(([key,symbol])=>[key,symbol===null?'not-listed':
+      symbolMetadataState(details.find(x=>safeBrokerInt(x.symbolId,1)===symbol),trader.trader,usd)]));
+    return {verified:true,usd,flat:!positions.length&&!orders.length,markets,contractMetadata:publicContractMetadata(metadata)};
+  } finally { conn.close(); }
 }
 async function claimDemoTest(db, now) {
   if (!db) return false;
@@ -755,7 +818,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         const checked = await (d.readOwnerDemoProbe || readOwnerDemoProbe)(WS,env,grant);
         if (checked?.verified!==true) return res.status(502).json({ error:'Demo verification did not finish' });
         return res.status(200).json({state:'verified-demo', usd:checked.usd===true, flat:checked.flat===true,
-          markets:{gold:checked.markets?.gold===true,nasdaq:checked.markets?.nasdaq===true},ordersSent:0,automaticRouting:false});
+          markets:{gold:checked.markets?.gold===true,nasdaq:checked.markets?.nasdaq===true},
+          contractMetadata:publicContractMetadata(checked.contractMetadata),ordersSent:0,automaticRouting:false});
       } catch { return res.status(502).json({ error:'Could not verify the selected cTrader demo account' }); }
       finally{release();}
     }

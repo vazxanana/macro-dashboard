@@ -463,6 +463,15 @@ html[data-theme="light"] .live-console {
 .live-console .live-setup-cards .live-manual-demo { grid-column:auto; border-inline-start-color:var(--lc-key); }
 .live-console .live-setup-cards .setup-block { border-radius:7px; }
 .live-console .live-setup-cards .acts { flex-wrap:wrap; }
+.live-console .v3-contract-summary { margin-top:10px; padding-top:9px; border-top:1px solid var(--lc-line); }
+.live-console .v3-contract-summary[hidden] { display:none; }
+.live-console .v3-contract-heading { margin:0; color:var(--lc-muted); font-size:12px; }
+.live-console .v3-contract-list { display:grid; gap:3px; margin:5px 0 0; }
+.live-console .v3-contract-list > div { display:grid; grid-template-columns:minmax(3.5rem,.45fr) minmax(0,1fr); align-items:baseline; gap:8px; font-size:12px; }
+.live-console .v3-contract-list dt { color:var(--lc-ink); font-weight:650; }
+.live-console .v3-contract-list dd { margin:0; color:var(--lc-muted); overflow-wrap:anywhere; }
+.live-console .v3-contract-list dd[data-verified="true"] { color:var(--lc-key); }
+
 .live-console .acts .btn,.live-console .v3-switch-row .btn { min-height:44px; }
 .live-console .live-execution-card { border-top:2px solid var(--lc-focus); }
 .live-console #v3-auto-status { margin-bottom:0; }
@@ -657,6 +666,14 @@ html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
             <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
             <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect with trading access</button><button class="btn" id="live-view-selected-account" type="button" disabled>View account stats</button><button class="btn" id="v3-demo-preflight" type="button" disabled>Check demo connection</button></div>
             <p class="msg" id="v3-demo-preflight-status" role="status" aria-live="polite"></p>
+            <div class="v3-contract-summary" id="v3-contract-summary" role="group" aria-labelledby="v3-contract-heading" aria-live="polite" aria-atomic="true" hidden>
+              <p class="v3-contract-heading" id="v3-contract-heading">Broker contract metadata</p>
+              <dl class="v3-contract-list">
+                <div><dt>Gold</dt><dd id="v3-contract-gold"></dd></div>
+                <div><dt>Nasdaq</dt><dd id="v3-contract-nasdaq"></dd></div>
+              </dl>
+              <p class="msg">Market-range orders and protected fills are not verified.</p>
+            </div>
           </div>
       </section>
       <section class="card live-execution-card" aria-labelledby="v3-auto-title">
@@ -1261,15 +1278,35 @@ html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
     'cTrader connection saved.' : ctReturn === 'expired' ? 'The cTrader approval expired or returned without a matching request. Start again from this tab.' : ctReturn === 'trade-required' || ctReturn === 'view-required' ? 'cTrader did not confirm trading permission. Reopen Connect with trading access.' : ctReturn === 'noaccount' ? 'cTrader did not return verifiable accounts. Reconnect and select the accounts you want to authorize.' : 'cTrader did not connect. Use Connect with trading access to try again.';
 
   var preflightGeneration=0;
+  function showDemoContract(check) {
+    var summary=$('v3-contract-summary');
+    if (!check) { summary.hidden=true; return; }
+    for (var market of ['gold','nasdaq']) {
+      var field=$('v3-contract-'+market), verified=false, label;
+      switch (check.contractMetadata?.[market]) {
+        case 'compatible-metadata': label='Verified'; verified=true; break;
+        case 'not-listed': label='Unavailable on this account'; break;
+        case 'metadata-incomplete': label='Pending · broker details incomplete'; break;
+        case 'not-tradable': label='Unavailable for trading'; break;
+        case 'unsupported-protection': label='Protection settings need review'; break;
+        case 'incompatible-account': label='Account settings not supported'; break;
+        default: label='Pending · broker details unavailable';
+      }
+      field.textContent=label; field.dataset.verified=String(verified);
+    }
+    summary.hidden=false;
+  }
   function resetDemoPreflight() {
     preflightGeneration++;
     $('v3-demo-preflight').disabled=!selectedLinkedDemo();
     $('v3-demo-preflight-status').textContent='';
+    showDemoContract(null);
   }
   $('v3-demo-preflight').onclick = async function () {
     var key=selectedLinkedDemo(); if(!key)return;
     var seq=++preflightGeneration,status=$('v3-demo-preflight-status');
     this.disabled=true;status.textContent='Checking the selected account on cTrader demo. This sends no orders.';
+    showDemoContract(null);
     try {
       var check=await demoCall('obsidian-v3-demo-preflight',{account:key});
       if(seq!==preflightGeneration||selectedLinkedDemo()!==key)return;
@@ -1280,6 +1317,7 @@ html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
           (check.flat?'No open or pending orders. ':'Account has open exposure or pending orders. ')+
           (check.markets?.gold&&check.markets?.nasdaq?'Gold and Nasdaq available. ':'Gold or Nasdaq could not be verified. ')+
           'V3 automatic routing is still off.';
+        showDemoContract(check);
       } else throw Error('Invalid demo probe');
     } catch {
       if(seq===preflightGeneration&&selectedLinkedDemo()===key)status.textContent='Could not verify this demo connection. No order was sent.';
