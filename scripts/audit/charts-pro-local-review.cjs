@@ -38,6 +38,10 @@ const series=sec=>Array.from({length:240},(_,i)=>({time:t+i*sec,open:100+Math.si
   const review=p.getByRole('button',{name:'Review chart backtest',exact:true}),approve=p.getByRole('button',{name:'Run reviewed backtest',exact:true}),cancel=p.getByRole('button',{name:'Cancel review',exact:true});
   const box=p.getByRole('region',{name:'Review historical chart backtest'}),log=p.getByRole('log',{name:'Conversation'});
   const results=p.locator('#cp-pop .vd');
+  const shortcuts=p.getByRole('button',{name:'Shortcuts',exact:true});
+  assert.equal(await shortcuts.getAttribute('aria-expanded'),'false');
+  await shortcuts.click();
+  assert.equal(await shortcuts.getAttribute('aria-expanded'),'true');
   assert.equal(await approve.isVisible(),false);
   await review.click();
   assert.match(await box.innerText(),/15m.*240 currently loaded candles.*risk.*commission.*slippage.*Historical simulation only/s);

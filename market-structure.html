@@ -1386,6 +1386,7 @@ window.msFetchUsers = function () {
   if (A && !owner && !R) window.MS_ACCT = A = null;
   document.documentElement.dataset.mode = owner || R ? 'admin' : 'public';
   document.documentElement.dataset.role = owner ? 'owner' : R ? R.role : 'public';
+  document.documentElement.toggleAttribute('data-member-live', A?.u === 'carlosfx');
   window.MS_WHO = owner ? 'owner' : R ? R.name : null;
   // Per-member permissions (owner, 8 Nov: "select on members what they can and can't do or see"): role defaults, then the
   // member's own `perms` from the user list. The page gates on html[data-deny~="key"]; existing ict / ct flags follow.
@@ -1672,7 +1673,7 @@ document.addEventListener('DOMContentLoaded', function () {
   html[data-role="viewer"] .tv-ba [data-ba="save"] { display: none !important; }
   html[data-role="viewer"] .h-grid { grid-template-columns: minmax(0, 1fr); }
 </style>
-<style>html[data-role="reviewer"] .own{display:none!important} .ms-who{font-weight:600} html:not([data-ict]) .ictx{display:none!important} html[data-ict-ro] .ict-rw{display:none!important}</style>
+<style>html:not([data-member-live]) .member-live-nav{display:none!important} html[data-role="reviewer"] .own{display:none!important} .ms-who{font-weight:600} html:not([data-ict]) .ictx{display:none!important} html[data-ict-ro] .ict-rw{display:none!important}</style>
 <style>html[data-mode="public"] .adm{display:none!important} html[data-mode="admin"] .pubonly{display:none!important} .ms-admin-link{color:inherit;opacity:.6;text-decoration:underline dotted;cursor:pointer}</style>
 <style>.ho-sh{font-weight:500} .c-act li.grp{display:block;padding:0;cursor:default} .c-act li.grp>details>summary{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:8px 10px;cursor:pointer;list-style:none} .c-act li.grp>details>summary::-webkit-details-marker{display:none} .c-act li.grp>details>summary .a-d::after{content:' \25BE'} .c-act li.grp>details[open]>summary .a-d::after{content:' \25B4'} .c-act ul.sub{margin:0 8px 8px;padding:0} .c-act ul.sub li{background:rgba(127,127,127,.04)}
   /* design polish, batch 1 */
@@ -3484,7 +3485,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       <a href="#home" data-go="home">Home</a><a href="/pro" data-go="charts">Charts</a><a href="#ict" class="dsk" data-desks>Desks</a><a href="#obsidian" data-go="obsidian">Obsidian</a><a href="#council" data-go="council" class="obs-not">Council</a><a href="#journal" data-go="journal" class="adm">Journal</a>
     <a href="/backtest" class="adm bt-nav" title="Backtest lab: replay candles, place trades, journal, prop-firm challenges"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"></path></svg>Backtest</a><a href="#users" data-go="users" class="adm own">Users</a>
     </nav>
-    <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" aria-label="Markets" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-kyr" data-tester hidden aria-label="Astraea" title="Astraea: test a trading rule on historical candles"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
+    <nav class="hdr-sw" aria-label="Site sections"><a class="on" href="#home" aria-current="page" aria-label="Desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" aria-label="Charts" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" aria-label="Markets" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a id="ms-macro-btn" href="/macro-desk" aria-label="Macro desk" title="Macro desk: the strategist and the veteran, their debate, the key insights and the source data"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" class="hdr-ct" aria-label="ChronosTrade" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-kyr" data-tester hidden aria-label="Astraea" title="Astraea: test a trading rule on historical candles"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/live" class="hdr-lv hdr-x adm own" aria-label="Live account" title="Live account: the bot's settings, state and results"><i aria-hidden="true"></i><span>Live</span></a><a href="/live" class="hdr-lv hdr-x member-live-nav" aria-label="My Live accounts" title="My Live accounts"><i aria-hidden="true"></i><span>Live</span></a><a href="#profile" class="hdr-pf hdr-x" aria-label="Profile" title="Your profile and accounts"><i aria-hidden="true"></i><span>Profile</span></a></nav>
     <a class="ms-botwarn" id="ms-botwarn" href="#council" hidden></a>
     <span class="ms-status"><i class="ms-live-dot" id="ms-live-dot"></i><span id="ms-live-txt">Connecting…</span><span id="ms-live-lag" class="ms-live-lag"></span><span class="upd"> · <span id="ms-updated">—</span></span></span>
     <div class="top-actions">
@@ -4616,6 +4617,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <div class="pf-ct-h"><div><h2 id="ms-pf-t">Demo accounts</h2><div class="ct-sub" id="ms-pf-sub"></div></div></div>
         <div class="ct-b pf-ct-b" id="ms-pf-b" aria-live="polite"></div>
       </section>
+      <a class="ct-btn" id="ms-member-live" href="/live" hidden>Open my Live workspace</a>
       <section class="card pf-ct" id="ms-pf-tl" aria-labelledby="ms-pf-tl-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-tl-t">Live trading on your account</h2><div class="ct-sub">Let the desk's bots trade your own live cTrader account</div></div></div>
         <div class="ct-b pf-ct-b" id="ms-tl-b">
@@ -10500,7 +10502,7 @@ function msNextSetup(bars, A) {
     // (QA sweep 11 Nov; replaceState, so no second hashchange and Back does not return to the refused link)
     if (h0 !== v && VIEWS.includes(h0) && location.hash === HX) try { history.replaceState(null, '', location.pathname + location.search + '#' + v); } catch (e) {}
     if (v === 'ict' && window.renderIct) setTimeout(window.renderIct, 0);
-    if (v === 'profile' && window.msProfile) setTimeout(window.msProfile, 0);
+    if (v === 'profile' && window.msProfile) setTimeout(() => { window.msProfile(); if (sub === 'trade' && window.MS_ACCT?.u === 'carlosfx') window.msProfileCard?.('ms-pf-tl'); }, 0);
     if (v === 'journal' && document.documentElement.dataset.role === 'owner') { location.replace('/live#live-journal'); return; }
     if (v === 'journal' && window.msTradeJournal) setTimeout(window.msTradeJournal, 0);   // the trade journal (assets/ms-tj.js)
     // the desks' scripts load at the first desk visit (window.msDeskLoad), then the desk draws itself
@@ -12716,6 +12718,8 @@ html[data-role="public"] .hdr-sw { display: none; }
     const own = document.documentElement.dataset.role === 'owner', mine = $('ms-pf-mine'), adm = $('ms-pf-admin'), msg = $('ms-pf-s-msg'); if (!mine || !adm || !msg) return;
     if (own) { if ($('ms-pf-acct').parentNode !== adm) adm.insertBefore($('ms-pf-acct'), $('ms-pf-dset')); if ($('ms-pf-msg').parentNode !== adm) adm.insertBefore($('ms-pf-msg'), $('ms-pf-nt')); }
     else { if ($('ms-pf-acct').parentNode !== mine) mine.insertBefore($('ms-pf-acct'), mine.querySelector('.pf-ct')); if ($('ms-pf-msg').parentNode !== msg) msg.appendChild($('ms-pf-msg')); }
+    const memberLive = $('ms-member-live');
+    if (memberLive) memberLive.hidden = window.MS_ACCT?.u !== 'carlosfx';
     const acctT = document.querySelector('[data-pf-tab="trade"] .pf-tx small'); if (acctT) acctT.textContent = !mine.contains($('ms-pf-acct')) ? 'Obsidian on MetaTrader 5' : $('ms-pf-tl') && !$('ms-pf-tl').hidden ? 'Your cTrader account and live trading' : 'Your cTrader account';
     document.querySelectorAll('#v-profile .pf-main > .pf-grp').forEach((g) => { g.hidden = ![].some.call(g.querySelectorAll(':scope > .pf-ct'), (c) => !c.hidden);
       const t = $('ms-pf-tab-' + g.dataset.pfSec); if (t) t.hidden = g.hidden; });

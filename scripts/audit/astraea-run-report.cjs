@@ -53,6 +53,7 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   }
   const source='//@version=6\nstrategy("PRIVATE_FIXTURE_SOURCE")\nstrategy.entry("L", strategy.long, qty=2)';
   await q('#pineSource').evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));},source);
+  await q('#hyperionShortcuts').click();
   await q('[data-prompt="Review Pine locally"]').click();
   await q('#hyperionTranscript [data-role=assistant]').filter({hasText:/Entry calls: 1.*Position sizing controls: 1/s}).last().waitFor();
   assert.equal(await q('#pineSource').inputValue(),source);
