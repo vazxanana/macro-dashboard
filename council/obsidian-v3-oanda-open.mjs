@@ -3,6 +3,7 @@ const instruments = Object.freeze({xau:'XAU_USD', nas100:'NAS100_USD'});
 const STEP = 300, KEEP = 3300, REQUIRED = 3000, WINDOW = 10000;
 const hosts = new Set(['https://api-fxtrade.oanda.com','https://api-fxpractice.oanda.com']);
 const isMs = v => Number.isSafeInteger(v) && v > 0;
+const transient=error=>error?.name==='TimeoutError'||error?.name==='MarketTransportError';
 const amount = v => typeof v === 'string' && /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(v) && +v > 0 && Number.isFinite(+v) ? +v : null;
 
 export function makeOandaCandles({origin, token, request = fetch}) {
@@ -43,13 +44,15 @@ export function makeOandaOpeningFeed({readCandles,clock}) {
   let warm = null, busy = false;
   const timeEdge=now=>Math.floor(now/300000)*STEP;
   async function readBatch(count,edge) {
-    const frames=await Promise.all(Object.entries(instruments).map(async ([key,instrument])=>{
+    const settled=await Promise.allSettled(Object.entries(instruments).map(async ([key,instrument])=>{
       const json=await readCandles(instrument,count);
       const receivedAt=clock(); // when validated server code receives the OANDA response, never a caller's timestamp
       if (!isMs(receivedAt)||timeEdge(receivedAt)!==edge)throw Error('crossed candle boundary');
       return [key,{rows:readRows(json,instrument,edge,count),receivedAt}];
     }));
-    return Object.fromEntries(frames);
+    const errors=settled.filter(x=>x.status==='rejected').map(x=>x.reason);
+    if(errors.length)throw errors.find(x=>!transient(x))??errors[0];
+    return Object.fromEntries(settled.map(x=>x.value));
   }
   return {
     async prime() {
@@ -95,7 +98,10 @@ export function makeOandaOpeningFeed({readCandles,clock}) {
         if(clock()-edge*1000>WINDOW)return {state:'blocked',reason:'opening-window-expired'};
         warm=next;
         return {state:'observed',frames:Object.freeze(frames)};
-      }catch{warm=null;return {state:'blocked',reason:'candle-feed-unverified'};}
+      }catch(error){
+        if(transient(error))return {state:'blocked',reason:'candle-feed-temporarily-unavailable'};
+        warm=null;return {state:'blocked',reason:'candle-feed-unverified'};
+      }
       finally{busy=false;}
     }
   };

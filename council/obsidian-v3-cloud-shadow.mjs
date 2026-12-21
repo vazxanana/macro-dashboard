@@ -19,8 +19,12 @@ export function cloudMarketReader({request=fetch,clock=Date.now}={}){
     const url=new URL('/md/bars',ORIGIN);
     url.search=new URLSearchParams({sym:markets[instrument],tf:'5m',n:String(count)});
     if(count===20)url.searchParams.set('observe',String(clock()));
-    const r=await request(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(count===20?4500:14000)});
-    if(!r.ok)throw Error('market data unavailable');
+    const r=await request(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(count===20?2400:14000)});
+    if(!r.ok){
+      const error=Error('market data unavailable');
+      if([502,503,504].includes(r.status)&&!r.headers.get('retry-after'))error.name='MarketTransportError';
+      throw error;
+    }
     const j=await r.json();
     if(j?.src!=='OANDA'||j.inst!==instrument||j.tf!=='5m'||!Array.isArray(j.bars)||
       j.bars.length<2||j.bars.length>count||j.bars.some(b=>!safeTime(b.time)||!Object.values(fields).every(k=>positive(b[k]))||

@@ -5,7 +5,7 @@ import {makeCausalModelLoader} from '../research/edge/obsidian-paper-v2/v3-causa
 import {evaluateFreshMarketOpen} from '../research/edge/obsidian-paper-v2/v3-combined-market-open.mjs';
 import {REVISION} from './obsidian-v3-demo-guard.mjs';
 
-const STEP=300000, WINDOW=10000, EARLY_SAMPLE=750, RETRY=1500;
+const STEP=300000, WINDOW=10000, EARLY_SAMPLE=750, RETRY=1500, RECOVER=18000;
 const clockValid=t=>Number.isSafeInteger(t)&&t>0;
 const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -38,14 +38,20 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     if(signal?.aborted)break;
     // A cold or lost overlap gets a fresh prime before the next opening, never
     // inside its ten-second window. Retrospective openings remain unavailable.
-    if(primed.state!=='primed'&&clock()<edge-5000&&clock()%STEP>WINDOW)primed=await feed.prime();
+    if(primed.state!=='primed'&&clock()<edge-RECOVER){
+      const t=clock();
+      if(t%STEP<=WINDOW)await wait(t-t%STEP+WINDOW+1);
+      if(signal?.aborted)break;
+      if(clock()<edge-RECOVER)primed=await feed.prime();
+    }
     await wait(edge+EARLY_SAMPLE);
     if(signal?.aborted)break;
     const sampledAt=clock();
     let result={state:'blocked',reason:primed.reason??'opening-window-expired'};
     if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
       let obs=await feed.observe();
-      if(obs.reason==='opening-not-observed'&&clock()-edge<4000){await wait(clock()+RETRY);
+      if(['opening-not-observed','candle-feed-temporarily-unavailable'].includes(obs.reason)&&clock()-edge<3600){
+        await wait(clock()+(obs.reason==='opening-not-observed'?RETRY:100));
         if(signal?.aborted)break;
         const retryAt=clock();
         obs=retryAt>=edge&&retryAt-edge<=WINDOW?await feed.observe():
