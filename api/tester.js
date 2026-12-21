@@ -139,6 +139,8 @@ async function handle(req, res, d = {}) {
     const acct = d.account !== undefined ? d.account : await S.fromRequest(req, env, deps);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (!ALLOWED.has(acct.u)) return res.status(404).json({ error: 'not found' });
+    if(req.query?.dev==='nemotron'||b.action==='nemotronDev')
+      return await require('./_nemotron-dashboard').handle(req,res,acct,b,env,d);
     const u = acct.u;
     const read = async () => (await store.get(u)) || { strategies: [] };
     if (req.method === 'GET') {
