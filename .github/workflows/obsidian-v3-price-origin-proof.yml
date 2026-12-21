@@ -1,0 +1,33 @@
+name: Obsidian V3 price origin comparison
+on:
+  push:
+    branches: [codex/obsidian-v3-forward-gate-1220]
+    paths:
+      - .github/workflows/obsidian-v3-price-origin-proof.yml
+      - council/obsidian-v3-compare-oanda-origin.mjs
+      - tests/v3-compare-oanda-origin.test.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: obsidian-v3-price-origin-proof
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/v3-compare-oanda-origin.test.mjs
+      - name: Compare OANDA practice versus the public proxy without sending orders
+        env:
+          OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
+          OANDA_ENV: ${{ secrets.OANDA_ENV }}
+        run: node council/obsidian-v3-compare-oanda-origin.mjs
