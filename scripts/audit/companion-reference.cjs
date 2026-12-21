@@ -45,7 +45,16 @@ const historyText='Verified private fixture message.';
     return r.fulfill({status:204});
    });
    await p.goto(origin+path);
-   const launcher=p.getByRole('button',{name:'Open '+name+' assistant'});await launcher.click();
+   const launcher=p.getByRole('button',{name:'Open '+name+' assistant'});
+   await launcher.waitFor();
+   assert.equal(await launcher.locator('.ac-aureum-planet').count(),name==='Saturn'?1:0,'only Saturn uses the Aureum logo');
+   assert.equal(await launcher.locator('.ac-eyes').count(),name==='Saturn'?0:1,'the other avatars retain their eyes');
+   if(name==='Saturn'){
+    assert.equal(await launcher.locator('.ac-disk ellipse').count(),3,'Saturn keeps its original ring system');
+    assert.equal(await launcher.locator('.ac-swirl').count(),0,'Saturn has no vortex');
+    assert.equal(await launcher.locator('.ac-aureum-planet path').count(),2,'Aureum planet and crescent rim both render');
+   }
+   await launcher.click();
    const panel=p.locator(global?'#ac-console':'#hyperionConsole');
    const welcome=panel.locator('.ac-redesign-welcome'), input=panel.getByRole('textbox',{name:'Ask '+name});
    await welcome.getByRole('heading',{name:'Welcome back! How can I help?'}).waitFor();
