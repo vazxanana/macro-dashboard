@@ -44,7 +44,12 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   });
   await p.goto(origin+'/pro');
   await p.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
-  await p.getByRole('button',{name:'Open Saturn assistant'}).click();
+  const pet=p.getByRole('button',{name:'Open Saturn assistant'});
+  assert.equal((await pet.boundingBox()).width,width<641?127.75:171.5);
+  assert.equal(await pet.locator('.ac-disk').count(),1,'original tilted rings remain');
+  assert.equal(await pet.locator('.ac-swirl,.ac-eddies').count(),0,'closed Saturn has no vortex');
+  await pet.click();
+  assert.equal((await p.getByRole('button',{name:'Minimise Saturn assistant'}).boundingBox()).width,44);
   const panel=p.locator('#ac-console'), input=panel.getByRole('textbox',{name:'Ask Saturn'}), form=panel.locator('#ac-chat-view > form'), log=panel.getByRole('log');
   const tab=name=>panel.getByRole('button',{name,exact:true});
   await input.waitFor();
@@ -138,6 +143,10 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
    await tab('Chat').click();await input.waitFor();const returned=await log.evaluate(el=>el.clientHeight);assert.ok(returned>=120,'short-window Chat after Library: '+returned+'px');
    if(process.env.SATURN_SCREENSHOTS)await p.screenshot({path:process.env.SATURN_SCREENSHOTS+'-1280x525-light-chat.png'});
   }
+  await panel.getByRole('button',{name:'Minimise',exact:true}).click();
+  assert.equal(await panel.isHidden(),true);
+  assert.equal(await pet.evaluate(el=>el===document.activeElement),true);
+  assert.equal((await pet.boundingBox()).width,width<641?127.75:171.5);
   console.log('PASS built Charts Pro / Saturn '+width+'px '+theme+': exclusive views, fixed composer, compact filenames, private search, history, focus, manual retry without duplicate writes.');
   await p.close();
  }

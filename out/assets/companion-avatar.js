@@ -59,48 +59,35 @@ function moon(){
  '<g class="ac-eyes aq-eyes" fill="#112f50"><ellipse class="ac-eye-left" cx="48.6" cy="49.6" rx=".57" ry=".82"/><ellipse class="ac-eye-right" cx="51.4" cy="49.6" rx=".57" ry=".82"/></g>'+
  '</svg>';
 }
-function ringedSaturn(){
- const id='acv'+(++uid),band='url(#'+id+'rings)';
- const ring=(rx,ry,width,opacity)=>'<ellipse cx="50" cy="50" rx="'+rx+'" ry="'+ry+'" stroke-width="'+width+'" opacity="'+opacity+'"/>';
- const front=(rx,ry,width,opacity)=>'<path d="M'+(50-rx)+' 50a'+rx+' '+ry+' 0 0 0 '+(2*rx)+' 0" stroke-width="'+width+'" opacity="'+opacity+'"/>';
- return '<svg class="ac-vortex ac-saturn" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
- '<radialGradient id="'+id+'planet" cx=".37" cy=".28" r=".72"><stop stop-color="#30415c"/><stop offset=".48" stop-color="#171f30"/><stop offset="1" stop-color="#050910"/></radialGradient>'+
- '<linearGradient id="'+id+'rings" x1="0%" y1="20%" x2="100%" y2="70%"><stop stop-color="#788dcb"/><stop offset=".32" stop-color="#d4e2fb"/><stop offset=".58" stop-color="#edce97"/><stop offset="1" stop-color="#8ea9e3"/></linearGradient></defs>'+
- '<g class="ac-saturn-rings" transform="rotate(-24 50 50)" fill="none" stroke="'+band+'">'+
- ring(43,14.6,1.6,.55)+ring(39.5,13.4,3.7,.75)+ring(35.5,12,1.2,.81)+
- '</g><circle cx="50" cy="50" r="21" fill="url(#'+id+'planet)" stroke="#8194bb" stroke-width=".8"/>'+
- '<g class="ac-eyes" fill="#e3f1ff"><ellipse class="ac-eye-left" cx="44.5" cy="46" rx="2.3" ry="1.65"/><ellipse class="ac-eye-right" cx="55.5" cy="46" rx="2.3" ry="1.65"/></g>'+
- '<g class="ac-saturn-rings" transform="rotate(-24 50 50)" fill="none" stroke="'+band+'">'+
- front(43,14.6,1.6,.88)+front(39.5,13.4,3.7,1)+front(35.5,12,1.2,.95)+
- '</g></svg>';
-}
 function make(saturn){
  if(saturn==='atassa')return moon();
- if(saturn)return ringedSaturn();
- const id='acv'+(++uid),a='#f4dcff',b='#b36cff',c='#702bce',hot='#ff9df3';
+ const id='acv'+(++uid),a=saturn?'#edf5ff':'#f4dcff',b=saturn?'#82adff':'#b36cff',c=saturn?'#4868bb':'#702bce',hot=saturn?'#b9f4ff':'#ff9df3';
  let trails='',stars='',dust='',filaments='',eddies='';
  const pt=(r,t)=>[(50+r*Math.cos(t)).toFixed(2),(50+r*Math.sin(t)).toFixed(2)].join(' ');
  function spiral(offset,start,end,turns,stretch=1){
   let d='';for(let i=0;i<=84;i++){const t=i/84,r=start*Math.pow(end/start,t),ang=offset+t*turns;d+=(i?'L':'M')+(50+r*Math.cos(ang)).toFixed(2)+' '+(50+stretch*r*Math.sin(ang)).toFixed(2)+' ';}return d;
  }
- // Core six plasma streams: curved wakes, glowing edges and fast inward knots.
- for(let arm=0;arm<6;arm++){
-  const d=spiral(arm*Math.PI/3,47,10.8,5.8);
-  trails+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="4.8" opacity=".19"/><path d="'+d+'" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".62"/><path class="ac-stream" d="'+d+'" fill="none" stroke="'+a+'" stroke-width=".95" stroke-linecap="round" stroke-dasharray="1.2 3.8 3.5 11.5" pathLength="100" style="animation-delay:-'+(arm*.31)+'s"/>';
-  const w=spiral(arm*Math.PI/3+.19,44,12.2,5.8);
-  filaments+='<path class="ac-filament" d="'+w+'" fill="none" stroke="'+hot+'" stroke-width=".4" stroke-dasharray="2 5 12 9" pathLength="100" style="animation-delay:-'+(arm*.47)+'s"/>';
-  // A second, more tightly curled stream layer gives the disk visible depth.
-  eddies+='<path d="'+spiral(arm*Math.PI/3+.54,32,11.7,7.4,.74)+'" fill="none" stroke="'+b+'" stroke-width=".75" stroke-dasharray="1 2" opacity=".57"/>';
- }
- for(let i=0;i<18;i++){
-  const angle=i*137.508*Math.PI/180,r=35+(i%5)*2.7;
-  const xy=pt(r,angle).split(' '),tail=pt(r+2.4,angle-.085);
-  stars+='<g class="ac-infall" style="animation-delay:-'+(i*.23).toFixed(2)+'s"><path d="M'+tail+' L'+xy.join(' ')+'" stroke="'+b+'" stroke-width=".55" stroke-linecap="round" opacity=".7"/><circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.45+(i%3)*.22)+'" fill="'+(i%3===0?hot:a)+'"/></g>';
- }
- // A bounded cloud of fine dust, independently collapsing into the event horizon.
- for(let i=0;i<36;i++){
-  const ang=i*2.39996323,r=25+(i*17%23),xy=pt(r,ang).split(' ');
-  dust+='<circle class="ac-dust" cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.18+(i%5)*.085)+'" fill="'+(i%4===0?hot:b)+'" style="animation-delay:-'+(i*.137).toFixed(2)+'s"/>';
+ // Saturn retains the original ring system and face; only Hyperion builds the accretion spiral.
+ if(!saturn){
+  // Core six plasma streams: curved wakes, glowing edges and fast inward knots.
+  for(let arm=0;arm<6;arm++){
+   const d=spiral(arm*Math.PI/3,47,10.8,5.8);
+   trails+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="4.8" opacity=".19"/><path d="'+d+'" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".62"/><path class="ac-stream" d="'+d+'" fill="none" stroke="'+a+'" stroke-width=".95" stroke-linecap="round" stroke-dasharray="1.2 3.8 3.5 11.5" pathLength="100" style="animation-delay:-'+(arm*.31)+'s"/>';
+   const w=spiral(arm*Math.PI/3+.19,44,12.2,5.8);
+   filaments+='<path class="ac-filament" d="'+w+'" fill="none" stroke="'+hot+'" stroke-width=".4" stroke-dasharray="2 5 12 9" pathLength="100" style="animation-delay:-'+(arm*.47)+'s"/>';
+   // A second, more tightly curled stream layer gives the disk visible depth.
+   eddies+='<path d="'+spiral(arm*Math.PI/3+.54,32,11.7,7.4,.74)+'" fill="none" stroke="'+b+'" stroke-width=".75" stroke-dasharray="1 2" opacity=".57"/>';
+  }
+  for(let i=0;i<18;i++){
+   const angle=i*137.508*Math.PI/180,r=35+(i%5)*2.7;
+   const xy=pt(r,angle).split(' '),tail=pt(r+2.4,angle-.085);
+   stars+='<g class="ac-infall" style="animation-delay:-'+(i*.23).toFixed(2)+'s"><path d="M'+tail+' L'+xy.join(' ')+'" stroke="'+b+'" stroke-width=".55" stroke-linecap="round" opacity=".7"/><circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.45+(i%3)*.22)+'" fill="'+(i%3===0?hot:a)+'"/></g>';
+  }
+  // A bounded cloud of fine dust, independently collapsing into the event horizon.
+  for(let i=0;i<36;i++){
+   const ang=i*2.39996323,r=25+(i*17%23),xy=pt(r,ang).split(' ');
+   dust+='<circle class="ac-dust" cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.18+(i%5)*.085)+'" fill="'+(i%4===0?hot:b)+'" style="animation-delay:-'+(i*.137).toFixed(2)+'s"/>';
+  }
  }
  return '<svg class="ac-vortex" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
  '<radialGradient id="'+id+'a"><stop offset="0" stop-color="#020204" stop-opacity="0"/><stop offset=".3" stop-color="'+c+'" stop-opacity=".22"/><stop offset=".43" stop-color="'+b+'" stop-opacity=".32"/><stop offset=".66" stop-color="'+c+'" stop-opacity=".19"/><stop offset="1" stop-color="'+b+'" stop-opacity="0"/></radialGradient>'+
@@ -109,12 +96,12 @@ function make(saturn){
  '<linearGradient id="'+id+'d" x1="0%" y1="10%" x2="100%" y2="90%"><stop stop-color="'+hot+'"/><stop offset=".23" stop-color="'+a+'"/><stop offset=".5" stop-color="'+c+'" stop-opacity=".38"/><stop offset=".74" stop-color="'+b+'"/><stop offset="1" stop-color="'+a+'"/></linearGradient>'+
  '</defs>'+
  '<g class="ac-vortex-field">'+
- '<circle class="ac-corona" cx="50" cy="50" r="49" fill="url(#'+id+'a)"/>'+
+ (saturn?'':'<circle class="ac-corona" cx="50" cy="50" r="49" fill="url(#'+id+'a)"/>')+
  '<g class="ac-tides" fill="none" stroke="'+b+'"><ellipse cx="50" cy="50" rx="46" ry="24" transform="rotate(-28 50 50)" stroke-width=".32" stroke-dasharray="1 5" opacity=".5"/><ellipse cx="50" cy="50" rx="41" ry="33" transform="rotate(34 50 50)" stroke-width=".25" opacity=".38"/></g>'+
- '<g class="ac-ripple-field" fill="none" stroke="'+a+'" stroke-width=".45"><circle class="ac-ripple" cx="50" cy="50" r="46"/><circle class="ac-ripple ac-ripple-late" cx="50" cy="50" r="46"/></g>'+
- '<g class="ac-swirl">'+trails+'<g class="ac-filament-field">'+filaments+'</g>'+stars+'</g>'+
- '<g class="ac-dust-field">'+dust+'</g>'+
- '<g class="ac-eddies">'+eddies+'</g>'+
+ (saturn?'':'<g class="ac-ripple-field" fill="none" stroke="'+a+'" stroke-width=".45"><circle class="ac-ripple" cx="50" cy="50" r="46"/><circle class="ac-ripple ac-ripple-late" cx="50" cy="50" r="46"/></g>')+
+ (saturn?'':'<g class="ac-swirl">'+trails+'<g class="ac-filament-field">'+filaments+'</g>'+stars+'</g>'+
+  '<g class="ac-dust-field">'+dust+'</g>'+
+  '<g class="ac-eddies">'+eddies+'</g>')+
  // Distinct rear and foreground disk arcs curve around the silhouette, simulating gravitational lensing.
  '<circle class="ac-inner-halo" cx="50" cy="50" r="25" fill="url(#'+id+'r)"/>'+
  '<g class="ac-disk" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'d)"><ellipse cx="50" cy="50" rx="37" ry="14" opacity=".2" stroke-width="6"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".68" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".95" stroke-width=".68"/><path class="ac-disk-current" d="M16 50A34 12.8 0 1 1 84 50A34 12.8 0 1 1 16 50" stroke-width="1.5" stroke-dasharray="3 16 5 10" pathLength="100"/></g>'+
@@ -147,7 +134,18 @@ function sky(svg,kind){
  };
  const layer=draw(svg,'g',{class:'ac-sky','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-linecap':'round'});
  const arc=(parent,d,cls,width=1)=>draw(parent,'path',{d,class:cls,'stroke-width':width,pathLength:100});
- if(kind==='atassa'){
+ if(kind==='saturn'){
+  // Two moons track a tilted ellipse. The rear arc passes behind the luminous core.
+  const orbit=draw(layer,'g',{transform:'rotate(-24 50 50)'});
+  const track='M5 50A45 16 0 1 1 95 50A45 16 0 1 1 5 50';
+  arc(orbit,track,'ac-rail',.55);
+  for(const offset of [0,57]){
+   const moon=draw(orbit,'g',{class:'ac-satellite',style:'--phase:'+offset});
+   arc(moon,track,'ac-tail',1.65);
+   arc(moon,track,'ac-pearl',offset?2.7:4);
+  }
+  arc(orbit,'M7 54Q26 75 78 62','ac-glint',1.25);
+ }else if(kind==='atassa'){
   // Paired magnetic arcs return to the axis above and below the quasar.
   for(const angle of [0,180]){
    const pole=draw(layer,'g',{transform:'rotate('+angle+' 50 50)'});
@@ -725,11 +723,12 @@ function attach(root,pet,panel,api,user){
    for(let i=0;i<8;i++){const a=i*Math.PI/4;add('path',{class:'ac-react-ray',d:'M'+(50+17*Math.cos(a))+' '+(50+17*Math.sin(a))+'L'+(50+43*Math.cos(a))+' '+(50+43*Math.sin(a)),'stroke-width':.6});}
   }else if(root.dataset.companion==='saturn'){
    for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:26+i*7,ry:9+i*4,transform:'rotate('+(-30+i*30)+' 50 50)','stroke-width':.9});
+   for(let i=0;i<6;i++){const a=i*Math.PI/3;add('circle',{class:'ac-react-ray',cx:50+39*Math.cos(a),cy:50+39*Math.sin(a),r:1.5,fill:'currentColor',stroke:'none'});}
   }else{
    for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:17+i*11,ry:6+i*4,transform:'rotate(-17 50 50)','stroke-width':.8});
    for(let i=0;i<6;i++)add('path',{class:'ac-react-ray',d:'M50 50 Q'+(38+i*4)+' 28 '+(47+i)+' 2 M50 50 Q'+(62-i*4)+' 72 '+(53-i)+' 98','stroke-width':.6});
   }
-  if(root.dataset.companion!=='saturn')sky(effects,root.dataset.companion);
+  sky(effects,root.dataset.companion);
   effects.append(fx);
  }
  function set(m){if(current===m&&root.dataset.mood===m)return;current=m;root.dataset.mood=m;text.textContent=p[m];rest.textContent=m==='sleeping'?'Wake':'Rest';pet.title=(root.getAttribute('aria-label')||'Companion')+' · '+p[m];}

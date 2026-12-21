@@ -14,7 +14,7 @@ const messages=Array.from({length:18},(_,i)=>({role:i%2?'user':'assistant',text:
  const executablePath=process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||process.env.CHROMIUM_PATH;
  const browser=await chromium.launch(executablePath?{executablePath}:{});
  try{
-  for(const [width,height] of [[1280,720],[1440,900],[390,860]]){
+  for(const [width,height] of [[1280,720],[1440,900],[390,860],[390,525]]){
    const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'}),calls=[],errors=[];
    page.setDefaultTimeout(7500);
    page.on('pageerror',e=>errors.push(e.message));
@@ -40,7 +40,12 @@ const messages=Array.from({length:18},(_,i)=>({role:i%2?'user':'assistant',text:
    });
    const q=s=>page.locator(s);
    await page.goto(host+'/tester');
-   await q('#hyperionPet').click();
+   const pet=q('#hyperionPet');
+   assert.equal((await pet.boundingBox()).width,width===390?127.75:171.5);
+   assert.equal(await pet.locator('.ac-disk').count(),1,'original tilted rings remain');
+   assert.equal(await pet.locator('.ac-swirl,.ac-eddies').count(),0,'closed Saturn has no vortex');
+   await pet.click();
+   assert.equal((await pet.boundingBox()).width,44,'open Saturn leaves space for its conversation');
    await q('.ac-vault-title').filter({hasText:'Synthetic saved research'}).waitFor();
    const panel=q('#hyperionConsole'),body=q('#hyperionConsole .pet-body'),form=q('#hyperionForm'),prompt=q('#hyperionPrompt'),tail=q('#hyperionTranscript .pet-message').last();
    await tail.filter({hasText:'Final saved response'}).waitFor({state:'attached'});
@@ -48,6 +53,13 @@ const messages=Array.from({length:18},(_,i)=>({role:i%2?'user':'assistant',text:
     assert.equal(await panel.getAttribute('data-saturn-desk'),null);
     assert.ok(await form.evaluate(e=>e.closest('.pet-body')));
     assert.equal(await q('.ac-mood-play').isVisible(),true);
+    const box=await panel.boundingBox();
+    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,'open mobile panel stays inside a compact viewport');
+    assert.ok((await body.boundingBox()).height>100,'open mobile transcript is usable');
+    await q('#hyperionClose').click();
+    assert.equal(await panel.isHidden(),true);
+    assert.equal(await pet.evaluate(e=>e===document.activeElement),true);
+    assert.equal((await pet.boundingBox()).width,127.75);
     assert.deepEqual(errors,[]);
     continue;
    }
