@@ -1,12 +1,12 @@
 {
- "at": "2026-12-21T14:28:38.212Z",
+ "at": "2026-12-21T15:10:25.152Z",
  "markets": {
   "nq": {
    "label": "Nasdaq 100",
    "short": "NQ",
    "src": "cnbc @ND.1",
-   "price": 28262.25,
-   "at": 1797863100,
+   "price": 28001.25,
+   "at": 1797865500,
    "lastSignal": {
     "side": "buy",
     "at": 1797390000,
@@ -21,85 +21,32 @@
     "spread": 303.366
    }
   },
-  "es": {
-   "label": "S&P 500",
-   "short": "ES",
-   "src": "cnbc @SP.1",
-   "price": 7413.25,
-   "at": 1797863100,
-   "lastSignal": {
-    "side": "sell",
-    "at": 1797433200,
-    "entry": 6964,
-    "grade": "B"
-   },
-   "pdh": 7383.75,
-   "pdl": 7218.5,
-   "open": 0,
-   "d1Roll": {
-    "day": "2026-12-14",
-    "spread": 68.08
-   }
-  },
   "ym": {
    "label": "Dow Jones",
    "short": "YM",
    "src": "cnbc @DJ.1",
-   "price": 50181,
-   "at": 1797863100,
+   "price": 50065,
+   "at": 1797865500,
    "lastSignal": {
     "side": "sell",
-    "at": 1797552000,
-    "entry": 49337,
-    "grade": "A-"
+    "at": 1797865200,
+    "entry": 50128,
+    "grade": "B"
    },
    "pdh": 50245,
    "pdl": 49224,
-   "open": 0,
+   "open": 1,
    "d1Roll": {
     "day": "2026-12-14",
     "spread": 422.91
    }
-  },
-  "rty": {
-   "label": "Russell 2000",
-   "short": "RTY",
-   "src": "cnbc @TFS.1",
-   "price": 2712.9,
-   "at": 1797863100,
-   "lastSignal": {
-    "side": "buy",
-    "at": 1797829200,
-    "entry": 2711.3,
-    "grade": "B+"
-   },
-   "pdh": 2723.2,
-   "pdl": 2677.8,
-   "open": 1,
-   "d1Roll": {
-    "day": "2026-12-14",
-    "spread": 22.4986
-   }
-  },
-  "gc": {
-   "label": "Gold",
-   "short": "GC",
-   "src": "cnbc @GC.1",
-   "price": 3641.4,
-   "at": 1797863100,
-   "lastSignal": {
-    "side": "sell",
-    "at": 1797822000,
-    "entry": 3668.5,
-    "grade": "B+"
-   },
-   "pdh": 3731.8,
-   "pdl": 3644.2,
-   "open": 1,
-   "d1Roll": null
   }
  },
- "errors": {},
+ "errors": {
+  "es": "Yahoo ES=F 60m unreachable",
+  "rty": "Yahoo RTY=F 60m unreachable",
+  "gc": "Yahoo GC=F 60m unreachable"
+ },
  "model": {
   "piv": 3,
   "look": 96,
@@ -120,6 +67,6 @@
   "n": 83,
   "wins": 34,
   "R": 11.79,
-  "open": 2
+  "open": 3
  }
 }
