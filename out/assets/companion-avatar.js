@@ -3,88 +3,38 @@
 'use strict';
 if(window.AureumCompanionAvatar)return;
 let uid=0;
-function moon(){
- // Atassa is a miniature quasar: a tilted accretion disk around a
- // brilliant core, perpendicular relativistic jets and drifting plasma.
- const id='acv'+(++uid);
- const url=n=>'url(#'+id+n+')';
- const num=n=>n.toFixed(2);
- const rnd=i=>{const v=Math.sin((i+1)*127.1)*43758.5453;return v-Math.floor(v);};
- let rings='',streams='',particles='',flares='';
- for(let i=0;i<31;i++){
-  const r=8+i*1.22,ry=r*.35,a=i*.71,span=3.7+rnd(i)*1.8;
-  let d='';
-  for(let j=0;j<=40;j++){
-   const t=a+span*j/40,rr=r+(j/40-.5)*1.4;
-   d+=(j?'L':'M')+num(50+rr*Math.cos(t))+' '+num(50+ry*Math.sin(t))+' ';
-  }
-  const color=i<9?'#f5fbff':i<19?'#8fc9ff':i<26?'#c389a7':'#a96472';
-  rings+='<path d="'+d+'" stroke="'+color+'" stroke-width="'+num(.24+rnd(i+31)*.52)+'" opacity="'+num(.18+rnd(i+62)*.52)+'" fill="none" stroke-linecap="round"/>';
-  if(i%3===0)streams+='<path class="aq-current" d="'+d+'" stroke="'+(i<19?'#e4faff':'#e2a1ab')+'" stroke-width=".75" stroke-dasharray="3 8 1 14" pathLength="100" opacity=".85" fill="none" style="animation-delay:-'+num(rnd(i+90)*4)+'s"/>';
- }
- for(let i=0;i<34;i++){
-  const t=i*2.399963,r=11+rnd(i+140)*32;
-  particles+='<circle class="aq-dust" cx="'+num(50+r*Math.cos(t))+'" cy="'+num(50+r*.35*Math.sin(t))+'" r="'+num(.24+rnd(i+180)*.47)+'" fill="'+(i%4===0?'#efa6ad':'#d2ebff')+'" style="animation-delay:-'+num(rnd(i+220)*4)+'s"/>';
- }
- for(let i=0;i<8;i++){
-  const x=43+i*2;
-  flares+='<path d="M50 50 Q'+x+' 33 '+(50+(i-3.5)*1.4)+' 45" fill="none" stroke="#e2f8ff" stroke-width=".25" opacity=".55"/>';
- }
- return '<svg class="ac-vortex ac-moon ac-quasar" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
- '<radialGradient id="'+id+'neb"><stop stop-color="#81b6ff" stop-opacity=".23"/><stop offset=".42" stop-color="#8faeff" stop-opacity=".12"/><stop offset=".75" stop-color="#b47584" stop-opacity=".07"/><stop offset="1" stop-color="#b47584" stop-opacity="0"/></radialGradient>'+
- '<radialGradient id="'+id+'disk"><stop offset="0" stop-color="#fff6dc" stop-opacity=".98"/><stop offset=".2" stop-color="#f2f9ff" stop-opacity=".9"/><stop offset=".43" stop-color="#a9d8ff" stop-opacity=".72"/><stop offset=".65" stop-color="#6c8bc9" stop-opacity=".32"/><stop offset=".82" stop-color="#a86582" stop-opacity=".37"/><stop offset="1" stop-color="#b66e80" stop-opacity="0"/></radialGradient>'+
- '<radialGradient id="'+id+'core"><stop stop-color="#fffef4"/><stop offset=".19" stop-color="#fff5cf" stop-opacity=".99"/><stop offset=".42" stop-color="#d8efff" stop-opacity=".74"/><stop offset="1" stop-color="#5baaff" stop-opacity="0"/></radialGradient>'+
- '<linearGradient id="'+id+'jet" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#459dff" stop-opacity="0"/><stop offset=".37" stop-color="#78caff" stop-opacity=".64"/><stop offset=".5" stop-color="#f4fbff"/><stop offset=".63" stop-color="#78caff" stop-opacity=".64"/><stop offset="1" stop-color="#459dff" stop-opacity="0"/></linearGradient>'+
- '<linearGradient id="'+id+'fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="white" stop-opacity="0"/><stop offset=".17" stop-color="white" stop-opacity=".75"/><stop offset=".5" stop-color="white"/><stop offset=".83" stop-color="white" stop-opacity=".75"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>'+
- '<mask id="'+id+'mask"><rect width="100" height="100" fill="'+url('fade')+'"/></mask>'+
- '</defs>'+
- '<circle class="aq-nebula" cx="50" cy="50" r="48" fill="'+url('neb')+'"/>'+
- '<g class="aq-jets" mask="'+url('mask')+'">'+
- '<path d="M49 49 Q47 29 44 1 L56 1 Q53 29 51 49 M49 51 Q47 71 44 99 L56 99 Q53 71 51 51" fill="'+url('jet')+'" opacity=".27"/>'+
- '<path d="M49.7 50 Q48.2 19 48 0 L52 0 Q51.8 19 50.3 50 Q51.8 81 52 100 L48 100 Q48.2 81 49.7 50Z" fill="'+url('jet')+'"/>'+
- '<path d="M50 1L50 99" stroke="#f2fcff" stroke-width=".68" opacity=".95"/>'+
- '<path class="aq-jet-travel" d="M50 50L50 0M50 50L50 100" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="1.7 9.5" pathLength="100"/>'+
- '<path class="aq-jet-twist" d="M50 50 C56 39 44 31 50 20S56 10 50 0 M50 50 C44 61 56 69 50 80S44 90 50 100" fill="none" stroke="#a2ddff" stroke-width=".34" opacity=".76"/>'+
- '</g>'+
- '<g transform="rotate(-17 50 50)">'+
- '<ellipse cx="50" cy="50" rx="47" ry="18.7" fill="'+url('disk')+'"/>'+
- '<ellipse cx="50" cy="50" rx="45" ry="16.8" fill="none" stroke="#ad7188" stroke-width="1.9" opacity=".23"/>'+
- '<g class="aq-disk-spin">'+rings+streams+particles+'</g>'+
- '<ellipse class="aq-inner-ring" cx="50" cy="50" rx="17" ry="6.2" fill="none" stroke="#d8f3ff" stroke-width="1.5" opacity=".82"/>'+
- '<path d="M7 50 A43 15 0 0 0 93 50" fill="none" stroke="#ce8d9e" stroke-width=".7" opacity=".54"/>'+
- '</g>'+
- '<g class="aq-core"><circle cx="50" cy="50" r="14" fill="'+url('core')+'"/><g>'+flares+'</g>'+
- '<circle cx="50" cy="50" r="3.3" fill="#fffae3"/><circle cx="50" cy="50" r="1.65" fill="#fff"/>'+
- '<path d="M50 40L50 60M42 50L58 50" stroke="#ecf9ff" stroke-width=".35" opacity=".78"/></g>'+
- '<g class="ac-eyes aq-eyes" fill="#112f50"><ellipse class="ac-eye-left" cx="48.6" cy="49.6" rx=".57" ry=".82"/><ellipse class="ac-eye-right" cx="51.4" cy="49.6" rx=".57" ry=".82"/></g>'+
- '</svg>';
-}
-function make(saturn){
- if(saturn==='atassa')return moon();
- const id='acv'+(++uid),a=saturn?'#edf5ff':'#f4dcff',b=saturn?'#82adff':'#b36cff',c=saturn?'#4868bb':'#702bce',hot=saturn?'#b9f4ff':'#ff9df3';
+function make(kind){
+ // Saturn and Atassa share ring geometry. Atassa uses a warmer copper/rose palette.
+ const atassa=kind==='atassa',saturn=kind===true||kind==='saturn'||atassa;
+ const id='acv'+(++uid),a=atassa?'#fff0e8':saturn?'#edf5ff':'#f4dcff',
+  b=atassa?'#ffac91':saturn?'#82adff':'#b36cff',c=atassa?'#a95574':saturn?'#4868bb':'#702bce',
+  hot=atassa?'#ffd1ad':saturn?'#b9f4ff':'#ff9df3';
  let trails='',stars='',dust='',filaments='',eddies='';
  const pt=(r,t)=>[(50+r*Math.cos(t)).toFixed(2),(50+r*Math.sin(t)).toFixed(2)].join(' ');
  function spiral(offset,start,end,turns,stretch=1){
   let d='';for(let i=0;i<=84;i++){const t=i/84,r=start*Math.pow(end/start,t),ang=offset+t*turns;d+=(i?'L':'M')+(50+r*Math.cos(ang)).toFixed(2)+' '+(50+stretch*r*Math.sin(ang)).toFixed(2)+' ';}return d;
  }
- // Core six plasma streams: curved wakes, glowing edges and fast inward knots.
- for(let arm=0;arm<6;arm++){
-  const d=spiral(arm*Math.PI/3,47,10.8,5.8);
-  trails+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="4.8" opacity=".19"/><path d="'+d+'" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".62"/><path class="ac-stream" d="'+d+'" fill="none" stroke="'+a+'" stroke-width=".95" stroke-linecap="round" stroke-dasharray="1.2 3.8 3.5 11.5" pathLength="100" style="animation-delay:-'+(arm*.31)+'s"/>';
-  const w=spiral(arm*Math.PI/3+.19,44,12.2,5.8);
-  filaments+='<path class="ac-filament" d="'+w+'" fill="none" stroke="'+hot+'" stroke-width=".4" stroke-dasharray="2 5 12 9" pathLength="100" style="animation-delay:-'+(arm*.47)+'s"/>';
-  // A second, more tightly curled stream layer gives the disk visible depth.
-  eddies+='<path d="'+spiral(arm*Math.PI/3+.54,32,11.7,7.4,.74)+'" fill="none" stroke="'+b+'" stroke-width=".75" stroke-dasharray="1 2" opacity=".57"/>';
- }
- for(let i=0;i<18;i++){
-  const angle=i*137.508*Math.PI/180,r=35+(i%5)*2.7;
-  const xy=pt(r,angle).split(' '),tail=pt(r+2.4,angle-.085);
-  stars+='<g class="ac-infall" style="animation-delay:-'+(i*.23).toFixed(2)+'s"><path d="M'+tail+' L'+xy.join(' ')+'" stroke="'+b+'" stroke-width=".55" stroke-linecap="round" opacity=".7"/><circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.45+(i%3)*.22)+'" fill="'+(i%3===0?hot:a)+'"/></g>';
- }
- // A bounded cloud of fine dust, independently collapsing into the event horizon.
- for(let i=0;i<36;i++){
-  const ang=i*2.39996323,r=25+(i*17%23),xy=pt(r,ang).split(' ');
-  dust+='<circle class="ac-dust" cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.18+(i%5)*.085)+'" fill="'+(i%4===0?hot:b)+'" style="animation-delay:-'+(i*.137).toFixed(2)+'s"/>';
+ // The ringed companions keep the original ring system and face; only Hyperion builds the accretion spiral.
+ if(!saturn){
+  // Core six plasma streams: curved wakes, glowing edges and fast inward knots.
+  for(let arm=0;arm<6;arm++){
+   const d=spiral(arm*Math.PI/3,47,10.8,5.8);
+   trails+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="4.8" opacity=".19"/><path d="'+d+'" fill="none" stroke="'+b+'" stroke-width="1.6" opacity=".62"/><path class="ac-stream" d="'+d+'" fill="none" stroke="'+a+'" stroke-width=".95" stroke-linecap="round" stroke-dasharray="1.2 3.8 3.5 11.5" pathLength="100" style="animation-delay:-'+(arm*.31)+'s"/>';
+   const w=spiral(arm*Math.PI/3+.19,44,12.2,5.8);
+   filaments+='<path class="ac-filament" d="'+w+'" fill="none" stroke="'+hot+'" stroke-width=".4" stroke-dasharray="2 5 12 9" pathLength="100" style="animation-delay:-'+(arm*.47)+'s"/>';
+   // A second, more tightly curled stream layer gives the disk visible depth.
+   eddies+='<path d="'+spiral(arm*Math.PI/3+.54,32,11.7,7.4,.74)+'" fill="none" stroke="'+b+'" stroke-width=".75" stroke-dasharray="1 2" opacity=".57"/>';
+  }
+  for(let i=0;i<18;i++){
+   const angle=i*137.508*Math.PI/180,r=35+(i%5)*2.7;
+   const xy=pt(r,angle).split(' '),tail=pt(r+2.4,angle-.085);
+   stars+='<g class="ac-infall" style="animation-delay:-'+(i*.23).toFixed(2)+'s"><path d="M'+tail+' L'+xy.join(' ')+'" stroke="'+b+'" stroke-width=".55" stroke-linecap="round" opacity=".7"/><circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.45+(i%3)*.22)+'" fill="'+(i%3===0?hot:a)+'"/></g>';
+  }
+  // A bounded cloud of fine dust, independently collapsing into the event horizon.
+  for(let i=0;i<36;i++){
+   const ang=i*2.39996323,r=25+(i*17%23),xy=pt(r,ang).split(' ');
+   dust+='<circle class="ac-dust" cx="'+xy[0]+'" cy="'+xy[1]+'" r="'+(.18+(i%5)*.085)+'" fill="'+(i%4===0?hot:b)+'" style="animation-delay:-'+(i*.137).toFixed(2)+'s"/>';
+  }
  }
  return '<svg class="ac-vortex" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
  '<radialGradient id="'+id+'a"><stop offset="0" stop-color="#020204" stop-opacity="0"/><stop offset=".3" stop-color="'+c+'" stop-opacity=".22"/><stop offset=".43" stop-color="'+b+'" stop-opacity=".32"/><stop offset=".66" stop-color="'+c+'" stop-opacity=".19"/><stop offset="1" stop-color="'+b+'" stop-opacity="0"/></radialGradient>'+
@@ -93,12 +43,12 @@ function make(saturn){
  '<linearGradient id="'+id+'d" x1="0%" y1="10%" x2="100%" y2="90%"><stop stop-color="'+hot+'"/><stop offset=".23" stop-color="'+a+'"/><stop offset=".5" stop-color="'+c+'" stop-opacity=".38"/><stop offset=".74" stop-color="'+b+'"/><stop offset="1" stop-color="'+a+'"/></linearGradient>'+
  '</defs>'+
  '<g class="ac-vortex-field">'+
- '<circle class="ac-corona" cx="50" cy="50" r="49" fill="url(#'+id+'a)"/>'+
+ (saturn?'':'<circle class="ac-corona" cx="50" cy="50" r="49" fill="url(#'+id+'a)"/>')+
  '<g class="ac-tides" fill="none" stroke="'+b+'"><ellipse cx="50" cy="50" rx="46" ry="24" transform="rotate(-28 50 50)" stroke-width=".32" stroke-dasharray="1 5" opacity=".5"/><ellipse cx="50" cy="50" rx="41" ry="33" transform="rotate(34 50 50)" stroke-width=".25" opacity=".38"/></g>'+
- '<g class="ac-ripple-field" fill="none" stroke="'+a+'" stroke-width=".45"><circle class="ac-ripple" cx="50" cy="50" r="46"/><circle class="ac-ripple ac-ripple-late" cx="50" cy="50" r="46"/></g>'+
- '<g class="ac-swirl">'+trails+'<g class="ac-filament-field">'+filaments+'</g>'+stars+'</g>'+
- '<g class="ac-dust-field">'+dust+'</g>'+
- '<g class="ac-eddies">'+eddies+'</g>'+
+ (saturn?'':'<g class="ac-ripple-field" fill="none" stroke="'+a+'" stroke-width=".45"><circle class="ac-ripple" cx="50" cy="50" r="46"/><circle class="ac-ripple ac-ripple-late" cx="50" cy="50" r="46"/></g>')+
+ (saturn?'':'<g class="ac-swirl">'+trails+'<g class="ac-filament-field">'+filaments+'</g>'+stars+'</g>'+
+  '<g class="ac-dust-field">'+dust+'</g>'+
+  '<g class="ac-eddies">'+eddies+'</g>')+
  // Distinct rear and foreground disk arcs curve around the silhouette, simulating gravitational lensing.
  '<circle class="ac-inner-halo" cx="50" cy="50" r="25" fill="url(#'+id+'r)"/>'+
  '<g class="ac-disk" transform="rotate(-24 50 50)" fill="none" stroke="url(#'+id+'d)"><ellipse cx="50" cy="50" rx="37" ry="14" opacity=".2" stroke-width="6"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".68" stroke-width="2.8"/><ellipse cx="50" cy="50" rx="34" ry="12.8" opacity=".95" stroke-width=".68"/><path class="ac-disk-current" d="M16 50A34 12.8 0 1 1 84 50A34 12.8 0 1 1 16 50" stroke-width="1.5" stroke-dasharray="3 16 5 10" pathLength="100"/></g>'+
@@ -120,7 +70,7 @@ function make(saturn){
 const personalities={
  hyperion:{idle:'Watching the void',curious:'Tracking you',happy:'Gravity ripple',thinking:'Accreting information',success:'Gravity surge',error:'Unstable field',sleeping:'Dormant singularity',greeting:'The void awakens',greet:'Hyperion online. Ready to explore the unknown.'},
  saturn:{idle:'Stable orbit',curious:'Adjusting orbit',happy:'Celestial harmony',thinking:'Mapping the orbital field',success:'Constellation aligned',error:'Orbit disrupted',sleeping:'Resting in orbit',greeting:'Rings illuminated',greet:'Saturn online. Let us bring order to your research.'},
- atassa:{idle:'Steady plasma',curious:'Tracking your signal',happy:'Plasma flare',thinking:'Energising the jets',success:'Quasar burst',error:'Energy fluctuation',sleeping:'Low-energy pulse',greeting:'Quasar awakening',greet:'Atassa online. Ready to explore the ICT desk.'}
+ atassa:{idle:'Stable orbit',curious:'Tracking your signal',happy:'Copper rings lit',thinking:'Mapping the orbital field',success:'Constellation aligned',error:'Orbit disrupted',sleeping:'Resting in orbit',greeting:'Rings illuminated',greet:'Atassa online. Ready to explore the ICT desk.'}
 };
 // SVG coordinates follow the 100-unit avatar. Keep the centre clear for the eyes.
 function sky(svg,kind){
@@ -131,7 +81,7 @@ function sky(svg,kind){
  };
  const layer=draw(svg,'g',{class:'ac-sky','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-linecap':'round'});
  const arc=(parent,d,cls,width=1)=>draw(parent,'path',{d,class:cls,'stroke-width':width,pathLength:100});
- if(kind==='saturn'){
+ if(kind==='saturn'||kind==='atassa'){
   // Two moons track a tilted ellipse. The rear arc passes behind the luminous core.
   const orbit=draw(layer,'g',{transform:'rotate(-24 50 50)'});
   const track='M5 50A45 16 0 1 1 95 50A45 16 0 1 1 5 50';
@@ -142,17 +92,6 @@ function sky(svg,kind){
    arc(moon,track,'ac-pearl',offset?2.7:4);
   }
   arc(orbit,'M7 54Q26 75 78 62','ac-glint',1.25);
- }else if(kind==='atassa'){
-  // Paired magnetic arcs return to the axis above and below the quasar.
-  for(const angle of [0,180]){
-   const pole=draw(layer,'g',{transform:'rotate('+angle+' 50 50)'});
-   for(const side of [-1,1]){
-    const d='M50 7Q'+(50+side*2)+' 21 '+(50+side*14)+' 25T'+(50+side*26)+' 43';
-    arc(pole,d,'ac-rail',.6);
-    arc(pole,d,'ac-plasma-arc',1.25);
-   }
-   arc(pole,'M50 39L50 5','ac-outflow',2.2);
-  }
  }else{
   const well=draw(layer,'g',{class:'ac-well'});
   for(let i=0;i<3;i++){
@@ -718,12 +657,10 @@ function attach(root,pet,panel,api,user){
   if(root.dataset.companion==='hyperion'){
    for(let i=0;i<3;i++)add('circle',{class:'ac-react-ring',cx:50,cy:50,r:18+i*9,'stroke-width':.8+i*.15});
    for(let i=0;i<8;i++){const a=i*Math.PI/4;add('path',{class:'ac-react-ray',d:'M'+(50+17*Math.cos(a))+' '+(50+17*Math.sin(a))+'L'+(50+43*Math.cos(a))+' '+(50+43*Math.sin(a)),'stroke-width':.6});}
-  }else if(root.dataset.companion==='saturn'){
+  }else{
    for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:26+i*7,ry:9+i*4,transform:'rotate('+(-30+i*30)+' 50 50)','stroke-width':.9});
    for(let i=0;i<6;i++){const a=i*Math.PI/3;add('circle',{class:'ac-react-ray',cx:50+39*Math.cos(a),cy:50+39*Math.sin(a),r:1.5,fill:'currentColor',stroke:'none'});}
-  }else{
-   for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:17+i*11,ry:6+i*4,transform:'rotate(-17 50 50)','stroke-width':.8});
-   for(let i=0;i<6;i++)add('path',{class:'ac-react-ray',d:'M50 50 Q'+(38+i*4)+' 28 '+(47+i)+' 2 M50 50 Q'+(62-i*4)+' 72 '+(53-i)+' 98','stroke-width':.6});
+
   }
   sky(effects,root.dataset.companion);
   effects.append(fx);
