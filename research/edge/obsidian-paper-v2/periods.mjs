@@ -16,7 +16,7 @@ const pairs=[[5,20],[9,21],[12,26],[20,50],[34,89],[50,100],[50,200]];
 const mean=a=>a.reduce((s,n)=>s+n,0)/a.length;
 const date=t=>new Date(t*1000).toISOString().slice(0,10);
 
-export function prior(values){
+function priorSlow(values){
   const dates=[...values.keys()].sort(),p=dates.map(k=>values.get(k)),map=new Map();
   for(let i=252;i<p.length;i++){
     const v={};
@@ -31,6 +31,30 @@ export function prior(values){
       const v=map.get(date(time-86400*d));
       if(v)return v;
     }
+    return {};
+  };
+}
+export function prior(values){
+  const dates=[...values.keys()].sort(),prices=dates.map(k=>values.get(k));
+  if(!prices.every(Number.isFinite))return priorSlow(values);
+  const lengths=[63,126,252], windows=lengths.map(n=>prices.slice(252-n,252).sort((a,b)=>a-b)),map=new Map();
+  const lower=(rows,v)=>{
+    let lo=0,hi=rows.length;
+    while(lo<hi){const i=(lo+hi)>>1;if(rows[i]<v)lo=i+1;else hi=i;}
+    return lo;
+  };
+  for(let i=252;i<prices.length;i++){
+    const v={};
+    for(let j=0;j<lengths.length;j++){
+      const n=lengths[j],window=windows[j],current=prices[i];
+      for(const q of [60,75,90])v[n+'_'+q]=current>=window[Math.ceil(q*n/100)-1];
+      window.splice(lower(window,prices[i-n]),1);
+      window.splice(lower(window,current),0,current);
+    }
+    map.set(dates[i],v);
+  }
+  return time=>{
+    for(let d=1;d<=5;d++){const v=map.get(date(time-86400*d));if(v)return v;}
     return {};
   };
 }
