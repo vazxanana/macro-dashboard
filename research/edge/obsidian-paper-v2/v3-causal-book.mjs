@@ -44,8 +44,8 @@ export function reproduceBaseRows({market,bars,from,through,vix}) {
   const raw=gold?rawGold(bars,from):obsidianTrades({'5m':bars},{from,market:'nas100',v3:true});
   const rows=gold?goldRows(raw,from,through):eligible(raw,from,through,null);
   const byId=new Map(raw.map(r=>[r.id,r])), ids=new Set();
-  const readings=indicators(bars,new Set(rows.map(x=>byId.get(x.id).log[0].t)));
-  const lastVix=prior(vix??new Map());
+  const readings=indicators(bars,new Set(rows.map(x=>byId.get(x.id).log[0].t)),market);
+  const lastVix=gold?null:prior(vix);
   const exits=new Map(), picked=[];
   for(const x of rows.sort((a,b)=>a.t-b.t||(a.id<b.id?-1:a.id>b.id?1:0))){
     const r=byId.get(x.id), at=r.log[0].t;
@@ -57,7 +57,7 @@ export function reproduceBaseRows({market,bars,from,through,vix}) {
     const f=readings.get(at);
     // Match the frozen period books: an unmeasurable historical indicator is not a veto.
     // A fresh candidate still requires fully measured indicators in evaluateFreshMarketOpen.
-    const allow=f?rules(gold,f,lastVix(at),r.side,Math.abs(r.entry-r.stop))[gold?'stoch_21_90':'base']:null;
+    const allow=f?rules(gold,f,lastVix?.(at)??{},r.side,0,'v3-base'):null;
     if(allow===false||exits.get(x.key)>x.t)continue;
     exits.set(x.key,x.end);
     picked.push({...x,market,direction:r.side,record:r});
