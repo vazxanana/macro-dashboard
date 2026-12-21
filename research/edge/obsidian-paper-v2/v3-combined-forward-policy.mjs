@@ -112,6 +112,13 @@ const CHECKS={
   nasdaq:[[15,12,'weak-12-against'],[60,6,'fail-6-turn'],[15,12,'weak-12-hot',25]],
 };
 const marketKeys=['gold','nasdaq'];
+// Both raw and aggregated candle arrays are already ordered by timestamp.
+function exactIndex(bars,t){
+  let i=first(bars,t);
+  if(bars[i]?.[0]!==t)return undefined;
+  while(bars[i+1]?.[0]===t)i++; // retain the previous Map's last occurrence
+  return i;
+}
 export function combinedFacts(group, feeds, bigForTime) {
   const result=new Map();
   for(const market of marketKeys){
@@ -119,27 +126,29 @@ export function combinedFacts(group, feeds, bigForTime) {
     if(!rows.length)continue;
     const gold=market==='gold', frames={};
     for(const n of [5,15,60]){
-      const b=aggregate(src,n);
-      frames[n]={b,index:new Map(b.map((x,i)=>[x[0]+n*60,i]))};
+      frames[n]=aggregate(src,n);
     }
-    const idx=new Map(src.map((x,i)=>[x[0]+300,i]));
-    const trend=snapshots(frames[60].b, rows.map(x=>x.t),60);
+    const frameAt=(n,t)=>{
+      const span=n*60;
+      return exactIndex(frames[n],Math.floor(t/span)*span-span);
+    };
+    const trend=snapshots(frames[60], rows.map(x=>x.t),60);
     const m5=calculate(src,rows,5);
-    const individual=attach(frames[15].b,rows,15);
-    const b15=gold?band(frames[15].b,rows,15,16):null;
-    const b60=gold?band(frames[60].b,rows,60,20,70):null;
+    const individual=attach(frames[15],rows,15);
+    const b15=gold?band(frames[15],rows,15,16):null;
+    const b60=gold?band(frames[60],rows,60,20,70):null;
     for(const x of rows){
-      const trendAt=trend.get(x.t), volume=m5.get(x), o=individual.get(x), i=idx.get(x.t);
+      const trendAt=trend.get(x.t), volume=m5.get(x), o=individual.get(x), i=exactIndex(src,x.t-300);
       const v=reading(src,i??-1,x.t,48,x.direction);
       const big=gold?[]:bigForTime(x.t);
-      const framesReady=Object.entries(frames).every(([n,f])=>f.index.get(Math.floor(x.t/(n*60))*n*60)>=50);
+      const framesReady=[5,15,60].every(n=>frameAt(n,x.t)>=50);
       const baseline={ema:trendAt.sign*x.direction<0&&trendAt.age<(gold?10:3),
         band:!gold&&o.z20>=2&&o.rsi>=15,big:!gold&&x.direction*vote(big??[],x.t,3600)<0,48:[v],5:volume};
       let extra=mask(levels(src,x.t,x.direction,'NY',15),levels(src,x.t,x.direction,'NY',30),gold)
         ?'ny-opening-range':null;
       if(gold&&b15.get(x)?.failed&&b60.get(x)?.htf<0)extra??='gold-band';
       for(const [n,lookback,k,hot] of CHECKS[market]){
-        const {b,index}=frames[n], j=index.get(Math.floor(x.t/(n*60))*n*60);
+        const b=frames[n],j=frameAt(n,x.t);
         if(j>=50&&flags(b,j,x.direction,lookback,v,hot?{hot}:{}).includes(k))extra??=k;
       }
       result.set(x,{baseline,extra,ready:i!=null && framesReady && trendAt.end<=x.t &&
