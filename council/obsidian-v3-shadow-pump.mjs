@@ -1,0 +1,61 @@
+// A bounded, read-only operator-hosted V3 service. It has no broker or order
+// transport. All times are absolute UTC milliseconds; missed edges are never replayed.
+import {makeOandaOpeningFeed} from './obsidian-v3-oanda-open.mjs';
+import {makeCausalModelLoader} from '../research/edge/obsidian-paper-v2/v3-causal-book.mjs';
+import {evaluateFreshMarketOpen} from '../research/edge/obsidian-paper-v2/v3-combined-market-open.mjs';
+import {REVISION} from './obsidian-v3-demo-guard.mjs';
+
+const STEP=300000, WINDOW=10000, EARLY_SAMPLE=750, RETRY=1500;
+const clockValid=t=>Number.isSafeInteger(t)&&t>0;
+const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
+export async function runTimedShadow({seed,readCandles,readContext,clock=Date.now,sleep=sleepMs,
+  maxOpenings=3,report,signal,startAt}={}){
+  if(typeof report!=='function'||typeof sleep!=='function'||typeof clock!=='function'||
+    !Number.isInteger(maxOpenings)||maxOpenings<1||maxOpenings>288)throw Error('invalid shadow process inputs');
+  const feed=makeOandaOpeningFeed({readCandles,clock});
+  const load=makeCausalModelLoader({seed,readContext,clock});
+  const now=clock();
+  if(!clockValid(now)||startAt!=null&&(!clockValid(startAt)||startAt%STEP||startAt<=now||startAt-now>STEP*2))
+    throw Error('invalid shadow start');
+  const first=startAt??(Math.floor(now/STEP)+1)*STEP;
+  const wait=async until=>{
+    while(!signal?.aborted&&clock()<until){await sleep(Math.min(1000,until-clock()));}
+  };
+  if(now%STEP<=WINDOW)await wait(now-now%STEP+WINDOW+1);
+  if(signal?.aborted)return {state:'stopped',opened:0,ordersSent:0};
+  let primed=await feed.prime(),opened=0;
+  for(let n=0;n<maxOpenings;n++){
+    const edge=first+n*STEP;
+    if(signal?.aborted)break;
+    // A cold or lost overlap gets a fresh prime before the next opening, never
+    // inside its ten-second window. Retrospective openings remain unavailable.
+    if(primed.state!=='primed'&&clock()<edge-5000&&clock()%STEP>WINDOW)primed=await feed.prime();
+    await wait(edge+EARLY_SAMPLE);
+    if(signal?.aborted)break;
+    const sampledAt=clock();
+    let result={state:'blocked',reason:primed.reason??'opening-window-expired'};
+    if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
+      let obs=await feed.observe();
+      if(obs.reason==='opening-not-observed'&&clock()-edge<4000){await wait(clock()+RETRY);
+        if(signal?.aborted)break;
+        const retryAt=clock();
+        obs=retryAt>=edge&&retryAt-edge<=WINDOW?await feed.observe():
+          {state:'blocked',reason:'opening-window-expired'};
+      }
+      result=obs;
+      if(obs.state==='observed'){
+        opened++;
+        const model=await load({revision:REVISION,frames:obs.frames});
+        result=model.state==='completed-book'
+          ?evaluateFreshMarketOpen({...model,frames:obs.frames,now:clock()}):model;
+      }else if(['candle-feed-unverified','feed-not-primed'].includes(obs.reason)){
+        primed={state:'blocked',reason:obs.reason};
+      }
+    }
+    await report({edge,state:result.state==='candidate'?'shadow-signal':result.state,
+      reason:result.reason??null,market:result.state==='candidate'?result.signal.market:null,
+      delayMs:clock()-edge,ordersSent:0});
+  }
+  return {state:signal?.aborted?'stopped':'complete',opened,ordersSent:0};
+}
