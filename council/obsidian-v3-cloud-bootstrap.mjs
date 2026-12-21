@@ -16,8 +16,19 @@ const candle=b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close,vo
 const archives=await Promise.all(Object.keys(markets).flatMap(s=>[
   download(2025,y2025Start,y2025End,s),download(2026,y2026Start,y2026End,s)]));
 const get=cloudMarketReader();
+// This phase is deliberately outside the opening. Tolerate a short transient
+// provider outage without relaxing source, overlap or live opening checks.
+async function getBootstrap(instrument){
+  for(let attempt=0;attempt<3;attempt++){
+    try{return await get(instrument,3301);}
+    catch(error){
+      if(attempt===2||!['MarketTransportError','TimeoutError'].includes(error?.name))throw error;
+      await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+    }
+  }
+}
 const history=Object.fromEntries(await Promise.all(Object.entries(markets).map(async ([s,instrument],k)=>{
-  const feed=await get(instrument,3301);
+  const feed=await getBootstrap(instrument);
   const recent=feed.candles.filter(x=>x.complete&&Date.parse(x.time)/1000<edge).map(x=>({
     time:Date.parse(x.time)/1000,open:+x.mid.o,high:+x.mid.h,low:+x.mid.l,close:+x.mid.c,volume:x.volume}));
   const map=new Map();
