@@ -84,3 +84,13 @@ test('late transient response does not trigger a retry or extend the opening',as
   assert.equal(events[0].reason,'candle-feed-temporarily-unavailable');
   assert.equal(reads.filter(x=>x.count===20&&x.now<START+STEP).length,2);
 });
+
+ test('transport warming is strictly before the edge and failure never discards valid quotes',async()=>{
+  const {events,options,reads}=rig();
+  const called=[];
+  const result=await runTimedShadow({...options,preconnect:()=>{called.push(options.clock());throw Error('offline');}});
+  assert.deepEqual(result,{state:'complete',opened:2,ordersSent:0});
+  assert.deepEqual(called,[START-3200,START+STEP-3200]);
+  assert.deepEqual(events.map(x=>x.transportWarm),[false,false]);
+  assert.equal(reads.filter(r=>r.count===20&&r.now<START).length,0);
+ });
