@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { renderSiteHeaders } from '../scripts/aureum-site-header.mjs';
 
 const hash = text => "'sha256-" + createHash('sha256').update(text.replace(/\r\n?/g, '\n')).digest('base64') + "'";
 const actions = {
@@ -39,5 +40,6 @@ export function build(dir = new URL('../out/', import.meta.url)) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  renderSiteHeaders(fileURLToPath(new URL('../out/',import.meta.url)));
   writeFileSync(new URL('./src/page-scripts.json', import.meta.url), JSON.stringify(build(), null, 2) + '\n');
 }
