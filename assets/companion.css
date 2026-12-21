@@ -540,3 +540,33 @@ html body #aureumCompanion #ac-console{
 
 /* Keep live suggestions in Chat; preserve the independent transcript and composer. */
 #aureumCompanion #ac-console .ac-chat-view>.ac-insight{flex:0 1 auto;min-height:0;max-height:min(120px,22dvh);margin:0}
+
+/* Saturn's appearance is independent of the other companions. */
+:is(#aureumCompanion,#hyperionPanel)[data-companion=saturn] {
+ --sat-pet-size:147px;--sat-desk-avatar:142.5px;--sat-console-reserve:185px;
+}
+#aureumCompanion[data-companion=saturn][data-pet-side=right]{--sat-console-reserve:240px}
+#aureumCompanion[data-companion=saturn] .ac-pet {
+ width:var(--sat-pet-size);height:var(--sat-pet-size);padding:3px;
+}
+#hyperionPanel[data-companion=saturn] #hyperionPet {
+ width:var(--sat-pet-size);height:var(--sat-pet-size);
+}
+#hyperionPanel[data-companion=saturn] .hyperion-hole {
+ width:var(--sat-desk-avatar);height:var(--sat-desk-avatar);
+}
+html body #aureumCompanion[data-companion=saturn] .ac-console,
+html body #hyperionPanel[data-companion=saturn] #hyperionConsole,
+html body #hyperionPanel[data-companion=saturn] #hyperionConsole[data-saturn-desk=true]:not([hidden]) {
+ max-height:min(760px,calc(100dvh - var(--sat-console-reserve)));
+}
+@media(max-width:640px){
+ #aureumCompanion[data-companion=saturn],#aureumCompanion[data-companion=saturn][data-pet-side=right]{
+  --sat-pet-size:109.5px;--sat-console-reserve:197px;
+ }
+}
+@media(max-width:600px){
+ #hyperionPanel[data-companion=saturn]{
+  --sat-pet-size:109.5px;--sat-desk-avatar:105px;--sat-console-reserve:140px;
+ }
+}
