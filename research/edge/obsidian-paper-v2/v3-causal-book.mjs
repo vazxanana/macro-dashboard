@@ -182,7 +182,8 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
   let history=Object.fromEntries(Object.keys(schema).map(s=>[s,Array.isArray(seed?.[s])?seed[s].map(stableCandle):[]]));
   let boundary=0,busy=false,cache=null;
   const previousYear={};
-  return async function loadModel({revision,frames}={}){
+  const loadModel=async function({revision,frames}={}){
+
     if(revision!==COMBINED_REVISION||busy)return block('model-source-not-ready');
     const edge=frames?.xau?.open?.time,start=clock();
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(edge)||edge%300||edge<boundary||
@@ -223,4 +224,22 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
     }catch{return block('model-aux-unavailable');}
     finally{busy=false;}
   };
+
+  // A non-trading warmup against the seed only. Discard the model, publish
+  // no candidate and do not advance the opening boundary or candle cache.
+  // This retains only the checked historical memo and runtime hot paths.
+  loadModel.prewarm=async()=>{
+    if(busy||boundary||build!==buildCompletedV3Book)return block('model-prewarm-unavailable');
+    const x=history.xau.at(-1)?.time,y=history.nas100.at(-1)?.time, through=x+300;
+    if(!Number.isSafeInteger(through)||x!==y||through*1000>clock())return block('model-prewarm-seed-unverified');
+    busy=true;
+    try{
+      const daily=await aux({through});
+      if(daily?.through!==through)return block('model-prewarm-context-stale');
+      const warmed=rebuildBook({history,vix:daily.vix,nasdaqSpx:daily.nasdaqSpx,through},previousYear);
+      return warmed.state==='completed-book'?{state:'prewarmed',through}:warmed;
+    }catch{return block('model-prewarm-context-unavailable');}
+    finally{busy=false;}
+  };
+  return loadModel;
 }

@@ -10,7 +10,7 @@ const clockValid=t=>Number.isSafeInteger(t)&&t>0;
 const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export async function runTimedShadow({seed,readCandles,readContext,clock=Date.now,sleep=sleepMs,
-  maxOpenings=3,report,signal,startAt}={}){
+  maxOpenings=3,report,signal,startAt,prewarm=false}={}){
   if(typeof report!=='function'||typeof sleep!=='function'||typeof clock!=='function'||
     !Number.isInteger(maxOpenings)||maxOpenings<1||maxOpenings>288)throw Error('invalid shadow process inputs');
   const feed=makeOandaOpeningFeed({readCandles,clock});
@@ -18,11 +18,19 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
   const now=clock();
   if(!clockValid(now)||startAt!=null&&(!clockValid(startAt)||startAt%STEP||startAt<=now||startAt-now>STEP*2))
     throw Error('invalid shadow start');
-  const first=startAt??(Math.floor(now/STEP)+1)*STEP;
+  if(prewarm){
+    const t=clock(), warmed=await load.prewarm();
+    await report({phase:'closed-candle-startup',state:warmed.state,reason:warmed.reason??null,
+      elapsedMs:clock()-t,ordersSent:0});
+    if(warmed.state!=='prewarmed')return {state:'blocked',reason:warmed.reason,opened:0,ordersSent:0};
+  }
+  if(signal?.aborted)return {state:'stopped',opened:0,ordersSent:0};
+  const first=startAt??(Math.floor((clock()+18000)/STEP)+1)*STEP;
   const wait=async until=>{
     while(!signal?.aborted&&clock()<until){await sleep(Math.min(1000,until-clock()));}
   };
-  if(now%STEP<=WINDOW)await wait(now-now%STEP+WINDOW+1);
+  const feedStart=clock();
+  if(feedStart%STEP<=WINDOW)await wait(feedStart-feedStart%STEP+WINDOW+1);
   if(signal?.aborted)return {state:'stopped',opened:0,ordersSent:0};
   let primed=await feed.prime(),opened=0;
   for(let n=0;n<maxOpenings;n++){

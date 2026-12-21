@@ -62,9 +62,9 @@ async function main(){
   try{
     const options=await readCloudBootstrap(bootstrap);
     const report=row=>console.log(JSON.stringify(row));
-    const result=await runTimedShadow({...options,readCandles:cloudMarketReader(),report,maxOpenings:+count,signal:ctl.signal});
+    const result=await runTimedShadow({...options,readCandles:cloudMarketReader(),report,maxOpenings:+count,signal:ctl.signal,prewarm:true});
     report(result);
-    if(result.state==='complete'&&result.opened===0)process.exitCode=2;
+    if(result.state==='blocked'||result.state==='complete'&&result.opened===0)process.exitCode=2;
   }finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
 }
 

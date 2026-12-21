@@ -51,3 +51,11 @@ test('stopping before the opening submits nothing and does not sample the quote'
   assert.equal(events.length,0);
   assert.equal(reads.filter(r=>r.count===20).length,0);
 });
+
+test('the cloud profile cannot start with a failed historic warmup',async()=>{
+  const {events,options,reads}=rig();
+  assert.deepEqual(await runTimedShadow({...options,prewarm:true}),{
+    state:'blocked',reason:'completed-inputs-unverified',opened:0,ordersSent:0});
+  assert.equal(events[0].phase,'closed-candle-startup');
+  assert.equal(reads.length,0);
+});
