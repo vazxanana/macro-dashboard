@@ -327,6 +327,202 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   .v3-switch-row { gap:6px; }
   .v3-switch-row button { padding-inline:7px; }
 }
+/* Hydrogen: graphite surfaces, crisp rules and an ice-blue navigation accent.
+   Red is reserved for execution risk; copied data and broker controls are unchanged. */
+.live-console {
+  --lc-ink:#eff5ff; --lc-muted:#adbdce; --lc-quiet:#8d9fb4;
+  --lc-bg:#0b1119; --lc-surface:#111a25; --lc-raised:#182637; --lc-well:#0d1620;
+  --lc-line:#2a3b4c; --lc-key:#92d6fb; --lc-wash:#19334a; --lc-rise:#81e2b8; --lc-fall:#ff9ea6;
+  --lc-grid:rgba(151,196,232,.075); --lc-danger:rgba(230,104,122,.10);
+  --lc-focus:color-mix(in srgb,var(--lc-key) 58%,var(--lc-line));
+  background:var(--lc-bg);
+}
+html[data-theme="midnight"] .live-console {
+  --lc-bg:#070c12; --lc-surface:#0e1621; --lc-raised:#142232; --lc-well:#0a121d;
+}
+html[data-theme="light"] .live-console {
+  --lc-ink:#172c40; --lc-muted:#455b70; --lc-quiet:#546e83;
+  --lc-bg:#edf3f8; --lc-surface:#fff; --lc-raised:#eef5fb; --lc-well:#f5f8fc;
+  --lc-line:#cad8e4; --lc-key:#155c87; --lc-wash:#ddecfa; --lc-rise:#096547; --lc-fall:#952b43;
+  --lc-grid:rgba(26,91,132,.08); --lc-danger:#fff1f3;
+  background:var(--lc-bg);
+}
+.live-console #main { max-width:1440px; }
+.live-console #app {
+  --ink:var(--lc-ink); --ink-dim:var(--lc-muted); --ink-faint:var(--lc-quiet);
+  --accent:var(--lc-key); --line:var(--lc-line); --line-strong:var(--lc-focus);
+  --panel:var(--lc-surface); --panel-raised:var(--lc-raised); --panel-hover:var(--lc-raised);
+  --well:var(--lc-well); --buy:var(--lc-rise); --sell:var(--lc-fall);
+}
+.live-console .head {
+  align-items:center; padding:clamp(18px,2.55vw,34px); margin:18px 0 20px;
+  border-radius:12px; border-color:var(--lc-line);
+  background:linear-gradient(104deg,var(--lc-surface) 36%,var(--lc-raised));
+}
+.live-console .head::after {
+  inset:0 0 0 42%; width:auto; height:auto; transform:none; pointer-events:none;
+  background:
+    linear-gradient(var(--lc-grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--lc-grid) 1px,transparent 1px);
+  background-size:24px 24px; mask-image:linear-gradient(90deg,transparent,#000);
+}
+.live-console .head > * { position:relative; z-index:1; min-width:0; }
+.live-console .head h1 { font-size:clamp(30px,3.8vw,47px); font-weight:730; }
+.live-console .head .live-kicker { font:600 10px/1.35 var(--mono); letter-spacing:.15em; }
+.live-console .live-kicker span { width:6px; height:6px; border-radius:50%; transform:none; }
+.live-console .head .lede { max-width:44ch; font-size:13px; line-height:1.55; }
+.live-order-actions {
+  background:var(--lc-well); border:1px solid var(--lc-line); border-radius:9px; padding:8px;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px;
+}
+.live-mode { padding:4px 6px; background:none; border:0; border-radius:0; }
+.live-mode-dot { background:var(--lc-quiet); box-shadow:0 0 0 3px var(--lc-line); }
+.live-console .live-mode strong { font-size:12px; white-space:nowrap; }
+.live-console .live-mode small { font:600 9px/1.45 var(--mono); letter-spacing:.09em; }
+.live-console .v3-stop-all {
+  min-height:44px; align-self:center; padding-inline:12px; border-color:var(--lc-fall);
+  background:var(--lc-danger); border-radius:7px; font-size:12px;
+}
+.live-console .v3-stop-all:not(:disabled):hover {
+  background:var(--lc-fall); color:var(--lc-bg); border-color:var(--lc-fall);
+}
+#v3-stop-feedback:not(:empty) { grid-column:1/-1; text-align:left; padding-inline:6px; }
+.live-workspace { grid-template-columns:196px minmax(0,1fr); gap:20px; }
+.live-console .live-rail { padding:10px 7px 7px; border-radius:10px; }
+.live-console .live-rail-label {
+  margin:3px 9px 8px; padding-bottom:8px; border-bottom:1px solid var(--lc-line);
+  font:600 10px/1.3 var(--mono); color:var(--lc-quiet); letter-spacing:.10em;
+}
+.live-console .live-rail .live-jump a { background:transparent; min-height:54px; border-radius:6px; text-decoration:none; }
+.live-console .live-rail .live-jump a[aria-current="location"] {
+  background:var(--lc-wash); box-shadow:inset 2px 0 var(--lc-key);
+}
+.live-console .live-rail .live-jump a:not([aria-current]):hover { background:var(--lc-raised); }
+.live-console .live-nav-label { white-space:normal; font-size:13px; }
+.live-console .live-jump small { font-size:10px; line-height:1.32; text-wrap:pretty; }
+.live-console .live-group-head { padding:0 0 12px; margin-bottom:14px; gap:4px 14px; }
+.live-console .live-group-head h2 { font-size:clamp(20px,2.3vw,25px); }
+.live-console .live-group-head p { color:var(--lc-muted); font-size:12px; }
+.live-console .live-group > .grid { gap:13px; margin-top:0; }
+.live-console .card,
+.live-console .live-account-directory { border-radius:10px; background:var(--lc-surface); }
+.live-console .card { padding:clamp(13px,2.4vw,21px); }
+.live-console .live-card-head { margin-bottom:6px; }
+.live-console .live-chip {
+  border-radius:5px; font:600 9px/1.4 var(--mono); letter-spacing:.055em;
+}
+.live-console .live-demo-chip, .live-console .live-chip[data-kind="demo"] {
+  color:var(--lc-key); background:var(--lc-wash); border-color:var(--lc-focus);
+}
+.live-console .live-risk-chip, .live-console .live-chip[data-kind="live"] {
+  color:var(--lc-fall); background:var(--lc-danger); border-color:color-mix(in srgb,var(--lc-fall) 38%,var(--lc-line));
+}
+.live-console .live-account-directory { padding:clamp(12px,2vw,17px); margin-bottom:14px; }
+.live-console .live-directory-head { margin-bottom:10px; }
+.live-console .live-directory-head h3 { font-size:15px; }
+.live-console .live-directory-head p { color:var(--lc-quiet); }
+.live-console .live-account-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,186px),1fr)); max-width:1040px; }
+.live-console button.live-account-card {
+  background:var(--lc-well); min-height:58px; border-radius:7px;
+}
+.live-console button.live-account-card[aria-pressed="true"] {
+  background:var(--lc-wash); border-color:var(--lc-focus); box-shadow:inset 2px 0 var(--lc-key);
+}
+.live-console .live-account-caption {
+  margin:0; padding:12px 14px; border:1px solid var(--lc-line); border-radius:8px;
+  background:var(--lc-raised); justify-content:space-between;
+}
+.live-console .live-account-caption h3 { font-size:14px; }
+.live-console #live-runner-view .grid { gap:13px; margin:12px 0 0; }
+.live-console #live-linked-status { margin:7px 2px; color:var(--lc-quiet); font-size:11px; }
+.live-console .tiles { gap:7px; margin-top:8px; }
+.live-console .tile { border-radius:7px; min-width:0; }
+.live-console .tile b { font-size:clamp(15px,1.65vw,21px); font-variant-numeric:tabular-nums; }
+.live-console .tile span { font-size:11px; }
+.live-console #linked-balance-tiles { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.live-console #linked-performance-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.live-console #linked-curve {
+  background:
+    repeating-linear-gradient(0deg,transparent 0 26px,var(--lc-grid) 26px 27px),
+    var(--lc-well);
+}
+.live-console .tw { border-radius:7px; }
+.live-console .tw th { font:600 10px/1.5 var(--mono); }
+.live-console .live-setup-cards { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); }
+.live-console .live-setup-cards .live-execution-card { grid-column:auto; }
+.live-console .live-setup-cards .live-manual-demo { grid-column:auto; border-inline-start-color:var(--lc-key); }
+.live-console .live-setup-cards .setup-block { border-radius:7px; }
+.live-console .live-setup-cards .acts { flex-wrap:wrap; }
+.live-console .acts .btn,.live-console .v3-switch-row .btn { min-height:44px; }
+.live-console .live-execution-card { border-top:2px solid var(--lc-focus); }
+.live-console #v3-auto-status { margin-bottom:0; }
+.live-console .live-journal-picker {
+  margin-top:0; border-radius:8px; background:var(--lc-surface);
+}
+.live-console .live-journal-picker select { min-height:44px; border-radius:7px; }
+.live-console .live-source-caption { margin-left:auto; color:var(--lc-quiet); font-size:11px; }
+@media(max-width:1090px) {
+  .live-console #linked-balance-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:900px) {
+  .live-console .live-rail { padding:5px; margin-bottom:14px; }
+  .live-console .live-rail .live-jump { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .live-console .live-rail .live-jump a { min-height:48px; }
+  .live-console .live-rail .live-jump a[aria-current="location"] { box-shadow:inset 0 -2px var(--lc-key); }
+}
+@media(max-width:690px) {
+  .live-console #main { padding-inline:12px; }
+  .live-console .head { align-items:stretch; flex-direction:column; gap:12px; margin:10px 0 12px; }
+  .live-console .head::after { inset-inline-start:22%; }
+  .live-order-actions { justify-content:stretch; }
+  .live-console .live-rail .live-jump {
+    grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px;
+  }
+  .live-console .live-rail .live-jump a { grid-column:span 2; place-items:center; padding:4px; min-height:44px; }
+  .live-console .live-rail .live-jump a:nth-last-child(-n+2) { grid-column:span 3; }
+  .live-console .live-jump small { display:none; }
+  .live-console .live-nav-label { justify-content:center; gap:4px; font-size:11px; text-align:center; }
+  .live-console .live-nav-label svg { width:14px; height:14px; }
+  .live-console .live-group-head { align-items:flex-start; flex-direction:column; }
+  .live-console .live-setup-cards { grid-template-columns:minmax(0,1fr); }
+  .live-console .live-source-caption { margin-left:0; }
+  .live-console #linked-balance-tiles,.live-console #linked-performance-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:365px) {
+  .live-console .live-account-caption { align-items:flex-start; flex-direction:column; gap:5px; }
+  .live-console .live-order-actions { gap:4px; padding:5px; }
+  .live-console .live-mode strong { white-space:normal; }
+  .live-console .v3-stop-all { padding-inline:8px; }
+}
+
+/* Opt Live out of global Soft overrides without changing other pages. */
+html:root body.live-console {
+  background-color:var(--lc-bg) !important; background-image:none !important;
+}
+html:root body.live-console #app :is(.card,.tile) {
+  border-color:var(--lc-line) !important; box-shadow:none; backdrop-filter:none;
+}
+html:root body.live-console #app .card { border-radius:10px; }
+html:root body.live-console #app .tile { border-radius:7px; background:var(--lc-well); }
+html:root body.live-console #app .live-execution-card { border-top-color:var(--lc-focus) !important; }
+html:root body.live-console #app button.live-account-card:is([aria-pressed="true"],:hover) {
+  background:var(--lc-wash) !important; color:var(--lc-ink) !important;
+  border-radius:7px !important; box-shadow:inset 2px 0 var(--lc-key) !important;
+}
+html:root body.live-console #app button.live-account-card:not([aria-pressed="true"]):hover {
+  background:var(--lc-raised) !important; box-shadow:none !important;
+}
+html:root body.live-console #app #v3-stop-all {
+  border-color:var(--lc-fall) !important; border-radius:7px;
+  background:var(--lc-danger); color:var(--lc-fall);
+}
+html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
+  background:var(--lc-fall); color:var(--lc-bg);
+}
+@media(max-width:520px) {
+  .live-console .live-account-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .live-console button.live-account-card { min-height:56px; align-content:center; }
+}
 </style>
 </head>
 <body class="live-console">
@@ -342,9 +538,9 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   <div id="app" hidden>
     <div class="head">
       <div>
-        <p class="live-kicker"><span aria-hidden="true"></span>AureumDesk / Owner workspace</p>
+        <p class="live-kicker"><span aria-hidden="true"></span>Hydrogen / Execution workspace</p>
         <h1>Live &amp; Journal</h1>
-        <p class="lede">Monitor positions, manage connections and review execution.</p>
+        <p class="lede">Monitor each account, manage order controls and review trades.</p>
       </div>
       <div class="live-order-actions">
         <div class="live-mode" aria-label="Obsidian V3 automatic orders are off" id="v3-auto-badge">
@@ -368,9 +564,9 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       </aside>
       <div class="live-views">
     <section class="live-group" id="live-overview" tabindex="-1" aria-labelledby="live-overview-t">
-      <div class="live-group-head"><h2 id="live-overview-t">Account overview</h2><p>View one account at a time</p></div>
+      <div class="live-group-head"><h2 id="live-overview-t">Account overview</h2><p>Account balances, exposure and recent results</p></div>
       <section class="live-account-directory" aria-labelledby="live-directory-t">
-        <div class="live-directory-head"><h3 id="live-directory-t">Connected cTrader accounts</h3>
+        <div class="live-directory-head"><h3 id="live-directory-t">Select an account</h3>
           <p id="live-directory-status" role="status">Checking account connections…</p></div>
         <div id="live-account-cards" class="live-account-cards" role="group" aria-label="Account to view"></div>
         <select id="live-account-view" hidden aria-label="Selected account"><option value="">Existing runner</option></select>
@@ -396,7 +592,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
         <p class="live-linked-status" id="live-linked-status" role="status" aria-live="polite"></p>
         <div id="live-linked-content" hidden>
           <section class="card" aria-labelledby="linked-balance-t">
-            <div class="live-card-head"><h3 id="linked-balance-t">Balance &amp; exposure</h3><span class="live-chip">Broker snapshot</span></div>
+            <div class="live-card-head"><h3 id="linked-balance-t">Balance &amp; exposure</h3><span class="live-chip">cTrader snapshot</span></div>
             <div class="tiles" id="linked-balance-tiles"></div>
           </section>
           <section class="card" aria-labelledby="linked-positions-t">
@@ -432,6 +628,13 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
             <p class="msg" id="v3-demo-preflight-status" role="status" aria-live="polite"></p>
           </div>
       </section>
+      <section class="card live-execution-card" aria-labelledby="v3-auto-title">
+        <div class="live-card-head"><h3 id="v3-auto-title">Obsidian V3 order controls</h3>
+          <span class="live-chip">Demo &amp; live accounts</span></div>
+        <p class="sub">Control each account separately. Stop All blocks new V3 orders across both account types. It does not close positions, cancel pending orders or pause the existing runner.</p>
+        <div id="v3-auto-accounts"></div>
+        <p id="v3-auto-status" class="msg" role="status" aria-live="polite">Checking order controls…</p>
+      </section>
       <section class="card" aria-labelledby="live-paper-review-t">
         <div class="live-card-head"><h3 id="live-paper-review-t">Strategy review</h3><span class="live-chip">Paper</span></div>
         <p class="sub">Inspect strategy records without changing what the live runner trades.</p>
@@ -445,14 +648,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
             <p class="sub" id="live-obs-status" role="status"></p>
           </div>
       </section>
-      <section class="card wide" aria-labelledby="v3-auto-title">
-        <div class="live-card-head"><h3 id="v3-auto-title">Obsidian V3 order controls</h3>
-          <span class="live-chip">Demo &amp; live accounts</span></div>
-        <p class="sub">Control each account separately. Stop All blocks new V3 orders across both account types. It does not close positions, cancel pending orders or pause the existing runner.</p>
-        <div id="v3-auto-accounts"></div>
-        <p id="v3-auto-status" class="msg" role="status" aria-live="polite">Checking order controls…</p>
-      </section>
-      <section class="card wide live-manual-demo" aria-labelledby="live-manual-demo-t">
+      <section class="card live-manual-demo" aria-labelledby="live-manual-demo-t">
         <div class="live-card-head"><h3 id="live-manual-demo-t">Manual order test</h3><span class="live-chip live-demo-chip">Demo only</span></div>
         <p class="sub">Tests the demo connection. This is separate from automatic V3 orders.</p>
         <details id="v3-demo-test">
@@ -492,7 +688,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       <div class="live-group-head"><h2 id="live-journal-t">Trading journal</h2><p>Closed trades, reviews and private notes</p></div>
       <div class="live-journal-picker">
         <label for="live-journal-account">Journal source</label>
-        <select id="live-journal-account"><option value="">Saved entries · all accounts</option></select>
+        <select id="live-journal-account"><option value="">Saved entries · all accounts</option></select><span class="live-source-caption">Private notes stay in your journal.</span>
       </div>
       <div id="v-journal"></div>
     </section>
