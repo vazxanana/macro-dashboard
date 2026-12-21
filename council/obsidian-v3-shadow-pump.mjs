@@ -7,7 +7,7 @@ import {REVISION} from './obsidian-v3-demo-guard.mjs';
 
 import {V3_DEMO_TIMING,DEMO_CONFIRMATION_RESERVE_MS} from './obsidian-v3-timing.mjs';
 
-const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=400, RETRY=750, RECOVER=18000, CONNECT_LEAD=3200;
+const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=400, OPENING_RETRY_OFFSET=1950, RECOVER=18000, CONNECT_LEAD=3200;
 const clockValid=t=>Number.isSafeInteger(t)&&t>0;
 const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -69,7 +69,9 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
       const transient=obs.reason==='candle-feed-temporarily-unavailable'&&firstElapsed<=4100;
       if(noCandle||transient){
         retried=true;
-        await wait(clock()+(noCandle?RETRY:100));
+        // Give the source until the fixed publication checkpoint, rather than
+        // retrying prematurely when the first response is unusually fast.
+        await wait(noCandle?edge+OPENING_RETRY_OFFSET:clock()+100);
         if(signal?.aborted)break;
         const retryAt=clock();
         obs=retryAt>=edge&&retryAt-edge<=WINDOW?await feed.observe():
