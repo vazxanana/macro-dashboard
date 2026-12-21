@@ -21,7 +21,7 @@ jobs:
     # Same standard Ubuntu/Node platform as Council. Deliberately separate job:
     # no Council lock, no trading env vars, no writes, and no restart loop.
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 39
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,11 +49,11 @@ jobs:
           curl -fsSL --retry 2 --max-time 25             https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv             -o "$RUNNER_TEMP/obsidian-v3-context/vix.csv"
       - name: Verify price history
         run: node --max-old-space-size=320 council/obsidian-v3-cloud-bootstrap.mjs "$RUNNER_TEMP/obsidian-v3-context" "$RUNNER_TEMP/obsidian-v3-bootstrap.json"
-      - name: Observe two fresh M5 openings without orders
+      - name: Observe six consecutive M5 openings without orders
         shell: bash
         run: |
           set -euo pipefail
-          /usr/bin/time -v node --max-old-space-size=320 council/obsidian-v3-cloud-shadow.mjs             "$RUNNER_TEMP/obsidian-v3-bootstrap.json" 2 | tee "$RUNNER_TEMP/obsidian-v3-proof.jsonl"
+          /usr/bin/time -v node --max-old-space-size=320 council/obsidian-v3-cloud-shadow.mjs             "$RUNNER_TEMP/obsidian-v3-bootstrap.json" 6 | tee "$RUNNER_TEMP/obsidian-v3-proof.jsonl"
           node --input-type=module -e '
             import fs from "node:fs";
             import {DEMO_CONFIRMATION_RESERVE_MS, V3_DEMO_TIMING} from "./council/obsidian-v3-timing.mjs";
@@ -63,6 +63,7 @@ jobs:
               x.delayMs<=V3_DEMO_TIMING.openingMs-DEMO_CONFIRMATION_RESERVE_MS&&
               x.confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS&&x.confirmationBudgetSufficient===true&&
               (["no-signal","shadow-signal"].includes(x.state)||["paper-book-not-flat","pending-limit-unsupported"].includes(x.reason));
-            if(summary?.opened!==2||summary.ordersSent!==0||ticks.length!==2||ticks[1].edge-ticks[0].edge!==300000||!ticks.every(good))
-              throw Error("Both openings must finish while preserving the full broker-confirmation reserve");
+            if(summary?.state!=="complete"||summary.opened!==6||summary.ordersSent!==0||ticks.length!==6||
+               !ticks.every((x,i)=>good(x)&&(i===0||x.edge-ticks[i-1].edge===300000)))
+              throw Error("All six openings must finish while preserving the full broker-confirmation reserve");
           '
