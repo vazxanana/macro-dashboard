@@ -3,6 +3,7 @@
 // on-device proposal interaction, guarded private picker, saved history and no external I/O.
 const fs=require('node:fs'), assert=require('node:assert/strict'), {chromium}=require('playwright');
 const origin='https://companion-reference.fixture.invalid';
+const saturnRings=new Map();
 const profiles=[['owner','Saturn'],['macro','Hyperion'],['fred','Atassa']];
 const initState=(theme)=>{
  localStorage.setItem('cp-state',JSON.stringify({n:1,sync:false,theme,cells:[{k:'xau',tf:'1h'}]}));
@@ -49,6 +50,26 @@ const historyText='Verified private fixture message.';
    await launcher.waitFor();
    assert.equal(await launcher.locator('.ac-aureum-planet').count(),name==='Saturn'?1:0,'only Saturn uses the Aureum logo');
    assert.equal(await launcher.locator('.ac-eyes').count(),name==='Saturn'?0:1,'the other avatars retain their eyes');
+   const orbit=launcher.locator('.ac-sky > g[transform="rotate(-24 50 50)"]');
+   assert.equal(await orbit.count(),1,'each companion has one tilted ring');
+   assert.equal(await orbit.locator('.ac-rail').getAttribute('d'),'M5 50A45 16 0 1 1 95 50A45 16 0 1 1 5 50');
+   assert.equal(await orbit.locator('.ac-glint').getAttribute('d'),'M7 54Q26 75 78 62');
+   assert.equal(await orbit.locator('.ac-satellite').count(),2,'both orbit highlights are present');
+   const ring=await launcher.evaluate(el=>{
+    const disk=el.querySelector('.ac-disk'), sky=el.querySelector('.ac-sky > g[transform="rotate(-24 50 50)"]');
+    const strip=html=>html.replace(/acv[0-9]+/g,'acv');
+    return [strip(disk.outerHTML),strip(el.querySelector('.ac-vortex defs linearGradient').outerHTML),
+      strip(el.querySelector('.ac-front-lens').outerHTML),strip(el.querySelector('.ac-flare').outerHTML),sky.innerHTML,
+      getComputedStyle(sky.querySelector('.ac-rail')).stroke,getComputedStyle(disk).visibility];
+   });
+   const key=path+width;
+   if(name==='Saturn')saturnRings.set(key,ring);
+   if(name==='Hyperion'){
+    assert.deepEqual(ring,saturnRings.get(key),'same ring geometry, colours, effects and idle visibility as Saturn');
+    assert.equal(await launcher.locator('.ac-swirl').count(),1,'Hyperion retains its vortex');
+    assert.equal(await launcher.locator('.ac-well .ac-gravity-line').count(),3,'Hyperion retains its thinking effect');
+    assert.equal(await launcher.locator('.ac-sky .ac-rim').count(),1,'Hyperion retains its original rim');
+   }
    if(name==='Saturn'){
     assert.equal(await launcher.locator('.ac-disk ellipse').count(),3,'Saturn keeps its original ring system');
     assert.equal(await launcher.locator('.ac-swirl').count(),0,'Saturn has no vortex');
