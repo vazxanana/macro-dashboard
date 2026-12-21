@@ -30,7 +30,8 @@ function make(options={}){
         if(t===2116)reply(2117,{...account,symbol:[{symbolId:7,tradingMode:'ENABLED',distanceSetIn:'SYMBOL_DISTANCE_IN_POINTS',
           enableShortSelling:true,lotSize:10000,minVolume:100,stepVolume:options.badStep?200:100,maxVolume:10000,digits:2,slDistance:10,tpDistance:10}]});
         if(t===2121)reply(2122,{...account,trader:{...account,balance:1000000,moneyDigits:2,depositAssetId:1}});
-        if(t===2124)reply(2125,{...account,position:options.busy?[{}]:positions,order:[]});
+        if(t===2124)reply(2125,{...account,...(options.busy?{position:[{}]}:
+          positions.length?{position:positions}:{}),...(options.malformedBook?{order:null}:{})});
         if(t===2127){
           assert.equal(p.subscribeToSpotTimestamp,true);
           reply(2128,account);
@@ -78,7 +79,7 @@ test('rejects mixed grants and unexpected broker account without sending an orde
  const f=make();await assert.rejects(()=>f.transport({...selection,host:'wss://live.ctraderapi.com:5036'}));assert.deepEqual(f.hosts,[]);
 });
 test('refuses an unverified or changed contract, stale quote, non-USD account, revoked grant or existing exposure',async()=>{
- for(const opt of [{contract:{marketRangeVerified:false}},{badStep:true},{stale:true},{currency:'EUR'},{revoke:true},{busy:true}]){
+ for(const opt of [{contract:{marketRangeVerified:false}},{badStep:true},{stale:true},{currency:'EUR'},{revoke:true},{busy:true},{malformedBook:true}]){
    const f=make(opt),ctx=await f.transport(selection);
    await assert.rejects(()=>ctx.readSnapshot({host:DEMO_HOST,market:'xau',account:'77'}));
    assert.ok(!f.sent.includes(2106));ctx.close();

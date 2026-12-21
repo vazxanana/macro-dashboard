@@ -107,7 +107,7 @@ export function makeDemoWireBroker({selection,wire,readSnapshot,readArm,clock}) 
       if(!id)throw new Error('position was not identified');
       const r=await wire.send(WIRE.reconcile,{ctidTraderAccountId:p.ctidTraderAccountId});
       if(r?.payloadType!==2125||readInteger(r.payload?.ctidTraderAccountId)!==p.ctidTraderAccountId||
-          !Array.isArray(r.payload?.position)||!Array.isArray(r.payload?.order)||r.payload.order.length||
+          !Array.isArray(r.payload?.position)||(r.payload.order!==undefined&&(!Array.isArray(r.payload.order)||r.payload.order.length))||
           r.payload.position.length!==1)throw new Error('broker book not reconciled');
       const x=r.payload.position[0],td=x.tradeData, fill=asTicks(x.price,snapshot.tickSize),
         stop=asTicks(x.stopLoss,snapshot.tickSize), target=asTicks(x.takeProfit,snapshot.tickSize);

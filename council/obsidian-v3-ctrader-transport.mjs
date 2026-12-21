@@ -11,7 +11,10 @@ const norm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const positive=v=>Number.isSafeInteger(v)&&v>0;
 const fresh=(v,now,ms)=>positive(v)&&positive(now)&&now>=v&&now-v<=ms;
 const trade=v=>[1,'1','SCOPE_TRADE'].includes(v);
-const flat=b=>Array.isArray(b?.position)&&Array.isArray(b.order)&&!b.position.length&&!b.order.length;
+// Protobuf JSON may omit repeated fields when the list is empty. A provided, non-array
+// value is malformed. The outer typed response and actual account are checked separately.
+const vacant=x=>x===undefined||(Array.isArray(x)&&!x.length);
+const flat=b=>!!b&&vacant(b.position)&&vacant(b.order);
 const keyOk=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v);
 
 function socket(WS,clock,spot){
