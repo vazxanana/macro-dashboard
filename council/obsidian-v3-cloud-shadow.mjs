@@ -1,0 +1,73 @@
+// Fixed-origin, no-credentials cloud smoke test. Never import an order
+// transport here. A bootstrap file is supplied by the existing audited ingest.
+import {readFile,stat} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {runTimedShadow} from './obsidian-v3-shadow-pump.mjs';
+import {closedPrefix} from '../research/edge/obsidian-paper-v2/v3-causal-book.mjs';
+
+const ORIGIN='https://aureumdesk.co.uk', MAX_FILE=55*1024*1024;
+const markets=Object.freeze({XAU_USD:'xau',NAS100_USD:'nas100'});
+const safeTime=t=>Number.isSafeInteger(t)&&t>0&&t%300===0;
+const fields={o:'open',h:'high',l:'low',c:'close'};
+const positive=p=>Number.isFinite(p)&&p>0;
+const candle=(x,complete=true)=>({time:x?.time,open:x?.open,high:x?.high,low:x?.low,
+  close:x?.close,volume:x?.volume,complete});
+
+export function cloudMarketReader({request=fetch,clock=Date.now}={}){
+  return async function read(instrument,count){
+    if(!Object.hasOwn(markets,instrument)||![20,3301].includes(count))throw Error('unsupported market data request');
+    const url=new URL('/md/bars',ORIGIN);
+    url.search=new URLSearchParams({sym:markets[instrument],tf:'5m',n:String(count)});
+    if(count===20)url.searchParams.set('observe',String(clock()));
+    const r=await request(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(count===20?4500:14000)});
+    if(!r.ok)throw Error('market data unavailable');
+    const j=await r.json();
+    if(j?.src!=='OANDA'||j.inst!==instrument||j.tf!=='5m'||!Array.isArray(j.bars)||
+      j.bars.length<2||j.bars.length>count||j.bars.some(b=>!safeTime(b.time)||!Object.values(fields).every(k=>positive(b[k]))||
+      !Number.isSafeInteger(b.volume)||b.volume<0||b.live!=null&&typeof b.live!=='boolean'))throw Error('unexpected market data');
+    return {instrument,granularity:'M5',candles:j.bars.map(b=>({
+      time:new Date(b.time*1000).toISOString(),complete:b.live!==true,volume:b.volume,
+      mid:Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,String(b[v])]))}))};
+  };
+}
+
+export async function readCloudBootstrap(path){
+  const metadata=await stat(path);
+  if(!metadata.isFile()||metadata.size<100||metadata.size>MAX_FILE)throw Error('bootstrap file size invalid');
+  const doc=JSON.parse(await readFile(path,'utf8'));
+  if(doc?.source!=='oanda-unsmoothed-mid-m5'||!Array.isArray(doc.vix)||doc.vix.length<253||doc.vix.length>20000||
+    !Array.isArray(doc.daily)||doc.daily.length<6||doc.daily.length>20000)throw Error('bootstrap format invalid');
+  const seed={};
+  for(const s of Object.values(markets)){
+    if(!Array.isArray(doc.history?.[s])||doc.history[s].length>300000)throw Error('bootstrap market missing');
+    const rows=doc.history[s].map(b=>candle(b,b.complete===true));
+    if(!closedPrefix(rows,rows.at(-1)?.time+300))throw Error('bootstrap market data invalid');
+    seed[s]=rows;
+  }
+  if(doc.vix.some((x,i)=>!Array.isArray(x)||!/^\d{4}-\d\d-\d\d$/.test(x[0])||!Number.isFinite(Date.parse(x[0]))||
+    !positive(x[1])||(i&&doc.vix[i-1][0]>=x[0]))||
+    doc.daily.some((x,i)=>!Array.isArray(x)||!safeTime(x[0])||x[0]%86400||
+    !positive(x[1])||!positive(x[2])||(i&&doc.daily[i-1][0]>=x[0])))throw Error('bootstrap auxiliary data invalid');
+  const {vix,daily}=doc;
+  return {seed,readContext:({through})=>({through,vix:new Map(vix.filter(([d])=>Date.parse(d)/1000+86400<=through)),
+    nasdaqSpx:daily.filter(x=>x[0]+86400<=through)})};
+}
+
+async function main(){
+  const [bootstrap,count='2']=process.argv.slice(2);
+  if(!bootstrap||!/^\d{1,3}$/.test(count))throw Error('usage: node council/obsidian-v3-cloud-shadow.mjs BOOTSTRAP_FILE [OPENINGS]');
+  const ctl=new AbortController();
+  const stop=()=>ctl.abort();
+  process.once('SIGINT',stop);process.once('SIGTERM',stop);
+  try{
+    const options=await readCloudBootstrap(bootstrap);
+    const report=row=>console.log(JSON.stringify(row));
+    const result=await runTimedShadow({...options,readCandles:cloudMarketReader(),report,maxOpenings:+count,signal:ctl.signal});
+    report(result);
+    if(result.state==='complete'&&result.opened===0)process.exitCode=2;
+  }finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
+}
+
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+  main().catch(()=>{console.error('V3 shadow could not start: check the bootstrap, clock and requested cycle count.');process.exitCode=2;});
+}
