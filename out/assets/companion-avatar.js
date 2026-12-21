@@ -85,17 +85,20 @@ function sky(svg,kind){
  };
  const layer=draw(svg,'g',{class:'ac-sky','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-linecap':'round'});
  const arc=(parent,d,cls,width=1)=>draw(parent,'path',{d,class:cls,'stroke-width':width,pathLength:100});
- if(kind==='saturn'||kind==='atassa'){
-  // Two moons track a tilted ellipse. The rear arc passes behind the luminous core.
+ const tiltedRing=moons=>{
+  // Preserve the Saturn ellipse and glint; only Saturn and Atassa get moons.
   const orbit=draw(layer,'g',{transform:'rotate(-24 50 50)'});
   const track='M5 50A45 16 0 1 1 95 50A45 16 0 1 1 5 50';
   arc(orbit,track,'ac-rail',.55);
-  for(const offset of [0,57]){
+  if(moons)for(const offset of [0,57]){
    const moon=draw(orbit,'g',{class:'ac-satellite',style:'--phase:'+offset});
    arc(moon,track,'ac-tail',1.65);
    arc(moon,track,'ac-pearl',offset?2.7:4);
   }
   arc(orbit,'M7 54Q26 75 78 62','ac-glint',1.25);
+ };
+ if(kind==='saturn'||kind==='atassa'){
+  tiltedRing(true);
  }else{
   const well=draw(layer,'g',{class:'ac-well'});
   for(let i=0;i<3;i++){
@@ -104,6 +107,7 @@ function sky(svg,kind){
    arc(arm,d,'ac-rail',.6);arc(arm,d,'ac-gravity-line',1.5);
   }
   arc(layer,'M15 50A35 35 0 1 1 85 50A35 35 0 1 1 15 50','ac-rim',1.05);
+  if(kind==='hyperion')tiltedRing(false);
  }
  const burst=draw(layer,'g',{class:'ac-sky-stars'});
  for(const [x,y,size] of [[17,28,1],[77,20,.75],[87,65,1],[28,82,.65]]){
