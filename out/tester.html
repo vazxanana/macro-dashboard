@@ -3908,6 +3908,8 @@ async function auditSignals(run,bars,options={}){
     function updateJump(){if(!panel.hidden)jumpLatest.hidden=!transcript.children.length||atTranscriptTail();}
     scrollBody.addEventListener('scroll',function(){
       if(panel.hidden)return;
+      // Reopening the mobile drawer can queue a focus scroll before the next layout.
+      if(transcriptScrollQueued && followingTail)return;
       followingTail=atTranscriptTail();updateJump();
     },{passive:true});
     function scrollTranscript(){
@@ -3974,7 +3976,7 @@ async function auditSignals(run,bars,options={}){
       p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.'+bootstrapText;
       report.append(h,p);$('#hyperionNotes').append(report);
     }
-    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));if(saturn||atassa)pet.setAttribute('aria-label',(panel.hidden?'Open ':'Minimize ')+name+' assistant');root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();updateWelcome();scrollTranscript();vault?.ensure().catch(e=>{status.textContent=e.message;});$('#hyperionPrompt').focus();}};
+    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));if(saturn||atassa)pet.setAttribute('aria-label',(panel.hidden?'Open ':'Minimize ')+name+' assistant');root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();updateWelcome();scrollTranscript();vault?.ensure().catch(e=>{status.textContent=e.message;});$('#hyperionPrompt').focus({preventScroll:true});}};
     // Diagnostics never send source until the user explicitly requests sharing.
     // Generated Python is never executed by this repair flow.
     var repair=$('#hyperionRepair'),repairTarget=$('#petRepairTarget'),repairStatus=$('#petRepairStatus'),repairEpoch=0,repairProposal=null,repairSnapshot=null,repairLock=false;

@@ -39,7 +39,7 @@ const env={TESTER_GEMINI_API_KEY:'fixture',TESTER_GEMINI_MODEL:'fixture',TESTER_
   await q('#tab-tools').click();await q('#toolsGrid [data-open=aiCodePanel]').click();
   const configured=q('#aiCodePolicy').filter({hasText:'Code drafting uses configured hosted models.'});
   await configured.waitFor();
-  assert.match(await configured.innerText(),/fresh code drafts on approved private accounts.*No automatic free fallback/i);
+  assert.match(await configured.innerText(),/Private accounts can use free OpenRouter for drafts and explicitly shared source.*No automatic free fallback/i);
   assert.equal(await q('#aiGenerate').isEnabled(),true);
   assert.equal(await p.getByRole('checkbox',{name:/free models only/i}).count(),0);
   await q('#aiTarget').selectOption('pine:strategy');await q('#aiInstructions').fill('market structure mapping and trade supply and demand');
