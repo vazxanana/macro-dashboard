@@ -35,6 +35,13 @@ export async function makeDemoCutoverFence({db,clock=Date.now,readFlat,readV3Rea
         WHERE account=? AND owner_key=? AND state=? AND epoch=? AND claim IS NULL AND changed_at<=?`)
         .bind(attempt,at,a.accountId,a.key,mode,epoch,at).run());
     },
+    async mayDispatch(a,mode,epoch,attempt){
+      if(!isDemo(a)||!modes.includes(mode)||!epochOk(epoch)||!tagged(attempt))return false;
+      const row=await db.prepare(`SELECT claimed_at FROM obsidian_demo_cutover
+        WHERE account=? AND owner_key=? AND state=? AND epoch=? AND claim=?`)
+        .bind(a.accountId,a.key,mode,epoch,attempt).first();
+      return pos(row?.claimed_at)&&row.claimed_at<=clock();
+    },
     async beginDrain(a,mode,epoch){
       const at=clock();
       if(!isDemo(a)||!modes.includes(mode)||!epochOk(epoch)||!pos(at))return false;
