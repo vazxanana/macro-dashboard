@@ -25,7 +25,7 @@ export function makeOandaCandles({origin, token, request = fetch}) {
     return r.json();
   };
 }
-function readRows(body,instrument,edge,count) {
+function readRows(body,instrument,edge,count,allowPreviousTail) {
   if (body?.instrument !== instrument || body.granularity !== 'M5' ||
       !Array.isArray(body.candles) || !body.candles.length || body.candles.length > count) throw Error('bad candle response');
   const rows=[], seen=new Set();
@@ -36,7 +36,7 @@ function readRows(body,instrument,edge,count) {
     const [open,high,low,close]=['o','h','l','c'].map(k=>amount(c.mid?.[k]));
     if (!isMs(time) || time%STEP||time>edge||seen.has(time)||(i&&time<=rows[i-1].time)||
         typeof c.complete !== 'boolean'||(c.complete && time===edge)||
-        (!c.complete&&(time!==edge||i!==body.candles.length-1))||
+        (!c.complete&&(i!==body.candles.length-1||(time!==edge&&!(allowPreviousTail&&time===edge-STEP))))||
         ![open,high,low,close].every(Boolean)||low>Math.min(open,close)||high<Math.max(open,close)||
         !Number.isSafeInteger(c.volume)||c.volume<0)throw Error('bad candle');
     seen.add(time);
@@ -56,7 +56,9 @@ export function makeOandaOpeningFeed({readCandles,clock}) {
       const receivedAt=clock(); // when validated server code receives the OANDA response, never a caller's timestamp
       if (!isMs(receivedAt)||timeEdge(receivedAt)!==edge)throw invalid('crossed-boundary');
       let rows;
-      try{rows=readRows(json,instrument,edge,count);}
+      try{// At an opening the provider can still show only the prior provisional candle.
+        // Observe never treats it as fresh: it must see the exact current edge and closed predecessor.
+        rows=readRows(json,instrument,edge,count,count===20);}
       catch{throw invalid('invalid-payload');}
       return [key,{rows,receivedAt}];
     }));
