@@ -1094,7 +1094,7 @@
   }
  ],
  "errors": {},
- "at": "2026-12-21T04:26:59.243Z",
+ "at": "2026-12-21T05:16:09.409Z",
  "totals": {
   "n": 16,
   "wins": 6,
@@ -2546,6 +2546,68 @@
      "closed": 1797567000,
      "exit": "trail",
      "R2": 2
+    },
+    {
+     "id": "rty-b-1797825600-nofri",
+     "shadow": true,
+     "variant": "nofri",
+     "market": "rty",
+     "label": "Russell 2000",
+     "short": "RTY",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797829200,
+     "signalPx": 2711.3,
+     "entry": 2708,
+     "stop": 2702.6,
+     "r0": 5.4,
+     "t1": null,
+     "trail": [
+      2,
+      1.5
+     ],
+     "be": 1.5,
+     "stop0": 2702.6,
+     "t2": 2718.8,
+     "opened": 1797830169,
+     "checked": 1797830100,
+     "status": "open",
+     "R": null,
+     "size": 0.25,
+     "sweep": {
+      "t": 1797814800,
+      "level": 2704.3
+     },
+     "fvg": [
+      2707.1,
+      2708.3
+     ],
+     "ih": 2713.7,
+     "dol": 2723.2,
+     "valid": true,
+     "feat": {
+      "atrR": 0.173,
+      "bias": "against",
+      "pd": 0.518,
+      "zone": "premium",
+      "pdSweep": false,
+      "speed": 3,
+      "body": 0.75,
+      "closeLoc": 0.94,
+      "session": "Asia",
+      "etHour": 0,
+      "htfFvg": "H4",
+      "cc": 1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true
     }
    ],
    "errors": {},
@@ -2553,7 +2615,7 @@
     "n": 21,
     "wins": 5,
     "R": 1.68,
-    "open": 0
+    "open": 1
    }
   },
   "h1opp": {
@@ -6333,6 +6395,69 @@
      "closed": 1797577500,
      "exit": "trail",
      "R2": 2
+    },
+    {
+     "id": "rty-b-1797825600-strail",
+     "shadow": true,
+     "variant": "strail",
+     "market": "rty",
+     "label": "Russell 2000",
+     "short": "RTY",
+     "side": "buy",
+     "model": "H1 iFVG reversal",
+     "signalAt": 1797829200,
+     "signalPx": 2711.3,
+     "entry": 2708,
+     "stop": 2702.6,
+     "r0": 5.4,
+     "t1": null,
+     "trail": null,
+     "be": 1.5,
+     "stop0": 2702.6,
+     "t2": 2718.8,
+     "opened": 1797830169,
+     "checked": 1797830100,
+     "status": "open",
+     "R": null,
+     "size": 0.25,
+     "sweep": {
+      "t": 1797814800,
+      "level": 2704.3
+     },
+     "fvg": [
+      2707.1,
+      2708.3
+     ],
+     "ih": 2713.7,
+     "dol": 2723.2,
+     "valid": true,
+     "feat": {
+      "atrR": 0.173,
+      "bias": "against",
+      "pd": 0.518,
+      "zone": "premium",
+      "pdSweep": false,
+      "speed": 3,
+      "body": 0.75,
+      "closeLoc": 0.94,
+      "session": "Asia",
+      "etHour": 0,
+      "htfFvg": "H4",
+      "cc": 1
+     },
+     "grade": {
+      "strength": 4,
+      "speed": 2,
+      "rr": 1,
+      "total": 7,
+      "letter": "B+"
+     },
+     "aset": true,
+     "aplus": true,
+     "strail": [
+      2,
+      2
+     ]
     }
    ],
    "errors": {},
@@ -6340,7 +6465,7 @@
     "n": 27,
     "wins": 6,
     "R": -0.37,
-    "open": 0
+    "open": 1
    }
   }
  }
