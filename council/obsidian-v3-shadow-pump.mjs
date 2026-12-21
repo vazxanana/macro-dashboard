@@ -49,6 +49,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     await wait(edge+EARLY_SAMPLE);
     if(signal?.aborted)break;
     const sampledAt=clock();
+    let feedMs=null,modelMs=null,retried=false;
     let result={state:'blocked',reason:primed.reason??'opening-window-expired',feedDetail:primed.feedDetail};
     if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
       let obs=await feed.observe();
@@ -58,18 +59,22 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
       const noCandle=obs.reason==='opening-not-observed'&&firstElapsed<3600;
       const transient=obs.reason==='candle-feed-temporarily-unavailable'&&firstElapsed<=4100;
       if(noCandle||transient){
+        retried=true;
         await wait(clock()+(noCandle?RETRY:100));
         if(signal?.aborted)break;
         const retryAt=clock();
         obs=retryAt>=edge&&retryAt-edge<=WINDOW?await feed.observe():
           {state:'blocked',reason:'opening-window-expired'};
       }
+      feedMs=clock()-sampledAt;
       result=obs;
       if(obs.state==='observed'){
         opened++;
+        const modelStarted=clock();
         const model=await load({revision:REVISION,frames:obs.frames});
         result=model.state==='completed-book'
           ?evaluateFreshMarketOpen({...model,frames:obs.frames,now:clock()}):model;
+        modelMs=clock()-modelStarted;
       }else if(['candle-feed-unverified','feed-not-primed'].includes(obs.reason)){
         primed={state:'blocked',reason:obs.reason,feedDetail:obs.feedDetail};
       }
@@ -78,7 +83,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     const confirmationBudgetMs=Math.max(0,WINDOW-delayMs);
     await report({edge,state:result.state==='candidate'?'shadow-signal':result.state,
       reason:result.reason??null,feedDetail:result.feedDetail??null,market:result.state==='candidate'?result.signal.market:null,
-      delayMs,confirmationBudgetMs,confirmationBudgetSufficient:confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS,ordersSent:0});
+      delayMs,feedMs,modelMs,retried,confirmationBudgetMs,confirmationBudgetSufficient:confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS,ordersSent:0});
   }
   return {state:signal?.aborted?'stopped':'complete',opened,ordersSent:0};
 }
