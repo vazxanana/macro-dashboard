@@ -59,3 +59,30 @@ test('rejects late responses, wrong instruments, gaps, revised overlap and dupli
     assert.equal((await feed.observe()).state,'blocked');
   }
 });
+
+ test('a valid prior provisional tail only allows a fresh recheck, never an old open',async()=>{
+  let stale=true;
+  const {feed,open}=setup(({payload,instrument,n})=>{
+    if(stale&&n===20&&instrument==='NAS100_USD'){
+      payload.candles.pop();
+      payload.candles[payload.candles.length-1]={...payload.candles.at(-1),complete:false};
+    }
+  });
+  assert.equal((await feed.prime()).state,'primed');open();
+  assert.deepEqual(await feed.observe(),{state:'blocked',reason:'opening-not-observed'});
+  stale=false;
+  const fresh=await feed.observe();
+  assert.equal(fresh.state,'observed');
+  assert.equal(fresh.frames.nas100.open.time,edge);
+ });
+ test('a two-candle stale provisional tail or malformed candle still fails closed',async()=>{
+  for(const malformed of [false,true]){
+   const {feed,open}=setup(({payload,n})=>{
+    if(n===20){payload.candles.pop();if(!malformed)payload.candles.pop();
+      const x={...payload.candles.at(-1),complete:false};if(malformed)x.volume=-1;
+      payload.candles[payload.candles.length-1]=x;}
+   });
+   assert.equal((await feed.prime()).state,'primed');open();
+   assert.deepEqual(await feed.observe(),{state:'blocked',reason:'candle-feed-unverified',feedDetail:'invalid-payload'});
+  }
+ });
