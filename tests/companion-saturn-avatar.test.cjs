@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const {createHash}=require('node:crypto');
-test('Saturn renders rings and eyes with no accretion spiral; the other pets retain their own art',()=>{
+test('Saturn keeps the original rings, Atassa shares the art in copper, and Hyperion keeps the spiral',()=>{
   const context=vm.createContext({window:{}});
   vm.runInContext(fs.readFileSync(require.resolve('../assets/companion-avatar.js'),'utf8'),context);
   const avatar=context.window.AureumCompanionAvatar;
@@ -24,6 +24,13 @@ test('Saturn renders rings and eyes with no accretion spiral; the other pets ret
   assert.match(saturn,/ac-eye-right/);
   assert.doesNotMatch(saturn,/ac-swirl|ac-filament|ac-infall|ac-dust|ac-eddies|ac-corona|ac-ripple-field/);
   assert.match(avatar.make(false),/ac-swirl/);
-  assert.match(avatar.make('atassa'),/aq-jets/);
+  const atassa=avatar.make('atassa');
+  assert.match(atassa,/#ffac91/);
+  assert.match(atassa,/#a95574/);
+  assert.doesNotMatch(atassa,/#82adff|aq-jets|ac-swirl|ac-infall/);
+  const recolored=atassa.replaceAll('#fff0e8','#edf5ff').replaceAll('#ffac91','#82adff')
+    .replaceAll('#a95574','#4868bb').replaceAll('#ffd1ad','#b9f4ff');
+  const fixIDs=markup=>markup.replace(/acv\d+/g,'acv');
+  assert.equal(fixIDs(recolored),fixIDs(saturn),'geometry, eyes and layers are identical apart from color');
   assert.notEqual(saturn,avatar.make(true),'SVG gradient IDs are isolated by instance');
 });
