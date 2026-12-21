@@ -11,7 +11,7 @@ async function review(body,env,res,deps={}){
  const x=E.normalize(body?.evidence);
  if(!x||Object.keys(body).some(k=>!['action','evidence'].includes(k)))return fail(400,'Only the displayed aggregate run evidence can be reviewed.');
  if(env.TESTER_AI_CREDIT_FENCE!=='on')return fail(503,'Credit-protected AI review is not configured. Local run checks are available.');
- const routes=configurations(env);
+ const routes=configurations(env,deps.verifiedQuotaAccount);
  if(!routes.length||!deps.creditFence||L.config(routes[0]).stop)return fail(503,'Credit-protected AI review is unavailable. Local run checks are available.');
  const limits={};
  for(const k of ['DAILY_USD','MONTHLY_USD','MAX_CALLS_DAY']){
@@ -23,8 +23,8 @@ async function review(body,env,res,deps={}){
  const system='You rank historical simulation checks, not investment decisions. Return JSON exactly {"checks":["id","id"]} picking two distinct allowed ids in priority order. Do not output advice, numbers, prose, tool calls or code. Under 20 holdout trades is a review flag, not a significance threshold. Prioritize observed weaknesses over generic follow-up.';
  let out;
  try{
-  out=await completeRouted(routes.slice(0,1),{system,prompt:JSON.stringify({aggregate:x,allowed:options}),maxTokens:256,cap:'feature'},
-   {store:testerStore(env,deps),creditFence:deps.creditFence,complete:deps.complete||L.complete},limits);
+  out=await completeRouted(routes.slice(0,1),{system,prompt:JSON.stringify({aggregate:x,allowed:options}),maxTokens:256,cap:'feature',noCache:true},
+   {store:testerStore(env,deps),creditFence:deps.creditFence,complete:deps.complete||L.complete,fetch:deps.fetch},limits);
  }catch{return fail(503,'AI review unavailable. Local run checks are available.');}
  if(out?.skipped==='budget')return fail(429,'AI allowance reached. Local run checks are available.');
  if(!out||out.error||out.fake||out.available===false||out.stop==='length')return fail(503,'AI review unavailable. Local run checks are available.');
