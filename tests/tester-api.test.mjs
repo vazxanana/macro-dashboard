@@ -275,7 +275,13 @@ test('AI status is authenticated, configuration-only and never returns secrets',
  await T.handle(req('POST',{action:'aiStatus'}),free,{...d,env:{...d.env,TESTER_AI_CREDIT_FENCE:'on',TESTER_AI_FUNDED_ROUTES:'',TESTER_AI_PRIVATE_FREE:'openrouter',
   TESTER_OPENROUTER_FREE_MODEL:'fixture/model:free',testeropenrouter:'PRIVATE-OPENROUTER'}});
  assert.equal(free.body.providers.find(x=>x.id==='openrouter').configured,true);
- assert.equal(free.body.sourceRepairConfigured,false,'zero-price fresh generation does not permit sending existing code');assert.equal(free.body.sourceRepairProvider,null);
+ assert.equal(free.body.sourceRepairConfigured,true,'guarded free route can offer repair for explicitly shared code');
+ assert.equal(free.body.sourceRepairProvider,'OpenRouter');
+ const blocked=res();
+ await T.handle(req('POST',{action:'aiCode',operation:'debug',language:'pine',kind:'indicator',source:'plot(close)',prompt:'Fix',shareSource:true}),blocked,
+  {...d,env:{...d.env,TESTER_AI_PRIVATE_FREE:'openrouter',TESTER_OPENROUTER_FREE_MODEL:'fixture/model:free',testeropenrouter:'PRIVATE-OPENROUTER'}});
+ assert.equal(blocked.code,503,'the status response alone does not authorize sharing source with a free provider');
+ assert.match(blocked.body.error,/No source was sent/);
  assert.doesNotMatch(JSON.stringify(free.body),/PRIVATE-OPENROUTER/);
  const g=r.body.providers.find(x=>x.id==='gemini'),n=r.body.providers.find(x=>x.id==='nvidia');
  assert.equal(g.configured,true);assert.equal(g.liveVerified,false);assert.equal(n.state,'missing-model');
