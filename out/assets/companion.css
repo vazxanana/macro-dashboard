@@ -541,32 +541,35 @@ html body #aureumCompanion #ac-console{
 /* Keep live suggestions in Chat; preserve the independent transcript and composer. */
 #aureumCompanion #ac-console .ac-chat-view>.ac-insight{flex:0 1 auto;min-height:0;max-height:min(120px,22dvh);margin:0}
 
-/* Saturn's appearance is independent of the other companions. */
+/* Saturn's enlarged launcher applies only while the console is closed. */
 :is(#aureumCompanion,#hyperionPanel)[data-companion=saturn] {
- --sat-pet-size:147px;--sat-desk-avatar:142.5px;--sat-console-reserve:185px;
+ --sat-pet-size:171.5px;--sat-desk-avatar:166.25px;
 }
-#aureumCompanion[data-companion=saturn][data-pet-side=right]{--sat-console-reserve:240px}
-#aureumCompanion[data-companion=saturn] .ac-pet {
- width:var(--sat-pet-size);height:var(--sat-pet-size);padding:3px;
+#aureumCompanion[data-companion=saturn] .ac-pet[aria-expanded=false] {
+ width:var(--sat-pet-size);height:var(--sat-pet-size);padding:3.5px;
 }
-#hyperionPanel[data-companion=saturn] #hyperionPet {
+#hyperionPanel[data-companion=saturn] #hyperionPet[aria-expanded=false] {
  width:var(--sat-pet-size);height:var(--sat-pet-size);
 }
-#hyperionPanel[data-companion=saturn] .hyperion-hole {
+#hyperionPanel[data-companion=saturn] #hyperionPet[aria-expanded=false] .hyperion-hole {
  width:var(--sat-desk-avatar);height:var(--sat-desk-avatar);
 }
-html body #aureumCompanion[data-companion=saturn] .ac-console,
-html body #hyperionPanel[data-companion=saturn] #hyperionConsole,
-html body #hyperionPanel[data-companion=saturn] #hyperionConsole[data-saturn-desk=true]:not([hidden]) {
- max-height:min(760px,calc(100dvh - var(--sat-console-reserve)));
+/* Keep the ringed shortcut reachable when open without squeezing the conversation. */
+#aureumCompanion[data-companion=saturn] .ac-pet[aria-expanded=true],
+#hyperionPanel[data-companion=saturn] #hyperionPet[aria-expanded=true] {
+ width:44px;height:44px;padding:2px;
+}
+#hyperionPanel[data-companion=saturn] #hyperionPet[aria-expanded=true] .hyperion-hole {
+ width:40px;height:40px;
+}
+@media(min-width:961px) and (min-height:620px) {
+ html body #hyperionPanel[data-companion=saturn] #hyperionConsole[data-saturn-desk=true]:not([hidden]) {
+  height:min(704px,calc(100dvh - 90px));
+ }
 }
 @media(max-width:640px){
- #aureumCompanion[data-companion=saturn],#aureumCompanion[data-companion=saturn][data-pet-side=right]{
-  --sat-pet-size:109.5px;--sat-console-reserve:197px;
- }
+ #aureumCompanion[data-companion=saturn]{--sat-pet-size:127.75px;}
 }
 @media(max-width:600px){
- #hyperionPanel[data-companion=saturn]{
-  --sat-pet-size:109.5px;--sat-desk-avatar:105px;--sat-console-reserve:140px;
- }
+ #hyperionPanel[data-companion=saturn]{--sat-pet-size:127.75px;--sat-desk-avatar:122.5px;}
 }
