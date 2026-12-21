@@ -2,7 +2,10 @@
 // A production caller must supply a server-shaped demo session and verified symbol/account reads.
 import {DEMO_HOST, REVISION} from './obsidian-v3-demo-guard.mjs';
 
-export const WIRE = Object.freeze({ newOrder:2106, execution:2126, reconcile:2124, marketRange:5, fillOrKill:4 });
+import {V3_DEMO_TIMING,hasDemoConfirmationTime} from './obsidian-v3-timing.mjs';
+
+export const WIRE = Object.freeze({ newOrder:2106, execution:2126, reconcile:2124, marketRange:5, fillOrKill:4,
+  orderReplyMs:V3_DEMO_TIMING.orderReplyMs, readReplyMs:V3_DEMO_TIMING.readReplyMs });
 const positive = x => Number.isSafeInteger(x)&&x>0;
 const fresh=(t,now)=>positive(t)&&positive(now)&&t<=now&&now-t<=3000;
 const accountKey=x=>typeof x==='string' && /^[1-9][0-9]{0,15}$/.test(x) && positive(Number(x));
@@ -43,7 +46,7 @@ export function demoRangePayload(order,snapshot,spec,now) {
       order.lossTicks<spec.minProtectionTicks||order.profitTicks<spec.minProtectionTicks||
       !fresh(snapshot.reconciledAt,now)||!fresh(snapshot.quote?.at,now)||
       !fresh(order.reconciledAt,now)||!fresh(order.latestQuoteAt,now)||
-      (!positive(order.expiresAt)||now>order.expiresAt)||
+      !hasDemoConfirmationTime(order.expiresAt,now)||
       !Array.isArray(snapshot.orders)||!Array.isArray(snapshot.positions)||snapshot.orders.length||snapshot.positions.length)
     return null;
   const slippageInPoints=Math.floor(order.lossTicks/4);

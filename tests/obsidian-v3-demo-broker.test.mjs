@@ -12,27 +12,28 @@ const snapshot={host:DEMO_HOST,accountId:'123',environment:'demo',grantDemoOnly:
   stepVolume:100,minVolume:100,maxVolume:3000,tickValueMicrosPerStep:10000,minProtectionTicks:10,
   reconciledAt:NOW-100,quote:{bid:20000,ask:20002,at:NOW-50},orders:[],positions:[]};
 const order={accountId:'123',symbolId:42,revision:REVISION,side:'buy',lossTicks:100,profitTicks:250,
-  volume:2000,entryReference:20000,reconciledAt:NOW-100,latestQuoteAt:NOW-50,expiresAt:NOW+100};
+  volume:2000,entryReference:20000,reconciledAt:NOW-100,latestQuoteAt:NOW-50,expiresAt:NOW+7000};
 const ack={payloadType:2126,payload:{ctidTraderAccountId:123,executionType:3,position:{positionId:7}}};
 const position={positionId:7,price:200.03,stopLoss:199.03,takeProfit:202.53,
   tradeData:{symbolId:42,tradeSide:1,volume:2000}};
 const confirmation={payloadType:2125,payload:{ctidTraderAccountId:123,position:[position],order:[]}};
 const selection={accountId:'123',environment:'demo',owned:true,armedAt:NOW-10000,riskBps:25,controlEpoch:4};
 const signal={id:'dec:test:1',revision:REVISION,origin:'verified-incremental',kind:'market',market:'xau',
-  side:'buy',entry:20000,stop:19900,target:20250,createdAt:NOW-10,expiresAt:NOW+100};
+  side:'buy',entry:20000,stop:19900,target:20250,createdAt:NOW-10,expiresAt:NOW+7000};
 const settings={accountId:'123',armed:true,halted:false,riskBps:25,armedAt:NOW-10000,controlEpoch:4};
 const decide=(o={},s={},f={})=>demoRangePayload({...order,...o},{...snapshot,...s},{...spec,...f},NOW);
 test('builds a bounded fill-or-kill market-range order with correctly scaled brackets',()=>{
   assert.deepEqual(decide(),{ctidTraderAccountId:123,symbolId:42,orderType:5,timeInForce:4,tradeSide:1,
     volume:2000,baseSlippagePrice:200,slippageInPoints:25,relativeStopLoss:100000,relativeTakeProfit:250000});
   assert.equal(decide({side:'sell'}).tradeSide,2);
+  assert.ok(decide({expiresAt:NOW+6000}));
 });
 test('refuses live, unverified economics, unbounded, stale, busy or malformed scenarios',()=>{
   for(const s of [{host:'wss://live.ctraderapi.com:5036'},{environment:'live'},{grantDemoOnly:false},
     {accountId:'999'},{tradeAuthorized:false},{currency:'GBP'},{orders:[{}]},{positions:[{}]},
     {tickSize:0.001},{quote:{bid:20000,ask:20002,at:NOW-4000}},
     {quote:{bid:20000,ask:20026,at:NOW-50}}])assert.equal(decide({},s),null);
-  for(const o of [{expiresAt:null},{expiresAt:NOW-1},{volume:2101},{lossTicks:0},{profitTicks:5},
+  for(const o of [{expiresAt:null},{expiresAt:NOW-1},{expiresAt:NOW+5999},{volume:2101},{lossTicks:0},{profitTicks:5},
     {accountId:'9007199254740993'},{revision:'7b86f4d67e56'}])assert.equal(decide(o),null);
   for(const f of [{contractVerified:false},{marketRangeVerified:false},{pointDistancesVerified:false},
     {symbolName:'EURUSD'},{stepVolume:1000}])assert.equal(decide({}, {},f),null);
@@ -74,4 +75,11 @@ test('non-full fill, missing bracket and price mismatch hold the claim without r
     assert.equal((await f.run()).state,'unconfirmed');
     await f.run();assert.equal(f.sends.filter(x=>x[0]===2106).length,1);
   }
+});
+
+test('a depleted pre-claim budget does not create an unresolved claim or send',async()=>{
+  let claimed=0,sent=0;
+  const answer=await runDemoTick({signal,clock:()=>NOW,readSettings:()=>settings,mayBegin:()=>false,
+    broker:{snapshot:()=>snapshot,submitProtectedMarket:()=>{sent++;}},journal:{claim:()=>{claimed++;return true;}}});
+  assert.equal(answer.reason,'broker-confirmation-window-too-short');assert.equal(claimed,0);assert.equal(sent,0);
 });

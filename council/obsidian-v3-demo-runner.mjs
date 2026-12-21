@@ -1,6 +1,7 @@
 // Server-owned composition only. Intentionally not exposed as a route, scheduled job or account switch.
 import {makeDemoJournal,runDemoTick,DEMO_HOST,REVISION} from './obsidian-v3-demo-guard.mjs';
 import {makeDemoWireBroker} from './obsidian-v3-demo-broker.mjs';
+import {hasDemoConfirmationTime,DEMO_CONFIRMATION_RESERVE_MS} from './obsidian-v3-timing.mjs';
 import {evaluateFreshMarketOpen} from '../research/edge/obsidian-paper-v2/v3-combined-market-open.mjs';
 
 const enabled = (x,a) => x?.accountId===a && x.armed===true && x.halted===false &&
@@ -29,8 +30,10 @@ export function makeDemoRunner({db,feed,loadModel,openDemo,readControl,clock}) {
       const candidate=evaluateFreshMarketOpen({...model,frames:opening.frames,now:clock()});
       if(candidate.state!=='candidate')return candidate;
       if(candidate.signal.createdAt<=arm.armedAt)return block('stale-signal');
+      if(!hasDemoConfirmationTime(candidate.signal.expiresAt,clock()))return block('broker-confirmation-window-too-short');
       if(!unchanged(arm,await readSettings()))return block('control-changed');
-      ctx=await openDemo({key,accountId,host:DEMO_HOST});
+      if(!hasDemoConfirmationTime(candidate.signal.expiresAt,clock()))return block('broker-confirmation-window-too-short');
+      ctx=await openDemo({key,accountId,host:DEMO_HOST,dispatchBy:candidate.signal.expiresAt-DEMO_CONFIRMATION_RESERVE_MS});
       if(ctx?.wire?.host!==DEMO_HOST||ctx?.grant?.trade!==true||ctx?.grant?.demoOnly!==true||
           ctx?.grant?.accountId!==accountId||typeof ctx?.readSnapshot!=='function')return block('demo-grant-not-verified');
       const journal=await makeDemoJournal(db);
@@ -41,7 +44,7 @@ export function makeDemoRunner({db,feed,loadModel,openDemo,readControl,clock}) {
           if(data?.snapshot?.tickSize!==candidate.tickSize)throw Error('broker price scale changed');
           return data;
         }});
-      return await runDemoTick({signal:candidate.signal,broker,journal,clock,readSettings:async()=>{
+      return await runDemoTick({signal:candidate.signal,broker,journal,clock,mayBegin:()=>hasDemoConfirmationTime(candidate.signal.expiresAt,clock()),readSettings:async()=>{
         const current=await readSettings();
         return unchanged(arm,current)?current:{armed:false,halted:true};
       }});

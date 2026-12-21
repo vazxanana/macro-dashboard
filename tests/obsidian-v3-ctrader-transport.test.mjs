@@ -4,7 +4,7 @@ import {makeCtraderDemoTransport} from '../council/obsidian-v3-ctrader-transport
 import {makeDemoWireBroker} from '../council/obsidian-v3-demo-broker.mjs';
 import {DEMO_HOST,REVISION,runDemoTick} from '../council/obsidian-v3-demo-guard.mjs';
 
-const now=1797810601200, selection={key:'D'.repeat(43),accountId:'77',host:DEMO_HOST};
+const now=1797810601200, selection={key:'D'.repeat(43),accountId:'77',host:DEMO_HOST,dispatchBy:now+1000};
 const arm={accountId:'77',armed:true,halted:false,armedAt:now-90000,riskBps:25,controlEpoch:5};
 const cert={accountId:'77',symbolId:7,symbolName:'XAUUSD',currency:'USD',lotSize:10000,minVolume:100,stepVolume:100,
   maxVolume:10000,digits:2,slDistance:10,tpDistance:10,minProtectionTicks:10,shortSelling:true,tickValueMicrosPerStep:10000,
@@ -60,7 +60,7 @@ test('demo wire verifies exact account, symbol, USD contract, timed quote and fu
  const broker=makeDemoWireBroker({selection:{accountId:'77',environment:'demo',owned:true,armedAt:arm.armedAt,riskBps:arm.riskBps,controlEpoch:5},
    wire:ctx.wire,readSnapshot:ctx.readSnapshot,readArm:()=>arm,clock:f.clock});
  const signal={id:'fixture',revision:REVISION,origin:'verified-incremental',kind:'market',market:'xau',
-   side:'buy',entry:20000,stop:19900,target:20250,createdAt:now-50,expiresAt:now+200};
+   side:'buy',entry:20000,stop:19900,target:20250,createdAt:now-50,expiresAt:now+7000};
  const got=await runDemoTick({signal,broker,clock:f.clock,readSettings:()=>arm,journal:{claim:()=>true,confirm:()=>true}});
  assert.deepEqual(got,{state:'confirmed',positionId:'8'});
  assert.deepEqual(f.hosts,[DEMO_HOST]);
@@ -83,5 +83,18 @@ test('refuses an unverified or changed contract, stale quote, non-USD account, r
    const f=make(opt),ctx=await f.transport(selection);
    await assert.rejects(()=>ctx.readSnapshot({host:DEMO_HOST,market:'xau',account:'77'}));
    assert.ok(!f.sent.includes(2106));ctx.close();
+ }
+});
+
+test('transport refuses a wire write without enough time even after a successful read',async()=>{
+ for(const dispatchBy of [undefined,now-1]){
+   const f=make(),ctx=await f.transport({...selection,dispatchBy});
+   const broker=makeDemoWireBroker({selection:{accountId:'77',environment:'demo',owned:true,armedAt:arm.armedAt,riskBps:25,controlEpoch:5},
+     wire:ctx.wire,readSnapshot:ctx.readSnapshot,readArm:()=>arm,clock:f.clock});
+   const signal={id:'fixture:slow',revision:REVISION,origin:'verified-incremental',kind:'market',market:'xau',
+     side:'buy',entry:20000,stop:19900,target:20250,createdAt:now-50,expiresAt:now+7000};
+   assert.equal((await runDemoTick({signal,broker,clock:f.clock,readSettings:()=>arm,journal:{claim:()=>true,confirm:()=>true}})).state,'unconfirmed');
+   assert.equal(f.sent.includes(2106),false);
+   ctx.close();
  }
 });

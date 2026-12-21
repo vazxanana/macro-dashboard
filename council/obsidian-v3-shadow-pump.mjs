@@ -5,7 +5,9 @@ import {makeCausalModelLoader} from '../research/edge/obsidian-paper-v2/v3-causa
 import {evaluateFreshMarketOpen} from '../research/edge/obsidian-paper-v2/v3-combined-market-open.mjs';
 import {REVISION} from './obsidian-v3-demo-guard.mjs';
 
-const STEP=300000, WINDOW=10000, EARLY_SAMPLE=750, RETRY=1500, RECOVER=18000;
+import {V3_DEMO_TIMING,DEMO_CONFIRMATION_RESERVE_MS} from './obsidian-v3-timing.mjs';
+
+const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=750, RETRY=1500, RECOVER=18000;
 const clockValid=t=>Number.isSafeInteger(t)&&t>0;
 const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -72,9 +74,11 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
         primed={state:'blocked',reason:obs.reason,feedDetail:obs.feedDetail};
       }
     }
+    const delayMs=clock()-edge;
+    const confirmationBudgetMs=Math.max(0,WINDOW-delayMs);
     await report({edge,state:result.state==='candidate'?'shadow-signal':result.state,
       reason:result.reason??null,feedDetail:result.feedDetail??null,market:result.state==='candidate'?result.signal.market:null,
-      delayMs:clock()-edge,ordersSent:0});
+      delayMs,confirmationBudgetMs,confirmationBudgetSufficient:confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS,ordersSent:0});
   }
   return {state:signal?.aborted?'stopped':'complete',opened,ordersSent:0};
 }

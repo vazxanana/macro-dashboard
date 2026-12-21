@@ -46,14 +46,15 @@ function socket(WS,clock,spot){
     }
     w.resolve(m);
   };
-  async function send(type,payload){
+  async function send(type,payload,beforeWrite){
     const expected=replies.get(type);
     if(!expected||closed)throw Error('demo protocol request not allowed');
     await ready;
     if(closed||!active)throw Error('demo connection is not ready');
+    if(beforeWrite&&!beforeWrite())throw Error('demo confirmation window exhausted');
     return new Promise((resolve,reject)=>{
       const clientMsgId='v3d'+(++next);
-      const timer=setTimeout(()=>{waiting.delete(clientMsgId);reject(Error('demo broker request timed out'));},type===WIRE.newOrder?3500:2200);
+      const timer=setTimeout(()=>{waiting.delete(clientMsgId);reject(Error('demo broker request timed out'));},type===WIRE.newOrder?WIRE.orderReplyMs:WIRE.readReplyMs);
       waiting.set(clientMsgId,{timer,resolve,reject,expected,type});
       try{ws.send(JSON.stringify({clientMsgId,payloadType:type,payload}));}
       catch{clearTimeout(timer);waiting.delete(clientMsgId);reject(Error('demo broker send failed'));}
@@ -80,7 +81,7 @@ function snapshotQuote(p,units){
 export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,readContract,clock=Date.now}){
   if(![WS,readGrant,readContract,clock].every(f=>typeof f==='function')||
     !env?.CTRADER_CLIENT_ID||!env.CTRADER_CLIENT_SECRET)throw Error('demo transport dependencies unavailable');
-  return async ({key,accountId,host})=>{
+  return async ({key,accountId,host,dispatchBy})=>{
     if(host!==DEMO_HOST||!keyOk(key)||typeof accountId!=='string'||String(id(accountId))!==accountId)
       throw Error('selected demo account required');
     const secrets=await readGrant({key,accountId,kind:'demo'});
@@ -156,7 +157,7 @@ export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,
              quote.ask-quote.bid>p.slippageInPoints||Math.abs((p.tradeSide===1?quote.ask:quote.bid)-limit)>p.slippageInPoints)
             throw Error('unverified demo order bounds');
           dispatched=true;
-          return conn.send(t,p); // never resend on timeout or partial fill
+          return conn.send(t,p,()=>positive(dispatchBy)&&clock()<=dispatchBy); // never resend after any uncertain outcome
         }};
       let mapping=null;
       async function readSnapshot({account,market,host}={}){

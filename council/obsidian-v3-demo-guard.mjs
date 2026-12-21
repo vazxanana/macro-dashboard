@@ -122,7 +122,7 @@ export async function recoverClosedDemoIntent({ account, signalId, broker, journ
 
 // A claim stays unresolved until exact broker evidence is recorded, even across restart.
 // A real adapter would need broker-side validation and timeout, and manual reconciliation of a stuck claim.
-export async function runDemoTick({ signal, broker, journal, readSettings, clock }) {
+export async function runDemoTick({ signal, broker, journal, readSettings, clock, mayBegin=()=>true }) {
   const settings = await readSettings();
   if (settings?.armed !== true || settings.halted !== false) return { state: 'blocked', reason: 'disarmed' };
   if (!accountId(settings.accountId) || !MARKETS.has(signal?.market) || signal.revision !== REVISION ||
@@ -133,6 +133,7 @@ export async function runDemoTick({ signal, broker, journal, readSettings, clock
   const plan = planDemoMarketOrder(signal, snapshot, settings, clock());
   if (plan.state !== 'planned') return plan;
   const { order } = plan;
+  if(!mayBegin())return {state:'blocked',reason:'broker-confirmation-window-too-short'};
   try { if (!await journal.claim(order)) return { state: 'blocked', reason: 'duplicate-or-unresolved' }; }
   catch { return { state: 'blocked', reason: 'journal-unavailable' }; }
   try {
