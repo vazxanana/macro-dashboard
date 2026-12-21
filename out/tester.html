@@ -864,7 +864,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
 <script src="/assets/saturn-pdf.js?v=20332503c0" defer></script>
-<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=17adc85ac2"><script src="/assets/companion-avatar.js?v=9b167487d7" defer></script>
+<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=99df855eb5"><link rel="stylesheet" href="/assets/companion.css?v=ea92adaf7b"><script src="/assets/companion-avatar.js?v=84eba4afbc" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -3868,7 +3868,7 @@ async function auditSignals(run,bars,options={}){
     try{var stored=JSON.parse(sessionStorage.getItem(dialogKey)||'[]');if(Array.isArray(stored)){dialogHistory=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));dialogHistory.forEach(x=>message(x.role,x.text,false));}}catch(e){}
     function dropReviewedRun(){reviewedRun=null;runReviewedButton.hidden=true;}
     function context(){var n=$('#hyperionContext');n.replaceChildren();['Market: '+($('#mkt').selectedOptions[0]?.textContent||'—'),'Timeframe: '+$('#tf').value,chartData?'Last run: '+chartData.trades.length+' trades':'No completed backtest'].forEach(function(t){var e=document.createElement('span');e.textContent=t;n.append(e);});}
-    $('#hyperionClose').onclick=function(){pet.click();if(saturn)pet.focus({preventScroll:true});};$('#hyperionClearChat').textContent='New chat';$('#hyperionClearChat').onclick=function(){if(busy)return;dropReviewedRun();if(vault)vault.newChat();else{followingTail=true;moods?.voice?.reset();transcript.replaceChildren();dialogHistory=[];$('#hyperionNotes').replaceChildren();scrollTranscript();}};
+    $('#hyperionClose').onclick=function(){pet.click();if(saturn||atassa)pet.focus({preventScroll:true});};$('#hyperionClearChat').textContent='New chat';$('#hyperionClearChat').onclick=function(){if(busy)return;dropReviewedRun();if(vault)vault.newChat();else{followingTail=true;moods?.voice?.reset();transcript.replaceChildren();dialogHistory=[];$('#hyperionNotes').replaceChildren();scrollTranscript();}};
     root.querySelectorAll('[data-prompt]').forEach(function(b){b.onclick=function(){if(busy)return;const saved=$('#hyperionPrompt').value;$('#hyperionPrompt').value=b.dataset.prompt;form.requestSubmit();if(b.dataset.prompt==='What should we do next?')$('#hyperionPrompt').value=saved;};});
     $('#petDiagnoseRun').onclick=function(){if(busy)return;$('#hyperionPrompt').value='Diagnose latest Astraea backtest';form.requestSubmit();};
     root.querySelector('[data-tool]').onclick=function(){if(busy)return;openTool('aiCodePanel',true);pet.click();$('#aiInstructions').focus();};
@@ -3916,7 +3916,7 @@ async function auditSignals(run,bars,options={}){
       p.textContent=n+' completed trades · Win rate '+(100*wins/n).toFixed(1)+'% · Expectancy '+(total/n).toFixed(3)+' R · Total '+total.toFixed(2)+' R. '+(mc?'Shuffled-trade Monte Carlo ('+mc.runs+' runs): median drawdown '+mc.ddMid.toFixed(2)+' R, 95th percentile '+mc.ddBad.toFixed(2)+' R. ':'At least five trades required for Monte Carlo. ')+(n<30?'Small sample. ':'')+'Trade-order simulations do not estimate future profitability or account for changing market regimes.'+bootstrapText;
       report.append(h,p);$('#hyperionNotes').append(report);
     }
-    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));if(saturn)pet.setAttribute('aria-label',(panel.hidden?'Open ':'Minimize ')+name+' assistant');root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();scrollTranscript();vault?.ensure().catch(e=>{status.textContent=e.message;});$('#hyperionPrompt').focus();}};
+    pet.onclick=function(){panel.hidden=!panel.hidden;pet.setAttribute('aria-expanded',String(!panel.hidden));if(saturn||atassa)pet.setAttribute('aria-label',(panel.hidden?'Open ':'Minimize ')+name+' assistant');root.querySelector('.pet-open').textContent=panel.hidden?'⌃':'⌄';if(!panel.hidden){context();scrollTranscript();vault?.ensure().catch(e=>{status.textContent=e.message;});$('#hyperionPrompt').focus();}};
     // Diagnostics never send source until the user explicitly requests sharing.
     // Generated Python is never executed by this repair flow.
     var repair=$('#hyperionRepair'),repairTarget=$('#petRepairTarget'),repairStatus=$('#petRepairStatus'),repairEpoch=0,repairProposal=null,repairSnapshot=null,repairLock=false;
