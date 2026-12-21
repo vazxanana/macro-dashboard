@@ -1,8 +1,8 @@
 {
  "v": 1,
- "at": "2026-12-21T21:57:18.000Z",
+ "at": "2026-12-21T22:37:51.000Z",
  "paperOnly": true,
- "strategistAt": "2026-12-21T21:56:40.000Z",
+ "strategistAt": "2026-12-21T22:37:13.000Z",
  "shock": {
   "shock": "Positive growth / demand news",
   "clues": [
@@ -27,9 +27,9 @@
   {
    "k": "infl",
    "name": "Inflation expectations",
-   "obs": "10Y breakeven 2.14%, +5 bp on the week",
+   "obs": "10Y breakeven 2.15%, +7 bp on the week",
    "lean": 0,
-   "asOf": "2026-12-18",
+   "asOf": "2026-12-21",
    "stale": false,
    "cannot": "Breakevens carry inflation-risk and TIPS-liquidity premia; a hot print is not mechanically bullish for gold if real yields and the dollar reprice higher."
   },
@@ -45,7 +45,7 @@
   {
    "k": "policy",
    "name": "Central-bank path",
-   "obs": "2Y 4.81%, +7 bp on the week, +5 bp over 4 weeks · 10Y−3M 0.56%",
+   "obs": "2Y 4.81%, +7 bp on the week, +5 bp over 4 weeks · 10Y−3M 0.57%",
    "lean": 0,
    "asOf": "2026-12-18",
    "stale": false,
@@ -114,7 +114,7 @@
   },
   {
    "topic": "US dollar",
-   "macro": "+0.29 pts in 5 sessions (vote down); score z (4-week fall) −1.03",
+   "macro": "+0.25 pts in 5 sessions (vote down); score z (4-week fall) −1.03",
    "veteran": "DXY 106.42, +0.90% on the week, +2.49% over 4 weeks · broad USD +1.91% over 4 weeks",
    "stance": "agree",
    "why": "A 5-day momentum vote and a 4-week change can disagree without either being wrong; the veteran weights the 4-week window the score was tested on and notes that local-currency gold is not checked.",
@@ -124,7 +124,7 @@
   {
    "topic": "Inflation and the next release",
    "macro": "2.14%, +5 bp a week (vote up); playbook: Core PCE Price Index m/m 2026-12-23 13:30 UTC",
-   "veteran": "10Y breakeven 2.14%, +5 bp on the week. A red-folder event lands within 72 hours (Core PCE Price Index m/m): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
+   "veteran": "10Y breakeven 2.15%, +7 bp on the week. A red-folder event lands within 72 hours (Core PCE Price Index m/m): the view is conditional and the plan is to read real yields and the dollar after the print, not before.",
    "stance": "qualify",
    "why": "A hot print has two opposing paths (inflation-protection demand versus a stronger policy response lifting real yields and the dollar); the observed move shows which won, not which wins next.",
    "m": 1,
@@ -869,7 +869,7 @@
     },
     {
      "src": "CME FedWatch / 2Y (policy path)",
-     "read": "2Y 4.81%, +7 bp on the week, +5 bp over 4 weeks · 10Y−3M 0.56% (as of 2026-12-18)",
+     "read": "2Y 4.81%, +7 bp on the week, +5 bp over 4 weeks · 10Y−3M 0.57% (as of 2026-12-18)",
      "says": "neutral for gold. The direction of repricing is the signal, not the level",
      "limit": "The 2Y mixes expected policy and term premium; a cut that was priced is not a dovish surprise, and the reaction to a decision is the signal, not the decision."
     },
@@ -887,7 +887,7 @@
     },
     {
      "src": "Breakevens (inflation expectations)",
-     "read": "10Y breakeven 2.14%, +5 bp on the week (as of 2026-12-18)",
+     "read": "10Y breakeven 2.15%, +7 bp on the week (as of 2026-12-21)",
      "says": "neutral for gold",
      "limit": "Breakevens carry inflation-risk and TIPS-liquidity premia; a hot print is not mechanically bullish for gold if real yields and the dollar reprice higher."
     },
@@ -1416,7 +1416,7 @@
   "method": "Each scored call (dated calls, COT calls, hypotheses, the weekly ledger forecast) is binned by its stated probability against how often it came true. One factor k scales every future call's distance from its own base rate: k is the Brier-optimal slope over the scored record, pulled toward 1 by a prior (0.3), clamped 0.25-1.5; it stays 1 until 30 calls are scored over 4+ weeks (pre-registered). In-sample Brier before / after is shown for transparency, not as proof. k cannot fix base rates that are themselves off: compare stated vs came true overall. So far: stated 46% on average, came true 40%."
  },
  "briefing": {
-  "at": "2026-12-21T21:57:18.000Z",
+  "at": "2026-12-21T22:37:51.000Z",
   "publicOnly": "Near-inside information here means reading public data early and carefully: CFTC positioning, funding and stress gauges, central-bank wording and the release calendar, expectations captured before each release, real yields and the dollar. Nothing on this page is, or uses, non-public information.",
   "insights": [
    {
@@ -1424,7 +1424,7 @@
     "lean": 0,
     "fx": "Hot → EUR/USD down (DXY up), USD/JPY up; cool the reverse.",
     "k": "event",
-    "score": 2.79,
+    "score": 2.8,
     "event": {
      "title": "Core PCE Price Index m/m",
      "country": "USD",
@@ -1831,9 +1831,9 @@
      "text": "as of 2026-12-18 close"
     },
     "mark": {
-     "px": 3619.375,
-     "at": "2026-12-21T21:56:40.000Z",
-     "dist": -1.05
+     "px": 3619.095,
+     "at": "2026-12-21T22:37:13.000Z",
+     "dist": -1.06
     }
    },
    "dxy": {
@@ -3879,13 +3879,13 @@
     "price": 3674,
     "label": "20-day average",
     "dist": 0.44,
-    "distNow": 1.51
+    "distNow": 1.52
    },
    "below": {
     "price": 3600,
     "label": "Round number",
     "dist": -1.58,
-    "distNow": -0.54
+    "distNow": -0.53
    },
    "fresh": {
     "asOf": "2026-12-18",
@@ -3894,9 +3894,9 @@
     "text": "as of 2026-12-18 close"
    },
    "mark": {
-    "px": 3619.375,
-    "at": "2026-12-21T21:56:40.000Z",
-    "dist": -1.05
+    "px": 3619.095,
+    "at": "2026-12-21T22:37:13.000Z",
+    "dist": -1.06
    },
    "broken": null
   },
@@ -3929,7 +3929,7 @@
    "issues": []
   }
  },
- "brief": "Macro veteran, 2026-12-21 21:57 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, Inflation and the next release, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Core PCE Price Index m/m): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.99% (+15 bp from 2.84%) ends the real-rate support; DXY above 108.0 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3865: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.75 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Core PCE Price Index m/m on Wed 23 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 3. Dollar firmer over 4 weeks (DXY 106.42, +2.49%) | H1 (66%): If gold holds above $3,614 (last week's low), it closes at or above $3,674 (20-day average) by 2026-12-25 before any close below $3,614 | H2 (49%): Gold's daily closes stay between $3,614 (last week's low) and $3,748 (last week's high) every day through 2026-12-25 | H3 (53%): DXY closes 2027-01-15 below 106.42 (the 2026-12-18 close) At a glance: This week: no macro edge for gold, neutral (54% chance it is higher by 15 Jan, base 56%). USD Core PCE Price Index m/m (Wed 23 Dec, 13:30 UTC) is the event that matters most. Watch $3,674 above and $3,600 below. Levels as of the 18 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed). Event playbook: CAD GDP m/m 2026-12-23 13:30 UTC: consensus 0.2% (previous -0.3%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
+ "brief": "Macro veteran, 2026-12-21 22:37 UTC. Shock: Positive growth / demand news (low). Consensus with the strategist: AUCTION · 2 agree, 4 qualify, 0 disagree; qualified: Direction for gold, Real yields, Inflation and the next release, Positioning. Channels lean against gold and the score shows no edge, and never a macro sell (shorts had no edge in any sub-period). A short needs a separate short-term reason at quarter size. Event within 72 hours (Core PCE Price Index m/m): the bias is conditional until the print. Fails if 10Y TIPS real yield above 2.99% (+15 bp from 2.84%) ends the real-rate support; DXY above 108.0 (+1.5%) says the dollar is still rising against gold; gold is already below the 10-week average 3865: the trend tiebreaker is off until a weekly close back above it. Ledger: P(gold up over 20 days) 52% vs base 56%, 3 resolved, Brier 0.2739 vs base 0.2764. Scoreboard over 3 resolved weeks: veteran 38% vs strategist 63% right on direction per topic. Teaching: The strategist has adopted none of the veteran's challengers yet. v_ry4w hit 52%, t 0.75 vs ry hit 53%, t 1.39; v_d2_4w hit 52%, t 1.02 vs dgs2 hit 54%, t 2.21; v_dxy4w hit 50%, t 0 vs dxymom hit 49%, t -0.33. A challenger is adopted when it is proven on the replay (t ≥ 3, n ≥ 30) and beats its incumbent; it is handed back when it stops being proven. Briefing: 1. USD Core PCE Price Index m/m on Wed 23 Dec is the week's pivot | 2. The 20 closest past set-ups: gold higher 20 sessions later in 70% of them (all weeks 56%) | 3. Dollar firmer over 4 weeks (DXY 106.42, +2.49%) | H1 (66%): If gold holds above $3,614 (last week's low), it closes at or above $3,674 (20-day average) by 2026-12-25 before any close below $3,614 | H2 (49%): Gold's daily closes stay between $3,614 (last week's low) and $3,748 (last week's high) every day through 2026-12-25 | H3 (53%): DXY closes 2027-01-15 below 106.42 (the 2026-12-18 close) At a glance: This week: no macro edge for gold, neutral (54% chance it is higher by 15 Jan, base 56%). USD Core PCE Price Index m/m (Wed 23 Dec, 13:30 UTC) is the event that matters most. Watch $3,674 above and $3,600 below. Levels as of the 18 Dec close. Holiday trading ahead: early close Thu 24 Dec, Christmas Fri 25 Dec (markets closed). Event playbook: CAD GDP m/m 2026-12-23 13:30 UTC: consensus 0.2% (previous -0.3%). Act after the release, not before (¼ starter). Descriptive, not a tested edge.",
  "closes": {
   "note": "Daily closes: the weekly candle cache (research/daily) plus the complete days the strategist fetched this run (macro/cache.json daily). Never a forming candle.",
   "markets": {
