@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cloudMarketReader,readCloudBootstrap} from '../council/obsidian-v3-cloud-shadow.mjs';
+import {cloudMarketReader,readCloudBootstrap,warmCloudTransport} from '../council/obsidian-v3-cloud-shadow.mjs';
 
 const t=1796870100,bar=time=>({time,open:12,close:12,low:11,high:13,volume:2,complete:true});
 test('cloud market input uses one fixed read-only origin, without credentials',async()=>{
@@ -45,3 +45,17 @@ test('rate limits and upstream advice do not become retryable failures',async()=
   const read=cloudMarketReader({request:async()=>new Response('',{status:502})});
   await assert.rejects(read('NAS100_USD',20),error=>error.code==='http-upstream'&&error.name==='MarketTransportError');
 });
+
+ test('transport warming only performs bounded public HEAD without credentials or prices',async()=>{
+ const calls=[];
+ assert.equal(await warmCloudTransport({request:async(u,o)=>{
+   calls.push([u.href,o]);return new Response(null,{status:200});
+ }}),true);
+ assert.equal(calls.length,2);
+ for(const [url,opts] of calls){
+   assert.equal(url,'https://aureumdesk.co.uk/robots.txt');
+   assert.equal(opts.method,'HEAD');assert.equal(opts.credentials,'omit');
+   assert.equal(opts.redirect,'error');assert.ok(opts.signal instanceof AbortSignal);
+ }
+ assert.equal(await warmCloudTransport({request:async()=>new Response(null,{status:503})}),false);
+ });

@@ -7,13 +7,14 @@ import {REVISION} from './obsidian-v3-demo-guard.mjs';
 
 import {V3_DEMO_TIMING,DEMO_CONFIRMATION_RESERVE_MS} from './obsidian-v3-timing.mjs';
 
-const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=400, RETRY=1500, RECOVER=18000;
+const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=400, RETRY=750, RECOVER=18000, CONNECT_LEAD=3200;
 const clockValid=t=>Number.isSafeInteger(t)&&t>0;
 const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export async function runTimedShadow({seed,readCandles,readContext,clock=Date.now,sleep=sleepMs,
-  maxOpenings=3,report,signal,startAt,prewarm=false}={}){
+  maxOpenings=3,report,signal,startAt,prewarm=false,preconnect}={}){
   if(typeof report!=='function'||typeof sleep!=='function'||typeof clock!=='function'||
+    preconnect!=null&&typeof preconnect!=='function'||
     !Number.isInteger(maxOpenings)||maxOpenings<1||maxOpenings>288)throw Error('invalid shadow process inputs');
   const feed=makeOandaOpeningFeed({readCandles,clock});
   const load=makeCausalModelLoader({seed,readContext,clock});
@@ -45,6 +46,14 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
       if(t%STEP<=WINDOW)await wait(t-t%STEP+WINDOW+1);
       if(signal?.aborted)break;
       if(clock()<edge-RECOVER)primed=await feed.prime();
+    }
+    let transportWarm=null;
+    if(preconnect&&primed.state==='primed'&&clock()<=edge-CONNECT_LEAD){
+      await wait(edge-CONNECT_LEAD);
+      if(signal?.aborted)break;
+      if(clock()<=edge-2000){
+        try{transportWarm=await preconnect();}catch{transportWarm=false;}
+      }
     }
     await wait(edge+EARLY_SAMPLE);
     if(signal?.aborted)break;
@@ -83,7 +92,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     const confirmationBudgetMs=Math.max(0,WINDOW-delayMs);
     await report({edge,state:result.state==='candidate'?'shadow-signal':result.state,
       reason:result.reason??null,feedDetail:result.feedDetail??null,market:result.state==='candidate'?result.signal.market:null,
-      delayMs,feedMs,modelMs,retried,confirmationBudgetMs,confirmationBudgetSufficient:confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS,ordersSent:0});
+      delayMs,feedMs,modelMs,retried,transportWarm,confirmationBudgetMs,confirmationBudgetSufficient:confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS,ordersSent:0});
   }
   return {state:signal?.aborted?'stopped':'complete',opened,ordersSent:0};
 }

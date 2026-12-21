@@ -13,6 +13,17 @@ const positive=p=>Number.isFinite(p)&&p>0;
 const candle=(x,complete=true)=>({time:x?.time,open:x?.open,high:x?.high,low:x?.low,
   close:x?.close,volume:x?.volume,complete});
 
+// Prime the same HTTPS connection pool via public static HEAD requests.
+ // This takes place before the opening, uses no market/identity data, and
+ // neither failure nor success changes the validation of the real quote.
+ export async function warmCloudTransport({request=fetch}={}){
+   const url=new URL('/robots.txt',ORIGIN);
+   const attempts=await Promise.allSettled(Array.from({length:2},()=>request(url,{
+     method:'HEAD',credentials:'omit',cache:'default',redirect:'error',signal:AbortSignal.timeout(1400)
+   })));
+   return attempts.every(x=>x.status==='fulfilled'&&x.value.ok);
+ }
+
 export function cloudMarketReader({request=fetch,clock=Date.now}={}){
   return async function read(instrument,count){
     if(!Object.hasOwn(markets,instrument)||![20,3301].includes(count))throw Error('unsupported market data request');
@@ -68,7 +79,7 @@ async function main(){
   try{
     const options=await readCloudBootstrap(bootstrap);
     const report=row=>console.log(JSON.stringify(row));
-    const result=await runTimedShadow({...options,readCandles:cloudMarketReader(),report,maxOpenings:+count,signal:ctl.signal,prewarm:true});
+    const result=await runTimedShadow({...options,readCandles:cloudMarketReader(),preconnect:warmCloudTransport,report,maxOpenings:+count,signal:ctl.signal,prewarm:true});
     report(result);
     if(result.state==='blocked'||result.state==='complete'&&result.opened===0)process.exitCode=2;
   }finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);}
