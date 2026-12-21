@@ -73,7 +73,14 @@ const resume='11111111-1111-4111-8111-111111111111';
   assert.equal(await q('#hyperionTranscript .pet-message').count(),40,'resuming must preserve the newest bounded local replies');
   assert.match(await q('#hyperionTranscript .pet-message').last().innerText(),/Local Pine review/);
   assert.equal(await q('#petRunReviewedPine').isVisible(),true,'resume must not invalidate an exact staged local review');
-  const jump=q('#petJumpLatest');if(await jump.isVisible())await jump.click();
+  const jump=q('#petJumpLatest');
+  // Jump scrolls on the next animation frame. Finish that interaction before
+  // simulating a reader scrolling back, or the two actions race on mobile.
+  if(await jump.isVisible()){
+   await jump.click();
+   await jump.waitFor({state:'hidden'});
+   assert.ok(await distanceFromTail()<=24);
+  }
   await q('#hyperionConsole .pet-body').evaluate(el=>{el.scrollTop=el.scrollHeight/4;el.dispatchEvent(new Event('scroll'));});
   await jump.waitFor();
   await p.evaluate(()=>{document.querySelector('#hyperionPrompt').value='Show Astraea data coverage';document.querySelector('#hyperionForm').requestSubmit();});
