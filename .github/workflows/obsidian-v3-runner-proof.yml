@@ -1,0 +1,64 @@
+name: Obsidian V3 runner proof
+on:
+  push:
+    branches: [codex/obsidian-v3-forward-gate-1220]
+    paths:
+      - .github/workflows/obsidian-v3-runner-proof.yml
+      - council/obsidian-v3-cloud-*.mjs
+      - council/obsidian-v3-shadow-pump.mjs
+      - tests/obsidian-v3*.test.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: obsidian-v3-read-only-proof
+  cancel-in-progress: false
+
+jobs:
+  runner:
+    # Same standard Ubuntu/Node platform as Council. Deliberately separate job:
+    # no Council lock, no trading env vars, no writes, and no restart loop.
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/edge/obsidian-paper-v2/*.test.mjs tests/obsidian-v3*.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: council-data
+          path: cloud-proof-data
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/daily/spx500.json
+            /research/daily/nas100.json
+      - name: Fetch daily context
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/obsidian-v3-context"
+          cp cloud-proof-data/research/daily/nas100.json "$RUNNER_TEMP/obsidian-v3-context/daily-nas100.json"
+          cp cloud-proof-data/research/daily/spx500.json "$RUNNER_TEMP/obsidian-v3-context/daily-spx500.json"
+          curl -fsSL --retry 2 --max-time 25             https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv             -o "$RUNNER_TEMP/obsidian-v3-context/vix.csv"
+      - name: Verify price history
+        run: node --max-old-space-size=320 council/obsidian-v3-cloud-bootstrap.mjs "$RUNNER_TEMP/obsidian-v3-context" "$RUNNER_TEMP/obsidian-v3-bootstrap.json"
+      - name: Observe two fresh M5 openings without orders
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v node --max-old-space-size=320 council/obsidian-v3-cloud-shadow.mjs             "$RUNNER_TEMP/obsidian-v3-bootstrap.json" 2 | tee "$RUNNER_TEMP/obsidian-v3-proof.jsonl"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const rows=fs.readFileSync(process.env.RUNNER_TEMP+"/obsidian-v3-proof.jsonl","utf8").trim().split("\n").map(JSON.parse);
+            const summary=rows.at(-1), ticks=rows.filter(x=>Number.isSafeInteger(x.edge));
+            const good=x=>x.ordersSent===0&&x.delayMs>=0&&x.delayMs<=10000&&
+              (["no-signal","shadow-signal"].includes(x.state)||["paper-book-not-flat","pending-limit-unsupported"].includes(x.reason));
+            if(summary?.opened!==2||summary.ordersSent!==0||ticks.length!==2||ticks[1].edge-ticks[0].edge!==300000||!ticks.every(good))
+              throw Error("Both opening evaluations did not complete inside the safe window");
+          '
