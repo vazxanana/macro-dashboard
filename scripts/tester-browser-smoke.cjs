@@ -155,7 +155,10 @@ for(const width of [1366,390]){
  const starters=q('#hyperionConsole [data-prompt]');
  assert.deepEqual((await starters.evaluateAll(nodes=>nodes.map(el=>el.dataset.prompt))).sort(),
   ['Add a 200 EMA','Review Pine locally','What should we do next?','analyse results','run backtest'].sort());
+ assert.equal(await q('#hyperionConsole [data-prompt="Review Pine locally"]').isVisible(),false);
+ await q('#hyperionShortcuts').click();
  assert.equal(await q('#hyperionConsole [data-prompt="Review Pine locally"]').isVisible(),true);
+ await q('#hyperionShortcuts').click();
  await q('#hyperionPrompt').fill('how are you?');
  await q('#hyperionForm button[type=submit]').click();
  await q('#hyperionTranscript [data-role=assistant]').filter({hasText:'ready to help'}).waitFor();

@@ -48,10 +48,16 @@ async function start(){
  if(!who||!['owner','macro','fred'].includes(who.u)||!window.AureumCompanionAvatar)return;
  const name=who.u==='fred'?'Atassa':who.u==='owner'?'Saturn':'Hyperion',root=element('aside');root.id='aureumCompanion';root.dataset.companion=name.toLowerCase();root.setAttribute('aria-label',name+' workspace companion');
  const pet=element('button','ac-pet');pet.type='button';pet.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');pet.setAttribute('aria-label','Open '+name+' assistant');pet.setAttribute('aria-expanded','false');
- const panel=element('section','ac-console');panel.id='ac-console';panel.hidden=true;pet.setAttribute('aria-controls',panel.id);
- const head=element('header','ac-head'),title=element('div'),close=element('button','','Minimise');close.type='button';title.append(element('strong','',name.toUpperCase()),element('small','','Workspace assistant'));head.append(title,close);
+ const panel=element('section','ac-console');panel.id='ac-console';panel.dataset.acRedesigned='';panel.hidden=true;pet.setAttribute('aria-controls',panel.id);
+ const head=element('header','ac-head'),title=element('div'),close=element('button','ac-icon-action ac-panel-close','×');close.type='button';close.setAttribute('aria-label','Minimise');close.title='Minimise';title.append(element('strong','',name.toUpperCase()),element('small','','Workspace assistant'));head.append(title,close);
  const chat=element('section','ac-chat-view');chat.id='ac-chat-view';chat.setAttribute('aria-label','Chat');
  const ctx=element('div','ac-context'),log=element('div','ac-log');log.setAttribute('role','log');log.setAttribute('aria-label','Conversation');
+ const welcome=element('div','ac-redesign-welcome'),mark=element('div','ac-welcome-mark');
+ mark.setAttribute('aria-hidden','true');mark.innerHTML=window.AureumCompanionAvatar.make(who.u==='fred'?'atassa':who.u==='owner');
+ const chips=element('div','ac-redesign-chips');chips.setAttribute('aria-label','Suggested workspace commands');
+ welcome.append(mark,element('p','ac-welcome-identity',name),element('h2','ac-welcome-title','Welcome back! How can I help?'),
+  element('p','ac-welcome-copy','Ask about this workspace or start with a shortcut.'),chips);
+ function syncWelcome(){welcome.hidden=log.childElementCount>0;}
  const status=element('div','ac-status','Ready');status.setAttribute('role','status');
  const feedback=element('div','ac-chat-feedback'),restore=element('button','ac-restore','Restore prompt');
  restore.type='button';restore.hidden=true;feedback.append(status,restore);
@@ -77,8 +83,17 @@ async function start(){
  function closeResearchTools(){const research=conversationTools.querySelector('.ac-research[open]');if(research)research.open=false;}
  options.addEventListener('toggle',()=>{if(!options.open)closeResearchTools();});
  const contextBar=element('div','ac-context-bar');contextBar.append(ctx,options);
- const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','','Stop planning');
- input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(input,submit,stop);
+ const shortcuts=element('div','ac-shortcuts'),form=element('form','ac-redesign-composer'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','','Stop planning');
+ input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;
+ const composerMain=element('div','ac-composer-main'),composerFooter=element('div','ac-composer-footer');
+ const attach=element('button','ac-icon-action','Attach'),shortcutMenu=element('button','ac-icon-action','Shortcuts');
+ attach.type=shortcutMenu.type='button';attach.setAttribute('aria-label','Add to private library');attach.title='Add to private library';
+ shortcutMenu.setAttribute('aria-expanded','false');shortcutMenu.setAttribute('aria-controls','ac-workspace-shortcuts');
+ shortcuts.id='ac-workspace-shortcuts';shortcuts.hidden=true;
+ function toggleShortcuts(on){shortcuts.hidden=!on;shortcutMenu.setAttribute('aria-expanded',String(on));}
+ attach.onclick=()=>{if(busy||disposed||!identityReady||!vault)return;if(typeof vault.chooseAttachment==='function')vault.chooseAttachment();else vault.showLibrary();};
+ shortcutMenu.onclick=()=>{toggleShortcuts(shortcuts.hidden);if(!shortcuts.hidden)shortcuts.querySelector('button:not(:disabled)')?.focus();};
+ composerMain.append(input,submit,stop);composerFooter.append(attach,shortcutMenu);form.append(composerMain,composerFooter,shortcuts);
  let busy=false,history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
  const nearLatest=()=>log.scrollHeight-log.scrollTop-log.clientHeight<45;
  const scrollLatest=()=>{log.scrollTop=log.scrollHeight;jump.hidden=true;};
@@ -88,7 +103,7 @@ async function start(){
  copy.onclick=async()=>{if(!latestReply||disposed||!identityReady)return;try{await navigator.clipboard.writeText(latestReply);status.textContent='Latest reply copied';}
  catch{status.textContent='Clipboard unavailable. Select the reply text to copy it.';}};
  localOnly.onchange=()=>{status.textContent=localOnly.checked?'On this page only. Unsupported requests will not contact the planner.':'Planner available for supported requests.';};
- function resetConversation(){moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();syncWelcome();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function getPlan(payload){
   const controller=new AbortController();planning=controller;stop.hidden=false;
@@ -107,7 +122,18 @@ async function start(){
  // Per-tab, account-scoped continuity. No code or account records are stored here.
  const key='aureum-companion-dialog-v1:'+who.u;
  try{const stored=JSON.parse(sessionStorage.getItem(key)||'[]');if(Array.isArray(stored))history=stored.filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').slice(-8).map(x=>({role:x.role,text:x.text.slice(0,600)}));}catch{}
- function message(role,value,remember=true,persist=true,transient=!remember){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));log.append(row);let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'){if(remember||transient)moods?.voice?.reply(text);latestReply=text;copy.disabled=!text;}
+ function message(role,value,remember=true,persist=true,transient=!remember){if(disposed||!identityReady)return;const follow=nearLatest(),previous=log.scrollTop;const text=String(value||'').slice(0,5000),row=element('div','ac-message');row.dataset.role=role;if(transient)row.dataset.transient='true';row.append(element('small','',role==='user'?'You':name),element('span','',text));
+ if(text){const tools=element('div','ac-message-tools'),button=element('button','ac-icon-action','Copy');button.type='button';button.setAttribute('aria-label','Copy '+(role==='assistant'?name+' reply':'your message'));button.onclick=async()=>{if(disposed||!identityReady)return;try{await navigator.clipboard.writeText(text);if(!disposed&&identityReady)status.textContent='Message copied';}catch{if(!disposed&&identityReady)status.textContent='Clipboard unavailable. Select the message text to copy it.';}};const helper=element('button','ac-icon-action',role==='assistant'?'◖':'↩');helper.type='button';
+  const actionLabel=role==='assistant'?'Read reply aloud':'Reuse this prompt';
+  helper.setAttribute('aria-label',actionLabel);helper.title=actionLabel;
+  helper.onclick=()=>{
+   if(disposed||!identityReady)return;
+   if(role==='assistant'){if(!moods?.voice?.readLocal(text))status.textContent='Preview a local voice in Voice settings first.';}
+   else if(!input.value.trim()){input.value=text.slice(0,input.maxLength);input.focus({preventScroll:true});}
+   else{status.textContent='Your draft was kept.';input.focus({preventScroll:true});}
+  };
+  tools.append(button,helper);row.append(tools);}
+ log.append(row);syncWelcome();let removed=0;while(log.children.length>30){removed+=log.firstElementChild.offsetHeight+8;log.firstChild.remove();}if(follow||role==='user')scrollLatest();else{log.scrollTop=Math.max(0,previous-removed);refreshJump();}if(role==='assistant'){if(remember||transient)moods?.voice?.reply(text);latestReply=text;copy.disabled=!text;}
  if(remember){history.push({role,text:text.slice(0,600)});history=history.slice(-8);if(vault){if(persist)vault.record(role,text).catch(()=>{});}else try{sessionStorage.setItem(key,JSON.stringify(history));}catch{}}}
  history.forEach(x=>message(x.role,x.text,false,false,false));
  function visibleText(selector){
@@ -125,8 +151,8 @@ async function start(){
   if(data.page==='Equinox')data.section=visibleText('header.top .hdr-sw [data-hz][aria-current=page]')||visibleText('.view:not([hidden]) > .desk-sw [aria-current=page]');
   if(data.page==='Macro Desk')data.section=visibleText('nav.toc [aria-current=true]');
   if(paint){ctx.textContent=data.page+(data.market?' · '+data.market:'')+(data.frame?' · '+data.frame:'');ctx.title=ctx.textContent;}return data;}
- function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;closeResearchTools();}}
- function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
+ function toggle(on){if(disposed||!identityReady)return;panel.hidden=!on;pet.setAttribute('aria-expanded',String(on));pet.setAttribute('aria-label',(on?'Minimise ':'Open ')+name+' assistant');if(on){context();refreshJump();vault?.ensure().catch(e=>{if(!disposed)status.textContent=e.message;});if(!vault?.focusView())input.focus({preventScroll:true});}else{options.open=false;toggleShortcuts(false);closeResearchTools();}}
+ function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);[...shortcuts.querySelectorAll('button'),...chips.querySelectorAll('button')].forEach(b=>b.disabled=on);attach.disabled=on||!vault;}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
  for(const [label,cmd] of (chartPage?[['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
@@ -154,6 +180,19 @@ async function start(){
   finally{working(false);input.focus({preventScroll:true});}
  };
  cancelBacktest.onclick=()=>{clearBacktest();status.textContent='Review cancelled. Nothing was run.';input.focus({preventScroll:true});};
+ const welcomeCommands=chartPage?[['Chart layout','Show chart layout'],['Active chart','Show active chart'],
+  ['Indicators','Show chart indicators'],['Data coverage','Show chart data coverage'],['Latest backtest','Show the latest chart backtest'],['Next idea','What should we do next?']]:
+  [['This workspace','What can you see?'],['Task status','Status'],['Next idea','What should we do next?'],
+   ['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']];
+ for(const [label,cmd] of welcomeCommands){
+  const button=element('button','',label);button.type='button';
+  button.onclick=()=>{
+   if(busy||disposed||!identityReady)return;
+   if(!input.value.trim()){input.value=cmd;status.textContent='Suggested prompt inserted. Review it before sending.';}
+   else status.textContent='Your unsent draft was kept.';
+   input.focus({preventScroll:true});
+  };chips.append(button);
+ }
  if(chartPage){const preview=element('button','','Review chart backtest');preview.type='button';preview.onclick=()=>ask('Review chart backtest setup');shortcuts.append(preview);}
  function chartReport(q){
   if(!chartPage)return null;
@@ -249,14 +288,12 @@ async function start(){
  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!panel.hidden){
   e.preventDefault();
   if(chat.hidden){vault?.showChat();return;}
+  if(!shortcuts.hidden){toggleShortcuts(false);shortcutMenu.focus();return;}
   if(options.open){options.open=false;summary.focus();return;}
   toggle(false);pet.focus();
  }});
- const transcript=element('div','ac-transcript-wrap');transcript.append(log,jump);
- chat.append(contextBar,shortcuts,transcript,feedback,reviewBox,form);panel.append(head,chat);
- const shortWindow=window.matchMedia('(max-height: 550px)');
- const placeCommands=()=>{if(shortWindow.matches)conversationTools.prepend(shortcuts);else contextBar.after(shortcuts);};
- placeCommands();shortWindow.addEventListener('change',placeCommands);
+ const transcript=element('div','ac-transcript-wrap');transcript.append(welcome,log,jump);
+ chat.append(contextBar,transcript,feedback,reviewBox,form);panel.append(head,chat);
 
  if(who.u==='fred'&&window.AureumAtassaICT)window.AureumAtassaICT.mount(conversationTools,api);
  root.append(pet,panel);document.body.append(root);moods=window.AureumCompanionAvatar.attach(root,pet,panel,api,who.u);
@@ -265,10 +302,10 @@ async function start(){
  vault=window.AureumCompanionLibrary?.mount({panel,api,name,account:who.u,isBusy:()=>busy,canRead:()=>identityReady&&!disposed,recoveryTools:true,compact:true,onViewChange:view=>{
   const changed=panel.dataset.view!==view;panel.dataset.view=view;chat.hidden=view!=='chat';options.open=false;closeResearchTools();
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
- },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
+ },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}syncWelcome();scrollLatest();}});attach.hidden=!vault;context();
  moods?.coach?.watch(()=>context(false));
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   planning?.abort();clearBacktest();
   if(e.persisted){identityReady=false;root.hidden=true;}

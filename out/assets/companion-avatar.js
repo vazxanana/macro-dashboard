@@ -306,7 +306,10 @@ function mountVoice(root,panel,badge){
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',reset);sync();
  let suggestion;
- return {reply,stop,reset,ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
+ return {reply,stop,reset,readLocal(value){
+  if(!auditioned||select.value!==auditioned||panel.hidden||document.hidden||root.hidden||!root.isConnected)return false;
+  speak(value);return true;
+ },ready:()=>enabled&&!!auditioned&&select.value===auditioned,busy:()=>!!active||!!scheduled,say:value=>{if(enabled)speak(value);},suggest(value){if(enabled&&!active&&!scheduled){speak(value);suggestion=active;}},stopSuggestion(){if(active&&active===suggestion)stop();suggestion=null;},dispose(){
   packGeneration++;neural?.dispose();reset();observer.disconnect();synth?.removeEventListener?.('voiceschanged',refresh);
   document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',reset);
  }};

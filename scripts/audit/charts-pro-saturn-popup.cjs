@@ -11,7 +11,7 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
  const {scriptPolicy}=await import('../../cloudflare/build-page-scripts.mjs');
  const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});
  try{
- for(const [width,height,theme] of [[1440,900,'dark'],[1280,650,'light'],[390,710,'dark'],[390,500,'light']]){
+ for(const [width,height,theme] of [[1440,900,'dark'],[1280,650,'light'],[390,710,'dark'],[390,500,'light']].filter(([,h])=>!process.env.COMPANION_VIEWPORT||h===Number(process.env.COMPANION_VIEWPORT))){
   const p=await browser.newPage({viewport:{width,height},hasTouch:width<500,serviceWorkers:'block',reducedMotion:'reduce'});p.setDefaultTimeout(8500);
   const errors=[],actions=[];let planAttempts=0,revision=1;
   p.on('pageerror',e=>errors.push(e.message));
@@ -54,7 +54,11 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   const tab=name=>panel.getByRole('button',{name,exact:true});
   await input.waitFor();
   const initial=await form.boundingBox();
-  assert.ok(await log.evaluate(el=>el.clientHeight>=120));
+  if(process.env.DEBUG_COMPACT_CHAT){
+   console.log(await panel.evaluate(el=>[el,...el.querySelectorAll('header,.ac-vault,.ac-vault-title,.ac-vault-status,.ac-context-bar,.ac-chat-feedback,.ac-transcript-wrap,form.ac-redesign-composer,.ac-composer-main,.ac-composer-footer, .ac-redesign-welcome')].map(e=>[e.id||e.className,Math.round(e.getBoundingClientRect().height),Math.round(e.getBoundingClientRect().y),getComputedStyle(e).display])));
+   await p.screenshot({path:process.env.DEBUG_COMPACT_CHAT});
+  }
+  assert.ok(await log.evaluate(el=>el.parentElement.clientHeight>=120),'welcome or transcript has usable space');
   assert.equal(await panel.getByRole('button',{name:'Copy latest reply'}).isVisible(),false,'utility out of the composer');
   assert.equal(await tab('Chat').getAttribute('aria-pressed'),'true');
   const compactTools=panel.getByText('Tools & settings',{exact:true});
@@ -67,9 +71,12 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   assert.equal(await panel.getByLabel('On-device English voice').isVisible(),true);
   await voice.click();
   if(height>500)await compactTools.click();
-  for(let i=0;i<9;i++){await tab('Chart layout').click();await p.waitForFunction(n=>document.querySelectorAll('#ac-console .ac-message[data-role=assistant]').length===n,i+1);}
+  const shortcutToggle=panel.getByRole('button',{name:'Shortcuts',exact:true});
+  await shortcutToggle.click();
+  for(let i=0;i<9;i++){await panel.locator('#ac-workspace-shortcuts').getByRole('button',{name:'Chart layout',exact:true}).click();await p.waitForFunction(n=>document.querySelectorAll('#ac-console .ac-message[data-role=assistant]').length===n,i+1);}
+  await shortcutToggle.click();
   if(height<=500)await compactTools.click();
-  assert.ok(await log.evaluate(el=>el.scrollHeight>el.clientHeight),'transcript scrolls independently');
+  assert.ok(await log.evaluate(el=>el.clientHeight>=120&&el.scrollHeight>el.clientHeight),'transcript scrolls independently');
   const after=await form.boundingBox();assert.ok(Math.abs(initial.y-after.y)<6,'composer stays pinned when transcript grows');
   await input.fill('Unsent draft stays here');
   await compactTools.click();await research.click();
@@ -135,7 +142,7 @@ const bars=Array.from({length:320},(_,i)=>{const close=100+Math.sin(i/8);return 
   assert.equal(await panel.locator('.ac-message[data-role=user]').getByText('Try a contextual analysis of this workflow',{exact:true}).count(),1);
   if(width===1280){
    await p.setViewportSize({width,height:525});
-   await p.waitForFunction(()=>document.querySelector('#ac-console .ac-conversation-tools .ac-shortcuts'));
+   await p.waitForFunction(()=>document.querySelector('#ac-console .ac-redesign-composer .ac-shortcuts[hidden]'));
    const readHeight=await log.evaluate(el=>el.clientHeight);assert.ok(readHeight>=120,'short desktop retains transcript: '+readHeight+'px');
    const small=await panel.boundingBox();assert.ok(small.y>=0&&small.y+small.height<=525,'short desktop panel stays within viewport');
    await tab('Library').click();assert.equal(await input.isVisible(),false);
