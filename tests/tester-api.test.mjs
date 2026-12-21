@@ -275,7 +275,10 @@ test('AI status is authenticated, configuration-only and never returns secrets',
  await T.handle(req('POST',{action:'aiStatus'}),free,{...d,env:{...d.env,TESTER_AI_CREDIT_FENCE:'on',TESTER_AI_FUNDED_ROUTES:'',TESTER_AI_PRIVATE_FREE:'openrouter',
   TESTER_OPENROUTER_FREE_MODEL:'fixture/model:free',testeropenrouter:'PRIVATE-OPENROUTER'}});
  assert.equal(free.body.providers.find(x=>x.id==='openrouter').configured,true);
- assert.equal(free.body.sourceRepairConfigured,false,'zero-price fresh generation does not permit sending existing code');assert.equal(free.body.sourceRepairProvider,null);
+ assert.equal(free.body.sourceRepairConfigured,true);assert.equal(free.body.sourceRepairProvider,'OpenRouter');
+ const consent=res();
+ await T.handle(req('POST',{action:'aiCode',operation:'review',language:'pine',kind:'strategy',prompt:'Review',source:'private fixture',shareSource:true}),consent,{...d,env:{...d.env,TESTER_AI_FUNDED_ROUTES:'',TESTER_AI_PRIVATE_FREE:'openrouter',TESTER_OPENROUTER_FREE_MODEL:'fixture/model:free',testeropenrouter:'PRIVATE-OPENROUTER'}});
+ assert.equal(consent.code,503);assert.match(consent.body.error,/Confirm sharing with the private free model/);
  assert.doesNotMatch(JSON.stringify(free.body),/PRIVATE-OPENROUTER/);
  const g=r.body.providers.find(x=>x.id==='gemini'),n=r.body.providers.find(x=>x.id==='nvidia');
  assert.equal(g.configured,true);assert.equal(g.liveVerified,false);assert.equal(n.state,'missing-model');

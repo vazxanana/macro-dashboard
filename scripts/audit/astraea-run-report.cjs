@@ -46,6 +46,7 @@ const savedSource='//@version=6\nstrategy("PRIVATE_SAVED_SOURCE")\nif bar_index 
   const q=(s)=>p.locator(s);
   await p.goto('https://tester.fixture.invalid/tester');
   await q('#hyperionPet').click();
+  await q("#hyperionShortcuts").click();
   async function ask(prompt,expected){
    await q('#hyperionPrompt').fill(prompt);
    await q('#hyperionForm button[type=submit]').click();
