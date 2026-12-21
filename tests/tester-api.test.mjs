@@ -272,10 +272,16 @@ test('AI status is authenticated, configuration-only and never returns secrets',
  assert.equal(missing.body.sourceRepairConfigured,false);
  assert.equal(missing.body.sourceRepairProvider,null);
  const free=res();
- await T.handle(req('POST',{action:'aiStatus'}),free,{...d,env:{...d.env,TESTER_AI_CREDIT_FENCE:'on',TESTER_AI_FUNDED_ROUTES:'',TESTER_AI_PRIVATE_FREE:'openrouter',
-  TESTER_OPENROUTER_FREE_MODEL:'fixture/model:free',testeropenrouter:'PRIVATE-OPENROUTER'}});
+ const freeDeps={...d,env:{...d.env,TESTER_AI_CREDIT_FENCE:'on',TESTER_AI_FUNDED_ROUTES:'',TESTER_AI_PRIVATE_FREE:'openrouter',
+  TESTER_OPENROUTER_FREE_MODEL:'fixture/model:free',testeropenrouter:'PRIVATE-OPENROUTER'}};
+ await T.handle(req('POST',{action:'aiStatus'}),free,freeDeps);
  assert.equal(free.body.providers.find(x=>x.id==='openrouter').configured,true);
- assert.equal(free.body.sourceRepairConfigured,false,'zero-price fresh generation does not permit sending existing code');assert.equal(free.body.sourceRepairProvider,null);
+ assert.equal(free.body.sourceRepairConfigured,true,'approved private repair route is available, not pre-authorized');
+ assert.match(free.body.sourceRepairProvider,/openrouter/i);
+ const withoutProviderConsent=res();
+ await T.handle(req('POST',{action:'aiCode',operation:'debug',language:'pine',kind:'strategy',prompt:'Fix example',source:'//@version=6\nstrategy("Example")',shareSource:true}),withoutProviderConsent,freeDeps);
+ assert.equal(withoutProviderConsent.code,503);
+ assert.match(withoutProviderConsent.body.error,/confirm sharing with the private free model/i);
  assert.doesNotMatch(JSON.stringify(free.body),/PRIVATE-OPENROUTER/);
  const g=r.body.providers.find(x=>x.id==='gemini'),n=r.body.providers.find(x=>x.id==='nvidia');
  assert.equal(g.configured,true);assert.equal(g.liveVerified,false);assert.equal(n.state,'missing-model');

@@ -65,6 +65,7 @@ const resume='11111111-1111-4111-8111-111111111111';
   await p.waitForFunction(()=>{const b=document.querySelector('#hyperionConsole .pet-body');return b.scrollHeight-b.scrollTop-b.clientHeight<=24;},null,{timeout:1600});
 
   await q('#pineSource').evaluate(el=>{el.value='//@version=6\nstrategy("Stress fixture")\nstrategy.entry("L", strategy.long)';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await q('#hyperionShortcuts').click();
   await q('[data-prompt="Review Pine locally"]').click();
   assert.equal(await q('#petRunReviewedPine').isVisible(),true);
   releaseRestore();
