@@ -59,9 +59,25 @@ function moon(){
  '<g class="ac-eyes aq-eyes" fill="#112f50"><ellipse class="ac-eye-left" cx="48.6" cy="49.6" rx=".57" ry=".82"/><ellipse class="ac-eye-right" cx="51.4" cy="49.6" rx=".57" ry=".82"/></g>'+
  '</svg>';
 }
+function ringedSaturn(){
+ const id='acv'+(++uid),band='url(#'+id+'rings)';
+ const ring=(rx,ry,width,opacity)=>'<ellipse cx="50" cy="50" rx="'+rx+'" ry="'+ry+'" stroke-width="'+width+'" opacity="'+opacity+'"/>';
+ const front=(rx,ry,width,opacity)=>'<path d="M'+(50-rx)+' 50a'+rx+' '+ry+' 0 0 0 '+(2*rx)+' 0" stroke-width="'+width+'" opacity="'+opacity+'"/>';
+ return '<svg class="ac-vortex ac-saturn" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'+
+ '<radialGradient id="'+id+'planet" cx=".37" cy=".28" r=".72"><stop stop-color="#30415c"/><stop offset=".48" stop-color="#171f30"/><stop offset="1" stop-color="#050910"/></radialGradient>'+
+ '<linearGradient id="'+id+'rings" x1="0%" y1="20%" x2="100%" y2="70%"><stop stop-color="#788dcb"/><stop offset=".32" stop-color="#d4e2fb"/><stop offset=".58" stop-color="#edce97"/><stop offset="1" stop-color="#8ea9e3"/></linearGradient></defs>'+
+ '<g class="ac-saturn-rings" transform="rotate(-24 50 50)" fill="none" stroke="'+band+'">'+
+ ring(43,14.6,1.6,.55)+ring(39.5,13.4,3.7,.75)+ring(35.5,12,1.2,.81)+
+ '</g><circle cx="50" cy="50" r="21" fill="url(#'+id+'planet)" stroke="#8194bb" stroke-width=".8"/>'+
+ '<g class="ac-eyes" fill="#e3f1ff"><ellipse class="ac-eye-left" cx="44.5" cy="46" rx="2.3" ry="1.65"/><ellipse class="ac-eye-right" cx="55.5" cy="46" rx="2.3" ry="1.65"/></g>'+
+ '<g class="ac-saturn-rings" transform="rotate(-24 50 50)" fill="none" stroke="'+band+'">'+
+ front(43,14.6,1.6,.88)+front(39.5,13.4,3.7,1)+front(35.5,12,1.2,.95)+
+ '</g></svg>';
+}
 function make(saturn){
  if(saturn==='atassa')return moon();
- const id='acv'+(++uid),a=saturn?'#edf5ff':'#f4dcff',b=saturn?'#82adff':'#b36cff',c=saturn?'#4868bb':'#702bce',hot=saturn?'#b9f4ff':'#ff9df3';
+ if(saturn)return ringedSaturn();
+ const id='acv'+(++uid),a='#f4dcff',b='#b36cff',c='#702bce',hot='#ff9df3';
  let trails='',stars='',dust='',filaments='',eddies='';
  const pt=(r,t)=>[(50+r*Math.cos(t)).toFixed(2),(50+r*Math.sin(t)).toFixed(2)].join(' ');
  function spiral(offset,start,end,turns,stretch=1){
@@ -131,18 +147,7 @@ function sky(svg,kind){
  };
  const layer=draw(svg,'g',{class:'ac-sky','aria-hidden':'true',fill:'none',stroke:'currentColor','stroke-linecap':'round'});
  const arc=(parent,d,cls,width=1)=>draw(parent,'path',{d,class:cls,'stroke-width':width,pathLength:100});
- if(kind==='saturn'){
-  // Two moons track a tilted ellipse. The rear arc passes behind the luminous core.
-  const orbit=draw(layer,'g',{transform:'rotate(-24 50 50)'});
-  const track='M5 50A45 16 0 1 1 95 50A45 16 0 1 1 5 50';
-  arc(orbit,track,'ac-rail',.55);
-  for(const offset of [0,57]){
-   const moon=draw(orbit,'g',{class:'ac-satellite',style:'--phase:'+offset});
-   arc(moon,track,'ac-tail',1.65);
-   arc(moon,track,'ac-pearl',offset?2.7:4);
-  }
-  arc(orbit,'M7 54Q26 75 78 62','ac-glint',1.25);
- }else if(kind==='atassa'){
+ if(kind==='atassa'){
   // Paired magnetic arcs return to the axis above and below the quasar.
   for(const angle of [0,180]){
    const pole=draw(layer,'g',{transform:'rotate('+angle+' 50 50)'});
@@ -720,12 +725,11 @@ function attach(root,pet,panel,api,user){
    for(let i=0;i<8;i++){const a=i*Math.PI/4;add('path',{class:'ac-react-ray',d:'M'+(50+17*Math.cos(a))+' '+(50+17*Math.sin(a))+'L'+(50+43*Math.cos(a))+' '+(50+43*Math.sin(a)),'stroke-width':.6});}
   }else if(root.dataset.companion==='saturn'){
    for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:26+i*7,ry:9+i*4,transform:'rotate('+(-30+i*30)+' 50 50)','stroke-width':.9});
-   for(let i=0;i<6;i++){const a=i*Math.PI/3;add('circle',{class:'ac-react-ray',cx:50+39*Math.cos(a),cy:50+39*Math.sin(a),r:1.5,fill:'currentColor',stroke:'none'});}
   }else{
    for(let i=0;i<3;i++)add('ellipse',{class:'ac-react-ring',cx:50,cy:50,rx:17+i*11,ry:6+i*4,transform:'rotate(-17 50 50)','stroke-width':.8});
    for(let i=0;i<6;i++)add('path',{class:'ac-react-ray',d:'M50 50 Q'+(38+i*4)+' 28 '+(47+i)+' 2 M50 50 Q'+(62-i*4)+' 72 '+(53-i)+' 98','stroke-width':.6});
   }
-  sky(effects,root.dataset.companion);
+  if(root.dataset.companion!=='saturn')sky(effects,root.dataset.companion);
   effects.append(fx);
  }
  function set(m){if(current===m&&root.dataset.mood===m)return;current=m;root.dataset.mood=m;text.textContent=p[m];rest.textContent=m==='sleeping'?'Wake':'Rest';pet.title=(root.getAttribute('aria-label')||'Companion')+' · '+p[m];}
