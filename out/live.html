@@ -1106,11 +1106,14 @@ html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
     viewLinkedAccount(true);
   };
   var autoAccounts = [], autoState = null, autoStarting = false, autoStopping = false;
+  function demoReady(a) {
+    return a.kind==='demo' && autoState?.readyDemo?.some(r=>r.key===a.key && r.until>performance.now());
+  }
   function paintV3Switches() {
     var root = $('v3-auto-accounts'), status = $('v3-auto-status');
     root.replaceChildren();
     var enabled = autoState?.enabled || [];
-    var headline = enabled.length ? (autoState.available ? enabled.length + ' V3 account' + (enabled.length === 1 ? ' on' : 's on') : 'V3 routing unavailable') :
+    var headline = enabled.length ? (enabled.every(demoReady) ? enabled.length + ' V3 account' + (enabled.length === 1 ? ' on' : 's on') : 'V3 routing unavailable') :
       autoState ? 'Automatic orders off' : 'Order status unavailable';
     $('v3-auto-count').textContent = headline;
     $('v3-auto-badge').setAttribute('aria-label', 'Obsidian V3: ' + headline);
@@ -1124,31 +1127,40 @@ html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
       name.textContent=a.tail?'Account ending '+a.tail:'Linked account';
       badge.className='live-chip '+(a.kind==='demo'?'live-demo-chip':'live-risk-chip');
       badge.textContent=a.kind==='demo'?'Demo':'Live · real money';
-      text.textContent=!autoState?'Status unavailable':active?(autoState.available?'On for new V3 orders':'Arm saved · routing unavailable'):autoState.available?'Off':'Off · order routing unavailable';
+      text.textContent=!autoState?'Status unavailable':active?(demoReady(a)?'On for new V3 orders':'Arm saved · routing unavailable'):demoReady(a)?'Off':a.kind==='demo'?'Off · waiting for verified demo runner':'Off · real-money routing disabled';
       btn.className='btn';btn.type='button';btn.textContent=active?'Turn off':'Turn on';
       btn.setAttribute('aria-label',btn.textContent+' V3 orders for '+(a.kind==='demo'?'demo':'live')+' '+name.textContent);
-      btn.disabled=autoStarting||!autoState||(!active&&!autoState.available);
+      btn.disabled=autoStarting||!autoState||(!active&&!demoReady(a));
       (function(account,on){btn.onclick=function(){changeV3Switch(account,!on);};})(a,active);
       head.append(name,badge);detail.append(head,text);row.append(detail,btn);root.append(row);
     }
     status.textContent=!autoState?'Order controls could not be verified. Refresh to retry.':
       !autoAccounts.length?'Link cTrader to see account controls.':
-      autoState.available?'Switches apply only to Obsidian V3.':'Order routing is not connected. Turn On is unavailable.';
+      autoAccounts.some(demoReady)?'Only verified demo accounts can start V3.':'Waiting for the demo runner and verified Gold and Nasdaq fills.';
   }
   async function v3SwitchCall(action, params) {
+    var started=performance.now();
     var r=await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',
       headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action,...params})});
     var data=await r.json();
     if(!r.ok||!Number.isSafeInteger(data.epoch)||!Array.isArray(data.enabled)) throw Error(data.error||'V3 control could not be verified');
-    if(!autoState||data.epoch>=autoState.epoch)autoState=data;
+    if (!autoState || data.epoch>autoState.epoch || (data.epoch===autoState.epoch && started>=autoState.started)) {
+      data.started=started;
+      data.readyDemo=(data.readyDemo||[]).map(r=>({key:r.key,until:started+r.ttl}));
+      autoState=data;
+      data.readyDemo.forEach(r=>setTimeout(function(){if(autoState===data)paintV3Switches();},Math.max(1,r.until-performance.now()+1)));
+    }
     paintV3Switches();
   }
   async function refreshV3Switches() {
     try { await v3SwitchCall('obsidian-auto-status',{}); }
-    catch { paintV3Switches(); }
+    catch { if(autoState)autoState.readyDemo=[]; paintV3Switches(); }
   }
+  setInterval(function(){
+    if (loadedLinks && !document.hidden && !autoStarting && !autoStopping && autoAccounts.length) refreshV3Switches();
+  },20000);
   async function changeV3Switch(account,enable) {
-    if (!autoState || autoStarting) return;
+    if (!autoState || autoStarting || (enable && !demoReady(account))) return;
     // Pin the epoch before confirmation, so a Stop All in another tab invalidates this request.
     var epoch=autoState.epoch;
     if (enable) {
