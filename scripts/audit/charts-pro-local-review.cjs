@@ -35,6 +35,7 @@ const series=sec=>Array.from({length:240},(_,i)=>({time:t+i*sec,open:100+Math.si
   await p.evaluate(()=>{const run=window.CPSTRAT.run;window.__fixtureRuns=0;window.CPSTRAT.run=(...args)=>{window.__fixtureRuns++;return run(...args);};});
   const simulatorCalls=()=>p.evaluate(()=>window.__fixtureRuns);
   await p.getByRole('button',{name:'Open Saturn assistant'}).click();
+  await p.getByRole('button',{name:'Shortcuts',exact:true}).click();
   const review=p.getByRole('button',{name:'Review chart backtest',exact:true}),approve=p.getByRole('button',{name:'Run reviewed backtest',exact:true}),cancel=p.getByRole('button',{name:'Cancel review',exact:true});
   const box=p.getByRole('region',{name:'Review historical chart backtest'}),log=p.getByRole('log',{name:'Conversation'});
   const results=p.locator('#cp-pop .vd');

@@ -126,7 +126,7 @@ for(const width of [1366,390].filter(w=>!process.env.ASTRAEA_TEST_WIDTH||w===Num
  assert.equal(await q('#hyperionPanel').getAttribute('data-companion'),'saturn');
  assert.equal(await q('#hyperionPet .ac-disk').count(),1);assert.equal(await q('#hyperionPet .ac-satellite').count(),2);
  assert.equal(await q('#hyperionPet .ac-swirl, #hyperionPet .ac-dust, #hyperionPet .ac-eddies').count(),0);
- assert.equal(await q('#hyperionPet .ac-eye-left').count(),1);assert.equal(await q('#hyperionPet .ac-eye-right').count(),1);
+ assert.equal(await q('#hyperionPet .ac-aureum-planet').count(),1);assert.equal(await q('#hyperionPet .ac-aureum-planet path').count(),2);
  assert.equal(await q('#aureumCompanion').count(),0);
  assert.equal(await q('#hyperionPanel').getAttribute('data-mood'),'idle');
  await pet.click();
