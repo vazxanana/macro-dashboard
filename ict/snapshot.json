@@ -1,32 +1,49 @@
 {
- "at": "2026-12-21T16:37:12.306Z",
+ "at": "2026-12-21T17:32:33.408Z",
  "markets": {
-  "nq": {
-   "label": "Nasdaq 100",
-   "short": "NQ",
-   "src": "cnbc @ND.1",
-   "price": 28032.5,
-   "at": 1797870900,
+  "es": {
+   "label": "S&P 500",
+   "short": "ES",
+   "src": "cnbc @SP.1",
+   "price": 7394.25,
+   "at": 1797874200,
    "lastSignal": {
-    "side": "buy",
-    "at": 1797390000,
-    "entry": 26122,
-    "grade": "A-"
+    "side": "sell",
+    "at": 1797433200,
+    "entry": 6964,
+    "grade": "B"
    },
-   "pdh": 28153.25,
-   "pdl": 27371,
+   "pdh": 7383.75,
+   "pdl": 7218.5,
    "open": 0,
    "d1Roll": {
     "day": "2026-12-14",
-    "spread": 303.366
+    "spread": 68.08
    }
+  },
+  "ym": {
+   "label": "Dow Jones",
+   "short": "YM",
+   "src": "cnbc @DJ.1",
+   "price": 50117,
+   "at": 1797874200,
+   "lastSignal": {
+    "side": "sell",
+    "at": 1797865200,
+    "entry": 50128,
+    "grade": "B"
+   },
+   "pdh": 50245,
+   "pdl": 49224,
+   "open": 0,
+   "d1Roll": null
   },
   "gc": {
    "label": "Gold",
    "short": "GC",
    "src": "cnbc @GC.1",
-   "price": 3644.2,
-   "at": 1797870900,
+   "price": 3638.7,
+   "at": 1797874200,
    "lastSignal": {
     "side": "sell",
     "at": 1797822000,
@@ -40,8 +57,7 @@
   }
  },
  "errors": {
-  "es": "Yahoo ES=F 60m unreachable",
-  "ym": "Yahoo YM=F 60m unreachable",
+  "nq": "Yahoo NQ=F 60m unreachable",
   "rty": "Yahoo RTY=F 60m unreachable"
  },
  "model": {
@@ -61,9 +77,9 @@
   "name": "H1 iFVG reversal"
  },
  "totals": {
-  "n": 84,
+  "n": 85,
   "wins": 35,
-  "R": 11.99,
-  "open": 2
+  "R": 10.99,
+  "open": 1
  }
 }
