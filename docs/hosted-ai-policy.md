@@ -27,3 +27,27 @@ Personal keys are never the default. On a fresh code draft the user can choose a
 To select Lightning, store a rotated credential as the Worker secret `AUREUM_OWNER_NVIDIA_KEY`. Keep the existing shared keys unchanged. This selection requires `TESTER_AI=on`, `TESTER_AI_CREDIT_FENCE=on`, a functioning shared fence, `nvidia` in `TESTER_AI_FUNDED_ROUTES`, and `SATURN_FREE_CHAT=on` for chat. The legacy chat switch alone never enables metered chat. Confirm the exact model is approved in `TESTER_NVIDIA_PAID_MODEL` and that `TESTER_NVIDIA_USD_PER_MTOK_IN` and `TESTER_NVIDIA_USD_PER_MTOK_OUT` reflect approved rates. These funding settings are shared. Review effects on existing routes before changing them.
 
 Set `AUREUM_OWNER_AI=nvidia/nemotron-3.5-lightning-30b-a3b` last. This explicitly selects metered NVIDIA over the private free route for the owner only. Missing prerequisites block requests. Neither another site credential nor Flint is used as a backup. Check owner diagnostics and test one chat and one fresh draft. Remove `AUREUM_OWNER_AI` to revert. No trading actions are enabled by this setting.
+
+## Private NVIDIA Developer testing
+
+On your own machine, use Node 22 or newer from the repository root. Run
+`node scripts/nemotron-dev.cjs` and enter a free NVIDIA Developer key at
+the hidden terminal prompt. Never put it in the command, source, or Worker
+configuration. For three synthetic provider checks use
+`node scripts/nemotron-dev.cjs --smoke` instead.
+
+Type a chat question for Saturn or prefix a fresh Astraea draft, for example
+
+- `/pine-indicator Plot a 90 and 200 EMA pair.`
+- `/python-strategy Generate a closed-bar crossover signal.`
+
+Also supported are `/pine-strategy`, `/python-indicator`, and `/exit`.
+This terminal uses the same Saturn system instructions and response validator
+and Astraea prompt builder and draft validator. No browser, Worker, site login
+or broker is involved. Access depends on the local OS session and key.
+Each call sends the current prompt and built-in instructions to NVIDIA.
+Keep sensitive data out of prompts. There is no history sharing, action execution,
+paid fallback or retry. Each session allows 20 attempts. This limit is local,
+not a billing guarantee. Use only free Developer access. Production mode,
+`TESTER_AI=off` or `ACADEMY_LLM_STOP=on` blocks requests. Closing the
+process discards its in-memory key. This command never sets live provider flags.
