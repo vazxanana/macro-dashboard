@@ -1,4 +1,5 @@
 import {obsidianTrades,OBS_RR} from '../../../council/edge-desks-2.mjs';
+import {compareLegacyEntry} from '../../../council/obsidian-v3-legacy-shadow.mjs';
 import {runDemoTick} from '../../../council/obsidian-v3-demo-guard.mjs';
 import {indicators,prior,rules} from './periods.mjs';
 import {combinedFacts,combinedReason,COMBINED_REVISION} from './v3-combined-forward-policy.mjs';
@@ -41,11 +42,17 @@ export function freshOpenFrame(frame, symbol, boundary, now) {
       !positive(frame.open.price)||!validTime(frame.open.receivedAt)||
       frame.open.receivedAt<boundary*1000||now<frame.open.receivedAt||now-boundary*1000>WINDOW)
     return false;
-  return frame.closed.at(-1)?.time===boundary-STEP && frame.closed.every((b,i)=>
-    validTime(b?.time)&&b.time%STEP===0&&b.time<boundary&&b.complete===true&&
-    (!i||frame.closed[i-1].time<b.time)&&[b.low,b.high,b.open,b.close].every(positive)&&
-    b.low<=Math.min(b.open,b.close)&&b.high>=Math.max(b.open,b.close)&&
-    Number.isFinite(b.volume)&&b.volume>=0);
+  return validPrefix(frame.closed,boundary);
+}
+
+function validBar(b){
+  return validTime(b?.time)&&b.time%STEP===0&&b.complete===true&&
+    [b.low,b.high,b.open,b.close].every(positive)&&b.low<=Math.min(b.open,b.close)&&
+    b.high>=Math.max(b.open,b.close)&&Number.isFinite(b.volume)&&b.volume>=0;
+}
+function validPrefix(bars,edge){
+  return Array.isArray(bars)&&bars.length>=3000&&bars.at(-1)?.time===edge-STEP&&
+    bars.every((b,i)=>validBar(b)&&b.time<edge&&(!i||bars[i-1].time<b.time));
 }
 
 function scan(frame, symbol, edge, closed = frame.closed){
@@ -103,19 +110,25 @@ function ticks(p,unit){const n=Math.round(p/unit);return Number.isSafeInteger(n)
 // Inputs are internal server snapshots. Never accept these structures from a client or the
 // historical trade ledger. The broker and paper state builders have separate provenance checks.
 export function evaluateFreshMarketOpen({frames, openingHistory, overlayHistory, bigForTime, model, contract, now}={}){
-  if(!validTime(now)||model?.revision!==COMBINED_REVISION||!model.base)return block('state-not-ready');
+  if(!validTime(now))return block('state-not-ready');
   const edge=Math.floor(now/300_000)*STEP;
+  return evaluateAtEdge({frames,openingHistory,overlayHistory,bigForTime,model,contract,edge,
+    frameEligible:(frame,s)=>freshOpenFrame(frame,s,edge,now)});
+}
+
+function evaluateAtEdge({frames,openingHistory,overlayHistory,bigForTime,model,contract,edge,frameEligible}){
+  if(model?.revision!==COMBINED_REVISION||!model.base)return block('state-not-ready');
   if(model.paper?.through!==edge || model.paper.open!==false)return block('paper-book-not-flat');
   if(model.paper.lastClose!=null&&(!validTime(model.paper.lastClose.t)||model.paper.lastClose.t>edge||
       !Object.values(map).some(x=>x.market===model.paper.lastClose.market)||![1,-1].includes(model.paper.lastClose.direction)))
     return block('paper-book-not-ready');
-  for(const s of Object.keys(map))if(!freshOpenFrame(frames?.[s],s,edge,now))return block('opening-feed-not-ready');
+  for(const s of Object.keys(map))if(!frameEligible(frames?.[s],s))return block('opening-feed-not-ready');
   try{
     const bars={};
     for(const s of Object.keys(map)){
       const window=frames[s].closed, prior=openingHistory?.[s]??window;
       if(!Array.isArray(prior)||prior.length<window.length||prior.length>100000||
-        !freshOpenFrame({...frames[s],closed:prior},s,edge,now)||
+        !validPrefix(prior,edge)||
         window.some((b,i)=>['time','open','high','low','close','volume'].some(k=>prior[prior.length-window.length+i]?.[k]!==b[k])))
         return block('opening-history-not-verified');
       bars[s]=prior;
@@ -164,6 +177,43 @@ export function evaluateFreshMarketOpen({frames, openingHistory, overlayHistory,
     return {state:'candidate',tickSize:unit,signal:{revision:COMBINED_REVISION,origin:'verified-incremental',
       id:choice.id,kind:'market',createdAt:edge*1000,expiresAt:edge*1000+WINDOW,market:r.market,side:r.side===1?'buy':'sell',entry,stop,target}};
   }catch{return block('source-validation-failed');}
+}
+
+// Research-only: use authenticated internal market snapshots, not historical
+// trade records or client input. The completed candle's open seeds normal
+// signal discovery; its high/low can only veto an already selected candidate.
+// This entry point never returns an orderable signal or imports a transport.
+export function evaluateClosedMarketShadow({frames,openingHistory,overlayHistory,bigForTime,model,
+  contract,quotes,edge,now}={}){
+  const skip=reason=>({state:'skip',reason,ordersSent:0});
+  if(!validTime(edge)||edge%STEP||!validTime(now)||now<edge*1000+STEP*1000||
+    now-edge*1000>900_000)return skip('outside-closed-candle-window');
+  const onClose={};
+  let observedAt=0;
+  for(const [s,k] of Object.entries(map)){
+    const f=frames?.[s], b=f?.completed;
+    if(f?.source!=='OANDA'||f.instrument!==k.instrument||!validBar(b)||b.time!==edge||
+       !validTime(f.observedAt)||f.observedAt<edge*1000+STEP*1000||f.observedAt>now||
+       !Array.isArray(f.closed)||f.closed.length>100000||!validPrefix(f.closed,edge))
+      return skip('paired-completed-candles-unverified');
+    observedAt=Math.max(observedAt,f.observedAt);
+    onClose[s]={closed:f.closed,open:{price:b.open}};
+  }
+  const decision=evaluateAtEdge({frames:onClose,openingHistory,overlayHistory,bigForTime,model,
+    contract,edge,frameEligible:(f,s)=>f===onClose[s]});
+  if(decision.state!=='candidate')return {...decision,ordersSent:0};
+  const {market:symbol,side,kind,entry,stop,target}=decision.signal;
+  const market=map[symbol]?.market;
+  if(!market)return skip('unknown-paper-market');
+  // Only the first completed candle is verified here. If another candle
+  // has since closed, refuse rather than infer its protection path.
+  if(now>=edge*1000+2*STEP*1000)return skip('intervening-candles-unverified');
+  const b=frames[symbol].completed;
+  const low=Math.floor(b.low/decision.tickSize),high=Math.ceil(b.high/decision.tickSize);
+  if(side==='buy'?low<=stop||high>=target:high>=stop||low<=target)
+    return skip('first-candle-touched-protection');
+  return compareLegacyEntry({candidate:{market,side,kind,entry,stop,target,
+    openedAt:edge*1000,completedThrough:(edge+STEP)*1000,observedAt},quote:quotes?.[market],now});
 }
 
 // Library entry point for the demo integration. Not registered with a production route or job.
