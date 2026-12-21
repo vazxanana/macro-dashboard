@@ -1,0 +1,48 @@
+name: Obsidian V3 closed-candle proof
+on:
+  push:
+    branches: [codex/v3-original-mechanic-shadow-1221]
+    paths: [.github/workflows/obsidian-v3-closed-proof.yml, council/obsidian-v3-cloud-closed-shadow.mjs, tests/obsidian-v3-cloud-closed-shadow.test.mjs]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: obsidian-v3-closed-read-only-proof
+  cancel-in-progress: false
+
+jobs:
+  runner:
+    # Same standard Ubuntu/Node platform as Council. Deliberately separate job:
+    # no Council lock, no trading env vars, no writes, and no restart loop.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/edge/obsidian-paper-v2/*.test.mjs tests/obsidian-v3*.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: council-data
+          path: cloud-proof-data
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/daily/spx500.json
+            /research/daily/nas100.json
+      - name: Fetch daily context
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/obsidian-v3-context"
+          cp cloud-proof-data/research/daily/nas100.json "$RUNNER_TEMP/obsidian-v3-context/daily-nas100.json"
+          cp cloud-proof-data/research/daily/spx500.json "$RUNNER_TEMP/obsidian-v3-context/daily-spx500.json"
+          curl -fsSL --retry 2 --max-time 25             https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv             -o "$RUNNER_TEMP/obsidian-v3-context/vix.csv"
+      - name: Verify price history
+        run: node --max-old-space-size=320 council/obsidian-v3-cloud-bootstrap.mjs "$RUNNER_TEMP/obsidian-v3-context" "$RUNNER_TEMP/obsidian-v3-bootstrap.json"
+      - name: Observe two consecutive M5 closes without orders
+        run: node --max-old-space-size=320 council/obsidian-v3-cloud-closed-shadow.mjs "$RUNNER_TEMP/obsidian-v3-bootstrap.json"
