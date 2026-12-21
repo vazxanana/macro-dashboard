@@ -24,7 +24,13 @@ export function calculate(src,rows,minutes,period=14){
       i=j;
       if(count!==minutes/5)continue;
       const slot=start%86400, past=history.get(slot)??[];
-      const average=k=>past.length>=k?past.slice(-k).reduce((s,x)=>s+x,0)/k:0;
+      // Same left-to-right sum as slice/reduce, without copying three windows per candle.
+      const average=k=>{
+        if(past.length<k)return 0;
+        let sum=0;
+        for(let q=past.length-k;q<past.length;q++)sum+=past[q];
+        return sum/k;
+      };
       const mean=average(20);
       const short=average(10),long=average(40);
       const rv=mean?vol/mean:null;
