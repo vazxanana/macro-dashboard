@@ -49,6 +49,16 @@ const historyText='Verified private fixture message.';
    await launcher.waitFor();
    assert.equal(await launcher.locator('.ac-aureum-planet').count(),name==='Saturn'?1:0,'only Saturn uses the Aureum logo');
    assert.equal(await launcher.locator('.ac-eyes').count(),name==='Saturn'?0:1,'the other avatars retain their eyes');
+   const orbit=launcher.locator('.ac-sky > g[transform="rotate(-24 50 50)"]');
+   assert.equal(await orbit.count(),1,'each companion has one tilted ring');
+   assert.equal(await orbit.locator('.ac-rail').getAttribute('d'),'M5 50A45 16 0 1 1 95 50A45 16 0 1 1 5 50');
+   assert.equal(await orbit.locator('.ac-glint').getAttribute('d'),'M7 54Q26 75 78 62');
+   if(name==='Hyperion'){
+    assert.equal(await orbit.locator('.ac-satellite').count(),0,'only the ring is added to Hyperion');
+    assert.equal(await launcher.locator('.ac-swirl').count(),1,'Hyperion retains its vortex');
+    assert.equal(await launcher.locator('.ac-well .ac-gravity-line').count(),3,'Hyperion retains its thinking effect');
+    assert.equal(await launcher.locator('.ac-sky .ac-rim').count(),1,'Hyperion retains its original rim');
+   }else assert.equal(await orbit.locator('.ac-satellite').count(),2,'Saturn and Atassa retain their moons');
    if(name==='Saturn'){
     assert.equal(await launcher.locator('.ac-disk ellipse').count(),3,'Saturn keeps its original ring system');
     assert.equal(await launcher.locator('.ac-swirl').count(),0,'Saturn has no vortex');
