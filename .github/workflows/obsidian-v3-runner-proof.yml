@@ -56,10 +56,13 @@ jobs:
           /usr/bin/time -v node --max-old-space-size=320 council/obsidian-v3-cloud-shadow.mjs             "$RUNNER_TEMP/obsidian-v3-bootstrap.json" 2 | tee "$RUNNER_TEMP/obsidian-v3-proof.jsonl"
           node --input-type=module -e '
             import fs from "node:fs";
+            import {DEMO_CONFIRMATION_RESERVE_MS, V3_DEMO_TIMING} from "./council/obsidian-v3-timing.mjs";
             const rows=fs.readFileSync(process.env.RUNNER_TEMP+"/obsidian-v3-proof.jsonl","utf8").trim().split("\n").map(JSON.parse);
             const summary=rows.at(-1), ticks=rows.filter(x=>Number.isSafeInteger(x.edge));
-            const good=x=>x.ordersSent===0&&x.delayMs>=0&&x.delayMs<=10000&&
+            const good=x=>x.ordersSent===0&&x.delayMs>=0&&
+              x.delayMs<=V3_DEMO_TIMING.openingMs-DEMO_CONFIRMATION_RESERVE_MS&&
+              x.confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS&&x.confirmationBudgetSufficient===true&&
               (["no-signal","shadow-signal"].includes(x.state)||["paper-book-not-flat","pending-limit-unsupported"].includes(x.reason));
             if(summary?.opened!==2||summary.ordersSent!==0||ticks.length!==2||ticks[1].edge-ticks[0].edge!==300000||!ticks.every(good))
-              throw Error("Both opening evaluations did not complete inside the safe window");
+              throw Error("Both openings must finish while preserving the full broker-confirmation reserve");
           '
