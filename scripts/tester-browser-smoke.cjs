@@ -22,7 +22,7 @@ const html=fs.readFileSync(root+'tester.html','utf8');
 const {scriptPolicy}=await import('../cloudflare/build-page-scripts.mjs');
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}),headless:true});
 try {
-for(const width of [1366,390]){
+for(const width of [1366,390].filter(w=>!process.env.ASTRAEA_TEST_WIDTH||w===Number(process.env.ASTRAEA_TEST_WIDTH))){
  const page=await browser.newPage({viewport:{width,height:860},serviceWorkers:'block'});page.setDefaultTimeout(15000);
  let viewer='owner', privateRequests=0, keyVaultPosts=0, readinessPosts=0;
  const accountKeys=new Map();

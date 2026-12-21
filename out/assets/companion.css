@@ -837,3 +837,15 @@ html body :is(#aureumCompanion,#hyperionPanel) :is(#ac-console,#hyperionConsole)
  html body #aureumCompanion #ac-console .ac-redesign-chips{gap:3px;margin-top:2px}
  html body #aureumCompanion #ac-console .ac-redesign-chips button{min-height:26px}
 }
+
+/* In the embedded drawer, keep repair controls from being overlapped by a
+   shrinking grid of message cards, and clear the sticky mobile composer. */
+#hyperionConsole[data-ac-redesigned] .pet-body{scroll-padding-block-end:96px}
+#hyperionConsole[data-ac-redesigned] .pet-body>:is(#hyperionTranscript,#hyperionRepair,#hyperionNotes,.pet-footer){
+ flex:none;
+}
+#hyperionConsole[data-ac-redesigned] #hyperionTranscript{isolation:isolate}
+
+#hyperionConsole[data-ac-redesigned] #hyperionTranscript{position:relative;z-index:0}
+#hyperionConsole[data-ac-redesigned] :is(#hyperionRepair,.pet-footer){position:relative;z-index:1}
+#hyperionConsole[data-ac-redesigned] .pet-footer{background:var(--acd-card)}
