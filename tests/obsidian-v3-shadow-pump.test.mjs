@@ -10,7 +10,7 @@ const candle=(instrument,i)=>{
 };
 const instruments={xau:'XAU_USD',nas100:'NAS100_USD'};
 const seed=Object.fromEntries(Object.entries(instruments).map(([m,k])=>[m,Array.from({length:3302},(_,i)=>candle(k,i))]));
-function rig({skip=0,abort=false,initialError=null}={}){
+function rig({skip=0,abort=false,initialError=null,initialErrorMs=0}={}){
   let now=START-80000;
   let failed=false;
   const events=[],reads=[],ctl=new AbortController();
@@ -19,7 +19,7 @@ function rig({skip=0,abort=false,initialError=null}={}){
   const readCandles=async (instrument,count)=>{
     reads.push({count,now,instrument});
     if(!failed&&initialError&&count===20&&instrument==='NAS100_USD'){
-      failed=true;throw initialError;
+      failed=true;now+=initialErrorMs;throw initialError;
     }
     const edge=Math.floor(now/STEP)*300;
     const idx=3303+(edge-START/1000)/300;
@@ -65,7 +65,7 @@ test('the cloud profile cannot start with a failed historic warmup',async()=>{
 });
 
 test('transient market timeout is retried once without discarding the checked prefix',async()=>{
-  const {events,options,reads}=rig({initialError:new DOMException('timeout','TimeoutError')});
+  const {events,options,reads}=rig({initialError:new DOMException('timeout','TimeoutError'),initialErrorMs:3000});
   assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:2,ordersSent:0});
   assert.equal(reads.filter(x=>x.count===20&&x.now<START+STEP).length,4);
   assert.equal(events[0].reason,'completed-inputs-unverified');
@@ -76,4 +76,11 @@ test('hard feed failure skips its opening, then re-primes outside the next openi
   assert.equal(events[0].reason,'candle-feed-unverified');
   assert.equal(events[1].reason,'completed-inputs-unverified');
   assert.equal(reads.filter(x=>x.count===3301&&x.now>START&&x.now<START+STEP).length,2);
+});
+
+test('late transient response does not trigger a retry or extend the opening',async()=>{
+  const {events,options,reads}=rig({initialError:new DOMException('timeout','TimeoutError'),initialErrorMs:3800});
+  assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:1,ordersSent:0});
+  assert.equal(events[0].reason,'candle-feed-temporarily-unavailable');
+  assert.equal(reads.filter(x=>x.count===20&&x.now<START+STEP).length,2);
 });

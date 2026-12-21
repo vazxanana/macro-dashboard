@@ -50,8 +50,13 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     let result={state:'blocked',reason:primed.reason??'opening-window-expired',feedDetail:primed.feedDetail};
     if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
       let obs=await feed.observe();
-      if(['opening-not-observed','candle-feed-temporarily-unavailable'].includes(obs.reason)&&clock()-edge<3600){
-        await wait(clock()+(obs.reason==='opening-not-observed'?RETRY:100));
+      // The first HTTP read starts after 750ms and can time out at ~3750ms.
+      // Leave space for exactly one short retry and preserve the original deadline.
+      const firstElapsed=clock()-edge;
+      const noCandle=obs.reason==='opening-not-observed'&&firstElapsed<3600;
+      const transient=obs.reason==='candle-feed-temporarily-unavailable'&&firstElapsed<=4100;
+      if(noCandle||transient){
+        await wait(clock()+(noCandle?RETRY:100));
         if(signal?.aborted)break;
         const retryAt=clock();
         obs=retryAt>=edge&&retryAt-edge<=WINDOW?await feed.observe():
