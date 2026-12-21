@@ -25,7 +25,7 @@
 }
 @media(max-width:325px){.aureum-header-brand b{display:none}.aureum-site-header nav a{padding-inline:6px}}
 /* Keep legacy layout slots and hooks; avoid drawing a second copy of the wordmark. */
-html:root body:has(.aureum-site-header) header.top :is(a.mx-logo img,a.mx-logo .wm-a,.brand>.ms-coin,.brand>.hdr-wm){visibility:hidden}
+html:root body:has(.aureum-site-header) header.top :is(a.mx-logo,.brand>.ms-coin,.brand>.hdr-wm){visibility:hidden}
 html:root body:has(.aureum-site-header) .cp-bar>.cp-brand{display:none!important}
 html:root body.cp:has(.aureum-site-header) #cp-app{height:calc(100dvh - var(--aureum-header-height));}
 html:root body.cp[data-focus]>.aureum-site-header{display:none}
