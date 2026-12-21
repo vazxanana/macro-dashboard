@@ -54,7 +54,7 @@ function scan(frame, symbol, edge, closed = frame.closed){
   const g1=OBS_RR.g1,g3=OBS_RR.g3;
   try{
     if(symbol==='xau')OBS_RR.g1=OBS_RR.g3=6;
-    return obsidianTrades({'5m':closed,live5:opening},{from:edge,market:symbol})
+    return obsidianTrades({'5m':closed,live5:opening},{from:edge,market:symbol,v3:true})
       .filter(x=>x.t===edge&&map[symbol].rules.includes(x.kind.replace(/^obsidian-/,'')));
   }finally{OBS_RR.g1=g1;OBS_RR.g3=g3;}
 }

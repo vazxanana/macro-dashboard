@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {parseVix} from './indicators.mjs';
-import {reproduceBaseRows,buildCompletedV3Book} from './v3-causal-book.mjs';
+import {reproduceBaseRows,buildCompletedV3Book,makeCausalModelLoader} from './v3-causal-book.mjs';
 import {evaluateFreshMarketOpen} from './v3-combined-market-open.mjs';
 import {validate} from './gold.mjs';
 const [raw,reference,mode] = process.argv.slice(2);
@@ -68,3 +68,28 @@ for(const trade of samples){
   console.log(trade.id,match,output.state,outWide.state,output.reason??null,Math.round(performance.now()-start)+'ms');
 }
 console.log(JSON.stringify(metrics));
+
+// Exercise the append-only memo on successive boundaries, not just cold
+// archived trade openings. Compare the visible paper state to full rebuilds.
+if(mode==='all'){
+  let now=0;
+  const start=1796870100;
+  const prefix=through=>Object.fromEntries(Object.entries(merged).map(([s,bars])=>[s,bars.filter(b=>b.time<through)]));
+  const readContext=({through})=>({through,vix:new Map([...vixFull].filter(([d])=>Date.parse(d)/1000+86400<=through)),
+    nasdaqSpx:daily.filter(x=>x[0]+86400<=through)});
+  const load=makeCausalModelLoader({seed:prefix(start-300),clock:()=>now,readContext});
+  for(const through of [start,start+300,start+600]){
+    now=through*1000+80;
+    const history=prefix(through);
+    const frames=Object.fromEntries(Object.entries(history).map(([s,rows])=>[s,{source:'OANDA',
+      instrument:s==='xau'?'XAU_USD':'NAS100_USD',closed:rows.slice(-3300),open:{time:through,receivedAt:through*1000+60}}]));
+    const begin=performance.now();
+    const cached=await load({revision:'043c34464cc5',frames}), warmMs=Math.round(performance.now()-begin);
+    const cold=buildCompletedV3Book({history,...readContext({through})});
+    assert.equal(cached.state,'completed-book',cached.reason);
+    assert.equal(cold.state,'completed-book',cold.reason);
+    assert.deepEqual(cached.model,cold.model);
+    assert.deepEqual(cached.diagnostics,cold.diagnostics);
+    console.log(JSON.stringify({checkpoint:'append-only-memo',through,warmMs,state:cold.state}));
+  }
+}

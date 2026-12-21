@@ -41,7 +41,7 @@ export function reproduceBaseRows({market,bars,from,through,vix}) {
   if(!Object.hasOwn(markets,market)||!closedPrefix(bars,through)||!Number.isSafeInteger(from)||from>=through||
       (market==='nasdaq'&&!(vix instanceof Map)))throw Error('unverified base inputs');
   const gold=market==='gold';
-  const raw=gold?rawGold(bars,from):obsidianTrades({'5m':bars},{from,market:'nas100'});
+  const raw=gold?rawGold(bars,from):obsidianTrades({'5m':bars},{from,market:'nas100',v3:true});
   const rows=gold?goldRows(raw,from,through):eligible(raw,from,through,null);
   const byId=new Map(raw.map(r=>[r.id,r])), ids=new Set();
   const readings=indicators(bars,new Set(rows.map(x=>byId.get(x.id).log[0].t)));
@@ -92,7 +92,11 @@ function dailyPass(rows,t,side) {
 
 // With both complete streams, rebuild the two side-capped base books and the single shared slot.
 // Year resets apply to admission. Last-20 results do carry across the year boundary.
-export function buildCompletedV3Book({history,vix,nasdaqSpx,through}={}) {
+export function buildCompletedV3Book(input) { return rebuildBook(input); }
+
+// Memo keys are valid only inside the trusted append-only loader, which freezes
+// all seed and new bars. The standalone public builder never consults a memo.
+function rebuildBook({history,vix,nasdaqSpx,through}={},previousYear) {
   if(!checkDaily(nasdaqSpx,through)||!(vix instanceof Map)||vix.size<253||vix.size>20000||typeof prior(vix)(through)['252_75']!=='boolean'||
     ![...vix].every(([d,p])=>/^\d{4}-\d\d-\d\d$/.test(d)&&positive(p)&&
       Date.parse(d)/1000+86400<=through)||!Object.keys(markets).every(k=>closedPrefix(history?.[markets[k]],through)))
@@ -104,10 +108,24 @@ export function buildCompletedV3Book({history,vix,nasdaqSpx,through}={}) {
     for(const [market,symbol] of Object.entries(markets)){
       const all=history[symbol], prev=all.filter(x=>x.time>=ts(year-2,11)&&x.time<from);
       const curr=all.filter(x=>x.time>=ts(year-1,11));
-      const older=reproduceBaseRows({market,bars:prev,from:ts(year-1),through:prev.at(-1).time+300,vix});
-      const current=reproduceBaseRows({market,bars:curr,from,through,vix});
       const clean=r=>market!=='gold'||r.hour!==6;
-      const underlying=[...older,...current].filter(clean);
+      const olderThrough=prev.at(-1).time+300;
+      const oldVix=market==='nasdaq'&&previousYear
+        ? JSON.stringify([...vix].filter(([d])=>Date.parse(d)/1000+86400<=olderThrough).sort(([a],[b])=>a.localeCompare(b)))
+        : '';
+      const cached=previousYear?.[market];
+      let older;
+      if(cached?.year===year&&cached.first===prev[0]&&cached.last===prev.at(-1)&&
+          cached.length===prev.length&&cached.vix===oldVix)older=cached.rows;
+      else{
+        older=reproduceBaseRows({market,bars:prev,from:ts(year-1),through:olderThrough,vix})
+          .filter(r=>clean(r)&&Number.isFinite(r.net)).sort(order);
+        const first=Math.max(0,older.findLastIndex(r=>r.end<from)-19);
+        older=older.slice(first).map(({id,end,net})=>({id,end,net}));
+        if(previousYear)previousYear[market]={year,first:prev[0],last:prev.at(-1),length:prev.length,vix:oldVix,rows:older};
+      }
+      const current=reproduceBaseRows({market,bars:curr,from,through,vix});
+      const underlying=[...older,...current.filter(clean)];
       const closed=underlying.filter(r=>Number.isFinite(r.net)).sort(order);
       const recent=closed.filter(r=>r.end<through).slice(-20);
       if(recent.length!==20)return block('rolling-base-not-ready');
@@ -133,7 +151,10 @@ export function buildCompletedV3Book({history,vix,nasdaqSpx,through}={}) {
     const bigs=bigTrades({'5m':years.nasdaq},{from,market:'nas100'})
       .filter(x=>Number.isSafeInteger(x.t)&&x.t>=from&&x.t+300<=through&&[1,-1].includes(x.side))
       .map(x=>[x.t,x.side]).sort((a,b)=>a[0]-b[0]);
-    const bigForTime=t=>bigs.filter(x=>x[0]+300<=t);
+    // The consumer's vote spans one hour. Return only eligible events in that
+    // window, without re-filtering the entire year for each candidate.
+    const seek=t=>{let l=0,h=bigs.length;while(l<h){const i=(l+h)>>1;if(bigs[i][0]<t)l=i+1;else h=i;}return l;};
+    const bigForTime=t=>bigs.slice(seek(t-3600),seek(t-299));
     const facts=combinedFacts(combined,overlays,bigForTime);
     // Historical allocation uses the archived overlay handling of missing fields.
     // The live opening evaluator separately requires fully measured, current features.
@@ -149,6 +170,8 @@ export function buildCompletedV3Book({history,vix,nasdaqSpx,through}={}) {
 }
 
 const schema={xau:'XAU_USD',nas100:'NAS100_USD'};
+const stableCandle=b=>Object.freeze({time:b?.time,open:b?.open,high:b?.high,low:b?.low,
+  close:b?.close,volume:b?.volume,complete:b?.complete});
 const same=(a,b)=>['time','open','high','low','close','volume','complete'].every(k=>a[k]===b[k]);
 
 // Seed from a server's audited raw-price checkpoint, never from decisions or a client request.
@@ -156,8 +179,9 @@ const same=(a,b)=>['time','open','high','low','close','volume','complete'].every
 // missed openings and incomplete auxiliary inputs rather than inferring missing trades.
 export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCompletedV3Book}) {
   if(typeof aux!=='function'||typeof clock!=='function'||typeof build!=='function')throw Error('strategy state dependencies missing');
-  let history=Object.fromEntries(Object.keys(schema).map(s=>[s,Array.isArray(seed?.[s])?seed[s].map(b=>Object.freeze({...b})):[]]));
+  let history=Object.fromEntries(Object.keys(schema).map(s=>[s,Array.isArray(seed?.[s])?seed[s].map(stableCandle):[]]));
   let boundary=0,busy=false,cache=null;
+  const previousYear={};
   return async function loadModel({revision,frames}={}){
     if(revision!==COMBINED_REVISION||busy)return block('model-source-not-ready');
     const edge=frames?.xau?.open?.time,start=clock();
@@ -179,14 +203,15 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
       if(added.some((b,i)=>b.time!==(i?added[i-1].time:oldTail.time)+300))
         return block('model-candle-gap');
       const y=new Date(edge*1000).getUTCFullYear();
-      next[s]=old.concat(added).filter(b=>b.time>=ts(y-2,11));
+      next[s]=old.concat(added.map(stableCandle)).filter(b=>b.time>=ts(y-2,11));
     }
     if(edge===boundary&&cache)return cache;
     busy=true;
     try{
       const daily=await aux({through:edge});
       if(daily?.through!==edge)return block('model-context-stale');
-      const result=await build({history:next,vix:daily.vix,nasdaqSpx:daily.nasdaqSpx,through:edge});
+      const input={history:next,vix:daily.vix,nasdaqSpx:daily.nasdaqSpx,through:edge};
+      const result=await (build===buildCompletedV3Book?rebuildBook(input,previousYear):build(input));
       const finish=clock();
       if(!Number.isSafeInteger(finish)||finish<start||finish-edge*1000>10000)return block('model-open-expired');
       if(result?.state!=='completed-book')return result?.state==='blocked'?result:block('model-not-rebuilt');
