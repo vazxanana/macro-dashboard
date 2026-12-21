@@ -419,3 +419,56 @@ test('owner Journal reads exact linked positions and retains only the existing n
   assert.equal(r.body.history[0].positionId,'101');
   assert.doesNotMatch(JSON.stringify(r.body),/private-|10005678|view-private|"open"/);
 });
+
+test('V3 server preflight reads the exact encrypted demo owner grant and does not enable or send orders',async()=>{
+  const store=memStore(),{seal}=require('../api/ctrader-link.js')._t;
+  const rec={scope:'trade',demoOnly:true,exp:Date.now()+60000,accessToken:'server-held-credential'};
+  await store.set('obsidian-owner-execution-link-v1',{box:seal(ENV,rec)});
+  let who='owner',probes=0;
+  const opts={env:ENV,deps:{store,who:async()=>who?{u:who}:null,
+    readAccounts:async()=>[{id:'77',login:'1234',live:false,demoEligible:true}],
+    readOwnerDemoProbe:async(_w,_e,g)=>{probes++;assert.equal(g.accessToken,rec.accessToken);assert.equal(g.accountId,'77');
+      return {verified:true,usd:true,flat:true,markets:{gold:true,nasdaq:false},privateField:'do not send'};},
+    placeDemoTest:()=>assert.fail('preflight must not send orders'),claimDemoTest:()=>assert.fail('preflight must not claim orders')}};
+  const action=async (action,account,origin='https://x.test')=>{const r=res();
+    await handle({method:'POST',headers:{host:'x.test',origin},body:{action,account}},r,opts);return r;};
+  const key=(await action('obsidian-v3-check')).body.accounts[0].key;
+  const hit=()=>action('obsidian-v3-demo-preflight',key);
+  assert.equal((await action('obsidian-v3-demo-preflight',key,'https://bad.test')).code,403);
+  who='maria';assert.equal((await hit()).code,403);who='owner';
+  assert.equal((await action('obsidian-v3-demo-preflight','B'.repeat(43))).code,404);
+  await store.set('obsidian-owner-execution-link-v1',{box:seal(ENV,{...rec,demoOnly:false})});
+  assert.deepEqual((await hit()).body,{state:'demo-grant-needed'});
+  await store.set('obsidian-owner-execution-link-v1',{box:seal(ENV,rec)});
+  const r=await hit();assert.equal(r.code,200);assert.equal(probes,1);
+  assert.deepEqual(r.body,{state:'verified-demo',usd:true,flat:true,markets:{gold:true,nasdaq:false},ordersSent:0,automaticRouting:false});
+  assert.doesNotMatch(JSON.stringify(r.body),/server-held-credential|privateField/);
+  const read=require('../api/ctrader-link.js').readOwnerV3DemoGrant;
+  assert.equal(await read({env:ENV,backend:store,key,accountId:'88',kind:'demo'}),null);
+  assert.equal(await read({env:ENV,backend:store,key,accountId:'77',kind:'live'}),null);
+  assert.equal(await read({env:ENV,backend:store,key,accountId:'77',kind:'demo',now:rec.exp}),null);
+});
+
+test('preflight uses the real demo protocol shape, treats omitted empty arrays as flat, and has no write messages',async()=>{
+  const sent=[];
+  class WS {
+    constructor(host){assert.equal(host,_t.HOSTS.demo);queueMicrotask(()=>this.onopen?.());}
+    send(raw){
+      const {clientMsgId,payloadType,payload}=JSON.parse(raw);sent.push(payloadType);
+      const a={ctidTraderAccountId:77};
+      const messages={
+        2100:[2101,{}],2149:[2150,{permissionScope:1,ctidTraderAccount:[{...a,isLive:false}]}],
+        2102:[2103,a],2121:[2122,{...a,trader:{...a,depositAssetId:1}}],
+        2112:[2113,{...a,asset:[{assetId:1,name:'USD'}]}],
+        2114:[2115,{...a,symbol:[{symbolId:7,symbolName:'XAU/USD',quoteAssetId:1},{symbolId:8,symbolName:'NAS100',quoteAssetId:1}]}],
+        2124:[2125,a]
+      };
+      const [code,x]=messages[payloadType];if(payloadType===2102)assert.equal(payload.ctidTraderAccountId,77);
+      queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({clientMsgId,payloadType:code,payload:x})}));
+    }
+    close(){}
+  }
+  const x=await _t.readOwnerDemoProbe(WS,ENV,{accountId:'77',accessToken:'demo-test'});
+  assert.deepEqual(x,{verified:true,usd:true,flat:true,markets:{gold:true,nasdaq:true}});
+  assert.ok(sent.every(p=>[2100,2149,2102,2121,2112,2114,2124].includes(p)));
+});

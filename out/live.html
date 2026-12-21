@@ -459,7 +459,8 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
             <select id="v3-linked-account"><option value="">Loading linked accounts…</option></select>
             <p class="msg" id="v3-ct-status" role="status" aria-live="polite"></p>
             <p class="msg" id="v3-ct-feedback" role="status" aria-live="polite"></p>
-            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect with trading access</button><button class="btn" id="live-view-selected-account" type="button" disabled>View account stats</button></div>
+            <div class="acts"><button class="btn gold" id="v3-ct-connect" type="button">Connect with trading access</button><button class="btn" id="live-view-selected-account" type="button" disabled>View account stats</button><button class="btn" id="v3-demo-preflight" type="button" disabled>Check demo connection</button></div>
+            <p class="msg" id="v3-demo-preflight-status" role="status" aria-live="polite"></p>
           </div>
       </section>
       <section class="card" aria-labelledby="live-paper-review-t">
@@ -997,6 +998,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       'No accounts available from the cTrader connection.';
     $('live-view-selected-account').disabled = !field.value;
     $('v3-demo-review').disabled = !selectedLinkedDemo();
+    resetDemoPreflight();
     $('v3-ct-connect').textContent = field.options.length>1 ? 'Manage cTrader connection' : 'Connect with trading access';
     paintV3Switches();
   }
@@ -1062,6 +1064,33 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     'Trading permission saved. No orders were sent or enabled.' : ctReturn === 'linked' ?
     'cTrader connection saved.' : ctReturn === 'expired' ? 'The cTrader approval expired or returned without a matching request. Start again from this tab.' : ctReturn === 'trade-required' || ctReturn === 'view-required' ? 'cTrader did not confirm trading permission. Reopen Connect with trading access.' : ctReturn === 'noaccount' ? 'cTrader did not return verifiable accounts. Reconnect and select the accounts you want to authorize.' : 'cTrader did not connect. Use Connect with trading access to try again.';
 
+  var preflightGeneration=0;
+  function resetDemoPreflight() {
+    preflightGeneration++;
+    $('v3-demo-preflight').disabled=!selectedLinkedDemo();
+    $('v3-demo-preflight-status').textContent='';
+  }
+  $('v3-demo-preflight').onclick = async function () {
+    var key=selectedLinkedDemo(); if(!key)return;
+    var seq=++preflightGeneration,status=$('v3-demo-preflight-status');
+    this.disabled=true;status.textContent='Checking the selected account on cTrader demo. This sends no orders.';
+    try {
+      var check=await demoCall('obsidian-v3-demo-preflight',{account:key});
+      if(seq!==preflightGeneration||selectedLinkedDemo()!==key)return;
+      if(check.state==='demo-grant-needed') {
+        status.textContent='The automatic demo runner needs trading permission for demo accounts only.';
+      } else if(check.state==='verified-demo'&&check.ordersSent===0) {
+        status.textContent='cTrader verified this demo account. '+(check.usd?'USD account. ':'Unsupported deposit currency. ')+
+          (check.flat?'No open or pending orders. ':'Account has open exposure or pending orders. ')+
+          (check.markets?.gold&&check.markets?.nasdaq?'Gold and Nasdaq available. ':'Gold or Nasdaq could not be verified. ')+
+          'V3 automatic routing is still off.';
+      } else throw Error('Invalid demo probe');
+    } catch {
+      if(seq===preflightGeneration&&selectedLinkedDemo()===key)status.textContent='Could not verify this demo connection. No order was sent.';
+    } finally {
+      if(seq===preflightGeneration)this.disabled=!selectedLinkedDemo();
+    }
+  };
   var demoTicket = null, demoBusy = false, needsDemoApproval = false;
   $('v3-demo-review').disabled = true;
   function clearDemoTicket() { demoTicket = null; $('v3-demo-submit').hidden = true; }
@@ -1121,7 +1150,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     clearDemoTicket(); $('v3-demo-status').textContent = 'Review the new selection before submitting.';
   };
   $('v3-linked-account').onchange = function () {
-    clearDemoTicket();
+    clearDemoTicket(); resetDemoPreflight();
     $('live-view-selected-account').disabled = !this.value;
     try { sessionStorage.setItem('mxLiveCTraderSelected',$('v3-linked-account').value); } catch (e) {}
     needsDemoApproval = false; $('v3-demo-review').textContent = 'Review demo trade';
