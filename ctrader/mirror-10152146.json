@@ -125,38 +125,6 @@
     "brokerStop": 58571.4,
     "closedAt": "2026-11-23T13:58:04.000Z"
    },
-   "eth-rswing-1795371835": {
-    "positionId": "50667485",
-    "symbol": "ETHUSD",
-    "side": "buy",
-    "volume": 2,
-    "lots": 0.02,
-    "digits": 2,
-    "setup": "rswing",
-    "status": "closed by council",
-    "openedAt": "2026-11-22T18:24:30.000Z",
-    "councilEntry": 1709.93,
-    "stop": 1642.5022857142858,
-    "t1": 1710,
-    "riskCash": 2,
-    "margin": 3.43,
-    "shadow": true,
-    "mark": 1709.93,
-    "levelsFrom": "mark",
-    "fillPrice": 1712.25,
-    "slipR": 0.034,
-    "lagSec": 35,
-    "alerted": [
-     "open",
-     "close"
-    ],
-    "stopCheckedAt": "2026-11-22T18:24:30.000Z",
-    "brokerStop": 1644.82,
-    "closedAt": "2026-11-22T18:26:25.000Z",
-    "exitPrice": 1710.25,
-    "councilExit": 1710,
-    "councilR": 0
-   },
    "usdcad-position-1795438008": {
     "symbol": "USDCAD",
     "side": "buy",
@@ -9757,7 +9725,7 @@
   "orders": {},
   "catchUpAt": "2026-11-08T12:04:44.000Z",
   "balance": 0.45,
-  "lastRun": "2026-12-22T18:24:36.000Z",
+  "lastRun": "2026-12-22T18:29:56.000Z",
   "closedSeen": {},
   "orphans": {
    "52223311": "2026-11-30T09:24:41.000Z",
@@ -11302,11 +11270,11 @@
   ]
  },
  "execution": {
-  "n": 340,
+  "n": 339,
   "meanSlipR": 0.033,
-  "medianSlipR": 0.005,
+  "medianSlipR": 0.004,
   "worstSlipR": 1.19,
-  "medianLagSec": 1251,
+  "medianLagSec": 1252,
   "bySymbol": {
    "SOLUSD": {
     "n": 2,
@@ -11315,10 +11283,6 @@
    "BTCUSD": {
     "n": 3,
     "meanSlipR": -0.002
-   },
-   "ETHUSD": {
-    "n": 3,
-    "meanSlipR": 0.018
    },
    "USDCAD": {
     "n": 3,
@@ -11335,6 +11299,10 @@
    "XAUUSD": {
     "n": 315,
     "meanSlipR": 0.033
+   },
+   "ETHUSD": {
+    "n": 2,
+    "meanSlipR": 0.01
    },
    "EURUSD": {
     "n": 1,
