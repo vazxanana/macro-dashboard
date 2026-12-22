@@ -602,3 +602,11 @@ html body #aureumCompanion #ac-console{
 #aureumCompanion #ac-console .ac-chat-view>form textarea{height:52px;min-height:52px}
 #aureumCompanion #ac-console .ac-chat-view>form button[type=submit]{min-height:52px;height:52px}
 }
+/* Astraea's assistant on a phone (22 Dec 2026): the chat grows with its messages (it was cut to 36vh and ran under the form), the quick
+   buttons sit in one row that scrolls sideways */
+#hyperionPanel #hyperionConsole:not([data-saturn-desk]) #hyperionTranscript{flex:none;max-height:none;overflow:visible}
+#hyperionPanel #hyperionConsole:not([data-saturn-desk]) .pet-actions{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#hyperionPanel #hyperionConsole:not([data-saturn-desk]) .pet-actions>*{flex:none}
+#hyperionPanel #hyperionConsole:not([data-saturn-desk]) .pet-actions button{min-height:40px;font-size:12px}
+#hyperionPanel #hyperionConsole:not([data-saturn-desk]) .pet-actions .pet-group{display:none}
+#hyperionPanel #hyperionConsole:not([data-saturn-desk]) .pet-body:has(.pet-message) :is(.pet-intro,.pet-debug-open){display:none}

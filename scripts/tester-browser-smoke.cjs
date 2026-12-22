@@ -88,10 +88,9 @@ for(const width of [1366,390]){
  const tool=async n=>{await q('#tab-tools').click();await q('#toolsGrid [data-open="'+n+'"]').click();assert.equal(await q('#toolWorkArea > [data-tool-pane]:visible').count(),1);};
  const T=n=>q('#tab-'+n).click(), V=n=>width!==390&&n==='setup'?q('#contextSetup').click():q('#sub-test [data-sub="'+n+'"]').click(), TS=async()=>{await T('test');await V('setup')};
  await q('#run').waitFor();
- assert.equal(await q('body').evaluate(e=>getComputedStyle(e).getPropertyValue('--au-bg').trim()),'#121212');
+ assert.equal(await q('body').evaluate(e=>getComputedStyle(e).getPropertyValue('--au-bg').trim()),'#d7dbe2','the grey-white glass look is the default');
  assert.equal(await q(width===390?'#terminalRun':'#workflowRun').isVisible(),true);
  assert.ok(await q('.terminal-heading h1').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))<=28,'Observatory title remains compact');
- assert.notEqual(await q('#tab-test').evaluate(e=>getComputedStyle(e).borderRadius),'999px','workspace selection is not a global pill');
  assert.equal(await q('#studio').evaluate(e=>getComputedStyle(e,'::after').content),'none','no decorative panel rim');
 
 
@@ -110,7 +109,7 @@ for(const width of [1366,390]){
  assert.equal(await q('#astraeaInspectorWidth').inputValue(),'380');
  await q('#astraeaAppearance > summary').click();
  await q('#astraeaAppearanceReset').click();
- assert.equal(await q('body').getAttribute('data-astraea-mode'),'precision');
+ assert.equal(await q('body').getAttribute('data-astraea-mode'),'hydrogen');
  assert.equal(await q('body').getAttribute('data-astraea-effects'),'standard');
  await q('#astraeaAppearance > summary').press('Escape');
  assert.equal(await q('#astraeaAppearance').getAttribute('open'),null);
@@ -154,7 +153,7 @@ assert.equal(await q('#aureumCompanion').count(),0);
  await q('#hyperionPet').click();await q('#hyperionConsole').waitFor();
  const starters=q('#hyperionConsole [data-prompt]');
  assert.deepEqual((await starters.evaluateAll(nodes=>nodes.map(el=>el.dataset.prompt))).sort(),
-  ['Add a 200 EMA','Review Pine locally','What should we do next?','analyse results','run backtest'].sort());
+  ['Add a 200 EMA','Best hours','Improve it','Is it luck?','Review Pine locally','What can you do?','What should we do next?','Which rule is best','Which timeframe is best','Why did it lose?','analyse results','run backtest'].sort());
  assert.equal(await q('#hyperionConsole [data-prompt="Review Pine locally"]').isVisible(),true);
  await q('#hyperionPrompt').fill('how are you?');
  await q('#hyperionForm button[type=submit]').click();

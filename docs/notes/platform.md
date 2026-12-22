@@ -1534,3 +1534,20 @@ device, no language model. It never places, changes or closes an order. Reminder
 ### Design pass after the pet's tasks (22 Dec 2026)
 Astraea on a phone: the Run Studio card no longer cuts off its title, its six sections sit in two rows of three, small labels are
 10.5px. The pet is 54px on a phone and fades while the page scrolls.
+
+## Astraea: grey-white glass, and an "ask" that works without a model (22 Dec 2026)
+Owner: "Aestrea use glass hydrogen theme grey white", then "Improve aestrea functions, smarter and useful and more organised / Make sure he
+provides quality outcomes and ask functions works 101%".
+- **Look**: `assets/astraea-hydrogen.css`, everything under `body[data-astraea-mode=hydrogen]`; the default mode in
+  `assets/astraea-appearance.js` (a saved "precision" moves to it once, `v:2`; the older modes stay in the Appearance menu). Style only: no
+  layout is changed. It ends with the fixed colours of the older looks (chart paint, gains and losses, icon tiles, the assistant panel).
+- **Ask** (`assets/astraea-ask.js`, pure functions, tests in `tests/astraea-ask.test.mjs`): the first reader of a request in the assistant
+  (`askRun` in tester.html), before the server planner. It tests a rule, changes the setup, compares markets / timeframes / rules (24 tests at
+  most), improves the last test, answers questions about it (luck, why it lost, hours, sides, streaks, costs, sample) and explains terms.
+  `parse` returns null for what belongs to other parts (chart tools, code, scripts, navigation, open talk).
+- **Two rules to keep**: a word it cannot act on is named and nothing runs (never a silent partial test); every verdict uses the held-back
+  part and the number of versions tried on that market and timeframe in the tab (`tNeeded`), and never says "edge". `improve` ranks on the
+  earlier candles only and leaves the setup alone.
+- **Without the AI service** open questions and code writing answer with what can be done here instead of a bare error
+  (`docs/paid-ai-policy.md` is unchanged: no other route is tried).
+- A comparison uses at least 5,000 candles unless the request names a number: 1,000 gave under 20 trades each.

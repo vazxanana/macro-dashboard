@@ -802,6 +802,11 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #hyperionConsole .pet-actions button{padding:6px 9px;background:transparent;border-radius:999px;font-size:10px}
 #hyperionStatus{margin:3px 0;font:500 11px/1.5 var(--sans)}
 #hyperionTranscript{max-height:none;overflow:visible;gap:10px}
+#hyperionConsole .pet-group{flex:1 0 100%;margin-top:4px;color:var(--au-muted,#9ca8bc);font:600 11px/1.3 var(--sans)}
+#hyperionTranscript .pet-next{display:flex;flex-wrap:wrap;gap:6px}
+#hyperionTranscript .pet-next button{min-height:32px;padding:6px 12px;border:1px solid #434c61;border-radius:999px;background:transparent;color:inherit;font:600 12px/1.2 var(--sans);cursor:pointer}
+#hyperionTranscript .pet-next button:hover{background:#303646}
+@media(pointer:coarse){#hyperionTranscript .pet-next button{min-height:44px}}
 #hyperionTranscript .pet-message{border-radius:12px;padding:10px 12px;line-height:1.6;font-weight:400;background:#22252b;border-color:#32363e}
 #hyperionTranscript .pet-message[data-role=user]{background:#303646;border-color:#434c61}
 #hyperionConsole #hyperionNotes article{font-size:12px;line-height:1.6;background:#20232a;margin:0 0 6px}
@@ -866,7 +871,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/saturn-pdf.js" defer></script>
 <link rel="stylesheet" href="/assets/astraea-baseline.css"><link rel="stylesheet" href="/assets/astraea-run-studio.css"><link rel="stylesheet" href="/assets/companion.css"><script src="/assets/companion-avatar.js" defer></script>
 </head>
-<body class="lab" data-astraea-native>
+<body class="lab" data-astraea-native data-astraea-mode="hydrogen">
 <div class="frame">
 <header class="top">
   <div class="wrap">
@@ -878,7 +883,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden><dialog id="commandDialog" aria-label="Find a workspace or research tool"><div class="command-top"><input type="search" id="commandSearch" aria-label="Find a command" placeholder="Find a workspace or tool…" autocomplete="off"><button type="button" class="btn small" id="commandClose">Esc</button></div><div id="commandResults" role="group" aria-label="Available commands"></div></dialog>
-    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea AI energy"><span class="ai-energy-core" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="energy-track" cx="20" cy="20" r="16"/><circle id="aiEnergyFill" class="energy-charge" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="0 100"/><path class="energy-orbit" d="M20 1v4M39 20h-4M20 39v-4M1 20h4"/><path class="energy-crystal" d="M20 9 28 20 20 31 12 20Z"/><path class="energy-facet" d="M20 9v22M12 20h16"/><circle class="energy-heart" cx="20" cy="20" r="2"/></svg></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">Energy · Checking</b><small id="aiResetLabel">Synchronising energy…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Energy core</strong><p class="meta">Shared AI capacity. Energy represents the remaining configured allowance, not actual electricity or provider credits. Browser-local AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Synchronising energy…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><details id="astraeaAppearance" class="astraea-appearance"><summary class="btn small" aria-label="Workspace appearance">Appearance</summary><div class="appearance-pop"><strong>Workspace studio</strong><p class="meta">Local visual preferences only. No changes to strategies or research.</p><label for="astraeaVisualMode">Atmosphere</label><select id="astraeaVisualMode"><option value="precision">Precision · original</option><option value="obsidian">Obsidian · monochrome</option><option value="eclipse">Eclipse · violet</option><option value="quantum">Quantum · ice</option></select><label for="astraeaEffects">Effects</label><select id="astraeaEffects"><option value="standard">Standard</option><option value="cinematic">Cinematic</option><option value="minimal">Performance</option></select><label for="astraeaInspectorWidth">Inspector width <output id="astraeaInspectorWidthLabel"></output></label><input id="astraeaInspectorWidth" type="range" min="280" max="420" step="10" value="330"><button type="button" class="btn small" id="astraeaAppearanceReset">Reset appearance</button></div></details><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn small" id="quickSaveSetup" type="button" title="Save current strategy setup">Save setup</button><span id="quickSaveStatus" role="status" class="meta" hidden></span><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
+    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea AI energy"><span class="ai-energy-core" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="energy-track" cx="20" cy="20" r="16"/><circle id="aiEnergyFill" class="energy-charge" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="0 100"/><path class="energy-orbit" d="M20 1v4M39 20h-4M20 39v-4M1 20h4"/><path class="energy-crystal" d="M20 9 28 20 20 31 12 20Z"/><path class="energy-facet" d="M20 9v22M12 20h16"/><circle class="energy-heart" cx="20" cy="20" r="2"/></svg></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">Energy · Checking</b><small id="aiResetLabel">Synchronising energy…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Energy core</strong><p class="meta">Shared AI capacity. Energy represents the remaining configured allowance, not actual electricity or provider credits. Browser-local AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Synchronising energy…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><details id="astraeaAppearance" class="astraea-appearance"><summary class="btn small" aria-label="Workspace appearance">Appearance</summary><div class="appearance-pop"><strong>Workspace studio</strong><p class="meta">Local visual preferences only. No changes to strategies or research.</p><label for="astraeaVisualMode">Atmosphere</label><select id="astraeaVisualMode"><option value="hydrogen">Hydrogen glass · grey white</option><option value="precision">Precision · original</option><option value="obsidian">Obsidian · monochrome</option><option value="eclipse">Eclipse · violet</option><option value="quantum">Quantum · ice</option></select><label for="astraeaEffects">Effects</label><select id="astraeaEffects"><option value="standard">Standard</option><option value="cinematic">Cinematic</option><option value="minimal">Performance</option></select><label for="astraeaInspectorWidth">Inspector width <output id="astraeaInspectorWidthLabel"></output></label><input id="astraeaInspectorWidth" type="range" min="280" max="420" step="10" value="330"><button type="button" class="btn small" id="astraeaAppearanceReset">Reset appearance</button></div></details><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn small" id="quickSaveSetup" type="button" title="Save current strategy setup">Save setup</button><span id="quickSaveStatus" role="status" class="meta" hidden></span><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -1373,8 +1378,10 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/cp-strategy.js"></script>
 <script src="/assets/astraea-chart-tools.js"></script>
 <script src="/assets/astraea-run-report.js"></script>
+<script src="/assets/astraea-ask.js"></script>
 <script src="/assets/astraea-replay-export.js"></script>
 <link rel="stylesheet" href="/assets/astraea-private-review.css">
+<link rel="stylesheet" href="/assets/astraea-hydrogen.css">
 <script src="/assets/astraea-private-review.js"></script>
 <script src="/assets/astraea-chart-context.js"></script>
 <script src="/assets/astraea-execution-review.js"></script>
@@ -3801,7 +3808,7 @@ async function auditSignals(run,bars,options={}){
     var saturn=root.dataset.companion==='saturn',atassa=root.dataset.companion==='atassa',name=atassa?'Atassa':saturn?'Saturn':'Hyperion';
     var avatar=window.AureumCompanionAvatar?window.AureumCompanionAvatar.make(atassa?'atassa':saturn):'<span aria-hidden="true">◉</span>';
     root.setAttribute('aria-label',name+' workspace assistant');
-    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask about a strategy, chart, or completed test. Try “Show Astraea data coverage”.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="What should we do next?">Next idea</button><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" id="petDiagnoseRun">Check latest run</button><button type="button" data-prompt="Review Pine locally">Review Pine locally</button><button type="button" id="petRunReviewedPine" hidden>Run reviewed Pine…</button><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><section id="hyperionRepair" class="pet-repair" hidden aria-label="Code diagnostics"><div class="pet-repair-top"><strong>Code diagnostics</strong><button type="button" id="petRepairClose" aria-label="Close code diagnostics">×</button></div><label>Source <select id="petRepairTarget"><option value="pineSource">Pine editor</option><option value="pycode">Python strategy</option><option value="pyIndSource">Python indicator</option></select></label><p id="petRepairStatus" role="status"></p><div class="pet-repair-actions"><button type="button" id="petInspect">Check code</button><button type="button" id="petSuggest">Suggest a fix</button></div><div id="petRepairOutput" hidden><p id="petRepairExplanation"></p><details><summary>Original source</summary><pre id="petRepairOriginal"></pre></details><label for="petRepairCode">Suggested replacement</label><textarea id="petRepairCode" readonly spellcheck="false"></textarea><div class="pet-repair-actions"><button type="button" id="petCopyFix">Copy suggestion</button><button type="button" id="petApplyFix">Apply to editor</button></div></div></section><button type="button" id="petDebugOpen" class="pet-debug-open">Inspect / repair code ↗</button><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
+    root.innerHTML='<button type="button" id="hyperionPet" aria-expanded="false" aria-controls="hyperionConsole"><span class="hyperion-hole" aria-hidden="true">'+avatar+'</span><span class="pet-copy"><span class="hyperion-name">'+name+'</span><span class="pet-caption">Workspace companion · Ready</span></span><span class="pet-open" aria-hidden="true">⌃</span></button><section id="hyperionConsole" aria-label="'+name+' assistant console" hidden><header><div class="pet-header-copy"><strong>'+name.toUpperCase()+'</strong><small>Research companion / Astraea</small></div><button id="hyperionClose" type="button" aria-label="Minimize assistant">−</button></header><div class="pet-body"><p class="pet-intro">Ask in plain words: “test RSI on Nasdaq 15m, target 3R”, “is it luck?”, “which timeframe is best”. I say so when I can’t do something.</p><div class="pet-context" id="hyperionContext"></div><div class="pet-actions"><button type="button" data-prompt="What should we do next?">Next idea</button><button type="button" id="petDiagnoseRun">Check latest run</button><button type="button" data-prompt="Review Pine locally">Review Pine locally</button><button type="button" id="petRunReviewedPine" hidden>Run reviewed Pine…</button><small class="pet-group">Test</small><button type="button" data-prompt="run backtest">Run backtest</button><button type="button" data-prompt="Which timeframe is best">Best timeframe</button><button type="button" data-prompt="Which rule is best">Best rule</button><small class="pet-group">Understand the last test</small><button type="button" data-prompt="Is it luck?">Is it luck?</button><button type="button" data-prompt="Why did it lose?">Why did it lose?</button><button type="button" data-prompt="Best hours">Best hours</button><button type="button" data-prompt="analyse results">Analyse results</button><button type="button" data-prompt="Improve it">Improve it</button><small class="pet-group">Build</small><button type="button" data-prompt="Add a 200 EMA">Add 200 EMA</button><button type="button" data-tool="aiCodePanel">Strategy &amp; indicator lab ↗</button><button type="button" data-prompt="What can you do?">What can you do?</button></div><p id="hyperionStatus" role="status">Ready for your request.</p><div id="hyperionTranscript" role="log" aria-label="Conversation"></div><div id="hyperionNotes"></div><section id="hyperionRepair" class="pet-repair" hidden aria-label="Code diagnostics"><div class="pet-repair-top"><strong>Code diagnostics</strong><button type="button" id="petRepairClose" aria-label="Close code diagnostics">×</button></div><label>Source <select id="petRepairTarget"><option value="pineSource">Pine editor</option><option value="pycode">Python strategy</option><option value="pyIndSource">Python indicator</option></select></label><p id="petRepairStatus" role="status"></p><div class="pet-repair-actions"><button type="button" id="petInspect">Check code</button><button type="button" id="petSuggest">Suggest a fix</button></div><div id="petRepairOutput" hidden><p id="petRepairExplanation"></p><details><summary>Original source</summary><pre id="petRepairOriginal"></pre></details><label for="petRepairCode">Suggested replacement</label><textarea id="petRepairCode" readonly spellcheck="false"></textarea><div class="pet-repair-actions"><button type="button" id="petCopyFix">Copy suggestion</button><button type="button" id="petApplyFix">Apply to editor</button></div></div></section><button type="button" id="petDebugOpen" class="pet-debug-open">Inspect / repair code ↗</button><form id="hyperionForm"><label for="hyperionPrompt">Ask '+name+'</label><textarea id="hyperionPrompt" maxlength="2000" required placeholder="Ask about your strategy or tell me what to do…"></textarea><button class="pet-submit" type="submit">Send ↑</button></form><div class="pet-footer"><button id="hyperionUndo" type="button">Undo workspace change</button><button id="hyperionClearChat" type="button">Clear chat</button></div></div></section>';
     document.body.append(root);
     $('#hyperionPet').setAttribute('aria-label','Open '+name+' assistant');$('#hyperionPet').title=name+' · Workspace assistant';
     var panel=$('#hyperionConsole'), pet=$('#hyperionPet'), status=$('#hyperionStatus'), form=$('#hyperionForm'), undo=$('#hyperionUndo'), busy=false,transcript=$('#hyperionTranscript'),reviewedRun=null,runReviewedButton=$('#petRunReviewedPine');
@@ -4074,9 +4081,110 @@ async function auditSignals(run,bars,options={}){
       var current=readForm(),r=last?{market:last.market,frame:last.frame,n:last.n,trades:last.trades.length,netR:last.trades.reduce((v,t)=>v+(Number.isFinite(t.R)?t.R:0),0),returnPct:last.account?100*last.account.ret:null,stale:last.key!==fingerprint()}:null;
       return JSON.stringify({market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value,rule:$('#rule').value,parameters:current.p,riskPct:current.riskPct,targetR:current.targetR,stopK:current.stopK,side:current.side,entryType:current.entryType,view:tabNow,tool:selectedTool,pine:selectedTool==='pineLab'||selectedTool==='pineHistory'?pineSummary():null,chartSettings:chartPrefs,chartLayout:$('#multiChartLayout').value,lastResult:r,optimisation:LAST_OPT?{tried:LAST_OPT.tried,market:LAST_OPT.market}:null,lastTask:lastTask?.message||null});
     }
+    // The on-device "ask" (assets/astraea-ask.js): plain requests and questions about the last test, no model and no server.
+    const ask=window.AstraeaAsk,askTried=new Map();
+    function askReply(out){
+      message('assistant',out.text,false,true);
+      transcript.querySelectorAll('.pet-next').forEach(n=>n.remove());
+      if(!out.next?.length)return;
+      const row=document.createElement('div');row.className='pet-next';row.dataset.transient='true';row.setAttribute('aria-label','Suggested next steps');
+      out.next.slice(0,3).forEach(text=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=()=>{if(busy)return;$('#hyperionPrompt').value=text;form.requestSubmit();};row.append(b);});
+      transcript.append(row);scrollTranscript();
+    }
+    // how many different versions were tried on this market and timeframe in this tab: the more there are, the easier a lucky one is
+    const triedKey=r=>(r.companionRun?.market||r.market)+'|'+r.frame;
+    function countTry(r){const k=triedKey(r),seen=askTried.get(k)||new Set();seen.add(JSON.stringify(r.spec));askTried.set(k,seen);}
+    function triedOn(r){RUNS.forEach(countTry);countTry(r);const seen=askTried.get(triedKey(r));return seen.size+(seen.extra||0);}
+    function toSettings(set){const o=Object.assign({},set);if(!o.rule)delete o.p;return o;}
+    async function askCompare(x){
+      const base=readForm(),markets=x.markets.length?x.markets:[$('#mkt').value],frames=x.frames.length?x.frames:[$('#tf').value],rules=x.rules.length?x.rules:[$('#rule').value],set=x.set;
+      if(!x.rules.length&&(isPy()||!ST.RULES[rules[0]]||rules[0]==='signals'||$('#executionEngine').value==='pine'))throw Error('I can only compare the built-in rules. Name one, for example “compare breakout on gold and silver”.');
+      if(rules[0]==='sequence'&&(frames.length>1||frames[0]!=='1m'))throw Error('The M15-M5-M1 sequence only runs on the 1-minute chart. Name another rule to compare.');
+      let count=set.candles||$('#n').value;const notes=x.notes.slice(),pairs=markets.length*frames.length;
+      if(pairs>3&&(count==='since2020'||+count>5000)){count='5000';notes.push('5,000 candles each, to keep a comparison this wide quick');}
+      else if(!set.candles&&+count<5000){count='5000';notes.push('5,000 candles each: fewer give too few trades to compare');}
+      const rows=[],total=pairs*rules.length;
+      for(const market of markets)for(const frame of frames){
+        if(cancelled)throw Error('Comparison cancelled.');
+        status.textContent='Comparing '+(rows.length+1)+' of '+total+'…';lastTask={message:status.textContent};
+        let bars=null,error='';try{bars=await candles(market,frame,count);}catch(e){error=e.message;}
+        if(!error&&(!bars||bars.length<200))error='too few candles';
+        for(const rule of rules){
+          if(error){rows.push({market,frame,rule,error});continue;}
+          const raw=Object.assign({},base,set,{rule,p:x.params[rule]?Object.assign(ST.defaults(rule),x.params[rule]):rule===base.rule?base.p:ST.defaults(rule)});
+          delete raw.market;delete raw.frame;delete raw.candles;
+          const trend=set.trend!=null?+set.trend:+$('#trend').value;delete raw.trend;delete raw.trendSec;delete raw.baseSec;
+          if(trend&&trend>ST.TF_SEC[frame]){raw.trendSec=trend;raw.baseSec=ST.TF_SEC[frame];}
+          const r=ST.run(bars,ST.cleanSpec(raw));rows.push(r.error?{market,frame,rule,error:r.error}:{market,frame,rule,r});
+        }
+        await new Promise(done=>setTimeout(done,0));
+      }
+      const out=ask.compareText(rows,{markets,frames,rules}),fixed=ask.settingsText(Object.assign({},rules.length<2?{rule:rules[0]}:{},markets.length<2?{market:markets[0]}:{},frames.length<2?{frame:frames[0]}:{},{stopK:base.stopK,targetR:base.targetR},base.side==='both'?{}:{side:base.side},+$('#trend').value?{trend:$('#trend').value}:{},set,{candles:count})).join(' · ');
+      out.text=(fixed?'Same for all: '+fixed+'.\n':'')+out.text+(notes.length?'\nNote: '+notes.join('; ')+'.':'')+'\nYour setup is unchanged.';
+      return out;
+    }
+    // read first, act second: a request that is not ours goes on in the same turn, with nothing awaited in between
+    function askPlan(request){
+      if(!ask)return null;
+      if(/^(?:please )?analy[sz]e (?:the |my |this )?(?:last |latest )?(?:results?|test|run|backtest)[?!. ]*$/i.test(request)){
+        return {kind:'analyse'};
+      }
+      const x=ask.parse(request);
+      // "run my strategy" on a Pine source belongs to the Pine tools
+      return x&&x.kind==='test'&&$('#executionEngine').value==='pine'&&!x.set.rule?null:x;
+    }
+    async function askRun(request,x){
+      const pine=$('#executionEngine').value==='pine';
+      message('user',request,false,true);$('#hyperionPrompt').value='';
+      if(x.kind==='analyse'){
+        try{analyseCompleted();askReply(last?ask.answer('explain',last,triedOn(last)):{text:'The full analysis is above.',next:[]});}
+        catch(e){askReply({text:e.message,next:['run backtest']});}
+        status.textContent='Ready';return true;
+      }
+      if(x.kind==='help'){askReply({text:ask.HELP,next:last?['Is it luck?','Improve it','Which timeframe is best']:['Test averages cross on gold 1h','Which rule is best']});status.textContent='Ready';return true;}
+      if(x.kind==='term'){askReply({text:x.text,next:last?['Explain the results']:[]});status.textContent='Ready';return true;}
+      if(x.kind==='rule'){askReply({text:ask.ruleText(x.rule),next:['Test '+(ask.settingsText({rule:x.rule})[0])]});status.textContent='Ready';return true;}
+      if(x.kind==='blocked'){askReply(ask.blocked(x));status.textContent='Ready';return true;}
+      if(x.kind==='ask'||x.kind==='improve'){
+        if($('#kpis').getAttribute('aria-busy')==='true'){askReply({text:'A test is still running. Ask again when it is done.',next:[]});return true;}
+        if(!last){askReply({text:'There is no test to look at yet. Run one first.',next:['run backtest','Which rule is best']});status.textContent='Ready';return true;}
+        const stale=last.key!==fingerprint()?'About the last test ('+(last.companionRun?.market||last.market)+' '+last.frame+'); the setup has changed since.\n':'';
+        working(true);status.textContent=x.kind==='improve'?'Trying one change at a time…':'Reading the trades…';
+        try{
+          await new Promise(done=>setTimeout(done,30));
+          const out=x.kind==='improve'?ask.improve(last):ask.answer(x.topic,last,triedOn(last));
+          if(out.tried){countTry(last);const seen=askTried.get(triedKey(last));seen.extra=(seen.extra||0)+out.tried;}
+          askReply({text:stale+out.text,next:out.next});status.textContent='Ready';moods?.outcome('success');
+        }catch(e){status.textContent='Ready';message('error',e.message);}finally{working(false);}
+        return true;
+      }
+      working(true);
+      try{
+        if(['run','optRun','pineRun','pyIndRun'].some(id=>$('#'+id).disabled))throw Error('Another test is running. Ask again when it is done.');
+        if(x.kind==='compare'){
+          status.textContent='Comparing…';const out=await askCompare(x);lastTask={message:'Comparison finished.'};
+          askReply(out);status.textContent='Ready';moods?.outcome('success');return true;
+        }
+        const said=ask.settingsText(x.set).join(' · '),note=x.notes.length?' Note: '+x.notes.join('; ')+'.':'';
+        if(Object.keys(x.set).length)configureWorkspace({settings:toSettings(x.set)});
+        if(x.set.rule&&pine){$('#executionEngine').value='native';syncExecutionEngine();}
+        if(x.kind==='set'){askReply({text:'Set: '+said+'.'+note+' Nothing was run.',next:['run backtest']});status.textContent='Ready';moods?.outcome('success');return true;}
+        if(isPy()&&!$('#pyTrust').checked)throw Error('Review the Python code and tick the trust box before running it.');
+        const prior=last;status.textContent='Testing '+(said||'the current setup')+'…';lastTask={message:status.textContent};
+        await run();
+        if(!last||last===prior)throw Error($('#runErrMsg').textContent||'The test gave no new result.');
+        const v=ask.verdict(last,triedOn(last)),what=[$('#mkt').selectedOptions[0]?.textContent,last.frame,isPy()?'your Python rule':$('#rule').selectedOptions[0]?.textContent,last.n.toLocaleString('en-GB')+' candles'].join(' · ');
+        lastTask={message:'Backtest completed. '+what+'.\n'+v.text};
+        askReply({text:'Backtest completed. '+what+'.'+note+'\n'+v.text,next:v.next});status.textContent='Ready';moods?.outcome('success');
+      }catch(e){status.textContent='Ready';lastTask={message:'That did not run: '+e.message};message('error',e.message);moods?.outcome('error');}
+      finally{working(false);context();}
+      return true;
+    }
     form.onsubmit=async function(e){
       e.preventDefault();if(busy)return;var request=$('#hyperionPrompt').value.trim();if(!request)return;
       moods?.voice?.stop();
+      transcript.querySelectorAll('.pet-next').forEach(n=>n.remove());
+      const plain=askPlan(request);if(plain){await askRun(request,plain);return;}
       const assistant=window.AureumCompanionAvatar;
       const wantsIdea=assistant?.asksForIdea?.(request);
       const followUp=moods?.coach?.answer(request);
@@ -4170,7 +4278,14 @@ async function auditSignals(run,bars,options={}){
       working(true);status.textContent='Planning…';
       try{
         var ctx=workspaceContext()+'\nRecent dialogue:\n';ctx+=recent.slice(-Math.max(1,3500-ctx.length));
-        var plan=await api({action:'hyperionPlan',prompt:request,...(privateChat.checked?{allowHostedChat:true}:{}),context:ctx});refreshAIUsage();
+        var plan;try{plan=await api({action:'hyperionPlan',prompt:request,...(privateChat.checked?{allowHostedChat:true}:{}),context:ctx});}
+        catch(e){
+          // the planner needs the AI service only for what neither this page nor its own rules understood
+          if(!ask||!/AI route|shared model|AI allowance|companion chat|reach Astraea/i.test(e.message))throw e;
+          askReply({text:ask.CANT+'\n('+e.message+')',next:last?['Is it luck?','Improve it','What can you do?']:['What can you do?','Which rule is best']});
+          status.textContent='Ready';return;
+        }
+        refreshAIUsage();
         if(cancelled)throw Error('Cancelled before applying changes.');
 
         if(plan.reply)message('assistant',plan.reply); // Private Library evidence stays in the account-scoped drawer.

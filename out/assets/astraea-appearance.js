@@ -2,8 +2,8 @@
 (function(){
  'use strict';
  const key='astraea.appearance.v1';
- const defaults={mode:'precision',effects:'standard',width:330};
- const modes=['precision','obsidian','eclipse','quantum'],effects=['standard','cinematic','minimal'];
+ const defaults={mode:'hydrogen',effects:'standard',width:330};
+ const modes=['hydrogen','precision','obsidian','eclipse','quantum'],effects=['standard','cinematic','minimal'];
  function normalize(value){
   value=value&&typeof value==='object'?value:{};
   const width=Number(value.width);
@@ -11,16 +11,26 @@
  }
  let saved;
  try{saved=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}
+ // a look saved before Hydrogen glass existed moves to it once; a choice made since is kept
+ if(saved&&saved.v!==2&&saved.mode==='precision')saved.mode=defaults.mode;
  let prefs=normalize(saved);
+ const root=document.documentElement,was={theme:root.dataset.theme,look:root.dataset.look};
+ const put=(k,v)=>{if(v===undefined)delete root.dataset[k];else root.dataset[k]=v;};
  const mode=document.getElementById('astraeaVisualMode'),fx=document.getElementById('astraeaEffects'),width=document.getElementById('astraeaInspectorWidth'),label=document.getElementById('astraeaInspectorWidthLabel'),reset=document.getElementById('astraeaAppearanceReset');
  if(!mode||!fx||!width||!label||!reset)return;
+ // the glass look's typeface (self-hosted), fetched only when that look is on
+ let face=false;
+ function font(){if(face||!window.FontFace||!document.fonts)return;face=true;
+  document.fonts.add(new FontFace('Urbanist','url(/assets/fonts/urbanist-latin-7981ef90.woff2)',{weight:'200 700',display:'swap',unicodeRange:'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD'}));}
  function apply(){
   document.body.dataset.astraeaMode=prefs.mode;
+  // the light glass needs the light theme and no site-wide dark look; the other looks get back what the page had
+  const glass=prefs.mode==='hydrogen';if(glass)font();put('theme',glass?'light':was.theme);put('look',glass?undefined:was.look);
   document.body.dataset.astraeaEffects=prefs.effects;
   document.body.style.setProperty('--astraea-inspector-width',prefs.width+'px');
   mode.value=prefs.mode;fx.value=prefs.effects;width.value=String(prefs.width);label.value=prefs.width+' px';
  }
- function save(){try{localStorage.setItem(key,JSON.stringify(prefs));}catch(e){}}
+ function save(){try{localStorage.setItem(key,JSON.stringify({...prefs,v:2}));}catch(e){}}
  mode.addEventListener('change',()=>{prefs=normalize({...prefs,mode:mode.value});apply();save();});
  fx.addEventListener('change',()=>{prefs=normalize({...prefs,effects:fx.value});apply();save();});
  width.addEventListener('input',()=>{prefs=normalize({...prefs,width:width.value});apply();});
