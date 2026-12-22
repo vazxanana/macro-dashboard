@@ -14,11 +14,11 @@ const bars = (q) => { const s = SEC[q.get('tf')] || 3600, n = 500, t1 = Math.flo
         await A.handle({ method: r.request().method(), headers: {}, query: Object.fromEntries(u.searchParams), body: r.request().postData() }, o, { env: {}, store, who: async () => (who ? { u: who } : null), sameOrigin: () => true }); return r.fulfill({ status: o.code, json: o.body }); }
       if (u.pathname === '/md/bars') return r.fulfill({ json: { bars: bars(u.searchParams) } });
       if (/^\/(api|md|cdata)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });
-    p.go = async (q = '') => { await p.goto(BASE + '/charts-pro.html' + q); await p.waitForFunction(() => window.cpState && cpState().cells[0].bars > 100, null, { timeout: 15000 }); };
+    p.go = async (q = '') => { await p.goto(BASE + '/charts-pro.html' + q); await p.waitForFunction(() => window.cpState && cpState().cells[0]?.bars > 100, null, { timeout: 15000 }); };
     p.line = (mk, price) => p.evaluate(([k, y]) => { const L = JSON.parse(localStorage.getItem('ms-dr-' + k) || '[]'); L.push({ type: 'h', price: y }); localStorage.setItem('ms-dr-' + k, JSON.stringify(L)); MSDraw.reload([k]); CPSYNC.touch(); }, [mk, price]);
     p.prices = (mk) => p.evaluate((k) => MSDraw.saved(k).map((d) => d.price).sort((x, y) => x - y), mk);
     p.synced = async (f, what) => { const end = Date.now() + 9000; while (Date.now() < end) { if (f(JSON.parse(m.get(`chart-state/${who}.json`) || '{"items":{}}').items)) return; await p.waitForTimeout(150); } assert.fail('not on the account: ' + what); };
-    p.back = async () => { await p.reload(); await p.waitForFunction(() => window.cpState && cpState().cells[0].bars > 100); }; p.ctx = c; return p; };
+    p.back = async () => { await p.reload(); await p.waitForFunction(() => window.cpState && cpState().cells[0]?.bars > 100); }; p.ctx = c; return p; };
   const lap = await device('ann'); await lap.go();
   await lap.click('#cp-b-sync'); await lap.click('[data-ly="2x1"]'); await lap.click('[data-ln]'); await lap.fill('dialog.msd input', 'Morning'); await lap.keyboard.press('Enter'); await lap.waitForSelector('[data-lo]'); await lap.keyboard.press('Escape');
   await lap.line('xau', 3010); await lap.synced((i) => i.lays && i['d:xau'] && i.state && JSON.parse(i.state.v).lay === '2x1', 'layout, drawing');
