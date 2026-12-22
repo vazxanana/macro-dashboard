@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T14:01:33.000Z",
+ "at": "2026-12-22T14:27:30.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
@@ -11,7 +11,7 @@
      "sym": "xau",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
      "maxJump": 2.31,
      "clipped": 0,
@@ -22,9 +22,9 @@
      "sym": "eurusd",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
-     "maxJump": 2.57,
+     "maxJump": 2.39,
      "clipped": 0,
      "issues": []
     },
@@ -33,7 +33,7 @@
      "sym": "gbpusd",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
      "maxJump": 3.23,
      "clipped": 0,
@@ -44,7 +44,7 @@
      "sym": "audusd",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
      "maxJump": 2.78,
      "clipped": 0,
@@ -55,7 +55,7 @@
      "sym": "usdcad",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
      "maxJump": 2.72,
      "clipped": 0,
@@ -66,9 +66,9 @@
      "sym": "usdchf",
      "status": "ok",
      "n": 300,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
-     "maxJump": 2.71,
+     "maxJump": 2.42,
      "clipped": 0,
      "issues": []
     }
@@ -83,9 +83,9 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
-     "maxJump": 2.48,
+     "maxJump": 2.6,
      "clipped": 0,
      "issues": []
     },
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
      "maxJump": 2.97,
      "clipped": 0,
@@ -105,9 +105,9 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
-     "maxJump": 2.06,
+     "maxJump": 2.44,
      "clipped": 0,
      "issues": []
     },
@@ -116,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-22T14:00:00.000Z",
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
      "maxJump": 2.68,
      "clipped": 0,
@@ -137,7 +137,7 @@
       {
        "kind": "error",
        "sev": "bad",
-       "detail": "unreachable: Error in getting bars for symbol: @ND.1 and barType: FIVE_MIN I/O error on POST request for \"https://onetick-svc.cnbc.com/omdwebapi/rest\": Read timed out"
+       "detail": "unreachable: Error in getting bars for symbol: @ND.1 and barType: FIVE_MIN 503 Backend fetch failed: \"<!DOCTYPE html><EOL><html><EOL>  <head><EOL>    <title>503 Backend fetc"
       }
      ]
     },
@@ -145,8 +145,8 @@
      "label": "ES",
      "sym": "@SP.1",
      "status": "ok",
-     "n": 556,
-     "last": "2026-12-22T14:00:00.000Z",
+     "n": 561,
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
      "maxJump": 2.81,
      "clipped": 0,
@@ -156,30 +156,32 @@
      "label": "YM",
      "sym": "@DJ.1",
      "status": "ok",
-     "n": 555,
-     "last": "2026-12-22T14:00:00.000Z",
+     "n": 560,
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
-     "maxJump": 2.78,
+     "maxJump": 2.64,
      "clipped": 0,
      "issues": []
     },
     "rty": {
      "label": "RTY",
      "sym": "@TFS.1",
-     "status": "ok",
-     "n": 556,
-     "last": "2026-12-22T14:00:00.000Z",
-     "staleMin": 0,
-     "maxJump": 3.51,
-     "clipped": 0,
-     "issues": []
+     "status": "bad",
+     "n": 0,
+     "issues": [
+      {
+       "kind": "error",
+       "sev": "bad",
+       "detail": "unreachable: Error in getting bars for symbol: @RTY.1 and barType: FIVE_MIN Security Master not found"
+      }
+     ]
     },
     "gc": {
      "label": "GC",
      "sym": "@GC.1",
      "status": "ok",
-     "n": 556,
-     "last": "2026-12-22T14:00:00.000Z",
+     "n": 561,
+     "last": "2026-12-22T14:25:00.000Z",
      "staleMin": 0,
      "maxJump": 2.63,
      "clipped": 0,
@@ -194,7 +196,7 @@
     "snapshot.json": {
      "label": "Trader snapshot (snapshot.json)",
      "status": "ok",
-     "ageMin": 5,
+     "ageMin": 1,
      "issues": [
       {
        "kind": "source",
@@ -206,7 +208,7 @@
     "state.json": {
      "label": "Trader state (state.json)",
      "status": "ok",
-     "ageMin": 5,
+     "ageMin": 1,
      "issues": []
     },
     "trades.json": {
@@ -227,7 +229,7 @@
     "mt5/signals.csv": {
      "label": "MT5 / cTrader signal file (mt5/signals.csv)",
      "status": "ok",
-     "ageMin": 5,
+     "ageMin": 1,
      "issues": []
     },
     "analysis/latest.md": {
@@ -238,37 +240,37 @@
     "ctrader/account.json": {
      "label": "cTrader demo account (ctrader/account.json)",
      "status": "warn",
-     "ageMin": 34,
+     "ageMin": 25,
      "issues": [
       {
        "kind": "stale",
        "sev": "warn",
-       "detail": "not updated for 34 min of open market (expected 1 min (between rounds); flag after 20 min)"
+       "detail": "not updated for 25 min of open market (expected 1 min (between rounds); flag after 20 min)"
       }
      ]
     },
     "ctrader/accounts.json": {
      "label": "cTrader demo accounts (ctrader/accounts.json)",
      "status": "warn",
-     "ageMin": 34,
+     "ageMin": 25,
      "issues": [
       {
        "kind": "stale",
        "sev": "warn",
-       "detail": "not updated for 34 min of open market (expected 1 min; flag after 20 min)"
+       "detail": "not updated for 25 min of open market (expected 1 min; flag after 20 min)"
       }
      ]
     },
     "ctrader/mirror-10152144.json": {
      "label": "cTrader mirror 10152144 (ctrader/mirror-10152144.json)",
      "status": "ok",
-     "ageMin": 3,
+     "ageMin": 0,
      "issues": []
     },
     "ctrader/mirror-10152145.json": {
      "label": "cTrader mirror 10152145 (ctrader/mirror-10152145.json)",
      "status": "bad",
-     "ageMin": 22559,
+     "ageMin": 22585,
      "issues": [
       {
        "kind": "stale",
@@ -280,19 +282,19 @@
     "ctrader/mirror-10152146.json": {
      "label": "cTrader mirror 10152146 (ctrader/mirror-10152146.json)",
      "status": "ok",
-     "ageMin": 3,
+     "ageMin": 0,
      "issues": []
     },
     "ctrader/mirror.json": {
      "label": "cTrader mirror main (ctrader/mirror.json)",
      "status": "ok",
-     "ageMin": 3,
+     "ageMin": 0,
      "issues": []
     },
     "ctrader/symbols.json": {
      "label": "cTrader symbol specs (ctrader/symbols.json)",
      "status": "ok",
-     "ageMin": 10,
+     "ageMin": 12,
      "issues": [
       {
        "kind": "source",
@@ -304,7 +306,7 @@
     "ict/snapshot.json": {
      "label": "ICT desk snapshot (ict/snapshot.json)",
      "status": "ok",
-     "ageMin": 4,
+     "ageMin": 30,
      "issues": [
       {
        "kind": "source",
@@ -316,7 +318,7 @@
     "ict/shadow.json": {
      "label": "ICT shadow book (ict/shadow.json)",
      "status": "ok",
-     "ageMin": 4,
+     "ageMin": 30,
      "issues": []
     },
     "ict/trades.json": {
@@ -332,7 +334,7 @@
     "macro/forecast.json": {
      "label": "Macro forecast (macro/forecast.json)",
      "status": "warn",
-     "ageMin": 1,
+     "ageMin": 27,
      "issues": [
       {
        "kind": "input",
@@ -364,19 +366,19 @@
     "macro/veteran.json": {
      "label": "Macro veteran (macro/veteran.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 26,
      "issues": []
     },
     "macro/cot.json": {
      "label": "COT positioning (macro/cot.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 26,
      "issues": []
     },
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "warn",
-     "ageMin": 1,
+     "ageMin": 27,
      "issues": [
       {
        "kind": "source",
@@ -388,7 +390,7 @@
     "macro/week-ahead.json": {
      "label": "Week ahead (macro/week-ahead.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 26,
      "issues": []
     },
     "macro/source-record.json": {
@@ -399,7 +401,7 @@
     "macro/week-review.json": {
      "label": "Week in review (macro/week-review.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 26,
      "issues": []
     },
     "macro/prep-record.json": {
@@ -410,7 +412,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 477,
+     "ageMin": 503,
      "issues": []
     },
     "macro/history.json": {
@@ -431,49 +433,49 @@
     "research/trade-review.json": {
      "label": "Trade review (research/trade-review.json)",
      "status": "ok",
-     "ageMin": 0,
+     "ageMin": 26,
      "issues": []
     },
     "mosha/desk.json": {
      "label": "Mosha desk trades (mosha/desk.json)",
      "status": "ok",
-     "ageMin": 3,
+     "ageMin": 29,
      "issues": []
     },
     "lyriac/desk.json": {
      "label": "Lyriac desk trades (lyriac/desk.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 27,
      "issues": []
     },
     "nq2/desk.json": {
      "label": "NQ2 desk trades (nq2/desk.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 27,
      "issues": []
     },
     "obsidian/desk.json": {
      "label": "Obsidian desk trades (obsidian/desk.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": []
     },
     "dom/desk.json": {
      "label": "DOM zone desk trades (dom/desk.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 27,
      "issues": []
     },
     "eg/desk.json": {
      "label": "Engulfing desk trades (eg/desk.json)",
      "status": "ok",
-     "ageMin": 2,
+     "ageMin": 28,
      "issues": []
     },
     "msnr/desk.json": {
      "label": "MSNR desk trades (msnr/desk.json)",
      "status": "ok",
-     "ageMin": 2,
+     "ageMin": 28,
      "issues": []
     },
     "nq/trades.json": {
@@ -489,7 +491,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 840,
+     "ageMin": 866,
      "issues": []
     },
     "digest.json": {
@@ -500,31 +502,31 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "ok",
-     "ageMin": 138,
+     "ageMin": 164,
      "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 187,
+     "ageMin": 213,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 187,
+     "ageMin": 213,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 187,
+     "ageMin": 213,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 78,
+     "ageMin": 104,
      "issues": []
     },
     "research/ledger.json": {
@@ -545,13 +547,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 97,
+     "ageMin": 123,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 4608,
+     "ageMin": 4634,
      "issues": [
       {
        "kind": "stale",
@@ -589,17 +591,18 @@
    }
   }
  },
- "summary": "CNBC futures (ICT desk): NQ error · Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, cTrader demo account (ctrader/account.json) stale, cTrader demo accounts (ctrader/accounts.json) stale, Macro forecast (macro/forecast.json) input/source, Hard-to-find data (macro/hard-data.json) source",
+ "summary": "CNBC futures (ICT desk): NQ error, RTY error · Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, cTrader demo account (ctrader/account.json) stale, cTrader demo accounts (ctrader/accounts.json) stale, Macro forecast (macro/forecast.json) input/source, Hard-to-find data (macro/hard-data.json) source",
  "brief": {
   "status": "bad",
-  "line": "2 problems, 4 warnings: CNBC futures (ICT desk) NQ: unreachable: Error in getting bars for symbol: @ND.1 and barType: FIVE_MIN I/O error on POST request for \"https:",
+  "line": "3 problems, 4 warnings: CNBC futures (ICT desk) NQ: unreachable: Error in getting bars for symbol: @ND.1 and barType: FIVE_MIN 503 Backend fetch failed: \"<!DOCTYPE ",
   "bad": [
-   "CNBC futures (ICT desk) NQ: unreachable: Error in getting bars for symbol: @ND.1 and barType: FIVE_MIN I/O error on POST request for \"https://onetick-svc.cnbc.com/omdwebapi/rest\": Read timed out",
+   "CNBC futures (ICT desk) NQ: unreachable: Error in getting bars for symbol: @ND.1 and barType: FIVE_MIN 503 Backend fetch failed: \"<!DOCTYPE html><EOL><html><EOL>  <head><EOL>    <title>503 Backend fetc",
+   "CNBC futures (ICT desk) RTY: unreachable: Error in getting bars for symbol: @RTY.1 and barType: FIVE_MIN Security Master not found",
    "cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 15.7 days (expected each Trader pass; alert after 45 min)"
   ],
   "warn": [
-   "cTrader demo account (ctrader/account.json): not updated for 34 min of open market (expected 1 min (between rounds); flag after 20 min)",
-   "cTrader demo accounts (ctrader/accounts.json): not updated for 34 min of open market (expected 1 min; flag after 20 min)",
+   "cTrader demo account (ctrader/account.json): not updated for 25 min of open market (expected 1 min (between rounds); flag after 20 min)",
+   "cTrader demo accounts (ctrader/accounts.json): not updated for 25 min of open market (expected 1 min; flag after 20 min)",
    "Macro forecast (macro/forecast.json): ecb:2y failed (HTTP 504)",
    "Hard-to-find data (macro/hard-data.json): odds: failed: nothing parsed (last good copy kept)"
   ],
@@ -607,22 +610,22 @@
  },
  "alert": {
   "streak": {
-   "cnbc:nq": 1,
-   "files:ctrader/mirror-10152145.json": 868
+   "cnbc:nq": 2,
+   "cnbc:rty": 1,
+   "files:ctrader/mirror-10152145.json": 869
   },
   "sent": {
-   "key": "files:ctrader/account.json|files:ctrader/accounts.json|files:ctrader/mirror-10152145.json",
-   "at": "2026-12-22T05:27:40.000Z",
+   "key": "cnbc:nq|files:ctrader/mirror-10152145.json",
+   "at": "2026-12-22T14:27:30.000Z",
    "items": [
-    "Council data files cTrader demo account (ctrader/account.json): not updated for 3.5 h of open market (expected 1 min (between rounds); alert after 45 min)",
-    "Council data files cTrader demo accounts (ctrader/accounts.json): not updated for 3.5 h of open market (expected 1 min; alert after 45 min)",
-    "Council data files cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 15.3 days (expected each Trader pass; alert after 45 min)"
+    "CNBC futures (ICT desk) NQ: unreachable: Error in getting bars for symbol: @ND.1 and barType: FIVE_MIN 503 Backend fetch failed: \"<!DOCTYPE html><EOL><html><EOL>  <head><EOL>    <title>503 Backend fetc",
+    "Council data files cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 15.7 days (expected each Trader pass; alert after 45 min)"
    ]
   }
  },
  "lastAlert": {
-  "at": "2026-12-22T05:27:40.000Z",
-  "title": "Data feed problem continues"
+  "at": "2026-12-22T14:27:30.000Z",
+  "title": "Data problem: 2 items"
  },
  "cfg": {
   "staleMin": {
