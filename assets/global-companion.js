@@ -85,7 +85,7 @@ async function start(){
  const contextBar=element('div','ac-context-bar');contextBar.append(ctx,options);
  const shortcuts=element('div','ac-shortcuts'),form=element('form'),input=element('textarea'),submit=element('button','','Send ↑'),stop=element('button','','Stop planning');
  input.maxLength=2000;input.required=true;input.placeholder='Ask about this page or give a command…';input.setAttribute('aria-label','Ask '+name);submit.type='submit';stop.type='button';stop.hidden=true;form.append(input,submit,stop);
- let busy=false,history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
+ let busy=false,lastDesk=null,history=[],lastTask='',latestReply='',moods=null,vault=null,planning=null,identityReady=true,disposed=false;
  const nearLatest=()=>log.scrollHeight-log.scrollTop-log.clientHeight<45;
  const scrollLatest=()=>{log.scrollTop=log.scrollHeight;jump.hidden=true;};
  const refreshJump=()=>{jump.hidden=nearLatest();};
@@ -94,7 +94,7 @@ async function start(){
  copy.onclick=async()=>{if(!latestReply||disposed||!identityReady)return;try{await navigator.clipboard.writeText(latestReply);status.textContent='Latest reply copied';}
  catch{status.textContent='Clipboard unavailable. Select the reply text to copy it.';}};
  localOnly.onchange=()=>{status.textContent=localOnly.checked?'On this page only. Unsupported requests will not contact the planner.':'Planner available for supported requests.';};
- function resetConversation(){moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
+ function resetConversation(){lastDesk=null;moods?.voice?.reset();clearRecovery();history=[];log.replaceChildren();lastTask='';latestReply='';copy.disabled=true;refreshJump();}
  stop.onclick=()=>planning?.abort();
  async function getPlan(payload){
   const controller=new AbortController();planning=controller;stop.hidden=false;
@@ -135,7 +135,7 @@ async function start(){
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
- for(const [label,cmd] of (chartPage?[['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
+ for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  const nextIdea=element('button','','Next idea');nextIdea.type='button';nextIdea.onclick=()=>{const saved=input.value;ask('What should we do next?');input.value=saved;};shortcuts.append(nextIdea);
  const reviewBox=element('section','ac-review-box');reviewBox.hidden=true;reviewBox.setAttribute('aria-label','Review historical chart backtest');
  const reviewFacts=element('p','ac-status'),approveBacktest=element('button','','Run reviewed backtest'),cancelBacktest=element('button','','Cancel review');
@@ -188,6 +188,17 @@ async function start(){
   const idea=window.AureumCompanionAvatar.asksForIdea?.(q);
   const study=idea&&chartPage&&window.AureumPageCompanion?.study?.();
   const answer=moods?.coach?.answer(q);
+  // the desk's own figures (assets/pet-desk.js): answered here, never sent to a planner, never saved as chat
+  const skills=window.AureumPetDesk;
+  const deskAsk=!answer&&!idea&&!denied&&!target&&!info&&skills?.parse(q,lastDesk);
+  if(deskAsk){
+   clearRecovery();message('user',q,false);input.value='';working(true);status.textContent='Reading the desk…';
+   let text=null;
+   try{text=await skills.answer(deskAsk);}catch{}
+   if(disposed||!identityReady)return;
+   lastDesk=deskAsk;message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
+   status.textContent='Ready';moods?.outcome(text?'success':'error');working(false);return;
+  }
   const local=answer|| (idea?(study&&moods?.coach?.discuss(study))||window.AureumCompanionAvatar.nextIdea(current):denied?'I cannot place, cancel or change orders. Use your broker controls for orders, or ask me to review a historical simulation.':
    target?'That destination is not available from this page or account. Use the site navigation to check access.':
    isStatus?(lastTask||'No verified task has completed on this page.'):info||
@@ -273,8 +284,21 @@ async function start(){
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
  },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
  moods?.coach?.watch(()=>context(false));
+ // a heads-up beside the pet when a dollar release is under 30 minutes away: once each, dismissed by opening or closing it
+ const heads=element('button','ac-heads');heads.type='button';heads.hidden=true;root.append(heads);
+ let headsItem=null,headsTimer=0;const told=new Set();
+ heads.onclick=()=>{const item=headsItem;heads.hidden=true;if(!item)return;toggle(true);vault?.showChat();message('assistant',item.detail,false);};
+ async function lookAhead(){
+  if(disposed||!identityReady||document.hidden||!window.AureumPetDesk)return;
+  const item=await window.AureumPetDesk.soon();
+  if(!item){heads.hidden=true;return;}
+  if(told.has(item.id)||disposed)return;
+  told.add(item.id);headsItem=item;heads.textContent=item.text;heads.hidden=!panel.hidden;
+  clearTimeout(headsTimer);headsTimer=setTimeout(()=>{heads.hidden=true;},60000);
+ }
+ const headsEvery=setInterval(lookAhead,300000);setTimeout(lookAhead,4000);
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;clearInterval(headsEvery);clearTimeout(headsTimer);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   planning?.abort();clearBacktest();
   if(e.persisted){identityReady=false;root.hidden=true;}

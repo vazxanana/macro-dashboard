@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const P = createRequire(import.meta.url)('../assets/pet-desk.js');
+
+const NOW = Date.parse('2026-12-22T09:00:00Z');   // a Tuesday
+const rec = (o) => ({ id: 'obsidian-x', src: 'live', status: 'target', side: 1, entry: 3600, stop: 3590, target: 3620, R: 2, endT: NOW / 1000 - 600, ...o });
+const deps = (files = {}) => ({
+  now: () => NOW,
+  json: async (p) => { if (!(p in files)) throw Error('404'); return files[p]; },
+  bars: async (sym) => ({ bars: Array.from({ length: 30 }, (_, i) => ({ open: 100, high: 102, low: 99, close: sym === 'usdjpy' ? 150 : 100 + i / 100 })) })
+});
+const ask = async (q, files, last) => P.run(P.parse(q, last), deps(files));
+
+test('questions are read as what they ask, and commands are left alone', () => {
+  const is = (q, intent, market) => { const a = P.parse(q); assert.equal(a?.intent, intent, q); if (market) assert.equal(a.market, market, q); };
+  is('Brief me', 'brief'); is('how did we do this week?', 'results'); is('open trades', 'open'); is('gold price', 'price', 'xau'); is('how is cable', 'price', 'gbpusd');
+  is('levels for nasdaq', 'levels', 'nas100'); is('trend on EUR/USD', 'trend', 'eurusd'); is('when is CPI', 'news'); is('is london open?', 'session'); is('is the bot running', 'health');
+  for (const q of ['buy gold now', 'close my gold position', 'add RSI to the gold chart', 'open Charts Pro', 'show the latest chart backtest', 'write me a Pine script for an engulfing pattern', 'what should we do next']) assert.equal(P.parse(q), null, q);
+});
+
+test('results count the forward record only, and follow-ups keep the question', async () => {
+  const files = { 'obsidian/desk.json': { records: [rec(), rec({ R: -1, status: 'stopped' }), rec({ src: 'replay', R: 50 }), rec({ status: 'open', R: null, float: 0.5 })] } };
+  assert.match(await ask('how did we do today', files), /Today \(UTC\): \+1\.00R on 2 closed trades, 1 won/);
+  const open = await ask('open trades', files);
+  assert.match(open, /Buy Gold at 3,600\.0, stop 3,590\.0, target 3,620\.0 · \+0\.50R/);
+  assert.deepEqual([P.parse('and silver?', { intent: 'levels', market: 'xau' }).intent, P.parse('and silver?', { intent: 'levels', market: 'xau' }).market], ['levels', 'xag']);
+  assert.match(await ask('open trades', {}), /can’t read/);
+});
+
+test('position size needs a stop and is rounded down', async () => {
+  assert.match(await ask('size for 1% of 10000 with a 50 pip stop on eurusd'), /0\.20 lots/);
+  assert.match(await ask('lot size, risk $100, stop $5 on gold'), /0\.20 lots/);
+  assert.match(await ask('lot size risk $100 30 pips on usdjpy'), /0\.50 lots/);
+  assert.match(await ask('lot size for eurusd risk $100, stop is not set'), /Where is the stop/);
+  assert.match(await ask('lot size risk $100 stop 20 on nasdaq'), /differ between brokers/);
+});
+
+test('calendar, sessions, price and the heads-up', async () => {
+  const files = { 'macro/events.json': [{ id: 'a', key: 'USD|CPI m/m', at: '2026-12-22T09:20:00Z', forecast: '0.3%' }, { id: 'b', key: 'GBP|GDP q/q', at: '2026-12-23T07:00:00Z' }] };
+  assert.match(await ask('next news', files), /USD CPI m\/m .*in 20 min/);
+  assert.match(await ask('when is gdp', files), /GBP GDP/);
+  assert.match(await ask('sessions', {}), /London: open, closes in 7h 0m/);
+  assert.match(P.sessions(Date.parse('2026-12-26T09:00:00Z')), /weekend/);
+  assert.match(await ask('gold price'), /Gold is 100\.3, up 0\.01%/);
+  assert.match(P.headsUp(files['macro/events.json'], NOW).text, /USD CPI m\/m in 20 min/);
+  assert.equal(P.headsUp(files['macro/events.json'], NOW - 3600e3), null);
+});
+
+test('the brief puts the day together and never names a rule', async () => {
+  const b = await ask('brief me', { 'obsidian/desk.json': { records: [rec({ label: 'SECRET RULE', kind: 'obsidian-zz' })] }, 'health.json': { at: '2026-12-22T08:55:00Z', brief: { status: 'bad', line: '1 problem' } } });
+  assert.match(b, /Gold is/); assert.match(b, /\+2\.00R/); assert.match(b, /Needs a look: 1 problem/);
+  assert.doesNotMatch(b, /SECRET|obsidian-zz/);
+});

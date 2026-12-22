@@ -540,3 +540,7 @@ html body #aureumCompanion #ac-console{
 
 /* Keep live suggestions in Chat; preserve the independent transcript and composer. */
 #aureumCompanion #ac-console .ac-chat-view>.ac-insight{flex:0 1 auto;min-height:0;max-height:min(120px,22dvh);margin:0}
+
+/* the pet's heads-up before a release (pet-desk.js) */
+#aureumCompanion .ac-heads{pointer-events:auto;max-width:min(280px,calc(100vw - 36px));text-align:left;min-height:36px}
+#aureumCompanion .ac-heads[hidden]{display:none}
