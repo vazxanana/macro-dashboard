@@ -1,12 +1,12 @@
 # Robustness audit: which edges hold up?
 
-Generated 2026-12-22T12:43:23.265Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
+Generated 2026-12-22T18:20:01.497Z by `node research/robustness.mjs <council-data>`. Paper research only: no trading rule, config or tracker was changed. The owner decides on every flag below.
 
 ## Short answer
 
 - 33 claims audited: 1 robust, 18 fragile, 14 not proven.
 - **LIVE rules that are not robust. Flagged for the owner; nothing was changed:**
-  - ICT A-setups (desk replay): **fragile**, +0.241R a trade over 276. out-of-sample t 1.88 < 2; fails Bonferroni for N=363 (needs t 3.64, has 2.57); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). Long-history check (2008-17 untouched (OANDA cash, 4 markets)): −0.013R a trade (t -0.45, n 2235), **not proven**.
+  - ICT A-setups (desk replay): **fragile**, +0.239R a trade over 277. out-of-sample t 1.77 < 2; fails Bonferroni for N=363 (needs t 3.64, has 2.55); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). Long-history check (2008-17 untouched (OANDA cash, 4 markets)): −0.013R a trade (t -0.45, n 2235), **not proven**.
   - Gold replica (council replay): **fragile**, +0.877R a trade over 212. no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before).
   - Gold trend N20 (council replay): **not proven**, +1.682R a trade over 22. only 22 trades (needs 30+).
   - NQ New York open run (council replay): **fragile**, +0.331R a trade over 299. fails Bonferroni for N=424 (needs t 3.68, has 3.67); no untouched sample: the rule was chosen on data from 2023-01-01 on (3 trades before).
@@ -14,18 +14,18 @@ Generated 2026-12-22T12:43:23.265Z by `node research/robustness.mjs <council-dat
   - Gold daily engulf (council replay): **not proven**, +0.226R a trade over 18. only 18 trades (needs 30+).
   - Mosha BO, 2018-26 rebuild: **not proven**, −0.064R a trade over 157. out-of-sample −0.305 a trade; CI includes 0 (−0.357 to +0.257); −0.250 a trade at 2x costs; fails Bonferroni for N=424 (needs t 3.68, has -0.41); no untouched sample: the rule was chosen on data from 2019-01-01 on (9 trades before).
 - Robust: Crypto trend v3, 2018-26 rebuild, +2.804R a trade over 125 (note: the real drawdown (13.7R) is worse than 95% of reshuffles: losses cluster). The council's own replay of the same rule (2023-01-10 to 2026-09-19) is **fragile**: out-of-sample +0.045 a trade (t 0.18, n 39), so check whether the edge still holds now.
-- Shadow candidates with a positive record that is not yet robust (keep on paper): ICT A-setups, no Friday variant +0.244R over 167 (fragile); ICT A-setups, H1 structure opposed variant +0.221R over 136 (fragile); ICT dip-buy NQ/ES +0.484R over 40 (fragile); Gold trend fast N5 (council replay) +1.712R over 39 (fragile); Gold trend fast N5, 2018-26 rebuild +1.065R over 74 (fragile); Crypto trend v3 (council replay) +1.079R over 96 (fragile); Gold momentum pullback, 2018-26 rebuild +0.043R over 1004 (fragile); Scalp live rule, 150d-clean replay +0.008R over 1344 (not proven); Swing D1 ADX band 19.4-29.2 +0.156R over 278 (fragile).
+- Shadow candidates with a positive record that is not yet robust (keep on paper): ICT A-setups, no Friday variant +0.205R over 228 (fragile); ICT A-setups, H1 structure opposed variant +0.167R over 192 (fragile); ICT dip-buy NQ/ES +0.367R over 81 (fragile); Gold trend fast N5 (council replay) +1.712R over 39 (fragile); Gold trend fast N5, 2018-26 rebuild +1.065R over 74 (fragile); Crypto trend v3 (council replay) +1.079R over 96 (fragile); Gold momentum pullback, 2018-26 rebuild +0.043R over 1004 (fragile); Scalp live rule, 150d-clean replay +0.008R over 1344 (not proven); Swing D1 ADX band 19.4-29.2 +0.156R over 278 (fragile).
 - No edge (zero or negative after costs): Gold momentum pullback (council replay) −0.024R over 74; Mosha BO, 2018-26 rebuild −0.064R over 157; Scalp live rule, 30-day replay −0.590R over 289; Scalp live rule, 30-day replay, gold + forex −0.677R over 144; Scalp live rule, 150d replay −0.001R over 1306; Scalp live rule, 2018-26 HistData −0.201R over 14083.
 
 ## ICT desk
 
 | Claim | Status | n | Net R/trade (t) | Out-of-sample last 40% | Untouched (before the rule was fitted) | Bootstrap 95% CI | Costs ×1.5 / ×2 | MC max DD 95% | Multiple testing (Bonferroni p, DSR) | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ICT A-setups (desk replay) | live (paper desk + cTrader demo mirror) | 276 | +0.241 (t 2.57) | +0.285 (t 1.88, n 111) | none (fit 2023+) | +0.065 to +0.430 | +0.231 / +0.222 | 18.6R | N 363: p 1.000, DSR 0.33 | **fragile** |
-| ICT A-setups, no Friday variant | shadow (paper variant) | 167 | +0.244 (t 2.00) | +0.235 (t 1.21, n 67) | none (fit 2023+) | +0.011 to +0.487 | +0.233 / +0.223 | 16.4R | N 64: p 1.000, DSR 0.34 | **fragile** |
-| ICT A-setups, H1 structure opposed variant | shadow (paper variant) | 136 | +0.221 (t 1.71) | +0.281 (t 1.26, n 55) | none (fit 2023+) | −0.031 to +0.482 | +0.209 / +0.197 | 15.4R | N 102: p 1.000, DSR 0.18 | **fragile** |
-| ICT dip-buy NQ/ES | shadow (paper, NQ/ES) | 40 | +0.484 (t 1.74) | +0.354 (t 0.77, n 16) | none (fit 2018+) | −0.033 to +1.053 | +0.473 / +0.462 | 8.4R | N 86: p 1.000, DSR 0.20 | **fragile** |
-| ICT all graded signals | reference (every graded signal) | 883 | +0.129 (t 2.47) | +0.138 (t 1.72, n 354) | none (fit 2023+) | +0.028 to +0.232 | +0.116 / +0.102 | 38.3R | N 363: p 1.000, DSR 0.30 | **fragile** |
+| ICT A-setups (desk replay) | live (paper desk + cTrader demo mirror) | 277 | +0.239 (t 2.55) | +0.269 (t 1.77, n 111) | none (fit 2023+) | +0.066 to +0.423 | +0.230 / +0.220 | 18.5R | N 363: p 1.000, DSR 0.32 | **fragile** |
+| ICT A-setups, no Friday variant | shadow (paper variant) | 228 | +0.205 (t 2.02) | +0.087 (t 0.56, n 92) | none (fit 2023+) | +0.009 to +0.405 | +0.196 / +0.187 | 18.8R | N 64: p 1.000, DSR 0.34 | **fragile** |
+| ICT A-setups, H1 structure opposed variant | shadow (paper variant) | 192 | +0.167 (t 1.54) | +0.131 (t 0.73, n 77) | none (fit 2023+) | −0.042 to +0.389 | +0.157 / +0.147 | 19.4R | N 102: p 1.000, DSR 0.14 | **fragile** |
+| ICT dip-buy NQ/ES | shadow (paper, NQ/ES) | 81 | +0.367 (t 2.02) | +0.292 (t 0.94, n 33) | none (fit 2018+) | +0.022 to +0.730 | +0.361 / +0.354 | 11.7R | N 86: p 1.000, DSR 0.30 | **fragile** |
+| ICT all graded signals | reference (every graded signal) | 884 | +0.129 (t 2.46) | +0.140 (t 1.74, n 354) | none (fit 2023+) | +0.028 to +0.233 | +0.115 / +0.102 | 37.8R | N 363: p 1.000, DSR 0.30 | **fragile** |
 | ICT A-setups NQ, 2018-26 rebuild | long-history check of the live A rule | 404 | +0.133 (t 1.68) | +0.271 (t 1.96, n 162) | +0.045 (n 249, before 2023) | −0.018 to +0.293 | +0.127 / +0.121 | 29.3R | N 363: p 1.000, DSR 0.08 | **fragile** |
 | ICT A-setups GC, 2018-26 rebuild | long-history check of the live A rule | 530 | +0.208 (t 2.95) | +0.335 (t 2.62, n 212) | −0.016 (n 78, before 2019) | +0.070 to +0.351 | +0.192 / +0.177 | 26.8R | N 363: p 0.580, DSR 0.50 | **fragile** |
 | ICT A-setups, 2008-17 untouched (OANDA cash, 4 markets) | long-history check of the live A rule | 4021 | +0.034 (t 1.50) | −0.013 (t -0.45, n 2235) | – | −0.010 to +0.079* | +0.004 / −0.026 | – | N 363: p 1.000, DSR 0.07 | **not proven** |
@@ -64,11 +64,11 @@ Generated 2026-12-22T12:43:23.265Z by `node research/robustness.mjs <council-dat
 
 ## Why each verdict
 
-- **ICT A-setups (desk replay)** (live (paper desk + cTrader demo mirror); claim: desk replay since 2025-08-01: +0.260R a trade over 276 (before costs); source: `ict/replay.json trades (aset)`): **fragile**. out-of-sample t 1.88 < 2; fails Bonferroni for N=363 (needs t 3.64, has 2.57); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before).
-- **ICT A-setups, no Friday variant** (shadow (paper variant); claim: +0.265R a trade over 167 (before costs); source: `ict/replay.json shadowByVariant.nofri`): **fragile**. out-of-sample t 1.21 < 2; fails Bonferroni for N=64 (needs t 3.16, has 2.00); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). The A-setups it drops: 110 trades at +0.226R (t 1.53).
-- **ICT A-setups, H1 structure opposed variant** (shadow (paper variant); claim: +0.244R a trade over 136 (before costs); source: `ict/replay.json shadowByVariant.h1opp`): **fragile**. out-of-sample t 1.26 < 2; CI includes 0 (−0.031 to +0.482); fails Bonferroni for N=102 (needs t 3.30, has 1.71); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). The A-setups it drops: 140 trades at +0.261R (t 1.91).
-- **ICT dip-buy NQ/ES** (shadow (paper, NQ/ES); claim: +0.507R a trade over 40 (before costs); source: `ict/replay.json shadow (variant dip)`): **fragile**. out-of-sample t 0.77 < 2; CI includes 0 (−0.033 to +1.053); fails Bonferroni for N=86 (needs t 3.25, has 1.74); no untouched sample: the rule was chosen on data from 2018-01-01 on (0 trades before).
-- **ICT all graded signals** (reference (every graded signal); claim: reference: what the A filter is selected from; source: `ict/replay.json trades`): **fragile**. out-of-sample t 1.72 < 2; fails Bonferroni for N=363 (needs t 3.64, has 2.47); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before).
+- **ICT A-setups (desk replay)** (live (paper desk + cTrader demo mirror); claim: desk replay since 2025-08-01: +0.258R a trade over 277 (before costs); source: `ict/replay.json trades (aset)`): **fragile**. out-of-sample t 1.77 < 2; fails Bonferroni for N=363 (needs t 3.64, has 2.55); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before).
+- **ICT A-setups, no Friday variant** (shadow (paper variant); claim: +0.223R a trade over 228 (before costs); source: `ict/replay.json shadowByVariant.nofri`): **fragile**. out-of-sample t 0.56 < 2; fails Bonferroni for N=64 (needs t 3.16, has 2.02); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). The A-setups it drops: 79 trades at +0.183R (t 1.12). Note: decay: in-sample +0.285 vs out-of-sample +0.087 a trade.
+- **ICT A-setups, H1 structure opposed variant** (shadow (paper variant); claim: +0.187R a trade over 192 (before costs); source: `ict/replay.json shadowByVariant.h1opp`): **fragile**. out-of-sample t 0.73 < 2; CI includes 0 (−0.042 to +0.389); fails Bonferroni for N=102 (needs t 3.30, has 1.54); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). The A-setups it drops: 109 trades at +0.262R (t 1.74).
+- **ICT dip-buy NQ/ES** (shadow (paper, NQ/ES); claim: +0.381R a trade over 81 (before costs); source: `ict/replay.json shadow (variant dip)`): **fragile**. out-of-sample t 0.94 < 2; fails Bonferroni for N=86 (needs t 3.25, has 2.02); no untouched sample: the rule was chosen on data from 2018-01-01 on (0 trades before).
+- **ICT all graded signals** (reference (every graded signal); claim: reference: what the A filter is selected from; source: `ict/replay.json trades`): **fragile**. out-of-sample t 1.74 < 2; fails Bonferroni for N=363 (needs t 3.64, has 2.46); no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before). Note: the real drawdown (38.2R) is worse than 95% of reshuffles: losses cluster.
 - **ICT A-setups NQ, 2018-26 rebuild** (long-history check of the live A rule; claim: same rule on 8 years of HistData (earlier rebuild audit); source: `research/edge/robustness/out/ict.json nq`): **fragile**. out-of-sample t 1.96 < 2; CI includes 0 (−0.017 to +0.293); fails Bonferroni for N=363 (needs t 3.64, has 1.68).
 - **ICT A-setups GC, 2018-26 rebuild** (long-history check of the live A rule; claim: same rule on 8 years of HistData (earlier rebuild audit); source: `research/edge/robustness/out/ict.json gc`): **fragile**. fails Bonferroni for N=363 (needs t 3.64, has 2.95); untouched period before 2019-01-01: −0.016 a trade over 78.
 - **ICT A-setups, 2008-17 untouched (OANDA cash, 4 markets)** (long-history check of the live A rule; claim: pre-registered test #526: 2008-17 −0.013R a trade (n 2235, t -0.45) vs 2018-26 +0.093R (n 1786); verdict FAILS; source: `research/edge/ict-oos-2008/result.json (summary only)`): **not proven**. out-of-sample −0.013 a trade; CI includes 0 (−0.010 to +0.079); −0.026 a trade at 2x costs; fails Bonferroni for N=363 (needs t 3.64, has 1.50).
@@ -119,7 +119,7 @@ Generated 2026-12-22T12:43:23.265Z by `node research/robustness.mjs <council-dat
 
 ## Data
 
-- `ict/replay.json`: at 2026-12-21T16:14:39.807Z, from 2025-08-01
+- `ict/replay.json`: at 2026-12-22T12:24:35.791Z, from 2025-08-01
 - `research/replay-2w.json`: from 2022-12-27, to 2026-11-03
 - `backtest.json`: at 2026-12-22T10:54:54.451Z, from 2026-11-22T10:27:00.000Z, to 2026-12-22T10:27:00.000Z, days 30
 - `research/backtest-150d.json`: at 2026-11-02T21:57:46.797Z, from 2026-06-05T21:54:00.000Z, to 2026-11-02T21:54:00.000Z, days 150

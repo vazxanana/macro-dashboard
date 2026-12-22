@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T12:43:23.265Z",
+ "at": "2026-12-22T18:20:01.497Z",
  "bar": {
   "minN": 30,
   "oosT": 2,
@@ -11,85 +11,85 @@
    "system": "ICT",
    "status": "live (paper desk + cTrader demo mirror)",
    "name": "ICT A-setups (desk replay)",
-   "claim": "desk replay since 2025-08-01: +0.260R a trade over 276 (before costs)",
+   "claim": "desk replay since 2025-08-01: +0.258R a trade over 277 (before costs)",
    "source": "ict/replay.json trades (aset)",
    "fitFrom": "2023-01-01",
    "family": "ict",
-   "n": 276,
-   "mean": 0.2409,
-   "sd": 1.5601,
-   "t": 2.5655,
-   "wr": 0.3986,
-   "sum": 66.4957,
-   "skew": 1.7023,
-   "kurt": 6.4656,
-   "maxDD": 12.409,
+   "n": 277,
+   "mean": 0.2391,
+   "sd": 1.5576,
+   "t": 2.5548,
+   "wr": 0.3971,
+   "sum": 66.23,
+   "skew": 1.7078,
+   "kurt": 6.4922,
+   "maxDD": 11.8938,
    "from": "2025-08-07",
-   "to": "2026-12-16",
+   "to": "2026-12-21",
    "is": {
-    "n": 165,
-    "mean": 0.211,
-    "sd": 1.5353,
-    "t": 1.7654,
-    "wr": 0.3939,
-    "sum": 34.8158,
-    "skew": 1.6974,
-    "kurt": 6.8143,
+    "n": 166,
+    "mean": 0.219,
+    "sd": 1.5341,
+    "t": 1.8391,
+    "wr": 0.3976,
+    "sum": 36.3497,
+    "skew": 1.6794,
+    "kurt": 6.7625,
     "maxDD": 11.2264
    },
    "oos": {
     "n": 111,
-    "mean": 0.2854,
-    "sd": 1.6023,
-    "t": 1.8767,
-    "wr": 0.4054,
-    "sum": 31.6799,
-    "skew": 1.7029,
-    "kurt": 5.9878,
-    "maxDD": 12.409
+    "mean": 0.2692,
+    "sd": 1.5986,
+    "t": 1.7741,
+    "wr": 0.3964,
+    "sum": 29.8802,
+    "skew": 1.7405,
+    "kurt": 6.1096,
+    "maxDD": 11.8938
    },
    "boot": {
-    "lo": 0.0653,
-    "hi": 0.4301,
-    "pLE0": 0.0026
+    "lo": 0.0659,
+    "hi": 0.4232,
+    "pLE0": 0.0036
    },
    "cost": {
     "x0": {
-     "mean": 0.2602,
-     "t": 2.7684,
-     "sum": 71.81
+     "mean": 0.2583,
+     "t": 2.7583,
+     "sum": 71.56
     },
     "x1": {
-     "mean": 0.2409,
-     "t": 2.5655,
-     "sum": 66.4957
+     "mean": 0.2391,
+     "t": 2.5548,
+     "sum": 66.23
     },
     "x1.5": {
-     "mean": 0.2313,
-     "t": 2.4639,
-     "sum": 63.8386
+     "mean": 0.2295,
+     "t": 2.4529,
+     "sum": 63.5649
     },
     "x2": {
-     "mean": 0.2217,
-     "t": 2.362,
-     "sum": 61.1814
+     "mean": 0.2199,
+     "t": 2.3507,
+     "sum": 60.8999
     }
    },
    "mc": {
-    "dd50": 11.6838,
-    "dd95": 18.6124,
-    "ddActual": 12.409
+    "dd50": 11.708,
+    "dd95": 18.5212,
+    "ddActual": 11.8938
    },
    "mt": {
     "N": 363,
     "bonf": {
-     "p": 0.0052,
+     "p": 0.0053,
      "pAdj": 1,
      "tReq": 3.6373
     },
-    "sr": 0.1544,
-    "sr0": 0.1782,
-    "dsr": 0.3267
+    "sr": 0.1535,
+    "sr0": 0.1779,
+    "dsr": 0.3223
    },
    "untouched": {
     "n": 0,
@@ -99,8 +99,8 @@
    "warn": [],
    "verdict": "fragile",
    "why": [
-    "out-of-sample t 1.88 < 2",
-    "fails Bonferroni for N=363 (needs t 3.64, has 2.57)",
+    "out-of-sample t 1.77 < 2",
+    "fails Bonferroni for N=363 (needs t 3.64, has 2.55)",
     "no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before)"
    ]
   },
@@ -109,101 +109,103 @@
    "system": "ICT",
    "status": "shadow (paper variant)",
    "name": "ICT A-setups, no Friday variant",
-   "claim": "+0.265R a trade over 167 (before costs)",
+   "claim": "+0.223R a trade over 228 (before costs)",
    "source": "ict/replay.json shadowByVariant.nofri",
    "fitFrom": "2023-01-01",
    "dropped": {
-    "n": 110,
-    "mean": 0.2255,
-    "t": 1.5347
+    "n": 79,
+    "mean": 0.1832,
+    "t": 1.1155
    },
    "family": "nofri",
-   "n": 167,
-   "mean": 0.2436,
-   "sd": 1.5754,
-   "t": 1.9981,
-   "wr": 0.4251,
-   "sum": 40.6796,
-   "skew": 1.5706,
-   "kurt": 5.9459,
-   "maxDD": 10.9534,
+   "n": 228,
+   "mean": 0.205,
+   "sd": 1.5334,
+   "t": 2.0185,
+   "wr": 0.4123,
+   "sum": 46.7368,
+   "skew": 1.7753,
+   "kurt": 7.0607,
+   "maxDD": 14.8338,
    "from": "2025-08-07",
-   "to": "2026-12-16",
+   "to": "2026-12-21",
    "is": {
-    "n": 100,
-    "mean": 0.2491,
-    "sd": 1.5702,
-    "t": 1.5865,
-    "wr": 0.41,
-    "sum": 24.9108,
-    "skew": 1.5563,
-    "kurt": 6.0247,
-    "maxDD": 8.2277
+    "n": 136,
+    "mean": 0.285,
+    "sd": 1.5589,
+    "t": 2.1323,
+    "wr": 0.4338,
+    "sum": 38.7647,
+    "skew": 1.6797,
+    "kurt": 6.9013,
+    "maxDD": 11.5125
    },
    "oos": {
-    "n": 67,
-    "mean": 0.2354,
-    "sd": 1.5951,
-    "t": 1.2078,
-    "wr": 0.4478,
-    "sum": 15.7687,
-    "skew": 1.5915,
-    "kurt": 5.8343,
-    "maxDD": 10.9534
+    "n": 92,
+    "mean": 0.0867,
+    "sd": 1.4955,
+    "t": 0.5558,
+    "wr": 0.3804,
+    "sum": 7.972,
+    "skew": 1.9408,
+    "kurt": 7.4073,
+    "maxDD": 14.8338
    },
    "boot": {
-    "lo": 0.0109,
-    "hi": 0.4874,
+    "lo": 0.0095,
+    "hi": 0.4049,
     "pLE0": 0.0186
    },
    "cost": {
     "x0": {
-     "mean": 0.2646,
-     "t": 2.1698,
-     "sum": 44.18
+     "mean": 0.2234,
+     "t": 2.1991,
+     "sum": 50.93
     },
     "x1": {
-     "mean": 0.2436,
-     "t": 1.9981,
-     "sum": 40.6796
+     "mean": 0.205,
+     "t": 2.0185,
+     "sum": 46.7368
     },
     "x1.5": {
-     "mean": 0.2331,
-     "t": 1.9122,
-     "sum": 38.9293
+     "mean": 0.1958,
+     "t": 1.9281,
+     "sum": 44.6401
     },
     "x2": {
-     "mean": 0.2226,
-     "t": 1.8261,
-     "sum": 37.1791
+     "mean": 0.1866,
+     "t": 1.8376,
+     "sum": 42.5435
     }
    },
    "mc": {
-    "dd50": 10.1957,
-    "dd95": 16.3725,
-    "ddActual": 10.9534
+    "dd50": 11.7333,
+    "dd95": 18.7695,
+    "ddActual": 14.8338
    },
    "mt": {
     "N": 64,
     "bonf": {
-     "p": 0.0229,
+     "p": 0.0218,
      "pAdj": 1,
      "tReq": 3.1628
     },
-    "sr": 0.1546,
-    "sr0": 0.1839,
-    "dsr": 0.3353
+    "sr": 0.1337,
+    "sr0": 0.1573,
+    "dsr": 0.3446
    },
    "untouched": {
     "n": 0,
     "mean": null,
     "t": null
    },
-   "warn": [],
+   "warn": [
+    "decay: in-sample +0.285 vs out-of-sample +0.087 a trade"
+   ],
    "verdict": "fragile",
    "why": [
-    "out-of-sample t 1.21 < 2",
-    "fails Bonferroni for N=64 (needs t 3.16, has 2.00)",
+    "out-of-sample t 0.56 < 2",
+    "fails Bonferroni for N=64 (needs t 3.16, has 2.02)",
     "no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before)"
    ]
   },
@@ -212,90 +214,90 @@
    "system": "ICT",
    "status": "shadow (paper variant)",
    "name": "ICT A-setups, H1 structure opposed variant",
-   "claim": "+0.244R a trade over 136 (before costs)",
+   "claim": "+0.187R a trade over 192 (before costs)",
    "source": "ict/replay.json shadowByVariant.h1opp",
    "fitFrom": "2023-01-01",
    "dropped": {
-    "n": 140,
-    "mean": 0.2605,
-    "t": 1.9057
+    "n": 109,
+    "mean": 0.2616,
+    "t": 1.741
    },
    "family": "h1opp",
-   "n": 136,
-   "mean": 0.2207,
-   "sd": 1.5042,
-   "t": 1.7112,
-   "wr": 0.4265,
-   "sum": 30.0189,
-   "skew": 1.3281,
-   "kurt": 4.8775,
-   "maxDD": 9.794,
+   "n": 192,
+   "mean": 0.1666,
+   "sd": 1.5005,
+   "t": 1.5384,
+   "wr": 0.4063,
+   "sum": 31.9851,
+   "skew": 1.6247,
+   "kurt": 6.4118,
+   "maxDD": 12.6926,
    "from": "2025-08-07",
    "to": "2026-12-16",
    "is": {
-    "n": 81,
-    "mean": 0.18,
-    "sd": 1.4014,
-    "t": 1.1561,
-    "wr": 0.4198,
-    "sum": 14.5805,
-    "skew": 0.9142,
-    "kurt": 3.1365,
-    "maxDD": 9.794
+    "n": 115,
+    "mean": 0.1903,
+    "sd": 1.4481,
+    "t": 1.4092,
+    "wr": 0.4261,
+    "sum": 21.8837,
+    "skew": 1.4193,
+    "kurt": 6.047,
+    "maxDD": 12.6926
    },
    "oos": {
-    "n": 55,
-    "mean": 0.2807,
-    "sd": 1.6557,
-    "t": 1.2573,
-    "wr": 0.4364,
-    "sum": 15.4384,
-    "skew": 1.6493,
-    "kurt": 5.8291,
-    "maxDD": 9.1809
+    "n": 77,
+    "mean": 0.1312,
+    "sd": 1.5845,
+    "t": 0.7265,
+    "wr": 0.3766,
+    "sum": 10.1014,
+    "skew": 1.8632,
+    "kurt": 6.77,
+    "maxDD": 12.251
    },
    "boot": {
-    "lo": -0.0307,
-    "hi": 0.4817,
-    "pLE0": 0.0442
+    "lo": -0.0415,
+    "hi": 0.3889,
+    "pLE0": 0.0564
    },
    "cost": {
     "x0": {
-     "mean": 0.2441,
-     "t": 1.8954,
-     "sum": 33.2
+     "mean": 0.1865,
+     "t": 1.7238,
+     "sum": 35.81
     },
     "x1": {
-     "mean": 0.2207,
-     "t": 1.7112,
-     "sum": 30.0189
+     "mean": 0.1666,
+     "t": 1.5384,
+     "sum": 31.9851
     },
     "x1.5": {
-     "mean": 0.209,
-     "t": 1.6193,
-     "sum": 28.4284
+     "mean": 0.1566,
+     "t": 1.4457,
+     "sum": 30.0727
     },
     "x2": {
-     "mean": 0.1973,
-     "t": 1.5274,
-     "sum": 26.8379
+     "mean": 0.1467,
+     "t": 1.3531,
+     "sum": 28.1602
     }
    },
    "mc": {
-    "dd50": 9.5537,
-    "dd95": 15.3848,
-    "ddActual": 9.794
+    "dd50": 12.1059,
+    "dd95": 19.441,
+    "ddActual": 12.6926
    },
    "mt": {
     "N": 102,
     "bonf": {
-     "p": 0.0435,
+     "p": 0.062,
      "pAdj": 1,
      "tReq": 3.2961
     },
-    "sr": 0.1467,
-    "sr0": 0.2184,
-    "dsr": 0.1798
+    "sr": 0.111,
+    "sr0": 0.1836,
+    "dsr": 0.1363
    },
    "untouched": {
     "n": 0,
@@ -305,9 +307,9 @@
    "warn": [],
    "verdict": "fragile",
    "why": [
-    "out-of-sample t 1.26 < 2",
-    "CI includes 0 (−0.031 to +0.482)",
-    "fails Bonferroni for N=102 (needs t 3.30, has 1.71)",
+    "out-of-sample t 0.73 < 2",
+    "CI includes 0 (−0.042 to +0.389)",
+    "fails Bonferroni for N=102 (needs t 3.30, has 1.54)",
     "no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before)"
    ]
   },
@@ -316,85 +318,85 @@
    "system": "ICT",
    "status": "shadow (paper, NQ/ES)",
    "name": "ICT dip-buy NQ/ES",
-   "claim": "+0.507R a trade over 40 (before costs)",
+   "claim": "+0.381R a trade over 81 (before costs)",
    "source": "ict/replay.json shadow (variant dip)",
    "fitFrom": "2018-01-01",
    "family": "dip",
-   "n": 40,
-   "mean": 0.4844,
-   "sd": 1.7652,
-   "t": 1.7355,
-   "wr": 0.5,
-   "sum": 19.3749,
-   "skew": 0.8054,
-   "kurt": 2.3808,
-   "maxDD": 5.1101,
+   "n": 81,
+   "mean": 0.3675,
+   "sd": 1.6359,
+   "t": 2.0219,
+   "wr": 0.4815,
+   "sum": 29.7674,
+   "skew": 0.8411,
+   "kurt": 2.5428,
+   "maxDD": 10.1413,
    "from": "2025-08-22",
-   "to": "2026-12-15",
+   "to": "2026-12-16",
    "is": {
-    "n": 24,
-    "mean": 0.5711,
-    "sd": 1.7505,
-    "t": 1.5981,
-    "wr": 0.5417,
-    "sum": 13.7054,
-    "skew": 0.673,
-    "kurt": 2.3708,
-    "maxDD": 5.1101
+    "n": 48,
+    "mean": 0.4194,
+    "sd": 1.5442,
+    "t": 1.8817,
+    "wr": 0.5208,
+    "sum": 20.1312,
+    "skew": 0.4855,
+    "kurt": 1.8824,
+    "maxDD": 10.1413
    },
    "oos": {
-    "n": 16,
-    "mean": 0.3543,
-    "sd": 1.8364,
-    "t": 0.7718,
-    "wr": 0.4375,
-    "sum": 5.6695,
-    "skew": 1.0087,
-    "kurt": 2.4941,
-    "maxDD": 3.2521
+    "n": 33,
+    "mean": 0.292,
+    "sd": 1.7827,
+    "t": 0.941,
+    "wr": 0.4242,
+    "sum": 9.6362,
+    "skew": 1.2053,
+    "kurt": 3.1548,
+    "maxDD": 5.9527
    },
    "boot": {
-    "lo": -0.0327,
-    "hi": 1.0533,
-    "pLE0": 0.034
+    "lo": 0.0221,
+    "hi": 0.7301,
+    "pLE0": 0.0172
    },
    "cost": {
     "x0": {
-     "mean": 0.5067,
-     "t": 1.8155,
-     "sum": 20.27
+     "mean": 0.381,
+     "t": 2.095,
+     "sum": 30.86
     },
     "x1": {
-     "mean": 0.4844,
-     "t": 1.7355,
-     "sum": 19.3749
+     "mean": 0.3675,
+     "t": 2.0219,
+     "sum": 29.7674
     },
     "x1.5": {
-     "mean": 0.4732,
-     "t": 1.6955,
-     "sum": 18.9273
+     "mean": 0.3608,
+     "t": 1.9852,
+     "sum": 29.2212
     },
     "x2": {
-     "mean": 0.462,
-     "t": 1.6554,
-     "sum": 18.4797
+     "mean": 0.354,
+     "t": 1.9486,
+     "sum": 28.6749
     }
    },
    "mc": {
-    "dd50": 5.1274,
-    "dd95": 8.4411,
-    "ddActual": 5.1101
+    "dd50": 7.1125,
+    "dd95": 11.6811,
+    "ddActual": 10.1413
    },
    "mt": {
     "N": 86,
     "bonf": {
-     "p": 0.0413,
+     "p": 0.0216,
      "pAdj": 1,
      "tReq": 3.2479
     },
-    "sr": 0.2744,
-    "sr0": 0.3966,
-    "dsr": 0.1974
+    "sr": 0.2247,
+    "sr0": 0.2769,
+    "dsr": 0.3039
    },
    "untouched": {
     "n": 0,
@@ -404,9 +406,8 @@
    "warn": [],
    "verdict": "fragile",
    "why": [
-    "out-of-sample t 0.77 < 2",
-    "CI includes 0 (−0.033 to +1.053)",
-    "fails Bonferroni for N=86 (needs t 3.25, has 1.74)",
+    "out-of-sample t 0.94 < 2",
+    "fails Bonferroni for N=86 (needs t 3.25, has 2.02)",
     "no untouched sample: the rule was chosen on data from 2018-01-01 on (0 trades before)"
    ]
   },
@@ -419,92 +420,94 @@
    "source": "ict/replay.json trades",
    "fitFrom": "2023-01-01",
    "family": "ict",
-   "n": 883,
-   "mean": 0.1291,
-   "sd": 1.5527,
-   "t": 2.4705,
-   "wr": 0.3828,
-   "sum": 113.9874,
-   "skew": 1.936,
-   "kurt": 9.7266,
+   "n": 884,
+   "mean": 0.1286,
+   "sd": 1.5519,
+   "t": 2.4646,
+   "wr": 0.3824,
+   "sum": 113.7216,
+   "skew": 1.9377,
+   "kurt": 9.7384,
    "maxDD": 38.1654,
    "from": "2025-08-01",
    "to": "2026-12-21",
    "is": {
-    "n": 529,
-    "mean": 0.123,
-    "sd": 1.5797,
-    "t": 1.7914,
-    "wr": 0.3875,
-    "sum": 65.0887,
-    "skew": 2.1702,
-    "kurt": 12.276,
+    "n": 530,
+    "mean": 0.1209,
+    "sd": 1.579,
+    "t": 1.7624,
+    "wr": 0.3868,
+    "sum": 64.0661,
+    "skew": 2.1724,
+    "kurt": 12.2872,
     "maxDD": 24.6242
    },
    "oos": {
     "n": 354,
-    "mean": 0.1381,
-    "sd": 1.5137,
-    "t": 1.7169,
+    "mean": 0.1403,
+    "sd": 1.5126,
+    "t": 1.7448,
     "wr": 0.3757,
-    "sum": 48.8987,
-    "skew": 1.536,
-    "kurt": 5.1749,
-    "maxDD": 18.8502
+    "sum": 49.6555,
+    "skew": 1.5364,
+    "kurt": 5.1804,
+    "maxDD": 17.8416
    },
    "boot": {
-    "lo": 0.0284,
-    "hi": 0.232,
-    "pLE0": 0.0058
+    "lo": 0.0283,
+    "hi": 0.2329,
+    "pLE0": 0.0066
    },
    "cost": {
     "x0": {
-     "mean": 0.1557,
-     "t": 2.9802,
-     "sum": 137.48
+     "mean": 0.1552,
+     "t": 2.9747,
+     "sum": 137.23
     },
     "x1": {
-     "mean": 0.1291,
-     "t": 2.4705,
-     "sum": 113.9874
+     "mean": 0.1286,
+     "t": 2.4646,
+     "sum": 113.7216
     },
     "x1.5": {
-     "mean": 0.1158,
-     "t": 2.2154,
-     "sum": 102.241
+     "mean": 0.1153,
+     "t": 2.2094,
+     "sum": 101.9674
     },
     "x2": {
-     "mean": 0.1025,
-     "t": 1.9603,
-     "sum": 90.4947
+     "mean": 0.1021,
+     "t": 1.9542,
+     "sum": 90.2132
     }
    },
    "mc": {
-    "dd50": 24.2249,
-    "dd95": 38.2907,
+    "dd50": 24.1629,
+    "dd95": 37.7988,
     "ddActual": 38.1654
    },
    "mt": {
     "N": 363,
     "bonf": {
-     "p": 0.0067,
+     "p": 0.0069,
      "pAdj": 1,
      "tReq": 3.6373
     },
-    "sr": 0.0831,
-    "sr0": 0.0995,
-    "dsr": 0.2995
+    "sr": 0.0829,
+    "sr0": 0.0994,
+    "dsr": 0.2974
    },
    "untouched": {
     "n": 0,
     "mean": null,
     "t": null
    },
-   "warn": [],
+   "warn": [
+    "the real drawdown (38.2R) is worse than 95% of reshuffles: losses cluster"
+   ],
    "verdict": "fragile",
    "why": [
-    "out-of-sample t 1.72 < 2",
-    "fails Bonferroni for N=363 (needs t 3.64, has 2.47)",
+    "out-of-sample t 1.74 < 2",
+    "fails Bonferroni for N=363 (needs t 3.64, has 2.46)",
     "no untouched sample: the rule was chosen on data from 2023-01-01 on (0 trades before)"
    ]
   },
@@ -3060,7 +3063,7 @@
  ],
  "sources": {
   "ict/replay.json": {
-   "at": "2026-12-21T16:14:39.807Z",
+   "at": "2026-12-22T12:24:35.791Z",
    "from": "2025-08-01"
   },
   "research/replay-2w.json": {
