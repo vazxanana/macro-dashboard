@@ -60,6 +60,7 @@
     if (market && /\b(?:levels?|support|resistance|high|low|highs|lows|range|pdh|pdl)\b/.test(q)) return { intent: 'levels', market: market };
     if (market && /\b(?:trend|bias|direction|structure|bullish|bearish)\b/.test(q)) return { intent: 'trend', market: market };
     if (market && /\b(?:cot|positioning|positioned|speculators)\b/.test(q)) return { intent: 'cot', market: market };
+    if (/\b(?:movers?|moving|moved (?:the )?most)\b|^what moved(?: today)?$/.test(q)) return { intent: 'movers' };
     if (market && (/\b(?:price|quote|rate|how much is|how(?:'s| is)|trading at|doing|move|moved)\b/.test(q) || q.split(' ').length <= 2)) {
       if (/^(?:market|chart)$/.test(q)) return null;
       return { intent: 'price', market: market };
@@ -160,7 +161,7 @@
       + '\n• A normal day moves about ' + px(k, atr) + ' (14-day ATR); today has used ' + Math.round((b.high - b.low) / atr * 100) + '% of it.';
   }
 
-  var HELP = 'I can answer from the desk’s own figures:\n• “brief me”\n• “how did we do today / this week”\n• “open trades”\n• “gold price”, “levels for gold”, “trend on EUR/USD”\n• “next news”, “when is CPI”\n• “sessions”\n• “size for 1% of 10000, 50 pip stop on EUR/USD”\n• “positioning on gold”, “is the system running”\nThen follow up: “and silver?”';
+  var HELP = 'I can do:\n• “open gold 15m chart”\n• “alert me when gold drops below 3,550”\n• “remind me in 30 minutes to check gold”, “10 minutes before CPI”\n• “add … to my list”, “my list”\n• “dark mode”, “deep water”, “colour blue”\n• “my account is 10000”, “I risk 1%”, then “size for 50 pip stop on EUR/USD”\nI can answer:\n• “what moved today”\n• “brief me”\n• “how did we do today / this week”\n• “open trades”\n• “gold price”, “levels for gold”, “trend on EUR/USD”\n• “next news”, “when is CPI”\n• “sessions”\n• “size for 1% of 10000, 50 pip stop on EUR/USD”\n• “positioning on gold”, “is the system running”\nThen follow up: “and silver?”';
 
   async function run(a, deps) {
     var now = deps.now(), safe = function (p) { return p.then(function (v) { return v; }, function () { return null; }); };
@@ -169,6 +170,12 @@
     var none = function (what) { return 'I can’t read ' + what + ' just now (it may not be shared with this account). Nothing is guessed.'; };
     if (a.intent === 'help') return HELP;
     if (a.intent === 'session') return sessions(now);
+    if (a.intent === 'movers') {
+      var keys = ['xau', 'xag', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'nas100', 'spx500', 'wtico'];
+      var all = await Promise.all(keys.map(async function (k) { var j = await safe(deps.bars(k, '1d', 2)), b = j && j.bars; return b && b.length === 2 ? [k, (b[1].close - b[0].close) / b[0].close * 100] : null; }));
+      var got2 = all.filter(Boolean).sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); });
+      return got2.length ? 'Biggest movers today:\n' + got2.slice(0, 5).map(function (x) { return '• ' + name(x[0]) + ' ' + (x[1] >= 0 ? '+' : '−') + Math.abs(x[1]).toFixed(2) + '%'; }).join('\n') : none('the candles');
+    }
     if (a.intent === 'results' || a.intent === 'open') {
       var d = await json('obsidian/desk.json');
       if (!d || !d.records) return none('the Obsidian trades');
@@ -220,7 +227,7 @@
     return e ? { id: e.id || e.key + e.at, text: String(e.key).split('|').join(' ') + ' in ' + hm((Date.parse(e.at) - now) / 6e4), detail: eventLine(e, now) + '\nSpreads widen and stops can slip around a release.' } : null;
   }
 
-  var api = Object.freeze({ parse: parse, run: run, headsUp: headsUp, results: results, sessions: sessions, markets: M });
+  var api = Object.freeze({ marketIn: marketIn, parse: parse, run: run, headsUp: headsUp, results: results, sessions: sessions, markets: M });
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   var cache = {};

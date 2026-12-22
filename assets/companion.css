@@ -590,3 +590,14 @@ html body #aureumCompanion #ac-console{
 #aureumCompanion .ac-heads{border-radius:999px!important;background:#171c2c!important;border-color:var(--pet-glow)!important;box-shadow:0 10px 26px rgba(8,12,28,.4)}
 @media(max-width:640px){#aureumCompanion .ac-pet{width:62px;height:62px}html body #aureumCompanion #ac-console{border-radius:22px}}
 @media(prefers-reduced-motion:reduce){#aureumCompanion .ac-pet{transition:none}}
+/* A phone gives the messages the room: the title line goes, the header and tabs shrink (22 Dec 2026). */
+@media(max-width:640px){
+#aureumCompanion #ac-console .ac-head{padding:9px 14px 7px}
+#aureumCompanion #ac-console .ac-head>div::before{width:28px;height:28px}
+#aureumCompanion #ac-console .ac-vault-title{display:none}
+#aureumCompanion #ac-console .ac-vault-tabs{margin-block:0}
+#aureumCompanion #ac-console .ac-chat-view:not([hidden]){gap:6px}
+#aureumCompanion #ac-console .ac-status{font-size:11px}
+#aureumCompanion #ac-console .ac-chat-view>form textarea{height:52px;min-height:52px}
+#aureumCompanion #ac-console .ac-chat-view>form button[type=submit]{min-height:52px;height:52px}
+}
