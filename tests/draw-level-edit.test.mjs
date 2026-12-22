@@ -69,7 +69,7 @@ test('more chart types: OHLC bars, step line, baseline; the Keys card names the 
   assert.match(core, /const TYPES = \['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline'\]/);
   assert.match(pro, /const OVER = new Set\(\['line', 'area', 'bars', 'step', 'baseline'\]\)/);
   assert.match(pro, /LW\.BarSeries/); assert.match(pro, /LW\.BaselineSeries/); assert.match(pro, /lineType: LW\.LineType \? LW\.LineType\.WithSteps : 1/);
-  assert.match(pro, /c\.over\.update\(overData\(b\)\)/, 'a live tick updates the bars the same way');
+  assert.match(pro, /c\.over\.update\(overData\(c\)\(b\)\)/, 'a live tick updates the bars the same way');
   assert.match(pro, /Alt \+ U S/); assert.match(pro, /Ctrl \+ C \/ V/); assert.match(pro, /Double-click a level/);
 });
 test('indicator settings like TradingView: source, line style, timeframes, copy, reset, from the legend (15 Dec 2026)', async () => {

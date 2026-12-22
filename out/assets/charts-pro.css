@@ -1423,3 +1423,78 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 /* Pure black (22 Dec 2026, owner: "add an dark black #000000"): the page and the chart's paper are #000000 when the member picks it. */
 html:root[data-theme="dark"][data-tint="pure"] { --au-bg: #000000 !important; --au-surface: #0E0E0F !important; --au-surface-solid: #0E0E0F !important; --au-line: #29292C !important; }
 @media (prefers-color-scheme: dark) { html:root[data-tint="pure"]:not([data-theme="light"]) { --au-bg: #000000 !important; --au-surface: #0E0E0F !important; --au-surface-solid: #0E0E0F !important; --au-line: #29292C !important; } }
+/* ---- 22 Dec 2026, a member's list: the replay's hidden side, layouts and sync, one indicator's settings, the indicator groups, time zone ---- */
+/* the grid of any layout: rows and columns from the page (--gr / --gc), a mixed layout's places from --ga; a phone keeps its stack of two */
+@media (min-width: 701px) {
+  .cp-grid[data-lay] { grid-template: var(--gr, 1fr) / var(--gc, 1fr); }
+  .cp-grid[data-lay] .cp-cell:nth-child(n) { grid-area: var(--ga, auto); }
+}
+@media (max-width: 700px) {
+  .cp-grid[data-lay]:not([data-n="1"]) { grid-template: 1fr 1fr / 1fr; }
+  .cp-grid[data-lay] .cp-cell:nth-child(n+3) { display: none; }
+}
+/* the replay's hidden side */
+.cp-rp { width: max-content; } body.cp:has(.cp-rp:not([hidden])) .cp-note2:not(:empty) { bottom: 172px; }   /* one row of buttons, and no message over them */
+.cp-rps { position: absolute; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--au-ink-1, #111) 5%, transparent); }
+.cp-rps[hidden] { display: none; }
+.cp-rps i { position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px dashed color-mix(in srgb, var(--au-accent, #2962ff) 70%, transparent); }
+.cp-rps span { display: none; }
+.cp-rps.pick { background: color-mix(in srgb, var(--au-accent, #2962ff) 16%, transparent); }
+.cp-rps.pick i { border-left: 2px solid var(--au-accent, #2962ff); }
+.cp-rps.pick span { display: block; position: absolute; left: 10px; top: 45%; padding: 6px 10px; border-radius: 8px; background: var(--au-accent, #2962ff); color: #fff; font: 600 12px/1.2 var(--cp-font); white-space: nowrap; font-variant-numeric: tabular-nums; }
+:root[data-theme="dark"] .cp-rps.pick span { color: #0b1226; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cp-rps.pick span { color: #0b1226; } }
+.cp-cell[data-pick] .cp-host, .cp-cell[data-pick] .cp-host * { cursor: crosshair; }
+/* layout and sync */
+.cp-pop.layp { width: 340px; padding: 12px; } .cp-pop.layp h3 { margin: 2px 4px 12px; } .cp-pop.layp h4 { margin: 14px 4px 4px; }
+.cp-pop.layp .ly { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; padding: 0 4px; }
+.cp-pop.layp .lg { display: grid; grid-template-columns: repeat(4, 32px); gap: 4px; }
+.cp-pop.layp:not(#cpk) .lg button { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 6px; background: color-mix(in srgb, var(--au-ink-1, #111) 9%, transparent); }
+.cp-pop.layp:not(#cpk) .lg button:is(.hv, .hv:hover) { background: color-mix(in srgb, var(--au-accent, #2962ff) 38%, transparent); }
+.cp-pop.layp:not(#cpk) .lg button:is(.in, .in:hover) { background: var(--au-accent, #2962ff); }
+.cp-pop.layp:not(#cpk) .lg button:disabled { opacity: .35; cursor: not-allowed; }
+.cp-pop.layp .lm { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cp-pop.layp:not(#cpk) .lm button { display: grid; place-items: center; height: 48px; padding: 0; border-radius: 8px; background: color-mix(in srgb, var(--au-ink-1, #111) 5%, transparent); }
+.cp-pop.layp .li { display: grid; gap: 2px; width: 34px; height: 26px; } .cp-pop.layp .li b { border-radius: 2px; background: color-mix(in srgb, var(--au-ink-1, #111) 34%, transparent); }
+.cp-pop.layp:not(#cpk) .lm button[aria-pressed="true"] { background: color-mix(in srgb, var(--au-accent, #2962ff) 16%, transparent); } .cp-pop.layp .lm button[aria-pressed="true"] .li b { background: var(--au-accent, #2962ff); }
+.cp-pop.layp .ln { margin: 10px 4px 0; font-size: 12.5px; color: var(--au-ink-2); }
+.cp-pop.layp:not(#cpk) .sy { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 4px; border-radius: 8px; color: var(--au-ink-1); font-size: 13px; cursor: pointer; }
+.cp-pop.layp .sy small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--au-ink-3); }
+.cp-pop.layp:not(#cpk) .sy input[type="checkbox"] { flex: none; width: 34px; height: 20px; border-radius: 999px; border: 0; background: color-mix(in srgb, var(--au-ink-1, #111) 28%, transparent); position: relative; transition: background-color .15s ease; }
+.cp-pop.layp:not(#cpk) .sy input[type="checkbox"]::before { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.cp-pop.layp:not(#cpk) .sy input[type="checkbox"]:checked { background: var(--au-accent, #2962ff); } .cp-pop.layp:not(#cpk) .sy input[type="checkbox"]:checked::before { transform: translateX(14px); } .cp-pop.layp:not(#cpk) .sy input[type="checkbox"]::after { content: none; }
+/* one indicator's settings */
+.cp-pop.indp.ind1 { width: 380px; } .cp-pop.indp.ind1 li { display: block; padding: 0; background: transparent; }
+.cp-pop.indp.ind1 .oh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 8px 6px; } .cp-pop.indp.ind1 .oh h3 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-pop.indp.ind1 .of { display: flex; justify-content: space-between; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--au-line); } .cp-pop.indp.ind1 .of button { color: var(--au-ink-2); } .cp-pop.indp.ind1 .of .rmv { color: var(--au-loss, var(--sell, #c0392b)); }
+/* the indicators window: groups on the left, their indicators on the right; a phone has the groups as a row to swipe */
+.cp-pop.indp .iw { display: grid; min-width: 0; } .cp-pop.indp .ib { min-width: 0; } .cp-pop.indp .adds[hidden] { display: none; }
+.cp-pop.indp .inav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; color: var(--au-ink-2); }
+.cp-pop.indp .inav button small { font-size: 12px; color: var(--au-ink-3); font-variant-numeric: tabular-nums; } .cp-pop.indp .inav button[aria-pressed="true"] { color: var(--au-ink-1); }
+.cp-pop.indp .ai { position: relative; min-width: 0; } 
+.cp-pop.indp:not(#cpk) .ai > [data-add] { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: start; align-content: center; gap: 3px 8px; width: 100%; height: 100%; min-height: 58px; padding: 9px 40px 9px 12px; border-radius: 12px; } .cp-pop.indp:not(#cpk) .ib .adds .add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cp-pop.indp .ai [data-add] small { grid-column: 1 / -1; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--au-ink-3); white-space: normal; }
+.cp-pop.indp .ai [data-add] em { font: 600 12px/1.2 var(--cp-font); color: var(--au-accent, #2962ff); }
+.cp-pop.indp:not(#cpk) .ai .fv { position: absolute; right: 4px; top: 5px; width: 32px; min-height: 32px; padding: 0; font-size: 16px; color: var(--au-ink-3); background: transparent !important; box-shadow: none !important; } .cp-pop.indp:not(#cpk) .ai .fv[aria-pressed="true"] { color: var(--au-accent, #2962ff); }
+@media (min-width: 701px) {
+  .cp-pop.indp.indw { width: 780px; }
+  .cp-pop.indw .iw { grid-template-columns: 184px minmax(0, 1fr); gap: 12px; min-height: 440px; }
+  .cp-pop.indw .inav { position: sticky; top: 40px; align-self: start; display: grid; gap: 2px; padding-right: 10px; border-right: 1px solid var(--au-line); } .cp-pop.indw .inav h4:first-child { margin-top: 2px; }
+  .cp-pop.indw .cur h4:first-child, .cp-pop.indw .adds > :first-child > summary { margin-top: 2px; }
+}
+@media (max-width: 700px) {
+  .cp-pop.indw .inav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px 6px; padding: 2px; } .cp-pop.indw .inav h4 { display: none; }
+  .cp-pop.indp:not(#cpk) .inav button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; background: color-mix(in srgb, var(--au-ink-1, #111) 6%, transparent); } .cp-pop.indp:not(#cpk) .inav button[aria-pressed="true"] { background: color-mix(in srgb, var(--au-accent, #2962ff) 20%, transparent); }
+  .cp-pop.layp, .cp-pop.indp.ind1 { width: auto; } .cp-pop.indp:not(#cpk) .ib .adds .add { grid-template-columns: minmax(0, 1fr); }
+  .cp-rp { left: 8px; right: 8px; transform: none; width: auto; max-width: none; } body.cp:has(.cp-rp:not([hidden])) .cp-note2:not(:empty) { bottom: 236px; }
+  .cp-pop.more button:not(.mkm) > small { display: block; margin-top: 2px; font-weight: 400; }   /* the replay's buttons use the phone's width */
+  body.cp:has(#cp-pop:not([hidden])) #aureumCompanion:has(#ac-console[hidden]) { visibility: hidden; }   /* the helper never sits on an open sheet's fields */
+}
+@media (pointer: coarse) { .cp-pop.indp:not(#cpk) .ai .fv { width: 44px; min-height: 44px; top: 0; right: 0; } .cp-pop.indp:not(#cpk) .ai > [data-add] { padding-right: 48px; } }
+/* the helper stands above the status bar, off the 1D and 5D buttons */
+@media (min-width: 701px) { body.cp #aureumCompanion:not([style*="bottom"]) { bottom: 66px; } }
+/* time zone */
+.cp-pop.tzp { width: 280px; } .cp-pop.tzp button { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .cp-pop.tzp button small { font-size: 12px; font-weight: 400; color: var(--au-ink-3); font-variant-numeric: tabular-nums; }
+.cp-st #cp-st-day { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* the day's range gives way first, the buttons stay in view */
+@media (max-width: 1240px) { .cp-st #cp-st-day { display: none; } }
+.cp-st .cp-st-clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .cp-pop.layp .sy input, .cp-pop.layp .sy input::before { transition: none !important; } }

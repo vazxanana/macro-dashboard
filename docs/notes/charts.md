@@ -1857,3 +1857,23 @@ Both Pine editors (Astraea's Pine lab, Charts Pro's Pine Editor) and the tester 
 - **Cannot run**: invite-only or protected scripts (no source), libraries whose source is not pasted, Pine that TradingView itself refuses
   (`when=` in v6). `calc_on_order_fills` together with drawings or lists is worked out once a candle, with a note. Not claimed: identical
   numbers; the feed is another broker's, so volume and single candles differ. The plain engine without `openScripts` keeps its refusals.
+
+## Charts Pro: layouts and sync, indicator groups, time zone, the replay's hidden side (22 Dec 2026)
+A member's list, passed on by the owner. All of it is in `assets/charts-pro.js` and `assets/cp-core.js`; the preferences stay in `cp-state`.
+- **Replay**: while a start is chosen, everything after the candle under the pointer is shaded, with that candle's date on the line
+  (`shadePaint`, `.cp-rps`). In the replay the empty side keeps a light shade. A new button on the replay's bar goes back: it shades the
+  same way and takes an earlier candle only (`pickAt`: never one the replay has not shown). On a phone the bar uses the whole width.
+- **Layouts**: the "Sync" button opens "Layout and sync": a grid of up to nine charts (`MAX_CHARTS`, `C.layOf('3x2')`) and six mixed
+  layouts (`C.MIXED`). `S.lay` is the layout, `S.n` its number of charts; the four toolbar buttons and Alt + 1 to 4 keep their layouts.
+  Charts past the fourth are made when first asked for. A phone still shows two at most.
+- **Sync** is six switches, `S.syn`: market, timeframe, crosshair, time, date range, chart type. An older saved `sync: false` turns the
+  crosshair, time and date range off. Time also moves charts of another timeframe to the same moment, keeping their own zoom; a chart
+  whose loaded candles do not reach back that far stays. With "Chart type" off each chart keeps its own (`S.cells[i].type`, `ty(c)`).
+- **Indicators**: the window has its groups on the left (On the charts, Favourites, My indicators; All, Trend, Momentum, Volatility,
+  Volume) and a line under each name (`C.IND_CATS`, `C.IND_INFO`: a new indicator needs an entry, a test checks it). An indicator's line on
+  the chart opens that indicator's settings only.
+- **Time zone**: the clock in the status bar (More on a phone) opens the list; `S.tz`, '' = the device. The library draws times as UTC, so
+  one offset (`TZ`) is added to every candle; words on the axis and the crosshair read the offset at the candle's own moment (summer
+  time). **Daily and longer candles are dates and are never moved** (`tzOf(c)` = 0): west of UTC they read a day early before.
+  Use `tzOf(c)`, not `TZ`, for anything drawn on a chart.
+- The helper stands above the status bar (it covered 1D and 5D) and hides behind an open sheet on a phone.

@@ -294,6 +294,22 @@
     if (typeof t !== 'number' || !Number.isFinite(t)) return ''; const day = tickLabel(t, 2);
     return sec >= 86400 ? day + ' ' + new Date(t * 1000).getUTCFullYear() : day + ' ' + tickLabel(t, sec < 60 ? 4 : 3);
   }
+  // time zones (22 Dec 2026, a member: "add timezone settings"): '' is the device's own clock. The offset is asked for at the candle's own
+  // moment, so a summer candle reads in summer time in the winter too. An unknown name falls back to the device
+  const ZONES = [['UTC', 'UTC'], ['America/Los_Angeles', 'Los Angeles'], ['America/Denver', 'Denver'], ['America/Chicago', 'Chicago'], ['America/New_York', 'New York'], ['America/Toronto', 'Toronto'], ['America/Sao_Paulo', 'São Paulo'],
+    ['Europe/London', 'London'], ['Europe/Lisbon', 'Lisbon'], ['Europe/Paris', 'Paris'], ['Europe/Berlin', 'Frankfurt'], ['Europe/Zurich', 'Zurich'], ['Africa/Lagos', 'Lagos'], ['Africa/Johannesburg', 'Johannesburg'], ['Europe/Athens', 'Athens'], ['Europe/Istanbul', 'Istanbul'], ['Africa/Nairobi', 'Nairobi'], ['Asia/Riyadh', 'Riyadh'],
+    ['Asia/Dubai', 'Dubai'], ['Asia/Karachi', 'Karachi'], ['Asia/Kolkata', 'Mumbai'], ['Asia/Dhaka', 'Dhaka'], ['Asia/Bangkok', 'Bangkok'], ['Asia/Singapore', 'Singapore'], ['Asia/Kuala_Lumpur', 'Kuala Lumpur'], ['Asia/Hong_Kong', 'Hong Kong'], ['Asia/Shanghai', 'Shanghai'], ['Asia/Tokyo', 'Tokyo'], ['Australia/Sydney', 'Sydney'], ['Pacific/Auckland', 'Auckland']];
+  const zoneOk = (z) => z === '' || ZONES.some(([k]) => k === z), ZF = Object.create(null), ZC = new Map();
+  function zoneOffset(z, t) {
+    if (z === 'UTC') return 0; const dev = () => -60 * new Date(t * 1000).getTimezoneOffset() || 0; if (!z || !zoneOk(z)) return dev();
+    const h = Math.floor(t / 900), key = z + h, hit = ZC.get(key); if (hit != null) return hit;
+    try {
+      const f = ZF[z] || (ZF[z] = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })), p = {};
+      for (const x of f.formatToParts(new Date(h * 900000))) p[x.type] = +x.value;
+      const o = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000 - h * 900; if (ZC.size > 20000) ZC.clear(); ZC.set(key, o); return o;
+    } catch (e) { return dev(); }
+  }
+  const offLabel = (o) => { const a = Math.abs(Math.round(o / 60)), m = a % 60; return 'UTC' + (a ? (o < 0 ? '−' : '+') + Math.floor(a / 60) + (m ? ':' + two(m) : '') : ''); };
   // the price scale's numbers where the page writes them (a phone, 6 Dec 2026): the chart's own steps, 1, 2, 2.5 and 5 times a power of
   // ten, the smallest that keeps two numbers at least 30 px apart
   function scaleTicks(lo, hi, px, gap = 30) {
@@ -319,24 +335,55 @@
     if (o && o.time === t) { o.high = Math.max(o.high, b.high); o.low = Math.min(o.low, b.low); o.close = b.close; o.volume = (o.volume || 0) + (b.volume || 0); }
     else out.push({ time: t, open: b.open, high: b.high, low: b.low, close: b.close, volume: b.volume || 0 }); }
     return m0 > 0 ? out.slice(1) : out; }   // a first year read from mid-year is a part year: left out, never merged over the whole one
-  const DEF = { n: 1, act: 0, sync: true, type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, favTf: [],
-    cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }],
+  // layouts (22 Dec 2026, a member's picture of a layout panel): a grid of up to nine charts, or one large chart beside or above small ones.
+  // a = each chart's place in the CSS grid (row start / column start / row end / column end), in the order the charts are kept
+  const MAX_CHARTS = 9, MIXED = {
+    l12: { n: 3, name: 'One large on the left, two on the right', c: '1.4fr 1fr', r: '1fr 1fr', a: ['1/1/3/2', '1/2/2/3', '2/2/3/3'] },
+    l13: { n: 4, name: 'One large on the left, three on the right', c: '1.8fr 1fr', r: '1fr 1fr 1fr', a: ['1/1/4/2', '1/2/2/3', '2/2/3/3', '3/2/4/3'] },
+    r21: { n: 3, name: 'Two on the left, one large on the right', c: '1fr 1.4fr', r: '1fr 1fr', a: ['1/1/2/2', '2/1/3/2', '1/2/3/3'] },
+    t12: { n: 3, name: 'One large on top, two below', c: '1fr 1fr', r: '1.4fr 1fr', a: ['1/1/2/3', '2/1/3/2', '2/2/3/3'] },
+    t13: { n: 4, name: 'One large on top, three below', c: '1fr 1fr 1fr', r: '1.6fr 1fr', a: ['1/1/2/4', '2/1/3/2', '2/2/3/3', '2/3/3/4'] },
+    b21: { n: 3, name: 'Two on top, one large below', c: '1fr 1fr', r: '1fr 1.4fr', a: ['1/1/2/2', '1/2/2/3', '2/1/3/3'] } };
+  function layOf(id) {
+    if (typeof id !== 'string') return null; if (Object.prototype.hasOwnProperty.call(MIXED, id)) return { id, ...MIXED[id] };
+    const m = /^([1-4])x([1-4])$/.exec(id); if (!m || m[1] * m[2] > MAX_CHARTS) return null;
+    const fr = (n) => Array(+n).fill('minmax(0, 1fr)').join(' '); return { id, n: m[1] * m[2], name: m[1] * m[2] === 1 ? 'One chart' : `${m[1]} across, ${m[2]} down`, c: fr(m[1]), r: fr(m[2]), a: null };
+  }
+  const layFor = (n) => (typeof n === 'number' && [, '1x1', '2x1', 'l12', '2x2'][n]) || null;
+  // what the charts of a layout share: each its own switch. A layout saved before the switches had one "Sync" for the last three
+  const SYN_KEYS = ['k', 'tf', 'cross', 'time', 'range', 'type'], SYN_DEF = { k: false, tf: false, cross: true, time: true, range: true, type: true };
+  function cleanSyn(v, old) { const o = { ...SYN_DEF }; if (old === false) o.cross = o.time = o.range = false; if (v && typeof v === 'object') for (const k of SYN_KEYS) if (typeof v[k] === 'boolean') o[k] = v[k]; return o; }
+  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, favTf: [],
+    cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }, { k: 'gbpusd', tf: '15m' }, { k: 'xag', tf: '1h' }, { k: 'spx500', tf: '15m' }, { k: 'audusd', tf: '15m' }, { k: 'usdcad', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
   const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline'];   // bars (OHLC), step line and baseline added 15 Dec 2026
   // the Desk's chart markups (assets/cp-markup.js): on / off and the Desk's switches, each a boolean (4 Dec 2026)
   const MK_KEYS = ['bo', 'hist', 'ibos', 'origin', 'cf', 'vr', 'htf', 'zones', 'cycle', 'mosha', 'next', 'detail', 'clean', 'ict', 'sess', 'news', 'kl', 'piv', 'ct'];
   function cleanMk(m) { const o = { on: false, show: {} }; if (!m || typeof m !== 'object') return o; o.on = m.on === true;
     if (m.show && typeof m.show === 'object') for (const k of MK_KEYS) if (typeof m.show[k] === 'boolean') o.show[k] = m.show[k]; return o; }
+  // the indicators window's groups and the line under each name (22 Dec 2026, a member asked for the list on the left)
+  const IND_CATS = [['trend', 'Trend'], ['mom', 'Momentum'], ['vola', 'Volatility'], ['vol', 'Volume']];
+  const IND_INFO = { sma: ['trend', 'The average close of the last candles'], ema: ['trend', 'An average that weighs recent closes more'], wma: ['trend', 'An average weighted step by step to the newest close'], hma: ['trend', 'A smooth average with less delay'], st: ['trend', 'A line that flips side when the trend turns'],
+    ichi: ['trend', 'Conversion and base lines with their cloud'], adx: ['trend', 'How strong a trend is, and which side leads'], rsi: ['mom', 'Speed of the moves, 0 to 100'], macd: ['mom', 'The gap between two averages, with its signal'], stoch: ['mom', 'Where the close sits in the recent range'],
+    cci: ['mom', 'Distance of the price from its own average'], willr: ['mom', 'The close against the recent high'], bb: ['vola', 'An average with bands that widen when the price moves more'], kc: ['vola', 'An average with bands set by the true range'], donch: ['vola', 'The highest high and lowest low of the last candles'], atr: ['vola', 'The size of a usual candle'],
+    vwap: ['vol', 'The day\'s average price, weighted by volume'], mfi: ['vol', 'Speed of the moves, weighted by volume'], obv: ['vol', 'Volume added on up closes, taken off on down closes'], vprof: ['vol', 'Where the volume traded, by price'],
+    psar: ['trend', 'Dots that trail the price and flip when it turns'], kama: ['trend', 'An average that slows down in a quiet market'], chand: ['trend', 'A trailing line set by the true range'], aroon: ['trend', 'How long since the last high and the last low'],
+    stochrsi: ['mom', 'Where the RSI sits in its own range'], ao: ['mom', 'A fast average less a slow one, as bars'], fisher: ['mom', 'Turning points of the price, sharpened'], zscore: ['mom', 'How unusual the price is against its average'],
+    chop: ['vola', 'High in a range, low in a trend'], sqz: ['vola', 'Quiet bands, then the push out of them'], rexp: ['vola', 'This candle\'s range against a usual one'],
+    delta: ['vol', 'Buying less selling, estimated from the candle'], cvd: ['vol', 'The estimated delta added up over the day'], rvol: ['vol', 'Volume against its usual level'], cmf: ['vol', 'Volume weighted by where the close sits'] };
+  const INDUSABLE = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(IND, k) && !IND[k].mine;
   function normState(raw) {
     const r = raw && typeof raw === 'object' ? raw : {}, s = JSON.parse(JSON.stringify(DEF));
-    if ([1, 2, 3, 4].includes(r.n)) s.n = r.n;
-    if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; });
+    { const L = layOf(r.lay); if (L && (r.n == null || L.n === r.n)) { s.lay = L.id; s.n = L.n; } else if (layFor(r.n)) { s.n = r.n; s.lay = layFor(r.n); } }
+    s.syn = cleanSyn(r.syn, r.sync); if (typeof r.tz === 'string' && zoneOk(r.tz)) s.tz = r.tz;
+    if (Array.isArray(r.favInd)) s.favInd = [...new Set(r.favInd.filter((k) => INDUSABLE(k)))];   // starred indicators
+    if (Array.isArray(r.cells)) r.cells.slice(0, MAX_CHARTS).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; if (c && TYPES.includes(c.type)) s.cells[i].type = c.type; });
     s.cells.forEach((c) => { if (!tfOk(c.k, c.tf)) c.tf = '1h'; });
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
-    for (const k of ['sync', 'vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba', 'say', 'asnd', 'lg', 'wm', 'inv']) if (typeof r[k] === 'boolean') s[k] = r[k];   // lg: the open / high / low / close readout, wm: the market's name behind the candles (15 Dec 2026)
+    for (const k of ['vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba', 'say', 'asnd', 'lg', 'wm', 'inv']) if (typeof r[k] === 'boolean') s[k] = r[k];   // lg: the open / high / low / close readout, wm: the market's name behind the candles (15 Dec 2026)
     if (Array.isArray(r.favTf)) s.favTf = [...new Set(r.favTf.filter((t) => TF[t]))].slice(0, 8);   // favourite timeframes   // say: the price read out (round 19)
     if (s.log && s.pct) s.pct = false;   // one price-scale mode
-    if (Array.isArray(r.cells)) r.cells.slice(0, 4).forEach((c, i) => { if (c && BY[c.cmp] && c.cmp !== s.cells[i].k) s.cells[i].cmp = c.cmp; });   // a compare line
+    if (Array.isArray(r.cells)) r.cells.slice(0, MAX_CHARTS).forEach((c, i) => { if (c && BY[c.cmp] && c.cmp !== s.cells[i].k) s.cells[i].cmp = c.cmp; });   // a compare line
     if (TYPES.includes(r.type)) s.type = r.type;
     if (r.theme === 'light' || r.theme === 'dark' || r.theme === 'midnight') s.theme = r.theme;
     if (Array.isArray(r.ind)) s.ind = cleanInd(r.ind);
@@ -490,7 +537,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

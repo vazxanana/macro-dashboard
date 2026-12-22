@@ -81,7 +81,7 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   await p.getByRole('button',{name:'Add to chart',exact:true}).click();
   await p.locator('.cp-il').getByText(/Confirmed hourly test/).first().waitFor();
   console.log('PASS editor check and rendered confirmed HTF indicator');
-  await p.locator('#cp-b-ind').click();
+  await p.locator('#cp-b-ind').click(); await p.locator('[data-cat=mine]').click();
   await p.locator('.sc').filter({hasText:'Confirmed hourly test'}).getByRole('button',{name:'Backtest',exact:true}).click();
   await p.getByRole('button',{name:'Run the test'}).click();
   await p.locator('#cp-pop .vd').waitFor();
@@ -120,7 +120,7 @@ const strategy=['//@version=6','strategy("Fixture account strategy")','if timefr
   assert.equal(download.suggestedFilename(),'Long-private-Pine-fixture.pine');
   assert.equal(await fs.readFile(await download.path(),'utf8'),oversized);
   await p.reload();await p.getByRole('region',{name:/15m chart, last price/}).waitFor();
-  await p.locator('#cp-b-ind').click();
+  await p.locator('#cp-b-ind').click(); await p.locator('[data-cat=mine]').click();
   await p.locator('.sc').filter({hasText:'Long private Pine fixture'}).getByRole('button',{name:'Edit',exact:true}).click();
   assert.equal(await p.getByRole('textbox',{name:'Code',exact:true}).inputValue(),oversized);
   assert.deepEqual(errors,[]);

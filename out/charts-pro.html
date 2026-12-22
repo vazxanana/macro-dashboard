@@ -257,7 +257,7 @@
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=648bbace9e">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=46dd3418ff">
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=d1d7836322">
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <!-- app tags: scripts/pwa.mjs -->
@@ -311,7 +311,7 @@
       <button type="button" data-n="3" aria-pressed="false" title="Three charts (Alt+3)"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="13" rx="2"/><path d="M11 1.5v13M11 8h7.5"/></svg><span class="vh">Three charts</span></button>
       <button type="button" data-n="4" aria-pressed="false" title="Four charts (Alt+4)"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="13" rx="2"/><path d="M10 1.5v13M1.5 8h17"/></svg><span class="vh">Four charts</span></button>
     </span>
-    <button type="button" class="cp-b" id="cp-b-sync" aria-pressed="true" title="Charts move together">Sync</button>
+    <button type="button" class="cp-b" id="cp-b-sync" aria-haspopup="dialog" title="Layouts of up to nine charts, and what the charts share">Sync</button>
     <span class="sep"></span>
     <button type="button" class="cp-b" id="cp-b-rp" title="Bar replay: the chart as it stood, one candle at a time">Replay</button>
     <button type="button" class="cp-b" id="cp-b-shot" title="Tools: a picture, the candles as a file, go to a date, saved setups">Tools</button>
@@ -347,7 +347,7 @@
     <span class="cp-st-day" id="cp-st-day"></span>
     <span class="grow"></span>
     <span class="cp-st-feed" id="cp-st-feed" role="status"></span>
-    <span class="cp-st-clock" id="cp-st-clock"></span>
+    <button type="button" class="cp-st-clock" id="cp-st-clock" aria-haspopup="dialog" title="Time zone of the charts"></button>
     <button type="button" id="cp-b-pine" aria-expanded="false" title="Open the Pine Script editor">Pine Editor</button>
     <button type="button" id="cp-b-pct" aria-pressed="false" title="Percent price scale: each candle against the first one in view">%</button>
     <button type="button" id="cp-b-log" aria-pressed="false" title="Logarithmic price scale">Log</button>
@@ -966,14 +966,14 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/cp-pine-draw.js?v=c464fcec7d" defer></script>
 <script src="/assets/cp-scripts.js?v=97e400e509" defer></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime defer></script>
-<script src="/assets/cp-core.js?v=765679ac16" defer></script>
+<script src="/assets/cp-core.js?v=fa0bbcc330" defer></script>
 <script src="/assets/charts-pro-research.js?v=fc2edea4ed" defer></script>
 <script src="/assets/astraea-chart-context.js?v=1e65e8eebc" defer></script>
 <script src="/assets/cp-fund.js?v=86c97724af" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
-<script src="/assets/cp-markup.js?v=537b63b199" defer></script>
+<script src="/assets/cp-markup.js?v=c21cfa313b" defer></script>
 <script src="/assets/cp-strategy.js?v=1cdbe60535" defer></script>
-<script src="/assets/charts-pro.js?v=1d56fc18e3" defer></script>
+<script src="/assets/charts-pro.js?v=b72ae2a11d" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=47ff45c30f" defer></script>
