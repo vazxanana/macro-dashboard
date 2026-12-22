@@ -379,8 +379,8 @@ test('the account overview is read-only and guards account changes against stale
 
 test('account switches and Stop All cover V3 and the Original and protect real-money confirmation', () => {
   const page=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
-  assert.match(page,/id="v3-stop-all" type="button">Stop all Obsidian orders/);
-  assert.match(page,/Stop All blocks new V3 and Original orders on every account here/);
+  assert.match(page,/id="v3-stop-all" type="button">Stop all 3 strategies/);
+  assert.match(page,/The Stop button blocks new orders of all three on every account here/);
   const block=page.slice(page.indexOf('  async function changeV3Switch'),page.indexOf('  function setLinkedAccounts'));
   assert.match(block,/epoch=autoState\.epoch/);
   assert.match(block,/Turn on real-money V3 orders\?/);

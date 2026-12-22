@@ -56,7 +56,7 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   const payload=(v,epoch,confirmation)=>({account:v.key,kind:v.kind,epoch,confirmation,enabled:true});
   assert.equal((await act('obsidian-auto-set',payload(a,0,'DEMO'))).code,409);
   const s=await act('obsidian-auto-status');
-  assert.deepEqual(s.body,{epoch:0,stopped:true,enabled:[],available:false,original:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{v3:25,original:50}});
+  assert.deepEqual(s.body,{epoch:0,stopped:true,enabled:[],available:false,original:[],breakouts:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{v3:25,original:50,breakouts:25}});
   assert.equal((await act('obsidian-auto-stop-all',{},'https://elsewhere.test')).code,403);
   user='macro';assert.equal((await act('obsidian-auto-stop-all')).code,403);user=null;
   assert.equal((await act('obsidian-auto-status')).code,401);user='owner';
@@ -70,7 +70,7 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   assert.deepEqual(l1.body.enabled.map(x=>x.kind),['demo','live']);
   assert.doesNotMatch(JSON.stringify(l1.body),/7777|8888|riskBps|armedAt|view-only/);
   const stopped=await act('obsidian-auto-stop-all');assert.equal(stopped.code,200);
-  assert.deepEqual(stopped.body,{epoch:3,stopped:true,enabled:[],available:true,original:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{v3:25,original:50}});
+  assert.deepEqual(stopped.body,{epoch:3,stopped:true,enabled:[],available:true,original:[],breakouts:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{v3:25,original:50,breakouts:25}});
   assert.equal((await act('obsidian-auto-set',payload(b,2,'LIVE'))).code,409);
   let release, seen;
   const waiting=new Promise(ok=>{release=ok;}), entered=new Promise(ok=>{seen=ok;});
@@ -81,7 +81,7 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   assert.deepEqual((await act('obsidian-auto-status')).body.enabled,[]);
 });
 
-test('Original: demo accounts only, one strategy an account, Stop All covers it, and only the council reads the list',async t=>{
+test('Original and the breakouts: demo accounts only, beside V3 or not, Stop All covers it, and only the council reads the list',async t=>{
   const d=db(t),L=require('../api/ctrader-link'),{handle}=L,original=require('../api/_obsidian-original-switches');
   const env={CTRADER_CLIENT_ID:'cid',CTRADER_CLIENT_SECRET:'secret',CTRADER_LINK_KEY:'32-test-character-ctrader-link-key',BLOB_READ_WRITE_TOKEN:'blob'};
   let user='owner',during=null,grant={accessToken:'secret-token',refreshToken:'never-sent',scope:'trade',exp:Date.now()+1e7};
@@ -97,16 +97,20 @@ test('Original: demo accounts only, one strategy an account, Stop All covers it,
   user='macro';assert.equal((await on(demoAcc,0)).code,403);user='owner';
   grant={...grant,scope:'accounts'};assert.equal((await on(demoAcc,0)).code,409);grant={...grant,scope:'trade'};
   let r=await on(demoAcc,0);assert.equal(r.code,200);assert.equal(r.body.original[0].on,true);assert.doesNotMatch(JSON.stringify(r.body),/"77"|7777/);
-  assert.match((await act('obsidian-auto-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:0,confirmation:'DEMO'})).body.error,/Original off/);
+  // the breakouts on the same account: the same steps, their own list, and both are told that they share it
+  assert.equal((await act('breakouts-set',{account:liveAcc.key,kind:'live',enabled:true,epoch:0,confirmation:'DEMO'})).code,400);
+  user='macro';assert.equal((await act('breakouts-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:0,confirmation:'DEMO'})).code,403);user='owner';
+  assert.equal((await act('breakouts-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:0,confirmation:'DEMO'})).body.breakouts[0].on,true);
   const get=k=>send({method:'GET',headers:{'x-box-key':k},query:{'trade-original':'1'}});
   assert.equal((await get('wrong')).code,403);
-  r=await get(L._t.originalKey(env));assert.deepEqual(r.body.accounts.map(a=>[a.id,a.on]),[['77',true]]);
+  r=await get(L._t.originalKey(env));assert.deepEqual(r.body.breakouts.map(a=>[a.id,a.on,a.shared,a.risk]),[['77',true,true,0.0025]]);assert.equal(r.body.accounts[0].shared,true);assert.notEqual(r.body.accounts[0].ref,r.body.breakouts[0].ref);
+  assert.deepEqual(r.body.accounts.map(a=>[a.id,a.on]),[['77',true]]);
   assert.deepEqual(L._t.councilOpen(r.body.box,env),{accessToken:'secret-token'});
-  r=await act('obsidian-auto-stop-all');assert.equal(r.body.original[0].on,false);assert.equal(r.body.epoch,1);
+  r=await act('obsidian-auto-stop-all');assert.equal(r.body.original[0].on,false);assert.equal(r.body.breakouts[0].on,false);assert.equal(r.body.epoch,1);
   assert.equal((await on(demoAcc,0)).code,409,'a confirmation from before Stop All');
   during=async()=>{during=null;await act('obsidian-auto-stop-all');};
   assert.equal((await on(demoAcc,1)).code,409);assert.equal((await original.list(d))[0].on,false,'Stop All pressed meanwhile wins');
   await act('obsidian-auto-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:2,confirmation:'DEMO'});
-  assert.match((await on(demoAcc,3)).body.error,/Turn V3 off/);
+  r=await on(demoAcc,3);assert.equal(r.code,200,'V3 and Original together');assert.equal(r.body.enabled.length,1);assert.equal(r.body.original[0].on,true);
   grant={...grant,exp:1};assert.equal((await get(L._t.originalKey(env))).body.box,null);
 });

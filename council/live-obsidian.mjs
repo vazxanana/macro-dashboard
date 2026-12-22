@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PT, scrubber, orderStep, amendStep, pendingStep, cancelStep, relative, lostMatch, oldMark, dealLinks, UNSURE } from './ctrader-mirror.mjs';
+import { kindOf, openersOf, isNetted } from './order-kind.mjs';
 import { liveConfig, liveEnvOk, liveConnect, dayGate, memberConfig, memberConnectFor, fetchMembers, fetchOriginal, originalConnectFor } from './live.mjs';
 import { createRequire } from 'node:module';
 import { eventsBetween } from './events.mjs';
@@ -353,6 +354,9 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
     const found = positions.filter((p) => idOf(p)).map((p) => [p, idOf(p)]);
     for (const t of J.trades) { if (!(t.status === 'sending' || (t.status === 'error' && t.unsure)) || t.positionId || !t.sentAt || now * 1000 - Date.parse(t.sentAt) > 86400e3) continue;
       const own = owned(); for (const [p] of found) own.add(String(p.positionId));
+      // on a linked demo account V3 or the breakouts may have opened the same trade: a position another kind of order opened is not ours
+      if (original) { let kinds; try { kinds = openersOf((await s.send(PT.ORDER_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Date.parse(t.sentAt) - 60e3, toTimestamp: Date.parse(t.sentAt) + 300e3 }, PT.ORDER_LIST_RES)).order); } catch (e) { continue; }
+        for (const [pid, k] of kinds) if (k !== 'market') own.add(pid); }
       const p = lostMatch(positions, own, { symbolId: t.symbolId, side: t.side > 0 ? 1 : 2, volume: t.volume, sentAt: t.sentAt });
       if (p) found.push([p, t.id]); else if (t.status === 'sending' && now * 1000 - Date.parse(t.sentAt) > 600e3) Object.assign(t, { status: 'error', why: 'no answer and no position found at the broker' }); }
     for (const [p, id] of found) {
@@ -393,6 +397,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       // connected ctrader", chose "Daily stop"): only the owner's own account keeps it. Every trade keeps its own stop, and the
       // member's permanent stop, the owner's Pause and the owner's rules still apply.
       if (gate.ok && !who) { const d = dayGate(dir, balance, now, L.dayStop, sub); gate = d.ok ? { ...gate, room: Math.min(gate.room, balance - d.start * (1 - L.dayStop)), dayStart: d.start } : { ok: false, why: d.why }; }
+      if (original && original.shared && isNetted(tr)) gate = { ok: false, why: 'this account keeps one net position a market, so strategies cannot share it: use a hedged demo account, or one strategy' };
       J.gate = { at: iso(), balance, ...gate };
       let openRisk = J.trades.filter((t) => t.status === 'open').reduce((a, t) => a + (+t.riskUsd || 0), 0);
       const names = (await s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: ctid }, PT.SYMBOLS_LIST_RES)).symbol || [], info = {};
@@ -401,7 +406,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       let recent = [];
       try { recent = ((await s.send(PT.ORDER_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: (now - OBS.fresh - 900) * 1000, toTimestamp: now * 1000 + 60e3 }, PT.ORDER_LIST_RES)).order || []);
         for (const o of recent) { const c = idOf(o); if (c) sentIds.add(c); } } catch (e) {}
-      const ownPos = owned(), sentBefore = (symbolId, side, volume) => recent.some((o) => { const td = o.tradeData || {}; return !td.label && +o.orderType !== 2 && Number(td.symbolId) === Number(symbolId) && +td.volume === +volume
+      const ownPos = owned(), sentBefore = (symbolId, side, volume) => recent.some((o) => { const td = o.tradeData || {}; return !td.label && +o.orderType !== 2 && !(original && ['range', 'stop', 'limit'].includes(kindOf(o))) && Number(td.symbolId) === Number(symbolId) && +td.volume === +volume
         && (td.tradeSide === side || td.tradeSide === (side === 1 ? 'BUY' : 'SELL')) && !(o.positionId != null && ownPos.has(String(o.positionId))); });
       // a member account: no new trade today once the bot's own closed trades of the UTC day have lost DAY_CAP_R
       const dayR = who ? dayOwnR(J.trades, now) : null;

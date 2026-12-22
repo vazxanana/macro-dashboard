@@ -5,6 +5,7 @@
 import { isMarketJob } from './github-identity.mjs';
 import link from '../../api/ctrader-link.js';
 import switches from '../../api/_obsidian-v3-switches.js';
+import { otherOn } from '../../api/_obsidian-original-switches.js';
 import { makeCtraderDemoTransport, makeCtraderDemoKeeper, brokerContract } from '../../council/obsidian-v3-ctrader-transport.mjs';
 import { savePaper } from '../../council/obsidian-v3-paper.mjs';
 import { readRecord, watchJob, newEvents } from '../../council/obsidian-v3-record.mjs';
@@ -18,7 +19,7 @@ export function orderDesk({ db, env, WS = globalThis.WebSocket, clock = Date.now
   return makeOrderDesk({ db, clock,
     readState: async () => { await switches.ensure(db); return switches.state(db); },
     readControl: (a) => switches.readArm(db, a),
-    openDemo: makeCtraderDemoTransport({ WS, env, clock, readGrant,
+    openDemo: makeCtraderDemoTransport({ WS, env, clock, readGrant, readShared: (a) => otherOn(db, a.key),
       readContract: async ({ accountId, symbolId, name, terms }) => brokerContract(await terms(), { accountId, symbolId, name, at: clock() }) }),
     openKeeper: makeCtraderDemoKeeper({ WS, env, clock, readGrant }) });
 }

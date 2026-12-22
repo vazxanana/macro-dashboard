@@ -845,3 +845,20 @@ by hand. Four pages shared it: Live risk, demo settings, members' own settings a
   from the same moment, and an order being prepared with the old risk stands down (`setRisk` moves the control number).
 - Original still sends the broker's smallest size when the share is under it, so on a small account the real risk can be higher.
 - Tests: `tests/live-risk-save.test.mjs`.
+
+## Several strategies on one demo account: V3, Original and the breakouts together (22 Dec 2026, owner: "Add the breakouts", "and V3 and Original together"; item 71)
+Live page, Accounts & orders: each linked DEMO account has a switch and a saved risk for V3, Obsidian Original and the gold and USD/JPY
+breakouts, in any combination. Real money is unchanged.
+- **V3 and Original take many of the same trades** (`research/edge/v3-original-match`: all 350 V3 trades of 2026 are in the Original's record),
+  so together those trades are up to double the size. It is not a second edge; the dialog and the page say so.
+- **Breakouts**: `council/vb-demo.mjs data --linked`, the studies' rule unchanged, files `live/breakout-<ref>/vb.json` (no account number, no
+  balance). Switched on during a day it starts at the next 00:00 UTC. Switched off: resting orders are cancelled, an open trade keeps its
+  stop and its 21:00 exit. Under the broker's smallest size the smallest is used while a stop-out costs at most 1 % (as before).
+- **Whose trade is it?** (`council/order-kind.mjs`) No order carries a mark, but the broker keeps the order's type: V3 sends market-range orders,
+  the Original market orders, the breakouts stop orders. It is read when an answer was lost, and in the Original's "sent before?" check.
+  V3's lost order beside a plain market order of the same size, side and seconds is left undecided for a day, never guessed.
+- V3's "nothing open on this market" check is lifted only where another of these strategies has a switch row; elsewhere it stands.
+- **A net account** (one position a market) is refused for sharing: two bots would share one stop.
+- A deal list that does not answer no longer lets the breakout job book a trade as over (all modes): a filled one would have lost its exit.
+- Not verified at the broker: that cTrader's order list returns the type as sent. If it does not say, nothing is adopted wrongly by V3's
+  exact position ids; only a lost answer is affected. Tests: `tests/vb-linked.test.mjs`, the V3 order desk and live Obsidian tests.

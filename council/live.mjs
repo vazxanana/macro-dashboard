@@ -165,18 +165,20 @@ export function memberConnectFor(who, allowed = MEMBERS[who], at = null, { demo 
 }
 // The owner's demo accounts that trade Obsidian Original (22 Dec 2026, the Live page's switches: api/ctrader-link.js ?trade-original).
 // Demo server only, and only the account id the owner switched on. The approval is held in memory: nothing is written.
-export async function fetchOriginal(env, get = fetch) {
+// strategy 'breakouts': the accounts that trade the gold and USD/JPY breakouts instead (council/vb-demo.mjs --linked), same answer.
+export async function fetchOriginal(env, get = fetch, strategy = 'original') {
+  const list = strategy === 'breakouts' ? 'breakouts' : 'accounts', name = strategy === 'breakouts' ? /^breakout-[0-9a-f]{12}$/ : /^original-[0-9a-f]{12}$/;
   try {
     const key = crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-original`).digest('hex');
     const r = await siteGet(env, '/api/ctrader-link?trade-original=1', key, get);
     if (!r.ok) { fetchOriginal.why = `the site answered ${r.status}`; return null; }
-    const j = await r.json().catch(() => null); if (!j || !Array.isArray(j.accounts)) { fetchOriginal.why = 'the site sent no list'; return null; }
+    const j = await r.json().catch(() => null); if (!j || !Array.isArray(j[list])) { fetchOriginal.why = 'the site sent no list'; return null; }
     const token = j.box ? unseal(j.box, env).accessToken : null, seen = new Set();
-    return j.accounts.filter((a) => a && /^original-[0-9a-f]{12}$/.test(a.ref) && /^[1-9][0-9]{0,15}$/.test(String(a.id)) && Number.isSafeInteger(a.at) && !seen.has(String(a.id)) && seen.add(String(a.id)))
-      .map((a) => ({ ref: a.ref, id: String(a.id), on: a.on === true, at: Math.floor(a.at / 1000), token, ...(a.risk >= 0.0005 && a.risk <= 0.005 ? { risk: +a.risk } : {}) }));   // risk: the owner's own share for this account (Live page)
+    return j[list].filter((a) => a && name.test(a.ref) && /^[1-9][0-9]{0,15}$/.test(String(a.id)) && Number.isSafeInteger(a.at) && !seen.has(String(a.id)) && seen.add(String(a.id)))
+      .map((a) => ({ ref: a.ref, id: String(a.id), on: a.on === true, at: Math.floor(a.at / 1000), token, ...(a.risk >= 0.0005 && a.risk <= 0.005 ? { risk: +a.risk } : {}), ...(a.shared === true ? { shared: true } : {}) }));   // risk: the owner's own share for this account (Live page)
   } catch (e) { fetchOriginal.why = 'the site could not be reached'; return null; }
 }
-export function originalConnectFor({ id, token }) {
+export function originalConnectFor({ id, token }, taken = null) {   // taken: { accounts, why }, demo accounts another job of the same strategy already trades
   return async function originalConnect({ env, WS, scrub }) {
     if (!token) throw Object.assign(new Error('no trading approval: reconnect cTrader on the Live page'), { final: true });
     scrub.add(token); const s = session(WS, scrub, DEMO_HOST);
@@ -184,18 +186,18 @@ export function originalConnectFor({ id, token }) {
       await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET }, PT.APP_AUTH_RES);
       const list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: token }, PT.ACCOUNTS_BY_TOKEN_RES);
       if (list.permissionScope === 0 || list.permissionScope === 'SCOPE_VIEW') throw Object.assign(new Error('the approval is view only'), { final: true });
-      const acc = originalAccount(list.ctidTraderAccount, id, env.CTRADER_ACCOUNT_ID);
+      const acc = originalAccount(list.ctidTraderAccount, id, env.CTRADER_ACCOUNT_ID); if (taken) for (const c of taken.accounts) if (sameAccount(acc, c)) throw Object.assign(new Error(taken.why), { final: true });
       await s.send(PT.ACCOUNT_AUTH_REQ, { ctidTraderAccountId: Number(id), accessToken: token }, PT.ACCOUNT_AUTH_RES);
       return { s, ctid: Number(acc.ctidTraderAccountId) };
     } catch (e) { s.close(); throw e; }
   };
 }
+const sameAccount = (a, named) => { const c = String(named || '').trim(), login = String(a.traderLogin || ''); return !!c && (c === String(a.ctidTraderAccountId) || c === login || (/^\*\d{3,}$/.test(c) && login.endsWith(c.slice(1)))); };
 // the one demo account with this id; never a live one, never the council's own demo account (it trades Obsidian already)
 export function originalAccount(list, id, council = '') {
   const hit = (list || []).filter((a) => String(a.ctidTraderAccountId) === String(id)), no = (m) => { throw Object.assign(new Error(m), { final: true }); };
   if (hit.length !== 1) no('the account is not on the approval'); if (hit[0].isLive !== false) no('refused: not a demo account');
-  const c = String(council || '').trim(), login = String(hit[0].traderLogin || '');
-  if (c && (c === String(id) || c === login || (/^\*\d{3,}$/.test(c) && login.endsWith(c.slice(1))))) no('the council already trades Obsidian on this account: not traded twice');
+  if (sameAccount(hit[0], council)) no('the council already trades on this account: not traded twice');
   return hit[0];
 }
 // the daily stop: the UTC day's first balance seen is its start; a balance `dayStop` under it allows no new order that day
