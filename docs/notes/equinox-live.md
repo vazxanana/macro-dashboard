@@ -788,3 +788,26 @@ order path did.
   30-day calendar, the result by market / weekday / hour (UTC), and a trade on its chart (`openTradeChart`; cTrader keeps no stop or target of a closed trade).
 - **V3 notices to the owner** (bell and email, `newEvents` in `council/obsidian-v3-record.mjs`, the Worker's ten-minute timer): a trade opened or closed, a signal
   skipped, an account lost (two looks in a row) or back. Each once, in one message a look; the first look only remembers. No rule name, no account number.
+
+## V3 order speed, and the Original on demo accounts (22 Dec 2026, owner: "Make sure the orders are being filled quickly", "Original should be available to turn on", "Must leave in 1 second")
+**V3 speed.** The second is counted from the market's first price of the new candle, not from the clock: that first price can itself
+come a second or more after the opening. In 124 earlier openings the decision came at a median 2.65 s after the opening (p90 3.6 s) and
+15 % were given up because the last look was at 3.4 s.
+- The job looks for the first price every 0.2 s (0.4 s after 5 s) until 13.4 s; the opening window is 20 s, an order must still leave
+  6 s before its end (`council/obsidian-v3-timing.mjs`).
+- The closed candles are worked out while waiting. `prepKept` (`research/edge/auto-researcher/engine.mjs`) keeps a series' indicators
+  while its candles are the same; anything changed is worked out in full. **The forming candle's row stays empty**: no rule may read it.
+  A first version lost entries on the half hour; `tests/obsidian-v3-kept-series.test.mjs` compares each step with a full read.
+- The order desk starts the second account read while the claim is written. The last switch read before an order is always fresh.
+- Every order records its times (table `obsidian_v3_speed`); the Live page shows "sent x s after the first price".
+**Not yet measured on a real order**: no V3 order had been sent when this was written.
+
+**The Original on a demo account.** Each linked demo account has its own switch on the Live page (`obsidian-original-set`, D1 table
+`obsidian_original_switches`, `api/_obsidian-original-switches.js`). `council/live-obsidian.mjs data original` reads the list from
+`?trade-original` and trades each account with the runner's own rules at 0.5 % a trade, the smallest volume when that share is under it.
+- Demo server and demo accounts only, checked at the switch and again at each connection; `CTRADER_LIVE` plays no part.
+- One strategy an account: V3 and the Original refuse each other. The council's own demo account is refused (it trades it already).
+- Off, or Stop All: no new trade; open ones are still guarded and closed with their record. Only signals after the switch count.
+- The loop gets the approval sealed and without its refresh token, and never writes it. Folders `live/original-<hash>/` hold no digits.
+- Its orders still wait for the loop's desk read (every 10 s or so): 37 earlier orders left a median 39 s after the signal. The four
+  passes now start together after that read, so no account waits for another; one second needs the V3 path, which it does not use.

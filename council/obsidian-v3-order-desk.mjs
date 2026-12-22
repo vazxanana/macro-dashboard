@@ -4,7 +4,7 @@
 // Demo host only: the transport refuses a grant that holds any live account. A trade carries its stop and target on the order.
 import {DEMO_HOST,REVISION,makeDemoJournal,runDemoTick} from './obsidian-v3-demo-guard.mjs';
 import {WIRE,makeDemoWireBroker} from './obsidian-v3-demo-broker.mjs';
-import {saveChecks,saveSkipped} from './obsidian-v3-record.mjs';
+import {saveChecks,saveSkipped,saveSpeed} from './obsidian-v3-record.mjs';
 import {V3_DEMO_TIMING,DEMO_CONFIRMATION_RESERVE_MS,hasDemoConfirmationTime} from './obsidian-v3-timing.mjs';
 
 export const STEP=300000, SIGNAL_UNIT=0.000001, DEFAULT_RISK_BPS=25, MAX_HOLD_MS=14*86400000, BEAT_MS=7*60000;
@@ -12,6 +12,7 @@ const WINDOW=V3_DEMO_TIMING.openingMs, MAX_ACCOUNTS=4, SETTLE_MS=60000;
 const positive=x=>Number.isSafeInteger(x)&&x>0;
 const int=v=>{const n=typeof v==='string'&&/^\d+$/.test(v)?Number(v):v;return positive(n)?n:null;};
 const block=reason=>({state:'blocked',reason});
+const span=x=>Number.isSafeInteger(x)&&x>=0&&x<=60000?x:null;   // milliseconds after the opening
 const same=(a,b)=>b?.armed===true&&b.halted===false&&a.accountId===b.accountId&&a.armedAt===b.armedAt&&
   a.riskBps===b.riskBps&&a.controlEpoch===b.controlEpoch;
 
@@ -20,7 +21,7 @@ export function readSignal(m,now){
   const s=m?.signal, edge=Math.floor(now/STEP)*STEP;
   if(!s||s.revision!==REVISION||s.origin!=='verified-incremental'||s.kind!=='market'||
     typeof s.id!=='string'||!/^[A-Za-z0-9._:-]{1,120}$/.test(s.id)||!['xau','nas100'].includes(s.market)||
-    !['buy','sell'].includes(s.side)||s.createdAt!==edge||s.expiresAt!==edge+WINDOW||
+    !['buy','sell'].includes(s.side)||s.createdAt!==edge||!positive(s.expiresAt)||s.expiresAt<=edge||s.expiresAt>edge+WINDOW||
     ![s.entry,s.stop,s.target].every(positive)||!positive(m.until)||m.until<=edge||m.until-edge>MAX_HOLD_MS)return null;
   const d=s.side==='buy'?1:-1, loss=d*(s.entry-s.stop), gain=d*(s.target-s.entry);
   if(!(loss>0)||!(gain>0)||loss>s.entry*0.05||gain>s.entry*0.3)return null;
@@ -81,27 +82,35 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
       return {fail:block('demo-connection-unavailable'),detail};}
   }
 
-  async function trade(link,signal,until,journal){
+  async function trade(link,signal,until,journal,times={}){
     const {selection,settings,arm,ctx}=link;
     if(signal.createdAt<=arm.armedAt)return block('stale-signal');
     const inTime=()=>hasDemoConfirmationTime(signal.expiresAt,clock());
     if(!inTime())return block('broker-confirmation-window-too-short');
     const now=async()=>{const x=await settings();return same(arm,x)?x:{armed:false,halted:true};};
-    if((await now()).armed!==true)return block('control-changed');
+    // The steps in between may use a switch read of the last quarter second. The one that counts is always read anew: the last
+    // thing before the order leaves (wire.send below).
+    let last={at:-Infinity,read:null};
+    const recent=()=>{const t=clock();if(!last.read||t-last.at>250)last={at:t,read:now()};return last.read;};
     // The owner's switch is read once more in the last step before the order leaves.
     const wire={host:DEMO_HOST,get ready(){return ctx.wire.ready;},async send(type,payload){
       if(type===WIRE.newOrder&&(!inTime()||(await now()).armed!==true||!inTime()))throw Error('demo order no longer allowed');
-      return ctx.wire.send(type,payload);
+      if(type!==WIRE.newOrder)return ctx.wire.send(type,payload);
+      times.sent=clock();
+      const r=await ctx.wire.send(type,payload);times.filled=clock();return r;
     }};
     const base=makeDemoWireBroker({selection:{accountId:selection.accountId,environment:'demo',owned:true,
-      armedAt:arm.armedAt,riskBps:arm.riskBps,controlEpoch:arm.controlEpoch},wire,clock,readArm:settings,readSnapshot:ctx.readSnapshot});
+      armedAt:arm.armedAt,riskBps:arm.riskBps,controlEpoch:arm.controlEpoch},wire,clock,readArm:async()=>{const x=await recent();return x.armed?{...x,accountId:selection.accountId}:x;},readSnapshot:ctx.readSnapshot});
     // The first read gives the broker's own price step; the signal is then put into that account's ticks.
     let first=null;
-    try{first=await base.snapshot(selection.accountId,signal.market);}catch{return block('broker-unavailable');}
-    return runDemoTick({signal:inTicks(signal,first.tickSize),clock,mayBegin:inTime,readSettings:now,
+    const [look,switched]=await Promise.allSettled([base.snapshot(selection.accountId,signal.market),recent()]);
+    if(switched.value?.armed!==true)return block('control-changed');
+    if(look.status!=='fulfilled')return block('broker-unavailable');
+    first=look.value;
+    return runDemoTick({signal:inTicks(signal,first.tickSize),clock,mayBegin:inTime,readSettings:recent,
       broker:{snapshot:async()=>first,submitProtectedMarket:o=>base.submitProtectedMarket(o)},
       // What the housekeeping needs later is saved with the claim, before anything is sent.
-      journal:{...journal,claim:o=>journal.claim({...o,key:selection.key,market:signal.market,until,createdAt:signal.createdAt})}});
+      journal:{...journal,claim:o=>{base.recheck();return journal.claim({...o,key:selection.key,market:signal.market,until,createdAt:signal.createdAt});}}});
   }
 
     // Every trade V3 opened is followed until it is closed, also after the switch is turned off: a position with no stop is closed
@@ -173,16 +182,19 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
         // For the owner's page, written after the order work is done; a failed note never touches a trade.
         async note(){try{
           await saveChecks(db,checks,clock());
+          if(seen)await saveSpeed(db,seen.signal,seen.times.flatMap((t,i)=>t?[{key:accounts[i].key,...t}]:[]),clock());
           if(seen)await saveSkipped(db,seen.signal,seen.results.flatMap((r,i)=>r.state==='blocked'&&r.reason!=='changed-after-claim-review-required'?
             [{key:accounts[i].key,reason:r.reason}]:[]),clock());
         }catch{}},
         accounts:accounts.length,ready:links.filter(x=>!x.fail).length,reasons:links.filter(x=>x.fail).map(x=>x.fail.reason),
         async signal(message){
-          const good=readSignal(message,clock());
+          const received=clock(), good=readSignal(message,received);
           if(!good)return [block('signal-refused')];
-          const results=await Promise.all(links.map(l=>l.fail??trade(l,good.signal,good.until,journal).catch(()=>block('order-desk-unavailable'))));
-          seen={signal:good.signal,results};
-          return results;
+          const times=links.map(()=>({}));
+          const results=await Promise.all(links.map((l,i)=>l.fail??trade(l,good.signal,good.until,journal,times[i]).catch(()=>block('order-desk-unavailable'))));
+          seen={signal:good.signal,results,times:times.map(t=>t.sent?{price:span(message.priceMs),decided:span(message.decidedMs),
+            received:received-good.signal.createdAt,sent:t.sent-good.signal.createdAt,filled:t.filled?t.filled-good.signal.createdAt:null}:null)};
+          return results.map((r,i)=>seen.times[i]?{...r,ms:seen.times[i]}:r);
         },
         close(){for(const l of links)if(!l.fail)try{l.ctx.close();}catch{}}
       };

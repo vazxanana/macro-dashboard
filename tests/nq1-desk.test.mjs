@@ -192,7 +192,7 @@ test('the Obsidian watcher: a background loop under one lock, every minute and a
   assert.match(yml, /\( while true; do obs; w=\$\(\( 60 - \( \$\(date \+%s\) - 2 \) % 60 \)\); \[ "\$w" -gt 10 \] && w=10; sleep "\$w"; done \) &/);
   assert.match(yml, /trap 'kill \$WATCH \$OBSW 2>\/dev\/null' EXIT/);
   assert.doesNotMatch(yml, /nq2,obsidian,lyriac/);
-  assert.equal((yml.match(/node council\/live-obsidian\.mjs/g) || []).length, 3, 'live-obsidian runs only through obs(): the owner\'s account, the members\' (item 65) and the council\'s demo account (item 66)');
+  assert.equal((yml.match(/node council\/live-obsidian\.mjs/g) || []).length, 4, 'live-obsidian runs only through obs(): the owner\'s account, the members\' (item 65), the council\'s demo account (item 66) and the owner\'s demo accounts on the Original');
   assert.match(yml, /obs\(\) \{[^\n]*live-obsidian\.mjs data members/);
 });
 

@@ -16,7 +16,7 @@ function rig({skip=0,abort=false,initialError=null,initialErrorMs=0,publishMs=0}
   let failed=false;
   const events=[],reads=[],ctl=new AbortController();
   const clock=()=>now;
-  const sleep=async ms=>{now+=ms;if(now>=START+400&&now<START+400+skip)now+=skip;if(abort&&now>=START-2000)ctl.abort();};
+  const sleep=async ms=>{now+=ms;if(now>=START+150&&now<START+150+skip)now+=skip;if(abort&&now>=START-2000)ctl.abort();};
   const readCandles=async (instrument,count)=>{
     reads.push({count,now,instrument});
     if(!failed&&initialError&&count===20&&instrument==='NAS100_USD'){
@@ -45,7 +45,7 @@ test('an operator-hosted loop observes both on-time openings without sending any
   assert.equal(reads.filter(r=>r.count===20).length,4);
 });
 test('a late wake is not replayed; the next valid opening is observed',async()=>{
-  const {events,options,reads}=rig({skip:11000});
+  const {events,options,reads}=rig({skip:21000});
   const result=await runTimedShadow(options);
   assert.deepEqual(result,{state:'complete',opened:1,ordersSent:0});
   assert.equal(events[0].reason,'opening-window-expired');
@@ -80,8 +80,8 @@ test('hard feed failure skips its opening, then re-primes outside the next openi
   assert.equal(reads.filter(x=>x.count===3301&&x.now>START&&x.now<START+STEP).length,2);
 });
 
-test('late transient response does not trigger a retry or extend the opening',async()=>{
-  const {events,options,reads}=rig({initialError:new DOMException('timeout','TimeoutError'),initialErrorMs:3800});
+test('a failure too late in the window does not trigger a retry or extend the opening',async()=>{
+  const {events,options,reads}=rig({initialError:new DOMException('timeout','TimeoutError'),initialErrorMs:13400});
   assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:1,ordersSent:0});
   assert.equal(events[0].reason,'candle-feed-temporarily-unavailable');
   assert.equal(reads.filter(x=>x.count===20&&x.now<START+STEP).length,2);
@@ -97,25 +97,27 @@ test('late transient response does not trigger a retry or extend the opening',as
   assert.equal(reads.filter(r=>r.count===20&&r.now<START).length,0);
  });
 
-test('one absolute retry observes a publication delayed to 1.9 seconds',async()=>{
+test('a publication delayed to 1.9 seconds is seen within a fifth of a second',async()=>{
   const {events,options,reads}=rig({publishMs:1900});
   assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:2,ordersSent:0});
-  assert.deepEqual(reads.filter(r=>r.count===20&&r.now<START+STEP).map(r=>r.now-START),
-    [400,400,1950,1950]);
+  const at=reads.filter(r=>r.count===20&&r.now<START+STEP).map(r=>r.now-START);
+  assert.deepEqual([at[0],at.at(-1)],[150,1950]);
+  assert.ok(events.every(e=>e.priceMs===1950));
   assert.ok(events.every(e=>e.retried&&e.confirmationBudgetSufficient&&e.ordersSent===0));
 });
 
-test('a first tick just after the old single retry is still observed, with the full reserve left',async()=>{
-  const {events,options,reads}=rig({publishMs:2300});
+test('a slow first price, far beyond the old last look, is still observed, with the full reserve left',async()=>{
+  const {events,options,reads}=rig({publishMs:9000});
   assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:2,ordersSent:0});
-  assert.deepEqual([...new Set(reads.filter(r=>r.count===20&&r.now<START+STEP).map(r=>r.now-START))],[400,1950,2300]);
+  const last=Math.max(...reads.filter(r=>r.count===20&&r.now<START+STEP).map(r=>r.now-START));
+  assert.ok(last>=9000&&last<9400);
   assert.ok(events.every(e=>e.retried&&e.confirmationBudgetSufficient&&e.ordersSent===0));
 });
 
 test('a candle that comes too late is never opened, and the last read leaves the model and broker their time',async()=>{
-  const {events,options,reads}=rig({publishMs:4000});
+  const {events,options,reads}=rig({publishMs:14000});
   assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:0,ordersSent:0});
   const at=reads.filter(r=>r.count===20&&r.now<START+STEP).map(r=>r.now-START);
-  assert.equal(OPENING_LAST_READ,3400); assert.ok(Math.max(...at)<=OPENING_LAST_READ);
+  assert.equal(OPENING_LAST_READ,13400); assert.ok(Math.max(...at)<=OPENING_LAST_READ);
   assert.ok(events.every(e=>e.reason==='opening-not-observed'&&e.ordersSent===0));
 });

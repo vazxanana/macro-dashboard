@@ -176,6 +176,41 @@ export function memberConnectFor(who, allowed = MEMBERS[who], at = null, { demo 
     } catch (e) { s.close(); throw e; }
   };
 }
+// The owner's demo accounts that trade Obsidian Original (22 Dec 2026, the Live page's switches: api/ctrader-link.js ?trade-original).
+// Demo server only, and only the account id the owner switched on. The approval is held in memory: nothing is written.
+export async function fetchOriginal(env, get = fetch) {
+  try {
+    const key = crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-original`).digest('hex');
+    const r = await siteGet(env, '/api/ctrader-link?trade-original=1', key, get);
+    if (!r.ok) { fetchOriginal.why = `the site answered ${r.status}`; return null; }
+    const j = await r.json().catch(() => null); if (!j || !Array.isArray(j.accounts)) { fetchOriginal.why = 'the site sent no list'; return null; }
+    const token = j.box ? unseal(j.box, env).accessToken : null, seen = new Set();
+    return j.accounts.filter((a) => a && /^original-[0-9a-f]{12}$/.test(a.ref) && /^[1-9][0-9]{0,15}$/.test(String(a.id)) && Number.isSafeInteger(a.at) && !seen.has(String(a.id)) && seen.add(String(a.id)))
+      .map((a) => ({ ref: a.ref, id: String(a.id), on: a.on === true, at: Math.floor(a.at / 1000), token }));
+  } catch (e) { fetchOriginal.why = 'the site could not be reached'; return null; }
+}
+export function originalConnectFor({ id, token }) {
+  return async function originalConnect({ env, WS, scrub }) {
+    if (!token) throw Object.assign(new Error('no trading approval: reconnect cTrader on the Live page'), { final: true });
+    scrub.add(token); const s = session(WS, scrub, DEMO_HOST);
+    try {
+      await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET }, PT.APP_AUTH_RES);
+      const list = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: token }, PT.ACCOUNTS_BY_TOKEN_RES);
+      if (list.permissionScope === 0 || list.permissionScope === 'SCOPE_VIEW') throw Object.assign(new Error('the approval is view only'), { final: true });
+      const acc = originalAccount(list.ctidTraderAccount, id, env.CTRADER_ACCOUNT_ID);
+      await s.send(PT.ACCOUNT_AUTH_REQ, { ctidTraderAccountId: Number(id), accessToken: token }, PT.ACCOUNT_AUTH_RES);
+      return { s, ctid: Number(acc.ctidTraderAccountId) };
+    } catch (e) { s.close(); throw e; }
+  };
+}
+// the one demo account with this id; never a live one, never the council's own demo account (it trades Obsidian already)
+export function originalAccount(list, id, council = '') {
+  const hit = (list || []).filter((a) => String(a.ctidTraderAccountId) === String(id)), no = (m) => { throw Object.assign(new Error(m), { final: true }); };
+  if (hit.length !== 1) no('the account is not on the approval'); if (hit[0].isLive !== false) no('refused: not a demo account');
+  const c = String(council || '').trim(), login = String(hit[0].traderLogin || '');
+  if (c && (c === String(id) || c === login || (/^\*\d{3,}$/.test(c) && login.endsWith(c.slice(1))))) no('the council already trades Obsidian on this account: not traded twice');
+  return hit[0];
+}
 // the daily stop: the UTC day's first balance seen is its start; a balance `dayStop` under it allows no new order that day
 export function dayGate(dir, balance, now, dayStop, sub = 'live') {
   const f = path.join(dir, sub, 'day.json'), day = new Date(now * 1000).toISOString().slice(0, 10);

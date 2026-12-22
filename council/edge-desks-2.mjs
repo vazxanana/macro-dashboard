@@ -48,7 +48,7 @@ import { RULES as NA6 } from '../research/edge/nas100-auto6-exec/orders.mjs';
 import { RULES as N1M } from '../research/edge/nas100-1m-exec/orders.mjs';
 import { RULES as NLX } from '../research/edge/nas100-leads-exec/orders.mjs';
 import { RULES as NE30 } from '../research/edge/nas100-ef30-exec/orders.mjs';
-import { toArrays, prep, atr as engAtr, sma as engSma, atrPct as engAtrPct, sig as engSig, build as engBuild, simulate4 as engSim4, simulate7 as engSim7 } from '../research/edge/auto-researcher/engine.mjs';
+import { toArrays, prep, prepKept, atr as engAtr, sma as engSma, atrPct as engAtrPct, sig as engSig, build as engBuild, simulate4 as engSim4, simulate7 as engSim7 } from '../research/edge/auto-researcher/engine.mjs';
 
 export const STUDY_MARKETS = FADE.MARKETS;   // the ten markets of the five fade / gap grids
 export const FVG_MARKETS = STUDY_MARKETS.filter((m) => m !== 'gbpusd');   // the FVG return desk: GBP/USD left it (owner, 25 Nov 2026)
@@ -355,12 +355,13 @@ export const OBS_GOLD = [
   // 0.25 ATR behind the close for 6 candles, stop 2 ATR, no target, out after 8 candles from the fill candle; an unfilled limit blocks its 6.
   { id: 'g3', name: 'M30 engulf Wed-Fri, limit 0.25 ATR behind, 2 ATR stop, 8 candles', sec: 1800, g: { trig: [{ kind: 'eg', follow: true }], hours: null, dows: [3, 4, 5], vol: 'high', volP: 0.7, stop: 2, rr: 0, hold: 8, entry: { kind: 'lim', k: 0.25, wait: 6 } } },
 ];
+const KEPT = new Map();   // the last series of each Obsidian reading (prepKept): a second read at the same opening costs a fraction
 function obsidianGold(B, from, market) {
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
   const endAll = M5[M5.length - 1].e, f = fx(market), out = [], at = new Map(), MF = withLive(B, M5); MF.forEach((b, k) => at.set(b.t, k));
   for (const L0 of OBS_GOLD) { const L = rrOf(L0), g = L.g, id = uniq(), sec = L.sec; let freeT = -Infinity;
     const Q = sec === 300 ? M5.filter((b) => b.e <= endAll) : K.resample(M5, sec).filter((b) => b.n >= 3 && b.e <= endAll); if (Q.length < 600) continue;
-    const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), P = g.vol !== 'none' ? engAtrPct(D) : null, tf = sec === 300 ? 'M5' : 'M30';
+    const D = prepKept(KEPT, `gold:${market}:${sec}`, toArrays(Q), market), A = engAtr(D), P = g.vol !== 'none' ? engAtrPct(D) : null, tf = sec === 300 ? 'M5' : 'M30';
     for (let i = 210; i < D.n; i++) {   // the last closed candle too: its entry is the candle now forming (29 Nov 2026: it waited for that candle to close)
       const entryT = i + 1 < D.n ? D.t[i + 1] : D.t[i] + sec, eDow = new Date(entryT * 1000).getUTCDay(); if (entryT < freeT) continue;
       let s = 0; for (const tr of g.trig) { const q = engSig(D, tr, i); if (q === 0 || (s !== 0 && q !== s)) { s = 0; break; } s = q; } if (!s) continue;
@@ -470,10 +471,10 @@ function obsidianLeads(B, from, market, ruleKeys) {
   // signal on the last closed candle fills at the forming candle's open exactly as it will once that candle has closed; a forming
   // candle is the last row, so it can never be a signal candle itself. M15 / M30 rules still wait for their built candle.
   const M5 = withLive(B, M0);
-  const rows = M5.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c })), set = {};
-  const D5 = prep(toArrays(rows), market); D5.sec = 300; D5.tf = '5m'; set['5m'] = D5;
-  const D30 = prep(toArrays(engBuild(rows, 300, 1800)), market); D30.sec = 1800; D30.tf = '30m'; set['30m'] = D30;
-  const D15 = prep(toArrays(engBuild(rows, 300, 900)), market); D15.sec = 900; D15.tf = '15m'; set['15m'] = D15;
+  const rows = M5, set = {};
+  const D5 = prepKept(KEPT, `leads:${market}:5m`, toArrays(rows), market, M5 !== M0); D5.sec = 300; D5.tf = '5m'; set['5m'] = D5;
+  const D30 = prepKept(KEPT, `leads:${market}:30m`, toArrays(engBuild(rows, 300, 1800)), market, M5 !== M0); D30.sec = 1800; D30.tf = '30m'; set['30m'] = D30;
+  const D15 = prepKept(KEPT, `leads:${market}:15m`, toArrays(engBuild(rows, 300, 900)), market, M5 !== M0); D15.sec = 900; D15.tf = '15m'; set['15m'] = D15;
   const at = new Map(); M5.forEach((b, k) => at.set(b.t, k)); const f = fx(market), out = [];
   for (const L of OBS_LEADS) { if (ruleKeys && !ruleKeys.has(L.id.toLowerCase())) continue; const g = L.g, id = uniq(), D = set[g.tf], TFN = g.tf === '5m' ? 'M5' : g.tf === '30m' ? 'M30' : 'M15';
     engSim4(set, g, 210, D.n, false, (x) => {
@@ -503,7 +504,7 @@ export function obsidianTrades(B, { from, market = 'nas100', v3 = false } = {}) 
   if (market !== 'nas100') return [];
   const M5 = toK(B['5m']); if (M5.length < 3000) return [];
   const endAll = M5[M5.length - 1].e, Q = K.resample(M5, 900).filter((b) => b.n >= 2 && b.e <= endAll); if (Q.length < 600) return [];
-  const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), MA = engSma(D.c, 200), f = fx(market), first = new Map(), out = [];
+  const D = prepKept(KEPT, `eg:${market}`, toArrays(Q), market), A = engAtr(D), MA = engSma(D.c, 200), f = fx(market), first = new Map(), out = [];
   const MF = withLive(B, M5);   // the forming 5-minute candle gives the fill only (signals come from closed candles)
   MF.forEach((b, k) => { const q = Math.floor(b.t / 900) * 900; if (!first.has(q)) first.set(q, k); });
   for (const L of OBS_RULES) { if (ruleKeys && !ruleKeys.has(L.id)) continue; const g = L.g, id = uniq(); let freeT = -Infinity;

@@ -192,7 +192,7 @@ test('the Live page: an order or job day that never reached the broker is one li
   assert.match(page, /\.tw table\.has-h tr\.sk td::before \{ content: none; \}/);
   // the page still reads only the live files and the owner's selected desk files, through /cdata
   const reads = [...new Set([...page.matchAll(/cdata\('([^']+)'/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(reads, ['live/account.json', 'live/nq.json', 'live/obsidian.json', 'live/vb.json', 'obsidian/desk.json', 'obsidian/v2.json', 'obsidian/v3.json']);
+  assert.deepEqual(reads, ['live/', 'live/account.json', 'live/nq.json', 'live/obsidian.json', 'live/vb.json', 'obsidian/desk.json', 'obsidian/v2.json', 'obsidian/v3.json']);
 });
 
 test('the Live page: the account at a glance, the bot, today, open positions and the last fill, in words and with no ids', () => {
@@ -377,10 +377,10 @@ test('the account overview is read-only and guards account changes against stale
 });
 
 
-test('account switches and Stop All cover V3 only and protect real-money confirmation', () => {
+test('account switches and Stop All cover V3 and the Original and protect real-money confirmation', () => {
   const page=fs.readFileSync(new URL('../live.html',import.meta.url),'utf8');
-  assert.match(page,/id="v3-stop-all" type="button">Stop all V3 orders/);
-  assert.match(page,/Stop All blocks new V3 orders across both account types/);
+  assert.match(page,/id="v3-stop-all" type="button">Stop all Obsidian orders/);
+  assert.match(page,/Stop All blocks new V3 and Original orders on every account here/);
   const block=page.slice(page.indexOf('  async function changeV3Switch'),page.indexOf('  function setLinkedAccounts'));
   assert.match(block,/epoch=autoState\.epoch/);
   assert.match(block,/Turn on real-money V3 orders\?/);

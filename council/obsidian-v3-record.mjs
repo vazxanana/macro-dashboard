@@ -8,6 +8,15 @@ export async function prepareRecord(db){
   await db.prepare(`CREATE TABLE IF NOT EXISTS obsidian_v3_skipped (account_key TEXT NOT NULL, signal_id TEXT NOT NULL,
     at INTEGER NOT NULL, market TEXT NOT NULL, side TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (account_key, signal_id))`).run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS obsidian_v3_checked (account_key TEXT PRIMARY KEY, at INTEGER NOT NULL, reason TEXT)`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS obsidian_v3_speed (account_key TEXT NOT NULL, signal_id TEXT NOT NULL, at INTEGER NOT NULL,
+    price INTEGER, decided INTEGER, received INTEGER NOT NULL, sent INTEGER NOT NULL, filled INTEGER, PRIMARY KEY (account_key, signal_id))`).run();
+}
+// How long after the opening each step of an order came, in milliseconds: the first price, the decision, the order leaving, the fill.
+export async function saveSpeed(db,signal,times,now){
+  await prepareRecord(db);
+  for(const x of times)await db.prepare(`INSERT INTO obsidian_v3_speed(account_key,signal_id,at,price,decided,received,sent,filled)
+    VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`).bind(x.key,signal.id,signal.createdAt,x.price,x.decided,x.received,x.sent,x.filled).run();
+  if(times.length)await db.prepare('DELETE FROM obsidian_v3_speed WHERE at<?').bind(now-KEEP_MS).run();
 }
 export async function saveChecks(db,checks,now){
   await prepareRecord(db);
@@ -27,14 +36,17 @@ export async function readRecord(db){
   const all=async(sql,...a)=>(await db.prepare(sql).bind(...a).all()).results||[];
   const has=new Set((await all(`SELECT name FROM sqlite_master WHERE type='table' AND name LIKE ?`,'obsidian_v3_%')).map(r=>r.name));
   const beat=has.has('obsidian_v3_beat')?(await all('SELECT at FROM obsidian_v3_beat WHERE revision=?',REVISION))[0]?.at??null:null;
+  const speed=new Map((await all('SELECT account_key,signal_id,price,sent,filled FROM obsidian_v3_speed')).map(r=>[r.account_key+' '+r.signal_id,r]));
   const taken=!has.has('obsidian_v3_demo_journal')||!has.has('obsidian_v3_demo_settled')?[]:
     (await all(`SELECT j.state,j.intent_json,s.why,s.net,s.at AS ended FROM obsidian_v3_demo_journal j
       LEFT JOIN obsidian_v3_demo_settled s ON s.account_id=j.account_id AND s.signal_id=j.signal_id
       WHERE j.revision=? ORDER BY j.rowid DESC LIMIT ${SHOW}`,REVISION)).map(r=>{
-        const o=JSON.parse(r.intent_json);
+        const o=JSON.parse(r.intent_json), v=speed.get(o.key+' '+o.id);
         return {key:o.key,at:o.createdAt,market:o.market,side:o.side,
           state:r.why?(r.why==='not-filled'?'not-filled':'closed'):r.state==='confirmed'?'open':'checking',
-          net:Number.isFinite(r.net)?r.net:null,ended:r.ended??null};
+          net:Number.isFinite(r.net)?r.net:null,ended:r.ended??null,
+          // from the first price to the order leaving, and to the fill
+          ...(v?{sentMs:v.sent-(v.price??0),filledMs:v.filled===null?null:v.filled-(v.price??0),fromPrice:v.price!==null}:{})};
       });
   const skipped=(await all(`SELECT account_key,at,market,side,reason FROM obsidian_v3_skipped ORDER BY at DESC LIMIT ${SHOW}`))
     .map(r=>({key:r.account_key,at:r.at,market:r.market,side:r.side,state:'skipped',reason:r.reason}));
