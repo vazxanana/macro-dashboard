@@ -36,6 +36,7 @@ import eqxBridge from '../../api/eqx-bridge.js';
 import journal from '../../api/journal.js';
 import demoSettings from '../../api/demo-settings.js';
 import liveSettings from '../../api/live-settings.js';
+import evolve from '../../api/evolve.js';
 import memberSettings from '../../api/member-settings.js';
 import notify from '../../api/notify.js';
 import contact from '../../api/contact.js';
@@ -61,7 +62,7 @@ import './bundled.mjs';   // the files the bridge downloads read from disk on No
 
 export const HANDLERS = {
   bars, battle, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
-  'demo-settings': demoSettings, 'live-settings': liveSettings, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey,
+  'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey,
   profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
 

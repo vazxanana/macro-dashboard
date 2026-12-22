@@ -298,7 +298,8 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   // run): nothing new is sent until it is fresh again (the record is tried on a later pass while it is still fresh)
   // the version in force (council/evolve.mjs, 22 Dec 2026, owner: "yes auto up to demo"): the COUNCIL's demo account alone leaves out what it
   // leaves out. It can only skip a trade; a file that is missing or does not read skips nothing.
-  let version = null; if (council && (cfg.evolve || {}).on !== false) { try { version = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'evolve', 'state.json'), 'utf8')).champion || null; } catch (e) {} }
+  let version = null; if (council && (cfg.evolve || {}).on !== false) { try { version = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'evolve', 'state.json'), 'utf8')).champion || null; } catch (e) {}
+    if (version && cfg.evolve && cfg.evolve.back === version.v) version = null; }   // the owner took it back: the desk as it was, from this pass on
   const off = (r) => (L.paused ? 'paused (the Live account page)' : (L.rulesOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (the Live account page)'
     : (L.memberOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (your own account settings)'
     : version ? skipFor(version, r, recs)

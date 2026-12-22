@@ -62,7 +62,7 @@ export function readout(months) {
   for (const e of T) for (const [d, v] of [...Object.keys(DIMS).map((d) => [d, d === 'rule' ? e.rule : e[d]]), ['vix', vixBand(e.vix)], ['trend', e.trend && (e.trend === 'up') === (e.side === 'buy') ? 'with' : e.trend ? 'against' : null], ['vol', e.vol]]) {
     if (v == null) continue; const k = `${e.market}|${d}|${v}`; if (!by.has(k)) by.set(k, []); by.get(k).push({ t: e.t, x: e.net }); }
   const slices = [...by].map(([k, L]) => { const [market, by2, value] = k.split('|'); return { market, by: by2, value, ...stat(L), ...(LOGGED_ONLY.includes(by2) ? { readOnly: true } : {}) }; }).filter((s) => s.n >= 10);
-  return { all: stat(T.map((e) => ({ t: e.t, x: e.net }))), slices: slices.sort((a, b) => (a.t ?? 0) - (b.t ?? 0)).slice(0, 40) };
+  return { all: stat(T.map((e) => ({ t: e.t, x: e.net }))), slices: slices.sort((a, b) => (a.t ?? 0) - (b.t ?? 0)).slice(0, 160) };
 }
 
 // ─── 2-6. one turn of the loop ───
@@ -70,13 +70,17 @@ export const fresh = (now) => ({ v: 1, since: iso(now), champion: { v: '1.0', sk
   running: [], graveyard: GRAVES.map((g) => ({ ...g, from: 'study' })), learn: {} });
 export const valid = (S) => !!S && S.v === 1 && S.champion && Array.isArray(S.champion.skips) && S.champion.skips.every(validIdea) && ['versions', 'running', 'graveyard'].every((k) => Array.isArray(S[k])) && S.running.every((x) => validIdea(x) && x.start > 0) && !!S.learn;
 const idea = (x) => ({ rule: x.rule, dim: x.dim, val: x.val });
-export function turn(S, recs, now) {
+export function turn(S, recs, now, back = null) {
   const did = [], bump = (d, k) => { const l = S.learn[d] ||= { tried: 0, passed: 0 }; l[k]++; };
   const release = (change, skips, extra = {}) => { const v = `1.${S.versions.length}`; for (const x of S.versions) if (x.state === 'in force') x.state = 'kept for rollback';
     S.versions.push({ v, at: iso(now), change, ...extra, state: 'in force' }); S.champion = { v, skips };
     // one change at a time: every other test starts again against the new version, on trades it has not been read on
     for (const c of S.running) { c.start = now; c.at = iso(now); delete c.now; }
     did.push(`version ${v}: ${change}`); };
+  if (back && back === S.champion.v && S.champion.skips.length) {   // the owner's own "go back" (api/evolve.js): the newest change comes out
+    const k = S.champion.skips.at(-1); S.graveyard.push({ ...idea(k), idea: describe(k), from: 'owner', at: iso(now), why: 'taken back by the owner' });
+    release(`Taken back by the owner: ${describe(k)}`, S.champion.skips.slice(0, -1), { rollback: true });
+  }
   for (const k of [...S.champion.skips]) {
     const b = rollback(k, k.since, recs); if (!b.back) continue;
     S.graveyard.push({ ...idea(k), idea: describe(k), from: 'rolled back', at: iso(now), why: 'after it was promoted, the trades it left out made money', n: b.n, saved: b.mean });
@@ -114,9 +118,9 @@ export async function run(dir, { now = Math.floor(Date.now() / 1000), feeds = fe
   const St = readJson(path.join(home, 'state.json')); if (St.state === 'corrupt' || (St.state === 'ok' && !valid(St.value))) return { skipped: 'state.json is not readable: nothing written' };
   const have = new Set(Object.values(months).flatMap((m) => m.trades.map((e) => e.id))), need = [...new Set([...recs.filter((r) => r.src === 'live' && known(r) && !have.has(r.id)).map(marketOf), ...Object.values(months).flatMap((m) => m.trades).filter((e) => gap(e, now)).map((e) => e.market)])];
   const log = updateLog(months, recs, need.length ? await feeds(need) : {}, now);
-  const S = St.value || fresh(now), on = ((readConfig(dir) || {}).evolve || {}).on !== false, age = now - Date.parse(D.value.at) / 1000;
-  const did = on && age < 6 * 3600 ? turn(S, recs, now) : [];   // an old desk file is logged and never judged on
-  S.on = on; S.at = iso(now); S.read = readout(months); S.limits = { need: JUDGE.n, days: JUDGE.days, t: JUDGE.t, slots: JUDGE.slots };
+  const S = St.value || fresh(now), ctl = (readConfig(dir) || {}).evolve || {}, on = ctl.on !== false, age = now - Date.parse(D.value.at) / 1000;
+  const did = on && age < 6 * 3600 ? turn(S, recs, now, ctl.back) : [];   // an old desk file is logged and never judged on
+  S.on = on; S.at = iso(now); S.logged = Object.values(months).reduce((a, m) => a + m.trades.length, 0); S.read = readout(months); S.limits = { need: JUDGE.n, days: JUDGE.days, t: JUDGE.t, slots: JUDGE.slots };
   if (did.length) S.news = [...did.map((x) => ({ at: iso(now), what: x })), ...(S.news || [])].slice(0, 60);
   for (const [k, m] of Object.entries(months)) writeIfChanged(path.join(home, `log-${k}.json`), JSON.stringify(m) + '\n');
   writeIfChanged(path.join(home, 'state.json'), JSON.stringify(S, null, 1) + '\n');

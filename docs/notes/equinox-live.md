@@ -823,3 +823,13 @@ come a second or more after the opening. In 124 earlier openings the decision ca
 - **Why t 3 on 60 trades**: t 2.5 on 40 let 3.5 % of worthless ideas through (many -1R, a few large wins); t 3 on 60 about 1.6 %.
 - Not covered: V3 (its trades are in the site's database, not in council-data; its own rule: judge on trades after 22 Dec 2026 only).
 - Test: `tests/evolve.test.mjs`.
+
+## The Evolution tab (22 Dec 2026, owner: "build the Evolution page on the Desk")
+Fourth tab of the Obsidian view, `#obsidian/evolve`, the owner's alone (the files answer 404 to anyone else; a member's page does not load
+the script). `assets/ms-evolve.js` + `.css`, loaded when first opened (template `#ms-evolve-src`); mounted in `assets/desk-trades.js`.
+- Shows: the loop with what is at each step, the ideas being tested and how far, versions, graveyard, the result by group and market, and the
+  trade log with the market at each entry. Read again every two minutes while open. No rule is named in the files: names come from the data.
+- **Two controls** (`api/evolve.js`, saved to council-data `owner/evolve.json`, laid over config `evolve` by `council/owner-config.mjs`):
+  *Pause* (nothing suggested, tested or left out; the log goes on) and *Go back one version* (the bot trades the desk unchanged from its next
+  pass; the engine books the new version and buries the idea at its next check). Neither can promote, suggest or change the test.
+- Test: `tests/evolve-page.test.mjs`.

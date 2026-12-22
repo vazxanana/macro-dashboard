@@ -1,0 +1,71 @@
+/* The Evolution tab (assets/ms-evolve.js, 22 Dec 2026). Colours, type and shape are the Desk's tokens; only the layout is its own. */
+html:root body #v-obsidian-evolve .card .ms-tbtn { box-shadow: inset 0 0 0 1px var(--au-line-strong); }
+#v-obsidian-evolve[hidden] { display: none !important; }
+#v-obsidian-evolve, #v-obsidian-evolve .ev-body { display: grid; gap: 14px; min-width: 0; }
+#v-obsidian-evolve .card { min-width: 0; margin: 0; }
+#v-obsidian-evolve .ms-k { display: grid; justify-content: start; gap: 2px; }
+#v-obsidian-evolve .ms-k h2, #v-obsidian-evolve .ev-none-c h2 { margin: 0; font: 600 16px/1.35 var(--sans); letter-spacing: -.01em; color: var(--au-ink); }
+#v-obsidian-evolve h3 { margin: 0; font: 600 14px/1.4 var(--sans); color: var(--au-ink); text-wrap: balance; }
+#v-obsidian-evolve h3 small { font-weight: 500; color: var(--au-ink-2); }
+#v-obsidian-evolve :is(small, .ev-why, .ev-none, .ms-k small) { font: 500 12.5px/1.45 var(--sans); color: var(--au-ink-2); }
+#v-obsidian-evolve :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
+#v-obsidian-evolve p { margin: 0; }
+#v-obsidian-evolve .up { color: var(--au-gain); } #v-obsidian-evolve .dn { color: var(--au-loss); }
+#v-obsidian-evolve b { font-variant-numeric: tabular-nums; }
+.ev-top { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.ev-say { font: 500 15px/1.5 var(--sans); color: var(--au-ink); max-width: 75ch; text-wrap: pretty; }
+.ev-msg { color: var(--au-loss); font: 600 13px var(--sans); } .ev-msg:empty { display: none; }
+
+/* the loop: five places on one line, and the way back under it */
+.ev-loop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ev-loop li { position: relative; display: grid; justify-items: center; gap: 2px; text-align: center; padding: 0 8px; align-content: start; }
+.ev-loop li b { display: grid; place-items: center; min-width: 68px; height: 68px; padding: 0 10px; margin-bottom: 8px; border-radius: 34px; font: 650 22px/1 var(--sans); letter-spacing: -.02em; color: var(--au-ink); background: var(--au-surface-2); box-shadow: inset 0 0 0 1px var(--au-line-strong); position: relative; z-index: 1; }
+.ev-loop li:last-child b { background: var(--au-primary); color: var(--au-on-primary); box-shadow: none; }
+.ev-loop li span { font: 600 14px/1.4 var(--sans); color: var(--au-ink); }
+.ev-loop li small { max-width: 24ch; text-wrap: balance; }
+.ev-loop li + li::before { content: ""; position: absolute; top: 33px; right: calc(50% + 46px); left: calc(-50% + 46px); height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--au-line-strong) 0 40%, var(--au-accent) 50%, var(--au-line-strong) 60% 100%) 100% 0 / 300% 100%; }
+.ev-back { position: relative; margin: 18px 10% 2px !important; height: 26px; border: 1.5px dashed var(--au-line-strong); border-top: 0; border-radius: 0 0 14px 14px; text-align: center; }
+.ev-back::before { content: ""; position: absolute; left: -5.5px; top: -3px; width: 8px; height: 8px; border: solid var(--au-ink-2); border-width: 1.5px 0 0 1.5px; rotate: 45deg; }
+.ev-back span { position: relative; top: 16px; padding: 0 12px; border-radius: 999px; font: 500 12.5px/1.5 var(--sans); color: var(--au-ink-2); background: var(--au-solid, var(--au-bg)); }
+@media (prefers-reduced-motion: no-preference) { .ev-loop:not(.ev-off) li + li::before { animation: ev-flow 5s linear infinite; } @keyframes ev-flow { from { background-position: 100% 0; } to { background-position: 0 0; } } }
+.ev-off { opacity: .6; }
+
+.ev-two { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.ev-side { display: grid; gap: 14px; min-width: 0; }
+.ev-tests li + li { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--au-line); }
+.ev-bar { height: 6px; margin: 10px 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--au-ink) 12%, transparent); overflow: hidden; }
+.ev-bar i { display: block; height: 100%; min-width: 0; border-radius: 6px; background: var(--au-accent); }
+.ev-nums { display: flex; flex-wrap: wrap; gap: 2px 18px; font: 500 13px/1.6 var(--sans); color: var(--au-ink-2); } .ev-nums b { color: var(--au-ink); font-weight: 650; }
+.ev-vers li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; padding-bottom: 14px; }
+.ev-vers li > b { font: 650 14px/1.5 var(--sans); color: var(--au-ink-2); } .ev-vers li.on > b { color: var(--au-accent); }
+.ev-vers p { font: 500 14px/1.45 var(--sans); color: var(--au-ink); }
+
+.ev-seg { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 16px; border-radius: 999px; background: var(--au-well); box-shadow: inset 0 0 0 1px var(--au-line); }
+.ev-seg button { min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--au-ink-2); font: 600 13px var(--sans); cursor: pointer; }
+.ev-seg button[aria-pressed="true"] { background: var(--au-surface-2); color: var(--au-ink); box-shadow: inset 0 0 0 1px var(--au-line-strong); }
+.ev-seg button:focus-visible, .ev-scroll:focus-visible, #v-obsidian-evolve summary:focus-visible { outline: 2px solid var(--au-accent); outline-offset: 2px; }
+.ev-money { columns: 2 440px; column-gap: 40px; }
+.ev-money section { break-inside: avoid; padding-bottom: 20px; }
+.ev-money li { display: grid; grid-template-columns: minmax(0, 168px) minmax(60px, 1fr) 62px 74px; align-items: center; gap: 10px; min-height: 30px; font: 500 13px/1.35 var(--sans); }
+.ev-l { color: var(--au-ink); } .ev-money li > b { text-align: right; font-weight: 650; } .ev-money li > small { text-align: right; font-variant-numeric: tabular-nums; }
+.ev-d { position: relative; height: 10px; } .ev-d::before { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; background: var(--au-line-strong); }
+.ev-d i { position: absolute; top: 0; height: 100%; border-radius: 0 3px 3px 0; background: currentColor; } .ev-d i.dn { border-radius: 3px 0 0 3px; }
+
+.ev-scroll { overflow-x: auto; } .ev-scroll table { width: 100%; border-collapse: collapse; font: 500 13px/1.4 var(--sans); }
+.ev-scroll :is(th, td) { padding: 8px 14px 8px 0; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; } .ev-scroll .r { text-align: right; } .ev-scroll .r + :not(.r) { padding-left: 18px; }
+.ev-scroll th { font-weight: 600; font-size: 12.5px; color: var(--au-ink-2); border-bottom: 1px solid var(--au-line-strong); } .ev-scroll td { color: var(--au-ink); border-bottom: 1px solid var(--au-line); }
+.ev-open { color: var(--au-ink-2); } #ev-log > .ms-tbtn { margin-top: 12px; }
+.ev-graves li { padding: 8px 0; } .ev-graves li + li { border-top: 1px solid var(--au-line); } .ev-graves p { font: 500 13.5px/1.45 var(--sans); color: var(--au-ink); max-width: 75ch; }
+#v-obsidian-evolve details { margin-top: 10px; } #v-obsidian-evolve summary { display: list-item; cursor: pointer; padding: 6px 0; font: 600 13px var(--sans); color: var(--au-ink-2); }
+.ev-none-c { padding: 28px !important; } .ev-none-c p { margin: 6px 0 0; color: var(--au-ink-2); font: 500 14px/1.5 var(--sans); max-width: 60ch; } .ev-none-c button { margin-top: 14px; }
+@media (max-width: 960px) { .ev-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .ev-top { align-items: flex-start; }
+  .ev-loop { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .ev-loop li { grid-template-columns: 76px minmax(0, 1fr); justify-items: start; text-align: left; column-gap: 14px; padding: 0; align-content: center; }
+  .ev-loop li b { grid-row: 1 / span 2; min-width: 60px; width: 64px; height: 44px; margin: 0; font-size: 17px; } .ev-loop li span { align-self: end; } .ev-loop li small { max-width: none; }
+  .ev-loop li + li::before { top: -16px; left: 31px; right: auto; width: 2px; height: 14px; background: var(--au-line-strong); animation: none !important; }
+  .ev-back { border: 0; height: auto; margin: 16px 0 0 !important; text-align: left; } .ev-back::before { display: none; } .ev-back span { top: 0; padding: 0; background: none; }
+  .ev-money li { grid-template-columns: minmax(0, 1fr) 62px 70px; padding: 4px 0; } .ev-d { grid-column: 1 / -1; grid-row: 2; height: 6px; } .ev-d::before { top: -1px; bottom: -1px; }
+}
+@media (pointer: coarse) { .ev-seg button, #v-obsidian-evolve .ms-tbtn, #v-obsidian-evolve summary { min-height: 44px; } #v-obsidian-evolve summary { padding: 12px 0; } }

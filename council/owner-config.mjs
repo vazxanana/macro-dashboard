@@ -18,6 +18,8 @@ export function readConfig(dir, accFile) {
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')) || {}; } catch (e) {}
   if (accFile === undefined) { accFile = {}; try { accFile = JSON.parse(fs.readFileSync(new URL('./ctrader-accounts.json', import.meta.url), 'utf8')); } catch (e) {} }
   const s = readSettings(dir); if (s) cfg = DS.apply(cfg, s, accFile);
+  // the Evolution tab's two controls (22 Dec 2026, api/evolve.js): pause, and "go back" from the version named
+  try { const e = JSON.parse(fs.readFileSync(path.join(dir, 'owner', 'evolve.json'), 'utf8')); cfg = { ...cfg, evolve: { ...(cfg.evolve || {}), ...(e.on === false ? { on: false } : {}), ...(typeof e.back === 'string' ? { back: e.back } : {}) } }; } catch (e) {}
   let l = null; try { l = JSON.parse(fs.readFileSync(path.join(dir, LS.PATH), 'utf8')); } catch (e) {}
   return l && typeof l === 'object' && !Array.isArray(l) ? LS.apply(cfg, l) : cfg;
 }

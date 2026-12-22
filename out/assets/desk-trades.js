@@ -211,6 +211,20 @@
         '<div class="card mo-wide" data-dk="trades"></div><div class="mo-wide" data-dk="chart"></div></div>';
       return panel;
     });
+    // Evolution (22 Dec 2026): the owner's tab, how the desk tests changes to itself. Its script and sheet load when it is first opened.
+    let evolve = null;
+    if (document.documentElement.dataset.role === 'owner' && $('ms-evolve-src')) {
+      controls.insertAdjacentHTML('beforeend','<button type="button" role="tab" id="ov-evolve" aria-controls="v-obsidian-evolve">Evolution</button>');
+      evolve = document.createElement('section');
+      evolve.id = 'v-obsidian-evolve'; evolve.hidden = true; evolve.setAttribute('role','tabpanel'); evolve.setAttribute('aria-labelledby','ov-evolve');
+      evolve.innerHTML = '<div class="v-head cx-head"><div><h1 class="h-head">Evolution <span class="mo-tag">Demo only</span></h1><p class="ms-note">How the original Obsidian tests changes to itself. It can only leave trades out. Stops, real money and members’ accounts are out of its reach.</p></div></div><div class="ev-body"><p class="ms-note">Loading…</p></div>';
+      panels.push(evolve);
+    }
+    let evolveReady = null;
+    const openEvolve = () => { evolveReady = evolveReady || new Promise((ok, no) => {
+      const t = $('ms-evolve-src').content, css = document.createElement('link'), js = document.createElement('script');
+      css.rel = 'stylesheet'; css.href = t.querySelector('link').getAttribute('href'); js.src = t.querySelector('script').getAttribute('src'); js.onload = ok; js.onerror = no; document.head.append(css, js); });
+      evolveReady.then(() => root.renderEvolve(evolve), () => { evolveReady = null; evolve.querySelector('.ev-body').textContent = 'This page could not load. Open the tab again to retry.'; }); };
     const style = document.createElement('style');
     style.textContent = `
       #v-obsidian.ov-active > :is(.mo-grid,.v-head),:is(#v-obsidian2,#v-obsidian3)[hidden],
@@ -232,7 +246,9 @@
       host.classList.toggle('ov-active',i>0);
       panels.forEach((panel,j)=>{panel.hidden = i !== j+1;});
       tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
-      if(i) root.renderEdgeDesk(panels[i-1].id.slice(2));
+      if(evolve && i === panels.length) openEvolve(); else if(i) root.renderEdgeDesk(panels[i-1].id.slice(2));
+      const at = evolve && i === panels.length ? '#obsidian/evolve' : '#obsidian';   // the tab has an address of its own
+      if(evolve && /^#obsidian(\/|$)/.test(location.hash) && location.hash !== at) history.replaceState(null,'',location.pathname+location.search+at);
       if(changed) {
         document.dispatchEvent(new Event('ms:obsidian-version'));
         root.dispatchEvent(new Event('resize'));
@@ -254,7 +270,9 @@
     desk.setAttribute('aria-labelledby','ov-original');
     heading.before(controls);
     desk.after(...panels);
-    select(0);
+    const linked = () => evolve && location.hash === '#obsidian/evolve';
+    select(linked() ? panels.length : 0);
+    root.addEventListener('hashchange',()=>{ if(linked() && evolve.hidden) select(panels.length); });
   }
   root.renderEdgeDesk = function (k) { if (!DESKS[k]) return; styles(); if (k === 'obsidian') mountVersions(); var S = st(k); if (S.state === 'idle' || S.state === 'failed') load(k); else draw(k); };
   var prev = root.renderMosha; root.renderMosha = function () { returnChart(); if (prev) prev.apply(this, arguments); };

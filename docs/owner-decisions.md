@@ -1437,4 +1437,4 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
   new trades only, move the council's demo account to a version that passes, and take it back when it stops helping.
 - **What it may not do**: touch a stop, target, size or entry; change its own test; trade real money or a member's account; ICT; V3.
 - **Real money stays your decision.** The test is in `research/edge/obsidian-evolve/PREREGISTRATION.md`.
-- **To stop it**: config.json `evolve.on` = false. Nothing is suggested, tested or left out any more; the log goes on.
+- **To stop it**: Pause on the Evolution tab of Obsidian (or config.json `evolve.on` = false). Nothing is suggested, tested or left out any more; the log goes on.
