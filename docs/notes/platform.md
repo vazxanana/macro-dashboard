@@ -1600,3 +1600,21 @@ messages counted as the reader leaving, so on a phone width the chat stayed at t
 reader, up or down, stops the following.
 (2) `assets/glass-molecule.js`: on a software renderer building the glass pet froze the page for up to two seconds; it now returns null
 there and the drawn body stays (`failIfMajorPerformanceCaveat` does not refuse such a renderer, measured).
+
+## The new worker left waiting after a deploy (22 Dec 2026)
+The installable app audit failed now and then at "deploy: the new worker takes over the open pages within seconds". It was a real fault of the
+hand-over, seen in plain Chromium too, not only of the test.
+- **Cause**: at `skipWaiting` Chromium stops the old worker (about 10 ms; about 300 ms with the audit's debugger attached to it). A request from any
+  open page in that moment starts the old worker again, and the new one then waits until the old one has been idle: 30 s on a quiet page,
+  300 s on a page that keeps asking for data (both measured with no debugger). Nothing in `sw.js` was pending.
+- **What visitors saw**: next to nothing. Pages come from the network, so a page load during the wait was already the new deploy, and that load ended
+  the wait (31 of 31, none hung). Only a page left open kept the old worker, and with it the kill switch and the quiet reload came late.
+- **The audit's abort** (`page.goto` timing out) is the debugger's: a page load during the wait hung in 5 of 7 tries with one attached.
+- **Fix** (`assets/pwa.js` `handOver`): if a new worker is still waiting 1.5 to 4.5 s after it was installed, an open page loads `/robots.txt` in a
+  hidden frame, at most 10 times. A page load is what makes Chromium finish the hand-over. **The random wait matters**: with every open page on the
+  same 2 s clock, one page's frame stopped the old worker and the next one's started it again (waits up to 18 s with 11 pages open, and 1 audit run in 29
+  still failed). **Tried and no use**: `skipWaiting()` again from the waiting worker, `registration.update()`, registering again, a message to
+  the old worker, a plain fetch.
+- It needs `/robots.txt` served and the site allowed to frame itself (`frame-src 'self'`, `X-Frame-Options: SAMEORIGIN`); `tests/pwa.test.mjs` pins both.
+- Forced on purpose, 5 or 10 pages open, 5 s between deploys: 64 deploys, longest hand-over 2.2 s. Without the fix 5 of 7 were still stuck at 9 s.
+  The audit itself is unchanged.

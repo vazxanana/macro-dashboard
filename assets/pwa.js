@@ -42,6 +42,30 @@
     try { if (sessionStorage.getItem('mx-sw-reset') !== '1') return; sessionStorage.removeItem('mx-sw-reset'); } catch (err) { return; }
     sw.ready.then(function (r) { if (r.active) r.active.postMessage('mx-prime'); }).catch(function () {});
   }
-  function go() { sw.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(function (r) { reg = r; afterReset(); }).catch(function () {}); }
+  // The hand-over to a new worker can miss its moment in Chromium: a request from an open page that arrives while the browser is
+  // stopping the old worker (about 10 ms, more on a slow device) starts it again, and the new one then waits until the old one has
+  // been idle for 30 seconds, or 5 minutes when a page keeps asking for data. Measured 22 Dec 2026: skipWaiting again, an update
+  // check or a message do not end that wait; loading any page of ours does, at once. So while a new worker is still waiting, load
+  // the smallest file of ours in a hidden frame. The ordinary hand-over is long done by then and loads nothing.
+  // The wait is random so that several open pages do not try in the same moment (one's request would start the old worker again).
+  function handOver(r, left, old) {
+    setTimeout(function () {
+      if (old) old.remove();
+      if (!r.waiting || !left) return;
+      var f = document.createElement('iframe');
+      f.hidden = true; f.setAttribute('aria-hidden', 'true'); f.src = '/robots.txt';
+      document.body.appendChild(f);
+      handOver(r, left - 1, f);
+    }, 1500 + Math.random() * 3000);
+  }
+  function watch(r) {
+    if (r.waiting) handOver(r, 10);
+    function installing() {
+      var w = r.installing;
+      if (w) w.addEventListener('statechange', function () { if (w.state === 'installed') handOver(r, 10); });
+    }
+    installing(); r.addEventListener('updatefound', installing);
+  }
+  function go() { sw.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(function (r) { reg = r; watch(r); afterReset(); }).catch(function () {}); }
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 })();
