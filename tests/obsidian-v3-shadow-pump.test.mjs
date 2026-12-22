@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runTimedShadow} from '../council/obsidian-v3-shadow-pump.mjs';
+import {OPENING_LAST_READ} from '../council/obsidian-v3-opening.mjs';
 
 const STEP=300000, START=1796870100000;
 const candle=(instrument,i)=>{
@@ -104,9 +105,17 @@ test('one absolute retry observes a publication delayed to 1.9 seconds',async()=
   assert.ok(events.every(e=>e.retried&&e.confirmationBudgetSufficient&&e.ordersSent===0));
 });
 
-test('missing publication after the single retry never opens or sends',async()=>{
+test('a first tick just after the old single retry is still observed, with the full reserve left',async()=>{
   const {events,options,reads}=rig({publishMs:2300});
+  assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:2,ordersSent:0});
+  assert.deepEqual([...new Set(reads.filter(r=>r.count===20&&r.now<START+STEP).map(r=>r.now-START))],[400,1950,2300]);
+  assert.ok(events.every(e=>e.retried&&e.confirmationBudgetSufficient&&e.ordersSent===0));
+});
+
+test('a candle that comes too late is never opened, and the last read leaves the model and broker their time',async()=>{
+  const {events,options,reads}=rig({publishMs:4000});
   assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:0,ordersSent:0});
-  assert.equal(reads.filter(r=>r.count===20).length,8);
+  const at=reads.filter(r=>r.count===20&&r.now<START+STEP).map(r=>r.now-START);
+  assert.equal(OPENING_LAST_READ,3400); assert.ok(Math.max(...at)<=OPENING_LAST_READ);
   assert.ok(events.every(e=>e.reason==='opening-not-observed'&&e.ordersSent===0));
 });

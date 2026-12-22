@@ -30,6 +30,8 @@ test('bootstrap rejects unverified input and never exposes future VIX or index c
       vix:Array.from({length:253},(_,i)=>[new Date((start+i*86400)*1000).toISOString().slice(0,10),10])};
     await writeFile(file,JSON.stringify(doc));
     const {readContext}=await readCloudBootstrap(file), through=start+6*86400;
+    // without price steps a real signal reads as 'symbol-units-not-ready' and the proof counts it as a failure (22 Dec 2026)
+    for(const k of ['xau','nas100'])assert.ok(readContext({through}).contract[k].tickSize>0);
     assert.equal(readContext({through}).nasdaqSpx.length,6);
     assert.equal(readContext({through}).vix.size,6);
     doc.history.xau[2999].complete=false;

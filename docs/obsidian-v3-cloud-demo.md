@@ -24,7 +24,7 @@ add paid resources, or assume a free-trial credit makes a resource Always Free.
    JSON schema: `source: "oanda-unsmoothed-mid-m5"`, `history: {xau, nas100}`
    (ordered completed candle objects), `vix: [[YYYY-MM-DD, close], ...]`,
    `daily: [[UTC-day-seconds, nasdaqClose, spxClose], ...]`.
-2. Run `node --max-old-space-size=320 council/obsidian-v3-cloud-shadow.mjs /path/to/private-bootstrap.json 2`.
+2. Run `node --max-old-space-size=1024 --max-semi-space-size=64 --no-flush-bytecode council/obsidian-v3-cloud-shadow.mjs /path/to/private-bootstrap.json 2`.
    Inspect both structured opening results and peak process RSS. A blocked or
    delayed opening is not a successful strategy evaluation and is never replayed.
 3. Before any demo arming, prove market session reopen, provider restart and
