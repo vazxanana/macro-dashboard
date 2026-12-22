@@ -38,7 +38,7 @@ test('404 and offline follow the member\'s colour from their own generated block
     assert.equal(splicePage(html), html, f);
     for (const name of Object.keys(TINTS)) assert.ok(html.includes(`:root[data-tint="${name}"][data-theme="dark"]`), f + ' ' + name);
     // the colour is read the way the other pages read it, inside try / catch, blue when none is saved
-    assert.match(html, /R\.dataset\.tint = 'blue'; try \{ var c = localStorage\.getItem\('mxTint'\); if \(\/\^\(sage\|gold\|blue\|lilac\|rose\|red\|black\)\$\/\.test\(c\)\) R\.dataset\.tint = c; \} catch \(e\) \{\}/, f);
+    assert.match(html, /R\.dataset\.tint = 'blue'; try \{ var c = localStorage\.getItem\('mxTint'\); if \(\/\^\(sage\|gold\|blue\|lilac\|rose\|red\|black\|pure\)\$\/\.test\(c\)\) R\.dataset\.tint = c; \} catch \(e\) \{\}/, f);
     assert.doesNotMatch(html, /<link\b[^>]*rel=["']stylesheet/i, f + ': self-contained, it must draw offline');
   }
   // the blue rule is the hand-written default the page shows without script
@@ -63,4 +63,11 @@ test('Red (13 Dec 2026): a colour of the Profile, a deep red accent on a soft re
   const html = readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
   assert.match(html, /data-tint="red" title="Red"/); assert.ok(css.includes(':root:root:root[data-tint="red"]'));
   assert.ok(html.indexOf('data-tint="red"') < html.indexOf('data-tint="black"'), 'red before black in the row');
+});
+
+test('Pure black (22 Dec 2026): the dark page is #000000 with nothing painted over it, and picking it turns the dark theme on', () => {
+  const p = palette('pure'); assert.equal(p['D-bg'], '#000000'); assert.equal(p['M-bg'], '#000000'); assert.equal(p['D-wash'], 'none');
+  const html = readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8');
+  assert.match(html, /data-tint="pure" title="Pure black/); assert.match(html, /msSetTheme\(t === 'pure'/);
+  assert.match(readFileSync(new URL('../assets/charts-pro.css', import.meta.url), 'utf8'), /\[data-tint="pure"\] \{ --au-bg: #000000/);
 });
