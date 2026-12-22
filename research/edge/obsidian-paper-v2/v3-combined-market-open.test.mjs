@@ -10,7 +10,7 @@ const xau={source:'OANDA',instrument:'XAU_USD',closed:candles,open:{time:edge,pr
 
 test('requires a current opening tick and an uninterrupted immediately preceding candle',()=>{
   assert.equal(freshOpenFrame(xau,'xau',edge,now),true);
-  assert.equal(freshOpenFrame(xau,'xau',edge,edge*1000+10001),false);
+  assert.equal(freshOpenFrame(xau,'xau',edge,edge*1000+20001),false);
   assert.equal(freshOpenFrame(xau,'nas100',edge,now),false);
   assert.equal(freshOpenFrame({...xau,closed:candles.slice(0,-1)},'xau',edge,now),false);
   assert.equal(freshOpenFrame({...xau,open:{...xau.open,receivedAt:now+1}},'xau',edge,now),false);

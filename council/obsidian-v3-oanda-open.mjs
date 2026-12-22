@@ -1,6 +1,7 @@
 // Read-only prices for the reviewed Obsidian V3 opening evaluator. No schedule or HTTP route.
 const instruments = Object.freeze({xau:'XAU_USD', nas100:'NAS100_USD'});
-const STEP = 300, KEEP = 3300, REQUIRED = 3000, WINDOW = 10000;
+import {V3_DEMO_TIMING} from './obsidian-v3-timing.mjs';
+const STEP = 300, KEEP = 3300, REQUIRED = 3000, WINDOW = V3_DEMO_TIMING.openingMs;
 const hosts = new Set(['https://api-fxtrade.oanda.com','https://api-fxpractice.oanda.com']);
 const isMs = v => Number.isSafeInteger(v) && v > 0;
 const transient=error=>error?.name==='TimeoutError'||error?.name==='MarketTransportError';
