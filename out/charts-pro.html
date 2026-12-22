@@ -257,7 +257,7 @@
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=8982de3a95">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=9da12f566f">
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=d1d7836322">
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <!-- app tags: scripts/pwa.mjs -->
@@ -925,6 +925,14 @@ window.MS_IND_DEF = (function () { 'use strict'; const TZ = 0;
       return [{ v: o, title: `MFI ${x.len}`, last: true }, { v: o.map((v) => v == null ? null : 80), color: 'rgba(138,148,168,.5)', w: 1, dash: true }, { v: o.map((v) => v == null ? null : 20), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
     cmf: { name: 'Chaikin Money Flow (CMF)', osc: true, flow: true, p: { len: 20 }, calc: (B, x) => { const mv = B.map((b) => { const r = b.high - b.low, w = b.volume > 0 ? b.volume : 1; return r > 0 ? ((b.close - b.low) - (b.high - b.close)) / r * w : 0; }), vol = B.map((b) => b.volume > 0 ? b.volume : 1), a = iSMA(mv, x.len), b2 = iSMA(vol, x.len);
       return [{ v: a.map((v, i) => v == null || !b2[i] ? null : v / b2[i]), hist: true, title: `CMF ${x.len}` }]; } },
+    // 22 Dec 2026: four from an open-source platform's list and a video of trading equations, written here
+    er: { name: 'Efficiency Ratio', osc: true, p: { len: 20 }, calc: (B, x) => { const c = C_(B), o = Array(c.length).fill(null); for (let i = x.len; i < c.length; i++) { let s = 0; for (let j = i - x.len + 1; j <= i; j++) s += Math.abs(c[j] - c[j - 1]); o[i] = s > 0 ? Math.abs(c[i] - c[i - x.len]) / s : 0; }
+      return [{ v: o, title: `ER ${x.len}`, last: true }, { v: o.map((v) => v == null ? null : 0.3), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    vhf: { name: 'Vertical Horizontal Filter', osc: true, p: { len: 28 }, calc: (B, x) => { const c = C_(B), o = Array(c.length).fill(null); for (let i = x.len; i < c.length; i++) { let s = 0, hi = -Infinity, lo = Infinity; for (let j = i - x.len + 1; j <= i; j++) { s += Math.abs(c[j] - c[j - 1]); hi = Math.max(hi, c[j]); lo = Math.min(lo, c[j]); } o[i] = s > 0 ? (hi - lo) / s : 0; }
+      return [{ v: o, title: `VHF ${x.len}`, last: true }, { v: o.map((v) => v == null ? null : 0.35), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    kalman: { name: 'Kalman Filter', p: { gain: 0.05 }, calc: (B, x) => { const q = Math.min(10, Math.max(0.0001, +x.gain || 0.05)); let m = null, P = 1; const v = B.map((b) => { if (m == null) return (m = b.close); P += q; const K = P / (P + 1); m += K * (b.close - m); P *= 1 - K; return m; }); return [{ v, title: 'Kalman', last: true }]; } },
+    garch: { name: 'Expected Move (GARCH)', p: { mult: 1 }, calc: (B, x) => { const c = C_(B), n = 60, U = Array(c.length).fill(null), L = U.slice(); let v = null, w = 0; for (let i = 1; i < c.length; i++) { const r = Math.log(c[i] / c[i - 1]), r2 = Number.isFinite(r) ? r * r : 0; if (i <= n) { w += r2 / n; if (i === n) v = w; } else { w = w * 0.99 + r2 * 0.01; v = 0.05 * w + 0.05 * r2 + 0.9 * v; } if (i >= n) { const s = Math.sqrt(v) * x.mult; U[i] = c[i] * Math.exp(s); L[i] = c[i] * Math.exp(-s); } }
+      return [{ v: U, title: 'Next candle, up', last: true }, { v: L, title: 'Next candle, down', last: true }]; } },
     custom: { name: 'My indicator', p: {}, calc: (B, x) => SC.calc(B, x) },   // a member's own script, drawn on the price
     customosc: { name: 'My indicator', p: {}, osc: true, calc: (B, x) => SC.calc(B, x) },   // the same in a separate band
   };
@@ -966,7 +974,7 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/cp-pine-draw.js?v=c464fcec7d" defer></script>
 <script src="/assets/cp-scripts.js?v=97e400e509" defer></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime defer></script>
-<script src="/assets/cp-core.js?v=d2c4b2c6ef" defer></script>
+<script src="/assets/cp-core.js?v=a694f815ed" defer></script>
 <script src="/assets/charts-pro-research.js?v=fc2edea4ed" defer></script>
 <script src="/assets/astraea-chart-context.js?v=1e65e8eebc" defer></script>
 <script src="/assets/cp-sync.js?v=726b384ca5" defer></script>
@@ -975,7 +983,8 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
 <script src="/assets/cp-markup.js?v=c21cfa313b" defer></script>
 <script src="/assets/cp-strategy.js?v=1cdbe60535" defer></script>
-<script src="/assets/charts-pro.js?v=c22a3d2bda" defer></script>
+<script src="/assets/cp-robust.js?v=2fee191f25" defer></script>
+<script src="/assets/charts-pro.js?v=bc85f77ff9" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=47ff45c30f" defer></script>

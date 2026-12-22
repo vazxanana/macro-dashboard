@@ -17,3 +17,5 @@ if [ $((i % 6)) -eq 4 ]; then timeout 330 node council/market-news.mjs data || e
 if [ $((i % 6)) -eq 2 ]; then timeout 60 node council/correlations.mjs data || echo "Correlations round $i failed"; fi
 if [ $((i % 6)) -eq 5 ]; then timeout 120 node council/backdrop.mjs data || echo "Backdrop round $i failed"; fi
 if [ $((i % 6)) -eq 2 ]; then timeout 100 node council/us-economy.mjs data || echo "US economy round $i failed"; fi
+# the desk bot's paper record (council/paper-bot.mjs): paper only, sends nothing; it lives here because the loop's inline script is at its size limit
+if [ $((i % 2)) -eq 0 ]; then timeout 60 node council/paper-bot.mjs data || echo "Desk bot round $i failed"; fi

@@ -1926,3 +1926,12 @@ until the screen shows the result, retry only what can pass by itself, let the o
   once and carries on there.
 - **Undo** takes back a whole run, chart included. "again" repeats it. **Routines** (12 at most) keep a sentence under a name on this device.
 - Checks: `tests/pet-tasks.test.mjs`, `scripts/audit/charts-pro-pet.cjs` (CI).
+
+## Charts Pro: stress test, repaint check, risk numbers and four indicators (22 Dec 2026, owner: "Use what you can from there to improve our charts pro", a link to an open-source trading platform)
+Ideas only (fill models, risk statistics); its licence is copyleft, so the code is our own.
+- **Stress test** (`assets/cp-robust.js`, a button under a tester result): the same trades at two and three times the cost, every entry one candle late, a target that
+  is only touched not filling, without the best 5 %, one trade in five missed. A Pine strategy's own trades can only be re-costed. Under 10 trades it refuses.
+- **Repaint check**: the rule is run again on candles cut at each signal; a signal that is not there yet used later candles. Pine strategies: the trades of the first 70 %
+  must be the same without the rest. Not available for Python and for scripts that read another timeframe (their other candles are loaded whole).
+- **More numbers**: worst 1 in 20, Sortino, profit against worst fall, ulcer index, time under a peak, Kelly.
+- **Indicators**: Efficiency Ratio, Vertical Horizontal Filter, Kalman Filter, Expected Move (GARCH), in the shared library (`@ms-ind`), so on the Desk's list too.

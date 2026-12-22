@@ -220,7 +220,7 @@ test('channel, range, anchored VWAP, measured move and ATR band; 18 more indicat
   const a = PAGE.indexOf('  const iSMA = '), b = PAGE.indexOf('  const IND_COLORS');
   const lib = new Function('TZ', PAGE.slice(a, b) + '\nreturn { IND_DEF, IND_GROUP, IND_GROUPS };')(0);
   let p = 100; const bars = []; for (let i = 0; i < 400; i++) { const o = p; p += Math.sin(i / 9) * 1.3 + (i % 7 - 3) * 0.2; bars.push({ time: 1.79e9 + i * 3600, open: o, high: Math.max(o, p) + 0.6, low: Math.min(o, p) - 0.6, close: p, volume: 100 + (i % 13) * 10 }); }
-  for (const k of ['hma', 'kama', 'ichi', 'chand', 'pivots', 'adx', 'willr', 'stochrsi', 'ao', 'aroon', 'fisher', 'chop', 'sqz', 'zscore', 'rexp', 'obv', 'mfi', 'cmf']) {
+  for (const k of ['hma', 'kama', 'ichi', 'chand', 'pivots', 'adx', 'willr', 'stochrsi', 'ao', 'aroon', 'fisher', 'chop', 'sqz', 'zscore', 'rexp', 'obv', 'mfi', 'cmf', 'er', 'vhf', 'kalman', 'garch']) {
     const d = lib.IND_DEF[k]; assert.ok(d, k); assert.ok(lib.IND_GROUPS.includes(lib.IND_GROUP[k]), `${k} has a group`);
     const r = d.calc(bars, { ...d.p }); assert.ok(r.length, k); for (const s of r) assert.ok(s.v.every((v) => v == null || Number.isFinite(v)), `${k} finite`);
     assert.ok(r.some((s) => s.v[s.v.length - 1] != null), `${k} has a value on the last candle`); }
