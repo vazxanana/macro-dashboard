@@ -769,3 +769,8 @@ Test: `tests/datahealth-mirror-use.test.mjs`; the drain pins in `tests/ctrader-m
 ### A quiet demo account is not a dead feed (22 Dec 2026)
 `ctrader-account.mjs` rewrote its files only on a change, so a quiet night left them hours old and the health check reported the
 feed stale. It now also rewrites them every 30 minutes (`HEARTBEAT_MS`, under the check's 45).
+
+## cTrader's keys come from Secrets only (22 Dec 2026)
+The six workflows that use cTrader read the app id, app secret, access and refresh token from repository Secrets, with no fallback to a
+Variable (`tests/workflow-secrets.test.mjs` keeps it so for every workflow). Without them the cTrader jobs say "not configured" and do nothing:
+no new copy, no trailing; stops and targets already at the broker stay.
