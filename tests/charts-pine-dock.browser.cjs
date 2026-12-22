@@ -123,7 +123,7 @@ plot(mode=="High"?high:close)`;
  await q('#cp-sc-code').fill(tweak);await add.click();
  await q('#cp-sc-msg').filter({hasText:'Saved and added'}).waitFor();
  await p.evaluate(()=>{const calc=CPS.calc;CPS.calc=(...a)=>{const r=calc(...a);if(a[2]?.Mode==='High')window.pineInputValue=r[0]?.v.at(-1);return r;};});
- await q('#cp-b-ind').click();
+ await q('#cp-b-ind').click();await q('[data-cat=on]').click();
  await q('#cp-pop .on .hd').filter({hasText:'Dock fixture'}).click();
  await q('#cp-pop select[data-in="Mode"]').selectOption('High');
  await p.waitForFunction(expected=>window.pineInputValue===expected,symBars.at(-1).high);

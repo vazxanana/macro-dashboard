@@ -537,7 +537,7 @@
     const setMarks = (m) => { const LWC = window.LightweightCharts; if (!st.mk && !m.length) return; try { if (!st.mk && LWC && LWC.createSeriesMarkers) st.mk = LWC.createSeriesMarkers(o.series, []); if (st.mk) st.mk.setMarkers(m); } catch (e) {} };
     const clear = () => { if (st.on) { try { o.series.detachPrimitive(st.ov); } catch (e) {} st.on = false; } if (st.line) { try { o.series.removePriceLine(st.line); } catch (e) {} st.line = null; } dropLines(); setMarks([]); st.sig = ''; };
     if (!o.on || !o.bars || o.bars.length < 40) { clear(); return null; }
-    const B = o.bars, sig = [o.k, o.tf, B.length, B[0].time, msClosedN(B, o.sec, Date.now() / 1000, 0), JSON.stringify(o.show || {}), verOf(o.k), GV, o.replay ? 1 : 0, HOST && HOST.light() ? 1 : 0].join('|');
+    const B = o.bars, sig = [o.k, o.tf, B.length, B[0].time, msClosedN(B, o.sec, Date.now() / 1000, 0), JSON.stringify(o.show || {}), verOf(o.k), GV, o.tz || 0, o.replay ? 1 : 0, HOST && HOST.light() ? 1 : 0].join('|');
     if (sig === st.sig && st.on) return st.res; st.sig = sig;
     const r = items(o); if (!r) { clear(); return null; }
     if (!st.on) { o.series.attachPrimitive(st.ov); st.on = true; }

@@ -16,7 +16,7 @@ test('the replay dock has drawn icons, a play button in the accent, speed and ex
   const block=/  function rpText\(c\) \{[\s\S]*?\n  \}/.exec(js)?.[0];
   assert.ok(block,'the replay dock has a renderer');
   const controls=new Map(), get=key=>{if(!controls.has(key))controls.set(key,{setAttribute(k,v){this[k]=v;}});return controls.get(key);};
-  const paint=new Function('$','RP_IC',block+'\nreturn rpText;')(get,{play:'play icon',pause:'pause icon'});
+  const paint=new Function('$','RP_IC','C','trueT','tzOf','tfOf',block+'\nreturn rpText;')(get,{play:'play icon',pause:'pause icon'},{crossLabel:String},(c,t)=>t,()=>0,()=>({sec:60}));
   const c={el:{},replay:{bars:[{time:100},{time:160}],at:0,start:0,play:null,speed:1}};
   const play=get('[data-rp="play"]');
   paint(c);
