@@ -1893,3 +1893,21 @@ A member's list, passed on by the owner. All of it is in `assets/charts-pro.js` 
   member, deletable. No member name, account, risk or lot size, alert or own script in it. The reader's own charts are neither shown nor
   written (`MSDraw.view` keeps the drawings in memory); a member can keep a copy.
 - Tests: `tests/chart-state.test.mjs`, `scripts/audit/charts-pro-account.cjs` (two devices, a second member, a guest).
+
+## Charts Pro: news on the candles, your trades with a review, similar moves, walk forward (22 Dec 2026, owner: "Do all apart from the alert")
+All in `assets/cp-plus.js` (pure part tested by `tests/cp-plus.test.mjs`, the page by `scripts/audit/charts-pro-plus.cjs`); no alert was built.
+- **News** (`S.xn`, on by default; Candles menu): flags at the bottom edge from `macro/redfolder.json` (US releases since 2018) and
+  `macro/events.json` (the calendar, the market's own currencies). The card: forecast, result, the market's first hour (30m and lower), what
+  gold did on the earlier release days with "no clear lean" when |t| is under 2. Daily charts show CPI, jobs and the Fed only. Members only.
+- **Trades** (`S.xt`, off by default): the member's journal entries, plus the linked cTrader account's closed trades (view only). The review
+  says a group stands out only from 20 trades and |t| 3 or more, because about twenty groups are compared. One currency at a time.
+- **Has this happened before?** (Tools): the shape of the last 20 / 40 / 80 candles, or two candles picked on the chart, against every
+  earlier stretch on up to 6,000 candles; matches do not overlap and their outcome ended before the move began; the outcome is set against
+  what followed EVERY stretch. Under 20 matches or |t| under 2 it says there is nothing. An example finder, never called an edge.
+- **Walk forward** (strategy tester, indicator rules): the tester page's `walkForward`, run in its worker on up to 5,000 loaded candles.
+- A replay hides results, reactions and trades later than its candle. A shared link never carries the trades switch.
+
+## The pet checks its work, and undo (22 Dec 2026; the idea of checking every action comes from a UI test framework the owner linked, open-tool/ultron; no code of it is used)
+`assets/pet-tasks.js` `safely` / `checked`: what a task saved is read back before it is called done, a price that did not come is asked for
+once more, a changed theme is seen on the page, and one task that fails no longer stops the others of the same sentence. "Undo that" takes
+back the last reminder, alert, list or sizing change of the visit.

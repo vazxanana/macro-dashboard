@@ -310,7 +310,7 @@ test('round 8 (6 Dec 2026): the time axis names the day, and a phone\'s level ta
   assert.ok(js.includes("add(d.prevHigh, 'Prev day high', 'Prev high'); add(d.prevLow, 'Prev day low', 'Prev low'); add(d.open, 'Day open', 'Open');"), 'short words, not letters');
   assert.ok(js.includes('function tagPaint(c)') && js.includes('right:${ps + 4}px') && js.includes('if (top < last) top = r.y + 2;'), 'the tag sits left of the scale, above its line or below when two would touch');
   assert.ok(js.includes('<div class="cp-lvt" aria-hidden="true"></div>') && css.includes('.cp-lvt { grid-area: 1 / 1; position: relative; z-index: 2; pointer-events: none;'), 'a layer over the chart that never takes a touch');
-  assert.ok(/if \(c\.lvT[^)]*\) tagPaint\(c\);/.test(js) && /if \(c\.fills \|\| c\.lvT[^)]*\) sessSoon\(c\);/.test(js), 'the tags follow a tick and a drag of the scale');
+  assert.ok(/if \(c\.lvT[^)]*\) tagPaint\(c\);/.test(js) && /if \(c\.plus \|\| c\.fills \|\| c\.lvT[^)]*\) sessSoon\(c\);/.test(js), 'the tags follow a tick and a drag of the scale');
   assert.ok(js.includes("CELLS.forEach((c) => { if (c && c.bars.length) levels(c); });"), 'turning a tablet or resizing across 700 px redraws the levels the right way');
 });
 

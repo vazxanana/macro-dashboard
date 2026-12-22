@@ -72,3 +72,19 @@ test('the list, the remembered sizing and sums', async () => {
 test('it never places an order', async () => {
   for (const q of ['buy gold now', 'sell eurusd', 'close my gold position', 'place a market order']) assert.match((await say(q, world())).text, /never place/, q);
 });
+
+test('a task is checked before it is called done, retried once, and one failure does not stop the others', async () => {
+  const full = world({ save() { throw new Error('QuotaExceededError'); } });
+  assert.match((await say('remind me in 30 minutes to check gold', full)).text, /^Not done/);
+  const silent = world({ saveAlerts() {} }); assert.match((await say('alert me when gold drops below 3550', silent)).text, /^Not done/);
+  let asked = 0; const slow = world({ price: async () => (asked++ ? 3600 : null), wait: async () => {} });
+  assert.match((await say('alert me when gold hits 3550', slow)).text, /^Alert set/); assert.equal(asked, 2);
+  const r = await say('open gold 1h chart and remind me in 10 minutes to look again', world({ chart: async () => { throw new Error('x'); } }));
+  assert.match(r.text, /chart did not change/); assert.match(r.text, /Reminder set/);
+  assert.match((await say('dark mode', world({ shows: () => false }))).text, /did not take it/);
+});
+test('undo takes back the last kept change, once', async () => {
+  const w = world(); await say('alert me when gold drops below 3550', w); await say('remind me in 30 minutes to check gold', w);
+  assert.match((await say('undo that', w)).text, /^Undone/); assert.deepEqual(w.load().reminders || [], []); assert.equal(w.alerts().length, 1);
+  assert.match((await say('undo', w)).text, /nothing to undo/);
+});
