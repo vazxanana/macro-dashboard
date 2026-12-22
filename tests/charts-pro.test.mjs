@@ -85,9 +85,9 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   const js = rd('assets/charts-pro.js'), core = rd('assets/cp-core.js'), html = rd('charts-pro.html'), built = rd('out/charts-pro.html'), v = JSON.parse(rd('vercel.json'));
   for (const src of [js, core]) { assert.ok(!/\beval\(|new Function\(|method:\s*['"](POST|PUT|DELETE|PATCH)/.test(src)); assert.ok(!/NEW_ORDER|placeOrder|ctrader|\/api\/(?!me\b|tester')/i.test(src), 'no order, broker or other API (21 Dec 2026: a GET of the owner / macro saved tester settings)'); }
   assert.deepEqual([...new Set([...js.matchAll(/fetch\((['`][^'`]*['`])/g)].map((m) => m[1]))].sort(), ["'/api/me'", "'/api/tester'", '`${MD}bars?${src}sym=${k}&tf=${encodeURIComponent(tf)}&${q}`'].sort(), 'it reads /api/me and the candle service, nothing else'); assert.equal((js.match(/fetch\(/g) || []).length, 3);   // 21 Dec 2026: + the owner / macro saved tester settings (GET) assert.match(js, /new EventSource\(`\$\{MD\}stream\?sym=\$\{k\}`\)/);
-  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state'], 'one display preference');
+  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'ms-dr-'], 'one display preference; the drawings only when a member keeps a copy of a shared view');
   assert.ok(!/localStorage\.(setItem|getItem)\((?!k\b)/.test(js.replace(/const ls = \{[^\n]*\n/, '')), 'storage only through ls');
-  assert.match(js, /if \(j\) start\(\)/, 'members and guests (limited, step 1d) once the sign-in check answers'); assert.match(js, /function auSolid\(/, 'tokens handed to a canvas are made solid');
+  assert.match(js, /if \(j\) \{ if \(VT\) await openView\(\);[^\n]*start\(\)/, 'members and guests (limited, step 1d) once the sign-in check answers'); assert.match(js, /function auSolid\(/, 'tokens handed to a canvas are made solid');
   assert.match(js, /window\.msCharts\.add\(\{ id: 'cp' \+ i/, 'the Desk\'s drawing layer draws on these charts'); assert.match(js, /bars: \(\) => shown\(c\)\.map\(tl\(c\)\)/, 'the drawing magnet never sees candles the replay has not reached');
   assert.match(html, /window\.CP_EARLY = \{ me: fetch\('\/api\/me'/, 'who is here and the first candles are asked for from the page head'); assert.match(js, /delete E\.bars\[key\]/, 'an early answer is used once');
   assert.match(js, /if \(c\.indSig !== sig\)/, 'indicator lines are made once per setting, not on every tick'); assert.match(js, /rafQ = requestAnimationFrame/, 'ticks are painted once a frame'); assert.match(js, /CACHE\.size > 24/, 'a bounded memory of candles');
@@ -132,7 +132,7 @@ test('Charts Pro: real indicator panes, the Windows app and pop-out windows (1 D
   assert.deepEqual(m.display_override, ['window-controls-overlay', 'standalone']); assert.equal(m.shortcuts.length, 4); for (const s of m.shortcuts) assert.match(s.url, /^\/pro\?s=[a-z0-9]+$/);
   assert.match(css, /@media \(display-mode: window-controls-overlay\)/); assert.match(css, /app-region: drag/); assert.match(css, /titlebar-area-x/);
   for (const id of ['cp-b-install', 'cp-b-pop', 'cp-b-theme']) assert.ok(html.includes('id="' + id + '"'), id);
-  assert.match(js, /const save = \(\) => \{ if \(!POP\) ls\.set\('cp-state'/, 'a pop-out window never writes the saved layout');
+  assert.match(js, /const save = \(\) => \{ if \(!POP && !VT\) \{ ls\.set\('cp-state'/, 'a pop-out window or a shared view never writes the saved layout');
   assert.equal(C.normState({ theme: 'light' }).theme, 'light'); assert.equal(C.normState({ theme: '<x>' }).theme, undefined);
 });
 
@@ -170,7 +170,7 @@ test('colours and chart-only mode are wired: the panel, the buttons, no storage 
   for (const id of ['cp-b-look', 'cp-b-focus', 'cp-focus-x']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(js, /function openLook\(/); assert.match(js, /function fillsPaint\(/); assert.match(js, /function relook\(/); assert.match(js, /borderUpColor: hide \? X : LK\.bUp/); assert.match(js, /wickDownColor: hide \? X : LK\.wDn/);
   assert.match(css, /body\[data-focus\] \.cp-bar/); assert.match(css, /\.cp-cell\[data-chart="light"\]/);
-  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state']);
+  assert.deepEqual([...new Set([...js.matchAll(/ls\.(?:get|set)\('([^']+)'/g)].map((m) => m[1]))], ['cp-state', 'ms-dr-']);
 });
 
 test('more studies (1 Dec 2026): every indicator gives finite values, none looks ahead, hide and width are kept', () => {
@@ -369,7 +369,7 @@ test('round 11 (6 Dec 2026): the phone More sheet and the tablet More menu are o
   }
   for (const id of ['#cp-b-pop', '#cp-b-focus', '#cp-b-fs', '#cp-b-help', '#cp-b-theme', '#cp-b-sync', '#cp-b-rp', '#cp-b-shot', '#cp-b-look', '#cp-lay'])
     assert.ok(acts.some((x) => x.tb === id), id + ', hidden on a tablet, is in the list');
-  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['range', 'lay', 'mk', 'type', 'look', 'auto', 'shot', 'alerts', 'strat', 'sync', 'tz', 'tools', 'log', 'say', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order (round 19 adds say; 15 Dec 2026 adds alerts and the strategy tester)');
+  assert.deepEqual(acts.filter((x) => x.phone).map((x) => x.k), ['range', 'lay', 'mk', 'type', 'look', 'auto', 'shot', 'link', 'alerts', 'strat', 'sync', 'tz', 'tools', 'log', 'say', 'wake', 'install', 'help', 'desk'], 'the phone keeps its lines, in their order (round 19 adds say; 15 Dec 2026 adds alerts and the strategy tester)');
   assert.ok(js.includes('const openMore = (anchor) => moreMenu(anchor, false), openBarMore = (anchor) => moreMenu(anchor, true);'), 'both menus draw from it');
   assert.ok(js.includes('x.run(anchor, b);') && js.includes('x.change(e.target);'), 'each action runs its own handler');
   assert.ok(!/\/\/[^\n]*else if \(m === '/.test(js), 'no handler left behind a comment (Colours, Tools and Fit did nothing on a phone)');

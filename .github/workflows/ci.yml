@@ -125,6 +125,7 @@ jobs:
           TEST_BUILT=1 node scripts/audit/charts-pro-research.cjs
           node --test tests/astraea-execution-review.test.cjs tests/charts-pro-research.test.cjs tests/chronos-session-ux.test.cjs tests/workspace-recent-ranking.test.cjs tests/pine-array-analysis.test.cjs tests/pine-closed-outcomes.test.cjs tests/pine-collection-interop.test.cjs tests/pine-series-tools.test.cjs
           node scripts/audit/charts-pro-run-compare.cjs
+          node scripts/audit/charts-pro-account.cjs
           node scripts/audit/charts-pro-local-review.cjs
 
       - name: Chart drawing and overlay audits
