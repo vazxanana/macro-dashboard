@@ -19,7 +19,7 @@ const html=fs.readFileSync('out/tester.html','utf8');
    }
    if(path==='/md/bars'){
     if(u.searchParams.has('from'))olderPages++;
-    if(pause==='any'||(pause==='older'&&u.searchParams.get('tf')==='1d'&&u.searchParams.has('from')))await new Promise(r=>{resume=r;});
+    if(pause==='any'||(pause==='older'&&u.searchParams.get('sym')==='eurusd'&&u.searchParams.has('from')))await new Promise(r=>{resume=r;});
     return r.fulfill({json:{bars:Array.from({length:200},(_,i)=>({time:1609459200+i*3600,open:100+i*.1,high:101+i*.1,low:99+i*.1,close:100+i*.1}))}}).catch(()=>{});
    }
    if(/^\/assets\/[\w.-]+$/.test(path)&&fs.existsSync('out'+path))return r.fulfill({path:'out'+path});
@@ -43,7 +43,8 @@ const html=fs.readFileSync('out/tester.html','utf8');
   await editor();
   const pine='//@version=6\nstrategy("Recovery fixture",initial_capital=25000)\nif bar_index==2\n    strategy.entry("E",strategy.long,qty=1)\nif bar_index==5\n    strategy.close("E")';
   await q('#pineSource').fill(pine);await q('#pineRun').click();await q('#pineInfo').filter({hasText:'1 closed execution'}).waitFor();
-  pause='older';requested=page.waitForRequest(r=>r.url().includes('/md/bars')&&r.url().includes('tf=1d')&&r.url().includes('&from='));
+  // a daily request on an FX pair loads hourly candles, cut at the New York close
+  pause='older';requested=page.waitForRequest(r=>r.url().includes('/md/bars')&&r.url().includes('sym=eurusd')&&r.url().includes('tf=1h')&&r.url().includes('&from='));
   await q('#pineSource').fill(pine+'\nhigher = request.security("EURUSD", "D", close)\nplot(higher)');
   await q('#pineRun').click();await requested;await q('#pineCancelRun').click();await q('#pineInfo').filter({hasText:'Pine test cancelled.'}).waitFor();await runReady();
   resume();pause='';
