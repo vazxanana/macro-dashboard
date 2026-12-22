@@ -1,12 +1,31 @@
 {
- "at": "2026-12-16T17:11:57.000Z",
- "count": 810,
+ "at": "2026-12-22T11:28:43.000Z",
+ "count": 811,
  "byVerdict": {
   "pass": 66,
   "inc": 75,
-  "fail": 669
+  "fail": 670
  },
  "rows": [
+  {
+   "topic": "v3-late-limit",
+   "name": "V3 late limit",
+   "title": "V3's two waiting-order rules, entered at the next check (22 Dec 2026)",
+   "built": "2026-12-22",
+   "verdict": "fail",
+   "headline": "FAIL. One of the two rules loses after costs with the later entry.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": true,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#v3-late-limit",
+   "first": "2026-12-22T09:42:19.000Z",
+   "looked": true
+  },
   {
    "topic": "book-vix-median",
    "name": "Book vix median",
