@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import link from '../../api/ctrader-link.js';
 import switches from '../../api/_obsidian-v3-switches.js';
 import { makeCtraderDemoTransport, makeCtraderDemoKeeper, brokerContract } from '../../council/obsidian-v3-ctrader-transport.mjs';
+import { savePaper } from '../../council/obsidian-v3-paper.mjs';
 import { makeOrderDesk, prepareStore, beat, jobAlive, DEFAULT_RISK_BPS } from '../../council/obsidian-v3-order-desk.mjs';
 
 export const feedKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|obsidian-v3-feed`).digest('hex');
@@ -45,6 +46,9 @@ export function conversation({ desk, db, send, clock = Date.now }) {
       } else if (m.t === 'keep') {
         if (session) { session.close(); session = null; }
         send({ t: 'kept', ...(await desk.keep()) });
+      } else if (m.t === 'paper') {
+        await savePaper(db, m, clock());
+        send({ t: 'saved' });
       } else send({ t: 'error' });
     } catch (e) { console.error('v3 feed step failed'); if (!closed) send({ t: 'error' }); }
     finally { busy = false; }
@@ -61,7 +65,7 @@ export async function v3Feed(request, env) {
     send: (m) => { try { server.send(JSON.stringify(m)); } catch (e) {} } });
   const timer = setTimeout(() => { talk.end(); try { server.close(1000, 'done'); } catch (e) {} }, LIFE_MS);
   const gone = () => { clearTimeout(timer); talk.end(); };
-  server.addEventListener('message', (e) => { if (typeof e.data === 'string' && e.data.length < 4000) talk.message(e.data); });
+  server.addEventListener('message', (e) => { if (typeof e.data === 'string' && e.data.length < 600000) talk.message(e.data); });
   server.addEventListener('close', gone); server.addEventListener('error', gone);
   return new Response(null, { status: 101, webSocket: client });
 }

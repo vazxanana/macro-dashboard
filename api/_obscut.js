@@ -28,7 +28,7 @@ function cut(buf, secret) {
     for (const k of KEEP) if (r[k] !== undefined) o[k] = r[k];
     return o;
   });
-  const out = { v: j.v, desk: 'obsidian', at: j.at, since: j.since, through: j.through, markets: j.markets, trades: true, records };
+  const out = { v: j.v, desk: 'obsidian', at: j.at, since: j.since, through: j.through, markets: j.markets, trades: true, ...(j.updates === true ? { updates: true } : {}), records };
   return Buffer.from(JSON.stringify(out));
 }
 module.exports = { scope, allowed, cut, KEEP };

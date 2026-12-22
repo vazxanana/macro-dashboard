@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {cloudMarketReader,readCloudBootstrap,warmCloudTransport} from './obsidian-v3-cloud-shadow.mjs';
 import {runTimedShadow} from './obsidian-v3-shadow-pump.mjs';
+import {paperWindow} from './obsidian-v3-paper.mjs';
 
 const STEP=300000, PATH='/api/obsidian-v3-feed';
 export const SITES=['https://aureumdesk.co.uk','https://aureum.meridianx-cloudflare.workers.dev'];
@@ -46,7 +47,7 @@ export function siteLink({line,clock=Date.now}){
       current={boundary,l,ready};
       return true;   // never waited for: the candles come first
     },
-    async deliver({edge,result}){
+    async deliver({edge,result,paper}){
       const c=current;current=null;
       if(c&&c.boundary!==edge){c.l.close();return {site:'not-connected'};}
       if(!c)return {site:'not-connected'};
@@ -61,6 +62,8 @@ export function siteLink({line,clock=Date.now}){
         }
       }catch{out.site??='unavailable';if(result?.state==='candidate')out.results??='unknown';}
       try{const k=await c.l.ask({t:'keep'},25000);if(k?.t==='kept')out.kept=[k.open,k.closed,k.unfilled,k.failed];}catch{}
+      // last, so that it can never delay an order: the paper trades of the V3 page
+      if(paper)try{const p=await c.l.ask({t:'paper',...paperWindow(paper.picked,paper.through)},10000);out.page=p?.t==='saved'?'saved':'refused';}catch{out.page='not-saved';}
       c.l.close();
       return out;
     }

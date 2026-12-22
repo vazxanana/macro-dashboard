@@ -53,6 +53,7 @@ import tradeReview from '../../api/trade-review.js';
 import tradeJournal from '../../api/trade-journal.js';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
+import { withPaper } from '../../council/obsidian-v3-paper.mjs';
 import { v3Feed, v3Keep, v3Readiness } from './obsidian-v3-feed.mjs';
 import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
@@ -89,7 +90,7 @@ async function api(name, request, url, env, ctx) {
   // The generic Workers AI binding has no proof of paid-only operation. Keep uploads and
   // deterministic text indexing, but do not hand its inference or conversion API to Astraea.
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
-  if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP }), request, url, ctx);
+  if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);
   if(name==='status'&&url.searchParams.get('job')==='athos-provider-probe')
     return run((req,res)=>status(req,res,{creditFence:testerCreditFence(env.STORE_DB)}),request,url,ctx);

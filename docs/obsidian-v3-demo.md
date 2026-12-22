@@ -36,3 +36,11 @@ its stop is closed. A live account would need that proof and the owner's own dec
 unavailable. To stop V3 altogether: Stop All, or disable the workflow.
 
 **Not proven yet**: a fill at the real demo broker. The tests use a stand-in for it (`tests/obsidian-v3-order-desk.test.mjs`).
+
+## The V3 page updates by itself (22 Dec 2026, owner: "yes, make the v3 page update by itself")
+The page was a history file loaded once, up to 18 Dec 2026. Now the market job also sends the paper trades of the model's own book
+(the last 40 days) after each opening, always after any order and the safety pass; `council/obsidian-v3-paper.mjs` keeps them in the
+site's database and `/cdata/obsidian/v3.json` answers history and new trades as one file. The history itself is never rewritten; if
+the newer trades cannot be read the page shows the history alone. The page reads again every two minutes while it is on screen.
+These are paper trades of the rules, not the fills of an account: those are in the Live page's journal. A member the owner allows
+gets the same cut as before (no rule, log or marks).

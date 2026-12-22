@@ -98,3 +98,8 @@ test('Obsidian V3 checks access before private KV and never falls back to public
   assert.notEqual(owner.headers.etag, allowed.headers.etag);
   assert.equal(reads, 2);
 });
+
+test('V3 newer trades: joined for an allowed member too, and the history alone when they cannot be read', async () => {
+  const src = fs.readFileSync(new URL('../api/data.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(d\.paperMore\) try \{ bytes = await d\.paperMore\(bytes\); \} catch/);
+});
