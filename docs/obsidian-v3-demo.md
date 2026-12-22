@@ -7,8 +7,8 @@ the chosen demo account is signed in, and no code here can reach the live server
 - **The market job** (`council/obsidian-v3-demo-job.mjs`, workflow `obsidian-v3-demo.yml` on `main`): reads the candles, decides at
   every 5-minute opening, tells the site. It holds no broker access. Its log is public, so it writes states and timings only.
 - **The order desk** (`council/obsidian-v3-order-desk.mjs`, behind `/api/obsidian-v3-feed`, `cloudflare/src/obsidian-v3-feed.mjs`):
-  runs in the Worker, where the owner's sealed cTrader access is. The job proves itself with a key derived from the cTrader app
-  secret both sides already hold.
+  runs in the Worker, where the owner's sealed cTrader access is. The job proves itself with the identity token GitHub
+  signs for this one workflow on `main` (`cloudflare/src/github-identity.mjs`); it holds no cTrader secret.
 
 **One opening**: 3 s before it, the job opens a line and the site signs in to each turned-on account, reading its contract sheets and
 prices. A signal is then checked again on the site (this opening, a known market, stop and target on the right sides), put into that
