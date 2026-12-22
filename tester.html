@@ -3928,8 +3928,9 @@ async function auditSignals(run,bars,options={}){
     function updateJump(){if(!panel.hidden)jumpLatest.hidden=!transcript.children.length||atTranscriptTail();}
     scrollBody.addEventListener('scroll',function(){
       if(panel.hidden)return;
-      // Only the reader moving up stops the following: messages added before a late scroll event also leave the tail below.
-      var top=scrollBody.scrollTop;if(atTranscriptTail())followingTail=true;else if(top<lastTop)followingTail=false;
+      // Only a move by the reader, up or down, stops the following. A late event for a position we set ourselves is not one:
+      // messages added since then leave the tail below, but the position is still the same.
+      var top=scrollBody.scrollTop;if(atTranscriptTail())followingTail=true;else if(Math.abs(top-lastTop)>1)followingTail=false;
       lastTop=top;updateJump();
     },{passive:true});
     function scrollTranscript(){

@@ -1596,6 +1596,7 @@ this functionalities are working into professional quant level with no errors".
 
 ## Astraea's chat follows its newest reply, and no glass pet without a graphics card (22 Dec 2026)
 The page audit `astraea-companion-stress` was red on `main`, for two reasons. (1) `tester.html`: a scroll event that arrived after new
-messages counted as the reader leaving, so on a phone width the chat stayed at the top; now only a move up stops the following.
+messages counted as the reader leaving, so on a phone width the chat stayed at the top; now only a move by the
+reader, up or down, stops the following.
 (2) `assets/glass-molecule.js`: on a software renderer building the glass pet froze the page for up to two seconds; it now returns null
 there and the drawn body stays (`failIfMajorPerformanceCaveat` does not refuse such a renderer, measured).

@@ -80,6 +80,15 @@ const resume='11111111-1111-4111-8111-111111111111';
   assert.ok(await distanceFromTail()>200,'incoming local reply should not pull the reader away from earlier messages');
   await jump.click();
   await p.waitForFunction(()=>{const b=document.querySelector('#hyperionConsole .pet-body');return b.scrollHeight-b.scrollTop-b.clientHeight<=24;});
+  // a reader who moves DOWN from the top while a reply is being shown is still reading, and stays where they are
+  const kept=await q('#hyperionConsole .pet-body').evaluate(async el=>{
+   const move=y=>{el.scrollTop=y;el.dispatchEvent(new Event('scroll'));};
+   move(0);document.querySelector('#petJumpLatest').click();move(el.scrollHeight/4);const want=el.scrollTop;
+   await new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(d)));return {want,got:el.scrollTop};
+  });
+  assert.ok(Math.abs(kept.got-kept.want)<2,'a move down must stop the following: '+JSON.stringify(kept));
+  await jump.click();
+  await p.waitForFunction(()=>{const b=document.querySelector('#hyperionConsole .pet-body');return b.scrollHeight-b.scrollTop-b.clientHeight<=24;});
   assert.equal(await jump.isVisible(),false);
   assert.equal(await q('#hyperionPrompt').evaluate(el=>document.activeElement===el),true);
 

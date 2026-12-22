@@ -767,3 +767,5 @@ be turned on and what is not proven yet: `docs/obsidian-v3-demo.md`.
 All three demo accounts answered `demo-connection-unavailable` with no cause. The check on the Live page now adds the step and the
 broker's error code (`demo-connection-unavailable:app-login:CH_...`, `:symbols:timeout`, `:no-trading-approval`): fixed words only, no
 message, account or key (`council/obsidian-v3-ctrader-transport.mjs` `STEP_OF`). The skipped signals and the job's log keep the plain reason.
+Its first answer, the same day at 13:30 UTC: `app-login:refused` on all three accounts. cTrader answers the app login with no payload and the
+V3 transport took that for a refusal (the other cTrader jobs read `payload || {}`). Only that one answer may now be empty.
