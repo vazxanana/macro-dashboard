@@ -29,6 +29,20 @@ function displayContext(raw){
  return out;
 }
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+// a desk answer laid out to be read at a glance: list rows, Buy / Sell tags, results in green or red. Text nodes only.
+function layOut(body,text){
+ body.textContent='';
+ String(text).split('\n').forEach(line=>{
+  if(!line)return;
+  const item=line.startsWith('• '),row=element('p',item?'ac-row':/:$/.test(line)?'ac-lead':'ac-line');
+  (item?line.slice(2):line).split(/([+−]\d+\.\d\dR|^(?:Buy|Sell) |\b\d+\.\d\d lots\b)/).forEach(part=>{
+   if(!part)return;
+   const kind=/^[+−][\d.]+R$/.test(part)?(part[0]==='+'?'up':'down'):part==='Buy '?'buy':part==='Sell '?'sell':/ lots$/.test(part)?'big':'';
+   row.append(kind?element('b','ac-'+kind,part):document.createTextNode(part));
+  });
+  body.append(row);
+ });
+}
 async function api(body,signal){
  const controller=signal?null:new AbortController();
  const timeout=controller?setTimeout(()=>controller.abort(),16000):null;
@@ -197,6 +211,7 @@ async function start(){
    try{text=await skills.answer(deskAsk);}catch{}
    if(disposed||!identityReady)return;
    lastDesk=deskAsk;message('assistant',text||'I couldn’t read that just now. Try again in a moment.',false);
+   const said=text&&log.lastElementChild?.querySelector('span');if(said){layOut(said,text);log.lastElementChild.classList.add('ac-rich');log.scrollTop=Math.max(0,log.lastElementChild.offsetTop-6);}
    status.textContent='Ready';moods?.outcome(text?'success':'error');working(false);return;
   }
   const local=answer|| (idea?(study&&moods?.coach?.discuss(study))||window.AureumCompanionAvatar.nextIdea(current):denied?'I cannot place, cancel or change orders. Use your broker controls for orders, or ask me to review a historical simulation.':
@@ -287,7 +302,7 @@ async function start(){
  // a heads-up beside the pet when a dollar release is under 30 minutes away: once each, dismissed by opening or closing it
  const heads=element('button','ac-heads');heads.type='button';heads.hidden=true;root.append(heads);
  let headsItem=null,headsTimer=0;const told=new Set();
- heads.onclick=()=>{const item=headsItem;heads.hidden=true;if(!item)return;toggle(true);vault?.showChat();message('assistant',item.detail,false);};
+ heads.onclick=()=>{const item=headsItem;heads.hidden=true;if(!item)return;toggle(true);vault?.showChat();message('assistant',item.detail,false);const said=log.lastElementChild?.querySelector('span');if(said)layOut(said,item.detail);};
  async function lookAhead(){
   if(disposed||!identityReady||document.hidden||!window.AureumPetDesk)return;
   const item=await window.AureumPetDesk.soon();
