@@ -811,3 +811,25 @@ come a second or more after the opening. In 124 earlier openings the decision ca
 - The loop gets the approval sealed and without its refresh token, and never writes it. Folders `live/original-<hash>/` hold no digits.
 - Its orders still wait for the loop's desk read (every 10 s or so): 37 earlier orders left a median 39 s after the signal. The four
   passes now start together after that read, so no account waits for another; one second needs the V3 path, which it does not use.
+
+## Obsidian evolves by itself, up to demo (22 Dec 2026, owner: "something that allow self evolution", "yes auto up to demo"; owner-decisions item 70)
+- `council/evolve.mjs` (every 3rd round, sends no order) with the locked `council/evolve-rules.mjs`; the test is fixed in
+  `research/edge/obsidian-evolve/PREREGISTRATION.md`. Files: council-data `obsidian/evolve/log-<month>.json` (each forward trade with VIX,
+  trend, volatility, session, news, cost and other open trades at its entry) and `state.json` (version in force, history, running
+  tests, graveyard, what it learned, where the money goes). Owner only on the site, like every Obsidian file but the cut desk.
+- `council/live-obsidian.mjs`, mode `council` only: a trade the version in force leaves out is booked as skipped. A missing or broken file
+  skips nothing. The live, member and Original demo passes never read it: an Original demo account trades the desk unchanged.
+- **Why forward trades only**: on 22 Dec 2026 the desk's 2026 replay read +0.245R a trade after costs and its 338 forward trades -0.054R.
+- **Why t 3 on 60 trades**: t 2.5 on 40 let 3.5 % of worthless ideas through (many -1R, a few large wins); t 3 on 60 about 1.6 %.
+- Not covered: V3 (its trades are in the site's database, not in council-data; its own rule: judge on trades after 22 Dec 2026 only).
+- Test: `tests/evolve.test.mjs`.
+
+## The Evolution tab (22 Dec 2026, owner: "build the Evolution page on the Desk")
+Fourth tab of the Obsidian view, `#obsidian/evolve`, the owner's alone (the files answer 404 to anyone else; a member's page does not load
+the script). `assets/ms-evolve.js` + `.css`, loaded when first opened (template `#ms-evolve-src`); mounted in `assets/desk-trades.js`.
+- Shows: the loop with what is at each step, the ideas being tested and how far, versions, graveyard, the result by group and market, and the
+  trade log with the market at each entry. Read again every two minutes while open. No rule is named in the files: names come from the data.
+- **Two controls** (`api/evolve.js`, saved to council-data `owner/evolve.json`, laid over config `evolve` by `council/owner-config.mjs`):
+  *Pause* (nothing suggested, tested or left out; the log goes on) and *Go back one version* (the bot trades the desk unchanged from its next
+  pass; the engine books the new version and buries the idea at its next check). Neither can promote, suggest or change the test.
+- Test: `tests/evolve-page.test.mjs`.

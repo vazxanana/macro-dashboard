@@ -1428,3 +1428,13 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
   refuses their trading approval, and a connection a member made on their own before stops being used until you allow them (their
   open trades keep their broker stops).
 - **The view-only link** (journal, Home's account chips) is not affected: every member connects it from the Journal itself now.
+
+### [x] 70. Obsidian may evolve by itself, up to the demo account (22 Dec 2026)
+
+- **Status (22 Dec 2026): decided and built.** Owner, on "Should proven versions move from paper to the demo account without asking
+  you?": "yes auto up to demo, start building the log and put the plan to work".
+- **What it may do by itself**: log every trade with the market state, suggest one change at a time ("leave these trades out"), test it on
+  new trades only, move the council's demo account to a version that passes, and take it back when it stops helping.
+- **What it may not do**: touch a stop, target, size or entry; change its own test; trade real money or a member's account; ICT; V3.
+- **Real money stays your decision.** The test is in `research/edge/obsidian-evolve/PREREGISTRATION.md`.
+- **To stop it**: Pause on the Evolution tab of Obsidian (or config.json `evolve.on` = false). Nothing is suggested, tested or left out any more; the log goes on.
