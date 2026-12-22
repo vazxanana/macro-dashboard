@@ -1,4 +1,6 @@
-# V3's two waiting-order rules, entered at the next check: FAIL (22 Dec 2026)
+# V3's two waiting-order rules, entered at the next check (22 Dec 2026)
+
+**Verdict: FAIL.** One of the two rules loses after costs with the later entry.
 
 Pre-registration: `preregistration.md` (committed first). Code: `run.mjs`. Numbers: `result.json`. Results in R after costs.
 
