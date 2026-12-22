@@ -149,7 +149,7 @@ async function start(){
  function working(on){busy=on;if(on)moods?.start();else moods?.finish();root.dataset.working=String(on);submit.disabled=on;vault?.setBusy(on);shortcuts.querySelectorAll('button').forEach(b=>b.disabled=on);}
  const chartPage=['/pro','/charts','/charts-pro.html'].includes(route);
  shortcuts.setAttribute('aria-label','Suggested workspace commands');
- for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
+ for(const [label,cmd] of (chartPage?[['Brief me','Brief me'],['Get ready','Get me ready for this chart'],['Chart layout','Show chart layout'],['Latest backtest','Show the latest chart backtest']]:[['Brief me','Brief me'],['Gold ready','Get me ready for gold'],['Open trades','Open trades'],['Today','How did we do today?'],['Astraea','open Astraea'],['Charts Pro','open Charts Pro'],['Macro Desk','open Macro Desk']])){const b=element('button','',label);b.type='button';b.onclick=()=>ask(cmd);shortcuts.append(b);}
  const nextIdea=element('button','','Next idea');nextIdea.type='button';nextIdea.onclick=()=>{const saved=input.value;ask('What should we do next?');input.value=saved;};shortcuts.append(nextIdea);
  const reviewBox=element('section','ac-review-box');reviewBox.hidden=true;reviewBox.setAttribute('aria-label','Review historical chart backtest');
  const reviewFacts=element('p','ac-status'),approveBacktest=element('button','','Run reviewed backtest'),cancelBacktest=element('button','','Cancel review');
@@ -183,6 +183,25 @@ async function start(){
   if(!topic)return null;
   return window.AureumPageCompanion?.readReport?.(topic)||'Charts Pro is still loading. No report was run.';
  }
+ async function doSteps(steps,before=''){
+  let done=null;
+  try{done=await window.AureumPetTasks.run(steps,petWorld);}catch{}
+  if(disposed||!identityReady)return;
+  const about=steps.map(x=>x.market).filter(Boolean).pop();if(about)lastDesk={intent:'price',market:about};
+  const reply=before+(done?.text||'That didn’t work just now. Nothing was changed that I can confirm.');
+  message('assistant',reply,false);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
+  lastTask=reply;context();status.textContent='Ready';moods?.outcome(done?.ok?'success':'error');working(false);
+  if(done?.after)setTimeout(done.after,700);if(done?.go)setTimeout(()=>location.assign(done.go),700);
+ }
+ // tasks begun on another page end here
+ async function carryOn(){
+  if(!chartPage||disposed||!identityReady||busy)return;let left=null;
+  try{left=JSON.parse(sessionStorage.getItem(carryKey)||'null');sessionStorage.removeItem(carryKey);}catch{}
+  if(!left||!Array.isArray(left.steps)||!left.steps.length||!(Date.now()-left.at<120000))return;
+  for(let i=0;i<100&&!onDesk();i++)await new Promise(ok=>setTimeout(ok,100));
+  if(disposed||!identityReady||busy)return;
+  toggle(true);vault?.showChat();clearRecovery();working(true);status.textContent='Carrying on…';await doSteps(left.steps,Array.isArray(left.said)&&left.said.length?left.said.join('\n').slice(0,1200)+'\n':'');
+ }
  async function ask(q){
   if(busy||!q.trim()||disposed||!identityReady)return;q=q.trim();moods?.voice?.stop();clearBacktest();
   if(chartPage&&/^(?:please )?(?:run (?:the |my )?(?:current |selected )?chart backtest|(?:review|prepare|preview) (?:the )?chart backtest(?: setup)?)[?!. ]*$/i.test(q)){
@@ -205,17 +224,10 @@ async function start(){
   // the desk's own figures (assets/pet-desk.js): answered here, never sent to a planner, never saved as chat
   const skills=window.AureumPetDesk,tasks=window.AureumPetTasks;
   // tasks first (assets/pet-tasks.js): done here on the device, never sent to a planner
-  const steps=!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,lastDesk);
+  const steps=!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,lastDesk||(chartPage&&current.market?{intent:'price',market:current.market}:null));
   if(steps){
    clearRecovery();message('user',q,false);input.value='';working(true);status.textContent='Doing it…';
-   let done=null;
-   try{done=await tasks.run(steps,petWorld);}catch{}
-   if(disposed||!identityReady)return;
-   const about=steps.map(x=>x.market).filter(Boolean).pop();if(about)lastDesk={intent:'price',market:about};
-   const reply=done?.text||'That didn’t work just now. Nothing was changed that I can confirm.';
-   message('assistant',reply,false);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
-   status.textContent='Ready';moods?.outcome(done?'success':'error');working(false);
-   if(done?.after)setTimeout(done.after,700);if(done?.go)setTimeout(()=>location.assign(done.go),700);
+   await doSteps(steps);
    return;
   }
   const deskAsk=!answer&&!idea&&!denied&&!target&&!info&&skills?.parse(q,lastDesk);
@@ -316,6 +328,7 @@ async function start(){
  moods?.coach?.watch(()=>context(false));
  // the world the tasks act in: this device's storage and the page's own controls
  const memoryKey='aureum.pet.tasks.v1:'+who.u;
+ const carryKey='aureum.pet.carry.v1:'+who.u,onDesk=()=>chartPage&&window.AureumPageCompanion?.pet||null;
  const petWorld={
   now:()=>Date.now(),
   load(){try{const m=JSON.parse(localStorage.getItem(memoryKey)||'{}');return m&&typeof m==='object'?m:{};}catch{return {};}},
@@ -330,8 +343,14 @@ async function start(){
   tint(v){localStorage.setItem('mxTint',v);const R=document.documentElement;if(v==='sage')delete R.dataset.tint;else R.dataset.tint=v;if(window.mxLook?.get()==='deep')window.mxLook.set('standard');},
   view(v){if(window.msPhoneView){window.msPhoneView(v);return;}if(v==='full')localStorage.setItem('ms-phone','full');else localStorage.removeItem('ms-phone');},
   shows(kind,v){const R=document.documentElement;if(kind==='theme')return (R.dataset.theme==='midnight'?'dark':R.dataset.theme)===v;try{return kind==='tint'?localStorage.getItem('mxTint')===v:(localStorage.getItem('ms-phone')==='full')===(v==='full');}catch{return false;}},
-  async chart(market,frame){const page=window.AureumPageCompanion;if(!chartPage||!page)return null;return page.execute({type:'configure',settings:{...(market?{market}:{}),...(frame?{frame}:{})}});}
+  async chart(market,frame){const desk=onDesk();return desk?desk.do({do:'charts',list:[{k:market||null,tf:frame||null}]}):null;},
+  onDesk:()=>!!onDesk(),shown:()=>window.AureumPageCompanion?.context?.().market||null,
+  desk:a=>{const d=onDesk();if(!d)throw Error('no charts');return d.do(a);},snap:()=>onDesk().snap(),undesk:b=>onDesk().put(b),
+  ask:a=>window.AureumPetDesk?.answer(a),
+  // what is left to do on the charts travels in this tab only, for two minutes, and is read once
+  carry(steps,said){if(!linkAllows('/pro'))return false;sessionStorage.setItem(carryKey,JSON.stringify({at:Date.now(),steps,said}));return !!sessionStorage.getItem(carryKey);}
  };
+ setTimeout(carryOn,300);
  // reminders and price alerts that have come due (the Markets page checks its own alerts)
  async function dueNow(){
   if(disposed||!identityReady||!window.AureumPetTasks)return;

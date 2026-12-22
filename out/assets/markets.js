@@ -182,7 +182,7 @@
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json'), cdata('macro/crucial.json'), cdata('macro/positioning.json'), cdata('macro/inventories.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10], kd: x[11], ps: x[12], inv: x[13] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json'), cdata('macro/crucial.json'), cdata('macro/positioning.json'), cdata('macro/inventories.json'), cdata('macro/us-economy.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10], kd: x[11], ps: x[12], inv: x[13], us: x[14] }; });
     });
     return S.council;
   }
@@ -231,7 +231,7 @@
   function loadStrength() {
     S.str = undefined; drawStrength();
     Promise.all(FX.majors.split(' ').map(function (k) { return bars(k, '1d', 90).then(days).catch(function () { return null; }); })).then(function (x) {
-      var o = {}; FX.majors.split(' ').forEach(function (k, i) { if (x[i]) o[k] = x[i]; }); S.str = o; drawStrength();
+      var o = {}; FX.majors.split(' ').forEach(function (k, i) { if (x[i]) o[k] = x[i]; }); S.str = o; drawStrength(); if (MONS.on) drawFx();
     });
   }
 
@@ -514,7 +514,7 @@
   function drawMacro(c) {
     var m = BY[S.k], box = $('mc');
     if (c === undefined) { box.innerHTML = '<p class="sub skel" style="height:60px"></p>'; return; }
-    S.cdat = c; drawNow(); if (MONS.on) { drawCal(); drawRates(); drawTopNews(); drawRegime(); drawBrief(); } if (PAN.on) drawPanels();
+    S.cdat = c; drawNow(); if (MONS.on) { drawCal(); drawRates(); drawUs(); drawTopNews(); drawRegime(); drawBrief(); } if (PAN.on) drawPanels();
     if (!c) { box.innerHTML = '<div class="gate inner"><div style="flex:1;min-width:220px"><b>Members see more here</b><p class="sub">The council\'s macro strategist, speculators\' positioning from the weekly COT report, and this week\'s events for ' + esc(m.legs.join(' and ')) + ', with what each outcome tends to do.</p></div><a class="btn" href="/?signin=markets">Sign in</a></div>'; $('mc-sub').textContent = 'for members'; return; }
     var f = c.f || {}, legs = [], now = Date.now() / 1000;
     // this week's releases from the week-ahead file, by country code
@@ -1275,6 +1275,9 @@
     });
     return [fields.join(',')].concat(lines).join('\r\n') + '\r\n';
   }
+  // the same rows for a spreadsheet's clipboard (tabs) and as JSON (22 Dec 2026)
+  function monTSV(list, rows) { return monCSV(list, rows).trim().split('\r\n').map(function (l, i) { return (i ? l.slice(1, -1).split('","') : l.split(',')).map(function (x) { return x.replace(/""/g, '"').replace(/[\t\r\n]/g, ' '); }).join('\t'); }).join('\n'); }
+  function monJSON(list, rows, at) { return JSON.stringify({ at: at, note: 'Changes are fractions: 0.01 = 1%. Daily candles, public data.', markets: list.map(function (m) { var r = rows[m.k], o = { market: m.name, symbol: m.tag, group: m.grp, series: monSource(m), lastDaily: r && num(r.at) ? new Date(r.at * 1000).toISOString() : null }; [['last', 'last'], ['d1', 'day'], ['w1', 'week'], ['m1', 'month'], ['m3', 'months3'], ['ytd', 'ytd'], ['y1', 'year'], ['v20', 'typicalDay'], ['pos', 'rangePosition'], ['trend', 'trend']].forEach(function (f) { o[f[1]] = r && num(r[f[0]]) ? r[f[0]] : null; }); return o; }) }, null, 2); }
   function visibleMon() { return monSortRows(monScope(MK,WATCH,MONS.wl,MONS.group,MONS.query),MONS.rows,MONS.sort,MONS.dir); }
   function monSpark(v) {
     if (!v || v.length < 3) return '';
@@ -1310,11 +1313,11 @@
     body.innerHTML = html; drawMovers();
     if (focusKey) Array.from(body.querySelectorAll('tr[data-k]')).find(function (r) { return r.dataset.k === focusKey; })?.focus({preventScroll:true});
     if (sortFocus) Array.from(head.querySelectorAll('button[data-s]')).find(function (x) { return x.dataset.s === sortFocus; })?.focus({preventScroll:true});
-    $('mon-csv').disabled = !loaded;
+    $('mon-csv').disabled = $('mon-json').disabled = $('mon-copy').disabled = !loaded;
     $('mon-retry').disabled = MONS.busy || !failed;
     var summary=loaded + ' available' + (pending ? ' · ' + pending + ' loading' : '') + (failed ? ' · ' + failed + ' unavailable' : '');
     if ($('mon-coverage').textContent !== summary) $('mon-coverage').textContent = summary;
-    drawCorr(); drawStand(); drawIdeas(); drawBrief();
+    drawCorrMx(); drawFx(); drawStand(); drawIdeas(); drawBrief();
     $('mon-sub').textContent = visible.length + ' matching markets · daily candles';
   }
   // the movers (12 Dec 2026): the five markets that rose most and the five that fell most over the period of the sorted column (1D when none is)
@@ -1541,7 +1544,7 @@
     return { up: out.filter(function (x) { return x.r >= 0.7; }).sort(function (x, y) { return y.r - x.r; }).slice(0, 4), down: out.filter(function (x) { return x.r <= -0.4; }).sort(function (x, y) { return x.r - y.r; }).slice(0, 3) };
   }
   var CORR_DEF = ['xau', 'eur', 'jpy', 'gbp', 'nas100', 'spx500', 'btc', 'wtico'];
-  function drawCorr() {
+  function drawCorrMx() {
     var box = $('mon-cr'); if (!box) return;
     var keys = (WATCH.length >= 3 ? WATCH : CORR_DEF).filter(function (k) { return BY[k]; }).slice(0, 10), have = keys.filter(function (k) { return MONS.ser[k] && MONS.ser[k].length > 40; });
     if (have.length < keys.length) { box.hidden = false; $('mon-cr-b').innerHTML = '<p class="sub skel" style="height:80px"></p>'; return; }
@@ -1554,6 +1557,29 @@
       (P.down.length ? '<p class="cr-s"><b>Move opposite:</b> ' + P.down.map(function (x) { return say(x, ''); }).join('; ') + '. They tend to offset each other.</p>' : '') +
       '<div class="mon-wrap"><table class="cr"><caption class="sr">Correlation of daily returns between ' + keys.length + ' markets over the last 60 days both traded</caption>' + head + body + '</table></div><p class="sub">Daily returns over the last 60 days both markets traded; 1 = move together, \u22121 = move opposite. ' + (WATCH.length >= 3 ? 'Your watchlist.' : 'A default set: star three or more markets to use your own.') + ' Past behaviour, not a forecast.</p>';
   }
+  // ---- the currency heatmap (22 Dec 2026, owner: "Improve Markets and Macro"): each major against each other one, from the seven dollar pairs the strength card
+  // already reads. Row against column: green = the row's currency gained on the column's. Strongest first. `fxCross` is pure.
+  function fxCross(R, n) {
+    if (!R) return null; var now = { USD: 0 }, was = { USD: 0 }, ok = true;
+    FX.majors.split(' ').forEach(function (k) { var D = R[k]; if (!D || D.length <= n) { ok = false; return; } var a = Math.log(D[D.length - 1].close), z = Math.log(D[D.length - 1 - n].close), b = k.slice(0, 3).toUpperCase(), q = k.slice(3).toUpperCase(); if (q === 'USD') { now[b] = a; was[b] = z; } else { now[q] = -a; was[q] = -z; } });
+    if (!ok) return null;
+    var L = MAJ.map(function (c) { return { c: c, s: MAJ.reduce(function (t, o) { return t + (now[c] - was[c]) - (now[o] - was[o]); }, 0) }; }).sort(function (x, y) { return y.s - x.s; }).map(function (x) { return x.c; });
+    return { cc: L, ch: L.map(function (r) { return L.map(function (c) { return r === c ? null : Math.exp((now[r] - now[c]) - (was[r] - was[c])) - 1; }); }), px: L.map(function (r) { return L.map(function (c) { return r === c ? null : Math.exp(now[r] - now[c]); }); }) };
+  }
+  var FXH = { n: '5', px: false }; try { var fx0 = JSON.parse(localStorage.getItem('mkFxh') || 'null'); if (fx0 && SP[fx0.n]) FXH = { n: String(fx0.n), px: !!fx0.px }; } catch (e) {}
+  function drawFx() {
+    var box = $('mon-fx'); if (!box) return; var X = fxCross(S.str, SP[FXH.n][1]); box.hidden = !X; if (!X) return;
+    Array.from(box.querySelectorAll('[data-n]')).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.n === FXH.n)); }); box.querySelector('[data-px]').setAttribute('aria-pressed', String(FXH.px));
+    var sc = { '1': .006, '5': .012, '21': .025, '63': .05 }[FXH.n], pct = function (v) { return Math.abs(v) < 5e-5 ? '0.00%' : (v > 0 ? '+' : '\u2212') + Math.abs(v * 100).toFixed(2) + '%'; };
+    $('mon-fx-b').innerHTML = '<p class="cr-s">Over ' + SP[FXH.n][0] + ' the <b>' + esc(nm(X.cc[0])) + '</b> was the strongest and the <b>' + esc(nm(X.cc[7])) + '</b> the weakest: ' + X.cc[0] + ' against ' + X.cc[7] + ' ' + pct(X.ch[0][7]) + '. Numbers are ' + (FXH.px ? 'rates, coloured by their change' : 'per cent') + '.</p><div class="mon-wrap" tabindex="0" role="region" aria-label="Currency heatmap"><table class="fxh"><caption class="sr">' + (FXH.px ? 'The rate of the row’s currency in the column’s, coloured by its change' : 'Change of the row’s currency against the column’s') + ' over ' + SP[FXH.n][0] + ', strongest currency first</caption><thead><tr><td></td>' + X.cc.map(function (c) { return '<th scope="col">' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      X.cc.map(function (r, i) { return '<tr><th scope="row">' + r + '</th>' + X.cc.map(function (c, j) { var v = X.ch[i][j], p = X.px[i][j]; return v == null ? '<td class="self"></td>' : '<td' + monHeat(v, sc) + '>' + (FXH.px ? p.toFixed(p >= 20 ? 1 : p >= 1 ? 3 : 4) : pct(v).slice(0, -1)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+  }
+  function initFx() {
+    var box = $('mon-fx'); if (!box) return;
+    box.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.n) FXH.n = b.dataset.n; else if (b.dataset.px) FXH.px = !FXH.px; else return; try { localStorage.setItem('mkFxh', JSON.stringify(FXH)); } catch (x) {} drawFx(); });
+  }
+  // the US economy and the yield curve (assets/us-economy.js, council/us-economy.mjs)
+  function drawUs() { var box = $('mon-us'), d = S.cdat && S.cdat.us; if (!box || !window.MXEcon) return; box.hidden = !d; if (d && box.dataset.at !== d.at) { box.dataset.at = window.MXEcon.mount($('mon-us-b'), d) ? d.at : ''; box.hidden = !box.dataset.at; } }
   // ---- the "Now" strip (13 Dec 2026, owner: features that help decisions): which trading sessions are open (Sydney, Tokyo, London, New York, each 08:00 to 17:00 on its own clock,
   // 09:00 to 18:00 in Tokyo) and the next high-impact release of the market's currencies, with a countdown. Thin hours and release minutes are where spreads widen and stops are hit.
   // `sessionNow` and `nextEvent` are pure. Crypto trades around the clock; the strip says so.
@@ -1746,7 +1772,7 @@
     g.style.display = on ? 'none' : ''; mn.style.display = on ? '' : 'none'; mn.hidden = !on;
     $('mode-one').setAttribute('aria-pressed', on ? 'false' : 'true'); $('mode-mon').setAttribute('aria-pressed', on ? 'true' : 'false');
     var u = new URL(location.href); if (on) u.searchParams.set('view', 'monitor'); else u.searchParams.delete('view'); history.replaceState(null, '', u.pathname + u.search);
-    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); drawTopNews(); drawRegime(); drawIdeas(); drawBrief(); }
+    if (on) { loadMonitor(); drawMonitor(); drawCal(); drawRates(); drawUs(); drawTopNews(); drawRegime(); drawIdeas(); drawBrief(); }
   }
   function initMonitor() {
     var one = $('mode-one'), mon = $('mode-mon'); if (!one || !mon) return;
@@ -1763,11 +1789,12 @@
     $('mon-retry').addEventListener('click', function () {
       loadMonitor(visibleMon().filter(function (m) { return MONS.rows[m.k]?.err; }).map(function (m) { return m.k; }));
     });
-    $('mon-csv').addEventListener('click', function () {
-      if (this.disabled) return;
-      var href=URL.createObjectURL(new Blob([monCSV(visibleMon(),MONS.rows)],{type:'text/csv;charset=utf-8'})), link=document.createElement('a');
-      link.href=href; link.download='aureumdesk-market-monitor.csv'; document.body.append(link); link.click(); link.remove();
-      setTimeout(function () { URL.revokeObjectURL(href); },4000);
+    var save = function (text, type, name) { var href = URL.createObjectURL(new Blob([text], { type: type })), link = document.createElement('a'); link.href = href; link.download = name; document.body.append(link); link.click(); link.remove(); setTimeout(function () { URL.revokeObjectURL(href); }, 4000); };
+    $('mon-csv').addEventListener('click', function () { if (!this.disabled) save(monCSV(visibleMon(), MONS.rows), 'text/csv;charset=utf-8', 'aureumdesk-market-monitor.csv'); });
+    $('mon-json').addEventListener('click', function () { if (!this.disabled) save(monJSON(visibleMon(), MONS.rows, new Date().toISOString()), 'application/json', 'aureumdesk-market-monitor.json'); });
+    $('mon-copy').addEventListener('click', function () {
+      if (this.disabled) return; var b = this, say = function (t) { b.textContent = t; clearTimeout(b.t); b.t = setTimeout(function () { b.textContent = 'Copy for a spreadsheet'; }, 2500); };
+      try { navigator.clipboard.writeText(monTSV(visibleMon(), MONS.rows)).then(function () { say('Copied: paste it in a sheet'); }, function () { say('Copy was refused: use the CSV'); }); } catch (e) { say('Copy was refused: use the CSV'); }
     });
     head.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-s]'); if (!b) return; var k = b.dataset.s, d0 = k === 'name' ? 1 : -1; if (MONS.sort !== k) { MONS.sort = k; MONS.dir = d0; } else if (MONS.dir === d0) MONS.dir = -d0; else { MONS.sort = null; MONS.dir = 1; } drawMonitor(); head.querySelector('button[data-s="'+k+'"]')?.focus({preventScroll:true}); });
     var rt = $('mon-rt-b'); if (rt) rt.addEventListener('click', function (e) { var tr = e.target.closest && e.target.closest('tr.m'); if (tr) choose(tr.dataset.k, true); });
@@ -1792,11 +1819,14 @@
     { w: ['scan', 'scanner', 'standout', 'unusual', 'signals', 'alerts'], kind: 'mode', focus: 'mon-so', label: 'What stands out', sub: 'Outsized moves, 52-week extremes, busy markets, trend flips' },
     { w: ['ideas', 'trades', 'blotter', 'journal', 'positions', 'pnl'], kind: 'mode', focus: 'mon-id', label: 'My trade ideas', sub: 'Saved plans followed in R against the stop and target' },
     { w: ['brief', 'today', 'summary', 'morning', 'briefing'], kind: 'mode', focus: 'mon-br', label: 'Today in four lines', sub: 'Mood, next releases, what stands out, your ideas' },
-    { w: ['rates', 'yields', 'policy', 'inflation', 'cpi', 'bonds', 'curve'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
+    { w: ['rates', 'yields', 'policy', 'inflation', 'bonds'], kind: 'mode', focus: 'mon-rt', label: 'Rates and inflation', sub: 'Policy rates, yields and real rates of every currency' },
+    { w: ['fed', 'treas', 'curve', 'yieldcurve', 'treasury', 'econ', 'economy', 'useconomy', 'cpi', 'pce', 'payrolls', 'nfp', 'gdp', 'unemployment'], kind: 'mode', focus: 'mon-us', label: 'US economy and yield curve', sub: 'The Fed, inflation, jobs, growth and Treasury yields' },
+    { w: ['heat', 'heatmap', 'fx', 'fxmatrix', 'matrix', 'crossrates', 'crosses'], kind: 'mode', focus: 'mon-fx', label: 'Currency heatmap', sub: 'Every major against every other, strongest first' },
+    { w: ['export', 'download', 'csv', 'json', 'excel', 'sheets'], kind: 'mode', focus: 'mon-x', label: 'Export the monitor', sub: 'CSV, JSON, or copy for a spreadsheet' },
     { w: ['panels', 'workspace', 'multi', 'split', 'four'], kind: 'panels', label: 'Panels', sub: 'Four markets side by side' },
     { w: ['watchlist', 'watch', 'favourites', 'favorites', 'mine'], kind: 'mode', wl: true, label: 'My watchlist', sub: 'The monitor with only the markets you starred' },
     { w: ['wire', 'topnews', 'top', 'stories'], kind: 'mode', focus: 'mon-nw', label: 'Top news', sub: 'The biggest stories across every market' },
-    { w: ['monitor', 'mon', 'all', 'table', 'heat'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
+    { w: ['monitor', 'mon', 'all', 'table'], kind: 'mode', label: 'Monitor', sub: 'Every market in one table' },
     { w: ['one', 'single', 'market'], kind: 'one', label: 'One market', sub: 'Back to a single market' },
     { w: ['overview', 'ov', 'numbers', 'crucial', 'chart', 'plan'], kind: 'tab', tab: 'ov', label: 'Overview', sub: 'Crucial numbers, chart, plan, the council’s read' },
     { w: ['fundamentals', 'fu', 'fundamental', 'country', 'drivers', 'backdrop', 'positioning', 'cot'], kind: 'tab', tab: 'fu', label: 'Fundamentals', sub: 'Country numbers, drivers, backdrop, positioning' },
@@ -1883,7 +1913,7 @@
     $('picker').addEventListener('click', function () { var o = $('side').classList.toggle('open'); this.setAttribute('aria-expanded', String(o)); });
     segs('tf', 'tf', function (v) { S.tf = v; loadChart(); });
     [].forEach.call($('hz').querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.h === S.hz)); });
-    initWatch();
+    initWatch(); initFx();
     initTabs();
     initMonitor();
     initCmd();

@@ -911,6 +911,8 @@
 <script src="/assets/mx-nav.js" defer></script>
 <link rel="stylesheet" href="/assets/soft.css">
 <link rel="stylesheet" href="/assets/mx-hdr.css">
+<link rel="stylesheet" href="/assets/us-economy.css">
+<script src="/assets/us-economy.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -932,7 +934,7 @@
     <section class="pulse" id="pulse" aria-label="Market pulse: the last 60 sessions" hidden></section>
   </div>
   <nav class="toc" id="toc" aria-label="Sections on this page">
-    <a class="tg" href="#s-week">This week</a><a href="#s-next">Next release</a><a href="#s-plan">Your read</a><a href="#s-daily">Daily reports</a><a class="tg" href="#s-ahead">Week ahead</a><a href="#s-red">Red folders</a><a href="#s-price">Where price sits</a><a href="#s-expect">What he expects</a><a class="tg" href="#s-why">Why</a><a href="#s-review">Week in review</a><a href="#s-track">Track record</a><a href="#s-deep">The detail</a>
+    <a class="tg" href="#s-week">This week</a><a href="#s-next">Next release</a><a href="#s-plan">Your read</a><a href="#s-daily">Daily reports</a><a class="tg" href="#s-ahead">Week ahead</a><a href="#s-red">Red folders</a><a href="#s-price">Where price sits</a><a href="#s-expect">What he expects</a><a class="tg" href="#s-why">Why</a><a href="#s-econ">US economy</a><a href="#s-review">Week in review</a><a href="#s-track">Track record</a><a href="#s-deep">The detail</a>
   </nav>
 
   <!-- 5 Dec 2026, owner: "make the macro more organised and direct, with intended goal and action": three groups, each section opens with its goal and its action -->
@@ -1096,6 +1098,13 @@
       <ul class="pl-list res-l" id="res-list" data-raw></ul>
       <p class="vz-note" id="res-note"></p>
     </article>
+  </section>
+
+  <!-- 22 Dec 2026, owner: "Improve Markets and Macro": the Fed's own numbers and the Treasury curve (council/us-economy.mjs, drawn by assets/us-economy.js) -->
+  <section class="story sfold" id="s-econ" data-dfold aria-labelledby="ec-h">
+    <header class="st-h"><h2 id="ec-h">US economy and yield curve</h2><small class="st-m">the Fed, inflation, jobs, growth and Treasury yields</small><button type="button" class="st-go" id="go-s-econ" aria-expanded="false" aria-controls="c-econ" aria-labelledby="ec-h one-s-econ"><span class="st-one" id="one-s-econ"></span></button></header>
+    <p class="st-goal"><span><b>Goal</b> where the numbers the Fed watches stand, and what the bond market says.</span><span><b>Action</b> before a release, compare its forecast with the latest print here.</span></p>
+    <article class="card" id="c-econ" aria-labelledby="ec-h" data-raw hidden><div id="econ-b"></div></article>
   </section>
 
   <!-- 20 Nov 2026, owner: "Lets make an area for week review of the market": what the markets did in the latest trading week
@@ -2646,6 +2655,7 @@
   document.querySelector('.pl-tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-pl]'); if (!b) return; PL.view = b.dataset.pl; try { localStorage.setItem('mdPlan', PL.view); } catch (x) {} drawPlan(); });
   document.querySelector('.pl-tabs').addEventListener('keydown', function (e) { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; var k = ['day', 'week', 'month'], i = (k.indexOf(PL.view) + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
     PL.view = k[i]; try { localStorage.setItem('mdPlan', PL.view); } catch (x) {} drawPlan(); $('pl-t-' + PL.view).focus(); });
+  function renderEcon(d) { var ok = !!(d && window.MXEcon && window.MXEcon.mount($('econ-b'), d)); $('c-econ').hidden = !ok; $('one-s-econ').innerHTML = ok ? window.MXEcon.one(d) : ''; }
   function syncStory() {
     document.querySelectorAll('main .story').forEach(function (sx) { var cards = sx.querySelectorAll('.card, details.deep'), any = false; cards.forEach(function (c) { if (!c.hidden) any = true; }); sx.hidden = !any; });
     document.querySelectorAll('#toc a').forEach(function (a) { var t = document.querySelector(a.getAttribute('href')); a.hidden = !t || t.hidden; });
@@ -2661,12 +2671,12 @@
   $('toc').addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; var t = document.querySelector(a.getAttribute('href')); if (t && t.id === 's-deep') $('deep').open = true; });
   $('g-event').addEventListener('click', function (e) { if (e.target.closest('a[href="#s-next"]')) foldSet($('s-next'), true); });   // the glance's link into a folded section opens it
   function load() {
-    Promise.all([get('macro/forecast.json'), get('macro/veteran.json'), get('macro/cache.json'), get('macro/veteran-ledger.json'), get('macro/cot.json'), get('macro/redfolder.json'), get('macro/daily-report.json'), get('macro/week-ahead.json'), get('macro/week-review.json')]).then(function (x) {
+    Promise.all([get('macro/forecast.json'), get('macro/veteran.json'), get('macro/cache.json'), get('macro/veteran-ledger.json'), get('macro/cot.json'), get('macro/redfolder.json'), get('macro/daily-report.json'), get('macro/week-ahead.json'), get('macro/week-review.json'), get('macro/us-economy.json')]).then(function (x) {
       var fc = x[0], v = x[1], cache = x[2], L = x[3], cot = x[4], rf = x[5], dr = x[6], wa = x[7], wr = x[8];
       ((v && v.events) || []).forEach(function (e) { (e.scenarios || []).forEach(function (c) { var m = /^>\s*(.+?)\s+and\s+<\s*(.+)$/.exec(String(c.when || '')); if (m && m[1] === m[2]) c.when = 'at ' + m[1] + ' (one reporting step)'; }); });
       $('when').textContent = fc && fc.at ? 'strategist ' + ago(fc.at) + (v && v.at ? ' · veteran ' + ago(v.at) : '') : 'No macro data yet';
       LAST = { fc: fc, v: v }; renderStamp();
-      renderAhead(wa); tidyText($('c-ahead')); renderReview(wr); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v, cache); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderPulse(cache); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); ['tab-source', 'tab-cot', 'tab-ledger', 'c-brief'].forEach(function (id) { tidyText($(id)); }); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
+      renderEcon(x[9]); renderAhead(wa); tidyText($('c-ahead')); renderReview(wr); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v, cache); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderPulse(cache); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); ['tab-source', 'tab-cot', 'tab-ledger', 'c-brief'].forEach(function (id) { tidyText($(id)); }); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
       syncStory(); syncOne();
       // the story is display:none while main[data-loading] is set, so a chart drawn above had no width and stayed blank until a
       // resize or the 5-minute reload (the score path, the level ladder, the expectation scale): show the story, then draw
@@ -2741,6 +2751,7 @@
       's-track': takeOf('calls-take') || takeOf('calib-take'),
       's-red': (function () { var o = $('one-s-red'); return o ? o.innerHTML : ''; })(),
       's-ahead': (function () { var o = $('one-s-ahead'); return o ? o.innerHTML : ''; })(),
+      's-econ': (function () { var o = $('one-s-econ'); return o ? o.innerHTML : ''; })(),
       's-review': (function () { var o = $('one-s-review'); return o ? o.innerHTML : ''; })() };
     Object.keys(one).forEach(function (id) { var o = $('one-' + id), m = $(id).querySelector('.st-h .st-m'); if (o) { o.innerHTML = one[id]; if (FIT_ONE[id]) { o.dataset.full = one[id]; fitOne(o); } } if (m) m.classList.toggle('has-one', !!one[id]); });
     requestAnimationFrame(function () { document.querySelectorAll('.st-one[data-full]').forEach(fitOne); });   // laid out only once the story shows
