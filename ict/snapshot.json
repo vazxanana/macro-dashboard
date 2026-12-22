@@ -1,105 +1,52 @@
 {
- "at": "2026-12-22T18:23:48.771Z",
+ "at": "2026-12-22T19:07:03.100Z",
  "markets": {
   "nq": {
    "label": "Nasdaq 100",
    "short": "NQ",
    "src": "cnbc @ND.1",
-   "price": 27681,
-   "at": 1797963600,
+   "price": 27789.75,
+   "at": 1797966300,
    "lastSignal": {
     "side": "buy",
     "at": 1797390000,
     "entry": 26122,
     "grade": "A-"
    },
-   "pdh": 28278,
-   "pdl": 28091.5,
+   "pdh": 28342.25,
+   "pdl": 27972.5,
    "open": 0,
    "d1Roll": {
     "day": "2026-12-14",
     "spread": 303.366
    }
   },
-  "es": {
-   "label": "S&P 500",
-   "short": "ES",
-   "src": "cnbc @SP.1",
-   "price": 7363.75,
-   "at": 1797963600,
-   "lastSignal": {
-    "side": "sell",
-    "at": 1797433200,
-    "entry": 6964,
-    "grade": "B"
-   },
-   "pdh": 7434.5,
-   "pdl": 7354.5,
-   "open": 0,
-   "d1Roll": {
-    "day": "2026-12-14",
-    "spread": 68.08
-   }
-  },
-  "ym": {
-   "label": "Dow Jones",
-   "short": "YM",
-   "src": "cnbc @DJ.1",
-   "price": 50084,
-   "at": 1797963600,
-   "lastSignal": {
-    "side": "sell",
-    "at": 1797933600,
-    "entry": 50259,
-    "grade": "B"
-   },
-   "pdh": 50334,
-   "pdl": 49897,
-   "open": 1,
-   "d1Roll": {
-    "day": "2026-12-14",
-    "spread": 422.91
-   }
-  },
   "rty": {
    "label": "Russell 2000",
    "short": "RTY",
    "src": "cnbc @TFS.1",
-   "price": 2694.5,
-   "at": 1797963600,
+   "price": 2699.6,
+   "at": 1797966300,
    "lastSignal": {
     "side": "buy",
-    "at": 1797829200,
-    "entry": 2711.3,
+    "at": 1797966000,
+    "entry": 2700.2,
     "grade": "B+"
    },
-   "pdh": 2723.6,
-   "pdl": 2698.5,
-   "open": 0,
+   "pdh": 2723.3,
+   "pdl": 2716.2,
+   "open": 1,
    "d1Roll": {
     "day": "2026-12-14",
     "spread": 22.4949
    }
-  },
-  "gc": {
-   "label": "Gold",
-   "short": "GC",
-   "src": "cnbc @GC.1",
-   "price": 3607.3,
-   "at": 1797963600,
-   "lastSignal": {
-    "side": "sell",
-    "at": 1797822000,
-    "entry": 3668.5,
-    "grade": "B+"
-   },
-   "pdh": 3646.4,
-   "pdl": 3620.3,
-   "open": 0,
-   "d1Roll": null
   }
  },
- "errors": {},
+ "errors": {
+  "es": "Yahoo ES=F 60m unreachable",
+  "ym": "Yahoo YM=F 60m unreachable",
+  "gc": "Yahoo GC=F 60m unreachable"
+ },
  "model": {
   "piv": 3,
   "look": 96,
@@ -120,6 +67,6 @@
   "n": 86,
   "wins": 36,
   "R": 12.25,
-  "open": 1
+  "open": 2
  }
 }
