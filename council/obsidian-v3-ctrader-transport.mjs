@@ -18,13 +18,18 @@ const rows=x=>x===undefined?[]:Array.isArray(x)?x:null;
 const freeOf=(b,symbol)=>!!b&&[b.position,b.order].every(x=>rows(x)?.every(r=>id(r?.tradeData?.symbolId)&&id(r.tradeData.symbolId)!==symbol));
 const keyOk=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v);
 
+// Which step of connecting failed, and the broker's own error code: fixed words only, never a message, an account or a key.
+const STEP_OF={2100:'app-login',2149:'account-list',2102:'account-login',2114:'symbols',2112:'assets',2116:'contract',2121:'trader',2127:'prices',2118:'conversion'};
+const why=(message,detail)=>Object.assign(Error(message),{detail});
+const codeOf=p=>typeof p?.errorCode==='string'&&/^[A-Z][A-Z0-9_]{2,47}$/.test(p.errorCode)?p.errorCode:'refused';
+
 function socket(WS,clock,spot){
   const ws=new WS(DEMO_HOST), waiting=new Map();let next=0,active=false,closed=false;
   let openTimer, rejectOpen;
   function terminate(reason){
     if(closed)return;
-    closed=true;active=false;clearTimeout(openTimer);rejectOpen?.(Error(reason));
-    for(const w of waiting.values()){clearTimeout(w.timer);w.reject(Error(reason));}
+    closed=true;active=false;clearTimeout(openTimer);rejectOpen?.(why(reason,'socket'));
+    for(const w of waiting.values()){clearTimeout(w.timer);w.reject(why(reason,(STEP_OF[w.type]||'request')+':closed'));}
     waiting.clear();try{ws.close();}catch{}
   }
   const ready=new Promise((resolve,reject)=>{
@@ -43,7 +48,7 @@ function socket(WS,clock,spot){
     if((w.type===WIRE.newOrder||w.type===PT.close)&&m.payloadType===WIRE.execution&&[2,'ORDER_ACCEPTED'].includes(m.payload?.executionType))return;
     waiting.delete(m.clientMsgId);clearTimeout(w.timer);
     if(errors.has(m.payloadType)||m.payloadType!==w.expected||!m.payload||typeof m.payload!=='object'){
-      w.reject(Error('demo broker did not confirm the request'));return;
+      w.reject(why('demo broker did not confirm the request',(STEP_OF[w.type]||'request')+':'+codeOf(m.payload)));return;
     }
     w.resolve(m);
   };
@@ -55,7 +60,7 @@ function socket(WS,clock,spot){
     if(beforeWrite&&!beforeWrite())throw Error('demo confirmation window exhausted');
     return new Promise((resolve,reject)=>{
       const clientMsgId='v3d'+(++next);
-      const timer=setTimeout(()=>{waiting.delete(clientMsgId);reject(Error('demo broker request timed out'));},type===WIRE.newOrder||type===PT.close?WIRE.orderReplyMs:WIRE.readReplyMs);
+      const timer=setTimeout(()=>{waiting.delete(clientMsgId);reject(why('demo broker request timed out',(STEP_OF[type]||'request')+':timeout'));},type===WIRE.newOrder||type===PT.close?WIRE.orderReplyMs:WIRE.readReplyMs);
       waiting.set(clientMsgId,{timer,resolve,reject,expected,type});
       try{ws.send(JSON.stringify({clientMsgId,payloadType:type,payload}));}
       catch{clearTimeout(timer);waiting.delete(clientMsgId);reject(Error('demo broker send failed'));}
@@ -72,7 +77,7 @@ async function signIn(conn,env,secrets,ctid){
   if(!trade(r.permissionScope)||!Array.isArray(list)||!list.length||list.length>80||
       new Set(list.map(a=>id(a.ctidTraderAccountId))).size!==list.length||
       !list.some(a=>id(a.ctidTraderAccountId)===ctid&&(a.isLive===false||a.isLive==null)))
-    throw Error('cTrader did not confirm trade permission on this demo account');
+    throw why('cTrader did not confirm trade permission on this demo account',!trade(r.permissionScope)?'view-only':'account-not-approved');
   const p=await ask(PT.auth,{ctidTraderAccountId:ctid,accessToken:secrets.accessToken});
   if(id(p.ctidTraderAccountId)!==ctid)throw Error('account did not authenticate on demo');
 }
@@ -147,7 +152,7 @@ export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,
       throw Error('selected demo account required');
     const secrets=await readGrant({key,accountId,kind:'demo'});
     if(!grantOk(secrets,accountId,clock()))
-      throw Error('demo trading grant missing');
+      throw why('demo trading grant missing','no-trading-approval');
     const ctidTraderAccountId=Number(accountId), field={ctidTraderAccountId};
     const quotes=new Map(), watchers=new Map();
     let armedSymbol=null, verifiedSpec=null, lastSnapshot=null, dispatched=false, validated=false;

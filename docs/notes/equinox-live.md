@@ -762,3 +762,8 @@ be turned on and what is not proven yet: `docs/obsidian-v3-demo.md`.
 - **Small account**: turning V3 on now says at once when the account is too small, with the balance it needs. The guide is the broker's
   smallest order x a wide stop of 2026 ($45 gold, 92 points Nasdaq) / 0.25 % risk (`v3BalanceNeeded` in `api/ctrader-link.js`);
   accounts in dollars only, nothing is guessed for others. The order desk's own sizing is unchanged and still decides.
+
+## V3 says which connection step failed (22 Dec 2026)
+All three demo accounts answered `demo-connection-unavailable` with no cause. The check on the Live page now adds the step and the
+broker's error code (`demo-connection-unavailable:app-login:CH_...`, `:symbols:timeout`, `:no-trading-approval`): fixed words only, no
+message, account or key (`council/obsidian-v3-ctrader-transport.mjs` `STEP_OF`). The skipped signals and the job's log keep the plain reason.
