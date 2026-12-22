@@ -1,15 +1,13 @@
 // /api/obsidian-v3-feed: the private line between the Obsidian V3 market job and the site's demo order desk
-// (council/obsidian-v3-order-desk.mjs). One WebSocket an opening. The job proves itself with a key derived from the cTrader app
-// secret both sides already hold (as api/ctrader-link.js ?trade-members); a browser is refused. Answers carry states only,
+// (council/obsidian-v3-order-desk.mjs). One WebSocket an opening. The job proves itself with the token GitHub
+// signs for that workflow on main (github-identity.mjs), never with a stored secret; a browser is refused. Answers carry states only,
 // never an account, a price or a size: the job's log is public.
-import crypto from 'node:crypto';
+import { isMarketJob } from './github-identity.mjs';
 import link from '../../api/ctrader-link.js';
 import switches from '../../api/_obsidian-v3-switches.js';
 import { makeCtraderDemoTransport, makeCtraderDemoKeeper, brokerContract } from '../../council/obsidian-v3-ctrader-transport.mjs';
 import { makeOrderDesk, prepareStore, beat, jobAlive, DEFAULT_RISK_BPS } from '../../council/obsidian-v3-order-desk.mjs';
 
-export const feedKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|obsidian-v3-feed`).digest('hex');
-const same = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const LIFE_MS = 60000;
 
 export function orderDesk({ db, env, WS = globalThis.WebSocket, clock = Date.now, backend }) {
@@ -51,8 +49,8 @@ export function conversation({ desk, db, send, clock = Date.now }) {
   } };
 }
 
-export async function v3Feed(request, env) {
-  if (request.headers.get('origin') || !env.CTRADER_CLIENT_SECRET || !same(request.headers.get('x-box-key'), feedKey(env)))
+export async function v3Feed(request, env, allowed = isMarketJob) {
+  if (request.headers.get('origin') || !(await allowed(request.headers.get('authorization'))))
     return Response.json({ error: 'not allowed' }, { status: 403, headers: { 'cache-control': 'no-store' } });
   if (!env.STORE_DB) return Response.json({ error: 'not set up' }, { status: 503 });
   if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return Response.json({ ok: true }, { headers: { 'cache-control': 'no-store' } });
