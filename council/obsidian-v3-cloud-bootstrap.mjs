@@ -3,18 +3,15 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {download,parseVix} from '../research/edge/obsidian-paper-v2/indicators.mjs';
 import {cloudMarketReader} from './obsidian-v3-cloud-shadow.mjs';
+import {archiveWindows} from './obsidian-v3-seed-window.mjs';
 
 const markets={xau:'XAU_USD',nas100:'NAS100_USD'};
 const [source,output]=process.argv.slice(2);
 if(!source||!output)throw Error('usage: node council/obsidian-v3-cloud-bootstrap.mjs DAILY_SOURCE BOOTSTRAP_FILE');
-const now=Date.now(),year=new Date(now).getUTCFullYear(),edge=Math.floor(now/300000)*300;
-if(year!==2026)throw Error('update the audited seed cutoff for the new year before running');
-const y2025Start=Date.UTC(2024,11,1)/1000,y2025End=Date.UTC(2026,0,1)/1000;
-const y2026Start=Date.UTC(2025,11,1)/1000,y2026End=Date.UTC(2026,11,19)/1000;
+const now=Date.now(),edge=Math.floor(now/300000)*300,windows=archiveWindows(now);
 const same=(a,b)=>['time','open','high','low','close','volume'].every(k=>a[k]===b[k]);
 const candle=b=>({time:b.time,open:b.open,high:b.high,low:b.low,close:b.close,volume:b.volume,complete:true});
-const archives=await Promise.all(Object.keys(markets).flatMap(s=>[
-  download(2025,y2025Start,y2025End,s),download(2026,y2026Start,y2026End,s)]));
+const archives=await Promise.all(Object.keys(markets).flatMap(s=>windows.map(w=>download(w.year,w.start,w.end,s))));
 const get=cloudMarketReader();
 // This phase is deliberately outside the opening. Tolerate a short transient
 // provider outage without relaxing source, overlap or live opening checks.

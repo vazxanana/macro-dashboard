@@ -6,8 +6,9 @@ import {evaluateFreshMarketOpen} from '../research/edge/obsidian-paper-v2/v3-com
 import {REVISION} from './obsidian-v3-demo-guard.mjs';
 
 import {V3_DEMO_TIMING,DEMO_CONFIRMATION_RESERVE_MS} from './obsidian-v3-timing.mjs';
+import {observeOpening} from './obsidian-v3-opening.mjs';
 
-const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=400, OPENING_RETRY_OFFSET=1950, RECOVER=18000, CONNECT_LEAD=3200;
+const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=400, RECOVER=18000, CONNECT_LEAD=3200;
 const clockValid=t=>Number.isSafeInteger(t)&&t>0;
 const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -61,22 +62,9 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     let feedMs=null,modelMs=null,retried=false;
     let result={state:'blocked',reason:primed.reason??'opening-window-expired',feedDetail:primed.feedDetail};
     if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
-      let obs=await feed.observe();
-      // The first HTTP read starts after 400ms and can time out at ~3400ms.
-      // Leave space for exactly one short retry and preserve the original deadline.
-      const firstElapsed=clock()-edge;
-      const noCandle=obs.reason==='opening-not-observed'&&firstElapsed<3600;
-      const transient=obs.reason==='candle-feed-temporarily-unavailable'&&firstElapsed<=4100;
-      if(noCandle||transient){
-        retried=true;
-        // Give the source until the fixed publication checkpoint, rather than
-        // retrying prematurely when the first response is unusually fast.
-        await wait(noCandle?edge+OPENING_RETRY_OFFSET:clock()+100);
-        if(signal?.aborted)break;
-        const retryAt=clock();
-        obs=retryAt>=edge&&retryAt-edge<=WINDOW?await feed.observe():
-          {state:'blocked',reason:'opening-window-expired'};
-      }
+      const seen=await observeOpening({feed,clock,sleep,signal}), obs=seen.result;
+      if(signal?.aborted)break;
+      retried=seen.retried;
       feedMs=clock()-sampledAt;
       result=obs;
       if(obs.state==='observed'){

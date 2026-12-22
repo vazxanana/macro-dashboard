@@ -4,6 +4,7 @@
 import {makeDemoRunner} from './obsidian-v3-demo-runner.mjs';
 import {makeCtraderDemoTransport} from './obsidian-v3-ctrader-transport.mjs';
 import {makeOandaOpeningFeed} from './obsidian-v3-oanda-open.mjs';
+import {patientFeed} from './obsidian-v3-opening.mjs';
 import {makeCausalModelLoader} from '../research/edge/obsidian-paper-v2/v3-causal-book.mjs';
 import {evaluateFreshMarketOpen} from '../research/edge/obsidian-paper-v2/v3-combined-market-open.mjs';
 import {REVISION} from './obsidian-v3-demo-guard.mjs';
@@ -57,8 +58,8 @@ export function makeBoundarySupervisor({readConfig,claim,shadow,run,clock=Date.n
 // Internal composition root. readOwnerDemoGrant is supplied by the application's
 // private cTrader module; readContract and readConfig must be server-side stores.
 export async function makeOwnerV3Supervisor({db,env,clock=Date.now,readConfig,readCandles,seed,readContext,
-  readOwnerDemoGrant,readContract,readControl,admitDemoWire,WS}={}){
-  const feed=makeOandaOpeningFeed({readCandles,clock});
+  readOwnerDemoGrant,readContract,readControl,admitDemoWire,WS,sleep}={}){
+  const feed=patientFeed(makeOandaOpeningFeed({readCandles,clock}),{clock,sleep});
   const loadModel=makeCausalModelLoader({seed,readContext,clock});
   const openDemo=makeCtraderDemoTransport({env,clock,WS,readGrant:readOwnerDemoGrant,readContract});
   const runner=makeDemoRunner({db,feed,loadModel,openDemo,readControl,clock,admitDemoWire});
