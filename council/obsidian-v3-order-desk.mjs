@@ -76,7 +76,9 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
         ctx.grant.accountId!==account.accountId)throw Error('demo grant not verified');
       if(await ctx.warm()!==true){ctx.close();return {fail:block('market-not-on-this-account')};}
       return {selection,settings,arm,ctx};
-    }catch{try{ctx?.close();}catch{}return {fail:block('demo-connection-unavailable')};}
+    }catch(e){try{ctx?.close();}catch{}
+      const detail=typeof e?.detail==='string'&&/^[a-z-]{3,20}(:[A-Za-z0-9_-]{1,50})?$/.test(e.detail)?e.detail:null;
+      return {fail:block('demo-connection-unavailable'),detail};}
   }
 
   async function trade(link,signal,until,journal){
@@ -166,7 +168,7 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
       let busy=await unsettled();
       if(accounts.some(a=>busy.has(a.accountId))){await keep();busy=await unsettled();}
       const links=await Promise.all(accounts.map(a=>busy.has(a.accountId)?{fail:block('v3-trade-open')}:connect(a,boundary)));
-      const checks=links.map((l,i)=>({key:accounts[i].key,reason:l.fail?.reason??null}));let seen=null;
+      const checks=links.map((l,i)=>({key:accounts[i].key,reason:l.detail?l.fail.reason+':'+l.detail:l.fail?.reason??null}));let seen=null;
       return {
         // For the owner's page, written after the order work is done; a failed note never touches a trade.
         async note(){try{

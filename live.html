@@ -926,7 +926,16 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     'account-not-flat':'This market already had a position or order','broker-confirmation-window-too-short':'It was too late to send the order safely',
     'invalid-protection':'The broker does not accept a stop or target that close','invalid-sizing':'The size could not be worked out for this account',
     'stale-signal':'The signal came before the account was turned on','control-changed':'The switch changed during the check','disarmed':'The switch was off'};
-  function v3Why(r){return V3_WHY[r]||'A safety check did not pass';}
+  // the connection check also names the step that failed (council/obsidian-v3-ctrader-transport.mjs)
+  function v3Why(r){
+    var p=String(r||'').split(':'), step=p[1], code=p[2];
+    if(p[0]!=='demo-connection-unavailable'||!step)return V3_WHY[r]||'A safety check did not pass';
+    if(step==='no-trading-approval')return 'No valid trading approval is saved. Use Connect with trading access';
+    if(step==='view-only')return 'cTrader gave permission to view only. Reconnect with trading access';
+    if(step==='account-not-approved')return 'This account was not ticked on cTrader’s approval screen. Reconnect and tick it';
+    if(step==='socket')return 'cTrader’s demo server could not be reached';
+    return 'cTrader '+(code==='timeout'?'did not answer in time':code==='closed'?'closed the connection':'refused')+' at step “'+step.replace(/-/g,' ')+'”'+(/^[A-Z]/.test(code||'')?' ('+code+')':'');
+  }
   function v3Time(t){return new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';}
   function paintV3Record(){
     var list=$('v3-record'), empty=$('v3-record-empty'), last=$('v3-last-check');

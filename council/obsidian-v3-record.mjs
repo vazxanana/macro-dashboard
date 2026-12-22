@@ -2,7 +2,7 @@
 // why, and when each account was last checked. Records only: nothing here sends, changes or holds back an order.
 import {REVISION} from './obsidian-v3-demo-guard.mjs';
 const KEEP_MS=90*86400000, SHOW=30;
-const text=x=>typeof x==='string'&&/^[a-z0-9-]{1,60}$/.test(x)?x:'unknown';
+const text=x=>typeof x==='string'&&/^[a-z0-9-]{1,60}(:[A-Za-z0-9_-]{1,50}){0,2}$/.test(x)?x:'unknown';
 
 export async function prepareRecord(db){
   await db.prepare(`CREATE TABLE IF NOT EXISTS obsidian_v3_skipped (account_key TEXT NOT NULL, signal_id TEXT NOT NULL,

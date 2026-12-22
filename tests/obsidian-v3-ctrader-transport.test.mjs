@@ -100,3 +100,16 @@ test('transport refuses a wire write without enough time even after a successful
    ctx.close();
  }
 });
+
+test('a failed connection names its step and the broker code, nothing else',async()=>{
+ const detail=o=>make(o).transport(selection).then(()=>null,e=>e.detail);
+ assert.equal(await detail({grant:{exp:now-1}}),'no-trading-approval');
+ assert.equal(await detail({scope:'SCOPE_VIEW'}),'view-only');
+ assert.equal(await detail({accounts:[{ctidTraderAccountId:78,isLive:false}]}),'account-not-approved');
+ const wire=reply=>makeCtraderDemoTransport({env:keys,clock:()=>now,readGrant:()=>grant,readContract:()=>cert,WS:class{
+   constructor(){queueMicrotask(()=>this.onopen?.());} close(){}
+   send(m){const {clientMsgId}=JSON.parse(m);queueMicrotask(()=>this.onmessage({data:JSON.stringify({clientMsgId,...reply})}));}}});
+ const why=r=>wire(r)(selection).then(()=>null,e=>e.detail);
+ assert.equal(await why({payloadType:2142,payload:{errorCode:'CH_CLIENT_AUTH_FAILURE',description:'token demo-fixture'}}),'app-login:CH_CLIENT_AUTH_FAILURE');
+ assert.equal(await why({payloadType:2142,payload:{errorCode:'token demo-fixture'}}),'app-login:refused');
+});
