@@ -49,6 +49,28 @@
     "mean": -0.605,
     "total": -12.099,
     "t": -2.186
+   },
+   "now": {
+    "n": 0,
+    "days": 0,
+    "saved": null,
+    "t": null,
+    "need": 60
+   }
+  },
+  {
+   "rule": "nas100",
+   "dim": "session",
+   "val": "newyork",
+   "idea": "all of the Nasdaq: leave out the trades in the New York session",
+   "start": 1797974540,
+   "at": "2026-12-22T21:22:20.000Z",
+   "suggestedBy": {
+    "n": 31,
+    "days": 14,
+    "mean": -0.434,
+    "total": -13.456,
+    "t": -1.477
    }
   }
  ],
@@ -101,8 +123,8 @@
  ],
  "learn": {},
  "on": true,
- "at": "2026-12-22T20:36:00.000Z",
- "logged": 369,
+ "at": "2026-12-22T21:22:20.000Z",
+ "logged": 371,
  "read": {
   "all": {
    "n": 268,
@@ -655,6 +677,10 @@
   "slots": 3
  },
  "news": [
+  {
+   "at": "2026-12-22T21:22:20.000Z",
+   "what": "proposed: all of the Nasdaq: leave out the trades in the New York session"
+  },
   {
    "at": "2026-12-22T20:36:00.000Z",
    "what": "proposed: all of the Nasdaq: leave out the trades with no other trade open on the market"
