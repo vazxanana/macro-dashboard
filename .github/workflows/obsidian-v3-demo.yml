@@ -1,0 +1,71 @@
+name: Obsidian V3 demo
+# The market job of Obsidian V3 (docs/obsidian-v3-demo.md): reads the candles, decides at every 5-minute opening and tells the site.
+# It holds no broker access and places no order itself. The site's order desk does, on the demo accounts the owner turned on.
+# It keeps itself alive as council.yml does: each run starts the next one while it is still working (both may speak at once: the
+# site takes a signal only once), and the timer starts one when none is running. To stop V3 for good, disable this workflow or
+# use Stop All on the Live page.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '11,41 * * * *'
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  # the branch the site is deployed from: the job and the site must speak the same version
+  CODE_REF: claude/relaxed-albattani-8c6aky
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Is a run already working?
+        id: gate
+        run: |
+          go=yes
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/obsidian-v3-demo.yml/runs?per_page=20" --jq '[.workflow_runs[] | select(.status != "completed" and .id != ${{ github.run_id }})] | length') || n=1
+            [ "$n" = "0" ] || go=no
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.go == 'yes'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CODE_REF }}
+          persist-credentials: false
+      - if: steps.gate.outputs.go == 'yes'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - if: steps.gate.outputs.go == 'yes'
+        uses: actions/checkout@v4
+        with:
+          ref: council-data
+          path: v3-data
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/daily/spx500.json
+            /research/daily/nas100.json
+      - name: Price history
+        if: steps.gate.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/v3"; mkdir "$C"
+          cp v3-data/research/daily/nas100.json "$C/daily-nas100.json"
+          cp v3-data/research/daily/spx500.json "$C/daily-spx500.json"
+          curl -fsSL --retry 3 --max-time 25 https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv -o "$C/vix.csv"
+          node --max-old-space-size=1024 council/obsidian-v3-cloud-bootstrap.mjs "$C" "$RUNNER_TEMP/v3.json"
+      - name: Work the openings
+        if: steps.gate.outputs.go == 'yes'
+        env:
+          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
+        run: |
+          # after 4 h 50 the next run starts, so that it is ready before this one ends
+          ( sleep 17400; for a in 1 2 3; do gh workflow run obsidian-v3-demo.yml --ref main -R "${{ github.repository }}" && break; sleep 20; done ) &
+          node --max-old-space-size=1024 --max-semi-space-size=64 --no-flush-bytecode council/obsidian-v3-demo-job.mjs "$RUNNER_TEMP/v3.json" 62
