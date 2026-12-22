@@ -5,6 +5,10 @@
 // reached fills and the other is cancelled; the stop is the open O; out at 21:00 UTC unless stopped; one trade a day a market.
 // Markets: gold (XAUUSD) and USD/JPY.
 //
+// THE OWNER'S LINKED DEMO ACCOUNTS (22 Dec 2026, owner: "Add the breakouts"): `--linked` runs the same rule on each demo account the owner
+// switched on on the Live page, with that account's own risk and its own files (live/breakout-<ref>/vb.json). The Obsidian strategies
+// may trade the same account. Off: no new orders, resting ones are cancelled, an open trade keeps its stop and its 21:00 exit.
+//
 // Every order carries its stop (absolute rule 1): both resting orders are placed WITH stopLoss = O; after a fill the position
 // is read back and, should the broker show no stop, the stop is set by amend or the position is closed at once.
 // Paper and demo only (absolute rule 2): the demo host, an account that reports isLive false, the mirror's message allowlist
@@ -27,7 +31,8 @@ import path from 'node:path';
 import { PT, scrubber, orderStep, pendingStep, cancelStep, amendStep, oldMark, dealLinks, dealCloses, UNSURE } from './ctrader-mirror.mjs';
 import { connect, accountFor, units, volumeOf } from './gotobi.mjs';
 import { buildDays } from '../research/edge/gold-vol-breakout/run.mjs';
-import { modeOf, dayGate } from './live.mjs';
+import { modeOf, dayGate, fetchOriginal, originalConnectFor } from './live.mjs';
+import { isNetted } from './order-kind.mjs';
 import { readConfig } from './owner-config.mjs';
 
 export const K = 0.5, EXIT_S = 21 * 3600, PLACE_FROM = 15, PLACE_UNTIL = 1200, RISK = 0.0025, MAX_RISK = 0.01;
@@ -67,27 +72,27 @@ export function vbBrokerExit(rec, c) {
   if (rec.exit != null && rec.exit !== c.exit) rec.exitWas = rec.exit;
   Object.assign(rec, { exit: c.exit, exitFrom: 'broker', closedAt: new Date(c.at).toISOString() }); rec.R = R1(rec, rec.exit); return true;
 }
-export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, clock = () => Date.now(), bars: barsFn, save = () => {}, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), mode = 'demo' } = {}) {
+export async function step({ env = process.env, dir = 'data', WS = globalThis.WebSocket, clock = () => Date.now(), bars: barsFn, save = () => {}, log = console.log, pause = (ms) => new Promise((r) => setTimeout(r, ms)), mode = 'demo', linked = null } = {}) {
   const cfg = readConfig(dir);   // config.json with the owner's demo settings on top (council/owner-config.mjs)
-  const X = modeOf(mode, cfg, env, { dir, name: 'vb', file: path.join(dir, 'vb', 'trades.json'), label: (x) => x, connect });   // the live account (27 Nov 2026): council/live.mjs
+  const X = linked ? { live: false, file: path.join(dir, 'live', linked.ref, 'vb.json'), connect: linked.connect || originalConnectFor(linked, cfg.vb && cfg.vb.on === false ? null : { accounts: [(cfg.vb && cfg.vb.account) || accountFor(dir, env, { gotobi: cfg.gotobi })], why: 'the breakout job already trades this account: not traded twice' }) } : modeOf(mode, cfg, env, { dir, name: 'vb', file: path.join(dir, 'vb', 'trades.json'), label: (x) => x, connect });   // the live account (27 Nov 2026): council/live.mjs
   if (X.live && X.off) return { skipped: 'off', why: X.off };
   const LM = (M) => (X.live ? { ...M, label: X.label(M.label) } : M);
   const scrub = scrubber(env), file = X.file, now = Math.floor(clock() / 1000), day = ymdOf(now), iso = () => new Date(Math.floor(clock() / 1000) * 1000).toISOString();
   let J; try { J = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (fs.existsSync(file)) { log('vb: vb/trades.json does not parse: left as it is'); return { skipped: 'file' }; } J = { trades: [] }; }
   J.trades = J.trades || [];
-  if (!X.live && cfg.vb && cfg.vb.on === false) return { skipped: 'off' };
+  if (!linked && !X.live && cfg.vb && cfg.vb.on === false) return { skipped: 'off' };
   // what is there to do this minute? (an open record of an earlier day is still due its exit)
   const work = [];
   for (const k of Object.keys(MARKETS)) { const open = J.trades.filter((x) => x.market === k && (x.status === 'placed' || x.status === 'open' || x.status === 'placing'));
-    for (const r of open) work.push({ k, rec: r, what: r.status === 'placing' ? 'find' : due(r, now) });
-    if (!J.trades.some((x) => x.market === k && x.day === day) && due(null, now) === 'place') work.push({ k, rec: null, what: 'place' }); }
+    for (const r of open) work.push({ k, rec: r, what: r.status === 'placing' ? 'find' : linked && !linked.on && r.status === 'placed' && now < r.exitAt ? 'off' : due(r, now) });
+    if ((!linked || linked.on) && !J.trades.some((x) => x.market === k && x.day === day) && due(null, now) === 'place') work.push({ k, rec: null, what: 'place' }); }
   // a weekday whose first twenty minutes no pass looked at (the loop down or handing over) is written as missed, once, without
   // connecting (23 Nov 2026: such a day left no record, so the demo record could not be set beside the forward record day by day)
-  const s0 = now - d0Of(now), late = weekday(now) && s0 > PLACE_UNTIL && s0 < EXIT_S ? Object.keys(MARKETS).filter((k) => !J.trades.some((x) => x.market === k && x.day === day)) : [];
+  const s0 = now - d0Of(now), late = (!linked || (linked.on && linked.at < d0Of(now))) && weekday(now) && s0 > PLACE_UNTIL && s0 < EXIT_S ? Object.keys(MARKETS).filter((k) => !J.trades.some((x) => x.market === k && x.day === day)) : [];
   if (!work.length && !late.length) return { skipped: 'nothing due' };
-  if (!X.live && (String(env.CTRADER_MIRROR || '').trim().toLowerCase() !== 'on' || ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET', 'CTRADER_ACCESS_TOKEN', 'CTRADER_ENV'].some((x) => !env[x]) || String(env.CTRADER_ENV).trim().toLowerCase() !== 'demo')) { log('vb: cTrader demo not configured'); return { skipped: 'config' }; }
-  const account = X.live ? X.account : (cfg.vb && cfg.vb.account && String(cfg.vb.account)) || accountFor(dir, env, { gotobi: cfg.gotobi }); if (!account) { log('vb: no demo account for it'); return { skipped: 'account' }; }
-  const risk = X.live ? X.risk : Math.min(0.01, Math.max(0.0005, +(cfg.vb && cfg.vb.risk) || RISK));
+  if (!linked && !X.live && (String(env.CTRADER_MIRROR || '').trim().toLowerCase() !== 'on' || ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET', 'CTRADER_ACCESS_TOKEN', 'CTRADER_ENV'].some((x) => !env[x]) || String(env.CTRADER_ENV).trim().toLowerCase() !== 'demo')) { log('vb: cTrader demo not configured'); return { skipped: 'config' }; }
+  const account = linked ? linked.ref : X.live ? X.account : (cfg.vb && cfg.vb.account && String(cfg.vb.account)) || accountFor(dir, env, { gotobi: cfg.gotobi }); if (!account) { log('vb: no demo account for it'); return { skipped: 'account' }; }
+  const risk = linked ? (linked.risk >= 0.0005 && linked.risk <= 0.005 ? linked.risk : RISK) : X.live ? X.risk : Math.min(0.01, Math.max(0.0005, +(cfg.vb && cfg.vb.risk) || RISK));
   const write = (push = true) => { fs.mkdirSync(path.dirname(file), { recursive: true }); const tmp = file + '.tmp'; if (J.trades.length > 2000) J.trades = J.trades.slice(-2000); fs.writeFileSync(tmp, JSON.stringify(J, null, 1)); fs.renameSync(tmp, file); if (push) save(); };
   const did = []; let s = null, ctid, dirty = false;
   for (const k of late) { J.trades.push({ id: `${k}-${day}`, market: k, day, status: 'missed', why: 'no order was placed in the first twenty minutes of the day, 00:00-00:20 UTC (no pass looked, or the demo could not be reached)', exitAt: d0Of(now) + EXIT_S, account: `…${String(account).slice(-3)}` }); dirty = true; did.push(`${k} missed`); }
@@ -108,11 +113,11 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
       const ps = positions.filter((p) => { const td = p.tradeData || {}; return !td.label && !op.has(String(p.positionId)) && Number(td.symbolId) === Number(symbolId) && +p.stopLoss === at(rec.O) && +td.openTimestamp >= d0Of(now) * 1000; });
       return { ids, pid: ps.length === 1 ? String(ps[0].positionId) : null }; };
     // the position a filled order of the record opened (order id -> position id through the deal list; read once a pass)
-    let links = null; const filledOf = async (M, rec) => {
+    let links = null, linksOk = true; const filledOf = async (M, rec) => {
       if (rec.fillPid) return positions.find((p) => String(p.positionId) === String(rec.fillPid)) || null;
       const old = positions.find(oursPos(M, rec.day)); if (old) return old;
       const ids = idsOf(rec), resting = new Set(orders.map((o) => String(o.orderId))); if (![...ids].some((id) => !resting.has(id))) return null;
-      if (!links) { try { links = await dealLinks(s, ctid, (Date.parse(rec.placedAt) || d0Of(now) * 1000) - 60e3, now * 1000 + 60e3); } catch (e) { links = new Map(); } }
+      if (!links) { try { links = await dealLinks(s, ctid, (Date.parse(rec.placedAt) || d0Of(now) * 1000) - 60e3, now * 1000 + 60e3); } catch (e) { links = new Map(); linksOk = false; } }
       for (const id of ids) { const pid = links.get(id); const p = pid && positions.find((x) => String(x.positionId) === pid); if (p) return p; }
       return null; };
     for (const w of work) { const M = LM(MARKETS[w.k]);
@@ -130,6 +135,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
               Object.assign(rec, { status: 'placed', placedAt: iso(), stop: at(L.O), orders: ids, digits, symbolId: sym.symbolId, ...(F.pid ? { fillPid: F.pid } : {}), adopted: true }); J.trades.push(rec); dirty = true; did.push(`${w.k} adopted`); continue; } }
           if (!(L.hi < L.buyAt && L.lo > L.sellAt && last > L.sellAt && last < L.buyAt)) { rec.status = 'missed'; rec.why = 'a level had already traded when the orders were to be placed'; J.trades.push(rec); dirty = true; did.push(`${w.k} missed`); continue; }
           const tr = (await s.send(PT.TRADER_REQ, { ctidTraderAccountId: ctid }, PT.TRADER_RES)).trader || {}, md = Number.isFinite(+tr.moneyDigits) ? +tr.moneyDigits : 2, balance = tr.balance != null ? Number(tr.balance) / 10 ** md : null;
+          if (linked && linked.shared && isNetted(tr)) { rec.why = 'this account keeps one net position a market, so strategies cannot share it: use a hedged demo account, or one strategy'; J.trades.push(rec); dirty = true; did.push(`${w.k} skip`); continue; }
           // the size that risks `risk` of the balance; when that is under the broker's smallest volume, the smallest volume is
           // used as long as a stop-out then costs no more than MAX_RISK of the balance (gold on a small demo balance), else no trade
           if (X.live) { const gt = dayGate(dir, balance, now, X.dayStop); if (!gt.ok) { rec.why = gt.why; J.trades.push(rec); dirty = true; did.push(`${w.k} daily stop`); continue; } }
@@ -141,7 +147,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
           if (!(stop < at(L.buyAt) && stop > at(L.sellAt))) throw new Error('the levels do not leave a stop on the losing side');
           const ids = {};
           // saved BEFORE the orders go: a pass that ends before an answer leaves this record, which finds its orders by their levels
-          Object.assign(rec, { status: 'placing', placedAt: iso(), volume, balance, risk: +riskNow.toFixed(5), stop, orders: ids, digits, symbolId: sym.symbolId }); J.trades.push(rec); dirty = true; write(false);
+          Object.assign(rec, { status: 'placing', placedAt: iso(), volume, ...(linked ? {} : { balance }), risk: +riskNow.toFixed(5), stop, orders: ids, digits, symbolId: sym.symbolId }); J.trades.push(rec); dirty = true; write(false);
           const unsure = (e) => !(e && e.code) && UNSURE.test(String(e && e.message));
           try { const b = await s.send(PT.NEW_ORDER_REQ, { ...base, tradeSide: 1, stopPrice: at(L.buyAt) }, PT.EXECUTION_EVENT, pendingStep); ids.buy = b.order && b.order.orderId != null ? String(b.order.orderId) : null; }
           catch (e) { if (unsure(e)) { rec.why = 'no answer to the buy order: looked for by its level next pass'; did.push(`${w.k} no answer`); continue; } throw e; }
@@ -170,8 +176,16 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
           Object.assign(rec, { status: 'closed', exit: rec.stop, how: 'stopped at the broker', closedSeen: iso() }); rec.R = R1(rec, rec.exit); dirty = true; await cancel(M, rec); did.push(`${w.k} stopped`);
         } else if (!p && rec.status === 'placed' && w.what === 'watch') {   // an order that filled AND stopped between two looks leaves one order behind
           const left = mineOf(M, rec).length;
-          if (left < 2 && now - Date.parse(rec.placedAt) / 1000 > 90) { Object.assign(rec, { status: 'closed', how: 'an order filled and stopped between two looks (the other was cancelled)', exit: rec.stop, R: -1, closedSeen: iso() }); dirty = true; await cancel(M, rec); did.push(`${w.k} filled and stopped`); }
+          if (left < 2 && linksOk && now - Date.parse(rec.placedAt) / 1000 > 90) { Object.assign(rec, { status: 'closed', how: 'an order filled and stopped between two looks (the other was cancelled)', exit: rec.stop, R: -1, closedSeen: iso() }); dirty = true; await cancel(M, rec); did.push(`${w.k} filled and stopped`); }
         }
+        // switched off with its orders still resting: cancelled now; what became of them is read on the next look, never assumed
+        if (w.what === 'off' && rec.status === 'placed') {
+          if (mineOf(M, rec).length) { await cancel(M, rec); rec.offAt = iso(); dirty = true; did.push(`${w.k} orders cancelled (switched off)`); }
+          else if (linksOk && [...idsOf(rec)].some((id) => links && links.has(id))) { Object.assign(rec, { status: 'closed', how: 'an order filled and stopped before the switch-off was carried out', exit: rec.stop, R: -1, closedSeen: iso() }); dirty = true; did.push(`${w.k} filled and stopped`); }
+          else if (linksOk) { Object.assign(rec, { status: 'nofill', how: 'switched off before either level was reached', closedSeen: iso() }); dirty = true; did.push(`${w.k} off`); }
+          continue;
+        }
+        if (w.what === 'exit' && rec.status === 'placed' && !linksOk) { await cancel(M, rec); continue; }   // the deal list did not answer: a fill may be there, looked at again next pass
         if (w.what === 'exit' && (rec.status === 'placed' || rec.status === 'open')) {
           await cancel(M, rec);
           if (rec.status === 'open' && p) { const ev = await s.send(PT.CLOSE_POSITION_REQ, { ctidTraderAccountId: ctid, positionId: Number(p.positionId), volume: +p.tradeData.volume }, PT.EXECUTION_EVENT, orderStep);
@@ -190,7 +204,7 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
         if (n) { dirty = true; did.push(`${n} exit(s) from the broker's deals`); } }
       catch (e) { log('vb: deal list not read for the exits: ' + scrub(String((e && e.message) || e)).slice(0, 100)); }
     }
-  } catch (e) { log('vb: ' + scrub(String((e && e.message) || e)).slice(0, 160)); return { error: true, did }; }
+  } catch (e) { const why = scrub(String((e && e.message) || e)).slice(0, 160); log('vb: ' + why); if (linked) { J.lastError = { at: iso(), why }; dirty = true; } return { error: true, did }; }
   finally { if (s) s.close(); if (dirty) write(); }
   await pause(0); return { did };
 }
@@ -201,7 +215,14 @@ export async function oandaRows(sym, now, base = process.env.MD_BASE || 'https:/
   const j = await r.json(); return (j.bars || []).map((b) => [b.time, +b.open, +b.high, +b.low, +b.close]).sort((a, b) => a[0] - b[0]);
 }
 if (process.argv[1] && process.argv[1].endsWith('vb-demo.mjs')) {
-  const dir = process.argv[2] || 'data'; const { execFileSync } = await import('node:child_process');
+  const dir = process.argv[2] || 'data';
+  if (process.argv.includes('--linked')) {   // each demo account the owner switched on, side by side; the files go with the loop's next save
+    const list = await fetchOriginal(process.env, fetch, 'breakouts'); if (!list) { console.log('vb linked: ' + (fetchOriginal.why || 'no list')); process.exit(0); }
+    let feed = {}; const bars = (sym, now) => (feed[sym] ||= oandaRows(sym, now));   // one read of the candles for all accounts
+    await Promise.all(list.map((o) => step({ dir, bars, linked: o }).then((r) => { if (r.did && r.did.length) console.log(`vb linked (${o.ref.slice(-4)}): ` + r.did.join(', ')); }).catch(() => console.log(`vb linked (${o.ref.slice(-4)}): failed`))));
+    process.exit(0);
+  }
+  const { execFileSync } = await import('node:child_process');
   const live = process.argv.includes('--live'), rel = live ? 'live' : 'vb/trades.json';
   const save = () => { try { execFileSync('node', ['council/datasync.mjs', dir, 'save', `Breakout ${live ? 'live' : 'demo'} ${new Date().toISOString().slice(0, 16)}Z`, rel], { stdio: 'inherit' }); } catch (e) { console.log('vb: save failed (kept locally)'); } };
   const out = await step({ dir, bars: oandaRows, save, mode: live ? 'live' : 'demo' }); if (out.did && out.did.length) console.log('vb:', out.did.join(', '));

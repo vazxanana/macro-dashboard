@@ -10,7 +10,8 @@ const candles = (s, tf, n, to) => { const d = SEC[tf] || 3600, end = Math.floor(
   await p.addInitScript(() => { if (!localStorage.getItem('cp-state')) { localStorage.setItem('cp-state', JSON.stringify({ n: 1, cells: [{ k: 'eurusd', tf: '1h' }], ind: [] })); localStorage.setItem('ms-dr-xau', JSON.stringify([{ type: 'h', price: 3611 }])); } });
   await p.route('**/*', async (r) => { const u = new URL(r.request().url()), q = u.searchParams; if (u.origin !== BASE) return r.abort();
     if (u.pathname === '/api/me') return r.fulfill({ json: { account: { u: 'macro', name: 'Macro', role: 'viewer', perms: {} } } });
-    if (u.pathname === '/cdata/macro/events.json') return r.fulfill({ json: [{ key: 'USD|CPI m/m', at: new Date((now + 7200) * 1000).toISOString() }] });
+    // two hours ahead, but still today: "get me ready" reads the rest of the UTC day, so after 22:00 UTC it would be tomorrow's
+    if (u.pathname === '/cdata/macro/events.json') return r.fulfill({ json: [{ key: 'USD|CPI m/m', at: new Date(Math.min(now + 7200, (Math.floor(now / 86400) + 1) * 86400 - 1) * 1000).toISOString() }] });
     if (u.pathname === '/md/bars') return r.fulfill({ json: { bars: candles(q.get('sym'), q.get('tf'), Math.min(1500, +(q.get('n') || 500)), +(q.get('to') || 9e12)) } });
     if (u.pathname === '/pro') return r.fulfill({ contentType: 'text/html', body: PRO });
     if (/^\/(api|md|cdata)\//.test(u.pathname)) return r.fulfill({ status: 404, body: '{}' }); return r.continue(); });

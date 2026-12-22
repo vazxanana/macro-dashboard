@@ -5,6 +5,7 @@
 import { isMarketJob } from './github-identity.mjs';
 import link from '../../api/ctrader-link.js';
 import switches from '../../api/_obsidian-v3-switches.js';
+import { otherOn } from '../../api/_obsidian-original-switches.js';
 import { makeCtraderDemoTransport, makeCtraderDemoKeeper, brokerContract } from '../../council/obsidian-v3-ctrader-transport.mjs';
 import { savePaper } from '../../council/obsidian-v3-paper.mjs';
 import { readRecord, watchJob, newEvents } from '../../council/obsidian-v3-record.mjs';
@@ -18,7 +19,7 @@ export function orderDesk({ db, env, WS = globalThis.WebSocket, clock = Date.now
   return makeOrderDesk({ db, clock,
     readState: async () => { await switches.ensure(db); return switches.state(db); },
     readControl: (a) => switches.readArm(db, a),
-    openDemo: makeCtraderDemoTransport({ WS, env, clock, readGrant,
+    openDemo: makeCtraderDemoTransport({ WS, env, clock, readGrant, readShared: (a) => otherOn(db, a.key),
       readContract: async ({ accountId, symbolId, name, terms }) => brokerContract(await terms(), { accountId, symbolId, name, at: clock() }) }),
     openKeeper: makeCtraderDemoKeeper({ WS, env, clock, readGrant }) });
 }
@@ -102,13 +103,13 @@ export function v3Readiness(env) {
   const db = env.STORE_DB;
   return { v3Record: () => (db ? readRecord(db) : null),
     v3JobAlive: () => (db ? jobAlive(db, Date.now()) : false),
-    verifyV3OrderReadiness: async ({ account, key, kind }) => {
+    verifyV3OrderReadiness: async ({ account, key, kind, riskBps = DEFAULT_RISK_BPS }) => {
       if (!db || kind !== 'demo' || !(await jobAlive(db, Date.now()))) return null;
       const grant = await link.readOwnerV3DemoGrant({ env: process.env, key, accountId: String(account.id), kind });
       if (!grant) return null;
-      const p = await link.readOwnerDemoProbe(globalThis.WebSocket, process.env, grant);
+      const p = await link.readOwnerDemoProbe(globalThis.WebSocket, process.env, grant, riskBps);
       const ok = p && p.verified === true &&
         ['gold', 'nasdaq'].every((k) => p.markets[k] === true && p.contractMetadata[k] === 'compatible-metadata');
-      return ok ? { ready: true, key, kind, riskBps: DEFAULT_RISK_BPS, tooSmall: p.tooSmall ?? null } : null;
+      return ok ? { ready: true, key, kind, riskBps, tooSmall: p.tooSmall ?? null } : null;
     } };
 }

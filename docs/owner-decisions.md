@@ -1438,3 +1438,12 @@ Proposal: `research/proposals/2026-11-17-edge-check.md`. Study: `research/edge/r
 - **What it may not do**: touch a stop, target, size or entry; change its own test; trade real money or a member's account; ICT; V3.
 - **Real money stays your decision.** The test is in `research/edge/obsidian-evolve/PREREGISTRATION.md`.
 - **To stop it**: Pause on the Evolution tab of Obsidian (or config.json `evolve.on` = false). Nothing is suggested, tested or left out any more; the log goes on.
+
+### [x] 71. A demo account may run V3, Original and the breakouts together (22 Dec 2026)
+
+- **Status (22 Dec 2026): decided and built.** Owner: "Live i need to be able to save settings of the risk, and have more than 1 strategy
+  working", then "Add the breakouts" and "and V3 and Original together".
+- **What it does**: on the Live page each linked demo account has a switch and a risk (0.05 % to 0.5 % a trade) for each of the three.
+- **What to know**: V3 and Original take many of the same trades, so together those are up to double the size. A demo account that keeps one
+  net position a market cannot be shared; it needs a hedged one.
+- **What it does not do**: nothing changes for real money, which stays Obsidian only.

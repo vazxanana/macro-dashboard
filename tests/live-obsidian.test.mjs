@@ -429,3 +429,16 @@ test('the runner reads its list from the site, and a refusal is no list', async 
   assert.deepEqual(await fetchOriginal(ENV, J1({ accounts: [a, a, { ...a, ref: '../x' }, { ...a, id: 'abc' }], box: seal({ accessToken: 'tok' }, ENV) })), [{ ref: ORI.ref, id: '77', on: true, at: 1797800000, token: 'tok' }]);
   assert.equal(await fetchOriginal(ENV, J1({}, false)), null);
 });
+test('Original beside V3 and the breakouts: their same-size orders are not taken for its own, sent or lost; a net account is refused', async () => {
+  const withList = (b, order) => { const c = b.connect; b.connect = async (x) => { const r = await c(x), send = r.s.send; r.s.send = async (t, p) => (t === PT.ORDER_LIST_REQ ? { order } : send(t, p)); return r; }; return b; };
+  // V3 sent the same trade moments ago: the Original still sends its own
+  for (const [orderType, n] of [[5, 1], ['STOP', 1], [1, 0]]) { const dir = setup([rec()], {}), b = withList(fake({ balance: 10000 }), [{ orderId: 1, positionId: 900, orderType, tradeData: { symbolId: 9, volume: 200, tradeSide: 1 } }]); await goO(dir, b); assert.equal(news(b).length, n, 'type ' + orderType); }
+  // its own answer was lost: only a plain market order's position is adopted
+  for (const [kinds, pid] of [[{ 900: 5, 901: 1 }, '901'], [{ 900: 5 }, undefined]]) {
+    const dir = setup([rec()], {}), sentAt = new Date(NOW * 1000).toISOString(), at = NOW * 1000, p = (id) => ({ positionId: +id, price: 21002, stopLoss: 20977, tradeData: { symbolId: 9, volume: 200, tradeSide: 1, openTimestamp: at } });
+    fs.mkdirSync(path.join(dir, 'live', ORI.ref), { recursive: true }); fs.writeFileSync(path.join(dir, 'live', ORI.ref, 'obsidian.json'), JSON.stringify({ trades: [{ id: rec().id, kind: 'f1', market: 'nas100', side: 1, status: 'sending', symbolId: 9, volume: 200, sentAt, seenAt: sentAt, digits: 2 }] }));
+    const b = withList(fake({ balance: 10000 }), Object.entries(kinds).map(([id, orderType]) => ({ positionId: +id, orderType }))); b.positions = Object.keys(kinds).map(p); await goO(dir, b, {}, NOW + 20);
+    assert.equal(JO(dir).trades[0].positionId, pid); assert.equal(b.positions.length, Object.keys(kinds).length, 'nothing is closed'); }
+  const net = fake({ balance: 10000 }), c = net.connect; net.connect = async (x) => { const r = await c(x), send = r.s.send; r.s.send = async (t, p) => { const v = await send(t, p); return t === PT.TRADER_REQ ? { trader: { ...v.trader, accountType: 1 } } : v; }; return r; };
+  const d = setup([rec()], {}); await goO(d, net, { shared: true }); assert.equal(news(net).length, 0); assert.match(JO(d).trades[0].why, /hedged/); const alone = setup([rec()], {}); await goO(alone, net); assert.equal(news(net).length, 1);
+});

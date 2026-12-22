@@ -2,12 +2,13 @@
 //   GET  /api/evolve                 the owner's session: { settings: { on, back, at }, canWrite }
 //   POST /api/evolve { on }          pause or resume: paused, nothing is suggested, tested or left out; the log goes on
 //   POST /api/evolve { back: '1.2' } go back one version: the change version 1.2 brought is taken out. Only the version in force.
-// Written to council-data owner/evolve.json (never served to a member); council/owner-config.mjs lays it over config.json `evolve`.
+// Kept in the site's database and collected to council-data owner/evolve.json (api/_owner-store.js; never served to a member); council/owner-config.mjs lays it over config.json `evolve`.
 // Both controls only ever make the demo account trade the desk as it was. Neither can promote, propose or change the test.
 'use strict';
 const S = require('./_session.js');
 const { readFile } = require('./data.js');
 const { writeSettings, writeTok } = require('./live-settings.js');
+const OS = require('./_owner-store.js');
 const PATH = 'owner/evolve.json', VER = /^1\.\d{1,4}$/;
 function view(s) { return { on: !(s && s.on === false), back: s && VER.test(String(s.back || '')) ? s.back : null, at: (s && s.at) || null }; }
 async function read(env, f) {
@@ -22,11 +23,11 @@ async function handle(req, res, d = {}) {
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env))))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
-    if (req.method === 'GET') return res.status(200).json({ settings: view(await read(env, f)), canWrite: !!writeTok(env) });
+    if (req.method === 'GET') return res.status(200).json({ settings: view(await OS.newest(d.db, PATH, await read(env, f))), canWrite: !!d.db || !!writeTok(env) });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     const next = {}; if (typeof b.on === 'boolean') next.on = b.on; else if (typeof b.back === 'string' && VER.test(b.back) && b.back !== '1.0') next.back = b.back; else return res.status(400).json({ error: 'say on (true or false) or back (the version in force)' });
-    const cur = view(await read(env, f)), out = { v: 1, on: cur.on, ...(cur.back ? { back: cur.back } : {}), ...next, at: new Date(d.now || Date.now()).toISOString() };
-    await (d.write || writeSettings)(env, out, f, PATH, 'Owner: Obsidian evolution (Desk)');
+    const cur = view(await OS.newest(d.db, PATH, await read(env, f))), out = { v: 1, on: cur.on, ...(cur.back ? { back: cur.back } : {}), ...next, at: new Date(d.now || Date.now()).toISOString() };
+    await (d.write || (d.db ? () => OS.save(d.db, PATH, out) : writeSettings))(env, out, f, PATH, 'Owner: Obsidian evolution (Desk)');
     return res.status(200).json({ ok: true, settings: view(out) });
   } catch (e) { return res.status(e && e.status && e.status < 600 ? e.status : 500).json({ error: e && e.status ? e.message : 'could not reach the council\'s data' }); }
 }

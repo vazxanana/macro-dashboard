@@ -12,6 +12,7 @@ const S = require('./_session.js');
 const LS = require('./_live-settings.js');
 const MS = require('./_member-settings.js');
 const { readFile } = require('./data.js');
+const OS = require('./_owner-store.js');
 const { writeSettings, writeTok } = require('./live-settings.js');
 
 async function json(p, env, f) { try { const r = await readFile(p, env, f); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; } catch (e) { return null; } }
@@ -26,18 +27,18 @@ async function handle(req, res, d = {}) {
     if (acct.u === 'owner') return res.status(403).json({ error: 'the owner\'s own account is set on the Live account page' });
     if (acct.perms && acct.perms.liveTrade === 'no') return res.status(403).json({ error: 'this account may not connect a trading account' });
     let file; try { file = MS.pathOf(acct.u); } catch (e) { return res.status(403).json({ error: 'not allowed' }); }
-    const read = d.read || ((p) => json(p, env, f));
+    const read = d.read || (async (p) => OS.newest(d.db, p, await json(p, env, f)));
     const config = await read('config.json'), cap = capOf(config, acct.u);
     if (req.method === 'GET') {
       const [settings, owner] = await Promise.all([read(file), read(LS.PATH)]);
       const off = owner && owner.rules ? Object.keys(owner.rules).filter((k) => owner.rules[k] === false) : [];
       return res.status(200).json({ settings: settings || { v: 1 }, rules: Object.keys(LS.RULES).map((id) => ({ id, market: LS.RULES[id], deskOff: off.includes(id) })), markets: LS.MARKETS,
-        maxRisk: cap, limits: MS.LIM, news: { modes: MS.NEWS_MODES, ...MS.NEWS }, paused: !!(owner && owner.paused), canWrite: !!writeTok(env) });
+        maxRisk: cap, limits: MS.LIM, news: { modes: MS.NEWS_MODES, ...MS.NEWS }, paused: !!(owner && owner.paused), canWrite: !!d.db || !!writeTok(env) });
     }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     let clean; try { clean = MS.clean(b && b.settings, cap); } catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
     clean.at = new Date(d.now || Date.now()).toISOString();
-    await (d.write || ((env2, body) => writeSettings(env2, body, f, file, 'Member: own Obsidian settings (Profile)')))(env, clean, file);
+    await (d.write || (d.db ? () => OS.save(d.db, file, clean) : null) || ((env2, body) => writeSettings(env2, body, f, file, 'Member: own Obsidian settings (Profile)')))(env, clean, file);
     return res.status(200).json({ ok: true, settings: clean });
   } catch (e) {
     return res.status(e && e.status && e.status < 600 ? e.status : 500).json({ error: e && e.status ? e.message : 'could not reach the council\'s data' });

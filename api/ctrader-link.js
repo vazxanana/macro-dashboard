@@ -408,6 +408,7 @@ const membersKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CL
 const sameKey = (got, want) => got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
 // the loop proves itself with a key both sides derive from the app secret (the box is sealed with the council's key anyway)
 const boxKey = (env, u) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-box|${u}`).digest('hex');
+const settingsKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|owner-settings`).digest('hex');
 const originalKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|trade-original`).digest('hex');
 const councilKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|meridian-ctrader-tokens-v1`).digest();
 function councilSeal(obj, env) {
@@ -541,15 +542,15 @@ function publicContractMetadata(result) {
 // market (the 90th percentile of V3's 2026 trades: $45 gold, 92 points Nasdaq) and the risk of 0.25 % a trade. A guide shown to the
 // owner; the order desk does its own exact sizing. Null when the account is not in dollars or a term is missing.
 const V3_WIDE_STOP = { gold: 45, nasdaq: 92 }, V3_RISK = 0.0025;
-function v3BalanceNeeded(market, detail) {
+function v3BalanceNeeded(market, detail, risk = V3_RISK) {
   const min=safeBrokerInt(detail?.minVolume,1), step=safeBrokerInt(detail?.stepVolume,1);
   if (min===null||step===null||!Object.hasOwn(V3_WIDE_STOP,market)) return null;
-  return Math.ceil(Math.ceil(min/step)*step/100*V3_WIDE_STOP[market]/V3_RISK/1000-1e-9)*1000;
+  return Math.ceil(Math.ceil(min/step)*step/100*V3_WIDE_STOP[market]/risk/1000-1e-9)*1000;
 }
 
 // Read messages only. It verifies the same grant the automatic runner will use;
 // it does not verify fill mechanics or turn the execution switch on.
-async function readOwnerDemoProbe(WS,env,grant) {
+async function readOwnerDemoProbe(WS,env,grant,riskBps=null) {
   const conn = session(WS,HOSTS.demo);
   const responses=new Map([[PT.APP_AUTH_REQ,PT.APP_AUTH_RES],[PT.ACCOUNTS_BY_TOKEN_REQ,PT.ACCOUNTS_BY_TOKEN_RES],
     [PT.ACCOUNT_AUTH_REQ,PT.ACCOUNT_AUTH_RES],[PT.TRADER_REQ,PT.TRADER_RES],[PT.ASSET_LIST_REQ,PT.ASSET_LIST_RES],
@@ -603,7 +604,7 @@ async function readOwnerDemoProbe(WS,env,grant) {
     const money=safeBrokerInt(trader.trader.moneyDigits), cash=safeBrokerInt(trader.trader.balance);
     const balance=usd&&money!==null&&cash!==null?cash/10**money:null;
     const tooSmall=Object.fromEntries(Object.entries(ids).map(([key,symbol])=>{
-      const need=balance===null||symbol===null?null:v3BalanceNeeded(key,details.find(x=>safeBrokerInt(x.symbolId,1)===symbol));
+      const need=balance===null||symbol===null?null:v3BalanceNeeded(key,details.find(x=>safeBrokerInt(x.symbolId,1)===symbol),riskBps?riskBps/10000:V3_RISK);
       return [key,need!==null&&balance<need?need:null];
     }));
     return {verified:true,usd,flat:!positions.length&&!orders.length,markets,contractMetadata:publicContractMetadata(metadata),tooSmall};
@@ -707,16 +708,25 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         out.push({ u, tail, at: rec.box.at || null, ...(Array.isArray(rec.box.accounts) ? { accounts: rec.box.accounts.map((a) => ({ ...a, ...tOf((a.live === true ? 'L' : 'D') + a.tail) })) } : tOf('L' + tail)) }); }
       return res.status(200).json({ members: out });
     }
+    // the loop collects the settings saved on the site (council/owner-pull.mjs)
+    if (req.method === 'GET' && (req.query || {})['owner-settings'] != null) {
+      if (!sameKey(String(req.headers['x-box-key'] || ''), settingsKey(env))) return res.status(403).json({ error: 'not allowed' });
+      if (!demoDb) return res.status(503).json({ error: 'settings unavailable' });
+      return res.status(200).json({ settings: await require('./_owner-store').list(demoDb) });
+    }
     // the loop asks which of the owner's DEMO accounts trade Obsidian Original (Live page switches). Demo accounts only: a live one is
     // never stored (obsidian-original-set). The approval goes out sealed with the council's key and without its refresh token, so
     // the loop can never spend it.
     if (req.method === 'GET' && (req.query || {})['trade-original'] != null) {
       if (!sameKey(String(req.headers['x-box-key'] || ''), originalKey(env))) return res.status(403).json({ error: 'not allowed' });
       if (!demoDb) return res.status(503).json({ error: 'switches unavailable' });
-      const rows = await require('./_obsidian-original-switches').list(demoDb), saved = rows.length ? await deps.store.get(OWNER_EXEC_LINK) : null;
+      const RK = require('./_obsidian-risk'), risks = await RK.all(demoDb), SWO = require('./_obsidian-original-switches'), rows = await SWO.list(demoDb), saved = rows.length || (await SWO.breakouts.list(demoDb)).length ? await deps.store.get(OWNER_EXEC_LINK) : null;
       const grant = saved?.box ? unseal(env, saved.box) : null;
       const good = grant && grant.scope === 'trade' && typeof grant.accessToken === 'string' && grant.accessToken && Number.isSafeInteger(grant.exp) && grant.exp > Date.now();
-      return res.status(200).json({ accounts: rows.map(a => ({ ref:a.ref, id:a.accountId, on:a.on, at:a.at })), box: good ? councilSeal({ accessToken: grant.accessToken }, env) : null });
+      // shared: another strategy is (or was) on this account too, so a broker that keeps one net position a market is refused
+      const more = await SWO.breakouts.list(demoDb), v3 = require('./_obsidian-v3-switches'); await v3.ensure(demoDb); const v3on = new Set((await v3.state(demoDb)).enabled.map(a => a.key));
+      const row = (kind, others) => a => ({ ref:a.ref, id:a.accountId, on:a.on, at:a.at, risk: RK.of(risks, a.key, kind) / 10000, ...(v3on.has(a.key) || others.some(x => x.key === a.key) ? { shared: true } : {}) });
+      return res.status(200).json({ accounts: rows.map(row('original', more)), breakouts: more.map(row('breakouts', rows)), box: good ? councilSeal({ accessToken: grant.accessToken }, env) : null });
     }
     if (req.method === 'GET') {   // cTrader sends the browser back here with ?code=… (or ?error=…)
       const q = req.query || {}, st = verify(env, cookieOf(req));
@@ -896,38 +906,49 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         return record ? res.status(200).json(record) : res.status(503).json({ error:'V3 record is unavailable' });
       } catch { return res.status(503).json({ error:'V3 record is unavailable' }); }
     }
-    if (['obsidian-auto-status','obsidian-auto-set','obsidian-auto-stop-all','obsidian-original-set'].includes(b.action)) {
+    if (['obsidian-auto-status','obsidian-auto-set','obsidian-auto-stop-all','obsidian-original-set','breakouts-set','obsidian-risk-set'].includes(b.action)) {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
       const who = await signedIn(req);
       if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error:'owner only' });
       if (!demoDb) return res.status(503).json({ error:'V3 controls are unavailable' });
-      const switches = require('./_obsidian-v3-switches'), original = require('./_obsidian-original-switches');
+      const switches = require('./_obsidian-v3-switches'), original = require('./_obsidian-original-switches'), breakouts = original.breakouts, RK = require('./_obsidian-risk');
       // an account can be turned on only while the V3 market job is running (cloudflare/src/obsidian-v3-feed.mjs)
       const up = typeof d.verifyV3OrderReadiness === 'function' && (!d.v3JobAlive || await d.v3JobAlive() === true);
       const publicState = async x => ({ epoch:x.epoch, stopped:x.stopped,
         enabled:x.enabled.map(a=>({key:a.key,kind:a.kind})), available:up,
-        original:(await original.list(demoDb)).map(a=>({key:a.key,ref:a.ref,on:a.on,at:a.at})) });
+        original:(await original.list(demoDb)).map(a=>({key:a.key,ref:a.ref,on:a.on,at:a.at})), breakouts:(await breakouts.list(demoDb)).map(a=>({key:a.key,ref:a.ref,on:a.on,at:a.at})), risk:await RK.all(demoDb), riskLimits:RK.LIM, riskDefaults:RK.DEF });
       try {
-        if (b.action === 'obsidian-auto-stop-all') {   // both strategies; one that fails never keeps the other on
-          const [v3,first] = await Promise.allSettled([switches.stopAll(demoDb),original.stopAll(demoDb,Date.now())]);
-          if (v3.status!=='fulfilled'||first.status!=='fulfilled') throw Error('Stop All was not saved');
+        if (b.action === 'obsidian-auto-stop-all') {   // every strategy; one that fails never keeps another on
+          const [v3,...rest] = await Promise.allSettled([switches.stopAll(demoDb),original.stopAll(demoDb,Date.now()),breakouts.stopAll(demoDb,Date.now())]);
+          if ([v3,...rest].some(x=>x.status!=='fulfilled')) throw Error('Stop All was not saved');
           return res.status(200).json(await publicState(v3.value));
         }
         if (b.action === 'obsidian-auto-status') {
           await switches.ensure(demoDb);
           return res.status(200).json(await publicState(await switches.state(demoDb)));
         }
+        if (b.action === 'obsidian-risk-set') {   // the risk a trade of one demo account, for each strategy; one or more
+          const want = ['v3','original','breakouts'].filter(k=>b[k]!=null);
+          if (!RK.keyOk(b.account)||b.kind!=='demo'||!want.length||want.some(k=>!RK.ok(b[k])))
+            return res.status(400).json({error:`Risk must be between ${RK.LIM.min/100}% and ${RK.LIM.max/100}% a trade, on a demo account`});
+          for (const k of want) await RK.set(demoDb,{key:b.account,strategy:k,bps:b[k],now:Date.now()});
+          let now = null;
+          if (b.v3!=null) for (let i=0;i<3&&!now;i++) now = await switches.setRisk(demoDb,{key:b.account,riskBps:b.v3});
+          else { await switches.ensure(demoDb); now = await switches.state(demoDb); }
+          if (!now) return res.status(409).json({error:'The switches were changing. Save the risk again.'});
+          return res.status(200).json(await publicState(now));
+        }
         if (!switches.keyOk(b.account)||!switches.kindOk(b.kind)||typeof b.enabled!=='boolean'||
             !Number.isSafeInteger(b.epoch)||b.epoch<0)
           return res.status(400).json({error:'Select a V3 account'});
-        if (b.action === 'obsidian-original-set') {
-          if (!b.enabled) { await original.set(demoDb,{key:b.account,enabled:false,now:Date.now()}); return res.status(200).json(await publicState(await switches.state(demoDb))); }
-          if (b.kind!=='demo') return res.status(400).json({error:'Original can be turned on for demo accounts only'});
+        if (b.action === 'obsidian-original-set' || b.action === 'breakouts-set') {   // the same steps for both
+          const isB = b.action === 'breakouts-set', plan = isB ? breakouts : original;
+          if (!b.enabled) { await plan.set(demoDb,{key:b.account,enabled:false,now:Date.now()}); return res.status(200).json(await publicState(await switches.state(demoDb))); }
+          if (b.kind!=='demo') return res.status(400).json({error:(isB?'The breakouts':'Original')+' can be turned on for demo accounts only'});
           if (b.confirmation!=='DEMO') return res.status(400).json({error:'Confirm the account type'});
           await switches.ensure(demoDb);
           const now = await switches.state(demoDb);
           if (now.epoch!==b.epoch) return res.status(409).json({error:'Switch state changed. Review it before trying again.'});
-          if (now.enabled.some(a=>a.key===b.account)) return res.status(409).json({error:'Turn V3 off on this account first: one strategy at a time'});
           const link = await ownerLiveLink(deps.store,env);
           if (!link?.accessToken||link.scope!=='trade'||!link.exp||link.exp<=Date.now()) return res.status(409).json({error:'Reconnect cTrader with trading access first'});
           secrets.push(link.accessToken,link.refreshToken);
@@ -936,10 +957,10 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           try { account=selectableAccounts(await (d.readAccounts||readAccounts)(WS,link.accessToken,env,{resolveUnknown:true})).find(a=>linkedKind(a)==='demo'&&sameKey(linkedKey(env,a),b.account)); }
           finally { release(); }
           if (!account) return res.status(404).json({error:'This demo account is not linked'});
-          await original.set(demoDb,{key:b.account,accountId:String(account.id),enabled:true,now:Date.now()});
+          await plan.set(demoDb,{key:b.account,accountId:String(account.id),enabled:true,now:Date.now()});
           // Stop All or a V3 switch pressed while cTrader was asked wins
           const after = await switches.state(demoDb);
-          if (after.epoch!==b.epoch) { await original.set(demoDb,{key:b.account,enabled:false,now:Date.now()}); return res.status(409).json({error:'Switch state changed. Review it before trying again.'}); }
+          if (after.epoch!==b.epoch) { await plan.set(demoDb,{key:b.account,enabled:false,now:Date.now()}); return res.status(409).json({error:'Switch state changed. Review it before trying again.'}); }
           return res.status(200).json(await publicState(after));
         }
         let riskBps, accountId, tooSmall=null;
@@ -947,7 +968,6 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           // Production must wire a trusted verifier for the specific account's feed, execution and trade grant.
           // The current dashboard can turn accounts off, but cannot switch them on on its own.
           if (typeof d.verifyV3OrderReadiness !== 'function') return res.status(409).json({error:'V3 order routing is not connected'});
-          if ((await original.list(demoDb)).some(a=>a.on&&a.key===b.account)) return res.status(409).json({error:'Turn Original off on this account first: one strategy at a time'});
           if (b.confirmation !== (b.kind==='live'?'LIVE':'DEMO')) return res.status(400).json({error:'Confirm the account type'});
           const ownerView = await ownerLiveLink(deps.store, env);
           if (!ownerView?.accessToken || (ownerView.exp && ownerView.exp <= Date.now()))
@@ -958,7 +978,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
             const listed = selectableAccounts(await (d.readAccounts||readAccounts)(WS,ownerView.accessToken,env,{resolveUnknown:true}));
             const account = listed.find(a=>linkedKind(a)===b.kind && sameKey(linkedKey(env,a),b.account));
             if (!account) return res.status(404).json({error:'This account is not linked'});
-            const ready = await d.verifyV3OrderReadiness({account,key:b.account,kind:b.kind,owner:who.u,revision:switches.REVISION});
+            const ready = await d.verifyV3OrderReadiness({account,key:b.account,kind:b.kind,owner:who.u,revision:switches.REVISION,riskBps:RK.of(await RK.all(demoDb),b.account,'v3')});
             if (ready?.ready!==true || ready.kind!==b.kind || ready.key!==b.account ||
                 !Number.isInteger(ready.riskBps)||ready.riskBps<1||ready.riskBps>50)
               return res.status(409).json({error:'Order routing is not ready for this account'});
@@ -1179,7 +1199,7 @@ module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
 module.exports.readOwnerV3DemoGrant = readOwnerV3DemoGrant;
 module.exports.readOwnerDemoProbe = readOwnerDemoProbe;
-module.exports._t = { originalKey, v3BalanceNeeded, readOwnerDemoProbe, linkedKey, placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { originalKey, settingsKey, v3BalanceNeeded, readOwnerDemoProbe, linkedKey, placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
 
 // Called only by the authenticated, allowlisted tester endpoint. No order messages.
 async function testerTicks(env,u,symbol,from,WS=globalThis.WebSocket){
