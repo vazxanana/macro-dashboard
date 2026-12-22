@@ -1516,3 +1516,12 @@ chosen places, a dotted ring behind Home's headline and the portrait card. Kept 
 
 The same day (owner: "Style only, keep my screens as they were"): the second round was taken out again. A design the owner sends as a
 theme reference is an example of a STYLE: colours, surfaces, type and buttons. Do not rebuild a screen's layout from it unless asked.
+
+### The pet's desk skills (22 Dec 2026, owner: "improve the pet smartness and functionality")
+`assets/pet-desk.js` answers plain questions on the spot from the desk's own files and candles: a brief, results, open trades, price,
+levels, trend, the calendar, sessions, position size, positioning, health, with follow-ups ("and silver?"). No language model and no
+cost; a figure that cannot be read is said so. Obsidian answers name market, side and prices only, never a rule (item 67). It places
+nothing. A heads-up appears beside the pet when a dollar release is under 30 minutes away. Tests: `tests/pet-desk.test.mjs`.
+
+The same day (owner: "The design aswell"): the panel is one deep-glass sheet with pill chips and tabs, desk answers are laid out as
+rows with Buy / Sell tags and results in green or red, and the creature is smaller (84 px, 62 px on a phone) with bigger eyes.
