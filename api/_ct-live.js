@@ -46,4 +46,23 @@ function floatingOf(positions, spots, digits = 2) {
   return any ? +sum.toFixed(digits) : (positions || []).length ? null : 0;
 }
 
-module.exports = { mergeSpot, closeOf, unitsK, calibrate, positionPnl, floatingOf, PRICE };
+// For the Live page's "All accounts" (22 Dec 2026). `atStop`: the trade's result if its stop were hit now, from the broker's own last
+// reading; null when the stop is missing or the money per price is not measured yet.
+function atStop(p) { return p.sl == null || p.netRef == null || p.closeRef == null || p.k == null ? null : p.netRef + p.k * p.dir * (+p.sl - p.closeRef); }
+const cents = (n, d) => (n == null || !Number.isFinite(n) ? null : +n.toFixed(d));
+// the positions and today's closed result of one account, as the page shows them
+function detailOf(st) {
+  return { today: st.today || null, positions: (st.positions || []).map((p) => { const spot = st.spots.get(String(p.symbolId));
+    return { id: p.id, symbol: p.symbol || null, side: p.dir > 0 ? 'buy' : 'sell', entry: p.entry, sl: p.sl ?? null, tp: p.tp ?? null, openedAt: p.openedAt || null,
+      price: closeOf(p.dir, spot), pnl: cents(positionPnl(p, spot), st.md), atStop: cents(atStop(p), st.md) }; }) };
+}
+// today's closing deals: how many, and their net result; null when the broker's answer is missing or cut short
+function closedToday(r, md) {
+  if (!r || r.hasMore === true || (r.deal || []).length >= 500) return null;
+  let net = 0, n = 0;
+  for (const d of r.deal || []) { const c = d.closePositionDetail; if (!c) continue; const x = 10 ** (Number.isFinite(+c.moneyDigits) ? +c.moneyDigits : md);
+    const v = (+c.grossProfit + (+c.swap || 0) + (+c.commission || 0)) / x; if (!Number.isFinite(v)) return null; net += v; n++; }
+  return { net: cents(net, md), n };
+}
+
+module.exports = { atStop, detailOf, closedToday, mergeSpot, closeOf, unitsK, calibrate, positionPnl, floatingOf, PRICE };

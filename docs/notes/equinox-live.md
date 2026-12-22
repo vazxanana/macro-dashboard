@@ -769,3 +769,22 @@ broker's error code (`demo-connection-unavailable:app-login:CH_...`, `:symbols:t
 message, account or key (`council/obsidian-v3-ctrader-transport.mjs` `STEP_OF`). The skipped signals and the job's log keep the plain reason.
 Its first answer, the same day at 13:30 UTC: `app-login:refused` on all three accounts. cTrader answers the app login with no payload and the
 V3 transport took that for a refusal (the other cTrader jobs read `payload || {}`). Only that one answer may now be empty.
+
+## The Live page's strong look (22 Dec 2026)
+Owner: "Improve the design of Live", then "Thats too weak that design". Only the look and the order of the cards changed; no control, setting or
+order path did.
+- The page has no palette of its own any more: `--lc-*` in `live.html` name roles over the site's tokens, so it follows theme and tint.
+- Overview: the balance stands large on a solid block of the accent, with the 30-day closed curve in it; the chosen account has the same colour.
+- Accounts & orders: Obsidian V3's switches come first, a card an account, filled by state (`data-state` ready / fix / wait / off, from the
+  last connection check); the header says how many are not connected.
+- The section menu is a full-width tab row; on a phone a trade is one short block, three facts a line.
+- The account cards' group name sits on a wrapper: a button straight inside a `role="group"` gets the site's white segment look (`soft.css`).
+- Then ("Good but still can do better"): the Overview draws the trading. `positionItem` shows a position as a bar from stop to entry to target
+  (no bar when the stop is no longer on the losing side; "No stop" in red); `drawCloseBars` shows the recent closing fills, up for a win and down for a loss;
+  `readCurve` names the day and total under the pointer; `paintV3Now` puts each V3 account's state on the first screen, from the same data as the switches.
+- Then nine more ("Improve desing and layout ,Do all them"): **All accounts** is the first view (`obsidian-v3-all`: `liveStream` with `detail`, one read-only stream while the
+  Overview is on the screen; accounts leave the server as page keys). Demo and real money, and two currencies, are never added together; an unknown figure
+  shows as unavailable. "If every stop is hit" is the open result moved from the price now to each stop (`_ct-live.js atStop`). One account's view adds a
+  30-day calendar, the result by market / weekday / hour (UTC), and a trade on its chart (`openTradeChart`; cTrader keeps no stop or target of a closed trade).
+- **V3 notices to the owner** (bell and email, `newEvents` in `council/obsidian-v3-record.mjs`, the Worker's ten-minute timer): a trade opened or closed, a signal
+  skipped, an account lost (two looks in a row) or back. Each once, in one message a look; the first look only remembers. No rule name, no account number.

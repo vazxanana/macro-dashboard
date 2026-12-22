@@ -60,3 +60,54 @@ export async function watchJob({db,armed,now,tell}){
   if(!down&&silent&&marketsOpen(now)&&marketsOpen(now-LATE_MS-300000)){await mark(1);await tell('stopped',at);return 'stopped';}
   return null;
 }
+
+// What V3 did since the last look, for the owner's notices: trades opened and closed, signals skipped, an account that lost its
+// cTrader connection (twice in a row, so one slow answer is no alarm) or got it back. The first look only remembers what is there.
+// Each thing is told once. Nothing here names a rule or a broker account.
+const DAY=86400000;
+export async function newEvents({db,now,tell}){
+  await prepareRecord(db);
+  await db.prepare('CREATE TABLE IF NOT EXISTS obsidian_v3_told (id TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)').run();
+  const all=async(sql,...a)=>(await db.prepare(sql).bind(...a).all()).results||[];
+  const told=new Map((await all('SELECT id,n FROM obsidian_v3_told')).map(r=>[r.id,r.n])), first=!told.has('start');
+  const put=(id,n=1)=>db.prepare('INSERT INTO obsidian_v3_told(id,n,at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET n=excluded.n,at=excluded.at').bind(id,n,now).run();
+  const rows=(await all(`SELECT j.account_id,j.signal_id,j.state,j.intent_json,s.why,s.net FROM obsidian_v3_demo_journal j
+    LEFT JOIN obsidian_v3_demo_settled s ON s.account_id=j.account_id AND s.signal_id=j.signal_id WHERE j.revision=? ORDER BY j.rowid DESC LIMIT 200`,REVISION));
+  const marks=[], events=[], say=(id,e,n=1)=>{marks.push([id,n]);if(e&&!first)events.push(e);};
+  for(const r of rows.reverse()){
+    const o=JSON.parse(r.intent_json), id=`${r.account_id}:${r.signal_id}`;
+    if(r.state==='confirmed'&&r.why!=='not-filled'&&!told.has('open:'+id))say('open:'+id,{what:'opened',market:o.market,side:o.side});
+    if(r.why&&!told.has('end:'+id))say('end:'+id,r.why==='not-filled'?null:{what:'closed',market:o.market,side:o.side,net:Number.isFinite(r.net)?r.net:null});
+  }
+  for(const r of await all('SELECT account_key,signal_id,market,side,reason FROM obsidian_v3_skipped WHERE at>? ORDER BY at',now-2*DAY)){
+    const id=`skip:${r.account_key}:${r.signal_id}`;
+    // an account already known to be disconnected skips every signal: that was told once, as the lost connection
+    if(!told.has(id))say(id,/^demo-connection-unavailable/.test(r.reason)?null:{what:'skipped',market:r.market,side:r.side,reason:r.reason});
+  }
+  for(const c of await all('SELECT account_key,at,reason FROM obsidian_v3_checked')){
+    const id='line:'+c.account_key, was=told.get(id)||0, lost=/^demo-connection-unavailable/.test(c.reason||'');
+    if(now-c.at>3600000)continue;                                             // not checked any more: the account is off, or the job is silent
+    if(lost&&was<2)say(id,!first&&was===1?{what:'lost'}:null,first?2:was+1);
+    if(!lost&&was)say(id,was===2?{what:'back'}:null,0);
+  }
+  if(first)marks.push(['start',1]);
+  if(events.length)await tell(eventText(events));
+  for(const [id,n] of marks)await put(id,n);
+  await db.prepare("DELETE FROM obsidian_v3_told WHERE id LIKE 'skip:%' AND at<?").bind(now-7*DAY).run();
+  return events.length||null;
+}
+const NAME={xau:'gold',nas100:'Nasdaq 100'}, many=(n,x)=>n===1?`1 ${x}`:`${n} ${x}s`;
+export function eventText(events){
+  const groups=new Map();
+  for(const e of events){const k=[e.what,e.market,e.side,e.reason].join('|');const g=groups.get(k)||{...e,n:0,nets:[]};g.n++;if(e.what==='closed')g.nets.push(e.net);groups.set(k,g);}
+  const lines=[...groups.values()].map(g=>{
+    const m=`${NAME[g.market]||'a market'} ${g.side==='sell'?'sell':'buy'}`, on=`on ${many(g.n,'demo account')}`;
+    if(g.what==='opened')return `Opened: ${m} ${on}.`;
+    if(g.what==='closed')return `Closed: ${m} ${on}${g.nets.every(x=>x!==null)?`, ${g.nets.map(x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(2)).join(' and ')} after costs`:', the result is not known yet'}.`;
+    if(g.what==='skipped')return `Skipped: ${m} ${on}. The Live page says why.`;
+    return g.what==='lost'?`cTrader connection lost ${on}. V3 opens nothing there until you reconnect.`:`cTrader connection is back ${on}.`;
+  });
+  const lead=['lost','opened','closed','back','skipped'].find(w=>events.some(e=>e.what===w));
+  return {title:{lost:'Obsidian V3 lost an account',opened:'Obsidian V3 opened a trade',closed:'Obsidian V3 closed a trade',back:'Obsidian V3 is connected again',skipped:'Obsidian V3 skipped a signal'}[lead],
+    body:lines.join('\n'),link:'/live'};
+}
