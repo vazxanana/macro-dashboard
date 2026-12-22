@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-22T20:53:12.000Z",
+ "at": "2026-12-22T22:11:16.000Z",
  "target": "2026-12-23",
  "targetEvent": "USD Core PCE Price Index m/m",
  "targetType": null,
@@ -17,25 +17,25 @@
    "chg": 75
   },
   "realYield": {
-   "level": 2.84,
-   "chg": 0.05,
+   "level": 2.87,
+   "chg": 0.09,
    "bias": "bear"
   },
-  "dxyProxy": 106.1,
-  "dxy5d": 0.32,
+  "dxyProxy": 106.12,
+  "dxy5d": 0.34,
   "broadUsd20dPct": 2.14,
   "sofrEffrBps": 3,
   "curve10y3m": 0.57,
-  "us2y": 4.81,
+  "us2y": 4.86,
   "eu2y": 2.9809112645,
-  "usEu2ySpread": 1.83
+  "usEu2ySpread": 1.88
  },
  "assets": {
   "gold": {
    "label": "Gold",
    "pUp": 0.487,
    "score": -0.625,
-   "last": 3598.375,
+   "last": 3599.775,
    "expMovePct": 1.49,
    "naiveMovePct": 1.49,
    "volModel": "naive",
@@ -53,7 +53,7 @@
      "name": "Real yields (master driver)",
      "dir": "down",
      "w": 3,
-     "detail": "10Y TIPS 2.84%, rising"
+     "detail": "10Y TIPS 2.87%, rising"
     },
     {
      "k": "macro",
@@ -67,7 +67,7 @@
      "name": "Real-yield 1-week momentum",
      "dir": "down",
      "w": 2,
-     "detail": "+5 bp a week"
+     "detail": "+9 bp a week"
     },
     {
      "k": "be",
@@ -81,14 +81,14 @@
      "name": "Fed expectations (2Y yield trend)",
      "dir": "down",
      "w": 1,
-     "detail": "4.81%, +7 bp a week"
+     "detail": "4.86%, +14 bp a week"
     },
     {
      "k": "dxymom",
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 1,
-     "detail": "+0.32 pts in 5 sessions"
+     "detail": "+0.34 pts in 5 sessions"
     },
     {
      "k": "cot",
@@ -124,7 +124,7 @@
    "label": "EUR/USD",
    "pUp": 0.48,
    "score": -0.786,
-   "last": 1.07025,
+   "last": 1.0699,
    "expMovePct": 0.35,
    "naiveMovePct": 0.35,
    "volModel": "naive",
@@ -142,28 +142,28 @@
      "name": "Real yields (master driver)",
      "dir": "down",
      "w": 1,
-     "detail": "10Y TIPS 2.84%, rising"
+     "detail": "10Y TIPS 2.87%, rising"
     },
     {
      "k": "rymom",
      "name": "Real-yield 1-week momentum",
      "dir": "down",
      "w": 1,
-     "detail": "+5 bp a week"
+     "detail": "+9 bp a week"
     },
     {
      "k": "dgs2",
      "name": "Fed expectations (2Y yield trend)",
      "dir": "down",
      "w": 1,
-     "detail": "4.81%, +7 bp a week"
+     "detail": "4.86%, +14 bp a week"
     },
     {
      "k": "dxymom",
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 1,
-     "detail": "+0.32 pts in 5 sessions"
+     "detail": "+0.34 pts in 5 sessions"
     },
     {
      "k": "smile",
@@ -192,7 +192,7 @@
    "label": "USD/JPY",
    "pUp": 0.585,
    "score": 0.947,
-   "last": 161.689,
+   "last": 161.651,
    "expMovePct": 0.19,
    "naiveMovePct": 0.19,
    "volModel": "naive",
@@ -210,35 +210,35 @@
      "name": "Real yields (master driver)",
      "dir": "up",
      "w": 1.5,
-     "detail": "10Y TIPS 2.84%, rising"
+     "detail": "10Y TIPS 2.87%, rising"
     },
     {
      "k": "dgs10",
      "name": "US 10Y yield trend (US-Japan rate gap)",
      "dir": "up",
      "w": 1.5,
-     "detail": "4.98%, +10 bp a week"
+     "detail": "5.02%, +16 bp a week"
     },
     {
      "k": "rymom",
      "name": "Real-yield 1-week momentum",
      "dir": "up",
      "w": 1,
-     "detail": "+5 bp a week"
+     "detail": "+9 bp a week"
     },
     {
      "k": "dgs2",
      "name": "Fed expectations (2Y yield trend)",
      "dir": "up",
      "w": 1,
-     "detail": "4.81%, +7 bp a week"
+     "detail": "4.86%, +14 bp a week"
     },
     {
      "k": "dxymom",
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "up",
      "w": 1,
-     "detail": "+0.32 pts in 5 sessions"
+     "detail": "+0.34 pts in 5 sessions"
     },
     {
      "k": "hy",
@@ -267,7 +267,7 @@
    "label": "NQ (Nasdaq 100)",
    "pUp": 0.548,
    "score": -0.2,
-   "last": 27526.6,
+   "last": 27622,
    "expMovePct": 1.68,
    "naiveMovePct": 1.68,
    "volModel": "naive",
@@ -285,14 +285,14 @@
      "name": "Real yields (master driver)",
      "dir": "down",
      "w": 1.5,
-     "detail": "10Y TIPS 2.84%, rising"
+     "detail": "10Y TIPS 2.87%, rising"
     },
     {
      "k": "rymom",
      "name": "Real-yield 1-week momentum",
      "dir": "down",
      "w": 1,
-     "detail": "+5 bp a week"
+     "detail": "+9 bp a week"
     },
     {
      "k": "hy",
@@ -313,14 +313,14 @@
      "name": "Fed expectations (2Y yield trend)",
      "dir": "down",
      "w": 0.5,
-     "detail": "4.81%, +7 bp a week"
+     "detail": "4.86%, +14 bp a week"
     },
     {
      "k": "dxymom",
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 0.5,
-     "detail": "+0.32 pts in 5 sessions"
+     "detail": "+0.34 pts in 5 sessions"
     }
    ]
   },
@@ -328,7 +328,7 @@
    "label": "ES (S&P 500)",
    "pUp": 0.533,
    "score": -0.077,
-   "last": 7322.4,
+   "last": 7331.4,
    "expMovePct": 1.09,
    "naiveMovePct": 1.09,
    "volModel": "naive",
@@ -346,7 +346,7 @@
      "name": "Real yields (master driver)",
      "dir": "down",
      "w": 1,
-     "detail": "10Y TIPS 2.84%, rising"
+     "detail": "10Y TIPS 2.87%, rising"
     },
     {
      "k": "hy",
@@ -367,21 +367,21 @@
      "name": "Real-yield 1-week momentum",
      "dir": "down",
      "w": 0.5,
-     "detail": "+5 bp a week"
+     "detail": "+9 bp a week"
     },
     {
      "k": "dgs2",
      "name": "Fed expectations (2Y yield trend)",
      "dir": "down",
      "w": 0.5,
-     "detail": "4.81%, +7 bp a week"
+     "detail": "4.86%, +14 bp a week"
     },
     {
      "k": "dxymom",
      "name": "USD 5-day momentum (ICE DXY on OANDA)",
      "dir": "down",
      "w": 0.5,
-     "detail": "+0.32 pts in 5 sessions"
+     "detail": "+0.34 pts in 5 sessions"
     }
    ]
   }
@@ -396,7 +396,7 @@
    "name": "Real yields (master driver)",
    "cluster": "rates",
    "vote": -1,
-   "detail": "10Y TIPS 2.84%, rising",
+   "detail": "10Y TIPS 2.87%, rising",
    "weights": {
     "gold": 3,
     "eurusd": 1,
@@ -434,7 +434,7 @@
    "name": "Real-yield 1-week momentum",
    "cluster": "rates",
    "vote": -1,
-   "detail": "+5 bp a week",
+   "detail": "+9 bp a week",
    "weights": {
     "gold": 2,
     "eurusd": 1,
@@ -458,7 +458,7 @@
    "name": "Fed expectations (2Y yield trend)",
    "cluster": "rates",
    "vote": -1,
-   "detail": "4.81%, +7 bp a week",
+   "detail": "4.86%, +14 bp a week",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -472,7 +472,7 @@
    "name": "US 10Y yield trend (US-Japan rate gap)",
    "cluster": "rates",
    "vote": 1,
-   "detail": "4.98%, +10 bp a week",
+   "detail": "5.02%, +16 bp a week",
    "weights": {
     "usdjpy": 1.5
    }
@@ -482,7 +482,7 @@
    "name": "USD 5-day momentum (ICE DXY on OANDA)",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "+0.32 pts in 5 sessions",
+   "detail": "+0.34 pts in 5 sessions",
    "weights": {
     "gold": 1,
     "eurusd": 1,
@@ -617,8 +617,8 @@
    "k": "v_ry4w",
    "name": "Veteran: real yield, 4-week change",
    "cluster": "rates",
-   "vote": 0,
-   "detail": "10Y TIPS −4 bp in 4 weeks",
+   "vote": -1,
+   "detail": "10Y TIPS +10 bp in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "ry",
@@ -634,8 +634,8 @@
    "k": "v_d2_4w",
    "name": "Veteran: Fed path (2Y), 4-week change",
    "cluster": "rates",
-   "vote": 0,
-   "detail": "2Y +5 bp in 4 weeks",
+   "vote": -1,
+   "detail": "2Y +23 bp in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dgs2",
@@ -652,7 +652,7 @@
    "name": "Veteran: dollar (DXY), 4-week change",
    "cluster": "dollar",
    "vote": -1,
-   "detail": "DXY +2.17% in 4 weeks",
+   "detail": "DXY +2.19% in 4 weeks",
    "weights": {},
    "challenger": true,
    "vs": "dxymom",
@@ -1044,81 +1044,166 @@
  "press": [
   {
    "src": "MarketWatch",
-   "title": "My daughter, 39, earns $115,000, lives rent-free — and has $30,000 for retirement. Is it too late to catch up?",
-   "link": "https://www.marketwatch.com/story/she-has-no-plans-for-marriage-my-daughter-39-earns-115-000-lives-rent-free-but-only-has-30-000-for-retirement-what-should-she-do-923c358a?mod=mw_rss_topstories",
-   "at": "2026-12-22T20:45:00.000Z"
+   "title": "My brother is broke. My parents are selling him their $850,000 house at a discount. Am I selfish to object?",
+   "link": "https://www.marketwatch.com/story/my-brother-is-broke-my-parents-are-selling-him-their-850-000-house-at-a-discount-am-i-selfish-to-object-463404b8?mod=mw_rss_topstories",
+   "at": "2026-12-22T21:45:00.000Z"
   },
   {
    "src": "FT",
    "title": "Chip stocks fall on US export curbs",
    "link": "https://www.ft.com/content/e067585f-172f-41df-9175-4821b3e83215?syn-25a6b1a6=1",
-   "at": "2026-12-22T20:37:23.000Z"
+   "at": "2026-12-22T21:39:11.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "Moderna is leading the S&P 500 this year. Here’s what next for its personalized cancer vaccine.",
-   "link": "https://www.marketwatch.com/story/moderna-is-this-years-top-stock-heres-what-next-for-its-personalized-cancer-vaccine-08fabd3c?mod=mw_rss_topstories",
-   "at": "2026-12-22T20:19:00.000Z"
+   "title": "Is it fair to ask a family member for a loan right before Christmas?",
+   "link": "https://www.marketwatch.com/story/is-it-fair-to-ask-a-family-member-for-a-loan-right-before-christmas-4c069cfd?mod=mw_rss_topstories",
+   "at": "2026-12-22T21:30:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "‘The house feels hostile as we age’: We spent $35,000 making our ‘forever’ home safe for our retirement",
-   "link": "https://www.marketwatch.com/story/the-house-feels-hostile-as-we-age-we-spent-35-000-making-our-forever-home-safe-for-our-retirement-dc9fb13f?mod=mw_rss_topstories",
-   "at": "2026-12-22T19:32:00.000Z"
+   "title": "What happens if Jensen Huang gets ‘hit by a bus’? Nvidia now has a partial answer on succession.",
+   "link": "https://www.marketwatch.com/story/what-happens-if-jensen-huang-gets-hit-by-a-bus-nvidia-now-has-a-partial-answer-on-succession-0938d70b?mod=mw_rss_topstories",
+   "at": "2026-12-22T21:18:00.000Z"
   },
   {
    "src": "MarketWatch",
-   "title": "Social Security could run out of money sooner than expected. Here’s how much your monthly check could get cut.",
-   "link": "https://www.marketwatch.com/story/social-security-could-run-out-of-money-sooner-than-expected-heres-how-much-your-monthly-check-could-get-cut-75aefee5?mod=mw_rss_topstories",
-   "at": "2026-12-22T19:13:00.000Z"
+   "title": "‘This keeps me awake at night’: Could rogue AI agents empty my bank account and life savings?",
+   "link": "https://www.marketwatch.com/story/this-keeps-me-awake-at-night-could-rogue-ai-agents-empty-my-bank-account-and-life-savings-814bf053?mod=mw_rss_topstories",
+   "at": "2026-12-22T21:00:00.000Z"
   },
   {
-   "src": "FT",
-   "title": "The good, the bad and the ugly in 2026",
-   "link": "https://www.ft.com/content/dac58685-6566-4512-bd41-4b8e249f5b81?syn-25a6b1a6=1",
-   "at": "2026-12-22T18:04:47.000Z"
+   "src": "reflector.com",
+   "title": "Drops for Nvidia and other chip stocks threaten Wall Street 4 - day winning streak",
+   "link": "http://www.reflector.com/news/national/drops-for-nvidia-and-other-chip-stocks-threaten-wall-streets-4-day-winning-streak/article_2eda43b2-b926-58af-b704-021bdd4b6321.html",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "A year of economic progress and pitfalls",
-   "link": "https://www.ft.com/content/4d9f40d8-ef93-4d9e-a6ae-c96d62836ba7?syn-25a6b1a6=1",
-   "at": "2026-12-22T18:00:01.000Z"
+   "src": "investinglive.com",
+   "title": "US December consumer confidence 92 . 2 vs 102 . 0 expected",
+   "link": "https://investinglive.com/news/us-december-consumer-confidence-vs-102-0-expected/",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "FT",
-   "title": "Fed to deliver more tightening in first half of 2027",
-   "link": "https://www.ft.com/content/3ec697e2-95c8-4016-a637-7d7dc902af47",
-   "at": "2026-12-22T16:30:01.000Z"
+   "src": "thepointsguy.com",
+   "title": "When does your hotel elite status expire ?",
+   "link": "https://thepointsguy.com/hotel/hotel-elite-status-expiration",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Festive 1p supermarket veg sale causes farmer fury",
-   "link": "https://www.bbc.co.uk/news/articles/cmdxxrky7xpeo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-22T15:02:11.000Z"
+   "src": "theportugalnews.com",
+   "title": "Portugal named world third - best - performing economy",
+   "link": "https://www.theportugalnews.com/news/2026-12-22/portugal-named-worlds-third-best-performing-economy/1134506",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "China and EU criticise US move to restrict AI chip exports",
-   "link": "https://www.bbc.co.uk/news/articles/ckq66r34m9z0o?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-22T14:38:28.000Z"
+   "src": "wgiram.iheart.com",
+   "title": "Consumer Confidence Drops Amid Inflation Concerns",
+   "link": "https://wgiram.iheart.com/content/2026-12-22-consumer-confidence-drops-amid-inflation-concerns/",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "Roblox sued for 'empty promises' over child safety",
-   "link": "https://www.bbc.co.uk/news/articles/c6zxxg4n80wvo?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-22T11:56:42.000Z"
+   "src": "mv-voice.com",
+   "title": "How California actually changed under Gavin Newsom policies in 11 big numbers",
+   "link": "https://www.mv-voice.com/calmatters/2026/12/22/how-california-actually-changed-under-gavin-newsoms-policies-in-11-big-numbers/",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "BBC",
-   "title": "UK government borrows less than expected in November",
-   "link": "https://www.bbc.co.uk/news/articles/ckg558lj0m70o?at_medium=RSS&at_campaign=rss",
-   "at": "2026-12-22T10:32:49.000Z"
+   "src": "aol.com",
+   "title": "Apple Has Left Nvidia Behind in 2026 . Is the AI King Losing Its Crown ?",
+   "link": "https://www.aol.com/articles/apple-left-nvidia-behind-2026-173355000.html",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
   },
   {
-   "src": "CNBC",
-   "title": "China's record-low bond yields are stoking worries of a Japan-style stagnation",
-   "link": "https://www.cnbc.com/2026/12/22/china-bonds-record-low-stagnation-japan.html",
-   "at": "2026-12-22T02:48:32.000Z"
+   "src": "bostonherald.com",
+   "title": "U . S . consumer confidence dips in December",
+   "link": "https://www.bostonherald.com/2026/12/22/us-consumer-confidence-inflaction-jobs/",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "worthplaying.com",
+   "title": "Worthplaying | Dungeon Clawler Free On Epic Games Store , New Mystery Game Tomorrow",
+   "link": "https://worthplaying.com/article/2026/12/22/news/151703-dungeon-clawler-free-on-epic-games-store-new-mystery-game-tomorrow/",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "lankanewspapers.com",
+   "title": "Over Rs . 70 Billion Allegedly Swindled in Ragama - Based Pyramid Scheme , Calls Grow for Urgent Action",
+   "link": "https://www.lankanewspapers.com/2026/12/22/over-rs-70-billion-allegedly-swindled-in-ragama-based-pyramid-scheme-calls-grow-for-urgent-action",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "investinglive.com",
+   "title": "Richmond Fed December composite Index +4 vs +3 prior",
+   "link": "https://investinglive.com/news/richmond-fed-december-composite-index-vs-3-prior/",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "bostonherald.com",
+   "title": "Holiday sales up 5 % early this holiday season with falling gas prices",
+   "link": "https://www.bostonherald.com/2026/12/22/holiday-retail-sales/",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "mainemirror.com",
+   "title": "CBUAE participates in Third Finance and Central Bank Deputies Meeting of BRICS",
+   "link": "http://www.mainemirror.com/news/279519043/cbuae-participates-in-third-finance-and-central-bank-deputies-meeting-of-brics",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "aol.com",
+   "title": "Not Convinced by the S & P 500 Recent Rally ? Here a Timeless Warren Buffett Quote to Consider for Investing in 2027 .",
+   "link": "https://www.aol.com/articles/not-convinced-p-500s-recent-174201000.html",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "insidermonkey.com",
+   "title": "HCA Healthcare ( HCA ) Positioned to Benefit from Aging Demographic Tailwinds",
+   "link": "https://www.insidermonkey.com/news/hca-healthcare-hca-positioned-to-benefit-from-aging-demographic-tailwinds-1880464/",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "investinglive.com",
+   "title": "European stocks close higher as AI and chip stocks move lower in the US",
+   "link": "https://investinglive.com/stocks/european-stocks-close-higher-as-ai-and-chip-stocks-move-lower-in-the-us/",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "krcu.org",
+   "title": "Red Cross says there is no mechanism to sell its D . C . HQ to Trump foundation",
+   "link": "https://www.krcu.org/2026-12-22/red-cross-says-there-is-no-mechanism-to-sell-its-d-c-hq-to-trumps-foundation",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "cairnspost.com.au",
+   "title": "Six ways electric vehicles changed Australia in 2026",
+   "link": "https://www.cairnspost.com.au/motoring/motoring-news/six-ways-electric-vehicles-changed-australia-in-2026/news-story/3df1ff08b020ccd610a1aec21a3c62f2?nk=2e78e5b8d7d99b157845d60a296bef69-1797962510",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
+  },
+  {
+   "src": "winnipegfreepress.com",
+   "title": "Lara Colturi leads Courchevel women World Cup slalom after first run – Winnipeg Free Press",
+   "link": "https://www.winnipegfreepress.com/uncategorized/2026/12/22/lara-colturi-leads-courchevel-womens-world-cup-slalom-after-first-run",
+   "at": "2026-12-22T18:15:00.000Z",
+   "via": "GDELT"
   }
  ],
  "scorecard": {
@@ -3721,52 +3806,52 @@
   "method": "Walk-forward: each replay day uses only data published before it (FRED with publication lags, candles before the day); the score-to-probability map (anchored on the base up-rate, strongly shrunk, capped 35-65%) is refitted every 20 days on earlier days only (needs 120). Target: the next UTC weekday candle, up if close > open. Base rate = the share of the more common direction; coin flip (random walk) = 50% every day, Brier 0.25. Pesaran-Timmermann above 1.96 = direction calls better than chance. A 53% hit rate needs about 1,100 forecasts to tell from luck. The live log is append-only, written from 21:00 UTC before each day opens."
  },
  "sources": {
-  "fred:DFII10": "ok, last 2026-12-18",
-  "fred:T10YIE": "ok, last 2026-12-21",
-  "fred:DGS10": "ok, last 2026-12-18",
-  "fred:DGS2": "ok, last 2026-12-18",
-  "fred:T10Y3M": "ok, last 2026-12-21",
+  "fred:DGS2": "ok, last 2026-12-21",
+  "fred:DFII10": "ok, last 2026-12-21",
+  "fred:DGS10": "ok, last 2026-12-21",
+  "fred:T10YIE": "ok, last 2026-12-22",
   "fred:BAMLH0A0HYM2": "ok, last 2026-12-21",
-  "fred:VIXCLS": "ok, last 2026-12-21",
+  "fred:T10Y3M": "ok, last 2026-12-22",
   "fred:VXVCLS": "ok, last 2026-12-21",
+  "fred:VIXCLS": "ok, last 2026-12-21",
   "fred:DTWEXBGS": "ok, last 2026-12-18",
   "fred:WALCL": "ok, last 2026-12-16",
   "fred:WTREGEN": "ok, last 2026-12-16",
-  "fred:RRPONTSYD": "ok, last 2026-12-22",
-  "fred:EFFR": "ok, last 2026-12-21",
   "fred:SOFR": "ok, last 2026-12-21",
+  "fred:EFFR": "ok, last 2026-12-21",
+  "fred:RRPONTSYD": "ok, last 2026-12-22",
   "fred:SWPT": "ok, last 2026-12-16",
   "fred:BSCICP03DEM665S": "ok, last 2024-01-01",
   "release": "kept from today's earlier run",
   "ecb:2y": "ok, last 2026-12-21",
   "bars:eurusd": "OANDA ok (1400 days)",
+  "bars:usdjpy": "OANDA ok (1400 days)",
+  "bars:usdchf": "OANDA ok (1400 days)",
+  "bars:gbpusd": "OANDA ok (1400 days)",
+  "bars:gold": "OANDA ok (1400 days)",
+  "bars:usdcad": "OANDA ok (1400 days)",
   "bars:nq": "OANDA ok (1400 days)",
   "bars:es": "OANDA ok (1400 days)",
-  "bars:gold": "OANDA ok (1400 days)",
-  "bars:usdchf": "OANDA ok (1400 days)",
-  "bars:usdjpy": "OANDA ok (1400 days)",
-  "bars:gbpusd": "OANDA ok (1400 days)",
-  "bars:usdcad": "OANDA ok (1400 days)",
   "calendar:thisweek": "ok (51 events)",
   "calendar:nextweek": "failed (HTTP 404)",
-  "calendar:cache": "using the last good copy for the week that failed (190 cached events)",
+  "calendar:cache": "using the last good copy for the week that failed (189 cached events)",
   "rss:Fed": "ok (20 items)",
-  "rss:ECB": "ok (15 items)",
   "rss:BoJ": "ok (45 items)",
+  "rss:ECB": "ok (15 items)",
   "rss:MarketWatch": "ok (10 items)",
   "rss:Guardian economics": "failed (HTTP 403)",
-  "rss:CNBC economy": "ok (30 items)",
   "rss:FXStreet": "failed (HTTP 403)",
+  "rss:CNBC economy": "ok (30 items)",
   "rss:BBC business": "ok (50 items)",
-  "rss:FT markets": "ok (25 items)",
   "rss:FT global economy": "ok (25 items)",
-  "rss:GDELT": "failed (HTTP 429)",
+  "rss:FT markets": "ok (25 items)",
+  "rss:GDELT": "ok (50 items)",
   "news:Finnhub": "skipped: no FINNHUB_KEY secret",
   "news:Marketaux": "skipped: no MARKETAUX_KEY secret",
   "cot": "ok (97 weeks)",
-  "score:DFII10": "ok, 5245 days to 2026-12-18",
-  "score:DGS2": "ok, 5245 days to 2026-12-18",
-  "score:DGS10": "ok, 5245 days to 2026-12-18",
+  "score:DFII10": "ok, 5246 days to 2026-12-21",
+  "score:DGS2": "ok, 5246 days to 2026-12-21",
+  "score:DGS10": "ok, 5246 days to 2026-12-21",
   "score:dxy": "7712 days (daily cache since 2002-05-08)"
  },
  "goldScore": {
@@ -3774,18 +3859,18 @@
   "asOf": "2026-12-25",
   "partial": true,
   "stale": [],
-  "score": -0.45,
+  "score": -0.52,
   "z": {
-   "ry4w": -0.22,
+   "ry4w": -0.36,
    "dxy4w": -0.94,
-   "y2_13w": -0.01,
-   "curve13w": -0.63
+   "y2_13w": -0.12,
+   "curve13w": -0.66
   },
   "raw": {
-   "ry4w": -0.05,
+   "ry4w": -0.08,
    "dxy4w": -0.0199,
-   "y2_13w": 0,
-   "curve13w": -0.19
+   "y2_13w": -0.05,
+   "curve13w": -0.2
   },
   "path": [
    -0.75,
@@ -3793,7 +3878,7 @@
    -0.99,
    -0.31,
    -0.47,
-   -0.45
+   -0.52
   ],
   "hist": [
    [
@@ -3898,7 +3983,7 @@
    ],
    [
     "2026-12-25",
-    -0.45
+    -0.52
    ]
   ],
   "weeks": 1074,
@@ -3912,5 +3997,5 @@
   "label": "AUCTION (no macro edge)",
   "rule": "direction only, long-or-flat: > +0.5 BUY High, +0.25..+0.5 BUY Medium, else AUCTION; a negative score is not a sell (skill test 2007-26: no short edge). Paper reading; nothing trades on it."
  },
- "brief": "Macro strategist, Tue 22 Dec 20:53 UTC, for Wed 23 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility. Wed 23 Dec has USD Core PCE Price Index m/m on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.49% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.35% (20-day average). USD/JPY: 59% up (base rate 57%; macro tilt up 2 pts). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.68% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.09% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.45 → AUCTION (no macro edge) (real yield 4w z -0.22, DXY 4w z -0.94, 2Y 13w z -0.01, curve 13w z -0.63; 6-week path -0.75 → -0.75 → -0.99 → -0.31 → -0.47 → -0.45; week to 2026-12-25, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD Core PCE Price Index m/m Wed 23 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.49%; CAD GDP m/m Wed 23 Dec 13:30 UTC (consensus 0.2%, previous -0.3%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.49%; JPY BOJ Gov Ueda Speaks Thu 24 Dec 01:05 UTC: if hawkish, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.49%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2488 vs 0.25 for a coin flip, Pesaran-Timmermann 1.02): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.038% on average against 0.896% on other days, but no model turned that into a better forecast."
+ "brief": "Macro strategist, Tue 22 Dec 22:11 UTC, for Wed 23 Dec (UTC day, open to close). Regime: Dollar Smile right side (US outperformance) · dollar liquidity rising · normal volatility. Wed 23 Dec has USD Core PCE Price Index m/m on the calendar; not a CPI, jobs or Fed day, so the move forecast stays a normal day's. Gold: 49% up (base rate 53%; macro tilt down 4 pts). Drivers lean down: real yields, macro composite; against: inflation expectations. Expected move ±1.49% (20-day average). EUR/USD: 48% up (base rate 48%; base rate, no macro tilt, the replay finds no edge in its drivers). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±0.35% (20-day average). USD/JPY: 59% up (base rate 57%; macro tilt up 2 pts). Drivers lean up: real yields, us 10y yield trend. Expected move ±0.19% (20-day average). NQ (Nasdaq 100): 55% up (base rate 56%; macro tilt down 1 pt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.68% (20-day average). ES (S&P 500): 53% up (base rate 54%; base rate, no macro tilt). Drivers lean down: real yields, real-yield 1-week momentum; against: credit stress. Expected move ±1.09% (20-day average). DXY: 52% up (mirror of EUR/USD). Gold Macro Score -0.52 → AUCTION (no macro edge) (real yield 4w z -0.36, DXY 4w z -0.94, 2Y 13w z -0.12, curve 13w z -0.66; 6-week path -0.75 → -0.75 → -0.99 → -0.31 → -0.47 → -0.52; week to 2026-12-25, not closed; gold below its 10-week average). Direction only, never a sell; paper reading. Coming up: USD Core PCE Price Index m/m Wed 23 Dec 13:30 UTC (consensus 0.2%, previous 0.3%): if hot, gold down, USD up, NQ down; gold usually moves ±1.49%; CAD GDP m/m Wed 23 Dec 13:30 UTC (consensus 0.2%, previous -0.3%): if hot, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.49%; JPY BOJ Gov Ueda Speaks Thu 24 Dec 01:05 UTC: if hawkish, gold mixed, USD mixed, NQ mixed; gold usually moves ±1.49%. Honesty check: on the 880-day walk-forward replay the gold calls hit 53% against a 53% base rate (Brier 0.2488 vs 0.25 for a coin flip, Pesaran-Timmermann 1.02): no proven edge (about the base rate). Treat the direction odds as context, not trade signals. Move size: all five markets keep the naive 20-day average: none of the 4 models tried beat it out of sample on both MAE and QLIKE, on all days and on CPI / NFP / FOMC days. CPI / NFP / FOMC days moved gold 1.038% on average against 0.896% on other days, but no model turned that into a better forecast."
 }
