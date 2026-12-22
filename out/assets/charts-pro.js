@@ -24,7 +24,9 @@
   // a window opened with ?s=<market>&tf=<timeframe> (a pop-out for a second screen) shows that one chart and never writes the saved layout
   const QS = new URLSearchParams(location.search), POP = !!(QS.get('s') && C.BY[QS.get('s')]);
   if (POP) { S.n = 1; S.act = 0; S.cells[0].k = QS.get('s'); if (C.TF[QS.get('tf')]) S.cells[0].tf = QS.get('tf'); S.wl = false; }
-  const save = () => { if (!POP) ls.set('cp-state', JSON.stringify(S)); };
+  // /pro?v=<token> (22 Dec 2026): a view someone shared. It is drawn from the link and nothing here is written over the reader's own charts
+  const VT = QS.get('v') || ''; let VIEW = null;
+  const save = () => { if (!POP && !VT) { ls.set('cp-state', JSON.stringify(S)); if (window.CPSYNC) window.CPSYNC.touch(); } };
   const applyTheme = () => { if (S.theme) document.documentElement.dataset.theme = S.theme; };
   applyTheme(); if (POP) document.documentElement.dataset.pop = '1';
   const CELLS = [], Q = Object.create(null), DAYS = Object.create(null), ES = Object.create(null);
@@ -625,6 +627,14 @@
     CELLS.forEach((c) => { const on = c.i < n; c.el.hidden = !on; if (!on && c.replay) {pauseReplay(c);rpText(c);} if (on && c.key !== S.cells[c.i].k + '|' + S.cells[c.i].tf) load(c); });
     setAct(S.act); streams(); sizeCells(); applyMode(); document.dispatchEvent(new CustomEvent('cp:layout'));
   }
+  // another set of charts in place of this one: a saved layout, the account's newer copy, a shared view. S stays the same object
+  function adopt(raw) { const next = C.normState(raw); for (const k of Object.keys(S)) delete S[k]; Object.assign(S, next); TZ = C.zoneOffset(S.tz, Date.now() / 1000); }
+  function applyState(raw) {
+    const wlOn = S.wl; CELLS.forEach((c) => { if (c.pick) setPick(c, false); if (c.replay) rp(c, 'exit'); if (c.bars.length) keep(c.key, c.bars); });
+    adopt(raw); S.wl = wlOn; applyTheme();
+    CELLS.forEach((c) => { const x = S.cells[c.i]; if (c.key !== x.k + '|' + x.tf) { c.bars = []; c.key = ''; } c.rng = null; clearStudy(c); c.indSig = null; });
+    layout(S.lay); relook(); CELLS.forEach((c) => { if (c.i < S.n) { cmpLoad(c); baLines(c); } }); bar(); wl(); wlQuotes(); clock(); applyMode();
+  }
   // one chart again from any chart of a grid (6 Dec 2026: a member found "a lot of them at the same time", small, and no plain way back)
   function solo(i) {
     const a = CELLS[0], b = CELLS[i];
@@ -657,15 +667,70 @@
     if (on && k === 'k') setMarket(c.i, S.cells[c.i].k); else if (on && k === 'tf') setTf(c.i, S.cells[c.i].tf); else if (on && k === 'time') { lead = c.i; rangeSync(c); } else if (k === 'type') redrawAll(); else if (!on && k === 'cross') CELLS.forEach((x) => { if (x !== c) x.chart.clearCrosshairPosition(); });
     bar();
   }
+  // the saved layouts and where they are kept (assets/cp-sync.js)
+  function layList() {
+    const Y = window.CPSYNC; if (!Y || VT) return ''; const L = Y.layouts(), st = Y.status();
+    const where = GUEST || st.s === 'off' ? 'Kept in this browser. Sign in to have them on every device.' : st.s === 'full' ? 'Your account\'s chart storage is full: delete some drawings or layouts.' : st.s === 'wait' ? 'Kept in this browser; your account could not be reached just now and is tried again.' : 'Your charts, drawings and layouts are kept on your account and open on every device. Scripts you wrote stay on the device you wrote them on.';
+    const what = (x) => { const s = C.normState(x.state), c = s.cells.slice(0, s.n).map((q) => C.labelOf(q.k) + ' ' + C.TF[q.tf].l); return c.slice(0, 3).join(', ') + (c.length > 3 ? ` and ${c.length - 3} more` : ''); };
+    return `<h4>Saved layouts</h4>${L.map((x) => `<div class="lr"><button type="button" class="lo" data-lo="${esc(x.id)}">${esc(x.name)}<small>${esc(what(x))}</small></button><button type="button" data-lu="${esc(x.id)}" title="Save the charts on the screen under this name">Update</button><button type="button" data-ld="${esc(x.id)}" aria-label="Delete ${esc(x.name)}" title="Delete">×</button></div>`).join('')}<button type="button" class="ln2" data-ln>Save these charts as a layout…</button><p>${where}</p>`;
+  }
+  // ---- a link to this view (22 Dec 2026): the charts, their indicators and, when asked, the drawings of the markets shown ----
+  // a position drawing goes without its account, risk and size; the member's own scripts stay private (only built-in indicators go)
+  const dayW = (at) => (Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'earlier');
+  const forLink = (d) => { const o = { ...d }; for (const k of Object.keys(o)) if (/^pos/.test(k) && k !== 'posStyle') delete o[k]; delete o.alert; delete o.fired; return o; };
+  function viewOf(draws) {
+    const s = JSON.parse(JSON.stringify(S)); s.cells = s.cells.slice(0, S.n); s.ind = s.ind.filter((x) => !x.sid); delete s.sets; delete s.watch; delete s.favInd; delete s.favTf; delete s.wl; delete s.say; delete s.asnd; delete s.tz;
+    const c = act(), B = shown(c), r = c.chart.timeScale().getVisibleLogicalRange(), D = {};
+    if (draws && window.MSDraw) for (const k of new Set(s.cells.map((x) => x.k))) { const L = window.MSDraw.saved(k).map(forLink); if (L.length) D[k] = L; }
+    const at = (i) => (B.length ? B[Math.max(0, Math.min(B.length - 1, Math.round(i)))].time : null);
+    return { state: s, draws: D, view: r && B.length ? { from: at(r.from), to: at(r.to), edge: r.to >= B.length - 1 } : null };
+  }
+  function openShare(anchor) {
+    let links = null, url = '', err = '', busy = false, dr = true; const Y = window.CPSYNC;
+    const n = () => (window.MSDraw ? [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].reduce((a, k) => a + window.MSDraw.saved(k).length, 0) : 0), own = S.ind.filter((x) => x.sid).length;
+    const paint = () => keepFocus(() => { pop.innerHTML = `<h3>Share these charts</h3><p>Anyone with the link sees ${S.n === 1 ? 'this chart' : 'these charts'} live, with ${S.n === 1 ? 'its' : 'their'} indicators. Your name, account and trades are not in it.${own ? ' Your own scripts are left out.' : ''}</p>
+      ${n() ? `<label><input type="checkbox" data-sd${dr ? ' checked' : ''}> With my ${n() === 1 ? 'drawing' : n() + ' drawings'}, notes included</label>` : ''}
+      ${url ? `<div class="su"><input type="text" readonly value="${esc(url)}" aria-label="The link"><button type="button" class="go" data-sc>Copy</button>${navigator.share ? '<button type="button" data-ss>Send…</button>' : ''}</div>` : `<button type="button" class="go" data-sm2${busy ? ' disabled' : ''}>${busy ? 'Making the link…' : 'Make a link'}</button>`}
+      ${err ? `<p class="none" role="alert">${esc(err)}</p>` : ''}
+      ${links && links.length ? `<h4>Your links</h4>${links.map((x) => `<div class="lr"><a class="lo" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}<small>${esc(dayW(x.at))}</small></a><button type="button" data-su="${esc(x.t)}">Delete</button></div>`).join('')}<p>A deleted link stops working at once.</p>` : ''}`; });
+    const name = () => { const c = act(); return `${mk(c).label} ${tfOf(c).l}` + (S.n > 1 ? ` and ${S.n - 1} more` : ''); };
+    openPop('', anchor, 'sharep'); paint(); pop.setAttribute('aria-label', 'Share these charts'); const here = () => !pop.hidden && pop.classList.contains('sharep');
+    const list = () => Y.shares().then((L) => { links = L; if (here()) paint(); }).catch(() => {}); list();
+    const copy = async () => { try { await navigator.clipboard.writeText(url); note('Link copied.'); } catch (e) { const i = pop.querySelector('.su input'); if (i) i.select(); note('Press and hold the link to copy it.'); } };
+    pop.onchange = (e) => { if (e.target.hasAttribute('data-sd')) { dr = e.target.checked; url = ''; paint(); } };
+    pop.onclick = async (e) => { const b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-sm2')) { busy = true; err = ''; paint(); try { url = await Y.share(name(), viewOf(dr)); } catch (x) { err = x.message; } busy = false; if (here()) { paint(); if (url) { copy(); list(); } } }
+      else if (b.hasAttribute('data-sc')) copy(); else if (b.hasAttribute('data-ss')) navigator.share({ title: name() + ' · Aureum Charts', url }).catch(() => {});
+      else if (b.dataset.su) { b.disabled = true; try { await Y.unshare(b.dataset.su); if (url.endsWith(b.dataset.su)) url = ''; } catch (x) { err = x.message; } list(); } };
+  }
+  // the bar of a shared view: what it is, a copy for a member, the way back to the reader's own charts
+  function viewBar() {
+    const el = document.createElement('div'); el.className = 'cp-vw'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Shared view');
+    el.innerHTML = `<span><b>${esc(VIEW.name || 'Shared view')}</b> Shared ${esc(dayW(VIEW.at))}. Your own charts are not changed.</span>${GUEST ? '' : '<button type="button" data-vk>Keep a copy</button>'}<a href="/pro">${GUEST ? 'Open the charts' : 'My charts'}</a>`;
+    $('.cp-bar').after(el);
+    el.onclick = (e) => { if (!e.target.closest('[data-vk]')) return; const Y = window.CPSYNC, o = Y.saveLayout(VIEW.name || 'Shared view', VIEW.v.state); if (!o.id) { note(o); return; }
+      const D = VIEW.v.draws || {}; for (const k of Object.keys(D)) if (C.BY[k]) ls.set('ms-dr-' + k, Y.merge('d:' + k, ls.get('ms-dr-' + k) || '[]', JSON.stringify(D[k])));
+      e.target.closest('[data-vk]').disabled = true; note('Kept: the charts under Saved layouts, the drawings on their markets.'); };
+    // the stretch of time that was on the screen, once its candles are there
+    const V = VIEW.v.view; if (!V || V.edge || !Number.isFinite(V.from) || !Number.isFinite(V.to)) return; let n = 0;
+    const id = setInterval(() => { const c = act(), B = c && c.bars; if (++n > 40) clearInterval(id); if (!B || !B.length) return; clearInterval(id);
+      if (V.from < B[0].time) { note('This view is further back than the candles loaded: scroll left to reach it.'); return; } try { c.chart.timeScale().setVisibleRange({ from: V.from + tzOf(c), to: Math.min(V.to, B[B.length - 1].time) + tzOf(c) }); } catch (e) {} }, 250);
+  }
   function openLay(anchor) {
     const icon = (id) => { const L = C.layOf(id); return `<i class="li" style="grid-template:${L.r} / ${L.c}" aria-hidden="true">${L.a.map((a) => `<b style="grid-area:${a}"></b>`).join('')}</i>`; };
     const name = () => { const L = C.layOf(S.lay); return `${L.name}${S.n > 1 && !L.a ? ` · ${S.n} charts` : ''}`; };
     const paint = () => keepFocus(() => { const g = /^(\d)x(\d)$/.exec(S.lay) || [0, 0, 0];
       pop.innerHTML = (PHONE.matches ? '<h3>Sync</h3>' : `<h3>Layout and sync</h3><div class="ly"><div class="lg" role="group" aria-label="Grid of charts">${[1, 2, 3, 4].map((y) => [1, 2, 3, 4].map((x) => { const L = C.layOf(x + 'x' + y); return `<button type="button" data-ly="${x}x${y}" data-x="${x}" data-y="${y}"${L ? '' : ' disabled'} class="${x <= +g[1] && y <= +g[2] ? 'in' : ''}" aria-pressed="${S.lay === x + 'x' + y}" aria-label="${L ? L.name : `${x} across, ${y} down: more than ${C.MAX_CHARTS} charts`}"></button>`; }).join('')).join('')}</div>
         <div class="lm" role="group" aria-label="Mixed layouts">${Object.keys(C.MIXED).map((id) => `<button type="button" data-ly="${id}" aria-pressed="${S.lay === id}" title="${C.MIXED[id].name}" aria-label="${C.MIXED[id].name}">${icon(id)}</button>`).join('')}</div></div><p class="ln" aria-live="polite">${name()}</p>`)
-        + `<h4>Shared by the charts</h4>${SYN_ROWS.map(([k, l, d]) => `<label class="sy"><input type="checkbox" role="switch" data-syn="${k}"${S.syn[k] ? ' checked' : ''}><span>${l}<small>${d}</small></span></label>`).join('')}${S.n === 1 ? '<p>With one chart these wait for the next layout.</p>' : ''}`; });
+        + `<h4>Shared by the charts</h4>${SYN_ROWS.map(([k, l, d]) => `<label class="sy"><input type="checkbox" role="switch" data-syn="${k}"${S.syn[k] ? ' checked' : ''}><span>${l}<small>${d}</small></span></label>`).join('')}${S.n === 1 ? '<p>With one chart these wait for the next layout.</p>' : ''}${layList()}`; });
     openPop('', anchor, 'layp'); paint(); pop.setAttribute('aria-label', PHONE.matches ? 'Sync' : 'Layout and sync');
-    pop.onclick = (e) => { const b = e.target.closest('[data-ly]'); if (b && !b.disabled) { layout(b.dataset.ly); paint(); } };
+    pop.onclick = async (e) => { const Y = window.CPSYNC, q = e.target.closest('[data-lo],[data-lu],[data-ld],[data-ln]');
+      if (q && Y) { const D = q.dataset, x = Y.layouts().find((y) => y.id === (D.lo || D.lu || D.ld));
+        if (D.lo && x) { closePop(); applyState(x.state); note(`"${x.name}" is on the charts.`); }
+        else if (D.lu && x) { const o = Y.saveLayout(x.name, S, x.id); note(o.id ? `"${x.name}" now holds these charts.` : o); paint(); }
+        else if (D.ld && x) { if (!window.msConfirm || await window.msConfirm(`Delete the layout "${x.name}"? The charts on the screen stay as they are.`, { title: 'Delete layout', ok: 'Delete' })) { Y.dropLayout(x.id); if (!pop.hidden) paint(); } }
+        else if (D.ln != null) { const v = window.msAsk && await window.msAsk('A name for these charts: their markets, timeframes, indicators and colours', '', { title: 'Save this layout', ok: 'Save', max: 40 }); if (v != null) { const o = Y.saveLayout(v, S); note(o.id ? `Saved as "${o.name}".` : o); if (!pop.hidden) paint(); } }
+        return; } const b = e.target.closest('[data-ly]'); if (b && !b.disabled) { layout(b.dataset.ly); paint(); } };
     pop.onchange = (e) => { const k = e.target.dataset.syn; if (k) setSyn(k, e.target.checked); };
     if (!PHONE.matches) { const hi = (e) => { const b = e.target.closest('.lg [data-x]'), ok = b && !b.disabled; pop.querySelectorAll('.lg [data-x]').forEach((q) => q.classList.toggle('hv', !!ok && +q.dataset.x <= +b.dataset.x && +q.dataset.y <= +b.dataset.y)); const n = pop.querySelector('.ln'); if (n) n.textContent = ok ? C.layOf(b.dataset.ly).name : name(); };
       pop.querySelector('.ly') && (pop.onpointerover = (e) => { if (pop.classList.contains('layp')) hi(e); }); }
@@ -818,7 +883,7 @@
       pop.innerHTML = `<h3>Colours</h3><div class="pre" role="group" aria-label="Ready-made looks">${C.PRESETS.map((p) => `<button type="button" data-pre="${p.id}" aria-pressed="${same(K, p.col)}"><i style="background:${p.col.bg || LK.themeBg}"><b style="background:${p.col.up || LK.themeUp}"></b><b style="background:${p.col.dn || LK.themeDn}"></b></i>${p.name}</button>`).join('')}</div>
         ${LOOK_ROWS.map(([h, ks]) => `<h4>${h}</h4><div class="sws">${ks.map(([k, l]) => sw(k, l)).join('')}</div>`).join('')}
         <h4>Chart</h4><div class="sws">${sw('bg', 'Background')}<label class="ck"><input type="checkbox" data-grid ${K.grid ? 'checked' : ''}> Grid lines</label></div>
-        <div class="foot"><button type="button" data-reset>Back to the theme's colours</button></div><p>Kept on this device. Hollow candles keep the rising body empty; line and area charts use the theme's accent.</p>`; });
+        <div class="foot"><button type="button" data-reset>Back to the theme's colours</button></div><p>Kept with your charts. Hollow candles keep the rising body empty; line and area charts use the theme's accent.</p>`; });
     openPop('', anchor, 'lookp'); paint();
     const set = () => { S.col = C.cleanCol(S.col); save(); relook(); };
     pop.oninput = (e) => { const k = e.target.dataset.c; if (!k) return; S.col = { ...(S.col || {}), [k]: e.target.value }; set(); pop.querySelectorAll('[data-pre]').forEach((b) => b.setAttribute('aria-pressed', 'false')); };
@@ -1067,7 +1132,7 @@
   }
   function useSet(x) { S.ind = C.cleanInd(x.ind); S.col = C.cleanCol(x.col); S.type = x.type; S.cells.forEach((y) => { delete y.type; }); save(); relook(); bar(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { inds(c); legend(c, null); sessSoon(c); } }); note(`Setup "${x.name}" is on the charts.`); }
   async function addSet() { if (!window.msAsk) return; if ((S.sets || []).length >= 8) { note('Eight setups at most: delete one first.'); return; } const v = await window.msAsk('A name for this setup (its indicators, colours and chart type)', '', { title: 'Save this setup', ok: 'Save', max: 24 }); if (v == null) return;
-    const next = C.cleanSets([...(S.sets || []).filter((y) => y.name !== String(v).trim()), { name: v, ind: S.ind, col: S.col, type: ty(act()) }]); if (next.length === (S.sets || []).filter((y) => y.name !== String(v).trim()).length) { note('Give the setup a name.'); return; } S.sets = next; save(); note('Saved. It is under Tools, on this device.'); }
+    const next = C.cleanSets([...(S.sets || []).filter((y) => y.name !== String(v).trim()), { name: v, ind: S.ind, col: S.col, type: ty(act()) }]); if (next.length === (S.sets || []).filter((y) => y.name !== String(v).trim()).length) { note('Give the setup a name.'); return; } S.sets = next; save(); note('Saved. It is under Tools.'); }
   function openTools(anchor) {
     const sets = () => (S.sets || []).map((x, j) => `<div class="set"><button type="button" data-use="${j}">${esc(x.name)}<small>${x.ind.length} indicator${x.ind.length === 1 ? '' : 's'}</small></button><button type="button" data-rm="${j}" aria-label="Delete the setup ${esc(x.name)}" title="Delete">×</button></div>`).join('') || '<p class="none">No setup saved yet. A setup keeps your indicators, their colours and the chart type under a name.</p>';
     // the menu in four groups (15 Dec 2026): the chart itself, alerts and testing, analysis, saved setups
@@ -1076,14 +1141,14 @@
       return savedOk() && current ? window.AstraeaChartContext?.toAstraea(current.k,current.tf) : null;
     };
     const paint = () => { const paper = !!(window.msPaperOn && window.msPaperOn()), context = chartContext();
-      pop.innerHTML = `<h3>Tools</h3><h4>Chart</h4><button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="evidence">Chart data &amp; evidence<small>Coverage, source and elapsed candle export</small></button>
+      pop.innerHTML = `<h3>Tools</h3><h4>Chart</h4>${GUEST || VT ? '' : '<button type="button" data-t="link">Share these charts by link…</button>'}<button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="evidence">Chart data &amp; evidence<small>Coverage, source and elapsed candle export</small></button>
         <h4>Alerts and testing</h4><button type="button" data-t="alerts">Alerts…</button><button type="button" data-t="strat">Strategy tester<small>Test a rule, your own indicator's setups or a strategy</small></button>${savedOk()?`<button type="button" data-t="astraea"${context?'':' disabled'}>Open this chart in Astraea<small>${context?'Copy market and timeframe only':'This market or timeframe is not supported in Astraea'}</small></button>`: ''}${GUEST ? '' : `<button type="button" data-t="pp" role="menuitemcheckbox" aria-checked="${paper}">Paper trading account<small>${paper ? 'On: play money, every order with a stop' : 'Off: practise trades with play money'}</small></button>`}
         <h4>${GUEST ? 'For members' : 'Analysis'}</h4>${GUEST ? '<button type="button" data-t="lock" class="lk">Structure assistant<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Market phase<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Paper trading account<small>Sign in to use it</small></button>' : '<button type="button" data-t="sa">Structure assistant<small>An AI reading of direction, structure and the cycle</small></button><button type="button" data-t="phase">Market phase<small>D1 to M15 for this market: side, stage, storyline</small></button>'}
         <h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
     openPop('', anchor, 'menu tools'); paint();
     pop.onclick = (e) => { const t = e.target.closest('[data-t]'), u = e.target.closest('[data-use]'), r = e.target.closest('[data-rm]');
       if (u) { const x = S.sets[+u.dataset.use]; closePop(); if (x) useSet(x); } else if (r) { S.sets.splice(+r.dataset.rm, 1); save(); paint(); }
-      else if (t) { const k = t.dataset.t; if (k === 'lock') { signPrompt(anchor, t.firstChild.textContent); return; } if (k === 'phase') { openPhase(anchor); return; } if (k === 'strat') { openStrat(anchor); return; } if (k === 'alerts') { openAlerts(anchor); return; } if (k === 'evidence') { openEvidence(anchor); return; } if (k === 'astraea') { const href=chartContext(); if(href){closePop();location.assign(href);} return; } closePop(); if (k === 'sa') { const b = document.getElementById('ms-sa-btn'); if (b) b.click(); return; } if (k === 'shot') shot(); else if (k === 'pp') { if (window.msPaperOn) window.msPaperOn(!window.msPaperOn()); } else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
+      else if (t) { const k = t.dataset.t; if (k === 'lock') { signPrompt(anchor, t.firstChild.textContent); return; } if (k === 'phase') { openPhase(anchor); return; } if (k === 'link') { openShare(anchor); return; } if (k === 'strat') { openStrat(anchor); return; } if (k === 'alerts') { openAlerts(anchor); return; } if (k === 'evidence') { openEvidence(anchor); return; } if (k === 'astraea') { const href=chartContext(); if(href){closePop();location.assign(href);} return; } closePop(); if (k === 'sa') { const b = document.getElementById('ms-sa-btn'); if (b) b.click(); return; } if (k === 'shot') shot(); else if (k === 'pp') { if (window.msPaperOn) window.msPaperOn(!window.msPaperOn()); } else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
   }
   // ---- the alerts list (15 Dec 2026, from the audit against TradingView): every line alert on every market, in one place
   function openAlerts(anchor) {
@@ -1558,9 +1623,10 @@
     { k: 'look', phone: 'Colours and background', tb: '#cp-b-look', run: (a) => openLook(a) },
     { k: 'auto', phone: 'Fit the price and go to the latest candle', run: () => { closePop(); $('#cp-b-auto').click(); } },
     { k: 'shot', phone: 'Share a picture of the chart', run: () => { closePop(); shot(); } },
+    { k: 'link', phone: () => !GUEST && !VT && 'Share these charts by link', run: (a) => openShare(a) },
     { k: 'alerts', phone: 'Alerts on your lines<small>Every line alert on every market</small>', run: (a) => openAlerts(a) },
     { k: 'strat', phone: 'Strategy tester<small>Test a rule, your own indicator\'s setups or a strategy</small>', run: (a) => openStrat(a) },
-    { k: 'sync', phone: 'Sync: what two charts share', tb: '#cp-b-sync', tbLabel: 'Layout and sync', run: (a) => openLay(a) },
+    { k: 'sync', phone: 'Saved layouts and sync', tb: '#cp-b-sync', tbLabel: 'Layout and sync', run: (a) => openLay(a) },
     { k: 'tz', phone: () => `Time zone<small>${tzName()}</small>`, tb: '#cp-st-clock', tbLabel: 'Time zone of the charts', run: (a) => openTz(a) },
     { k: 'tools', phone: 'Tools: go to a date, download candles, setups', tb: '#cp-b-shot', tbLabel: 'Tools: a picture, the candles as a file, go to a date, setups', run: (a) => openTools(a) },
     { k: 'theme', tb: '#cp-b-theme', tbLabel: 'Light or dark', run: tapBar('#cp-b-theme') },
@@ -1649,7 +1715,7 @@
     $('#cp-b-draw').addEventListener('click', () => { document.body.toggleAttribute('data-rail'); bar(); });
     phoneWire();
     $('#cp-ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) range(+b.dataset.d); });
-    $('#cp-b-help').addEventListener('click', (e) => { openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R O F A X C</dt><dd>trend line, level, ray, vertical, box, ellipse, Fibonacci, arrow, text, channel</dd><dt>Alt + K N</dt><dd>cross line (a level and a time in one), triangle</dd><dt>Alt + U S</dt><dd>long and short position (entry, stop, target, reward to risk)</dd><dt>Drawing</dt><dd>pick a tool on the left, then follow the bar at the top of the chart; double-click a tool to keep it on; Esc stops</dd><dt>← →  (Shift: ten)</dt><dd>scroll the chart a candle at a time</dd><dt>+ −</dt><dd>zoom in and out</dd><dt>Home / End</dt><dd>the first candle loaded / the latest candle</dd><dt>Alt + R</dt><dd>reset the view: fit the candles and the price scale</dd><dt>Shift while drawing</dt><dd>keep the second point level, upright or at 45° from the first; a box or ellipse becomes a square or circle</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z / Y</dt><dd>undo and redo a drawing</dd><dt>Ctrl + C / V</dt><dd>copy and paste the selected drawing</dd><dt>Right-click a drawing</dt><dd>duplicate, lock, delete, style</dd><dt>Double-click a level</dt><dd>type its exact price; ↑ ↓ nudge it (Shift: ten ticks)</dd><dt>Right-click a tool</dt><dd>star it: your favourite tools stand at the foot of the chart</dd><dt>Style bar</dt><dd>drag its handle to move it; double-click the handle to send it back</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>Right-click the price scale</dt><dd>fit, invert, percent, log, a line or an alert at that price</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>Shift + F</dt><dd>chart only: the bars step aside (Esc brings them back)</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd><dt>Tab</dt><dd>to a chart: it becomes the chart in use and says its market, timeframe and last price</dd></dl><p>Drawings are kept per market in this browser and show on every chart of that market. A line can carry an alert while this page is open.</p><h3>With a screen reader</h3><p>Each chart is a region named for its market, timeframe and last price (and "in replay" during a replay). Reach it with Tab or your reader\'s list of regions (landmarks); the chart you land on becomes the chart in use, and the keys above act on it.</p><label class="say"><input type="checkbox" data-sw="say" ' + (S.say ? 'checked' : '') + '> <b>Read the price aloud each minute</b></label><p>The same switch is in the <b>Candles</b> menu (on a phone: <b>More</b>). It reads the last price of the chart in use once a minute, quietly, after anything else your reader is saying.</p><h3>Panes and windows</h3><p>Each oscillator has a pane of its own under the price: drag the line between two panes to resize them. <b>New window</b> opens the chart in use on its own, for a second screen. On Windows, <b>Install app</b> (Edge or Chrome) gives Charts Pro its own window, Start menu and taskbar icon.</p><p class="how">Charts drawn with TradingView Lightweight Charts™ (<a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>).</p>', e.currentTarget, 'help'); pop.onchange = (ev) => { const t = ev.target; if (t.dataset.sw !== 'say') return; S.say = t.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); }; { const dl = pop.querySelector('dl'); if (dl) { const rows = []; let cur = null; [...dl.children].forEach((n) => { if (n.tagName === 'DT') { cur = document.createElement('div'); cur.className = 'kr'; rows.push(cur); } if (cur) cur.appendChild(n); }); rows.forEach((r) => dl.appendChild(r)); } } });
+    $('#cp-b-help').addEventListener('click', (e) => { openPop('<h3>Keys</h3><dl><dt>Type a name</dt><dd>change the market (gold, nas, eurusd…)</dd><dt>Type a number</dt><dd>change the timeframe (15, 60, 4h, d)</dd><dt>Alt + T H J V R O F A X C</dt><dd>trend line, level, ray, vertical, box, ellipse, Fibonacci, arrow, text, channel</dd><dt>Alt + K N</dt><dd>cross line (a level and a time in one), triangle</dd><dt>Alt + U S</dt><dd>long and short position (entry, stop, target, reward to risk)</dd><dt>Drawing</dt><dd>pick a tool on the left, then follow the bar at the top of the chart; double-click a tool to keep it on; Esc stops</dd><dt>← →  (Shift: ten)</dt><dd>scroll the chart a candle at a time</dd><dt>+ −</dt><dd>zoom in and out</dd><dt>Home / End</dt><dd>the first candle loaded / the latest candle</dd><dt>Alt + R</dt><dd>reset the view: fit the candles and the price scale</dd><dt>Shift while drawing</dt><dd>keep the second point level, upright or at 45° from the first; a box or ellipse becomes a square or circle</dd><dt>Alt + M</dt><dd>magnet on the candle\'s open, high, low, close</dd><dt>Ctrl + Z / Y</dt><dd>undo and redo a drawing</dd><dt>Ctrl + C / V</dt><dd>copy and paste the selected drawing</dd><dt>Right-click a drawing</dt><dd>duplicate, lock, delete, style</dd><dt>Double-click a level</dt><dd>type its exact price; ↑ ↓ nudge it (Shift: ten ticks)</dd><dt>Right-click a tool</dt><dd>star it: your favourite tools stand at the foot of the chart</dd><dt>Style bar</dt><dd>drag its handle to move it; double-click the handle to send it back</dd><dt>Right-click</dt><dd>reset the view, alert at a price, delete drawings</dd><dt>Right-click the price scale</dt><dd>fit, invert, percent, log, a line or an alert at that price</dd><dt>1 2 3 4 with Alt</dt><dd>one to four charts</dd><dt>Shift + F</dt><dd>chart only: the bars step aside (Esc brings them back)</dd><dt>In replay</dt><dd>→ forward, ← back, Space play, Esc leave</dd><dt>Tab</dt><dd>to a chart: it becomes the chart in use and says its market, timeframe and last price</dd></dl><p>Drawings are kept per market and show on every chart of that market. A line can carry an alert while this page is open.</p><h3>With a screen reader</h3><p>Each chart is a region named for its market, timeframe and last price (and "in replay" during a replay). Reach it with Tab or your reader\'s list of regions (landmarks); the chart you land on becomes the chart in use, and the keys above act on it.</p><label class="say"><input type="checkbox" data-sw="say" ' + (S.say ? 'checked' : '') + '> <b>Read the price aloud each minute</b></label><p>The same switch is in the <b>Candles</b> menu (on a phone: <b>More</b>). It reads the last price of the chart in use once a minute, quietly, after anything else your reader is saying.</p><h3>Panes and windows</h3><p>Each oscillator has a pane of its own under the price: drag the line between two panes to resize them. <b>New window</b> opens the chart in use on its own, for a second screen. On Windows, <b>Install app</b> (Edge or Chrome) gives Charts Pro its own window, Start menu and taskbar icon.</p><p class="how">Charts drawn with TradingView Lightweight Charts™ (<a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>).</p>', e.currentTarget, 'help'); pop.onchange = (ev) => { const t = ev.target; if (t.dataset.sw !== 'say') return; S.say = t.checked; save(); const o = $('#cp-say'); if (o) o.textContent = ''; if (S.say) sayPrice(); }; { const dl = pop.querySelector('dl'); if (dl) { const rows = []; let cur = null; [...dl.children].forEach((n) => { if (n.tagName === 'DT') { cur = document.createElement('div'); cur.className = 'kr'; rows.push(cur); } if (cur) cur.appendChild(n); }); rows.forEach((r) => dl.appendChild(r)); } } });
     // chart keys like TradingView's (15 Dec 2026, owner: "it must have all the keys of TradingView"): ← → scroll a candle (Shift: ten), + and − zoom,
     // Home the first candle loaded, End the latest, Alt+R the view reset. Only when no menu, field or drawing has the keys.
     function navKey(e, c, tg) {
@@ -1876,11 +1942,24 @@
     const keys = (e) => { if (e.key === 'Escape' && !m.hidden) { e.stopPropagation(); set(false); b.focus(); } if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !m.hidden) { e.preventDefault(); const it = [...m.querySelectorAll('[role=menuitem]')], k = it.indexOf(document.activeElement); it[(k + (e.key === 'ArrowDown' ? 1 : it.length - 1)) % it.length].focus({ preventScroll: true }); } }; box.addEventListener('keydown', keys); m.addEventListener('keydown', keys);
     // sign out is the Desk's own (the link opens /?signout=1): this page only reads, the Desk clears the session and this browser's keys
   }
+  // the account's copy of the charts (assets/cp-sync.js): read before the charts are drawn, at most 2.5 s; later news is taken as it comes
+  const takeIn = (keys) => { const D = window.MSDraw;  if (D && keys.some((k) => /^(d:|sty|fav|tpl|sets)/.test(k))) D.reload(C.MARKETS.map((m) => m.k)); };
+  async function joinAccount() {
+    try {
+      const changed = await window.CPSYNC.start(ACCT_U, { markets: () => C.MARKETS.map((m) => m.k), narrow: () => PHONE.matches,
+        took: (keys) => { takeIn(keys); if (keys.includes('state') && !POP) { try { applyState(JSON.parse(ls.get('cp-state'))); note('Your charts were updated from another device.'); } catch (e) {} } } });
+      if (changed) { takeIn(['d:']); if (!POP) { try { adopt(JSON.parse(ls.get('cp-state') || 'null')); } catch (e) {} applyTheme(); LK = look(); } }
+    } catch (e) {}
+  }
+  async function openView() {
+    try { const x = await window.CPSYNC.open(VT); VIEW = x; const wlOn = S.wl, tz = S.tz; adopt({ ...x.v.state, tz }); S.wl = wlOn; applyTheme(); LK = look(); window.MSDraw.view(x.v.draws || {}); }
+    catch (e) { note(e.status === 404 ? 'This link does not exist or was removed. These are your own charts.' : 'The shared view could not be read. These are your own charts.'); }
+  }
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
-  ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((j) => {
+  ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then(async (j) => {
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); window.CPS.setAccount?.(A.u, A.name || A.u); }
     if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); }
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; S.mk.on = false; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; const mb = $('#cp-b-mk'); if (mb) mb.classList.add('lk'); }
-    if (j) start(); else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
+    if (j) { if (VT) await openView(); else if (window.CPSYNC && j.account && ACCT_U) await joinAccount(); start(); if (VIEW) viewBar(); } else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
   });
 })();

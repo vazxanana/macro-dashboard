@@ -43,12 +43,20 @@
   const BT = () => window.BT;
   const CX = [];   // the registered charts
   const ST = {};   // market -> shapes (UTC times)
-  const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  // a shared view (22 Dec 2026, /pro?v=): its drawings live in memory only; the reader's own are neither shown nor written
+  let VIEW = null; const isMk = (k) => k.indexOf('ms-dr-') === 0 && !['ms-dr-mag', 'ms-dr-sty', 'ms-dr-fav'].includes(k);
+  const ls = { get(k) { if (VIEW && isMk(k)) return VIEW[k] || null; try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { if (VIEW) { VIEW[k] = v; return; } try { localStorage.setItem(k, v); } catch (e) {} if (window.CPSYNC) window.CPSYNC.touch(); } };
   const load = (mk) => { if (!ST[mk]) { let a = []; try { a = JSON.parse(ls.get(KEY(mk)) || '[]'); } catch (e) {} ST[mk] = BT() ? BT().drawNorm(a) : []; } return ST[mk]; };
   // undo / redo (27 Nov 2026): every save keeps the market's previous saved drawings; memory only, 100 steps, cleared on a reload
   const SAVED = {}, UNDO = [], REDO = [];
   const savedOf = (mk) => (mk in SAVED ? SAVED[mk] : (SAVED[mk] = ls.get(KEY(mk)) || '[]'));
   const save = (mk) => { const now = JSON.stringify(ST[mk] || []), prev = savedOf(mk); if (prev !== now) { UNDO.push([mk, prev]); if (UNDO.length > 100) UNDO.shift(); REDO.length = 0; } SAVED[mk] = now; ls.set(KEY(mk), now); udState(); if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
+  // the account's copy moved (assets/cp-sync.js): the markets named are read again; the undo steps of an older copy go
+  api.reload = (mks) => { for (const mk of mks) { delete ST[mk]; delete SAVED[mk]; } UNDO.length = REDO.length = 0; SEL = HOV = GES = null;
+    try { STY = JSON.parse(ls.get(STYK) || '{}') || {}; FAV = (JSON.parse(ls.get(FAVK) || '[]') || []).filter((k) => typeof k === 'string' && NAME[k]); } catch (e) {} readTpl(); if (document.getElementById('ms-dr-bar')) { favMark(); favs(); } bar(); paintAll(); udState(); if (typeof listDraw === 'function') try { listDraw(); } catch (e) {} };
+  api.saved = (mk) => load(mk).slice();
+  api.view = (draws) => { VIEW = {}; for (const mk of Object.keys(draws || {})) VIEW[KEY(mk)] = JSON.stringify(Array.isArray(draws[mk]) ? draws[mk] : []); };
   function back(from, to) { const it = from.pop(); if (!it) { note(from === UNDO ? 'Nothing to undo.' : 'Nothing to redo.'); return false; } const [mk, s] = it; to.push([mk, savedOf(mk)]);
     let a = []; try { a = JSON.parse(s); } catch (e) {} ST[mk] = BT() ? BT().drawNorm(a) : a; SAVED[mk] = s; ls.set(KEY(mk), s); SEL = null; HOV = null; GES = null; bar(); paintAll(); udState(); return true; }
   const udState = () => { const u = document.querySelector('#ms-dr-bar [data-ud]'), r = document.querySelector('#ms-dr-bar [data-rd]'); if (u) u.disabled = !UNDO.length; if (r) r.disabled = !REDO.length; };   // undo / redo as buttons (15 Dec 2026): a phone has no Ctrl+Z
@@ -1051,8 +1059,9 @@
   // A template is a drawing's style (colour, fill, width, dash; a position's account and risk) kept under a name, applied to any drawing
   // later. A drawing set is every drawing of a market kept under a name, added back to any chart later. Both stay in this browser.
   const TPK = 'ms-tpl', SETK = 'ms-sets', jlist = (k) => { try { const a = JSON.parse(ls.get(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
-  let TPLS = jlist(TPK).filter((t) => t && typeof t.n === 'string' && t.s && typeof t.s === 'object').slice(0, 40);
-  let SETS = jlist(SETK).filter((t) => t && typeof t.n === 'string' && Array.isArray(t.s)).slice(0, 30);
+  let TPLS = [], SETS = [];
+  function readTpl() { TPLS = jlist(TPK).filter((t) => t && typeof t.n === 'string' && t.s && typeof t.s === 'object').slice(0, 40); SETS = jlist(SETK).filter((t) => t && typeof t.n === 'string' && Array.isArray(t.s)).slice(0, 30); }
+  readTpl();
   const tpSave = () => { ls.set(TPK, JSON.stringify(TPLS)); ls.set(SETK, JSON.stringify(SETS)); };
   const tpName = async (label, v, ok) => { const s = window.msAsk ? await window.msAsk(label, v, { title: label, ok, max: 40 }) : prompt(label, v); const n = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40); return n || null; };
   function applyTpl(d, s, type) { delete d.col; delete d.cc; delete d.fc; delete d.w; delete d.ls;
@@ -1079,7 +1088,7 @@
   const tpSwatch = (s) => { const c = HEX.test(s.cc || '') ? s.cc : (s.col && COLS[s.col] ? (COLS[s.col].startsWith('--') ? `var(${COLS[s.col]})` : COLS[s.col]) : 'var(--accent)'); return `<i style="--c:${c}"></i>`; };
   const tpNote = (t) => [NAMES[t.ty] || '', t.s.w ? t.s.w + ' px' : '', t.s.ls === 'dash' ? 'dashed' : '', HEX.test(t.s.fc || '') ? 'filled' : ''].filter(Boolean).join(' · ');
   function tpDraw() { if (!TPL || TPL.hidden) return; const cx = LASTCX || CX.find((c) => c.visible()), mk = cx ? mkOf(cx) : null, n = mk ? load(mk).length : 0, d = SEL ? load(SEL.mk)[SEL.i] : null;
-    TPL.innerHTML = `<div class="dl-h"><b>Templates</b><span>kept in this browser</span><button type="button" class="dl-ic" data-x aria-label="Close">✕</button></div>`
+    TPL.innerHTML = `<div class="dl-h"><b>Templates</b><span>kept with your charts</span><button type="button" class="dl-ic" data-x aria-label="Close">✕</button></div>`
       + `<h4>Style</h4>` + (d ? `<button type="button" class="tp-add" data-tp="savestyle">Save this ${esc((NAMES[d.type] || 'drawing').toLowerCase())}'s style…</button>` : `<p class="dl-e">Select a drawing to save its style or to apply a template to it.</p>`)
       + (TPLS.length ? `<ul class="tp-l">${TPLS.map((t, i) => `<li><button type="button" class="tp-go" data-tp="apply" data-i="${i}"${d && !d.lock ? '' : ' disabled'} title="${d ? 'Apply to the selected drawing' : 'Select a drawing first'}"><span class="tp-sw">${tpSwatch(t.s)}</span><b>${esc(t.n)}</b><small>${esc(tpNote(t))}</small></button><button type="button" class="tp-rm" data-tp="rmtpl" data-i="${i}" aria-label="Delete the template ${esc(t.n)}">✕</button></li>`).join('')}</ul>` : `<p class="dl-e">No templates yet.</p>`)
       + `<h4>Drawing sets</h4><button type="button" class="tp-add" data-tp="saveset"${n ? '' : ' disabled'}>Save the ${n} drawing${n === 1 ? '' : 's'} on ${esc(String(mk || '').toUpperCase())}…</button>`

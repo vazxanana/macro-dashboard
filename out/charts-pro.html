@@ -257,7 +257,7 @@
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=46dd3418ff">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=23b8d9e972">
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=d1d7836322">
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <!-- app tags: scripts/pwa.mjs -->
@@ -311,7 +311,7 @@
       <button type="button" data-n="3" aria-pressed="false" title="Three charts (Alt+3)"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="13" rx="2"/><path d="M11 1.5v13M11 8h7.5"/></svg><span class="vh">Three charts</span></button>
       <button type="button" data-n="4" aria-pressed="false" title="Four charts (Alt+4)"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="13" rx="2"/><path d="M10 1.5v13M1.5 8h17"/></svg><span class="vh">Four charts</span></button>
     </span>
-    <button type="button" class="cp-b" id="cp-b-sync" aria-haspopup="dialog" title="Layouts of up to nine charts, and what the charts share">Sync</button>
+    <button type="button" class="cp-b" id="cp-b-sync" aria-haspopup="dialog" title="Saved layouts, up to nine charts, and what the charts share">Layouts</button>
     <span class="sep"></span>
     <button type="button" class="cp-b" id="cp-b-rp" title="Bar replay: the chart as it stood, one candle at a time">Replay</button>
     <button type="button" class="cp-b" id="cp-b-shot" title="Tools: a picture, the candles as a file, go to a date, saved setups">Tools</button>
@@ -373,7 +373,7 @@
 <script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece"></script>
 <script src="/assets/ms-dialog.js?v=a6bbabd421" defer></script>
 <script src="/assets/backtest-engine.js?v=582cccf4a5" defer></script>
-<script src="/assets/ms-draw.js?v=da2c21437f" defer></script>
+<script src="/assets/ms-draw.js?v=4653f0fcb5" defer></script>
 <script id="ms-engine">
 // @ms-engine:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
 // ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══
@@ -969,11 +969,12 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/cp-core.js?v=fa0bbcc330" defer></script>
 <script src="/assets/charts-pro-research.js?v=fc2edea4ed" defer></script>
 <script src="/assets/astraea-chart-context.js?v=1e65e8eebc" defer></script>
+<script src="/assets/cp-sync.js?v=726b384ca5" defer></script>
 <script src="/assets/cp-fund.js?v=86c97724af" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
 <script src="/assets/cp-markup.js?v=c21cfa313b" defer></script>
 <script src="/assets/cp-strategy.js?v=1cdbe60535" defer></script>
-<script src="/assets/charts-pro.js?v=b72ae2a11d" defer></script>
+<script src="/assets/charts-pro.js?v=8dd1939c30" defer></script>
 <script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=47ff45c30f" defer></script>

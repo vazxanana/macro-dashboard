@@ -23,7 +23,7 @@ const BODIES = [
   { id: -1, r: 1e308, entry: Infinity, stop: -Infinity, at: 'not a date', time: 9e99 },
   { sl: 'data:audio/mp3;base64,' + 'A'.repeat(1e6), tp: 5, name: ['x'] }, { text: '<script>alert(1)</script>', title: 'a'.repeat(100000) },
 ];
-const ENDPOINTS = [['mosha', () => ({ store: one() })], ['journal', () => ({ store: perUser() })], ['notify', () => ({ store: one() })], ['sounds', () => ({ store: one({}), isOwner: () => false })], ['profile', () => ({ store: perUser() })], ['trade-journal', () => ({ store: perUser() })]];
+const ENDPOINTS = [['mosha', () => ({ store: one() })], ['journal', () => ({ store: perUser() })], ['notify', () => ({ store: one() })], ['sounds', () => ({ store: one({}), isOwner: () => false })], ['profile', () => ({ store: perUser() })], ['trade-journal', () => ({ store: perUser() })], ['chart-state', () => ({ store: { ...perUser(), get: async () => null, del: async () => {} } })]];
 
 test('member endpoints survive hostile bodies', async () => {
   const lr = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { id: 'luxus', password: 'lx-pw' } }, lr, { env: ENV, deps });

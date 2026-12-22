@@ -1498,3 +1498,19 @@ html:root[data-theme="dark"][data-tint="pure"] { --au-bg: #000000 !important; --
 @media (max-width: 1240px) { .cp-st #cp-st-day { display: none; } }
 .cp-st .cp-st-clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .cp-pop.layp .sy input, .cp-pop.layp .sy input::before { transition: none !important; } }
+
+/* ---- charts on the account and share links (22 Dec 2026): saved layouts, the share panel, the bar of a shared view ---- */
+.cp-pop:is(.layp, .sharep):not(#cpk) .lr { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
+.cp-pop:is(.layp, .sharep):not(#cpk) .lr .lo { flex: 1; min-width: 0; display: block; padding: 7px 10px; border-radius: 10px; text-align: left; color: var(--au-ink-1); font-weight: 600; text-decoration: none; background: transparent; }
+.cp-pop:is(.layp, .sharep):not(#cpk) .lr .lo:hover { background: color-mix(in srgb, var(--au-ink-1) 6%, transparent); }
+.cp-pop:is(.layp, .sharep):not(#cpk) .lr small { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--au-ink-3); font-weight: 400; }
+.cp-pop:is(.layp, .sharep):not(#cpk) .lr > button:not(.lo) { flex: none; color: var(--au-ink-2); }
+.cp-pop.layp:not(#cpk) .ln2 { width: 100%; margin-top: 4px; text-align: center; }
+.cp-pop.sharep { width: 340px; } .cp-pop.sharep p { margin: 6px 0 10px; color: var(--au-ink-2); line-height: 1.45; } .cp-pop.sharep > label { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.cp-pop.sharep:not(#cpk) .go { background: var(--au-accent); color: var(--au-accent-ink, #fff); font-weight: 600; } .cp-pop.sharep:not(#cpk) > .go { width: 100%; text-align: center; min-height: 36px; }
+.cp-pop.sharep .su { display: flex; gap: 6px; } .cp-pop.sharep .su input { flex: 1; min-width: 0; height: 36px; }
+body.cp:has(.cp-vw) .cp-cycle { display: none; } .cp-vw { grid-area: cy; display: flex; align-items: center; gap: 8px; margin: 0 10px; padding: 7px 8px 7px 14px; border: 1px solid var(--au-line); border-radius: 12px; background: var(--au-solid, var(--au-surface)); color: var(--au-ink-2); font-size: 13px; }
+.cp-vw span { flex: 1; min-width: 0; } .cp-vw b { color: var(--au-ink-1); margin-right: 6px; }
+.cp-vw :is(button, a) { flex: none; padding: 7px 12px; border: 1px solid var(--au-line); border-radius: 999px; background: transparent; color: var(--au-ink-1); font: 600 13px/1.2 var(--cp-font, inherit); text-decoration: none; cursor: pointer; }
+.cp-vw button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 700px) { .cp-pop.sharep { width: auto; } .cp-vw { margin: 0; border-radius: 0; border-width: 0 0 1px; font-size: 12px; } .cp-vw :is(button, a) { padding: 11px 12px; } }
