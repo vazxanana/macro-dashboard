@@ -765,3 +765,7 @@ Test: `tests/datahealth-mirror-use.test.mjs`; the drain pins in `tests/ctrader-m
   now reads the entry as the Trader's R does (`entry + feedBasis`). `audusd-position-1793601653` (shadow, open since 7 Nov) was
   2.9 pips "looser" against the raw entry and is 5.1 pips TIGHTER than its opening risk in its own feed: no rule-1 fault. A stop
   further than the opening risk in its own feed still warns (shadow) or pages (live). Tests in `tests/datahealth.test.mjs`.
+
+### A quiet demo account is not a dead feed (22 Dec 2026)
+`ctrader-account.mjs` rewrote its files only on a change, so a quiet night left them hours old and the health check reported the
+feed stale. It now also rewrites them every 30 minutes (`HEARTBEAT_MS`, under the check's 45).
