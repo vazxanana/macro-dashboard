@@ -67,3 +67,8 @@ test('gold, FX and index days change at the New York close, and Sunday evening b
   assert.equal(r.plots[0].v[at(8,12)],top(thu),'Monday noon still reads Friday, not a Sunday stub');assert.equal(r.plots[0].v[at(9,3)],top(mon));
   assert.equal(r.plots[1].v[at(7,23)],1);assert.equal(r.plots[1].v[at(8,0)],0);assert.equal(r.plots[2].v[at(8,12)],Date.UTC(2024,0,7,23));
 });
+test('a script that names its own timeframe runs on those candles, and shows a value only after its candle closed',()=>{
+  const own=run('//@version=5\nindicator("p",timeframe="240",timeframe_gaps=false)\nx=ta.sma(close,5)\nplot(x)\nbgcolor(close>open?color.red:na)\nif close>open\n    label.new(bar_index,high,"a")'),asked=run('//@version=5\nindicator("p")\nplot(request.security(syminfo.tickerid,"240",ta.sma(close,5)))');
+  assert.deepEqual(own.plots[0].v,asked.plots[0].v);assert.equal(own.plots[0].v.length,B.length);assert.equal(own.drawings.length,0);assert.ok(own.notes.some(n=>/runs on 240 candles/.test(n)));
+  assert.equal(Object.values(own.backgrounds)[0].length,B.length);assert.deepEqual(run('//@version=5\nindicator("p",timeframe="")\nplot(close)').plots[0].v,B.map(b=>b.close));
+});

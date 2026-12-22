@@ -643,7 +643,7 @@ function openOptions(source,bars,baseSec,options){
   if(o.timeframeInputs)try{for(const spec of inputTimeframes(source)){const label=spec.title?.slice(0,40)||spec.name;if(Object.hasOwn(o.timeframeInputs,spec.name)&&!Object.hasOwn(inputs,label))inputs[label]=o.timeframeInputs[spec.name];}}catch(_){/* a script the field reader cannot follow has no fields to carry over */}
   return {...o,ownLibrary:libs.own,inputs,syminfo:sym,timezone:o.timezone||sym.timezone,baseSec,marketOf,openScripts:true,strictChartSyntax:false,budget:o.budget||3e8};
 }
-const asksForData=source=>/\b(?:request\s*\.\s*security(?:_lower_tf)?|security)\s*\(/.test(source);
+const asksForData=source=>/\b(?:indicator|study)\s*\([^\n]*\b(?:timeframe|resolution)\s*=\s*["'][^"']/.test(source)||/\b(?:request\s*\.\s*security(?:_lower_tf)?|security)\s*\(/.test(source);
 function openRequirements(source,bars,parser,baseSec,options){
   if(!asksForData(source))return [];
   const asked=[];

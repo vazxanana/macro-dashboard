@@ -1846,6 +1846,8 @@ Both Pine editors (Astraea's Pine lab, Charts Pro's Pine Editor) and the tester 
   requests of 2 hours and more are folded from hourly candles at the New York day change (17:00 FX, 18:00 metals and indices), because the site's own
   daily candles are cut at midnight UTC with a Sunday stub. `time("D")` and `timeframe.change("D")` use the same day; hours and sessions
   without a timezone are New York time for these symbols. Charts Pro runs on folded chart candles first and redraws when the others land.
+- **`indicator(timeframe = "240")`**: the whole script runs on those candles (`framedRun`) and each value shows once its candle closed. Its lines, boxes and
+  labels are left out, as on TradingView.
 - **No feed, no failure**: an unknown market, company or economic figures read na and are named in the notes. Nothing is swapped for a look-alike.
 - **Contract**: point value 1 and a tick read from the prices when the fields are empty (what these spot and CFD symbols have); a note says so.
 - **Drawn**: bgcolor, fill, barcolor, plotcandle, linefill, polylines, tables and the text of plotshape / plotchar, as one list (`rowsOf` in

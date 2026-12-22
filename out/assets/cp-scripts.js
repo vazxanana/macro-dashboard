@@ -78,9 +78,9 @@
     const k = [id, sc.at, candleIds.get(B), baseSec, feedGen, context?.market, context?.pointValue, context?.mintick, context?.indicatorDisplayDecimals, B.length, B[0].time, last.time, last.open, last.high, last.low, last.close, last.volume, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
     // a heavy script is not worked out again on every tick: on the same candles its last answer stands for a while (at least 20 times
     // what a run costs), and a new candle always runs it
-    const hk=[id,sc.at,feedGen,context?.market,baseSec,iv?JSON.stringify(iv):'',context?.pointValue,context?.mintick].join('|'),hv=heavy.get(hk),now=Date.now();
-    if(!r&&hv&&hv.n===B.length&&hv.first===B[0].time&&hv.last===last.time&&hv.ms>25&&now-hv.at<Math.min(15000,hv.ms*20))return hv.r;
-    if (!r) { const t0=Date.now(); try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); if(heavy.size>40)heavy.clear(); heavy.set(hk,{r,n:B.length,first:B[0].time,last:last.time,ms:Date.now()-t0,at:Date.now()}); }
+    const hk=[id,sc.at,feedGen,context?.market,baseSec,iv?JSON.stringify(iv):'',context?.pointValue,context?.mintick].join('|'),hv=heavy.get(hk),now=Date.now(),mark=[B.length,B[0].time,B[0].close,B[B.length>>1].close,B[Math.max(0,B.length-2)].close,last.time].join('|');
+    if(!r&&hv&&hv.mark===mark&&hv.ms>25&&now-hv.at<Math.min(15000,hv.ms*20))return hv.r;
+    if (!r) { const t0=Date.now(); try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); if(heavy.size>40)heavy.clear(); heavy.set(hk,{r,mark,ms:Date.now()-t0,at:Date.now()}); }
     return r;
   }
   const inputs = (B, id, baseSec, context) => { const q = get(id); if (q && q.lang === 'python') return []; const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };

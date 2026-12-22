@@ -1801,6 +1801,7 @@ globalThis.window=globalThis;
             let earlier=-Infinity;
             for(const item of v){
               const current=key(item);
+              if(opts.openScripts&&isNum(current)&&current<earlier){noteOnce('unsorted','array.binary_search was used on a list that is not sorted, so its answer means little.');break;}
               if(!isNum(current)||current<earlier)throw fail('Binary search requires ascending finite numeric values',c.ln);
               earlier=current;
             }
@@ -2482,7 +2483,16 @@ globalThis.window=globalThis;
         throw fail(f + ' is not supported', c.ln); }
       if (f.indexOf('color.') === 0) return color(f, c, env, c);
       switch (f) {
-        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true; if(bar===0){for(var kind of ['line','box','label']){var count=a(-1,'max_'+kind+'s_count',50);if(!Number.isInteger(count)||count<1||count>500)throw fail('Drawing count must be 1–500',c.ln);drawingLimits[kind]=count;}} if (f === 'strategy') { const headerPositions={pyramiding:6,calc_on_order_fills:7,calc_on_every_tick:8,backtest_fill_limits_assumption:10,default_qty_type:11,default_qty_value:12,initial_capital:13,slippage:15,commission_type:16,commission_value:17,process_orders_on_close:18,close_entries_rule:19,margin_long:20,margin_short:21}; const setup=(key,fallback)=>a(headerPositions[key]??-1,key,fallback); BR.on = true; if(bar===0){var py=setup('pyramiding',1);if(!Number.isInteger(py)||py<0||py>100)throw fail('Pyramiding must be 0–100',c.ln);BR.pyramiding=Math.max(1,py);BR.closeEntriesRule=setup('close_entries_rule','FIFO');if(!['FIFO','ANY'].includes(BR.closeEntriesRule))throw fail('close_entries_rule must be FIFO or ANY',c.ln);BR.processOnClose=setup('process_orders_on_close',false)===true;var verify=setup('backtest_fill_limits_assumption',0);if(!Number.isSafeInteger(verify)||verify<0)throw fail('Limit verification must be a nonnegative integer tick count',c.ln);if(verify&&!(opts.mintick>0))throw fail('Limit verification requires verified minimum tick size',c.ln);BR.verifyTicks=verify;var mag=a(-1,'use_bar_magnifier',opts.magnifierSec>0);if(typeof mag!=='boolean')throw fail('use_bar_magnifier must be a boolean',c.ln);if(mag){BR.enableMagnifier(baseSec);out.notes.push('Historical lower-candle broker replay; within each lower candle OHLC ordering remains approximate.');}}
+        case 'indicator': case 'study': case 'strategy': { var t = a(0, 'title'); if (typeof t === 'string') out.name = t.slice(0, 60); var ov = c.named.overlay ? ev(c.named.overlay, env) : arg(c, 2, null, env, false); out.overlay = ov === true;
+          if(bar===0&&f!=='strategy'&&opts.openScripts&&!opts.framed&&!inOther&&(c.named.timeframe||c.named.resolution)){
+            // indicator(timeframe = "240"): the whole script belongs on those candles. Leave this run; run() starts it again there.
+            var wanted=ev(c.named.timeframe||c.named.resolution,env),there=typeof wanted==='string'&&wanted?timeframeOf(wanted,c.ln):null;
+            if(there&&(there.months||there.sec>baseSec)){
+              if(opts.discover)opts.discover.push({symbol:'self',sec:there.months?86400:there.sec,key:there.key,months:there.months||0,lower:false});
+              else{var onRows=contextRows(symbolOf(lookup('syminfo.tickerid',null,c)),there);if(onRows&&onRows.length>=2)throw {reframe:onRows,sec:there.sec,name:wanted,gaps:c.named.timeframe_gaps?ev(c.named.timeframe_gaps,env)!==false:false};}
+            }else if(there&&there.sec<baseSec)noteOnce('lowerframe','The script asks to run on '+wanted+' candles, smaller than the chart’s, so it runs on the chart’s candles.');
+          }
+          if(bar===0){for(var kind of ['line','box','label']){var count=a(-1,'max_'+kind+'s_count',50);if(!Number.isInteger(count)||count<1||count>500)throw fail('Drawing count must be 1–500',c.ln);drawingLimits[kind]=count;}} if (f === 'strategy') { const headerPositions={pyramiding:6,calc_on_order_fills:7,calc_on_every_tick:8,backtest_fill_limits_assumption:10,default_qty_type:11,default_qty_value:12,initial_capital:13,slippage:15,commission_type:16,commission_value:17,process_orders_on_close:18,close_entries_rule:19,margin_long:20,margin_short:21}; const setup=(key,fallback)=>a(headerPositions[key]??-1,key,fallback); BR.on = true; if(bar===0){var py=setup('pyramiding',1);if(!Number.isInteger(py)||py<0||py>100)throw fail('Pyramiding must be 0–100',c.ln);BR.pyramiding=Math.max(1,py);BR.closeEntriesRule=setup('close_entries_rule','FIFO');if(!['FIFO','ANY'].includes(BR.closeEntriesRule))throw fail('close_entries_rule must be FIFO or ANY',c.ln);BR.processOnClose=setup('process_orders_on_close',false)===true;var verify=setup('backtest_fill_limits_assumption',0);if(!Number.isSafeInteger(verify)||verify<0)throw fail('Limit verification must be a nonnegative integer tick count',c.ln);if(verify&&!(opts.mintick>0))throw fail('Limit verification requires verified minimum tick size',c.ln);BR.verifyTicks=verify;var mag=a(-1,'use_bar_magnifier',opts.magnifierSec>0);if(typeof mag!=='boolean')throw fail('use_bar_magnifier must be a boolean',c.ln);if(mag){BR.enableMagnifier(baseSec);out.notes.push('Historical lower-candle broker replay; within each lower candle OHLC ordering remains approximate.');}}
           if(bar===0){
             var recalc=opts.noFillRecalc?false:setup('calc_on_order_fills',false);
             if(typeof recalc!=='boolean'&&recalc!==0)throw fail('calc_on_order_fills must be a boolean',c.ln);
@@ -3233,6 +3243,27 @@ globalThis.window=globalThis;
     pine: '//@version=5\nindicator("My EMA cross", overlay=true)\nfast = input.int(9, "Fast")\nslow = input.int(21, "Slow")\na = ta.ema(close, fast)\nb = ta.ema(close, slow)\nplot(a, "Fast EMA", color=color.orange)\nplot(b, "Slow EMA", color=color.blue, linewidth=2)\nplotshape(ta.crossover(a, b), title="Cross up", location=location.belowbar, color=color.green)\nplotshape(ta.crossunder(a, b), title="Cross down", location=location.abovebar, color=color.red)\n',
     mql: '#property indicator_separate_window\n#property indicator_buffers 1\n#property indicator_color1 clrDodgerBlue\n#property indicator_level1 70\n#property indicator_level2 30\n\ninput int RsiPeriod = 14;\ndouble Rsi[];\n\nint OnInit()\n  {\n   SetIndexBuffer(0, Rsi);\n   IndicatorShortName("My RSI");\n   return(INIT_SUCCEEDED);\n  }\n\nint OnCalculate(const int rates_total, const int prev_calculated, const datetime &time[],\n                const double &open[], const double &high[], const double &low[], const double &close[],\n                const long &tick_volume[], const long &volume[], const int &spread[])\n  {\n   for(int i = rates_total - RsiPeriod - 2; i >= 0; i--)\n      Rsi[i] = iRSI(NULL, 0, RsiPeriod, PRICE_CLOSE, i);\n   return(rates_total);\n  }\n'
   };
+  // A script that names its own timeframe runs on those candles; its values then show on the chart from the moment each candle closed.
+  function framedRun(code, B, opts) {
+    try { return pineRun(code, B, opts); }
+    catch (e) {
+      if (!e || !e.reframe) throw e;
+      var rows = e.reframe, N = rows.length, at = -1, map = [], first = [];
+      var r = pineRun(code, rows, Object.assign({}, opts, { baseSec: e.sec, framed: true, magnifierBars: undefined })), base = opts.baseSec;
+      B.forEach(function (b, j) { var was = at; while (at + 1 < N && rows[at + 1].end <= b.time + base) at++; map[j] = at; first[j] = at !== was; });
+      var spread = function (x, once) {
+        if (!Array.isArray(x)) { if (x && typeof x === 'object') Object.keys(x).forEach(function (k) { x[k] = spread(x[k], once || x.dots === true); }); return x; }
+        if (x.length === N) return map.map(function (i, j) { return i < 0 || once && !first[j] ? null : x[i]; });
+        return x.map(function (q) { return spread(q, once); });
+      };
+      ['plots', 'backgrounds', 'barColors', 'fills', 'candles'].forEach(function (k) { if (r[k]) r[k] = spread(r[k], e.gaps && k !== 'plots'); });
+      r.historicalAlerts = (r.historicalAlerts || []).map(function (q) { var j = map.findIndex(function (i, k) { return i === q.bar && first[k]; }); return j < 0 ? null : Object.assign({}, q, { bar: j, time: B[j].time * 1000 }); }).filter(Boolean);
+      if (r.drawings && r.drawings.length) { r.drawings = []; r.notes.push('Lines, boxes and labels are left out when a script sets its own timeframe, as on TradingView.'); }
+      r.linefills = r.polylines = undefined;
+      r.notes.push('The script runs on ' + e.name + ' candles, as its indicator() line asks. Each value shows once its candle has closed.');
+      return r;
+    }
+  }
   function run(lang, code, bars, opts) {
     if (typeof code !== 'string' || !code.trim()) throw fail('Write some code first');
     if (code.length > 1000000) throw fail('The script is too long (1,000,000 characters at most)');
@@ -3246,7 +3277,7 @@ globalThis.window=globalThis;
       if(B.length!==(bars||[]).length)throw fail('Realtime replay cannot drop malformed chart candles');
     }
     var r; if (lang === 'mql' && /\bOnTick\s*\(|\bOrderSend\s*\(|\bCTrade\b/.test(code) && !(opts && opts.strategy)) opts = Object.assign({ atrN: 14, stopK: 1.5, maxBars: 0 }, opts || {}, { strategy: true });
-    try { r = lang === 'mql' ? mqlRun(code, B, opts) : pineRun(code, B, opts); }
+    try { r = lang === 'mql' ? mqlRun(code, B, opts) : framedRun(code, B, opts); }
     catch (e) { if (e && e.script) throw e; throw fail(e instanceof RangeError ? 'The script nests too deeply' : 'The script could not be run: ' + (e && e.message || e)); }
     return cleanOut(r);
   }
@@ -3914,7 +3945,7 @@ function openOptions(source,bars,baseSec,options){
   if(o.timeframeInputs)try{for(const spec of inputTimeframes(source)){const label=spec.title?.slice(0,40)||spec.name;if(Object.hasOwn(o.timeframeInputs,spec.name)&&!Object.hasOwn(inputs,label))inputs[label]=o.timeframeInputs[spec.name];}}catch(_){/* a script the field reader cannot follow has no fields to carry over */}
   return {...o,ownLibrary:libs.own,inputs,syminfo:sym,timezone:o.timezone||sym.timezone,baseSec,marketOf,openScripts:true,strictChartSyntax:false,budget:o.budget||3e8};
 }
-const asksForData=source=>/\b(?:request\s*\.\s*security(?:_lower_tf)?|security)\s*\(/.test(source);
+const asksForData=source=>/\b(?:indicator|study)\s*\([^\n]*\b(?:timeframe|resolution)\s*=\s*["'][^"']/.test(source)||/\b(?:request\s*\.\s*security(?:_lower_tf)?|security)\s*\(/.test(source);
 function openRequirements(source,bars,parser,baseSec,options){
   if(!asksForData(source))return [];
   const asked=[];
