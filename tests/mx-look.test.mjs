@@ -8,7 +8,7 @@ import { injectHead } from '../scripts/pwa.mjs';
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('every style rule of the second theme needs data-look="deep"', () => {
-  const css = read('assets/mx-deep.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("[^"]*"\)/g, 'url()').replace(/@font-face\s*\{[^}]*\}/g, '').replace(/@media[^{]+\{/g, '');
+  const css = read('assets/mx-deep.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("[^"]*"\)/g, 'url()').replace(/@media[^{]+\{/g, '');
   const selectors = [...css.matchAll(/(?:^|\})\s*([^{}]+)\{/g)].map((m) => m[1].trim());
   assert.ok(selectors.length > 10);
   for (const s of selectors) assert.match(s, /^html[^ ,]*\[data-look="deep"\]/, s);
@@ -41,4 +41,10 @@ test('the build adds the theme to a page once, and the Profile offers it', () =>
   assert.equal(page.split('/assets/mx-look.js').length, 2);
   assert.equal(page.split('/assets/mx-deep.css').length, 2);
   assert.match(read('market-structure.html'), /data-mx-look="standard"[\s\S]{0,400}data-mx-look="deep"/);
+});
+
+test('the typeface files of the theme exist, and the stylesheet names no file of its own', () => {
+  const files = [...read('assets/mx-look.js').matchAll(/url\((\/assets\/fonts\/[\w.-]+)\)/g)].map((m) => m[1]);
+  assert.equal(files.length, 2);
+  for (const f of files) assert.ok(fs.statSync(new URL('..' + f, import.meta.url)).size > 1000, f);
 });
