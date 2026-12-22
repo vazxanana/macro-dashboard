@@ -11,6 +11,7 @@
 const S = require('./_session.js');
 const LS = require('./_live-settings.js');
 const { readFile } = require('./data.js');
+const OS = require('./_owner-store.js');   // the site's own copy (22 Dec 2026): d.db, handed in by the Worker
 const REPO = 'vazxanana/macro-dashboard', BRANCH = 'council-data';
 const writeTok = (env) => env.GH_MCP_TOKEN || env.GH_TOKEN || '';
 
@@ -47,13 +48,13 @@ async function handle(req, res, d = {}) {
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner manages the live account' });
     if (req.method === 'GET') {
-      const [settings, config] = await Promise.all([LS.PATH, 'config.json'].map((p) => json(p, env, f)));
-      return res.status(200).json({ settings: settings || { v: 1 }, live: liveView(config), rules: LS.RULES, markets: LS.MARKETS, limits: LS.LIM, canWrite: !!writeTok(env) });
+      const [settings, config] = await Promise.all([LS.PATH, 'config.json'].map(async (p) => OS.newest(d.db, p, await json(p, env, f))));
+      return res.status(200).json({ settings: settings || { v: 1 }, live: liveView(config), rules: LS.RULES, markets: LS.MARKETS, limits: LS.LIM, canWrite: !!d.db || !!writeTok(env) });
     }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     let clean; try { clean = LS.clean(b && b.settings); } catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
     clean.at = new Date(d.now || Date.now()).toISOString();
-    await (d.write || writeSettings)(env, clean, f);
+    await (d.write || (d.db ? () => OS.save(d.db, LS.PATH, clean) : writeSettings))(env, clean, f);
     return res.status(200).json({ ok: true, settings: clean });
   } catch (e) {
     return res.status(e && e.status && e.status < 600 ? e.status : 500).json({ error: e && e.status ? e.message : 'could not reach the council\'s data' });

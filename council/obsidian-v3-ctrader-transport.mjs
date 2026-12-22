@@ -1,9 +1,10 @@
 // Private cTrader Open API JSON transport for V3 demo. No public route and no live host.
 import {DEMO_HOST} from './obsidian-v3-demo-guard.mjs';
 import {WIRE,MARKET_NAMES} from './obsidian-v3-demo-broker.mjs';
+import {openersOf,isNetted} from './order-kind.mjs';
 
-const PT={app:2100,auth:2102,accounts:2149,symbols:2114,detail:2116,trader:2121,assets:2112,reconcile:2124,subscribe:2127,spot:2131,convert:2118,close:2111,deals:2133};
-const replies=new Map([[2100,2101],[2102,2103],[2149,2150],[2114,2115],[2116,2117],[2121,2122],[2112,2113],[2124,2125],[2127,2128],[2118,2119],[2106,2126],[2111,2126],[2133,2134]]);
+const PT={app:2100,auth:2102,accounts:2149,symbols:2114,detail:2116,trader:2121,assets:2112,reconcile:2124,subscribe:2127,spot:2131,convert:2118,close:2111,deals:2133,orders:2175};
+const replies=new Map([[2100,2101],[2102,2103],[2149,2150],[2114,2115],[2116,2117],[2121,2122],[2112,2113],[2124,2125],[2127,2128],[2118,2119],[2106,2126],[2111,2126],[2133,2134],[2175,2176]]);
 const errors=new Set([50,2132,2142]), revoke=new Set([2147,2148,2164]);
 const markets=MARKET_NAMES;
 const id=v=>Number.isSafeInteger(typeof v==='string'&&/^\d+$/.test(v)?+v:v)&&+v>0?+v:null;
@@ -122,6 +123,13 @@ export function makeCtraderDemoKeeper({WS=globalThis.WebSocket,env,readGrant,clo
         }
         return out;
       },
+      // the kind of order that opened each position, for telling V3's own from another strategy's
+      async openers(from,to){
+        const r=await ask(PT.orders,{fromTimestamp:from,toTimestamp:to});
+        if(r.order!==undefined&&!Array.isArray(r.order))throw Error('malformed demo orders');
+        if(r.hasMore===true)throw Error('incomplete demo order history');
+        return openersOf(r.order);
+      },
       async close(positionId,volume){
         if(!id(positionId)||!positive(volume))throw Error('position to close not identified');
         const e=await ask(PT.close,{positionId:id(positionId),volume});
@@ -146,7 +154,9 @@ function snapshotQuote(p,units){
 
 // readGrant is a server-side credential-store lookup for this opaque key only. readContract reads
 // independently verified, per-account broker economics. Never populate either from a request body.
-export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,readContract,clock=Date.now}){
+// readShared: does another of the owner's strategies trade this account? Then its positions and orders on V3's market do not stop V3
+// (each bot knows its own, council/order-kind.mjs), except on an account that keeps one net position a market.
+export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,readContract,readShared=async()=>false,clock=Date.now}){
   if(![WS,readGrant,readContract,clock].every(f=>typeof f==='function')||
     !env?.CTRADER_CLIENT_ID||!env.CTRADER_CLIENT_SECRET)throw Error('demo transport dependencies unavailable');
   return async ({key,accountId,host,dispatchBy})=>{
@@ -155,6 +165,7 @@ export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,
     const secrets=await readGrant({key,accountId,kind:'demo'});
     if(!grantOk(secrets,accountId,clock()))
       throw why('demo trading grant missing','no-trading-approval');
+    const shared=await readShared({key,accountId})===true;
     const ctidTraderAccountId=Number(accountId), field={ctidTraderAccountId};
     const quotes=new Map(), watchers=new Map();
     let armedSymbol=null, verifiedSpec=null, lastSnapshot=null, dispatched=false, validated=false;
@@ -240,6 +251,7 @@ export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,
       let usdRate=null;
       async function readRate(assets){
         const t=(await fetchPayload(PT.trader,field)).trader,list=assets.asset||[];
+        if(shared&&isNetted(t))throw why('one net position a market: strategies cannot share it','netted-account');
         const from=list.find(a=>id(a.assetId)&&id(a.assetId)===id(t?.depositAssetId)),usd=list.find(a=>a.name==='USD');
         if(!from||!usd)return null;
         if(from.name==='USD')return 1;
@@ -278,7 +290,7 @@ export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,
         const reconciledAt=clock();
         const specs=(detail.symbol||[]).filter(x=>id(x.symbolId)===symbolId), s=specs[0], t=trader.trader;
         usdRate??=await readRate(assets);
-        if(usdRate===null||specs.length!==1||!freeOf(book,symbolId)||id(t?.ctidTraderAccountId)!==ctidTraderAccountId||
+        if(usdRate===null||specs.length!==1||!(freeOf(book,symbolId)||(shared&&!isNetted(t)))||id(t?.ctidTraderAccountId)!==ctidTraderAccountId||
            t.isLimitedRisk===true||!Number.isInteger(t.moneyDigits)||t.moneyDigits<0||t.moneyDigits>6||
            !(assets.asset||[]).some(a=>id(a.assetId)&&id(a.assetId)===id(selected.quoteAssetId)&&a.name==='USD')||
            ![0,'ENABLED'].includes(s.tradingMode)||s.guaranteedStopLoss===true||

@@ -39,7 +39,7 @@ function broker(o={}){
         if(t===2112)say(2113,{...me,asset:[{assetId:1,name:'USD'},{assetId:2,name:'GBP'}]});
         if(t===2116)say(2117,{...me,symbol:p.symbolId.map(i=>({symbolId:i,tradingMode:'ENABLED',distanceSetIn:'SYMBOL_DISTANCE_IN_POINTS',
           enableShortSelling:true,lotSize:10000,minVolume:SYM[i].step,stepVolume:SYM[i].step,maxVolume:1000000,digits:SYM[i].digits,slDistance:0,tpDistance:0}))});
-        if(t===2121)say(2122,{...me,trader:{...me,balance:o.balance??1000000,moneyDigits:2,depositAssetId:o.gbp?2:1}});
+        if(t===2121)say(2122,{...me,trader:{...me,balance:o.balance??1000000,moneyDigits:2,depositAssetId:o.gbp?2:1,...(o.netted?{accountType:'NETTED'}:{})}});
         if(t===2118)say(2119,{...me,symbol:[{symbolId:11,symbolName:'GBPUSD',baseAssetId:2,quoteAssetId:1}]});
         if(t===2124)say(2125,{...me,...(b.book.length?{position:b.book}:{})});
         if(t===2127){say(2128,me);b.quote=()=>{const s=SYM[p.symbolId[0]];this.emit({payloadType:2131,payload:{...me,symbolId:p.symbolId[0],timestamp:b.now+(o.ahead||0),bid:Math.round(s.price*1e5),ask:Math.round((s.price+0.2)*1e5)}});};
@@ -54,6 +54,7 @@ function broker(o={}){
           if(o.silent)return;
           say(2126,{...me,executionType:2});say(2126,{...me,executionType:3,position:pos});
         }
+        if(t===2175)say(2176,{...me,order:b.history||[],hasMore:false});
         if(t===2133)say(2134,{...me,deal:b.deals,hasMore:false});
         if(t===2111){b.closes.push(p);b.end(p.positionId);say(2126,{...me,executionType:2});say(2126,{...me,executionType:3});}
       });
@@ -186,4 +187,25 @@ test('how fast each order left is kept for the page, measured from the first pri
   const {readRecord}=await import('../council/obsidian-v3-record.mjs');
   const row=(await readRecord(f.db)).rows[0];
   assert.deepEqual([row.sentMs,row.filledMs,row.fromPrice],[500,500,true]);
+});
+// Several strategies on one demo account (22 Dec 2026, owner: "and V3 and Original together")
+const S2=await import('../api/_obsidian-original-switches.js').then(m=>m.default);
+const pos=(id,volume,at=EDGE+9000)=>({positionId:id,price:4000,stopLoss:3990,tradeData:{symbolId:7,tradeSide:1,volume,openTimestamp:at}});
+test('another strategy of the owner holds or waits on the same market: V3 trades beside it, never on a net account or beside a stranger',async()=>{
+  for(const [book,o,state] of [[S2,{},'confirmed'],[S2.breakouts,{},'confirmed'],[S2,{netted:true},'blocked'],[null,{},'blocked']]){
+    const f=await setup(o);if(book)await book.set(f.db,{key:KEY,accountId:ACCOUNT,enabled:true,now:EDGE-1e6});
+    f.b.book=[pos(3,100,EDGE-9e6)];const {result}=await run(f);assert.equal(result.results[0].state,state);
+    f.b.history=[{positionId:3,orderType:'MARKET'}];await f.desk.keep();assert.ok(f.b.book.some(p=>p.positionId===3)&&!f.b.closes.length,'the other one is never touched');
+  }
+});
+test('a lost answer beside the very same trade of another strategy: V3 takes only the one its own kind of order opened',async()=>{
+  for(const kinds of [['MARKET_RANGE','MARKET'],[5,1],[5,3]]){
+    const f=await setup({silent:true});await S2.set(f.db,{key:KEY,accountId:ACCOUNT,enabled:true,now:EDGE-1e6});await run(f);
+    const mine=f.b.book[0];f.b.book.push({...mine,positionId:900});f.b.deals.push({...f.b.deals[0],positionId:900,dealId:900});
+    f.b.history=[{positionId:mine.positionId,orderType:kinds[0]},{positionId:900,orderType:kinds[1]}];f.b.now=EDGE+90000;await f.desk.keep();
+    const j=f.db.raw.prepare('SELECT state,position_id FROM obsidian_v3_demo_journal').get();assert.equal(j.position_id,String(mine.positionId));
+  }
+  // V3's own order never filled, only the other strategy's: not adopted, and not called unfilled for a day
+  const g=await setup({silent:true});await run(g);g.b.history=[{positionId:g.b.book[0].positionId,orderType:1}];g.b.now=EDGE+90000;assert.equal((await g.desk.keep()).failed,1);
+  g.b.now=EDGE+86400000+90000;assert.equal((await g.desk.keep()).unfilled,1);assert.equal(g.b.closes.length,0);
 });

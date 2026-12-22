@@ -137,11 +137,15 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
             const inWindow=at=>at!==null&&at>=o.createdAt-1000&&at<=o.createdAt+30000;
             let positionId=row.positionId;
             if(!positionId){
-              const hit=book.filter(p=>mine(p.tradeData)&&int(p.tradeData.volume)===o.volume&&inWindow(int(p.tradeData.openTimestamp)));
+              // another strategy may have opened the same trade at the same moment: only the kind of order V3 sends counts as V3's
+              const kinds=await k.openers(o.createdAt-1000,o.createdAt+30000),other=x=>{const v=kinds.get(String(int(x.positionId)));return v!==undefined&&v!=='range';};
+              let doubt=false;const seenAs=x=>{if(!other(x))return true;if(kinds.get(String(int(x.positionId)))==='market')doubt=true;return false;};
+              const hit=book.filter(p=>mine(p.tradeData)&&int(p.tradeData.volume)===o.volume&&inWindow(int(p.tradeData.openTimestamp))&&seenAs(p));
               if(hit.length===1)positionId=String(int(hit[0].positionId));
               else if(!hit.length&&clock()-o.createdAt>=SETTLE_MS){
-                const deal=(await k.deals(o.createdAt-1000,o.createdAt+30000)).filter(d=>mine(d)&&!d.closePositionDetail&&int(d.filledVolume));
-                if(!deal.length){await journal.unfilled(o,clock());await settle(o,null,'not-filled');out.unfilled++;continue;}
+                const deal=(await k.deals(o.createdAt-1000,o.createdAt+30000)).filter(d=>mine(d)&&!d.closePositionDetail&&int(d.filledVolume)&&seenAs(d));
+                // a plain market order of the very same size, side and seconds: left alone for a day before it is taken as not V3's
+                if(!deal.length&&(!doubt||clock()-o.createdAt>=86400000)){await journal.unfilled(o,clock());await settle(o,null,'not-filled');out.unfilled++;continue;}
                 if(deal.length===1)positionId=String(int(deal[0].positionId));
               }
               if(!positionId){out[clock()-o.createdAt<SETTLE_MS?'open':'failed']++;continue;}

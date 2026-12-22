@@ -462,6 +462,15 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
 .live-console .v3-switch-row[data-state="ready"] .live-chip { background:color-mix(in srgb,currentColor 16%,transparent); }
 .v3-switch-row .v3-switch-status { padding:0; margin-top:8px; font-size:14px; } .v3-switch-row[data-state="fix"] .v3-switch-status { color:var(--lc-ink); }
 .live-console .v3-switch-row button { width:100%; min-height:46px; border-radius:12px !important; font-weight:700; background:color-mix(in srgb,currentColor 12%,transparent) !important; color:inherit !important; border:1px solid color-mix(in srgb,currentColor 26%,transparent) !important; }
+.v3-risk { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; padding-top:14px; border-top:1px solid color-mix(in srgb,currentColor 18%,transparent); }
+.v3-risk label { display:block; margin:0 0 6px; font-size:13px; font-weight:600; }
+.v3-risk-box { display:flex; align-items:center; gap:8px; }
+.v3-risk input { width:100%; min-width:0; min-height:42px; padding:4px 10px; border-radius:10px; border:1px solid color-mix(in srgb,currentColor 30%,transparent) !important; background:color-mix(in srgb,currentColor 7%,transparent) !important; color:inherit !important; font:inherit; font-variant-numeric:tabular-nums; }
+.v3-risk input:focus-visible { outline:2px solid currentColor; outline-offset:1px; }
+.v3-risk-acts { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.v3-risk-msg { font-size:13px; } .v3-risk-msg[data-bad="true"] { font-weight:650; }
+.v3-risk-msg[data-bad="true"]::before { content:'! '; }
+@media (pointer:coarse) { .v3-risk input, .v3-risk .btn { min-height:44px; font-size:16px; } }
 .v3-original { display:grid; gap:10px; padding-top:14px; border-top:1px solid color-mix(in srgb,currentColor 18%,transparent); }
 .v3-record li { font-size:15px; padding:13px 0; } .v3-record b { font-size:18px; font-weight:740; } .v3-record small { font-size:13px; }
 .v3-record-t { font-size:18px !important; font-weight:720; }
@@ -594,7 +603,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
           <span class="live-mode-dot" aria-hidden="true"></span>
           <div><small>OBSIDIAN V3</small><strong id="v3-auto-count">Automatic orders off</strong></div>
         </div>
-        <button class="btn v3-stop-all" id="v3-stop-all" type="button">Stop all Obsidian orders</button>
+        <button class="btn v3-stop-all" id="v3-stop-all" type="button">Stop all 3 strategies</button>
         <span id="v3-stop-feedback" role="status" aria-live="polite"></span>
       </div>
     </div>
@@ -697,7 +706,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       <section class="card wide" aria-labelledby="v3-auto-title">
         <div class="live-card-head"><h3 id="v3-auto-title">Obsidian order controls</h3>
           <span class="live-chip">Demo &amp; live accounts</span></div>
-        <p class="sub">Each account trades one strategy at a time: V3, or on a demo account the Original. Stop All blocks new V3 and Original orders on every account here. It does not close positions, and it does not pause your existing live runner.</p>
+        <p class="sub">A demo account can run V3, Original and the breakouts at the same time, each with its own risk. V3 and Original take many of the same trades, so together those are up to double the size. The Stop button blocks new orders of all three on every account here. It does not close positions, and it does not pause the real-money bot (Live risk has its own Pause).</p>
         <div id="v3-auto-accounts"></div>
         <p id="v3-auto-status" class="msg" role="status" aria-live="polite">Checking order controls…</p>
         <p id="v3-last-check" class="msg"></p>
@@ -944,7 +953,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('save-msg').textContent = 'Saving…';
     return fetch('/api/live-settings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings: s }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); })
-      .then(function (j) { S.cfg.settings = j.settings; renderForm(); renderState(); $('save-msg').textContent = 'Saved: the council uses it on its next pass'; })
+      .then(function (j) { S.cfg.settings = j.settings; renderForm(); renderState(); $('save-msg').textContent = 'Saved. The bot uses it within about a minute'; })
       .catch(function (e) { $('save-msg').textContent = 'Not saved: ' + e.message; });
   }
 
@@ -1389,7 +1398,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   };
   function paintV3Switches() {
     paintV3Now();
-    var root = $('v3-auto-accounts'), status = $('v3-auto-status');
+    var root = $('v3-auto-accounts'), status = $('v3-auto-status'), typing = root.contains(document.activeElement) ? document.activeElement.dataset.risk : null;
     root.replaceChildren();
     var enabled = autoState?.enabled || [];
     var headline = enabled.length ? (autoState.available ? enabled.length + ' V3 account' + (enabled.length === 1 ? ' on' : 's on') : 'V3 routing unavailable') :
@@ -1419,17 +1428,21 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       (function(account,on){btn.onclick=function(){changeV3Switch(account,!on);};})(a,active);
       head.append(name,badge);detail.append(head,text);row.append(detail,btn);
       if(a.kind==='demo'){
-        var first=(autoState?.original||[]).find(x=>x.key===a.key), runs=!!first&&first.on;
-        if(runs){btn.disabled=true;row.dataset.state='ready';if(!active)text.textContent='V3 is off. Turn Original off to use V3.';}
-        var box=document.createElement('div'), say=document.createElement('p'), sw=document.createElement('button');
-        box.className='v3-original';say.className='v3-switch-status';say.textContent=originalStatus(first,active);
-        sw.className='btn';sw.type='button';sw.textContent=runs?'Turn Original off':'Turn Original on';sw.dataset.on=String(runs);
-        sw.setAttribute('aria-label',sw.textContent+' for demo '+name.textContent);sw.disabled=autoStarting||!autoState||(!runs&&active);
-        (function(account,on){sw.onclick=function(){changeOriginal(account,!on);};})(a,runs);
-        btn.textContent=active?'Turn V3 off':'Turn V3 on';box.append(say,sw);row.append(box);
+        btn.textContent=active?'Turn V3 off':'Turn V3 on';
+        PLANS.forEach(function(p){
+          var set=(autoState?.[p.id]||[]).find(x=>x.key===a.key), runs=!!set&&set.on, box=document.createElement('div'), say=document.createElement('p'), sw=document.createElement('button');
+          if(runs&&!active)row.dataset.state='ready';
+          box.className='v3-original';say.className='v3-switch-status';say.textContent=planStatus(p,set);
+          sw.className='btn';sw.type='button';sw.textContent=(runs?'Turn off ':'Turn on ')+p.name;sw.dataset.on=String(runs);
+          sw.setAttribute('aria-label',sw.textContent+' for demo '+name.textContent);sw.disabled=autoStarting||!autoState;
+          (function(account,on){sw.onclick=function(){changePlan(p,account,!on);};})(a,runs);
+          box.append(say,sw);row.append(box);
+        });
+        if(autoState?.riskLimits)row.append(riskForm(a,name.textContent));
       }
       root.append(row);
     }
+    if(typing){var back=root.querySelector('[data-risk="'+CSS.escape(typing)+'"]');if(back)back.focus({preventScroll:true});}
     if(fixes)headline+=' · '+(fixes===enabled.length?(fixes===1?'not connected':'none connected'):fixes+' not connected');
     $('v3-auto-count').textContent = headline;
     $('v3-auto-badge').setAttribute('aria-label', 'Obsidian V3: ' + headline);
@@ -1438,32 +1451,70 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       !autoAccounts.length?'Link cTrader to see account controls.':
       autoState.available?'':'V3 order routing is not connected, so V3 cannot be turned on now.';
   }
-  // Obsidian Original on a demo account: the council's runner trades it and keeps its record (council/live-obsidian.mjs)
-  var originalFiles={};
-  function originalStatus(first,v3on){
-    if(!autoState)return 'Original: status unavailable';
-    var d=first&&originalFiles[first.ref], trades=d&&Array.isArray(d.trades)?d.trades:[], open=trades.filter(t=>t.status==='open').length;
-    if(!first||!first.on)return open?'Original is off. '+open+(open===1?' open trade is':' open trades are')+' still looked after.':v3on?'Turn V3 off to use Original.':'Original is off';
-    var sent=trades.filter(t=>t.openedAt).slice(-1)[0], bad=d&&d.lastError;
-    if(bad&&Date.parse(bad.at)>first.at&&!(sent&&sent.openedAt>bad.at))return 'Original is on, but the last try failed: '+String(bad.why).slice(0,120);
-    return 'Original is on'+(open?' · '+open+(open===1?' trade open':' trades open'):'')+(sent?' · last order '+v3Time(sent.openedAt)+(Number.isFinite(sent.lateS)?', '+sent.lateS+' s after its signal':''):' · no order yet');
+  // The risk a trade of each strategy on one demo account (22 Dec 2026). What is typed is kept here, so the page's own refresh never wipes it.
+  var riskDraft={}, riskSay={};
+  function riskForm(a,name){
+    var lim=autoState.riskLimits, saved=autoState.risk?.[a.key]||{}, draft=riskDraft[a.key]||{}, form=document.createElement('form'), acts=document.createElement('div'), save=document.createElement('button'), msg=document.createElement('span');
+    form.className='v3-risk';form.noValidate=true;form.setAttribute('aria-label','Risk a trade for '+name);
+    [['v3','V3 risk'],['original','Original risk'],['breakouts','Breakouts risk']].forEach(function(x){
+      var id='risk-'+x[0]+'-'+a.key, wrap=document.createElement('div'), label=document.createElement('label'), box=document.createElement('span'), input=document.createElement('input'), unit=document.createElement('span');
+      label.htmlFor=id;label.textContent=x[1];
+      input.id=id;input.type='number';input.inputMode='decimal';input.step='0.05';input.min=lim.min/100;input.max=lim.max/100;input.dataset.risk=x[0]+':'+a.key;
+      input.value=draft[x[0]]!=null?draft[x[0]]:String((saved[x[0]]||autoState.riskDefaults[x[0]])/100);
+      input.oninput=function(){(riskDraft[a.key]=riskDraft[a.key]||{})[x[0]]=input.value;riskSay[a.key]='';msg.textContent='Not saved yet';msg.dataset.bad='false';save.disabled=false;};
+      unit.textContent='%';unit.setAttribute('aria-hidden','true');box.className='v3-risk-box';box.append(input,unit);wrap.append(label,box);form.append(wrap);
+    });
+    save.type='submit';save.className='btn';save.textContent='Save risk';save.disabled=autoStarting||!riskDraft[a.key];save.setAttribute('aria-label','Save risk for '+name);
+    msg.className='v3-risk-msg';msg.setAttribute('role','status');msg.textContent=riskSay[a.key]?.text||(riskDraft[a.key]?'Not saved yet':'Of the balance, each trade');msg.dataset.bad=String(!!riskSay[a.key]?.bad);
+    acts.className='v3-risk-acts';acts.append(save,msg);form.append(acts);
+    form.onsubmit=function(e){e.preventDefault();saveRisk(a);};
+    return form;
   }
-  async function refreshOriginal(){
-    var rows=autoState?.original||[];
-    await Promise.all(rows.filter(x=>/^original-[0-9a-f]{12}$/.test(x.ref)).map(async x=>{originalFiles[x.ref]=await cdata('live/'+x.ref+'/obsidian.json');}));
+  async function saveRisk(a){
+    var d=riskDraft[a.key]; if(!d||autoStarting)return;
+    var lim=autoState.riskLimits, body={account:a.key,kind:'demo'}, wrong=false;
+    ['v3','original','breakouts'].forEach(function(k){if(d[k]==null)return;var n=Math.round(+d[k]*100);if(String(d[k]).trim()===''||!Number.isFinite(n)||n<lim.min||n>lim.max)wrong=true;body[k]=n;});
+    if(wrong){riskSay[a.key]={text:'Enter a risk from '+lim.min/100+'% to '+lim.max/100+'%',bad:true};paintV3Switches();return;}
+    autoStarting=true;riskSay[a.key]={text:'Saving…'};paintV3Switches();
+    try{await v3SwitchCall('obsidian-risk-set',body);if(riskDraft[a.key]===d)delete riskDraft[a.key];riskSay[a.key]={text:'Saved. Used from the next trade'};}
+    catch(e){riskSay[a.key]={text:'Not saved: '+e.message,bad:true};}
+    finally{autoStarting=false;paintV3Switches();}
+  }
+  // The other strategies of a demo account, each with its own switch and record: Obsidian Original (council/live-obsidian.mjs) and the
+  // gold and USD/JPY breakouts (council/vb-demo.mjs --linked). They may run together with V3.
+  var PLANS=[{id:'original',name:'Original',is:'is',action:'obsidian-original-set',file:'obsidian.json',ref:/^original-[0-9a-f]{12}$/,
+      ask:'Orders leave within about a minute of the signal, slower than V3. V3 and Original take many of the same trades: with both on, those trades are up to double the size.'},
+    {id:'breakouts',name:'breakouts',is:'are',action:'breakouts-set',file:'vb.json',ref:/^breakout-[0-9a-f]{12}$/,
+      ask:'Each weekday at 00:00 UTC it rests a buy and a sell order on gold and on USD/JPY, each with its stop. Open trades close at 21:00 UTC. It starts at the next 00:00 UTC.'}];
+  var planFiles={};
+  function planStatus(p,set){
+    var Name=p.name.charAt(0).toUpperCase()+p.name.slice(1);
+    if(!autoState)return Name+': status unavailable';
+    var d=set&&planFiles[set.ref], trades=d&&Array.isArray(d.trades)?d.trades:[], open=trades.filter(t=>t.status==='open').length, wait=trades.filter(t=>t.status==='placed'||t.status==='placing').length;
+    if(!set||!set.on)return Name+' '+p.is+' off'+(open?'. '+open+(open===1?' open trade is':' open trades are')+' still looked after.':wait?'. Resting orders are being cancelled.':'');
+    var bad=d&&d.lastError, last=trades.filter(t=>t.openedAt||t.placedAt).slice(-1)[0], when=last&&(last.openedAt||last.placedAt);
+    if(bad&&Date.parse(bad.at)>set.at&&!(when&&when>bad.at))return Name+' '+p.is+' on, but the last try failed: '+String(bad.why).slice(0,120);
+    var no=trades.slice(-1)[0];
+    if(p.id==='breakouts'&&no&&['error','skip'].includes(no.status)&&no.why)return Name+' are on, but the last order was not placed: '+String(no.why).slice(0,140);
+    return Name+' '+p.is+' on'+(open?' · '+open+(open===1?' trade open':' trades open'):'')+(wait?' · waiting on '+wait+(wait===1?' market':' markets'):'')+
+      (when?' · last order '+v3Time(when)+(Number.isFinite(last.lateS)?', '+last.lateS+' s after its signal':''):' · no order yet');
+  }
+  async function refreshPlans(){
+    var rows=PLANS.flatMap(p=>(autoState?.[p.id]||[]).filter(x=>p.ref.test(x.ref)).map(x=>[p,x]));
+    await Promise.all(rows.map(async([p,x])=>{planFiles[x.ref]=await cdata('live/'+x.ref+'/'+p.file);}));
     if(rows.length&&!autoStarting)paintV3Switches();
   }
-  async function changeOriginal(account,enable) {
+  async function changePlan(p,account,enable) {
     if (!autoState || autoStarting) return;
     var epoch=autoState.epoch;   // pinned before the confirmation, so a Stop All in another tab wins
     if (enable) {
-      var title='Turn on Original demo orders?', copy='This can place demo orders'+(account.tail?' for account ending '+account.tail:'')+'. Orders leave within about a minute of the signal, slower than V3.';
+      var title='Turn on '+p.name+' demo orders?', copy='This can place demo orders'+(account.tail?' for account ending '+account.tail:'')+'. '+p.ask;
       var yes=window.msConfirm?await window.msConfirm(copy,{title:title,ok:'Turn on'}):window.confirm(title+' '+copy);
       if(!yes) return;
     }
     autoStarting=true;paintV3Switches();
     var error='';
-    try { await v3SwitchCall('obsidian-original-set',{account:account.key,kind:'demo',enabled:enable,epoch:epoch,confirmation:enable?'DEMO':null}); }
+    try { await v3SwitchCall(p.action,{account:account.key,kind:'demo',enabled:enable,epoch:epoch,confirmation:enable?'DEMO':null}); }
     catch(e){await refreshV3Switches();error=e.message;}
     finally {autoStarting=false;paintV3Switches();if(error)$('v3-auto-status').textContent=error;}
   }
@@ -1522,6 +1573,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     if(step==='no-trading-approval')return 'No valid trading approval is saved. Use Connect with trading access';
     if(step==='view-only')return 'cTrader gave permission to view only. Reconnect with trading access';
     if(step==='account-not-approved')return 'This account was not ticked on cTrader’s approval screen. Reconnect and tick it';
+    if(step==='netted-account')return 'This account keeps one net position a market, so strategies cannot share it. Use a hedged demo account';
     if(step==='socket')return 'cTrader’s demo server could not be reached';
     return 'cTrader '+(code==='timeout'?'did not answer in time':code==='closed'?'closed the connection':'refused')+' at step “'+step.replace(/-/g,' ')+'”'+(/^[A-Z]/.test(code||'')?' ('+code+')':'');
   }
@@ -1555,7 +1607,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     paintV3Record();if(!autoStarting)paintV3Switches();
   }
   async function refreshV3Switches() {
-    try { await v3SwitchCall('obsidian-auto-status',{}); refreshOriginal(); }
+    try { await v3SwitchCall('obsidian-auto-status',{}); refreshPlans(); }
     catch { paintV3Switches(); }
   }
   async function changeV3Switch(account,enable) {
@@ -1582,7 +1634,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('v3-stop-feedback').textContent='Stopping new orders…';
     try {
       await v3SwitchCall('obsidian-auto-stop-all',{});
-      $('v3-stop-feedback').textContent='V3 and Original are off for every account.';
+      $('v3-stop-feedback').textContent='V3, Original and the breakouts are off for every account.';
     } catch {
       $('v3-stop-feedback').textContent='Stop not confirmed. Try again.';
     } finally {autoStopping=false;this.disabled=false;paintV3Switches();}
@@ -1855,7 +1907,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       if (location.hash === '#v3-live' && !loadedLinks) enterLiveArea(location.hash, true);
       if (!obsRequest) selectObsidian(false);
       if (!loadedLinks) { loadedLinks = true; checkV3Account(); refreshV3Switches(); refreshV3Record(); setInterval(function(){if(!document.hidden&&(!$('live-setup').hidden||!$('live-overview').hidden))refreshV3Record();},60000); }
-      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
+      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || !/^(Not saved|Saving)/.test($('save-msg').textContent)) { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
   }
   $('refresh').onclick = function(){ load(); checkV3Account(); refreshV3Switches(); refreshV3Record(); if (!$('live-overview').hidden && !overviewAll && $('live-account-view').value) viewLinkedAccount(true); };

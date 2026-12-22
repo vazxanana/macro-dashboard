@@ -45,6 +45,17 @@ async function setAccount(db, {key,kind,accountId,enabled,epoch,riskBps,now}) {
     .bind(JSON.stringify({stopped:enabled?false:cur.stopped,enabled:accounts}),REVISION,epoch).run();
   return out?.meta?.changes === 1 ? state(db) : null;
 }
+// A new risk for an account that is on (22 Dec 2026). It stays on from the same moment; the new control number makes an order that was
+// being prepared with the old risk stand down. null = the switches moved meanwhile: ask again.
+async function setRisk(db, {key,riskBps}) {
+  if (!keyOk(key) || !positive(riskBps) || riskBps > 50) throw Error('Invalid V3 risk');
+  await ensure(db);
+  const cur = await state(db);
+  if (!cur.enabled.some(x=>x.key===key&&x.riskBps!==riskBps)) return cur;
+  const out = await db.prepare('UPDATE obsidian_v3_switches SET epoch=epoch+1,state=? WHERE revision=? AND epoch=?')
+    .bind(JSON.stringify({stopped:cur.stopped,enabled:cur.enabled.map(x=>x.key===key?{...x,riskBps}:x)}),REVISION,cur.epoch).run();
+  return out?.meta?.changes === 1 ? state(db) : null;
+}
 async function readArm(db, {key,kind,accountId}) {
   // A broken/missing database, revoked account, or mismatched environment can never arm.
   try {
@@ -55,4 +66,4 @@ async function readArm(db, {key,kind,accountId}) {
     return {armed:true,halted:false,accountId,armedAt:found.armedAt,riskBps:found.riskBps,controlEpoch:d.epoch};
   } catch { return {armed:false,halted:true}; }
 }
-module.exports = { REVISION, keyOk, kindOk, ensure, state, stopAll, setAccount, readArm };
+module.exports = { REVISION, keyOk, kindOk, ensure, state, stopAll, setAccount, setRisk, readArm };
