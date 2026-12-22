@@ -46,20 +46,27 @@ function issue(env, u, h, acct, now = Date.now()) {
 }
 
 // Password check for /api/login. Returns { u, h, account } or null; every failure looks the same to the caller (no user
-// enumeration). Every member hash is compared (constant time each, no early exit). Throws 503 when the list cannot be read.
+// enumeration). Throws 503 when the list cannot be read.
 // Sign-in (18 Nov 2026, owner: "login with email or username and password"): `id` = the account's username (its key, unique,
 // case-insensitive; the owner is "owner" or "admin") or the email stored on its record. With an id only that account is checked;
 // without one only the owner and the built-in members are checked (their passwords stay unique among themselves). Every miss returns null the same way.
+// the owner's password record as it stands: the one set on the Profile, else the first one. A store that cannot be read = 503.
+async function ownerHash(deps) {
+  if (!deps || !deps.ownerHash) return A.OWNER_HASH;
+  try { const r = await deps.ownerHash(); return (r && r.hash) || A.OWNER_HASH; } catch (e) { throw Object.assign(new Error('the owner record could not be read'), { status: 503 }); }
+}
 const OWNER_IDS = ['owner', 'admin'];
 async function login(deps, pw, id) {
   if (typeof pw !== 'string' || !pw || pw.length > 200) return null;
-  const h = A.sha(pw), who = typeof id === 'string' ? id.trim().toLowerCase().slice(0, 254) : '';
+  const who = typeof id === 'string' ? id.trim().toLowerCase().slice(0, 254) : '';
   if (who) {
-    if (OWNER_IDS.includes(who)) return A.same(h, A.OWNER_HASH) ? { u: 'owner', h, account: account('owner') } : null;
+    if (OWNER_IDS.includes(who)) { const h = await ownerHash(deps); return A.checkPw(pw, h) ? { u: 'owner', h, account: account('owner') } : null; }
     const users = await A.userList(deps); let hit = null;
     for (const k of Object.keys(users)) { const R = users[k]; if (!R || !A.KEY_RE.test(k)) continue;
       const mine = who.includes('@') ? !!R.email && String(R.email).toLowerCase() === who : k === who;
-      if (mine && A.same(R.hash, h) && !hit) hit = k; }
+      if (mine && !hit) hit = k; }
+    const h = hit ? users[hit].hash : null;   // one check whether or not the account exists (api/_password.js)
+    if (!A.checkPw(pw, h)) return null;
     return hit ? { u: hit, h, account: account(hit, users[hit]) } : null;
   }
   // no username or email: refused (owner, 9 Dec 2026: sign in with a username or email only; password-only sign-in is gone)
@@ -70,10 +77,10 @@ async function login(deps, pw, id) {
 async function current(env, deps, tok) {
   const key = secret(env); if (!tok || !key) return null;
   const same = (h) => { const want = fpOf(key, h); return want.length === tok.f.length && crypto.timingSafeEqual(Buffer.from(want), Buffer.from(tok.f)); };
-  if (tok.u === 'owner') return same(A.OWNER_HASH) ? account('owner') : null;
+  if (tok.u === 'owner') return same(await ownerHash(deps)) ? account('owner') : null;
   if (!A.KEY_RE.test(tok.u)) return null;
   const users = deps.users || await A.userList(deps), R = users[tok.u];
-  return R && /^[0-9a-f]{64}$/.test(String(R.hash)) && same(R.hash) ? account(tok.u, R) : null;
+  return R && A.isHash(R.hash) && same(R.hash) ? account(tok.u, R) : null;
 }
 
 function cookieOf(req) { const m = String((req.headers && req.headers.cookie) || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`)); try { return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } }
@@ -94,16 +101,25 @@ async function cachedUsers(deps, ms = 60e3, now = Date.now()) {
   try { CACHE.users = await A.userList(deps); CACHE.at = now; return CACHE.users; }
   catch (e) { if (CACHE.users && now - CACHE.at < 10 * 60e3) return CACHE.users; throw e; }
 }
+// the same for the owner's record
+const OWN = { at: 0, rec: undefined };
+async function cachedOwner(deps, ms, now = Date.now()) {
+  if (OWN.rec !== undefined && now - OWN.at < ms) return OWN.rec;
+  try { OWN.rec = await deps.ownerHash(); OWN.at = now; return OWN.rec; }
+  catch (e) { if (OWN.rec !== undefined && now - OWN.at < 10 * 60e3) return OWN.rec; throw e; }
+}
+const forget = () => { CACHE.at = 0; CACHE.users = null; OWN.at = 0; OWN.rec = undefined; };   // after a password change
 // The signed-in account for a request, or null. opts.cacheMs: use the short user-list cache.
 async function fromRequest(req, env, deps, opts = {}) {
   const tok = verify(env, cookieOf(req), opts.now ?? Date.now()); if (!tok) return null;
   if (tok.u !== 'owner' && opts.cacheMs) return current(env, { ...deps, users: await cachedUsers(deps, opts.cacheMs) }, tok);
+  if (tok.u === 'owner' && opts.cacheMs && deps && deps.ownerHash) return current(env, { ...deps, ownerHash: () => cachedOwner(deps, opts.cacheMs) }, tok);
   return current(env, deps, tok);
 }
-// the owner's session (no user-list read needed): for owner-only calls that also take the owner password
-async function isOwnerSession(req, env = process.env) { const tok = verify(env, cookieOf(req)); return !!(tok && tok.u === 'owner' && (await current(env, {}, tok))); }
+// the owner's session: for owner-only calls that also take the owner password
+async function isOwnerSession(req, env = process.env) { const tok = verify(env, cookieOf(req)); return !!(tok && tok.u === 'owner' && (await current(env, defaultDeps(env), tok))); }
 // the keyed fingerprint of a password hash, as a session carries it (api/passkey.js keeps it on each passkey, 17 Nov 2026)
 const fingerprint = (env, h) => { const key = secret(env); return key ? fpOf(key, h) : null; };
-const defaultDeps = (env) => ({ blobUsers: () => A.blobUsers(env) });
+const defaultDeps = (env) => ({ blobUsers: () => A.blobUsers(env), ...(env.BLOB_READ_WRITE_TOKEN ? { ownerHash: () => A.storedOwner(env) } : {}) });
 
-module.exports = { COOKIE, TTL, secret, sign, verify, issue, login, current, account, cookieOf, setCookie, clearCookie, sameOrigin, fromRequest, isOwnerSession, cachedUsers, defaultDeps, pvOf, fingerprint, _cache: CACHE };
+module.exports = { ownerHash, forget, COOKIE, TTL, secret, sign, verify, issue, login, current, account, cookieOf, setCookie, clearCookie, sameOrigin, fromRequest, isOwnerSession, cachedUsers, defaultDeps, pvOf, fingerprint, _cache: CACHE };

@@ -22,6 +22,7 @@ const crypto = require('node:crypto');
 const A = require('./_accounts');
 const S = require('./_session');
 const G = require('./_guard');
+const P = require('./_password');
 const M = require('./_smtp');
 const U = require('./users.js');
 
@@ -53,7 +54,6 @@ const sha = (s) => crypto.createHash('sha256').update(String(s), 'utf8').digest(
 const token = () => crypto.randomBytes(32).toString('base64url');
 const one = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const emailOf = (v) => { const e = String(v == null ? '' : v).trim().toLowerCase(); return e.length <= 254 && U.EMAIL_RE.test(e) ? e : null; };
-const pwOk = (p) => typeof p === 'string' && p.length >= 10 && p.length <= 200;
 const tokOk = (t) => typeof t === 'string' && /^[A-Za-z0-9_-]{40,60}$/.test(t);
 // Usernames (18 Nov 2026, owner: "unique username, so no repeated ones"): the account key itself, so one name is one account.
 // 3 to 24 of a-z, 0-9 and "-", starting with a letter or digit, case-insensitive; a few words are kept for the desk.
@@ -236,8 +236,8 @@ async function handle(req, res, d = {}) {
       const t = String(b.reset), resets = (await store.get(RESETS)).filter((r) => r && r.exp > now), th = sha(t);
       const r = tokOk(t) && resets.find((x) => A.same(x.tokenHash, th));
       if (!r) { G.failed(req); return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' }); }
-      if (!pwOk(b.password)) return res.status(400).json({ error: 'Use a password of at least 10 characters.' });
-      const h = A.sha(b.password), cur = (await loadUsers()) || { users: {} }, users = await A.userList({ ...deps, builtIns, blobUsers: async () => cur });
+      const bad = P.refuse(b.password, [r.u]); if (bad) return res.status(400).json({ error: bad });
+      const h = P.make(b.password), cur = (await loadUsers()) || { users: {} }, users = await A.userList({ ...deps, builtIns, blobUsers: async () => cur });
       if (!users[r.u]) { await store.put(RESETS, resets.filter((x) => x !== r)); return res.status(400).json({ error: 'This link has expired or was already used. Ask for a new one.' }); }
       const pend = live(await store.get(PENDING));
       const stored = { ...(cur.users || {}) }; stored[r.u] = { ...(stored[r.u] || builtIns[r.u]), hash: h }; delete stored[r.u].disabled;
@@ -255,8 +255,8 @@ async function handle(req, res, d = {}) {
     if (!name || name.length > 24) return res.status(400).json({ error: 'Use a name of 1 to 24 characters.' });
     if (!uname) return res.status(400).json({ error: RESERVED.has(String(b.username || '').trim().toLowerCase()) ? 'That username is kept for the desk. Choose another.' : 'Choose a username of 3 to 24 letters, numbers or "-".' });
     if (!email) return res.status(400).json({ error: 'Type a valid email address.' });
-    if (!pwOk(b.password)) return res.status(400).json({ error: 'Use a password of at least 10 characters.' });
-    const h = A.sha(b.password), users = await A.userList({ ...deps, builtIns });
+    const bad = P.refuse(b.password, [uname, name]); if (bad) return res.status(400).json({ error: bad });
+    const h = P.make(b.password), users = await A.userList({ ...deps, builtIns });
     let list = live(await store.get(PENDING));
     if (pwClash(h, users, builtIns)) { G.failed(req, now); return res.status(400).json({ error: AGAIN }); }
     // one username, one account: a member's key, a built-in, the owner's words, or another live request (not this email's own)

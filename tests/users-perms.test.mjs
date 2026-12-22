@@ -43,7 +43,7 @@ test('Users page: "Back to role defaults" asks first and names the built-in sett
 test('Users page: no model name in the page text, and the owner note says where the password really lives', () => {
   const html = fs.readFileSync(new URL('../market-structure.html', import.meta.url), 'utf8'), view = /<section class="view own adm" id="v-users"[\s\S]*?<\/section>/.exec(html)[0];
   assert.doesNotMatch(view, /Claude|ChatGPT|page code/);
-  assert.match(view, /Its password is changed in the server code \(api\/_accounts\.js\), not on this page\./);
+  assert.match(view, /Its password is changed on the owner's own Profile\./);
 });
 
 test('Users page in tabs (19 Nov 2026): Accounts | Waiting | Add a user, one panel at a time, a search, removed accounts folded, each account one line until Manage', () => {
