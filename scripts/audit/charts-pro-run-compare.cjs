@@ -19,7 +19,8 @@ const strategy=['//@version=6','strategy("Compare fixture")','if bar_index == 12
    if(u.pathname==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
    if(u.pathname==='/api/tester')return r.fulfill({json:{strategies:[],pine:[{id:'p1',name:'Compare fixture',revision:1,at:'2026-03-02T00:00:00Z',spec:{source:strategy}}]}});
    if(u.pathname==='/md/bars'){
-    if(u.searchParams.get('tf')!=='5m')return r.fulfill({json:{bars}});
+    // the page reads neighbouring timeframes ahead (n=, no range); the Bar Magnifier always asks for an exact range
+    if(u.searchParams.get('tf')!=='5m'||!u.searchParams.has('from'))return r.fulfill({json:{bars}});
     const from=Number(u.searchParams.get('from')),to=Number(u.searchParams.get('to'));lowerRequests++;
     return r.fulfill({json:{bars:lower.filter(x=>x.time>=from&&x.time<=to)}});
    }

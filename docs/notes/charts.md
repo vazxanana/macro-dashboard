@@ -1935,3 +1935,21 @@ Ideas only (fill models, risk statistics); its licence is copyleft, so the code 
   must be the same without the rest. Not available for Python and for scripts that read another timeframe (their other candles are loaded whole).
 - **More numbers**: worst 1 in 20, Sortino, profit against worst fall, ulcer index, time under a peak, Kelly.
 - **Indicators**: Efficiency Ratio, Vertical Horizontal Filter, Kalman Filter, Expected Move (GARCH), in the shared library (`@ms-ind`), so on the Desk's list too.
+
+## Charts Pro: pictures in 8K, faster candles, room above them (22 Dec 2026)
+Owner: "I want to improve the quality of charts pro and quality of candles, faster candles, when sharing or save a picture it must be high
+quality", then "More 8k quality".
+- **Picture of the chart** (Tools; More on a phone): a panel with a preview, 8K (the default) or 4K, this chart or all charts, Save, Copy,
+  Share. `assets/cp-hires.js` (loaded BEFORE the chart library: it notes how the library is told each canvas's size) has the chart drawn
+  again with more pixels, then puts the screen's size back; nothing is enlarged. `assets/cp-picture.js` puts the market, the candle's
+  numbers and the indicators above it and the date below. No name, account or balance is written. The longer side is 7,680 pixels, held to
+  80 million pixels on a computer, 32 on a phone and 16 on an iPhone or iPad (their canvas limit; an iPhone picture is therefore under 8K);
+  a device that fails at 8K gets 4K and is told. A phone's picture now has the price scale (it was missing: the page draws it itself there).
+- **Faster candles**: `assets/cp-disk.js` keeps the last 1,500 candles of 40 charts on the device for 14 days, so a chart is drawn at once and
+  the newest are merged in (`c.stale`: old candles take no live price until then). The timeframes beside the open one are read when idle, and
+  any timeframe under the pointer. The live stream is asked for with the candles, not after them, and its next connection opens before the
+  4.5 minute limit and takes over with its first price (`NX`, `renew`), so no tick is missed. Older history is asked for earlier.
+- **Candles on screen**: room above them for the names and numbers (`margins`), so the highest candle is no longer behind them; a browser that
+  reports fewer pixels than its screen has gets the screen's own; an indicator's name stands at the top of its panel from the first moment.
+- Checks: `tests/charts-pro-quality.test.mjs`, `scripts/audit/charts-pro-quality.cjs` (needs `out/`; `LIVE=1` for real candles). Measured there
+  with a feed made 4 s slow: a second visit shows candles after 0.4 to 0.7 s; 1h to 4h with a 1.5 s feed: under 0.1 s.

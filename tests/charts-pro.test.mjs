@@ -90,7 +90,7 @@ test('the page: display only, one preference in the browser, the Desk\'s drawing
   assert.match(js, /if \(j\) \{ if \(VT\) await openView\(\);[^\n]*start\(\)/, 'members and guests (limited, step 1d) once the sign-in check answers'); assert.match(js, /function auSolid\(/, 'tokens handed to a canvas are made solid');
   assert.match(js, /window\.msCharts\.add\(\{ id: 'cp' \+ i/, 'the Desk\'s drawing layer draws on these charts'); assert.match(js, /bars: \(\) => shown\(c\)\.map\(tl\(c\)\)/, 'the drawing magnet never sees candles the replay has not reached');
   assert.match(html, /window\.CP_EARLY = \{ me: fetch\('\/api\/me'/, 'who is here and the first candles are asked for from the page head'); assert.match(js, /delete E\.bars\[key\]/, 'an early answer is used once');
-  assert.match(js, /if \(c\.indSig !== sig\)/, 'indicator lines are made once per setting, not on every tick'); assert.match(js, /rafQ = requestAnimationFrame/, 'ticks are painted once a frame'); assert.match(js, /CACHE\.size > 24/, 'a bounded memory of candles');
+  assert.match(js, /if \(c\.indSig !== sig\)/, 'indicator lines are made once per setting, not on every tick'); assert.match(js, /rafQ = requestAnimationFrame/, 'ticks are painted once a frame'); assert.match(js, /CACHE\.size > 60/, 'a bounded memory of candles');
   assert.match(html, /<!-- @charts-pro:draw-css -->/); assert.match(built, /<style id="ms-dr-css">/); assert.ok(!built.includes('@charts-pro:draw-css'));
   assert.match(built, /<link rel="manifest" href="\/pro\.webmanifest">/); assert.ok(!/fonts\.googleapis/.test(built), 'fonts are served from the site');
   for (const a of ['ms-dialog.js', 'backtest-engine.js', 'ms-draw.js', 'cp-core.js', 'charts-pro.js', 'lightweight-charts-5.3.0.js']) assert.match(built, new RegExp('/assets/' + a.replace(/\./g, '\\.') + '\\?v='), a);
@@ -327,7 +327,7 @@ test('round 9 (6 Dec 2026): the last price never half-hides a scale number on a 
   assert.deepEqual(run.scaleTicks(5, 5, 100), []);
   assert.ok(core.includes('const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS,'), 'exported');
   assert.ok(js.includes('localization: { timeFormatter: (x) => C.crossLabel(trueT(c, x), t.sec) }'), 'the crosshair uses it for the timeframe in use');
-  assert.ok(js.includes("const lpOwn = (c) => TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;"), 'a phone (either way up since round 13), candles on a plain price scale');
+  assert.ok(js.includes("const lpOwn = (c) => !c.shooting && TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;"), 'a phone (either way up since round 13), candles on a plain price scale');
   assert.ok(js.includes("c.chart.priceScale('right').applyOptions({ textColor: own ? 'rgba(0, 0, 0, 0)' : LK.faint });") && js.includes('lastValueVisible: own ? false : candleOpts().lastValueVisible'), 'the chart\'s own numbers and label give way, and come back on a wider screen');
   assert.ok(js.includes('(ly != null && Math.abs(y - ly) < 18) || (c.chY != null && Math.abs(y - c.chY) < 18)) continue;'), 'a number the last price or the crosshair would touch is left out whole');
   assert.ok(js.includes('chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return;'), 'the numbers follow the crosshair');

@@ -201,7 +201,7 @@
       el.addEventListener('pointermove', (e) => { if (x0 != null && e.buttons && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { x0 = null; rngOff(i); } }, true); }
     chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.syn.cross && lead === i && !syncing) crossSync(c, p); });
     chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return; const y = q && q.point ? Math.round(q.point.y) : null; if (y !== c.chY) { c.chY = y; tagPaint(c); } });   // the page's scale numbers step aside for the crosshair's price
-    chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); nowBtn(c, r); if (r && r.from < 30) older(c); if (S.syn.time && lead === i && !syncing) rangeSync(c); });
+    chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); nowBtn(c, r); if (r && r.from < Math.max(150, r.to - r.from)) older(c); if (S.syn.time && lead === i && !syncing) rangeSync(c); });
     chart.subscribeClick((p) => { if (c.pick && !c.xPick && p && p.time != null) pickAt(c, p.time - tzOf(c)); });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
@@ -263,7 +263,7 @@
   }
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
   // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
-  const CACHE = new Map(), keep = (key, B) => { if (!B || !B.length) return; CACHE.delete(key); CACHE.set(key, B); if (CACHE.size > 24) CACHE.delete(CACHE.keys().next().value); };
+  const CACHE = new Map(), keep = (key, B) => { if (!B || !B.length) return; CACHE.delete(key); CACHE.set(key, B); if (CACHE.size > 60) CACHE.delete(CACHE.keys().next().value); };
   function first(k, tf) {
     const E = window.CP_EARLY, key = k + '|' + tf, p = E && E.bars && E.bars[key]; if (!p) return bars(k, tf, 'n=500');
     delete E.bars[key]; return p.then((j) => (j ? recordFeed(k,tf,j) : bars(k, tf, 'n=500')));
@@ -271,18 +271,27 @@
   async function load(c) {
     clearStudy(c);
     const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ pauseReplay(c); c.replay = null; c.pick=false; c.pickT=null; c.el.removeAttribute('data-pick'); c.rps.hidden = true; $('.cp-rp', c.el).hidden = true;
-    const hit = CACHE.get(c.key); c.studyKey=hit?c.key:null; head(c);
+    const hit = CACHE.get(c.key), key = c.key; c.studyKey=hit?c.key:null; head(c); c.stale = !!hit; c.fresh = false; streams();   // the live prices are asked for with the candles, not after them
     if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');
+    // the candles this device kept from the last visit, until the newest arrive (22 Dec 2026)
+    if (!hit && window.CPDisk && tf !== '1Y') window.CPDisk.get(key).then((D) => { if (!D || token !== c.token || c.fresh) return; c.bars = D; c.stale = c.kept = true; say(c, ''); draw(c); fit(c); });
+    c.kept = false;
     try {
-      const B = await first(k, tf); if (token !== c.token) return;
+      const B = await first(k, tf); if (token !== c.token) return; const kept = c.kept && B.length && B[0].time <= c.bars[c.bars.length - 1].time; c.fresh = true; c.stale = c.kept = false;
       if (!B.length) { if (!hit) { c.bars = []; draw(c); say(c, `No candles for ${mk(c).label} on ${tfOf(c).l}. The market may be closed, or this timeframe has no history.`, 'none'); } return; }
       c.studyKey=c.key;
       if (hit && B[0].time <= c.bars[c.bars.length - 1].time) { const n0 = c.bars.length; c.bars = C.merge(c.bars, B); if (c.bars.length !== n0) draw(c); else paint(c); }
-      else { c.bars = B; say(c, ''); draw(c); fit(c); levels(c); }
-      keep(c.key, c.bars);
-    } catch (e) { if (token === c.token && !hit) { say(c, `The ${mk(c).label} candles could not be read.`, 'err'); clearTimeout(c.retryT); c.retryT = setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
+      else { c.bars = kept ? C.merge(c.bars, B) : B; say(c, ''); draw(c); fit(c); levels(c); }
+      keep(c.key, c.bars); if (window.CPDisk && tf !== '1Y') window.CPDisk.put(key, c.bars); nearby(c);
+    } catch (e) { if (hit) c.stale = false; if (token === c.token && !hit) { say(c, `The ${mk(c).label} candles could not be read.`, 'err'); clearTimeout(c.retryT); c.retryT = setTimeout(() => { if (token === c.token) load(c); }, 5000); } }
     streams(); stat(); if (token === c.token) { cmpLoad(c); baLines(c); }
   }
+  // the timeframes beside this one (one up, one down) are read while nothing else happens, so a change of timeframe is drawn at once
+  let nearT = 0;
+  function nearby(c) { clearTimeout(nearT); if (c.i !== S.act || (navigator.connection && navigator.connection.saveData)) return; nearT = setTimeout(async () => { const { k, tf } = S.cells[c.i], L = S.favTf.length > 1 ? S.favTf : QUICK, j = L.indexOf(tf), T = j < 0 ? [] : [L[j + 1], L[j - 1]];
+    for (const t of T) { if (document.hidden || S.cells[c.i].k !== k) return; await readAhead(k, t); } }, 1200); }
+  async function readAhead(k, t) { const key = k + '|' + t; if (!t || t === '1Y' || CACHE.has(key) || !C.tfOk(k, t)) return; try { const B = await bars(k, t, 'n=500'); keep(key, B); if (window.CPDisk) window.CPDisk.put(key, B); } catch (e) { /* read when it is opened */ } }
+  document.addEventListener('pointerover', (e) => { const b = e.target.closest && e.target.closest('[data-tf], [data-ftf]'); if (b && !b.disabled && CELLS.length) { const cell = b.closest('.cp-cell'), t = b.dataset.tf || b.dataset.ftf; if (C.TF[t]) readAhead(S.cells[cell ? +cell.dataset.i : S.act].k, t); } }, { passive: true });
   function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = Math.max(50, Math.min(260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + Math.max(4, Math.round(see / 12)) }); }
   async function older(c) {
     if (c.busyOld || c.noOld || c.replay || !c.bars.length || c.bars.length >= 12000) return; c.busyOld = true; const key=c.key,token=c.token,sec=tfOf(c).sec,first=c.bars[0].time;
@@ -319,13 +328,19 @@
     }
     c.vol.setData(S.vol ? B.map((b) => ({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) })) : []);
     c.indN = B.length; inds(c); legend(c, null); sessSoon(c); mku(c);
+    requestAnimationFrame(() => { margins(c, true); legend(c); });   // once the panels have their heights: an indicator's name stood at the wrong end of its panel until the next price
+  }
+  // room above the candles for the names and numbers written there, so the highest candle is never behind them (22 Dec 2026); set only when it changes
+  function margins(c, look) {
+    if (look) { const e = $('.cp-ch', c.el), a = e && e.getBoundingClientRect(), b = c.host.getBoundingClientRect(), h = paneH(c); c.mTop = a && a.height && h > 120 ? Math.min(0.26, Math.max(0.08, (a.bottom - b.top + 6) / h)) : 0.08; }
+    const top = c.shooting ? 0.06 : c.mTop || 0.08, bottom = S.vol ? 0.14 : 0.06, k = top.toFixed(2) + bottom; if (k === c.mKey) return; c.mKey = k; c.series.priceScale().applyOptions({ scaleMargins: { top, bottom } });
   }
   // session shading: soft bands behind the candles (the chart's own background is see-through), intraday charts only
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
   function sessSoon(c) { if (c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
   function sessPaint(c) {
     tagPaint(c); if (window.CPP) window.CPP.paint(c); if (c.replay || c.pick || !c.rps.hidden) shadePaint(c);
-    const cv = c.sessCv, w = c.host.clientWidth, h = c.host.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1); if (!w || !h) return;
+    const cv = c.sessCv, w = c.host.clientWidth, h = c.host.clientHeight, dpr = Math.max(1, window.devicePixelRatio || 1); if (!w || !h) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
     const B = shown(c), ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!B.length || !r) return;
@@ -394,7 +409,7 @@
     const sig = customShape + '|' + JSON.stringify(S.ind) + '|' + S.vol + '|' + LK.up + LK.dn + '|' + (B.length < 5) + '|' + tfOf(c).sec + '|' + (window.CPS && window.CPS.pyStamp ? window.CPS.pyStamp() : 0);
     c.fills = S.ind.some((x) => x.fill && !x.off);
     if (c.indSig !== sig) { clearPineLayers(c); for (const m of c.inds) c.chart.removeSeries(m); c.inds = []; c.indMeta = null; c.indCache = null; c.indSig = sig; lastOnly = false; }
-    c.rows = []; c.series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: S.vol ? 0.14 : 0.06 } }); if (B.length < 5) return;
+    c.rows = []; margins(c); if (B.length < 5) return;
     // every oscillator gets a pane of its own under the price, with its own scale (drag the line between panes to resize); four at most
     const osc = S.ind.filter((x) => !x.off && !tfHide(x, c) && C.IND[x.t].on === 'osc').slice(0, 4), make = !c.indMeta, meta = make ? [] : c.indMeta;
     let col = 0, band = 0, n = 0; const cache = [], L = B.length - 1, up = alpha(hexOf(LK.up), 0.55), dn = alpha(hexOf(LK.dn), 0.55);
@@ -460,7 +475,7 @@
   // a phone (6 Dec 2026): the last price's label covered half a scale number, and the chart cannot hide one number. Here the page
   // writes the price scale's numbers itself (the chart's own are made clear), at the chart's own steps, and leaves out the one the
   // last price's label would touch; the label is drawn by the page too. Candles only, on a plain price scale.
-  const lpOwn = (c) => TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;
+  const lpOwn = (c) => !c.shooting && TIGHT.matches && !S.pct && !S.log && !c.over && !c.cmpS && ty(c) !== 'heikin' && !c.replay;
   const inkOn = (col) => { const h = hexOf(String(col)); if (!/^#[0-9a-f]{6}$/i.test(h)) return '#fff'; const n = parseInt(h.slice(1), 16), L = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255); return L > 150 ? '#0b0f17' : '#fff'; };
   function tagPaint(c) {
     const el = c.lvTEl; if (!el) return; const T = c.lvT || [], own = lpOwn(c);
@@ -515,21 +530,29 @@
   }
   function onTick(k, px, t) {
     Q[k] = { ...(Q[k] || {}), px, at: Date.now() };
-    for (const c of CELLS) if (c.i < S.n && S.cells[c.i].k === k && c.bars.length && C.fold(c.bars, tfOf(c).sec, t, px)) paint(c);
+    for (const c of CELLS) if (c.i < S.n && S.cells[c.i].k === k && c.bars.length && !c.stale && C.fold(c.bars, tfOf(c).sec, t, px)) paint(c);
     wlPrice(k);
   }
   function streams() {
     const want = new Set(CELLS.filter((c) => c.i < S.n).map((c) => S.cells[c.i].k).filter((k) => !C.noStream(k)));   // no live stream for crypto or gold in yuan: read every few seconds
     for (const k of Object.keys(ES)) if (!want.has(k) || document.hidden) { ES[k].close(); delete ES[k]; }
     if (document.hidden) return;
-    for (const k of want) if (!ES[k]) {
-      const es = ES[k] = new EventSource(`${MD}stream?sym=${k}`); es.at = Date.now();
-      es.onmessage = (e) => { es.at = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m && Number.isFinite(m.b) && Number.isFinite(m.a)) { Q[k] = { ...(Q[k] || {}), bid: m.b, ask: m.a, live: true }; if (S.ba) CELLS.forEach((c) => { if (S.cells[c.i].k === k) baLines(c); }); const f = 10 ** (C.BY[k].dec + 1); onTick(k, Math.round((m.b + m.a) / 2 * f) / f, m.t); } };
-      es.addEventListener('hb', () => { es.at = Date.now(); });
-    }
+    for (const k of want) if (!ES[k]) ES[k] = openStream(k);
   }
+  // the service ends a stream after 4.5 minutes; the next one is opened before that and takes over with its first price, so no tick is missed (22 Dec 2026)
+  const NX = {};
+  function openStream(k) {
+    const es = new EventSource(`${MD}stream?sym=${k}`); es.at = es.born = Date.now();
+    const mine = () => { es.at = Date.now(); if (ES[k] === es) return true; if (NX[k] !== es) { es.close(); return false; } if (ES[k]) ES[k].close(); ES[k] = es; delete NX[k]; return true; };
+    es.onopen = () => { es.born = Date.now(); };
+    es.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (!(m && Number.isFinite(m.b) && Number.isFinite(m.a))) { es.at = Date.now(); return; } if (!mine()) return;
+      Q[k] = { ...(Q[k] || {}), bid: m.b, ask: m.a, live: true }; if (S.ba) CELLS.forEach((c) => { if (S.cells[c.i].k === k) baLines(c); }); const f = 10 ** (C.BY[k].dec + 1); onTick(k, Math.round((m.b + m.a) / 2 * f) / f, m.t); };
+    es.addEventListener('hb', () => { es.at = Date.now(); });
+    return es;
+  }
+  function renew() { const now = Date.now(); for (const k of Object.keys(NX)) if (!ES[k] || now - NX[k].born > 20e3) { NX[k].close(); delete NX[k]; } if (!document.hidden) for (const k of Object.keys(ES)) if (!NX[k] && now - ES[k].born > 240e3) NX[k] = openStream(k); }
   async function poll(c) {
-    if (c.i >= S.n || document.hidden || !c.bars.length) return; const key = c.key;
+    if (c.i >= S.n || document.hidden || !c.bars.length || c.stale) return; const key = c.key;
     try {
       const B = await bars(S.cells[c.i].k, S.cells[c.i].tf, 'n=4'); if (key !== c.key || !B.length) return;
       const lastT = c.bars[c.bars.length - 1].time, es = ES[S.cells[c.i].k], live = es && Date.now() - es.at < 6000;
@@ -1141,7 +1164,7 @@
       return savedOk() && current ? window.AstraeaChartContext?.toAstraea(current.k,current.tf) : null;
     };
     const paint = () => { const paper = !!(window.msPaperOn && window.msPaperOn()), context = chartContext();
-      pop.innerHTML = `<h3>Tools</h3><h4>Chart</h4>${GUEST || VT ? '' : '<button type="button" data-t="link">Share these charts by link…</button>'}<button type="button" data-t="shot">Save a picture of the chart</button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="evidence">Chart data &amp; evidence<small>Coverage, source and elapsed candle export</small></button>
+      pop.innerHTML = `<h3>Tools</h3><h4>Chart</h4>${GUEST || VT ? '' : '<button type="button" data-t="link">Share these charts by link…</button>'}<button type="button" data-t="shot">Picture of the chart…<small>Up to 8K, to save, copy or share</small></button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="evidence">Chart data &amp; evidence<small>Coverage, source and elapsed candle export</small></button>
         <h4>Alerts and testing</h4><button type="button" data-t="alerts">Alerts…</button><button type="button" data-t="strat">Strategy tester<small>Test a rule, your own indicator's setups or a strategy</small></button>${savedOk()?`<button type="button" data-t="astraea"${context?'':' disabled'}>Open this chart in Astraea<small>${context?'Copy market and timeframe only':'This market or timeframe is not supported in Astraea'}</small></button>`: ''}${GUEST ? '' : `<button type="button" data-t="pp" role="menuitemcheckbox" aria-checked="${paper}">Paper trading account<small>${paper ? 'On: play money, every order with a stop' : 'Off: practise trades with play money'}</small></button>`}
         <h4>Analysis</h4>${GUEST ? '<button type="button" data-t="similar">Has this happened before?<small>Find earlier moves of the same shape</small></button><button type="button" data-t="lock" class="lk">Structure assistant<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Market phase<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Paper trading account<small>Sign in to use it</small></button>' : '<button type="button" data-t="similar">Has this happened before?<small>Find earlier moves of the same shape</small></button><button type="button" data-t="trades">My trades<small>On the chart, with a review</small></button>' + '<button type="button" data-t="sa">Structure assistant<small>An AI reading of direction, structure and the cycle</small></button><button type="button" data-t="phase">Market phase<small>D1 to M15 for this market: side, stage, storyline</small></button>'}
         <h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
@@ -1451,15 +1474,44 @@
     pop.innerHTML = head + `<p class="ph-one">${R.agree.all ? 'All four ' + (R.tf['1d'].side > 0 ? 'up' : 'down') : esc(R.summary)}</p><div class="ph-w"><table><thead><tr><th></th><th scope="col">Side</th><th scope="col">Stage</th><th scope="col">In its range</th><th scope="col">Storyline below</th></tr></thead><tbody>${rows}</tbody></table></div><p class="none">Closed candles only. A reading of structure, not a tested rule, and not advice.</p>`;
   }
   // ---- a picture of the active chart, with its drawings ----
+  //      drawn again at up to 8K (assets/cp-hires.js, 22 Dec 2026), never the screen's pixels enlarged
+  function photo(c, k) {
+    const m = mk(c), B = shown(c), b = B[B.length - 1], p = B.length > 1 ? B[B.length - 2].close : b.open, ch = b.close - p, f = (v) => C.fmtPx(v, m.dec), w = c.host.clientWidth, h = c.host.clientHeight, copy = (v) => { const q = document.createElement('canvas'); if (!v || !v.width) return null; q.width = v.width; q.height = v.height; q.getContext('2d').drawImage(v, 0, 0); return q; };
+    const val = (v, j) => (v.v[j] == null ? '—' : v.osc ? v.v[j].toFixed(Math.abs(v.v[j]) < 10 ? 3 : 2) : f(v.v[j])), j = B.length - 1, nm = (r) => (r.vals.length === 1 ? r.vals[0].t : r.name.replace(/ \(.*/, ''));
+    let P = []; try { P = c.chart.panes(); } catch (e) {} let y = 0; const tops = P.map((q) => { const t = y; y += q.getHeight() + 1; return t; });
+    c.shooting = true; if (window.MSDraw && window.MSDraw.unselect) window.MSDraw.unselect();
+    try {
+      let T = []; const tags = () => { let at = 1e9; T = (c.lvT || []).map((q) => ({ t: q.t + ' ' + f(q.price), y: c.series.priceToCoordinate(q.price), right: w - c.chart.priceScale('right').width() - 2 })).filter((q) => q.y != null && q.y > 18 && q.y < paneH(c)).sort((a, b) => b.y - a.y).map((q) => { q.y = Math.min(q.y, at - 15); at = q.y; return q; }); };   // from the lowest up, never on each other
+      const layers = window.MXHires.at(c.chart, c.host, k, () => { margins(c); tagPaint(c); const g = c.chart.takeScreenshot(); const under = S.sess || c.fills; if (under) sessPaint(c); tags(); const a = under ? copy(c.sessCv) : null; if (window.MSDraw) window.MSDraw.unselect(); return [a, g, window.MSDraw && window.MSDraw.saved(m.k).length ? copy(c.host.querySelector('.ms-dr-cv')) : null]; });
+      return window.MXPicture.card({ w, h, k, look: { bg: LK.bg, ink: LK.ink, dim: LK.faint, line: LK.line }, label: m.label, name: m.name, tf: tfOf(c).l, ohlc: [['O', f(b.open)], ['H', f(b.high)], ['L', f(b.low)], ['C', f(b.close)]],
+        change: { t: `${ch >= 0 ? '+' : '−'}${f(Math.abs(ch))} (${ch >= 0 ? '+' : '−'}${Math.abs(p ? ch / p * 100 : 0).toFixed(2)}%)`, c: ch >= 0 ? LK.up : LK.dn }, layers,
+        inds: c.rows.filter((r) => !r.pane).map((r) => [{ t: nm(r) }, ...r.vals.map((v) => ({ t: val(v, j), c: v.color }))]), panes: c.rows.filter((r) => r.pane && tops[r.pane] != null).map((r) => ({ y: tops[r.pane], t: nm(r) + ' ' + r.vals.map((v) => val(v, j)).join(' ') })),
+        tags: T });
+    } finally { c.shooting = false; margins(c); if (window.MSDraw) window.MSDraw.unselect(); sessPaint(c); tagPaint(c); }
+  }
+  // an iPhone or iPad holds 16.7 million pixels in one canvas, other phones more, a computer an 8K sheet easily
+  const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+  let PICK = 7680;   // 8K unless the member picks 4K (this visit)
+  function picture(all, long) {
+    const L = all ? CELLS.filter((c) => c.i < S.n && c.bars.length && c.host.clientWidth) : [act()], R = L.map((c) => c.host.getBoundingClientRect()), W = all ? Math.max(...R.map((r) => r.right)) - Math.min(...R.map((r) => r.left)) : R[0].width, H = all ? Math.max(...R.map((r) => r.bottom)) - Math.min(...R.map((r) => r.top)) : R[0].height;
+    const k = window.MXHires.scaleFor(W, H + 90 * (all ? 2 : 1), window.devicePixelRatio, APPLE ? 16e6 : matchMedia('(pointer: coarse)').matches ? 32e6 : 80e6, long), z = act(), zone = tzOf(z), when = new Date((Date.now() / 1000 + zone) * 1000).toISOString().slice(0, 16).replace('T', ' ');
+    return window.MXPicture.sheet(L.map((c, i) => Object.assign(photo(c, k), { x: R[i].left, y: R[i].top })), k, { bg: LK.bg, ink: LK.ink, dim: LK.faint, line: LK.line }, `${dayW(when.slice(0, 10))} ${when.slice(11)} ${zone ? C.offLabel(zone) : 'UTC'}`);
+  }
   function shot() {
-    const c = act(), base = c.chart.takeScreenshot(), cv = document.createElement('canvas'); cv.width = base.width; cv.height = base.height; const x = cv.getContext('2d');
-    x.fillStyle = LK.bg; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(base, 0, 0);
-    const d = c.host.querySelector('.ms-dr-cv'); if (d && d.width) x.drawImage(d, 0, 0, cv.width, cv.height);
-    x.fillStyle = LK.ink; x.font = `${Math.round(13 * (cv.width / c.host.clientWidth))}px Inter, system-ui, sans-serif`; x.fillText(`${mk(c).label} · ${tfOf(c).l} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · Aureum Charts`, 12 * (cv.width / c.host.clientWidth), cv.height - 34 * (cv.width / c.host.clientWidth));
-    cv.toBlob((b) => {
-      const name = `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${new Date().toISOString().slice(0, 10)}.png`;
-      try { const f = new File([b], name, { type: 'image/png' }); if (PHONE.matches && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: `${mk(c).label} ${tfOf(c).l}` }).catch(() => {}); return; } } catch (e) {}
-      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}-${new Date().toISOString().slice(0, 10)}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+    const c = act(); if (!c || !c.bars.length) { note('The chart has no candles yet.'); return; }
+    let all = false, blob = null, cv = null, url = '', run = 0; const many = CELLS.filter((x) => x.i < S.n && x.bars.length && x.host.clientWidth).length > 1, name = () => `${mk(c).label.replace(/\W+/g, '')}-${tfOf(c).l}${all ? '-charts' : ''}-${new Date().toISOString().slice(0, 10)}.png`;
+    const file = () => new File([blob], name(), { type: 'image/png' }), canShare = () => { try { return !!(blob && navigator.canShare && navigator.canShare({ files: [file()] })); } catch (e) { return false; } }, canCopy = !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem), here = () => !pop.hidden && pop.classList.contains('picp');
+    const paint = () => keepFocus(() => { pop.innerHTML = `<h3>Picture of the chart</h3>${many ? `<div class="seg" role="group" aria-label="What is in the picture"><button type="button" data-pa="0" aria-pressed="${!all}">This chart</button><button type="button" data-pa="1" aria-pressed="${all}">All charts</button></div>` : ''}
+      <div class="seg" role="group" aria-label="Size of the picture">${[[7680, '8K'], [3840, '4K']].map(([v, l]) => `<button type="button" data-pz="${v}" aria-pressed="${PICK === v}">${l}</button>`).join('')}</div>
+      <div class="pv">${url ? `<img src="${url}" alt="Preview of the picture">` : '<span>Drawing the picture…</span>'}</div>${cv ? `<p>${cv.width.toLocaleString('en-US')} × ${cv.height.toLocaleString('en-US')} pixels, PNG${blob ? `, ${(blob.size / 1e6).toFixed(1)} MB` : ''}. Drawings and indicators are in it; your name and account are not.</p>` : ''}
+      <div class="ac"><button type="button" class="go" data-ps${blob ? '' : ' disabled'}>Save</button>${canCopy ? `<button type="button" data-pc${blob ? '' : ' disabled'}>Copy</button>` : ''}${canShare() ? '<button type="button" data-ph>Share…</button>' : ''}</div>`; });
+    const make = () => { const n = ++run; if (url) URL.revokeObjectURL(url); url = ''; blob = cv = null; paint(); setTimeout(() => { if (n !== run) return; const less = () => { if (PICK > 3840) { PICK = 3840; note('This device cannot hold an 8K picture. Made in 4K.'); make(); } else { closePop(); note('The picture could not be made. Try again.'); } }; try { cv = picture(all, PICK); } catch (e) { less(); return; } cv.toBlob((x) => { if (n !== run) return; if (!x) { less(); return; } blob = x; url = URL.createObjectURL(x); if (here()) paint(); }, 'image/png'); }, 30); };
+    openPop('', PHONE.matches ? null : $('#cp-b-shot'), 'picp'); pop.setAttribute('aria-label', 'Picture of the chart'); make();
+    pop.onclick = async (e) => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.pa) { all = b.dataset.pa === '1'; make(); } else if (b.dataset.pz) { PICK = +b.dataset.pz; make(); } else if (!blob) return;
+      else if (b.hasAttribute('data-ps')) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); note('Picture saved.'); }
+      else if (b.hasAttribute('data-pc')) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); note('Picture copied. Paste it anywhere.'); } catch (x) { note('The browser did not allow copying. Use Save.'); } }
+      else if (b.hasAttribute('data-ph')) navigator.share({ files: [file()], title: `${mk(c).label} ${tfOf(c).l}` }).catch(() => {}); };
   }
   // ---- the phone app (1 Dec 2026): tab bar, sheets, one-tap timeframes, install, share, screen kept on. Display only. ----
   // a phone either way up (6 Dec 2026, round 13): on its side (844 x 390) the level labels on the scale half-covered its numbers, as
@@ -1823,9 +1875,9 @@
     { let q = null; try { q = new URLSearchParams(location.search).get('s'); } catch (e) {} if (q && C.BY[q]) { const cl = S.cells[S.act]; cl.k = q; if (!C.tfOk(q, cl.tf)) cl.tf = '1h'; delete cl.cmp; save(); } }
     for (let i = 0; i < 4; i++) mkCell(i);
     wire(); layout(S.lay); wl(); wlQuotes(); clock(); paperHost(); applyMode();
-    new ResizeObserver(() => { sizeCells(); CELLS.forEach((c) => { sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} }); }).observe($('#cp-grid'));   // the watermark follows the cell's width
+    new ResizeObserver(() => { sizeCells(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { margins(c, true); legend(c); } sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} }); }).observe($('#cp-grid'));   // the watermark follows the cell's width
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
-    let n = 0; setInterval(() => { n++; for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
+    let n = 0; setInterval(() => { n++; renew(); if (n % 60 === 0 && window.CPDisk) for (const c of CELLS) if (c.i < S.n && !c.stale && !c.replay && c.key && S.cells[c.i].tf !== '1Y') window.CPDisk.put(c.key, c.bars); for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }
   // Research readout uses only the active chart's already-loaded data and its completed test metadata.
   // Never send source code, trade rows, account values, or other chart reports to the planner.
