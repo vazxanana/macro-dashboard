@@ -35,3 +35,13 @@
 #runEvidence dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:8px;margin:12px 0}
 #runEvidence dl div{min-width:0}
 #runEvidence dd{margin:4px 0 0;overflow-wrap:anywhere}
+/* A phone (22 Dec 2026): the launch card's centred column spilled out of a row too short for it, cutting its title off. Each row
+   takes its content's height, and the six sections sit in two even rows of three. */
+@media(max-width:700px){
+ html:root body #runStudio.run-studio{grid-template-rows:none;grid-auto-rows:max-content;height:auto}
+ html:root body #runStudio .studio-launch{display:block;height:auto;min-height:max-content}
+ html:root body[data-astraea-native] #app #athosTabs .at-main{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html:root body[data-astraea-native] #app #athosTabs .at-main :is(button,a){grid-column:auto;width:100%;margin:0;min-height:40px;justify-content:center}
+}
+/* Astraea's small capital labels were 9px: no smaller than 10.5px (22 Dec 2026). */
+html:root body #app :is(.workspace-eyebrow,.workspace-mode,.studio-section-label,.studio-state,.desk-kicker){font-size:10.5px}

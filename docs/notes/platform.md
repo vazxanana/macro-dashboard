@@ -1525,3 +1525,12 @@ nothing. A heads-up appears beside the pet when a dollar release is under 30 min
 
 The same day (owner: "The design aswell"): the panel is one deep-glass sheet with pill chips and tabs, desk answers are laid out as
 rows with Buy / Sell tags and results in green or red, and the creature is smaller (84 px, 62 px on a phone) with bigger eyes.
+
+### The pet does tasks (22 Dec 2026, `assets/pet-tasks.js`)
+Opens a chart, sets price alerts (the Markets page's own `mkAlerts`) and reminders, keeps a to-do list, changes theme / look / colour /
+phone view, opens Desk pages, remembers account and risk, does sums and R multiples; up to four tasks in one sentence. All on the
+device, no language model. It never places, changes or closes an order. Reminders and alerts show while a page of the site is open.
+
+### Design pass after the pet's tasks (22 Dec 2026)
+Astraea on a phone: the Run Studio card no longer cuts off its title, its six sections sit in two rows of three, small labels are
+10.5px. The pet is 54px on a phone and fades while the page scrolls.

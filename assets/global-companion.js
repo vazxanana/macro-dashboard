@@ -203,8 +203,23 @@ async function start(){
   const study=idea&&chartPage&&window.AureumPageCompanion?.study?.();
   const answer=moods?.coach?.answer(q);
   // the desk's own figures (assets/pet-desk.js): answered here, never sent to a planner, never saved as chat
-  const skills=window.AureumPetDesk;
+  const skills=window.AureumPetDesk,tasks=window.AureumPetTasks;
+  // tasks first (assets/pet-tasks.js): done here on the device, never sent to a planner
+  const steps=!answer&&!idea&&!denied&&!target&&!info&&tasks?.plan(q,lastDesk);
+  if(steps){
+   clearRecovery();message('user',q,false);input.value='';working(true);status.textContent='Doing it…';
+   let done=null;
+   try{done=await tasks.run(steps,petWorld);}catch{}
+   if(disposed||!identityReady)return;
+   const about=steps.map(x=>x.market).filter(Boolean).pop();if(about)lastDesk={intent:'price',market:about};
+   const reply=done?.text||'That didn’t work just now. Nothing was changed that I can confirm.';
+   message('assistant',reply,false);const laid=log.lastElementChild?.querySelector('span');if(laid){layOut(laid,reply);log.lastElementChild.classList.add('ac-rich');}
+   status.textContent='Ready';moods?.outcome(done?'success':'error');working(false);
+   if(done?.after)setTimeout(done.after,700);if(done?.go)setTimeout(()=>location.assign(done.go),700);
+   return;
+  }
   const deskAsk=!answer&&!idea&&!denied&&!target&&!info&&skills?.parse(q,lastDesk);
+  if(deskAsk&&tasks)tasks.fill(deskAsk,petWorld.load());
   if(deskAsk){
    clearRecovery();message('user',q,false);input.value='';working(true);status.textContent='Reading the desk…';
    let text=null;
@@ -299,10 +314,35 @@ async function start(){
   if(changed&&view==='chat'&&!panel.hidden){refreshJump();input.focus({preventScroll:true});}
  },onLoad:(rows,{restoring=false}={})=>{if(disposed||!identityReady)return;if(!restoring){moods?.coach?.clear();clearBacktest();if(!busy&&input.value.trim())status.textContent='Unsent text was kept. Review it before sending in this conversation.';}const draftRows=restoring?Array.from(log.children).filter(row=>row.dataset.transient==='true'):[];resetConversation();for(const row of rows){message(row.role,row.text,false,false,false);history.push({role:row.role,text:row.text.slice(0,600)});}history=history.slice(-8);for(const row of draftRows){log.append(row);if(row.dataset.role==='assistant'){latestReply=row.querySelector('span')?.textContent||'';copy.disabled=!latestReply;}}scrollLatest();}});context();
  moods?.coach?.watch(()=>context(false));
+ // the world the tasks act in: this device's storage and the page's own controls
+ const memoryKey='aureum.pet.tasks.v1:'+who.u;
+ const petWorld={
+  now:()=>Date.now(),
+  load(){try{const m=JSON.parse(localStorage.getItem(memoryKey)||'{}');return m&&typeof m==='object'?m:{};}catch{return {};}},
+  save(m){localStorage.setItem(memoryKey,JSON.stringify(m));},
+  alerts(){try{const a=JSON.parse(localStorage.getItem('mkAlerts')||'[]');return Array.isArray(a)?a.filter(x=>x&&x.k&&+x.p>0):[];}catch{return [];}},
+  saveAlerts(a){localStorage.setItem('mkAlerts',JSON.stringify(a));},
+  async price(k){try{const r=await fetch('/md/bars?sym='+encodeURIComponent(k)+'&tf=1m&n=2',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});const j=r.ok?await r.json():null;const v=j?.bars?.at(-1)?.close;return Number.isFinite(v)?v:null;}catch{return null;}},
+  async events(){try{const r=await fetch('/cdata/macro/events.json',{credentials:'same-origin',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():[];}catch{return [];}},
+  canGo:target=>who.u==='owner'||!/users/.test(target),
+  theme(v){if(window.msSetTheme){window.msSetTheme(v);return;}const R=document.documentElement;R.dataset.theme=v;delete R.dataset.themeAuto;try{const p=JSON.parse(localStorage.getItem('msPrefs')||'{}');p.theme=v;localStorage.setItem('msPrefs',JSON.stringify(p));}catch{}},
+  look(v){window.mxLook?.set(v);},
+  tint(v){localStorage.setItem('mxTint',v);const R=document.documentElement;if(v==='sage')delete R.dataset.tint;else R.dataset.tint=v;if(window.mxLook?.get()==='deep')window.mxLook.set('standard');},
+  view(v){if(window.msPhoneView){window.msPhoneView(v);return;}if(v==='full')localStorage.setItem('ms-phone','full');else localStorage.removeItem('ms-phone');},
+  async chart(market,frame){const page=window.AureumPageCompanion;if(!chartPage||!page)return null;return page.execute({type:'configure',settings:{...(market?{market}:{}),...(frame?{frame}:{})}});}
+ };
+ // reminders and price alerts that have come due (the Markets page checks its own alerts)
+ async function dueNow(){
+  if(disposed||!identityReady||!window.AureumPetTasks)return;
+  let found=[];try{found=await window.AureumPetTasks.tick(petWorld,route!=='/markets'&&route!=='/markets.html');}catch{}
+  if(!found.length||disposed)return;
+  for(const item of found){message('assistant',item.text,false);try{if(window.Notification?.permission==='granted'&&document.hidden)new Notification(name,{body:item.text});}catch{}}
+  headsItem=null;heads.textContent=found.length===1?found[0].text:found.length+' reminders and alerts';heads.hidden=!panel.hidden;moods?.react?.('happy',2600);
+ }
  // a heads-up beside the pet when a dollar release is under 30 minutes away: once each, dismissed by opening or closing it
  const heads=element('button','ac-heads');heads.type='button';heads.hidden=true;root.append(heads);
  let headsItem=null,headsTimer=0;const told=new Set();
- heads.onclick=()=>{const item=headsItem;heads.hidden=true;if(!item)return;toggle(true);vault?.showChat();message('assistant',item.detail,false);const said=log.lastElementChild?.querySelector('span');if(said)layOut(said,item.detail);};
+ heads.onclick=()=>{const item=headsItem;heads.hidden=true;if(!item){toggle(true);vault?.showChat();return;}toggle(true);vault?.showChat();message('assistant',item.detail,false);const said=log.lastElementChild?.querySelector('span');if(said)layOut(said,item.detail);};
  async function lookAhead(){
   if(disposed||!identityReady||document.hidden||!window.AureumPetDesk)return;
   const item=await window.AureumPetDesk.soon();
@@ -312,8 +352,13 @@ async function start(){
   clearTimeout(headsTimer);headsTimer=setTimeout(()=>{heads.hidden=true;},60000);
  }
  const headsEvery=setInterval(lookAhead,300000);setTimeout(lookAhead,4000);
+ const dueEvery=setInterval(dueNow,30000);setTimeout(dueNow,2000);
+ // the pet steps out of the way while the page scrolls, so it never hides the line being read
+ let tucked=0;
+ const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
+ addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;clearInterval(headsEvery);clearTimeout(headsTimer);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   planning?.abort();clearBacktest();
   if(e.persisted){identityReady=false;root.hidden=true;}
