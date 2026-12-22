@@ -17,6 +17,7 @@ test('built pages have bounded per-page script policies, including friendly addr
     assert.ok(policy(path).includes(scripts), path);
     assert.ok(policy(path).length < 8000, path);
     assert.match(policy(path), /object-src 'none'/);
+    assert.deepEqual(scripts.match(/https:\/\/[^ ;]*cloudflare[^ ;]*/g), ['https://static.cloudflareinsights.com/beacon.min.js/'], path + ': the visitor counter alone, not its whole host');
   }
   for (const [route, file] of [['/', '/index.html'], ['/pro', '/charts-pro.html'], ['/markets', '/markets.html'], ['/backtest', '/backtest.html']]) {
     assert.ok(pages[file].includes("'sha256-"), file);
@@ -33,6 +34,6 @@ test('exact source text is hashed after HTML line normalization, and arbitrary h
   const block = '  run();\n';
   const hash = createHash('sha256').update(block).digest('base64');
   const markup = '<script src="/app.js"></script><script>  run();\r\n</script><button onclick="other()">Go</button>';
-  assert.equal(scriptPolicy('index.html', markup), "script-src 'self' 'sha256-" + hash + "'; script-src-attr 'none'");
+  assert.equal(scriptPolicy('index.html', markup), "script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/ 'sha256-" + hash + "'; script-src-attr 'none'");
   assert.notEqual(scriptPolicy('index.html', markup), scriptPolicy('index.html', markup.replace('run()', 'changed()')));
 });

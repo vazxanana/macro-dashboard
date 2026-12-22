@@ -1953,3 +1953,21 @@ quality", then "More 8k quality".
   reports fewer pixels than its screen has gets the screen's own; an indicator's name stands at the top of its panel from the first moment.
 - Checks: `tests/charts-pro-quality.test.mjs`, `scripts/audit/charts-pro-quality.cjs` (needs `out/`; `LIVE=1` for real candles). Measured there
   with a feed made 4 s slow: a second visit shows candles after 0.4 to 0.7 s; 1h to 4h with a 1.5 s feed: under 0.1 s.
+
+## Charts Pro: new visitors (22 Dec 2026)
+Owner: "yes, build the new visitor improvements for charts pro apart alerts".
+- **A guest has the markup on gold** (`GUEST_MK`, `mkFree`, `mkShow`, `goldMk` in `assets/charts-pro.js`), on every timeframe, read from candles
+  alone. `GUEST_OFF` is laid over whatever the browser kept: no council trades (`/cdata/trades.json` is never asked for), Mosha layer, next
+  setup, ICT markup or news file. It starts in the clean look. On another market the button has its lock back and offers "Show it on gold" or a
+  sign-in. Paper orders, market phase and the structure assistant are locked as before. This replaces the guest rule of step 1d for the markup.
+- **Three things to try** (`assets/cp-guest.js`): a guest's first visit shows Mark the structure, Replay a past day, Add an indicator; after one is
+  used a small "Try next" stays until all are done or it is closed (`cp-new` in this browser). Not on a shared view or a pop-out. On a phone it
+  steps aside during a replay.
+- **Marks in the watchlist** (`assets/cp-badge.js`): two flags for a pair, Au / Ag for metals, the number of an index; two letters read "XA" twice
+  and "US" three times.
+- **A phone's indicator lines** are chips in one row without the gear and the eye: they covered the oldest candles. A tap opens the
+  indicator's settings, which have the eye.
+- **Visitor counter**: every page's script policy names Cloudflare's own counter (`static.cloudflareinsights.com/beacon.min.js/`), which
+  Cloudflare adds to the pages and the policy blocked. No cookie. Its inline bot check changes with each visit, so it stays blocked.
+- Checks: `tests/cp-guest.test.mjs`, `scripts/audit/charts-pro-guest.cjs` (needs `out/`; `LIVE=1` real candles, `SHOTS=dir` pictures).
+- Not done: alerts when the page is closed (the owner left them out), a page of its own for shared charts, ready-made starting layouts.

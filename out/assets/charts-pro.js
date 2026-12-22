@@ -65,11 +65,11 @@
   const indName = (x) => { const d = C.IND[x.t]; if (d && d.mine && window.CPS) { const q = window.CPS.get(x.sid); return q ? q.name : 'My indicator (deleted)'; } return d ? d.name : x.t; };
   const isLight = () => (LK.own ? !!LK.light : document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches));
   function mku(c) {
-    if (!MK || !c || !c.bars) return; const k = S.cells[c.i].k, on = !!S.mk.on && c.i < S.n;
-    let r = null; try { r = MK.paint({ on, k, tf: S.cells[c.i].tf, sec: tfOf(c).sec, dec: mk(c).dec, bars: shown(c), show: S.mk.show, series: c.series, tz: tzOf(c), replay: !!c.replay }); } catch (e) { r = null; }
+    if (!MK || !c || !c.bars) return; const k = S.cells[c.i].k, on = !!S.mk.on && mkFree(k) && c.i < S.n;
+    let r = null; try { r = MK.paint({ on, k, tf: S.cells[c.i].tf, sec: tfOf(c).sec, dec: mk(c).dec, bars: shown(c), show: mkShow(), series: c.series, tz: tzOf(c), replay: !!c.replay }); } catch (e) { r = null; }
     const tag = $('.cp-cy', c.el), s = r && r.stage; if (tag) { tag.hidden = !s; if (s) { tag.textContent = s.w; tag.className = 'cp-cy ' + s.cls; tag.title = s.tip + ' A reading of structure, not a tested rule.'; } }
     if (c.i === S.act) cyStrip(on ? r : null, c);
-    if (on) MK.want(k, S.mk.show);
+    if (on) MK.want(k, mkShow());
   }
   function cyStrip(r, c) {
     const el = $('#cp-cycle'); if (!el) return; const T = r && MK.cycleText(r.cycle, MK.fmtOf(mk(c).dec)); el.hidden = !T; if (!T) { el.innerHTML = ''; return; }
@@ -776,7 +776,7 @@
   function bar() {
     const c = act(); if (!c) return; $('#cp-b-sym').textContent = mk(c).label; $('#cp-b-tf').textContent = tfOf(c).l;
     document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(C.layFor(+b.dataset.n) === S.lay))); rngMark();
-    { const mb = $('#cp-b-mk'); if (mb) mb.setAttribute('aria-pressed', String(!!S.mk.on)); }
+    { const mb = $('#cp-b-mk'); if (mb) { mb.setAttribute('aria-pressed', String(!!S.mk.on && mkFree(S.cells[S.act].k))); mb.classList.toggle('lk', !mkFree(S.cells[S.act].k)); } }
     $('#cp-b-type').textContent = { candles: 'Candles', hollow: 'Hollow', heikin: 'Heikin-Ashi', bars: 'Bars', line: 'Line', step: 'Step line', area: 'Area', baseline: 'Baseline' }[ty(c)];
     $('#cp-b-wl').setAttribute('aria-pressed', String(S.wl)); $('#cp-b-log').setAttribute('aria-pressed', String(S.log)); $('#cp-b-pct').setAttribute('aria-pressed', String(S.pct));
     document.body.dataset.wl = S.wl ? '1' : '0';
@@ -873,22 +873,30 @@
   // the Desk's other chart layers (step 1b): the ICT markup in place of the Meridian one, and the layers both read
   const MK_ROWS2 = [['ict', 'ICT markup instead (FVGs, Asia / London ranges, NY midnight open, EQ)'], ['sess', 'London and New York opens (M15 and lower)'], ['news', 'High-impact news (M15 and lower)'],
     ['kl', 'Previous week high / low'], ['piv', 'Daily pivots'], ['ct', 'Council trades (lines and past entries)']];
-  const mkOn = (k) => (k in S.mk.show ? S.mk.show[k] : !!(MK && MK.SHOW[k]));
+  // a guest has the markup on gold (22 Dec 2026, owner: the new-visitor improvements), read from the candles alone: never the council's trades,
+  // the Mosha layer, the next setup, the ICT markup or the news file. The caps are laid over whatever this browser has kept; the clean look is a guest's start
+  const GUEST_MK = 'xau', GUEST_OFF = { ct: false, mosha: false, next: false, ict: false, news: false };
+  const mkFree = (k) => !GUEST || k === GUEST_MK, mkShow = () => (GUEST ? { clean: true, ...S.mk.show, ...GUEST_OFF } : S.mk.show), mkRows = (L) => (GUEST ? L.filter(([k]) => !(k in GUEST_OFF)) : L);
+  const mkOn = (k) => (k in mkShow() ? mkShow()[k] : !!(MK && MK.SHOW[k]));
   // ---- guests (5 Dec 2026, step 1d, owner: Charts Pro "limited" for guests): candles, indicators and drawings are open to
   // everyone; the markups, paper orders, the market phase and the structure assistant show a lock and a sign-in prompt
   let GUEST = false, ACCT_U = '';   // ACCT_U: the account's key, for the owner / macro tester store
   function signPrompt(anchor, what) {
-    openPop(`<h3>${esc(what)}</h3><p class="none">For members of the desk. Sign in to use the markups, paper orders, the market phase and the structure assistant. Candles, indicators and drawings are open to everyone.</p><a class="cp-in" href="/?signin=pro">Sign in</a>`, anchor, 'menu lock');
+    openPop(`<h3>${esc(what)}</h3><p class="none">For members of the desk. Sign in to use paper orders, the market phase, the structure assistant and the markup on every market. Candles, indicators, drawings and the markup on gold are open to everyone.</p><a class="cp-in" href="/?signin=pro">Sign in</a>`, anchor, 'menu lock');
   }
+  function goldMk() { if (S.cells[S.act].k !== GUEST_MK) setMarket(S.act, GUEST_MK); S.mk.on = true; save(); bar(); mkAll(); note('The breaks and zones are read on closed candles. A reading of structure, not a trade signal.'); }
   function openMk(anchor) {
-    if (GUEST) { signPrompt(anchor, 'Markups'); return; }
+    if (!mkFree(S.cells[S.act].k)) {   // a guest on another market: gold is one press away
+      openPop(`<h3>Markup</h3><p class="none">Without an account the structure markup works on gold. Sign in to have it on every market.</p><button type="button" class="cp-gold" data-gold>Show it on gold</button><a class="cp-in" href="/?signin=pro">Sign in</a>`, anchor, 'menu lock');
+      pop.onclick = (e) => { if (e.target.closest('[data-gold]')) { closePop(); goldMk(); } }; return;
+    }
     // a first visit finds the markup off: the layers stay live (dimmed) and ticking one switches the markup on (6 Dec 2026)
-    const hint = () => (S.mk.on ? 'On: the layers ticked below are drawn on every chart.' : 'Off. Tick it, or any layer below, to draw the markup on the charts.');
+    const hint = () => (S.mk.on ? `On: the layers ticked below are drawn on ${GUEST ? 'gold' : 'every chart'}.` : 'Off. Tick it, or any layer below, to draw the markup on the charts.');
     // a phone (6 Dec 2026): the switch stays pinned on top, the thirteen Meridian layers fold into one group, "Other layers" shows at once
-    const cnt = () => `${MK_ROWS.filter(([k]) => mkOn(k)).length} of ${MK_ROWS.length} ticked`;
+    const cnt = () => `${mkRows(MK_ROWS).filter(([k]) => mkOn(k)).length} of ${mkRows(MK_ROWS).length} ticked`;
     openPop(`<div class="mk-top"><label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Markup</b></label><p class="mk-hint" aria-live="polite">${hint()}</p></div><hr>`
-      + `<div class="mk-cols"><div class="mk-c"><details class="mk-g"${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">${cnt()}</small></summary><div class="mk-l">` + MK_ROWS.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
-      + '</div></details></div><div class="mk-c"><h4>Other layers</h4>' + MK_ROWS2.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('') + '<p class="mk-note">Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks. ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn. A reading of structure, not a tested rule.</p></div></div>', anchor, 'menu mk' + (S.mk.on ? '' : ' mk-off'));   // two columns on a desktop (6 Dec 2026)
+      + `<div class="mk-cols"><div class="mk-c"><details class="mk-g"${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">${cnt()}</small></summary><div class="mk-l">` + mkRows(MK_ROWS).map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
+      + '</div></details></div><div class="mk-c"><h4>Other layers</h4>' + mkRows(MK_ROWS2).map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('') + '' + (GUEST ? '<p class="mk-note">Free on gold. Sign in for every market.</p>' : '') + '<p class="mk-note">Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks.' + (GUEST ? '' : ' ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn.') + ' A reading of structure, not a tested rule.</p></div></div>', anchor, 'menu mk' + (S.mk.on ? '' : ' mk-off'));   // two columns on a desktop (6 Dec 2026)
     pop.onchange = (e) => { const k = e.target.dataset.mk; if (!k) return;
       if (k === 'on') S.mk.on = e.target.checked;
       else { if (!S.mk.on) { S.mk.on = true; e.target.checked = true; pop.querySelector('[data-mk="on"]').checked = true; } S.mk.show[k] = e.target.checked; }
@@ -1011,8 +1019,7 @@
   // ---- watchlist ----
   function wl() {
     const cur = act() ? S.cells[S.act].k : '';
-    const hueOf = (k) => { let h = 0; for (const ch of String(k)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };   // a market's badge colour: one hue a market, the same every time
-    $('#cp-wl-list').innerHTML = S.watch.map((k) => { const m = C.BY[k]; return `<li data-k="${k}" draggable="true" class="${k === cur ? 'cur' : ''}"><button type="button" class="go"><i class="bdg" style="--h:${hueOf(k)}" aria-hidden="true">${esc(String(m.label).replace(/[^A-Za-z0-9]/g, '').slice(0, 2))}</i><span class="tx"><b>${esc(m.label)}</b><span>${esc(m.name)}</span></span></button><span class="px" data-px="${k}">—</span><span class="chg" data-chg="${k}"></span><button type="button" class="rm" aria-label="Remove ${esc(m.label)} from the watchlist">×</button></li>`; }).join('');
+    $('#cp-wl-list').innerHTML = S.watch.map((k) => { const m = C.BY[k]; return `<li data-k="${k}" draggable="true" class="${k === cur ? 'cur' : ''}"><button type="button" class="go">${window.CPBadge.badge(k, m)}<span class="tx"><b>${esc(m.label)}</b><span>${esc(m.name)}</span></span></button><span class="px" data-px="${k}">—</span><span class="chg" data-chg="${k}"></span><button type="button" class="rm" aria-label="Remove ${esc(m.label)} from the watchlist">×</button></li>`; }).join('');
     S.watch.forEach(wlPrice); wlDrag();
     try { document.dispatchEvent(new CustomEvent('cp:market', { detail: { k: cur } })); } catch (e) {}   // assets/cp-fund.js follows the chart's market
   }
@@ -1675,7 +1682,7 @@
     { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], on: (n) => !!act() && act().rng === n, run: (a, b) => { closePop(); range(+b.dataset.n); } },
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
       on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
-    { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${GUEST ? 'For members' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },
+    { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${!mkFree(S.cells[S.act].k) ? 'Free on gold' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },
     { k: 'type', phone: 'Chart type, volume, sessions, levels', run: (a) => openType(a) },
     { k: 'rp', tb: '#cp-b-rp', tbLabel: () => (act().replay ? 'Exit replay' : 'Replay: the chart as it stood, one candle at a time'), run: tapBar('#cp-b-rp') },
     { k: 'look', phone: 'Colours and background', tb: '#cp-b-look', run: (a) => openLook(a) },
@@ -1754,7 +1761,7 @@
     });
     $('#cp-b-ind').addEventListener('click', (e) => openInd(e.currentTarget));
     const mb = $('#cp-b-mk'); if (mb) { if (!MK) mb.hidden = true; mb.addEventListener('click', (e) => openMk(e.currentTarget)); }
-    setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && MK.want(k, S.mk.show)); }, 10e3);
+    setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && mkFree(k) && MK.want(k, mkShow())); }, 10e3);
     $('#cp-b-look').addEventListener('click', (e) => openLook(e.currentTarget));
     $('#cp-b-more').addEventListener('click', (e) => openBarMore(e.currentTarget));
     $('#cp-b-focus').addEventListener('click', () => focus(true)); $('#cp-focus-x').addEventListener('click', () => focus(false));
@@ -2111,11 +2118,19 @@
     try { const x = await window.CPSYNC.open(VT); VIEW = x; const wlOn = S.wl, tz = S.tz; adopt({ ...x.v.state, tz }); S.wl = wlOn; applyTheme(); LK = look(); window.MSDraw.view(x.v.draws || {}); }
     catch (e) { note(e.status === 404 ? 'This link does not exist or was removed. These are your own charts.' : 'The shared view could not be read. These are your own charts.'); }
   }
+  // a guest's first visit: three things to try (assets/cp-guest.js). Somebody who already has charts here is not new
+  function newHere(fresh) {
+    if (!fresh && !ls.get('cp-new')) return;
+    window.CPGuest.mount({ host: document.body, run: (k) => { closePop();
+      if (k === 'mk') { goldMk(); return; } if (k === 'ind') { openInd(PHONE.matches ? document.querySelector('#cp-tabs [data-tab="ind"]') : $('#cp-b-ind')); return; }
+      const c = act(); if (c.replay) return; const B = CR.capture(c.bars, tfOf(c), Date.now() / 1000), back = Math.max(8, Math.min(60, Math.round(86400 / tfOf(c).sec))); if (B.length < 40) { note('The candles are still loading. Try again in a moment.'); return; }
+      if (c.pick) setPick(c, false); startReplay(c, B[Math.max(21, B.length - 1 - back)].time); bar(); } });
+  }
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then(async (j) => {
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); window.CPS.setAccount?.(A.u, A.name || A.u); }
     if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); }
-    if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; S.mk.on = false; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; const mb = $('#cp-b-mk'); if (mb) mb.classList.add('lk'); }
-    if (j) { if (VT) await openView(); else if (window.CPSYNC && j.account && ACCT_U) await joinAccount(); plusHost(); start(); if (VIEW) viewBar(); } else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
+    if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; }
+    if (j) { if (VT) await openView(); else if (window.CPSYNC && j.account && ACCT_U) await joinAccount(); const fresh = !ls.get('cp-state'); plusHost(); start(); if (VIEW) viewBar(); else if (GUEST && !POP && window.CPGuest) newHere(fresh); } else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
   });
 })();
