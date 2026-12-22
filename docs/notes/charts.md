@@ -1877,3 +1877,19 @@ A member's list, passed on by the owner. All of it is in `assets/charts-pro.js` 
   time). **Daily and longer candles are dates and are never moved** (`tzOf(c)` = 0): west of UTC they read a day early before.
   Use `tzOf(c)`, not `TZ`, for anything drawn on a chart.
 - The helper stands above the status bar (it covered 1D and 5D) and hides behind an open sheet on a phone.
+
+## Charts Pro: the charts follow the account, named layouts, share a chart by link (22 Dec 2026, owner: "Do all apart from the alert")
+- **Account copy**: `api/chart-state.js` keeps one private file a member (`chart-state/<account>.json`), `assets/cp-sync.js` exchanges it with
+  the browser's own storage: the charts (`state`), saved layouts, drawings (`d:<market>`), templates, drawing sets, styles, favourites. The page
+  still works from the browser's storage; the account is read before the first draw (at most 2.5 s) and written about 3 s after a change.
+- **Nothing drawn is lost**: each value has a number; the server refuses a value sent over a newer one and returns it, the page merges
+  (drawings of both devices, the newer of a layout with the same id) and sends again. First visit of a device: the account's charts win, the
+  device's own are kept as the layout "This device, <date>". A phone keeps its own number of charts. Known limit: a drawing changed on
+  two devices before either has seen the other stays twice.
+- **Another member on the same browser**: the first member's charts are put aside (`cp-was-<account>`) and never sent to the other account.
+- **Own scripts stay on the device** (the script editor promises it); they are not in the account copy nor in a link.
+- **Saved layouts** (toolbar "Layouts", up to 20): markets, timeframes, indicators, colours, sync; drawings belong to the market.
+- **Links** (`/pro?v=<token>`, Tools and the phone's More list): a stored copy of one view, readable by anyone with the link, at most 30 a
+  member, deletable. No member name, account, risk or lot size, alert or own script in it. The reader's own charts are neither shown nor
+  written (`MSDraw.view` keeps the drawings in memory); a member can keep a copy.
+- Tests: `tests/chart-state.test.mjs`, `scripts/audit/charts-pro-account.cjs` (two devices, a second member, a guest).
