@@ -1514,7 +1514,5 @@ chosen places, a dotted ring behind Home's headline and the portrait card. Kept 
 `assets/mx-deep.css`: every rule needs `data-look="deep"` (`tests/mx-look.test.mjs`). Both are added to each page by `scripts/pwa.mjs`
 (404 and offline keep the standard look). Not taken from the reference: its 3D shapes and product art.
 
-Second round (22 Dec 2026, owner: "Needs more work"): the phone's Home (simple view) is the reference's middle screen,
-`assets/mx-deep-home.js`: today's closed result as one large number inside the dotted ring, gold's last 30 hourly closes as ticks
-(the Desk's own feed; hidden for a member without the charts), the week and month as two tiles. The bottom bar is round buttons with
-the current place a white circle; the names stay for screen readers. The standard look draws none of it.
+The same day (owner: "Style only, keep my screens as they were"): the second round was taken out again. A design the owner sends as a
+theme reference is an example of a STYLE: colours, surfaces, type and buttons. Do not rebuild a screen's layout from it unless asked.
