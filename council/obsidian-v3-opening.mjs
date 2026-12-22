@@ -4,7 +4,9 @@
 // that starts now still leaves the model its time and the whole broker-confirmation reserve.
 import {V3_DEMO_TIMING,DEMO_CONFIRMATION_RESERVE_MS} from './obsidian-v3-timing.mjs';
 const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs;
-export const OPENING_RETRY_OFFSET=1950, OPENING_POLL_MS=350, MODEL_ALLOWANCE_MS=1400;
+export const OPENING_RETRY_OFFSET=1950, OPENING_POLL_MS=350, MODEL_ALLOWANCE_MS=600;
+// With the book rebuilt during the wait, 0.4 to 0.7 s of model work is left. A look that turns out too late costs nothing:
+// the demo runner checks the full broker reserve again before it opens a connection and skips the trade without it.
 export const OPENING_LAST_READ=WINDOW-DEMO_CONFIRMATION_RESERVE_MS-MODEL_ALLOWANCE_MS;
 const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 

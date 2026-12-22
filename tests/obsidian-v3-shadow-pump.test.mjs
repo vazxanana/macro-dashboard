@@ -116,6 +116,6 @@ test('a candle that comes too late is never opened, and the last read leaves the
   const {events,options,reads}=rig({publishMs:4000});
   assert.deepEqual(await runTimedShadow(options),{state:'complete',opened:0,ordersSent:0});
   const at=reads.filter(r=>r.count===20&&r.now<START+STEP).map(r=>r.now-START);
-  assert.equal(OPENING_LAST_READ,2600); assert.ok(Math.max(...at)<=OPENING_LAST_READ);
+  assert.equal(OPENING_LAST_READ,3400); assert.ok(Math.max(...at)<=OPENING_LAST_READ);
   assert.ok(events.every(e=>e.reason==='opening-not-observed'&&e.ordersSent===0));
 });
