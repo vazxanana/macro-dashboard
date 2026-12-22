@@ -26,6 +26,9 @@
     'c=c/(1.+c*.32);vec3 l=(p-q(1))/.36;vec2 w=l.xy-vec2(.10+gz.x*.22,-.02+gz.y*.18);w.x=abs(w.x)-.30;float ey=length(vec2(w.x/.135,w.y/(.29*bl+.022)));float lit=smoothstep(1.12,.88,ey)*step(.15,l.z);c+=vec3(.75,.88,1.)*exp(-2.6*max(ey-1.,0.))*.35*step(.0,l.z);c=mix(c,vec3(1.),lit);float al=mix(.46,.95,m);al=clamp(mix(al,1.,max(f,lit))+dot(max(c-.35,0.),vec3(.5)),0.,1.);c=max(c,0.);gl_FragColor=vec4(pow(c,vec3(.86))*al,al);}';
   root.AureumMolecule = function (host, opt) {
     var c = document.createElement('canvas'), gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
+    // no graphics card: the browser draws on the processor and building this picture freezes the page, so the drawn body stays
+    var info = gl.getExtension('WEBGL_debug_renderer_info'), by = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    if (/swiftshader|llvmpipe|softpipe|basic render/i.test(by)) { var end = gl.getExtension('WEBGL_lose_context'); if (end) end.loseContext(); return null; }
     var make = function (k, s) { var x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); return gl.getShaderParameter(x, gl.COMPILE_STATUS) ? x : null; }, v = make(gl.VERTEX_SHADER, VS), f = make(gl.FRAGMENT_SHADER, FS), pr = gl.createProgram(); if (!v || !f) return null;
     gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); var a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);

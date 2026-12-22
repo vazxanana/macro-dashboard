@@ -29,3 +29,10 @@ test('walk-forward says what is left of the training average on unseen candles',
   const r = S.walkForward(B, { rule: 'donch', p: { n: 7 }, oos: 30 }), done = r.folds.filter((f) => f.pick && f.validation.n);
   assert.equal(r.held, done.filter((f) => f.validation.mean > 0).length); assert.ok(Math.abs(r.efficiency - r.stats.mean / r.trainMean) < 1e-9);
 });
+test('without a graphics card the glass is not built and the drawn body stays', () => {
+  const build = (name) => { let made = 0, lost = 0; const win = {}, gl = { getExtension: (n) => n === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: 1 } : { loseContext() { lost++; } }, getParameter: () => name,
+    createShader() { made++; return {}; }, shaderSource() {}, compileShader() {}, getShaderParameter: () => false, createProgram() {} };
+    new Function('window', 'document', read('assets/glass-molecule.js'))(win, { createElement: () => ({ getContext: () => gl }) }); return [win.AureumMolecule({}, {}), made, lost]; };
+  assert.deepEqual(build('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)'), [null, 0, 1]);
+  assert.equal(build('ANGLE (Apple, Apple M2)')[1], 2);
+});
