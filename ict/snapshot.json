@@ -1,29 +1,32 @@
 {
- "at": "2026-12-22T17:19:51.818Z",
+ "at": "2026-12-22T17:44:11.885Z",
  "markets": {
-  "gc": {
-   "label": "Gold",
-   "short": "GC",
-   "src": "cnbc @GC.1",
-   "price": 3607.4,
-   "at": 1797959700,
+  "nq": {
+   "label": "Nasdaq 100",
+   "short": "NQ",
+   "src": "cnbc @ND.1",
+   "price": 27633.75,
+   "at": 1797961200,
    "lastSignal": {
-    "side": "sell",
-    "at": 1797822000,
-    "entry": 3668.5,
-    "grade": "B+"
+    "side": "buy",
+    "at": 1797390000,
+    "entry": 26122,
+    "grade": "A-"
    },
-   "pdh": 3708,
-   "pdl": 3628.8,
+   "pdh": 28278,
+   "pdl": 28091.5,
    "open": 0,
-   "d1Roll": null
+   "d1Roll": {
+    "day": "2026-12-14",
+    "spread": 303.366
+   }
   }
  },
  "errors": {
-  "nq": "Yahoo NQ=F 60m unreachable",
   "es": "Yahoo ES=F 60m unreachable",
   "ym": "Yahoo YM=F 60m unreachable",
-  "rty": "Yahoo RTY=F 60m unreachable"
+  "rty": "Yahoo RTY=F 60m unreachable",
+  "gc": "Yahoo GC=F 60m unreachable"
  },
  "model": {
   "piv": 3,
