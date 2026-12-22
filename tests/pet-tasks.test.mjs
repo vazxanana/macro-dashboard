@@ -88,3 +88,51 @@ test('undo takes back the last kept change, once', async () => {
   assert.match((await say('undo that', w)).text, /^Undone/); assert.deepEqual(w.load().reminders || [], []); assert.equal(w.alerts().length, 1);
   assert.match((await say('undo', w)).text, /nothing to undo/);
 });
+
+// ---- the charts (22 Dec 2026): a fake chart page that keeps what it was told ----
+function charts(over = {}) {
+  const did = []; let state = 'before';
+  return Object.assign(world(), { did, onDesk: () => true, shown: () => 'xau', snap: () => state, undesk: async (b) => { state = b; },
+    desk: async (a) => { did.push(a); state = JSON.stringify(did); return 'did ' + a.do; }, chart: async (market, frame) => { did.push({ do: 'chart', market, frame }); state = JSON.stringify(did); return 'Showing it.'; }, ask: async (a) => 'answer ' + a.intent, ...over });
+}
+test('indicators, levels, several charts, replay and layouts are read from plain words', () => {
+  assert.deepEqual(T.inds('rsi and ema 50 and 200'), [{ t: 'ema', n: 50 }, { t: 'ema', n: 200 }, { t: 'rsi', n: null }]);
+  assert.equal(T.inds('rsi idea'), null);
+  assert.deepEqual(T.plan('add ema 50, 200 and rsi 14')[0].list.map((x) => x.t + x.n), ['ema50', 'ema200', 'rsi14']);
+  assert.equal(T.plan('draw a line at 3,600')[0].price, 3600);
+  assert.equal(T.plan('mark yesterday’s high and low')[0].what, 'day'); assert.equal(T.plan('mark last week')[0].what, 'week');
+  assert.deepEqual(T.plan('gold, silver and nasdaq side by side')[0].list.map((x) => x.k), ['xau', 'xag', 'nas100']);
+  assert.deepEqual(T.plan('gold on 5m, 15m and 1h')[0].list.map((x) => x.k + x.tf), ['xau5m', 'xau15m', 'xau1h']);
+  assert.equal(T.plan('start a replay from 3 days ago')[0].days, 3); assert.equal(T.plan('exit replay')[0].off, true);
+  assert.equal(T.plan('save this layout as London')[0].name, 'London');
+  for (const q of ['add a stop to my trade', 'compare gold and silver', 'what is the price of gold']) assert.equal(T.plan(q), null, q);
+});
+test('one sentence holds tasks and questions; free text stays whole and what is not understood is said', async () => {
+  assert.equal(kinds('open gold 15m, add rsi and ema 200, mark yesterday’s high and low'), 'chart,ind,mark');
+  assert.equal(kinds('get me ready for gold'), 'chart,mark,ask,ask'); assert.equal(T.plan('get me ready for this chart', { market: 'xag' })[0].market, 'xag'); assert.equal(T.plan('get me ready for this chart'), null);
+  assert.deepEqual(T.plan('open gold 15m, tell me the levels and the next news').map((s) => s.do + (s.ask ? ':' + s.ask.intent + ':' + (s.ask.market || '') : '')), ['chart', 'ask:levels:xau', 'ask:news:']);
+  assert.equal(kinds('note buy milk, eggs and bread'), 'note'); assert.equal(kinds('remind me in 10 minutes to check gold, silver'), 'remind');
+  assert.match((await say('open gold 15m and fly to the moon', charts())).text, /did not understand “fly to the moon”/);
+  assert.match((await say('open gold 15m and buy gold', charts())).text, /never place/);
+});
+test('on another page the charts open and the rest is handed over', async () => {
+  let left = null; const w = world({ carry: (s) => { left = s; return true; }, ask: async () => 'x' });
+  let r = await say('open gold 15m, add rsi, remind me in 5 minutes to look', w);
+  assert.equal(r.go, '/pro?s=xau&tf=15m'); assert.deepEqual(left.map((s) => s.do), ['ind']); assert.match(r.text, /Reminder set/); assert.match(r.text, /1 step left/);
+  r = await say('mark last week on gold', w); assert.equal(r.go, '/pro'); assert.deepEqual(left.map((s) => s.do), ['mark']);
+  r = await say('add rsi', world({ carry: () => false })); assert.equal(r.go, null); assert.match(r.text, /Open it and ask me there/);
+});
+test('a failed step says why, the others run, and the whole run is one undo', async () => {
+  const w = charts(); w.desk = async (a) => { if (a.do === 'mark') throw Object.assign(new Error('The daily candles did not load.'), { plain: true }); w.did.push(a); w.chart('xau', '1h'); return 'did ' + a.do; };
+  const r = await say('add rsi, mark yesterday, alert me when gold drops below 3550', w);
+  assert.match(r.text, /Not done: The daily candles/); assert.match(r.text, /Alert set/); assert.match(r.text, /2 of 3 done/); assert.equal(r.ok, false);
+  assert.match((await say('undo that', w)).text, /^Undone\. The chart, your reminders/); assert.equal(w.snap(), 'before'); assert.equal(w.alerts().length, 0);
+});
+test('routines keep several steps under a name, and "again" repeats', async () => {
+  const w = charts(); assert.match((await say('save routine london: open gold 15m, add ema 200, mark last week', w)).text, /3 steps/);
+  await say('run london routine', w); assert.deepEqual(w.did.map((x) => x.do), ['chart', 'ind', 'mark']);
+  await say('again', w); assert.equal(w.did.length, 6);
+  assert.match((await say('my routines', w)).text, /• london: open gold/); assert.match((await say('run paris routine', w)).text, /no routine called “paris”.*london/);
+  assert.match((await say('save routine bad: open gold 15m, dance', w)).text, /can’t save/);
+  assert.match((await say('delete london routine', w)).text, /deleted/); assert.match((await say('my routines', w)).text, /no routines/);
+});

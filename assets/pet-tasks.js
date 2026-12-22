@@ -2,6 +2,8 @@
    chart, set a price alert or a reminder, keep a to-do list, change the look, go to a page, remember the account size and risk,
    do sums. Several in one sentence ("open gold 15m and remind me in 10 minutes"). Everything stays on this device; no language model,
    no cost. It never places, changes or cancels an order, and never touches a trade rule or another member.
+   On Charts Pro it also adds indicators, puts markets side by side, marks levels, runs a replay, saves and opens layouts; asked on another
+   page it opens the charts and carries on there. Routines keep several tasks under one name.
    plan() is pure; run() and tick() take their world as an argument, so tests/pet-tasks.test.mjs runs them offline. */
 (function (root) {
   'use strict';
@@ -32,6 +34,53 @@
     var add = function () { var v = mul(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + mul() : v - mul(); return v; };
     try { var out = add(); return i === s.length && isFinite(out) ? Math.round(out * 1e8) / 1e8 : null; } catch (e) { return null; }
   }
+
+  // ---- the charts: indicators by the words people use, several markets or timeframes at once ----
+  var INDS = [['volume profile', 'vprof'], ['bollinger(?: bands?)?|bbands?|bb', 'bb'], ['super ?trend', 'st'], ['stoch(?:astic)? ?rsi', 'stochrsi'], ['stoch(?:astics?)?', 'stoch'], ['ichimoku(?: cloud)?', 'ichi'], ['donchian(?: channels?)?', 'donch'],
+    ['keltner(?: channels?)?', 'kc'], ['hull(?: ma| average)?|hma', 'hma'], ['williams ?%? ?r|%r', 'willr'], ['money flow|mfi', 'mfi'], ['on[- ]balance volume|obv', 'obv'], ['weighted (?:moving )?average|wma', 'wma'], ['exponential (?:moving )?averages?|emas?', 'ema'],
+    ['simple moving averages?|moving averages?|smas?|ma', 'sma'], ['parabolic sar|psar', 'psar'], ['vwap', 'vwap'], ['rsi', 'rsi'], ['macd', 'macd'], ['adx', 'adx'], ['cci', 'cci'], ['atr', 'atr']];
+  function indsIn(q) {
+    var left = ' ' + q + ' ', out = [];
+    INDS.forEach(function (d) {
+      // "200 ema", "ema 200", "ema 50 and 200"
+      left = left.replace(new RegExp('(?:\\b(\\d{1,3})[- ]?(?:period |day )?)?(?<![a-z%])(?:' + d[0] + ')(?![a-z])((?:,? ?(?:and |& )?(?:of |length |period )?\\d{1,3}\\b(?! ?(?:' + INDS.map(function (x) { return x[0]; }).join('|') + ')(?![a-z])))*)', 'g'), function (all, a, b) {
+        var n = (a ? [a] : []).concat(String(b || '').match(/\d+/g) || []); (n.length ? n : [null]).forEach(function (v) { out.push({ t: d[1], n: v == null ? null : +v }); }); return ' ';
+      });
+    });
+    left = left.replace(/\b(?:the|a|an|and|with|to|on|onto|from|my|this|it|chart|charts|indicators?|period|length|also|please)\b|[,&]/g, ' ').trim();
+    return out.length && !left ? out : null;
+  }
+  function framesIn(q) { return (q.match(/\b(?:(?:1|5|15|30) ?-?(?:m|min|mins|minutes?)|m(?:1|5|15|30)|(?:1|4) ?-?(?:h|hr|hours?)|h(?:1|4)|daily|d1|1d|weekly|w1|1w|hourly)\b/g) || []).map(frameIn).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
+  function marketsIn(q) { return q.split(/,| and | & | vs\.? | versus | with |\+/).map(function (x) { return D.marketIn(x.trim()); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); }
+  function onChart(q, said, last) {
+    var m, here = D.marketIn(q), L;
+    if ((m = /^(?:add|put|show(?: me)?|turn on|plot|use|apply) (.+)$/.exec(q)) && (L = indsIn(m[1]))) return { do: 'ind', list: L };
+    if ((m = /^(?:remove|delete|hide|take off|turn off|drop|clear) (.+)$/.exec(q))) {
+      if (/^(?:all |the |my |all the |all my )*indicators$/.test(m[1])) return { do: 'unind', list: null };
+      if (/^(?:the |your |those |these |all your )*(?:lines?|levels?|marks?)(?: you (?:drew|made|marked))?$/.test(m[1])) return { do: 'unmark' };
+      if ((L = indsIn(m[1]))) return { do: 'unind', list: L };
+    }
+    if (/^(?:mark|draw|plot|add|show|put)\b.*\b(?:yesterday|previous day|prior day|last day|last week|previous week|pdh|pdl|pwh|pwl|daily levels|weekly levels|key levels|the levels)\b/.test(q) && !/alert|remind|list/.test(q)) {
+      var w = /\bweek|pw[hl]\b/.test(q), d = /yesterday|\bday\b|pd[hl]\b|daily/.test(q);
+      return { do: 'mark', what: w && !d ? 'week' : d && !w ? 'day' : 'both', market: here };
+    }
+    if ((m = /^(?:draw|mark|put|add|plot)(?: me)?(?: a| an| the)?(?: horizontal)?(?: line| level)?(?: at| on)? ?\$?(\d[\d,]*(?:\.\d+)?k?)(?: (?:on|for) .+)?$/.exec(q)) || (m = /^(?:draw|mark|put|add|plot) (?:a |the )?(?:line|level) on .+ at \$?(\d[\d,]*(?:\.\d+)?k?)$/.exec(q))) return { do: 'level', price: toNum(m[1]), market: here };
+    if (/^(?:exit|stop|leave|close|end|quit) (?:the )?replay$|^back to live$/.test(q)) return { do: 'replay', off: true };
+    if ((m = /^(?:start |run |open |begin )?(?:a |the )?replay\b(.*)$/.exec(q))) {
+      var ago = /(\d{1,3}) days?/.exec(m[1]), wk = /(\d{1,2}) weeks?|(?:last|a) week/.exec(m[1]);
+      return { do: 'replay', days: ago ? +ago[1] : wk ? 7 * (+wk[1] || 1) : /today/.test(m[1]) ? 0 : 1, market: here, frame: frameIn(q) };
+    }
+    if ((m = /^save (?:this |the |my )?(?:chart |charts )?(?:layout|charts?|view)(?: as| called| named)? (.{1,40})$/i.exec(said))) return { do: 'layout', save: true, name: m[1].replace(/^["“']|["”']$/g, '') };
+    if ((m = /^(?:open|load|show|use) (?:my |the )?layout (.{1,40})$/i.exec(said)) || (m = /^(?:open|load|use) (?:my |the )?(.{1,40}) layout$/i.exec(said))) return { do: 'layout', name: m[1].replace(/^["“']|["”']$/g, '') };
+    if (/^(?:open|show|show me|put|compare|pull up|bring up|chart)\b/.test(q) || /side by side$/.test(q) || (framesIn(q).length > 1 && here && /^[^ ]+(?: [^ ]+)? (?:on|in) /.test(q))) {
+      var K = marketsIn(q.replace(/^(?:open|show me|show|put|compare|pull up|bring up|chart) /, '')), F = framesIn(q), side = /side by side|next to each other|\bgrid\b|together|\bcharts\b/.test(q);
+      if (K.length > 1 && (side || F.length)) return { do: 'charts', list: K.slice(0, 4).map(function (k, i) { return { k: k, tf: F.length > 1 ? F[i] || F[0] : F[0] || null }; }), market: K[0] };
+      if (K.length < 2 && F.length > 1) { var k1 = K[0] || (/\b(?:it|that)\b/.test(q) && last && last.market) || null; return { do: 'charts', list: F.slice(0, 4).map(function (f) { return { k: k1, tf: f, same: true }; }), market: k1 }; }
+    }
+    return null;
+  }
+  // "get me ready for gold": the chart, the levels that matter, then the trend and the next release
+  function prepare(k, f) { return [{ do: 'chart', market: k, frame: f || '15m' }, { do: 'mark', what: 'both', market: k }, { do: 'ask', ask: { intent: 'trend', market: k }, market: k }, { do: 'ask', ask: { intent: 'news', market: k, period: 'today', key: null }, market: k }]; }
 
   function one(raw, last) {
     var text = String(raw || '').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
@@ -92,8 +141,18 @@
     // places on the Desk (the other pages are the companion's own navigation)
     if ((m = /^(?:open|go to|take me to|show me|show) (?:the |my )?(journal|obsidian|profile|settings|calendar|this week|all trades|trade history|council|users)(?: page)?$/.exec(q))) return { do: 'go', to: m[1] };
 
+    // routines: several tasks under one name
+    if (/^(?:show |list )?(?:me )?(?:my )?routines$/.test(q)) return { do: 'routines' };
+    if ((m = /^(?:save|create|make|set|new)(?: a| my| the)? routine(?: called| named)? ["“]?([\w -]{1,30}?)["”]? ?[:=] ?(.+)$/i.exec(said))) return { do: 'routine', name: m[1].trim().toLowerCase(), text: m[2].slice(0, 300) };
+    if ((m = /^(?:delete|remove|forget) (?:my |the )?(?:routine ([\w -]{1,30})|([\w -]{1,30}) routine)$/.exec(q))) return { do: 'unroutine', name: (m[1] || m[2]).trim() };
+    if ((m = /^(?:run|start|do|play) (?:my |the )?(?:routine ([\w -]{1,30})|([\w -]{1,30}) routine)$/.exec(q))) return { do: 'runroutine', name: (m[1] || m[2]).trim() };
+    if (/^(?:do (?:that|it) again|again|repeat(?: that)?|same again)$/.test(q)) return { do: 'again' };
+
+    var charted = onChart(q, said, last); if (charted) return charted;
+
     // a chart
     var frame = frameIn(q);
+    if (market && (new RegExp('^(?:open|pull up|bring up|load|switch to|go to|show me|chart) (?:up )?(?:the )?(?:' + D.markets[market][1].split('|').filter(Boolean).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }).join('|') + ')$')).test(q)) return { do: 'chart', market: market, frame: null };
     if (/^(?:open|show|pull up|bring up|load|switch|change|go to|chart)\b/.test(q) && (market || frame) && (frame || /\bchart\b/.test(q)) && !/backtest|layout|indicator/.test(q))
       return { do: 'chart', market: market, frame: frame };
 
@@ -106,15 +165,39 @@
     return v == null ? null : { do: 'sum', value: v, of: q.replace(/^(?:what(?:'s| is)|calculate|calc|work out) /, '') };
   }
 
-  // one sentence, one or several tasks; a sentence only splits when every part is a task of its own
+  // One sentence, one or several tasks, and questions between them. Pieces are read left to right; a piece that is no task by itself is
+  // tried together with the next one ("open gold" + "silver and nasdaq side by side"). What stays unread is said, never skipped in silence.
+  var FREE = /^(?:note|remind|routine)$/, SPLIT = /\s*(?:;|,(?:\s+(?:and|then))*(?=\s+(?:remind|alert|tell me|open|show|add|note|set|switch|turn|mark|draw|plot|remove|hide|clear|start|run|replay|exit|save|compare|put|go|take|undo|what|what's|when|how|is|give|buy|sell|place|get me|the (?:next|trend|levels?|price|news))\b)|\band then\b|\bthen\b|\band also\b|\band(?=\s+(?:remind|alert|tell me|open|show|add|note|set|switch|turn|mark|draw|plot|remove|hide|clear|start|run|replay|exit|save|compare|put|go|take|undo|what|what's|when|how|is|give|buy|sell|place|get me|the (?:next|trend|levels?|price|news))\b))\s+/i;
+  // what a chart request says beyond its markets and timeframes
+  function extra(text) {
+    var t = ' ' + text.toLowerCase().replace(/[’]/g, "'").replace(/[?!.]+$/, '') + ' ', cut = /(?:\band|,) (?!\S+ ?(?:chart|side|\d|together|next|h\d|m\d|daily|weekly|hourly))(\S.*)$/.exec(t);
+    return cut && !D.marketIn(cut[1]) && !frameIn(cut[1]) ? cut[1].trim() : '';
+  }
+  function piece(text, memory) {
+    var s = one(text, memory); if (s) return s;
+    var known = memory && memory.market && D.markets[memory.market], a = null;
+    if (known && !D.marketIn(text.toLowerCase()) && /\b(?:trend|levels?|price|positioning|bias)\b/i.test(text)) a = D.parse(text.replace(/\b(?:it|its)\b/gi, ' ') + ' ' + known[0].toLowerCase());
+    a = a || D.parse(text, known ? { intent: 'price', market: memory.market } : null); if (!a) return null;
+    return { do: 'ask', ask: a, market: a.market || null };
+  }
   function plan(text, last) {
-    var whole = String(text || ''), parts = whole.split(/\s*(?:;|, and then| and then| then| and also| and(?= (?:remind|alert|tell me when|open|show|add|note|set|switch|turn)))\s+/i).filter(Boolean);
-    if (parts.length > 1 && parts.length <= 4) {
-      var memory = last, steps = parts.map(function (p) { var s = one(p, memory); if (s && s.market) memory = { market: s.market }; return s; });
-      if (steps.every(Boolean)) return steps;
+    var whole = String(text || '').trim(), ready = /^(?:please )?(?:get|set|prepare|prep)(?: me)?(?: up| ready)?(?: to trade)?(?: for| the)? (.+?)[.! ]*$/i.exec(whole);
+    if (ready && /^(?:please )?(?:prep|get me ready|get ready|set me up)/i.test(whole)) { var rk = D.marketIn(ready[1].toLowerCase()) || (/^(?:this|this market|this chart|it)$/i.test(ready[1]) && last && last.market); if (rk && ready[1].split(' ').length <= 5) return prepare(rk, frameIn(ready[1].toLowerCase())); }
+    var s = one(whole, last), parts = whole.split(SPLIT).filter(Boolean);
+    if (s && s.do === 'routine') return [s];
+    if (parts.length > 1 && parts.length <= 10) {
+      var memory = last, steps = [], missed = [], tasks = 0;
+      for (var i = 0; i < parts.length; i++) {
+        var got = null, j = i; for (; j < parts.length && !got; j++) got = piece(parts.slice(i, j + 1).join(j > i ? ', ' : ''), memory);
+        if (!got) { missed.push(parts[i]); continue; }
+        i = j - 1; steps.push(got); if (got.do !== 'ask') tasks++; if (got.market) memory = { intent: 'price', market: got.market };
+      }
+      if (steps.length > 1 && !missed.length) return steps;
+      if (s && FREE.test(s.do)) return [s];
+      if (tasks && steps.length + (s ? 1 : 0) > 1 && missed.length < steps.length + 1) return steps.concat({ do: 'missed', text: missed.join('”, “') });
     }
-    var s = one(whole, last);
-    return s ? [s] : null;
+    var rest = s && (s.do === 'chart' || s.do === 'charts') ? extra(whole) : '';
+    return s ? rest ? [s, { do: 'missed', text: rest }] : [s] : null;
   }
 
   var name = function (k) { return D.markets[k] ? D.markets[k][0] : String(k).toUpperCase(); };
@@ -185,6 +268,22 @@
         var k = s.market || 'xau';
         return { text: 'Opening the ' + (s.frame ? TF_NAME[s.frame] + ' ' : '') + name(k) + ' chart.', go: '/pro?s=' + k + (s.frame ? '&tf=' + s.frame : '') };
       }
+      case 'ind': case 'unind': case 'level': case 'mark': case 'unmark': case 'replay': case 'layout': case 'charts': {
+        if (s.market && s.do !== 'charts') await env.desk({ do: 'charts', list: [{ k: s.market, tf: s.frame || null }] });
+        else if (s.frame) await env.desk({ do: 'charts', list: [{ k: null, tf: s.frame }] });
+        return { text: await env.desk(s.do === 'charts' ? { do: 'charts', list: s.list.map(function (x) { return { k: x.k || (x.same && env.shown ? env.shown() : null), tf: x.tf }; }) } : s) };
+      }
+      case 'ask': { var said = env.ask ? await env.ask(s.ask) : null; return { text: said || 'I couldn’t read the answer to that part just now.' }; }
+      case 'missed': return { text: 'I did not understand “' + s.text + '”, so I left it out.' };
+      case 'routine': {
+        var body = plan(s.text); if (!body || body.some(function (x) { return x.do === 'missed' || /routine|again/.test(x.do); })) return { text: 'I can’t save that routine: I don’t understand every step of it. Try the steps one at a time first.' };
+        mem.routines = mem.routines || {}; if (!mem.routines[s.name] && Object.keys(mem.routines).length >= 12) return { text: 'You already have 12 routines. Delete one first.' };
+        mem.routines[s.name] = s.text; keep(); return { text: 'Routine “' + s.name + '” saved with ' + body.length + (body.length === 1 ? ' step' : ' steps') + '. Say “run ' + s.name + ' routine”. It is kept on this device.' };
+      }
+      case 'routines': { var R = Object.entries(mem.routines || {}); return { text: R.length ? 'Your routines:\n' + R.map(function (x) { return '• ' + x[0] + ': ' + x[1]; }).join('\n') : 'You have no routines yet. For example “save routine london: open gold 15m, add ema 200, mark yesterday’s high and low”.' }; }
+      case 'unroutine': if (!Object.hasOwn(mem.routines || {}, s.name)) return { text: 'You have no routine called “' + s.name + '”.' }; delete mem.routines[s.name]; keep(); return { text: 'Routine “' + s.name + '” deleted.' };
+      case 'runroutine': return { text: 'You have no routine called “' + s.name + '”.' + (Object.keys(mem.routines || {}).length ? ' You have: ' + Object.keys(mem.routines).join(', ') + '.' : '') };
+      case 'again': return { text: 'There is nothing to repeat yet on this page.' };
       case 'rr': {
         var risk = Math.abs(s.entry - s.stop), reward = Math.abs(s.target - s.entry);
         if (!risk || (s.entry - s.stop) * (s.target - s.entry) <= 0) return { text: 'The stop and the target must be on opposite sides of the entry.' };
@@ -197,7 +296,7 @@
   }
   // Every task is checked before it is called done: what was saved is read back, a price that did not come is asked for once more, a
   // changed look is seen on the page. One task that fails is said so, and the others in the sentence still run.
-  var BEFORE = null, KEEPS = /^(remind|unremind|alert|unalert|note|unnote|account|riskpct|forget)$/, same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+  var BEFORE = null, KEEPS = /^(remind|unremind|alert|unalert|note|unnote|account|riskpct|forget|routine|unroutine)$/, same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
   var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
   function checked(env) {
     var w = Object.create(env);
@@ -206,26 +305,46 @@
     w.price = async function (k) { var p = await env.price(k); if (p == null) { await (env.wait || wait)(900); p = await env.price(k); } return p; };
     return w;
   }
+  var ONCHART = /^(?:chart|charts|ind|unind|level|mark|unmark|replay|layout)$/, LAST = null;
   async function safely(s, env) {
-    var mem = env.load(), alerts = env.alerts();
     if (s.do === 'undo') {
-      if (!BEFORE) return { text: 'There is nothing to undo. I can take back the last reminder, alert, list or sizing change of this visit.' };
+      if (!BEFORE) return { ok: true, text: 'There is nothing to undo. I can take back the last thing I did on this page: a reminder, an alert, the list, a routine or a chart change.' };
       var b = BEFORE; try { env.save(b.mem); env.saveAlerts(b.alerts); } catch (e) { return { text: 'That could not be undone: this browser is not keeping changes right now.' }; }
-      BEFORE = null; return { text: 'Undone. Your reminders, alerts and list are as they were before that.' };
+      BEFORE = null; if (b.desk) try { await env.undesk(b.desk); } catch (e) { return { text: 'Your lists are back as they were, but the chart did not go back fully. Check it before you use it.' }; }
+      return { ok: true, text: b.desk ? 'Undone. The chart' + (b.kept ? ', your reminders, alerts and lists are' : ' is') + ' as before.' : 'Undone. Your reminders, alerts and list are as they were before that.' };
     }
     try {
       var r = await step(s, env);
       if ((s.do === 'theme' || s.do === 'tint' || s.do === 'view') && env.shows && !env.shows(s.do, s.value)) return { text: 'I tried to change that, but the page did not take it. Try again after a reload.' };
-      if (KEEPS.test(s.do) && (!same(mem, env.load()) || !same(alerts, env.alerts()))) BEFORE = { mem: mem, alerts: alerts };
-      return r;
+      r.ok = s.do !== 'missed'; return r;
     } catch (e) {
-      return { text: KEEPS.test(s.do) ? 'Not done: this browser did not keep it. Its storage may be full or switched off (a private window does that).' : s.do === 'chart' ? 'The chart did not change. Try again, or pick the market on the toolbar.' : 'That did not work. Nothing was changed.' };
+      return { text: KEEPS.test(s.do) ? 'Not done: this browser did not keep it. Its storage may be full or switched off (a private window does that).' : e && e.plain ? 'Not done: ' + e.message : ONCHART.test(s.do) ? 'The chart did not change. Try again, or pick the market on the toolbar.' : 'That did not work. Nothing was changed.' };
     }
   }
+  // a routine's own steps, and "again", take their place in the list before anything runs
+  function open(steps, env) {
+    var R = env.load().routines || {}, out = [];
+    steps.forEach(function (s) { var in_ = s.do === 'runroutine' && Object.hasOwn(R, s.name) ? plan(R[s.name]) : s.do === 'again' ? LAST : null; out = out.concat(in_ || [s]); });
+    return out.slice(0, 16);
+  }
+  /* Runs the steps in order. On a page without the charts the first chart task opens them and what is left is handed over (env.carry),
+     so "open gold 15m, add rsi and mark yesterday" works from anywhere. The whole run is one "undo that". */
   async function run(steps, env) {
-    var lines = [], go = null, after = null, w = checked(env);
-    for (var i = 0; i < steps.length; i++) { var r = await safely(steps[i], w); lines.push(r.text); go = r.go || go; after = r.after || after; }
-    return { text: lines.join('\n'), go: go, after: after };
+    var lines = [], go = null, after = null, w = checked(env), away = null, bad = 0; steps = open(steps, env);
+    var undoing = steps.some(function (s) { return s.do === 'undo'; }), was = { mem: env.load(), alerts: env.alerts(), desk: null }, here = !!(env.onDesk && env.onDesk());
+    if (here && !undoing && steps.some(function (s) { return ONCHART.test(s.do); })) try { was.desk = env.snap(); } catch (e) { was.desk = null; }
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i];
+      if (away && (ONCHART.test(s.do) || s.do === 'ask')) { away.push(s); continue; }
+      if (!here && env.carry && ONCHART.test(s.do) && (s.do !== 'chart' || steps.slice(i + 1).some(function (x) { return ONCHART.test(x.do) || x.do === 'ask'; }))) { away = s.do === 'chart' ? [] : [s]; if (s.do !== 'chart') { go = '/pro'; continue; } }
+      var r = await safely(s, w); lines.push(r.text); if (!r.ok) bad++; go = r.go || go; after = r.after || after;
+    }
+    if (away && away.length) { var kept = false; try { kept = env.carry(away, lines.slice()); } catch (e) {} lines.push(kept ? 'Opening the charts. I carry on there: ' + away.length + (away.length === 1 ? ' step' : ' steps') + ' left.' : 'The rest needs Charts Pro. Open it and ask me there.'); if (!kept && go === '/pro') go = null; }
+    var kept2 = !same(was.mem, env.load()) || !same(was.alerts, env.alerts()), moved = was.desk && !same(was.desk, env.snap());
+    if (!undoing && (kept2 || moved)) BEFORE = { mem: was.mem, alerts: was.alerts, desk: moved ? was.desk : null, kept: kept2 };
+    var real = steps.filter(function (s) { return !/^(?:undo|again|missed|runroutine)$/.test(s.do); }); if (real.length) LAST = real;
+    if (bad && lines.length > 1) lines.push((lines.length - bad) + ' of ' + lines.length + ' done.');
+    return { text: lines.join('\n'), go: go, after: after, ok: !bad };
   }
   // what has come due: reminders (removed once shown) and price alerts (removed once hit)
   async function tick(env, watchAlerts) {
@@ -248,7 +367,7 @@
     return ask;
   }
 
-  var api = Object.freeze({ plan: plan, run: run, tick: tick, fill: fill, sum: sum });
+  var api = Object.freeze({ plan: plan, run: run, inds: indsIn, tick: tick, fill: fill, sum: sum });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AureumPetTasks = api;
 })(typeof window !== 'undefined' ? window : this);

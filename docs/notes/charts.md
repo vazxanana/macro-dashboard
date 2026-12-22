@@ -1911,3 +1911,18 @@ All in `assets/cp-plus.js` (pure part tested by `tests/cp-plus.test.mjs`, the pa
 `assets/pet-tasks.js` `safely` / `checked`: what a task saved is read back before it is called done, a price that did not come is asked for
 once more, a changed theme is seen on the page, and one task that fails no longer stops the others of the same sentence. "Undo that" takes
 back the last reminder, alert, list or sizing change of the visit.
+
+## The pet acts on the charts, across pages, with routines (22 Dec 2026, owner: "Need the pet to perform stronger and smarter actions")
+The owner pointed at the Ultron repository (a UI testing framework, Apache 2.0). No code was taken; its way of acting was: do the step, wait
+until the screen shows the result, retry only what can pass by itself, let the other steps run when one fails, report all of it once.
+- **The driver** is `petDriver()` in `assets/charts-pro.js` (`window.AureumPageCompanion.pet`: `do`, `snap`, `put`). Actions: `charts` (one or
+  up to four, markets or timeframes), `ind` / `unind`, `level`, `mark` (previous day, last week: closed daily candles, UTC days, a week from
+  Sunday evening), `unmark`, `replay`, `layout` (save / open). Each returns what it saw on the chart or throws a sentence (`plain: true`).
+- **It never touches the member's own drawings**: only lines it drew on this visit are removed, and not once locked or given an alert. No
+  levels are marked during a replay (they would show what had not happened). Prices far from the market are refused. No order code.
+- **Reading a request** (`assets/pet-tasks.js` `plan`): tasks and questions in one sentence, pieces joined when they only make sense together;
+  a reminder's or note's own text is never split; what is not understood is said.
+- **Across pages**: a chart task asked elsewhere opens `/pro`; what is left travels in this tab's session storage for two minutes, is read
+  once and carries on there.
+- **Undo** takes back a whole run, chart included. "again" repeats it. **Routines** (12 at most) keep a sentence under a name on this device.
+- Checks: `tests/pet-tasks.test.mjs`, `scripts/audit/charts-pro-pet.cjs` (CI).
