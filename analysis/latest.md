@@ -8,7 +8,7 @@ _Snapshot 2026-11-09 05:40 UTC. Paper trading only._
 <!-- live-rule:start -->
 ## Live Scalp rule check
 
-Built by the Trader at 2026-12-22 12:59 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
+Built by the Trader at 2026-12-22 13:06 UTC from snapshot, config and the 30-day replay. Rule now: Scalp (M15 → M1) against D1 only, not in asia, skips audusd. **Scalp is not live right now** (not in focusSetups), so nothing below trades live.
 
 Session now: **overlap**.
 
@@ -16,13 +16,13 @@ Session now: **overlap**.
 |---|---|---|---|---|
 | XAU/USD | down (OANDA) | no (not live, trades the replica instead) | WAIT VR sell | 25 trades, 12% won, −0.65R a trade |
 | BTC/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 43 trades, 19% won, −0.32R a trade |
-| ETH/USD | down (Kraken) | no (not live) | IN ORIGIN sell | 23 trades, 17% won, −0.57R a trade |
+| ETH/USD | down (Kraken) | no (not live) | READY sell (blocked: wrong side) | 23 trades, 17% won, −0.57R a trade |
 | SOL/USD | down (Kraken) | no (not live) | IN ORIGIN buy | 30 trades, 23% won, −0.37R a trade |
 | XRP/USD | down (Kraken) | no (not live) | READY sell (blocked: wrong side) | 49 trades, 10% won, −0.71R a trade |
 | EUR/USD | down (OANDA) | no (not live) | IN ORIGIN buy | 41 trades, 15% won, −0.70R a trade |
 | GBP/USD | down (OANDA) | no (not live) | IN ORIGIN buy | 22 trades, 9% won, −0.80R a trade |
 | AUD/USD | down (OANDA) | no (not live, rule skips AUD/USD) | READY buy | 25 trades, 16% won, −0.67R a trade |
-| USD/CAD | up (OANDA) | no (not live) | READY sell | 21 trades, 19% won, −0.62R a trade |
+| USD/CAD | up (OANDA) | no (not live) | IN ORIGIN sell | 21 trades, 19% won, −0.62R a trade |
 | USD/CHF | up (OANDA) | no (not live) | READY sell | 35 trades, 17% won, −0.65R a trade |
 
 Replay total on the markets it trades live: 264 trades, −0.59R a trade (−154.97R), after spread and overnight financing on gold buys. Each signal still has to clear reward:risk ≥ 1.2, the 2-trades-per-market cap and the 3-hour re-entry rule.
@@ -31,7 +31,7 @@ Replay total on the markets it trades live: 264 trades, −0.59R a trade (−154
 <!-- coach-churn:start -->
 ## Coach rule changes
 
-Built by the Trader at 2026-12-22 12:59 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
+Built by the Trader at 2026-12-22 13:06 UTC from the rule history. Rules the Coach changed by itself in the last 7 days (owner rules are not counted).
 
 | Rule | Changes | Steps (oldest first) |
 |---|---|---|
@@ -45,13 +45,13 @@ Built by the Trader at 2026-12-22 12:59 UTC from the rule history. Rules the Coa
 <!-- desk-status:start -->
 ## Desk & mirror status
 
-Built by the Trader at 2026-12-22 12:59 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
+Built by the Trader at 2026-12-22 13:06 UTC. ICT desk: the last 7 days; mirror: the cTrader DEMO account (0.01 lot, demo only).
 
 **ICT A-setups:** 4 signals (0 open, 4 closed, +8.15R, 100% won); 6 other signals tracked, not A-setups.
 
 **Dip-buy candidate (NQ/ES, paper only):** 1 signal in 7 days, 1 closed +2.84R · recording since 2026-11-07.
 
-**cTrader mirror:** ok · demo Fusion Markets · balance 1.11 · 0 open (checked 2026-12-22 12:58 UTC).
+**cTrader mirror:** ok · demo Fusion Markets · balance 1.11 · 0 open (checked 2026-12-22 13:01 UTC).
 
 **Execution vs paper:** 7 demo fills; slippage against the council entry +0.03R on average (median +0.02R, worst +0.09R; positive = worse than paper), median 107s from council fill to demo order.
 
@@ -66,7 +66,7 @@ Last mirror events:
 <!-- coach-ledger:start -->
 ## Coach change ledger
 
-Built by the Trader at 2026-12-22 12:59 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
+Built by the Trader at 2026-12-22 13:06 UTC. Every rule the Coach changed by itself, the evidence it used and what happened 30 days later. Filter changes run as champion/challenger trials: the old rule keeps running as a shadow and the change stays only if it beats it on the same forward signals (20 where they disagree, shrunk edge ≥ +0.05R a signal; else back to the old rule after 60 days). Owner rules and live setups are not Coach changes.
 
 **Trials running**
 
@@ -184,7 +184,7 @@ Checked 2026-12-22 10:54 UTC; live signals 2026-11-22 to 2026-12-22.
 <!-- gold-systems:start -->
 ## Live gold systems now
 
-Built by the Trader at 2026-12-22 12:59 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
+Built by the Trader at 2026-12-22 13:06 UTC from its own snapshot and the live record. Status only: what each Meridian system is waiting for right now; the Book column says which trade live on paper and which are paper shadows; the Scalp block below describes a shadow system.
 
 | System | Book | Now | On |
 |---|---|---|---|
@@ -195,7 +195,7 @@ Built by the Trader at 2026-12-22 12:59 UTC from its own snapshot and the live r
 | Gold trend fast | shadow | waiting for a daily close above the 5-day high 3726.70 (last close 3624.45) | paper only |
 | Gold H4 trendline | shadow (paper, owner 11 Nov) | falling H4 line at 3664.54; waiting for an H4 close above it | nothing on |
 | Gold daily engulf | live | daily close 3624.45 below the 20-day average 3673.64 | nothing on |
-| Gold momentum pullback | shadow (paper, owner 11 Nov) | D1 down; no pullback zone watched · paper test | nothing on |
+| Gold momentum pullback | shadow (paper, owner 11 Nov) | D1 down; 1 pullback zone watched (sell 3580.43-3585.54) · paper test | nothing on |
 | NQ New York open run | shadow (paper, owner 11 Nov; research.json) | last session 2026-12-01: sell loss −1.00R; next at the 09:30 New York open | — |
 <!-- gold-systems:end -->
 
