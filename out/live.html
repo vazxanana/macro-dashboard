@@ -928,6 +928,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       text.textContent=!autoState?'Status unavailable':active?(autoState.available?'On for new V3 orders':'Arm saved · routing unavailable'):autoState.available?'Off':'Off · order routing unavailable';
       var seen=active&&autoState.available&&v3Record&&v3Record.checks.find(c=>c.key===a.key);
       if(seen)text.textContent=!seen.reason?'On · ready at '+v3Time(seen.at):seen.reason==='v3-trade-open'?'On · one V3 trade is open':'On, but not ready: '+v3Why(seen.reason);
+      if(active&&v3Small[a.key])text.textContent+='. '+v3Small[a.key];
       btn.className='btn';btn.type='button';btn.textContent=active?'Turn off':'Turn on';
       btn.setAttribute('aria-label',btn.textContent+' V3 orders for '+(a.kind==='demo'?'demo':'live')+' '+name.textContent);
       btn.disabled=autoStarting||!autoState||(!active&&!autoState.available);
@@ -945,6 +946,13 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     if(!r.ok||!Number.isSafeInteger(data.epoch)||!Array.isArray(data.enabled)) throw Error(data.error||'V3 control could not be verified');
     if(!autoState||data.epoch>=autoState.epoch)autoState=data;
     paintV3Switches();
+    return data;
+  }
+  // The account V3 was just turned on for may be too small for the broker's smallest order: say so now, not after a missed trade.
+  var v3Small={};
+  function v3SizeNote(t){
+    var parts=[['gold','gold'],['nasdaq','Nasdaq']].filter(function(x){return Number.isSafeInteger(t?.[x[0]]);}).map(function(x){return '$'+t[x[0]].toLocaleString('en-GB')+' for '+x[1];});
+    return parts.length?'This account is small, so V3 will miss some trades. To take most of them it needs about '+parts.join(' and ')+'.':'';
   }
   var v3Record=null;
   var V3_WHY={'v3-trade-open':'V3 already had a trade open on this account','market-not-on-this-account':'Gold or the Nasdaq is not offered on this account',
@@ -998,8 +1006,8 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     }
     autoStarting=true;paintV3Switches();
     var error='';
-    try { await v3SwitchCall('obsidian-auto-set',{account:account.key,kind:account.kind,enabled:enable,epoch:epoch,
-      confirmation:enable?(account.kind==='live'?'LIVE':'DEMO'):null}); }
+    try { var done=await v3SwitchCall('obsidian-auto-set',{account:account.key,kind:account.kind,enabled:enable,epoch:epoch,
+      confirmation:enable?(account.kind==='live'?'LIVE':'DEMO'):null}); v3Small[account.key]=enable?v3SizeNote(done.tooSmall):''; }
     catch(e){await refreshV3Switches();error=e.message;}
     finally {autoStarting=false;paintV3Switches();if(error)$('v3-auto-status').textContent=error;}
   }
