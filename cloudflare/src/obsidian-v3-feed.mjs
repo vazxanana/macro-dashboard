@@ -7,7 +7,7 @@ import link from '../../api/ctrader-link.js';
 import switches from '../../api/_obsidian-v3-switches.js';
 import { makeCtraderDemoTransport, makeCtraderDemoKeeper, brokerContract } from '../../council/obsidian-v3-ctrader-transport.mjs';
 import { savePaper } from '../../council/obsidian-v3-paper.mjs';
-import { readRecord, watchJob } from '../../council/obsidian-v3-record.mjs';
+import { readRecord, watchJob, newEvents } from '../../council/obsidian-v3-record.mjs';
 import notify from '../../api/notify.js';
 import { makeOrderDesk, prepareStore, beat, jobAlive, DEFAULT_RISK_BPS } from '../../council/obsidian-v3-order-desk.mjs';
 
@@ -88,6 +88,13 @@ export async function v3Watch(env, { now = Date.now(), tell } = {}) {
     tell: tell || ((what, at) => notify.tellOwner(process.env, what === 'back'
       ? { title: 'Obsidian V3 is working again', body: 'V3 is checking the markets again on your demo accounts.', link: '/live#live-setup' }
       : { title: 'Obsidian V3 has stopped checking', body: `V3 last checked the markets ${at ? new Date(at).toISOString().slice(0, 16).replace('T', ' at ') + ' UTC' : 'some time ago'}. It opens no new trades until it is back. Trades already open keep their stop and target, and the site still looks after them.`, link: '/live#live-setup' })) });
+}
+
+// ... and what V3 did since the last look: trades opened and closed, signals skipped, an account that lost its connection.
+export async function v3News(env, { now = Date.now(), tell } = {}) {
+  const db = env.STORE_DB; if (!db) return null;
+  await prepareStore(db);
+  return newEvents({ db, now, tell: tell || ((n) => notify.tellOwner(process.env, n)) });
 }
 
 // What the owner's V3 switch on the Live page asks before it turns an account on (api/ctrader-link.js obsidian-auto-set).

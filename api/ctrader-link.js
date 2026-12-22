@@ -236,10 +236,12 @@ async function readAccount(env, WS, accessToken, acc, { days = 30, now = Date.no
         pnl: u ? u.net : null, pnlGross: u ? u.gross : null, label: t.label || null }; });
     const orders = (rc.order || []).map((o) => { const t = o.tradeData || {}; return { id: String(o.orderId), symbol: nameOf.get(String(t.symbolId)) || String(t.symbolId), side: sideOf(t.tradeSide),
       type: o.orderType, lots: lots(t.volume, t.symbolId), price: o.limitPrice ?? o.stopPrice ?? null, sl: o.stopLoss ?? null, tp: o.takeProfit ?? null, label: t.label || null }; });
+    const openedOf = new Map(); for (const d of deals) if (!d.closePositionDetail) { const k = String(d.positionId), t = +(d.executionTimestamp || d.createTimestamp); if (t > 0 && !(openedOf.get(k) <= t)) openedOf.set(k, t); }
     const history = deals.filter((d) => d.closePositionDetail).map((d) => { const c = d.closePositionDetail, cd = Number.isFinite(+c.moneyDigits) ? +c.moneyDigits : md;
       const gross = money(c.grossProfit, cd), swap = money(c.swap, cd) || 0, comm = money(c.commission, cd) || 0;
       return { id: String(d.dealId), positionId: String(d.positionId), symbol: nameOf.get(String(d.symbolId)) || String(d.symbolId), side: sideOf(d.tradeSide) === 'buy' ? 'sell' : 'buy',   // a closing deal is the opposite side
         lots: lots(c.closedVolume != null ? c.closedVolume : d.filledVolume, d.symbolId), entry: c.entryPrice != null ? +c.entryPrice : null, exit: d.executionPrice != null ? +d.executionPrice : null,
+        openedAt: openedOf.has(String(d.positionId)) ? new Date(openedOf.get(String(d.positionId))).toISOString() : null,
         closedAt: new Date(+(d.executionTimestamp || d.createTimestamp)).toISOString(), gross, swap, commission: comm, net: gross == null ? null : +(gross + swap + comm).toFixed(cd) }; })
       .sort((a, b) => (a.closedAt < b.closedAt ? 1 : -1));
     const balance = money(trader.balance, md), floating = (!open.length && reportCoverage) ? 0 : pnl && (!reportCoverage || open.every(p => Number.isFinite(p.pnl))) ? +open.reduce((a, p) => a + (p.pnl || 0), 0).toFixed(md) : null;
@@ -265,6 +267,7 @@ async function readBalance(env, WS, accessToken, acc) {
     return { ...acc, currency: ccy, balance, floating, equity: floating == null || balance == null ? null : +(balance + floating).toFixed(md), open: (rc.position || []).length };
   } finally { s.close(); }
 }
+const ALL_MAX = 12;   // accounts in the Live page's one view: two connections carry them all
 const BALANCE_MAX = 6;   // accounts read for the chips, at most (each is one connection)
 
 // The live floating P&L (6 Dec 2026, owner: "the pnl i dont want static i want actual pnl moving smoothly"): the same figures as
@@ -283,7 +286,7 @@ function liveSlot(u) {
   return () => { if (done) return; done = true; const m = (LIVE_OPEN.get(u) || 1) - 1; if (m > 0) LIVE_OPEN.set(u, m); else LIVE_OPEN.delete(u); };
 }
 const LIVE_LIFE = 270e3, LIVE_EMIT = 250, LIVE_PNL = 10e3, LIVE_PING = 10e3, LIVE_RELOAD = 60e3;
-async function liveStream({ env, WS, accessToken, accounts, write, signal, life = LIVE_LIFE, emitMs = LIVE_EMIT, pnlMs = LIVE_PNL }) {
+async function liveStream({ env, WS, accessToken, accounts, write, signal, life = LIVE_LIFE, emitMs = LIVE_EMIT, pnlMs = LIVE_PNL, detail = false, now = Date.now }) {
   const timers = [], sessions = [], states = new Map();
   let done, last = '', dirty = true;
   const finished = new Promise((ok) => { done = ok; });
@@ -292,7 +295,7 @@ async function liveStream({ env, WS, accessToken, accounts, write, signal, life 
   timers.push(setTimeout(stop, life));
   const snap = () => [...states.values()].map((st) => {
     const floating = st.error ? null : L.floatingOf(st.positions, st.spots, st.md);
-    return { ...st.acc, currency: st.ccy, balance: st.balance, floating, equity: floating == null || st.balance == null ? null : +(st.balance + floating).toFixed(st.md), open: st.positions.length, ...(st.error ? { error: st.error } : {}) };
+    return { ...st.acc, currency: st.ccy, balance: st.balance, floating, equity: floating == null || st.balance == null ? null : +(st.balance + floating).toFixed(st.md), open: st.positions.length, ...(st.error ? { error: st.error } : {}), ...(detail ? L.detailOf(st) : {}) };
   });
   const emit = (force) => {
     if (!dirty && !force) return; dirty = false;
@@ -312,12 +315,21 @@ async function liveStream({ env, WS, accessToken, accounts, write, signal, life 
     if (st.ccy === undefined) { const a = await st.s.send(PT.ASSET_LIST_REQ, { ctidTraderAccountId: st.ctid }).catch(() => ({})); st.ccy = ((a.asset || []).find((x) => String(x.assetId) === String(trader.depositAssetId)) || {}).name || null; }
     const rc = await st.s.send(PT.RECONCILE_REQ, { ctidTraderAccountId: st.ctid }), old = new Map(st.positions.map((p) => [p.id, p]));
     st.positions = (rc.position || []).map((p) => { const t = p.tradeData || {}, id = String(p.positionId), units = t.volume != null ? +t.volume / 100 : null;
-      const pos = { id, symbolId: String(t.symbolId), dir: sideOf(t.tradeSide) === 'buy' ? 1 : -1, entry: p.price != null ? +p.price : null, units };
+      const pos = { id, symbolId: String(t.symbolId), dir: sideOf(t.tradeSide) === 'buy' ? 1 : -1, entry: p.price != null ? +p.price : null, units, ...(detail ? { sl: p.stopLoss ?? null, tp: p.takeProfit ?? null, openedAt: t.openTimestamp ? new Date(+t.openTimestamp).toISOString() : null } : {}) };
       const o = old.get(id); return o && o.units === units ? { ...o, ...pos } : pos; });
     const want = [...new Set(st.positions.map((p) => p.symbolId))].filter((x) => !st.subscribed.has(x));
     if (want.length) { await st.s.send(PT.SUBSCRIBE_SPOTS_REQ, { ctidTraderAccountId: st.ctid, symbolId: want.map(Number) }).catch(() => {}); want.forEach((x) => st.subscribed.add(x)); }
+    if (detail) await more(st).catch(() => {});
     await pnl(st).catch(() => {});
     st.error = null; dirty = true;
+  }
+  // the Live page's "All accounts": the markets' names, and what closed today (UTC). A reading that fails leaves the figure unknown, never zero.
+  async function more(st) {
+    if (st.positions.length && !st.names) { const r = await st.s.send(PT.SYMBOLS_LIST_REQ, { ctidTraderAccountId: st.ctid }).catch(() => null); if (r) st.names = new Map((r.symbol || []).map((x) => [String(x.symbolId), x.symbolName])); }
+    st.positions = st.positions.map((p) => { const symbol = st.names && st.names.get(p.symbolId) || null; return { ...p, symbol, kUnits: L.unitsK(symbol, st.ccy, p.units) }; });
+    const t = now(), from = Math.floor(t / 864e5) * 864e5;
+    const r = await st.s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: st.ctid, fromTimestamp: from, toTimestamp: t, maxRows: 500 }).catch(() => null);
+    st.today = L.closedToday(r, st.md);
   }
   const reload = (st) => { clearTimeout(st.reT); st.reT = setTimeout(() => load(st).catch(() => {}), 300); };
   const onEvent = (m) => {
@@ -443,6 +455,8 @@ const DEMO_SIDE = new Map([['buy', 1], ['sell', 2]]);
 const TEST_SYMBOLS = new Set(['BTCUSD', 'EURUSD']);
 const linkedKind = a => a.live === true ? 'live' : a.demoEligible === true ? 'demo' : null;
 const linkedKey = (env, a) => crypto.createHmac('sha256', keyOf(env, 'linked-account')).update('owner:' + linkedKind(a) + ':' + a.id).digest('base64url');
+// a position's name on the page: the same in the snapshot and the stream, never the broker's own number
+const positionRef = (env, id) => crypto.createHmac('sha256', keyOf(env, 'linked-account')).update('position:' + id).digest('base64url').slice(0, 16);
 function selectableAccounts(accounts) {
   return accounts.filter(a => linkedKind(a) && Number.isSafeInteger(Number(a.id)) && Number(a.id)>0 &&
     accounts.filter(b=>String(b.id)===String(a.id)).length===1);
@@ -918,6 +932,37 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         return res.status(200).json({...publicState(updated),...(tooSmall?{tooSmall}:{})});
       } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
     }
+    if (b.action === 'obsidian-v3-all') {   // every linked account at once, as server-sent events (the Live page's "All accounts"); read messages only
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
+      const who = await signedIn(req);
+      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
+      const release = liveSlot(who.u);
+      if (!release) return res.status(429).json({ error: 'Too many live views are open: close another tab' });
+      let hb = null;
+      try {
+        const rec = await ownerLiveLink(deps.store, env);
+        if (!rec?.accessToken) return res.status(200).json({ state:'not-linked' });
+        if (rec.exp && rec.exp <= Date.now()) return res.status(200).json({ state:'reconnect' });
+        secrets.push(rec.accessToken, rec.refreshToken);
+        const listed = selectableAccounts(await (d.readAccounts || readAccounts)(WS, rec.accessToken, env, { resolveUnknown:true })).filter(linkedKind);
+        const pick = listed.slice(0, ALL_MAX), of = new Map(pick.map(a => [String(a.id), a]));
+        const ac = new AbortController(); req.on && req.on('close', () => ac.abort());
+        res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+        const out = (t) => { try { res.write(t); } catch (e) { ac.abort(); } };
+        hb = setInterval(() => out('event: hb\ndata: 1\n\n'), 15e3);
+        // an account leaves here as its page key: no broker account number, no token
+        const clean = (a) => { const x = of.get(String(a.id)); return { key:linkedKey(env, x), kind:linkedKind(x), tail:String(x.login||'').replace(/[^0-9]/g,'').slice(-4)||null,
+          currency:a.currency ?? null, balance:a.balance ?? null, floating:a.floating ?? null, equity:a.equity ?? null, today:a.today ?? null, positions:(a.positions || []).map(p => ({ ...p, ref:positionRef(env, p.id), id:undefined })), ...(a.error ? { error:true } : {}) }; };
+        await (d.liveStream || liveStream)({ env, WS, accessToken: rec.accessToken, accounts: pick.map(a => ({ ...a, id:String(a.id), live:linkedKind(a) === 'live' })), signal: ac.signal, detail: true,
+          life: d.liveLife, emitMs: d.liveEmit || 1000, pnlMs: d.livePnl, write: (o) => out(`data: ${JSON.stringify({ state:'verified', more:listed.length - pick.length, at:o.at, accounts:o.accounts.map(clean) })}\n\n`) });
+        try { res.end(); } catch (e) {}
+        return;
+      } catch (e) {
+        if (!hb) return res.status(502).json({ error:'Could not read the cTrader accounts' });
+        try { res.write('event: error\ndata: 1\n\n'); res.end(); } catch (x) {}
+        return;
+      } finally { clearInterval(hb); release(); }
+    }
     if (b.action === 'obsidian-v3-account' || b.action === 'obsidian-v3-journal') {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req);
@@ -967,8 +1012,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
           balance:r.balance, floating:r.floating, equity:r.equity, openCount:open.length, pendingCount:orders.length,
           closedCount:r.historyComplete === true ? history.length : null, netClosed, profitable, days:30, at:r.at,
           historyComplete:r.historyComplete === true, closedCurve,
-          positions:open.slice(0,50).map(({symbol,side,lots,entry,sl,tp,pnl})=>({symbol,side,lots,entry,sl,tp,pnl})),
-          closes:history.slice(0,20).map(({symbol,side,lots,closedAt,net})=>({symbol,side,lots,closedAt,net}))
+          positions:open.slice(0,50).map(({id,symbol,side,lots,entry,sl,tp,pnl,openedAt})=>({ref:positionRef(env,id),symbol,side,lots,entry,sl,tp,pnl,openedAt})),
+          closes:history.slice(0,1000).map(({symbol,side,lots,entry,exit,openedAt,closedAt,net})=>({symbol,side,lots,entry,exit,openedAt,closedAt,net}))
         });
       } catch { return res.status(502).json({ error:'Could not read this cTrader account' }); }
       finally { release(); }

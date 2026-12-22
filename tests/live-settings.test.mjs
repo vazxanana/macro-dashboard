@@ -409,12 +409,26 @@ test('the main Live Connect button only follows the cTrader trading consent URL'
 
 test('the Overview draws an open position from its stop to its target, and never hides a missing stop', () => {
   const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
-  const at = page.indexOf('  function positionItem('), src = page.slice(at, page.indexOf('\n  }\n', at) + 4);
+  const at = page.indexOf('  function positionItem('), src = page.slice(at, page.indexOf('  // Draws a list of positions once', at));
   const item = new Function('esc', src + '; return positionItem;')(String), signed = n => ({ net: n > 0 ? 'up' : 'dn', text: String(n) });
   const buy = item({ symbol: 'XAUUSD', side: 'buy', lots: 1, entry: 110, sl: 100, tp: 130, pnl: 5 }, signed);
-  assert.match(buy, /--at:33\.3%/); assert.match(buy, /2\.0R from entry/);
+  assert.match(buy, /--at:33\.3%/); assert.match(buy, /Target · 2\.0R</);
   assert.match(item({ symbol: 'NAS100', side: 'sell', lots: 1, entry: 110, sl: 120, tp: 100, pnl: -5 }, signed), /--at:50\.0%/);
   const bare = item({ symbol: 'XAUUSD', side: 'buy', lots: 1, entry: 110, sl: null, tp: 130, pnl: 5 }, signed);
   assert.match(bare, /class="no-stop"><dt>Stop<\/dt><dd>No stop/); assert.doesNotMatch(bare, /pos-rail/);
   assert.doesNotMatch(item({ symbol: 'XAUUSD', side: 'buy', lots: 1, entry: 110, sl: 112, tp: 130, pnl: 5 }, signed), /pos-rail/, 'a stop already in profit draws no loss side');
+  const now = o => item({ symbol: 'NAS100', side: 'sell', entry: 110, sl: 120, tp: 100, pnl: 1, ...o }, signed);
+  assert.match(now({ price: 105 }), /--now:75\.0%/); assert.match(now({ price: 130 }), /--now:0\.0%/, 'beyond the stop stays on the bar'); assert.doesNotMatch(now({}), /--now/);
+});
+
+test('All accounts: demo and real money are never added together, and an unknown figure is never counted as zero', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8'), at = page.indexOf('  function groupsOf(');
+  const F = new Function(page.slice(at, page.indexOf('  function paintAll()', at)) + '; return { groupsOf, totalOf, atStops };')();
+  const a = (kind, currency, balance, o = {}) => ({ kind, currency, balance, positions: [], ...o });
+  const g = F.groupsOf([a('demo', 'USD', 100), a('demo', 'USD', 50), a('live', 'USD', 10), a('demo', 'EUR', 7), a('live', 'USD', null), { kind: 'live', error: true }]);
+  assert.deepEqual(g.map(x => [x.kind, x.currency, F.totalOf(x.list, y => y.balance)]), [['demo', 'USD', 150], ['live', 'USD', 10], ['demo', 'EUR', 7]]);
+  assert.equal(F.totalOf([{ v: 1 }, { v: null }], x => x.v), null);
+  assert.equal(F.atStops({ positions: [{ atStop: -5 }, { atStop: null }] }), null); assert.equal(F.atStops({ positions: [{ atStop: -5 }, { atStop: 2 }] }), -3);
+  const key = new Function(page.slice(page.indexOf('  var SITE_KEY'), page.indexOf('  var chartLib')) + '; return siteKey;')();
+  assert.deepEqual(['XAUUSD', 'XAUUSD.r', 'US100.cash', 'USTEC', 'NAS100', 'USDJPY', 'EURUSD.x', 'US30'].map(key), ['xau', 'xau', 'nas100', 'nas100', 'nas100', 'usdjpy', 'eurusd', 'us30']);
 });

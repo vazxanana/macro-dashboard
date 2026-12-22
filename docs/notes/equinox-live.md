@@ -782,3 +782,9 @@ order path did.
 - Then ("Good but still can do better"): the Overview draws the trading. `positionItem` shows a position as a bar from stop to entry to target
   (no bar when the stop is no longer on the losing side; "No stop" in red); `drawCloseBars` shows the recent closing fills, up for a win and down for a loss;
   `readCurve` names the day and total under the pointer; `paintV3Now` puts each V3 account's state on the first screen, from the same data as the switches.
+- Then nine more ("Improve desing and layout ,Do all them"): **All accounts** is the first view (`obsidian-v3-all`: `liveStream` with `detail`, one read-only stream while the
+  Overview is on the screen; accounts leave the server as page keys). Demo and real money, and two currencies, are never added together; an unknown figure
+  shows as unavailable. "If every stop is hit" is the open result moved from the price now to each stop (`_ct-live.js atStop`). One account's view adds a
+  30-day calendar, the result by market / weekday / hour (UTC), and a trade on its chart (`openTradeChart`; cTrader keeps no stop or target of a closed trade).
+- **V3 notices to the owner** (bell and email, `newEvents` in `council/obsidian-v3-record.mjs`, the Worker's ten-minute timer): a trade opened or closed, a signal
+  skipped, an account lost (two looks in a row) or back. Each once, in one message a look; the first look only remembers. No rule name, no account number.
