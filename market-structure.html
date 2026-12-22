@@ -10471,7 +10471,7 @@ function msNextSetup(bars, A) {
   if (document.getElementById('v-council')) { councilReady = window.msBootGate ? window.msBootGate.then(loadCouncil) : loadCouncil(); setInterval(loadCouncil, 5 * 60e3); }
 
   // ─── Sections: a home page of cards, each section on its own page ───
-  const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'mosha', 'obsidian', 'bot', 'journal'];
+  const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'bot', 'mosha', 'obsidian', 'journal'];
   // Council sections (6 Nov renovation): Overview · Trades · Systems · Review · Research · Macro (7 Nov) · This week (8 Nov); deep links #council/<section>
   const CPANES = ['overview', 'trades', 'systems', 'week'], CPUB = ['overview', 'trades'];
   const CPANE = { cur: 'overview' };
