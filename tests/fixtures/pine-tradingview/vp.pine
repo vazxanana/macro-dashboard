@@ -1,0 +1,57 @@
+//@version=5
+indicator("Volume Profile + Pivots + CVD", overlay = true, max_boxes_count = 500, max_lines_count = 500, max_polylines_count = 10)
+lookback = input.int(150, "Lookback"), rows = input.int(24, "Rows")
+type Bucket
+    float lo
+    float hi
+    float vol = 0.
+    box   b
+method grow(Bucket this, float v) =>
+    this.vol += v
+    this
+method draw(array<Bucket> this, float mx, color col) =>
+    for bk in this
+        w = int(bk.vol / mx * 40)
+        if not na(bk.b)
+            bk.b.delete()
+        bk.b := box.new(bar_index - w, bk.hi, bar_index, bk.lo, border_color = color.new(col, 100), bgcolor = color.new(col, 60))
+var buckets = array.new<Bucket>()
+[upV, dnV] = request.security_lower_tf(syminfo.tickerid, "5", [close > open ? volume : 0, close < open ? volume : 0])
+delta = array.sum(upV) - array.sum(dnV)
+cvd = ta.cum(nz(delta))
+if barstate.islast
+    hi = ta.highest(high, 150)
+    lo = ta.lowest(low, 150)
+    step = (high[ta.barssince(high == hi)] - lo) / rows
+    float top = na, float bot = na
+    for i = 0 to lookback - 1
+        top := na(top) ? high[i] : math.max(top, high[i])
+        bot := na(bot) ? low[i] : math.min(bot, low[i])
+    step := (top - bot) / rows
+    for i = 0 to rows - 1
+        buckets.push(Bucket.new(bot + i * step, bot + (i + 1) * step))
+    for i = 0 to lookback - 1
+        idx = math.min(rows - 1, math.floor((hlc3[i] - bot) / step))
+        buckets.get(idx).grow(nz(volume[i]))
+    vols = array.new_float()
+    for bk in buckets
+        vols.push(bk.vol)
+    buckets.draw(vols.max(), color.blue)
+    poc = buckets.get(vols.indexof(vols.max()))
+    line.new(bar_index - lookback, math.avg(poc.lo, poc.hi), bar_index, math.avg(poc.lo, poc.hi), color = color.red, width = 2)
+    pts = array.new<chart.point>()
+    for i = 0 to 5
+        pts.push(chart.point.from_index(bar_index - i * 10, close[i * 10]))
+    polyline.new(pts, curved = true, line_color = color.yellow)
+ph = ta.pivothigh(10, 10)
+pl = ta.pivotlow(10, 10)
+var line up = na
+var float lastPh = na, var int lastPhI = na
+if not na(ph)
+    if not na(lastPh)
+        up := line.new(lastPhI, lastPh, bar_index - 10, ph, extend = extend.right, color = color.orange)
+        line.delete(up[1])
+    lastPh := ph, lastPhI := bar_index - 10
+pp = ta.pivot_point_levels("Fibonacci", timeframe.change("1W"))
+plot(array.get(pp, 0), "P", color.white, style = plot.style_circles)
+plot(cvd, "CVD", display = display.data_window)

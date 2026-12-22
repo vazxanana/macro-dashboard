@@ -37,17 +37,50 @@
   const get = (id) => list().find((q) => q.id === id) || null;
   // a script's lines on candles B, in Pro's indicator form ({ t, v, hist, dots, dash, col })
   // r = the run of a script on candles with the member's own input values (x.in); the same run lists the inputs the code declares
-  const candleIds = new WeakMap(); let nextCandleId = 0;
+  const candleIds = new WeakMap(), heavy = new Map(); let nextCandleId = 0;
   function run(sc, B, baseSec, options) {
     if (!window.CPC) throw Error('The Charts Pro runtime is still loading. Try again.');
-    return window.CPC.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, baseSec, options);
+    return window.CPC.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, baseSec, sc.lang==='pine'?{open:true,rows:rowsFor(sc,B,baseSec,options),...options}:options);
+  }
+  // The candles a script asks for with request.security (other timeframes, other markets): asked for once per market, timeframe and
+  // stretch of history, in the background. Until they land the script runs on the chart's own candles folded up; then the charts redraw.
+  const feeds = new Map(), wants = new Map(); let feedGen = 0;
+  // the same candles, waited for: the strategy tester runs once, so it starts with everything the script asks for
+  async function rows(sc, B, baseSec, options) {
+    const H = window.AstraeaHTF, load = window.CPS.loadRows; if (!load || !options?.market || B.length < 5) return undefined;
+    const list = H.openRequirements(sc.code, B, window.MS_SCRIPT, baseSec, options); if (!list.length) return undefined;
+    const frames = {}; for (const q of list) Object.assign(frames, load.frames(options.market, q.symbol));
+    return H.loadRequests(list, B, baseSec, frames, (sym, id, fs, from, to) => load(sym === 'self' ? options.market : sym, id, fs, from, to), 50000, options.market);
+  }
+  function rowsFor(sc, B, baseSec, options) {
+    const H = window.AstraeaHTF, load = window.CPS && window.CPS.loadRows; if (!load || !options || !options.market || !H.openRequirements || B.length < 5) return undefined;
+    const wk = [options.market, baseSec, sc.code.length, sc.code, JSON.stringify(options.inputs || 0)].join('|');
+    let list = wants.get(wk); if (!list) { if (wants.size > 30) wants.clear(); wants.set(wk, list = H.openRequirements(sc.code, B, window.MS_SCRIPT, baseSec, options)); }
+    if (!list.length) return undefined;
+    const last = B[B.length - 1].time, out = {};
+    for (const q of list) {
+      const sec = q.sec, step = Math.max(sec, 60), k = [options.market, baseSec, q.symbol, sec, B[0].time, Math.floor((last + baseSec) / step)].join('|'), had = feeds.get(k);
+      const put = (v) => { const id = q.symbol + ':' + v.sec; if (!out[id] || out[id].length < v.rows.length) out[id] = v.rows; };
+      if (had && had.rows) put(had);
+      else { const older = [...feeds.entries()].reverse().find(([o, v]) => v.rows && o.startsWith([options.market, baseSec, q.symbol, sec, B[0].time].join('|') + '|')); if (older) put(older[1]); }
+      if (had) continue;
+      if (feeds.size > 60) feeds.delete(feeds.keys().next().value);
+      const slot = { rows: null }; feeds.set(k, slot);
+      H.loadRequests([q], B, baseSec, load.frames(options.market, q.symbol), (sym, id, fs, from, to) => load(sym === 'self' ? options.market : sym, id, fs, from, to), 20000, options.market)
+        .then((got) => { slot.rows = got[q.symbol + ':' + sec] || got[q.symbol + ':3600'] || null; slot.sec = got[q.symbol + ':' + sec] ? sec : 3600; if (!slot.rows) return; feedGen++; cache.clear(); try { window.dispatchEvent(new CustomEvent('cps-ready', { detail: {} })); } catch (e) {} }, () => {});
+    }
+    return out;
   }
   function res(B, id, over, baseSec, context) {
     const sc = get(id); if (!sc || sc.lang === 'python' || !window.MS_SCRIPT || !B || !B.length) return null;
     if (!candleIds.has(B)) candleIds.set(B, ++nextCandleId);
     const last = B[B.length - 1], iv = over && Object.keys(over).length ? over : null;
-    const k = [id, sc.at, candleIds.get(B), baseSec, context?.pointValue, context?.mintick, context?.indicatorDisplayDecimals, B.length, B[0].time, last.time, last.open, last.high, last.low, last.close, last.volume, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
-    if (!r) { try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); }
+    const k = [id, sc.at, candleIds.get(B), baseSec, feedGen, context?.market, context?.pointValue, context?.mintick, context?.indicatorDisplayDecimals, B.length, B[0].time, last.time, last.open, last.high, last.low, last.close, last.volume, iv ? JSON.stringify(iv) : ''].join('|'); let r = cache.get(k);
+    // a heavy script is not worked out again on every tick: on the same candles its last answer stands for a while (at least 20 times
+    // what a run costs), and a new candle always runs it
+    const hk=[id,sc.at,feedGen,context?.market,baseSec,iv?JSON.stringify(iv):'',context?.pointValue,context?.mintick].join('|'),hv=heavy.get(hk),now=Date.now(),mark=[B.length,B[0].time,B[0].close,B[B.length>>1].close,B[Math.max(0,B.length-2)].close,last.time].join('|');
+    if(!r&&hv&&hv.mark===mark&&hv.ms>25&&now-hv.at<Math.min(15000,hv.ms*20))return hv.r;
+    if (!r) { const t0=Date.now(); try { r = run(sc,B,baseSec,{...context,...(iv?{inputs:iv}:{})}); } catch (e) { r = { plots: [], hlines: [], inputs: [], error: String(e?.message || e) }; } if (cache.size > 40) cache.clear(); cache.set(k, r); if(heavy.size>40)heavy.clear(); heavy.set(hk,{r,mark,ms:Date.now()-t0,at:Date.now()}); }
     return r;
   }
   const inputs = (B, id, baseSec, context) => { const q = get(id); if (q && q.lang === 'python') return []; const r = res(B,id,null,baseSec,context); return r && r.inputs ? r.inputs : []; };
@@ -75,7 +108,7 @@
     const sc = get(id), out = r.plots.filter(p=>!p.hidden).map((p, i) => ({ t: p.title || sc.name, v: p.v, hist: p.hist ? 1 : 0, dots: p.dots ? 1 : 0, dash: 0, width: sc.lang==='pine'?p.w:undefined,cols: sc.lang==='pine'?p.cols:null,col: p.color || (i ? COLS[(i + 3) % COLS.length] : null) }));
     (r.hlines || []).forEach((h) => out.push({ t: h.title || 'Level', v: B.map(() => h.price), hist: 0, dots: 0, dash: 1, col: h.color || 'rgba(127,127,127,.7)', dim: 1 }));
     if(sc.lang==='pine'&&r.strategy)out.strategy=r.strategy;
-    if (sc.lang === 'pine' && Array.isArray(r.drawings)) out.drawings = r.drawings;
+    if (sc.lang === 'pine' && Array.isArray(r.drawings)) out.drawings = window.CPPineDraw&&window.CPPineDraw.rowsOf ? window.CPPineDraw.rowsOf(r, B) : r.drawings;
     return out;
   }
   // the editor: a dialog of its own (name, language, the code, an example, Check, Save)
@@ -95,7 +128,7 @@
       <p class="msg" id="cp-sc-msg" role="status" aria-live="polite"></p>
       <section id="cp-sc-console" class="sc-console" aria-label="Pine Console" hidden><strong>Last Pine compatibility check</strong><p data-sc-diagnostic></p><button class="go" type="button" data-sc="go" hidden></button> <button type="button" data-sc="repair" hidden>Fix with AI</button><p data-sc-repair-status role="status"></p><textarea aria-label="AI repair preview" data-sc-repair-preview rows="10" readonly spellcheck="false" hidden></textarea><div data-sc-repair-actions hidden><button type="button" data-sc="apply-repair">Use proposed draft</button><button type="button" data-sc="discard-repair">Discard proposal</button></div><button type="button" data-sc="undo-repair" hidden>Restore original source</button></section>
       <div class="sc-status"><span data-sc-state></span><span data-sc-cursor></span></div>
-      <p class="how">A subset of each language: plots, levels, the usual ta. / i… functions. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device, subject to your browser's storage capacity. Account saves and publication are separate.</p>
+      <p class="how">Paste a script from TradingView: Pine v1 to v6 indicators and strategies, with other timeframes, drawings, tables and colours. What needs data this site has no feed for reads na and is named after a check. MetaTrader code runs a subset. The code runs here in your browser with a step budget, never against an order. Private Pine source is kept on this device, subject to your browser's storage capacity. Account saves and publication are separate.</p>
       <div class="acts"><button type="button" data-sc="run">Check compatibility</button><button type="button" data-sc="source">Save source only</button><button type="button" data-sc="download">Download source</button><button type="button" data-sc="import">Open source file</button><input type="file" id="cp-sc-file" accept=".pine,.txt,.py,.mq4,.mq5" aria-label="Source file" hidden><button type="button" data-sc="account" hidden>Save to account library</button><button type="button" class="pri sc-mobile-add" data-sc="add">Add to chart</button></div></form>`;
     document.body.appendChild(dlg);
     function layout() {
@@ -328,7 +361,7 @@
       try { const r = run({lang: ED.lang, code: $('#cp-sc-code').value}, barsOf(), secOf(), contextOf()), nl = r.plots.length, nh = r.hlines.length, nd = r.drawings?.length || 0;
         if (r.strategy) { report(`It runs as a strategy: ${r.strategy.trades.length} trade${r.strategy.trades.length === 1 ? '' : 's'} on these candles. Test it from Tools, Strategy tester.`); return r; }
         report(`It runs: ${nl} line${nl === 1 ? '' : 's'}${nh ? ` and ${nh} level${nh === 1 ? '' : 's'}` : ''}${nd ? ` · ${nd} drawing${nd === 1 ? '' : 's'}` : ''}, drawn ${r.overlay ? 'on the price chart' : 'in a pane of its own under the price'}.${r.notes && r.notes.length ? ' ' + r.notes.join(' ') : ''}`); return r; }
-      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. TradingView may support syntax this engine does not. Save source only preserves your original code.', true, e && e.line, e); if (e && e.line) toLine(e.line);
+      catch (e) { report('AureumDesk compatibility check: '+String((e && e.message) || e)+'. Save source only preserves your original code.', true, e && e.line, e); if (e && e.line) toLine(e.line);
         return null; } };
     $('#cp-sc-file').addEventListener('change',async (ev)=>{
       const input=ev.currentTarget,file=input.files?.[0];input.value='';
@@ -501,5 +534,5 @@
     addEventListener('hashchange',()=>void viewPublication());
   }
   const pyError = (id) => pyErr.get(id) || '';
-  window.CPS = { setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
+  window.CPS = { rows, setAccount(u,name){account=String(u||'');author=String(name||'');}, isOpen:()=>Boolean(dlg?.open),requestClose:()=>dlg?._close(), pyError, pyStamp: () => pyGen, setWho(w) { const n = String(w || 'guest'); if (n !== who) { dlg?._close();lastDraft=null;who = n; mem = null; cache.clear(); } }, list, get, calc, inputs, error: (B,id,over,sec,ctx) => res(B,id,over,sec,ctx)?.error || '', edit, del, esc };
 })();

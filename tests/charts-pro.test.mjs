@@ -588,9 +588,15 @@ test('Charts Pro Pine overlays run confirmed requests and isolate market candle 
   const bars=Array.from({length:48},(_,i)=>({time:i*900,open:100+i,high:102+i,low:99+i,close:101+i}));
   const second=bars.map((b,i)=>i===bars.length-1 ? b : {...b,open:b.open+10,high:b.high+10,low:b.low+10,close:b.close+10});
   assert.equal(w.CPS.calc(bars,'p',null,900)[0].v[3],null);
+  { // a slow script's kept answer belongs to its own candles: another market with the same times is worked out again
+    let clock=0;const s={CPC:C,MS_SCRIPT:w.MS_SCRIPT,AstraeaHTF:w.AstraeaHTF};runInNewContext(rd('assets/cp-scripts.js'),{window:s,Date:{now:()=>clock+=40},localStorage:{getItem:()=>JSON.stringify(items)}});
+    assert.equal(s.CPS.calc(bars,'p',null,900)[0].v[4],104);assert.equal(s.CPS.calc(second,'p',null,900)[0].v[4],114);
+    const tick=bars.map((b,i)=>i===bars.length-1?{...b,close:b.close+.5}:b);s.CPS.calc(bars,'p',null,900);assert.equal(s.CPS.calc(tick,'p',null,900)[0].v[4],104);
+  }
   assert.equal(w.CPS.calc(bars,'p',null,900)[0].v[4],104);
   assert.equal(w.CPS.calc(second,'p',null,900)[0].v[4],114);
-  assert.match(w.CPS.error(bars,'bad',null,900),/lookahead/);
+  assert.ok(!w.CPS.error(bars,'bad',null,900),'a request that would show the future runs on closed candles instead');
+  assert.equal(w.CPS.calc(bars,'bad',null,900)[0].v[4],104);
   assert.match(rd('assets/charts-pro.js'),/const res = C\.runChartStrategy\(/);
   assert.match(rd('assets/cp-scripts.js'),/run\(\{lang: ED\.lang, code:/);
 });

@@ -48,7 +48,7 @@ test('method overload privacy is bound to the receiver and cannot be widened by 
  assert.throws(()=>run('import fixture/Sample/1 as a\nplot(a.sample(close))',{[libKey]:fixture+mixed}),/Mixed private and exported library overloads/);
  const distinct='method read(Internal self) => self.value * 2.0\nexport method read(Public self) => self.value';
  assert.deepEqual(run('import fixture/Sample/1 as a\np=a.Public.new(close)\nplot(p.read())',{[libKey]:fixture+distinct}),[bars.map(b=>b.close)]);
- assert.throws(()=>run('import fixture/Sample/1 as a\nplot(a.sample(close))',{[libKey]:fixture+'\nmethod probe(float x) => x'}),/library-owned object receiver/);
+ assert.doesNotThrow(()=>run('import fixture/Sample/1 as a\nplot(a.sample(close))',{[libKey]:fixture+'\nmethod probe(float x) => x'}),'a library may add a method to a built-in type');
 });
 test('a consumer-defined method with the same name does not replace the owning library helper',()=>{
  const code=`import fixture/Sample/1 as a
