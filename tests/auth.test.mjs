@@ -109,20 +109,20 @@ test('/api/users never returns a hash; the owner gets every member, a member onl
   for (const b of [o.body, f.body]) assert.doesNotMatch(JSON.stringify(b), /hash|[0-9a-f]{64}/);
 });
 
-test('/api/users POST: owner session (or password) only; hashes stay on the server; new passwords hashed there and kept unique', async () => {
+test('/api/users POST: owner session (or password) only; hashes stay on the server; new passwords hashed there, short ones refused', async () => {
   const stored = { users: { maria: { name: 'Maria', hash: sha('maria-pw'), role: 'viewer' } } }; let saved = null;
   const d = { env: { ...ENV, BLOB_READ_WRITE_TOKEN: 'b' }, load: async () => stored, save: async (x) => { saved = x; }, builtIns, deps: { builtIns, blobUsers: async () => stored } };
   const owner = `ms_session=${S.issue(ENV, 'owner', A.OWNER_HASH, S.account('owner'))}`, fred = cookieFrom(await signIn('fred-pw', { builtIns, blobUsers: async () => stored }));
   const post = (cookie, body) => run(users, { method: 'POST', headers: cookie ? { cookie } : {}, body }, d);
-  const list = { maria: { name: 'Maria', role: 'reviewer' }, fred: { name: 'Fred', role: 'reviewer', disabled: true }, ana: { name: 'Ana', role: 'viewer', pw: 'ana-pw-1' } };
+  const list = { maria: { name: 'Maria', role: 'reviewer' }, fred: { name: 'Fred', role: 'reviewer', disabled: true }, ana: { name: 'Ana', role: 'viewer', pw: 'ana-long-pw-1' } };
   assert.equal((await post(fred, { users: list })).code, 403, 'a member cannot save');
   assert.equal((await post(null, { users: list })).code, 403, 'a guest cannot save');
   const r = await post(owner, { users: list, note: 'test' }); assert.equal(r.code, 200, JSON.stringify(r.body));
   assert.equal(saved.users.maria.hash, sha('maria-pw')); assert.equal(saved.users.maria.role, 'reviewer');
   assert.equal(saved.users.fred.hash, builtIns.fred.hash); assert.equal(saved.users.fred.disabled, true);
-  assert.equal(saved.users.ana.hash, sha('ana-pw-1'));
+  assert.match(saved.users.ana.hash, /^s1\$/); assert.ok(A.checkPw('ana-long-pw-1', saved.users.ana.hash));
   assert.doesNotMatch(JSON.stringify(r.body), /hash|[0-9a-f]{64}/);
-  assert.equal((await post(owner, { users: { ana: { name: 'Ana', role: 'viewer', pw: 'lx-pw' } } })).code, 400, 'password of another account');
+  assert.equal((await post(owner, { users: { ana: { name: 'Ana', role: 'viewer', pw: 'lx-pw' } } })).code, 400, 'too short');
   assert.equal((await post(owner, { users: { ana: { name: 'Ana', role: 'viewer', hash: sha('x') } } })).code, 400, 'a posted hash is ignored: no password set');
   assert.equal((await post(owner, { users: { ana: { name: 'Ana', role: 'viewer', pw: 'ab' } } })).code, 400, 'too short');
   assert.equal((await run(users, { method: 'POST', headers: { cookie: owner, origin: 'https://evil.test' }, body: { users: list } }, d)).code, 403, 'cross-site');

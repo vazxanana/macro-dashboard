@@ -168,9 +168,9 @@ test('a view-only approval is never stored as trading access, and the loop names
   const hash = 'a'.repeat(64), users = { carlos: { name: 'Carlos', role: 'viewer', hash } };
   const back = async (chk) => { const saved = {}; let loc = null;
     const store = { async get() { return null; }, async set(k, v) { saved[k] = v; }, async del() {} };
-    const cookie = T.sign(env, { k: 'trade', u: 'carlos', f: T.fpOf(env, hash), exp: Date.now() + 60e3 });
+    const cookie = T.sign(env, { k: 'trade', state: 'st', u: 'carlos', f: T.fpOf(env, hash), exp: Date.now() + 60e3 });
     const res = { setHeader() {}, status() { return res; }, json() { return res; }, redirect(c, l) { loc = l; return res; } };
-    await LINK.handle({ method: 'GET', query: { code: 'abc' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
+    await LINK.handle({ method: 'GET', query: { code: 'abc', state: 'st' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
       { env, WS: null, deps: { store, blobUsers: async () => ({ users }), builtIns: {}, fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'AT-secret', refreshToken: 'RT-secret', expiresIn: 100 }) }),
         tradeCheck: chk ? async () => chk : undefined, writeCouncil: async () => {} } });
     return { loc, saved }; };
@@ -282,8 +282,8 @@ test('no digits: the one live account ticked on cTrader is the member\'s account
   const users = { bob: { name: 'Bob', role: 'viewer', hash, perms: { liveTrade: 'yes' } }, ann: { name: 'Ann', role: 'viewer', hash, perms: { liveTrade: '1111' } } };
   const mem = {}, store = { async get(k) { return mem[k] || null; }, async set(k, v) { mem[k] = v; }, async del() {} };
   const back = async (u, chk) => { let loc = null; const res = { setHeader() {}, status() { return res; }, json() { return res; }, redirect(c, l) { loc = l; return res; } };
-    const cookie = T.sign(env, { k: 'trade', u, f: T.fpOf(env, hash), exp: Date.now() + 60e3 });
-    await LINK.handle({ method: 'GET', query: { code: 'abc' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
+    const cookie = T.sign(env, { k: 'trade', state: 'st', u, f: T.fpOf(env, hash), exp: Date.now() + 60e3 });
+    await LINK.handle({ method: 'GET', query: { code: 'abc', state: 'st' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
       { env, WS: null, deps: { store, blobUsers: async () => ({ users }), builtIns: {}, fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'AT', refreshToken: 'RT', expiresIn: 100 }) }), tradeCheck: chk ? async () => chk : undefined, writeCouncil: async () => {} } });
     return loc; };
   assert.match(await back('bob', { scope: 'trade', logins: [] }), /ct=noaccount/);
@@ -307,8 +307,8 @@ test('a member may tick live accounts, demo accounts or both: each is stored, li
   const users = { bob: { name: 'Bob', role: 'viewer', hash, perms: { liveTrade: 'yes' } } };
   const mem = {}, store = { async get(k) { return mem[k] || null; }, async set(k, v) { mem[k] = v; }, async del() {} }, deps = { store, blobUsers: async () => ({ users }), builtIns: {} };
   const back = async (accounts) => { let loc = null; const res = { setHeader() {}, status() { return res; }, json() { return res; }, redirect(c, l) { loc = l; return res; } };
-    const cookie = T.sign(env, { k: 'trade', u: 'bob', f: T.fpOf(env, hash), exp: Date.now() + 60e3 });
-    await LINK.handle({ method: 'GET', query: { code: 'abc' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
+    const cookie = T.sign(env, { k: 'trade', state: 'st', u: 'bob', f: T.fpOf(env, hash), exp: Date.now() + 60e3 });
+    await LINK.handle({ method: 'GET', query: { code: 'abc', state: 'st' }, headers: { host: 'aureumdesk.co.uk', cookie: 'ct_link=' + encodeURIComponent(cookie) } }, res,
       { env, WS: null, deps: { ...deps, fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'AT', refreshToken: 'RT', expiresIn: 100 }) }), tradeCheck: async () => ({ scope: 'trade', logins: accounts.filter((a) => a.live).map((a) => a.login), accounts }), writeCouncil: async () => {} } });
     return loc; };
   assert.match(await back([]), /ct=noaccount/);
