@@ -132,7 +132,89 @@
   RULES.sequence = {name:'M15 tap → M5 engulf → M1 break',p:[['expiry','Expiry in minutes',30,10,240]],
     what:'1-minute chart only. M15 body engulf, later midpoint touch, M5 engulf in the same direction, opposite M1 engulf, then a close beyond its wick. Each step needs a later close. A new M15 engulf replaces the setup. Uses the tester stop, with an optional original M15 high or low as the target.',
     sig:(B,p)=>sequence(B,p.expiry)};
-  function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if (rule === 'cross' && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
+  // ---- 18 more entry rules (22 Dec 2026, owner: "the biggest crazy update with new 50 stuff") ----
+  // Textbook rules in their usual settings, none of them tested as an edge. Each reads finished candles only, like the ones above.
+  const closes = (B) => B.map((b) => b.close), body = (b) => b.close - b.open, dayOf = (t) => Math.floor(t / 86400);
+  const range = (B, i, n) => { let hi = -Infinity, lo = Infinity; for (let j = Math.max(0, i - n); j < i; j++) { if (B[j].high > hi) hi = B[j].high; if (B[j].low < lo) lo = B[j].low; } return { hi, lo }; };
+  const midline = (B, n) => B.map((_, i) => { if (i < n - 1) return null; const r = range(B, i + 1, n); return (r.hi + r.lo) / 2; });
+  function superLine(B, n, k) { const A = atr(B, n), out = new Array(B.length).fill(null); let up = null, dn = null, dir = 1;
+    for (let i = 1; i < B.length; i++) { if (A[i] == null) continue; const m = (B[i].high + B[i].low) / 2, u = m + k * A[i], d = m - k * A[i], c0 = B[i - 1].close;
+      if (up == null) { up = u; dn = d; dir = B[i].close >= m ? 1 : -1; } else { up = u < up || c0 > up ? u : up; dn = d > dn || c0 < dn ? d : dn; if (dir > 0 && B[i].close < dn) dir = -1; else if (dir < 0 && B[i].close > up) dir = 1; }
+      out[i] = { dir, v: dir > 0 ? dn : up }; } return out; }
+  function stochD(B, n) { const k = B.map((b, i) => { if (i < n - 1) return null; const r = range(B, i + 1, n); return r.hi === r.lo ? 50 : 100 * (b.close - r.lo) / (r.hi - r.lo); }); return k.map((_, i) => (i < n + 1 ? null : (k[i] + k[i - 1] + k[i - 2]) / 3)); }
+  function cciLine(B, n) { const tp = B.map((b) => (b.high + b.low + b.close) / 3), m = sma(tp, n); return tp.map((v, i) => { if (m[i] == null) return null; let d = 0; for (let j = i - n + 1; j <= i; j++) d += Math.abs(tp[j] - m[i]); d /= n; return d ? (v - m[i]) / (0.015 * d) : 0; }); }
+  function dmi(B, n) { const o = new Array(B.length).fill(null); let tr = 0, p = 0, m = 0, dx = 0, k = 0, adx = null;
+    for (let i = 1; i < B.length; i++) { const u = B[i].high - B[i - 1].high, d = B[i - 1].low - B[i].low, pd = u > d && u > 0 ? u : 0, md = d > u && d > 0 ? d : 0, t = Math.max(B[i].high - B[i].low, Math.abs(B[i].high - B[i - 1].close), Math.abs(B[i].low - B[i - 1].close));
+      if (i <= n) { tr += t; p += pd; m += md; if (i < n) continue; } else { tr += t - tr / n; p += pd - p / n; m += md - m / n; }
+      const a = tr ? 100 * p / tr : 0, b = tr ? 100 * m / tr : 0, x = a + b ? 100 * Math.abs(a - b) / (a + b) : 0; k++; if (k <= n) { dx += x; if (k === n) adx = dx / n; } else adx = (adx * (n - 1) + x) / n;
+      o[i] = { p: a, m: b, adx }; } return o; }
+  function sarLine(B, k) { const o = new Array(B.length).fill(null); if (B.length < 3) return o; let dir = B[1].close >= B[0].close ? 1 : -1, ep = dir > 0 ? B[1].high : B[1].low, s = dir > 0 ? Math.min(B[0].low, B[1].low) : Math.max(B[0].high, B[1].high), f = k; o[1] = { dir, v: s };
+    for (let i = 2; i < B.length; i++) { s += f * (ep - s); s = dir > 0 ? Math.min(s, B[i - 1].low, B[i - 2].low) : Math.max(s, B[i - 1].high, B[i - 2].high);
+      if (dir > 0 ? B[i].low < s : B[i].high > s) { dir = -dir; s = ep; ep = dir > 0 ? B[i].high : B[i].low; f = k; } else if (dir > 0 ? B[i].high > ep : B[i].low < ep) { ep = dir > 0 ? B[i].high : B[i].low; f = Math.min(10 * k, f + k); }
+      o[i] = { dir, v: s }; } return o; }
+  const turns = (L) => L.map((x, i) => (i && x && L[i - 1] && x.dir !== L[i - 1].dir ? x.dir : 0));
+  const crossing = (a, b) => a.map((v, i) => (i && v != null && b[i] != null && a[i - 1] != null && b[i - 1] != null ? (a[i - 1] <= b[i - 1] && v > b[i] ? 1 : a[i - 1] >= b[i - 1] && v < b[i] ? -1 : 0) : 0));
+  const back = (L, lo, hi) => L.map((v, i) => (i && v != null && L[i - 1] != null ? (L[i - 1] < lo && v >= lo ? 1 : L[i - 1] > hi && v <= hi ? -1 : 0) : 0));
+  function squeezed(B, n) { const c = closes(B), b = bands(c, n, 2), A = atr(B, n); return c.map((_, i) => (b.up[i] == null || A[i] == null ? null : b.up[i] - b.m[i] < 1.5 * A[i])); }
+  // the first close beyond a day's levels, once a side a day; levels(day) gives the high and low that were known by then
+  function dayBreak(B, start, mark, ready) { let day = null, lv = null, up = false, dn = false, st = start(); return B.map((b) => { const d = dayOf(b.time); if (d !== day) { lv = mark.next(st, day, d); day = d; up = dn = false; st = start(); }
+      const use = ready(b, st, lv); mark.add(st, b); if (!use || !fin(use.hi) || !fin(use.lo)) return 0; if (!up && b.close > use.hi) { up = true; return 1; } if (!dn && b.close < use.lo) { dn = true; return -1; } return 0; }); }
+  const box = () => ({ hi: -Infinity, lo: Infinity }), grow = (s, b) => { if (b.high > s.hi) s.hi = b.high; if (b.low < s.lo) s.lo = b.low; };
+  Object.assign(RULES, {
+    supertrend: { name: 'Supertrend flips', p: [['n', 'ATR length', 10, 2, 100], ['k', 'ATR multiple', 3, 0.5, 10]], what: 'Buy when the Supertrend line flips from above price to below it, sell when it flips back above.', sig: (B, p) => turns(superLine(B, p.n, p.k)) },
+    keltner: { name: 'Keltner channel breakout', p: [['n', 'Length', 20, 5, 200], ['k', 'Width (ATR)', 2, 0.5, 6]], what: 'Buy when the close moves out above the upper Keltner band (average plus a multiple of ATR), sell when it moves out below the lower one.',
+      sig: (B, p) => { const c = closes(B), e = ema(c, p.n), A = atr(B, p.n); return c.map((v, i) => (i && e[i - 1] != null && A[i - 1] != null ? (c[i - 1] <= e[i - 1] + p.k * A[i - 1] && v > e[i] + p.k * A[i] ? 1 : c[i - 1] >= e[i - 1] - p.k * A[i - 1] && v < e[i] - p.k * A[i] ? -1 : 0) : 0)); } },
+    squeeze: { name: 'Volatility squeeze release', p: [['n', 'Length', 20, 5, 200]], what: 'The Bollinger Bands sit inside the Keltner channel (a quiet market); on the candle they come out again, buy if the close is above the average, sell if it is below.',
+      sig: (B, p) => { const q = squeezed(B, p.n), c = closes(B), m = sma(c, p.n); return q.map((v, i) => (i && v === false && q[i - 1] === true ? Math.sign(c[i] - m[i]) : 0)); } },
+    stoch: { name: 'Stochastic back from an extreme', p: [['n', 'Length', 14, 3, 100], ['lo', 'Oversold below', 20, 5, 45], ['hi', 'Overbought above', 80, 55, 95]], what: 'Buy when the smoothed Stochastic climbs back above the oversold level, sell when it falls back below the overbought level.', sig: (B, p) => back(stochD(B, p.n), p.lo, p.hi) },
+    cci: { name: 'CCI back from an extreme', p: [['n', 'Length', 20, 5, 200], ['lvl', 'Extreme level', 100, 50, 300]], what: 'Buy when the CCI climbs back above minus the level, sell when it falls back below the level.', sig: (B, p) => back(cciLine(B, p.n), -p.lvl, p.lvl) },
+    adx: { name: 'ADX direction change', p: [['n', 'Length', 14, 3, 100], ['min', 'ADX at least', 20, 5, 60]], what: 'Buy when +DI crosses above −DI while the ADX shows a trend of at least the set strength, sell on the opposite cross.',
+      sig: (B, p) => { const d = dmi(B, p.n), x = crossing(d.map((v) => (v ? v.p : null)), d.map((v) => (v ? v.m : null))); return x.map((g, i) => (g && d[i].adx != null && d[i].adx >= p.min ? g : 0)); } },
+    psar: { name: 'Parabolic SAR flips', p: [['k', 'Step', 0.02, 0.005, 0.1]], what: 'Buy when the Parabolic SAR dots flip from above price to below it, sell when they flip above.', sig: (B, p) => turns(sarLine(B, p.k)) },
+    ichimoku: { name: 'Ichimoku lines cross outside the cloud', p: [['a', 'Fast line', 9, 3, 60], ['b', 'Slow line', 26, 5, 120]], what: 'Buy when the fast line crosses above the slow line and price is above the cloud, sell on the opposite cross below the cloud.',
+      sig: (B, p) => { const a = midline(B, p.a), b = midline(B, p.b), w = midline(B, 2 * p.b); return crossing(a, b).map((g, i) => { const j = i - p.b; if (!g || j < 0 || a[j] == null || b[j] == null || w[j] == null) return 0; const s = (a[j] + b[j]) / 2; return g > 0 ? (B[i].close > Math.max(s, w[j]) ? 1 : 0) : (B[i].close < Math.min(s, w[j]) ? -1 : 0); }); } },
+    heikin: { name: 'Heikin-Ashi colour change', p: [['n', 'After candles of one colour', 3, 1, 20]], what: 'Buy when the smoothed Heikin-Ashi candles turn up after at least N down in a row, sell when they turn down after at least N up.',
+      sig: (B, p) => { let o = null, c = null, run = 0, col = 0; return B.map((b) => { const nc = (b.open + b.high + b.low + b.close) / 4, no = o == null ? (b.open + b.close) / 2 : (o + c) / 2, k = Math.sign(nc - no) || col; o = no; c = nc; if (k === col) { run++; return 0; } const g = col && run >= p.n ? k : 0; col = k; run = 1; return g; }); } },
+    inside: { name: 'Inside candle breakout', p: [], what: 'A candle stays inside the range of the one before it; buy when the next candle closes above that range, sell when it closes below.',
+      sig: (B) => B.map((b, i) => { if (i < 2) return 0; const m = B[i - 2], n = B[i - 1]; if (!(n.high <= m.high && n.low >= m.low)) return 0; return b.close > m.high ? 1 : b.close < m.low ? -1 : 0; }) },
+    pin: { name: 'Pin bar rejection', p: [['k', 'Wick at least (× body)', 2.5, 1, 10]], what: 'Buy after a candle with a long lower wick that closes in its top third, sell after one with a long upper wick that closes in its bottom third.',
+      sig: (B, p) => B.map((b) => { const r = b.high - b.low; if (!(r > 0)) return 0; const w = p.k * Math.max(Math.abs(body(b)), 0.05 * r), lo = Math.min(b.open, b.close) - b.low, hi = b.high - Math.max(b.open, b.close); return lo >= w && b.close >= b.low + 2 * r / 3 ? 1 : hi >= w && b.close <= b.low + r / 3 ? -1 : 0; }) },
+    nr: { name: 'Narrowest range breakout', p: [['n', 'Narrowest of candles', 7, 3, 50]], what: 'The last candle had the smallest range of the last N; buy when this one closes above its high, sell when it closes below its low (NR7).',
+      sig: (B, p) => B.map((b, i) => { if (i < p.n) return 0; const q = B[i - 1], r = q.high - q.low; for (let j = i - p.n; j < i - 1; j++) if (B[j].high - B[j].low <= r) return 0; return b.close > q.high ? 1 : b.close < q.low ? -1 : 0; }) },
+    pullback: { name: 'Pullback to the average in a trend', p: [['fast', 'Pullback average', 20, 3, 100], ['slow', 'Trend average', 100, 20, 400]], what: 'With the fast average above the slow one, buy when a candle dips to the fast average and closes back above it; the reverse for sells.',
+      sig: (B, p) => { const c = closes(B), f = ema(c, p.fast), s = ema(c, p.slow); return c.map((v, i) => { if (!i || s[i] == null || f[i] == null || f[i - 1] == null) return 0; return f[i] > s[i] && c[i - 1] > f[i - 1] && B[i].low <= f[i] && v > f[i] ? 1 : f[i] < s[i] && c[i - 1] < f[i - 1] && B[i].high >= f[i] && v < f[i] ? -1 : 0; }); } },
+    prevday: { name: "Break of the previous day's high or low", p: [], what: "Buy on the first close of the day above the previous day's high, sell on the first close below its low. Days run from 00:00 UTC.",
+      sig: (B) => dayBreak(B, box, { next: (st) => (fin(st.hi) ? st : null), add: grow }, (b, st, lv) => lv) },
+    asia: { name: 'Asian range breakout', p: [['end', 'Range ends at (UTC hour)', 7, 2, 14]], what: 'The range runs from 00:00 UTC to the set hour; buy on the first close above it later that day, sell on the first close below it. Use 1 hour or lower.',
+      sig: (B, p) => dayBreak(B, box, { next: () => null, add: (st, b) => { if ((b.time % 86400) / 3600 < p.end) grow(st, b); } }, (b, st) => ((b.time % 86400) / 3600 >= p.end ? st : null)) },
+    stretch: { name: 'Stretched far from the average', p: [['n', 'Average', 50, 5, 300], ['k', 'Distance (ATR)', 3, 1, 10]], what: 'The last close was more than N ATR away from the average; buy when price was far below and this candle closes up, sell when it was far above and this candle closes down.',
+      sig: (B, p) => { const c = closes(B), e = ema(c, p.n), A = atr(B, 14); return c.map((v, i) => { if (!i || e[i - 1] == null || !A[i - 1]) return 0; const d = (c[i - 1] - e[i - 1]) / A[i - 1]; return d <= -p.k && body(B[i]) > 0 ? 1 : d >= p.k && body(B[i]) < 0 ? -1 : 0; }); } },
+    momentum: { name: 'Momentum changes sign', p: [['n', 'Look back (candles)', 50, 3, 300]], what: 'Buy when the close moves above the close N candles ago, having been below it, sell on the reverse.', sig: (B, p) => { const c = closes(B); return crossing(c.map((v, i) => (i < p.n ? null : v - c[i - p.n])), c.map(() => 0)); } },
+    soldiers: { name: 'Several strong candles in a row', p: [['n', 'Candles in a row', 3, 2, 8]], what: 'Buy after N rising candles in a row, each closing higher, sell after N falling ones (three soldiers, three crows).',
+      sig: (B, p) => { let run = 0; return B.map((b, i) => { const k = i ? (body(b) > 0 && b.close > B[i - 1].close ? 1 : body(b) < 0 && b.close < B[i - 1].close ? -1 : 0) : 0; run = k ? (Math.sign(run) === k ? run + k : k) : 0; return Math.abs(run) === p.n ? k : 0; }); } },
+  });
+  // what each of them saw at its signal, for the trade list
+  Object.assign(READ, {
+    supertrend: (B, p) => { const L = superLine(B, p.n, p.k); return (i, g) => `Supertrend flipped ${g > 0 ? 'up' : 'down'}; its line is at ${px(L[i].v)}`; },
+    keltner: (B, p) => { const e = ema(closes(B), p.n), A = atr(B, p.n); return (i, g) => `Close ${px(B[i].close)} moved ${g > 0 ? 'above the upper' : 'below the lower'} Keltner band ${px(e[i] + g * p.k * A[i])}`; },
+    squeeze: (B, p) => { const m = sma(closes(B), p.n); return (i, g) => `The squeeze released with the close ${px(B[i].close)} ${g > 0 ? 'above' : 'below'} the average ${px(m[i])}`; },
+    stoch: (B, p) => { const s = stochD(B, p.n); return (i, g) => `Stochastic ${px(s[i])} came back ${g > 0 ? 'above ' + p.lo : 'below ' + p.hi}`; },
+    cci: (B, p) => { const s = cciLine(B, p.n); return (i, g) => `CCI ${px(s[i])} came back ${g > 0 ? 'above −' : 'below '}${p.lvl}`; },
+    adx: (B, p) => { const d = dmi(B, p.n); return (i, g) => `+DI ${px(d[i].p)} crossed ${g > 0 ? 'above' : 'below'} −DI ${px(d[i].m)} with ADX ${px(d[i].adx)}`; },
+    psar: (B, p) => { const L = sarLine(B, p.k); return (i, g) => `Parabolic SAR flipped ${g > 0 ? 'below' : 'above'} price, to ${px(L[i].v)}`; },
+    ichimoku: (B, p) => { const a = midline(B, p.a), b = midline(B, p.b); return (i, g) => `Fast line ${px(a[i])} crossed ${g > 0 ? 'above' : 'below'} the slow line ${px(b[i])}, price ${g > 0 ? 'above' : 'below'} the cloud`; },
+    heikin: (B, p) => (i, g) => `Heikin-Ashi turned ${g > 0 ? 'up' : 'down'} after ${p.n} or more ${g > 0 ? 'down' : 'up'} candles`,
+    inside: (B) => (i, g) => `Close ${px(B[i].close)} broke ${g > 0 ? 'above' : 'below'} the candle that held the inside candle (${px(g > 0 ? B[i - 2].high : B[i - 2].low)})`,
+    pin: (B) => (i, g) => `Long ${g > 0 ? 'lower' : 'upper'} wick to ${px(g > 0 ? B[i].low : B[i].high)}, close ${px(B[i].close)}`,
+    nr: (B, p) => (i, g) => `Close ${px(B[i].close)} broke ${g > 0 ? 'above' : 'below'} the narrowest candle of the last ${p.n}`,
+    pullback: (B, p) => { const f = ema(closes(B), p.fast); return (i, g) => `Price touched the ${p.fast} average ${px(f[i])} and closed back ${g > 0 ? 'above' : 'below'} it, with the trend`; },
+    prevday: (B) => (i, g) => `First close of the day ${g > 0 ? "above the previous day's high" : "below the previous day's low"}: ${px(B[i].close)}`,
+    asia: (B, p) => (i, g) => `First close ${g > 0 ? 'above' : 'below'} the 00:00 to ${p.end}:00 UTC range: ${px(B[i].close)}`,
+    stretch: (B, p) => { const e = ema(closes(B), p.n), A = atr(B, 14); return (i) => `The candle before closed ${px(Math.abs(B[i - 1].close - e[i - 1]) / A[i - 1])} ATR from the ${p.n} average, and this one turned back`; },
+    momentum: (B, p) => (i, g) => `Close ${px(B[i].close)} moved ${g > 0 ? 'above' : 'below'} the close ${p.n} candles ago (${px(B[i - p.n].close)})`,
+    soldiers: (B, p) => (i, g) => `${p.n} ${g > 0 ? 'rising' : 'falling'} candles in a row`,
+  });
+  function cleanP(rule, p) { const o = {}; for (const [k, , d, mn, mx] of RULES[rule].p) { const v = +(p && p[k]); o[k] = fin(v) && v >= mn && v <= mx ? v : d; } if ((rule === 'cross' || rule === 'pullback') && o.fast >= o.slow) o.fast = Math.max(2, o.slow - 1); return o; }
   function cleanSpec(s) { const x = s || {}, rule = RULES[x.rule] ? x.rule : 'cross', num = (v, d, mn, mx) => { v = +v; return fin(v) && v >= mn && v <= mx ? v : d; };
     return { ...(x.trendSec ? {trendSec:x.trendSec,baseSec:x.baseSec} : {}), ...(rule==='sequence' && x.targetMode==='m15-extreme' ? {targetMode:'m15-extreme'} : {}), rule, p: cleanP(rule, x.p), side: ['both', 'long', 'short'].includes(x.side) ? x.side : 'both', atrN: Math.round(num(x.atrN, 14, 2, 100)), stopK: num(x.stopK, 1.5, 0.3, 10), targetR: num(x.targetR, 2, 0.3, 20), maxBars: Math.round(num(x.maxBars, 50, 1, 1000)), costPct: num(x.costPct, 5, 0, 100), slipPct: num(x.slipPct, 0, 0, 100), spreadPts: num(x.spreadPts, 0, 0, 1e6), leverage: num(x.leverage, 30, 1, 1000), entryType: ['market', 'limit', 'stop'].includes(x.entryType) ? x.entryType : 'market', entryK: num(x.entryK, 0.5, 0.05, 5), entryWait: Math.round(num(x.entryWait, 5, 1, 100)), trailK: num(x.trailK, 0, 0, 10), beR: num(x.beR, 0, 0, 10), partialR: num(x.partialR, 0, 0, 20), partialPct: num(x.partialPct, 0, 0, 90), swapLong: num(x.swapLong, 0, -100, 100), swapShort: num(x.swapShort, 0, -100, 100), stopOutPct: num(x.stopOutPct, 0, 0, 100), oos: num(x.oos, 30, 10, 60), riskPct: num(x.riskPct, 1, 0.1, 5), startBal: num(x.startBal, 10000, 100, 1e9) }; }
 
@@ -572,9 +654,10 @@ ${S.unratedTrades ? '<p class="meta">R and win statistics cover ' + S.rRatedTrad
 
   // Export validated numeric parameters into fixed Python templates. The tester
   // still controls direction, stops, exits, costs and sizing for both paths.
+  const EXPORTS = ['cross','macd','rsi','bb','donch','engulf','engulffail','sweep','sequence'];
   function pythonSource(spec) {
     const {rule, p} = spec;
-    if (!['cross','macd','rsi','bb','donch','engulf','engulffail','sweep','sequence'].includes(rule) || !p) throw Error('Choose a built-in rule.');
+    if (!EXPORTS.includes(rule) || !p) throw Error(RULES[rule] && rule !== 'signals' ? 'This rule can be tested here, but not exported as code yet.' : 'Choose a built-in rule.');
     const args = RULES[rule].p.map(([key,,,min,max]) => {
       const v = p[key];
       if (!Number.isFinite(v) || v < min || v > max || (key !== 'k' && !Number.isInteger(v)))
@@ -790,24 +873,32 @@ def indicator(bars):
     if (cut < 600) return {error:'Load at least 600 training candles before searching.'};
     if (B.length > 20000) return {error:'Choose at most 20,000 candles for browser discovery.'};
     const blocks = [0,1,2].map(i => B.slice(Math.floor(cut*i/3), Math.floor(cut*(i+1)/3)));
-    const rows = [];
-    for (const rule of ['cross','rsi','macd','bb','donch']) {
+    const rows = [], skipped = []; let tried = 0;
+    // every built-in entry rule (22 Dec 2026; five before), except pasted signals and the 1-minute-only sequence on another chart
+    const rules = Object.keys(RULES).filter(k => k !== 'signals' && (k !== 'sequence' || base.baseSec === 60));
+    search: for (const rule of rules) {
       for (const targetR of [1.5,2,3]) {
         const spec = {...base,rule,p:defaults(rule),targetR};
-        const folds = [];
+        const folds = [], pooled = [];
         for (const block of blocks) {
           const result = run(block,spec);
-          if (result.error) return {error:result.error};
-          folds.push(stats(result.trades.filter(t=>t.why!=='end').map(t=>t.R)));
+          // a rule that cannot run on this chart is left out and named; a fault in the shared settings stops the search
+          if (result.error) { if (rule === rules[0]) return {error:result.error}; skipped.push(rule); continue search; }
+          const R = result.trades.filter(t=>t.why!=='end').map(t=>t.R);
+          pooled.push(...R); folds.push(stats(R));
         }
+        tried++;
         const n = folds.reduce((sum,x)=>sum+x.n,0);
         if (n < 30 || folds.some(x=>x.n<5 || !(x.mean>0))) continue;
         const score = folds.map(x=>x.mean).sort((a,b)=>a-b)[1];
-        rows.push({rule,targetR,n,score,means:folds.map(x=>x.mean),worstDD:Math.max(...folds.map(x=>x.maxDD))});
+        const all = stats(pooled);
+        rows.push({rule,targetR,n,score,mean:all.mean,t:all.t,means:folds.map(x=>x.mean),worstDD:Math.max(...folds.map(x=>x.maxDD))});
       }
     }
     rows.sort((a,b)=>b.score-a.score || a.worstDD-b.worstDD);
-    return {tried:15,cut,rows};
+    // the bar rises with the number of setups tried: the best of many looks good by chance alone
+    const tCrit = tNeeded(tried); rows.forEach(x => { x.clears = x.t != null && x.t >= tCrit; });
+    return {tried,rules:rules.length-skipped.length,skipped,cut,tCrit,nClear:rows.filter(x=>x.clears).length,rows};
   }
 
   // Expanding training window, disjoint validation blocks. A new block starts
@@ -836,7 +927,9 @@ def indicator(bars):
       all.push(...values);
       folds.push({start,end,pick,validation:stats(values)});
     }
-    return {folds,cut,stats:stats(all)};
+    // efficiency: what is left of the training average on candles the pick had not seen (1 = all of it)
+    const done=folds.filter(f=>f.pick&&f.validation.n), n=done.reduce((a,f)=>a+f.validation.n,0), trained=n?done.reduce((a,f)=>a+f.pick.mean*f.validation.n,0)/n:null, total=stats(all);
+    return {folds,cut,stats:total,trainMean:trained,efficiency:trained>0?total.mean/trained:null,held:done.filter(f=>f.validation.mean>0).length};
   }
   if (typeof DedicatedWorkerGlobalScope !== 'undefined' && root instanceof DedicatedWorkerGlobalScope &&
       root.location.search.includes('discovery=1')) {
@@ -1048,6 +1141,6 @@ def indicator(bars):
     return {status,at,balance,maxDay,draw,days:active.size};
   }
 
-  const api = { composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, splitGrid, mergeGrid, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, executionCostText, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
+  const api = { tNeeded, composePython, challenge, draftTools, pythonInputs, pythonVariant, optimisePython, cTraderSource, readQuotes, walkForward, trendDirections, discover, pythonSource, EXPORTS, RULES, run, detail, monte, bootstrapRisk, neighbours, signalsOf, fromScript, finish, stats, cleanSpec, defaults, sma, ema, rsi, atr, bands, optimise, splitGrid, mergeGrid, MAX_RUNS, OPT_KEYS, tNeeded, zq, report, reportHtml, reportCsv, executionCostText, portfolio, olderWindow, mergeBars, TF_SEC, SINCE_2020 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CPSTRAT = api;
 })(typeof window !== 'undefined' ? window : globalThis);

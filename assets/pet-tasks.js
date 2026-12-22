@@ -21,7 +21,7 @@
   var PLACES = { journal: ['/#journal', 'your journal'], obsidian: ['/#obsidian', 'Obsidian'], profile: ['/#profile', 'your profile'], settings: ['/#profile', 'your profile'],
     calendar: ['/#council/calendar', 'the calendar'], 'this week': ['/#council/week', 'This week'], 'all trades': ['/#council/trades', 'all trades'], 'trade history': ['/#council/trades', 'all trades'],
     council: ['/#council', 'the council'], users: ['/#users', 'the Users page'] };
-  var TINTS = /^(?:set |change |make )?(?:the )?(?:site |accent )?(?:colou?r|tint)(?: to| it)? (sage|gold|blue|lilac|rose|red|pure black|pitch black|black)$|^(?:make (?:it|the site) )(sage|gold|blue|lilac|rose|red|pure black|pitch black|black)$/;
+  var TINTS = /^(?:set |change |make )?(?:the )?(?:site |accent )?(?:colou?r|tint)(?: to| it)? (sage|gold|blue|lilac|rose|red|pure black|pitch black|black|teal|copper|olive|plum|indigo|slate)$|^(?:make (?:it|the site) )(sage|gold|blue|lilac|rose|red|pure black|pitch black|black|teal|copper|olive|plum|indigo|slate)$/;
 
   // an expression of numbers and + - * / ( ), read without eval
   function sum(text) {

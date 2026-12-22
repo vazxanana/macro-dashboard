@@ -676,6 +676,32 @@ function mountCoach(root,pet,panel,badge,voice){
   clear();item=this.research?.observe(item,run)||item;choose(item);return answerIdea(item,'overview');
  },dispose(){clear();cleanup();observer.disconnect();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',clear);}};return desk;
 }
+// The pets' body is the glass bubbles (22 Dec 2026, owner: "The bubbles make it the new skin of the pets"), one glass tint each. The drawn body stays
+// underneath: it shows while the bubbles load, where WebGL is missing, and when the reader picks "Original" (kept in this browser only).
+let bubbles;
+function loadBubbles(){
+ return bubbles||=new Promise(done=>{if(window.AureumMolecule)return done(true);const s=document.createElement('script');s.src='/assets/glass-molecule.js';s.onload=()=>done(true);s.onerror=()=>{bubbles=null;done(false);};document.head.append(s);});
+}
+function mountSkin(root,pet,badge){
+ const key='aureum.pet.skin.v1',tint={saturn:[.27,.46,.75],hyperion:[.50,.34,.80],atassa:[.20,.58,.68]}[root.dataset.companion]||[.27,.46,.75];
+ const button=document.createElement('button');button.type='button';button.className='ac-skin';badge.append(button);
+ let glass=true,body=null,gone=false;try{glass=localStorage.getItem(key)!=='original';}catch{}
+ const read=()=>({mood:root.dataset.mood,x:parseFloat(root.style.getPropertyValue('--ac-gaze-x'))||0,y:-(parseFloat(root.style.getPropertyValue('--ac-gaze-y'))||0),quiet:root.dataset.petMotion==='quiet'});
+ function drop(){body?.stop();body=null;delete root.dataset.petSkin;}
+ async function wear(){
+  button.textContent=glass?'Skin: bubbles':'Skin: original';
+  if(!glass)return drop();
+  if(body||!await loadBubbles()||gone||!glass||body||!pet.isConnected)return;
+  const size=Math.max(96,Math.min(150,Math.round(pet.getBoundingClientRect().width||96)));
+  try{body=window.AureumMolecule(pet,{size,tint,read,lost(){body=null;delete root.dataset.petSkin;}});}catch{body=null;}
+  if(body)root.dataset.petSkin='glass';
+ }
+ button.onclick=()=>{glass=!glass;try{localStorage.setItem(key,glass?'bubbles':'original');}catch{}wear();};
+ button.textContent=glass?'Skin: bubbles':'Skin: original';
+ // after the page has settled: the pet is never the reason a page waits
+ const later=window.requestIdleCallback?requestIdleCallback(wear,{timeout:2500}):setTimeout(wear,900);
+ return {look(){body?.look();},dispose(){gone=true;(window.cancelIdleCallback||clearTimeout)(later);drop();}};
+}
 function attach(root,pet,panel,api,user){
  if(!root||!pet||!panel||root.dataset.moodBound)return null;
  root.dataset.moodBound='true';
@@ -728,7 +754,8 @@ function attach(root,pet,panel,api,user){
   sky(effects,root.dataset.companion);
   effects.append(fx);
  }
- function set(m){if(current===m&&root.dataset.mood===m)return;current=m;root.dataset.mood=m;text.textContent=p[m];rest.textContent=m==='sleeping'?'Wake':'Rest';pet.title=(root.getAttribute('aria-label')||'Companion')+' · '+p[m];}
+ const skin=mountSkin(root,pet,badge);
+ function set(m){if(current===m&&root.dataset.mood===m)return;current=m;root.dataset.mood=m;skin.look();text.textContent=p[m];rest.textContent=m==='sleeping'?'Wake':'Rest';pet.title=(root.getAttribute('aria-label')||'Companion')+' · '+p[m];}
  function clear(){clearTimeout(transient);transient=0;}
  function arm(){clearTimeout(sleep);if(!working&&!sleeping&&visible&&panel.hidden)sleep=setTimeout(()=>{if(!working&&panel.hidden){sleeping=true;set('sleeping');}},90000);}
  function wake(){sleeping=false;clearTimeout(sleep);if(!working){set('idle');arm();}}
@@ -750,7 +777,7 @@ function attach(root,pet,panel,api,user){
  const panelObserver=new MutationObserver(()=>{if(!panel.hidden&&!working&&sleeping)wake();arm();});panelObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
  function visibility(){visible=!document.hidden;root.dataset.petVisible=String(visible);if(!visible){clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);raf=0;}else arm();}
  document.addEventListener('visibilitychange',visibility);visibility();set('idle');arm();
- return {start,finish,outcome,react,voice,coach,dispose(){research?.dispose();coach.dispose();voice?.dispose();disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
+ return {start,finish,outcome,react,voice,coach,dispose(){skin.dispose();research?.dispose();coach.dispose();voice?.dispose();disposeDesk();clear();clearTimeout(sleep);if(raf)cancelAnimationFrame(raf);observer.disconnect();panelObserver.disconnect();document.removeEventListener('visibilitychange',visibility);}};
 }
 window.AureumCompanionAvatar=Object.freeze({make,attach,nextIdea,asksForIdea,runInsight,viewInsight,investigate,sweepStudy,questionKind});
 })();

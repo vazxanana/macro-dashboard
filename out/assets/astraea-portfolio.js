@@ -30,7 +30,7 @@
       const r=find(p.market);
       if(p.error)return {market:p.market,status:'failed',error:p.error};
       return {market:p.market,status:'completed',candles:r.candles,firstOpenUTC:r.first,lastOpenUTC:r.last,
-        trades:p.n,netR:p.total,meanR:p.mean,profitFactor:validNumber(p.pf)?p.pf:null,
+        trades:p.n,netR:p.total,meanR:p.mean,t:validNumber(p.t)?p.t:null,profitFactor:validNumber(p.pf)?p.pf:null,
         profitFactorState:p.pf===Infinity?'no-losses':validNumber(p.pf)?'number':'unavailable',holdoutTrades:p.oosN,holdoutMeanR:p.oosN?p.oosMean:null};
     });
     const completed=per.filter(p=>p.status==='completed').length;
