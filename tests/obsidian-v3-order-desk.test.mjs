@@ -7,7 +7,7 @@ import {DatabaseSync} from 'node:sqlite';
 const require=createRequire(import.meta.url), load=Module._load;
 Module._load=function(r,...x){return r==='@vercel/blob'?{list:async()=>({blobs:[]})}:load.call(this,r,...x);};
 const link=require('../api/ctrader-link.js'), switches=require('../api/_obsidian-v3-switches.js');
-const {orderDesk,conversation,feedKey,v3Feed}=await import('../cloudflare/src/obsidian-v3-feed.mjs');
+const {orderDesk,conversation,v3Feed}=await import('../cloudflare/src/obsidian-v3-feed.mjs');
 const {readSignal,jobAlive,prepareStore,beat}=await import('../council/obsidian-v3-order-desk.mjs');
 const job=await import('../council/obsidian-v3-demo-job.mjs');
 Module._load=load;
@@ -166,10 +166,9 @@ test('a broker clock slightly ahead of ours does not lose the price',async()=>{
 test('the job is alive only while it reports, and its line needs the shared key and no browser',async()=>{
   const db=d1();assert.equal(await jobAlive(db,EDGE),false);await prepareStore(db);await beat(db,'running',EDGE);
   assert.equal(await jobAlive(db,EDGE+400000),true);assert.equal(await jobAlive(db,EDGE+430000),false);
-  assert.equal(job.feedKey('secret-fixture'),feedKey(env));
-  const ask=h=>v3Feed(new Request('https://x/api/obsidian-v3-feed',{headers:h}),{...env,STORE_DB:db});
-  assert.equal((await ask({})).status,403);assert.equal((await ask({'x-box-key':'a'})).status,403);
-  assert.equal((await ask({'x-box-key':feedKey(env)})).status,200);
+  const ask=h=>v3Feed(new Request('https://x/api/obsidian-v3-feed',{headers:h}),{...env,STORE_DB:db},async h=>h==='Bearer good');
+  assert.equal((await ask({})).status,403);assert.equal((await ask({authorization:'Bearer bad'})).status,403);assert.equal((await ask({authorization:'Bearer good',origin:'https://x'})).status,403);
+  assert.equal((await ask({authorization:'Bearer good'})).status,200);
 });
 test('the job sends a signal once, at its own opening, and only states come back',async()=>{
   const asked=[];let now=EDGE-3000;

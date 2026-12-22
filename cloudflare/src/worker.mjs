@@ -54,7 +54,7 @@ import tradeJournal from '../../api/trade-journal.js';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
 import { withPaper } from '../../council/obsidian-v3-paper.mjs';
-import { v3Feed, v3Keep, v3Readiness } from './obsidian-v3-feed.mjs';
+import { v3Feed, v3Keep, v3Readiness, v3Watch } from './obsidian-v3-feed.mjs';
 import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
@@ -226,6 +226,8 @@ export default {
     if (event.cron === '*/10 * * * *') console.log('blob backup', JSON.stringify(await blobBackup(env).catch((e) => ({ error: String(e && e.message || e) }))));
     const kept = await v3Keep(env).catch(() => ({ error: true }));
     if (kept && (kept.error || kept.open || kept.closed || kept.unfilled || kept.failed)) console.log('v3 demo trades', JSON.stringify(kept));
+    const seen = await v3Watch(env).catch(() => 'error');
+    if (seen) console.log('v3 job', seen);
     const sm = await storeMirror(env, { cron: event.cron }).catch((e) => ({ error: String(e && e.message || e) }));
     if (!sm.quiet) console.log('store mirror', JSON.stringify(sm));
   },

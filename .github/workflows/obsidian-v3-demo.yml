@@ -12,6 +12,7 @@ on:
 permissions:
   contents: read
   actions: write
+  id-token: write   # the job proves itself to the site with GitHub's own signed identity: no secret here
 
 env:
   # the branch the site is deployed from: the job and the site must speak the same version
@@ -63,8 +64,6 @@ jobs:
           node --max-old-space-size=1024 council/obsidian-v3-cloud-bootstrap.mjs "$C" "$RUNNER_TEMP/v3.json"
       - name: Work the openings
         if: steps.gate.outputs.go == 'yes'
-        env:
-          CTRADER_CLIENT_SECRET: ${{ secrets.CTRADER_CLIENT_SECRET }}
         run: |
           # after 4 h 50 the next run starts, so that it is ready before this one ends
           ( sleep 17400; for a in 1 2 3; do gh workflow run obsidian-v3-demo.yml --ref main -R "${{ github.repository }}" && break; sleep 20; done ) &

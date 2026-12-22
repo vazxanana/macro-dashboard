@@ -540,3 +540,53 @@ html body #aureumCompanion #ac-console{
 
 /* Keep live suggestions in Chat; preserve the independent transcript and composer. */
 #aureumCompanion #ac-console .ac-chat-view>.ac-insight{flex:0 1 auto;min-height:0;max-height:min(120px,22dvh);margin:0}
+
+/* the pet's heads-up before a release (pet-desk.js) */
+#aureumCompanion .ac-heads{pointer-events:auto;max-width:min(280px,calc(100vw - 36px));text-align:left;min-height:36px}
+#aureumCompanion .ac-heads[hidden]{display:none}
+
+/* The pet's second design (22 Dec 2026, owner: "The design aswell"): one deep-glass panel in the reader's tint, pill chips,
+   bubbles with room, desk answers as rows, and a smaller creature with bigger eyes so it covers less of the page. */
+#aureumCompanion{--pet-glow:var(--au-accent,#8fb2ff)}
+#aureumCompanion .ac-pet{width:84px;height:84px;transition:scale .18s ease}
+#aureumCompanion .ac-pet:hover{scale:1.07}
+#aureumCompanion .ac-pet:focus-visible{outline:2px solid #bcd0ff;outline-offset:2px}
+#aureumCompanion .ac-eyes{scale:1.3}
+#aureumCompanion[data-mood=sleeping] .ac-eyes{scale:1.3 .14}
+html body #aureumCompanion #ac-console{
+ border-radius:24px;border:1px solid rgba(190,208,255,.20);
+ background:radial-gradient(120% 70% at 50% -10%,rgba(104,140,230,.30),transparent 62%),linear-gradient(180deg,#171c2c,#10131e);
+ box-shadow:0 24px 60px rgba(8,12,28,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+#aureumCompanion #ac-console .ac-head{padding:15px 16px 11px;border-color:rgba(190,208,255,.12);align-items:center}
+#aureumCompanion #ac-console .ac-head>div{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+#aureumCompanion #ac-console .ac-head>div::before{content:'';grid-row:1/3;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#f4f8ff,#8fb2ff 34%,#4766b8 70%,#1b2447);box-shadow:0 0 18px rgba(130,173,255,.55)}
+#aureumCompanion #ac-console .ac-head strong{font-size:14px}
+#aureumCompanion #ac-console .ac-head small{display:flex;align-items:center;gap:6px}
+#aureumCompanion #ac-console .ac-head small::before{content:'';width:6px;height:6px;border-radius:50%;background:#5fd6a0;box-shadow:0 0 6px #5fd6a0}
+#aureumCompanion #ac-console button:not(.ac-pet){border-radius:999px}
+#aureumCompanion #ac-console .ac-vault-tabs{border-radius:999px;background:rgba(8,11,20,.55);border-color:rgba(190,208,255,.14)}
+#aureumCompanion #ac-console .ac-vault-tabs button[aria-pressed=true]{background:#eef3ff;color:#131a30;border-color:transparent}
+#aureumCompanion #ac-console .ac-chat-view:not([hidden]){border-top-color:transparent;gap:9px}
+#aureumCompanion #ac-console .ac-shortcuts button{background:rgba(190,208,255,.09);border-color:rgba(190,208,255,.16);padding:6px 12px;min-height:32px}
+#aureumCompanion #ac-console .ac-shortcuts button:hover{background:rgba(190,208,255,.18)}
+#aureumCompanion #ac-console .ac-message{border-radius:18px;padding:11px 14px;font-size:13px;background:rgba(190,208,255,.08);border-color:rgba(190,208,255,.12)}
+#aureumCompanion #ac-console .ac-message[data-role=user]{margin-left:12%;border-bottom-right-radius:6px;background:linear-gradient(135deg,#4a63b8,#3b4a8c);border-color:transparent;color:#fff}
+#aureumCompanion #ac-console .ac-message[data-role=user] small{display:none}
+#aureumCompanion #ac-console .ac-message[data-role=assistant]{border-bottom-left-radius:6px}
+#aureumCompanion #ac-console .ac-rich{white-space:normal}
+#aureumCompanion #ac-console .ac-rich span{display:grid;gap:6px;font-variant-numeric:tabular-nums}
+#aureumCompanion #ac-console .ac-rich p{margin:0}
+#aureumCompanion #ac-console .ac-rich .ac-lead{margin-top:4px;font-weight:700;color:#fff}
+#aureumCompanion #ac-console .ac-rich .ac-row{padding:8px 10px;border-radius:12px;background:rgba(8,11,20,.45)}
+#aureumCompanion #ac-console .ac-rich b.ac-up{color:#6fe0ac}
+#aureumCompanion #ac-console .ac-rich b.ac-down{color:#ff9a9a}
+#aureumCompanion #ac-console .ac-rich :is(b.ac-buy,b.ac-sell){display:inline-block;margin-right:6px;padding:0 8px;border-radius:999px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;background:rgba(111,224,172,.16);color:#8ff0c2}
+#aureumCompanion #ac-console .ac-rich b.ac-sell{background:rgba(255,154,154,.16);color:#ffb4b4}
+#aureumCompanion #ac-console .ac-rich b.ac-big{font-size:17px;color:#fff}
+#aureumCompanion #ac-console .ac-chat-view>form{border-top-color:transparent}
+#aureumCompanion #ac-console .ac-chat-view>form textarea{border-radius:18px;padding:11px 14px;background:rgba(8,11,20,.6);border-color:rgba(190,208,255,.18)}
+#aureumCompanion #ac-console .ac-chat-view>form button[type=submit]{border-radius:18px;background:#eef3ff;color:#131a30;padding-inline:16px}
+#aureumCompanion #ac-console .ac-log:empty::before{content:'Ask me about the desk: “brief me”, “open trades”, “levels for gold”, “size for 1% of 10000, 50 pip stop on EUR/USD”.';line-height:1.6}
+#aureumCompanion .ac-heads{border-radius:999px!important;background:#171c2c!important;border-color:var(--pet-glow)!important;box-shadow:0 10px 26px rgba(8,12,28,.4)}
+@media(max-width:640px){#aureumCompanion .ac-pet{width:62px;height:62px}html body #aureumCompanion #ac-console{border-radius:22px}}
+@media(prefers-reduced-motion:reduce){#aureumCompanion .ac-pet{transition:none}}

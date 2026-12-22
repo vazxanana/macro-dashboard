@@ -1,16 +1,16 @@
 // /api/obsidian-v3-feed: the private line between the Obsidian V3 market job and the site's demo order desk
-// (council/obsidian-v3-order-desk.mjs). One WebSocket an opening. The job proves itself with a key derived from the cTrader app
-// secret both sides already hold (as api/ctrader-link.js ?trade-members); a browser is refused. Answers carry states only,
+// (council/obsidian-v3-order-desk.mjs). One WebSocket an opening. The job proves itself with the token GitHub
+// signs for that workflow on main (github-identity.mjs), never with a stored secret; a browser is refused. Answers carry states only,
 // never an account, a price or a size: the job's log is public.
-import crypto from 'node:crypto';
+import { isMarketJob } from './github-identity.mjs';
 import link from '../../api/ctrader-link.js';
 import switches from '../../api/_obsidian-v3-switches.js';
 import { makeCtraderDemoTransport, makeCtraderDemoKeeper, brokerContract } from '../../council/obsidian-v3-ctrader-transport.mjs';
 import { savePaper } from '../../council/obsidian-v3-paper.mjs';
+import { readRecord, watchJob } from '../../council/obsidian-v3-record.mjs';
+import notify from '../../api/notify.js';
 import { makeOrderDesk, prepareStore, beat, jobAlive, DEFAULT_RISK_BPS } from '../../council/obsidian-v3-order-desk.mjs';
 
-export const feedKey = (env) => crypto.createHash('sha256').update(`${env.CTRADER_CLIENT_SECRET}|obsidian-v3-feed`).digest('hex');
-const same = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const LIFE_MS = 60000;
 
 export function orderDesk({ db, env, WS = globalThis.WebSocket, clock = Date.now, backend }) {
@@ -25,7 +25,7 @@ export function orderDesk({ db, env, WS = globalThis.WebSocket, clock = Date.now
 
 // One connection's conversation: open -> ready, signal -> result, keep -> kept. `send` writes one message.
 export function conversation({ desk, db, send, clock = Date.now }) {
-  let session = null, busy = false, closed = false;
+  let session = null, noted = null, busy = false, closed = false;
   const end = () => { closed = true; if (session) session.close(); session = null; };
   return { end, async message(text) {
     let m; try { m = JSON.parse(text); } catch (e) { return send({ t: 'error' }); }
@@ -37,7 +37,7 @@ export function conversation({ desk, db, send, clock = Date.now }) {
         await beat(db, 'running', clock());
         const s = await desk.open({ boundary: m.boundary });
         if (closed) return s.close();   // the job went away while the broker was answering
-        session = s;
+        session = noted = s;
         send({ t: 'ready', accounts: s.accounts, ready: s.ready, reasons: s.reasons });
       } else if (m.t === 'signal' && session) {
         const s = session, results = await s.signal(m);
@@ -45,7 +45,9 @@ export function conversation({ desk, db, send, clock = Date.now }) {
         send({ t: 'result', results: results.map((r) => ({ state: r.state, reason: r.reason || null })) });
       } else if (m.t === 'keep') {
         if (session) { session.close(); session = null; }
-        send({ t: 'kept', ...(await desk.keep()) });
+        const kept = await desk.keep();
+        if (noted) await noted.note(); noted = null;
+        send({ t: 'kept', ...kept });
       } else if (m.t === 'paper') {
         await savePaper(db, m, clock());
         send({ t: 'saved' });
@@ -55,8 +57,8 @@ export function conversation({ desk, db, send, clock = Date.now }) {
   } };
 }
 
-export async function v3Feed(request, env) {
-  if (request.headers.get('origin') || !env.CTRADER_CLIENT_SECRET || !same(request.headers.get('x-box-key'), feedKey(env)))
+export async function v3Feed(request, env, allowed = isMarketJob) {
+  if (request.headers.get('origin') || !(await allowed(request.headers.get('authorization'))))
     return Response.json({ error: 'not allowed' }, { status: 403, headers: { 'cache-control': 'no-store' } });
   if (!env.STORE_DB) return Response.json({ error: 'not set up' }, { status: 503 });
   if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return Response.json({ ok: true }, { headers: { 'cache-control': 'no-store' } });
@@ -77,10 +79,22 @@ export async function v3Keep(env) {
   return orderDesk({ db: env.STORE_DB, env: process.env }).keep();
 }
 
+// The same timer tells the owner, and only the owner, when the market job goes silent while an account is on (and when it is back).
+export async function v3Watch(env, { now = Date.now(), tell } = {}) {
+  const db = env.STORE_DB; if (!db) return null;
+  await prepareStore(db); await switches.ensure(db);
+  const s = await switches.state(db);
+  return watchJob({ db, now, armed: !s.stopped && s.enabled.some((a) => a.kind === 'demo'),
+    tell: tell || ((what, at) => notify.tellOwner(process.env, what === 'back'
+      ? { title: 'Obsidian V3 is working again', body: 'V3 is checking the markets again on your demo accounts.', link: '/live#live-setup' }
+      : { title: 'Obsidian V3 has stopped checking', body: `V3 last checked the markets ${at ? new Date(at).toISOString().slice(0, 16).replace('T', ' at ') + ' UTC' : 'some time ago'}. It opens no new trades until it is back. Trades already open keep their stop and target, and the site still looks after them.`, link: '/live#live-setup' })) });
+}
+
 // What the owner's V3 switch on the Live page asks before it turns an account on (api/ctrader-link.js obsidian-auto-set).
 export function v3Readiness(env) {
   const db = env.STORE_DB;
-  return { v3JobAlive: () => (db ? jobAlive(db, Date.now()) : false),
+  return { v3Record: () => (db ? readRecord(db) : null),
+    v3JobAlive: () => (db ? jobAlive(db, Date.now()) : false),
     verifyV3OrderReadiness: async ({ account, key, kind }) => {
       if (!db || kind !== 'demo' || !(await jobAlive(db, Date.now()))) return null;
       const grant = await link.readOwnerV3DemoGrant({ env: process.env, key, accountId: String(account.id), kind });

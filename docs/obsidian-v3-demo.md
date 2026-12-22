@@ -7,8 +7,8 @@ the chosen demo account is signed in, and no code here can reach the live server
 - **The market job** (`council/obsidian-v3-demo-job.mjs`, workflow `obsidian-v3-demo.yml` on `main`): reads the candles, decides at
   every 5-minute opening, tells the site. It holds no broker access. Its log is public, so it writes states and timings only.
 - **The order desk** (`council/obsidian-v3-order-desk.mjs`, behind `/api/obsidian-v3-feed`, `cloudflare/src/obsidian-v3-feed.mjs`):
-  runs in the Worker, where the owner's sealed cTrader access is. The job proves itself with a key derived from the cTrader app
-  secret both sides already hold.
+  runs in the Worker, where the owner's sealed cTrader access is. The job proves itself with the identity token GitHub
+  signs for this one workflow on `main` (`cloudflare/src/github-identity.mjs`); it holds no cTrader secret.
 
 **One opening**: 3 s before it, the job opens a line and the site signs in to each turned-on account, reading its contract sheets and
 prices. A signal is then checked again on the site (this opening, a known market, stop and target on the right sides), put into that
@@ -32,6 +32,12 @@ never raised.
 before V3 could trade a demo account. The orders are themselves demo orders, each is read back, and one that does not come back with
 its stop is closed. A live account would need that proof and the owner's own decision; nothing here opens that way.
 
+**What the owner sees** (22 Dec 2026, `council/obsidian-v3-record.mjs`): the Live page lists V3's own trades with their result, the
+signals it skipped with the reason, each account's last check and when the job last looked. Written after the order work, so a failed
+note never touches a trade. **Alert**: the Worker's ten-minute timer tells the owner alone (bell, and email when a sender is set up)
+when the job has been silent for 20 minutes while an account is on and the markets trade, and again when it is back. A bank holiday
+can cause a false one.
+
 **When it stops**: the cTrader access runs out after about a month; connect again on the Live page. A silent job makes the switch
 unavailable. To stop V3 altogether: Stop All, or disable the workflow.
 
@@ -42,5 +48,5 @@ The page was a history file loaded once, up to 18 Dec 2026. Now the market job a
 (the last 40 days) after each opening, always after any order and the safety pass; `council/obsidian-v3-paper.mjs` keeps them in the
 site's database and `/cdata/obsidian/v3.json` answers history and new trades as one file. The history itself is never rewritten; if
 the newer trades cannot be read the page shows the history alone. The page reads again every two minutes while it is on screen.
-These are paper trades of the rules, not the fills of an account: those are in the Live page's journal. A member the owner allows
+These are paper trades of the rules, not the fills of an account: those are on the Live page. A member the owner allows
 gets the same cut as before (no rule, log or marks).

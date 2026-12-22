@@ -18,6 +18,8 @@ const has = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
 const activeUsers = (env,d) => d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))();
 const member = (users,u) => users && has(users,u) && users[u] && !users[u].disabled && /^[0-9a-f]{64}$/.test(users[u].hash || '') ? users[u] : null;
 const binding = (name,rec) => createHash('sha256').update('desk-notice-v1\0'+name+'\0'+rec.hash).digest('hex');
+// a notice for the owner alone (api: tellOwner): never in a member's list
+const forOwner = (acct,x) => x.ownerOnly !== true || acct.u === 'owner';
 const publicItem = ({id,at,title,body,link,perm}) => ({id,at,title,body,...(link?{link}:{}),...(perm?{perm}:{})});
 const DAILY_LATE = 3 * 3600e3;   // a report found more than 3 h after its publish time is not announced (a late build never wakes everyone)
 // effective permission of a signed-in account, as the page's msPerms reads it (only macro is used today)
@@ -117,6 +119,16 @@ async function announce(env, d, store) {
   }
   return out;
 }
+// The site's own word to the owner (22 Dec 2026: V3 stopped / is back): on the bell, and by email when a sender is set up.
+async function tellOwner(env, { title, body, link }, d = {}) {
+  const store = d.store || blobStore(env), at = new Date(d.now ?? Date.now()).toISOString(), out = { bell: false, email: false };
+  try { await store.put(append(await store.get(), { id: at.replace(/\D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6), at, title, body, link, ownerOnly: true })); out.bell = true; } catch (e) {}
+  try {
+    const to = addresses({}, env.OWNER_EMAIL || env.GMAIL_USER)[0], send = to && (d.send || require('./signup.js').mailer(env, {}));
+    if (send) { await send(to, title, `${body}\n\nhttps://aureumdesk.co.uk${link}`, `<p>${esc(body)}</p><p><a href="https://aureumdesk.co.uk${esc(link)}">Open the Live page</a></p>`); out.email = true; }
+  } catch (e) {}
+  return out;
+}
 async function handle(req, res, d = {}) {
   const env = d.env || process.env; res.setHeader('Cache-Control', 'private, no-store');
   if (!env.BLOB_READ_WRITE_TOKEN && !d.store) return res.status(503).json({ error: 'storage not set up' });
@@ -141,7 +153,7 @@ async function handle(req, res, d = {}) {
         // A still-cached old session cannot read notices for a rotated account.
         if (rec && (d.who || await S.fromRequest(req,env,{users}))) key = binding(acct.u,rec);
       }
-      const visible = x => allowed(acct,x.perm) && (!has(x,'recipient') || (key && x.recipient === acct.u && x.recipientKey === key));
+      const visible = x => forOwner(acct,x) && allowed(acct,x.perm) && (!has(x,'recipient') || (key && x.recipient === acct.u && x.recipientKey === key));
       const params = new URL(req.url || '/', 'https://x').searchParams;
       const replayId = req.query && has(req.query,'replay') ? req.query.replay : params.get('replay');
       if (replayId != null) {
@@ -188,6 +200,7 @@ async function handle(req, res, d = {}) {
 }
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
+module.exports.tellOwner = tellOwner;
 module.exports.blobStore = blobStore;
 module.exports.dailyNotice = dailyNotice;
 module.exports.allowed = allowed;

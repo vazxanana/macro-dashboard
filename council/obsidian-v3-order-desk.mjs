@@ -4,6 +4,7 @@
 // Demo host only: the transport refuses a grant that holds any live account. A trade carries its stop and target on the order.
 import {DEMO_HOST,REVISION,makeDemoJournal,runDemoTick} from './obsidian-v3-demo-guard.mjs';
 import {WIRE,makeDemoWireBroker} from './obsidian-v3-demo-broker.mjs';
+import {saveChecks,saveSkipped} from './obsidian-v3-record.mjs';
 import {V3_DEMO_TIMING,DEMO_CONFIRMATION_RESERVE_MS,hasDemoConfirmationTime} from './obsidian-v3-timing.mjs';
 
 export const STEP=300000, SIGNAL_UNIT=0.000001, DEFAULT_RISK_BPS=25, MAX_HOLD_MS=14*86400000, BEAT_MS=7*60000;
@@ -165,12 +166,21 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
       let busy=await unsettled();
       if(accounts.some(a=>busy.has(a.accountId))){await keep();busy=await unsettled();}
       const links=await Promise.all(accounts.map(a=>busy.has(a.accountId)?{fail:block('v3-trade-open')}:connect(a,boundary)));
+      const checks=links.map((l,i)=>({key:accounts[i].key,reason:l.fail?.reason??null}));let seen=null;
       return {
+        // For the owner's page, written after the order work is done; a failed note never touches a trade.
+        async note(){try{
+          await saveChecks(db,checks,clock());
+          if(seen)await saveSkipped(db,seen.signal,seen.results.flatMap((r,i)=>r.state==='blocked'&&r.reason!=='changed-after-claim-review-required'?
+            [{key:accounts[i].key,reason:r.reason}]:[]),clock());
+        }catch{}},
         accounts:accounts.length,ready:links.filter(x=>!x.fail).length,reasons:links.filter(x=>x.fail).map(x=>x.fail.reason),
         async signal(message){
           const good=readSignal(message,clock());
           if(!good)return [block('signal-refused')];
-          return Promise.all(links.map(l=>l.fail??trade(l,good.signal,good.until,journal).catch(()=>block('order-desk-unavailable'))));
+          const results=await Promise.all(links.map(l=>l.fail??trade(l,good.signal,good.until,journal).catch(()=>block('order-desk-unavailable'))));
+          seen={signal:good.signal,results};
+          return results;
         },
         close(){for(const l of links)if(!l.fail)try{l.ctx.close();}catch{}}
       };

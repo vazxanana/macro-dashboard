@@ -845,6 +845,15 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       } catch { return res.status(503).json({ error: 'The cTrader connection could not be read' }); }
       finally { release(); }
     }
+    if (b.action === 'obsidian-auto-record') {   // what V3 did: trades taken, signals skipped and why, the last check
+      if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
+      const who = await signedIn(req);
+      if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error:'owner only' });
+      try {
+        const record = d.v3Record ? await d.v3Record() : null;
+        return record ? res.status(200).json(record) : res.status(503).json({ error:'V3 record is unavailable' });
+      } catch { return res.status(503).json({ error:'V3 record is unavailable' }); }
+    }
     if (['obsidian-auto-status','obsidian-auto-set','obsidian-auto-stop-all'].includes(b.action)) {
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error:'not allowed' });
       const who = await signedIn(req);
