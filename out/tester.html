@@ -3908,7 +3908,7 @@ async function auditSignals(run,bars,options={}){
       }else if(kind==='reset'||staleIdea){staleIdea=false;moods.coach.clear();}
     };
     var dialogHistory=[],vault=null,dialogKey='aureum-companion-dialog-v1:'+ME.account.u;
-    var transcriptScrollQueued=false,followingTail=true,scrollBody=transcript.closest('.pet-body');
+    var transcriptScrollQueued=false,followingTail=true,lastTop=0,scrollBody=transcript.closest('.pet-body');
     var jumpLatest=document.createElement('button');jumpLatest.id='petJumpLatest';jumpLatest.type='button';jumpLatest.hidden=true;
     jumpLatest.textContent='Latest ↓';jumpLatest.setAttribute('aria-label','Jump to latest reply');jumpLatest.setAttribute('aria-controls',transcript.id);
     $('#hyperionClose').before(jumpLatest);
@@ -3916,14 +3916,16 @@ async function auditSignals(run,bars,options={}){
     function updateJump(){if(!panel.hidden)jumpLatest.hidden=!transcript.children.length||atTranscriptTail();}
     scrollBody.addEventListener('scroll',function(){
       if(panel.hidden)return;
-      followingTail=atTranscriptTail();updateJump();
+      // Only the reader moving up stops the following: messages added before a late scroll event also leave the tail below.
+      var top=scrollBody.scrollTop;if(atTranscriptTail())followingTail=true;else if(top<lastTop)followingTail=false;
+      lastTop=top;updateJump();
     },{passive:true});
     function scrollTranscript(){
       if(transcriptScrollQueued)return;transcriptScrollQueued=true;
       requestAnimationFrame(()=>{
         transcriptScrollQueued=false;if(panel.hidden)return;
         // The entire companion body scrolls; the log itself is not a scroll container.
-        if(followingTail)scrollBody.scrollTop=scrollBody.scrollHeight;
+        if(followingTail){scrollBody.scrollTop=scrollBody.scrollHeight;lastTop=scrollBody.scrollTop;}
         updateJump();
       });
     }
