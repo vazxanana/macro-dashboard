@@ -36,6 +36,9 @@ const TAGS = [
   // light mode is the main one (owner, 3 Dec 2026: "the main one will be the white one"): a reader with no saved theme starts in
   // light, whatever the device says; a saved choice (Desk, Profile or a page's own switch) wins
   [/<script\b[^>]*\bid=["']mx-light["'][^>]*>/i, '<script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>', false],
+  // the second theme (22 Dec 2026): the script sets data-look before the first paint when the reader chose it on the Profile
+  [/<link\b[^>]*\bhref=["'][^"']*\/assets\/mx-deep\.css[^"']*["'][^>]*>/i, '<link rel="stylesheet" href="/assets/mx-deep.css">', false],
+  [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-look\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-look.js"></script>', false],
 ];
 
 // Returns the page with the app tags in its head; unchanged when there is no </head> or nothing is missing. Idempotent.
