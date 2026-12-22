@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {follow} from '../research/edge/v3-reentry/report.mjs';
+const b=(k,open,high,low,close)=>({time:k*300,open,high,low,close}), r=(R,end,x={})=>({rule:'g1',direction:1,t:0,end:end*300,record:{R,entry:100,stop:90},...x});
+test('never at 1R: nothing changes',()=>assert.deepEqual(follow([b(0,100,105,99,101),b(1,101,102,89,90)],0,r(-1,1)),{R:-1,first:-1,second:null}));
+test('1R, then the target: the second makes the target less 1R',()=>assert.deepEqual(follow([b(0,100,111,99,110),b(1,110,121,108,120)],0,r(2,1)),{R:2,first:2,second:1}));
+test('1R, back through the entry, then the target: 0 and -1',()=>assert.deepEqual(follow([b(0,100,111,99,110),b(1,110,111,99,105),b(2,105,121,104,120)],0,r(2,2)),{R:2,first:0,second:-1}));
+test('a candle that reaches 1R and closes under the entry stops both',()=>assert.deepEqual(follow([b(0,100,111,98,99),b(1,99,121,98,120)],0,r(2,1)),{R:2,first:0,second:-1}));
+test('a gap through the entry fills at the opening',()=>assert.deepEqual(follow([b(0,100,111,99,110),b(1,95,96,89,90)],0,r(-1,1)),{R:-1,first:-0.5,second:-1.5}));
+test('time exit pays both at the same price',()=>assert.deepEqual(follow([b(0,100,111,99,110),b(1,115,116,114,115)],0,r(1.5,1)),{R:1.5,first:1.5,second:0.5}));
+test('stop and 1R in one candle: the stop',()=>assert.deepEqual(follow([b(0,100,111,89,95)],0,r(-1,0)),{R:-1,first:-1,second:null}));

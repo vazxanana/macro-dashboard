@@ -1431,3 +1431,7 @@ nothing since 8 Dec 2026: "the smallest volume would risk more than 1 % of the b
 ## V3 where the original desk agrees or clashes: no fewer losses (22 Dec 2026, owner: "Se where original and v3 match and maybe we could avoid some losses")
 `research/edge/v3-original-match`: every V3 trade of 2026 is in the original record. Whether the other rules agree or clash in the 4 hours
 before says nothing about the outcome in 2015-20 or 2021-26: FAIL. Signals V3's checks refuse lost in both periods (reported, not tested).
+
+## V3 with a second trade at 1R and the first at breakeven (22 Dec 2026, owner: "Check what if I do rentry when trade is 1:1 and the first at BE")
+`research/edge/v3-reentry`: more total profit in both periods, but on 2021-26 the drawdown grows faster than the profit: FAIL. Breakeven at
+1R alone costs profit in both periods. Leaving the first stop where it is does better than moving it (reported, up to 2R at risk).
