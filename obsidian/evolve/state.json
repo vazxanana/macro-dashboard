@@ -1,0 +1,641 @@
+{
+ "v": 1,
+ "since": "2026-12-22T19:47:48.000Z",
+ "champion": {
+  "v": "1.0",
+  "skips": []
+ },
+ "versions": [
+  {
+   "v": "1.0",
+   "at": "2026-12-22T19:47:48.000Z",
+   "change": "The desk as it is: every rule, every trade",
+   "state": "in force"
+  }
+ ],
+ "running": [
+  {
+   "rule": "nas100",
+   "dim": "side",
+   "val": "sell",
+   "idea": "all of the Nasdaq: leave out the trades on the sell side",
+   "start": 1797968868,
+   "at": "2026-12-22T19:47:48.000Z",
+   "suggestedBy": {
+    "n": 83,
+    "days": 17,
+    "mean": -0.438,
+    "total": -36.328,
+    "t": -3.506
+   }
+  }
+ ],
+ "graveyard": [
+  {
+   "study": "obsidian-regime-gate",
+   "idea": "Stand aside by daily regime: 200-day side, trend strength, volatility, momentum, own last 60 trades",
+   "from": "study"
+  },
+  {
+   "study": "book-vix-median",
+   "idea": "Stand aside when the VIX is high",
+   "from": "study"
+  },
+  {
+   "study": "obsidian-room-chase",
+   "idea": "Skip a trade with no room, a chased entry or the extreme already taken",
+   "from": "study"
+  },
+  {
+   "study": "obsidian-fvg-push-check",
+   "idea": "Skip a trade with a fast push into a fresh H1 zone",
+   "from": "study"
+  },
+  {
+   "study": "obsidian-choch-location",
+   "idea": "Take a trade only when an M5 CHoCH at a location backs it",
+   "from": "study"
+  },
+  {
+   "study": "obsidian-h1-direction",
+   "idea": "Take a trade only with the H1 direction",
+   "from": "study"
+  },
+  {
+   "study": "obsidian-tf-chain",
+   "idea": "Take a trade only when the timeframe chain agrees",
+   "from": "study"
+  },
+  {
+   "study": "obsidian-m15-target",
+   "idea": "Skip a trade whose target lies past the M15 target",
+   "from": "study"
+  },
+  {
+   "study": "obsidian-mosha-confluence",
+   "idea": "Take a trade only when Mosha or the council agrees",
+   "from": "study"
+  }
+ ],
+ "learn": {},
+ "on": true,
+ "at": "2026-12-22T19:47:48.000Z",
+ "logged": 369,
+ "read": {
+  "all": {
+   "n": 268,
+   "days": 17,
+   "mean": -0.069,
+   "total": -18.403,
+   "t": -0.725
+  },
+  "slices": [
+   {
+    "market": "nas100",
+    "by": "side",
+    "value": "sell",
+    "n": 83,
+    "days": 17,
+    "mean": -0.438,
+    "total": -36.332,
+    "t": -3.507
+   },
+   {
+    "market": "nas100",
+    "by": "trend",
+    "value": "with",
+    "n": 83,
+    "days": 17,
+    "mean": -0.438,
+    "total": -36.332,
+    "t": -3.507,
+    "readOnly": true
+   },
+   {
+    "market": "nas100",
+    "by": "crowd",
+    "value": "alone",
+    "n": 20,
+    "days": 13,
+    "mean": -0.605,
+    "total": -12.1,
+    "t": -2.186
+   },
+   {
+    "market": "nas100",
+    "by": "session",
+    "value": "newyork",
+    "n": 31,
+    "days": 14,
+    "mean": -0.434,
+    "total": -13.457,
+    "t": -1.478
+   },
+   {
+    "market": "usdcad",
+    "by": "cost",
+    "value": "dear",
+    "n": 32,
+    "days": 15,
+    "mean": -0.239,
+    "total": -7.65,
+    "t": -1.205
+   },
+   {
+    "market": "nas100",
+    "by": "rule",
+    "value": "q2",
+    "n": 11,
+    "days": 5,
+    "mean": -0.386,
+    "total": -4.245,
+    "t": -1.171
+   },
+   {
+    "market": "nas100",
+    "by": "rule",
+    "value": "f2",
+    "n": 23,
+    "days": 17,
+    "mean": -0.371,
+    "total": -8.532,
+    "t": -1.084
+   },
+   {
+    "market": "nas100",
+    "by": "cost",
+    "value": "cheap",
+    "n": 139,
+    "days": 17,
+    "mean": -0.148,
+    "total": -20.64,
+    "t": -0.927
+   },
+   {
+    "market": "usdcad",
+    "by": "rule",
+    "value": "c1",
+    "n": 24,
+    "days": 15,
+    "mean": -0.232,
+    "total": -5.565,
+    "t": -0.836
+   },
+   {
+    "market": "xau",
+    "by": "side",
+    "value": "buy",
+    "n": 39,
+    "days": 14,
+    "mean": -0.18,
+    "total": -7.027,
+    "t": -0.809
+   },
+   {
+    "market": "xau",
+    "by": "trend",
+    "value": "against",
+    "n": 39,
+    "days": 14,
+    "mean": -0.18,
+    "total": -7.027,
+    "t": -0.809,
+    "readOnly": true
+   },
+   {
+    "market": "nas100",
+    "by": "rule",
+    "value": "q1",
+    "n": 24,
+    "days": 10,
+    "mean": -0.456,
+    "total": -10.94,
+    "t": -0.766
+   },
+   {
+    "market": "nas100",
+    "by": "vol",
+    "value": "high",
+    "n": 158,
+    "days": 17,
+    "mean": -0.118,
+    "total": -18.65,
+    "t": -0.731,
+    "readOnly": true
+   },
+   {
+    "market": "nas100",
+    "by": "vix",
+    "value": "20 or more",
+    "n": 107,
+    "days": 12,
+    "mean": -0.128,
+    "total": -13.671,
+    "t": -0.643,
+    "readOnly": true
+   },
+   {
+    "market": "usdcad",
+    "by": "vix",
+    "value": "20 or more",
+    "n": 28,
+    "days": 11,
+    "mean": -0.166,
+    "total": -4.656,
+    "t": -0.615,
+    "readOnly": true
+   },
+   {
+    "market": "usdcad",
+    "by": "side",
+    "value": "buy",
+    "n": 22,
+    "days": 11,
+    "mean": -0.192,
+    "total": -4.224,
+    "t": -0.545
+   },
+   {
+    "market": "usdcad",
+    "by": "trend",
+    "value": "with",
+    "n": 22,
+    "days": 11,
+    "mean": -0.192,
+    "total": -4.224,
+    "t": -0.545,
+    "readOnly": true
+   },
+   {
+    "market": "nas100",
+    "by": "news",
+    "value": "clear",
+    "n": 153,
+    "days": 17,
+    "mean": -0.088,
+    "total": -13.537,
+    "t": -0.531
+   },
+   {
+    "market": "usdcad",
+    "by": "vol",
+    "value": "high",
+    "n": 29,
+    "days": 13,
+    "mean": -0.103,
+    "total": -2.977,
+    "t": -0.494,
+    "readOnly": true
+   },
+   {
+    "market": "usdcad",
+    "by": "session",
+    "value": "newyork",
+    "n": 11,
+    "days": 7,
+    "mean": -0.19,
+    "total": -2.085,
+    "t": -0.43
+   },
+   {
+    "market": "xau",
+    "by": "vix",
+    "value": "20 or more",
+    "n": 51,
+    "days": 12,
+    "mean": -0.086,
+    "total": -4.39,
+    "t": -0.41,
+    "readOnly": true
+   },
+   {
+    "market": "usdcad",
+    "by": "crowd",
+    "value": "alone",
+    "n": 35,
+    "days": 16,
+    "mean": -0.075,
+    "total": -2.638,
+    "t": -0.34
+   },
+   {
+    "market": "usdcad",
+    "by": "news",
+    "value": "clear",
+    "n": 35,
+    "days": 16,
+    "mean": -0.077,
+    "total": -2.68,
+    "t": -0.329
+   },
+   {
+    "market": "nas100",
+    "by": "vix",
+    "value": "under 20",
+    "n": 51,
+    "days": 5,
+    "mean": -0.098,
+    "total": -4.979,
+    "t": -0.315,
+    "readOnly": true
+   },
+   {
+    "market": "xau",
+    "by": "rule",
+    "value": "g3",
+    "n": 17,
+    "days": 7,
+    "mean": -0.033,
+    "total": -0.559,
+    "t": -0.276
+   },
+   {
+    "market": "nas100",
+    "by": "session",
+    "value": "asia",
+    "n": 115,
+    "days": 17,
+    "mean": -0.044,
+    "total": -5.005,
+    "t": -0.266
+   },
+   {
+    "market": "nas100",
+    "by": "crowd",
+    "value": "another-open",
+    "n": 138,
+    "days": 17,
+    "mean": -0.047,
+    "total": -6.55,
+    "t": -0.252
+   },
+   {
+    "market": "xau",
+    "by": "crowd",
+    "value": "alone",
+    "n": 42,
+    "days": 17,
+    "mean": -0.06,
+    "total": -2.54,
+    "t": -0.221
+   },
+   {
+    "market": "xau",
+    "by": "session",
+    "value": "newyork",
+    "n": 16,
+    "days": 11,
+    "mean": -0.029,
+    "total": -0.461,
+    "t": -0.146
+   },
+   {
+    "market": "nas100",
+    "by": "session",
+    "value": "london",
+    "n": 12,
+    "days": 8,
+    "mean": -0.016,
+    "total": -0.188,
+    "t": -0.018
+   },
+   {
+    "market": "xau",
+    "by": "news",
+    "value": "near",
+    "n": 10,
+    "days": 3,
+    "mean": -0.405,
+    "total": -4.054,
+    "t": null
+   },
+   {
+    "market": "usdcad",
+    "by": "side",
+    "value": "sell",
+    "n": 14,
+    "days": 7,
+    "mean": 0.035,
+    "total": 0.486,
+    "t": 0.124
+   },
+   {
+    "market": "usdcad",
+    "by": "trend",
+    "value": "against",
+    "n": 14,
+    "days": 7,
+    "mean": 0.035,
+    "total": 0.486,
+    "t": 0.124,
+    "readOnly": true
+   },
+   {
+    "market": "xau",
+    "by": "rule",
+    "value": "g1",
+    "n": 33,
+    "days": 17,
+    "mean": 0.034,
+    "total": 1.116,
+    "t": 0.126
+   },
+   {
+    "market": "nas100",
+    "by": "rule",
+    "value": "l8",
+    "n": 10,
+    "days": 9,
+    "mean": 0.104,
+    "total": 1.036,
+    "t": 0.168
+   },
+   {
+    "market": "nas100",
+    "by": "cost",
+    "value": "dear",
+    "n": 19,
+    "days": 11,
+    "mean": 0.105,
+    "total": 1.99,
+    "t": 0.261
+   },
+   {
+    "market": "xau",
+    "by": "cost",
+    "value": "cheap",
+    "n": 74,
+    "days": 17,
+    "mean": 0.054,
+    "total": 3.985,
+    "t": 0.273
+   },
+   {
+    "market": "xau",
+    "by": "vol",
+    "value": "high",
+    "n": 74,
+    "days": 17,
+    "mean": 0.054,
+    "total": 3.985,
+    "t": 0.273,
+    "readOnly": true
+   },
+   {
+    "market": "usdcad",
+    "by": "rule",
+    "value": "c2",
+    "n": 12,
+    "days": 11,
+    "mean": 0.152,
+    "total": 1.827,
+    "t": 0.424
+   },
+   {
+    "market": "xau",
+    "by": "session",
+    "value": "asia",
+    "n": 40,
+    "days": 17,
+    "mean": 0.111,
+    "total": 4.448,
+    "t": 0.463
+   },
+   {
+    "market": "xau",
+    "by": "rule",
+    "value": "g2",
+    "n": 24,
+    "days": 17,
+    "mean": 0.143,
+    "total": 3.428,
+    "t": 0.482
+   },
+   {
+    "market": "nas100",
+    "by": "rule",
+    "value": "f1",
+    "n": 12,
+    "days": 11,
+    "mean": 0.306,
+    "total": 3.674,
+    "t": 0.524
+   },
+   {
+    "market": "xau",
+    "by": "news",
+    "value": "clear",
+    "n": 64,
+    "days": 17,
+    "mean": 0.126,
+    "total": 8.039,
+    "t": 0.679
+   },
+   {
+    "market": "nas100",
+    "by": "side",
+    "value": "buy",
+    "n": 75,
+    "days": 17,
+    "mean": 0.236,
+    "total": 17.682,
+    "t": 0.71
+   },
+   {
+    "market": "nas100",
+    "by": "trend",
+    "value": "against",
+    "n": 75,
+    "days": 17,
+    "mean": 0.236,
+    "total": 17.682,
+    "t": 0.71,
+    "readOnly": true
+   },
+   {
+    "market": "xau",
+    "by": "crowd",
+    "value": "another-open",
+    "n": 32,
+    "days": 16,
+    "mean": 0.204,
+    "total": 6.525,
+    "t": 0.805
+   },
+   {
+    "market": "xau",
+    "by": "vix",
+    "value": "under 20",
+    "n": 23,
+    "days": 5,
+    "mean": 0.364,
+    "total": 8.375,
+    "t": 0.835,
+    "readOnly": true
+   },
+   {
+    "market": "nas100",
+    "by": "rule",
+    "value": "n2",
+    "n": 50,
+    "days": 17,
+    "mean": 0.216,
+    "total": 10.789,
+    "t": 1.026
+   },
+   {
+    "market": "usdcad",
+    "by": "session",
+    "value": "late",
+    "n": 10,
+    "days": 7,
+    "mean": 0.559,
+    "total": 5.594,
+    "t": 1.041
+   },
+   {
+    "market": "xau",
+    "by": "side",
+    "value": "sell",
+    "n": 35,
+    "days": 15,
+    "mean": 0.315,
+    "total": 11.012,
+    "t": 1.231
+   },
+   {
+    "market": "xau",
+    "by": "trend",
+    "value": "with",
+    "n": 35,
+    "days": 15,
+    "mean": 0.315,
+    "total": 11.012,
+    "t": 1.231,
+    "readOnly": true
+   },
+   {
+    "market": "nas100",
+    "by": "rule",
+    "value": "l9",
+    "n": 11,
+    "days": 10,
+    "mean": 0.363,
+    "total": 3.995,
+    "t": 1.278
+   }
+  ]
+ },
+ "limits": {
+  "need": 60,
+  "days": 20,
+  "t": 3,
+  "slots": 3
+ },
+ "news": [
+  {
+   "at": "2026-12-22T19:47:48.000Z",
+   "what": "proposed: all of the Nasdaq: leave out the trades on the sell side"
+  }
+ ]
+}
