@@ -4,11 +4,11 @@
 if(window.AureumGlobalCompanion)return;window.AureumGlobalCompanion=true;
 const route=location.pathname.replace(/\/+$/,'')||'/';
 if(/\/(?:tester(?:\.html)?|offline\.html|404\.html)$/.test(route)||!/^https?:$/.test(location.protocol)||/github\.io$/.test(location.hostname))return;
-const pages={'/':'Equinox','/index.html':'Equinox','/equinox':'Equinox','/market-structure.html':'Equinox','/pro':'Charts Pro','/charts':'Charts Pro','/charts-pro.html':'Charts Pro','/macro':'Macro Desk','/macro-desk':'Macro Desk','/macro-desk.html':'Macro Desk','/markets':'Markets','/markets.html':'Markets','/live':'Live','/live.html':'Live','/edge-lab.html':'Edge Lab','/backtest':'Chronos','/backtest.html':'Chronos'};
-const destinations=new Set(['/','/tester','/pro','/equinox','/macro-desk','/markets','/live','/edge-lab.html','/backtest']);
+const pages={'/':'Equinox','/index.html':'Equinox','/equinox':'Equinox','/market-structure.html':'Equinox','/pro':'Charts Pro','/charts':'Charts Pro','/charts-pro.html':'Charts Pro','/macro':'Macro Desk','/macro-desk':'Macro Desk','/macro-desk.html':'Macro Desk','/markets':'Markets','/markets.html':'Markets','/live':'Live','/live.html':'Live','/toolbox':'Toolbox','/toolbox.html':'Toolbox','/edge-lab.html':'Edge Lab','/backtest':'Chronos','/backtest.html':'Chronos'};
+const destinations=new Set(['/','/tester','/pro','/equinox','/macro-desk','/markets','/live','/edge-lab.html','/backtest','/toolbox']);
 const navigation=Object.freeze({
  astraea:'/tester',tester:'/tester','charts pro':'/pro',charts:'/pro','macro desk':'/macro-desk',macro:'/macro-desk',
- markets:'/markets',chronostrade:'/backtest',chronos:'/backtest',home:'/',dashboard:'/',equinox:'/equinox','edge lab':'/edge-lab.html',live:'/live'
+ markets:'/markets',chronostrade:'/backtest',chronos:'/backtest',home:'/',dashboard:'/',equinox:'/equinox','edge lab':'/edge-lab.html',live:'/live',toolbox:'/toolbox',calculators:'/toolbox',calculator:'/toolbox'
 });
 function linkAllows(target){
  return Array.from(document.querySelectorAll('header.top nav.hdr-sw a[href],.mx-context-nav a[href]')).some(a=>{

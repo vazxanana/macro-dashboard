@@ -42,7 +42,9 @@ test('discovery does not inspect holdout prices, enforces limits and permits no 
   assert.ok(S.discover(new Array(20001),{}).error);
   const b = bars(6000,i=>100+Math.sin(i/12)*8);
   const result=S.discover(b,{});
-  assert.equal(result.tried,15);
+  assert.equal(result.tried,(Object.keys(S.RULES).length-2)*3);   // every rule but pasted signals and the 1-minute sequence
+  assert.ok(result.tCrit>3,'the bar rises with the number of tries');
+  assert.ok(result.rows.every(x=>x.clears===(x.t>=result.tCrit)));
   assert.ok(result.rows.length>0);
   assert.ok(result.rows.every(x=>x.n>=30 && x.means.every(m=>m>0)));
   for(let i=result.cut;i<b.length;i++) Object.defineProperty(b,i,{get(){throw Error('holdout read');}});

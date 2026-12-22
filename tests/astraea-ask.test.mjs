@@ -21,11 +21,11 @@ test('a plain request becomes settings', () => {
 
 test('nothing asked for is dropped in silence', () => {
   const x = A.parse('test rsi on gold when vix is high'); assert.equal(x.kind, 'blocked'); assert.match(A.blocked(x).text, /vix.*Nothing was run/s);
-  assert.equal(A.parse('test ichimoku on gold').kind, 'blocked');
+  assert.equal(A.parse('test gann fan on gold').kind, 'blocked');
   assert.match(A.blocked(A.parse('target 50 pips')).text, /not in pips/);
   assert.match(A.blocked(A.parse('test rsi on a 30 minute chart')).text, /no 30 minute timeframe/);
   assert.match(A.blocked(A.parse('test macd on gold with risk 50%')).text, /Risk .*between/);
-  assert.match(A.blocked(A.parse('compare all rules on all markets')).text, /136 tests/);
+  assert.match(A.blocked(A.parse('compare all rules on all markets')).text, /442 tests/);
 });
 
 test('questions, comparisons and what belongs to other parts', () => {

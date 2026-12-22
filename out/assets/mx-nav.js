@@ -113,7 +113,7 @@
   const shortcutPaths = new Map([
     ['/', 'desk'], ['/pro', 'charts'], ['/markets', 'markets'],
     ['/macro-desk', 'macro'], ['/backtest', 'replay'], ['/tester', 'astraea'],
-    ['/live', 'live'],
+    ['/live', 'live'], ['/toolbox', 'toolbox'],
   ]);
   const shortcutIds = new Set(shortcutPaths.values());
   const pageActions = {
@@ -221,6 +221,8 @@
         seen.add(url.href);
         result.push({ label, detail: a.hasAttribute('aria-current') ? 'Current page' : 'Page', terms: terms[label], href: url.href, id: shortcutPaths.get(url.pathname) });
       });
+      // the Toolbox is open to everyone and has no place in the header (22 Dec 2026)
+      result.push({ label: 'Toolbox', detail: path === '/toolbox' ? 'Current page' : 'Page', terms: 'calculator position size lots pip margin risk reward drawdown kelly prop challenge sessions clock', href: new URL('/toolbox', location.href).href, id: 'toolbox' });
       const action = pageActions[path], target = action && document.querySelector(action[0]);
       if (available(target, true)) result.push({ label: action[1], detail:'On this page', terms: action[2], target });
       return result;

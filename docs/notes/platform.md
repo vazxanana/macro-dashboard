@@ -1563,3 +1563,33 @@ Owner: "Keep improving all aspects and try more explicit hard tasks", then a scr
   combination leaves the setup as it was. A filter works on trades already taken, and says so. Tests: `tests/astraea-ask-deep.test.mjs`.
 - **Pure black**: tint `pure` in `scripts/haze-tints.mjs`, a dark page of #000000 with no wash; picking it in the light theme turns the dark theme on. Charts Pro
   follows it (end of `charts-pro.css`). Astraea's own page keeps its own look.
+
+## Fifty additions: strategies, questions, the Toolbox and colours (22 Dec 2026, owner: "make the biggest crazy update with new 50 stuff"; "They look boring remember this is for professional traders"; "more glass precisely like this")
+- **18 entry rules** in the strategy tester (`assets/cp-strategy.js`, `Object.assign(RULES, …)`, their reasons in `READ`): Supertrend, Keltner breakout, squeeze release, Stochastic, CCI, ADX cross, Parabolic SAR,
+  Ichimoku, Heikin-Ashi, inside bar, pin bar, narrowest range, pullback, previous day's high / low, Asian range, stretched from the average, momentum, candles in a row. Textbook settings, none tested as an edge.
+  They run in the tester, Charts Pro and by Astraea's asks; they cannot be exported as code yet (`EXPORTS` lists the rules that can). Limits and words: `assets/cp-quant-schema.js`. "Find a strategy" now tries all 26 rules
+  on three timeframes (78 tests; the cap on one comparison is 80), and the score a winner needs rises with that number (3.4 for 78).
+- **13 questions** for Astraea (`assets/astraea-ask-deep.js` `more()`): how much to risk, recovery time, how many reached 1R, is the stop too tight, profit given back, after a loss, the next 100 trades, the losing streak to
+  expect, how long until proven, quiet or busy market, with or against the trend, the distribution, weekend holds. Two-group answers use Welch's t and refuse under 30 trades a side. "break-even" with a hyphen was read as a breakout; fixed.
+- **The Toolbox** (`/toolbox`, `toolbox.html`, `assets/toolbox.js`): 14 calculators for everyone, in the browser only; no order is ever placed. Each has a sum (`calc`), a drawing and a comparison table (`view`), all pure and tested.
+  The market strip reads `/md/bars` (price, 24-hour change, ATR of 14 one-hour candles) and fills the price tools: stop 1.5 ATR away. Position size rounds down and refuses a trade with no stop. Reached from Workspaces, Markets, Ctrl+K and the companion.
+  It always wears the Deep water look: `<html data-glass>` turns it on in `assets/mx-look.js` without changing the member's choice.
+- **Deep water, corrected** to the owner's second set of screenshots with colours measured on them: whitened glass instead of blue, no outlines, charcoal light at the left, softer corners. Style only.
+- **Six colours**: teal, copper, olive, plum, indigo, slate (`scripts/haze-tints.mjs`).
+- **Side pages' header**: `mx-hdr.css` removed the header's padding and `soft.css` the row's, so the mark and the photo stood against the screen's edges; the row carries the 16 px (phone 12 px) now.
+
+## Smoked glass on Astraea, the bubble pets, and every research tool checked
+22 Dec 2026, owner: "this will be Astraea's main theme, and an optional theme in the profile", "The bubbles make it the new skin of the pets", "Make sure all
+this functionalities are working into professional quant level with no errors".
+- **Look**: `assets/astraea-glass.css`, mode `glass` in `assets/astraea-appearance.js` (default; a saved Hydrogen glass, only the default before it, moves once).
+  Charcoal and blue light behind, whitened panes, white pills for the page you are on and the button that runs, thin type. The other looks stay under
+  Appearance. The whole site wears the same colours through Profile, Appearance, "Deep water" (`assets/mx-deep.css`).
+- **Pets**: `assets/glass-molecule.js` draws the glass bubbles in WebGL (no library), loaded by `companion-avatar.js` after the page has settled. One tint a pet
+  (Saturn navy, Hyperion violet, Atassa teal). Moods move it: swirl while working, gathered and eyes shut asleep, bounce when happy, green or red light for the
+  outcome, eyes follow the pointer and blink. Still under "Quiet FX", reduced motion or a slow machine; hidden tabs draw nothing. The "Skin" button in the
+  pet's controls goes back to the drawn body, which is also what a browser without WebGL shows.
+- **Research tools**: all 13 run end to end on real candles, desktop and phone, with the real Python runtime. Changed on the way:
+  Discover compares every built-in rule (78 setups on most charts, 15 before) and holds each to a t that rises with the number tried; walk-forward gives t, how much
+  of the training average survived and a verdict; both load at least 5,000 candles by themselves; the optimiser and the multi-market table show t, the latter with a
+  verdict; Crossovers loads its own candles; "Generate with AI" drafts setups with the built-in reader when no paid model is connected (no inference).
+- **Reader faults fixed** (`assets/astraea-ask.js`): "EMA 9/21 long" had tested both directions, "RSI back above 30" set the wrong level, "200 ema" was read as 20 and 0.

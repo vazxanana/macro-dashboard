@@ -8,7 +8,8 @@
   function keep(v) { try { if (v === 'deep') localStorage.setItem(KEY, 'deep'); else localStorage.removeItem(KEY); } catch (e) {} }
   // the pages read their colours once, so a switch loads the page again
   window.mxLook = { get: saved, set: function (v) { if (v === saved()) return; keep(v); location.reload(); } };
-  if (saved() !== 'deep') return;
+  var own = R.dataset.glass !== undefined;   // a page made in this look (the Toolbox: <html data-glass>) wears it whatever the Profile says
+  if (saved() !== 'deep' && !own) return;
   R.dataset.look = 'deep';
   // the theme's typeface (Urbanist, OFL, self-hosted), fetched only when the theme is on
   if (window.FontFace && document.fonts) {
@@ -20,13 +21,13 @@
     if (R.dataset.theme !== 'dark') R.dataset.theme = 'dark';
     R.style.colorScheme = 'dark';
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc && tc.getAttribute('content') !== '#1b2942') tc.setAttribute('content', '#1b2942');
+    if (tc && tc.getAttribute('content') !== '#26344a') tc.setAttribute('content', '#26344a');
   }
   function touch() { touched = Date.now(); }
   addEventListener('click', touch, true); addEventListener('keydown', touch, true);
   if (typeof MutationObserver === 'function') new MutationObserver(function () {
     if (R.dataset.look !== 'deep' || R.dataset.theme === 'dark') return;
-    if (R.dataset.theme === 'light' && Date.now() - touched < 700) { keep('standard'); delete R.dataset.look; return; }   // the reader chose Light
+    if (!own && R.dataset.theme === 'light' && Date.now() - touched < 700) { keep('standard'); delete R.dataset.look; return; }   // the reader chose Light
     hold();
   }).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
   hold();

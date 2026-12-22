@@ -107,6 +107,7 @@
   @media (max-width: 560px) { .cmd-open kbd, .cmd-f { display: none; } .cmd { padding-top: 8vh; } }
   .mk-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .mk-mode { align-self: center; }
+  @media (max-width: 480px) { .mk-tools .mk-mode { flex: 1 0 100%; } .mk-tools .mk-mode button { flex: 1; } }
   .mk-mode button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--text); font-weight: 600; }
   #mk-mon { padding: 14px 6px 12px; } #mk-mon .card-head, #mk-mon > .sub { padding-left: 12px; padding-right: 12px; }
   .pan[hidden] { display: none; }
@@ -443,7 +444,7 @@
       <div><h1>Markets</h1><p>Everything about one market, to decide whether to buy, sell or wait.</p></div>
       <div class="mk-tools">
       <div class="seg inner mk-mode" role="group" aria-label="View"><button type="button" id="mode-one" aria-pressed="true">One market</button><button type="button" id="mode-mon" aria-pressed="false">Monitor</button><button type="button" id="mode-pan" aria-pressed="false">Panels</button></div>
-      <button type="button" class="cmd-open" id="cmd-open" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K" title="Jump to a market or view (press /)"><span>Jump to…</span><kbd aria-hidden="true">/</kbd></button>
+      <a class="cmd-open" href="/toolbox" title="Position size, risk and reward, losing streaks and more"><span>Toolbox</span></a><button type="button" class="cmd-open" id="cmd-open" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K" title="Jump to a market or view (press /)"><span>Jump to…</span><kbd aria-hidden="true">/</kbd></button>
       </div>
     </div>
 

@@ -871,7 +871,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/saturn-pdf.js" defer></script>
 <link rel="stylesheet" href="/assets/astraea-baseline.css"><link rel="stylesheet" href="/assets/astraea-run-studio.css"><link rel="stylesheet" href="/assets/companion.css"><script src="/assets/companion-avatar.js" defer></script>
 </head>
-<body class="lab" data-astraea-native data-astraea-mode="hydrogen">
+<body class="lab" data-astraea-native data-astraea-mode="glass">
 <div class="frame">
 <header class="top">
   <div class="wrap">
@@ -883,7 +883,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <main class="tt" id="tt">
   <div class="gate" id="gate">Checking your sign-in…</div>
   <div id="app" hidden><dialog id="commandDialog" aria-label="Find a workspace or research tool"><div class="command-top"><input type="search" id="commandSearch" aria-label="Find a command" placeholder="Find a workspace or tool…" autocomplete="off"><button type="button" class="btn small" id="commandClose">Esc</button></div><div id="commandResults" role="group" aria-label="Available commands"></div></dialog>
-    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea AI energy"><span class="ai-energy-core" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="energy-track" cx="20" cy="20" r="16"/><circle id="aiEnergyFill" class="energy-charge" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="0 100"/><path class="energy-orbit" d="M20 1v4M39 20h-4M20 39v-4M1 20h4"/><path class="energy-crystal" d="M20 9 28 20 20 31 12 20Z"/><path class="energy-facet" d="M20 9v22M12 20h16"/><circle class="energy-heart" cx="20" cy="20" r="2"/></svg></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">Energy · Checking</b><small id="aiResetLabel">Synchronising energy…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Energy core</strong><p class="meta">Shared AI capacity. Energy represents the remaining configured allowance, not actual electricity or provider credits. Browser-local AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Synchronising energy…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><details id="astraeaAppearance" class="astraea-appearance"><summary class="btn small" aria-label="Workspace appearance">Appearance</summary><div class="appearance-pop"><strong>Workspace studio</strong><p class="meta">Local visual preferences only. No changes to strategies or research.</p><label for="astraeaVisualMode">Atmosphere</label><select id="astraeaVisualMode"><option value="hydrogen">Hydrogen glass · grey white</option><option value="precision">Precision · original</option><option value="obsidian">Obsidian · monochrome</option><option value="eclipse">Eclipse · violet</option><option value="quantum">Quantum · ice</option></select><label for="astraeaEffects">Effects</label><select id="astraeaEffects"><option value="standard">Standard</option><option value="cinematic">Cinematic</option><option value="minimal">Performance</option></select><label for="astraeaInspectorWidth">Inspector width <output id="astraeaInspectorWidthLabel"></output></label><input id="astraeaInspectorWidth" type="range" min="280" max="420" step="10" value="330"><button type="button" class="btn small" id="astraeaAppearanceReset">Reset appearance</button></div></details><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn small" id="quickSaveSetup" type="button" title="Save current strategy setup">Save setup</button><span id="quickSaveStatus" role="status" class="meta" hidden></span><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
+    <header class="astraea-pagehead"><div class="terminal-heading"><span class="workspace-eyebrow">AUREUMDESK / QUANT RESEARCH</span><h1>Astraea </h1><span id="workspaceView">Backtest workspace</span></div><div class="terminal-actions"><details id="aiAllowance" class="ai-allowance"><summary aria-label="Astraea AI energy"><span class="ai-energy-core" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="energy-track" cx="20" cy="20" r="16"/><circle id="aiEnergyFill" class="energy-charge" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="0 100"/><path class="energy-orbit" d="M20 1v4M39 20h-4M20 39v-4M1 20h4"/><path class="energy-crystal" d="M20 9 28 20 20 31 12 20Z"/><path class="energy-facet" d="M20 9v22M12 20h16"/><circle class="energy-heart" cx="20" cy="20" r="2"/></svg></span><span class="ai-allowance-text"><b id="aiAllowanceLabel">Energy · Checking</b><small id="aiResetLabel">Synchronising energy…</small></span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></summary><div class="ai-allowance-pop"><strong>Energy core</strong><p class="meta">Shared AI capacity. Energy represents the remaining configured allowance, not actual electricity or provider credits. Browser-local AI is separate.</p><dl><dt>Daily budget left</dt><dd id="aiDayLeft">—</dd><dt>Monthly budget left</dt><dd id="aiMonthLeft">—</dd><dt>Requests left today</dt><dd id="aiCallsLeft">—</dd><dt>Lifetime safety cap left</dt><dd id="aiHardLeft">—</dd><dt>Daily reset</dt><dd id="aiDayReset">—</dd><dt>Monthly reset</dt><dd id="aiMonthReset">—</dd></dl><p class="meta" id="aiUsageNote">Synchronising energy…</p><button class="btn small" id="aiUsageRefresh" type="button">Refresh usage</button></div></details><span class="workspace-mode"><i aria-hidden="true"></i> SIMULATION</span><details id="astraeaAppearance" class="astraea-appearance"><summary class="btn small" aria-label="Workspace appearance">Appearance</summary><div class="appearance-pop"><strong>Workspace studio</strong><p class="meta">Local visual preferences only. No changes to strategies or research.</p><label for="astraeaVisualMode">Atmosphere</label><select id="astraeaVisualMode"><option value="glass">Smoked glass · main look</option><option value="hydrogen">Hydrogen glass · grey white</option><option value="precision">Precision · original</option><option value="obsidian">Obsidian · monochrome</option><option value="eclipse">Eclipse · violet</option><option value="quantum">Quantum · ice</option></select><label for="astraeaEffects">Effects</label><select id="astraeaEffects"><option value="standard">Standard</option><option value="cinematic">Cinematic</option><option value="minimal">Performance</option></select><label for="astraeaInspectorWidth">Inspector width <output id="astraeaInspectorWidthLabel"></output></label><input id="astraeaInspectorWidth" type="range" min="280" max="420" step="10" value="330"><button type="button" class="btn small" id="astraeaAppearanceReset">Reset appearance</button></div></details><button class="btn small" id="commandOpen" type="button" title="Find tools (Ctrl or Cmd K)">⌘ K</button><button class="btn small" id="inspectorToggle" type="button" aria-controls="setup" aria-expanded="true" title="Toggle experiment settings">Settings</button><button class="btn small" id="quickSaveSetup" type="button" title="Save current strategy setup">Save setup</button><span id="quickSaveStatus" role="status" class="meta" hidden></span><button class="btn pri" id="terminalRun" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg> Run test</button></div></header>
     <p class="sub">Build a rule, test it on historical candles, then review the trades. Saved strategies stay on your account.</p>
     <ol class="lab-steps" aria-label="How a test runs">
       <li><i>1</i><b>Rule written first</b><small>Set the entry, stops and costs before the run</small></li>
@@ -1094,7 +1094,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <div id="toolWorkArea" aria-label="Selected research tool"><details hidden data-tool-pane class="work-section" id="ideaPanel">
           <summary>Generate with AI</summary>
           <p class="meta">Describe a strategy or indicator. Auto selects a native setup or a Pine/Python code draft. Review generated code before running it. Keep credentials and account details out of prompts. Drafts use configured hosted models. Private accounts can use free OpenRouter for drafts and explicitly shared source. Review before sending.</p>
-          <div class="generation-inputs"><label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="server">Paid server AI</option></select></label>
+          <div class="generation-inputs"><label class="fl"><span>Draft engine</span><select id="draftEngine" disabled><option value="local">Built-in reader · no AI</option><option value="server" disabled>Paid server AI</option></select></label>
           <label class="fl"><span>Output</span><select id="draftOutput"><option value="auto">Auto-detect</option><option value="native">Native strategy setup</option><option value="pine:indicator">Pine indicator</option><option value="pine:strategy">Pine strategy</option><option value="python:indicator">Python indicator</option><option value="python:strategy">Python strategy</option></select></label></div><p class="meta" id="aiState" role="status">Checking available engines…</p>
           <label class="fl"><span>Strategy or indicator idea</span><textarea id="idea" rows="4" style="width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent" placeholder="Long EMA 9/21 cross, 1.5 ATR stop, 3R target, risk 0.25%"></textarea></label>
           <div class="generation-actions"><button class="btn pri" id="draft" type="button" disabled>Generate draft</button>
@@ -1219,10 +1219,10 @@ plot(ta.sma(close, 21))</textarea>
     </details>
 <details hidden data-tool-pane class="work-section sub-section" id="research">
           <summary>Discover strategies</summary>
-          <p class="meta">Compare five built-in rules at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. Requires 30 completed trades, at least five and positive average R in each block. The reserved period stays hidden.</p>
-          <button class="btn" type="button" id="searchRules">Compare 15 setups</button>
+          <p class="meta">Compare every built-in rule at 1.5R, 2R and 3R. Keeps your direction, costs, exits and trend filter. Uses three chronological training blocks, each starting flat. A setup is listed with 30 completed trades, and at least five and a positive average R in each block. It is then held to a t that rises with the number of setups tried. The reserved period stays hidden.</p>
+          <button class="btn" type="button" id="searchRules">Compare every rule</button>
           <button class="btn" type="button" id="walk">Walk forward</button>
-          <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. With the M15 extreme target, only the three stops are compared. Needs 1,200 training candles. The final reserve stays separate.</p>
+          <p class="meta">Walk forward tests the selected rule. At each of three dates it picks among nine stop and target pairs using earlier candles only, then tests the next block from flat. With the M15 extreme target, only the three stops are compared. Both load at least 5,000 candles. The final reserve stays separate.</p>
           <button class="btn" type="button" id="stopSearch" hidden>Cancel search</button>
           <p id="researchStatus" class="meta" role="status"></p>
           <button class="btn" type="button" id="prefixAudit">Audit selected signals for look-ahead</button>
@@ -1383,6 +1383,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-replay-export.js"></script>
 <link rel="stylesheet" href="/assets/astraea-private-review.css">
 <link rel="stylesheet" href="/assets/astraea-hydrogen.css">
+<link rel="stylesheet" href="/assets/astraea-glass.css">
 <script src="/assets/astraea-private-review.js"></script>
 <script src="/assets/astraea-chart-context.js"></script>
 <script src="/assets/astraea-execution-review.js"></script>
@@ -1592,23 +1593,32 @@ async function auditSignals(run,bars,options={}){
 
   $('#searchRules').onclick = function () { return startResearch('compare'); };
   $('#walk').onclick = function () { return startResearch('walk'); };
+  // a search needs far more candles than one test, so it loads its own number and says so; the setup is not changed
+  function walkVerdict(r){
+    var a=r.stats;if(!r.folds.some(function(f){return f.pick;}))return 'Verdict: stopped. On the earlier candles no stop and target pair made money over 20 trades, so there was nothing to test forward. Try another rule, market or timeframe.';
+    if(a.n<30)return 'Verdict: '+a.n+' unseen trades are too few to say anything. Add candles or use a rule that trades more often.';
+    var eff=r.efficiency==null?'':' It kept '+Math.round(r.efficiency*100)+'% of its training average ('+sgn(r.trainMean)+'R before, '+sgn(a.mean)+'R after).';
+    if(!(a.mean>0))return 'Verdict: fails. It lost money on candles it had not seen.'+eff;
+    return 'Verdict: '+(a.t>=2&&r.held===r.folds.length?'holds in all '+r.folds.length+' unseen blocks, with t above 2. Worth a forward record, not yet an edge.':'positive, but not told from luck: '+r.held+' of '+r.folds.length+' unseen blocks made money and t is '+tText(a.t)+' (needs 2).')+eff;
+  }
+  function researchCount(){var v=$('#n').value;return v==='since2020'?'20000':String(Math.max(5000,Number(v)||5000));}
+  function tText(t){return t==null?'n/a':(t<0?'−':'')+Math.abs(t).toFixed(1);}
   async function startResearch(mode) {
     stopResearch();
     if (isPy()||$('#executionEngine').value==='pine') { stopResearch('Choose a built-in rule for native research.'); return {error:'Choose a built-in rule for native research.'}; }
-    if ($('#n').value === 'since2020') { stopResearch('Choose at most 20,000 candles.'); return; }
-    if ((mode==='compare'||mode==='suite') && readForm().targetMode==='m15-extreme') { stopResearch('Compare 15 setups uses fixed-R targets. Use Walk forward for the M15 extreme.'); return; }
+    if ((mode==='compare'||mode==='suite') && readForm().targetMode==='m15-extreme') { stopResearch('The comparison uses fixed-R targets. Use Walk forward for the M15 extreme.'); return; }
     var task = {key:fingerprint()}, spec = readForm();
     var completion=new Promise(function(resolve){task.done=resolve;});
     job = task; $('#walk').disabled = $('#searchRules').disabled = true; $('#stopSearch').hidden = false;
-    $('#researchStatus').textContent = 'Loading closed candles…';
+    $('#researchStatus').textContent = 'Loading '+Number(researchCount()).toLocaleString('en-GB')+' closed candles…';
     task.timer = setTimeout(function () { if (job === task) stopResearch('Timed out. Try fewer candles.'); }, 60000);
     try {
-      var bars = await candles($('#mkt').value,$('#tf').value,$('#n').value);
+      var bars = await candles($('#mkt').value,$('#tf').value,researchCount());
       if (job !== task) return;
       var url = new URL(document.querySelector('script[src*="cp-strategy.js"]').src);
       url.searchParams.set('discovery','1');
       var worker = task.worker = new Worker(url);
-      $('#researchStatus').textContent = mode==='suite'?'Running discovery and walk-forward research…':mode==='walk' ? 'Validating three forward blocks…' : 'Testing 15 setups in three blocks…';
+      $('#researchStatus').textContent = mode==='suite'?'Running discovery and walk-forward research…':mode==='walk' ? 'Validating three forward blocks…' : 'Testing every built-in rule in three blocks…';
       worker.onerror = function () { if (job === task) stopResearch('The search worker could not run.'); };
       worker.onmessage = function (event) {
         if (job !== task) return;
@@ -1621,11 +1631,12 @@ async function auditSignals(run,bars,options={}){
           var p=document.createElement('p');p.className='meta';
           p.textContent=r.discovery.rows.length+' / '+r.discovery.tried+' discovery candidates passed. Current rule walk-forward: '+r.validation.stats.n+' completed trades · '+r.validation.stats.total.toFixed(2)+' R. No candidate applied.';
           $('#candidates').appendChild(p);
-          r.discovery.rows.slice(0,10).forEach(function(row){var el=document.createElement('p');el.className='meta';el.textContent=ST.RULES[row.rule].name+' · '+row.targetR+'R · '+row.n+' trades · '+row.score.toFixed(3)+'R median';$('#candidates').appendChild(el);});
+          r.discovery.rows.slice(0,10).forEach(function(row){var el=document.createElement('p');el.className='meta';el.textContent=ST.RULES[row.rule].name+' · '+row.targetR+'R · '+row.n+' trades · '+row.score.toFixed(3)+'R median · t '+tText(row.t)+' (needs '+r.discovery.tCrit.toFixed(1)+')';$('#candidates').appendChild(el);});
           return;
         }
         if (mode==='walk') {
-          stopResearch('Walk-forward validation · ' + r.stats.n + ' completed trades · ' + (r.stats.n ? r.stats.total.toFixed(2)+'R net' : 'Insufficient evidence') + ' · Final reserve excluded.');
+          stopResearch('Walk-forward validation · ' + r.stats.n + ' completed trades · ' + (r.stats.n ? sgn(r.stats.total)+'R net · '+sgn(r.stats.mean)+'R a trade · t '+tText(r.stats.t) : 'Insufficient evidence') + ' · Final reserve excluded.');
+          var say=document.createElement('p');say.className='meta';say.setAttribute('data-walk-verdict','');say.textContent=walkVerdict(r);$('#candidates').appendChild(say);
           r.folds.forEach(function(f){
             var p=document.createElement('p'); p.className='meta';
             p.textContent=day(bars[f.start].time)+' to '+day(bars[f.end-1].time)+' · '+(f.pick ?
@@ -1635,11 +1646,12 @@ async function auditSignals(run,bars,options={}){
           });
           return;
         }
-        stopResearch(r.rows.length ? r.rows.length + ' of 15 passed on ' + r.cut + ' training candles. Ranked by median block average. Select one to review. These are exploratory results.' : 'No qualifying setup in 15 trials. The reserved period was not tested.');
+        var tail=r.skipped.length?' Not run on this chart: '+r.skipped.map(function(k){return ST.RULES[k].name;}).join(', ')+'.':'';
+        stopResearch((r.rows.length ? r.rows.length + ' of ' + r.tried + ' setups made money in all three blocks of ' + r.cut.toLocaleString('en-GB') + ' training candles. ' + (r.nClear ? r.nClear + ' also clear' + (r.nClear===1?'s':'') + ' t ' + r.tCrit.toFixed(1) + ', the bar for ' + r.tried + ' tries.' : 'None clears t ' + r.tCrit.toFixed(1) + ', the bar for ' + r.tried + ' tries, so the best may be luck.') + ' Ranked by median block average. Select one to review.' : 'None of ' + r.tried + ' setups made money in all three blocks. The reserved period was not tested.')+tail);
         r.rows.forEach(function (row) {
           var btn = document.createElement('button');
           btn.type = 'button'; btn.className = 'btn';
-          btn.textContent = ST.RULES[row.rule].name + ' · ' + row.targetR + 'R · ' + row.n + ' trades · ' + row.score.toFixed(2) + 'R median';
+          btn.textContent = ST.RULES[row.rule].name + ' · ' + row.targetR + 'R · ' + row.n + ' trades · ' + sgn(row.score) + 'R median · t ' + tText(row.t) + (row.clears ? ' · clears the bar' : '');
           btn.onclick = function () {
             if (task.key !== fingerprint()) return stopResearch('Settings changed. Search again.');
             if ($('#run').disabled || $('#optRun').disabled) return;
@@ -2529,7 +2541,7 @@ async function auditSignals(run,bars,options={}){
     var a=r.stats||{}, A=r.account, f=function(v,d){return v==null||!isFinite(v)?'—':v.toFixed(d);}, sg=function(v,d){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);};
     var set=function(id,v,pv,dl,cls){var c=document.getElementById(id); c.querySelector('[data-r=v]').textContent=v; c.querySelector('[data-r=pv]').textContent=pv; var d=c.querySelector('[data-r=dl]'); d.textContent=dl||''; d.className='dl'+(cls?' '+cls:'');};
     set('k-n',a.n==null?'—':String(a.n),ps?'Prev: '+ps.n:(a.wins||0)+' won');
-    set('k-ret',A?sg(A.ret*100,1)+'%':'—',pA&&A?'Prev: '+sg(pA.ret*100,1)+'%':A?'Buy & hold '+sg(A.bh*100,1)+'%':'Needs a closed trade',A?(A.ret>=A.bh?'▲ ':'▼ ')+Math.abs((A.ret-A.bh)*100).toFixed(1)+' pts':'',A?(A.ret>=A.bh?'up':'dn'):'');
+    set('k-ret',A?sg(A.ret*100,1)+'%':'—',pA&&A?'Prev: '+sg(pA.ret*100,1)+'%':A?'Buy & hold '+sg(A.bh*100,1)+'%':(r.stats&&r.stats.n?'Measured in R only':'Needs a closed trade'),A?(A.ret>=A.bh?'▲ ':'▼ ')+Math.abs((A.ret-A.bh)*100).toFixed(1)+' pts':'',A?(A.ret>=A.bh?'up':'dn'):'');
     set('k-win',a.winRate==null?'—':Math.round(a.winRate*100)+'%',ps&&ps.winRate!=null?'Prev: '+Math.round(ps.winRate*100)+'%':'of '+(a.n||0)+' trades',a.winRate==null?'':(a.winRate>=.5?'▲':'▼'),a.winRate==null?'':(a.winRate>=.5?'up':'dn'));
     set('k-pf',f(a.pf,2),ps?'Prev: '+f(ps.pf,2):'t '+f(a.t,2),a.pf==null?'':(a.pf>1?'▲':'▼'),a.pf==null?'':(a.pf>1?'up':'dn'));
     set('k-dd',A?f(A.maxDD*100,1)+'%':f(a.maxDD,1)+' R',pA&&A?'Prev: '+f(pA.maxDD*100,1)+'%':f(a.maxDD,1)+' R in the test');
@@ -2701,10 +2713,13 @@ async function auditSignals(run,bars,options={}){
 
   var chartWidth=0,chartFrame=0;
   if(typeof ResizeObserver==='function')new ResizeObserver(function(entries){var w=Math.round(entries[0].contentRect.width);if(w<260||w===chartWidth)return;chartWidth=w;cancelAnimationFrame(chartFrame);chartFrame=requestAnimationFrame(function(){var slider=$('#deskCursor');if(!slider.hidden&&typeof slider.oninput==='function')slider.oninput();});}).observe($('#priceDesk'));
-  $('#plotTest').onclick=function(){
-    var status=$('#plotStatus');
+  $('#plotTest').onclick=async function(){
+    var status=$('#plotStatus'),button=this;
+    if(button.disabled||$('#run').disabled)return;
+    button.disabled=true;
     try{
-      if(!last||!last.bars)throw Error('Run a test first.');
+      // the last test's candles, or the setup's own when nothing has run yet
+      if(!last||!last.bars){var key=fingerprint(),mk=$('#mkt').value,fr=$('#tf').value;status.textContent='Loading candles…';var got=await candles(mk,fr,$('#n').value);if(key!==fingerprint())throw Error('The setup changed while the candles loaded. Try again.');last={bars:got,market:mk,frame:fr};}
       if(last.tickSource)throw Error('Use a candle test for custom indicators.');
       var B=last.bars,frame=$('#plotFrame').value||last.frame;
       var studyResult=study($('#plotSource').value,B,ST.TF_SEC[last.frame],ST.TF_SEC[frame]);
@@ -2714,13 +2729,14 @@ async function auditSignals(run,bars,options={}){
       last=r;render(r);wireTradeFilters();paintDesk(r);if(r.account)bindReturns(r.account.curve,B);
       $('#challengeStatus').textContent='';
       status.textContent='Crossover · '+frame+' · first line blue, second amber. Results use this temporary study. Save and export still use Setup.';
-    }catch(e){status.textContent=e.message;}
+    }catch(e){if(last&&!last.trades)last=null;status.textContent=e.message;}finally{button.disabled=false;}
   };
   $('#brokerTime').value=new Date(Date.now()-7200000).toISOString().slice(0,16);
   $('#brokerTest').onclick=async function(){
     var info=$('#brokerStatus'),symbol=$('#brokerSymbol').value.trim(),from=Date.parse($('#brokerTime').value+'Z'),old=fingerprint();
     var chunks=+$('#tickSpan').value;
-    if(![1,2,4,8].includes(chunks)||$('#tf').value!=='1m'||!Number.isFinite(from)||from+chunks*5400000>Date.now()){info.textContent='Select 1m and a complete window in the past.';return;}
+    if($('#tf').value!=='1m'){info.textContent='Ticks are tested on 1-minute candles: set the timeframe to 1 minute in Setup, then fetch.';return;}
+    if(![1,2,4,8].includes(chunks)||!Number.isFinite(from)||from+chunks*5400000>Date.now()){info.textContent='The window must end in the past: choose an earlier start or a shorter span.';return;}
     this.disabled=true;info.textContent='Loading historical quotes…';
     try{
       var data,csv='',source;
@@ -3161,9 +3177,9 @@ async function auditSignals(run,bars,options={}){
   // The draft is inert until applied. Keep the chart, costs and account settings.
   var generation = 0, proposal = null;
   function engines(server) {
-    $('#draftEngine').disabled=!server;
-    $('#draft').disabled=!server;
-    $('#aiState').textContent=server?'A configured hosted model is available for native setup drafts.':'Native AI setup drafts are unavailable. You can still build and test rules manually.';
+    // the built-in reader needs no model: it turns words into one of the tester's own rules, so drafting always works
+    var pick=$('#draftEngine');pick.querySelector('[value=server]').disabled=!server;pick.value=server?'server':'local';pick.disabled=$('#draft').disabled=false;
+    $('#aiState').textContent=server?'A configured hosted model is available for native setup drafts. The built-in reader works without it.':'Native AI setup drafts are unavailable. The built-in reader drafts setups from the tester’s own rules, without AI.';
   }
   function resetDraft() {
     generation++; proposal = null;
@@ -3430,6 +3446,10 @@ async function auditSignals(run,bars,options={}){
     if (!prompt) { $('#preview').textContent = 'Describe a strategy or indicator first.'; return; }
     var output=$('#draftOutput').value;
     if(output==='auto'){var p=prompt.toLowerCase(),python=/\b(?:python|pyodide)\b|\.py\b/.test(p),pine=/\b(?:pine(?:script)?|tradingview)\b/.test(p),indicator=/\b(?:indicator|plot|mark\s*up|draw|overlay|visuali[sz]e)\b/.test(p),native=/\b(?:ema|sma|rsi|macd|bollinger|breakout|engulfing|liquidity sweep|m15|m5|m1)\b/.test(p)&&!/\b(?:code|script|custom|bos|break of structure|choch|order block|fair value gap)\b/.test(p);output=python||pine||indicator?(python?'python':'pine')+':'+(indicator?'indicator':'strategy'):native?'native':'pine:strategy';}
+    if($('#draftEngine').value==='local'){
+      if($('#draftOutput').value!=='native'&&$('#draftOutput').value!=='auto'){$('#preview').textContent='The built-in reader drafts setups, not code. Choose “Native strategy setup”, or the paid server AI for Pine and Python.';return;}
+      return localDraft(prompt);
+    }
     if(output!=='native'){
       openTool('aiCodePanel',true);$('#aiOperation').value='generate';$('#aiTarget').value=output;$('#aiInstructions').value=prompt;$('#aiExisting').value='';$('#aiShare').checked=false;await $('#aiGenerate').onclick();return;
     }
@@ -3447,8 +3467,29 @@ async function auditSignals(run,bars,options={}){
     } catch (e) { if (generation === id) $('#preview').textContent = e.message; }
     finally { if (generation === id) $('#draft').disabled = false; }
   };
+  function localDraft(prompt){
+    var ask=window.AstraeaAsk,x=ask&&ask.parse('test '+prompt),say=function(t){$('#preview').textContent=t;};
+    if(!x||x.kind!=='test'||!x.set.rule){
+      var why=[];if(x&&x.understood)why.push('Understood: '+x.understood+'.');if(x&&x.bad&&x.bad.length)why.push('To fix: '+x.bad.join('; ')+'.');if(x&&x.rest&&x.rest.length)why.push('Not understood: '+x.rest.map(function(w){return '“'+w+'”';}).join(', ')+'.');
+      if(x&&x.kind==='compare')why.push('Name one rule, one market and one timeframe.');
+      say((why.join(' ')||'No built-in rule recognised.')+' Name a rule and its settings, for example “RSI back above 30 on gold 1h, stop 1.5 ATR, target 2R”. Nothing was changed.');return;
+    }
+    var rule=ST.RULES[x.set.rule],p=Object.assign(ST.defaults(x.set.rule),x.set.p||{}),d=Object.assign({local:true},x.set,{p:p});
+    var chosen=ask.settingsText(x.set).join(' · ');
+    say([rule.name,rule.p.map(function(q){return q[1]+' '+p[q[0]];}).join(', '),chosen].filter(Boolean).join(' · ')+'. '+rule.what+(x.notes.length?' Note: '+x.notes.join('; ')+'.':'')+' Settings you did not name stay as they are.');
+    proposal=d;$('#applyDraft').hidden=$('#discard').hidden=false;
+  }
   $('#applyDraft').onclick = function () {
     if (!proposal || $('#run').disabled || $('#optRun').disabled) return;
+    if(proposal.local){
+      var set=proposal;if(isPy())PYCODE=$('#pycode').value;$('#executionEngine').value='native';syncExecutionEngine();
+      if(set.market)$('#mkt').value=set.market;if(set.frame)$('#tf').value=set.frame;if(set.candles)$('#n').value=set.candles;
+      S=ST.cleanSpec(Object.assign(readForm(),{rule:set.rule,p:set.p}));$('#rule').value=S.rule;
+      ['side','entryType','stopK','targetR','riskPct','maxBars','trailK','beR','costPct','spreadPts','oos'].forEach(function(k){if(set[k]!=null&&$('#'+k))$('#'+k).value=set[k];});
+      if(set.targetR!=null)$('#targetMode').value='fixed-r';if(set.trend!=null&&$('#trend'))$('#trend').value=set.trend;
+      S=ST.cleanSpec(readForm());paramsFill();axisChoices();resetDraft();updateContext();last=null;LAST_OPT=null;OPT_ROWS=[];
+      $('#optOut').textContent='';$('#out').textContent='Draft applied. Review the setup and run the test.';$('#preview').textContent='Applied to the setup. Run the backtest to see it.';return;
+    }
     if (isPy()) PYCODE = $('#pycode').value;
     var d = proposal;
     S = ST.cleanSpec(Object.assign(readForm(), d, {entryType:'market',targetMode:'fixed-r',atrN:14,trailK:0,beR:0,partialR:0,partialPct:0}));
@@ -3696,10 +3737,10 @@ async function auditSignals(run,bars,options={}){
   }
   var LAST_OPT = null;
   function optTable(words, lab) {
-    return '<p class="meta">' + words.map(esc).join(' ') + '</p><table><thead><tr><th>Settings</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>Worst fall R</th><th>Training screen</th></tr></thead><tbody>' +
+    return '<p class="meta">' + words.map(esc).join(' ') + '</p><table><thead><tr><th>Settings</th><th>Trades</th><th>Avg R</th><th>Total R</th><th>PF</th><th>t</th><th>Worst fall R</th><th>Clears the bar</th></tr></thead><tbody>' +
         OPT_ROWS.map(function (r, i) {
           var name = Object.keys(r.over).map(function (k) { return lab(k) + ' ' + r.over[k]; }).join(', ');
-          return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + fx(r.maxDD, 1) + '</td><td>' + (r.clears ? 'Yes' : 'No') + '</td></tr>';
+          return '<tr data-row="' + i + '" tabindex="0" style="cursor:pointer"><th>' + esc(name) + '</th><td>' + r.n + '</td><td class="' + (r.mean > 0 ? 'up' : 'dn') + '">' + sgn(r.mean) + '</td><td>' + sgn(r.total, 1) + '</td><td>' + fx(r.pf) + '</td><td>' + tText(r.t) + '</td><td>' + fx(r.maxDD, 1) + '</td><td>' + (r.clears ? 'Yes' : 'No') + '</td></tr>';
         }).join('') + '</tbody></table><p class="meta">Click a row to load its settings. Running the full test reveals the reserved period.</p>';
   }
   var OPTS = [];
@@ -3757,6 +3798,11 @@ async function auditSignals(run,bars,options={}){
   $('#pfList').addEventListener('change',refreshPortfolioSetup);
   $('#app').addEventListener('input',refreshPortfolioSetup);
   $('#app').addEventListener('change',refreshPortfolioSetup);
+  function marketVerdict(rec){
+    var ok=rec.marketsReport.filter(function(x){return x.status==='completed'&&x.trades>=30;}),up=ok.filter(function(x){return x.meanR>0;}),bar=ST.tNeeded(Math.max(1,ok.length)),clear=ok.filter(function(x){return x.t>=bar;});
+    if(!ok.length)return 'Verdict: no market has 30 trades yet, too few to say anything. Add candles.';
+    return 'Verdict: '+up.length+' of '+ok.length+' markets with 30 or more trades made money; '+(clear.length?clear.map(function(x){return (MARKETS.find(function(m){return m[0]===x.market;})||[0,x.market])[1];}).join(', ')+' clear'+(clear.length===1?'s':'')+' t '+bar.toFixed(1):'none clears t '+bar.toFixed(1))+', the bar for '+ok.length+' tries. A rule that is real tends to work on related markets too, not on one alone.';
+  }
   async function runPf() {
     var m=$('#pfMsg'), picks=[...document.querySelectorAll('#pfList input:checked')].map(x=>x.value);
     if(portfolioTask)return;
@@ -3774,17 +3820,17 @@ async function auditSignals(run,bars,options={}){
         progress:(i,n,key)=>{m.textContent='Testing '+(i+1)+' of '+n+' · '+nm(key);}
       });
       const pf=ST.portfolio(data,plan.spec), rec=lab.report(plan,data,pf);
-      const n=v=>Number.isFinite(v)?fx(v,2):'—';
+      const n=v=>Number.isFinite(v)?fx(v,2).replace('-','−'):'—';
       const utc=v=>Number.isSafeInteger(v)?new Date(v*1000).toISOString().slice(0,16).replace('T',' ')+'Z':'—';
       const row=(name,x)=>'<tr><th scope="row">'+esc(name)+'</th><td>'+x.trades+'</td><td>'+n(x.meanR)+'</td><td>'+n(x.netR)+'</td><td>'+
-        (x.profitFactorState==='no-losses'?'No losses':n(x.profitFactor))+'</td><td>'+n(x.holdoutMeanR)+'</td><td>'+
+        (x.profitFactorState==='no-losses'?'No losses':n(x.profitFactor))+'</td><td>'+tText(x.t)+'</td><td>'+n(x.holdoutMeanR)+'</td><td>'+
         (x.candles?x.candles+' · '+utc(x.firstOpenUTC)+' → '+utc(x.lastOpenUTC):'See market rows')+'</td></tr>';
       $('#pfOut').innerHTML='<p class="meta">'+rec.completed+' of '+rec.markets.length+' markets completed. '+
         (rec.combined?'Overlapping trades are counted sequentially; shared margin is not simulated.':'Combined result withheld because one or more markets did not complete.')+'</p>'+
-        '<div style="overflow:auto"><table><thead><tr><th>Market</th><th>Trades</th><th>Avg R</th><th>Net R</th><th>PF</th><th>Reserved avg R</th><th>Closed candle coverage (UTC)</th></tr></thead><tbody>'+
-        rec.marketsReport.map(x=>x.status==='failed'?'<tr><th scope="row">'+esc(nm(x.market))+'</th><td colspan="6">'+esc(x.error)+'</td></tr>':row(nm(x.market),x)).join('')+
-        (rec.combined?row('All, as one book',{trades:pf.all.n,meanR:pf.all.mean,netR:pf.all.total,profitFactor:pf.all.pf}):'')+
-        '</tbody></table></div>'+(rec.combined?'<p class="meta">Sequential return '+sgn(rec.combined.sequentialReturn*100,1)+'% · peak-to-trough drawdown '+fx(rec.combined.maxDrawdown*100,1)+'%.</p>':'');
+        '<div style="overflow:auto"><table><thead><tr><th>Market</th><th>Trades</th><th>Avg R</th><th>Net R</th><th>PF</th><th>t</th><th>Reserved avg R</th><th>Closed candle coverage (UTC)</th></tr></thead><tbody>'+
+        rec.marketsReport.map(x=>x.status==='failed'?'<tr><th scope="row">'+esc(nm(x.market))+'</th><td colspan="7">'+esc(x.error)+'</td></tr>':row(nm(x.market),x)).join('')+
+        (rec.combined?row('All, as one book',{trades:pf.all.n,meanR:pf.all.mean,netR:pf.all.total,profitFactor:pf.all.pf,profitFactorState:pf.all.pf===Infinity?'no-losses':'number',t:pf.all.t}):'')+
+        '</tbody></table></div>'+(rec.combined?'<p class="meta">Sequential return '+sgn(rec.combined.sequentialReturn*100,1)+'% · peak-to-trough drawdown '+fx(rec.combined.maxDrawdown*100,1)+'%.</p>':'')+'<p class="meta" data-market-verdict>'+esc(marketVerdict(rec))+'</p>';
       portfolioReceipt=rec;receipt.hidden=false;m.textContent=rec.combined?'Market report complete.':'Market report complete with missing results.';
     }catch(error){
       m.textContent=controller.signal.aborted?'Market test cancelled. Previous report unchanged.':String(error?.message||'Market test could not finish.');

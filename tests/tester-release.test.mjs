@@ -40,7 +40,8 @@ test('closed-balance challenge stops on first limit and skips synthetic exits',(
  assert.equal(simulation([0,0,2000]).balance,10000);
 });
 test('cTrader sources include only signals and reject unsupported contexts',()=>{
- for(const rule of Object.keys(S.RULES).filter(k=>k!=='signals')){
+ assert.throws(()=>S.pythonSource({rule:'psar',p:{k:.02}}),/not exported/);
+ for(const rule of S.EXPORTS){
    const cs=S.cTraderSource({rule,p:S.defaults(rule)},'1m');
    assert.match(cs,/AccessRights.None/); assert.match(cs,/Bars.Count-1/);
    assert.doesNotMatch(cs,/ExecuteMarketOrder|PlaceLimitOrder|ModifyPosition/);

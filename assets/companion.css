@@ -610,3 +610,9 @@ html body #aureumCompanion #ac-console{
 #hyperionPanel #hyperionConsole:not([data-saturn-desk]) .pet-actions button{min-height:40px;font-size:12px}
 #hyperionPanel #hyperionConsole:not([data-saturn-desk]) .pet-actions .pet-group{display:none}
 #hyperionPanel #hyperionConsole:not([data-saturn-desk]) .pet-body:has(.pet-message) :is(.pet-intro,.pet-debug-open){display:none}
+
+/* the glass bubbles, the pets' skin (assets/glass-molecule.js): they stand in for the drawn body, which stays in the page for a browser without WebGL */
+.gm{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+[data-pet-skin=glass] :is(#hyperionPet,.ac-pet){position:relative;background:none!important;box-shadow:none!important}
+#hyperionPanel[data-pet-skin=glass] #hyperionPet svg,#aureumCompanion[data-pet-skin=glass] .ac-pet svg{opacity:0!important;animation:none!important}
+#hyperionPanel[data-pet-skin=glass] #hyperionPet::before,#hyperionPanel[data-pet-skin=glass] #hyperionPet::after,#aureumCompanion[data-pet-skin=glass] .ac-pet::before,#aureumCompanion[data-pet-skin=glass] .ac-pet::after{display:none}
