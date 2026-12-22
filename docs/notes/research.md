@@ -1421,3 +1421,9 @@ from the V3 page by about a quarter of the trades.
 - V3 unchanged on 2015-2020: -0.171R a trade (n 1,293, t -3.81), +0.020R (t 0.45) with costs scaled to price. **It fails.**
 - So the 2021-26 record is not evidence of an edge. No real money on V3; judge it on trades made after 22 Dec 2026 only, and do not
   tune it further on 2021-26. V3 itself is unchanged.
+
+## A wide search for combinations finds none; the breakouts are what holds (22 Dec 2026, owner: "We need more profit find other combinations")
+`research/edge/combination-search`: 11,664 combinations on gold and the Nasdaq, picked on 2014-19 with two later checks: none is picked,
+and random sides do as well. The rules that held on years before the ones they were found on are the daily breakouts on gold and USD/JPY
+(`gold-vol-breakout-replicate`, `usdjpy-vol-breakout-early`), both also positive at the demo broker's ticks. Their demo job has placed
+nothing since 8 Dec 2026: "the smallest volume would risk more than 1 % of the balance", the demo account holds next to nothing.
