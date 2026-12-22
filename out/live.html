@@ -479,6 +479,33 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
   .live-console .live-hero .tiles { display:grid; grid-template-columns:1fr 1fr; gap:16px; } .live-console .live-hero :is(#linked-balance-tiles,#st-tiles) .tile:first-child b { font-size:clamp(34px,11.4vw,46px); }
   .live-console .v3-switch-row { min-height:0; }
 }
+/* the trading itself, drawn (owner: "Good but still can do better") */
+.live-console .live-hero { background-image:linear-gradient(160deg,color-mix(in srgb,#fff 16%,transparent),transparent 45%,color-mix(in srgb,#000 13%,transparent)) !important; }
+.live-hero .tile:first-child b small { font-size:.42em; font-weight:650; letter-spacing:-.01em; opacity:.72; } .live-hero .tile:first-child b small:first-child { margin-right:.28em; vertical-align:.62em; }
+.live-hero .tile:first-child b small:first-child:empty { display:none; }
+#linked-curve svg { cursor:crosshair; touch-action:pan-y; } #linked-curve .curve-at { stroke:var(--on); stroke-width:1.5; vector-effect:non-scaling-stroke; }
+.curve-ends { display:flex; justify-content:space-between; padding:0 clamp(20px,3vw,38px) 12px; background:color-mix(in srgb,var(--on) 14%,transparent); font-size:12.5px; font-weight:650; } #linked-curve svg { display:block; } #linked-curve-net { font-variant-numeric:tabular-nums; }
+@media(min-width:901px) { #live-linked-content:not([hidden]) { grid-template-columns:minmax(0,2.1fr) minmax(290px,1fr); align-items:stretch; } #live-linked-content .live-hero { grid-column:auto; } #live-linked-content > .card:last-child { order:3; } .live-open { order:4; align-self:start; } }
+.live-console #live-linked-content .live-hero #linked-balance-tiles .tile:first-child b { font-size:clamp(38px,6.6vw,84px); }
+.live-v3-now { display:flex; flex-direction:column; }
+#v3-now-list { list-style:none; margin:6px 0 0; padding:0; }
+#v3-now-list li { display:flex; align-items:center; gap:10px; min-height:46px; border-bottom:1px solid var(--lc-line); font-size:15px; } #v3-now-list li b { margin-left:auto; font-weight:720; }
+#v3-now-list li::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--lc-muted); flex:none; }
+#v3-now-list li[data-state="ready"]::before { background:var(--lc-rise); box-shadow:0 0 0 4px color-mix(in srgb,var(--lc-rise) 24%,transparent); } #v3-now-list li[data-state="ready"] b { color:var(--lc-rise); }
+#v3-now-list li[data-state="fix"]::before { background:var(--warn); } #v3-now-list li[data-state="fix"] b { color:var(--warn); }
+#v3-now-last { margin:14px 0; font-size:14px; color:var(--lc-muted); } .live-console .live-v3-now .btn { margin-top:auto; min-height:46px; display:grid; place-items:center; border-radius:12px !important; text-decoration:none; font-weight:700; }
+.pos-list { list-style:none; margin:0; padding:0; } .pos-list li + li { margin-top:18px; padding-top:18px; border-top:1px solid var(--lc-line); } .pos-none { color:var(--lc-muted); }
+.pos-top { display:flex; align-items:center; justify-content:space-between; gap:12px; } .pos-top strong { font-size:19px; letter-spacing:-.015em; } .pos-top b { font-size:20px; white-space:nowrap; }
+.pos-side { margin-left:9px; font-size:13.5px; font-weight:680; } .pos-side.up { color:var(--lc-rise); } .pos-side.dn { color:var(--lc-fall); }
+.pos-rail { position:relative; height:12px; margin:16px 0 10px; border-radius:6px; background:linear-gradient(90deg,var(--lc-fall) var(--at),var(--lc-rise) var(--at)); }
+.pos-rail i { position:absolute; left:var(--at); top:-5px; width:4px; height:22px; margin-left:-2px; border-radius:2px; background:var(--lc-ink); box-shadow:0 0 0 3px var(--au-solid,var(--lc-bg)); }
+.pos-levels { display:flex; justify-content:space-between; gap:10px; margin:10px 0 0; } .pos-levels div:nth-child(2) { text-align:center; } .pos-levels div:last-child { text-align:right; }
+.pos-levels dt { font-size:12.5px; color:var(--lc-muted); } .pos-levels dd { margin:2px 0 0; font-size:15px; font-weight:680; font-variant-numeric:tabular-nums; } .pos-levels .no-stop dd { color:var(--lc-fall); }
+.close-bars { --mid:color-mix(in srgb,var(--lc-ink) 22%,transparent); display:flex; align-items:stretch; gap:clamp(3px,.6vw,8px); height:120px; margin:18px 0 8px; background:linear-gradient(var(--mid),var(--mid)) center/100% 1px no-repeat; } .close-bars[hidden] { display:none; }
+.close-bars i { flex:1 1 0; max-width:64px; position:relative; } .close-bars i::before { content:""; position:absolute; left:0; right:0; height:calc(var(--h) / 2); border-radius:4px; background:var(--lc-muted); bottom:50%; }
+.close-bars i.up::before { background:var(--lc-rise); border-radius:5px 5px 0 0; } .close-bars i.dn::before { background:var(--lc-fall); bottom:auto; top:50%; border-radius:0 0 5px 5px; } .close-bars i:hover::before { filter:brightness(1.2); }
+@media(prefers-reduced-motion:no-preference) { #live-linked-content:not([hidden]) #linked-curve svg { animation:live-draw .9s cubic-bezier(.16,1,.3,1); } @keyframes live-draw { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } } }
+@media(max-width:640px) { .live-console #live-linked-content .live-hero #linked-balance-tiles .tile:first-child b { font-size:clamp(36px,12.5vw,52px); } .close-bars { height:96px; } }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
@@ -576,17 +603,25 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
             <figure id="linked-curve" hidden>
               <figcaption>Cumulative closed P&amp;L <span id="linked-curve-net"></span></figcaption>
               <svg viewBox="0 0 600 132" preserveAspectRatio="none" role="img" aria-label="Cumulative closed profit and loss over the last 30 days"></svg>
+              <div class="curve-ends" aria-hidden="true"><span id="curve-from"></span><span id="curve-to"></span></div>
             </figure>
           </section>
-          <section class="card" aria-labelledby="linked-positions-t">
+          <section class="card live-v3-now" aria-labelledby="v3-now-t">
+            <div class="live-card-head"><h3 id="v3-now-t">Obsidian V3</h3><span class="live-chip" id="v3-now-check"></span></div>
+            <ul id="v3-now-list"></ul>
+            <p id="v3-now-last"></p>
+            <a class="btn" href="#live-setup">Manage V3 accounts</a>
+          </section>
+          <section class="card live-open" aria-labelledby="linked-positions-t">
             <div class="live-card-head"><h3 id="linked-positions-t">Open positions</h3></div>
             <p class="sub" id="linked-positions-note"></p>
-            <div class="tw"><table id="linked-position-table" aria-label="Selected account open positions"></table></div>
+            <ul class="pos-list" id="linked-position-table" aria-label="Selected account open positions"></ul>
           </section>
           <section class="card" aria-labelledby="linked-results-t">
             <div class="live-card-head"><h3 id="linked-results-t">Closed activity</h3><span class="live-chip">Last 30 days</span></div>
             <p class="sub" id="linked-history-note"></p>
             <div class="tiles" id="linked-performance-tiles"></div>
+            <div class="close-bars" id="linked-close-bars" role="img" hidden></div>
             <div class="tw"><table id="linked-close-table" aria-label="Selected account recent closing fills"></table></div>
           </section>
         </div>
@@ -728,7 +763,7 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
   function cells(t) { var r0 = t.rows[0], h = r0 && r0.cells[0] && r0.cells[0].tagName === 'TH' ? [].map.call(r0.cells, function (c) { return c.textContent; }) : null; t.classList.toggle('has-h', !!h); if (!h) return;
     for (var i = 1; i < t.rows.length; i++) [].forEach.call(t.rows[i].cells, function (c, j) { c.setAttribute('data-l', h[j] || ''); }); }
   ['st-pos', 'sx-rules', 'tr-list', 'jb-list'].forEach(function (id) { var t = $(id); if (t) new MutationObserver(function () { cells(t); }).observe(t, { childList: true }); });
-  ['linked-position-table','linked-close-table'].forEach(function(id){
+  ['linked-close-table'].forEach(function(id){
     var t=$(id); new MutationObserver(function(){cells(t);}).observe(t,{childList:true});
   });
   // the page never waits for that 2 MB file: it draws with "Rule <id>", reads the file in the background, then puts the
@@ -806,6 +841,7 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
       ['Without a stop', String(A.noStop || 0), A.noStop ? 'dn' : 'up']
     ];
     $('st-tiles').innerHTML = t.map(function (x) { return '<div class="tile"><b class="' + x[2] + '">' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
+    heroAmount('st-tiles');
     var P = A.positions || [];
     $('st-pos').innerHTML = P.length ? '<tr><th>Market</th><th>Side</th><th>Entry</th><th>Stop</th><th>Target</th><th>Opened</th></tr>' + P.map(function (p) {
       return '<tr><td>' + esc(p.symbol) + '</td><td class="' + (p.side === 'buy' ? 'up' : 'dn') + '">' + esc(p.side) + '</td><td>' + esc(p.entry) + '</td><td class="' + (p.stop ? '' : 'dn') + '">' + esc(p.stop || 'NO STOP') + '</td><td>' + esc(p.target || 'None') + '</td><td>' + esc(p.openedAt ? stamp(p.openedAt) : '') + '</td></tr>'; }).join('') : '<tr><td>No open position.</td></tr>';
@@ -916,6 +952,30 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
     return items.map(function(x) { return '<div class="tile"><b class="' + esc(x[2] || '') + '">' +
       esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
   }
+  function heroAmount(id) {
+    var b = $(id).querySelector('.tile b'), m = b && /^(\D*)([\d,]+)(\.\d+)?$/.exec(b.textContent);
+    if (m) b.innerHTML = '<small>' + esc(m[1]) + '</small>' + esc(m[2]) + '<small>' + esc(m[3] || '') + '</small>';
+  }
+  // one open position: what it is, what it makes, and where its stop and target stand around the entry
+  function positionItem(p, signed) {
+    var pnl = signed(p.pnl), buy = p.side === 'buy', e = +p.entry, sl = p.sl == null ? null : +p.sl, tp = p.tp == null ? null : +p.tp;
+    var known = p.entry != null && Number.isFinite(e) && sl != null && tp != null && (buy ? sl < e && tp > e : sl > e && tp < e);
+    var at = known ? 100 * Math.abs(e - sl) / Math.abs(tp - sl) : 0;
+    var rail = known ? '<div class="pos-rail" style="--at:' + Math.min(88, Math.max(12, at)).toFixed(1) + '%" aria-hidden="true"><i></i></div>' : '';
+    return '<li><div class="pos-top"><div><strong>' + esc(p.symbol) + '</strong><span class="pos-side ' + (buy ? 'up' : 'dn') + '">' + (buy ? 'Buy' : 'Sell') + ' ' + esc(p.lots == null ? '' : p.lots) + '</span></div>' +
+      '<b class="live-net ' + ((pnl && pnl.net) || '') + '">' + esc((pnl && pnl.text) || pnl) + '</b></div>' + rail +
+      '<dl class="pos-levels"><div class="' + (sl == null ? 'no-stop' : '') + '"><dt>Stop</dt><dd>' + esc(p.sl ?? 'No stop') + '</dd></div><div><dt>Entry</dt><dd>' + esc(p.entry ?? 'Unavailable') + '</dd></div>' +
+      '<div><dt>Target' + (known ? ' · ' + (Math.abs(tp - e) / Math.abs(e - sl)).toFixed(1) + 'R from entry' : '') + '</dt><dd>' + esc(p.tp ?? 'None') + '</dd></div></dl></li>';
+  }
+  // the recent closed fills as bars, oldest first: up for a win, down for a loss, the height its size
+  function drawCloseBars(list, display) {
+    var box = $('linked-close-bars'), rows = list.filter(function (h) { return Number.isFinite(h.net); }).slice().reverse();
+    var top = Math.max.apply(null, rows.map(function (h) { return Math.abs(h.net); }).concat(0));
+    box.hidden = rows.length < 2 || !top;
+    var won = rows.filter(function (h) { return h.net > 0; }).length, lost = rows.filter(function (h) { return h.net < 0; }).length;
+    box.setAttribute('aria-label', 'Last ' + rows.length + ' closing fills, oldest first: ' + won + ' won, ' + lost + ' lost');
+    box.innerHTML = box.hidden ? '' : rows.map(function (h) { return '<i class="' + (h.net > 0 ? 'up' : h.net < 0 ? 'dn' : '') + '" style="--h:' + Math.max(5, 100 * Math.abs(h.net) / top).toFixed(0) + '%" title="' + esc(h.symbol + ' ' + h.side + ' · ' + display(h.net)) + '"></i>'; }).join('');
+  }
   function linkedRows(id, headers, rows, empty) {
     var t = $(id);
     if (!rows.length) { t.innerHTML = '<tr><td>' + esc(empty) + '</td></tr>'; return; }
@@ -934,6 +994,21 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
       '<polygon class="curve-fill" points="0,132 ' + vertices + ' 600,132"/><polyline class="curve-result" points="' + vertices + '"/>';
     fig.hidden = false;
   }
+  // read the curve: move over it (or drag on a phone) and the caption names the day and the total up to it
+  function readCurve(j, signed) {
+    var svg = $('linked-curve').querySelector('svg'), net = $('linked-curve-net'), pts = j.closedCurve, end = Date.parse(j.at), rest = net.textContent;
+    if ($('linked-curve').hidden || !Number.isFinite(end)) { $('curve-from').textContent = $('curve-to').textContent = ''; svg.onpointermove = svg.onpointerleave = null; return; }
+    var day = function (i) { return new Date(end - (30 - i) * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+    $('curve-from').textContent = day(0); $('curve-to').textContent = day(30);
+    var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('class', 'curve-at'); line.setAttribute('y1', '0'); line.setAttribute('y2', '132'); line.style.display = 'none'; svg.append(line);
+    svg.onpointermove = function (e) {
+      var r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(30, Math.round(30 * (e.clientX - r.left) / r.width))), v = signed(pts[i]);
+      line.setAttribute('x1', i * 20); line.setAttribute('x2', i * 20); line.style.display = '';
+      net.textContent = (v.text || v) + ' by ' + day(i);
+    };
+    svg.onpointerleave = function () { line.style.display = 'none'; net.textContent = rest; };
+  }
   function renderLinkedAccount(j) {
     var c = j.account.currency, display = function(n){return accountAmount(n,c);},
       signed = function(n){return n ? {net:cls(n)||'none',text:(n > 0 ? '+' : '−')+display(Math.abs(n))} : display(n);};
@@ -951,14 +1026,16 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
     $('linked-history-note').textContent = j.historyComplete ?
       'Most recent 20 closing fills, including partial closes. P&L uses broker profit, swap and commission.' :
       'Broker history is incomplete. Full-period totals are not shown.';
-    linkedRows('linked-position-table',['Market','Side','Lots','Entry','Stop','Target','Open P&L'],j.positions.map(function(p) {
-      return [p.symbol,p.side,p.lots == null?'Unavailable':p.lots,p.entry??'Unavailable',p.sl??'None',p.tp??'None',signed(p.pnl)];
-    }),'No open positions.');
+    $('linked-position-table').innerHTML = j.positions.length ? j.positions.map(function (p) { return positionItem(p, signed); }).join('') :
+      '<li class="pos-none">No open positions.</li>';
     linkedRows('linked-close-table',['Market','Side','Lots','Closed (UTC)','Net P&L'],j.closes.map(function(h) {
       return [h.symbol,h.side,h.lots == null?'Unavailable':h.lots,h.closedAt?stamp(h.closedAt):'Unavailable',signed(h.net)];
     }),'No closing fills available.');
+    heroAmount('linked-balance-tiles');
+    drawCloseBars(j.closes, display);
     drawLinkedCurve(j.closedCurve);
-    $('linked-curve-net').textContent = Number.isFinite(j.netClosed) ? (j.netClosed > 0 ? '+' : '') + display(j.netClosed) + ' in 30 days' : '';
+    { var n30 = signed(j.netClosed); $('linked-curve-net').textContent = Number.isFinite(j.netClosed) ? (n30.text || n30) + ' in 30 days' : ''; }
+    readCurve(j, signed);
     $('live-linked-content').hidden = false;
     $('live-linked-status').textContent = j.at ? 'Snapshot: ' + stamp(j.at) : 'Broker snapshot.';
   }
@@ -1046,6 +1123,7 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
   };
   var autoAccounts = [], autoState = null, autoStarting = false, autoStopping = false;
   function paintV3Switches() {
+    paintV3Now();
     var root = $('v3-auto-accounts'), status = $('v3-auto-status');
     root.replaceChildren();
     var enabled = autoState?.enabled || [];
@@ -1084,6 +1162,26 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
       !autoAccounts.length?'Link cTrader to see account controls.':
       autoState.available?'Switches apply only to Obsidian V3.':'Order routing is not connected. Turn On is unavailable.';
   }
+  function paintV3Now() {
+    var list = $('v3-now-list'), on = autoState?.enabled || []; list.replaceChildren();
+    var shown = autoAccounts.filter(function (a) { return on.some(function (x) { return x.key === a.key && x.kind === a.kind; }); });
+    var hidden = on.length - shown.length;
+    shown.forEach(function (a) {
+      var c = v3Record && v3Record.checks.find(function (x) { return x.key === a.key; }), li = document.createElement('li'), name = document.createElement('span'), what = document.createElement('b');
+      var open = c && c.reason === 'v3-trade-open';
+      li.dataset.state = !autoState.available || !c ? 'wait' : !c.reason || open ? 'ready' : 'fix';
+      name.textContent = (a.tail ? '•' + a.tail : 'Linked account') + (a.kind === 'demo' ? ' demo' : ' real money');
+      what.textContent = !autoState.available ? 'Unavailable' : !c ? 'Waiting for a check' : open ? 'Trade open' : !c.reason ? 'Ready' : 'Not ready';
+      li.append(name, what); list.append(li);
+    });
+    if (hidden > 0 || !on.length) { var li = document.createElement('li'); li.dataset.state = hidden > 0 ? 'fix' : 'off';
+      li.textContent = !autoState ? 'Status unavailable' : hidden > 0 ? hidden + (hidden === 1 ? ' account is' : ' accounts are') + ' on but no longer linked to cTrader' : 'Off on every account'; list.append(li); }
+    var mins = v3Record && v3Record.lastCheck ? Math.max(0, Math.floor((Date.now() - v3Record.lastCheck) / 60000)) : null;
+    $('v3-now-check').textContent = mins === null ? '' : mins < 1 ? 'Checked just now' : mins < 60 ? 'Checked ' + mins + ' min ago' : 'Checked ' + v3Time(v3Record.lastCheck);
+    var r = v3Record && v3Record.rows[0];
+    $('v3-now-last').textContent = !v3Record ? '' : !r ? 'No signal yet.' : 'Last: ' + (r.market === 'xau' ? 'Gold' : 'Nasdaq 100') + ' ' + (r.side === 'buy' ? 'buy' : 'sell') + ', ' +
+      ({ open: 'open', closed: 'closed' + (r.net == null ? '' : ' ' + (r.net > 0 ? '+' : r.net < 0 ? '−' : '') + Math.abs(r.net).toFixed(2)), checking: 'checking', 'not-filled': 'not filled', skipped: 'skipped' }[r.state] || 'unknown') + ' · ' + v3Time(r.at);
+  }
   async function v3SwitchCall(action, params) {
     var r=await fetch('/api/ctrader-link',{method:'POST',credentials:'same-origin',
       headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action,...params})});
@@ -1118,6 +1216,7 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
   }
   function v3Time(t){return new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';}
   function paintV3Record(){
+    paintV3Now();
     var list=$('v3-record'), empty=$('v3-record-empty'), last=$('v3-last-check');
     list.replaceChildren();
     if(!v3Record){empty.hidden=false;empty.textContent='V3’s trades could not be read. Refresh to retry.';last.textContent='';return;}

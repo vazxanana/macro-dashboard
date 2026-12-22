@@ -779,3 +779,6 @@ order path did.
   last connection check); the header says how many are not connected.
 - The section menu is a full-width tab row; on a phone a trade is one short block, three facts a line.
 - The account cards' group name sits on a wrapper: a button straight inside a `role="group"` gets the site's white segment look (`soft.css`).
+- Then ("Good but still can do better"): the Overview draws the trading. `positionItem` shows a position as a bar from stop to entry to target
+  (no bar when the stop is no longer on the losing side; "No stop" in red); `drawCloseBars` shows the recent closing fills, up for a win and down for a loss;
+  `readCurve` names the day and total under the pointer; `paintV3Now` puts each V3 account's state on the first screen, from the same data as the switches.

@@ -406,3 +406,15 @@ test('the main Live Connect button only follows the cTrader trading consent URL'
   assert.deepEqual(destinations,[url]);
   assert.deepEqual(calls,Array(2).fill(['/api/ctrader-link',{action:'obsidian-v3-connect'}]));
 });
+
+test('the Overview draws an open position from its stop to its target, and never hides a missing stop', () => {
+  const page = fs.readFileSync(new URL('../live.html', import.meta.url), 'utf8');
+  const at = page.indexOf('  function positionItem('), src = page.slice(at, page.indexOf('\n  }\n', at) + 4);
+  const item = new Function('esc', src + '; return positionItem;')(String), signed = n => ({ net: n > 0 ? 'up' : 'dn', text: String(n) });
+  const buy = item({ symbol: 'XAUUSD', side: 'buy', lots: 1, entry: 110, sl: 100, tp: 130, pnl: 5 }, signed);
+  assert.match(buy, /--at:33\.3%/); assert.match(buy, /2\.0R from entry/);
+  assert.match(item({ symbol: 'NAS100', side: 'sell', lots: 1, entry: 110, sl: 120, tp: 100, pnl: -5 }, signed), /--at:50\.0%/);
+  const bare = item({ symbol: 'XAUUSD', side: 'buy', lots: 1, entry: 110, sl: null, tp: 130, pnl: 5 }, signed);
+  assert.match(bare, /class="no-stop"><dt>Stop<\/dt><dd>No stop/); assert.doesNotMatch(bare, /pos-rail/);
+  assert.doesNotMatch(item({ symbol: 'XAUUSD', side: 'buy', lots: 1, entry: 110, sl: 112, tp: 130, pnl: 5 }, signed), /pos-rail/, 'a stop already in profit draws no loss side');
+});
