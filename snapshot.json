@@ -1,10 +1,10 @@
 {
- "at": "2026-12-22T21:51:31.000Z",
+ "at": "2026-12-22T21:54:18.000Z",
  "markets": {
   "xau": {
    "label": "XAU/USD",
    "name": "Gold",
-   "price": 3599.17,
+   "price": 3598.795,
    "dec": 1,
    "trend": {
     "1d": -1,
@@ -58,7 +58,7 @@
      "side": "buy",
      "state": "IN ORIGIN",
      "entry": 3581.5825,
-     "stop": 3567.5254285714286,
+     "stop": 3567.524,
      "t1": 3621.895,
      "rr": 2.87,
      "next": "Price is in the M15 Origin. Wait for M1 to break up (the CF), then buy the pullback.",
@@ -122,7 +122,7 @@
   "btc": {
    "label": "BTC/USD",
    "name": "Bitcoin",
-   "price": 47939.5,
+   "price": 47985,
    "dec": 1,
    "trend": {
     "1d": -1,
@@ -227,7 +227,7 @@
   "eth": {
    "label": "ETH/USD",
    "name": "Ethereum",
-   "price": 1546.19,
+   "price": 1548.98,
    "dec": 2,
    "trend": {
     "1d": -1,
@@ -332,7 +332,7 @@
   "sol": {
    "label": "SOL/USD",
    "name": "Solana",
-   "price": 61.06,
+   "price": 61.14,
    "dec": 2,
    "trend": {
     "1d": -1,
@@ -376,7 +376,7 @@
      "stop": 70.84907142857142,
      "t1": 53,
      "rr": 3.16,
-     "next": "H1 VR is in. Wait for price to come back up into the Origin 62.35 – 70.77 (5.50 away). Under the 50% line (61.89) is internal structure, past it is main structure.",
+     "next": "H1 VR is in. Wait for price to come back up into the Origin 62.35 – 70.77 (5.42 away). Under the 50% line (61.89) is internal structure, past it is main structure.",
      "retrace": false
     },
     {
@@ -437,7 +437,7 @@
   "xrp": {
    "label": "XRP/USD",
    "name": "XRP",
-   "price": 0.78268,
+   "price": 0.78368,
    "dec": 4,
    "trend": {
     "1d": -1,
@@ -481,7 +481,7 @@
      "stop": 0.8805491428571428,
      "t1": 0.65,
      "rr": 8.88,
-     "next": "H1 VR is in. Wait for price to come back up into the Origin 0.8347 – 0.8797 (0.0745 away). Under the 50% line (0.7649) is internal structure, past it is main structure.",
+     "next": "H1 VR is in. Wait for price to come back up into the Origin 0.8347 – 0.8797 (0.0735 away). Under the 50% line (0.7649) is internal structure, past it is main structure.",
      "retrace": false
     },
     {
@@ -542,7 +542,7 @@
   "eurusd": {
    "label": "EUR/USD",
    "name": "Euro",
-   "price": 1.07007,
+   "price": 1.07004,
    "dec": 5,
    "trend": {
     "1d": -1,
@@ -647,7 +647,7 @@
   "gbpusd": {
    "label": "GBP/USD",
    "name": "Pound",
-   "price": 1.27966,
+   "price": 1.27952,
    "dec": 5,
    "trend": {
     "1d": -1,
@@ -725,12 +725,12 @@
      "name": "Retrace",
      "pair": "H1 → M5",
      "side": "buy",
-     "state": "PLAYED OUT",
-     "entry": 1.27958,
-     "stop": 1.27908,
+     "state": "READY",
+     "entry": 1.27912,
+     "stop": 1.27766,
      "t1": 1.279585,
-     "rr": 0.01,
-     "next": "This M5 buy already reached 1.27959. Wait for the next M5 break, or the sells at the Origin.",
+     "rr": 0.32,
+     "next": "H1 made its VR and M5 broke up. Buy the pullback to 1.27912, stop past 1.27766. Take profit at 1.27959 then 1.28132, and be out before the Origin: that's where the H1 sells resume.",
      "retrace": true
     },
     {
@@ -752,7 +752,7 @@
   "audusd": {
    "label": "AUD/USD",
    "name": "Aussie",
-   "price": 0.65042,
+   "price": 0.65038,
    "dec": 5,
    "trend": {
     "1d": -1,
@@ -792,11 +792,11 @@
      "pair": "H1 → M5",
      "side": "buy",
      "state": "READY",
-     "entry": 0.65041,
-     "stop": 0.6499100000000001,
+     "entry": 0.65016,
+     "stop": 0.64944,
      "t1": 0.65114,
-     "rr": 1.46,
-     "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Buy the pullback to 0.65041, stop past 0.64991.",
+     "rr": 1.36,
+     "next": "M5 CF confirmed inside the H1 Origin, in main structure (past the 50% line). Buy the pullback to 0.65016, stop past 0.64944.",
      "retrace": false
     },
     {
@@ -857,7 +857,7 @@
   "usdcad": {
    "label": "USD/CAD",
    "name": "Loonie",
-   "price": 1.43465,
+   "price": 1.43468,
    "dec": 5,
    "trend": {
     "1d": 1,
@@ -1208,7 +1208,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 70.8,
+   "toBreakout": 70.64,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1225,7 +1225,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 58.28,
+   "toBreakout": 57.99,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1242,7 +1242,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 70.01,
+   "toBreakout": 69.79,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1259,7 +1259,7 @@
    "nOpen": 0,
    "stop": null,
    "midStop": null,
-   "toBreakout": 71.57,
+   "toBreakout": 71.35,
    "n": 0,
    "R": 0,
    "stopped": false,
@@ -1347,12 +1347,6 @@
    "n": 0,
    "R": 0,
    "stopped": false
-  }
- },
- "shadowCut": {
-  "dropped": {
-   "intraday": 1,
-   "scalp": 1
   }
  },
  "feedChanges": [],
@@ -1980,6 +1974,6 @@
   "n": 0,
   "byK": {},
   "candidates": [],
-  "at": "2026-12-22T21:51:31.000Z"
+  "at": "2026-12-22T21:54:18.000Z"
  }
 }
