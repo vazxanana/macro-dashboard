@@ -20,6 +20,9 @@ export const BOOK_LABEL = { council: 'Council', ict: 'ICT', shadow: 'Shadows', l
 export const labelOf = (books) => { const b = [...(books || [])], e = b.indexOf('eqx'), i = b.indexOf('ict'); if (e > i && i >= 0) { b.splice(e, 1); b.splice(i, 0, 'eqx'); } return b.map((x) => BOOK_LABEL[x] || x).join(' + '); };
 // a book whose copies are switched off is not named on an account it shares (24 Nov 2026, owner: "give equinox": with ICT copies
 // stopped, config.mirrorIct false, the shared account reads "Equinox"); the books list itself is unchanged
+// the same reading as the file's, and the file is young enough: leave it. The health check calls it stale after 45 min.
+export const HEARTBEAT_MS = 30 * 60e3;
+export const unchanged = (file, all, sig, now) => !!(file && file.accounts && sig(file.accounts) === sig(all) && now - Date.parse(file.at) < HEARTBEAT_MS);
 export const shown = (books, cfg) => { const b = (books || []).filter((x) => !(x === 'ict' && cfg && cfg.mirrorIct === false)); return b.length ? b : books; };
 const mask = (s) => (s ? '…' + String(s).slice(-3) : null);
 
@@ -67,12 +70,12 @@ if (process.argv[1] && process.argv[1].endsWith('ctrader-account.mjs')) {
     if (!all) process.exit(0);
     fs.mkdirSync(CD, { recursive: true });
     const snap = all.find((a) => a.base) || all[0];
-    // write only when something changed (balance, positions, orders, history): the loop checks every minute between rounds and
-    // must not commit a new file just because the timestamp moved
+    // write only when something changed (balance, positions, orders, history), or every half hour so a quiet account does not
+    // read as a dead feed to the health check (22 Dec 2026): the loop checks every minute and must not commit on each read
     const sig1 = (o) => JSON.stringify({ ...(o || {}), at: undefined, open: (o && o.open || []).map((p) => ({ ...p, pnl: p.pnl == null ? null : Math.round(p.pnl) })), floating: o && o.floating == null ? null : Math.round(o.floating), equity: o && o.equity == null ? null : Math.round(o.equity) });
     const sig = (o) => (Array.isArray(o) ? o.map(sig1).join('|') : sig1(o));
-    let prev = null; try { prev = JSON.parse(fs.readFileSync(path.join(CD, 'accounts.json'), 'utf8')).accounts; } catch (e) {}
-    if (prev && sig(prev) === sig(all)) { console.log('cTrader account: no change'); process.exit(0); }
+    let file = null; try { file = JSON.parse(fs.readFileSync(path.join(CD, 'accounts.json'), 'utf8')); } catch (e) {}
+    if (unchanged(file, all, sig, Date.now())) { console.log('cTrader account: no change'); process.exit(0); }
     fs.writeFileSync(path.join(CD, 'account.json'), JSON.stringify(snap, null, 1));
     fs.writeFileSync(path.join(CD, 'accounts.json'), JSON.stringify({ at: new Date().toISOString(), accounts: all }, null, 1));
     console.log(`cTrader accounts: ${all.map((a) => `${a.label}: ${a.error || `balance ${a.balance} · ${a.open.length} open · ${a.history.length} closed in 30 days`}`).join(' | ')}`);

@@ -41,3 +41,14 @@ test('a book whose copies are switched off is not named on a shared account', as
   assert.equal(labelOf(shown(['ict', 'eqx'], {})), 'Equinox + ICT');
   assert.equal(labelOf(shown(['ict'], { mirrorIct: false })), 'ICT');        // never an empty name
 });
+
+test('a quiet account is rewritten every half hour, so the health check sees it is being read', async () => {
+  const { unchanged, HEARTBEAT_MS } = await import('../council/ctrader-account.mjs');
+  const now = Date.parse('2026-12-22T08:00:00Z'), sig = JSON.stringify, all = [{ balance: 1 }];
+  const file = (ago, accounts = all) => ({ at: new Date(now - ago).toISOString(), accounts });
+  assert.equal(unchanged(file(60e3), all, sig, now), true);
+  assert.equal(unchanged(file(HEARTBEAT_MS + 1), all, sig, now), false);
+  assert.equal(unchanged(file(60e3, [{ balance: 2 }]), all, sig, now), false);
+  assert.equal(unchanged(null, all, sig, now), false);
+  assert.ok(HEARTBEAT_MS < 45 * 60e3);
+});
