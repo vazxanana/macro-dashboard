@@ -270,7 +270,7 @@ export function councilConfig(cfg, env = {}) {
 // still looked after. Files under live/original-<ref>/.
 export function originalConfig(cfg, o) {
   const B = liveConfig(cfg);
-  return { only: 'obsidian', account: o.ref, tail: o.ref, from: o.at, skip: [], rulesOff: (!B.off && B.rulesOff) || [], paused: false, dayStop: 0.2, ...memberRisk() };
+  return { only: 'obsidian', account: o.ref, tail: o.ref, from: o.at, skip: [], rulesOff: (!B.off && B.rulesOff) || [], paused: false, dayStop: 0.2, ...memberRisk(o.risk) };
 }
 const busy = (dir, ref, now) => { try { const T = JSON.parse(fs.readFileSync(path.join(dir, 'live', ref, 'obsidian.json'), 'utf8')).trades || [];
   return T.some((t) => t.status === 'open' || t.status === 'sending' || (t.status === 'error' && t.unsure) || needsNet(t, now)); } catch (e) { return fs.existsSync(path.join(dir, 'live', ref, 'obsidian.json')); } };

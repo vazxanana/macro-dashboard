@@ -92,6 +92,7 @@ async function api(name, request, url, env, ctx) {
   // The generic Workers AI binding has no proof of paid-only operation. Keep uploads and
   // deterministic text indexing, but do not hand its inference or conversion API to Astraea.
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
+  if (['live-settings', 'demo-settings', 'member-settings', 'evolve'].includes(name)) return run((req, res) => h.handle(req, res, { db: env.STORE_DB }), request, url, ctx);   // saved in the site's database
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);
   if(name==='status'&&url.searchParams.get('job')==='athos-provider-probe')

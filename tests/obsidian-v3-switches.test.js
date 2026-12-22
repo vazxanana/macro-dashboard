@@ -56,7 +56,7 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   const payload=(v,epoch,confirmation)=>({account:v.key,kind:v.kind,epoch,confirmation,enabled:true});
   assert.equal((await act('obsidian-auto-set',payload(a,0,'DEMO'))).code,409);
   const s=await act('obsidian-auto-status');
-  assert.deepEqual(s.body,{epoch:0,stopped:true,enabled:[],available:false,original:[]});
+  assert.deepEqual(s.body,{epoch:0,stopped:true,enabled:[],available:false,original:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{v3:25,original:50}});
   assert.equal((await act('obsidian-auto-stop-all',{},'https://elsewhere.test')).code,403);
   user='macro';assert.equal((await act('obsidian-auto-stop-all')).code,403);user=null;
   assert.equal((await act('obsidian-auto-status')).code,401);user='owner';
@@ -70,7 +70,7 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   assert.deepEqual(l1.body.enabled.map(x=>x.kind),['demo','live']);
   assert.doesNotMatch(JSON.stringify(l1.body),/7777|8888|riskBps|armedAt|view-only/);
   const stopped=await act('obsidian-auto-stop-all');assert.equal(stopped.code,200);
-  assert.deepEqual(stopped.body,{epoch:3,stopped:true,enabled:[],available:true,original:[]});
+  assert.deepEqual(stopped.body,{epoch:3,stopped:true,enabled:[],available:true,original:[],risk:{},riskLimits:{min:5,max:50},riskDefaults:{v3:25,original:50}});
   assert.equal((await act('obsidian-auto-set',payload(b,2,'LIVE'))).code,409);
   let release, seen;
   const waiting=new Promise(ok=>{release=ok;}), entered=new Promise(ok=>{seen=ok;});

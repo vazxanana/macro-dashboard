@@ -8,6 +8,7 @@
 //   3. the token's account list holds exactly ONE account whose isLive is true and whose login ends in those digits.
 // Risk: `risk` of the balance a trade (0.005 = 0.5 %, at most 1 %); daily stop: no NEW order once the balance is `dayStop` (0.15 =
 // 15 %) under the UTC day's first balance seen (live/day.json); open positions keep their own stops and exits. Every order has a stop.
+import { SITES, fromSite, siteGet } from './site-get.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -90,22 +91,8 @@ export function memberConfig(cfg, who, tail = null) {
   if (!m || m[1] !== MEMBERS[who]) return { off: `liveMembers.${who}.account must be "*${MEMBERS[who]}"` };
   return { account: '*' + m[1], tail: m[1], resume: M.resume ? String(M.resume) : null, risk };
 }
-// The site's addresses, in order (2 Dec 2026). The domain sits behind Cloudflare's bot check, which answered the council's
-// GitHub runner 403 (a challenge page, not the site's own answer), so a member's approval was never collected; the Worker's own
-// workers.dev address is the same Worker with no such check. A refusal by the SITE itself (JSON) is final and never retried.
-export const SITES = ['https://aureumdesk.co.uk', 'https://aureum.meridianx-cloudflare.workers.dev'];
-const fromSite = (r) => /json/i.test(String((r.headers && r.headers.get && r.headers.get('content-type')) || '')) && !(r.headers.get('cf-mitigated'));
-export async function siteGet(env, pathQuery, key, get = fetch) {
-  const list = env.SITE_ORIGIN ? [String(env.SITE_ORIGIN).replace(/\/+$/, '')] : SITES; let last = null, err = null;
-  for (const o of list) {
-    try {
-      const r = await get(o + pathQuery, { headers: { 'x-box-key': key, 'User-Agent': 'aureum-council' }, signal: AbortSignal.timeout(10000) });
-      if (r.ok || fromSite(r)) return r;
-      last = r;   // blocked on the way (a challenge or an error page): try the next address
-    } catch (e) { err = e; }
-  }
-  if (last) return last; throw err || new Error('no site address');
-}
+// the site's addresses and the keyed read are in council/site-get.mjs
+export { SITES, siteGet };
 // the member's sealed approval from the site (api/ctrader-link.js ?trade-box), saved to council-data for the next passes
 export async function fetchBox(env, who, file, get = fetch) {
   try {
@@ -186,7 +173,7 @@ export async function fetchOriginal(env, get = fetch) {
     const j = await r.json().catch(() => null); if (!j || !Array.isArray(j.accounts)) { fetchOriginal.why = 'the site sent no list'; return null; }
     const token = j.box ? unseal(j.box, env).accessToken : null, seen = new Set();
     return j.accounts.filter((a) => a && /^original-[0-9a-f]{12}$/.test(a.ref) && /^[1-9][0-9]{0,15}$/.test(String(a.id)) && Number.isSafeInteger(a.at) && !seen.has(String(a.id)) && seen.add(String(a.id)))
-      .map((a) => ({ ref: a.ref, id: String(a.id), on: a.on === true, at: Math.floor(a.at / 1000), token }));
+      .map((a) => ({ ref: a.ref, id: String(a.id), on: a.on === true, at: Math.floor(a.at / 1000), token, ...(a.risk >= 0.0005 && a.risk <= 0.005 ? { risk: +a.risk } : {}) }));   // risk: the owner's own share for this account (Live page)
   } catch (e) { fetchOriginal.why = 'the site could not be reached'; return null; }
 }
 export function originalConnectFor({ id, token }) {

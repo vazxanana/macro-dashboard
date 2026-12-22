@@ -462,6 +462,15 @@ html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { colo
 .live-console .v3-switch-row[data-state="ready"] .live-chip { background:color-mix(in srgb,currentColor 16%,transparent); }
 .v3-switch-row .v3-switch-status { padding:0; margin-top:8px; font-size:14px; } .v3-switch-row[data-state="fix"] .v3-switch-status { color:var(--lc-ink); }
 .live-console .v3-switch-row button { width:100%; min-height:46px; border-radius:12px !important; font-weight:700; background:color-mix(in srgb,currentColor 12%,transparent) !important; color:inherit !important; border:1px solid color-mix(in srgb,currentColor 26%,transparent) !important; }
+.v3-risk { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding-top:14px; border-top:1px solid color-mix(in srgb,currentColor 18%,transparent); }
+.v3-risk label { display:block; margin:0 0 6px; font-size:13px; font-weight:600; }
+.v3-risk-box { display:flex; align-items:center; gap:8px; }
+.v3-risk input { width:100%; min-width:0; min-height:42px; padding:4px 10px; border-radius:10px; border:1px solid var(--lc-line); background:var(--lc-surface); color:var(--lc-ink); font:inherit; font-variant-numeric:tabular-nums; }
+.v3-risk input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.v3-risk-acts { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.v3-risk-msg { font-size:13px; } .v3-risk-msg[data-bad="true"] { font-weight:650; }
+.v3-risk-msg[data-bad="true"]::before { content:'! '; }
+@media (pointer:coarse) { .v3-risk input, .v3-risk .btn { min-height:44px; font-size:16px; } }
 .v3-original { display:grid; gap:10px; padding-top:14px; border-top:1px solid color-mix(in srgb,currentColor 18%,transparent); }
 .v3-record li { font-size:15px; padding:13px 0; } .v3-record b { font-size:18px; font-weight:740; } .v3-record small { font-size:13px; }
 .v3-record-t { font-size:18px !important; font-weight:720; }
@@ -944,7 +953,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('save-msg').textContent = 'Saving…';
     return fetch('/api/live-settings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings: s }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); })
-      .then(function (j) { S.cfg.settings = j.settings; renderForm(); renderState(); $('save-msg').textContent = 'Saved: the council uses it on its next pass'; })
+      .then(function (j) { S.cfg.settings = j.settings; renderForm(); renderState(); $('save-msg').textContent = 'Saved. The bot uses it within about a minute'; })
       .catch(function (e) { $('save-msg').textContent = 'Not saved: ' + e.message; });
   }
 
@@ -1389,7 +1398,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
   };
   function paintV3Switches() {
     paintV3Now();
-    var root = $('v3-auto-accounts'), status = $('v3-auto-status');
+    var root = $('v3-auto-accounts'), status = $('v3-auto-status'), typing = root.contains(document.activeElement) ? document.activeElement.dataset.risk : null;
     root.replaceChildren();
     var enabled = autoState?.enabled || [];
     var headline = enabled.length ? (autoState.available ? enabled.length + ' V3 account' + (enabled.length === 1 ? ' on' : 's on') : 'V3 routing unavailable') :
@@ -1427,9 +1436,11 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
         sw.setAttribute('aria-label',sw.textContent+' for demo '+name.textContent);sw.disabled=autoStarting||!autoState||(!runs&&active);
         (function(account,on){sw.onclick=function(){changeOriginal(account,!on);};})(a,runs);
         btn.textContent=active?'Turn V3 off':'Turn V3 on';box.append(say,sw);row.append(box);
+        if(autoState?.riskLimits)row.append(riskForm(a,name.textContent));
       }
       root.append(row);
     }
+    if(typing){var back=root.querySelector('[data-risk="'+CSS.escape(typing)+'"]');if(back)back.focus({preventScroll:true});}
     if(fixes)headline+=' · '+(fixes===enabled.length?(fixes===1?'not connected':'none connected'):fixes+' not connected');
     $('v3-auto-count').textContent = headline;
     $('v3-auto-badge').setAttribute('aria-label', 'Obsidian V3: ' + headline);
@@ -1437,6 +1448,35 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     status.textContent=!autoState?'Order controls could not be verified. Refresh to retry.':
       !autoAccounts.length?'Link cTrader to see account controls.':
       autoState.available?'':'V3 order routing is not connected, so V3 cannot be turned on now.';
+  }
+  // The risk a trade of each strategy on one demo account (22 Dec 2026). What is typed is kept here, so the page's own refresh never wipes it.
+  var riskDraft={}, riskSay={};
+  function riskForm(a,name){
+    var lim=autoState.riskLimits, saved=autoState.risk?.[a.key]||{}, draft=riskDraft[a.key]||{}, form=document.createElement('form'), acts=document.createElement('div'), save=document.createElement('button'), msg=document.createElement('span');
+    form.className='v3-risk';form.noValidate=true;form.setAttribute('aria-label','Risk a trade for '+name);
+    [['v3','V3 risk'],['original','Original risk']].forEach(function(x){
+      var id='risk-'+x[0]+'-'+a.key, wrap=document.createElement('div'), label=document.createElement('label'), box=document.createElement('span'), input=document.createElement('input'), unit=document.createElement('span');
+      label.htmlFor=id;label.textContent=x[1];
+      input.id=id;input.type='number';input.inputMode='decimal';input.step='0.05';input.min=lim.min/100;input.max=lim.max/100;input.dataset.risk=x[0]+':'+a.key;
+      input.value=draft[x[0]]!=null?draft[x[0]]:String((saved[x[0]]||autoState.riskDefaults[x[0]])/100);
+      input.oninput=function(){(riskDraft[a.key]=riskDraft[a.key]||{})[x[0]]=input.value;riskSay[a.key]='';msg.textContent='Not saved yet';msg.dataset.bad='false';save.disabled=false;};
+      unit.textContent='%';unit.setAttribute('aria-hidden','true');box.className='v3-risk-box';box.append(input,unit);wrap.append(label,box);form.append(wrap);
+    });
+    save.type='submit';save.className='btn';save.textContent='Save risk';save.disabled=autoStarting||!riskDraft[a.key];save.setAttribute('aria-label','Save risk for '+name);
+    msg.className='v3-risk-msg';msg.setAttribute('role','status');msg.textContent=riskSay[a.key]?.text||(riskDraft[a.key]?'Not saved yet':'Of the balance, each trade');msg.dataset.bad=String(!!riskSay[a.key]?.bad);
+    acts.className='v3-risk-acts';acts.append(save,msg);form.append(acts);
+    form.onsubmit=function(e){e.preventDefault();saveRisk(a);};
+    return form;
+  }
+  async function saveRisk(a){
+    var d=riskDraft[a.key]; if(!d||autoStarting)return;
+    var lim=autoState.riskLimits, body={account:a.key,kind:'demo'}, wrong=false;
+    ['v3','original'].forEach(function(k){if(d[k]==null)return;var n=Math.round(+d[k]*100);if(String(d[k]).trim()===''||!Number.isFinite(n)||n<lim.min||n>lim.max)wrong=true;body[k]=n;});
+    if(wrong){riskSay[a.key]={text:'Enter a risk from '+lim.min/100+'% to '+lim.max/100+'%',bad:true};paintV3Switches();return;}
+    autoStarting=true;riskSay[a.key]={text:'Saving…'};paintV3Switches();
+    try{await v3SwitchCall('obsidian-risk-set',body);if(riskDraft[a.key]===d)delete riskDraft[a.key];riskSay[a.key]={text:'Saved. Used from the next trade'};}
+    catch(e){riskSay[a.key]={text:'Not saved: '+e.message,bad:true};}
+    finally{autoStarting=false;paintV3Switches();}
   }
   // Obsidian Original on a demo account: the council's runner trades it and keeps its record (council/live-obsidian.mjs)
   var originalFiles={};
@@ -1855,7 +1895,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
       if (location.hash === '#v3-live' && !loadedLinks) enterLiveArea(location.hash, true);
       if (!obsRequest) selectObsidian(false);
       if (!loadedLinks) { loadedLinks = true; checkV3Account(); refreshV3Switches(); refreshV3Record(); setInterval(function(){if(!document.hidden&&(!$('live-setup').hidden||!$('live-overview').hidden))refreshV3Record();},60000); }
-      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || $('save-msg').textContent !== 'Not saved yet') { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
+      return Promise.all([cdata('live/account.json'), cdata('live/obsidian.json'), cdata('live/nq.json'), cdata('live/vb.json')]).then(function (r) { S.acct = r[0]; S.live = r[1]; S.nq = r[2]; S.vb = r[3]; renderState(); renderJobs(); if (!S.formShown || !/^(Not saved|Saving)/.test($('save-msg').textContent)) { renderForm(); S.formShown = true; } renderStats(); $('when').textContent = 'Updated ' + clock(Date.now()); if (!cfg.canWrite) $('save-msg').textContent = 'Saving is not set up on this site (no GitHub write token).'; loadNames(); });
     }).catch(function () { $('gate').hidden = false; $('app').hidden = true; $('when').textContent = ''; });
   }
   $('refresh').onclick = function(){ load(); checkV3Account(); refreshV3Switches(); refreshV3Record(); if (!$('live-overview').hidden && !overviewAll && $('live-account-view').value) viewLinkedAccount(true); };

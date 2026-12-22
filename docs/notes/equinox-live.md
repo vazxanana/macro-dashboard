@@ -833,3 +833,15 @@ the script). `assets/ms-evolve.js` + `.css`, loaded when first opened (template 
   *Pause* (nothing suggested, tested or left out; the log goes on) and *Go back one version* (the bot trades the desk unchanged from its next
   pass; the engine books the new version and buries the idea at its next check). Neither can promote, suggest or change the test.
 - Test: `tests/evolve-page.test.mjs`.
+
+## Settings saved on the site reach the council, and a risk for each demo account (22 Dec 2026, owner: "Live i need to be able to save settings of the risk")
+**Why no save ever arrived**: the pages wrote to council-data with a GitHub token the site never had; every settings commit on record was made
+by hand. Four pages shared it: Live risk, demo settings, members' own settings and the Evolution tab.
+- `api/_owner-store.js` keeps them in the site's database (D1 `owner_settings`). `council/owner-pull.mjs` runs beside the Obsidian passes, asks
+  `api/ctrader-link.js` `?owner-settings` (the council's own key) every 25 s and writes the same council-data files when the site's copy is
+  newer. A site that does not answer changes nothing. A newer change made by hand in council-data still wins.
+- **Risk per demo account** (`api/_obsidian-risk.js`, D1 `obsidian_account_risk`, action `obsidian-risk-set`): V3 and Original apart, 0.05 % to 0.5 % a
+  trade, the ceiling both runners already had. Real money stays in "Live risk". Saving never turns an account on. V3 already on: it stays on
+  from the same moment, and an order being prepared with the old risk stands down (`setRisk` moves the control number).
+- Original still sends the broker's smallest size when the share is under it, so on a small account the real risk can be higher.
+- Tests: `tests/live-risk-save.test.mjs`.

@@ -102,13 +102,13 @@ export function v3Readiness(env) {
   const db = env.STORE_DB;
   return { v3Record: () => (db ? readRecord(db) : null),
     v3JobAlive: () => (db ? jobAlive(db, Date.now()) : false),
-    verifyV3OrderReadiness: async ({ account, key, kind }) => {
+    verifyV3OrderReadiness: async ({ account, key, kind, riskBps = DEFAULT_RISK_BPS }) => {
       if (!db || kind !== 'demo' || !(await jobAlive(db, Date.now()))) return null;
       const grant = await link.readOwnerV3DemoGrant({ env: process.env, key, accountId: String(account.id), kind });
       if (!grant) return null;
-      const p = await link.readOwnerDemoProbe(globalThis.WebSocket, process.env, grant);
+      const p = await link.readOwnerDemoProbe(globalThis.WebSocket, process.env, grant, riskBps);
       const ok = p && p.verified === true &&
         ['gold', 'nasdaq'].every((k) => p.markets[k] === true && p.contractMetadata[k] === 'compatible-metadata');
-      return ok ? { ready: true, key, kind, riskBps: DEFAULT_RISK_BPS, tooSmall: p.tooSmall ?? null } : null;
+      return ok ? { ready: true, key, kind, riskBps, tooSmall: p.tooSmall ?? null } : null;
     } };
 }
