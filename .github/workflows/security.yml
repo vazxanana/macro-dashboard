@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       # Blocks on critical. One documented exception for high: zod < 4.6.6 (GHSA-mrhx-c7xc-m3w5, memory use on oversized
       # validated input) comes only through the Blob client (@vercel/blob > oidc > cli-config); the fix is a breaking
