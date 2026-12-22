@@ -112,12 +112,32 @@ export function struct(D, P) { return cache(D, 'ms' + P, () => {
   return { bk, kd, st, dp }; }); }
 export function prep(D, mk) {
   D.mk = mk; D.ind = {}; D.hour = new Uint8Array(D.n); D.dow = new Uint8Array(D.n); D.month = new Int32Array(D.n);
-  for (let i = 0; i < D.n; i++) { const d = new Date(D.t[i] * 1000); D.hour[i] = d.getUTCHours(); D.dow[i] = d.getUTCDay(); D.month[i] = d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+  let day = NaN, mon = 0;   // one Date a day, not one a candle: this runs in the seconds after an opening
+  for (let i = 0; i < D.n; i++) { const q = Math.floor(D.t[i] / 86400); if (q !== day) { day = q; const d = new Date(q * 864e5); mon = d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+    D.hour[i] = Math.floor(D.t[i] / 3600) - q * 24; D.dow[i] = ((q + 4) % 7 + 7) % 7; D.month[i] = mon; }
   D.cost = K.COSTS[mk]; if (mk === 'nas100') { D.costRel = NQ_COST; D.cost = 0; }   // a share of price when NQ_COST is set, none by the owner's word
   const find = (x) => { let lo = 0, hi = D.n; while (lo < hi) { const m = (lo + hi) >> 1; if (D.t[m] < x) lo = m + 1; else hi = m; } return lo; };
   D.idx = { A: [find(WIN.A[0]), find(WIN.A[1])], B: [find(WIN.B[0]), find(WIN.B[1])], C: [find(WIN.C[0]), D.n] };
   D.idx2 = { A: [find(WIN2.A[0]), find(WIN2.A[1])], C: [find(WIN2.C[0]), D.n] };
   D.idx8 = {}; for (const [w, W] of Object.entries(WINS8)) D.idx8[w] = { A: [find(W.A[0]), find(W.A[1])], C: [find(W.C[0]), D.n] };
+  return D;
+}
+
+// prep() for a caller that reads the same candles again and again (the V3 opening, council/edge-desks-2.mjs): `kept` holds the last
+// series a key. The same candles give the same D back with its indicators. `live` = the last row is a candle still forming, which no
+// rule reads as a signal: the indicators of the rows before it are causal, so they are carried over and the last row is left empty.
+// Anything else is worked out in full. Structure (`ms7`) and timeframe maps are never carried over: a limit reads them on the last row.
+const CARRY = /^(atr\d+|sma\d+|atrpct|zn\d+)$/;
+const grow = (x, n, p) => { const o = new x.constructor(n); o.set(x.subarray(0, p)); if (o instanceof Float64Array || o instanceof Float32Array) o.fill(NaN, p); return o; };
+export function prepKept(kept, key, A, mk, live = false) {
+  const old = kept.get(key); let p = 0;
+  if (old && old.mk === mk) while (p < A.n && p < old.n && old.t[p] === A.t[p] && old.o[p] === A.o[p] && old.h[p] === A.h[p] && old.l[p] === A.l[p] && old.c[p] === A.c[p]) p++;
+  // the very same candles: also with a forming candle on the 5-minute series, whose half hour is not a candle here yet
+  if (p > 0 && p === A.n && p === old.n) return old;
+  const D = prep(A, mk);
+  if (live && p > 0 && p === A.n - 1) for (const [k, x] of Object.entries(old.ind)) { if (!CARRY.test(k)) continue;
+    D.ind[k] = ArrayBuffer.isView(x) ? grow(x, A.n, p) : { egr: grow(x.egr, A.n, p), ef: grow(x.ef, A.n, p), efr: grow(x.efr, A.n, p), st: Object.fromEntries(Object.entries(x.st).map(([q, y]) => [q, grow(y, A.n, p)])) }; }
+  if (!live) kept.set(key, D);
   return D;
 }
 

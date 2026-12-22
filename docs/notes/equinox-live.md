@@ -789,13 +789,36 @@ order path did.
 - **V3 notices to the owner** (bell and email, `newEvents` in `council/obsidian-v3-record.mjs`, the Worker's ten-minute timer): a trade opened or closed, a signal
   skipped, an account lost (two looks in a row) or back. Each once, in one message a look; the first look only remembers. No rule name, no account number.
 
+## V3 order speed, and the Original on demo accounts (22 Dec 2026, owner: "Make sure the orders are being filled quickly", "Original should be available to turn on", "Must leave in 1 second")
+**V3 speed.** The second is counted from the market's first price of the new candle, not from the clock: that first price can itself
+come a second or more after the opening. In 124 earlier openings the decision came at a median 2.65 s after the opening (p90 3.6 s) and
+15 % were given up because the last look was at 3.4 s.
+- The job looks for the first price every 0.2 s (0.4 s after 5 s) until 13.4 s; the opening window is 20 s, an order must still leave
+  6 s before its end (`council/obsidian-v3-timing.mjs`).
+- The closed candles are worked out while waiting. `prepKept` (`research/edge/auto-researcher/engine.mjs`) keeps a series' indicators
+  while its candles are the same; anything changed is worked out in full. **The forming candle's row stays empty**: no rule may read it.
+  A first version lost entries on the half hour; `tests/obsidian-v3-kept-series.test.mjs` compares each step with a full read.
+- The order desk starts the second account read while the claim is written. The last switch read before an order is always fresh.
+- Every order records its times (table `obsidian_v3_speed`); the Live page shows "sent x s after the first price".
+**Not yet measured on a real order**: no V3 order had been sent when this was written.
+
+**The Original on a demo account.** Each linked demo account has its own switch on the Live page (`obsidian-original-set`, D1 table
+`obsidian_original_switches`, `api/_obsidian-original-switches.js`). `council/live-obsidian.mjs data original` reads the list from
+`?trade-original` and trades each account with the runner's own rules at 0.5 % a trade, the smallest volume when that share is under it.
+- Demo server and demo accounts only, checked at the switch and again at each connection; `CTRADER_LIVE` plays no part.
+- One strategy an account: V3 and the Original refuse each other. The council's own demo account is refused (it trades it already).
+- Off, or Stop All: no new trade; open ones are still guarded and closed with their record. Only signals after the switch count.
+- The loop gets the approval sealed and without its refresh token, and never writes it. Folders `live/original-<hash>/` hold no digits.
+- Its orders still wait for the loop's desk read (every 10 s or so): 37 earlier orders left a median 39 s after the signal. The four
+  passes now start together after that read, so no account waits for another; one second needs the V3 path, which it does not use.
+
 ## Obsidian evolves by itself, up to demo (22 Dec 2026, owner: "something that allow self evolution", "yes auto up to demo"; owner-decisions item 70)
 - `council/evolve.mjs` (every 3rd round, sends no order) with the locked `council/evolve-rules.mjs`; the test is fixed in
   `research/edge/obsidian-evolve/PREREGISTRATION.md`. Files: council-data `obsidian/evolve/log-<month>.json` (each forward trade with VIX,
   trend, volatility, session, news, cost and other open trades at its entry) and `state.json` (version in force, history, running
   tests, graveyard, what it learned, where the money goes). Owner only on the site, like every Obsidian file but the cut desk.
 - `council/live-obsidian.mjs`, mode `council` only: a trade the version in force leaves out is booked as skipped. A missing or broken file
-  skips nothing. The live and member passes never read it.
+  skips nothing. The live, member and Original demo passes never read it: an Original demo account trades the desk unchanged.
 - **Why forward trades only**: on 22 Dec 2026 the desk's 2026 replay read +0.245R a trade after costs and its 338 forward trades -0.054R.
 - **Why t 3 on 60 trades**: t 2.5 on 40 let 3.5 % of worthless ideas through (many -1R, a few large wins); t 3 on 60 about 1.6 %.
 - Not covered: V3 (its trades are in the site's database, not in council-data; its own rule: judge on trades after 22 Dec 2026 only).

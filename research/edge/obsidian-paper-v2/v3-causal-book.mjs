@@ -1,11 +1,13 @@
 // Paper state only. Rebuilds a model from completed source candles and dated auxiliary inputs.
 // There is no broker import and no fallback to a released trade ledger.
 import {bigTrades,obsidianTrades,OBS_RR} from '../../../council/edge-desks-2.mjs';
+import {V3_DEMO_TIMING} from '../../../council/obsidian-v3-timing.mjs';
 import {eligible} from './nasdaq.mjs';
 import {indicators,prior,rules} from './periods.mjs';
 import {allocate} from './allocation.mjs';
 import {combinedFacts,combinedReason,COMBINED_REVISION} from './v3-combined-forward-policy.mjs';
 
+const WINDOW=V3_DEMO_TIMING.openingMs;
 const markets={gold:'xau',nasdaq:'nas100'};
 const kinds={gold:new Set(['g1','g2','g3']),nasdaq:new Set(['f1','l8','l9','m1'])};
 const ts = (y,m=0)=>Date.UTC(y,m,1)/1000;
@@ -106,8 +108,8 @@ function rebuildBook({history,vix,nasdaqSpx,through}={},previousYear) {
   try {
     const base={}, combined=[], overlays={}, years={};
     for(const [market,symbol] of Object.entries(markets)){
-      const all=history[symbol], prev=all.filter(x=>x.time>=ts(year-2,11)&&x.time<from);
-      const curr=all.filter(x=>x.time>=ts(year-1,11));
+      const all=history[symbol], start=ts(year-2,11), warm=ts(year-1,11), prev=all.filter(x=>x.time>=start&&x.time<from);
+      const curr=all.filter(x=>x.time>=warm);
       const clean=r=>market!=='gold'||r.hour!==6;
       const olderThrough=prev.at(-1).time+300;
       const oldVix=market==='nasdaq'&&previousYear
@@ -194,7 +196,7 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
     if(revision!==COMBINED_REVISION||busy)return block('model-source-not-ready');
     const edge=frames?.xau?.open?.time,start=clock();
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(edge)||edge%300||edge<boundary||
-      frames?.nas100?.open?.time!==edge||start<edge*1000||start-edge*1000>10000)
+      frames?.nas100?.open?.time!==edge||start<edge*1000||start-edge*1000>WINDOW)
       return block('model-opening-window-invalid');
     const next={};
     for(const [s,instrument] of Object.entries(schema)){
@@ -210,8 +212,8 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
       const added=f.closed.slice(overlap+1);
       if(added.some((b,i)=>b.time!==(i?added[i-1].time:oldTail.time)+300))
         return block('model-candle-gap');
-      const y=new Date(edge*1000).getUTCFullYear();
-      next[s]=old.concat(added.map(stableCandle)).filter(b=>b.time>=ts(y-2,11));
+      const keep=ts(new Date(edge*1000).getUTCFullYear()-2,11);
+      next[s]=old.concat(added.map(stableCandle)).filter(b=>b.time>=keep);
     }
     if(edge===boundary&&cache)return cache;
     busy=true;
@@ -223,7 +225,7 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
       const result=early&&matches(early.input,input)?early.result:
         await (build===buildCompletedV3Book?rebuildBook(input,previousYear):build(input));
       const finish=clock();
-      if(!Number.isSafeInteger(finish)||finish<start||finish-edge*1000>10000)return block('model-open-expired');
+      if(!Number.isSafeInteger(finish)||finish<start||finish-edge*1000>WINDOW)return block('model-open-expired');
       if(result?.state!=='completed-book')return result?.state==='blocked'?result:block('model-not-rebuilt');
       if(result.model?.revision!==COMBINED_REVISION||result.model.paper?.through!==edge)return block('model-version-mismatch');
       history=next;boundary=edge;
@@ -240,11 +242,11 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
     if(busy||build!==buildCompletedV3Book||!Number.isSafeInteger(edge)||edge%300||edge<=boundary)return false;
     busy=true;ahead=null;
     try{
-      const next={}, y=new Date(edge*1000).getUTCFullYear();
+      const next={}, keep=ts(new Date(edge*1000).getUTCFullYear()-2,11);
       for(const s of Object.keys(schema)){
         const old=history[s], tail=old.at(-1), added=closed?.[s]?.filter(b=>b.time>tail?.time);
         if(!tail||!added)return false;
-        next[s]=old.concat(added.map(stableCandle)).filter(b=>b.time>=ts(y-2,11));
+        next[s]=old.concat(added.map(stableCandle)).filter(b=>b.time>=keep);
       }
       const daily=await aux({through:edge});
       if(daily?.through!==edge)return false;

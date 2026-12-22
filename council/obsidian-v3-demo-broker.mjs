@@ -71,7 +71,7 @@ export function makeDemoWireBroker({selection,wire,readSnapshot,readArm,clock}) 
   if(selection?.environment!=='demo'||!accountKey(selection.accountId)||selection.owned!==true||
       wire?.host!==DEMO_HOST||typeof clock!=='function'||typeof readArm!=='function'||!positive(selection.armedAt)||!positive(selection.riskBps)||selection.riskBps>50||
       !Number.isSafeInteger(selection.controlEpoch)||selection.controlEpoch<0)throw new Error('verified demo account required');
-  let active=null,attempted=false;
+  let active=null,attempted=false,again=null;
   async function verified(account,market){
     if(wire.host!==DEMO_HOST||account!==selection.accountId||!marketSet.has(market))throw new Error('demo selection mismatch');
     const data=await readSnapshot({account,market,host:DEMO_HOST});
@@ -87,18 +87,19 @@ export function makeDemoWireBroker({selection,wire,readSnapshot,readArm,clock}) 
       active=await verified(account,market);
       return active.snapshot;
     },
+    // The second look at the account may start while the claim is being written; the order still waits for both.
+    recheck(){if(active&&!attempted&&!again){again=verified(active.snapshot.accountId,active.snapshot.market);again.catch(()=>{});}},
     async submitProtectedMarket(order){
       if(attempted||!active||active.snapshot.accountId!==order.accountId||
           active.snapshot.symbolId!==order.symbolId||active.snapshot.reconciledAt!==order.reconciledAt||
           active.snapshot.quote?.at!==order.latestQuoteAt)throw new Error('no matching demo claim context');
       attempted=true;
-      const reread=await verified(order.accountId,active.snapshot.market);
+      const [reread,arm]=await Promise.all([again??verified(order.accountId,active.snapshot.market),readArm()]);
       const {snapshot,spec}=reread;
       if(spec.tickValueMicrosPerStep!==active.spec.tickValueMicrosPerStep||
         snapshot.tickSize!==active.snapshot.tickSize||
         Math.min(snapshot.balanceMicros,snapshot.equityMicros)<Math.min(active.snapshot.balanceMicros,active.snapshot.equityMicros)||
         ![snapshot.balanceMicros,snapshot.equityMicros].every(positive))throw new Error('contract or account balance changed');
-      const arm=await readArm();
       if(arm?.accountId!==selection.accountId||arm.armed!==true||arm.halted!==false||
           arm.armedAt!==selection.armedAt||arm.riskBps!==selection.riskBps||arm.controlEpoch!==selection.controlEpoch||
           wire.host!==DEMO_HOST||wire.ready!==true)throw new Error('demo authorization changed');

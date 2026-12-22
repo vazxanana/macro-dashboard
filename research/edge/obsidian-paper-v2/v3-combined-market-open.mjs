@@ -1,11 +1,12 @@
 import {obsidianTrades,OBS_RR} from '../../../council/edge-desks-2.mjs';
 import {compareLegacyEntry} from '../../../council/obsidian-v3-legacy-shadow.mjs';
 import {reviewClosedDemoCandidate} from '../../../council/obsidian-v3-closed-demo-preview.mjs';
+import {V3_DEMO_TIMING} from '../../../council/obsidian-v3-timing.mjs';
 import {runDemoTick} from '../../../council/obsidian-v3-demo-guard.mjs';
 import {indicators,prior,rules} from './periods.mjs';
 import {combinedFacts,combinedReason,COMBINED_REVISION} from './v3-combined-forward-policy.mjs';
 
-const STEP=300, WINDOW=10_000;
+const STEP=300, WINDOW=V3_DEMO_TIMING.openingMs;
 const map={xau:{market:'gold',instrument:'XAU_USD',rules:['g1','g2','g3']},
   nas100:{market:'nasdaq',instrument:'NAS100_USD',rules:['f1','l8','l9','m1']}};
 const limits=new Set(['g3','m1']);

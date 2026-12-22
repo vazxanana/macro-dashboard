@@ -6,7 +6,7 @@ const demo='D'.repeat(43),live='L'.repeat(43),now=1797800000000;
 function db(t){
   const sqlite=new DatabaseSync(':memory:');t.after(()=>sqlite.close());
   return {prepare(sql){const s=sqlite.prepare(sql);const run=(...x)=>({meta:{changes:s.run(...x).changes}});
-    return {run,bind:(...x)=>({run:()=>run(...x),first:()=>s.get(...x)})};}};
+    return {run,bind:(...x)=>({run:()=>run(...x),first:()=>s.get(...x)}),all:()=>({results:s.all()})};}};
 }
 test('independent demo and live settings, plus immediate master stop, are bound to account and kind',async t=>{
   const d=db(t);await sw.ensure(d);
@@ -56,7 +56,7 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   const payload=(v,epoch,confirmation)=>({account:v.key,kind:v.kind,epoch,confirmation,enabled:true});
   assert.equal((await act('obsidian-auto-set',payload(a,0,'DEMO'))).code,409);
   const s=await act('obsidian-auto-status');
-  assert.deepEqual(s.body,{epoch:0,stopped:true,enabled:[],available:false});
+  assert.deepEqual(s.body,{epoch:0,stopped:true,enabled:[],available:false,original:[]});
   assert.equal((await act('obsidian-auto-stop-all',{},'https://elsewhere.test')).code,403);
   user='macro';assert.equal((await act('obsidian-auto-stop-all')).code,403);user=null;
   assert.equal((await act('obsidian-auto-status')).code,401);user='owner';
@@ -70,7 +70,7 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   assert.deepEqual(l1.body.enabled.map(x=>x.kind),['demo','live']);
   assert.doesNotMatch(JSON.stringify(l1.body),/7777|8888|riskBps|armedAt|view-only/);
   const stopped=await act('obsidian-auto-stop-all');assert.equal(stopped.code,200);
-  assert.deepEqual(stopped.body,{epoch:3,stopped:true,enabled:[],available:true});
+  assert.deepEqual(stopped.body,{epoch:3,stopped:true,enabled:[],available:true,original:[]});
   assert.equal((await act('obsidian-auto-set',payload(b,2,'LIVE'))).code,409);
   let release, seen;
   const waiting=new Promise(ok=>{release=ok;}), entered=new Promise(ok=>{seen=ok;});
@@ -79,4 +79,34 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   assert.equal((await act('obsidian-auto-stop-all')).code,200);
   release();assert.equal((await delayed).code,409);
   assert.deepEqual((await act('obsidian-auto-status')).body.enabled,[]);
+});
+
+test('Original: demo accounts only, one strategy an account, Stop All covers it, and only the council reads the list',async t=>{
+  const d=db(t),L=require('../api/ctrader-link'),{handle}=L,original=require('../api/_obsidian-original-switches');
+  const env={CTRADER_CLIENT_ID:'cid',CTRADER_CLIENT_SECRET:'secret',CTRADER_LINK_KEY:'32-test-character-ctrader-link-key',BLOB_READ_WRITE_TOKEN:'blob'};
+  let user='owner',during=null,grant={accessToken:'secret-token',refreshToken:'never-sent',scope:'trade',exp:Date.now()+1e7};
+  const send=async(q)=>{const r={headers:{},setHeader(){},status(n){r.code=n;return r;},json(x){r.body=x;return r;}};
+    await handle(q,r,{env,demoDb:d,deps:{who:async()=>user?{u:user}:null,store:{get:async()=>q.method==='GET'?{box:L._t.seal(env,grant)}:grant},
+      readAccounts:async()=>{if(during)await during();return [{id:'77',login:'7777',live:false,demoEligible:true},{id:'88',login:'8888',live:true}];},
+      verifyV3OrderReadiness:async x=>({ready:true,key:x.key,kind:x.kind,riskBps:25})}});return r;};
+  const act=(action,p={})=>send({method:'POST',headers:{host:'x.test',origin:'https://x.test'},body:{action,...p}});
+  const [demoAcc,liveAcc]=(await act('obsidian-v3-check')).body.accounts;
+  const on=(a,epoch,x={})=>act('obsidian-original-set',{account:a.key,kind:a.kind,enabled:true,epoch,confirmation:'DEMO',...x});
+  assert.equal((await on(liveAcc,0)).code,400);assert.equal((await on(liveAcc,0,{kind:'demo'})).code,404);   // a live account called demo
+  assert.equal((await on(demoAcc,0,{confirmation:null})).code,400);
+  user='macro';assert.equal((await on(demoAcc,0)).code,403);user='owner';
+  grant={...grant,scope:'accounts'};assert.equal((await on(demoAcc,0)).code,409);grant={...grant,scope:'trade'};
+  let r=await on(demoAcc,0);assert.equal(r.code,200);assert.equal(r.body.original[0].on,true);assert.doesNotMatch(JSON.stringify(r.body),/"77"|7777/);
+  assert.match((await act('obsidian-auto-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:0,confirmation:'DEMO'})).body.error,/Original off/);
+  const get=k=>send({method:'GET',headers:{'x-box-key':k},query:{'trade-original':'1'}});
+  assert.equal((await get('wrong')).code,403);
+  r=await get(L._t.originalKey(env));assert.deepEqual(r.body.accounts.map(a=>[a.id,a.on]),[['77',true]]);
+  assert.deepEqual(L._t.councilOpen(r.body.box,env),{accessToken:'secret-token'});
+  r=await act('obsidian-auto-stop-all');assert.equal(r.body.original[0].on,false);assert.equal(r.body.epoch,1);
+  assert.equal((await on(demoAcc,0)).code,409,'a confirmation from before Stop All');
+  during=async()=>{during=null;await act('obsidian-auto-stop-all');};
+  assert.equal((await on(demoAcc,1)).code,409);assert.equal((await original.list(d))[0].on,false,'Stop All pressed meanwhile wins');
+  await act('obsidian-auto-set',{account:demoAcc.key,kind:'demo',enabled:true,epoch:2,confirmation:'DEMO'});
+  assert.match((await on(demoAcc,3)).body.error,/Turn V3 off/);
+  grant={...grant,exp:1};assert.equal((await get(L._t.originalKey(env))).body.box,null);
 });

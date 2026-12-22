@@ -40,7 +40,7 @@ test('stale context or slow work yields no model or decision',async()=>{
   const stale=makeCausalModelLoader({seed,clock:()=>now,readContext:({through})=>({through:through-300})});
   assert.equal((await stale({revision,frames:frames()})).reason,'model-context-stale');
   const slow=makeCausalModelLoader({seed,clock:()=>now,readContext:({through})=>({through}),build:()=>{
-    now=edge*1000+10001;return {state:'completed-book',model:{revision,paper:{through:edge}}};
+    now=edge*1000+20001;return {state:'completed-book',model:{revision,paper:{through:edge}}};
   }});
   assert.equal((await slow({revision,frames:frames()})).reason,'model-open-expired');
 });
