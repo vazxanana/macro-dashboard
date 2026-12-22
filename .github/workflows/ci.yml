@@ -127,6 +127,7 @@ jobs:
           node scripts/audit/charts-pro-run-compare.cjs
           node scripts/audit/charts-pro-account.cjs
           node scripts/audit/charts-pro-plus.cjs
+          node scripts/audit/charts-pro-pet.cjs
           node scripts/audit/charts-pro-local-review.cjs
 
       - name: Chart drawing and overlay audits
@@ -186,6 +187,7 @@ jobs:
           node scripts/audit/chronos-evidence.cjs
           TEST_BUILT=1 node scripts/audit/chronos-session-ux.cjs
           node scripts/audit/markets-monitor-workflow.cjs
+          node scripts/audit/markets-macro-economy.cjs
           node scripts/audit/chronos-review-queue.cjs
 
       # live candles: each candle request is tried three times inside the audit (scripts/audit/shared.cjs); one retry of the whole

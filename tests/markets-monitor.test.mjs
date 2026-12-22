@@ -43,7 +43,7 @@ test('the page has the mode switch, the table with sortable headings and a scree
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
   assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
   assert.match(js, /if \(push && \(MONS\.on \|\| PAN\.on\)\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
-  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels|mkRisk|mkIdeas)/);
+  assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels|mkRisk|mkIdeas|mkFxh)/);
 });
 
 test('the movers: the biggest risers and fallers over the period, none that did not move, markets without a figure left out', () => {
@@ -86,7 +86,7 @@ test('top news: one story named by several markets once, with its markets, the w
   const f = new Function(one('newsAll') + 'return newsAll;')(), by = { a: 1, b: 1, c: 1 };
   const N = { a: [{ title: 'Wide', link: 'x', at: '2026-12-10T00:00:00Z' }, { title: 'Old', link: 'o', at: '2026-12-01T00:00:00Z' }], b: [{ title: 'Wide', link: 'x', at: '2026-12-10T00:00:00Z' }, { title: 'New', link: 'n', at: '2026-12-11T00:00:00Z' }], c: [{ title: 'Wide', link: 'x' }, { title: '' }] };
   const r = f(N, by, 15); assert.deepEqual(r.map((x) => x.title), ['Wide', 'New', 'Old']); assert.deepEqual(r[0].ks, ['a', 'b', 'c']); assert.equal(f(N, by, 2).length, 2); assert.deepEqual(f(null, by, 5), []);
-  assert.match(html, /id="mon-nw-b"/); assert.match(js, /drawRates\(\); drawTopNews\(\);/);
+  assert.match(html, /id="mon-nw-b"/); assert.match(js, /drawRates\(\); drawUs\(\); drawTopNews\(\);/);
 });
 
 test('the watchlist: what was stored is read back with unknown, repeated and non-text entries dropped; the star, the sidebar group and the monitor filter exist', () => {
@@ -94,7 +94,7 @@ test('the watchlist: what was stored is read back with unknown, repeated and non
   assert.deepEqual(wp('["xau","nope","xau",5,"btc"]', by), ['xau', 'btc']); assert.deepEqual(wp('not json', by), []); assert.deepEqual(wp('{"a":1}', by), []); assert.deepEqual(wp(null, by), []);
   assert.equal(wp(JSON.stringify(Array.from({ length: 100 }, (_, i) => 'k' + i)), Object.fromEntries(Array.from({ length: 100 }, (_, i) => ['k' + i, 1]))).length, 60);
   assert.match(html, /id="m-star"/); assert.match(html, /id="mon-f"/); assert.match(js, /Your watchlist<\/p>/); assert.match(js, /localStorage\.setItem\('mkWatch'/);
-  assert.match(js, /initWatch\(\);\n\s+initTabs\(\);/);
+  assert.match(js, /initWatch\(\); initFx\(\);\n\s+initTabs\(\);/);
 });
 
 test('price alerts: read back with bad entries dropped, hit at or above / at or below, wired to the quote and a once-a-minute check; a banner and a form exist', () => {
@@ -172,7 +172,7 @@ test('what stands out: an outsized move against the market\'s own typical day, 5
   assert.equal(r[0].k, 'a'); assert.match(r[0].text, /rose 4\.0% today, 4\.0 times a typical day/);
   assert.ok(kinds.includes('b:high') && kinds.includes('c:low') && kinds.includes('d:busy') && kinds.includes('e:flip')); assert.ok(!kinds.includes('f:move'), '2 typical days is not outsized');
   assert.match(r.find((x) => x.k === 'e').text, /crossed below its 200-day/); assert.equal(so({ a: { err: true }, b: { ...base } }, mk).length, 0); assert.deepEqual(so({}, mk), []);
-  assert.match(html, /id="mon-so"/); assert.match(js, /drawCorr\(\); drawStand\(\);/); assert.match(js, /tr10:n >= 210/);
+  assert.match(html, /id="mon-so"/); assert.match(js, /drawCorrMx\(\); drawFx\(\); drawStand\(\);/); assert.match(js, /tr10:n >= 210/);
 });
 
 test('trade ideas: read back with bad entries dropped (a stop on the wrong side is not an idea); followed in R, with a close through the stop or the target counting', () => {

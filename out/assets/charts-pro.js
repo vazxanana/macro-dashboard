@@ -1875,6 +1875,102 @@
     return 'Historical chart backtest completed. '+companionChartReport('backtest',active);
   }
   // Typed bridge. A plan returned by a provider cannot confirm a simulation.
+  /* The pet's hands on the charts (22 Dec 2026, owner: "Need the pet to perform stronger and smarter actions"). Each action waits until
+     the chart really shows it (new candles, the line, the indicator) and says what it saw; what does not come in time is an error in
+     words. snap() and put() take a whole run back. The person's own drawings are never touched: only lines the pet drew are removed. */
+  function petDriver(){
+    const sleep=(ms)=>new Promise((ok)=>setTimeout(ok,ms)),fail=(m)=>{throw Object.assign(Error(m),{plain:true});};
+    const until=async(test,ms,why)=>{const end=Date.now()+ms;for(;;){if(test())return;if(Date.now()>end)fail(why);await sleep(120);}};
+    const nameOf=(x)=>C.labelOf(x.k)+' '+C.TF[x.tf].l;
+    const ready=(i)=>{const x=S.cells[i];return until(()=>CELLS[i]&&CELLS[i].key===x.k+'|'+x.tf&&CELLS[i].studyKey===CELLS[i].key&&CELLS[i].bars.length>0,15000,'The candles of '+nameOf(x)+' did not load in time.');};
+    const redo=()=>{S.ind=C.cleanInd(S.ind);save();CELLS.forEach((c)=>{if(c.i<S.n&&c.bars.length){inds(c);legend(c,null);sessSoon(c);}});if(window.msVprofRepaint)window.msVprofRepaint();bar();};
+    const title=(x)=>{const d=C.IND[x.t],n=(d.p||[]).map(([k,,v])=>x.p?.[k]??v);return d.name.replace(/ \(.*$/,'')+(n.length?' '+n.join(', '):'');},px=(k,v)=>{const d=(C.BY[k]||{}).dec??2;return Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});};
+    const steady=()=>{if(act().replay)fail('A replay is running, so I left the chart as it is. Say “exit replay” first.');};
+    let drawn=[];
+    async function draw1(list){
+      const c=act(),k=S.cells[c.i].k,cx=(window.msCharts?.list||[]).find((x)=>x.id==='cp'+c.i),last=c.bars[c.bars.length-1].close,out=[];
+      if(!cx||!window.msDrawLevel)fail('The drawing tools are not ready yet. Try again in a moment.');
+      for(const l of list){
+        const p=+Number(l.price).toFixed((C.BY[k]||{}).dec??5);
+        if(!(p>last/3&&p<last*3)){out.push(l.name+' '+px(k,p)+' is far from the price ('+px(k,last)+'), so I did not draw it');continue;}
+        const has=()=>window.MSDraw.saved(k).some((d)=>d.type==='h'&&Math.abs(d.price-p)<1e-9);
+        if(has()){out.push(l.name+' '+px(k,p)+' was already there');continue;}
+        window.msDrawLevel(cx,p);if(!has())fail('The line at '+px(k,p)+' was not kept.');
+        drawn.push([k,p]);out.push(l.name+' '+px(k,p));
+      }
+      window.MSDraw.unselect();   // no edit bar over the page for a line the member did not click
+      return out;
+    }
+    const D={
+      // one or more charts: [{k, tf}]
+      async charts(a){
+        const L=a.list.map((x,i)=>({k:x.k||S.cells[a.list.length>1?i:S.act].k,tf:x.tf||S.cells[a.list.length>1?i:S.act].tf})).slice(0,4);
+        for(const x of L){if(!C.BY[x.k])fail('I do not have that market on the charts.');if(!C.tfOk(x.k,x.tf))fail(C.labelOf(x.k)+' has no '+C.TF[x.tf].l+' chart here.');}
+        if(L.length>1)layout(L.length);
+        const at=L.map((x,i)=>L.length>1?i:S.act);
+        L.forEach((x,i)=>{market1(at[i],x.k);tf1(at[i],x.tf);});bar();wl();
+        const res=await Promise.allSettled(at.map(ready)),bad=res.flatMap((r,i)=>r.status==='rejected'?[nameOf(L[i])]:[]);
+        const ok=L.filter((x,i)=>res[i].status==='fulfilled').map(nameOf);
+        if(!ok.length)fail('The candles of '+bad.join(' and ')+' did not load in time.');
+        return 'Showing '+ok.join(', ')+'.'+(bad.length?' '+bad.join(' and ')+' did not load in time.':'')+(PHONE.matches&&L.length>C.PHONE_MAX?' A phone shows the first '+C.PHONE_MAX+'.':'');
+      },
+      async ind(a){
+        await ready(S.act);const said=[];
+        for(const w of a.list){
+          if(!C.IND[w.t])fail('That indicator is not on this page.');
+          const x=C.cleanInd([{t:w.t,p:w.n?{[C.IND[w.t].p[0]?.[0]||'n']:w.n}:{}}])[0],same=S.ind.find((y)=>y.t===x.t&&JSON.stringify(y.p)===JSON.stringify(x.p));
+          if(same&&!same.off){said.push(title(same)+' was already on');continue;}
+          if(same)delete same.off;else{if(S.ind.length>=8){said.push(title(x)+' was left out: 8 indicators are the most');continue;}S.ind.push(x);}
+          redo();const real=S.ind.find((y)=>y.t===x.t&&JSON.stringify(y.p)===JSON.stringify(x.p));
+          await until(()=>act().rows?.some((r)=>r.x===real||(r.x.t===x.t&&JSON.stringify(r.x.p)===JSON.stringify(x.p))),4000,title(x)+' did not appear on the chart.');
+          said.push('added '+title(x)+(w.n&&!Object.values(x.p).includes(w.n)?' ('+w.n+' is out of its range)':''));
+        }
+        return 'Indicators: '+said.join(', ')+'.';
+      },
+      async unind(a){
+        const gone=S.ind.filter((x)=>!a.list||a.list.some((w)=>w.t===x.t&&(!w.n||Object.values(x.p).includes(w.n))));
+        if(!gone.length)return a.list?'That indicator is not on the chart.':'There are no indicators on the chart.';
+        S.ind=S.ind.filter((x)=>!gone.includes(x));redo();return 'Removed '+gone.map(title).join(', ')+'.';
+      },
+      async level(a){await ready(S.act);return 'On '+C.labelOf(S.cells[S.act].k)+': '+(await draw1([{name:'line at',price:a.price}])).join('; ')+'.';},
+      // yesterday's or last week's high and low, from closed daily candles; the week starts on Sunday evening
+      async mark(a){
+        await ready(S.act);steady();const k=S.cells[S.act].k,B=(await bars(k,'1d','n=30')).sort((x,y)=>x.time-y.time),L=[];
+        if(k!==S.cells[S.act].k)fail('The market changed while I was reading it.');
+        if(B.length<8)fail('I could not read the daily candles of '+C.labelOf(k)+'.');
+        const wk=(b)=>Math.floor((b.time/86400+4)/7),now=wk(B[B.length-1]),hl=(x,n)=>{L.push({name:n+' high',price:Math.max(...x.map((b)=>b.high))},{name:n+' low',price:Math.min(...x.map((b)=>b.low))});};
+        if(a.what!=='week')hl([B[B.length-2]],'previous day');
+        if(a.what!=='day'){const w=B.filter((b)=>wk(b)===now-1);if(!w.length)fail('I could not read last week of '+C.labelOf(k)+'.');hl(w,'last week');}
+        return 'Marked on '+C.labelOf(k)+': '+(await draw1(L)).join('; ')+'. Days run on UTC.';
+      },
+      async unmark(){const n=drawn.length;clearLines([]);return n?'Removed the '+n+(n===1?' line':' lines')+' I drew. Your own drawings are untouched.':'I have drawn no lines on this visit. Your own drawings are untouched.';},
+      async replay(a){
+        const c=act();if(a.off){if(!c.replay)return 'No replay is running.';rp(c,'exit');return 'Replay closed. You are back on live candles.';}
+        await ready(c.i);if(c.replay)rp(c,'exit');
+        const d=new Date();d.setUTCHours(0,0,0,0);const from=d.getTime()/1000-a.days*86400,b=c.bars.slice(0,-2).find((x,i)=>i>=22&&x.time>=from);
+        if(!b||c.bars[0].time>from)fail('The loaded candles do not reach back that far on this timeframe. Try a higher one, such as 1h.');
+        if(!startReplay(c,b.time)||!c.replay)fail('The replay did not start.');
+        return 'Replay started on '+nameOf(S.cells[c.i])+' at '+new Date(b.time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC. Step with the arrow keys or press play.';
+      },
+      async layout(a){
+        const Y=window.CPSYNC;if(!Y||GUEST||VIEW)fail('Saved layouts need your own charts and a sign-in.');
+        if(a.save){const r=Y.saveLayout(a.name,JSON.parse(JSON.stringify(S)));if(typeof r==='string')fail(r);return 'Saved this layout as “'+r.name+'”. Say “open layout '+r.name+'” on any device.';}
+        const x=Y.layouts().find((y)=>y.name.toLowerCase()===a.name.toLowerCase());
+        if(!x)return Y.layouts().length?'No layout has that name. You have: '+Y.layouts().map((y)=>y.name).join(', ')+'.':'You have no saved layouts yet. Say “save this layout as London”.';
+        applyState(x.state);save();await Promise.all(inLay().map(ready));return 'Opened your layout “'+x.name+'”.';
+      }
+    };
+    function clearLines(keepList){
+      for(const [k,p] of drawn.slice(keepList.length)){const i=window.MSDraw.saved(k).findIndex((d)=>d.type==='h'&&!d.lock&&!d.alert&&Math.abs(d.price-p)<1e-9);if(i>=0)window.msAlertRemove(k,i);}
+      drawn=keepList.slice();
+    }
+    return Object.freeze({
+      can:(what)=>Object.hasOwn(D,what),
+      async do(a){await until(()=>CELLS[S.act],10000,'Charts Pro has not finished loading.');if(!Object.hasOwn(D,a.do))fail('I can’t do that on the charts.');return D[a.do](a);},
+      snap:()=>({s:JSON.stringify(S),lines:drawn.slice()}),
+      async put(b){clearLines(b.lines);if(b.s!==JSON.stringify(S)||act().replay){applyState(JSON.parse(b.s));save();await Promise.all(inLay().map(ready));}}
+    });
+  }
   window.AureumPageCompanion=Object.freeze({
     markStudy(){
       const c=CELLS[S.act],cell=S.cells[S.act];
@@ -1910,6 +2006,7 @@
     },
     readReport(topic){return ['candles','backtest'].includes(topic)&&CELLS[S.act]?companionChartReport(topic,CELLS[S.act]):null;},
     context(){if(!CELLS[S.act])return {page:'Charts Pro',ready:false};return {page:'Charts Pro',market:S.cells[S.act].k,frame:S.cells[S.act].tf,layout:S.n,activeChart:S.act+1,indicators:S.ind.map(x=>x.t),capabilities:['configure market/frame','layout','chartResearchReport: candles or backtest','runChartBacktest: prepare a built-in historical test for explicit confirmation']};},
+    pet:petDriver(),
     async execute(a){
       if(!CELLS[S.act])throw Error('Charts Pro has not finished loading.');
       if(a.type==='runChartBacktest')throw Error('Prepare the backtest for manual confirmation first.');
