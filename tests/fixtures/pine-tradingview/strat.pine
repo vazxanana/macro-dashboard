@@ -1,0 +1,41 @@
+//@version=5
+strategy("Supertrend + EMA [with risk]", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=10,
+     pyramiding=1, commission_type=strategy.commission.percent, commission_value=0.02, slippage=2, margin_long=100, margin_short=100, calc_on_every_tick=false)
+atrPeriod = input.int(10, "ATR Length", minval = 1)
+factor    = input.float(3.0, "Factor", minval = 0.01, step = 0.01)
+riskPct   = input.float(1.0, "Risk %") / 100
+useTrail  = input.bool(true, "Trail")
+startDate = input.time(timestamp("01 Jan 2020 00:00 +0000"), "Start")
+inWindow  = time >= startDate
+[supertrend, direction] = ta.supertrend(factor, atrPeriod)
+htf = request.security(syminfo.tickerid, "240", ta.ema(close, 50)[1], lookahead=barmerge.lookahead_on)
+atr = ta.atr(14)
+longCond  = ta.change(direction) < 0 and close > htf and inWindow
+shortCond = ta.change(direction) > 0 and close < htf and inWindow
+var float sl = na
+var float tp = na
+qty = math.floor(strategy.equity * riskPct / (atr * 2 * syminfo.pointvalue) * 100) / 100
+if longCond
+    sl := close - atr * 2
+    tp := close + atr * 4
+    strategy.entry("Long", strategy.long, qty = qty, comment = "L " + str.tostring(close, format.mintick))
+if shortCond
+    sl := close + atr * 2
+    tp := close - atr * 4
+    strategy.entry("Short", strategy.short, qty = qty)
+if strategy.position_size > 0
+    sl := useTrail ? math.max(sl, close - atr * 3) : sl
+    strategy.exit("XL", "Long", stop = sl, limit = tp)
+else if strategy.position_size < 0
+    sl := useTrail ? math.min(sl, close + atr * 3) : sl
+    strategy.exit("XS", "Short", stop = sl, limit = tp)
+plot(supertrend, "ST", direction < 0 ? color.green : color.red, style = plot.style_linebr)
+pSL = plot(strategy.position_size != 0 ? sl : na, "SL", color.red, style = plot.style_linebr)
+pTP = plot(strategy.position_size != 0 ? tp : na, "TP", color.green, style = plot.style_linebr)
+pE  = plot(strategy.position_avg_price, "Entry", color.gray, style = plot.style_linebr)
+fill(pSL, pE, color.new(color.red, 85))
+fill(pTP, pE, color.new(color.green, 85))
+if barstate.islastconfirmedhistory
+    var table perf = table.new(position.bottom_right, 2, 3)
+    perf.cell(0, 0, "Net"), perf.cell(1, 0, str.tostring(strategy.netprofit, "#.##"))
+    perf.cell(0, 1, "Win %"), perf.cell(1, 1, str.tostring(strategy.wintrades / math.max(1, strategy.closedtrades) * 100, "#.0") + "%")

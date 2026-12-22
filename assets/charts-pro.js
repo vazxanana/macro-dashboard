@@ -127,13 +127,19 @@
     const d = DAYS[k]; if (d && Date.now() - d.at < 300e3) return d.v;
     try { const v = C.dayRange(await bars(k, '1d', 'n=24')); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
   }
+  // candles a Pine script asks for with request.security: pages of 1,000 from the same service as the charts
+  if(window.CPS){window.CPS.loadRows=async(k,tf,sec,from,to)=>{
+    const starts=[],parts=[];for(let at=from;at<to;at+=sec*1000)starts.push(at);
+    const work=async()=>{while(starts.length){const at=starts.shift();parts.push(...await bars(k,tf,'from='+at+'&to='+(Math.min(to,at+sec*1000)-1)));}};
+    await Promise.all([work(),work()]);const seen=new Set();return parts.sort((a,b)=>a.time-b.time).filter(b=>!seen.has(b.time)&&seen.add(b.time));};
+    window.CPS.loadRows.frames=(market,symbol)=>Object.fromEntries(C.TFS.filter(x=>x.sec&&x.sec<=604800&&C.tfOk(symbol==='self'?market:symbol,x.id)).map(x=>[x.id,x.sec]));}
   const shown = (c) => (c.replay ? c.replay.bars.slice(0, c.replay.at + 1) : c.bars);
   const mk = (c) => C.BY[S.cells[c.i].k], tfOf = (c) => C.TF[S.cells[c.i].tf];
   const tl = (b) => ({ ...b, time: b.time + TZ });
   // Contract values are manually verified in the Strategy Tester for
   // this market; quote display precision is not evidence of a tick size.
   const chartPinePoints=Object.create(null),chartPineTicks=Object.create(null);
-  const chartPineContext=c=>c?{pointValue:chartPinePoints[mk(c).k],mintick:chartPineTicks[mk(c).k],indicatorDisplayDecimals:mk(c).dec}:undefined;
+  const chartPineContext=c=>c?{market:mk(c).k,pointValue:chartPinePoints[mk(c).k],mintick:chartPineTicks[mk(c).k],indicatorDisplayDecimals:mk(c).dec}:undefined;
 
   // ---- one chart cell ----
   function chartOpts() {
@@ -1225,6 +1231,7 @@
             UI.mode===modeAtStart&&UI.script===scriptId&&effectiveSource()===sc.code&&pinePointValues[key]===point&&chartPineTicks[key]===tickSize&&JSON.stringify(STRAT)===setup&&
             !pop.hidden&&pop.classList.contains('strat')&&pop.chartBacktest===runHistorical&&(pop.querySelector('[data-u="magnifier"]')?.value||'')===selected;
           const options={atrN:14,stopK:STRAT.stopK,maxBars:STRAT.maxBars,mintick:sc.lang==='pine'?tickSize:Math.pow(10,-mk(c).dec),pointValue:point};
+          if(sc.lang==='pine'){Object.assign(options,{market:runMarket,open:true});if(window.CPS?.rows){options.rows=await window.CPS.rows(sc,B,base,options);if(!current())return null;}}
           Object.assign(evidence, {language: sc.lang, minTick: options.mintick, pointValue: point});
           if(selected){
             if(!frame||sc.lang!=='pine')throw Error('Choose a supported lower timeframe for this Pine strategy.');
@@ -1240,7 +1247,8 @@
         } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'sig') { const sc = window.CPS && window.CPS.get(UI.sig); if (!sc || !window.MS_SCRIPT) { last = { error: 'Pick one of your indicators first, or write one.' }; paint(); return; }
         evidence.language = sc.lang; const placed = S.ind.find((x) => x.sid === sc.id && x.in), over = placed ? placed.in : null; sid = 'sig:' + sc.id + ':' + sc.at + ':' + JSON.stringify(over) + '|';
         try { if (sc.lang === 'python') { if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const go2 = pop.querySelector('[data-run]'); if (go2) go2.textContent = 'Running your Python…'; const sg2 = await window.CPPY.run(sc.code, B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg2); r.sigs = sg2; r.name = sc.name; } else {
-          const res = C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, tfOf(c).sec, over ? { inputs: over } : undefined), sg = ST.signalsOf(B, res.plots); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); if (!q) { last = { error: 'Pick a saved strategy, or save one on the tester page first.' }; paint(); return; } sid = 'saved:' + q.id + ':' + q.at + '|';
+          const sigOpt = sc.lang === 'pine' ? { open: true, market: runMarket, ...(over ? { inputs: over } : {}) } : over ? { inputs: over } : undefined; if (sigOpt?.open && window.CPS?.rows) sigOpt.rows = await window.CPS.rows(sc, B, tfOf(c).sec, sigOpt);
+          const res = C.runChartStrategy(window.MS_SCRIPT, window.AstraeaHTF, sc, B, tfOf(c).sec, sigOpt), sg = ST.signalsOf(B, res.plots); r = ST.run(B, Object.assign({}, STRAT, { rule: 'signals' }), sg); r.sigs = sg; r.name = sc.name; if (!r.error && !r.trades.length && !sg.some(Boolean)) r.error = 'This indicator draws no buy or sell shape on these candles (a plotshape under or over a candle, or a plot titled buy / sell). Add one, then run again.'; } } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else if (UI.mode === 'saved') { const q = (SAVED || []).find((x) => x.id === UI.saved); if (!q) { last = { error: 'Pick a saved strategy, or save one on the tester page first.' }; paint(); return; } sid = 'saved:' + q.id + ':' + q.at + '|';
         try { const sp0 = q.spec || {}; if (sp0.rule === 'py') { evidence.language = 'python'; if (!window.CPPY) throw new Error('The Python runner did not load. Reload the page.'); const sg3 = await window.CPPY.run(sp0.py || '', B.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))); r = ST.run(B, Object.assign({}, sp0, { rule: 'signals' }), sg3); r.sigs = sg3; } else r = ST.run(B, sp0); r.name = q.name; } catch (er) { last = { error: String((er && er.message) || er) }; paint(); return; } } else r = ST.run(B, STRAT);
       if (!r.error) { r.n = B.length; r.t0 = B[0].time; r.t1 = B[B.length - 1].time; r.key = runMarket + '|' + runFrame + '|'; TRIES.add(r.key + sid + JSON.stringify(STRAT));
         evidence.openCandleMayBeIncluded = (r.t1 + evidence.frameSeconds) * 1000 > runTime.getTime();

@@ -436,5 +436,252 @@ if(!bars.length)throw Error('Load historical chart candles before requesting com
       calls.sort((a,b)=>b[0]-a[0]).forEach(function(pair){source=source.slice(0,pair[0])+pair[2]+source.slice(pair[1]);});
       return {source:source,bars:bars,externalSeries:series};
     }
-var api={prepare,requirements,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
+// ── open mode (22 Dec 2026): how the editors run a script. The engine evaluates request.security itself, for any expression; this only
+// finds out which candles a script asks for (a short trial run on the first candles) and hands them over with the market's own facts.
+const PAIR_FEEDS=/^(?:fx|fx_idc|forexcom|fxcm|oanda|capitalcom|pepperstone|icmarkets|eightcap|blackbull|saxo|tvc|fxopen|vantage|cmcmarkets):/i;
+function marketOf(name){
+  const q=String(name).trim().toLowerCase(),exact=marketMap.get(q);if(exact)return exact==='dxy'?null:exact;
+  // the same pair or metal at another broker is read from this site's own feed; an index or a share is never swapped for a look-alike
+  const bare=q.replace(PAIR_FEEDS,''),key=bare!==q&&/^[a-z]{6}$/.test(bare)?marketMap.get(bare):null;
+  return key||({'tvc:gold':'xau','tvc:silver':'xag','tvc:platinum':'xpt','tvc:palladium':'xpd'})[q]||null;
+}
+function syminfoOf(market){
+  const row=MARKETS.find(m=>m[0]===market),id=row?row[1]:String(market||'').toUpperCase();
+  if(!row||id.includes('*'))return {ticker:id.replace(/\W/g,'')||'CHART',tickerid:id.replace(/\W/g,'')||'CHART',prefix:'',timezone:'Etc/UTC',type:row?'cfd':'crypto'};
+  const [base,quote]=id.split('_'),ticker=base+quote,fx=/^[A-Z]{3}$/.test(base)&&!/^X[A-Z]{2}$/.test(base);
+  return {ticker,tickerid:'OANDA:'+ticker,main_tickerid:'OANDA:'+ticker,prefix:'OANDA',root:ticker,currency:quote,basecurrency:/^[A-Z]{3}$/.test(base)?base:'',description:base+' / '+quote,type:fx?'forex':'cfd',timezone:'America/New_York',dayOpen:fx?17:18};
+}
+function contract(bars,options){
+  // spot and CFD symbols: one contract is one unit of the price (a point value of 1); the tick is the price's own last decimal
+  const o={...options},said=[];
+  if(!(o.mintick>0)){let digits=0;for(const b of bars.slice(-400))for(const v of [b.open,b.high,b.low,b.close]){const t=String(+v.toFixed(6)),d=t.includes('.')?t.length-t.indexOf('.')-1:0;if(d>digits)digits=d;}o.mintick=Number('1e-'+Math.min(6,digits));said.push('tick '+o.mintick);}
+  if(!(o.pointValue>0)){o.pointValue=1;said.push('point value 1');}
+  if(!(o.quantityStep>0))o.quantityStep=.0001;
+  o.assumed=said;return o;
+}
+// The indicator library most published scripts import (TradingView/ta), written here from its public description: the same names, the
+// same order of values. A script's own pasted source always wins over it.
+const TA_LIBRARY=`//@version=5
+library("ta")
+export ao(float source = hl2, int shortLength = 5, int longLength = 34) => ta.sma(source, shortLength) - ta.sma(source, longLength)
+export rma2(series float src, series float length) =>
+    float a = 1.0 / length
+    var float r = na
+    r := na(r[1]) ? src : a * src + (1 - a) * nz(r[1])
+    r
+export ema2(series float src, series float length) =>
+    float a = 2.0 / (length + 1)
+    var float r = na
+    r := na(r[1]) ? src : a * src + (1 - a) * nz(r[1])
+    r
+export atr2(series float length) => rma2(ta.tr(true), length)
+export dema(float source, simple int length) =>
+    float e = ta.ema(source, length)
+    2 * e - ta.ema(e, length)
+export dema2(series float src, series float length) =>
+    float e = ema2(src, length)
+    2 * e - ema2(e, length)
+export tema(float source, simple int length) =>
+    float e1 = ta.ema(source, length)
+    float e2 = ta.ema(e1, length)
+    3 * (e1 - e2) + ta.ema(e2, length)
+export tema2(series float src, series float length) =>
+    float e1 = ema2(src, length)
+    float e2 = ema2(e1, length)
+    3 * (e1 - e2) + ema2(e2, length)
+export trima(float source, simple int length) => ta.sma(ta.sma(source, math.ceil(length / 2)), math.floor(length / 2) + 1)
+export t3(float source, simple int length, simple float vf = 0.7) =>
+    float e1 = ta.ema(source, length)
+    float e2 = ta.ema(e1, length)
+    float g1 = e1 * (1 + vf) - e2 * vf
+    float e3 = ta.ema(g1, length)
+    float e4 = ta.ema(e3, length)
+    float g2 = e3 * (1 + vf) - e4 * vf
+    float e5 = ta.ema(g2, length)
+    float e6 = ta.ema(e5, length)
+    e5 * (1 + vf) - e6 * vf
+export trix(float source, simple int length, simple int signalLength = 9, simple bool exponential = true) =>
+    float e = ta.ema(ta.ema(ta.ema(exponential ? math.log(source) : source, length), length), length)
+    float t = exponential ? 10000 * ta.change(e) : 100 * ta.roc(e, 1)
+    float s = ta.ema(t, signalLength)
+    [t, s, t - s]
+export aroon(simple int length) =>
+    float up = 100 * (ta.highestbars(high, length + 1) + length) / length
+    float dn = 100 * (ta.lowestbars(low, length + 1) + length) / length
+    [up, dn]
+export changePercent(series float newValue, series float oldValue) => (newValue - oldValue) / math.abs(oldValue) * 100
+export coppock(float source, simple int longLength, simple int shortLength, simple int smoothLength) => ta.wma(ta.roc(source, longLength) + ta.roc(source, shortLength), smoothLength)
+export dm(simple int length) =>
+    float up = ta.change(high)
+    float dn = -ta.change(low)
+    [ta.rma(na(up) ? na : up > dn and up > 0 ? up : 0, length), ta.rma(na(dn) ? na : dn > up and dn > 0 ? dn : 0, length)]
+export donchian(int length) => math.avg(ta.lowest(length), ta.highest(length))
+export eom(simple int length, simple int div = 10000) => ta.sma(div * ta.change(hl2) * (high - low) / volume, length)
+export highestSince(series bool cond, series float source = high) =>
+    var float r = na
+    r := cond or na(r) ? source : math.max(r, source)
+    r
+export lowestSince(series bool cond, series float source = low) =>
+    var float r = na
+    r := cond or na(r) ? source : math.min(r, source)
+    r
+export ichimoku(simple int conLength, simple int baseLength, simple int senkouLength) =>
+    float con = math.avg(ta.lowest(conLength), ta.highest(conLength))
+    float bas = math.avg(ta.lowest(baseLength), ta.highest(baseLength))
+    float s2 = math.avg(ta.lowest(senkouLength), ta.highest(senkouLength))
+    [con, bas, math.avg(con, bas), s2]
+export ift(float source) => (math.exp(2 * source) - 1) / (math.exp(2 * source) + 1)
+export relativeVolume(simple int length = 10, simple string anchorTimeframe = "", simple bool isCumulative = false, simple bool adjustRealtime = false) =>
+    float past = ta.sma(volume, length)[1]
+    [volume, past, volume / past]
+export rms(float source, int length) => math.sqrt(math.sum(math.pow(source, 2), length) / length)
+export rwi(simple int length) =>
+    float a = ta.atr(length) * math.sqrt(length)
+    [(high - low[length]) / a, (high[length] - low) / a]
+export stochFull(simple int periodK, simple int smoothK, simple int periodD) =>
+    float k = ta.sma(ta.stoch(close, high, low, periodK), smoothK)
+    [k, ta.sma(k, periodD)]
+export stochRsi(simple int lengthRsi, simple int periodK, simple int smoothK, simple int periodD, float source = close) =>
+    float v = ta.rsi(source, lengthRsi)
+    float k = ta.sma(ta.stoch(v, v, v, periodK), smoothK)
+    [k, ta.sma(k, periodD)]
+export supertrend2(series float factor, series float atrLength, simple bool wicks = false) =>
+    float a = atr2(atrLength)
+    float hp = wicks ? high : close
+    float lp = wicks ? low : close
+    float up = hl2 + factor * a
+    float dn = hl2 - factor * a
+    dn := dn > nz(dn[1]) or lp[1] < nz(dn[1]) ? dn : nz(dn[1])
+    up := up < nz(up[1]) or hp[1] > nz(up[1]) ? up : nz(up[1])
+    var float st = na
+    int dir = na
+    float was = st[1]
+    if na(a[1])
+        dir := 1
+    else if was == nz(up[1])
+        dir := hp > up ? -1 : 1
+    else
+        dir := lp < dn ? 1 : -1
+    st := dir == -1 ? dn : up
+    [st, dir]
+export supertrend(series float factor, simple int atrLength, simple bool wicks = false) =>
+    [s, d] = supertrend2(factor, atrLength, wicks)
+    [s, d]
+export uo(simple int fastLen, simple int midLen, simple int slowLen) =>
+    float h1 = math.max(high, close[1])
+    float l1 = math.min(low, close[1])
+    float bp = close - l1
+    float tr1 = h1 - l1
+    float a1 = math.sum(bp, fastLen) / math.sum(tr1, fastLen)
+    float a2 = math.sum(bp, midLen) / math.sum(tr1, midLen)
+    float a3 = math.sum(bp, slowLen) / math.sum(tr1, slowLen)
+    100 * (4 * a1 + 2 * a2 + a3) / 7
+export vhf(float source, simple int length) => (ta.highest(source, length) - ta.lowest(source, length)) / math.sum(math.abs(ta.change(source)), length)
+export vi(simple int length) =>
+    float s = math.sum(ta.atr(1), length)
+    [math.sum(math.abs(high - low[1]), length) / s, math.sum(math.abs(low - high[1]), length) / s]
+export vStop2(series float source, series float atrLength, series float atrFactor) =>
+    float a = nz(atr2(atrLength) * atrFactor, ta.tr)
+    var bool up = true
+    var float mx = na
+    var float mn = na
+    var float stop = na
+    float src = nz(source, close)
+    mx := math.max(nz(mx, src), src)
+    mn := math.min(nz(mn, src), src)
+    stop := nz(up ? math.max(nz(stop, mx - a), mx - a) : math.min(nz(stop, mn + a), mn + a), src)
+    bool now = src - stop >= 0.0
+    bool flipped = now != up and bar_index > 0
+    up := now
+    if flipped
+        mx := src
+        mn := src
+        stop := up ? mx - a : mn + a
+    [stop, up]
+export vStop(series float source, simple int atrLength, simple float atrFactor) =>
+    [s, u] = vStop2(source, atrLength, atrFactor)
+    [s, u]
+export williamsFractal(series int period) =>
+    bool hiOk = true
+    bool loOk = true
+    for i = 1 to period
+        if high[period - i] >= high[period] or high[period + i] >= high[period]
+            hiOk := false
+        if low[period - i] <= low[period] or low[period + i] <= low[period]
+            loOk := false
+    [hiOk, loOk]
+export requestUpAndDownVolume(simple string lowerTimeframe) =>
+    [upV, dnV] = request.security_lower_tf(syminfo.tickerid, lowerTimeframe, [close >= open ? volume : 0.0, close < open ? volume : 0.0])
+    float u = array.sum(upV)
+    float d = array.sum(dnV)
+    [nz(u), -nz(d), nz(u) - nz(d)]
+export requestVolumeDelta(simple string lowerTimeframe, simple string cumulativePeriod = "D") =>
+    [upV, dnV] = request.security_lower_tf(syminfo.tickerid, lowerTimeframe, [close >= open ? volume : 0.0, close < open ? volume : 0.0])
+    float run = 0.0
+    float top = 0.0
+    float low1 = 0.0
+    if array.size(upV) > 0
+        for i = 0 to array.size(upV) - 1
+            run += array.get(upV, i) - array.get(dnV, i)
+            top := math.max(top, run)
+            low1 := math.min(low1, run)
+    var float opened = 0.0
+    var float total = 0.0
+    if timeframe.change(cumulativePeriod)
+        total := 0.0
+    opened := total
+    total := total + run
+    [opened, opened + top, opened + low1, total]
+`;
+function withLibraries(source,given){
+  const out={...(given||{})};
+  for(const m of source.matchAll(/^\s*import\s+(TradingView\/ta\/\d+)\b/gm))if(typeof out[m[1]]!=='string'){out[m[1]]=TA_LIBRARY;out[' own']=true;}
+  const own=out[' own'];delete out[' own'];return {sources:out,own:!!own};
+}
+function openOptions(source,bars,baseSec,options){
+  const libs=withLibraries(source,options?.librarySources),o=contract(bars,{...options,librarySources:libs.sources}),sym=o.syminfo||syminfoOf(o.market),inputs={...(o.inputs||{})};
+  if(o.timeframeInputs)try{for(const spec of inputTimeframes(source)){const label=spec.title?.slice(0,40)||spec.name;if(Object.hasOwn(o.timeframeInputs,spec.name)&&!Object.hasOwn(inputs,label))inputs[label]=o.timeframeInputs[spec.name];}}catch(_){/* a script the field reader cannot follow has no fields to carry over */}
+  return {...o,ownLibrary:libs.own,inputs,syminfo:sym,timezone:o.timezone||sym.timezone,baseSec,marketOf,openScripts:true,strictChartSyntax:false,budget:o.budget||3e8};
+}
+const asksForData=source=>/\b(?:request\s*\.\s*security(?:_lower_tf)?|security)\s*\(/.test(source);
+function openRequirements(source,bars,parser,baseSec,options){
+  if(!asksForData(source))return [];
+  const asked=[];
+  try{parser.run('pine',source,bars.slice(0,Math.min(bars.length,120)),{...openOptions(source,bars,baseSec,options),budget:2e7,discover:asked});}catch(_){/* the real run reports it */}
+  const seen=new Set(),list=[];
+  for(const q of asked){if(!q.symbol||q.symbol==='self'&&q.sec===baseSec&&!q.months)continue;const key=q.symbol+':'+q.sec;if(seen.has(key))continue;seen.add(key);list.push({symbol:q.symbol,sec:q.sec});}
+  return list.slice(0,MAX_SERIES);
+}
+// Which stored candle size answers a request: itself, or the largest one it is a whole multiple of (45m from 15m, 3D from 1d)
+function frameFor(sec,frames){const id=Object.keys(frames).find(k=>frames[k]===sec);if(id)return {id,sec};const best=Object.entries(frames).filter(([,v])=>v<sec&&sec%v===0).sort((x,y)=>y[1]-x[1])[0];return best?{id:best[0],sec:best[1]}:null;}
+function foldRows(rows,sec){const out=[];let head=null;for(const b of rows){const t=Math.floor(b.time/sec)*sec;if(!head||head.time!==t){head={...b,time:t,volume:b.volume||0};out.push(head);}else{head.high=Math.max(head.high,b.high);head.low=Math.min(head.low,b.low);head.close=b.close;head.volume+=b.volume||0;}}return out;}
+// Loads what a script asks for: load(symbol, frameId, frameSec, from, to) gives candles. A request that cannot be served is left out,
+// so the script still runs and says which data it missed. Higher timeframes get 300 candles before the chart to settle averages on.
+// FX, metals and index CFDs: candles of two hours and more are folded from hourly ones at the New York day change, as TradingView has them.
+async function loadRequests(asked,bars,baseSec,frames,load,limit=100000,market){
+  const hourly=new Map(),list=[],hourId=Object.keys(frames).find(k=>frames[k]===3600);
+  for(const q of asked){
+    const key=q.symbol==='self'?market:q.symbol;
+    if(!hourId||q.sec<7200||q.sec%3600||!syminfoOf(key).dayOpen){list.push({...q,warm:q.sec>baseSec?300*q.sec:0});continue;}
+    const warm=Math.min(300*q.sec,17000*3600),had=hourly.get(q.symbol);if(had)had.warm=Math.max(had.warm,warm);else{const row={symbol:q.symbol,sec:3600,warm};hourly.set(q.symbol,row);list.push(row);}
+  }
+  const out=Object.create(null),first=bars[0].time,to=bars[bars.length-1].time+baseSec,each=Math.max(5000,Math.floor(limit/Math.max(1,list.length)));let next=0;
+  async function work(){while(next<list.length){const q=list[next++],f=frameFor(q.sec,frames);if(!f)continue;const from=Math.max(first-q.warm,to-each*f.sec);
+    let rows=null;try{rows=await load(q.symbol,f.id,f.sec,from,to);}catch(e){if(e&&e.name==='AbortError')throw e;}
+    if(rows&&rows.length){rows=rows.filter(b=>b.time+f.sec<=to);out[q.symbol+':'+q.sec]=f.sec===q.sec?rows:foldRows(rows,q.sec);}}}
+  await Promise.all(Array.from({length:Math.min(4,list.length)},work));return out;
+}
+function runScript(source,bars,parser,baseSec,rows,options){
+  const o=openOptions(source,bars,baseSec,options),run=more=>parser.run('pine',source,bars,{...o,security:{rows:rows||{}},...more});let result;
+  try{result=run();}catch(e){
+    if(!/calc_on_order_fills|fill recalculation/.test(e?.message||''))throw e;
+    result=run({noFillRecalc:true});(result.notes||=[]).push('calc_on_order_fills is off in this run: with drawings, lists or immediate closes the script is worked out once a candle.');
+  }
+  const notes=result.notes||(result.notes=[]);
+  if(result.strategy&&o.assumed.length)notes.push('Contract used: '+o.assumed.join(', ')+', as TradingView has for spot and CFD symbols; amounts are in '+(o.syminfo.currency||'the quote currency')+'.');
+  if(o.ownLibrary)notes.push('TradingView/ta runs from this site’s own version of that library. Paste its source under Pine library dependencies to use the original.');
+  if(o.timezone==='America/New_York'&&/\b(?:hour|minute|dayofweek|dayofmonth|session|time\s*\(|timestamp)\b/.test(source))notes.push('Hours and sessions without a timezone are read in New York time, the exchange time TradingView gives these symbols.');
+  return result;
+}
+var api={prepare,requirements,openRequirements,runScript,loadRequests,marketOf,syminfoOf,resolveMarket,inputTimeframes};if(typeof module==='object'&&module.exports)module.exports=api;else root.AstraeaHTF=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -1833,3 +1833,25 @@ shows recent activity. Ids and behaviour of every control are unchanged.
 - **Kayros: header and controls (17 Dec 2026, owner: "top menu in the middle like the main page, show the user's photo instead of Profile", "buttons and fields must look like an app")**: the header is a three-part grid: brand at the left, the site's switch in the middle (Desk, Charts, Markets, Macro, ChronosTrade, Live for the owner), and the member's photo at the right (`.lab-me`, a link to `/#profile`; the photo is read from `/api/profile` and checked as a JPEG / PNG / WebP data address before it goes into an `<img>`; without one, the first letter of the name or username). The controls are one set in the "controls" block of the page: 36 px fields with a hairline and soft well, a ring in the member's colour on focus, a drawn chevron on selects, no number spinners, secondary buttons that lift and press, the primary button as the site's `pri`, segmented timeframe choices, jump chips, drawn range sliders; 44 px on a touch screen.
 - **Kayros is now called Zenyth (17 Dec 2026, owner: "lets call it Zenyth")**: the page name, the Desk's button, the tab label on ChronosTrade, the page's own text and the strategy-code header all say Zenyth. Internal names (`/tester`, `tester.html`, `athosGrid`, `athosTabs`, `athosGo`, the `hdr-kyr` class, `data-tester`) are unchanged; earlier notes keep the names of their day (Athos, then Kayros).
 - **Zenyth is now called Astraea (17 Dec 2026, owner: "Astraea instead")**: the same places as the Zenyth rename (page, Desk button, ChronosTrade tab, strategy-code header) say Astraea; the internal names are unchanged. The page was called Athos, then Kayros, then Zenyth for a few minutes before this.
+
+## Pine scripts from TradingView run as they are (22 Dec 2026, owner: "Make sure the Pine editor can run all the scripts from TradingView with no fail")
+Both Pine editors (Astraea's Pine lab, Charts Pro's Pine Editor) and the tester runs of a Pine script go through one way in: `runScript` in
+`assets/astraea-htf.js`, with the engine option `openScripts`. Pinned by `tests/pine-tradingview-run.test.cjs` and the lists in
+`tests/fixtures/pine-tradingview/` (one small script a line, v1 to v6, and three long ones); add a line there for every script that fails.
+- **request.security for any expression**: the engine runs the whole script once on the requested candles and reads the value there
+  (`requestSecurity` in `assets/ms-script.js`), so user functions, tuples, lists, `ticker.heikinashi` and lower timeframes work. A higher
+  candle's value shows only after it closed. `lookahead_on` is kept when the value does not use the unfinished candle (tested by changing the
+  end of six candles, `leaks`), as with `[1]`; otherwise closed candles are used and a note says so. **Never show the future to match a chart.**
+- **Which candles**: `openRequirements` (a trial run on the first 120 candles) lists them, `loadRequests` loads them. FX, metals and index
+  requests of 2 hours and more are folded from hourly candles at the New York day change (17:00 FX, 18:00 metals and indices), because the site's own
+  daily candles are cut at midnight UTC with a Sunday stub. `time("D")` and `timeframe.change("D")` use the same day; hours and sessions
+  without a timezone are New York time for these symbols. Charts Pro runs on folded chart candles first and redraws when the others land.
+- **No feed, no failure**: an unknown market, company or economic figures read na and are named in the notes. Nothing is swapped for a look-alike.
+- **Contract**: point value 1 and a tick read from the prices when the fields are empty (what these spot and CFD symbols have); a note says so.
+- **Drawn**: bgcolor, fill, barcolor, plotcandle, linefill, polylines, tables and the text of plotshape / plotchar, as one list (`rowsOf` in
+  `assets/cp-pine-draw.js`), painted by Charts Pro's layer and by the chart above the values in Astraea's Pine lab.
+- **Libraries**: `import TradingView/ta/N` runs from our own version of it (`TA_LIBRARY`); any other library needs its source pasted.
+- **Heavy scripts on Charts Pro** keep their last answer for a while on the same candle (at least 20 times what a run costs).
+- **Cannot run**: invite-only or protected scripts (no source), libraries whose source is not pasted, Pine that TradingView itself refuses
+  (`when=` in v6). `calc_on_order_fills` together with drawings or lists is worked out once a candle, with a note. Not claimed: identical
+  numbers; the feed is another broker's, so volume and single candles differ. The plain engine without `openScripts` keeps its refusals.

@@ -1,0 +1,48 @@
+//@version=6
+indicator("MTF Dashboard & Sessions", overlay=true)
+string gT = "Table"
+string posIn = input.string("Top Right", "Position", options=["Top Right", "Bottom Left"], group=gT)
+bool showAsia = input.bool(true, "Asia", inline="A"), color asiaCol = input.color(color.new(color.blue, 85), "", inline="A")
+string asiaS = input.session("0000-0800", "", inline="A")
+string pos = switch posIn
+    "Top Right" => position.top_right
+    => position.bottom_left
+var array<string> tfs = array.from("60", "240", "D", "W")
+f_trend() =>
+    float fast = ta.ema(close, 9)
+    float slow = ta.ema(close, 21)
+    float r = ta.rsi(close, 14)
+    [fast > slow, r, ta.atr(14)]
+[t1, r1, a1] = request.security(syminfo.tickerid, "60", f_trend())
+[t2, r2, a2] = request.security(syminfo.tickerid, "240", f_trend())
+[t3, r3, a3] = request.security(syminfo.tickerid, "D", f_trend(), lookahead = barmerge.lookahead_off)
+f_row(table t, int row, string tf, bool up, float r) =>
+    table.cell(t, 0, row, tf, text_color = color.white, text_size = size.small)
+    t.cell(1, row, up ? "▲ Bull" : "▼ Bear", text_color = up ? color.lime : color.red)
+    t.cell(2, row, str.tostring(r, "#.0"), bgcolor = color.from_gradient(r, 30, 70, color.new(color.red, 40), color.new(color.green, 40)))
+var table dash = table.new(pos, 3, 6, bgcolor = color.new(color.black, 20), border_width = 1, border_color = color.gray, frame_width = 1, frame_color = color.gray)
+if barstate.islast
+    dash.cell(0, 0, "TF", text_color = color.white)
+    dash.cell(1, 0, "Trend", text_color = color.white), dash.cell(2, 0, "RSI", text_color = color.white)
+    f_row(dash, 1, "1H", t1, r1)
+    f_row(dash, 2, "4H", t2, r2)
+    f_row(dash, 3, "1D", t3, r3)
+    dash.cell(0, 4, str.format("ATR {0,number,#.##} • {1,date,yyyy-MM-dd}", a3, time))
+inAsia = not na(time(timeframe.period, asiaS, "UTC"))
+var float aHi = na
+var float aLo = na
+var box aBox = na
+if inAsia and not inAsia[1]
+    aHi := high
+    aLo := low
+    aBox := showAsia ? box.new(bar_index, high, bar_index, low, border_color = na, bgcolor = asiaCol) : na
+else if inAsia
+    aHi := math.max(aHi, high)
+    aLo := math.min(aLo, low)
+    if not na(aBox)
+        aBox.set_right(bar_index), aBox.set_top(aHi), aBox.set_bottom(aLo)
+[pdh, pdl] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+plot(pdh, "PDH", color.red, style = plot.style_stepline)
+plot(pdl, "PDL", color.green, style = plot.style_stepline)
+bgcolor(inAsia ? asiaCol : na)
+plot(aHi, "Asia high", inAsia ? na : color.blue, style = plot.style_linebr)

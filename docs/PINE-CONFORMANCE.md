@@ -4,7 +4,7 @@ Run `node scripts/pine-conformance.cjs fixture.json` with authorized reference r
 
 Analytical fixtures test independently derived results; they are not TradingView reference exports. Actual TradingView comparison requires authorized exports with the exact market, feed, time zone, sessions, timeframe, quantity, commission, slippage and fill settings. Never populate expected output from the implementation under test. A passing subset is not full compatibility. Track unsupported features separately from successful results; no percentage until the reference universe and denominator are defined.
 
-Current gaps: complete static typing and scope, tick rollback, order OCA groups and margin, stopless R metrics, lower-timeframe intrabars, exported library types, protected sources, licensed market data and exact reference execution. The immediate release adds nested function-library dependencies, explicit netting, built-ins and independent higher timeframes. Conservative OHLC execution remains distinct from TradingView's fill path.
+The editors run scripts in open mode since 22 Dec 2026 (`docs/notes/charts.md`, "Pine scripts from TradingView run as they are"); that is about running, not about proven parity. Current gaps: complete static typing and scope, tick rollback, order OCA groups and margin, stopless R metrics, lower-timeframe intrabars, exported library types, protected sources, licensed market data and exact reference execution. The immediate release adds nested function-library dependencies, explicit netting, built-ins and independent higher timeframes. Conservative OHLC execution remains distinct from TradingView's fill path.
 
 ## Release claims
 

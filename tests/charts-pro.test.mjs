@@ -590,7 +590,8 @@ test('Charts Pro Pine overlays run confirmed requests and isolate market candle 
   assert.equal(w.CPS.calc(bars,'p',null,900)[0].v[3],null);
   assert.equal(w.CPS.calc(bars,'p',null,900)[0].v[4],104);
   assert.equal(w.CPS.calc(second,'p',null,900)[0].v[4],114);
-  assert.match(w.CPS.error(bars,'bad',null,900),/lookahead/);
+  assert.ok(!w.CPS.error(bars,'bad',null,900),'a request that would show the future runs on closed candles instead');
+  assert.equal(w.CPS.calc(bars,'bad',null,900)[0].v[4],104);
   assert.match(rd('assets/charts-pro.js'),/const res = C\.runChartStrategy\(/);
   assert.match(rd('assets/cp-scripts.js'),/run\(\{lang: ED\.lang, code:/);
 });

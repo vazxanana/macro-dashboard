@@ -9,5 +9,5 @@ test('trade inspection returns observed fills, size, timestamps and marked profi
  assert.deepEqual(MS.run('pine',source,B.slice(0,5),{pointValue:1,scriptFirst:true}).plots.map(x=>x.v),p.map(x=>x.slice(0,5)));
 });
 test('unknown strategy APIs fail explicitly rather than silently passing',()=>{
- assert.throws(()=>MS.run('pine',base+'strategy.risk.max_drawdown(10)\nplot(close)',B,{pointValue:1,scriptFirst:true}),/Unsupported strategy function/);
+ assert.throws(()=>MS.run('pine',base+'strategy.risk.not_a_rule(10)\nplot(close)',B,{pointValue:1,scriptFirst:true}),/Unsupported strategy function/);
 });
