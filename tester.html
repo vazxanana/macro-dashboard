@@ -1379,6 +1379,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-chart-tools.js"></script>
 <script src="/assets/astraea-run-report.js"></script>
 <script src="/assets/astraea-ask.js"></script>
+<script src="/assets/astraea-ask-deep.js"></script>
 <script src="/assets/astraea-replay-export.js"></script>
 <link rel="stylesheet" href="/assets/astraea-private-review.css">
 <link rel="stylesheet" href="/assets/astraea-hydrogen.css">
@@ -4082,7 +4083,32 @@ async function auditSignals(run,bars,options={}){
       return JSON.stringify({market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value,rule:$('#rule').value,parameters:current.p,riskPct:current.riskPct,targetR:current.targetR,stopK:current.stopK,side:current.side,entryType:current.entryType,view:tabNow,tool:selectedTool,pine:selectedTool==='pineLab'||selectedTool==='pineHistory'?pineSummary():null,chartSettings:chartPrefs,chartLayout:$('#multiChartLayout').value,lastResult:r,optimisation:LAST_OPT?{tried:LAST_OPT.tried,market:LAST_OPT.market}:null,lastTask:lastTask?.message||null});
     }
     // The on-device "ask" (assets/astraea-ask.js): plain requests and questions about the last test, no model and no server.
-    const ask=window.AstraeaAsk,askTried=new Map();
+    const ask=window.AstraeaAsk,deep=window.AstraeaDeep,askTried=new Map();
+    // the harder asks (assets/astraea-ask-deep.js): the test in question (a combined one is not the page's own), every test of this tab in short, and the setups to go back to
+    let askFocus=null;const askLog=[],askSeen=new WeakSet(),askUndo=[];
+    const about=()=>askFocus&&askFocus.base===last?askFocus.r:last;
+    const lite=r=>({stats:r.stats,inSample:r.inSample,outSample:r.outSample,requestedBars:r.requestedBars,spec:r.spec});
+    function logRun(r,label){if(askSeen.has(r)||!r.stats)return;askSeen.add(r);countTry(r);askLog.push({label:label||[ask.marketName(r.companionRun?.market||r.market),r.frame].concat(r.companionRun?.engine==='pine'?['Pine strategy']:ask.settingsText({rule:r.spec?.rule,stopK:r.spec?.stopK,targetR:r.spec?.targetR,side:r.spec?.side==='both'?undefined:r.spec?.side})).filter(Boolean).join(' · '),r:lite(r)});}
+    if(deep)new MutationObserver(()=>{if(last&&$('#kpis').getAttribute('aria-busy')!=='true')logRun(last);}).observe($('#kpis'),{attributes:true});
+    function keepSetup(){
+      const f=readForm(),o={market:$('#mkt').value,frame:$('#tf').value,candles:$('#n').value,side:$('#side').value,entryType:$('#entryType').value,targetMode:$('#targetMode').value,trend:$('#trend').value};
+      ['stopK','targetR','maxBars','costPct','slipPct','spreadPts','leverage','entryK','entryWait','trailK','beR','partialR','partialPct','swapLong','swapShort','stopOutPct','oos','riskPct','startBal'].forEach(k=>{if(Number.isFinite(f[k]))o[k]=f[k];});
+      if(ST.RULES[$('#rule').value]&&!isPy()){o.rule=$('#rule').value;o.p=f.p;}
+      askUndo.push(o);if(askUndo.length>10)askUndo.shift();
+    }
+    // the candles and settings of one test, from the form plus what was asked, with the form left alone
+    async function askSetup(set,params){
+      const base=readForm(),market=set.market||$('#mkt').value,frame=set.frame||$('#tf').value,rule=set.rule||$('#rule').value;
+      if($('#executionEngine').value==='pine'&&!set.rule||isPy()&&!set.rule||!ST.RULES[rule]||rule==='signals')throw Error('This works on the built-in rules. Name one, for example “breakout”.');
+      if(rule==='sequence')throw Error('The M15-M5-M1 sequence has its own exits, so I can’t do this with it. Name another rule.');
+      let count=set.candles||$('#n').value,note='';if(!set.candles&&+count<5000){count='5000';note='5,000 candles, because fewer give too few trades';}
+      const raw=Object.assign({},base,set,{rule,p:set.p||(rule===base.rule?base.p:ST.defaults(rule))});['market','frame','candles','trend','trendSec','baseSec'].forEach(k=>delete raw[k]);
+      const trend=set.trend!=null?+set.trend:+$('#trend').value;if(trend&&trend>ST.TF_SEC[frame]){raw.trendSec=trend;raw.baseSec=ST.TF_SEC[frame];}
+      const same=last&&last.bars&&!last.companionRun?.engine?.includes('pine')&&last.market===market&&last.frame===frame&&String(last.requestedBars)===String(count);
+      const bars=same?last.bars:await candles(market,frame,count);if(!bars||bars.length<200)throw Error('There are too few candles for that market and timeframe.');
+      const label=[$('#mkt').querySelector('option[value="'+CSS.escape(market)+'"]')?.textContent||market,frame].concat(ask.settingsText({rule,p:raw.p})).join(' · ');
+      return {market,frame,count,bars,spec:ST.cleanSpec(raw),label,note,own:!!(set.market||set.frame||set.rule)};
+    }
     function askReply(out){
       message('assistant',out.text,false,true);
       transcript.querySelectorAll('.pet-next').forEach(n=>n.remove());
@@ -4092,12 +4118,12 @@ async function auditSignals(run,bars,options={}){
       transcript.append(row);scrollTranscript();
     }
     // how many different versions were tried on this market and timeframe in this tab: the more there are, the easier a lucky one is
-    const triedKey=r=>(r.companionRun?.market||r.market)+'|'+r.frame;
+    const triedKey=r=>r===askFocus?.r?askFocus.key:(r.companionRun?.market||r.market)+'|'+r.frame;
     function countTry(r){const k=triedKey(r),seen=askTried.get(k)||new Set();seen.add(JSON.stringify(r.spec));askTried.set(k,seen);}
     function triedOn(r){RUNS.forEach(countTry);countTry(r);const seen=askTried.get(triedKey(r));return seen.size+(seen.extra||0);}
     function toSettings(set){const o=Object.assign({},set);if(!o.rule)delete o.p;return o;}
     async function askCompare(x){
-      const base=readForm(),markets=x.markets.length?x.markets:[$('#mkt').value],frames=x.frames.length?x.frames:[$('#tf').value],rules=x.rules.length?x.rules:[$('#rule').value],set=x.set;
+      const base=readForm(),plus=(list,now)=>!list.length?[now]:x.withCurrent&&!list.includes(now)?[now].concat(list):list,markets=plus(x.markets,$('#mkt').value),frames=plus(x.frames,$('#tf').value),rules=plus(x.rules,$('#rule').value),set=x.set;
       if(!x.rules.length&&(isPy()||!ST.RULES[rules[0]]||rules[0]==='signals'||$('#executionEngine').value==='pine'))throw Error('I can only compare the built-in rules. Name one, for example “compare breakout on gold and silver”.');
       if(rules[0]==='sequence'&&(frames.length>1||frames[0]!=='1m'))throw Error('The M15-M5-M1 sequence only runs on the 1-minute chart. Name another rule to compare.');
       let count=set.candles||$('#n').value;const notes=x.notes.slice(),pairs=markets.length*frames.length;
@@ -4127,35 +4153,90 @@ async function auditSignals(run,bars,options={}){
     function askPlan(request){
       if(!ask)return null;
       if(/^(?:please )?analy[sz]e (?:the |my |this )?(?:last |latest )?(?:results?|test|run|backtest)[?!. ]*$/i.test(request)){
-        return {kind:'analyse'};
+        return [{kind:'analyse'}];
       }
-      const x=ask.parse(request);
+      const one=deep?null:ask.parse(request),steps=deep?deep.plan(request,readForm()):one&&[one],x=steps&&steps[0];
       // "run my strategy" on a Pine source belongs to the Pine tools
-      return x&&x.kind==='test'&&$('#executionEngine').value==='pine'&&!x.set.rule?null:x;
+      return x&&x.kind==='test'&&$('#executionEngine').value==='pine'&&!x.set.rule?null:steps;
     }
-    async function askRun(request,x){
+    const STEP={test:'test',improve:'improve',compare:'compare',tune:'try settings',combo:'combine',slice:'filter',stat:'check',ask:'answer',trade:'look at a trade',showTrade:'show the trade',save:'save',undo:'undo',history:'history',previous:'compare with the last',set:'set'};
+    async function askRun(request,steps){
+      message('user',request,false,true);$('#hyperionPrompt').value='';let kept=false;
+      for(let i=0;i<steps.length;i++){
+        if(steps.length>1)message('assistant','Step '+(i+1)+' of '+steps.length+': '+(STEP[steps[i].kind]||steps[i].kind)+(steps[i].kind==='slice'?', '+steps[i].f.label:'')+'.',false,true);
+        if(!kept&&['test','set'].includes(steps[i].kind)&&Object.keys(steps[i].set).length){keepSetup();kept=true;}
+        const ok=await askStep(steps[i]);
+        if(!ok&&i<steps.length-1){askReply({text:'I stopped there: the remaining step'+(i<steps.length-2?'s':'')+' would build on a result that is missing.',next:[]});break;}
+      }
+    }
+    async function askDeep(x){
+      const r=about();
+      if(x.kind==='history')return deep.history(askLog,[...askTried.values()].reduce((n,v)=>n+v.size+(v.extra||0),0));
+      if(x.kind==='previous')return deep.previous(askLog);
+      if(x.kind==='undo'){const o=askUndo.pop();if(!o)return {text:'There is no earlier setup to go back to in this tab.',next:[]};configureWorkspace({settings:o});return {text:'Back to the setup before my last change: '+ask.settingsText({market:o.market,frame:o.frame,rule:o.rule,p:o.p,stopK:o.stopK,targetR:o.targetR,riskPct:o.riskPct,candles:o.candles,side:o.side==='both'?undefined:o.side,trend:+o.trend?o.trend:undefined}).join(' · ')+'. Nothing was run.',next:['run backtest']};}
+      if(x.kind==='save'){
+        if($('#executionEngine').value==='pine')throw Error('A Pine script is saved from the Pine tool, not from here.');
+        if(writing)throw Error('Another save is still running. Try again in a moment.');
+        const name=x.name.trim().slice(0,60),before=new Set(saved.map(v=>v.id));$('#name').value=name;await saveSetup(false);
+        const told=$('#msg')?.textContent||'';if(!saved.some(v=>!before.has(v.id))&&!/^Saved/.test(told))throw Error('The setup was not saved. '+told);
+        return {text:'Saved this setup as “'+name+'”. You will find it with your saved strategies.',next:[]};
+      }
+      if(x.kind==='tune'||x.kind==='combo'){
+        const s=await askSetup(x.set),note=(x.notes||[]).concat(s.note||[]);let out;
+        await new Promise(done=>setTimeout(done,30));
+        if(x.kind==='tune'){
+          const g=deep.tuneAxes(x,s.spec.rule);if(g.error)return {text:g.error,next:['Improve it']};
+          out=deep.tune(s.bars,s.spec,g.axes);out.text=s.label+'.\n'+out.text;
+          const k=s.market+'|'+s.frame,seen=askTried.get(k)||new Set();seen.extra=(seen.extra||0)+(out.tried||0);askTried.set(k,seen);
+          if(s.own)out.next=(out.next||[]).map(t=>{if(!t.startsWith('Test it with '))return t;const full='Test '+ask.LABEL[s.spec.rule]+' on '+ask.marketName(s.market)+' '+s.frame+' with '+t.slice(13),y=ask.parse(full);return y?.kind==='test'&&y.set.market===s.market?full:t;});
+        }else{
+          const c=deep.combo(s.bars,s.spec,x);if(!c.r.error){Object.assign(c.r,{bars:s.bars,market:s.market,frame:s.frame,requestedBars:s.count});askFocus={r:c.r,base:last,key:s.market+'|'+s.frame,label:s.label};logRun(c.r,s.label+' · '+c.what);}
+          out=deep.comboText(c,s.label,c.r.error?1:triedOn(c.r));
+        }
+        if(note.length)out.text+='\nNote: '+note.join('; ')+'.';return out;
+      }
+      if(!r)return {text:'There is no test to look at yet. Run one first.',next:['run backtest','Which rule is best']};
+      const from=askFocus&&r===askFocus.r?'About the combined test ('+askFocus.label+').\n':last.key!==fingerprint()?'About the last test ('+(last.companionRun?.market||last.market)+' '+last.frame+'); the setup has changed since.\n':'';
+      if(x.kind==='showTrade'){
+        if(from.startsWith('About the comb'))return {text:'The chart shows the page’s own test, not the combined one. Ask “worst trade” for its details.',next:['worst trade']};
+        if(!r.trades.length)return {text:'That test has no trades.',next:[]};
+        if(x.n&&!r.trades[x.n-1])return deep.trade(r,x.n);
+        const n=x.n?x.n-1:r.trades.reduce((b,t,i)=>(x.best?t.R>r.trades[b].R:t.R<r.trades[b].R)?i:b,0),o=deep.trade(r,n+1);
+        athosGo('test',workflowLayout?'trades':'results',true);replayTrade(n);return {text:from+'It is on the chart now. '+o.text,next:['Best hours','Why did it lose?']};
+      }
+      const out=x.kind==='trade'?deep.trade(r,x.n):x.kind==='slice'?deep.slice(r,x.f,triedOn(r)):deep.stat(x.topic,r,triedOn(r),x.v);
+      if(x.kind==='slice'){const k=triedKey(r),seen=askTried.get(k);seen.extra=(seen.extra||0)+1;}
+      return {text:from+(x.spelled?x.spelled+'.\n':'')+out.text,next:out.next};
+    }
+    async function askStep(x){
       const pine=$('#executionEngine').value==='pine';
-      message('user',request,false,true);$('#hyperionPrompt').value='';
+      if(['history','previous','undo','save','tune','combo','trade','showTrade','slice','stat'].includes(x.kind)){
+        if(['run','optRun','pineRun','pyIndRun'].some(id=>$('#'+id).disabled)){askReply({text:'A test is still running. Ask again when it is done.',next:[]});return false;}
+        working(true);status.textContent=x.kind==='tune'?'Trying the versions…':'Working it out…';
+        try{await new Promise(done=>setTimeout(done,30));const out=await askDeep(x);askReply(out);status.textContent='Ready';lastTask={message:out.text.split('\n')[0]};moods?.outcome('success');return true;}
+        catch(e){status.textContent='Ready';lastTask={message:'That did not run: '+e.message};message('error',e.message);moods?.outcome('error');return false;}
+        finally{working(false);context();}
+      }
       if(x.kind==='analyse'){
-        try{analyseCompleted();askReply(last?ask.answer('explain',last,triedOn(last)):{text:'The full analysis is above.',next:[]});}
+        try{askFocus=null;analyseCompleted();askReply(last?ask.answer('explain',last,triedOn(last)):{text:'The full analysis is above.',next:[]});}
         catch(e){askReply({text:e.message,next:['run backtest']});}
         status.textContent='Ready';return true;
       }
       if(x.kind==='help'){askReply({text:ask.HELP,next:last?['Is it luck?','Improve it','Which timeframe is best']:['Test averages cross on gold 1h','Which rule is best']});status.textContent='Ready';return true;}
       if(x.kind==='term'){askReply({text:x.text,next:last?['Explain the results']:[]});status.textContent='Ready';return true;}
       if(x.kind==='rule'){askReply({text:ask.ruleText(x.rule),next:['Test '+(ask.settingsText({rule:x.rule})[0])]});status.textContent='Ready';return true;}
-      if(x.kind==='blocked'){askReply(ask.blocked(x));status.textContent='Ready';return true;}
+      if(x.kind==='blocked'){askReply(ask.blocked(x));status.textContent='Ready';return false;}
       if(x.kind==='ask'||x.kind==='improve'){
-        if($('#kpis').getAttribute('aria-busy')==='true'){askReply({text:'A test is still running. Ask again when it is done.',next:[]});return true;}
-        if(!last){askReply({text:'There is no test to look at yet. Run one first.',next:['run backtest','Which rule is best']});status.textContent='Ready';return true;}
-        const stale=last.key!==fingerprint()?'About the last test ('+(last.companionRun?.market||last.market)+' '+last.frame+'); the setup has changed since.\n':'';
+        if($('#kpis').getAttribute('aria-busy')==='true'){askReply({text:'A test is still running. Ask again when it is done.',next:[]});return false;}
+        if(!last){askReply({text:'There is no test to look at yet. Run one first.',next:['run backtest','Which rule is best']});status.textContent='Ready';return false;}
+        const r=about(),stale=askFocus&&r===askFocus.r?'About the combined test ('+askFocus.label+').\n':last.key!==fingerprint()?'About the last test ('+(last.companionRun?.market||last.market)+' '+last.frame+'); the setup has changed since.\n':'';
         working(true);status.textContent=x.kind==='improve'?'Trying one change at a time…':'Reading the trades…';
         try{
           await new Promise(done=>setTimeout(done,30));
-          const out=x.kind==='improve'?ask.improve(last):ask.answer(x.topic,last,triedOn(last));
-          if(out.tried){countTry(last);const seen=askTried.get(triedKey(last));seen.extra=(seen.extra||0)+out.tried;}
+          const out=x.kind==='improve'&&askFocus&&r===askFocus.r?{text:'I can improve one rule at a time, not two combined. Tune the first rule on its own, then combine again.',next:['Find the best stop and target','Robustness check']}:x.kind==='improve'?ask.improve(r):ask.answer(x.topic,r,triedOn(r));
+          if(out.tried){countTry(r);const seen=askTried.get(triedKey(r));seen.extra=(seen.extra||0)+out.tried;}
           askReply({text:stale+out.text,next:out.next});status.textContent='Ready';moods?.outcome('success');
-        }catch(e){status.textContent='Ready';message('error',e.message);}finally{working(false);}
+        }catch(e){status.textContent='Ready';message('error',e.message);return false;}finally{working(false);}
         return true;
       }
       working(true);
@@ -4171,12 +4252,12 @@ async function auditSignals(run,bars,options={}){
         if(x.kind==='set'){askReply({text:'Set: '+said+'.'+note+' Nothing was run.',next:['run backtest']});status.textContent='Ready';moods?.outcome('success');return true;}
         if(isPy()&&!$('#pyTrust').checked)throw Error('Review the Python code and tick the trust box before running it.');
         const prior=last;status.textContent='Testing '+(said||'the current setup')+'…';lastTask={message:status.textContent};
-        await run();
+        await run();askFocus=null;
         if(!last||last===prior)throw Error($('#runErrMsg').textContent||'The test gave no new result.');
         const v=ask.verdict(last,triedOn(last)),what=[$('#mkt').selectedOptions[0]?.textContent,last.frame,isPy()?'your Python rule':$('#rule').selectedOptions[0]?.textContent,last.n.toLocaleString('en-GB')+' candles'].join(' · ');
         lastTask={message:'Backtest completed. '+what+'.\n'+v.text};
         askReply({text:'Backtest completed. '+what+'.'+note+'\n'+v.text,next:v.next});status.textContent='Ready';moods?.outcome('success');
-      }catch(e){status.textContent='Ready';lastTask={message:'That did not run: '+e.message};message('error',e.message);moods?.outcome('error');}
+      }catch(e){status.textContent='Ready';lastTask={message:'That did not run: '+e.message};message('error',e.message);moods?.outcome('error');return false;}
       finally{working(false);context();}
       return true;
     }

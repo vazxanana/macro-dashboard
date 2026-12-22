@@ -1551,3 +1551,15 @@ provides quality outcomes and ask functions works 101%".
 - **Without the AI service** open questions and code writing answer with what can be done here instead of a bare error
   (`docs/paid-ai-policy.md` is unchanged: no other route is tried).
 - A comparison uses at least 5,000 candles unless the request names a number: 1,000 gave under 20 trades each.
+
+## Astraea: harder asks, and Pure black (22 Dec 2026)
+Owner: "Keep improving all aspects and try more explicit hard tasks", then a screenshot of the Colour row: "add an dark black #000000".
+- **Harder asks**: `assets/astraea-ask-deep.js` (pure, on top of `astraea-ask.js`; `plan(text, current)` gives a list of steps). Chains ("test …, then improve
+  it, then compare with silver": every step must be understood before the first runs), tuning ("find the best stop and target": ranked on the earlier candles only),
+  what-ifs on the last test's trades (days, sessions, hours, one side), two rules combined or an average as a filter, pressure tests (random entries, robustness
+  check, prop challenge, chance of a loss, money, months, thirds), one trade explained, undo, save under a name, this tab's history. A misspelt word is corrected
+  and the correction is said.
+- **Kept**: a part it cannot read stops the whole request; verdicts count every version tried in the tab; no result is called an edge; a tune, a filter or a
+  combination leaves the setup as it was. A filter works on trades already taken, and says so. Tests: `tests/astraea-ask-deep.test.mjs`.
+- **Pure black**: tint `pure` in `scripts/haze-tints.mjs`, a dark page of #000000 with no wash; picking it in the light theme turns the dark theme on. Charts Pro
+  follows it (end of `charts-pro.css`). Astraea's own page keeps its own look.

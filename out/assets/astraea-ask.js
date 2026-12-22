@@ -19,7 +19,7 @@
   var RULE = [['sequence', /\b(?:m15 tap(?:,? m5 engulf(?:,? m1 break)?)?|tap engulf break|sequence)\b/], ['engulffail', /\b(?:engulf(?:ing|ings)? ?(?:failures?|fails?|failed)|failed engulf(?:ing)?s?|ef)\b/],
     ['engulf', /\b(?:body engulf(?:ing)?|engulf(?:ing|ings|s)?(?: candles?| patterns?)?|eg)\b/], ['sweep', /\b(?:liquidity sweeps?(?: and reclaim)?|sweeps?(?: and reclaim)?|turtle soup|stop hunts?|liquidity grabs?)\b/],
     ['macd', /\bmacd(?: cross(?:es|over)?)?(?: signal)?\b/], ['bb', /\bbollinger(?: bands?)?\b|\bbbands?\b|\bbb\b/], ['rsi', /\brsi\b(?: reversals?)?/],
-    ['donch', /\b(?:donchian(?: channel)?(?: breakouts?)?|turtle|(?:range |high |new high )?break ?outs?)\b/],
+    ['donch', /\b(?:donchian(?: channel)?(?: breakouts?)?|turtle|(?:range |high |new high )?break ?outs?|breaks?)\b/],
     ['cross', /\b(?:golden cross|death cross|(?:(?:two|2) )?(?:(?:exponential|simple) )?(?:moving )?averages?(?: cross(?:es|over|overs|ing)?)?|(?:ema|sma|ma)s?(?: cross(?:es|over|overs|ing)?)?|cross ?overs?)\b/]];
   var LABEL = { cross: 'averages cross', rsi: 'RSI reversal', macd: 'MACD cross', bb: 'Bollinger return', donch: 'breakout', engulf: 'engulfing', engulffail: 'engulfing failure', sweep: 'liquidity sweep', sequence: 'M15-M5-M1 sequence' };
   var ruleName = function (k) { return ST.RULES[k] ? ST.RULES[k].name : k === 'python' ? 'your Python rule' : 'your strategy'; }, name = function (k) { return M[k] ? M[k][0] : k; };
@@ -27,7 +27,7 @@
   var FILLER = new Set(('a an the this that these those it its my me i we you your our us please can could would will shall do does did is are was be been and or with on in at of for to from by as using use used if then than so just now ' +
     'test tests testing tested backtest backtests backtesting try run runs running simulate check show see tell give want like need let lets make set change switch put adjust keep move compare comparison versus vs against between which what whats how hows ' +
     'best better works work working perform performs performance good most strongest worst strategy strategies rule rules system setup idea signal signals entry entries trade trades trading market markets timeframe timeframes time frame frames chart charts candle candles bars pattern ' +
-    'new same again also instead only all every each both across over last latest past historical history data result results price period length percent per ratio reward risk level levels one two three some different various other others about out up ok okay hey hi go first after when where buy sell buys sells long short longs shorts ways way').split(' '));
+    'new same again also instead only all every each both across over last latest past historical history data result results price period length percent per ratio reward risk level levels one two three some different various other others about out up ok okay hey hi go first after when where buy sell buys sells long short longs shorts ways way but than price higher lower high low goes go back happens happen please rank sort best again time side sides').split(' '));
 
   function norm(text) { return ' ' + String(text || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[“”"]/g, ' ').replace(/(\d),(\d{3})\b/g, '$1$2').replace(/[?!]+/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/,/g, ' ').replace(/\s+/g, ' ') + ' '; }
 
@@ -41,8 +41,11 @@
     take(/\b(?:with|using|only with|follow(?:ing)?|along)?(?: the)? ?(15 ?m(?:in(?:ute)?)?|m15|1 ?h(?:our)?|h1|hourly|4 ?h(?:our)?|h4) trend(?: filter| only)?\b|\btrend(?: filter)?(?: on| of| from)?(?: the)? (15 ?m(?:in(?:ute)?)?|m15|1 ?h(?:our)?|h1|4 ?h(?:our)?|h4)\b/g, function (a) { var t = a[1] || a[2]; s.trend = /15/.test(t) ? '900' : /4/.test(t) ? '14400' : '3600'; });
     take(/\b(?:no|without(?: the| a)?) trend(?: filter)?\b|\btrend(?: filter)? off\b/g, function () { s.trend = '0'; });
     take(/\b(?:break ?even|be)(?: stop)?(?: at| after)? (\d+(?:\.\d+)?) ?r\b/g, function (a) { num('beR', a[1], 0, 10, 'Break-even'); });
-    take(/\btrail(?:ing)?(?: stop)?(?: of| at| by)? (\d+(?:\.\d+)?)(?: ?x)? ?(?:atrs?)?\b|\b(\d+(?:\.\d+)?)(?: ?x)? ?atr trail(?:ing)?(?: stop)?\b/g, function (a) { num('trailK', a[1] || a[2], 0, 10, 'The trailing stop'); });
+    take(/\btrail(?:ing)?(?: stop)?(?: of| at| by)? (\d+(?:\.\d+)?)(?: ?x)? ?(?:atrs?)?\b/g, function (a) { num('trailK', a[1], 0, 10, 'The trailing stop'); });
     take(/\b(?:stop(?: loss)?|sl)(?: (?:of|at|is|was|were|to))? (\d+(?:\.\d+)?)(?: ?[x×*])? ?(?:atrs?)\b|\b(\d+(?:\.\d+)?)(?: ?[x×*])? ?(?:atrs?) (?:stop(?: loss)?|sl)\b|\b(?:stop(?: loss)?|sl)(?: (?:of|at|to))? (\d+(?:\.\d+)?)(?= )/g, function (a) { num('stopK', a[1] || a[2] || a[3], 0.3, 10, 'The stop (in ATR)'); });
+    take(/\b(\d+(?:\.\d+)?)(?: ?x)? ?atr trail(?:ing)?(?: stop)?\b/g, function (a) { num('trailK', a[1], 0, 10, 'The trailing stop'); });
+    // "buy gold when ..." asks for buys only
+    var way = /^ (?:please )?(?:test |try )?(buy|go long|long|sell|go short|short)\b.*\b(?:when|if|after|once)\b/.exec(q); if (way) s.side = /buy|long/.test(way[1]) ? 'long' : 'short';
     take(/\b(?:target|tp|take profit|rr|r:r|risk[ -](?:to[ -])?reward|reward)?(?: (?:of|at|is|to))? ?1 ?: ?(\d+(?:\.\d+)?)\b/g, function (a) { num('targetR', a[1], 0.3, 20, 'The target (in R)'); });
     take(/\b(?:target|tp|take profit|rr)(?: (?:of|at|is|was|were|to))? (\d+(?:\.\d+)?) ?r?\b|\b(\d+(?:\.\d+)?) ?r(?: (?:target|tp|take profit))?\b/g, function (a) { num('targetR', a[1] || a[2], 0.3, 20, 'The target (in R)'); });
     take(/\brisk(?:ing)?(?: per trade)?(?: (?:of|at|is|to))? (\d+(?:\.\d+)?) ?(?:%|percent)(?: (?:a|per) trade)?|\b(\d+(?:\.\d+)?) ?(?:%|percent) risk(?: (?:a|per) trade)?\b/g, function (a) { num('riskPct', a[1] || a[2], 0.1, 5, 'Risk'); });
@@ -63,7 +66,7 @@
     take(/\b(\d{1,3}) ?(?:\/|and|x|-|&|over|vs)? ?(\d{1,3}) ?(?:-| )?(ema|sma|ma|moving averages?|averages?)s?(?: cross(?:es|over|ing)?)?\b|\b(ema|sma|ma|moving averages?|averages?)s?(?: cross(?:es|over|ing)?)?(?: of)? (\d{1,3}) ?(?:\/|and|x|-|&|over|vs)? ?(\d{1,3})\b(?! ?(?:m|h|min|hour|r|%|atr|candle|bar))/g, function (a) {
       var f = +(a[1] || a[5]), l = +(a[2] || a[6]), kind = a[3] || a[4]; if (f > l) { var t = f; f = l; l = t; } if (f < 2 || f > 200 || l < 3 || l > 400 || f === l) { bad.push('average lengths must be 2 to 200 and 3 to 400, and differ'); return; }
       rules.push('cross'); p.cross = { fast: f, slow: l }; if (/sma/.test(kind)) notes.push('the built-in rule uses exponential averages, not simple ones'); });
-    take(/\b(\d{1,3})(?:-| )(?:candles?|bars?|periods?|days?) (break ?outs?|donchian(?: channel)?|highs?|sweeps?|range)\b|\b(break ?outs?|donchian(?: channel)?|sweeps?) (?:of |over )?(?:the )?(?:last )?(\d{1,3})(?: (?:candles?|bars?|periods?))\b/g, function (a) {
+    take(/\b(\d{1,3})(?:-| )(?:candles?|bars?|periods?|days?) (break ?outs?|donchian(?: channel)?|highs?|lows?|sweeps?|range)\b|\b(break ?outs?|donchian(?: channel)?|sweeps?) (?:of |over )?(?:the )?(?:last )?(\d{1,3})(?: (?:candles?|bars?|periods?))\b/g, function (a) {
       var k = /sweep/.test(a[2] || a[3]) ? 'sweep' : 'donch', n = +(a[1] || a[4]); if (n < 3 || n > 300) { bad.push('the look-back must be 3 to 300 candles'); return; } rules.push(k); p[k] = { n: n }; });
     take(/\brsi ?\(?(\d{1,3})\)?(?= )(?! ?\/)/g, function (a) { rules.push('rsi'); if (+a[1] < 2 || +a[1] > 100) { bad.push('the RSI length must be 2 to 100'); return; } tuned.n = +a[1]; });
     if (rules.indexOf('rsi') >= 0 || /\brsi\b/.test(q)) {
@@ -71,6 +74,7 @@
       take(/\b(?:oversold|below|under)(?: (?:at|below|of))? (\d{1,2})\b/g, function (a) { tuned.lo = +a[1]; }); take(/\b(?:overbought|above|over)(?: (?:at|above|of))? (\d{2})\b/g, function (a) { tuned.hi = +a[1]; });
       if (tuned.lo != null && (tuned.lo < 5 || tuned.lo > 45)) bad.push('the oversold level must be 5 to 45'); if (tuned.hi != null && (tuned.hi < 55 || tuned.hi > 95)) bad.push('the overbought level must be 55 to 95');
       if (Object.keys(tuned).length) p.rsi = tuned;
+      if (/\bwhen\b/.test(text.toLowerCase()) && (tuned.lo != null || tuned.hi != null)) notes.push('the rule enters when the RSI comes back out of that level, not while it is still beyond it');
     }
     RULE.forEach(function (r) { var re = new RegExp(r[1].source, 'g'); if (take(re, function () {})) rules.push(r[0]); });
     // "engulfing fail" also reads as "engulfing" only when both were asked for: the failure name is consumed first
@@ -133,7 +137,7 @@
     }
     var r = read(raw), changes = Object.keys(r.set).length, slots = r.markets.length + r.frames.length + r.rules.length;
     if (!slots) for (i = 0; i < ASK.length; i++) if (ASK[i][1].test(q)) return ASK[i][0] === 'improve' ? { kind: 'improve' } : { kind: 'ask', topic: ASK[i][0] };
-    var which = /\b(?:which|what(?:'s| is)?(?: the)? best|best|compare|versus|vs|across|where does)\b/.test(q);
+    var which = /^(?:please )?rank\b|\b(?:which|what(?:'s| is)?(?: the)? best|best|compare|versus|vs|across|where does)\b/.test(q);
     var verb = /\b(?:test|back ?test|try|run|simulate|check|compare|which|best|does|do|is|how (?:does|do|did|good)|would|what if|what about|how about|trade)\b/.test(q);
     var edit = /^(?:please )?(?:set|change|switch|use|make|put|adjust|move|keep|now|and|only|with|risk|target|stop|longs?|shorts?|buys?|sells?|trend|no|without|last)\b/.test(q);
     var over = function (w) { return which && new RegExp('\\b(?:which|best|across) (?:\\S+ )?(?:' + w + ')\\b').test(q); };
@@ -279,9 +283,9 @@
     if (x.rest.length) o.push('I can’t act on “' + x.rest.join(' ') + '”.');
     return { text: o.join(' ') + ' Nothing was run.' + (x.understood ? '\nI understood: ' + x.understood + '.' : '') + (x.rest.length ? '\nLeave that part out, or ask me to write it as a Pine or Python strategy.' : ''), next: [] };
   }
-  var HELP = 'Ask in plain words. I work on this page, with your data, and say so when I can’t do something.\nTest: “test RSI on Nasdaq 15m, target 3R, buys only”\nCompare: “which timeframe is best”, “compare breakout and sweep on gold 1h”\nUnderstand: “is it luck?”, “why did it lose?”, “best hours”, “longs vs shorts”\nImprove: “improve it”\nChange: “set stop to 2 ATR”, “risk 0.5%”\nLearn: “what is profit factor”, “what is a liquidity sweep”\nRules I know: averages cross, RSI, MACD, Bollinger, breakout, engulfing, engulfing failure, liquidity sweep, M15-M5-M1 sequence.';
+  var HELP = 'Ask in plain words. I work on this page, with your data, and say so when I can’t do something.\nTest: “test RSI on Nasdaq 15m, target 3R, buys only”\nCompare: “which timeframe is best”, “compare breakout and sweep on gold 1h”\nUnderstand: “is it luck?”, “why did it lose?”, “best hours”, “longs vs shorts”\nImprove: “improve it”, “find the best stop and target”, “try stops 1, 2 and 3 ATR”\nWhat if: “skip Fridays”, “only London”, “half the risk”, “double costs”\nPressure test: “is it better than random?”, “robustness check”, “would it pass a prop challenge?”, “chance of losing 20%”\nCombine: “RSI with a 200 EMA filter”, “breakout confirmed by MACD”\nSeveral steps: “test breakout on gold 1h, then improve it, then compare with silver”\nChange: “set stop to 2 ATR”, “undo”, “save this as my breakout”\nLearn: “what is profit factor”, “what is a liquidity sweep”\nRules I know: averages cross, RSI, MACD, Bollinger, breakout, engulfing, engulfing failure, liquidity sweep, M15-M5-M1 sequence.';
   var CANT = 'I can’t answer that one here. I can test, compare, explain and improve strategies, and answer questions about the last test. Writing new code or open conversation needs the AI service, which isn’t available right now.';
 
-  var api = Object.freeze({ parse: parse, read: read, judge: judge, verdict: verdict, answer: answer, improve: improve, compareText: compareText, blocked: blocked, settingsText: settingsText, ruleText: function (k) { return ST.RULES[k].name + ': ' + ST.RULES[k].what; }, HELP: HELP, CANT: CANT, MARKETS: Object.keys(M), FRAMES: FRAMES });
+  var api = Object.freeze({ parse: parse, read: read, judge: judge, verdict: verdict, answer: answer, improve: improve, compareText: compareText, blocked: blocked, settingsText: settingsText, ruleText: function (k) { return ST.RULES[k].name + ': ' + ST.RULES[k].what; }, headline: headline, LABEL: LABEL, marketName: name, FILLER: FILLER, HELP: HELP, CANT: CANT, MARKETS: Object.keys(M), FRAMES: FRAMES });
   if (node) module.exports = api; else root.AstraeaAsk = api;
 })(typeof window !== 'undefined' ? window : this);

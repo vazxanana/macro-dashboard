@@ -1419,3 +1419,7 @@ html:root:not([data-theme="dark"]) body.cp .ms-favbar .fav-glide { background:#f
 #ms-dset[data-position-dialog] .pos-vrow{display:grid;grid-template-columns:minmax(80px,1fr) minmax(120px,1.25fr);align-items:center;min-height:32px;gap:10px}
 #ms-dset[data-position-dialog] .pos-vrow label,#ms-dset[data-position-dialog] .pos-vrow>div{display:flex;align-items:center;gap:8px}
 #ms-dset[data-position-dialog] .pos-vrow input[type=number]{min-width:0;max-width:68px;width:100%;box-sizing:border-box}
+
+/* Pure black (22 Dec 2026, owner: "add an dark black #000000"): the page and the chart's paper are #000000 when the member picks it. */
+html:root[data-theme="dark"][data-tint="pure"] { --au-bg: #000000 !important; --au-surface: #0E0E0F !important; --au-surface-solid: #0E0E0F !important; --au-line: #29292C !important; }
+@media (prefers-color-scheme: dark) { html:root[data-tint="pure"]:not([data-theme="light"]) { --au-bg: #000000 !important; --au-surface: #0E0E0F !important; --au-surface-solid: #0E0E0F !important; --au-line: #29292C !important; } }
