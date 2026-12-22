@@ -61,6 +61,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     if(signal?.aborted)break;
     const sampledAt=clock();
     let feedMs=null,modelMs=null,retried=false;
+    let paper=null;
     let result={state:'blocked',reason:primed.reason??'opening-window-expired',feedDetail:primed.feedDetail};
     if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
       const seen=await observeOpening({feed,clock,sleep,signal,onPending:load.prepare}), obs=seen.result;
@@ -72,6 +73,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
         opened++;
         const modelStarted=clock();
         const model=await load({revision:REVISION,frames:obs.frames});
+        if(model.state==='completed-book')paper=model.paperBook??null;
         result=model.state==='completed-book'
           ?evaluateFreshMarketOpen({...model,frames:obs.frames,now:clock()}):model;
         modelMs=clock()-modelStarted;
@@ -82,7 +84,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     const delayMs=clock()-edge;
     // The demo job hands the outcome on here (council/obsidian-v3-demo-job.mjs); the read-only proof has no such step.
     let delivery;
-    if(deliver)try{delivery=await deliver({edge,result});}catch{delivery={state:'not-delivered'};}
+    if(deliver)try{delivery=await deliver({edge,result,paper});}catch{delivery={state:'not-delivered'};}
     const confirmationBudgetMs=Math.max(0,WINDOW-delayMs);
     await report({edge,state:result.state==='candidate'?'shadow-signal':result.state,
       reason:result.reason??null,feedDetail:result.feedDetail??null,market:result.state==='candidate'?result.signal.market:null,

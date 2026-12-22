@@ -165,7 +165,7 @@ function rebuildBook({history,vix,nasdaqSpx,through}={},previousYear) {
     return {state:'completed-book',model:{revision:COMBINED_REVISION,base,vix,nasdaqSpx,
       paper:{through,open:!!(last&&last.end>through),
         lastClose:final?{t:final.end,market:final.market,direction:final.direction}:null}},
-      openingHistory:{xau:years.gold,nas100:years.nasdaq},overlayHistory:overlays,bigForTime, diagnostics:{accepted:picked.length}};
+      openingHistory:{xau:years.gold,nas100:years.nasdaq},overlayHistory:overlays,bigForTime, diagnostics:{accepted:picked.length},paperBook:{through,picked}};
   }catch{return block('book-rebuild-failed');}
 }
 

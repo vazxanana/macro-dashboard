@@ -53,7 +53,8 @@ import tradeReview from '../../api/trade-review.js';
 import tradeJournal from '../../api/trade-journal.js';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
-import { v3Feed, v3Keep, v3Readiness } from './obsidian-v3-feed.mjs';
+import { withPaper } from '../../council/obsidian-v3-paper.mjs';
+import { v3Feed, v3Keep, v3Readiness, v3Watch } from './obsidian-v3-feed.mjs';
 import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
@@ -89,7 +90,7 @@ async function api(name, request, url, env, ctx) {
   // The generic Workers AI binding has no proof of paid-only operation. Keep uploads and
   // deterministic text indexing, but do not hand its inference or conversion API to Astraea.
   if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
-  if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP }), request, url, ctx);
+  if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP, paperMore: env.STORE_DB ? (bytes) => withPaper(env.STORE_DB, bytes) : null }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);
   if(name==='status'&&url.searchParams.get('job')==='athos-provider-probe')
     return run((req,res)=>status(req,res,{creditFence:testerCreditFence(env.STORE_DB)}),request,url,ctx);
@@ -225,6 +226,8 @@ export default {
     if (event.cron === '*/10 * * * *') console.log('blob backup', JSON.stringify(await blobBackup(env).catch((e) => ({ error: String(e && e.message || e) }))));
     const kept = await v3Keep(env).catch(() => ({ error: true }));
     if (kept && (kept.error || kept.open || kept.closed || kept.unfilled || kept.failed)) console.log('v3 demo trades', JSON.stringify(kept));
+    const seen = await v3Watch(env).catch(() => 'error');
+    if (seen) console.log('v3 job', seen);
     const sm = await storeMirror(env, { cron: event.cron }).catch((e) => ({ error: String(e && e.message || e) }));
     if (!sm.quiet) console.log('store mirror', JSON.stringify(sm));
   },

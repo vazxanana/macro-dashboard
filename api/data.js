@@ -95,8 +95,10 @@ async function handle(req, res, d = {}) {
     // This export includes private strategy notes. Only read it after the session and desk checks above.
     let r;
     if (p === 'obsidian/v3.json') {
-      const bytes = await d.paperStore?.get('obsidian-v3-043c34464cc5', 'arrayBuffer');
+      let bytes = await d.paperStore?.get('obsidian-v3-043c34464cc5', 'arrayBuffer');
       if (!bytes) return res.status(503).json({ error: 'paper history unavailable' });
+      // the trades since that history (council/obsidian-v3-paper.mjs); when they cannot be read, the history alone
+      if (d.paperMore) try { bytes = await d.paperMore(bytes); } catch (e) { console.error('v3 page: newer trades unavailable'); }
       r = { ok: true, buf: Buffer.from(bytes) };
     } else r = await readFile(p, env, d.fetch || fetch);
     if (!r.ok) { res.setHeader('Cache-Control', open ? 's-maxage=15' : 'private, no-store'); return res.status(r.status === 404 ? 404 : 502).json({ error: `GitHub ${r.status}` }); }
