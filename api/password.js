@@ -1,5 +1,6 @@
 // Change your own password (22 Dec 2026), the owner's included.
-//   GET  /api/password                   -> { renew: bool }  true = this account should choose a new password now
+//   GET  /api/password                   -> { renew: bool }  true = this account should choose a new password now:
+//                                        any record in the earlier form, except an A.PW_ONLY account (owner, 22 Dec 2026: "apart from macro")
 //   POST /api/password { now, next }     -> { ok: true } + a new session cookie for this device
 // Who: the session cookie, and the present password again. A wrong present password counts in the shared guessing limit
 // (api/_guard.js). The change ends every other session of the account and its Face ID / fingerprint devices, because both are tied
@@ -18,7 +19,7 @@ async function handle(req, res, d = {}) {
     const cur = owner ? null : (await load()) || { users: {} }, stored = owner ? null : (cur.users || {})[u] || builtIns[u];
     const hash = owner ? await S.ownerHash(deps) : stored && stored.hash;
     if (!P.isHash(hash)) return res.status(401).json({ error: 'sign in first' });
-    if (req.method === 'GET') return res.status(200).json({ renew: owner ? hash === A.OWNER_HASH : !!builtIns[u] && hash === builtIns[u].hash });
+    if (req.method === 'GET') return res.status(200).json({ renew: P.isOld(hash) && !A.PW_ONLY.includes(u) });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'bad JSON' });
     const secs = G.wait(req, d.now); if (secs) return G.tooMany(res, secs);

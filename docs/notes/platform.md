@@ -1606,8 +1606,8 @@ A read of the public answers of the live site, every function under `api/`, the 
 - **Change your own password** (`api/password.js`, Profile card "Password", `#ms-pf-pw`): every account, the owner's included. It asks
   for the present password, refuses an easy one or one under 10 characters, and ends every other session and Face ID device of
   the account. The owner's record is `auth/owner.json` in the private store; once it exists it is the only one accepted, and a store
-  that cannot be read lets nobody in as the owner. `GET /api/password` answers `renew: true` for an account that should choose a new
-  one now; the Desk then shows a notice once a visit.
+  that cannot be read lets nobody in as the owner. `GET /api/password` answers `renew: true` for every account whose
+  password is still in the earlier form, except `macro` (owner, 22 Dec 2026: "put notification to change password, apart from macro"); the Desk then shows a notice once a visit.
 - **How passwords are kept** (`api/_password.js`): a new or changed one is `s1$<salt>$<scrypt>`. Earlier records keep working until
   changed. Check one with `A.checkPw(pw, hash)` and a record's shape with `A.isHash(h)`; never compare records. **Anything that needs
   the owner's record asks `S.ownerHash(deps)`**, not the constant.
