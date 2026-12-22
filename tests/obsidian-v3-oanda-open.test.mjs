@@ -47,7 +47,7 @@ test('warmup and paired opening use the actual candle open, not the current clos
 });
 test('rejects late responses, wrong instruments, gaps, revised overlap and duplicate candles',async()=>{
   for(const change of [
-    ({setClock})=>setClock(edge*1000+10001),
+    ({setClock})=>setClock(edge*1000+20001),
     ({payload})=>{payload.instrument='EUR_USD'},
     ({payload})=>{payload.candles.splice(-2,1)},
     ({payload})=>{payload.candles.at(-3).volume++},

@@ -75,7 +75,7 @@ async function setup(o={}){
   return {db,b,desk,said,turn,talk,last:()=>said.at(-1)};
 }
 const sig=(o={},edge=EDGE)=>({t:'signal',until:edge+6*3600000,...o.top,signal:{revision:'043c34464cc5',origin:'verified-incremental',id:'obs-xau-1',kind:'market',
-  createdAt:edge,expiresAt:edge+10000,market:'xau',side:'buy',entry:4000100000,stop:3990100000,target:4060100000,...o.signal}});
+  createdAt:edge,expiresAt:edge+20000,market:'xau',side:'buy',entry:4000100000,stop:3990100000,target:4060100000,...o.signal}});
 async function run(f,m=sig(),edge=EDGE){
   const t=f.talk();f.b.now=edge-3000;await t.message(JSON.stringify({t:'open',boundary:edge}));const ready=f.last();
   f.b.now=edge+3000;f.b.tick();await t.message(JSON.stringify(m));return {t,ready,result:f.last()};
@@ -84,7 +84,7 @@ async function run(f,m=sig(),edge=EDGE){
 test('a signal becomes one demo order with its stop and target on it, no marks, at 0.25 % risk',async()=>{
   const f=await setup(),{ready,result,t}=await run(f);
   assert.deepEqual(ready,{t:'ready',accounts:1,ready:1,reasons:[]});
-  assert.deepEqual(result,{t:'result',results:[{state:'confirmed',reason:null}]});
+  assert.deepEqual(result,{t:'result',results:[{state:'confirmed',reason:null,ms:{price:null,decided:null,received:3000,sent:3000,filled:3000}}]});
   assert.equal(f.b.orders.length,1);
   const o=f.b.orders[0];
   assert.deepEqual(Object.keys(o).sort(),['baseSlippagePrice','ctidTraderAccountId','orderType','relativeStopLoss','relativeTakeProfit','slippageInPoints','symbolId','timeInForce','tradeSide','volume']);
@@ -133,7 +133,7 @@ test('the same signal twice, an open trade, or too little time: never a second o
   const f=await setup();await run(f);await run(f);assert.equal(f.b.orders.length,1);
   f.b.end(f.b.book[0].positionId);await run(f);assert.equal(f.b.orders.length,1);
   const late=await setup();const t=late.talk();await t.message(JSON.stringify({t:'open',boundary:EDGE}));
-  late.b.now=EDGE+4100;late.b.tick();await t.message(JSON.stringify(sig()));
+  late.b.now=EDGE+14100;late.b.tick();await t.message(JSON.stringify(sig()));
   assert.equal(late.last().results[0].reason,'broker-confirmation-window-too-short');assert.equal(late.b.orders.length,0);
 });
 test('a malformed or out-of-time signal is refused before the broker',()=>{
@@ -179,4 +179,11 @@ test('the job sends a signal once, at its own opening, and only states come back
   assert.deepEqual(out,{site:'connected',accounts:1,ready:1,results:[{state:'confirmed',reason:null}],kept:[1,0,0,0]});
   assert.deepEqual(await l.deliver({edge:EDGE+300000,result:{state:'candidate',signal:m.signal}}),{site:'not-connected'});
   assert.equal(asked.length,3);
+});
+test('how fast each order left is kept for the page, measured from the first price',async()=>{
+  const f=await setup(),{t}=await run(f,{...sig(),priceMs:2500,decidedMs:2900});
+  await t.message('{"t":"keep"}');
+  const {readRecord}=await import('../council/obsidian-v3-record.mjs');
+  const row=(await readRecord(f.db)).rows[0];
+  assert.deepEqual([row.sentMs,row.filledMs,row.fromPrice],[500,500,true]);
 });

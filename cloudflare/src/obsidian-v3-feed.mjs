@@ -42,7 +42,7 @@ export function conversation({ desk, db, send, clock = Date.now }) {
       } else if (m.t === 'signal' && session) {
         const s = session, results = await s.signal(m);
         s.close(); session = null;
-        send({ t: 'result', results: results.map((r) => ({ state: r.state, reason: r.reason || null })) });
+        send({ t: 'result', results: results.map((r) => ({ state: r.state, reason: r.reason || null, ...(r.ms ? { ms: r.ms } : {}) })) });
       } else if (m.t === 'keep') {
         if (session) { session.close(); session = null; }
         const kept = await desk.keep();

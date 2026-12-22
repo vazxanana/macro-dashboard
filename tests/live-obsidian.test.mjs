@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { step, candidates, totalGate, OBS } from '../council/live-obsidian.mjs';
-import { modeOf, liveConfig } from '../council/live.mjs';
-import { PT } from '../council/ctrader-mirror.mjs';
+import { modeOf, liveConfig, originalAccount, fetchOriginal } from '../council/live.mjs';
+import { PT, seal } from '../council/ctrader-mirror.mjs';
 
 const AT = '2100-01-01T00:00:00Z';   // a desk file written "now" for every test clock (stale files: own test)
 const NOW = 1796000000, ENV = { CTRADER_LIVE: 'on', CTRADER_CLIENT_ID: 'id', CTRADER_CLIENT_SECRET: 's', CTRADER_ACCESS_TOKEN: 't' };
@@ -399,4 +399,33 @@ test('no marks: a pass lost after the send leaves a sending record that finds it
   b.positions.push({ ...b.positions[0], positionId: 999, tradeData: { ...b.positions[0].tradeData } });
   fs.writeFileSync(path.join(dir, 'live', 'obsidian.json'), JSON.stringify({ trades: [lost] }));
   await go(dir, b, NOW + 40); assert.equal(J(dir).trades[0].positionId, undefined, 'none guessed'); assert.equal(news(b).length, 1);
+});
+
+// Obsidian Original on the owner's demo accounts (22 Dec 2026, the Live page's switches)
+const ORI = { ref: 'original-0123456789ab', id: '77', on: true, at: NOW - 600, token: 'x' };
+const goO = (dir, b, o = {}, now = NOW) => step({ env: { ...ENV, CTRADER_LIVE: '' }, dir, now, original: { ...ORI, ...o }, connect: b.connect, log: () => {}, pause: async () => {}, notify: async () => { throw new Error('no alerts'); } });
+const JO = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'live', ORI.ref, 'obsidian.json'), 'utf8'));
+test('Original on a demo account: 0.5 % with a stop, own files, no live switch needed; nothing from before it was turned on', async () => {
+  const dir = setup([rec()], { live: { on: false } }), b = fake({ balance: 10000 });
+  await goO(dir, b); await goO(dir, b);
+  const n = news(b); assert.equal(n.length, 1); assert.equal(n[0].volume, 200); assert.equal(n[0].relativeStopLoss, 25 * 100000);
+  assert.ok(!('label' in n[0] || 'comment' in n[0] || 'clientOrderId' in n[0])); assert.equal(JO(dir).trades[0].status, 'open'); assert.ok(!fs.existsSync(path.join(dir, 'live', 'obsidian.json')));
+  const late = fake({ balance: 10000 }); await goO(setup([rec()], {}), late, { at: NOW - 10 }); assert.equal(news(late).length, 0);
+});
+test('Original off: no new trade and no connection, but an open one is still guarded and closed with its record', async () => {
+  const idle = fake(), d0 = setup([rec()], {}); await goO(d0, idle, { on: false }); assert.equal(idle.sent.length, 0); assert.ok(!fs.existsSync(path.join(d0, 'live')));
+  const dir = setup([rec()], {}), b = fake({ balance: 10000 }); await goO(dir, b);
+  fs.writeFileSync(path.join(dir, 'obsidian', 'desk.json'), JSON.stringify({ at: AT, records: [rec({ status: 'stop', R: -1 }), rec({ id: 'obsidian-f1-b' + (NOW - 5), t: NOW - 5, side: -1, stop: 21025, target: 20925 })] }));
+  await goO(dir, b, { on: false }); assert.equal(news(b).length, 1); assert.equal(b.positions.length, 0); assert.equal(JO(dir).trades.length, 1); assert.equal(JO(dir).trades[0].status, 'closed');
+});
+test('Original never trades a live account, a missing one or the council\'s own demo account', () => {
+  const list = [{ ctidTraderAccountId: 77, traderLogin: 5557777, isLive: false }, { ctidTraderAccountId: 88, traderLogin: 1, isLive: true }, { ctidTraderAccountId: 99, traderLogin: 2 }];
+  assert.equal(originalAccount(list, '77', '123').traderLogin, 5557777);
+  for (const [id, council] of [['88', ''], ['99', ''], ['5', ''], ['77', '77'], ['77', '5557777'], ['77', '*7777']]) assert.throws(() => originalAccount(list, id, council));
+});
+test('the runner reads its list from the site, and a refusal is no list', async () => {
+  const J1 = (body, ok = true) => async () => ({ ok, status: ok ? 200 : 403, headers: { get: () => 'application/json' }, json: async () => body });
+  const a = { ref: ORI.ref, id: '77', on: true, at: 1797800000000 };
+  assert.deepEqual(await fetchOriginal(ENV, J1({ accounts: [a, a, { ...a, ref: '../x' }, { ...a, id: 'abc' }], box: seal({ accessToken: 'tok' }, ENV) })), [{ ref: ORI.ref, id: '77', on: true, at: 1797800000, token: 'tok' }]);
+  assert.equal(await fetchOriginal(ENV, J1({}, false)), null);
 });

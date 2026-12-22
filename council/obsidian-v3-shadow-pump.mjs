@@ -8,7 +8,7 @@ import {REVISION} from './obsidian-v3-demo-guard.mjs';
 import {V3_DEMO_TIMING,DEMO_CONFIRMATION_RESERVE_MS} from './obsidian-v3-timing.mjs';
 import {observeOpening} from './obsidian-v3-opening.mjs';
 
-const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=400, RECOVER=18000, CONNECT_LEAD=3200;
+const STEP=300000, WINDOW=V3_DEMO_TIMING.openingMs, EARLY_SAMPLE=150, RECOVER=18000, CONNECT_LEAD=3200;
 const clockValid=t=>Number.isSafeInteger(t)&&t>0;
 const sleepMs=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
@@ -60,7 +60,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     await wait(edge+EARLY_SAMPLE);
     if(signal?.aborted)break;
     const sampledAt=clock();
-    let feedMs=null,modelMs=null,retried=false;
+    let feedMs=null,modelMs=null,priceMs=null,retried=false;
     let paper=null;
     let result={state:'blocked',reason:primed.reason??'opening-window-expired',feedDetail:primed.feedDetail};
     if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
@@ -71,6 +71,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
       result=obs;
       if(obs.state==='observed'){
         opened++;
+        priceMs=Math.max(...Object.values(obs.frames).map(f=>f.open.receivedAt))-edge;   // the later of the two first prices
         const modelStarted=clock();
         const model=await load({revision:REVISION,frames:obs.frames});
         if(model.state==='completed-book')paper=model.paperBook??null;
@@ -84,11 +85,11 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     const delayMs=clock()-edge;
     // The demo job hands the outcome on here (council/obsidian-v3-demo-job.mjs); the read-only proof has no such step.
     let delivery;
-    if(deliver)try{delivery=await deliver({edge,result,paper});}catch{delivery={state:'not-delivered'};}
+    if(deliver)try{delivery=await deliver({edge,result,paper,priceMs});}catch{delivery={state:'not-delivered'};}
     const confirmationBudgetMs=Math.max(0,WINDOW-delayMs);
     await report({edge,state:result.state==='candidate'?'shadow-signal':result.state,
       reason:result.reason??null,feedDetail:result.feedDetail??null,market:result.state==='candidate'?result.signal.market:null,
-      delayMs,feedMs,modelMs,retried,transportWarm,confirmationBudgetMs,confirmationBudgetSufficient:confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS,
+      delayMs,priceMs,feedMs,modelMs,retried,transportWarm,confirmationBudgetMs,confirmationBudgetSufficient:confirmationBudgetMs>=DEMO_CONFIRMATION_RESERVE_MS,
       ...(deliver?{delivery}:{ordersSent:0})});
   }
   return {state:signal?.aborted?'stopped':'complete',opened,ordersSent:0};

@@ -62,7 +62,7 @@ export function siteLink({line,clock=Date.now}){
       current={boundary,l,ready};
       return true;   // never waited for: the candles come first
     },
-    async deliver({edge,result,paper}){
+    async deliver({edge,result,paper,priceMs=null}){
       const c=current;current=null;
       if(c&&c.boundary!==edge){c.l.close();return {site:'not-connected'};}
       if(!c)return {site:'not-connected'};
@@ -72,7 +72,7 @@ export function siteLink({line,clock=Date.now}){
         if(r?.t!=='ready')throw Error('not ready');
         Object.assign(out,{site:'connected',accounts:r.accounts,ready:r.ready,...(r.reasons?.length?{reasons:r.reasons}:{})});
         if(result?.state==='candidate'){
-          const a=await c.l.ask({t:'signal',signal:result.signal,until:result.until},12000);
+          const a=await c.l.ask({t:'signal',signal:result.signal,until:result.until,priceMs,decidedMs:clock()-edge},12000);
           out.results=a?.t==='result'?a.results:'unknown';
         }
       }catch{out.site??='unavailable';if(result?.state==='candidate')out.results??='unknown';}
