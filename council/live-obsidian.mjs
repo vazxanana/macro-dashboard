@@ -27,6 +27,7 @@ import { PT, scrubber, orderStep, amendStep, pendingStep, cancelStep, relative, 
 import { liveConfig, liveEnvOk, liveConnect, dayGate, memberConfig, memberConnectFor, fetchMembers } from './live.mjs';
 import { createRequire } from 'node:module';
 import { eventsBetween } from './events.mjs';
+import { skipFor } from './evolve-rules.mjs';
 const MS = createRequire(import.meta.url)('../api/_member-settings.js');   // a member's own settings (3 Dec 2026): one copy of the rules
 // a member's own settings file (council-data owner/member-settings/<member>.json); missing or broken = none
 export function memberSettings(dir, who) { try { const s = JSON.parse(fs.readFileSync(path.join(dir, MS.pathOf(who)), 'utf8')); return s && typeof s === 'object' && !Array.isArray(s) ? s : null; } catch (e) { return null; } }
@@ -285,8 +286,12 @@ export async function step({ env = process.env, dir = 'data', WS = globalThis.We
   const all = candidates(recs, now, done, L.from || 0, L.skip || []), open = J.trades.filter((t) => t.status === 'open');
   // paused or a rule off: recorded as seen once (never sent later), no connection needed. A stale desk file (the tracker did not
   // run): nothing new is sent until it is fresh again (the record is tried on a later pass while it is still fresh)
+  // the version in force (council/evolve.mjs, 22 Dec 2026, owner: "yes auto up to demo"): the COUNCIL's demo account alone leaves out what it
+  // leaves out. It can only skip a trade; a file that is missing or does not read skips nothing.
+  let version = null; if (council && (cfg.evolve || {}).on !== false) { try { version = JSON.parse(fs.readFileSync(path.join(dir, 'obsidian', 'evolve', 'state.json'), 'utf8')).champion || null; } catch (e) {} }
   const off = (r) => (L.paused ? 'paused (the Live account page)' : (L.rulesOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (the Live account page)'
     : (L.memberOff || []).includes(String(r.kind).replace('obsidian-', '')) ? 'this rule is off (your own account settings)'
+    : version ? skipFor(version, r, recs)
     : news ? `news: no new trade around ${news.title} (your own account settings)` : null);
   const fresh = [], seen = [];
   for (const r of all) { const w = off(r); if (w) seen.push({ id: r.id, kind: r.kind, market: marketOf(r), side: r.side, seenAt: new Date(now * 1000).toISOString(), status: 'skip', why: w }); else if (!stale) fresh.push(r); }

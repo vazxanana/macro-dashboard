@@ -260,6 +260,9 @@ jobs:
             # read by the site, the digest and the week pane. Every 3rd round, before the digest's round; a new study merged
             # while this run is up is also written at once by research-ledger.yml. Read only; never fails the round.
             if [ $((i % 3)) -eq 2 ]; then timeout 60 node council/research-ledger.mjs data || echo "Research ledger round $i failed"; fi
+            # Evolution (22 Dec 2026): logs the market state of each Obsidian trade, tests one change at a time on new trades only and
+            # moves the council's DEMO account to a version that passes (council/evolve.mjs). Sends no order. Never fails the round.
+            if [ $((i % 3)) -eq 0 ]; then timeout 60 node council/evolve.mjs data || echo "Evolution round $i failed"; fi
             # commit + push (3 tries): a conflicting file keeps the council-data copy (another writer or the owner touched it; this
             # loop rebuilds its own files next round), the rest of the round is saved, a JSON file that does not parse is never
             # committed, and nothing is left half-rebased (8 Nov: an abort alone left the clone diverged, every push was rejected)

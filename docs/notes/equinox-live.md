@@ -788,3 +788,15 @@ order path did.
   30-day calendar, the result by market / weekday / hour (UTC), and a trade on its chart (`openTradeChart`; cTrader keeps no stop or target of a closed trade).
 - **V3 notices to the owner** (bell and email, `newEvents` in `council/obsidian-v3-record.mjs`, the Worker's ten-minute timer): a trade opened or closed, a signal
   skipped, an account lost (two looks in a row) or back. Each once, in one message a look; the first look only remembers. No rule name, no account number.
+
+## Obsidian evolves by itself, up to demo (22 Dec 2026, owner: "something that allow self evolution", "yes auto up to demo"; owner-decisions item 70)
+- `council/evolve.mjs` (every 3rd round, sends no order) with the locked `council/evolve-rules.mjs`; the test is fixed in
+  `research/edge/obsidian-evolve/PREREGISTRATION.md`. Files: council-data `obsidian/evolve/log-<month>.json` (each forward trade with VIX,
+  trend, volatility, session, news, cost and other open trades at its entry) and `state.json` (version in force, history, running
+  tests, graveyard, what it learned, where the money goes). Owner only on the site, like every Obsidian file but the cut desk.
+- `council/live-obsidian.mjs`, mode `council` only: a trade the version in force leaves out is booked as skipped. A missing or broken file
+  skips nothing. The live and member passes never read it.
+- **Why forward trades only**: on 22 Dec 2026 the desk's 2026 replay read +0.245R a trade after costs and its 338 forward trades -0.054R.
+- **Why t 3 on 60 trades**: t 2.5 on 40 let 3.5 % of worthless ideas through (many -1R, a few large wins); t 3 on 60 about 1.6 %.
+- Not covered: V3 (its trades are in the site's database, not in council-data; its own rule: judge on trades after 22 Dec 2026 only).
+- Test: `tests/evolve.test.mjs`.
