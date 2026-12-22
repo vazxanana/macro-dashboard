@@ -1,30 +1,30 @@
 {
  "study": "eurjpy-egr-forward",
  "start": "2026-11-30",
- "dataEnd": "2026-12-18",
- "n": 3,
+ "dataEnd": "2026-12-22",
+ "n": 4,
  "wins": 3,
- "netR": 1.378,
- "grossR": 1.432,
- "total": 4.13,
- "total2x": 3.77,
+ "netR": 0.753,
+ "grossR": 0.807,
+ "total": 3.01,
+ "total2x": 2.52,
  "monthT": 0,
- "maxDD": 0,
+ "maxDD": -1.12,
  "bands": {
   "A": {
-   "p5": -0.87,
-   "p50": 1.68,
-   "p95": 4.16
+   "p5": -1.91,
+   "p50": 0.71,
+   "p95": 3.26
   },
   "B": {
-   "p5": -1.83,
-   "p50": 0.72,
-   "p95": 3.2
+   "p5": -3.19,
+   "p50": -0.57,
+   "p95": 1.99
   }
  },
  "reading": "too few",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-11-30: too few, n 3, total +4.13R after the pre-set cost)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-11-30: too few, n 4, total +3.01R after the pre-set cost)",
  "trades": [
   {
    "day": "2026-12-01",
@@ -52,6 +52,15 @@
    "R": 1.442,
    "net": 1.396,
    "R2": 1.293
+  },
+  {
+   "day": "2026-12-21",
+   "ts": 1797847200,
+   "entry": 172.792,
+   "how": "stop",
+   "R": -1.069,
+   "net": -1.122,
+   "R2": -1.244
   }
  ]
 }

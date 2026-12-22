@@ -1,7 +1,7 @@
 {
  "study": "obsidian-forward",
  "start": "2026-12-03",
- "dataEnd": "2026-12-19T10:16:21.000Z",
+ "dataEnd": "2026-12-22T12:00:02.000Z",
  "rules": [
   "g1",
   "g2",
@@ -12,28 +12,28 @@
   "l8",
   "l9"
  ],
- "n": 79,
- "wins": 32,
- "net": 0.104,
- "total": 8.23,
- "gross": 9.31,
- "dayT": 0.78,
+ "n": 90,
+ "wins": 37,
+ "net": 0.117,
+ "total": 10.5,
+ "gross": 11.8,
+ "dayT": 0.88,
  "byRule": {
   "g1": {
-   "n": 22,
-   "wins": 9,
-   "net": 0.067,
-   "total": 1.48,
-   "gross": 1.63,
-   "dayT": 0.22
+   "n": 26,
+   "wins": 11,
+   "net": 0.066,
+   "total": 1.73,
+   "gross": 1.92,
+   "dayT": 0.24
   },
   "g2": {
-   "n": 16,
-   "wins": 7,
-   "net": 0.328,
-   "total": 5.24,
-   "gross": 5.41,
-   "dayT": 0.81
+   "n": 19,
+   "wins": 8,
+   "net": 0.231,
+   "total": 4.39,
+   "gross": 4.61,
+   "dayT": 0.63
   },
   "g3": {
    "n": 16,
@@ -44,33 +44,33 @@
    "dayT": 0.05
   },
   "f1": {
-   "n": 11,
-   "wins": 2,
-   "net": -0.298,
-   "total": -3.28,
-   "gross": -3,
-   "dayT": -0.56
+   "n": 12,
+   "wins": 3,
+   "net": -0.027,
+   "total": -0.32,
+   "gross": 0,
+   "dayT": -0.05
   },
   "l8": {
-   "n": 6,
+   "n": 7,
    "wins": 2,
-   "net": 0.388,
-   "total": 2.33,
-   "gross": 2.61,
-   "dayT": 0.41
+   "net": 0.185,
+   "total": 1.29,
+   "gross": 1.61,
+   "dayT": 0.22
   },
   "l9": {
-   "n": 8,
-   "wins": 5,
-   "net": 0.288,
-   "total": 2.31,
-   "gross": 2.4,
-   "dayT": 0.75
+   "n": 10,
+   "wins": 6,
+   "net": 0.326,
+   "total": 3.26,
+   "gross": 3.4,
+   "dayT": 1.04
   }
  },
  "reading": "counting (first checkpoint at 150 trades)",
  "crossed": {},
- "verdict": "INCONCLUSIVE so far (forward record from 2026-12-03: counting (first checkpoint at 150 trades), n 79, +0.104R a trade after the pre-set cost, total +8.23R)",
+ "verdict": "INCONCLUSIVE so far (forward record from 2026-12-03: counting (first checkpoint at 150 trades), n 90, +0.117R a trade after the pre-set cost, total +10.5R)",
  "trades": [
   {
    "id": "obsidian-g2-b1796260200",
@@ -861,6 +861,116 @@
    "gross": -1,
    "cost": 0.0334,
    "net": -1.0334
+  },
+  {
+   "id": "obsidian-g1-b1797611400",
+   "rule": "g1",
+   "market": "xau",
+   "t": 1797611400,
+   "day": "2026-12-20",
+   "gross": 0.622,
+   "cost": 0.0097,
+   "net": 0.6123
+  },
+  {
+   "id": "obsidian-g2-s1797818700",
+   "rule": "g2",
+   "market": "xau",
+   "t": 1797818700,
+   "day": "2026-12-21",
+   "gross": 1.198,
+   "cost": 0.013,
+   "net": 1.185
+  },
+  {
+   "id": "nas100:obsidian-f1-b1797822000",
+   "rule": "f1",
+   "market": "nas100",
+   "t": 1797822000,
+   "day": "2026-12-21",
+   "gross": 3,
+   "cost": 0.0423,
+   "net": 2.9577
+  },
+  {
+   "id": "obsidian-g1-s1797838200",
+   "rule": "g1",
+   "market": "xau",
+   "t": 1797838200,
+   "day": "2026-12-21",
+   "gross": 1.668,
+   "cost": 0.0098,
+   "net": 1.6582
+  },
+  {
+   "id": "nas100:obsidian-l8-s1797864000",
+   "rule": "l8",
+   "market": "nas100",
+   "t": 1797864000,
+   "day": "2026-12-21",
+   "gross": -1,
+   "cost": 0.0374,
+   "net": -1.0374
+  },
+  {
+   "id": "obsidian-g1-b1797895800",
+   "rule": "g1",
+   "market": "xau",
+   "t": 1797895800,
+   "day": "2026-12-22",
+   "gross": -1,
+   "cost": 0.0128,
+   "net": -1.0128
+  },
+  {
+   "id": "obsidian-g2-s1797901500",
+   "rule": "g2",
+   "market": "xau",
+   "t": 1797901500,
+   "day": "2026-12-22",
+   "gross": -1,
+   "cost": 0.0179,
+   "net": -1.0179
+  },
+  {
+   "id": "nas100:obsidian-l9-b1797904800",
+   "rule": "l9",
+   "market": "nas100",
+   "t": 1797904800,
+   "day": "2026-12-22",
+   "gross": -1,
+   "cost": 0.0185,
+   "net": -1.0185
+  },
+  {
+   "id": "obsidian-g2-b1797906300",
+   "rule": "g2",
+   "market": "xau",
+   "t": 1797906300,
+   "day": "2026-12-22",
+   "gross": -1,
+   "cost": 0.0154,
+   "net": -1.0154
+  },
+  {
+   "id": "obsidian-g1-b1797910200",
+   "rule": "g1",
+   "market": "xau",
+   "t": 1797910200,
+   "day": "2026-12-22",
+   "gross": -1,
+   "cost": 0.0106,
+   "net": -1.0106
+  },
+  {
+   "id": "nas100:obsidian-l9-s1797911400",
+   "rule": "l9",
+   "market": "nas100",
+   "t": 1797911400,
+   "day": "2026-12-22",
+   "gross": 2,
+   "cost": 0.0231,
+   "net": 1.9769
   }
  ]
 }
