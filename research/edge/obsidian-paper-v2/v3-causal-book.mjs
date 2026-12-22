@@ -174,13 +174,20 @@ const stableCandle=b=>Object.freeze({time:b?.time,open:b?.open,high:b?.high,low:
   close:b?.close,volume:b?.volume,complete:b?.complete});
 const same=(a,b)=>['time','open','high','low','close','volume','complete'].every(k=>a[k]===b[k]);
 
+function matches(a,b){
+  return a.through===b.through&&a.vix instanceof Map&&b.vix instanceof Map&&
+    JSON.stringify([...a.vix])===JSON.stringify([...b.vix])&&JSON.stringify(a.nasdaqSpx)===JSON.stringify(b.nasdaqSpx)&&
+    Object.keys(schema).every(s=>a.history[s].length===b.history[s].length&&
+      a.history[s].every((x,i)=>x===b.history[s][i]||same(x,b.history[s][i])));
+}
+
 // Seed from a server's audited raw-price checkpoint, never from decisions or a client request.
 // Replays the model once per new boundary and refuses changed overlap, stale concurrent work,
 // missed openings and incomplete auxiliary inputs rather than inferring missing trades.
 export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCompletedV3Book}) {
   if(typeof aux!=='function'||typeof clock!=='function'||typeof build!=='function')throw Error('strategy state dependencies missing');
   let history=Object.fromEntries(Object.keys(schema).map(s=>[s,Array.isArray(seed?.[s])?seed[s].map(stableCandle):[]]));
-  let boundary=0,busy=false,cache=null;
+  let boundary=0,busy=false,cache=null,ahead=null;
   const previousYear={};
   const loadModel=async function({revision,frames}={}){
 
@@ -212,7 +219,9 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
       const daily=await aux({through:edge});
       if(daily?.through!==edge)return block('model-context-stale');
       const input={history:next,vix:daily.vix,nasdaqSpx:daily.nasdaqSpx,through:edge};
-      const result=await (build===buildCompletedV3Book?rebuildBook(input,previousYear):build(input));
+      const early=ahead;ahead=null;
+      const result=early&&matches(early.input,input)?early.result:
+        await (build===buildCompletedV3Book?rebuildBook(input,previousYear):build(input));
       const finish=clock();
       if(!Number.isSafeInteger(finish)||finish<start||finish-edge*1000>10000)return block('model-open-expired');
       if(result?.state!=='completed-book')return result?.state==='blocked'?result:block('model-not-rebuilt');
@@ -222,6 +231,29 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
       cache={...result,contract:daily.contract};
       return cache;
     }catch{return block('model-aux-unavailable');}
+    finally{busy=false;}
+  };
+
+  // Work ahead while the new candle is not published yet. The rebuild is a pure function of closed candles and dated
+  // context, so its result is used only when the verified opening brings exactly the same inputs; otherwise it is dropped.
+  loadModel.prepare=async({edge,closed}={})=>{
+    if(busy||build!==buildCompletedV3Book||!Number.isSafeInteger(edge)||edge%300||edge<=boundary)return false;
+    busy=true;ahead=null;
+    try{
+      const next={}, y=new Date(edge*1000).getUTCFullYear();
+      for(const s of Object.keys(schema)){
+        const old=history[s], tail=old.at(-1), added=closed?.[s]?.filter(b=>b.time>tail?.time);
+        if(!tail||!added)return false;
+        next[s]=old.concat(added.map(stableCandle)).filter(b=>b.time>=ts(y-2,11));
+      }
+      const daily=await aux({through:edge});
+      if(daily?.through!==edge)return false;
+      const input={history:next,vix:daily.vix,nasdaqSpx:daily.nasdaqSpx,through:edge};
+      const result=rebuildBook(input,previousYear);
+      if(result.state!=='completed-book')return false;
+      ahead={input,result};
+      return true;
+    }catch{return false;}
     finally{busy=false;}
   };
 
@@ -236,7 +268,10 @@ export function makeCausalModelLoader({seed,readContext:aux,clock,build=buildCom
     try{
       const daily=await aux({through});
       if(daily?.through!==through)return block('model-prewarm-context-stale');
-      const warmed=rebuildBook({history,vix:daily.vix,nasdaqSpx:daily.nasdaqSpx,through},previousYear);
+      // Several passes: the first openings of a cold process took 0.6 s longer than later ones.
+      let warmed;
+      for(let i=0;i<4&&(!i||warmed.state==='completed-book');i++)
+        warmed=rebuildBook({history,vix:daily.vix,nasdaqSpx:daily.nasdaqSpx,through},previousYear);
       return warmed.state==='completed-book'?{state:'prewarmed',through}:warmed;
     }catch{return block('model-prewarm-context-unavailable');}
     finally{busy=false;}

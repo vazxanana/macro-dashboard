@@ -46,9 +46,19 @@ function readRows(body,instrument,edge,count,allowPreviousTail) {
 }
 const shares=(a,b)=>['time','open','high','low','close','volume','complete'].every(k=>a[k]===b[k]);
 
+// The closed candles as they stand while the new one is not published yet. A head start for the model only: never a frame,
+// never a price to trade on. The loader uses work done on them only when the verified frame later shows the same candles.
+function pendingClosed(old,rows,edge){
+  const seen=rows.filter(r=>r.time<edge).map(r=>r.complete?r:Object.freeze({...r,complete:true})), tail=old.at(-1);
+  const anchor=seen.find(r=>r.time===tail.time), added=seen.filter(r=>r.time>tail.time);
+  if(!anchor||!shares(anchor,tail)||seen.at(-1)?.time!==edge-STEP||
+    added.some((b,i)=>b.time!==(i?added[i-1].time:tail.time)+STEP))return null;
+  return [...old,...added].slice(-KEEP);
+}
+
 export function makeOandaOpeningFeed({readCandles,clock}) {
   if (typeof readCandles !== 'function' || typeof clock !== 'function') throw Error('candle reader and clock required');
-  let warm = null, busy = false;
+  let warm = null, busy = false, early = null;
   const timeEdge=now=>Math.floor(now/300000)*STEP;
   async function readBatch(count,edge) {
     const settled=await Promise.allSettled(Object.entries(instruments).map(async ([key,instrument])=>{
@@ -67,6 +77,7 @@ export function makeOandaOpeningFeed({readCandles,clock}) {
     return Object.fromEntries(settled.map(x=>x.value));
   }
   return {
+    pending:()=>early, // see pendingClosed
     async prime() {
       const start=clock(); if (busy||!isMs(start)) return {state:'blocked',reason:'feed-busy-or-clock-invalid'};
       // Warmup and signal observation are separate. Never prime retrospectively inside the opening window.
@@ -87,14 +98,20 @@ export function makeOandaOpeningFeed({readCandles,clock}) {
       const start=clock();
       if(busy||!isMs(start)||!warm)return {state:'blocked',reason:'feed-not-primed'};
       const edge=timeEdge(start);
+      early=null;
       if(start-edge*1000>WINDOW)return {state:'blocked',reason:'opening-window-expired'};
       busy=true;
       try{
         const data=await readBatch(20,edge), frames={}, next={};
+        const waiting=()=>{
+          const closed=Object.fromEntries(Object.keys(instruments).map(k=>[k,pendingClosed(warm[k],data[k].rows,edge)]));
+          early=Object.values(closed).every(Boolean)?{edge,closed}:null;
+          return {state:'blocked',reason:'opening-not-observed'};
+        };
         for (const [key,instrument] of Object.entries(instruments)){
           const {rows,receivedAt}=data[key], open=rows.at(-1);
           if(receivedAt<start||receivedAt-edge*1000>WINDOW||open.complete||open.time!==edge||
-             rows.at(-2)?.time!==edge-STEP)return {state:'blocked',reason:'opening-not-observed'};
+             rows.at(-2)?.time!==edge-STEP)return waiting();
           const completed=rows.slice(0,-1), tail=warm[key].at(-1), anchor=completed.find(r=>r.time===tail.time);
           if(!anchor||!shares(anchor,tail))throw invalid('overlap-missing');
           const oldByTime=new Map(warm[key].map(r=>[r.time,r]));

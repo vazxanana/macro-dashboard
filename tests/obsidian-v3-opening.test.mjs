@@ -44,3 +44,10 @@ test('the supervisor that would trade waits for a late Nasdaq candle too',async(
   assert.deepEqual(looks,[400,1950,2300]);
   assert.notEqual(r.reason,'opening-not-observed'); assert.equal(r.ordersSent,0);
 });
+
+test('the closed candles are offered during the wait, once, and a failure there changes nothing',async()=>{
+  const t=time();let n=0,offered=[];
+  const feed={pending:()=>({edge:EDGE/1000,closed:{}}),observe:async()=>++n>1?{state:'observed'}:missing};
+  const r=await observeOpening({feed,...t,onPending:p=>{offered.push(p.edge);throw Error('model busy');}});
+  assert.equal(r.result.state,'observed');assert.deepEqual(offered,[EDGE/1000]);
+});

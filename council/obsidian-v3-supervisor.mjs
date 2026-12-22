@@ -59,7 +59,7 @@ export function makeBoundarySupervisor({readConfig,claim,shadow,run,clock=Date.n
 // private cTrader module; readContract and readConfig must be server-side stores.
 export async function makeOwnerV3Supervisor({db,env,clock=Date.now,readConfig,readCandles,seed,readContext,
   readOwnerDemoGrant,readContract,readControl,admitDemoWire,WS,sleep}={}){
-  const feed=patientFeed(makeOandaOpeningFeed({readCandles,clock}),{clock,sleep});
+  const feed=patientFeed(makeOandaOpeningFeed({readCandles,clock}),{clock,sleep,onPending:p=>loadModel.prepare(p)});
   const loadModel=makeCausalModelLoader({seed,readContext,clock});
   const openDemo=makeCtraderDemoTransport({env,clock,WS,readGrant:readOwnerDemoGrant,readContract});
   const runner=makeDemoRunner({db,feed,loadModel,openDemo,readControl,clock,admitDemoWire});
@@ -71,5 +71,9 @@ export async function makeOwnerV3Supervisor({db,env,clock=Date.now,readConfig,re
     if(model.state!=='completed-book')return model;
     return evaluateFreshMarketOpen({...model,frames:observation.frames,now:clock()});
   };
-  return {prime:()=>feed.prime(),cycle:makeBoundarySupervisor({readConfig,claim,shadow,run:runner.run,clock})};
+  let warmed=false;
+  return {prime:async()=>{
+    if(!warmed){warmed=true;await loadModel.prewarm();}   // first openings are slow on cold code; no effect on any decision
+    return feed.prime();
+  },cycle:makeBoundarySupervisor({readConfig,claim,shadow,run:runner.run,clock})};
 }

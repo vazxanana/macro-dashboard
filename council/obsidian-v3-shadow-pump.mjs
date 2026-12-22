@@ -62,7 +62,7 @@ export async function runTimedShadow({seed,readCandles,readContext,clock=Date.no
     let feedMs=null,modelMs=null,retried=false;
     let result={state:'blocked',reason:primed.reason??'opening-window-expired',feedDetail:primed.feedDetail};
     if(primed.state==='primed'&&sampledAt>=edge&&sampledAt-edge<=WINDOW){
-      const seen=await observeOpening({feed,clock,sleep,signal}), obs=seen.result;
+      const seen=await observeOpening({feed,clock,sleep,signal,onPending:load.prepare}), obs=seen.result;
       if(signal?.aborted)break;
       retried=seen.retried;
       feedMs=clock()-sampledAt;

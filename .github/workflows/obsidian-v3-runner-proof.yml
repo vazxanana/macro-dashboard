@@ -51,12 +51,12 @@ jobs:
           cp cloud-proof-data/research/daily/spx500.json "$RUNNER_TEMP/obsidian-v3-context/daily-spx500.json"
           curl -fsSL --retry 2 --max-time 25             https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv             -o "$RUNNER_TEMP/obsidian-v3-context/vix.csv"
       - name: Verify price history
-        run: node --max-old-space-size=320 council/obsidian-v3-cloud-bootstrap.mjs "$RUNNER_TEMP/obsidian-v3-context" "$RUNNER_TEMP/obsidian-v3-bootstrap.json"
+        run: node --max-old-space-size=1024 --max-semi-space-size=64 --no-flush-bytecode council/obsidian-v3-cloud-bootstrap.mjs "$RUNNER_TEMP/obsidian-v3-context" "$RUNNER_TEMP/obsidian-v3-bootstrap.json"
       - name: Observe six consecutive M5 openings without orders
         shell: bash
         run: |
           set -euo pipefail
-          /usr/bin/time -v node --max-old-space-size=320 council/obsidian-v3-cloud-shadow.mjs             "$RUNNER_TEMP/obsidian-v3-bootstrap.json" 6 | tee "$RUNNER_TEMP/obsidian-v3-proof.jsonl"
+          /usr/bin/time -v node --max-old-space-size=1024 --max-semi-space-size=64 --no-flush-bytecode council/obsidian-v3-cloud-shadow.mjs             "$RUNNER_TEMP/obsidian-v3-bootstrap.json" 6 | tee "$RUNNER_TEMP/obsidian-v3-proof.jsonl"
           node --input-type=module -e '
             import fs from "node:fs";
             import {DEMO_CONFIRMATION_RESERVE_MS, V3_DEMO_TIMING} from "./council/obsidian-v3-timing.mjs";
