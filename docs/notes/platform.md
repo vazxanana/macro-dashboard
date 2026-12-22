@@ -1505,3 +1505,11 @@ Markets, Macro, ChronosTrade, Astraea (owner, macro and fred), Live (owner); Pro
 shows the Astraea link and fills `.mx-me` (greeting, name from `/api/profile`, photo only as a JPEG / PNG / WebP data address; the greeting shows from
 1600 px, as on the Desk). The old breadcrumb ("Aureum Desk / Page") is gone; each page's own title is its heading. The Desk keeps its view tabs in the middle
 (it is the Desk), with the same logo, tools and photo. Astraea's page and `api/tester.js` also allow the account `fred`.
+
+## The second theme, "Deep water" (22 Dec 2026, owner: "Make a second theme for Aureum but I can turn on if I want on my profile")
+Profile → Appearance → Theme: Aureum (standard, the default) or Deep water, from the owner's screenshots of a water-bottle app design:
+navy ground with a blue light at the top, frosted round cards, thin large headings (Urbanist, OFL, self-hosted), white pill buttons and
+chosen places, a dotted ring behind Home's headline and the portrait card. Kept per device (`mxLook`).
+`assets/mx-look.js` sets `data-look="deep"` and holds the dark set; picking Light or a colour turns it off.
+`assets/mx-deep.css`: every rule needs `data-look="deep"` (`tests/mx-look.test.mjs`). Both are added to each page by `scripts/pwa.mjs`
+(404 and offline keep the standard look). Not taken from the reference: its 3D shapes and product art.
