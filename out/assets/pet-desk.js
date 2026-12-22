@@ -161,7 +161,7 @@
       + '\n• A normal day moves about ' + px(k, atr) + ' (14-day ATR); today has used ' + Math.round((b.high - b.low) / atr * 100) + '% of it.';
   }
 
-  var HELP = 'I can do:\n• “open gold 15m chart”\n• “alert me when gold drops below 3,550”\n• “remind me in 30 minutes to check gold”, “10 minutes before CPI”\n• “add … to my list”, “my list”\n• “dark mode”, “deep water”, “colour blue”\n• “my account is 10000”, “I risk 1%”, then “size for 50 pip stop on EUR/USD”\nI can answer:\n• “what moved today”\n• “brief me”\n• “how did we do today / this week”\n• “open trades”\n• “gold price”, “levels for gold”, “trend on EUR/USD”\n• “next news”, “when is CPI”\n• “sessions”\n• “size for 1% of 10000, 50 pip stop on EUR/USD”\n• “positioning on gold”, “is the system running”\nThen follow up: “and silver?”';
+  var HELP = 'I can do:\n• “open gold 15m chart”\n• “alert me when gold drops below 3,550”\n• “remind me in 30 minutes to check gold”, “10 minutes before CPI”\n• “add … to my list”, “my list”, “undo that”\n• “dark mode”, “deep water”, “colour blue”\n• “my account is 10000”, “I risk 1%”, then “size for 50 pip stop on EUR/USD”\nI can answer:\n• “what moved today”\n• “brief me”\n• “how did we do today / this week”\n• “open trades”\n• “gold price”, “levels for gold”, “trend on EUR/USD”\n• “next news”, “when is CPI”\n• “sessions”\n• “size for 1% of 10000, 50 pip stop on EUR/USD”\n• “positioning on gold”, “is the system running”\nThen follow up: “and silver?”';
 
   async function run(a, deps) {
     var now = deps.now(), safe = function (p) { return p.then(function (v) { return v; }, function () { return null; }); };

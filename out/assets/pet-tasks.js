@@ -37,6 +37,7 @@
     var text = String(raw || '').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
     var q = text.toLowerCase().replace(/^(?:(?:hey|hi|ok|okay|and|also)[ ,]+)?(?:(?:can|could|would) you |i want you to |please |pls )*/, '').replace(/[?!. ]+$/, '').replace(/ please$/, '');
     if (!q || q.length > 300) return null;
+    if (/^(?:undo(?: (?:that|it|this|the last one))?|take (?:that|it) back)$/.test(q)) return { do: 'undo' };
     var said = text.replace(/[?!. ]+$/, ''), market = D.marketIn(q) || (/\b(?:it|that|this one)\b/.test(q) ? (last && last.market) || null : null), m, n;
 
     if (/^(?:buy|sell|short|long|go long|go short)\b|^(?:place|send|submit|execute|open) (?:a |an )?(?:market |limit |live |real )?(?:order|trade|position)\b|^close (?:my |the |all )?(?:\S+ )?(?:trade|position|order)s?\b/.test(q)) return { do: 'noorder' };
@@ -194,23 +195,50 @@
     }
     return { text: 'I can’t do that one yet.' };
   }
+  // Every task is checked before it is called done: what was saved is read back, a price that did not come is asked for once more, a
+  // changed look is seen on the page. One task that fails is said so, and the others in the sentence still run.
+  var BEFORE = null, KEEPS = /^(remind|unremind|alert|unalert|note|unnote|account|riskpct|forget)$/, same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+  var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+  function checked(env) {
+    var w = Object.create(env);
+    w.save = function (m) { env.save(m); if (!same(env.load(), m)) throw Error('kept'); };
+    w.saveAlerts = function (a) { env.saveAlerts(a); if (!same(env.alerts(), a)) throw Error('kept'); };
+    w.price = async function (k) { var p = await env.price(k); if (p == null) { await (env.wait || wait)(900); p = await env.price(k); } return p; };
+    return w;
+  }
+  async function safely(s, env) {
+    var mem = env.load(), alerts = env.alerts();
+    if (s.do === 'undo') {
+      if (!BEFORE) return { text: 'There is nothing to undo. I can take back the last reminder, alert, list or sizing change of this visit.' };
+      var b = BEFORE; try { env.save(b.mem); env.saveAlerts(b.alerts); } catch (e) { return { text: 'That could not be undone: this browser is not keeping changes right now.' }; }
+      BEFORE = null; return { text: 'Undone. Your reminders, alerts and list are as they were before that.' };
+    }
+    try {
+      var r = await step(s, env);
+      if ((s.do === 'theme' || s.do === 'tint' || s.do === 'view') && env.shows && !env.shows(s.do, s.value)) return { text: 'I tried to change that, but the page did not take it. Try again after a reload.' };
+      if (KEEPS.test(s.do) && (!same(mem, env.load()) || !same(alerts, env.alerts()))) BEFORE = { mem: mem, alerts: alerts };
+      return r;
+    } catch (e) {
+      return { text: KEEPS.test(s.do) ? 'Not done: this browser did not keep it. Its storage may be full or switched off (a private window does that).' : s.do === 'chart' ? 'The chart did not change. Try again, or pick the market on the toolbar.' : 'That did not work. Nothing was changed.' };
+    }
+  }
   async function run(steps, env) {
-    var lines = [], go = null, after = null;
-    for (var i = 0; i < steps.length; i++) { var r = await step(steps[i], env); lines.push(r.text); go = r.go || go; after = r.after || after; }
+    var lines = [], go = null, after = null, w = checked(env);
+    for (var i = 0; i < steps.length; i++) { var r = await safely(steps[i], w); lines.push(r.text); go = r.go || go; after = r.after || after; }
     return { text: lines.join('\n'), go: go, after: after };
   }
   // what has come due: reminders (removed once shown) and price alerts (removed once hit)
   async function tick(env, watchAlerts) {
     var now = env.now(), mem = env.load(), out = [];
     var due = (mem.reminders || []).filter(function (r) { return r.at <= now; });
-    if (due.length) { mem.reminders = mem.reminders.filter(function (r) { return r.at > now; }); env.save(mem); due.forEach(function (r) { out.push({ text: 'Reminder: ' + r.text }); }); }
+    if (due.length) { BEFORE = null; mem.reminders = mem.reminders.filter(function (r) { return r.at > now; }); env.save(mem); due.forEach(function (r) { out.push({ text: 'Reminder: ' + r.text }); }); }
     if (watchAlerts) {
       var list = env.alerts(), seen = {}, hit = [];
       for (var i = 0; i < list.length; i++) {
         var a = list[i]; if (!(a.k in seen)) seen[a.k] = await env.price(a.k);
         var p = seen[a.k]; if (p != null && (a.d === 'a' ? p >= a.p : p <= a.p)) { hit.push(a.id); out.push({ text: name(a.k) + ' is ' + (a.d === 'a' ? 'at or above ' : 'at or below ') + px(a.k, a.p) + ' (now ' + px(a.k, p) + ')' }); }
       }
-      if (hit.length) env.saveAlerts(env.alerts().filter(function (x) { return hit.indexOf(x.id) < 0; }));
+      if (hit.length) BEFORE = null, env.saveAlerts(env.alerts().filter(function (x) { return hit.indexOf(x.id) < 0; }));
     }
     return out;
   }

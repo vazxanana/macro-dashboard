@@ -329,6 +329,7 @@ async function start(){
   look(v){window.mxLook?.set(v);},
   tint(v){localStorage.setItem('mxTint',v);const R=document.documentElement;if(v==='sage')delete R.dataset.tint;else R.dataset.tint=v;if(window.mxLook?.get()==='deep')window.mxLook.set('standard');},
   view(v){if(window.msPhoneView){window.msPhoneView(v);return;}if(v==='full')localStorage.setItem('ms-phone','full');else localStorage.removeItem('ms-phone');},
+  shows(kind,v){const R=document.documentElement;if(kind==='theme')return (R.dataset.theme==='midnight'?'dark':R.dataset.theme)===v;try{return kind==='tint'?localStorage.getItem('mxTint')===v:(localStorage.getItem('ms-phone')==='full')===(v==='full');}catch{return false;}},
   async chart(market,frame){const page=window.AureumPageCompanion;if(!chartPage||!page)return null;return page.execute({type:'configure',settings:{...(market?{market}:{}),...(frame?{frame}:{})}});}
  };
  // reminders and price alerts that have come due (the Markets page checks its own alerts)
