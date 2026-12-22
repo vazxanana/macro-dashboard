@@ -22,9 +22,10 @@ function make(options={}){
       const account={ctidTraderAccountId:77};
       const reply=(payloadType,payload)=>this.emit({payloadType,payload,clientMsgId});
       queueMicrotask(()=>{
-        if(t===2100)reply(2101,{});
+        if(t===2100)reply(2101,options.bareLogin?undefined:{});
         if(t===2149)reply(2150,{permissionScope:options.scope??'SCOPE_TRADE',ctidTraderAccount:options.accounts??[{...account,isLive:false}]});
-        if(t===2102)reply(2103,{ctidTraderAccountId:options.wrongAuth?78:p.ctidTraderAccountId});
+        if(t===2102&&options.bareAuth)reply(2103,undefined);
+        else if(t===2102)reply(2103,{ctidTraderAccountId:options.wrongAuth?78:p.ctidTraderAccountId});
         if(t===2114)reply(2115,{...account,symbol:[{symbolId:7,symbolName:'XAU/USD',quoteAssetId:1,enabled:true}]});
         if(t===2112)reply(2113,{...account,asset:[{assetId:1,name:options.currency??'USD'}]});
         if(t===2116)reply(2117,{...account,symbol:[{symbolId:7,tradingMode:'ENABLED',distanceSetIn:'SYMBOL_DISTANCE_IN_POINTS',
@@ -112,4 +113,10 @@ test('a failed connection names its step and the broker code, nothing else',asyn
  const why=r=>wire(r)(selection).then(()=>null,e=>e.detail);
  assert.equal(await why({payloadType:2142,payload:{errorCode:'CH_CLIENT_AUTH_FAILURE',description:'token demo-fixture'}}),'app-login:CH_CLIENT_AUTH_FAILURE');
  assert.equal(await why({payloadType:2142,payload:{errorCode:'token demo-fixture'}}),'app-login:refused');
+});
+
+test('an app login answered with no payload is a yes; an account login with none is not',async()=>{
+ const f=make({bareLogin:true}),ctx=await f.transport(selection);
+ assert.equal(ctx.wire.ready,true);assert.equal(f.sent.filter(x=>x===2106).length,0);ctx.close();
+ assert.equal(await make({bareLogin:true,bareAuth:true}).transport(selection).then(()=>null,e=>e.detail),'account-login:refused');
 });

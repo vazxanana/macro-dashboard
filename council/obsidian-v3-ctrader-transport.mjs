@@ -47,6 +47,8 @@ function socket(WS,clock,spot){
     if(!w)return;
     if((w.type===WIRE.newOrder||w.type===PT.close)&&m.payloadType===WIRE.execution&&[2,'ORDER_ACCEPTED'].includes(m.payload?.executionType))return;
     waiting.delete(m.clientMsgId);clearTimeout(w.timer);
+    // the app login's yes has nothing to say, so cTrader sends it with no payload at all; every other answer must carry one
+    if(w.type===PT.app&&m.payloadType===w.expected&&m.payload==null)m.payload={};
     if(errors.has(m.payloadType)||m.payloadType!==w.expected||!m.payload||typeof m.payload!=='object'){
       w.reject(why('demo broker did not confirm the request',(STEP_OF[w.type]||'request')+':'+codeOf(m.payload)));return;
     }
