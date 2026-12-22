@@ -1413,3 +1413,25 @@ NAS100 CFD, IS 2020-2023, OOS 2024 to 10 Dec 2026, costs inside, Holm over 16 te
 `research/edge/v3-late-limit`: entering those trades at the next 5-minute opening is +0.192R (n 173, t 2.42) over 2025-26, but the Nasdaq
 rule is below zero (-0.037R, n 67), so it fails its own pass rule. The demo desk keeps leaving both rules out; its results will differ
 from the V3 page by about a quarter of the trades.
+
+## V3's single slot, and V3 on 2015-2020: the record does not hold up (22 Dec 2026, owner: "study how the actual one works and find improvements")
+`research/edge/v3-one-slot` and `research/edge/v3-unseen-years` (pre-registered; the rebuild matches all 1,536 published trades).
+- One slot per market, or a slot for demo's five rules alone, is worse than today: the trades it adds lose.
+- Before its checks V3 is worth +0.006R a signal (n 5,494) on 2021-26: the whole result comes from checks chosen on those years.
+- V3 unchanged on 2015-2020: -0.171R a trade (n 1,293, t -3.81), +0.020R (t 0.45) with costs scaled to price. **It fails.**
+- So the 2021-26 record is not evidence of an edge. No real money on V3; judge it on trades made after 22 Dec 2026 only, and do not
+  tune it further on 2021-26. V3 itself is unchanged.
+
+## A wide search for combinations finds none; the breakouts are what holds (22 Dec 2026, owner: "We need more profit find other combinations")
+`research/edge/combination-search`: 11,664 combinations on gold and the Nasdaq, picked on 2014-19 with two later checks: none is picked,
+and random sides do as well. The rules that held on years before the ones they were found on are the daily breakouts on gold and USD/JPY
+(`gold-vol-breakout-replicate`, `usdjpy-vol-breakout-early`), both also positive at the demo broker's ticks. Their demo job has placed
+nothing since 8 Dec 2026: "the smallest volume would risk more than 1 % of the balance", the demo account holds next to nothing.
+
+## V3 where the original desk agrees or clashes: no fewer losses (22 Dec 2026, owner: "Se where original and v3 match and maybe we could avoid some losses")
+`research/edge/v3-original-match`: every V3 trade of 2026 is in the original record. Whether the other rules agree or clash in the 4 hours
+before says nothing about the outcome in 2015-20 or 2021-26: FAIL. Signals V3's checks refuse lost in both periods (reported, not tested).
+
+## V3 with a second trade at 1R and the first at breakeven (22 Dec 2026, owner: "Check what if I do rentry when trade is 1:1 and the first at BE")
+`research/edge/v3-reentry`: more total profit in both periods, but on 2021-26 the drawdown grows faster than the profit: FAIL. Breakeven at
+1R alone costs profit in both periods. Leaving the first stop where it is does better than moving it (reported, up to 2R at risk).
