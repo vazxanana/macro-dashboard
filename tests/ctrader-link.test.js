@@ -58,7 +58,10 @@ test('session -> start -> callback stores encrypted tokens for that user only', 
   const st = await post({ action: 'start', session: s.body.session }, opts);
   assert.match(st.body.url, /^https:\/\/id\.ctrader\.com\/.*scope=accounts/); assert.doesNotMatch(st.body.url, /csecret/);
   const cookie = st.headers['set-cookie'].split(';')[0];
-  const cb = res(); await handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: { code: 'abc' } }, cb, opts);
+  const state = new URL(st.body.url).searchParams.get('state'); assert.match(state, /^[A-Za-z0-9_-]{32}$/);
+  for (const q of [{ code: 'abc' }, { code: 'abc', state: 'x'.repeat(32) }, { code: 'abc', state: [state] }]) { const no = res(); await handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: q }, no, opts); assert.match(no.loc, /ct=expired/, 'a return address without this visit\'s own state links nothing'); }
+  assert.equal(store.m.size, 0);
+  const cb = res(); await handle({ method: 'GET', headers: { host: 'x.test', cookie }, query: { code: 'abc', state } }, cb, opts);
   assert.equal(cb.code, 302); assert.match(cb.loc, /ct=linked/); assert.equal(store.m.get('maria').accessToken, 'AT-1'); assert.equal(store.m.size, 1);
   const nocookie = res(); await handle({ method: 'GET', headers: { host: 'x.test' }, query: { code: 'abc' } }, nocookie, opts); assert.match(nocookie.loc, /ct=expired/);
   const forged = await post({ action: 'summary', session: s.body.session.replace(/.$/, 'x') }, opts); assert.equal(forged.code, 401);
@@ -202,7 +205,7 @@ test('Obsidian V3 Live connection check is owner-only, read-only and returns cou
 test('owner Live requests trading permission and stores only broker-verified grants without arming any account', async () => {
   const store = memStore(); let exchanges = 0, scope = 'view', user = 'owner', calls = 0, accountRows = [];
   const opts = { env: ENV, deps: { who: async () => user ? { u: user } : null, store,
-    tradeCheck: async () => ({ scope }), readAccounts: async () => accountRows,
+    ownerHash: async () => null, tradeCheck: async () => ({ scope }), readAccounts: async () => accountRows,
     claimDemoTest: async () => { calls++; return true; },
     placeDemoTest: async () => { throw Error('connection and review must not submit an order'); },
     fetch: async () => { exchanges++; return { ok: true, json: async () => ({ accessToken: 'write-fake', refreshToken: 'refresh-fake', expiresIn: 100 }) }; } } };
@@ -247,7 +250,7 @@ test('demo connector has a separate owner-only OAuth grant, and order submission
   const opts = { env: ENV, deps: { store, who: async () => user && { u: user },
     claimDemoTest: async () => ++claims === 1,
     readAccounts: async () => [{id:'77',login:'10001234',live:false,demoEligible:true},{id:'88',login:'10005678',live:true}],
-    readDemoGrant: async () => { if (!allowed) throw Error('mixed grant'); return { demoId: grantId, tail: '1234' }; },
+    ownerHash: async () => null, readDemoGrant: async () => { if (!allowed) throw Error('mixed grant'); return { demoId: grantId, tail: '1234' }; },
     fetch: async () => ({ ok: true, json: async () => ({ accessToken: 'demo-token', refreshToken: 'demo-refresh', expiresIn: 100 }) }),
     placeDemoTest: async (_WS, _env, record, symbol, side) => { calls.push([record.demoId, symbol, side]); return { state: 'open', symbol, side }; }
   } };

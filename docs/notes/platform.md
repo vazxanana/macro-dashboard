@@ -1600,3 +1600,24 @@ messages counted as the reader leaving, so on a phone width the chat stayed at t
 reader, up or down, stops the following.
 (2) `assets/glass-molecule.js`: on a software renderer building the glass pet froze the page for up to two seconds; it now returns null
 there and the drawn body stays (`failIfMajorPerformanceCaveat` does not refuse such a renderer, measured).
+
+## Security pass, 22 Dec 2026: passwords, sign-in limits, the cTrader connection (owner: "Focus on the whole page security")
+A read of the public answers of the live site, every function under `api/`, the Worker, the workflows and the packages.
+- **Change your own password** (`api/password.js`, Profile card "Password", `#ms-pf-pw`): every account, the owner's included. It asks
+  for the present password, refuses an easy one or one under 10 characters, and ends every other session and Face ID device of
+  the account. The owner's record is `auth/owner.json` in the private store; once it exists it is the only one accepted, and a store
+  that cannot be read lets nobody in as the owner. `GET /api/password` answers `renew: true` for an account that should choose a new
+  one now; the Desk then shows a notice once a visit.
+- **How passwords are kept** (`api/_password.js`): a new or changed one is `s1$<salt>$<scrypt>`. Earlier records keep working until
+  changed. Check one with `A.checkPw(pw, hash)` and a record's shape with `A.isHash(h)`; never compare records. **Anything that needs
+  the owner's record asks `S.ownerHash(deps)`**, not the constant.
+- **Users page**: a password set for a member needs 10 characters (was 4), and the page no longer says that a password belongs to
+  another account.
+- **Guessing limit across the Worker's copies**: `SIGNIN_LIMIT` (`ratelimits` in `wrangler.jsonc`): 20 posts a minute an address for
+  sign-in, password, passkey and sign-up, on top of `api/_guard.js`. An unknown username takes as long to refuse as a wrong password.
+- **cTrader connection**: every flow now carries its own random `state` in the cookie and through cTrader's page, and links nothing
+  when they differ (members' flows had none).
+- **Packages**: `zod` pinned to a fixed version through `overrides`, wrangler 4.171.1; `npm audit` finds nothing in either list.
+- **Checked, sound**: protected files and functions refuse a visitor; page and API headers; no key, token or email address in the
+  tracked files; no workflow runs a stranger's code with secrets; the V3 job's identity check; shared chart links carry no account.
+- Tests: `tests/password.test.mjs`; the flow was also run on the local Cloudflare runtime with a throwaway store.

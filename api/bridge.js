@@ -2,9 +2,9 @@
 //   GET  /api/bridge                      -> { lastRead: { at, client } | null }  (when an MT5/cTrader bridge last fetched mt5/signals.csv)
 //   POST /api/bridge { ownerPw?, file }   -> the EA source (file "mt5" = CouncilBridge.mq5, "ctrader" = CouncilBridge.cs), owner only
 //                                            (owner password or the owner's session cookie)
-const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+const fs = require('node:fs'), path = require('node:path');
 const { list } = require('@vercel/blob');
-const { OWNER_HASH } = require('./_accounts');
+const A = require('./_accounts');
 const S = require('./_session');
 const G = require('./_guard');
 const FILES = { mt5: 'mt5/CouncilBridge.mq5', ctrader: 'ctrader/CouncilBridge.cs' };
@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
     if (!(S.sameOrigin(req) && (await S.isOwnerSession(req)))) {   // else the owner password, under the shared password-guess limit
       if (!b.ownerPw) return res.status(403).json({ error: 'Owner password not accepted' });
       const secs = G.wait(req); if (secs) return G.tooMany(res, secs);
-      const pwOk = String(b.ownerPw).length <= 200 && crypto.timingSafeEqual(Buffer.from(crypto.createHash('sha256').update(String(b.ownerPw)).digest('hex')), Buffer.from(OWNER_HASH));
+      let pwOk; try { pwOk = A.checkPw(String(b.ownerPw), await S.ownerHash(S.defaultDeps(process.env))); } catch (e) { return res.status(503).json({ error: 'account storage unavailable' }); }
       if (!pwOk) { G.failed(req); return res.status(403).json({ error: 'Owner password not accepted' }); }
     }
     const f = FILES[b.file]; if (!f) return res.status(400).json({ error: 'unknown file' });

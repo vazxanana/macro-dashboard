@@ -2764,6 +2764,15 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
 })();
 </script>
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
+<style id="ms-pw-css">
+#v-profile .pw-form { display: grid; gap: 6px; padding: 12px 16px 16px; max-width: 420px; }
+#v-profile .pw-form label { font-size: 13px; font-weight: 600; margin-top: 8px; }
+#v-profile .pw-form input:not(.pw-user) { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; font: 16px Inter, -apple-system, sans-serif; color: var(--au-ink-1, var(--ink)); background: var(--au-surface-2, var(--panel-hover)); border: 1px solid var(--au-line, var(--line)); border-radius: 10px; }
+#v-profile .pw-form input[aria-invalid="true"] { border-color: var(--bear, #c0392b); }
+#v-profile .pw-form small { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
+#v-profile .pw-user { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+#v-profile .pw-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; } #v-profile .pw-act button { min-height: 44px; } #v-profile .pw-act small { flex: 1 1 180px; font-size: 13px; }
+</style>
 <style id="ms-pk-css">
 .gate-pk { margin-top: 10px; }
 .gate-pkb { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.03); color: var(--g-ink, #eceef2); font: 600 14.5px Inter, -apple-system, sans-serif; cursor: pointer; touch-action: manipulation; }
@@ -6740,6 +6749,42 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
   </div>
   </div>
 </div>
+<!-- Change your password (22 Dec 2026, api/password.js): the Profile card #ms-pf-pw for every account, the owner's included, and a
+     notice on an account that should choose a new one now. Nothing typed is kept in the browser. -->
+<script id="ms-pw-js">
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, API = window.MS_API;
+  var who = function () { var A = window.MS_ACCT; return A && typeof A.u === 'string' && document.documentElement.dataset.role !== 'public' ? A.u : null; };
+  if (!API) return;
+  function say(t, bad) { var m = $('ms-pf-pw-msg'); if (m) m.textContent = t || ''; ['now', 'new', 'again'].forEach(function (k) { var i = $('ms-pf-pw-' + k); if (i) { if (k === bad) { i.setAttribute('aria-invalid', 'true'); i.focus(); } else i.removeAttribute('aria-invalid'); } }); }
+  document.addEventListener('DOMContentLoaded', function () {
+    var u = who(), card = $('ms-pf-pw'), f = $('ms-pf-pw-f'); if (!u || !card || !f) return;
+    card.hidden = false; $('ms-pf-pw-u').value = u;
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault(); var a = $('ms-pf-pw-now'), n = $('ms-pf-pw-new'), g = $('ms-pf-pw-again'), go = $('ms-pf-pw-go'); if (go.disabled) return;
+      if (!a.value) return say('Type your present password.', 'now');
+      if (n.value.length < 10) return say('Use at least 10 characters.', 'new');
+      if (n.value !== g.value) return say('The two new passwords are not the same.', 'again');
+      go.disabled = true; say('Saving…');
+      try {
+        var r = await fetch(API + 'password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify({ now: a.value, next: n.value }) }), j = await r.json().catch(function () { return {}; });
+        if (r.ok) { f.reset(); $('ms-pf-pw-u').value = u; try { localStorage.removeItem('ms-pk-' + u); } catch (x) {} if (window.msForgetCt) window.msForgetCt(); var o = $('ms-pw-offer'); if (o) o.remove(); say('Password changed. Your other devices are signed out.'); }
+        else say(r.status === 401 ? 'Your session has ended. Sign in again.' : j.error || 'Not saved. Try again.', j.field === 'now' ? 'now' : j.field === 'next' ? 'new' : null);
+      } catch (x) { say('Not saved: the desk could not be reached.'); }
+      go.disabled = false;
+    });
+    fetch(API + 'password', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.renew) return; $('ms-pf-pw-s').textContent = 'Please choose a new password now. Your other devices are signed out, and Face ID has to be turned on again.';
+      try { if (sessionStorage.getItem('ms-pw-later')) return; } catch (x) {}
+      var d = document.createElement('div'); d.className = 'pk-offer'; d.id = 'ms-pw-offer'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Choose a new password');
+      d.innerHTML = '<p>Choose a new password<small>Your account needs a stronger one. It takes a minute.</small></p><button type="button" class="ms-tbtn pri" data-a="go">Change it</button><button type="button" class="ms-tbtn" data-a="no">Later</button>';
+      document.body.appendChild(d);
+      d.addEventListener('click', function (e) { var b = e.target.closest('button[data-a]'); if (!b) return; d.remove(); try { sessionStorage.setItem('ms-pw-later', '1'); } catch (x) {}
+        if (b.dataset.a === 'go') { location.hash = '#profile'; setTimeout(function () { var t = $('ms-pf-tab-acc'); if (t) t.click(); card.scrollIntoView({ block: 'center' }); $('ms-pf-pw-now').focus({ preventScroll: true }); }, 350); } });
+    }).catch(function () {});
+  });
+})();
+</script>
 <!-- Face ID / fingerprint sign-in with passkeys (17 Nov 2026, owner: "Face ID or fingerprint login"). Self-contained: the
      button #ms-gate-pk in the sign-in form, the Profile row #ms-pf-pkrow, the card #ms-pf-pk and the one-time offer. The password
      stays the primary way in. Nothing secret is kept in the browser: the private key never leaves the device's authenticator,
@@ -7654,7 +7699,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       <div class="ms-k"><span>Accounts</span><small id="ms-u-sync"></small></div>
       <div class="u-tools"><input type="search" id="ms-u-q" placeholder="Search by name" aria-label="Search accounts by name" autocomplete="off"><label class="u-sort">Sort <select id="ms-u-sort"><option value="name">by name</option><option value="seen">last seen first</option><option value="access">by access</option></select></label><label class="u-showoff"><input type="checkbox" id="ms-u-showoff"> Show removed <small id="ms-u-off-n"></small></label></div>
       <div class="ms-bt-wrap"><table class="ms-bt-t c-t u-t"><thead><tr><th>Name</th><th>Access</th><th>Source</th><th class="n">Actions</th></tr></thead><tbody id="ms-u-body"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
-      <p class="ms-note">The owner account is not in this list. Its password is changed in the server code (api/_accounts.js), not on this page.</p>
+      <p class="ms-note">The owner account is not in this list. Its password is changed on the owner's own Profile.</p>
     </div>
     <div class="card u-card" id="ms-u-add-card" data-up="add" role="tabpanel" aria-labelledby="ms-ut-add">
       <div class="ms-k"><span>Add a user</span></div>
@@ -7960,6 +8005,17 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           <button class="pf-row" type="button" id="ms-pf-photo"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></svg></i><span class="pf-tx"><b>Change photo</b><small>Your portrait on the desk</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <button class="pf-row" type="button" id="ms-pf-rename"><i class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></i><span class="pf-tx"><b>Display name</b><small>How the desk greets you</small></span><svg class="pf-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
+      </section>
+      <section class="card pf-ct pf-pw" id="ms-pf-pw" aria-labelledby="ms-pf-pw-t" hidden>
+        <div class="pf-ct-h"><div><h2 id="ms-pf-pw-t">Password</h2><div class="ct-sub" id="ms-pf-pw-s">Choose a new one here. Your other devices are signed out, and Face ID has to be turned on again.</div></div></div>
+        <form class="pw-form" id="ms-pf-pw-f" novalidate>
+          <input type="text" name="username" id="ms-pf-pw-u" autocomplete="username" tabindex="-1" aria-hidden="true" class="pw-user" readonly>
+          <label for="ms-pf-pw-now">Present password</label><input id="ms-pf-pw-now" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="ms-pf-pw-msg" required>
+          <label for="ms-pf-pw-new">New password</label><input id="ms-pf-pw-new" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="200" minlength="10" aria-describedby="ms-pf-pw-h ms-pf-pw-msg" required>
+          <small id="ms-pf-pw-h">At least 10 characters. A few unrelated words are easy to remember and hard to guess.</small>
+          <label for="ms-pf-pw-again">New password again</label><input id="ms-pf-pw-again" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="ms-pf-pw-msg" required>
+          <div class="pw-act"><button type="submit" class="ms-tbtn pri" id="ms-pf-pw-go">Change password</button><small id="ms-pf-pw-msg" role="status"></small></div>
+        </form>
       </section>
       <section class="card pf-ct pf-pk" id="ms-pf-pk" aria-labelledby="ms-pf-pk-t" hidden>
         <div class="pf-ct-h"><div><h2 id="ms-pf-pk-t">Face ID / fingerprint</h2><div class="ct-sub">Sign in with your face or fingerprint instead of typing the password. Your password still works everywhere; removing a device here turns it off.</div></div></div>
@@ -13663,7 +13719,7 @@ function msNextSetup(bars, A) {
         if (b.dataset.act === 'perms') { permDialog(k, cur); return; }
         if (b.dataset.act === 'pw') {
           const pw = await msAsk(`New password for ${cur.name}`, '', { title: 'New password', ok: 'Save' }); if (!pw) return;
-          if (pw.trim().length < 4) { const m = document.getElementById('ms-u-msg'); if (m) m.textContent = `Not saved: use a password of at least 4 characters for ${cur.name}.`; alert('Use a password of at least 4 characters.'); return; }   // the server hashes it and refuses one already in use
+          if (pw.trim().length < 10) { const m = document.getElementById('ms-u-msg'); if (m) m.textContent = `Not saved: use a password of at least 10 characters for ${cur.name}.`; alert('Use a password of at least 10 characters.'); return; }   // the server keeps it salted and refuses an easy one
           saveUsers((d) => { d.users[k] = { ...(d.users[k] || window.MS_USERS[k] || {}), name: cur.name, role: cur.role, pw: pw.trim() }; delete d.users[k].disabled; }, `new password for ${cur.name}`);
         } else if (b.dataset.act === 'del') {
           if (!(await msConfirm(`Remove ${cur.name}? They will be signed out on their next visit.`, { title: 'Remove member', ok: 'Remove', danger: true }))) return;
@@ -13681,7 +13737,7 @@ function msNextSetup(bars, A) {
     if (f) f.addEventListener('submit', async (ev) => {
       ev.preventDefault(); const msg = document.getElementById('ms-u-msg');
       const name = document.getElementById('ms-u-name').value.trim(), pw = document.getElementById('ms-u-pw').value.trim(), role = document.getElementById('ms-u-role').value, k = uKey(name);
-      if (!name || !k) { msg.textContent = 'Type a name.'; return; } if (pw.length < 4) { msg.textContent = 'Use a password of at least 4 characters.'; return; }
+      if (!name || !k) { msg.textContent = 'Type a name.'; return; } if (pw.length < 10) { msg.textContent = 'Use a password of at least 10 characters.'; return; }
       const all = window.msMergeUsers(US.remote); if (all[k]) { msg.textContent = `${name} already exists.`; return; }
       if (await saveUsers((d) => { d.users[k] = { name, role, pw }; }, `added ${name} (${role})`)) { f.reset(); }   // the server hashes the password and refuses one already in use
     });
@@ -15370,7 +15426,7 @@ function msNextSetup(bars, A) {
         const j = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: sh.length - 1 }[e.key]; if (j == null) return;
         e.preventDefault(); const t = sh[(j + sh.length) % sh.length]; pfTab(t.dataset.pfTab, true); }); } }
     // the sections follow their cards: the owner's cards and the connector open later, by their own scripts
-    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pk', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
+    if (typeof MutationObserver === 'function') ['ms-pf-acct', 'ms-pf-pw', 'ms-pf-pk', 'ms-pf-msg', 'ms-pf-nt', 'ms-pf-snd', 'ms-pf-mcp', 'ms-pf-live', 'ms-pf-dset', 'ms-pf-tl', 'ms-pf-obb', 'ms-pf-photo', 'ms-pf-rename'].forEach((id) => { const c = $(id); if (c) new MutationObserver(pfSync).observe(c, { attributes: true, attributeFilter: ['hidden'] }); });
     new MutationObserver(pfSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-role'] });
     pfSync();
     // the router may have shown the profile before this module was ready (a direct #profile load): render it now

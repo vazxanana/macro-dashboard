@@ -34,7 +34,7 @@ async function handle(req, res, d = {}) {
     const viaSession = await (d.isOwnerSession || ((r) => require('./_session.js').isOwnerSession(r, env)))(req).catch(() => false);
     if (!viaSession) {   // the owner password, under the shared password-guess limit (api/_guard.js)
       const secs = b.ownerPw ? G.wait(req) : 0; if (secs) return G.tooMany(res, secs);
-      if (!owner(b.ownerPw)) { if (b.ownerPw) G.failed(req); return res.status(403).json({ error: 'Owner password not accepted' }); }
+      if (!(await owner(b.ownerPw))) { if (b.ownerPw) G.failed(req); return res.status(403).json({ error: 'Owner password not accepted' }); }
     }
     if (b.kind !== 'sl' && b.kind !== 'tp') return res.status(400).json({ error: 'kind must be sl or tp' });
     let v = null;

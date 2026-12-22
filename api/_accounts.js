@@ -6,6 +6,7 @@
 // Vercel Blob list users/…json, which overrides the built-ins key by key; `disabled: true` removes one). The list fails closed:
 // when it cannot be read, nobody but the owner gets in (a removed built-in member never comes back on a Blob error).
 const crypto = require('node:crypto');
+const P = require('./_password');
 
 const OWNER_HASH = '49c5624f2625ed8b42b6e1bf2819a3a41ddb9743aeca36ea34ea7eb96c252ca8';   // sha256 of the owner's password
 // Built-in members (moved here from the page's window.MS_USERS). role: viewer | reviewer; ict: true (write) | 'read'; ct: demo
@@ -59,6 +60,20 @@ async function userList(deps) {
   delete users.owner;   // reserved: "owner" is never a member key
   return users;
 }
+// The owner's password record, once the owner has set one on the Profile (22 Dec 2026, api/password.js): auth/owner.json in the
+// private store, read at the origin. From then on it is the only one accepted. A failed read throws (nobody gets in as the owner on
+// a store error, and never with an earlier password); null = none set yet.
+const OWNER_FILE = 'auth/owner.json';
+async function storedOwner(env, io = {}) {
+  const list = io.list || ((...a) => require('@vercel/blob').list(...a)), fetchFn = io.fetch || fetch, token = env.BLOB_READ_WRITE_TOKEN;
+  const { blobs } = await list({ prefix: OWNER_FILE, token }), b = blobs.find((x) => x.pathname === OWNER_FILE); if (!b) return null;
+  const u = new URL(b.url); u.searchParams.set('cache', '0');
+  const r = await fetchFn(u.toString(), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`owner record ${r.status}`);
+  const j = await r.json(); if (!j || !P.isHash(j.hash)) throw new Error('owner record of another shape');
+  return j;
+}
+async function saveOwner(env, rec) { await require('@vercel/blob').put(OWNER_FILE, JSON.stringify(rec), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', token: env.BLOB_READ_WRITE_TOKEN }); }
 // what the page may know about an account: never the hash
 function publicRecord(R) {
   if (!R) return null;
@@ -70,4 +85,4 @@ function publicRecord(R) {
 }
 const stripHashes = (users) => { const out = {}; for (const [k, u] of Object.entries(users || {})) out[k] = publicRecord(u); return out; };
 
-module.exports = { OWNER_HASH, BUILT_IN, PW_ONLY, KEY_RE, sha, same, builtInUsers, blobUsers, userList, publicRecord, stripHashes };
+module.exports = { storedOwner, saveOwner, isHash: P.isHash, checkPw: P.check, OWNER_HASH, BUILT_IN, PW_ONLY, KEY_RE, sha, same, builtInUsers, blobUsers, userList, publicRecord, stripHashes };

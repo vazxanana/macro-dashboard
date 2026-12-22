@@ -81,7 +81,7 @@ test('the same answer for a new, a pending, a confirmed and a member\'s email; o
   assert.equal(W.out[0].to, 'maria@example.com', 'emails are lowercased');
   const t = linkOf(W); assert.ok(t && t.length >= 40);
   const rec = W.files['signups/pending.json'][0];
-  assert.equal(rec.tokenHash, sha(t)); assert.equal(rec.hash, sha('maria-password-1')); assert.doesNotMatch(JSON.stringify(W.files), new RegExp(t)); assert.doesNotMatch(JSON.stringify(W.files), /maria-password-1/);
+  assert.equal(rec.tokenHash, sha(t)); assert.ok(A.checkPw('maria-password-1', rec.hash)); assert.match(rec.hash, /^s1\$/); assert.doesNotMatch(JSON.stringify(W.files), new RegExp(t)); assert.doesNotMatch(JSON.stringify(W.files), /maria-password-1/);
   assert.equal(rec.exp - rec.at, 24 * 3600e3);
   const same = (x, y) => { assert.match(x.watch, /^[A-Za-z0-9_-]{40,60}$/); assert.match(y.watch, /^[A-Za-z0-9_-]{40,60}$/); const { watch: w1, ...p } = x, { watch: w2, ...q } = y; assert.deepEqual(p, q); };   // a random watch code in every answer
   const again = await join(W, 'Maria', 'maria@example.com', 'other-password-2'); same(again.body, a.body); assert.equal(W.out.length, 1, 'no second email inside 10 minutes');
@@ -136,7 +136,8 @@ test('owner approval: list, approve (the member can sign in), refuse; members an
   assert.equal(ap.code, 200); assert.equal(ap.body.key, 'maria'); assert.equal(ap.body.role, 'reviewer'); assert.equal(ap.body.emailed, true);
   // 19 Nov 2026 (owner: "The new users will have access to charts chronos and macro only"): an approved seat opens Charts and the
   // Macro desk only (ChronosTrade is open to every signed-in member); Home, Setup and the Council (desk), the desks and the rest are off
-  assert.deepEqual(W.list.users.maria, { name: 'Maria', role: 'reviewer', hash: sha('maria-password-1'), email: 'maria@example.com',
+  assert.ok(A.checkPw('maria-password-1', W.list.users.maria.hash));
+  assert.deepEqual(W.list.users.maria, { name: 'Maria', role: 'reviewer', hash: W.list.users.maria.hash, email: 'maria@example.com',
     perms: { charts: true, macro: true, desk: false, scanner: false, journal: false, desks: false, council: false, ct: false, mcp: false, ict: false, mosha: false } });
   assert.match(W.out[W.out.length - 1].subject, /seat .* is ready/);
   assert.equal(W.files['signups/pending.json'].filter((p) => p.verified).length, 0);
@@ -172,7 +173,7 @@ test('forgot and reset: the same answer always; the token works once in an hour;
   const old = `ms_session=${S.issue(ENV, 'maria', sha('maria-password-1'), S.account('maria', W.list.users.maria))}`;
   assert.deepEqual((await post(W, { reset: t, password: 'short' })).body, { error: 'Use a password of at least 10 characters.' });
   const ok = await post(W, { reset: t, password: 'maria-new-pass-2' }); assert.equal(ok.code, 200);
-  assert.equal(W.list.users.maria.hash, sha('maria-new-pass-2')); assert.equal(W.list.users.maria.email, 'maria@example.com');
+  assert.ok(A.checkPw('maria-new-pass-2', W.list.users.maria.hash)); assert.equal(W.list.users.maria.email, 'maria@example.com');
   assert.equal((await post(W, { reset: t, password: 'maria-new-pass-3' })).code, 400, 'used once');
   const m = res(); await me.handle({ method: 'GET', headers: { host: 'x.test', cookie: old } }, m, { env: ENV, deps: W.deps }); assert.equal(m.body.account, null, 'the old session has ended');
   // expiry

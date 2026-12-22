@@ -4,20 +4,19 @@
 //                     member session -> { users: { <own key>: own record } }      not signed in -> 401
 //                     No password hash ever leaves the server (9 Nov 2026 security fix).
 //   POST /api/users { users, note, ownerPw? }  owner session (or the owner password) -> saves the whole stored list.
-//        A record keeps its stored (or built-in) password hash unless it carries `pw` (a new password, hashed here). A password
-//        already used by another account or by the owner is refused. A record with no password at all is refused.
+//        A record keeps its stored (or built-in) password hash unless it carries `pw` (a new password, api/_password.js). One under
+//        10 characters or easy to guess is refused. A record with no password at all is refused.
 // Each save is a new blob users/<time>-<random>.json (unique URL, so no stale CDN copy); older ones are deleted.
 // First run: if the store is empty, it starts from council-data users.json (if that exists).
 // the Blob SDK loads on first use (the list checks below stay testable without it)
 const blob = () => require('@vercel/blob');
 const put = (...a) => blob().put(...a), list = (...a) => blob().list(...a), del = (...a) => blob().del(...a);
-const crypto = require('node:crypto');
 const A = require('./_accounts');
 const S = require('./_session');
 const G = require('./_guard');
 const SEEN = require('./_seen');
-const OWNER_HASH = A.OWNER_HASH;
-const isOwner = (pw) => !!pw && String(pw).length <= 200 && crypto.timingSafeEqual(Buffer.from(A.sha(pw)), Buffer.from(OWNER_HASH));   // constant time
+const P = require('./_password');
+const isOwner = async (pw, deps = S.defaultDeps(process.env)) => !!pw && P.check(String(pw), await S.ownerHash(deps));
 const tok = (env) => env.BLOB_READ_WRITE_TOKEN;
 
 async function latest(env) {
@@ -40,7 +39,7 @@ const clean = (users) => {
   const out = {};
   for (const [k, u] of Object.entries(users)) {
     if (!/^[a-z0-9-]{1,24}$/.test(k) || k === 'owner' || !u || typeof u !== 'object') return null;   // "owner" is reserved (the owner's cTrader link)
-    if (!/^[0-9a-f]{64}$/.test(String(u.hash || '')) || !['viewer', 'reviewer'].includes(u.role)) return null;
+    if (!P.isHash(u.hash) || !['viewer', 'reviewer'].includes(u.role)) return null;
     // flags and per-member permissions (owner, 8 Nov): ict false | 'read' | 'write' (true = write), ct, mcp, and perms { key: bool | ict value }
     const ict = u.ict === 'read' ? 'read' : u.ict ? true : null, perms = cleanPerms(u.perms); if (u.perms && !perms) return null;
     out[k] = { name: String(u.name || k).slice(0, 24), role: u.role, hash: u.hash, ...(ict ? { ict } : {}), ...(u.ct ? { ct: true } : {}), ...(u.mcp ? { mcp: true } : {}), ...(perms ? { perms } : {}), ...(u.disabled ? { disabled: true } : {}), ...(EMAIL_RE.test(String(u.email || '')) ? { email: String(u.email).toLowerCase() } : {}) };
@@ -52,22 +51,18 @@ const clean = (users) => {
 // record's hash, else the built-in one. A posted `hash` is ignored. Returns { users } or { error }.
 function withHashes(posted, stored, builtIns = A.builtInUsers()) {
   if (!posted || typeof posted !== 'object' || Array.isArray(posted)) return { error: 'Bad user list' };
-  const out = {}, fresh = new Set();
+  const out = {};
   for (const [k, u] of Object.entries(posted)) {
     if (!u || typeof u !== 'object') return { error: 'Bad user list' };
     const { pw, hash, ...rest } = u; let h = null;
-    if (pw != null) { if (typeof pw !== 'string' || pw.trim().length < 4 || pw.length > 200) return { error: 'Use a password of at least 4 characters' }; h = A.sha(pw.trim()); fresh.add(k); }
+    if (pw != null) { const p = typeof pw === 'string' ? pw.trim() : pw, bad = P.refuse(p, [k, u.name]); if (bad) return { error: bad }; h = P.make(p); }
     else h = (stored && stored[k] && stored[k].hash) || (builtIns[k] && builtIns[k].hash) || null;
     if (!h) return { error: `No password set for ${k}` };
     delete rest.email; const email = stored && stored[k] && stored[k].email;   // the page never sends an email; the stored one stays
     out[k] = { ...rest, hash: h, ...(email ? { email } : {}) };
   }
-  // a new password must be unique: not the owner's, not another live account's (built-ins included)
-  const live = { ...builtIns, ...out }; for (const k of Object.keys(live)) if (live[k] && live[k].disabled) delete live[k];
-  for (const k of fresh) {
-    if (A.same(out[k].hash, OWNER_HASH)) return { error: 'That password is the owner\'s' };
-    if (Object.keys(live).some((j) => j !== k && A.same(live[j].hash, out[k].hash))) return { error: 'That password is already used by another account. Pick another one.' };
-  }
+  // sign-in takes a username or email (9 Dec 2026), so two accounts may have the same password; saying "already used" would tell
+  // one member's password to whoever sets another's
   return { users: out };
 }
 
@@ -95,11 +90,10 @@ async function handle(req, res, d = {}) {
     let b; try { b = typeof req.body === 'string' ? (JSON.parse(req.body || '{}') || {}) : (req.body || {}); } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     // the owner's session, else the owner password (counted against the shared password-guess limit, api/_guard.js)
     const acct = await S.fromRequest(req, env, deps).catch(() => null); let owner = !!acct && acct.u === 'owner';
-    if (!owner && b.ownerPw) { const secs = G.wait(req); if (secs) return G.tooMany(res, secs); owner = isOwner(b.ownerPw); if (!owner) G.failed(req); }
+    if (!owner && b.ownerPw) { const secs = G.wait(req); if (secs) return G.tooMany(res, secs); owner = await isOwner(b.ownerPw, deps); if (!owner) G.failed(req); }
     if (!owner) return res.status(403).json({ error: 'Owner password not accepted' });
     const cur = await load(), j = withHashes(b.users, (cur && cur.users) || {}, d.builtIns || A.builtInUsers()); if (j.error) return res.status(400).json({ error: j.error });
     const users = clean(j.users); if (!users) return res.status(400).json({ error: 'Bad user list' });
-    if (Object.values(users).some((u) => u.hash === OWNER_HASH)) return res.status(400).json({ error: 'That password is the owner\'s' });
     const data = { users, updated: new Date().toISOString(), note: String(b.note || '').slice(0, 120) };
     if (d.save) await d.save(data); else await saveList(env, data);
     console.log(`[users] ${data.note}`);

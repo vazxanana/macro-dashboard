@@ -41,6 +41,7 @@ import memberSettings from '../../api/member-settings.js';
 import notify from '../../api/notify.js';
 import contact from '../../api/contact.js';
 import passkey from '../../api/passkey.js';
+import password from '../../api/password.js';
 import profile from '../../api/profile.js';
 import tester from '../../api/tester.js';
 import signup from '../../api/signup.js';
@@ -62,7 +63,7 @@ import './bundled.mjs';   // the files the bridge downloads read from disk on No
 
 export const HANDLERS = {
   bars, battle, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
-  'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey,
+  'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password,
   profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
 
@@ -84,10 +85,20 @@ signup.useEmailMessage(EmailMessage);
 
 const SECURITY = headersFor(vercel.headers, new URL('https://x/'));
 
+// Guessing limit across every copy of the Worker (22 Dec 2026): api/_guard.js counts in one copy's memory, this one is
+// Cloudflare's own counter (wrangler.jsonc `ratelimits`), a client address at a time. Without the binding, or when it fails, the
+// handlers' own limit still holds.
+const GUARDED = new Set(['login', 'password', 'passkey', 'signup']);
+async function tooFast(name, request, env) {
+  if (request.method !== 'POST' || !GUARDED.has(name) || !env.SIGNIN_LIMIT) return false;
+  try { return !(await env.SIGNIN_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') || 'unknown' })).success; } catch (e) { return false; }
+}
+
 async function api(name, request, url, env, ctx) {
   // The link preview is the static card (17 Nov 2026: api/og.mjs removed); old links to /api/og still get a picture.
   if (name === 'og') return Response.redirect(new URL('/icons/og-card.png', url).href, 302);
   const h = Object.hasOwn(HANDLERS, name) ? HANDLERS[name] : null;   // its own list only: /api/constructor is a 404, not Object()
+  if (h && await tooFast(name, request, env)) return Response.json({ error: 'Too many attempts. Try again in a minute.' }, { status: 429, headers: { 'retry-after': '60', 'cache-control': 'no-store' } });
   if (!h) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
   // The generic Workers AI binding has no proof of paid-only operation. Keep uploads and
   // deterministic text indexing, but do not hand its inference or conversion API to Astraea.

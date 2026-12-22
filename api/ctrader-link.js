@@ -22,7 +22,6 @@ const crypto = require('node:crypto');
 const ACC = require('./_accounts');
 const G = require('./_guard');
 const SES = require('./_session');
-const OWNER_HASH = ACC.OWNER_HASH;
 const HOSTS = { demo: 'wss://demo.ctraderapi.com:5036', live: 'wss://live.ctraderapi.com:5036' };
 const PT = { APP_AUTH_REQ: 2100, APP_AUTH_RES: 2101, ACCOUNT_AUTH_REQ: 2102, ACCOUNT_AUTH_RES: 2103, ASSET_LIST_REQ: 2112, ASSET_LIST_RES: 2113,
   SYMBOLS_LIST_REQ: 2114, SYMBOLS_LIST_RES: 2115, SYMBOL_BY_ID_REQ: 2116, SYMBOL_BY_ID_RES: 2117, SYMBOLS_FOR_CONVERSION_REQ: 2118,
@@ -40,7 +39,7 @@ const READ_ONLY = new Set([PT.APP_AUTH_REQ, PT.ACCOUNT_AUTH_REQ, PT.ASSET_LIST_R
   PT.RECONCILE_REQ, PT.DEAL_LIST_REQ, PT.ACCOUNTS_BY_TOKEN_REQ, PT.UNREALIZED_PNL_REQ, PT.HEARTBEAT, PT.SUBSCRIBE_SPOTS_REQ, PT.UNSUBSCRIBE_SPOTS_REQ,
   PT.SYMBOLS_FOR_CONVERSION_REQ, PT.EXPECTED_MARGIN_REQ, PT.GET_TICKDATA_REQ, PT.GET_DYNAMIC_LEVERAGE_REQ]);
 
-const sha = ACC.sha, same = ACC.same;
+const sha = ACC.sha, same = ACC.same;   // for the tests' fake lists
 const b64u = (b) => Buffer.from(b).toString('base64url');
 const keyOf = (env, use) => crypto.createHash('sha256').update(`${use}|${env.CTRADER_LINK_KEY}`).digest();
 function sign(env, obj) { const body = b64u(JSON.stringify(obj)); return `${body}.${b64u(crypto.createHmac('sha256', keyOf(env, 'sign')).update(body).digest())}`; }
@@ -67,11 +66,10 @@ const builtInUsers = ACC.builtInUsers, userList = ACC.userList;
 const KEY_RE = /^[a-z0-9-]{1,24}$/;
 async function identify(deps, user, pw) {
   if (!pw || String(pw).length > 200) return null;
-  const h = sha(pw);
-  if (same(h, OWNER_HASH)) return { u: 'owner', name: 'Owner', h };
-  const key = String(user || '').toLowerCase(); if (!KEY_RE.test(key) || key === 'owner') return null;
+  const key = String(user || '').toLowerCase(); if (!key || key === 'owner') { const h = await SES.ownerHash(deps); return ACC.checkPw(String(pw), h) ? { u: 'owner', name: 'Owner', h } : null; }
+  if (!KEY_RE.test(key)) return null;
   const R = (await userList(deps))[key];
-  if (R && same(R.hash, h)) return { u: key, name: R.name || key, h };
+  if (R && ACC.checkPw(String(pw), R.hash)) return { u: key, name: R.name || key, h: R.hash };
   return null;
 }
 // a short keyed fingerprint of the password hash: ties a session to the password it was made with (the hash itself stays out)
@@ -80,10 +78,10 @@ const fpOf = (env, h) => crypto.createHmac('sha256', keyOf(env, 'fp')).update(St
 async function current(env, deps, ses) {
   if (!ses || typeof ses.u !== 'string' || typeof ses.f !== 'string') return null;
   const ok = (h) => { const want = fpOf(env, h); return want.length === ses.f.length && crypto.timingSafeEqual(Buffer.from(want), Buffer.from(ses.f)); };
-  if (ses.u === 'owner') return ok(OWNER_HASH) ? ses.u : null;
+  if (ses.u === 'owner') return ok(await SES.ownerHash(deps)) ? ses.u : null;
   if (!KEY_RE.test(ses.u)) return null;
   const R = (await userList(deps))[ses.u];
-  return R && /^[0-9a-f]{64}$/.test(String(R.hash)) && ok(R.hash) ? ses.u : null;
+  return R && ACC.isHash(R.hash) && ok(R.hash) ? ses.u : null;
 }
 
 // --- token storage (private Blob, one record per user) ---
@@ -671,10 +669,10 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
   res.setHeader('Cache-Control', 'no-store');
   const ready = ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET', 'CTRADER_LINK_KEY', 'BLOB_READ_WRITE_TOKEN'].every((k) => String(env[k] || '').trim());
   if (!ready) return res.status(503).json({ error: 'cTrader linking is not set up on the server yet' });
-  const deps = { store: d.store || store(env), blobUsers: d.blobUsers || (() => blobUsers(env)), fetch: d.fetch || fetch, builtIns: d.builtIns };
+  const deps = { store: d.store || store(env), blobUsers: d.blobUsers || (() => blobUsers(env)), fetch: d.fetch || fetch, builtIns: d.builtIns, ownerHash: d.ownerHash || (d.blobUsers ? undefined : SES.defaultDeps(env).ownerHash) };
   let fromLive = false;
   const page = (q) => fromLive ? '/live?v3ct=' + q.slice(3).split('&')[0] + '#v3-live' : '/market-structure.html?' + q + '#ctrader';
-  const signedIn = (r) => (d.who || ((req) => SES.fromRequest(req, env, { blobUsers: deps.blobUsers, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(r).catch(() => null);
+  const signedIn = (r) => (d.who || ((req) => SES.fromRequest(req, env, { blobUsers: deps.blobUsers, ownerHash: deps.ownerHash, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(r).catch(() => null);
   // every secret in play is scrubbed from errors: the app's own and, once read, the user's cTrader tokens and the grant code
   const secrets = [env.CTRADER_CLIENT_SECRET, env.CTRADER_CLIENT_ID, env.CTRADER_LINK_KEY, env.BLOB_READ_WRITE_TOKEN];
   try {
@@ -682,7 +680,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       // security pass, 10 Dec 2026: the member's own session (or the owner's) only. It used to answer anyone, so a visitor could
       // learn which usernames exist and which members gave the bots trading access, and when.
       const u = String(req.query['trade-status']).toLowerCase();
-      const me = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);
+      const me = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ownerHash: deps.ownerHash, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);
       if (!me) return res.status(401).json({ error: 'sign in first' });
       if (me.u !== u && me.u !== 'owner') return res.status(404).json({ error: 'unknown' });
       if (!(await tradeTail(deps, u))) return res.status(404).json({ error: 'unknown' });
@@ -724,7 +722,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       fromLive = st?.k === 'link' && ['obsidian-live', 'obsidian-execution-link', 'obsidian-demo-test'].includes(st.flow);
       if (fromLive && ((await signedIn(req))?.u !== 'owner' || st.u !== 'owner' ||
           typeof q.state !== 'string' || !sameKey(q.state, st.state))) return res.redirect(302, page('ct=expired'));
-      if (!st || (st.k !== 'link' && st.k !== 'trade') || !(await current(env, deps, st))) return res.redirect(302, page('ct=expired'));
+      // 22 Dec 2026: every flow carries its own random `state`, in the cookie and through cTrader's page; the two must match
+      if (!st || (st.k !== 'link' && st.k !== 'trade') || typeof st.state !== 'string' || typeof q.state !== 'string' || !sameKey(q.state, st.state) || !(await current(env, deps, st))) return res.redirect(302, page('ct=expired'));
       if (!q.code) return res.redirect(302, page('ct=denied'));
       const code = String(q.code).slice(0, 400); secrets.push(code);
       const t = await tokenCall(env, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(env, req) }, deps.fetch);
@@ -807,7 +806,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!chosen) return res.status(403).json({ error: 'The selected demo account is not linked on Live' });
       if (b.action === 'obsidian-demo-connect') {
         const state = crypto.randomBytes(24).toString('base64url');
-        const flow = sign(env, { k: 'link', flow: 'obsidian-demo-test', state, demoId: Number(chosen.id), u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 900000 });
+        const flow = sign(env, { k: 'link', flow: 'obsidian-demo-test', state, demoId: Number(chosen.id), u: 'owner', f: fpOf(env, await SES.ownerHash(deps)), exp: Date.now() + 900000 });
         res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
         const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
         return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
@@ -838,7 +837,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!req.headers.origin || !SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
       const who = await signedIn(req); if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
       const state = crypto.randomBytes(24).toString('base64url');
-      const flow = sign(env, { k: 'link', flow: 'obsidian-execution-link', state, u: 'owner', f: fpOf(env, OWNER_HASH), exp: Date.now() + 15 * 60e3 });
+      const flow = sign(env, { k: 'link', flow: 'obsidian-execution-link', state, u: 'owner', f: fpOf(env, await SES.ownerHash(deps)), exp: Date.now() + 15 * 60e3 });
       res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(flow) + '; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax');
       const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
       return res.status(200).json({ url: 'https://id.ctrader.com/my/settings/openapi/grantingaccess/?' + q });
@@ -869,7 +868,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     }
     if (b.action === 'obsidian-v3-check') {
       if (!SES.sameOrigin(req)) return res.status(403).json({ error: 'not allowed' });
-      const who = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);
+      const who = await (d.who || ((r) => SES.fromRequest(r, env, { blobUsers: deps.blobUsers, ownerHash: deps.ownerHash, ...(deps.builtIns ? { builtIns: deps.builtIns } : {}) })))(req).catch(() => null);
       if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error: 'owner only' });
       const release = liveSlot(who.u); if (!release) return res.status(429).json({ error: 'Too many cTrader requests' });
       try {
@@ -1071,8 +1070,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
     const ses = verify(env, b.session);
     if (!ses || ses.k !== 'sess' || !(await current(env, deps, ses))) return res.status(401).json({ error: 'Please confirm your password again' });
     if (b.action === 'start') {
-      res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(env, { k: 'link', u: ses.u, f: ses.f, exp: Date.now() + 15 * 60e3 }))}; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax`);
-      const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'accounts', product: 'web' });
+      const state = crypto.randomBytes(24).toString('base64url');
+      res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(env, { k: 'link', state, u: ses.u, f: ses.f, exp: Date.now() + 15 * 60e3 }))}; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax`);
+      const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'accounts', product: 'web', state });
       return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}` });
     }
     if (b.action === 'start-trade') {
@@ -1082,8 +1082,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         const want = String(b.tail == null ? '' : b.tail).trim();
         if (want) { if (!TAIL_RE.test(want)) return res.status(400).json({ error: 'Type the last 3 to 6 digits of your live cTrader login' }); if (want !== tail) await deps.store.set('trade-want-' + ses.u, { tail: want, at: new Date().toISOString() }); tail = want; }
       }   // no digits named: the account is the ONE live account the member ticks on cTrader's page (read at the approval, below)
-      res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(env, { k: 'trade', u: ses.u, f: ses.f, exp: Date.now() + 15 * 60e3 }))}; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax`);
-      const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web' });
+      const state = crypto.randomBytes(24).toString('base64url');
+      res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(sign(env, { k: 'trade', state, u: ses.u, f: ses.f, exp: Date.now() + 15 * 60e3 }))}; Path=/api/ctrader-link; Max-Age=900; HttpOnly; Secure; SameSite=Lax`);
+      const q = new URLSearchParams({ client_id: env.CTRADER_CLIENT_ID, redirect_uri: redirectUri(env, req), scope: 'trading', product: 'web', state });
       return res.status(200).json({ url: `https://id.ctrader.com/my/settings/openapi/grantingaccess/?${q}`, tail: tail || null });
     }
     if (b.action === 'trade-info') { const r = await tradeRule(deps, ses.u); return res.status(200).json({ allowed: !!r.by && !r.refused, tail: r.tail, by: r.by }); }   // shows the Profile card to an allowed member

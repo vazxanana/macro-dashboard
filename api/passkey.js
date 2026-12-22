@@ -36,10 +36,10 @@ const prune = (db, now) => { for (const [n, exp] of Object.entries(db.seen)) if 
 
 // the account as it stands now: its password hash (for the session's fingerprint) and what the page may see; null = refused
 async function accountNow(deps, u) {
-  if (u === 'owner') return { h: A.OWNER_HASH, account: S.account('owner') };
+  if (u === 'owner') return { h: await S.ownerHash(deps), account: S.account('owner') };
   if (typeof u !== 'string' || !A.KEY_RE.test(u)) return null;
   const users = await A.userList(deps), R = users[u];   // throws 503 when the list cannot be read
-  return R && /^[0-9a-f]{64}$/.test(String(R.hash)) ? { h: R.hash, account: S.account(u, R) } : null;
+  return R && A.isHash(R.hash) ? { h: R.hash, account: S.account(u, R) } : null;
 }
 const bodyOf = (req) => { try { const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body; return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch (e) { return null; } };
 const listOf = (db, u) => Object.entries(db.creds).filter(([, c]) => c && c.u === u).map(([id, c]) => ({ id, name: c.name, at: c.at, used: c.used || null })).sort((a, b) => String(a.at).localeCompare(String(b.at)));

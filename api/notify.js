@@ -16,7 +16,7 @@ const U = require('./users.js');
 const { createHash, randomUUID } = require('node:crypto');
 const has = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
 const activeUsers = (env,d) => d.users ? Promise.resolve(d.users) : (d.userList || (() => A.userList(S.defaultDeps(env))))();
-const member = (users,u) => users && has(users,u) && users[u] && !users[u].disabled && /^[0-9a-f]{64}$/.test(users[u].hash || '') ? users[u] : null;
+const member = (users,u) => users && has(users,u) && users[u] && !users[u].disabled && A.isHash(users[u].hash) ? users[u] : null;
 const binding = (name,rec) => createHash('sha256').update('desk-notice-v1\0'+name+'\0'+rec.hash).digest('hex');
 // a notice for the owner alone (api: tellOwner): never in a member's list
 const forOwner = (acct,x) => x.ownerOnly !== true || acct.u === 'owner';
