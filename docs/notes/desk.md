@@ -1226,3 +1226,20 @@ their stop or target, price alerts and watchlist markets). It reuses the cards b
 
 ## Markets: 44 px taps on a touch screen (15 Dec 2026)
 A sitewide audit at 390 px (owner and guest, mocked data) found the Markets view, range and alert buttons at 29 px and the "Open in Charts Pro" link at 17 px. On `pointer: coarse` they are 44 px high now. The other flags of that audit were checked and left: the Edge lab's wide table already sits in a scrolling wrapper, ChronosTrade's quick-start row is a deliberate sideways strip on a phone, and the Desk's chart-settings block is in the hidden charts view.
+
+## Markets: US economy, the yield curve, the currency heatmap and exports (22 Dec 2026, owner: "Improve Markets and Macro")
+The owner sent a free terminal's feature list as the example. Taken from it: a Treasury curve with its inversions marked, the Fed's series, a currency
+matrix, exports and short commands. None of its code was used (what it holds is a small text screen with stock and crypto quotes). Left out: a "dark
+pool" estimate and a "hype" score, which would be made-up numbers on our data.
+- **Data**: `council/us-economy.mjs` writes `macro/us-economy.json` (`markets-jobs.sh`, round 2 of 6, a file younger than five hours is kept) from FRED's
+  keyless CSV: eleven Treasury maturities (latest, a month and a year before), the Fed's range and its last move, thirteen releases with two years of history,
+  and the Sahm reading. **Changes are matched by date, never by position**: October 2025's CPI was never published, and counting twelve rows back is a month out.
+  The figures are the latest revised ones; first prints are the Red folder study's.
+- **Display**: `assets/us-economy.js` + `.css`, one drawing for two pages: the Monitor (`#mon-us`) and the Macro desk (`#s-econ`). Change it once.
+- **Currency heatmap** (`#mon-fx`, `fxCross`): each major against each other one over a day, a week, a month or three, strongest first, or the rates themselves
+  (kept in `mkFxh`). A Monitor view only: the market picker keeps one currency at a time, as the owner asked.
+- **Exports**: beside the CSV, the visible rows as JSON and as tab-separated text for a spreadsheet's clipboard. A missing number is empty / null, never 0.
+- **Command bar**: `curve`, `fed`, `treas`, `econ`, `cpi`, `nfp`…, `heat`, `fx`…, and `export` go to these.
+- **Fixed**: "What it moves with" had not been drawn since the Monitor's matrix arrived: both functions were called `drawCorr`, and the second replaced the first.
+  The matrix is `drawCorrMx` now, and a test refuses two functions of one name in `assets/markets.js`.
+- Tests: `tests/us-economy.test.mjs`, `tests/markets-heatmap-export.test.mjs`; browser: `scripts/audit/markets-macro-economy.cjs` (both pages, 1366 and 390).

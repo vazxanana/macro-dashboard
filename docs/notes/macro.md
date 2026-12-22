@@ -1570,3 +1570,9 @@ The Week ahead's day strip showed each day's earliest high-impact row, so Wednes
 Fed's day and Monday read an ECB speech before the RBA's decision. Within the same impact, a US row now leads (gold's market) and a
 speech, testimony or press conference comes after a number or a decision (`WS_RANK`); time breaks the tie. Test:
 `tests/macro-desk.test.mjs`.
+
+## Macro desk: the US economy and the yield curve (22 Dec 2026, owner: "Improve Markets and Macro")
+A folded section `#s-econ` between Why and Week in review: the Fed's rate and what it is after core PCE, inflation against the 2% goal, jobs with the Sahm
+reading, the curve in words and drawn, and the thirteen main releases with the print before, a year ago and two years as a line. The folded line gives core PCE,
+unemployment, payrolls and the 10-year less 2-year gap. Data and drawing are shared with the Markets page: `docs/notes/desk.md` "Markets: US economy, the yield
+curve, the currency heatmap and exports". Information only: the Gold Macro Score, the veteran and every rule are unchanged and do not read it.

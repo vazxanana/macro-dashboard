@@ -25,6 +25,8 @@
 <link rel="stylesheet" href="assets/mx-page.css">
 <script src="assets/mx-nav.js" defer></script>
 <script src="assets/lightweight-charts-4.1.3.js" defer></script>
+<link rel="stylesheet" href="assets/us-economy.css">
+<script src="assets/us-economy.js" defer></script>
 <script src="assets/markets.js" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
@@ -599,18 +601,25 @@
     <section class="pan" id="mk-pan" aria-label="Four markets side by side" hidden><div class="pan-grid" id="pan-b"></div></section>
     <section class="card glass" id="mk-mon" aria-labelledby="mon-t" hidden>
       <div class="card-head"><h2 id="mon-t"><span class="h-ico" aria-hidden="true">▦</span>Monitor</h2><span class="sub" id="mon-sub">every market on this page, in one table</span><div class="seg inner" id="mon-f" role="group" aria-label="Which markets"><button type="button" data-w="0" aria-pressed="true">All markets</button><button type="button" data-w="1" aria-pressed="false">My watchlist</button></div></div>
-      <div class="mon-controls">
+      <div class="mon-controls" id="mon-x">
         <label>Asset group <select id="mon-group"><option value="">All groups</option><option>Major currencies</option><option>Other currencies</option><option>Metals</option><option>Indices</option><option>Crypto</option><option>Energy</option></select></label>
         <label>Find in monitor <input id="mon-query" type="search" maxlength="80" autocomplete="off" placeholder="Gold, NQ, bitcoin…"></label>
         <button type="button" class="btn ghost" id="mon-reset">Reset filters</button>
         <button type="button" class="btn ghost" id="mon-retry" disabled>Retry unavailable markets</button>
         <button type="button" class="btn ghost" id="mon-csv">Download visible markets CSV</button>
+        <button type="button" class="btn ghost" id="mon-json" disabled>JSON</button>
+        <button type="button" class="btn ghost" id="mon-copy" disabled>Copy for a spreadsheet</button>
       </div>
       <p class="sub" id="mon-coverage" role="status"></p>
       <section class="br-box" id="mon-br" aria-live="polite" hidden></section>
       <div class="so-box" id="mon-so" aria-live="polite" hidden></div>
       <div class="mv-box" id="mon-mv" aria-label="Biggest movers"></div>
       <div class="mon-wrap"><table class="mon" id="mon"><caption class="sr">Every market on the page with its price, the change over each period, where it sits in its 52-week range, its trend and a small chart of the last 40 days. Choose a column heading to sort.</caption><thead id="mon-h"></thead><tbody id="mon-b"></tbody></table></div>
+      <section class="mon-cal" id="mon-fx" aria-labelledby="mon-fx-t" hidden>
+        <div class="card-head"><h3 id="mon-fx-t">Currency heatmap</h3><span class="sub">each row's currency against each column's</span>
+          <div class="seg inner" role="group" aria-label="Period and view"><button type="button" data-n="1" aria-pressed="false">1 day</button><button type="button" data-n="5" aria-pressed="true">1 week</button><button type="button" data-n="21" aria-pressed="false">1 month</button><button type="button" data-n="63" aria-pressed="false">3 months</button><button type="button" data-px="1" aria-pressed="false">Show rates</button></div></div>
+        <div id="mon-fx-b"></div>
+      </section>
       <section class="mon-cal" id="mon-cr" aria-labelledby="mon-cr-t" hidden>
         <div class="card-head"><h3 id="mon-cr-t">What moves together</h3><span class="sub">correlation of daily returns, last 60 days</span></div>
         <div id="mon-cr-b"></div>
@@ -626,6 +635,10 @@
       <section class="mon-cal" id="mon-nw" aria-labelledby="mon-nw-t" hidden>
         <div class="card-head"><h3 id="mon-nw-t">Top news</h3><span class="sub">stories that name several markets first, then the newest</span></div>
         <ul class="nw" id="mon-nw-b"></ul>
+      </section>
+      <section class="mon-cal" id="mon-us" aria-labelledby="mon-us-t" hidden>
+        <div class="card-head"><h3 id="mon-us-t">US economy and yield curve</h3><span class="sub">the numbers that move the Fed, the dollar and gold</span></div>
+        <div id="mon-us-b"></div>
       </section>
       <section class="mon-cal" id="mon-rt" aria-labelledby="mon-rt-t" hidden>
         <div class="card-head"><h3 id="mon-rt-t">Rates and inflation</h3><span class="sub">every currency, highest policy rate first</span></div>
@@ -651,6 +664,7 @@
         <dt>What it moves with (members)</dt><dd>The council's own daily candles (OANDA), kept up to date weekly: the correlation of daily moves over the last 60 days and the last 250 days. A currency is its value in dollars.</dd>
         <dt>The backdrop (members)</dt><dd>CondorEdge's macro feeds: the Fed's rate pricing, the yield curve, the dollar, inflation expectations, risk appetite, US breadth, the VIX, the equity risk premium, credit spreads and global liquidity; and the cut / hold / hike odds of seven central banks from the futures curve, read once a day. Source: CondorEdge, condoredge.com.</dd>
         <dt>The country's numbers (members)</dt><dd>Inflation and the real effective exchange rate from the BIS; ten-year yields and unemployment from FRED (the OECD's monthly series). A few weeks behind; the real rate is the central bank's rate less inflation.</dd>
+        <dt>US economy and yield curve (members)</dt><dd>St. Louis Fed (FRED): Treasury yields from one month to thirty years (a trading day or more behind) and the latest revised CPI, core CPI, core PCE, pay, payrolls, unemployment, jobless claims, job openings, GDP, retail sales, industrial output, sentiment and housing starts. Read several times a day.</dd>
         <dt>The crucial numbers (members)</dt><dd>St. Louis Fed (FRED) series: the US real yield, inflation expectations, the broad dollar, the VIX, credit spreads, the yield curve, financial stress and conditions, Henry Hub gas, and the IMF's monthly prices for iron ore, copper, aluminium, nickel, wheat and gas in Europe and Japan. Oil and gas also carry the EIA's weekly US inventories: crude, Cushing, gasoline, distillate, the SPR, refinery use, production, imports, exports and gas in storage, each against the five-year average for the same week.</dd>
         <dt>Who is positioned (members)</dt><dd>The CFTC's weekly Commitments of Traders: speculators' net position in the futures of crude, gas, copper, platinum, palladium, bitcoin, ether, the peso, the rand, the dollar index, the Russell 2000 and the Dow, as of a Tuesday and published the Friday after.</dd>
         <dt>What drives it</dt><dd>The usual textbook links (copper and gold for the Australian dollar, crude for the Canadian dollar and the krone, stocks and gold for the yen and franc), read against the public daily candles of both markets over the last 60 days.</dd>

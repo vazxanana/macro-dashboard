@@ -1,0 +1,31 @@
+/* The US economy and the yield curve (assets/us-economy.js), on the Markets page and the Macro desk: the shared look's own colours. */
+.ue { color: var(--au-ink); font-variant-numeric: tabular-nums; }
+.ue .ue-r { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 22px; }
+.ue .ue-r li { font-size: 13.5px; line-height: 1.5; color: var(--au-ink-2); margin: 0; padding: 0; }
+.ue .ue-r b { display: block; color: var(--au-ink); font-weight: 600; }
+.ue .ue-hd { margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: var(--au-ink); }
+.ue .ue-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 4px; font-size: 12.5px; color: var(--au-ink-2); }
+.ue .ue-key span::before { content: ""; display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--au-accent); vertical-align: middle; margin-right: 6px; }
+.ue .ue-key .k-m1::before { border-top-color: var(--au-ink-2); } .ue .ue-key .k-y1::before { border-top: 2px dashed var(--au-ink-2); opacity: .7; } .ue .ue-key .k-inv::before { border-top-color: var(--au-loss); border-top-width: 3px; }
+.ue .ue-c { position: relative; } .ue .ue-p { min-height: 220px; } .ue .ue-p svg { display: block; max-width: 100%; }
+.ue svg text { fill: var(--au-ink-2); font-size: 12px; font-family: inherit; } .ue svg .ue-n { font-weight: 500; }
+.ue .ue-g { stroke: var(--au-line); stroke-width: 1; }
+.ue .ue-l { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .ue .ue-now { stroke: var(--au-accent); } .ue .ue-m1 { stroke: var(--au-ink-2); } .ue .ue-y1 { stroke: var(--au-ink-2); stroke-dasharray: 5 5; opacity: .7; } .ue .ue-inv { stroke: var(--au-loss); stroke-width: 3; }
+.ue .ue-d { fill: var(--au-accent); } .ue .ue-goal { stroke: var(--au-ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.ue .ue-h { fill: transparent; } .ue .ue-cur[hidden] { display: none; } .ue .ue-cur line { stroke: var(--au-ink-2); stroke-width: 1; }
+.ue .ue-tip { position: absolute; top: 6px; pointer-events: none; display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--au-solid, var(--au-bg)); border: 1px solid var(--au-line-strong); font-size: 12.5px; color: var(--au-ink-2); white-space: nowrap; }
+.ue .ue-tip[hidden] { display: none; } .ue .ue-tip span { display: flex; justify-content: space-between; gap: 14px; } .ue .ue-tip b, .ue .ue-tip i { color: var(--au-ink); font-style: normal; font-weight: 600; }
+.ue .ue-wrap { overflow-x: auto; } .ue .ue-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ue .ue-t th, .ue .ue-t td { padding: 7px 10px 7px 0; text-align: right; border-top: 1px solid var(--au-line); vertical-align: top; background: none; font-weight: 400; color: var(--au-ink-2); }
+.ue .ue-t th:first-child { text-align: left; } .ue .ue-t tbody th[scope="row"] { color: var(--au-ink); font-weight: 500; } .ue .ue-t td b { color: var(--au-ink); font-weight: 600; }
+.ue .ue-t thead th { border-top: 0; font-size: 12px; } .ue .ue-t small { display: block; font-size: 12px; font-weight: 400; color: var(--au-ink-2); white-space: nowrap; margin: 0; }
+.ue .ue-t .ue-gr th { padding-top: 14px; border-top: 0; font-size: 12px; font-weight: 600; color: var(--au-ink-2); } .ue .ue-sp svg { display: inline-block; vertical-align: middle; }
+.ue .ue-det { margin: 6px 0 0; } .ue .ue-det summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--au-accent); }
+.ue .ue-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--au-ink-2); } .ue .ue-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 560px) { .ue .ue-t th:nth-child(4), .ue .ue-t td:nth-child(4) { display: none; } .ue .ue-det .ue-t th:nth-child(4), .ue .ue-det .ue-t td:nth-child(4) { display: table-cell; } .ue .ue-sp svg { width: 72px; } .ue .ue-t th small { white-space: normal; } .ue .ue-t th, .ue .ue-t td { padding-right: 8px; } .ue .ue-t .ue-sp { padding-right: 0; } }
+@media (pointer: coarse) { .ue .ue-det summary { min-height: 44px; } }
+/* the Monitor's currency heatmap */
+.fxh { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.fxh th, .fxh td { padding: 9px 6px; text-align: center; border-radius: 6px; min-width: 54px; } .fxh th { font-weight: 600; color: var(--au-ink-2); } .fxh .self { background: var(--au-line-soft); }
+:root:root body .fxh thead :is(td, th), :root:root body .fxh tbody th { background: none; }
+@media (max-width: 560px) { .fxh { font-size: 12px; border-spacing: 1px; } .fxh th, .fxh td { min-width: 0; padding: 9px 2px; border-radius: 4px; } .fxh tbody th { padding-right: 6px; text-align: left; } }
