@@ -4,7 +4,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), { chromiu
 const origin = 'https://economy.fixture.invalid', day = 86400, now = Math.floor(Date.now() / 864e5) * day, CD = process.env.CDATA, SH = process.env.SHOTS;
 const drift = { eurusd: 4e-4, gbpusd: 2e-4, audusd: -3e-4, nzdusd: -5e-4, usdcad: 1e-4, usdchf: -2e-4, usdjpy: 6e-4 }, base = { usdjpy: 157, xau: 4300 };
 const bars = (k) => Array.from({ length: 400 }, (_, i) => { const c = (base[k] || 1.1) * Math.exp((drift[k] || 1e-4) * i + 0.004 * Math.sin(i / 5)); return { time: now - (400 - i) * day, open: c, high: c * 1.002, low: c * 0.998, close: c }; });
-const corr = { v: 1, at: new Date().toISOString(), markets: { xau: { c: [['usd', -0.61, -0.44], ['xag', 0.82, 0.79]] } } };
+const corr = { v: 1, at: new Date().toISOString(), markets: { xau: { with: [['xag', 0.82, 0.79]], against: [['bco', -0.61, -0.44]] } } };
 (async () => {
   const b = await chromium.launch(); try {
     for (const w of (process.env.W ? [+process.env.W] : [1366, 390])) for (const theme of SH ? ['light', 'dark'] : ['light']) {
@@ -29,7 +29,7 @@ const corr = { v: 1, at: new Date().toISOString(), markets: { xau: { c: [['usd',
       const dl = pg.waitForEvent('download'); await q('#mon-json').click(); const j = JSON.parse(fs.readFileSync(await (await dl).path(), 'utf8')); assert.deepEqual(j.markets.map((m) => m.symbol), ['XAU']); assert.equal(typeof j.markets[0].week, 'number');
       await q('#mon-copy').click(); await pg.getByText('Copied: paste it in a sheet').waitFor(); assert.match(await pg.evaluate(() => navigator.clipboard.readText()), /^market\tsymbol[\s\S]*Gold\tXAU/); await shot('#mon-x', 'x');
       for (const [k, id] of [['curve', 'mon-us'], ['heat', 'mon-fx'], ['export', 'mon-x']]) { await pg.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); }); await pg.keyboard.press('Control+k'); await q('#cmd-q').fill(k); await q('#cmd-q').press('Enter'); await pg.waitForFunction((i) => { const r = document.getElementById(i).getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }, id); }
-      await pg.goto(origin + '/markets?s=xau'); await q('#mk-tabs').waitFor(); await pg.waitForFunction(() => document.querySelector('#cr') && document.querySelector('#cr').textContent.trim().length > 20); if (!CD) assert.match(await q('#cr').textContent(), /0\.61|61/);
+      await pg.goto(origin + '/markets?s=xau'); await q('#mk-tabs').waitFor(); await pg.waitForFunction(() => document.querySelector('#cr') && document.querySelector('#cr').textContent.trim().length > 20); if (!CD) assert.match(await q('#cr').textContent(), /Brent[\s\S]*0\.61/i);
       await pg.goto(origin + '/macro-desk'); await q('#go-s-econ').waitFor(); assert.match(await q('#one-s-econ').textContent(), /Core PCE 3\.3% · unemployment 4\.0%/); await shot('#s-econ', 'fold'); await q('#go-s-econ').click(); await q('#c-econ .ue-p svg').waitFor(); await curve('#c-econ'); await wide('Macro desk'); await shot('#c-econ', 'macro');
       assert.deepEqual(errs, []); await c.close(); console.log(w + (SH ? ' ' + theme : '') + ' ok');
     }

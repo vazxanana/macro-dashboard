@@ -28,4 +28,4 @@
 .fxh { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .fxh th, .fxh td { padding: 9px 6px; text-align: center; border-radius: 6px; min-width: 54px; } .fxh th { font-weight: 600; color: var(--au-ink-2); } .fxh .self { background: var(--au-line-soft); }
 :root:root body .fxh thead :is(td, th), :root:root body .fxh tbody th { background: none; }
-@media (max-width: 560px) { .fxh { font-size: 12px; border-spacing: 1px; } .fxh th, .fxh td { min-width: 0; padding: 9px 2px; border-radius: 4px; } .fxh tbody th { padding-right: 6px; text-align: left; } }
+@media (max-width: 560px) { .fxh { font-size: 12px; border-spacing: 1px; letter-spacing: -.02em; } .fxh th, .fxh td { min-width: 0; padding: 9px 0; border-radius: 4px; } .fxh tbody th { padding-right: 4px; text-align: left; } }

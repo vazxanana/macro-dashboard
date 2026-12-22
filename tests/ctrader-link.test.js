@@ -525,3 +525,23 @@ test('demo metadata needs explicit points, a usable volume grid, and correct bro
   const denied=await probe(demoContractWS([],{trader:{accessRights:'CLOSE_ONLY'}}));
   assert.equal(denied.contractMetadata.nasdaq,'incompatible-account');
 });
+
+test('all accounts at once: owner only, live figures by page key, the result at the stop, read messages only', async () => {
+  const ct = fakeCtrader({ live: true }), store = memStore(); let who = 'owner';
+  await store.set('owner', { accessToken: 'AT-1', exp: Date.now() + 60e3 });
+  const go = async (origin = 'https://x.test') => { const r = res(); let text = ''; r.writeHead = (c) => { r.code = c; return r; }; r.write = (x) => { text += x; }; r.end = () => {};
+    await handle({ method: 'POST', headers: { host: 'x.test', origin }, body: { action: 'obsidian-v3-all' }, on: () => {} }, r, { env: ENV, WS: ct.WS, deps: { store, who: async () => who && { u: who }, liveLife: 150, liveEmit: 5, livePnl: 20 } }); return { code: r.code, body: r.body, text }; };
+  who = 'maria'; assert.equal((await go()).code, 403); who = null; assert.equal((await go()).code, 401); who = 'owner'; assert.equal((await go('https://no.test')).code, 403); assert.equal(ct.sent.length, 0);
+  const got = await go(), last = JSON.parse(got.text.split('\n').filter((l) => l.startsWith('data: {')).at(-1).slice(6)), a = last.accounts[0], p = a.positions[0];
+  assert.equal(got.code, 200); assert.equal(a.key.length, 43); assert.deepEqual([a.kind, a.tail, a.currency, a.balance, a.today.n], ['live', '1001', 'USD', 1234.56, 0]);
+  assert.deepEqual([p.symbol, p.side, p.entry, p.sl, p.price], ['EURUSD', 'buy', 1.1, 1.09, 1.1025]);
+  assert.equal(p.atStop, -100.42, 'the broker\'s net now, moved from today\'s price to the stop');
+  assert.equal(p.id, undefined); assert.match(p.ref, /^[\w-]{16}$/, 'the position goes out under a page reference, not the broker\'s number');
+  assert.doesNotMatch(got.text, /AT-1|csecret|"77"/); assert.ok(ct.sent.every((m) => _t.READ_ONLY.has(m.payloadType)));
+});
+
+test('today\'s closed result: only closing deals, unknown when the answer is missing or cut short', () => {
+  const L = require('../api/_ct-live.js'), deal = (g, c) => ({ closePositionDetail: { grossProfit: g, commission: c, swap: 0, moneyDigits: 2 } });
+  assert.deepEqual(L.closedToday({ deal: [deal(5000, -70), {}, deal(-2000, -70)] }, 2), { net: 28.6, n: 2 }); assert.deepEqual(L.closedToday({ deal: [] }, 2), { net: 0, n: 0 });
+  assert.equal(L.closedToday(null, 2), null); assert.equal(L.closedToday({ hasMore: true, deal: [] }, 2), null);
+});
