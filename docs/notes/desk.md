@@ -1243,3 +1243,14 @@ pool" estimate and a "hype" score, which would be made-up numbers on our data.
 - **Fixed**: "What it moves with" had not been drawn since the Monitor's matrix arrived: both functions were called `drawCorr`, and the second replaced the first.
   The matrix is `drawCorrMx` now, and a test refuses two functions of one name in `assets/markets.js`.
 - Tests: `tests/us-economy.test.mjs`, `tests/markets-heatmap-export.test.mjs`; browser: `scripts/audit/markets-macro-economy.cjs` (both pages, 1366 and 390).
+
+## The Desk bot: a paper bot on the Desk (22 Dec 2026, owner: "See how this bot is made and replicate and add to the desk", a link to an open-source trading bot)
+Written here from that project's published ideas; its licence is copyleft and this repository is public, so **no line of it is copied**.
+- **One engine**, `assets/desk-bot.js` (`MXBot`): strategies that only read candles, a stop on every trade that only moves toward the price, a profit ladder by time held,
+  a trail, trade slots, and protections (cooldown, losing stops, a losing market, a fall from the peak). `advance(state, bars)` is the backtest, the running bot and
+  a member's own try, so they cannot follow different rules; a test carries it candle by candle and compares.
+- **The running bot**: `council/paper-bot.mjs` (every 2nd round, in `markets-jobs.sh`) writes `bot/state.json`. Paper only: it knows no account and sends nothing. It
+  is no part of the council, ICT or Obsidian. A missing market makes the whole round wait; an unreadable record stops the job, it is never started afresh.
+- **The page**: `#bot` in the desks' switch (permission `desks`), `assets/desk-bot-ui.js` + `.css`, loaded at the first visit (`msDeskLoad('ms-bot-scripts')`).
+- **What its settings did since 2020**: lost 20 % (`research/edge/desk-bot`, rules written first, run once). The page says so above everything it claims; keep it there.
+- Tests: `tests/desk-bot.test.mjs`; browser: `scripts/audit/desk-bot.cjs` (also the tester's stress test).
