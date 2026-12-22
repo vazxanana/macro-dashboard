@@ -1,12 +1,107 @@
 {
- "at": "2026-12-22T11:28:43.000Z",
- "count": 811,
+ "at": "2026-12-22T12:43:38.000Z",
+ "count": 816,
  "byVerdict": {
   "pass": 66,
   "inc": 75,
-  "fail": 670
+  "fail": 675
  },
  "rows": [
+  {
+   "topic": "v3-reentry",
+   "name": "V3 reentry",
+   "title": "V3: at 1R, first stop to breakeven and a second trade (22 Dec 2026)",
+   "built": "2026-12-22",
+   "verdict": "fail",
+   "headline": "FAIL. The re-entry adds profit but more drawdown for it: on 2021-26 the result per worst drawdown falls from 46.0 to 37.3.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": true,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#v3-reentry",
+   "first": "2026-12-22T12:32:30.000Z",
+   "looked": true
+  },
+  {
+   "topic": "v3-original-match",
+   "name": "V3 original match",
+   "title": "Does V3 lose less where the original desk agrees with it? (22 Dec 2026)",
+   "built": "2026-12-22",
+   "verdict": "fail",
+   "headline": "FAIL. Neither agreement nor a clash with the original desk's other rules tells V3's good trades from its bad ones.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": true,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#v3-original-match",
+   "first": "2026-12-22T12:28:51.000Z",
+   "looked": true
+  },
+  {
+   "topic": "combination-search",
+   "name": "Combination search",
+   "title": "A wide search for combinations on gold and the Nasdaq (22 Dec 2026)",
+   "built": "2026-12-22",
+   "verdict": "fail",
+   "headline": "FAIL. None of 11,664 combinations passes even the first step on 2014-2019, so nothing reached the later years.",
+   "systems": [
+    "Gold book"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": true,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#combination-search",
+   "first": "2026-12-22T12:22:24.000Z",
+   "looked": true
+  },
+  {
+   "topic": "v3-one-slot",
+   "name": "V3 one slot",
+   "title": "V3's single slot: is it holding back good trades? (22 Dec 2026)",
+   "built": "2026-12-22",
+   "verdict": "fail",
+   "headline": "FAIL. Neither change beats what demo trades today; the single slot stays.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": true,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#v3-one-slot",
+   "first": "2026-12-22T11:59:49.000Z",
+   "looked": true
+  },
+  {
+   "topic": "v3-unseen-years",
+   "name": "V3 unseen years",
+   "title": "V3 on years before its record: 2015 to 2020 (22 Dec 2026)",
+   "built": "2026-12-22",
+   "verdict": "fail",
+   "headline": "FAIL. V3 does not hold up on the six years before its record: it loses at today's fixed costs and is about zero at costs scaled to price.",
+   "systems": [
+    "Council-wide"
+   ],
+   "pr": null,
+   "cites": [],
+   "prereg": true,
+   "report": true,
+   "result": true,
+   "link": "edge-lab.html#v3-unseen-years",
+   "first": "2026-12-22T11:59:49.000Z",
+   "looked": true
+  },
   {
    "topic": "v3-late-limit",
    "name": "V3 late limit",
