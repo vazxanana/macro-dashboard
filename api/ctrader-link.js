@@ -849,8 +849,10 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!who || who.u !== 'owner') return res.status(who ? 403 : 401).json({ error:'owner only' });
       if (!demoDb) return res.status(503).json({ error:'V3 controls are unavailable' });
       const switches = require('./_obsidian-v3-switches');
+      // an account can be turned on only while the V3 market job is running (cloudflare/src/obsidian-v3-feed.mjs)
+      const up = typeof d.verifyV3OrderReadiness === 'function' && (!d.v3JobAlive || await d.v3JobAlive() === true);
       const publicState = x => ({ epoch:x.epoch, stopped:x.stopped,
-        enabled:x.enabled.map(a=>({key:a.key,kind:a.kind})), available:typeof d.verifyV3OrderReadiness === 'function' });
+        enabled:x.enabled.map(a=>({key:a.key,kind:a.kind})), available:up });
       try {
         if (b.action === 'obsidian-auto-stop-all') return res.status(200).json(publicState(await switches.stopAll(demoDb)));
         if (b.action === 'obsidian-auto-status') {
@@ -879,7 +881,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
             if (ready?.ready!==true || ready.kind!==b.kind || ready.key!==b.account ||
                 !Number.isInteger(ready.riskBps)||ready.riskBps<1||ready.riskBps>50)
               return res.status(409).json({error:'Order routing is not ready for this account'});
-            riskBps=ready.riskBps; accountId=account.id;
+            riskBps=ready.riskBps; accountId=String(account.id);
           } finally { release(); }
         }
         const updated = await switches.setAccount(demoDb,{key:b.account,kind:b.kind,enabled:b.enabled,
@@ -1068,7 +1070,8 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
 module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
 module.exports.readOwnerV3DemoGrant = readOwnerV3DemoGrant;
-module.exports._t = { readOwnerDemoProbe, placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports.readOwnerDemoProbe = readOwnerDemoProbe;
+module.exports._t = { readOwnerDemoProbe, linkedKey, placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
 
 // Called only by the authenticated, allowlisted tester endpoint. No order messages.
 async function testerTicks(env,u,symbol,from,WS=globalThis.WebSocket){

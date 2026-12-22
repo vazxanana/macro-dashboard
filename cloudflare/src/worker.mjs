@@ -53,6 +53,7 @@ import tradeReview from '../../api/trade-review.js';
 import tradeJournal from '../../api/trade-journal.js';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
+import { v3Feed, v3Keep, v3Readiness } from './obsidian-v3-feed.mjs';
 import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
@@ -87,7 +88,7 @@ async function api(name, request, url, env, ctx) {
   if (!h) return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { 'content-type': 'application/json' } });
   // The generic Workers AI binding has no proof of paid-only operation. Keep uploads and
   // deterministic text indexing, but do not hand its inference or conversion API to Astraea.
-  if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB}),request,url,ctx);
+  if (name === 'ctrader-link') return run((req,res)=>ctraderLink.handle(req,res,{demoDb:env.STORE_DB,deps:v3Readiness(env)}),request,url,ctx);
   if (name === 'data') return run((req, res) => data.handle(req, res, { paperStore: env.BACKUP }), request, url, ctx);
   if(name==='tester')return run((req,res)=>tester.handle(req,res,{creditFence:testerCreditFence(env.STORE_DB),providerKeyDb:env.STORE_DB,providerKeySecret:env.ASTRAEA_KEY_VAULT_SECRET}),request,url,ctx);
   if(name==='status'&&url.searchParams.get('job')==='athos-provider-probe')
@@ -164,6 +165,7 @@ async function dispatch(request, env, ctx) {
   battle.useRooms(!!(env && env.BATTLE));
   const orig = new URL(request.url);
   if (orig.pathname === '/api/battle-ws') return battleWs(request, env, orig);
+  if (orig.pathname === '/api/obsidian-v3-feed') return v3Feed(request, env);
   if (orig.pathname === '/api/battle-inbox') return battleInbox(request, env, orig);
   if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS' && !orig.pathname.startsWith('/api/'))
     return new Response('Method not allowed', { status: 405 });
@@ -221,6 +223,8 @@ export default {
       console.log('cron', p, rr.status);
     }
     if (event.cron === '*/10 * * * *') console.log('blob backup', JSON.stringify(await blobBackup(env).catch((e) => ({ error: String(e && e.message || e) }))));
+    const kept = await v3Keep(env).catch(() => ({ error: true }));
+    if (kept && (kept.error || kept.open || kept.closed || kept.unfilled || kept.failed)) console.log('v3 demo trades', JSON.stringify(kept));
     const sm = await storeMirror(env, { cron: event.cron }).catch((e) => ({ error: String(e && e.message || e) }));
     if (!sm.quiet) console.log('store mirror', JSON.stringify(sm));
   },
