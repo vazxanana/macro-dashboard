@@ -353,8 +353,12 @@ async function start(){
  }
  const headsEvery=setInterval(lookAhead,300000);setTimeout(lookAhead,4000);
  const dueEvery=setInterval(dueNow,30000);setTimeout(dueNow,2000);
+ // the pet steps out of the way while the page scrolls, so it never hides the line being read
+ let tucked=0;
+ const tuck=()=>{if(!panel.hidden)return;clearTimeout(tucked);root.dataset.tuck='true';tucked=setTimeout(()=>{delete root.dataset.tuck;},700);};
+ addEventListener('scroll',tuck,{passive:true,capture:true});
  // Revalidate the identity if the page is restored from the back-forward cache.
- function dispose(){disposed=true;clearInterval(headsEvery);clearInterval(dueEvery);clearTimeout(headsTimer);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
+ function dispose(){disposed=true;clearInterval(headsEvery);clearInterval(dueEvery);removeEventListener('scroll',tuck,{capture:true});clearTimeout(headsTimer);shortWindow.removeEventListener('change',placeCommands);planning?.abort();moods?.dispose();root.remove();resetConversation();input.value='';}
  window.addEventListener('pagehide',e=>{
   planning?.abort();clearBacktest();
   if(e.persisted){identityReady=false;root.hidden=true;}
