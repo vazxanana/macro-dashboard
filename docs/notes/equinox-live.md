@@ -755,3 +755,10 @@ it never fills.
 A market job on GitHub decides at each 5-minute opening and the site sends the order on the demo accounts turned on at the Live page
 (0.25 % a trade, stop and target on the order, the trade's time limit kept by the site). Demo only. How it works, when an account can
 be turned on and what is not proven yet: `docs/obsidian-v3-demo.md`.
+
+## V3 on the Live page: what it did, and a small-account notice (22 Dec 2026, owner: "Keep improving our system and strategy")
+- "What V3 did" on the Live page lists the trades V3 took, the signals it skipped and why, and the last check
+  (`council/obsidian-v3-record.mjs`); the owner gets one notice when the market job goes silent and one when it is back.
+- **Small account**: turning V3 on now says at once when the account is too small, with the balance it needs. The guide is the broker's
+  smallest order x a wide stop of 2026 ($45 gold, 92 points Nasdaq) / 0.25 % risk (`v3BalanceNeeded` in `api/ctrader-link.js`);
+  accounts in dollars only, nothing is guessed for others. The order desk's own sizing is unchanged and still decides.

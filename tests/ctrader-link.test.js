@@ -482,9 +482,19 @@ test('preflight verifies actual demo contract metadata with one read, but never 
   const sent=[],x=await probe(demoContractWS(sent));
   assert.deepEqual(x,{verified:true,usd:true,flat:true,markets:{gold:true,nasdaq:true},
     contractMetadata:{gold:'compatible-metadata',nasdaq:'compatible-metadata',marketRangeVerified:false,
-      protectedFillVerified:false,economicsVerified:false}});
+      protectedFillVerified:false,economicsVerified:false},tooSmall:{gold:null,nasdaq:null}});
   assert.equal(sent.filter(p=>p===2116).length,1);
   assert.ok(sent.every(p=>[2100,2149,2102,2121,2112,2114,2124,2116].includes(p)));
+});
+test('an account too small for V3 is named with the balance it needs; an unknown or other currency is not guessed',async()=>{
+  assert.equal(_t.v3BalanceNeeded('gold',contractFixture),18000);
+  assert.equal(_t.v3BalanceNeeded('nasdaq',{...contractFixture,minVolume:10,stepVolume:10}),4000);
+  assert.equal(_t.v3BalanceNeeded('gold',{}),null);
+  const at=async(trader,assets)=>(await probe(demoContractWS([],{trader,assets}))).tooSmall;
+  assert.deepEqual(await at({balance:500000}),{gold:18000,nasdaq:37000});
+  assert.deepEqual(await at({balance:'2000000'}),{gold:null,nasdaq:37000});
+  assert.deepEqual(await at({balance:5000000}),{gold:null,nasdaq:null});
+  assert.deepEqual(await at({balance:100},[{assetId:1,name:'EUR'}]),{gold:null,nasdaq:null});
 });
 test('demo metadata needs explicit points, a usable volume grid, and correct broker account/type',async()=>{
   for(const [first,status] of [

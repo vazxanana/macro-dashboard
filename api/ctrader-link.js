@@ -522,6 +522,16 @@ function publicContractMetadata(result) {
     marketRangeVerified:false,protectedFillVerified:false,economicsVerified:false};
 }
 
+// US dollars an account needs for V3 to size nine in ten of its trades (22 Dec 2026): the broker's smallest order, a wide stop of that
+// market (the 90th percentile of V3's 2026 trades: $45 gold, 92 points Nasdaq) and the risk of 0.25 % a trade. A guide shown to the
+// owner; the order desk does its own exact sizing. Null when the account is not in dollars or a term is missing.
+const V3_WIDE_STOP = { gold: 45, nasdaq: 92 }, V3_RISK = 0.0025;
+function v3BalanceNeeded(market, detail) {
+  const min=safeBrokerInt(detail?.minVolume,1), step=safeBrokerInt(detail?.stepVolume,1);
+  if (min===null||step===null||!Object.hasOwn(V3_WIDE_STOP,market)) return null;
+  return Math.ceil(Math.ceil(min/step)*step/100*V3_WIDE_STOP[market]/V3_RISK/1000-1e-9)*1000;
+}
+
 // Read messages only. It verifies the same grant the automatic runner will use;
 // it does not verify fill mechanics or turn the execution switch on.
 async function readOwnerDemoProbe(WS,env,grant) {
@@ -575,7 +585,13 @@ async function readOwnerDemoProbe(WS,env,grant) {
     const markets=Object.fromEntries(Object.entries(ids).map(([key,symbol])=>[key,symbol!==null]));
     const metadata=Object.fromEntries(Object.entries(ids).map(([key,symbol])=>[key,symbol===null?'not-listed':
       symbolMetadataState(details.find(x=>safeBrokerInt(x.symbolId,1)===symbol),trader.trader,true)]));
-    return {verified:true,usd,flat:!positions.length&&!orders.length,markets,contractMetadata:publicContractMetadata(metadata)};
+    const money=safeBrokerInt(trader.trader.moneyDigits), cash=safeBrokerInt(trader.trader.balance);
+    const balance=usd&&money!==null&&cash!==null?cash/10**money:null;
+    const tooSmall=Object.fromEntries(Object.entries(ids).map(([key,symbol])=>{
+      const need=balance===null||symbol===null?null:v3BalanceNeeded(key,details.find(x=>safeBrokerInt(x.symbolId,1)===symbol));
+      return [key,need!==null&&balance<need?need:null];
+    }));
+    return {verified:true,usd,flat:!positions.length&&!orders.length,markets,contractMetadata:publicContractMetadata(metadata),tooSmall};
   } finally { conn.close(); }
 }
 async function claimDemoTest(db, now) {
@@ -873,7 +889,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
         if (!switches.keyOk(b.account)||!switches.kindOk(b.kind)||typeof b.enabled!=='boolean'||
             !Number.isSafeInteger(b.epoch)||b.epoch<0)
           return res.status(400).json({error:'Select a V3 account'});
-        let riskBps, accountId;
+        let riskBps, accountId, tooSmall=null;
         if (b.enabled) {
           // Production must wire a trusted verifier for the specific account's feed, execution and trade grant.
           // The current dashboard can turn accounts off, but cannot switch them on on its own.
@@ -893,12 +909,13 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
                 !Number.isInteger(ready.riskBps)||ready.riskBps<1||ready.riskBps>50)
               return res.status(409).json({error:'Order routing is not ready for this account'});
             riskBps=ready.riskBps; accountId=String(account.id);
+            tooSmall=Object.fromEntries(['gold','nasdaq'].map(k=>[k,Number.isSafeInteger(ready.tooSmall?.[k])?ready.tooSmall[k]:null]));
           } finally { release(); }
         }
         const updated = await switches.setAccount(demoDb,{key:b.account,kind:b.kind,enabled:b.enabled,
           epoch:b.epoch,accountId,riskBps,now:Date.now()});
         if (!updated) return res.status(409).json({error:'Switch state changed. Review it before trying again.'});
-        return res.status(200).json(publicState(updated));
+        return res.status(200).json({...publicState(updated),...(tooSmall?{tooSmall}:{})});
       } catch { return res.status(503).json({error:'Could not verify or save the V3 switch state'}); }
     }
     if (b.action === 'obsidian-v3-account' || b.action === 'obsidian-v3-journal') {
@@ -1077,7 +1094,7 @@ module.exports = (req, res) => handle(req, res);
 module.exports.handle = handle;
 module.exports.readOwnerV3DemoGrant = readOwnerV3DemoGrant;
 module.exports.readOwnerDemoProbe = readOwnerDemoProbe;
-module.exports._t = { readOwnerDemoProbe, linkedKey, placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
+module.exports._t = { v3BalanceNeeded, readOwnerDemoProbe, linkedKey, placeDemoTest, claimDemoTest, liveSlot, LIVE_MAX, readBalance, BALANCE_MAX, liveStream, tradeAccounts, councilOpen, tradeRule, scopeOf, tradeCheck, TRADE_MEMBERS, tradeTail, membersKey, boxKey, councilSeal, sign, verify, seal, unseal, builtInUsers, identify, current, blobUsers, same, fpOf, readAccount, readAccounts, session, READ_ONLY, PT, HOSTS };
 
 // Called only by the authenticated, allowlisted tester endpoint. No order messages.
 async function testerTicks(env,u,symbol,from,WS=globalThis.WebSocket){

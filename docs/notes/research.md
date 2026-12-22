@@ -1408,3 +1408,8 @@ NAS100 CFD, IS 2020-2023, OOS 2024 to 10 Dec 2026, costs inside, Holm over 16 te
   near 80 %. It beats a line through a random point of the P2-P3 box on H4 (+7.6 / +9.8 points, t 8.5 / 7.1) but not the same fork
   shape moved to a random time (OOS -3.4 to +1.1 points, best t 0.89): the construction's geometry, not the pivots. A trade toward
   the line fails in every cell (Nasdaq H4 OOS -0.12R a trade, t -2.58). No proposal; nothing live changed.
+
+## V3's two waiting-order rules on demo: the later entry fails (22 Dec 2026)
+`research/edge/v3-late-limit`: entering those trades at the next 5-minute opening is +0.192R (n 173, t 2.42) over 2025-26, but the Nasdaq
+rule is below zero (-0.037R, n 67), so it fails its own pass rule. The demo desk keeps leaving both rules out; its results will differ
+from the V3 page by about a quarter of the trades.

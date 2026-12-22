@@ -62,7 +62,10 @@ test('control endpoint is owner-only; live and demo require confirmation and rac
   assert.equal((await act('obsidian-auto-status')).code,401);user='owner';
   verifier=async x=>{verifies++;return {ready:true,key:x.key,kind:x.kind,riskBps:25};};
   assert.equal((await act('obsidian-auto-set',payload(b,0,'DEMO'))).code,400);assert.equal(verifies,0);
+  verifier=async x=>{verifies++;return {ready:true,key:x.key,kind:x.kind,riskBps:25,tooSmall:{gold:18000,nasdaq:null,private:1}};};
   const d1=await act('obsidian-auto-set',payload(a,0,'DEMO'));assert.equal(d1.code,200);
+  assert.deepEqual(d1.body.tooSmall,{gold:18000,nasdaq:null});
+  verifier=async x=>{verifies++;return {ready:true,key:x.key,kind:x.kind,riskBps:25};};
   const l1=await act('obsidian-auto-set',payload(b,1,'LIVE'));assert.equal(l1.code,200);
   assert.deepEqual(l1.body.enabled.map(x=>x.kind),['demo','live']);
   assert.doesNotMatch(JSON.stringify(l1.body),/7777|8888|riskBps|armedAt|view-only/);
