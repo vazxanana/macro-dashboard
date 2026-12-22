@@ -353,7 +353,7 @@
   // what the charts of a layout share: each its own switch. A layout saved before the switches had one "Sync" for the last three
   const SYN_KEYS = ['k', 'tf', 'cross', 'time', 'range', 'type'], SYN_DEF = { k: false, tf: false, cross: true, time: true, range: true, type: true };
   function cleanSyn(v, old) { const o = { ...SYN_DEF }; if (old === false) o.cross = o.time = o.range = false; if (v && typeof v === 'object') for (const k of SYN_KEYS) if (typeof v[k] === 'boolean') o[k] = v[k]; return o; }
-  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, favTf: [],
+  const DEF = { n: 1, act: 0, lay: '1x1', syn: { ...SYN_DEF }, tz: '', favInd: [], type: 'candles', vol: true, sess: false, lvl: true, wl: true, log: false, pct: false, ba: false, say: false, asnd: true, lg: true, wm: true, inv: false, xn: true, xt: false, favTf: [],
     cells: [{ k: 'xau', tf: '1h' }, { k: 'nas100', tf: '15m' }, { k: 'eurusd', tf: '15m' }, { k: 'usdjpy', tf: '15m' }, { k: 'gbpusd', tf: '15m' }, { k: 'xag', tf: '1h' }, { k: 'spx500', tf: '15m' }, { k: 'audusd', tf: '15m' }, { k: 'usdcad', tf: '15m' }],
     ind: [{ t: 'ema', p: { n: 20 } }, { t: 'ema', p: { n: 50 } }], watch: ['xau', 'xag', 'nas100', 'spx500', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'usdcad', 'wtico'] };
   const TYPES = ['candles', 'hollow', 'heikin', 'bars', 'line', 'step', 'area', 'baseline'];   // bars (OHLC), step line and baseline added 15 Dec 2026
@@ -380,7 +380,7 @@
     if (Array.isArray(r.cells)) r.cells.slice(0, MAX_CHARTS).forEach((c, i) => { if (c && BY[c.k]) s.cells[i].k = c.k; if (c && TF[c.tf]) s.cells[i].tf = c.tf; if (c && TYPES.includes(c.type)) s.cells[i].type = c.type; });
     s.cells.forEach((c) => { if (!tfOk(c.k, c.tf)) c.tf = '1h'; });
     if (Number.isInteger(r.act) && r.act >= 0 && r.act < s.n) s.act = r.act;
-    for (const k of ['vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba', 'say', 'asnd', 'lg', 'wm', 'inv']) if (typeof r[k] === 'boolean') s[k] = r[k];   // lg: the open / high / low / close readout, wm: the market's name behind the candles (15 Dec 2026)
+    for (const k of ['vol', 'sess', 'lvl', 'wl', 'log', 'pct', 'ba', 'say', 'asnd', 'lg', 'wm', 'inv', 'xn', 'xt']) if (typeof r[k] === 'boolean') s[k] = r[k];   // lg: the open / high / low / close readout, wm: the market's name behind the candles (15 Dec 2026)
     if (Array.isArray(r.favTf)) s.favTf = [...new Set(r.favTf.filter((t) => TF[t]))].slice(0, 8);   // favourite timeframes   // say: the price read out (round 19)
     if (s.log && s.pct) s.pct = false;   // one price-scale mode
     if (Array.isArray(r.cells)) r.cells.slice(0, MAX_CHARTS).forEach((c, i) => { if (c && BY[c.cmp] && c.cmp !== s.cells[i].k) s.cells[i].cmp = c.cmp; });   // a compare line

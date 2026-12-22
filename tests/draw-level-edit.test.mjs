@@ -42,7 +42,7 @@ test('the style bar stands away from the drawing, and can be dragged (15 Dec 202
 
 test('favourites and the clean-chart switches (15 Dec 2026)', async () => {
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8'), css = fs.readFileSync('assets/charts-pro.css', 'utf8');
-  assert.match(core, /lg: true, wm: true, inv: false, favTf: \[\]/); assert.match(core, /s\.favTf = \[\.\.\.new Set\(r\.favTf\.filter\(\(t\) => TF\[t\]\)\)\]\.slice\(0, 8\)/);
+  assert.match(core, /lg: true, wm: true, inv: false, xn: true, xt: false, favTf: \[\]/); assert.match(core, /s\.favTf = \[\.\.\.new Set\(r\.favTf\.filter\(\(t\) => TF\[t\]\)\)\]\.slice\(0, 8\)/);
   assert.match(pro, /data-sw="lg"/); assert.match(pro, /data-sw="wm"/); assert.match(pro, /visible: w >= 480 && S\.wm !== false/);
   assert.match(pro, /data-fav="\$\{t\.id\}"/); assert.match(pro, /\(S\.favTf\.length \? S\.favTf : QUICK\)/);
   assert.match(css, /#cp-grid\[data-nolg\] \.cp-lg \{ display: none; \}/);
@@ -113,7 +113,7 @@ test('the price scale\'s own menu: fit, invert (kept), percent, log, a line or a
   const pro = fs.readFileSync('assets/charts-pro.js', 'utf8'), core = fs.readFileSync('assets/cp-core.js', 'utf8');
   assert.match(pro, /rightPriceScale: \{ borderColor: LK\.line, mode: S\.log \? 1 : 0, invertScale: !!S\.inv \}/); assert.match(pro, /mode: modeOf\(c\), invertScale: !!S\.inv/);
   assert.match(pro, /e\.clientX >= r\.right - pw\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); scaleMenu\(c, e\)/); assert.match(pro, /data-sm="inv">Invert the scale/); assert.match(pro, /window\.msDrawLevel\(rc, SMENU\.price, k === 'al'\)/);
-  assert.match(core, /inv: false, favTf: \[\]/); assert.match(src, /window\.msDrawLevel = \(cx, price, alert\)/);
+  assert.match(core, /inv: false, xn: true, xt: false, favTf: \[\]/); assert.match(src, /window\.msDrawLevel = \(cx, price, alert\)/);
   const C = await import('../assets/cp-core.js').then((m) => m.default || m).catch(() => null); if (C && C.normState) { assert.equal(C.normState({ inv: true }).inv, true); assert.equal(C.normState(null).inv, false); }
 });
 test('the alerts list: every market\'s alerts, turn off, on again, delete, open the market (15 Dec 2026)', () => {
