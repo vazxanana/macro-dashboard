@@ -3221,6 +3221,18 @@
    "seenAt": "2026-12-22T04:26:32.000Z",
    "status": "skip",
    "why": "this rule is off (the Live account page)"
+  },
+  {
+   "id": "obsidian-g1-s1797913800",
+   "kind": "obsidian-g1",
+   "market": "xau",
+   "side": -1,
+   "deskEntry": 3599.93,
+   "deskStop": 3620.029,
+   "deskTarget": 3559.733,
+   "seenAt": "2026-12-22T04:30:30.000Z",
+   "status": "skip",
+   "why": "the bot's own trades have lost 3.97R on this account today (4 closed): no new trade until tomorrow (UTC)"
   }
  ],
  "check": {
@@ -3245,14 +3257,10 @@
   "closed": 1.06987
  },
  "gate": {
-  "at": "2026-12-22T03:50:10.000Z",
-  "balance": 100880.25,
-  "ok": true,
-  "start": 99985.03,
-  "line": null,
-  "own": 895.26,
-  "budget": 49992.51,
-  "room": 50887.775
+  "at": "2026-12-22T04:30:30.000Z",
+  "balance": 100381.06,
+  "ok": false,
+  "why": "the bot's own trades have lost 3.97R on this account today (4 closed): no new trade until tomorrow (UTC)"
  },
  "lastError": {
   "at": "2026-12-20T11:30:23.000Z",
