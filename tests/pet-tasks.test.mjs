@@ -136,3 +136,6 @@ test('routines keep several steps under a name, and "again" repeats', async () =
   assert.match((await say('save routine bad: open gold 15m, dance', w)).text, /can’t save/);
   assert.match((await say('delete london routine', w)).text, /deleted/); assert.match((await say('my routines', w)).text, /no routines/);
 });
+test('a long repeated phrase is answered at once (the pattern cannot run away)', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../assets/pet-tasks.js', import.meta.url), 'utf8'); assert.ok(src.includes('/^(?:(?:all|the|my) )*indicators$/')); const t = Date.now(); assert.equal(/^(?:(?:all|the|my) )*indicators$/.test('all my '.repeat(20000) + 'x'), false); assert.ok(Date.now() - t < 500);
+});

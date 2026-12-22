@@ -56,7 +56,7 @@
     var m, here = D.marketIn(q), L;
     if ((m = /^(?:add|put|show(?: me)?|turn on|plot|use|apply) (.+)$/.exec(q)) && (L = indsIn(m[1]))) return { do: 'ind', list: L };
     if ((m = /^(?:remove|delete|hide|take off|turn off|drop|clear) (.+)$/.exec(q))) {
-      if (/^(?:all |the |my |all the |all my )*indicators$/.test(m[1])) return { do: 'unind', list: null };
+      if (/^(?:(?:all|the|my) )*indicators$/.test(m[1])) return { do: 'unind', list: null };
       if (/^(?:the |your |those |these |all your )*(?:lines?|levels?|marks?)(?: you (?:drew|made|marked))?$/.test(m[1])) return { do: 'unmark' };
       if ((L = indsIn(m[1]))) return { do: 'unind', list: L };
     }
