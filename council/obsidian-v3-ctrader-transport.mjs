@@ -1,11 +1,11 @@
 // Private cTrader Open API JSON transport for V3 demo. No public route and no live host.
 import {DEMO_HOST} from './obsidian-v3-demo-guard.mjs';
-import {WIRE} from './obsidian-v3-demo-broker.mjs';
+import {WIRE,MARKET_NAMES} from './obsidian-v3-demo-broker.mjs';
 
-const PT={app:2100,auth:2102,accounts:2149,symbols:2114,detail:2116,trader:2121,assets:2112,reconcile:2124,subscribe:2127,spot:2131,close:2111,deals:2133};
-const replies=new Map([[2100,2101],[2102,2103],[2149,2150],[2114,2115],[2116,2117],[2121,2122],[2112,2113],[2124,2125],[2127,2128],[2106,2126],[2111,2126],[2133,2134]]);
+const PT={app:2100,auth:2102,accounts:2149,symbols:2114,detail:2116,trader:2121,assets:2112,reconcile:2124,subscribe:2127,spot:2131,convert:2118,close:2111,deals:2133};
+const replies=new Map([[2100,2101],[2102,2103],[2149,2150],[2114,2115],[2116,2117],[2121,2122],[2112,2113],[2124,2125],[2127,2128],[2118,2119],[2106,2126],[2111,2126],[2133,2134]]);
 const errors=new Set([50,2132,2142]), revoke=new Set([2147,2148,2164]);
-const markets={xau:['XAUUSD'],nas100:['NAS100','NDXUSD']};
+const markets=MARKET_NAMES;
 const id=v=>Number.isSafeInteger(typeof v==='string'&&/^\d+$/.test(v)?+v:v)&&+v>0?+v:null;
 const norm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const positive=v=>Number.isSafeInteger(v)&&v>0;
@@ -13,8 +13,9 @@ const fresh=(v,now,ms)=>positive(v)&&positive(now)&&now>=v&&now-v<=ms;
 const trade=v=>[1,'1','SCOPE_TRADE'].includes(v);
 // Protobuf JSON may omit repeated fields when the list is empty. A provided, non-array
 // value is malformed. The outer typed response and actual account are checked separately.
-const vacant=x=>x===undefined||(Array.isArray(x)&&!x.length);
-const flat=b=>!!b&&vacant(b.position)&&vacant(b.order);
+const rows=x=>x===undefined?[]:Array.isArray(x)?x:null;
+// Other trades may be open on the account; nothing may be open or waiting on the market V3 is about to trade.
+const freeOf=(b,symbol)=>!!b&&[b.position,b.order].every(x=>rows(x)?.every(r=>id(r?.tradeData?.symbolId)&&id(r.tradeData.symbolId)!==symbol));
 const keyOk=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v);
 
 function socket(WS,clock,spot){
@@ -62,21 +63,18 @@ function socket(WS,clock,spot){
   }
   return {host:DEMO_HOST,get ready(){return active&&!closed;},send,close:()=>terminate('demo session ended')};
 }
-// The account behind the grant: demo server only, trade permission, and every account in the grant a demo account.
+// The account behind the grant: trade permission, and the chosen account is a demo account. The connection may hold other accounts,
+// live ones too: they are never signed in, and this module only knows the demo server.
 async function signIn(conn,env,secrets,ctid){
   const ask=async(t,p)=>(await conn.send(t,p)).payload;
   await ask(PT.app,{clientId:env.CTRADER_CLIENT_ID,clientSecret:env.CTRADER_CLIENT_SECRET});
   const r=await ask(PT.accounts,{accessToken:secrets.accessToken}),list=r.ctidTraderAccount;
-  if(!trade(r.permissionScope)||!Array.isArray(list)||!list.length||list.length>8||
+  if(!trade(r.permissionScope)||!Array.isArray(list)||!list.length||list.length>80||
       new Set(list.map(a=>id(a.ctidTraderAccountId))).size!==list.length||
-      list.some(a=>!id(a.ctidTraderAccountId)||a.isLive!==false&&a.isLive!=null)||
-      !list.some(a=>id(a.ctidTraderAccountId)===ctid))throw Error('cTrader did not confirm demo-only trade permission');
-  for(const a of list){
-    const n=id(a.ctidTraderAccountId);
-    if(a.isLive===false&&n!==ctid)continue;
-    const p=await ask(PT.auth,{ctidTraderAccountId:n,accessToken:secrets.accessToken});
-    if(id(p.ctidTraderAccountId)!==n)throw Error('account did not authenticate on demo');
-  }
+      !list.some(a=>id(a.ctidTraderAccountId)===ctid&&(a.isLive===false||a.isLive==null)))
+    throw Error('cTrader did not confirm trade permission on this demo account');
+  const p=await ask(PT.auth,{ctidTraderAccountId:ctid,accessToken:secrets.accessToken});
+  if(id(p.ctidTraderAccountId)!==ctid)throw Error('account did not authenticate on demo');
 }
 const grantOk=(g,accountId,now)=>g?.accountId===accountId&&g.kind==='demo'&&g.trade===true&&g.demoOnly===true&&
   typeof g.accessToken==='string'&&!!g.accessToken&&positive(g.exp)&&g.exp>now;
@@ -156,7 +154,7 @@ export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,
     const conn=socket(WS,clock,(p,now)=>{
       const symbol=id(p?.symbolId);let at=id(p?.timestamp);
       if(at>now&&at-now<=500)at=now;   // the broker's clock may run a little ahead of ours
-      if(!symbol||id(p?.ctidTraderAccountId)!==ctidTraderAccountId||!watchers.has(symbol)||!fresh(at,now,3000))return;
+      if(!symbol||id(p?.ctidTraderAccountId)!==ctidTraderAccountId||!watchers.has(symbol)||!positive(at)||at>now)return;
       const q=quotes.get(symbol)||{};
       for(const side of ['bid','ask'])if(id(p[side])&&(!q[side]||at>=q[side].at))q[side]={n:id(p[side]),at};
       quotes.set(symbol,q);watchers.get(symbol)?.();
@@ -171,6 +169,17 @@ export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,
       watchers.set(symbol,null);
       await fetchPayload(PT.subscribe,{...field,symbolId:[symbol],subscribeToSpotTimestamp:true});
     };
+    // A conversion price only sizes the trade: up to ten minutes old is fine.
+    function waitPrice(symbol,side){
+      const get=()=>{const q=quotes.get(symbol)?.[side];return q&&clock()-q.at<=600000?q.n:null;};
+      const p=get();
+      if(p)return Promise.resolve(p);
+      return new Promise(resolve=>{
+        const done=v=>{clearTimeout(timer);watchers.set(symbol,null);resolve(v);};
+        const timer=setTimeout(()=>done(null),1200);
+        watchers.set(symbol,()=>{const v=get();if(v)done(v);});
+      });
+    }
     function waitQuote(symbol,units){
       function get(){
         const q=quotes.get(symbol),t=clock();
@@ -213,18 +222,39 @@ export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,
         }};
       let mapping=null;
       const readMapping=async()=>mapping??=await Promise.all([fetchPayload(PT.symbols,field),fetchPayload(PT.assets,field)]);
-      const find=(symbols,market)=>(symbols.symbol||[]).filter(x=>x.enabled!==false&&markets[market].includes(norm(x.symbolName)));
+      const find=(symbols,market)=>{const on=(symbols.symbol||[]).filter(x=>x.enabled!==false);
+        for(const n of markets[market]){const hit=on.filter(x=>norm(x.symbolName)===n);if(hit.length)return hit;}return [];};
       const terms=new Map();
       const readTerms=async symbolId=>{
         if(!terms.has(symbolId))terms.set(symbolId,((await fetchPayload(PT.detail,{...field,symbolId:[symbolId]})).symbol||[]).find(x=>id(x.symbolId)===symbolId));
         return terms.get(symbolId);
       };
+      // What one unit of the account's currency is worth in US dollars, from the broker's own conversion symbols (null: unknown).
+      let usdRate=null;
+      async function readRate(assets){
+        const t=(await fetchPayload(PT.trader,field)).trader,list=assets.asset||[];
+        const from=list.find(a=>id(a.assetId)&&id(a.assetId)===id(t?.depositAssetId)),usd=list.find(a=>a.name==='USD');
+        if(!from||!usd)return null;
+        if(from.name==='USD')return 1;
+        const path=(await fetchPayload(PT.convert,{...field,firstAssetId:from.assetId,lastAssetId:usd.assetId})).symbol||[];
+        if(!path.length||path.length>4)return null;
+        await Promise.all(path.map(x=>subscribe(id(x.symbolId))));
+        let at=id(from.assetId),rate=1;
+        for(const x of path){
+          const forward=id(x.baseAssetId)===at;
+          if(!forward&&id(x.quoteAssetId)!==at)return null;
+          const p=await waitPrice(id(x.symbolId),forward?'bid':'ask');
+          if(!p)return null;
+          rate*=forward?p/1e5:1e5/p;at=id(forward?x.quoteAssetId:x.baseAssetId);
+        }
+        return at===id(usd.assetId)&&Number.isFinite(rate)&&rate>0?rate:null;
+      }
       // Before the opening: names, contract sheets and prices of both markets, so that a signal needs only the last checks.
       async function warm(){
-        const [symbols]=await readMapping();
+        const [symbols,assets]=await readMapping();
         const ids=Object.keys(markets).map(m=>find(symbols,m)).filter(x=>x.length===1).map(x=>id(x[0].symbolId));
-        await Promise.all(ids.flatMap(x=>[readTerms(x),subscribe(x)]));
-        return ids.length===Object.keys(markets).length;
+        await Promise.all([...ids.flatMap(x=>[readTerms(x),subscribe(x)]),readRate(assets).then(r=>{usdRate=r;})]);
+        return usdRate!==null&& ids.length===Object.keys(markets).length;
       }
       async function readSnapshot({account,market,host}={}){
         lastSnapshot=null; verifiedSpec=null;
@@ -240,15 +270,15 @@ export function makeCtraderDemoTransport({WS=globalThis.WebSocket,env,readGrant,
           fetchPayload(PT.reconcile,field),subscribe(symbolId)]);
         const reconciledAt=clock();
         const specs=(detail.symbol||[]).filter(x=>id(x.symbolId)===symbolId), s=specs[0], t=trader.trader;
-        if(specs.length!==1||!flat(book)||id(t?.ctidTraderAccountId)!==ctidTraderAccountId||
+        usdRate??=await readRate(assets);
+        if(usdRate===null||specs.length!==1||!freeOf(book,symbolId)||id(t?.ctidTraderAccountId)!==ctidTraderAccountId||
            t.isLimitedRisk===true||!Number.isInteger(t.moneyDigits)||t.moneyDigits<0||t.moneyDigits>6||
-           !(assets.asset||[]).some(a=>id(a.assetId)&&id(a.assetId)===id(t.depositAssetId)&&a.name==='USD')||
            !(assets.asset||[]).some(a=>id(a.assetId)&&id(a.assetId)===id(selected.quoteAssetId)&&a.name==='USD')||
            ![0,'ENABLED'].includes(s.tradingMode)||s.guaranteedStopLoss===true||
            !['SYMBOL_DISTANCE_IN_POINTS',1].includes(s.distanceSetIn)||
            !['lotSize','minVolume','stepVolume','maxVolume','digits','slDistance','tpDistance'].every(k=>s[k]!=null&&Number(s[k])===c[k])||
            s.enableShortSelling!==c.shortSelling)throw Error('demo contract, currency or exposure changed');
-        const balanceMicros=id(t.balance)*10**(6-t.moneyDigits);
+        const balanceMicros=Math.floor(id(t.balance)*10**(6-t.moneyDigits)*usdRate);   // in US dollars, whatever the account's currency
         const tickSize=10**(-c.digits),q=await waitQuote(symbolId,10**(5-c.digits));
         if(!positive(balanceMicros)||!q||!fresh(reconciledAt,clock(),3000)||(!wire.ready))
           throw Error('demo quote or account state stale');

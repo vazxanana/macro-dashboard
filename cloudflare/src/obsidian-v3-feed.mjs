@@ -82,7 +82,7 @@ export function v3Readiness(env) {
       const grant = await link.readOwnerV3DemoGrant({ env: process.env, key, accountId: String(account.id), kind });
       if (!grant) return null;
       const p = await link.readOwnerDemoProbe(globalThis.WebSocket, process.env, grant);
-      const ok = p && p.verified === true && p.usd === true && p.flat === true &&
+      const ok = p && p.verified === true &&
         ['gold', 'nasdaq'].every((k) => p.markets[k] === true && p.contractMetadata[k] === 'compatible-metadata');
       return ok ? { ready: true, key, kind, riskBps: DEFAULT_RISK_BPS } : null;
     } };

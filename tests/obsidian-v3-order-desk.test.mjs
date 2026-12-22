@@ -20,7 +20,7 @@ function d1(){
     return {bind(...a){args=a;return this;},async run(){return {meta:{changes:Number(st.run(...args).changes)}};},
       async first(){return st.get(...args)??null;},async all(){return {results:st.all(...args)};}};}};
 }
-const SYM={7:{name:'XAUUSD',digits:2,step:100,price:4000},9:{name:'NAS100',digits:1,step:10,price:25000}};
+const SYM={11:{name:'GBPUSD',digits:5,step:1000,price:1.25},7:{name:'XAUUSD',digits:2,step:100,price:4000},9:{name:'NAS100',digits:1,step:10,price:25000}};
 // The demo server: one account, both markets, stop and target set from the fill.
 function broker(o={}){
   const b={now:EDGE-3000,book:[],deals:[],orders:[],closes:[],hosts:[],next:500};
@@ -35,11 +35,12 @@ function broker(o={}){
         if(t===2100)say(2101,{});
         if(t===2149)say(2150,{permissionScope:'SCOPE_TRADE',ctidTraderAccount:o.accounts??[{...me,isLive:false}]});
         if(t===2102)say(2103,me);
-        if(t===2114)say(2115,{...me,symbol:Object.entries(SYM).map(([i,s])=>({symbolId:+i,symbolName:s.name,quoteAssetId:1,enabled:true}))});
-        if(t===2112)say(2113,{...me,asset:[{assetId:1,name:'USD'}]});
+        if(t===2114)say(2115,{...me,symbol:Object.entries(SYM).map(([i,s])=>({symbolId:+i,symbolName:o.names?.[i]??s.name,quoteAssetId:1,enabled:true}))});
+        if(t===2112)say(2113,{...me,asset:[{assetId:1,name:'USD'},{assetId:2,name:'GBP'}]});
         if(t===2116)say(2117,{...me,symbol:p.symbolId.map(i=>({symbolId:i,tradingMode:'ENABLED',distanceSetIn:'SYMBOL_DISTANCE_IN_POINTS',
           enableShortSelling:true,lotSize:10000,minVolume:SYM[i].step,stepVolume:SYM[i].step,maxVolume:1000000,digits:SYM[i].digits,slDistance:0,tpDistance:0}))});
-        if(t===2121)say(2122,{...me,trader:{...me,balance:o.balance??1000000,moneyDigits:2,depositAssetId:1}});
+        if(t===2121)say(2122,{...me,trader:{...me,balance:o.balance??1000000,moneyDigits:2,depositAssetId:o.gbp?2:1}});
+        if(t===2118)say(2119,{...me,symbol:[{symbolId:11,symbolName:'GBPUSD',baseAssetId:2,quoteAssetId:1}]});
         if(t===2124)say(2125,{...me,...(b.book.length?{position:b.book}:{})});
         if(t===2127){say(2128,me);b.quote=()=>{const s=SYM[p.symbolId[0]];this.emit({payloadType:2131,payload:{...me,symbolId:p.symbolId[0],timestamp:b.now+(o.ahead||0),bid:Math.round(s.price*1e5),ask:Math.round((s.price+0.2)*1e5)}});};
           b.quotes=(b.quotes||[]).concat(b.quote);b.quote();}
@@ -49,7 +50,7 @@ function broker(o={}){
           const s=SYM[p.symbolId],d=p.tradeSide===1?1:-1,fill=+(s.price+(d>0?0.2:0)).toFixed(s.digits),px=r=>+(fill+r/1e5).toFixed(s.digits);
           const pos={positionId:++b.next,price:fill,stopLoss:o.noStop?undefined:px(-d*p.relativeStopLoss),takeProfit:px(d*p.relativeTakeProfit),
             tradeData:{symbolId:p.symbolId,tradeSide:p.tradeSide,volume:p.volume,openTimestamp:b.now}};
-          b.book=[pos];b.deals.push({dealId:b.next,positionId:pos.positionId,symbolId:p.symbolId,tradeSide:p.tradeSide,filledVolume:p.volume,volume:p.volume});
+          b.book.push(pos);b.deals.push({dealId:b.next,positionId:pos.positionId,symbolId:p.symbolId,tradeSide:p.tradeSide,filledVolume:p.volume,volume:p.volume});
           if(o.silent)return;
           say(2126,{...me,executionType:2});say(2126,{...me,executionType:3,position:pos});
         }
@@ -101,15 +102,26 @@ test('Nasdaq uses that account\'s own price step and size',async()=>{
   assert.equal(result.results[0].state,'confirmed');
   assert.deepEqual([f.b.orders[0].relativeStopLoss,f.b.orders[0].volume,f.b.orders[0].tradeSide],[5000000,50,2]);
 });
-test('off, Stop All, a live account in the grant or an ended grant: no order',async()=>{
+test('off, Stop All, a live account chosen, or an ended grant: no order',async()=>{
   const off=await setup({on:false});assert.deepEqual((await run(off)).result.results,[]);assert.equal(off.b.orders.length,0);
   const stop=await setup();const t=stop.talk();await t.message(JSON.stringify({t:'open',boundary:EDGE}));
   await switches.stopAll(stop.db);stop.b.now=EDGE+3000;stop.b.tick();await t.message(JSON.stringify(sig()));
   assert.equal(stop.last().results[0].state,'blocked');assert.equal(stop.b.orders.length,0);
-  for(const o of [{accounts:[{ctidTraderAccountId:77,isLive:false},{ctidTraderAccountId:78,isLive:true}]},{demoOnly:false},{grantDays:-1}]){
+  for(const o of [{accounts:[{ctidTraderAccountId:77,isLive:true}]},{grantDays:-1}]){
     const f=await setup(o),{ready,result}=await run(f);
     assert.equal(ready.ready,0);assert.equal(result.results[0].reason,'demo-connection-unavailable');assert.equal(f.b.orders.length,0);
   }
+});
+test('any demo account: live ones beside it, another currency, other names, other trades open',async()=>{
+  for(const o of [{accounts:[{ctidTraderAccountId:77,isLive:false},{ctidTraderAccountId:78,isLive:true}],demoOnly:false},{names:{7:'GOLD',9:'US100.cash'}}]){
+    const f=await setup(o);assert.equal((await run(f)).result.results[0].state,'confirmed');assert.equal(f.b.orders[0].ctidTraderAccountId,77);
+  }
+  const g=await setup({gbp:true});assert.equal((await run(g)).result.results[0].state,'confirmed');
+  assert.equal(g.b.orders[0].volume,300);   // 10 000 GBP = 12 500 USD: 31.25 USD at risk, three ounces
+  const other=(symbolId)=>({positionId:3,price:1,stopLoss:1,tradeData:{symbolId,tradeSide:1,volume:100,openTimestamp:EDGE-9e6}});
+  const h=await setup();h.b.book=[other(9)];assert.equal((await run(h)).result.results[0].state,'confirmed');assert.equal(h.b.book.length,2);
+  const k=await setup();k.b.book=[other(7)];assert.equal((await run(k)).result.results[0].state,'blocked');assert.equal(k.b.orders.length,0);
+  await h.desk.keep();assert.equal(h.b.closes.length,0);   // never touches a trade that is not its own
 });
 test('switched off while the order is being prepared: the last check stops it',async()=>{
   const f=await setup();const t=f.talk();await t.message(JSON.stringify({t:'open',boundary:EDGE}));

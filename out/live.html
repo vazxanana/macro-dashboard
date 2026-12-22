@@ -566,8 +566,16 @@ html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
 <script src="/assets/global-companion.js?v=c53b4e781d" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link data-aureum-site-header rel="stylesheet" href="/assets/aureum-site-header.css?v=4877942639">
 </head>
 <body class="live-console">
+<!-- aureum-masthead:start -->
+<header class="aureum-site-header" aria-label="Aureum Desk site header">
+ <a class="aureum-header-brand" href="/#home" aria-label="Aureum Desk home"><img src="/assets/aureum-header-mark.svg?v=ba942ee265" width="40" height="28" alt=""><span>Aureum <b>Desk</b></span></a>
+ <nav aria-label="Aureum Desk main navigation"><a href="/">Desk</a><a href="/pro">Charts</a><a href="/markets">Markets</a></nav>
+</header>
+<!-- aureum-masthead:end -->
+
 <header class="top">
   <div class="wrap">
     <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
@@ -1321,10 +1329,10 @@ html:root body.live-console #app #v3-stop-all:not([disabled]):hover {
       var check=await demoCall('obsidian-v3-demo-preflight',{account:key});
       if(seq!==preflightGeneration||selectedLinkedDemo()!==key)return;
       if(check.state==='demo-grant-needed') {
-        status.textContent='The automatic demo runner needs trading permission for demo accounts only.';
+        status.textContent='The automatic demo runner needs trading permission: connect cTrader again on this page.';
       } else if(check.state==='verified-demo'&&check.ordersSent===0) {
-        status.textContent='cTrader verified this demo account. '+(check.usd?'USD account. ':'Unsupported deposit currency. ')+
-          (check.flat?'No open or pending orders. ':'Account has open exposure or pending orders. ')+
+        status.textContent='cTrader verified this demo account. '+(check.usd?'USD account. ':'Account in another currency: V3 converts it. ')+
+          (check.flat?'No open or pending orders. ':'Other trades are open: V3 skips a market that already has one. ')+
           (check.markets?.gold&&check.markets?.nasdaq?'Gold and Nasdaq available. ':'Gold or Nasdaq could not be verified. ')+
           'V3 automatic routing is still off.';
         showDemoContract(check);

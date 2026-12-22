@@ -448,17 +448,18 @@ function selectableAccounts(accounts) {
     accounts.filter(b=>String(b.id)===String(a.id)).length===1);
 }
 
-async function brokerDemoList(s, env, token, selectedId) {
+// `any`: the connection may hold live accounts too (Obsidian V3, 22 Dec 2026); only the chosen account must be a demo account.
+async function brokerDemoList(s, env, token, selectedId, any = false) {
   await s.send(PT.APP_AUTH_REQ, { clientId: env.CTRADER_CLIENT_ID, clientSecret: env.CTRADER_CLIENT_SECRET });
   const r = await s.send(PT.ACCOUNTS_BY_TOKEN_REQ, { accessToken: token }), accounts = r.ctidTraderAccount;
   if (scopeOf(r.permissionScope) !== 'trade') throw Object.assign(new Error('Demo permission not granted'), { demoCode:'demo-scope' });
-  if (!Array.isArray(accounts) || !accounts.length || accounts.length > 8 ||
-      accounts.some(a=>!Number.isSafeInteger(Number(a.ctidTraderAccountId)) || Number(a.ctidTraderAccountId)<=0 || a.isLive===true) ||
+  if (!Array.isArray(accounts) || !accounts.length || accounts.length > (any ? 80 : 8) ||
+      accounts.some(a=>!Number.isSafeInteger(Number(a.ctidTraderAccountId)) || Number(a.ctidTraderAccountId)<=0 || (a.isLive===true && (!any || Number(a.ctidTraderAccountId)===selectedId))) ||
       new Set(accounts.map(a=>Number(a.ctidTraderAccountId))).size!==accounts.length)
     throw Object.assign(new Error('Mixed or unverifiable account grant'), { demoCode:'demo-refused' });
   const selected = accounts.find(a => Number(a.ctidTraderAccountId) === selectedId);
   if (!selected) throw Object.assign(new Error('Selected demo account not granted'), { demoCode:'demo-mismatch' });
-  for (const a of accounts) {
+  for (const a of any ? [selected] : accounts) {
     if (a.isLive===false) continue;
     if (a.isLive!=null || !(await confirmDemoOnProxy(s, token, a.ctidTraderAccountId)))
       throw Object.assign(new Error('Account environment could not be verified on demo'), { demoCode:'demo-refused' });
@@ -481,14 +482,15 @@ async function readOwnerV3DemoGrant({env=process.env,backend, key,accountId,kind
   const record = await (backend || store(env)).get(OWNER_EXEC_LINK);
   if (!record?.box) return null;
   const grant = unseal(env,record.box);
-  if (grant.scope !== 'trade' || grant.demoOnly !== true || typeof grant.accessToken !== 'string' ||
+  if (grant.scope !== 'trade' || typeof grant.accessToken !== 'string' ||
       !grant.accessToken || !Number.isSafeInteger(grant.exp) || grant.exp <= now) return null;
+  // demoOnly: this grant is handed out for the demo server only, whatever other accounts the connection holds
   return {accountId,kind:'demo',trade:true,demoOnly:true,accessToken:grant.accessToken,exp:grant.exp};
 }
 
 // Symbol metadata describes constraints, not execution support. MARKET_RANGE/FOK,
 // tick economics and attached protections must not be certified from these fields.
-const PROBE_MARKETS = Object.freeze({gold:['XAUUSD'],nasdaq:['NAS100','NDXUSD']});
+const PROBE_MARKETS = Object.freeze({gold:['XAUUSD','GOLD','GOLDUSD'],nasdaq:['NAS100','NDXUSD','US100','USTEC','USTECH','USTECH100','USTEC100','NASDAQ100','NAS100CASH','US100CASH','UT100']});
 const CONTRACT_STATES = new Set(['not-listed','metadata-unavailable','metadata-incomplete','not-tradable',
   'unsupported-protection','incompatible-account','compatible-metadata']);
 function safeBrokerInt(value, minimum=0) {
@@ -534,7 +536,7 @@ async function readOwnerDemoProbe(WS,env,grant) {
   try {
     const id = safeBrokerInt(grant.accountId,1), field = {ctidTraderAccountId:id};
     if (id===null) throw Error('demo account invalid');
-    const a = await brokerDemoList(s,env,grant.accessToken,id);
+    const a = await brokerDemoList(s,env,grant.accessToken,id,true);
     if (!a.authenticatedOnDemo) {
       const ack = await s.send(PT.ACCOUNT_AUTH_REQ,{...field,accessToken:grant.accessToken});
       if (safeBrokerInt(ack.ctidTraderAccountId,1)!==id) throw Error('demo account authentication mismatch');
@@ -554,7 +556,8 @@ async function readOwnerDemoProbe(WS,env,grant) {
     };
     const usd=assetName(safeBrokerInt(trader.trader.depositAssetId,1))==='USD';
     const ids = Object.fromEntries(Object.entries(PROBE_MARKETS).map(([key,aliases])=>{
-      const matches = names.symbol.filter(s=>s?.enabled!==false && aliases.includes(String(s?.symbolName||'').toUpperCase().replace(/[^A-Z0-9]/g,'')));
+      const on = names.symbol.filter(s=>s?.enabled!==false), nameOf = s=>String(s?.symbolName||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+      const matches = on.filter(s=>nameOf(s)===aliases.find(n=>on.some(x=>nameOf(x)===n)));
       const match=matches.length===1?matches[0]:null;
       return [key,match && assetName(safeBrokerInt(match.quoteAssetId,1))==='USD'?safeBrokerInt(match.symbolId,1):null];
     }));
@@ -571,7 +574,7 @@ async function readOwnerDemoProbe(WS,env,grant) {
     }
     const markets=Object.fromEntries(Object.entries(ids).map(([key,symbol])=>[key,symbol!==null]));
     const metadata=Object.fromEntries(Object.entries(ids).map(([key,symbol])=>[key,symbol===null?'not-listed':
-      symbolMetadataState(details.find(x=>safeBrokerInt(x.symbolId,1)===symbol),trader.trader,usd)]));
+      symbolMetadataState(details.find(x=>safeBrokerInt(x.symbolId,1)===symbol),trader.trader,true)]));
     return {verified:true,usd,flat:!positions.length&&!orders.length,markets,contractMetadata:publicContractMetadata(metadata)};
   } finally { conn.close(); }
 }
@@ -807,10 +810,9 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       if (!release) return res.status(429).json({ error:'Too many cTrader requests' });
       try {
         const rec = await ownerLiveLink(deps.store,env);
-        if (rec?.scope !== 'trade' || rec.demoOnly !== true || !rec.accessToken || rec.exp<=Date.now())
+        if (rec?.scope !== 'trade' || !rec.accessToken || rec.exp<=Date.now())
           return res.status(200).json({ state:'demo-grant-needed' });
         const rows = selectableAccounts(await (d.readAccounts || readAccounts)(WS,rec.accessToken,env,{resolveUnknown:true}));
-        if (rows.some(a=>linkedKind(a)==='live')) return res.status(200).json({ state:'demo-grant-needed' });
         const selected = rows.find(a=>linkedKind(a)==='demo' && sameKey(linkedKey(env,a),b.account));
         if (!selected) return res.status(404).json({ error:'The selected demo account is no longer linked' });
         const grant = await readOwnerV3DemoGrant({env,backend:deps.store,key:b.account,accountId:String(selected.id),kind:'demo'});

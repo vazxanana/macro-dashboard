@@ -1,7 +1,7 @@
 # Obsidian V3 on the owner's demo accounts
 
-V3 trades by itself on the demo accounts the owner turns on, on the Live page. Demo only: a cTrader connection that holds any live
-account is refused, and no code here can reach the live server.
+V3 trades by itself on the demo accounts the owner turns on, on the Live page. Demo only: the connection may hold live accounts too, but only
+the chosen demo account is signed in, and no code here can reach the live server.
 
 **Two halves**
 - **The market job** (`council/obsidian-v3-demo-job.mjs`, workflow `obsidian-v3-demo.yml` on `main`): reads the candles, decides at
@@ -22,9 +22,11 @@ the stop's distance, with stop and target on it. The switch is read one last tim
 - a closed trade is settled with its result (`obsidian_v3_demo_settled` in D1).
 This goes on after the switch is turned off. **Stop All** stops new orders only.
 
-**An account can be turned on when**: the job reported in the last 7 minutes, the account is in US dollars, holds no position or
-order, offers gold and the Nasdaq, and every account of the connection is a demo account. V3 holds one trade an account at a time and
-skips a signal while anything else is open there: give it an account no other bot uses.
+**An account can be turned on when**: the job reported in the last 7 minutes and it is a demo account of the cTrader connection that
+offers gold and the Nasdaq (owner, 22 Dec 2026: "V3 must accept any account"). Any currency: the balance is put into dollars at the
+broker's own rate to size the trade. Other trades may be open: V3 holds one trade of its own an account at a time and skips a market
+that already has a position or order. An account too small for the broker's smallest size at 0.25 % gets no trade: the size is
+never raised.
 
 **The earlier draft's "two proof trades within 24 hours" is not used.** It asked for a filled trade on both markets, renewed daily,
 before V3 could trade a demo account. The orders are themselves demo orders, each is read back, and one that does not come back with

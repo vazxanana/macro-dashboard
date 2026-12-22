@@ -23,7 +23,9 @@ function asTicks(price,unit){
 }
 const isKind=(name,number,x)=>x===name||x===number;
 const allowedSymbol=(a,name)=>typeof a==='string'&&a.toUpperCase().replace(/[^A-Z0-9]/g,'')===name;
-const knownNames={xau:['XAUUSD'],nas100:['NAS100','NDXUSD']};
+// Brokers' names for the two markets, first match wins (letters and digits only).
+export const MARKET_NAMES=Object.freeze({xau:['XAUUSD','GOLD','GOLDUSD'],nas100:['NAS100','NDXUSD','US100','USTEC','USTECH','USTECH100','USTEC100','NASDAQ100','NAS100CASH','US100CASH','UT100']});
+const knownNames=MARKET_NAMES;
 
 function matchSpec(spec, snapshot) {
   if(!spec||!marketSet.has(snapshot.market)||spec.accountId!==snapshot.accountId||spec.symbolId!==snapshot.symbolId||
@@ -110,9 +112,9 @@ export function makeDemoWireBroker({selection,wire,readSnapshot,readArm,clock}) 
       if(!id)throw new Error('position was not identified');
       const r=await wire.send(WIRE.reconcile,{ctidTraderAccountId:p.ctidTraderAccountId});
       if(r?.payloadType!==2125||readInteger(r.payload?.ctidTraderAccountId)!==p.ctidTraderAccountId||
-          !Array.isArray(r.payload?.position)||(r.payload.order!==undefined&&(!Array.isArray(r.payload.order)||r.payload.order.length))||
-          r.payload.position.length!==1)throw new Error('broker book not reconciled');
-      const x=r.payload.position[0],td=x.tradeData, fill=asTicks(x.price,snapshot.tickSize),
+          !Array.isArray(r.payload?.position)||(r.payload.order!==undefined&&!Array.isArray(r.payload.order))||
+          r.payload.position.filter(q=>readInteger(q?.positionId)===id).length!==1)throw new Error('broker book not reconciled');
+      const x=r.payload.position.find(q=>readInteger(q.positionId)===id),td=x.tradeData, fill=asTicks(x.price,snapshot.tickSize),
         stop=asTicks(x.stopLoss,snapshot.tickSize), target=asTicks(x.takeProfit,snapshot.tickSize);
       if(readInteger(x.positionId)!==id||readInteger(td?.symbolId)!==p.symbolId||
           readInteger(td?.volume)!==p.volume||!isKind(order.side.toUpperCase(),p.tradeSide,td?.tradeSide)||

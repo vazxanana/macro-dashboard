@@ -281,8 +281,16 @@
 <script src="/assets/global-companion.js?v=c53b4e781d" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link data-aureum-site-header rel="stylesheet" href="/assets/aureum-site-header.css?v=4877942639">
 </head>
 <body class="cp" data-wl="1">
+<!-- aureum-masthead:start -->
+<header class="aureum-site-header" aria-label="Aureum Desk site header">
+ <a class="aureum-header-brand" href="/#home" aria-label="Aureum Desk home"><img src="/assets/aureum-header-mark.svg?v=ba942ee265" width="40" height="28" alt=""><span>Aureum <b>Desk</b></span></a>
+ <nav aria-label="Aureum Desk main navigation"><a href="/">Desk</a><a href="/pro" aria-current="page">Charts</a><a href="/markets">Markets</a></nav>
+</header>
+<!-- aureum-masthead:end -->
+
 <!-- Aureum Charts Pro (1 Dec 2026, owner: "Do a separate app that is only charts like tradingview but better"). A page of its
      own: assets/cp-core.js (pure: markets, timeframes, indicators), assets/charts-pro.js (the page), assets/charts-pro.css.
      The drawing tools are the Desk's (assets/ms-draw.js); their styles are copied in at build (scripts/charts-pro-page.mjs).

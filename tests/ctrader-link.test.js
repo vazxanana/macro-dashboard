@@ -439,10 +439,10 @@ test('V3 server preflight reads the exact encrypted demo owner grant and does no
   assert.equal((await action('obsidian-v3-demo-preflight',key,'https://bad.test')).code,403);
   who='maria';assert.equal((await hit()).code,403);who='owner';
   assert.equal((await action('obsidian-v3-demo-preflight','B'.repeat(43))).code,404);
-  await store.set('obsidian-owner-execution-link-v1',{box:seal(ENV,{...rec,demoOnly:false})});
-  assert.deepEqual((await hit()).body,{state:'demo-grant-needed'});
+  await store.set('obsidian-owner-execution-link-v1',{box:seal(ENV,{...rec,scope:'trade',demoOnly:false})});
+  assert.equal((await hit()).body.state,'verified-demo');   // live accounts beside it are allowed (22 Dec 2026)
   await store.set('obsidian-owner-execution-link-v1',{box:seal(ENV,rec)});
-  const r=await hit();assert.equal(r.code,200);assert.equal(probes,1);
+  const r=await hit();assert.equal(r.code,200);assert.equal(probes,2);
   assert.deepEqual(r.body,{state:'verified-demo',usd:true,flat:true,markets:{gold:true,nasdaq:false},
     contractMetadata:{gold:'compatible-metadata',nasdaq:'metadata-unavailable',marketRangeVerified:false,
       protectedFillVerified:false,economicsVerified:false},ordersSent:0,automaticRouting:false});

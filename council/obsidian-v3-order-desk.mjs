@@ -59,6 +59,10 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
     return s.stopped?[]:s.enabled.filter(a=>a.kind==='demo').slice(0,MAX_ACCOUNTS);
   };
 
+  const unsettled=async()=>new Set(((await db.prepare(`SELECT j.account_id FROM obsidian_v3_demo_journal j
+    LEFT JOIN obsidian_v3_demo_settled s ON s.account_id=j.account_id AND s.signal_id=j.signal_id
+    WHERE j.revision=? AND s.signal_id IS NULL`).bind(REVISION).all()).results||[]).map(r=>r.account_id));
+
   async function connect(account,boundary){
     const selection={key:account.key,kind:'demo',accountId:account.accountId,owned:true};
     const settings=()=>readControl(selection), arm=await settings();
@@ -97,26 +101,9 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
       journal:{...journal,claim:o=>journal.claim({...o,key:selection.key,market:signal.market,until,createdAt:signal.createdAt})}});
   }
 
-  return {
-    async open({boundary}){
-      const journal=await journalOf(), now=clock();
-      if(!positive(boundary)||boundary%STEP||boundary<=now-1000||boundary-now>60000)throw Error('not the next opening');
-      const accounts=await armed();
-      const links=await Promise.all(accounts.map(a=>connect(a,boundary)));
-      return {
-        accounts:accounts.length,ready:links.filter(x=>!x.fail).length,reasons:links.filter(x=>x.fail).map(x=>x.fail.reason),
-        async signal(message){
-          const good=readSignal(message,clock());
-          if(!good)return [block('signal-refused')];
-          return Promise.all(links.map(l=>l.fail??trade(l,good.signal,good.until,journal).catch(()=>block('order-desk-unavailable'))));
-        },
-        close(){for(const l of links)if(!l.fail)try{l.ctx.close();}catch{}}
-      };
-    },
-
     // Every trade V3 opened is followed until it is closed, also after the switch is turned off: a position with no stop is closed
     // at once, one past its time limit is closed, and an order whose answer was lost is looked up at the broker, never sent again.
-    async keep(){
+  async function keep(){
       const journal=await journalOf();
       const rows=(await db.prepare(`SELECT j.state, j.position_id, j.intent_json FROM obsidian_v3_demo_journal j
         LEFT JOIN obsidian_v3_demo_settled s ON s.account_id=j.account_id AND s.signal_id=j.signal_id
@@ -168,5 +155,27 @@ export function makeOrderDesk({db,openDemo,openKeeper,readState,readControl,cloc
       }
       return out;
     }
+
+  return {
+    async open({boundary}){
+      const journal=await journalOf(), now=clock();
+      if(!positive(boundary)||boundary%STEP||boundary<=now-1000||boundary-now>60000)throw Error('not the next opening');
+      const accounts=await armed();
+      // One V3 trade an account at a time. One that may have just closed is looked up first, so the account is free again.
+      let busy=await unsettled();
+      if(accounts.some(a=>busy.has(a.accountId))){await keep();busy=await unsettled();}
+      const links=await Promise.all(accounts.map(a=>busy.has(a.accountId)?{fail:block('v3-trade-open')}:connect(a,boundary)));
+      return {
+        accounts:accounts.length,ready:links.filter(x=>!x.fail).length,reasons:links.filter(x=>x.fail).map(x=>x.fail.reason),
+        async signal(message){
+          const good=readSignal(message,clock());
+          if(!good)return [block('signal-refused')];
+          return Promise.all(links.map(l=>l.fail??trade(l,good.signal,good.until,journal).catch(()=>block('order-desk-unavailable'))));
+        },
+        close(){for(const l of links)if(!l.fail)try{l.ctx.close();}catch{}}
+      };
+    },
+
+    keep
   };
 }

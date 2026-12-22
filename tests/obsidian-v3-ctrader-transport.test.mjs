@@ -71,14 +71,16 @@ test('demo wire verifies exact account, symbol, USD contract, timed quote and fu
  await assert.rejects(()=>ctx.wire.send(2111,{ctidTraderAccountId:77}));
  ctx.close();assert.equal(f.closes,1);
 });
-test('rejects mixed grants and unexpected broker account without sending an order',async()=>{
- for(const opt of [{accounts:[{ctidTraderAccountId:77,isLive:false},{ctidTraderAccountId:78,isLive:true}]},
+test('a live account beside the demo one is never signed in; a live, missing or view-only choice is refused',async()=>{
+ const beside=make({accounts:[{ctidTraderAccountId:77,isLive:false},{ctidTraderAccountId:78,isLive:true}]});
+ (await beside.transport(selection)).close();assert.equal(beside.sent.filter(t=>t===2102).length,1);
+ for(const opt of [{accounts:[{ctidTraderAccountId:77,isLive:true}]},
     {scope:0},{wrongAuth:true},{accounts:[{ctidTraderAccountId:78,isLive:false}]},{grant:{demoOnly:false}}]){
    const f=make(opt);await assert.rejects(()=>f.transport(selection));assert.ok(!f.sent.includes(2106));
  }
  const f=make();await assert.rejects(()=>f.transport({...selection,host:'wss://live.ctraderapi.com:5036'}));assert.deepEqual(f.hosts,[]);
 });
-test('refuses an unverified or changed contract, stale quote, non-USD account, revoked grant or existing exposure',async()=>{
+test('refuses an unverified or changed contract, stale quote, account whose currency cannot be converted, revoked grant or existing exposure',async()=>{
  for(const opt of [{contract:{marketRangeVerified:false}},{badStep:true},{stale:true},{currency:'EUR'},{revoke:true},{busy:true},{malformedBook:true}]){
    const f=make(opt),ctx=await f.transport(selection);
    await assert.rejects(()=>ctx.readSnapshot({host:DEMO_HOST,market:'xau',account:'77'}));
