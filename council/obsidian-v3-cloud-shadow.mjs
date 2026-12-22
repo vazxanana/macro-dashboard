@@ -7,6 +7,9 @@ import {closedPrefix} from '../research/edge/obsidian-paper-v2/v3-causal-book.mj
 
 const ORIGIN='https://aureumdesk.co.uk', MAX_FILE=55*1024*1024;
 const markets=Object.freeze({XAU_USD:'xau',NAS100_USD:'nas100'});
+// Diagnostic price steps, so that a real signal is reported as one ('shadow-signal') instead of 'symbol-units-not-ready'.
+// Never broker contract data: the demo runner reads and checks the account's own.
+export const SHADOW_UNITS=Object.freeze({xau:Object.freeze({tickSize:0.000001}),nas100:Object.freeze({tickSize:0.000001})});
 const safeTime=t=>Number.isSafeInteger(t)&&t>0&&t%300===0;
 const fields={o:'open',h:'high',l:'low',c:'close'};
 const positive=p=>Number.isFinite(p)&&p>0;
@@ -87,7 +90,7 @@ export async function readCloudBootstrap(path){
     doc.daily.some((x,i)=>!Array.isArray(x)||!safeTime(x[0])||x[0]%86400||
     !positive(x[1])||!positive(x[2])||(i&&doc.daily[i-1][0]>=x[0])))throw Error('bootstrap auxiliary data invalid');
   const {vix,daily}=doc;
-  return {seed,readContext:({through})=>({through,vix:new Map(vix.filter(([d])=>Date.parse(d)/1000+86400<=through)),
+  return {seed,readContext:({through})=>({through,contract:SHADOW_UNITS,vix:new Map(vix.filter(([d])=>Date.parse(d)/1000+86400<=through)),
     nasdaqSpx:daily.filter(x=>x[0]+86400<=through)})};
 }
 
