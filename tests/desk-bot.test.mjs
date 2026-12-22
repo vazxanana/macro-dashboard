@@ -44,3 +44,15 @@ test('the costs are the desk’s own table, and the numbers count months', () =>
   const s = B.numbers([{ R: 1, money: 10, x: T0 }, { R: -1, money: -20, x: T0 + 90 * 86400 }], 100); assert.equal(s.months, 4); assert.equal(s.won, 0.5); assert.equal(s.t, null); assert.ok(Math.abs(s.fall - 20 / 110) < 1e-12); assert.equal(B.numbers([], 100).mean, null);
   assert.ok(!/fetch\(|XMLHttp|ctrader/i.test(fs.readFileSync(new URL('../assets/desk-bot.js', import.meta.url), 'utf8')), 'the engine reads candles and sends nothing');
 });
+test('the video strategies are for a try only, and the page shows the study’s own numbers', () => {
+  assert.ok(B.clean({}).strategies.every((k) => !B.STRATS[k].video)); assert.equal(Object.values(B.STRATS).filter((s) => s.video).length, 5);
+  const ui = fs.readFileSync(new URL('../assets/desk-bot-ui.js', import.meta.url), 'utf8'), V = JSON.parse(ui.match(/var VIDEO = (\[.*\]);/)[1]), R = JSON.parse(fs.readFileSync(new URL('../research/edge/video-12-strategies/result.json', import.meta.url), 'utf8')).rules;
+  for (const v of V) { const x = R[v[0] + '_1d'] || R[v[0]]; assert.deepEqual(v.slice(3), [x.tf, x.is.n, x.is.mean, x.oos.n, x.oos.mean, x.oos.t], v[1]); } assert.ok(Object.values(R).every((x) => x.verdict === 'no edge'));
+});
+test('the paper job: it moves only when every market answered, keeps a record it cannot read, and knows no broker', async () => {
+  const { run } = await import('../council/paper-bot.mjs'), os = await import('node:os'), path = await import('node:path'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bot-')), f = path.join(dir, 'bot', 'state.json'), M = Object.keys(B.MARKETS), W = Object.fromEntries(M.map((m, i) => [m, walk(20 + i, 1400, 1000)]));
+  let down = ''; const at = (n) => T0 + n * SEC + 60, get = (n) => async (u) => { const m = new URL(u).searchParams.get('sym'); return m === down ? { ok: false, status: 502 } : { ok: true, json: async () => ({ bars: W[m].slice(0, n + 1) }) }; }, o = (n) => ({ dir, now: at(n), get: get(n), log() {} });
+  await run(o(700)); const a = JSON.parse(fs.readFileSync(f, 'utf8')); assert.equal(a.paper, true); assert.equal(a.state.open.length + a.state.closed.length, 0, 'nothing is back-filled'); for (let n = 701; n < 1000; n++) await run(o(n)); const z = JSON.parse(fs.readFileSync(f, 'utf8')); assert.ok(z.state.closed.length > 3); assert.equal(z.since, a.since); assert.ok(z.state.open.every((p) => p.stop > 0));
+  down = 'gbpusd'; await run(o(1001)); assert.equal(fs.readFileSync(f, 'utf8'), JSON.stringify(z) + '\n', 'one market missing: the round waits'); down = ''; fs.writeFileSync(f, '{broken'); await assert.rejects(run(o(1002))); assert.equal(fs.readFileSync(f, 'utf8'), '{broken'); fs.rmSync(dir, { recursive: true });
+  assert.ok(!/ctrader|trader\.mjs|sendAlerts/i.test(fs.readFileSync(new URL('../council/paper-bot.mjs', import.meta.url), 'utf8')));
+});

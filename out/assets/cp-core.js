@@ -215,8 +215,8 @@
   // the Desk's other studies (4 Dec 2026, "the charts and chart pro should be one"): its own library, copied into the built page as
   // window.MS_IND_DEF (scripts/charts-pro-page.mjs, "@ms-ind"), one source. Each becomes a Pro indicator: the Desk's settings are its
   // inputs (with their decimals), its lines its outputs; an oscillator gets a pane of its own. Display only.
-  const DESK_ADD = ['psar', 'kama', 'chand', 'delta', 'cvd', 'rvol', 'stochrsi', 'ao', 'aroon', 'fisher', 'chop', 'sqz', 'zscore', 'rexp', 'cmf'];
-  const PLAB = { len: 'Length', mult: 'Multiplier', step: 'Step', max: 'Maximum', fast: 'Fast', slow: 'Slow', k: 'K', d: 'D', rsi: 'RSI length', stoch: 'Stochastic length', bb: 'BB width', kc: 'KC width' };
+  const DESK_ADD = ['psar', 'kama', 'chand', 'delta', 'cvd', 'rvol', 'stochrsi', 'ao', 'aroon', 'fisher', 'chop', 'sqz', 'zscore', 'rexp', 'cmf', 'er', 'vhf', 'kalman', 'garch'];
+  const PLAB = { len: 'Length', mult: 'Multiplier', step: 'Step', max: 'Maximum', fast: 'Fast', slow: 'Slow', k: 'K', d: 'D', rsi: 'RSI length', stoch: 'Stochastic length', bb: 'BB width', kc: 'KC width', gain: 'Speed' };
   function addDesk(D) {
     if (!D || typeof D !== 'object') return 0; let n = 0;
     for (const k of DESK_ADD) { const d = D[k]; if (!d || IND[k] || typeof d.calc !== 'function') continue;
@@ -370,7 +370,8 @@
     psar: ['trend', 'Dots that trail the price and flip when it turns'], kama: ['trend', 'An average that slows down in a quiet market'], chand: ['trend', 'A trailing line set by the true range'], aroon: ['trend', 'How long since the last high and the last low'],
     stochrsi: ['mom', 'Where the RSI sits in its own range'], ao: ['mom', 'A fast average less a slow one, as bars'], fisher: ['mom', 'Turning points of the price, sharpened'], zscore: ['mom', 'How unusual the price is against its average'],
     chop: ['vola', 'High in a range, low in a trend'], sqz: ['vola', 'Quiet bands, then the push out of them'], rexp: ['vola', 'This candle\'s range against a usual one'],
-    delta: ['vol', 'Buying less selling, estimated from the candle'], cvd: ['vol', 'The estimated delta added up over the day'], rvol: ['vol', 'Volume against its usual level'], cmf: ['vol', 'Volume weighted by where the close sits'] };
+    delta: ['vol', 'Buying less selling, estimated from the candle'], cvd: ['vol', 'The estimated delta added up over the day'], rvol: ['vol', 'Volume against its usual level'], cmf: ['vol', 'Volume weighted by where the close sits'],
+    er: ['trend', 'How straight the price travelled: 1 is a line, 0 is noise'], vhf: ['trend', 'High in a trend, low when the price goes nowhere'], kalman: ['trend', 'A smooth line that learns from each close'], garch: ['vola', 'The usual size of the next candle, wider after a shock'] };
   const INDUSABLE = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(IND, k) && !IND[k].mine;
   function normState(raw) {
     const r = raw && typeof raw === 'object' ? raw : {}, s = JSON.parse(JSON.stringify(DEF));

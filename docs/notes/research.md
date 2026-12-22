@@ -1435,3 +1435,9 @@ before says nothing about the outcome in 2015-20 or 2021-26: FAIL. Signals V3's 
 ## V3 with a second trade at 1R and the first at breakeven (22 Dec 2026, owner: "Check what if I do rentry when trade is 1:1 and the first at BE")
 `research/edge/v3-reentry`: more total profit in both periods, but on 2021-26 the drawdown grows faster than the profit: FAIL. Breakeven at
 1R alone costs profit in both periods. Leaving the first stop where it is does better than moving it (reported, up to 2R at risk).
+
+## Twelve strategies and 22 equations from two videos, tested: none holds (22 Dec 2026, owner: "Learn this strategies and test it")
+`research/edge/video-12-strategies`. The videos give an entry rule each; stops, exits and markets are ours, fixed before the run. Ten markets, 2020 to now, after costs, beside
+200 runs of random entries. 0 of 16 tests hold. Nearest: EMA 20 / 50 on daily candles, +0.46R since 2024 (n 66, t 1.4). The grid is the clearest loser (t -3.8). The triangle "lead" the
+program printed was four days of a faulty feed. Of the equations' claims: 99 % value at risk is broken twice as often as the bell curve says; volatility does cluster.
+Five of the rules can be tried on the Desk's bot page, whose own three textbook strategies also lost (`research/edge/desk-bot`: 1,098 trades, -0.04R, t -0.9).

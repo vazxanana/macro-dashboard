@@ -129,6 +129,7 @@ export const FILES = [
   { file: 'nq2/desk.json', label: 'NQ2 desk trades', every: 'every 3rd round (~35 min)', at: (j) => j.at, warn: 6 * H, bad: 72 * H, check: deskCheck },
   { file: 'obsidian/desk.json', label: 'Obsidian desk trades', every: 'every 3rd round (~35 min)', at: (j) => j.at, warn: 6 * H, bad: 72 * H, check: deskCheck },
   { file: 'dom/desk.json', label: 'DOM zone desk trades', every: 'every 3rd round (~35 min)', at: (j) => j.at, warn: 6 * H, bad: 72 * H, check: deskCheck },
+  { file: 'bot/state.json', label: 'Desk bot paper record', every: 'every 2nd round (~23 min)', at: (j) => j.at, warn: 6 * H, bad: 72 * H },
   { file: 'eg/desk.json', label: 'Engulfing desk trades', every: 'every 3rd round (~35 min)', at: (j) => j.at, warn: 6 * H, bad: 72 * H, check: deskCheck },
   { file: 'msnr/desk.json', label: 'MSNR desk trades', every: 'every 3rd round (~35 min)', at: (j) => j.at, warn: 6 * H, bad: 72 * H, check: deskCheck },
   { file: 'nq/trades.json', label: 'Nasdaq demo trades', every: 'when the Nasdaq demo job (council/nq-demo.mjs) sends, watches or closes an order', check: (j, c) => { if (!j || !Array.isArray(j.trades)) c.add('parse', 'warn', 'no trades list (the job leaves the file as it is and sends nothing)'); else for (const x of j.trades) if (x.status === 'open' && !(x.stop > 0 && x.stop < x.fill)) c.add('levels', 'bad', `open Nasdaq demo trade ${x.id} has no stop below its fill on record (rule 1)`); } },   // 26 Nov 2026

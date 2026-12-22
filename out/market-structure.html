@@ -99,12 +99,17 @@
 <script src="/assets/mosha-tutor.js?v=62df4f0315"></script>
 <script src="/assets/mosha-teach.js?v=83db733259"></script>
 </template>
+<template id="ms-bot-scripts">
+<link rel="stylesheet" href="/assets/desk-bot.css?v=2a4ff6b5b1">
+<script src="/assets/desk-bot.js?v=6fd2fe95c1"></script>
+<script src="/assets/desk-bot-ui.js?v=54608bce9e"></script>
+</template>
 <script>
-window.msDeskLoad = (function () { var p = null; return function () {
-  if (p) return p;
-  var t = document.getElementById('ms-desk-scripts'), L = t ? [].map.call(t.content.querySelectorAll('script[src]'), function (e) { return e.getAttribute('src'); }) : [];
-  p = L.reduce(function (q, src) { return q.then(function () { return new Promise(function (ok, no) { var e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = function () { no(new Error('could not load ' + src)); }; document.head.appendChild(e); }); }); }, Promise.resolve());
-  p.catch(function () { p = null; });   // a failed load is tried again at the next desk visit
+window.msDeskLoad = (function () { var P = {}; return function (id) {
+  id = id || 'ms-desk-scripts'; if (P[id]) return P[id];
+  var t = document.getElementById(id), L = t ? [].map.call(t.content.querySelectorAll('script[src], link[href]'), function (e) { return e.getAttribute('src') || e.getAttribute('href'); }) : [];
+  var p = P[id] = L.reduce(function (q, src) { return q.then(function () { return new Promise(function (ok, no) { var css = /\.css/.test(src), e = document.createElement(css ? 'link' : 'script'); if (css) { e.rel = 'stylesheet'; e.href = src; } else e.src = src; e.onload = ok; e.onerror = function () { no(new Error('could not load ' + src)); }; document.head.appendChild(e); }); }); }, Promise.resolve());
+  p.catch(function () { P[id] = null; });   // a failed load is tried again at the next desk visit
   return p; }; })();
 </script>
 <style>
@@ -7661,7 +7666,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
     </div>
   </section>
   <section class="view ictx" id="v-ict" aria-label="ICT desk" hidden>
-    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a></nav>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
     <div class="v-head ict-head">
       <div class="ict-title"><h1 class="h-head">ICT desk <span class="ict-tag">Paper desk</span></h1><p class="dk-ans" id="ict-ans" aria-live="polite">Loading the desk…</p><p class="ms-note">US index futures and gold · H1 iFVG reversal (sweep → inversion → trail from +2R). A separate edge from the council. <span id="ict-run"></span></p></div>
       <div class="ict-hr"><div class="ict-me" id="ict-me"></div>
@@ -7766,7 +7771,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   <!-- Mosha desk (10 Nov, owner: "And a place to mosha"): the owner's own Mosha trades, written down with their stop and measured.
        Five pre-registered studies found no fixed rule of it that makes money, so the desk measures the owner's selection instead. -->
   <section class="view adm" id="v-mosha" aria-label="Mosha desk" hidden>
-    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a></nav>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
     <div class="v-head cx-head">
       <div><h1 class="h-head">Mosha desk <span class="mo-tag mo-own">Your own trades</span><span class="mo-tag mo-tch" data-tr>You teach here</span><span class="mo-tag mo-rdr">Read only</span></h1>
         <p class="ms-note mo-own">Your Mosha trading, measured the only way left: the trades you choose, written down with their stop while they are still open. Tested as fixed rules it is not an edge (five studies, below), so this desk counts what the rules cannot see, your selection. A log only: nothing here places, copies or changes a trade.</p>
@@ -7883,7 +7888,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   </section>
   <!-- Engulfing desk (21 Nov 2026): stored paper trades with an Open now panel, drawn by assets/desk-trades.js -->
   <section class="view adm" id="v-eg" aria-label="Engulfing desk" hidden>
-    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a></nav>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
     <div class="v-head cx-head"><div><h1 class="h-head">Engulfing desk <span class="mo-tag">Paper record</span></h1>
       <p class="ms-note">What the engulf rule marks on the D1, H4 and H1 candles of five markets, kept as paper trades by the desk's tracker. A record to study: nothing here places, copies or changes a trade, and it is not a tested rule.</p></div></div>
     <div class="mo-grid">
@@ -7894,7 +7899,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
   </section>
   <!-- MSNR desk (21 Nov 2026): stored paper trades with an Open now panel, drawn by assets/desk-trades.js -->
   <section class="view adm" id="v-msnr" aria-label="MSNR desk" hidden>
-    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a></nav>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
     <div class="v-head cx-head"><div><h1 class="h-head">MSNR desk <span class="mo-tag">Paper record</span></h1>
       <p class="ms-note">Two readings of the Malaysian support and resistance method, kept as paper trades by the desk's tracker: the direction call in front of an engulf entry on eleven markets, and the gold plan with a Daily level rejection, H4 zones and a 30-pip stop. A record to study: nothing here places, copies or changes a trade, and the desk's own study of the first reading failed after costs.</p></div></div>
     <div class="mo-grid">
@@ -7902,6 +7907,13 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       <div class="card mo-wide" data-dk="trades"><div class="ms-k"><span>Trades</span></div><div class="ct-empty">The trades load when the desk opens.</div></div>
       <div class="mo-wide" data-dk="chart"></div>
     </div>
+  </section>
+  <!-- the desk bot (22 Dec 2026, owner: "See how this bot is made and replicate and add to the desk"): assets/desk-bot-ui.js draws #db-root -->
+  <section class="view adm" id="v-bot" aria-label="Desk bot" hidden>
+    <nav class="desk-sw" aria-label="Desk"><a href="#ict" data-dsw="ict" class="ictx">ICT</a><a href="#mosha" data-dsw="mosha" class="adm">Mosha</a><a href="#eg" data-dsw="eg" class="adm">Engulfing</a><a href="#msnr" data-dsw="msnr" class="adm">MSNR</a><a href="#bot" data-dsw="bot" class="adm">Bot</a></nav>
+    <div class="v-head cx-head"><div><h1 class="h-head">Desk bot <span class="mo-tag">Paper only</span></h1>
+      <p class="ms-note">A trading bot that runs by itself on 4-hour candles: three plain strategies, a stop on every trade, and pauses when it is losing. It cannot send an order.</p></div></div>
+    <div id="db-root"><p class="ct-empty">Loading the bot…</p></div>
   </section>
   <!-- Obsidian (4 Dec 2026, owner: "the council will now be the obsidian"): the council's trading desk; the owner decides per member
        (Users page, "Obsidian"). The same desk scripts as Equinox draw it (window.renderEdgeDesk('obsidian')). -->
@@ -11220,12 +11232,20 @@ function msNextSetup(bars, A) {
       return [{ v: o, title: `MFI ${x.len}`, last: true }, { v: o.map((v) => v == null ? null : 80), color: 'rgba(138,148,168,.5)', w: 1, dash: true }, { v: o.map((v) => v == null ? null : 20), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
     cmf: { name: 'Chaikin Money Flow (CMF)', osc: true, flow: true, p: { len: 20 }, calc: (B, x) => { const mv = B.map((b) => { const r = b.high - b.low, w = b.volume > 0 ? b.volume : 1; return r > 0 ? ((b.close - b.low) - (b.high - b.close)) / r * w : 0; }), vol = B.map((b) => b.volume > 0 ? b.volume : 1), a = iSMA(mv, x.len), b2 = iSMA(vol, x.len);
       return [{ v: a.map((v, i) => v == null || !b2[i] ? null : v / b2[i]), hist: true, title: `CMF ${x.len}` }]; } },
+    // 22 Dec 2026: four from an open-source platform's list and a video of trading equations, written here
+    er: { name: 'Efficiency Ratio', osc: true, p: { len: 20 }, calc: (B, x) => { const c = C_(B), o = Array(c.length).fill(null); for (let i = x.len; i < c.length; i++) { let s = 0; for (let j = i - x.len + 1; j <= i; j++) s += Math.abs(c[j] - c[j - 1]); o[i] = s > 0 ? Math.abs(c[i] - c[i - x.len]) / s : 0; }
+      return [{ v: o, title: `ER ${x.len}`, last: true }, { v: o.map((v) => v == null ? null : 0.3), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    vhf: { name: 'Vertical Horizontal Filter', osc: true, p: { len: 28 }, calc: (B, x) => { const c = C_(B), o = Array(c.length).fill(null); for (let i = x.len; i < c.length; i++) { let s = 0, hi = -Infinity, lo = Infinity; for (let j = i - x.len + 1; j <= i; j++) { s += Math.abs(c[j] - c[j - 1]); hi = Math.max(hi, c[j]); lo = Math.min(lo, c[j]); } o[i] = s > 0 ? (hi - lo) / s : 0; }
+      return [{ v: o, title: `VHF ${x.len}`, last: true }, { v: o.map((v) => v == null ? null : 0.35), color: 'rgba(138,148,168,.5)', w: 1, dash: true }]; } },
+    kalman: { name: 'Kalman Filter', p: { gain: 0.05 }, calc: (B, x) => { const q = Math.min(10, Math.max(0.0001, +x.gain || 0.05)); let m = null, P = 1; const v = B.map((b) => { if (m == null) return (m = b.close); P += q; const K = P / (P + 1); m += K * (b.close - m); P *= 1 - K; return m; }); return [{ v, title: 'Kalman', last: true }]; } },
+    garch: { name: 'Expected Move (GARCH)', p: { mult: 1 }, calc: (B, x) => { const c = C_(B), n = 60, U = Array(c.length).fill(null), L = U.slice(); let v = null, w = 0; for (let i = 1; i < c.length; i++) { const r = Math.log(c[i] / c[i - 1]), r2 = Number.isFinite(r) ? r * r : 0; if (i <= n) { w += r2 / n; if (i === n) v = w; } else { w = w * 0.99 + r2 * 0.01; v = 0.05 * w + 0.05 * r2 + 0.9 * v; } if (i >= n) { const s = Math.sqrt(v) * x.mult; U[i] = c[i] * Math.exp(s); L[i] = c[i] * Math.exp(-s); } }
+      return [{ v: U, title: 'Next candle, up', last: true }, { v: L, title: 'Next candle, down', last: true }]; } },
     custom: { name: 'My indicator', p: {}, calc: (B, x) => SC.calc(B, x) },   // a member's own script, drawn on the price
     customosc: { name: 'My indicator', p: {}, osc: true, calc: (B, x) => SC.calc(B, x) },   // the same in a separate band
   };
   // @ms-ind:end
   // the library's groups (19 Nov 2026): the dialog lists them by group and filters them by a search
-  const IND_GROUP = { custom: 'My indicators', customosc: 'My indicators', sma: 'Trend', ema: 'Trend', wma: 'Trend', hma: 'Trend', kama: 'Trend', st: 'Trend', psar: 'Trend', ichi: 'Trend', bb: 'Volatility', donchian: 'Volatility', keltner: 'Volatility', atr: 'Volatility', chand: 'Volatility', rexp: 'Volatility', rsi: 'Momentum', macd: 'Momentum', stoch: 'Momentum', cci: 'Momentum', willr: 'Momentum', stochrsi: 'Momentum', ao: 'Momentum', aroon: 'Momentum', adx: 'Momentum', fisher: 'Momentum', delta: 'Volume and order flow', cvd: 'Volume and order flow', vwap: 'Volume and order flow', vprof: 'Volume and order flow', rvol: 'Volume and order flow', obv: 'Volume and order flow', mfi: 'Volume and order flow', cmf: 'Volume and order flow', pivots: 'Levels', sqz: 'Rare and statistical', chop: 'Rare and statistical', zscore: 'Rare and statistical' };
+  const IND_GROUP = { er: 'Rare and statistical', vhf: 'Rare and statistical', kalman: 'Trend', garch: 'Volatility', custom: 'My indicators', customosc: 'My indicators', sma: 'Trend', ema: 'Trend', wma: 'Trend', hma: 'Trend', kama: 'Trend', st: 'Trend', psar: 'Trend', ichi: 'Trend', bb: 'Volatility', donchian: 'Volatility', keltner: 'Volatility', atr: 'Volatility', chand: 'Volatility', rexp: 'Volatility', rsi: 'Momentum', macd: 'Momentum', stoch: 'Momentum', cci: 'Momentum', willr: 'Momentum', stochrsi: 'Momentum', ao: 'Momentum', aroon: 'Momentum', adx: 'Momentum', fisher: 'Momentum', delta: 'Volume and order flow', cvd: 'Volume and order flow', vwap: 'Volume and order flow', vprof: 'Volume and order flow', rvol: 'Volume and order flow', obv: 'Volume and order flow', mfi: 'Volume and order flow', cmf: 'Volume and order flow', pivots: 'Levels', sqz: 'Rare and statistical', chop: 'Rare and statistical', zscore: 'Rare and statistical' };
   const IND_GROUPS = ['Trend', 'Momentum', 'Volatility', 'Volume and order flow', 'Levels', 'Rare and statistical'];
   const IND_COLORS = ['#2962ff', '#ff9800', '#9c27b0', '#00bcd4', '#e91e63', '#4caf50', '#795548', '#607d8b', '#f44336', '#3f51b5'];
   // Members' own indicators (24 Nov 2026, owner: "users … do their own indicators in pine language and metatrader language").
@@ -13724,7 +13744,7 @@ function msNextSetup(bars, A) {
   if (document.getElementById('v-council')) { councilReady = window.msBootGate ? window.msBootGate.then(loadCouncil) : loadCouncil(); setInterval(loadCouncil, 5 * 60e3); }
 
   // ─── Sections: a home page of cards, each section on its own page ───
-  const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'mosha', 'obsidian', 'journal'];
+  const VIEWS = ['home', 'charts', 'council', 'guest', 'users', 'ict', 'profile', 'eg', 'msnr', 'mosha', 'obsidian', 'bot', 'journal'];
   // Council sections (6 Nov renovation): Overview · Trades · Systems · Review · Research · Macro (7 Nov) · This week (8 Nov); deep links #council/<section>
   const CPANES = ['overview', 'trades', 'systems', 'week'], CPUB = ['overview', 'trades'];
   const CPANE = { cur: 'overview' };
@@ -13760,7 +13780,7 @@ function msNextSetup(bars, A) {
   // Home is open to every signed-in member (6 Dec 2026, owner: "when a normal user login he goes to the charts and he's not able
   // to go to the home/desk"): a member without the desk permission (every account approved from a sign-up) sees Home's own parts
   // (the week brief, their accounts, the journal), not the council's (html[data-deny~="desk"] below hides those)
-  const VIEW_PERM = { charts: 'charts', eg: 'desks', msnr: 'desks', mosha: 'mosha', ict: 'ict', council: 'desk', obsidian: 'obsidian' };
+  const VIEW_PERM = { charts: 'charts', eg: 'desks', msnr: 'desks', bot: 'desks', mosha: 'mosha', ict: 'ict', council: 'desk', obsidian: 'obsidian' };
   function msDenied(view) { const k = VIEW_PERM[view]; if (!k || document.documentElement.dataset.role === 'owner') return false; const E = window.MS_PERMS || {}; return !E[k]; }
   // hx: the address when the navigation happened. A view transition draws a frame later, and by then the trade router may have
   // put a #trade/<id> entry on top (a pasted trade link): drawn from the address of that moment, the desk behind the sheet went home.
@@ -13779,6 +13799,7 @@ function msNextSetup(bars, A) {
     if (v === 'journal' && window.msTradeJournal) setTimeout(window.msTradeJournal, 0);   // the trade journal (assets/ms-tj.js)
     // the desks' scripts load at the first desk visit (window.msDeskLoad), then the desk draws itself
     if (v === 'mosha' || v === 'eg' || v === 'msnr' || v === 'obsidian') window.msDeskLoad().then(() => { if (v === 'mosha') { if (window.renderMosha) window.renderMosha(); } else if (window.renderEdgeDesk) window.renderEdgeDesk(v); }, () => {});
+    if (v === 'bot') window.msDeskLoad('ms-bot-scripts').then(() => { if (window.renderDeskBot) window.renderDeskBot(); }, () => {});   // the paper bot (assets/desk-bot-ui.js)
     if (v === 'users' && window.renderUsers) window.renderUsers();   // guests only get the H4 chart (owner, 6 Nov)
     // a pane this account may not open (#council/trades for a viewer) shows the overview: the address says so too (12 Nov 2026;
     // it kept the refused pane's name), as for a refused view above
@@ -13789,7 +13810,7 @@ function msNextSetup(bars, A) {
     document.querySelectorAll('[data-go]').forEach((a) => { if (a.dataset.go === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     // ICT, Gold and Crypto share one entry (8 Nov, owner: "all in the same page, just a switch"): it lights for any of them and
     // opens the desk used last; the switch at the top of each desk marks the current one
-    { const DESKS = ['ict', 'mosha', 'eg', 'msnr'], on = DESKS.includes(v); if (on) try { localStorage.setItem('ms-desk', v); } catch (e) {}
+    { const DESKS = ['ict', 'mosha', 'eg', 'msnr', 'bot'], on = DESKS.includes(v); if (on) try { localStorage.setItem('ms-desk', v); } catch (e) {}
       let last = 'ict'; try { last = localStorage.getItem('ms-desk') || 'ict'; } catch (e) {}
       const allowed = (k) => (k === 'ict' ? !!document.documentElement.dataset.ict : !PUB && !msDenied(k)), pick = DESKS.includes(last) && allowed(last) ? last : DESKS.find(allowed) || 'ict';
       document.querySelectorAll('[data-desks]').forEach((a) => { a.setAttribute('href', '#' + pick); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
