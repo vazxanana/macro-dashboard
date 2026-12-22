@@ -1593,3 +1593,9 @@ this functionalities are working into professional quant level with no errors".
   of the training average survived and a verdict; both load at least 5,000 candles by themselves; the optimiser and the multi-market table show t, the latter with a
   verdict; Crossovers loads its own candles; "Generate with AI" drafts setups with the built-in reader when no paid model is connected (no inference).
 - **Reader faults fixed** (`assets/astraea-ask.js`): "EMA 9/21 long" had tested both directions, "RSI back above 30" set the wrong level, "200 ema" was read as 20 and 0.
+
+## Astraea's chat follows its newest reply, and no glass pet without a graphics card (22 Dec 2026)
+The page audit `astraea-companion-stress` was red on `main`, for two reasons. (1) `tester.html`: a scroll event that arrived after new
+messages counted as the reader leaving, so on a phone width the chat stayed at the top; now only a move up stops the following.
+(2) `assets/glass-molecule.js`: on a software renderer building the glass pet froze the page for up to two seconds; it now returns null
+there and the drawn body stays (`failIfMajorPerformanceCaveat` does not refuse such a renderer, measured).

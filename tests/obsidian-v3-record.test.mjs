@@ -62,3 +62,13 @@ test('every skip reason the desk can give has words on the page, and the record 
   const api=fs.readFileSync(new URL('../api/ctrader-link.js',import.meta.url),'utf8'), a=api.slice(api.indexOf("'obsidian-auto-record'"));
   assert.match(a.slice(0,700),/sameOrigin[\s\S]+who\.u !== 'owner'[\s\S]+v3Record/);
 });
+
+test('the check keeps the step that failed; the skipped signal keeps the plain reason; odd words are dropped',async()=>{
+  const run=async detail=>{const db=d1(), edge=Math.ceil(T/3e5)*3e5, s=await makeOrderDesk({db,clock:()=>edge-3000,openKeeper:async()=>{throw Error('no');},
+    openDemo:async()=>{throw Object.assign(Error('no'),{detail});},readState:async()=>({stopped:false,enabled:[{key:KEY,kind:'demo',accountId:'77'}]}),
+    readControl:async()=>({armed:true,halted:false,accountId:'77',armedAt:1,riskBps:25,controlEpoch:1})}).open({boundary:edge});
+    assert.deepEqual(s.reasons,['demo-connection-unavailable']);await s.note();return (await readRecord(db)).checks[0].reason;};
+  assert.equal(await run('app-login:CH_CLIENT_AUTH_FAILURE'),'demo-connection-unavailable:app-login:CH_CLIENT_AUTH_FAILURE');
+  assert.equal(await run('symbols:timeout'),'demo-connection-unavailable:symbols:timeout');
+  assert.equal(await run('a secret, 123'),'demo-connection-unavailable');
+});
