@@ -1,12 +1,32 @@
 {
- "at": "2026-12-22T22:07:40.494Z",
+ "at": "2026-12-22T22:25:48.252Z",
  "markets": {
+  "ym": {
+   "label": "Dow Jones",
+   "short": "YM",
+   "src": "cnbc @DJ.1",
+   "price": 50198,
+   "at": 1797976800,
+   "lastSignal": {
+    "side": "sell",
+    "at": 1797933600,
+    "entry": 50259,
+    "grade": "B"
+   },
+   "pdh": 50334,
+   "pdl": 49897,
+   "open": 1,
+   "d1Roll": {
+    "day": "2026-12-14",
+    "spread": 422.91
+   }
+  },
   "rty": {
    "label": "Russell 2000",
    "short": "RTY",
    "src": "cnbc @TFS.1",
    "price": 2700,
-   "at": 1797976500,
+   "at": 1797976800,
    "lastSignal": {
     "side": "buy",
     "at": 1797966000,
@@ -26,7 +46,7 @@
    "short": "GC",
    "src": "cnbc @GC.1",
    "price": 3615.8,
-   "at": 1797976500,
+   "at": 1797976800,
    "lastSignal": {
     "side": "sell",
     "at": 1797822000,
@@ -41,8 +61,7 @@
  },
  "errors": {
   "nq": "Yahoo NQ=F 60m unreachable",
-  "es": "Yahoo ES=F 60m unreachable",
-  "ym": "Yahoo YM=F 60m unreachable"
+  "es": "Yahoo ES=F 60m unreachable"
  },
  "model": {
   "piv": 3,

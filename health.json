@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T22:12:51.000Z",
+ "at": "2026-12-22T22:28:57.000Z",
  "status": "bad",
  "feeds": {
   "oanda": {
@@ -22,7 +22,7 @@
      "sym": "eurusd",
      "status": "closed",
      "n": 300,
-     "last": "2026-12-22T22:10:00.000Z",
+     "last": "2026-12-22T22:25:00.000Z",
      "staleMin": 0,
      "maxJump": 1.15,
      "clipped": 0,
@@ -33,9 +33,9 @@
      "sym": "gbpusd",
      "status": "closed",
      "n": 300,
-     "last": "2026-12-22T22:10:00.000Z",
+     "last": "2026-12-22T22:25:00.000Z",
      "staleMin": 0,
-     "maxJump": 1.45,
+     "maxJump": 2.54,
      "clipped": 0,
      "issues": []
     },
@@ -44,7 +44,7 @@
      "sym": "audusd",
      "status": "closed",
      "n": 300,
-     "last": "2026-12-22T22:10:00.000Z",
+     "last": "2026-12-22T22:25:00.000Z",
      "staleMin": 0,
      "maxJump": 1.54,
      "clipped": 0,
@@ -55,7 +55,7 @@
      "sym": "usdcad",
      "status": "closed",
      "n": 300,
-     "last": "2026-12-22T22:10:00.000Z",
+     "last": "2026-12-22T22:25:00.000Z",
      "staleMin": 0,
      "maxJump": 1.71,
      "clipped": 0,
@@ -83,7 +83,7 @@
      "sym": "XBTUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-22T22:10:00.000Z",
+     "last": "2026-12-22T22:25:00.000Z",
      "staleMin": 0,
      "maxJump": 12.83,
      "clipped": 0,
@@ -94,7 +94,7 @@
      "sym": "ETHUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-22T22:10:00.000Z",
+     "last": "2026-12-22T22:25:00.000Z",
      "staleMin": 0,
      "maxJump": 7.97,
      "clipped": 0,
@@ -105,7 +105,7 @@
      "sym": "SOLUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-22T22:10:00.000Z",
+     "last": "2026-12-22T22:25:00.000Z",
      "staleMin": 0,
      "maxJump": 7.74,
      "clipped": 0,
@@ -116,7 +116,7 @@
      "sym": "XRPUSD",
      "status": "ok",
      "n": 721,
-     "last": "2026-12-22T22:10:00.000Z",
+     "last": "2026-12-22T22:25:00.000Z",
      "staleMin": 0,
      "maxJump": 11.47,
      "clipped": 0,
@@ -192,13 +192,13 @@
     "snapshot.json": {
      "label": "Trader snapshot (snapshot.json)",
      "status": "ok",
-     "ageMin": 7,
+     "ageMin": 4,
      "issues": []
     },
     "state.json": {
      "label": "Trader state (state.json)",
      "status": "ok",
-     "ageMin": 7,
+     "ageMin": 4,
      "issues": []
     },
     "trades.json": {
@@ -219,7 +219,7 @@
     "mt5/signals.csv": {
      "label": "MT5 / cTrader signal file (mt5/signals.csv)",
      "status": "ok",
-     "ageMin": 7,
+     "ageMin": 4,
      "issues": []
     },
     "analysis/latest.md": {
@@ -242,8 +242,13 @@
     "ctrader/mirror-10152144.json": {
      "label": "cTrader mirror 10152144 (ctrader/mirror-10152144.json)",
      "status": "warn",
-     "ageMin": 11,
+     "ageMin": 27,
      "issues": [
+      {
+       "kind": "stale",
+       "sev": "warn",
+       "detail": "not updated for 27 min (expected each Trader pass; flag after 20 min)"
+      },
       {
        "kind": "source",
        "sev": "warn",
@@ -254,7 +259,7 @@
     "ctrader/mirror-10152145.json": {
      "label": "cTrader mirror 10152145 (ctrader/mirror-10152145.json)",
      "status": "bad",
-     "ageMin": 23051,
+     "ageMin": 23067,
      "issues": [
       {
        "kind": "stale",
@@ -266,8 +271,13 @@
     "ctrader/mirror-10152146.json": {
      "label": "cTrader mirror 10152146 (ctrader/mirror-10152146.json)",
      "status": "warn",
-     "ageMin": 11,
+     "ageMin": 27,
      "issues": [
+      {
+       "kind": "stale",
+       "sev": "warn",
+       "detail": "not updated for 27 min (expected each Trader pass; flag after 20 min)"
+      },
       {
        "kind": "source",
        "sev": "warn",
@@ -278,8 +288,13 @@
     "ctrader/mirror.json": {
      "label": "cTrader mirror main (ctrader/mirror.json)",
      "status": "warn",
-     "ageMin": 11,
+     "ageMin": 27,
      "issues": [
+      {
+       "kind": "stale",
+       "sev": "warn",
+       "detail": "not updated for 27 min (expected each Trader pass; flag after 20 min)"
+      },
       {
        "kind": "source",
        "sev": "warn",
@@ -290,7 +305,7 @@
     "ctrader/symbols.json": {
      "label": "cTrader symbol specs (ctrader/symbols.json)",
      "status": "ok",
-     "ageMin": 10,
+     "ageMin": 27,
      "issues": [
       {
        "kind": "source",
@@ -307,7 +322,7 @@
       {
        "kind": "source",
        "sev": "note",
-       "detail": "desk errors: nq, es, ym"
+       "detail": "desk errors: nq, es"
       }
      ]
     },
@@ -330,7 +345,7 @@
     "macro/forecast.json": {
      "label": "Macro forecast (macro/forecast.json)",
      "status": "ok",
-     "ageMin": 2,
+     "ageMin": 1,
      "issues": [
       {
        "kind": "input",
@@ -346,25 +361,30 @@
        "kind": "source",
        "sev": "note",
        "detail": "rss:FXStreet failed (HTTP 403)"
+      },
+      {
+       "kind": "source",
+       "sev": "note",
+       "detail": "rss:GDELT failed (HTTP 429)"
       }
      ]
     },
     "macro/veteran.json": {
      "label": "Macro veteran (macro/veteran.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": []
     },
     "macro/cot.json": {
      "label": "COT positioning (macro/cot.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": []
     },
     "macro/hard-data.json": {
      "label": "Hard-to-find data (macro/hard-data.json)",
      "status": "warn",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": [
       {
        "kind": "source",
@@ -376,7 +396,7 @@
     "macro/week-ahead.json": {
      "label": "Week ahead (macro/week-ahead.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": []
     },
     "macro/source-record.json": {
@@ -387,7 +407,7 @@
     "macro/week-review.json": {
      "label": "Week in review (macro/week-review.json)",
      "status": "ok",
-     "ageMin": 1,
+     "ageMin": 0,
      "issues": []
     },
     "macro/prep-record.json": {
@@ -398,7 +418,7 @@
     "macro/daily-report.json": {
      "label": "Daily reports (macro/daily-report.json)",
      "status": "ok",
-     "ageMin": 968,
+     "ageMin": 984,
      "issues": []
     },
     "macro/history.json": {
@@ -425,25 +445,25 @@
     "mosha/desk.json": {
      "label": "Mosha desk trades (mosha/desk.json)",
      "status": "ok",
-     "ageMin": 3,
+     "ageMin": 2,
      "issues": []
     },
     "lyriac/desk.json": {
      "label": "Lyriac desk trades (lyriac/desk.json)",
      "status": "ok",
-     "ageMin": 2,
+     "ageMin": 1,
      "issues": []
     },
     "nq2/desk.json": {
      "label": "NQ2 desk trades (nq2/desk.json)",
      "status": "ok",
-     "ageMin": 2,
+     "ageMin": 1,
      "issues": []
     },
     "obsidian/evolve/state.json": {
      "label": "Obsidian evolution (obsidian/evolve/state.json)",
      "status": "ok",
-     "ageMin": 9,
+     "ageMin": 26,
      "issues": []
     },
     "obsidian/desk.json": {
@@ -455,25 +475,25 @@
     "dom/desk.json": {
      "label": "DOM zone desk trades (dom/desk.json)",
      "status": "ok",
-     "ageMin": 2,
+     "ageMin": 1,
      "issues": []
     },
     "bot/state.json": {
      "label": "Desk bot paper record (bot/state.json)",
      "status": "ok",
-     "ageMin": 11,
+     "ageMin": 7,
      "issues": []
     },
     "eg/desk.json": {
      "label": "Engulfing desk trades (eg/desk.json)",
      "status": "ok",
-     "ageMin": 2,
+     "ageMin": 1,
      "issues": []
     },
     "msnr/desk.json": {
      "label": "MSNR desk trades (msnr/desk.json)",
      "status": "ok",
-     "ageMin": 2,
+     "ageMin": 1,
      "issues": []
     },
     "nq/trades.json": {
@@ -489,7 +509,7 @@
     "coach.json": {
      "label": "Coach (daily review + 6-hourly decay) (coach.json)",
      "status": "ok",
-     "ageMin": 1331,
+     "ageMin": 1347,
      "issues": []
     },
     "digest.json": {
@@ -500,31 +520,31 @@
     "watchdog.json": {
      "label": "Loop watchdog (watchdog.json)",
      "status": "ok",
-     "ageMin": 83,
+     "ageMin": 99,
      "issues": []
     },
     "backtest.json": {
      "label": "Daily replay (backtest.json)",
      "status": "ok",
-     "ageMin": 678,
+     "ageMin": 694,
      "issues": []
     },
     "research/fidelity.json": {
      "label": "Replay fidelity check (research/fidelity.json)",
      "status": "ok",
-     "ageMin": 678,
+     "ageMin": 694,
      "issues": []
     },
     "research/spotcheck.json": {
      "label": "Feed spot-check (research/spotcheck.json)",
      "status": "ok",
-     "ageMin": 678,
+     "ageMin": 694,
      "issues": []
     },
     "research/robustness.json": {
      "label": "Robustness verdicts (research/robustness.json)",
      "status": "ok",
-     "ageMin": 233,
+     "ageMin": 249,
      "issues": []
     },
     "research/ledger.json": {
@@ -545,13 +565,13 @@
     "ict/replay.json": {
      "label": "ICT replay (ict/replay.json)",
      "status": "ok",
-     "ageMin": 588,
+     "ageMin": 604,
      "issues": []
     },
     "research/daily/_index.json": {
      "label": "Daily candle cache (research/daily/_index.json)",
      "status": "ok",
-     "ageMin": 5099,
+     "ageMin": 5115,
      "issues": [
       {
        "kind": "stale",
@@ -589,24 +609,27 @@
    }
   }
  },
- "summary": "Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, cTrader mirror 10152144 (ctrader/mirror-10152144.json) source, cTrader mirror 10152146 (ctrader/mirror-10152146.json) source, cTrader mirror main (ctrader/mirror.json) source, Hard-to-find data (macro/hard-data.json) source",
+ "summary": "Council data files: cTrader mirror 10152145 (ctrader/mirror-10152145.json) stale, cTrader mirror 10152144 (ctrader/mirror-10152144.json) stale/source, cTrader mirror 10152146 (ctrader/mirror-10152146.json) stale/source, cTrader mirror main (ctrader/mirror.json) stale/source, Hard-to-find data (macro/hard-data.json) source",
  "brief": {
   "status": "bad",
-  "line": "1 problem, 4 warnings: cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 16.0 days (expected each Trader pass; alert after 45 min)",
+  "line": "1 problem, 7 warnings: cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 16.0 days (expected each Trader pass; alert after 45 min)",
   "bad": [
    "cTrader mirror 10152145 (ctrader/mirror-10152145.json): not updated for 16.0 days (expected each Trader pass; alert after 45 min)"
   ],
   "warn": [
+   "cTrader mirror 10152144 (ctrader/mirror-10152144.json): not updated for 27 min (expected each Trader pass; flag after 20 min)",
    "cTrader mirror 10152144 (ctrader/mirror-10152144.json): status: not configured: CTRADER_CLIENT_ID, CTRADER_CLIENT_SECRET, CTRADER_ACCESS_TOKEN, CTRADER_REFRESH_TOKE",
+   "cTrader mirror 10152146 (ctrader/mirror-10152146.json): not updated for 27 min (expected each Trader pass; flag after 20 min)",
    "cTrader mirror 10152146 (ctrader/mirror-10152146.json): status: not configured: CTRADER_CLIENT_ID, CTRADER_CLIENT_SECRET, CTRADER_ACCESS_TOKEN, CTRADER_REFRESH_TOKE",
+   "cTrader mirror main (ctrader/mirror.json): not updated for 27 min (expected each Trader pass; flag after 20 min)",
    "cTrader mirror main (ctrader/mirror.json): status: not configured: CTRADER_CLIENT_ID, CTRADER_CLIENT_SECRET, CTRADER_ACCESS_TOKEN, CTRADER_REFRESH_TOKE",
    "Hard-to-find data (macro/hard-data.json): odds: failed: nothing parsed (last good copy kept)"
   ],
-  "notes": 8
+  "notes": 9
  },
  "alert": {
   "streak": {
-   "files:ctrader/mirror-10152145.json": 886
+   "files:ctrader/mirror-10152145.json": 887
   },
   "sent": {
    "key": "cnbc:ym|files:ctrader/mirror-10152145.json",
