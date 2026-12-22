@@ -769,3 +769,13 @@ broker's error code (`demo-connection-unavailable:app-login:CH_...`, `:symbols:t
 message, account or key (`council/obsidian-v3-ctrader-transport.mjs` `STEP_OF`). The skipped signals and the job's log keep the plain reason.
 Its first answer, the same day at 13:30 UTC: `app-login:refused` on all three accounts. cTrader answers the app login with no payload and the
 V3 transport took that for a refusal (the other cTrader jobs read `payload || {}`). Only that one answer may now be empty.
+
+## The Live page's strong look (22 Dec 2026)
+Owner: "Improve the design of Live", then "Thats too weak that design". Only the look and the order of the cards changed; no control, setting or
+order path did.
+- The page has no palette of its own any more: `--lc-*` in `live.html` name roles over the site's tokens, so it follows theme and tint.
+- Overview: the balance stands large on a solid block of the accent, with the 30-day closed curve in it; the chosen account has the same colour.
+- Accounts & orders: Obsidian V3's switches come first, a card an account, filled by state (`data-state` ready / fix / wait / off, from the
+  last connection check); the header says how many are not connected.
+- The section menu is a full-width tab row; on a phone a trade is one short block, three facts a line.
+- The account cards' group name sits on a wrapper: a button straight inside a `role="group"` gets the site's white segment look (`soft.css`).

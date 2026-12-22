@@ -129,33 +129,20 @@
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=16feae8688">
 <style id="live-console-skin">
-/* Console palette is scoped to Live and respects the owner’s existing theme. */
+/* Live uses the site's own colours (22 Dec 2026), so it follows the owner's theme and tint; only the roles are named here. */
 .live-console {
-  --lc-ink:#edf1f8; --lc-muted:#a7b2c3; --lc-quiet:#8290a5;
-  --lc-bg:#090e17; --lc-surface:#111b2a; --lc-raised:#162335; --lc-well:#0c1421;
-  --lc-line:#29374c; --lc-key:#e7c989; --lc-wash:#332d22; --lc-rise:#79d5b6; --lc-fall:#ff9caa;
-  background:radial-gradient(ellipse at 75% -8%,#1d2c43 0%,transparent 44rem),var(--lc-bg);
+  --lc-ink:var(--ink); --lc-muted:var(--ink-dim); --lc-quiet:var(--ink-dim);
+  --lc-bg:var(--bg); --lc-surface:var(--panel); --lc-raised:color-mix(in srgb,var(--ink) 8%,transparent); --lc-well:var(--well);
+  --lc-line:color-mix(in srgb,var(--ink) 13%,transparent); --lc-key:var(--accent); --lc-wash:color-mix(in srgb,var(--accent) 15%,transparent);
+  --lc-rise:var(--buy); --lc-fall:var(--sell);
 }
-html[data-theme="light"] .live-console {
-  --lc-ink:#17243a; --lc-muted:#4e6079; --lc-quiet:#58708a;
-  --lc-bg:#edf1f7; --lc-surface:#fbfcff; --lc-raised:#f0f4fa; --lc-well:#eaf0f8;
-  --lc-line:#cbd6e4; --lc-key:#79581c; --lc-wash:#f3e9d7; --lc-rise:#176b55; --lc-fall:#a02c45;
-  background:radial-gradient(ellipse at 75% -8%,#dae8f7 0%,transparent 44rem),var(--lc-bg);
-}
-html[data-theme="midnight"] .live-console { --lc-bg:#070a11; --lc-surface:#101723; --lc-raised:#141f2d; }
+html[data-theme="light"] .live-console { --lc-raised:color-mix(in srgb,var(--ink) 6%,transparent); --lc-line:color-mix(in srgb,var(--ink) 16%,transparent); }
 .live-console #main { max-width:1360px; color:var(--lc-ink); }
 .live-console .head {
   position:relative; padding:clamp(20px,3.8vw,46px); margin:22px 0 14px;
   isolation:isolate; overflow:hidden; border:1px solid var(--lc-line); border-radius:17px;
   background:linear-gradient(125deg,var(--lc-raised),var(--lc-surface) 53%,var(--lc-well));
 }
-.live-console .head::after {
-  content:""; position:absolute; z-index:-1; top:0; right:0; width:50%; height:100%; pointer-events:none;
-  opacity:.42; background-image:linear-gradient(var(--lc-line) 1px,transparent 1px),linear-gradient(90deg,var(--lc-line) 1px,transparent 1px);
-  background-size:29px 29px; mask-image:linear-gradient(90deg,transparent,#000);
-}
-.live-console .live-kicker { display:flex; align-items:center; gap:9px; color:var(--lc-key); letter-spacing:.16em; margin-bottom:12px; }
-.live-console .live-kicker span { width:8px; height:8px; border-radius:2px; background:var(--lc-key); transform:rotate(45deg); }
 .live-console h1 { font-size:clamp(30px,5vw,48px); letter-spacing:-.055em; font-weight:720; }
 .live-console .lede { color:var(--lc-muted); margin-top:14px; }
 .live-console .glance:not(:empty) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; margin:20px 0 0; border:1px solid var(--lc-line); border-radius:11px; overflow:hidden; background:var(--lc-line); }
@@ -181,11 +168,9 @@ html[data-theme="midnight"] .live-console { --lc-bg:#070a11; --lc-surface:#10172
 .live-console .live-card-head h3 { margin:0; font-size:16px; }
 .live-console .acts .btn { min-height:42px; color:var(--lc-ink); border:1px solid var(--lc-line); border-radius:9px; background:var(--lc-raised); font-weight:680; }
 .live-console :is(#v3-ct-connect,#v3-demo-submit,#save) {
-  --au-primary:var(--lc-key); --au-on-primary:var(--lc-bg);
-  color:var(--au-on-primary) !important; border-color:var(--lc-key) !important;
+  color:var(--au-on-primary) !important; border-color:transparent !important;
   background:var(--au-primary) !important; border-radius:9px !important;
 }
-html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save) { --au-on-primary:#fff; }
 .live-console .acts .btn:disabled { opacity:.56; cursor:not-allowed; }
 .live-console #v3-demo-submit[hidden] { display:none !important; }
 .live-console .acts .btn:focus-visible { outline:2px solid var(--lc-key); outline-offset:3px; }
@@ -343,6 +328,157 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   .v3-switch-row { gap:6px; }
   .v3-switch-row button { padding-inline:7px; }
 }
+/* 22 Dec 2026 (owner: "Improve the design of Live"): one quiet surface a card, figures in plain rows instead of boxes, a short phone view */
+.live-console .live-group:is(:focus,:focus-visible) { outline:none !important; }   /* focus is moved here by the menu; it is not a control */
+.live-console .head { padding:18px 0 14px; margin:8px 0 6px; border:0; border-radius:0; background:none; overflow:visible; }
+.live-console .head h1 { font-size:clamp(25px,3vw,32px); letter-spacing:-.03em; }
+.live-mode-dot { background:var(--lc-muted); }
+.live-mode[data-state="ready"] .live-mode-dot { background:var(--lc-rise); }
+.live-mode[data-state="fix"] .live-mode-dot { background:var(--warn); }
+.live-mode small { font-size:11px; letter-spacing:0; }
+.live-rail { padding:8px; }
+.live-rail-label,.live-console .live-jump small { display:none; }
+.live-console .live-rail .live-jump a { min-height:44px; background:none; color:var(--lc-muted); }
+.live-console .live-rail .live-jump a:hover { background:var(--lc-raised); color:var(--lc-ink); }
+.live-console .live-rail .live-jump a[aria-current="location"] { background:var(--lc-raised); color:var(--lc-ink); box-shadow:none; }
+.live-console .live-rail .live-jump a[aria-current="location"] svg { color:var(--lc-key); }
+.live-console .live-group-head { border-bottom:0; padding:4px 2px 2px; min-height:0; justify-content:flex-start; align-items:baseline; }
+.live-console .live-group-head p { font-size:13px; }
+.live-console :is(.live-chip,th,.glance dt,.setup-block label) { text-transform:none; letter-spacing:0; font-size:12px; font-weight:600; }
+.live-console .live-chip { border-color:transparent; background:var(--lc-raised); border-radius:999px; padding:3px 9px; }
+.live-console .live-demo-chip { background:var(--lc-wash); }
+.live-console .live-risk-chip { background:color-mix(in srgb,var(--sell) 14%,transparent); }
+/* the accounts */
+.live-account-directory { padding:0; border:0; background:none; }
+.live-console button.live-account-card { min-height:58px; border-radius:12px !important; padding:10px 13px; }
+.live-console button.live-account-card[aria-pressed="true"] { background:var(--lc-wash) !important; color:var(--lc-ink) !important; border-color:var(--lc-key) !important; box-shadow:none !important; }
+.live-console button.live-account-card[aria-pressed="true"] small { color:var(--lc-muted) !important; }
+.live-account-card strong { font-size:14px; } .live-account-card small { font-size:12px; }
+/* figures: no box of their own; the first one leads */
+.live-console .tiles { grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:16px 22px; margin:4px 0 6px; }
+html:root:root .live-console .tiles .tile { background:none !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; padding:0 !important; backdrop-filter:none; }
+html:root:root .live-console .tiles .tile::before,html:root:root .live-console .tiles .tile::after { content:none !important; }
+.live-console .tile { display:flex; flex-direction:column-reverse; justify-content:flex-end; gap:4px; }
+.live-console .tile b { font-family:var(--sans); font-size:19px; letter-spacing:-.01em; }
+.live-console .tile span { font-size:12.5px; }
+.live-console :is(#linked-balance-tiles,#st-tiles) .tile:first-child b { font-size:clamp(25px,3vw,32px); letter-spacing:-.03em; }
+.live-console .glance:not(:empty) { border-color:var(--lc-line); }
+.live-console .glance dd { font-size:17px; }
+/* tables sit on the card itself */
+.live-console .tw { border:0; border-radius:0; }
+.live-console :is(th,td) { padding:10px 12px 10px 0; } .live-console th { background:none; }
+.live-console .tw tr:nth-child(2n+3) td { background:none; }
+.live-console #sx-eq,#linked-curve { border:0; }
+/* V3's switches */
+.v3-switch-row { padding:13px 0; }
+.v3-switch-row-header::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--lc-muted); opacity:.55; flex:none; }
+.v3-switch-row[data-state="ready"] .v3-switch-row-header::before { background:var(--lc-rise); opacity:1; }
+.v3-switch-row[data-state="fix"] .v3-switch-row-header::before { background:var(--warn); opacity:1; }
+.v3-switch-status { font-size:13px; padding-left:15px; }
+.v3-switch-row[data-state="fix"] .v3-switch-status { color:var(--warn); }
+.live-console .live-manual-demo { border-inline-start-width:1px; border-inline-start-color:var(--lc-line); }
+.live-console .setup-block { background:none; border:0; padding:0 !important; }
+.live-console #v3-demo-test { background:none; border:0; padding:0; margin:0; }
+#v3-demo-test summary { min-height:44px; display:flex; align-items:center; }
+#v3-demo-test summary::before { content:"+"; width:20px; font-size:18px; font-weight:500; color:var(--lc-key); } #v3-demo-test[open] summary::before { content:"\2212"; } #v3-demo-test summary::-webkit-details-marker { display:none; }
+@media(max-width:900px) {
+  .live-console .live-rail { padding:4px; }
+  .live-console .live-rail .live-jump { grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; }
+}
+@media(max-width:640px) {
+  .live-console .head { flex-direction:column; align-items:stretch; padding:12px 0 8px; gap:10px; }
+  .live-order-actions { flex-wrap:nowrap; } .live-mode { flex:1; min-width:0; } #v3-stop-feedback:empty { display:none; }
+  .live-order-actions:has(#v3-stop-feedback:not(:empty)) { flex-wrap:wrap; }
+  .live-console .live-rail .live-jump a { min-height:54px; padding:6px 2px; place-items:center; text-align:center; }
+  .live-console .live-nav-label { flex-direction:column; gap:3px; font-size:11.5px; line-height:1.15; white-space:normal; font-weight:600; }
+  .live-console .live-group-head { gap:2px; }
+  .live-console .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .live-console :is(#linked-balance-tiles,#st-tiles) .tile:first-child { grid-column:1/-1; }
+  .live-console .tw { padding:0; }
+  /* a trade is one short block, three facts a line, instead of a line a fact */
+  .live-console .tw table.has-h tr:not(:first-child):not(.sk) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px 10px; padding:12px 0; }
+  .live-console .tw table.has-h tr:not(.sk) td { display:block; text-align:left; padding:0; font-size:13.5px; }
+  .live-console .tw table.has-h tr:not(.sk) td::before { display:block; max-width:none; margin-bottom:1px; }
+  .live-console .acts .btn { flex:1 1 auto; }
+}
+/* the strong layer (owner, the same day: "Thats too weak that design"): the balance leads on a solid block of the site's own accent */
+.live-console #main { max-width:1440px; }
+.live-workspace { display:block; }
+.live-console .live-rail { position:static; padding:0; margin:0 0 18px; background:none; border:0; border-bottom:1px solid var(--lc-line); border-radius:0; }
+.live-console .live-rail .live-jump { display:flex; gap:4px; overflow:visible; }
+.live-console .live-rail .live-jump a { min-height:50px; padding:0 18px; border-radius:0; border-bottom:3px solid transparent; margin-bottom:-1px; place-items:center; }
+.live-console .live-rail .live-jump a:hover { background:none; }
+.live-console .live-rail .live-jump a[aria-current="location"] { background:none; border-bottom-color:var(--lc-key); }
+.live-console .live-nav-label { font-size:15px; }
+html:root:root .live-console .head h1 { font-size:clamp(28px,3.4vw,40px); font-weight:760; letter-spacing:-.04em; }
+.live-mode { background:none; border:0; padding:0 6px 0 0; } .live-mode-dot { width:11px; height:11px; } .live-mode strong { font-size:16px; }
+.live-console .v3-stop-all { background:var(--lc-fall) !important; color:var(--lc-bg) !important; border-color:transparent !important; font-weight:750; min-height:46px; padding-inline:18px; border-radius:12px !important; }
+html[data-theme="light"] .live-console .v3-stop-all { color:#fff !important; }
+:is(#live-overview,#live-setup) > .live-group-head { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+/* account tabs: the chosen one is the same solid colour as the block it opens */
+.live-directory-head { margin:0 0 8px; } .live-directory-head h3 { font-size:13px; color:var(--lc-muted); font-weight:600; }
+.live-console button.live-account-card { min-height:66px; border-radius:16px !important; padding:12px 16px; }
+.live-account-card strong { font-size:17px; letter-spacing:-.01em; }
+html:root:root body.live-console #live-account-cards button.live-account-card[aria-pressed="true"] { background:var(--lc-key) !important; color:var(--lc-bg) !important; border-color:transparent !important; }
+html[data-theme="light"] .live-console button.live-account-card[aria-pressed="true"] { color:#fff !important; }
+.live-console button.live-account-card[aria-pressed="true"] :is(strong,small) { color:inherit !important; }
+.live-console button.live-account-card[aria-pressed="true"] .live-chip { background:color-mix(in srgb,currentColor 16%,transparent); color:inherit !important; }
+.live-account-caption { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+.live-linked-status { margin:0 0 8px; font-size:13px; }
+/* the balance */
+html:root:root .live-console .card.live-hero { --on:var(--lc-bg); position:relative; overflow:hidden; padding:clamp(20px,3vw,38px); border:0; border-radius:24px; background:var(--lc-key) !important; color:var(--on); }
+html:root:root[data-theme="light"] .live-console .card.live-hero { --on:#fff; }
+html:root:root .live-console .card.live-hero::after { content:none !important; }
+.live-hero > .live-card-head { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+.live-console .live-hero .sub { color:inherit; margin:0 0 10px; }
+.live-console .live-hero .tiles { position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:14px clamp(24px,4vw,56px); align-items:flex-end; margin:0; }
+.live-console .live-hero .tile { flex:none; max-width:100%; }
+.live-console .live-hero :is(.tile b,.tile span,.tile .up,.tile .dn,.tile b.mute) { color:inherit; }
+.live-console .live-hero .tile span { font-size:13.5px; font-weight:600; }
+.live-console .live-hero .tile b { font-size:clamp(19px,2vw,25px); font-weight:720; }
+.live-console #linked-balance-tiles .tile b.up::before { content:"\25B2\00A0"; font-size:.6em; vertical-align:.18em; } .live-console #linked-balance-tiles .tile b.dn::before { content:"\25BC\00A0"; font-size:.6em; vertical-align:.18em; }
+.live-console .live-hero .tiles .tile:first-child { flex:1 0 100%; }
+.live-console .live-hero #st-tiles .tile b.dn { background:#a3231f; color:#fff; padding:2px 12px; border-radius:10px; }   /* an open position without a stop */
+.live-console .live-hero :is(#linked-balance-tiles,#st-tiles) .tile:first-child b { font-size:clamp(40px,7.6vw,96px); line-height:1; font-weight:760; letter-spacing:-.045em; }
+.live-console .live-hero .tiles .tile:first-child span { font-size:15px; }
+.live-console #linked-curve { margin:22px calc(-1 * clamp(20px,3vw,38px)) calc(-1 * clamp(20px,3vw,38px)); padding:0; background:none; border:0; border-radius:0; color:inherit; }
+#linked-curve figcaption { padding:0 clamp(20px,3vw,38px); font-size:13.5px; font-weight:600; } #linked-curve-net { font-weight:750; margin-left:8px; }
+#linked-curve svg { height:clamp(110px,15vw,190px); margin-top:8px; }
+#linked-curve .curve-result { stroke:var(--on); stroke-width:3; } #linked-curve .curve-fill { fill:var(--on); opacity:.14; } #linked-curve .curve-zero { stroke:var(--on); opacity:.35; }
+#live-linked-content:not([hidden]) { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; } #live-linked-content .live-hero { grid-column:1/-1; }
+.live-console .card { border-radius:20px; }
+html:root:root .live-console :is(.live-card-head h3,.card > h3) { font-size:20px; font-weight:720; letter-spacing:-.02em; }
+.live-console td { font-size:14.5px; } .live-console td:first-child { font-weight:650; }
+.live-net { font-weight:720; } .live-net.up { color:var(--lc-rise); } .live-net.dn { color:var(--lc-fall); }
+/* V3: a card an account, filled by its state */
+#v3-auto-accounts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:12px; margin:14px 0; }
+.live-console .v3-switch-row { display:flex; flex-direction:column; align-items:stretch; justify-content:space-between; gap:16px; min-height:168px; padding:18px; border:1px solid var(--lc-line); border-radius:18px; background:var(--lc-well); }
+.live-console .v3-switch-row[data-state="ready"] { background:var(--lc-key); border-color:transparent; color:var(--lc-bg); }
+html[data-theme="light"] .live-console .v3-switch-row[data-state="ready"] { color:#fff; }
+.live-console .v3-switch-row[data-state="fix"] { background:color-mix(in srgb,var(--warn) 16%,transparent); border-color:var(--warn); }
+.v3-switch-row-header strong { font-size:18px; letter-spacing:-.015em; }
+.v3-switch-row-header::before { width:10px; height:10px; }
+.v3-switch-row[data-state="ready"] :is(.v3-switch-status,.live-chip) { color:inherit !important; } .v3-switch-row[data-state="ready"] .v3-switch-row-header::before { background:currentColor; }
+.live-console .v3-switch-row[data-state="ready"] .live-chip { background:color-mix(in srgb,currentColor 16%,transparent); }
+.v3-switch-row .v3-switch-status { padding:0; margin-top:8px; font-size:14px; } .v3-switch-row[data-state="fix"] .v3-switch-status { color:var(--lc-ink); }
+.live-console .v3-switch-row button { width:100%; min-height:46px; border-radius:12px !important; font-weight:700; background:color-mix(in srgb,currentColor 12%,transparent) !important; color:inherit !important; border:1px solid color-mix(in srgb,currentColor 26%,transparent) !important; }
+.v3-record li { font-size:15px; padding:13px 0; } .v3-record b { font-size:18px; font-weight:740; } .v3-record small { font-size:13px; }
+.v3-record-t { font-size:18px !important; font-weight:720; }
+.live-console .glance:not(:empty) { gap:10px; border:0; background:none; border-radius:0; overflow:visible; } .live-console .glance > div { border-radius:16px; background:var(--lc-surface); padding:16px; } .live-console .glance dd { font-size:clamp(18px,2.2vw,26px); font-weight:740; }
+.live-console #sx-tiles .tile b { font-size:clamp(22px,2.6vw,32px); font-weight:740; }
+@media(max-width:900px) {
+  #live-linked-content:not([hidden]) { grid-template-columns:minmax(0,1fr); }
+  .live-console .live-rail .live-jump { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; } .live-console .live-rail .live-jump a { padding:0 6px; }
+}
+@media(max-width:640px) {
+  .live-order-actions { align-items:center; }
+  .live-console .live-rail { margin-bottom:12px; } .live-console .live-rail .live-jump a { min-height:58px; padding:6px 2px; } .live-console .live-nav-label { font-size:11.5px; }
+  .live-account-cards { display:flex; gap:8px; overflow-x:auto; scroll-snap-type:x proximity; margin-inline:-16px; padding:2px 16px 6px; scrollbar-width:none; }
+  .live-account-card strong { font-size:15.5px; white-space:nowrap; }
+  .live-console button.live-account-card { flex:0 0 158px; scroll-snap-align:center; min-height:88px; flex-direction:column; align-items:flex-start; flex-wrap:nowrap; } #live-existing-account { grid-column:auto; }
+  .live-console .live-hero .tiles { display:grid; grid-template-columns:1fr 1fr; gap:16px; } .live-console .live-hero :is(#linked-balance-tiles,#st-tiles) .tile:first-child b { font-size:clamp(34px,11.4vw,46px); }
+  .live-console .v3-switch-row { min-height:0; }
+}
 </style>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
@@ -383,9 +519,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   <div id="app" hidden>
     <div class="head">
       <div>
-        <p class="live-kicker"><span aria-hidden="true"></span>AureumDesk / Owner workspace</p>
         <h1>Live &amp; Journal</h1>
-        <p class="lede">Monitor positions, manage connections and review execution.</p>
       </div>
       <div class="live-order-actions">
         <div class="live-mode" aria-label="Obsidian V3 automatic orders are off" id="v3-auto-badge">
@@ -413,7 +547,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       <section class="live-account-directory" aria-labelledby="live-directory-t">
         <div class="live-directory-head"><h3 id="live-directory-t">Connected cTrader accounts</h3>
           <p id="live-directory-status" role="status">Checking account connections…</p></div>
-        <div id="live-account-cards" class="live-account-cards" role="group" aria-label="Account to view"></div>
+        <div role="group" aria-label="Account to view"><div id="live-account-cards" class="live-account-cards"></div></div>
         <select id="live-account-view" hidden aria-label="Selected account"><option value="">Existing runner</option></select>
       </section>
       <div class="live-account-caption"><h3 id="live-account-name">Existing runner</h3>
@@ -422,7 +556,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       <div id="live-runner-view">
       <dl class="glance" id="glance" aria-label="Existing real-money account at a glance"></dl>
       <div class="grid">
-      <section class="card wide" aria-labelledby="st-t">
+      <section class="card wide live-hero" aria-labelledby="st-t">
         <div class="live-card-head"><h3 id="st-t">Balance &amp; protections</h3></div><p class="sub" id="st-sub"></p>
         <div class="tiles" id="st-tiles"></div>
       </section>
@@ -436,9 +570,13 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       <div id="live-linked-view" hidden>
         <p class="live-linked-status" id="live-linked-status" role="status" aria-live="polite"></p>
         <div id="live-linked-content" hidden>
-          <section class="card" aria-labelledby="linked-balance-t">
+          <section class="card live-hero" aria-labelledby="linked-balance-t">
             <div class="live-card-head"><h3 id="linked-balance-t">Balance &amp; exposure</h3><span class="live-chip">Broker snapshot</span></div>
             <div class="tiles" id="linked-balance-tiles"></div>
+            <figure id="linked-curve" hidden>
+              <figcaption>Cumulative closed P&amp;L <span id="linked-curve-net"></span></figcaption>
+              <svg viewBox="0 0 600 132" preserveAspectRatio="none" role="img" aria-label="Cumulative closed profit and loss over the last 30 days"></svg>
+            </figure>
           </section>
           <section class="card" aria-labelledby="linked-positions-t">
             <div class="live-card-head"><h3 id="linked-positions-t">Open positions</h3></div>
@@ -449,10 +587,6 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
             <div class="live-card-head"><h3 id="linked-results-t">Closed activity</h3><span class="live-chip">Last 30 days</span></div>
             <p class="sub" id="linked-history-note"></p>
             <div class="tiles" id="linked-performance-tiles"></div>
-            <figure id="linked-curve" hidden>
-              <figcaption>Cumulative closed P&amp;L</figcaption>
-              <svg viewBox="0 0 600 132" preserveAspectRatio="none" role="img" aria-label="Cumulative closed profit and loss over the last 30 days"></svg>
-            </figure>
             <div class="tw"><table id="linked-close-table" aria-label="Selected account recent closing fills"></table></div>
           </section>
         </div>
@@ -461,6 +595,17 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     <section class="live-group" id="live-setup" tabindex="-1" aria-labelledby="live-setup-t">
       <div class="live-group-head"><h2 id="live-setup-t">Accounts &amp; orders</h2><p>Connections, order controls and demo testing</p></div>
       <div class="grid live-setup-cards">
+      <section class="card wide" aria-labelledby="v3-auto-title">
+        <div class="live-card-head"><h3 id="v3-auto-title">Obsidian V3 order controls</h3>
+          <span class="live-chip">Demo &amp; live accounts</span></div>
+        <p class="sub">Control each account separately. Stop All blocks new V3 orders across both account types. It does not close positions, cancel pending orders or pause the existing runner.</p>
+        <div id="v3-auto-accounts"></div>
+        <p id="v3-auto-status" class="msg" role="status" aria-live="polite">Checking order controls…</p>
+        <p id="v3-last-check" class="msg"></p>
+        <h4 class="v3-record-t" id="v3-record-t">What V3 did</h4>
+        <p id="v3-record-empty" class="sub">Loading V3’s trades…</p>
+        <ul id="v3-record" class="v3-record" aria-labelledby="v3-record-t"></ul>
+      </section>
       <section id="v3-live" class="card" aria-labelledby="v3-live-t">
         <div class="live-card-head"><h3 id="v3-live-t">Connected accounts</h3><span class="live-chip">cTrader</span></div>
         <p class="sub">Connect to cTrader with permission to read account data and place orders. Choose only the accounts you want to authorize. Connecting does not turn on Obsidian or send an order.</p>
@@ -485,17 +630,6 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
             </select>
             <p class="sub" id="live-obs-status" role="status"></p>
           </div>
-      </section>
-      <section class="card wide" aria-labelledby="v3-auto-title">
-        <div class="live-card-head"><h3 id="v3-auto-title">Obsidian V3 order controls</h3>
-          <span class="live-chip">Demo &amp; live accounts</span></div>
-        <p class="sub">Control each account separately. Stop All blocks new V3 orders across both account types. It does not close positions, cancel pending orders or pause the existing runner.</p>
-        <div id="v3-auto-accounts"></div>
-        <p id="v3-auto-status" class="msg" role="status" aria-live="polite">Checking order controls…</p>
-        <p id="v3-last-check" class="msg"></p>
-        <h4 class="v3-record-t" id="v3-record-t">What V3 did</h4>
-        <p id="v3-record-empty" class="sub">Loading V3’s trades…</p>
-        <ul id="v3-record" class="v3-record" aria-labelledby="v3-record-t"></ul>
       </section>
       <section class="card wide live-manual-demo" aria-labelledby="live-manual-demo-t">
         <div class="live-card-head"><h3 id="live-manual-demo-t">Manual order test</h3><span class="live-chip live-demo-chip">Demo only</span></div>
@@ -786,7 +920,7 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     var t = $(id);
     if (!rows.length) { t.innerHTML = '<tr><td>' + esc(empty) + '</td></tr>'; return; }
     t.innerHTML = '<tr>' + headers.map(x => '<th scope="col">' + esc(x) + '</th>').join('') +
-      '</tr>' + rows.map(a => '<tr>' + a.map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('');
+      '</tr>' + rows.map(a => '<tr>' + a.map(x => x && x.net ? '<td class="live-net ' + x.net + '">' + esc(x.text) + '</td>' : '<td>' + esc(x) + '</td>').join('') + '</tr>').join('');
   }
   function drawLinkedCurve(points) {
     var fig = $('linked-curve'), graph = fig.querySelector('svg');
@@ -797,11 +931,12 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     function y(n) { return span > 0 ? (122-112*(n-lo)/span).toFixed(2) : '66'; }
     var vertices = points.map(function(n,i){return (i*20) + ',' + y(n);}).join(' ');
     graph.innerHTML = '<line class="curve-zero" x1="0" x2="600" y1="' + y(0) + '" y2="' + y(0) + '"/>' +
-      '<polyline class="curve-result" points="' + vertices + '"/>';
+      '<polygon class="curve-fill" points="0,132 ' + vertices + ' 600,132"/><polyline class="curve-result" points="' + vertices + '"/>';
     fig.hidden = false;
   }
   function renderLinkedAccount(j) {
-    var c = j.account.currency, display = function(n){return accountAmount(n,c);};
+    var c = j.account.currency, display = function(n){return accountAmount(n,c);},
+      signed = function(n){return n ? {net:cls(n)||'none',text:(n > 0 ? '+' : '−')+display(Math.abs(n))} : display(n);};
     $('linked-balance-tiles').innerHTML = linkedTiles([
       ['Balance',display(j.balance)],['Equity',display(j.equity)],['Open P&L',display(j.floating),cls(j.floating)],
       ['Open positions',j.openCount],['Pending orders',j.pendingCount]
@@ -817,12 +952,13 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       'Most recent 20 closing fills, including partial closes. P&L uses broker profit, swap and commission.' :
       'Broker history is incomplete. Full-period totals are not shown.';
     linkedRows('linked-position-table',['Market','Side','Lots','Entry','Stop','Target','Open P&L'],j.positions.map(function(p) {
-      return [p.symbol,p.side,p.lots == null?'Unavailable':p.lots,p.entry??'Unavailable',p.sl??'None',p.tp??'None',display(p.pnl)];
+      return [p.symbol,p.side,p.lots == null?'Unavailable':p.lots,p.entry??'Unavailable',p.sl??'None',p.tp??'None',signed(p.pnl)];
     }),'No open positions.');
     linkedRows('linked-close-table',['Market','Side','Lots','Closed (UTC)','Net P&L'],j.closes.map(function(h) {
-      return [h.symbol,h.side,h.lots == null?'Unavailable':h.lots,h.closedAt?stamp(h.closedAt):'Unavailable',display(h.net)];
+      return [h.symbol,h.side,h.lots == null?'Unavailable':h.lots,h.closedAt?stamp(h.closedAt):'Unavailable',signed(h.net)];
     }),'No closing fills available.');
     drawLinkedCurve(j.closedCurve);
+    $('linked-curve-net').textContent = Number.isFinite(j.netClosed) ? (j.netClosed > 0 ? '+' : '') + display(j.netClosed) + ' in 30 days' : '';
     $('live-linked-content').hidden = false;
     $('live-linked-status').textContent = j.at ? 'Snapshot: ' + stamp(j.at) : 'Broker snapshot.';
   }
@@ -859,6 +995,8 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
   }
   function syncAccountDirectory(option) {
     for (const [key,card] of overviewButtonByKey) card.setAttribute('aria-pressed',String(key === option.value));
+    var row = $('live-account-cards'), chosen = overviewButtonByKey.get(option.value);   // a phone's row slides to the chosen account
+    if (chosen && row.scrollWidth > row.clientWidth) row.scrollLeft = chosen.offsetLeft - row.offsetLeft - 16;
     $('live-account-name').textContent = !option.value ? 'Existing runner' :
       option.dataset.tail ? 'Account ending ' + option.dataset.tail : 'Linked cTrader account';
   }
@@ -916,9 +1054,10 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
     $('v3-auto-count').textContent = headline;
     $('v3-auto-badge').setAttribute('aria-label', 'Obsidian V3: ' + headline);
     if (!autoStopping) $('v3-stop-all').disabled = false;
+    var fixes=0;
     for (var a of autoAccounts) {
       var active = enabled.some(x => x.key === a.key && x.kind === a.kind);
-      var row=document.createElement('div'); row.className='v3-switch-row';
+      var row=document.createElement('div'); row.className='v3-switch-row'; row.dataset.state=active?'wait':'off';
       var detail=document.createElement('div'), head=document.createElement('div'), name=document.createElement('strong'),
         badge=document.createElement('span'), text=document.createElement('p'), btn=document.createElement('button');
       head.className='v3-switch-row-header'; text.className='v3-switch-status';
@@ -928,13 +1067,19 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       text.textContent=!autoState?'Status unavailable':active?(autoState.available?'On for new V3 orders':'Arm saved · routing unavailable'):autoState.available?'Off':'Off · order routing unavailable';
       var seen=active&&autoState.available&&v3Record&&v3Record.checks.find(c=>c.key===a.key);
       if(seen)text.textContent=!seen.reason?'On · ready at '+v3Time(seen.at):seen.reason==='v3-trade-open'?'On · one V3 trade is open':'On, but not ready: '+v3Why(seen.reason);
+      if(seen)row.dataset.state=!seen.reason||seen.reason==='v3-trade-open'?'ready':'fix';
+      if(row.dataset.state==='fix')fixes++;
       if(active&&v3Small[a.key])text.textContent+='. '+v3Small[a.key];
-      btn.className='btn';btn.type='button';btn.textContent=active?'Turn off':'Turn on';
+      btn.className='btn';btn.type='button';btn.textContent=active?'Turn off':'Turn on';btn.dataset.on=String(active);
       btn.setAttribute('aria-label',btn.textContent+' V3 orders for '+(a.kind==='demo'?'demo':'live')+' '+name.textContent);
       btn.disabled=autoStarting||!autoState||(!active&&!autoState.available);
       (function(account,on){btn.onclick=function(){changeV3Switch(account,!on);};})(a,active);
       head.append(name,badge);detail.append(head,text);row.append(detail,btn);root.append(row);
     }
+    if(fixes)headline+=' · '+(fixes===enabled.length?(fixes===1?'not connected':'none connected'):fixes+' not connected');
+    $('v3-auto-count').textContent = headline;
+    $('v3-auto-badge').setAttribute('aria-label', 'Obsidian V3: ' + headline);
+    $('v3-auto-badge').dataset.state=!enabled.length||!autoState.available?'off':fixes?'fix':'ready';
     status.textContent=!autoState?'Order controls could not be verified. Refresh to retry.':
       !autoAccounts.length?'Link cTrader to see account controls.':
       autoState.available?'Switches apply only to Obsidian V3.':'Order routing is not connected. Turn On is unavailable.';
