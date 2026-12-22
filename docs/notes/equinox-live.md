@@ -750,3 +750,8 @@ Test: `tests/live-settings.test.mjs`, "the Live page in words…".
 fixed 30-pip stop on the order (`TEST_MARKET`; no desk price is needed) and closes it at once; it no longer prefers the Nasdaq. An
 account that does not offer EUR/USD says so and nothing is traded. The connection check's resting limit order (`testOrder`) is unchanged:
 it never fills.
+
+## Obsidian V3 trades the owner's demo accounts by itself (22 Dec 2026, owner: "Just focus on v3 working")
+A market job on GitHub decides at each 5-minute opening and the site sends the order on the demo accounts turned on at the Live page
+(0.25 % a trade, stop and target on the order, the trade's time limit kept by the site). Demo only. How it works, when an account can
+be turned on and what is not proven yet: `docs/obsidian-v3-demo.md`.

@@ -134,7 +134,10 @@ export const BIG_CELL = { tf: 0, k: 0, brk: false };
 export function bigTrades(B, { from, market = 'xau' } = {}) {
   const M5 = toK(B['5m']); if (!M5.length) return [];
   const MF = withLive(B, M5);
-  const F = frames(M5), cost = COSTS[market], f = fx(market), out = [], id = uniq(), cap = FADE.CAP[BIG.TFS[BIG_CELL.tf]];
+  // Big fade reads only M15/H1. The generic multi-desk builder also constructs
+  // daily/weekly NY bars and several unused frames for the complete M5 stream.
+  const F = { '15m': K.resample(M5, 900), '1h': K.resample(M5, 3600) };
+  const cost = COSTS[market], f = fx(market), out = [], id = uniq(), cap = FADE.CAP[BIG.TFS[BIG_CELL.tf]];
   for (const g of BIG.signals(F).big) { if (g.tf !== BIG_CELL.tf || g.kmax < BIG_CELL.k || g.brk !== BIG_CELL.brk) continue;
     const fi = startIdx(MF, g.ts); if (fi >= MF.length || !inWin(MF[fi].t, from)) continue;
     const fill = MF[fi].o, s = -g.d, stop = g.ext + g.d * FADE.ATRK * g.a, risk = s * (fill - stop);
@@ -459,7 +462,7 @@ export const OBS_LEADS = [...NLX.filter((L) => L.id === 'L8' || L.id === 'L6'), 
 // 0.1 ATR, 4R, out after 4 candles), frozen. Found and shown on the same 2025-26 years, before costs: a candidate, PAPER ONLY.
 export const OBS_QM = [{ id: 'M1', name: 'M5 CHoCH buy, limit at the QM, M15 structure agrees, busy ATR, 4R, 4 candles',
   g: { mk: 'nas100', side: 'long', hours: null, dows: null, trend: 'none', vol: 'high', volP: 0.7, stop: 0.5, rr: 4, hold: 4, tf: '5m', P: 2, wait: 24, up: '15m', upP: 3, life: 12, align: true, inzone: false, noOpp: false } }];
-function obsidianLeads(B, from, market) {
+function obsidianLeads(B, from, market, ruleKeys) {
   if (market !== 'nas100') return [];
   const M0 = toK(B['5m']); if (M0.length < 3000) return [];
   // the forming 5-minute candle gives the FILL only (3 Dec 2026, owner: "All": L8 / L9 went out about five minutes after the paper
@@ -472,7 +475,7 @@ function obsidianLeads(B, from, market) {
   const D30 = prep(toArrays(engBuild(rows, 300, 1800)), market); D30.sec = 1800; D30.tf = '30m'; set['30m'] = D30;
   const D15 = prep(toArrays(engBuild(rows, 300, 900)), market); D15.sec = 900; D15.tf = '15m'; set['15m'] = D15;
   const at = new Map(); M5.forEach((b, k) => at.set(b.t, k)); const f = fx(market), out = [];
-  for (const L of OBS_LEADS) { const g = L.g, id = uniq(), D = set[g.tf], TFN = g.tf === '5m' ? 'M5' : g.tf === '30m' ? 'M30' : 'M15';
+  for (const L of OBS_LEADS) { if (ruleKeys && !ruleKeys.has(L.id.toLowerCase())) continue; const g = L.g, id = uniq(), D = set[g.tf], TFN = g.tf === '5m' ? 'M5' : g.tf === '30m' ? 'M30' : 'M15';
     engSim4(set, g, 210, D.n, false, (x) => {
       const fi = at.get(D.t[x.fi]); if (fi == null) return;
       const s = x.side, fill = M5[fi].o, stop = fill - s * x.dist;
@@ -481,7 +484,7 @@ function obsidianLeads(B, from, market) {
         marks: [{ kind: 'zone', top: D.h[x.i], bot: D.l[x.i], a: D.t[x.i], at: D.t[x.i] + D.sec, label: `${TFN} signal candle` }] });
       if (r && r.t >= from) out.push(r);
     }); }
-  for (const L of OBS_QM) { const g = L.g, id = uniq(), D = set[g.tf];
+  for (const L of OBS_QM) { if (ruleKeys && !ruleKeys.has(L.id.toLowerCase())) continue; const g = L.g, id = uniq(), D = set[g.tf];
     engSim7(set, g, 210, D.n, false, (x) => {
       const fi = at.get(D.t[x.fi]); if (fi == null) return;
       const s = x.side, fill = x.fill, stop = x.stop;
@@ -492,7 +495,9 @@ function obsidianLeads(B, from, market) {
     }); }
   return out;
 }
-export function obsidianTrades(B, { from, market = 'nas100' } = {}) {
+const V3_NASDAQ_RULES = new Set(['f1', 'l8', 'l9', 'm1']);
+export function obsidianTrades(B, { from, market = 'nas100', v3 = false } = {}) {
+  const ruleKeys = v3 ? V3_NASDAQ_RULES : null;
   if (market === 'xau') return obsidianGold(B, from, market);
   if (market === 'usdjpy' || market === 'usdcad') return obsidianAuto(B, from, market);
   if (market !== 'nas100') return [];
@@ -501,7 +506,7 @@ export function obsidianTrades(B, { from, market = 'nas100' } = {}) {
   const D = prep(toArrays(Q.map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }))), market), A = engAtr(D), MA = engSma(D.c, 200), f = fx(market), first = new Map(), out = [];
   const MF = withLive(B, M5);   // the forming 5-minute candle gives the fill only (signals come from closed candles)
   MF.forEach((b, k) => { const q = Math.floor(b.t / 900) * 900; if (!first.has(q)) first.set(q, k); });
-  for (const L of OBS_RULES) { const g = L.g, id = uniq(); let freeT = -Infinity;
+  for (const L of OBS_RULES) { if (ruleKeys && !ruleKeys.has(L.id)) continue; const g = L.g, id = uniq(); let freeT = -Infinity;
     for (let i = 210; i < D.n; i++) {
       const entryT = i + 1 < D.n ? D.t[i + 1] : D.t[i] + 900; if (entryT < freeT) continue;
       let s = 0; for (const tr of g.trig) { const q = engSig(D, tr, i); if (q === 0 || (s !== 0 && q !== s)) { s = 0; break; } s = q; } if (!s) continue;
@@ -517,7 +522,7 @@ export function obsidianTrades(B, { from, market = 'nas100' } = {}) {
       freeT = r.status === 'open' ? Infinity : Math.floor(r.endT / 900) * 900 + 900;
       if (r.t >= from) out.push(r);
     } }
-  return out.concat(obsidianAuto(B, from, market), obsidianLeads(B, from, market));
+  return out.concat(ruleKeys ? [] : obsidianAuto(B, from, market), obsidianLeads(B, from, market, ruleKeys));
 }
 // ─── zero: turnaround Tuesday on the Nasdaq (owner, 25 Nov 2026: "put it in another strategy and call it ZERO"; the Nasdaq breakout of the day went back to NQ1) ───
 // One reading on NAS100 by its study's own code: `zero-tue` = turnaround-tuesday R2 (the first trading day of a week that closed down more than 1 %:

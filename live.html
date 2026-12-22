@@ -1047,10 +1047,10 @@ html[data-theme="light"] .live-console :is(#v3-ct-connect,#v3-demo-submit,#save)
       var check=await demoCall('obsidian-v3-demo-preflight',{account:key});
       if(seq!==preflightGeneration||selectedLinkedDemo()!==key)return;
       if(check.state==='demo-grant-needed') {
-        status.textContent='The automatic demo runner needs trading permission for demo accounts only.';
+        status.textContent='The automatic demo runner needs trading permission: connect cTrader again on this page.';
       } else if(check.state==='verified-demo'&&check.ordersSent===0) {
-        status.textContent='cTrader verified this demo account. '+(check.usd?'USD account. ':'Unsupported deposit currency. ')+
-          (check.flat?'No open or pending orders. ':'Account has open exposure or pending orders. ')+
+        status.textContent='cTrader verified this demo account. '+(check.usd?'USD account. ':'Account in another currency: V3 converts it. ')+
+          (check.flat?'No open or pending orders. ':'Other trades are open: V3 skips a market that already has one. ')+
           (check.markets?.gold&&check.markets?.nasdaq?'Gold and Nasdaq available. ':'Gold or Nasdaq could not be verified. ')+
           'V3 automatic routing is still off.';
       } else throw Error('Invalid demo probe');
