@@ -910,3 +910,12 @@ scripts sit after the markup…".
 - **Play**, **Next bar** and **Skip to the next day** before any candles were loaded did nothing and said nothing. They now say
   "Load a market first". No replay, order or stop code changed.
 Tests: `tests/chronos-empty-keys.test.mjs`.
+
+## ChronosTrade: a limit order's first bar, and the spread in the size (23 Dec 2026)
+23 Dec 2026, batch 86 (`onBar`, `units` in `assets/backtest-engine.js`; `SPR`, `lossU`, `gainU` in `backtest.html`; `tests/backtest-limit-bar.test.mjs`).
+On the candle that reaches a limit order, the candle's best price may be older than the fill: a buy at 4,000 in a candle that opened at 4,019, touched 4,021 and
+fell to 3,999 booked its 4,020 target. On that candle only the close counts for the target, the best move and the trailing stop; the stop still counts in full.
+A candle that opened at or through the limit, stop orders and every later candle are read as before. The paper account on the charts uses the same engine (one-minute candles).
+With a spread set, the size came from the entry asked for while the fill was a spread worse: 1% with a 2.00 stop and a 0.50 spread lost 1.25% at the stop. The
+size, the risk and the reward shown now carry the spread. Commission stays apart (a fixed sum a trade). Trades already closed keep their result.
+The Charts Pro strategy tester has its own fills and already leaves the target out on a limit order's first candle (read in `assets/ms-script.js`).

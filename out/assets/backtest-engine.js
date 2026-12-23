@@ -22,7 +22,8 @@
   // acct: { balance, start, commission (per trade, $), spread (price units, paid on entry), slFirst (worst case when SL and TP both inside one bar) }
   function newAccount(start, o = {}) { return { start, balance: start, commission: o.commission || 0, spread: o.spread || 0, slFirst: o.slFirst !== false, nextId: 1, positions: [], orders: [], closed: [] }; }
   // units from a risk amount and the stop distance (quote currency = account currency assumed; the page says so for JPY / non-USD quotes)
-  const units = (risk, entry, stop) => { const d = Math.abs(entry - stop); return d > 0 ? risk / d : 0; };
+  // `spread`: the fill is that much worse than the entry asked for, so the loss at the stop is the distance and the spread (23 Dec 2026)
+  const units = (risk, entry, stop, spread = 0) => { const d = Math.abs(entry - stop); return d > 0 ? risk / (d + (spread > 0 ? spread : 0)) : 0; };
   const pnl = (p, px) => (px - p.entry) * p.units * (p.side === 'buy' ? 1 : -1);
   function place(a, o, t) {
     // o: { side, type: 'market'|'limit'|'stop', price?, stop, target, units, note }, t = current bar time; market fills at o.price (the close)
@@ -60,23 +61,25 @@
   function trail(p, b) { if (!(p.trail > 0)) return; const dir = p.side === 'buy' ? 1 : -1, cand = dir === 1 ? b.high - p.trail : b.low + p.trail; if ((cand - p.stop) * dir > 0) p.stop = cand; }
   // one new bar: fill resting orders that the bar's range touches, then stops / targets on open positions (worst case when both)
   function onBar(a, b) {
-    const out = [];
+    // a limit order reached inside the bar: the bar's best price may be older than the fill, so on that bar only its close counts for the
+    // target, the best move and the trailing stop (23 Dec 2026: a buy at 4,000 booked a target the bar had passed on its way down)
+    const out = [], mid = new Set();
     for (const o of a.orders.slice()) {
       const dir = o.side === 'buy' ? 1 : -1, touched = b.low <= o.price && o.price <= b.high;
       const gap = o.type === 'limit' ? (dir === 1 ? b.open <= o.price : b.open >= o.price) : (dir === 1 ? b.open >= o.price : b.open <= o.price);   // opened through it
-      if (touched || gap) { const px = gap ? b.open : o.price; out.push({ kind: 'fill', pos: fill(a, o, px + dir * a.spread, b.time) }); }
+      if (touched || gap) { const px = gap ? b.open : o.price; if (o.type === 'limit' && !gap) mid.add(o.id); out.push({ kind: 'fill', pos: fill(a, o, px + dir * a.spread, b.time) }); }
     }
     for (const p of a.positions.slice()) {
-      p.holdBars = (p.holdBars || 0) + 1; const dir = p.side === 'buy' ? 1 : -1;
-      p.mfe = Math.max(p.mfe, ((dir === 1 ? b.high : b.low) - p.entry) * dir / p.r0); p.mae = Math.max(p.mae, (p.entry - (dir === 1 ? b.low : b.high)) * dir / p.r0);
-      const hitS = dir === 1 ? b.low <= p.stop : b.high >= p.stop, hitT = p.target != null && (dir === 1 ? b.high >= p.target : b.low <= p.target);
+      p.holdBars = (p.holdBars || 0) + 1; const dir = p.side === 'buy' ? 1 : -1, inBar = mid.has(p.id), best = inBar ? b.close : dir === 1 ? b.high : b.low;
+      p.mfe = Math.max(p.mfe, (best - p.entry) * dir / p.r0); p.mae = Math.max(p.mae, (p.entry - (dir === 1 ? b.low : b.high)) * dir / p.r0);
+      const hitS = dir === 1 ? b.low <= p.stop : b.high >= p.stop, hitT = p.target != null && (best - p.target) * dir >= 0;
       // both inside one bar: if the bar OPENED beyond one of them the order is known; otherwise the worst case (stop) unless slFirst is off
-      const gapS = (p.stop - b.open) * dir >= 0, gapT = hitT && (b.open - p.target) * dir >= 0;
+      const gapS = (p.stop - b.open) * dir >= 0, gapT = hitT && !inBar && (b.open - p.target) * dir >= 0;
       if (hitS && hitT && gapT && !gapS) out.push({ kind: 'close', trade: close(a, p, p.target, b.time, 'target') });
       else if (hitS && hitT && !gapS) { const sl = a.slFirst; out.push({ kind: 'close', trade: close(a, p, sl ? p.stop : p.target, b.time, sl ? 'stop (both in one bar)' : 'target (both in one bar)') }); }
       else if (hitS) { const px = dir === 1 ? Math.min(p.stop, b.open) : Math.max(p.stop, b.open); out.push({ kind: 'close', trade: close(a, p, px, b.time, px === p.stop ? 'stop' : 'stop (gap)') }); }
       else if (hitT) out.push({ kind: 'close', trade: close(a, p, p.target, b.time, 'target') });
-      else trail(p, b);
+      else trail(p, inBar ? { high: best, low: best } : b);
     }
     return out;
   }

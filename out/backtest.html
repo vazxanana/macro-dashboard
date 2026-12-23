@@ -1221,7 +1221,7 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
 <script>window.LightweightCharts || document.write('<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"><\/script>');</script>
 <script src="/assets/ms-dialog.js?v=7a86810dfa"></script>
 <script src="/assets/bt-fx.js?v=992a34f736"></script>
-<script src="/assets/backtest-engine.js?v=c25116a5ff"></script>
+<script src="/assets/backtest-engine.js?v=1314f30cc7"></script>
 <script src="/assets/bt-replay-evidence.js?v=189cf641c0"></script>
 <script src="/assets/bt-session-ux.js?v=17269b279a"></script>
 <script src="/assets/bt-review.js?v=217bcd5375"></script>
@@ -1453,7 +1453,7 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
   // ---- trade coach (17 Nov 2026, owner: "while I backtest he understands what I'm doing"): says back what a trade is, from candles
   // that closed by the entry's moment (BT.coachCtx), and records it on the trade as `ctx`. Display and record only: it never
   // places, changes or refuses an order and never moves a stop.
-  const coachRisk = (u, e, st) => (S.acct.balance > 0 ? u * Math.abs(e - st) / S.acct.balance * 100 : null);
+  const coachRisk = (u, e, st) => (S.acct.balance > 0 ? u * lossU(e, st) / S.acct.balance * 100 : null);
   const coachStop0 = (p) => (p.r0 > 0 ? p.entry - (p.side === 'buy' ? 1 : -1) * p.r0 : p.stop);   // the stop it opened with
   function coachAt(p, T, late) { if (!p || p.ctx || !S.bars.length || !(T > 0)) return; try { const c = BT.coachCtx(S.bars, TFS[S.tf], T, { side: p.side, entry: p.entry, stop: coachStop0(p), target: p.target, at: p.openedAt, riskSet: p.riskSet, riskPct: p.riskPct, draw: S.draw, dec: S.dec, grade: p.grade }, S.acct.closed);
     if (c.bars < 20) return; if (late) c.late = true; p.ctx = c; } catch (e) { /* the trade works without its context */ } }
@@ -1467,13 +1467,13 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
   // one click: a market order at the price now with the default stop and target, sized by the risk %
   function instant(side) { if (!cur()) { $('loadmsg').textContent = 'Load candles first.'; return; } if (!crGate(() => instant(side))) return; const RS = ruleState();
     if (RSTRICT && RS.of && RS.ok < RS.of) { startDraft(side); $('o-err').textContent = 'Strict rules are on: tick every rule, then Confirm'; return; }
-    const e = px(), dir = side === 'buy' ? 1 : -1, stop = stopFor(side, e, OD.sl), d = Math.abs(e - stop), target = OD.tp ? rnd(e + dir * OD.tp * d) : null, u = BT.units((+$('o-risk').value || 0) / 100 * S.acct.balance, e, stop);
+    const e = px(), dir = side === 'buy' ? 1 : -1, stop = stopFor(side, e, OD.sl), d = Math.abs(e - stop), target = OD.tp ? rnd(e + dir * OD.tp * d) : null, u = BT.units((+$('o-risk').value || 0) / 100 * S.acct.balance, e, stop, SPR());
     if (!(u > 0)) { startDraft(side); $('o-err').textContent = 'Set a risk % to size the trade'; return; }
     if (D) { blurDraft(); D = null; $('draft').hidden = true; $('o-err').textContent = ''; }
     const rec = BT.place(S.acct, { side, type: 'market', price: e, stop, target, units: u, note: $('o-note').value.trim(), tags: $('o-tags').value.split(',').map((x) => x.trim()).filter(Boolean) }, nowT()); if (RS.of) rec.rules = RS;
     { const gr = crGrade(); if (gr) rec.grade = gr; } rec.riskSet = +$('o-risk').value || 0; rec.riskPct = coachRisk(u, e, stop); coachAt(rec, mom());
     document.querySelectorAll('#rules [data-rule]').forEach((c) => { c.checked = false; }); $('o-note').value = '';
-    render(); if (S.timer) saveSoon(); else save(); toast(`${side === 'buy' ? 'Bought' : 'Sold'} at <b>${fmt(rec.entry)}</b> · stop ${fmt(stop)} · ${target != null ? 'target ' + fmt(target) : 'no target'} · risk ${money(u * d)}`, 'gold'); }
+    render(); if (S.timer) saveSoon(); else save(); toast(`${side === 'buy' ? 'Bought' : 'Sold'} at <b>${fmt(rec.entry)}</b> · stop ${fmt(stop)} · ${target != null ? 'target ' + fmt(target) : 'no target'} · risk ${money(u * lossU(e, stop))}`, 'gold'); }
   // a draft to set up first (Shift+B / Shift+S, Shift+click, "Set up an order"); asking for the other side flips the open draft
   function startDraft(side) { if (!cur()) { $('loadmsg').textContent = 'Load candles first.'; return; } if (D && D.side !== side) return flipDraft();
     const p0 = px(), dir = side === 'buy' ? 1 : -1, st = stopFor(side, p0, OD.sl); D = { side, entry: p0, stop: st, target: OD.tp ? rnd(p0 + dir * OD.tp * Math.abs(p0 - st)) : null, manual: null }; setRef(); $('draft').hidden = false; syncDraft(); render(); }
@@ -1482,8 +1482,10 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
   const blurDraft = () => { const a = document.activeElement; if (a && a.closest && a.closest('#draft')) a.blur(); };
   function endDraft() { blurDraft(); D = null; $('draft').hidden = true; $('o-err').textContent = ''; render(); }
   function syncDraft() { if (!D) return; $('dr-title').textContent = D.side; $('dr-title').style.color = D.side === 'buy' ? 'var(--buy)' : 'var(--sell)'; D.type = typeOf(D.side, D.entry); $('dr-type').textContent = D.type === 'market' ? 'market, now' : `${D.type} order`; $('o-price').value = fmt(D.entry); $('o-stop').value = fmt(D.stop); $('o-target').value = D.target == null ? '' : fmt(D.target); $('place').textContent = D.type === 'market' ? `Confirm ${D.side}` : `Place ${D.type} ${D.side}`; $('place').className = `btn ${D.side}`; calc(); }
-  function draftUnits() { if (!D) return 0; if (D.manual) return D.manual; const risk = (+$('o-risk').value || 0) / 100 * S.acct.balance; return BT.units(risk, D.entry, D.stop); }
-  function calc() { if (!D) return; const u = draftUnits(), riskAmt = u * Math.abs(D.entry - D.stop), rr = D.target != null && D.entry !== D.stop ? Math.abs(D.target - D.entry) / Math.abs(D.entry - D.stop) : null, dir = D.side === 'buy' ? 1 : -1, bad = (D.stop - D.entry) * dir >= 0 ? 'stop is on the wrong side: Confirm mirrors it to the right side' : D.target != null && (D.target - D.entry) * dir <= 0 ? 'target is on the wrong side: Confirm mirrors it' : '';
+  // what a trade costs at its stop and gives at its target, a unit: the spread is paid on the way in (the engine fills that much worse)
+  const SPR = () => Math.max(0, +S.acct.spread || 0), lossU = (e, st) => Math.abs(e - st) + SPR(), gainU = (e, t) => Math.abs(t - e) - SPR();
+  function draftUnits() { if (!D) return 0; if (D.manual) return D.manual; const risk = (+$('o-risk').value || 0) / 100 * S.acct.balance; return BT.units(risk, D.entry, D.stop, SPR()); }
+  function calc() { if (!D) return; const u = draftUnits(), riskAmt = u * lossU(D.entry, D.stop), rr = D.target != null && D.entry !== D.stop ? gainU(D.entry, D.target) / lossU(D.entry, D.stop) : null, dir = D.side === 'buy' ? 1 : -1, bad = (D.stop - D.entry) * dir >= 0 ? 'stop is on the wrong side: Confirm mirrors it to the right side' : D.target != null && (D.target - D.entry) * dir <= 0 ? 'target is on the wrong side: Confirm mirrors it' : '';
     if (document.activeElement !== $('o-units')) $('o-units').value = u ? (u >= 100 ? Math.round(u) : +u.toFixed(2)) : '';
     $('calc').innerHTML = bad ? `<span style="color:var(--sell)">${bad}</span>` : `<span>risk ${money(riskAmt)} (${(riskAmt / S.acct.balance * 100).toFixed(2)}%)</span><span>stop ${fmt(Math.abs(D.entry - D.stop))}</span>${rr ? `<span>R:R 1 : ${rr.toFixed(2)} · reward ${money(riskAmt * rr)}</span>` : '<span>no target</span>'}`; dchip(); }
   let LK = null; const lkSame = (k) => LK && k.length === LK.length && k.every((v, i) => v === LK[i]);
@@ -1542,14 +1544,14 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
       x.fillStyle = CT.dnZ; x.fillRect(x0, Math.min(ye, ys), W - x0, Math.abs(ys - ye)); if (yt != null) { x.fillStyle = CT.upZ; x.fillRect(x0, Math.min(ye, yt), W - x0, Math.abs(yt - ye)); }
       x.fillStyle = CT.dimA; x.fillRect(x0, Math.min(ye, ys, yt ?? ye), 2, Math.abs(Math.max(ye, ys, yt ?? ye) - Math.min(ye, ys, yt ?? ye)));
       const risk = Math.abs(entry - stop), u = o.units || 0, inside = (yy) => yy + (ye > yy ? 20 : -20);
-      if (Math.abs(ys - ye) >= 44) { const sR = o.stopR != null ? o.stopR : -1, sv = o.stopV != null ? o.stopV : -u * risk; pill(x, `SL ${sR > 0 ? '+' : sR < 0 ? '−' : ''}${Math.abs(sR).toFixed(2)}R${u ? ' · ' + money(sv) : ''}`, x0 + 10, inside(ys), CT.dn, 'fit'); }
-      if (yt != null && Math.abs(yt - ye) >= 44 && risk) { const tR = Math.abs(target - entry) / (o.r0 || risk); pill(x, `TP +${tR.toFixed(2)}R${u ? ' · +' + money(u * Math.abs(target - entry)) : ''}`, x0 + 10, inside(yt), CT.up, 'fit'); }
+      if (Math.abs(ys - ye) >= 44) { const sR = o.stopR != null ? o.stopR : -1, sv = o.stopV != null ? o.stopV : -u * (risk + (o.sp || 0)); pill(x, `SL ${sR > 0 ? '+' : sR < 0 ? '−' : ''}${Math.abs(sR).toFixed(2)}R${u ? ' · ' + money(sv) : ''}`, x0 + 10, inside(ys), CT.dn, 'fit'); }
+      if (yt != null && Math.abs(yt - ye) >= 44 && risk) { const tg = Math.abs(target - entry) - (o.sp || 0), tR = tg / (o.r0 || risk + (o.sp || 0)); pill(x, `TP +${tR.toFixed(2)}R${u ? ' · +' + money(u * tg) : ''}`, x0 + 10, inside(yt), CT.up, 'fit'); }
       if (o.label) pill(x, o.label, x0 + 10, ye + (yt != null && yt < ye ? 20 : -20), CT.ink, 'fit');
     };
     const xc = cur() ? ts.timeToCoordinate(cur().time) : null;
     for (const p of S.acct.positions) { const v = BT.pnl(p, p.stop), r0 = p.r0 * p.units; zone(ts.timeToCoordinate(p.openedAt), p.entry, p.stop, p.target, { units: p.units, r0: p.r0, stopR: r0 ? v / r0 : -1, stopV: v, drag: {} }); }
-    for (const o of S.acct.orders) zone(ts.timeToCoordinate(o.placedAt), o.price, o.stop, o.target, { units: o.units, label: `${o.type} ${o.side} · waiting`, drag: { entry: CT.gold } });
-    if (D) zone(xc, D.entry, D.stop, D.target, { units: draftUnits(), drag: { entry: CT.accent } });
+    for (const o of S.acct.orders) zone(ts.timeToCoordinate(o.placedAt), o.price, o.stop, o.target, { units: o.units, sp: SPR(), label: `${o.type} ${o.side} · waiting`, drag: { entry: CT.gold } });
+    if (D) zone(xc, D.entry, D.stop, D.target, { units: draftUnits(), sp: SPR(), drag: { entry: CT.accent } });
     for (const d of DL) handles.push([d.price, W - 22 - (d.title ? d.title.length * 7.3 + 14 : 0), d.col]);
     // grip handles on every line that can be dragged; the one under the pointer (or being dragged) fills in
     for (const [pr, hx, col] of handles) { const yy = y(pr); if (yy == null) continue; OVS.handles++; const on = (drag || HL) && Math.abs((drag || HL).price - pr) < 1e-9, w = on ? 26 : 22, h = on ? 14 : 12;
@@ -2041,10 +2043,10 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
   // the draft readout on the chart: side, order type, risk in $ and %, reward, R:R, 1R / 2R / 3R, confirm and cancel
   let DCH = '';
   function dchip() { const el = $('dchip'); if (!D || !S.bars.length) { if (DCH) { DCH = ''; el.hidden = true; el.innerHTML = ''; } return; }
-    const u = draftUnits(), risk = u * Math.abs(D.entry - D.stop), rr = D.target != null && D.entry !== D.stop ? Math.abs(D.target - D.entry) / Math.abs(D.entry - D.stop) : null, dir = D.side === 'buy' ? 1 : -1;
+    const u = draftUnits(), risk = u * lossU(D.entry, D.stop), rr = D.target != null && D.entry !== D.stop ? Math.abs(D.target - D.entry) / Math.abs(D.entry - D.stop) : null, dir = D.side === 'buy' ? 1 : -1;
     const bad = (D.stop - D.entry) * dir >= 0 ? 'stop is on the wrong side' : D.target != null && (D.target - D.entry) * dir <= 0 ? 'target is on the wrong side' : '', typ = typeOf(D.side, D.entry), pr = (r) => rr != null && Math.abs(rr - r) < 0.02;
     const h = `<span class="ds ${D.side}">${D.side}</span><span class="dk"><small>${typ === 'market' ? 'at market' : typ + ' at'}</small>${fmt(D.entry)}</span>` +
-      (bad ? `<span class="dbad">${bad}</span>` : `<span class="dk"><small>Risk</small><span class="r">${money(risk)} · ${(risk / S.acct.balance * 100).toFixed(2)}%</span></span><span class="dk dstop"><small>Stop</small>${fmt(D.stop)}</span><span class="dk"><small>Reward</small><span class="g">${rr ? money(risk * rr) + ' · 1:' + rr.toFixed(2) : 'no target'}</span></span>`) +
+      (bad ? `<span class="dbad">${bad}</span>` : `<span class="dk"><small>Risk</small><span class="r">${money(risk)} · ${(risk / S.acct.balance * 100).toFixed(2)}%</span></span><span class="dk dstop"><small>Stop</small>${fmt(D.stop)}</span><span class="dk"><small>Reward</small><span class="g">${rr ? money(u * gainU(D.entry, D.target)) + ' · 1:' + (gainU(D.entry, D.target) / lossU(D.entry, D.stop)).toFixed(2) : 'no target'}</span></span>`) +
       `<span class="dbtns"><button type="button" data-dr="1" aria-pressed="${pr(1)}" title="Target 1R (1)">1R</button><button type="button" data-dr="2" aria-pressed="${pr(2)}" title="Target 2R (2)">2R</button><button type="button" data-dr="3" aria-pressed="${pr(3)}" title="Target 3R (3)">3R</button><button type="button" class="dgo ${D.side}" data-dgo="1" title="Confirm (Enter)">${typ === 'market' ? 'Confirm' : 'Place'}</button><button type="button" data-dx="1" title="Cancel (Esc)" aria-label="Cancel the draft">✕</button></span>` + (bad ? '' : (() => { const say = draftSay(); return say ? `<span class="dsay">${esc(say)}</span>` : ''; })()) + crDchip(!!bad);
     const fresh = h !== DCH || el.hidden; if (h !== DCH) { DCH = h; el.innerHTML = h; } el.hidden = false; const ch = $('chart'), dk = [ch.offsetLeft, ch.offsetTop, ch.clientHeight, innerWidth, OG.sw, fresh ? Math.random() : 0].join(); if (dk !== el._k) { el._k = dk; el.style.left = (ch.offsetLeft + 8 + (OG.sw || 0)) + 'px'; el.style.top = (innerWidth <= 700 ? ch.offsetTop + ch.clientHeight - el.offsetHeight - 34 : ch.offsetTop + 62) + 'px'; } }
   $('dchip').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !D) return; if (b.dataset.dr) { const t = document.querySelector(`[data-tp="${b.dataset.dr}"]`); if (t) t.click(); } else if (b.dataset.dgo) $('place').click(); else if (b.dataset.dx) endDraft(); else if (b.dataset.dg) { D.grade = D.grade === b.dataset.dg ? null : b.dataset.dg; dchip(); } });
