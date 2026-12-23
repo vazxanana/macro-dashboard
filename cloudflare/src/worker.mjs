@@ -163,15 +163,6 @@ export class BattleRoom extends DurableObject {
     this.liveRoom.join(id, who); return new Response(null, { status: 101, webSocket: client });
   }
 }
-// /api/live-ws?t=<ticket>: a live ticket only (api/live-room.js), checked here; a battle ticket does not open it
-async function liveWs(request, env, url) {
-  if (!env.BATTLE) return new Response('The live room is not open on this site yet.', { status: 503 });
-  if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('WebSocket only', { status: 426 });
-  const o = request.headers.get('origin'); if (o) { let h = ''; try { h = new URL(o).host; } catch (e) {} if (h !== url.host) return new Response('not allowed', { status: 403 }); }
-  const who = battleTickets.readTicket(process.env, url.searchParams.get('t'));
-  if (!who || who.kind !== 'live') return new Response('ticket expired: ask for a new one', { status: 401 });
-  return env.BATTLE.get(env.BATTLE.idFromName('__live__')).fetch(new Request('https://battle.internal/live', { headers: { upgrade: 'websocket', 'x-battle-who': JSON.stringify(who) } }));
-}
 async function battleWs(request, env, url) {
   if (!env.BATTLE) return new Response('Battles are not open on this site yet.', { status: 503 });
   if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('WebSocket only', { status: 426 });
@@ -182,6 +173,15 @@ async function battleWs(request, env, url) {
   return stub.fetch(new Request('https://battle.internal/ws', { headers: { upgrade: 'websocket', 'x-battle-who': JSON.stringify(who) } }));
 }
 
+// /api/live-ws?t=<ticket>: a live ticket only (api/live-room.js), checked here; a battle ticket does not open it
+async function liveWs(request, env, url) {
+  if (!env.BATTLE) return new Response('The live room is not open on this site yet.', { status: 503 });
+  if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('WebSocket only', { status: 426 });
+  const o = request.headers.get('origin'); if (o) { let h = ''; try { h = new URL(o).host; } catch (e) {} if (h !== url.host) return new Response('not allowed', { status: 403 }); }
+  const who = battleTickets.readTicket(process.env, url.searchParams.get('t'));
+  if (!who || who.kind !== 'live') return new Response('ticket expired: ask for a new one', { status: 401 });
+  return env.BATTLE.get(env.BATTLE.idFromName('__live__')).fetch(new Request('https://battle.internal/live', { headers: { upgrade: 'websocket', 'x-battle-who': JSON.stringify(who) } }));
+}
 // /api/battle-inbox (POST { t: <box ticket>, op: 'list' | 'invite' | 'answer', … }): same origin, a box ticket checked here
 async function battleInbox(request, env, url) {
   if (!env.BATTLE) return Response.json({ error: 'Battles are not open on this site yet.' }, { status: 503 });
@@ -197,7 +197,6 @@ async function battleInbox(request, env, url) {
   return stub.fetch(new Request('https://battle.internal/inbox', { method: 'POST', headers: { 'x-battle-who': JSON.stringify(who), 'content-type': 'application/json' }, body: JSON.stringify(b) }));
 }
 
-const framedOut = new WeakSet();   // answers of the page made for other websites: the frame rule is not put back on them
 async function dispatch(request, env, ctx) {
   signup.useMail(env && env.EMAIL);
   battle.useRooms(!!(env && env.BATTLE)); liveDoor.useRooms(!!(env && env.BATTLE));
@@ -224,7 +223,7 @@ async function dispatch(request, env, ctx) {
     const key = 'Content-Security-Policy';
     res.headers.set(key, pagePolicy(SECURITY[key], pages, url.pathname, res.status));
   }
-  if (!m && url.pathname === FRAMED && (res.status === 200 || res.status === 304)) { framed(res.headers); framedOut.add(res); }
+  if (!m && url.pathname === FRAMED && (res.status === 200 || res.status === 304)) framed(res.headers);
   if (!m && url.pathname === SATURN_PDF_SANDBOX) res.headers.set('Content-Security-Policy', SATURN_PDF_CSP);
   if (!m && url.pathname === '/assets/astraea-pine-run-worker.js') res.headers.set('Content-Security-Policy', "default-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'");
   if (!m && url.pathname === '/assets/companion-neural-worker.js') res.headers.set('Content-Security-Policy', "default-src 'none'; script-src blob: 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'");
@@ -244,9 +243,9 @@ export async function handle(request, env, ctx) {
     res = Response.json({ error: 'Server error' }, { status: 500, headers: { 'cache-control': 'no-store' } });
   }
   if (res.status === 101 || res.webSocket) return res;
-  const open = framedOut.has(res); res = new Response(res.body, res);
+  res = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY)) {
-    if (open && k === 'X-Frame-Options') continue;   // the page made for other websites (page-policy.mjs)
+    if (k === 'X-Frame-Options' && /frame-ancestors \*/.test(res.headers.get('Content-Security-Policy') || '')) continue;   // the page made for other websites (page-policy.mjs)
     // Cache policy belongs to the route; SECURITY also includes the root page's cache rule.
     if (k.toLowerCase() !== 'cache-control' && !res.headers.has(k)) res.headers.set(k, v);
   }

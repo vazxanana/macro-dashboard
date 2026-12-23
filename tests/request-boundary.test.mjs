@@ -108,3 +108,9 @@ test('battle inbox bounds actual bytes before parsing or contacting the room', a
   assert.equal(valid.status, 200);
   assert.equal(forwarded, true);
 });
+
+test('the page made for other websites keeps no frame rule; every other answer gets it back', async () => {
+  const make = (csp) => async () => new Response('x', { headers: csp ? { 'content-security-policy': csp } : {} });
+  assert.equal((await wrap(make("default-src 'self'; frame-ancestors *"))(new Request(origin), {}, {})).headers.get('x-frame-options'), null);
+  for (const csp of ["frame-ancestors 'self'", '']) assert.equal((await wrap(make(csp))(new Request(origin), {}, {})).headers.get('x-frame-options'), 'SAMEORIGIN');
+});

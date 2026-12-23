@@ -378,3 +378,14 @@ test('the browser audit exists and is the documented manual / CI check', () => {
   assert.match(fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'), /node scripts\/audit\/pwa\.cjs > "\$AUDIT_OUT\/pwa-1\.log"/);
   assert.match(a, /process\.exit\(failed\.length \? 1 : 0\)/);
 });
+
+test('static routes (23 Dec 2026): only pages and versioned assets reach the worker; a browser without them, or one that refuses, still installs', async () => {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), m = /const ROUTES = (\[[\s\S]*?\n\]);/.exec(sw); assert.ok(m);
+  const R = vm.runInNewContext(m[1]);
+  const at = (url, mode) => (R.find(({ condition: c }) => (c.requestMode ? c.requestMode === mode : new URLPattern({ ...c.urlPattern, ...(c.urlPattern.hostname ? {} : { baseURL: ORIGIN + '/sw.js' }) }).test(url))) || {}).source;
+  const has = typeof URLPattern === 'function';
+  assert.equal(at(ORIGIN + '/pro', 'navigate'), 'fetch-event');
+  if (has) for (const [u, want] of [['/assets/a.js?v=0123456789', 'fetch-event'], ['/assets/a.js', 'network'], ['/cdata/macro/events.json', 'network'], ['/api/me', 'network'], ['/md/bars?sym=xau', 'network'], ['/icons/icon-192.png', 'network']]) assert.equal(at(ORIGIN + u, 'cors'), want, u);
+  if (has) assert.equal(at('https://example.com/x.js', 'no-cors'), 'network');
+  assert.match(sw, /addEventListener\('install', \(e\) => \{\n  direct\(e\);/); assert.match(sw, /if \(KILL \|\| typeof e\.addRoutes !== 'function'\) return;/);
+});

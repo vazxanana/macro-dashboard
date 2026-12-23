@@ -190,6 +190,15 @@
     el.textContent = src.textContent.replace(/#v-mosha\b/g, on.length === 1 ? on[0] : ':is(' + on.join(', ') + ')');
     el.textContent += '\n:is(' + Object.keys(DESKS).map(function (d) { return '#v-' + d; }).join(', ') + ') #mo-replay :is(#mo-rp-pick, .mo-rp-leg, .mo-rp-leg ~ .ms-note) { display: none; }';   /* the Mosha examples' picker and legend do not belong to another desk's trade */ document.head.appendChild(el); }
   // Keep the original and the verified paper ledger in separate instances of this desk.
+  // The V4 tab's own script (assets/ms-obsidian-v4.js) loads when the tab is first opened, like the Evolution tab's.
+  let v4Ready = null;
+  function openV4(panel) {
+    v4Ready = v4Ready || new Promise((ok, no) => {
+      const js = document.createElement('script'); js.src = $('ms-v4-src').content.querySelector('script').getAttribute('src');
+      js.onload = ok; js.onerror = no; document.head.append(js);
+    });
+    v4Ready.then(() => root.msObsidianV4(panel)).catch(() => { v4Ready = null; panel.textContent = 'The replay could not load. Reopen V4 to retry.'; });
+  }
   function mountVersions() {
     const host = $('v-obsidian');
     if (!host || !visible() || $('ov-tabs') || (document.documentElement.dataset.deny || '').split(/\s+/).includes('obsidian')) return;
@@ -228,10 +237,6 @@
       panels.push(evolve);
     }
     let evolveReady = null;
-    // the V4 replay loads its own file at its first visit, as the Evolution tab does: this file only reads the stored trades
-    let v4Ready = null;
-    const openV4 = (panel) => { v4Ready = v4Ready || new Promise((ok, no) => { const js = document.createElement('script'); js.src = $('ms-v4-src').content.querySelector('script').getAttribute('src'); js.onload = ok; js.onerror = no; document.head.append(js); });
-      v4Ready.then(() => root.renderV4(panel), () => { v4Ready = null; panel.textContent = 'The replay could not load. Reopen V4 to retry.'; }); };
     const openEvolve = () => { evolveReady = evolveReady || new Promise((ok, no) => {
       const t = $('ms-evolve-src').content, css = document.createElement('link'), js = document.createElement('script');
       css.rel = 'stylesheet'; css.href = t.querySelector('link').getAttribute('href'); js.src = t.querySelector('script').getAttribute('src'); js.onload = ok; js.onerror = no; document.head.append(css, js); });
