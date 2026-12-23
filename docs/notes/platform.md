@@ -1677,3 +1677,7 @@ Test: `tests/session-hours.test.mjs`.
 ## Readable in both themes (23 Dec 2026)
 Fourteen pages measured in the dark and light themes for contrast (4.5:1) and text under 11 px. Only two needed work. **Charts Pro**: its third ink was 3.2 to 3.7:1 in the light theme and the watchlist's market codes
 used it; the ink is darker, the codes are in full ink, day changes and "Add this market" pass on their tints. **Astraea**: labels of 8 to 10.5 px are 11 px. Test: `tests/readable.test.mjs`.
+
+## Edge lab: every public forward record, with its expected range (23 Dec 2026)
+The Forward records card listed seven of the nine public records; the London gold pullback (one of the few passes) and GBP/JPY were missing. Both are in, and each card shows its study's own 5th to 95th percentile of the
+total at that many trades (`bands.A` / `range.A`), so a total can be judged. The Obsidian forward record stays off the page (owner decision 67). Test: `tests/edge-lab-forward-card.test.mjs`.
