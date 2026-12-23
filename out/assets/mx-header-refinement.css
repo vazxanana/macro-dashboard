@@ -75,9 +75,9 @@ html:root body[data-astraea-native] #app :is(.panel,.card):not(:has(canvas)){bor
 }
 @media(min-width:1180px){
  html:root body header.top nav.hdr-sw>a.mx-context-child{display:none!important}
- html:root body header.top nav.hdr-sw>a.mx-context-parent-current,
- html:root body header.top nav.hdr-sw>a.mx-context-parent-current span{background:var(--hz-on,var(--au-surface-2))!important;color:var(--hz-on-ink,var(--au-ink))!important}
- html:root body header.top nav.hdr-sw>a.mx-context-parent-current{box-shadow:var(--hz-on-shadow,none)!important}
+ /* the class twice: the Desk's own rule for a place that is not the current one is as strong (the mark was a box around the word, 23 Dec 2026) */
+ html:root body header.top nav.hdr-sw>a.mx-context-parent-current.mx-context-parent-current{background:var(--hz-on,var(--au-surface-2))!important;color:var(--hz-on-ink,var(--au-ink))!important;box-shadow:var(--hz-on-shadow,none)!important}
+ html:root body header.top nav.hdr-sw>a.mx-context-parent-current.mx-context-parent-current span{background:none!important;color:inherit!important}
 }
 .mx-context-nav{
  display:flex;align-items:center;gap:6px;max-width:100%;width:fit-content;
@@ -115,3 +115,23 @@ html:root body[data-astraea-native] #app :is(.panel,.card):not(:has(canvas)){bor
 #ms-dset .fib-actions button,#ms-dset .fib-row button{min-height:32px;padding:4px 9px;border:1px solid var(--line,#444);border-radius:6px;background:var(--panel-raised,#222);color:var(--ink,#eee);cursor:pointer}
 
 @media(max-width:520px){#ms-dset .fib-row{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 32px;padding-bottom:5px;border-bottom:1px solid var(--line,#444)}#ms-dset .fib-row [data-frow="label"]{grid-column:1/3;min-width:0}#ms-dset .fib-row [data-fremove]{grid-column:4;grid-row:1}}
+
+/* One menu on every page (23 Dec 2026): the Desk's own places in a side page's switch (assets/mx-nav.js), from 1180 px, and Live in the
+   Desk's own switch from 1280 px. Under that width Live is in the account menu. */
+.hdr-sw .mx-v-sep { display: none; }   /* the places carry [hidden] under 1180 px (mx-nav.js) */
+@media (min-width: 1180px) {
+  html:root body nav.hdr-sw.mx-views > a.mx-v { display: inline-flex; color: var(--au-ink-2); }
+  html:root body nav.hdr-sw.mx-views > a.mx-v:hover { color: var(--au-ink); }
+  html:root body nav.hdr-sw.mx-views > .mx-v-sep { display: block; flex: none; width: 1px; align-self: stretch; margin: 8px 6px; background: var(--au-line-strong, var(--au-line)); }
+  html:root body nav.hdr-sw.mx-views > a.mx-v-desk { display: none !important; }
+}
+@media (min-width: 1180px) and (max-width: 1279px) { html:root body nav.hdr-sw.mx-views > a.hdr-lv { display: none !important; } }
+@media (min-width: 1180px) and (max-width: 1599px) { html:root body nav.hdr-sw.mx-views > a { padding-inline: 11px !important; } }
+@media (min-width: 1101px) and (max-width: 1599px) {
+  /* the page's own "updated" words give way to the menu; each page says it again under its title */
+  html:root body header.top:has(nav.mx-views) .check > .when { display: none; }
+}
+@media (min-width: 1280px) and (max-width: 1699px) { html:root[data-role="owner"] body nav.hdr-sw.hz-on.hz-on > a.hdr-lv { display: inline-flex !important; } }
+/* the Desk's switch: no "Profile" beside the member's photo, and centred from 1360 px like the other pages' */
+@media (min-width: 1180px) { html:root body nav.hdr-sw.hz-on.hz-on > a.hdr-pf { display: none !important; } }
+@media (min-width: 1360px) { html:root body:has(#v-home) header.top > nav.hdr-sw.hz-on { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; } }

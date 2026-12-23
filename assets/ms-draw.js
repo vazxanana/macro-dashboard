@@ -35,12 +35,20 @@
     const i=Number(text);
     return Number.isSafeInteger(i)&&i>=1&&i<=ts.length?ts[i-1]:null;
   }
-  const api = { COLS, toChart, toUTC, barWindow, barNumber, barTime };
+  // every price reached since the last look at a market (`was`: its price, its last candle and that candle's range then): [lowest, highest]. A wick between two looks, or while the
+  // browser had the tab asleep, counts; what the candle had already reached before the last look does not (23 Dec 2026)
+  function swept(was, B, sec) {
+    const px = B[B.length - 1].close; let lo = Math.min(was.px, px), hi = Math.max(was.px, px);
+    if (was.sec === sec) for (let i = B.length - 1; i >= 0 && B[i].time >= was.t; i--) { const b = B[i], same = b.time === was.t; if (!same || b.high > was.hi) hi = Math.max(hi, b.high); if (!same || b.low < was.lo) lo = Math.min(lo, b.low); }
+    return [lo, hi];
+  }
+  const api = { COLS, toChart, toUTC, barWindow, barNumber, barTime, swept };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
   window.MSDraw = api; api.tool = (t, stay) => setTool(t || null, stay); api.state = () => ({ tool: TOOL, stay: STAY, draft: !!DRAFT, hint: (document.getElementById('ms-dhint') || {}).hidden === false ? document.getElementById('ms-dhint').textContent : '' }); api.undo = () => back(UNDO, REDO); api.parsePrice = (v) => parsePrice(v);
 
   const BT = () => window.BT;
+  document.addEventListener('ms:rate', () => { try { paintAll(); const x = POS_EDIT, v = x && SETD && SETD.querySelector('[data-pos-preview]'); if (v) v.textContent = positionSummary(x.draft, x.cx); } catch (e) {} });   // a currency rate arrived: the position tool's size follows
   const CX = [];   // the registered charts
   const ST = {};   // market -> shapes (UTC times)
   // a shared view (22 Dec 2026, /pro?v=): its drawings live in memory only; the reader's own are neither shown nor written
@@ -979,7 +987,7 @@
   const PRICEF = (d) => (d.type === 'h' || d.type === 'b' ? [['price', 'Price']] : d.type === 'hr' || d.type === 'pl' ? [['p1', 'Price']] : d.type === 'lp' || d.type === 'sp' ? [['p1', 'Entry'], ['sl', 'Stop'], ['p2', 'Target']] : []);
   const decOf = () => { const cx = SELC || CX.find((c) => c.visible()); try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } };
   const priceStr = (d, k) => (k && fin(d[k]) ? (+d[k]).toFixed(decOf()) : '');
-  const parsePrice = (v) => { const n = Number(String(v || '').replace(/[,\s]/g, '')); return Number.isFinite(n) && n > 0 ? n : null; };
+  const parsePrice = (v, near) => { const n = window.msNum(v, near); return Number.isFinite(n) && n > 0 ? n : null; };
   let BOPEN = null, BOPENFOR = '';   // which colour palette the style bar has open (line or fill)
   function bar() { let el = document.getElementById('ms-dsel'); if (!SEL) { if (el) el.hidden = true; return; } const L = load(SEL.mk), d = L[SEL.i]; if (!d) { SEL = null; if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-dsel'; el.className = 'ms-dsel'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawing'); fsHost().appendChild(el); el.addEventListener('click', selAct); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('input', selIn); el.addEventListener('change', selIn); el.addEventListener('keydown', (e) => { if (e.target.matches && e.target.matches('input[data-px]')) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'Escape') { e.target.value = priceStr(load(SEL.mk)[SEL.i] || {}, e.target.dataset.px); e.target.blur(); } } }); }
@@ -1033,7 +1041,7 @@
   function selIn(e) { const t = e.target; if (!SEL || !t.matches) return; const mk = SEL.mk, d = load(mk)[SEL.i]; if (!d || d.lock) return;
     if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; if(BT().strokeTool(d.type))delete d.shapeStyle?.lineColor; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
     if (t.matches('input[data-fc]')) { if (!HEX.test(t.value)) return; d.fc = t.value.toLowerCase(); d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
-    if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
+    if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value, window.msNum(priceStr(d, k))); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
       if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
   function selAct(e) { const b = e.target.closest('button'); if (!b || !SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return;
     if (b.dataset.slot) { BOPEN = BOPEN === b.dataset.slot ? null : b.dataset.slot; bar(); return; }
@@ -1239,8 +1247,8 @@
       </div><details><summary>Contract and currency details</summary><div class="position-fields">
       ${box('posPointValue','Point value',d.posPointValue??1,'min="0.000001"')}
       ${box('posTick','Tick size override',d.posTick,`min="0.000000001" placeholder="${contract.tick??''}"`)}
-      ${box('posFx','Quote → account rate',d.posFx,'min="0.000000001" placeholder="Same currency"')}
-      </div><p class="fine">Check your broker's contract size and enter an explicit conversion rate when the account currency differs. This drawing never sends an order.</p></details>
+      ${box('posFx','Quote → account rate',d.posFx,`min="0.000000001" placeholder="${contract.rateTo&&d.posCurrency&&d.posCurrency!==quote?'Latest rate':'Same currency'}"`)}
+      </div><p class="fine">Check your broker's contract size. When the account currency differs, ${contract.rateTo?'the latest market rate is used unless you type your own':'enter the conversion rate'}. This drawing never sends an order.</p></details>
       <p class="fine" data-pos-preview aria-live="polite">${esc(positionSummary(d,cx))}</p></section>`;
   }
   function positionDialog(d,locked,coords,cx){
@@ -1267,7 +1275,7 @@
   function positionSummary(d,cx){
     const m=BT().positionMetrics(d,positionContract(cx));
     if(!m)return 'Place target and stop on the correct sides of entry.';
-    if(m.qty==null)return 'Enter a quote-to-account conversion rate to show size and balances.';
+    if(m.qty==null)return (positionContract(cx).rateTo?'The conversion rate is loading. ':'')+'Enter a quote-to-account conversion rate to show size and balances.';
     const money=(v)=>v.toLocaleString(undefined,{maximumFractionDigits:2})+(m.currency?' '+m.currency:'');
     return `Qty ${m.qty.toFixed(m.precision)} · Reward/risk ${m.rr.toFixed(2)} · At target ${money(m.targetBalance)} · At stop ${money(m.stopBalance)}`;
   }
@@ -1590,7 +1598,7 @@
         const f=F.findIndex(row=>row.p===key), field=SETD.querySelector(`[data-sf="p"][data-k="${f}"]`);
         if(field)field.value=String(price);
       }else if(['p1','p2','sl'].includes(k)){
-        const price=parsePrice(raw);
+        const price=parsePrice(raw,d.p1);
         if(price==null){note('Type a price above zero.');t.value=d[k];return;}
         d[k]=price;delete d.fired;
         const f=F.findIndex(row=>row.p===k),field=SETD.querySelector(`[data-sf="p"][data-k="${f}"]`);if(field)field.value=String(price);
@@ -1599,7 +1607,7 @@
       }else if(k==='posCurrency'){
         const c=raw.toUpperCase();
         if(c&&!BT().positionInputs({posCurrency:c}).posCurrency){note('Use a three-letter currency code.');t.value=d.posCurrency||'';return;}
-        if(c!==(d.posCurrency||'')){delete d.posFx;const fx=SETD.querySelector('[data-pos-input="posFx"]');if(fx)fx.value='';}
+        if(c!==(d.posCurrency||'')){delete d.posFx;const fx=SETD.querySelector('[data-pos-input="posFx"]');if(fx){fx.value='';fx.placeholder=c&&c!==positionContract(cx).quoteCurrency&&positionContract(cx).rateTo?'Latest rate':'Same currency';}}
         if(c)d.posCurrency=c;else delete d.posCurrency;
         t.value=c;
       }else{
@@ -1675,8 +1683,8 @@
         if(utc)utc.value=fmtUTC(v);
         if(bar&&SETBARS)bar.value=barNumber(SETBARS.times,v)??'';
       }else{
-        const v=parsePrice(t.value);
-        if(v==null){note('Type a price above zero.');t.value=(+coord(d,f.p)).toFixed(2);return;}
+        const v=parsePrice(t.value,+coord(d,f.p));
+        if(v==null){note('Type a price above zero.');t.value=String(+coord(d,f.p));return;}
         coord(d,f.p,v);delete d.fired;
       }
     }
@@ -1822,11 +1830,12 @@
   // duplicate the selected drawing (one place for the menu and any future key): no lock, no alert, a little further along
   function dupSel() { if (!SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return; const c = { ...d }; delete c.lock; delete c.alert; delete c.fired; for (const k of ['p1', 'p2', 'p3', 'price', 'sl']) if (fin(c[k])) c[k] *= 1.002; c.at = Math.floor(Date.now() / 1000); L.push(c); SEL = { mk, i: L.length - 1 }; save(mk); bar(); paintAll(); note('Drawing duplicated.'); }
   function alertCheck() { if (!BT()) return; if (!Object.values(ST).some((L) => L && L.some((d) => d.alert))) { for (const k of Object.keys(LASTPX)) delete LASTPX[k]; return; } const t = Math.floor(Date.now() / 1000), done = new Set();
-    for (const cx of CX) { const mk = mkOf(cx); if (done.has(mk)) continue; const B = cx.bars() || []; if (!B.length) continue; done.add(mk);
-      const px = B[B.length - 1].close, prev = LASTPX[mk]; LASTPX[mk] = px; if (!fin(prev) || !fin(px) || prev === px) continue; let ch = false;
-      for (const d of load(mk)) { if (!d.alert) continue; const lv = levelNow(d, t); if (!fin(lv) || (prev - lv) * (px - lv) > 0) continue;
+    for (const cx of CX) { const mk = mkOf(cx); if (done.has(mk) || (cx.replay && cx.replay())) continue; const B = cx.bars() || [];   // a chart in replay shows old prices
+      if (!B.length) continue; done.add(mk);
+      const z = B[B.length - 1], px = z.close, sec = cx.sec(), was = LASTPX[mk]; if (!fin(px)) continue; LASTPX[mk] = { px, t: z.time, hi: z.high, lo: z.low, sec }; if (!was) continue; const prev = was.px, [lo, hi] = swept(was, B, sec); if (lo === hi) continue; let ch = false;
+      for (const d of load(mk)) { if (!d.alert) continue; const lv = levelNow(d, t); if (!fin(lv) || lv < lo || lv > hi) continue;
         delete d.alert; d.fired = t; ch = true; const I = window.msPaperHost && window.msPaperHost.insts && window.msPaperHost.insts[mk], name = (I && I.label) || mk.toUpperCase();
-        const what = d.type === 'h' ? 'line' : d.type === 'hr' ? 'ray' : 'trend line', msg = `${name} ${px > prev ? 'rose through' : 'fell through'} your ${what} at ${cx.fmt(lv)}.`; alertToast(msg); alertCue(msg);
+        const what = d.type === 'h' ? 'line' : d.type === 'hr' ? 'ray' : 'trend line', msg = `${name} ${lv > prev || (lv === prev && px > prev) ? 'rose through' : 'fell through'} your ${what} at ${cx.fmt(lv)}.`; alertToast(msg); alertCue(msg);
         try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Line alert', { body: msg, tag: 'ms-line-' + mk + '-' + t, icon: '/icons/icon-192.png' }); } catch (e) {} }
       if (ch) { save(mk); bar(); paintAll(); } } }
   // an alert you cannot miss (16 Dec 2026, "critical stuff that changes the user experience"): besides the toast and the system notice, a soft two-note chime

@@ -28,8 +28,9 @@
     if (!I) return '';
     if (I.size === 'fx') return r2(units / 1e5, 2) + ' lot';
     if (I.size === 'fxquote') return r2(units * entry / 1e5, 2) + ' lot';
-    if (I.size === 'cross') { const u2 = window.msQuoteUsd && window.msQuoteUsd(I); return u2 ? r2(units / (1e5 * u2), 2) + ' lot' : r2(units, 0) + ' units'; }   // engine units are dollars a price unit
+    if (I.size === 'cross') { const u2 = window.msQuoteUsd && window.msQuoteUsd(I); return u2 ? r2(units / (1e5 * u2), 2) + ' lot' : 'size once the rate loads'; }   // engine units are dollars a price unit
     if (I.size === 'gold') return r2(units, 2) + ' oz';
+    if (I.quote) { const u2 = window.msQuoteUsd && window.msQuoteUsd(I); if (!u2) return 'size once the rate loads'; units /= u2; }   // priced in another currency
     return r2(units, units < 10 ? 4 : 2) + ' ' + (I.unit || 'units');
   }
 
@@ -205,7 +206,7 @@
     const el = $('ms-pp'); if (!el || !S) return;
     if (pressing && Date.now() - pressing < 4000) { pend = true; return; }
     const st = stats(S), fl = floating(S, pxOf), eq = r2(S.acct.balance + fl), mk = H().key, px = livePx();
-    const k = JSON.stringify([S.acct.balance, S.acct.positions.map((p) => [p.id, p.stop, p.target, p.units]), S.acct.orders.map((o) => o.id), S.acct.closed.length, D && [D.side, D.stop, D.target, D.at], S.risk, S.tgtR, S.stopAtr, el.dataset.open]);
+    const k = JSON.stringify([(D ? [mk] : []).concat(S.acct.positions.map((p) => p.mk), S.acct.orders.map((o) => o.mk)).map((m) => { const I = H().insts[m]; return I && (I.size === 'cross' || I.quote && I.size === 'units') ? !!(root.msQuoteUsd && root.msQuoteUsd(I)) : 0; }), S.acct.balance, S.acct.positions.map((p) => [p.id, p.stop, p.target, p.units]), S.acct.orders.map((o) => o.id), S.acct.closed.length, D && [D.side, D.stop, D.target, D.at], S.risk, S.tgtR, S.stopAtr, el.dataset.open]);
     const eqEl = $('ms-pp-eq'); if (eqEl) eqEl.textContent = money(eq);
     const ae = document.activeElement, typing = el.contains(ae) && /^(INPUT|SELECT)$/.test(ae.tagName);
     if (k === sig || (typing && !force)) { live(fl, eq); return; } sig = k;
@@ -308,10 +309,10 @@
     const t = e.target; if (!S) return;
     if (t.id === 'pp-risk') { S.risk = +t.value; save(); draw(true); return; } if (t.id === 'pp-tgt') { S.tgtR = +t.value; if (D) { D.follow = true; D.touched = false; setDraftDefaults(true); } save(); draw(true); return; }
     if (t.id === 'pp-satr') { S.stopAtr = +t.value; if (D) { D.follow = true; D.touched = false; setDraftDefaults(true); } save(); draw(true); return; }
-    if (D && ['pp-at', 'pp-sl', 'pp-tp'].includes(t.id)) { const v = t.value.trim() === '' ? null : +t.value; if (v != null && !Number.isFinite(v)) { msg('Write a price as a number.', true); return; }
+    if (D && ['pp-at', 'pp-sl', 'pp-tp'].includes(t.id)) { const v = t.value.trim() === '' ? null : window.msNum(t.value, D.stop); if (v != null && !Number.isFinite(v)) { msg('Write a price as a number.', true); return; }
       if (t.id === 'pp-sl') { if (v == null || !(v > 0)) { msg('Every trade needs a stop: a price above zero.', true); t.value = D.stop; return; } D.stop = v; D.follow = false; D.touched = true; } else if (t.id === 'pp-tp') { D.target = v; D.follow = false; D.touched = true; } else { D.at = v; if (!D.touched) setDraftDefaults(true); }
       draw(true); return; }
-    if (t.classList.contains('pp-ed')) { const p = S.acct.positions.find((x) => x.id === +t.dataset.id); if (!p) return; const v = t.value.trim() === '' ? null : +t.value, dir = p.side === 'buy' ? 1 : -1, cur = pxOf(p.mk);
+    if (t.classList.contains('pp-ed')) { const p = S.acct.positions.find((x) => x.id === +t.dataset.id); if (!p) return; const v = t.value.trim() === '' ? null : window.msNum(t.value, p.entry), dir = p.side === 'buy' ? 1 : -1, cur = pxOf(p.mk);
       if (t.dataset.ed === 'stop') { const why = stopEdit(p, v, cur); if (why) { msg(why, true); t.value = p.stop; return; } p.stop = v; if ((v - p.entry) * dir >= 0) p.beMoved = true; }
       else { if (v != null && (!Number.isFinite(v) || (cur > 0 && (v - cur) * dir <= 0))) { msg(`The target must be ${dir === 1 ? 'above' : 'below'} the price now.`, true); t.value = p.target ?? ''; return; } p.target = v; }
       save(); draw(true); }

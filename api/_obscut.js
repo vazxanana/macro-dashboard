@@ -8,11 +8,13 @@
 // label, timeframes, the log, the chart marks, the file's notes, counts and detail index. A record's id carried its rule
 // (`usdcad:obsidian-c1-s…`), so it becomes a keyed hash: stable from one read to the next, and no rule in it.
 const crypto = require('node:crypto');
+// Home's own small copy of the desk file (23 Dec 2026): made here from obsidian/desk.json on each read, never stored. Same permission.
+const HOME = 'obsidian/home.json', FULL = 'obsidian/desk.json';
 
 // 'desk' = the desk file (cut for an allowed member); 'owner' = the owner's alone; null = not an Obsidian file
 function scope(p) {
   const s = String(p).toLowerCase();
-  if (s === 'obsidian/desk.json' || s === 'obsidian/v2.json' || s === 'obsidian/v3.json') return 'desk';
+  if (s === 'obsidian/desk.json' || s === 'obsidian/v2.json' || s === 'obsidian/v3.json' || s === HOME) return 'desk';
   if (s.startsWith('obsidian/') || s === 'research/forward/obsidian.json') return 'owner';
   return null;
 }
@@ -31,4 +33,13 @@ function cut(buf, secret) {
   const out = { v: j.v, desk: 'obsidian', at: j.at, since: j.since, through: j.through, markets: j.markets, trades: true, ...(j.updates === true ? { updates: true } : {}), records };
   return Buffer.from(JSON.stringify(out));
 }
-module.exports = { scope, allowed, cut, KEEP };
+// what Home and the calendar read: the forward trades only, no replay row, no rule (12 KB against 300 KB). The owner's rows keep the
+// desk file's ids; a member's are the keyed hashes of cut().
+const HOME_KEEP = ['market', 'side', 't', 'entry', 'stop', 'target', 'status', 'R', 'endT', 'float', 'src'];
+function home(buf, secret, owner) {
+  const j = JSON.parse((owner ? Buffer.from(buf) : cut(buf, secret)).toString('utf8'));
+  if (!j || !Array.isArray(j.records)) throw new Error('not a desk file');
+  const records = j.records.filter((r) => r && r.src === 'live').map((r) => { const o = { id: r.id, kind: 'obsidian' }; for (const k of HOME_KEEP) if (r[k] !== undefined) o[k] = r[k]; return o; });
+  return Buffer.from(JSON.stringify({ v: j.v, desk: 'obsidian', at: j.at, trades: true, records }));
+}
+module.exports = { scope, allowed, cut, home, KEEP, HOME, FULL };

@@ -159,7 +159,7 @@ test('cloudflare: a page address with no file gets the not-found page, status 40
   // the page: built into out/, self-contained (no head tags added at build), noindex, three ways on
   const page = fs.readFileSync('404.html', 'utf8');
   assert.match(fs.readFileSync('scripts/build.sh', 'utf8'), / offline\.html 404\.html /);
-  assert.match(fs.readFileSync('scripts/pwa.mjs', 'utf8'), /\/\^\(offline\|404\)\\\.html\$\//);
+  assert.match(fs.readFileSync('scripts/pwa.mjs', 'utf8'), /\/\^\(offline\|404\|embed\)\\\.html\$\//);
   assert.match(page, /<meta name="robots" content="noindex">/);
   for (const h of ['href="/"', 'href="/pro"', 'href="/macro-desk"']) assert.ok(page.includes(h), h);
   assert.doesNotMatch(page, /<script src=/);

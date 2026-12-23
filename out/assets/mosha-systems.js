@@ -62,7 +62,7 @@
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var fR = function (v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
   var cls = function (v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : ''; };
-  var utc = function (s) { return s ? new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '—'; };
+  var utc = function (s) { return s ? new Date(s * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' : '—'; };
   var iso = function (s) { var t = Date.parse(s); return isFinite(t) ? utc(Math.floor(t / 1000)) : '—'; };
   var px = function (v, d) { return v == null ? '—' : (+v).toFixed(d); };
   var WORD = { open: 'Open', pending: 'Waiting to fill', win: 'Closed', loss: 'Closed', be: 'Closed', expired: 'Order expired, never filled', missed: 'Not filled', skipped: 'Skipped', duplicate: 'Duplicate, not counted', void: 'Void' };
@@ -110,7 +110,7 @@
     var box = $('mo-sys'); if (!box) return; var ok = visible(document.documentElement.dataset); box.hidden = !ok; if (!ok) return;
     var head = '<div class="ms-k"><span>The council\'s Mosha systems</span><small>every trade the bots recorded · paper record and demo copy side by side</small></div>';
     var C = root.MS_COUNCIL, trades = C && Array.isArray(C.trades) ? C.trades : null;
-    if (!trades) { box.innerHTML = head + '<div class="ct-empty">Loading the council\'s trades…</div>'; return; }
+    if (!trades) { box.innerHTML = head + '<div class="ct-empty">' + (window.msLost && window.msLost() ? 'The council\'s trades could not be loaded. The page keeps trying.' : 'Loading the council\'s trades…') + '</div>'; return; }
     var B = build(trades, S.files), shown = B.rows.slice(0, 40);
     box.innerHTML = head + line(B.per['mosha-bo']) + line(B.per.mcycle) +
       (shown.length ? '<div class="ct-tw"><table class="ct-t mo-t" aria-label="Trades of the council\'s Mosha systems"><thead><tr><th>Time</th><th>Side</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th>Executions</th></tr></thead><tbody>' + shown.map(rowHTML).join('') + '</tbody></table></div>' + (B.rows.length > shown.length ? '<p class="ms-note">The latest 40 of ' + B.rows.length + '. All of them are in Council → Trades.</p>' : '')

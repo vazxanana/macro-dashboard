@@ -27,6 +27,7 @@
 <script src="assets/lightweight-charts-4.1.3.js" defer></script>
 <link rel="stylesheet" href="assets/us-economy.css">
 <script src="assets/us-economy.js" defer></script>
+<script src="assets/ms-num.js" defer></script>
 <script src="assets/markets.js" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
@@ -72,9 +73,9 @@
   .mk { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border-radius: 14px; text-align: left; transition: background .2s; }
   .mk:hover { background: var(--wash); }
   .mk[aria-current="true"] { background: var(--au-surface-2); box-shadow: inset 2px 0 0 var(--accent); }
-  .mk[aria-current="true"] .badge { background: var(--accent-bg); color: var(--accent-ink); }
+  .mk[aria-current="true"] .badge { background: var(--accent-bg); color: color-mix(in srgb, var(--accent-ink) 70%, var(--ink)); }
   .mk b { display: block; font-size: 13px; font-weight: 600; } .mk small { display: block; font-size: 11px; color: var(--muted); }
-  .badge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 12%, transparent); font-size: 10.5px; font-weight: 700; flex: none; letter-spacing: -.02em; }
+  .badge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 12%, transparent); font-size: 11px; font-weight: 700; flex: none; letter-spacing: -.02em; }
   .side-foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 12px; }
   .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
   .dot-live.on { background: var(--buy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--buy) 22%, transparent); }
@@ -112,7 +113,7 @@
   @media (max-width: 480px) { .mk-tools .mk-mode { flex: 1 0 100%; } .mk-tools .mk-mode button { flex: 1; } }
   .mk-mode button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--text); font-weight: 600; }
   #mk-mon { padding: 14px 6px 12px; } #mk-mon .card-head, #mk-mon > .sub { padding-left: 12px; padding-right: 12px; }
-  .pan[hidden] { display: none; }
+  .pan[hidden], .btn[hidden] { display: none; }
   .pan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .pn { padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
   .pn-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -123,7 +124,7 @@
   .pn-st { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; } .pn-st span { display: grid; } .pn-st small { color: var(--muted); }
   .pn-r, .pn-n, .pn-e { font-size: 12px; color: var(--muted); margin: 0; } .pn-n a { color: var(--text); }
   @media (max-width: 760px) { .pan-grid { grid-template-columns: 1fr; } }
-  .now { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); display: grid; gap: 2px; } .now b { color: var(--text); }
+  p.now { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); display: grid; gap: 2px; } .now b { color: var(--text); }
   .rk-box { margin-top: 14px; font-size: 13px; } .rk-box summary { cursor: pointer; font-weight: 600; color: var(--muted); }
   .rk-in { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 10px 0; } .rk-in label { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
   .rk-in input { width: 96px; font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 10px; color: var(--text); background: var(--wash); border: 1px solid var(--au-line); }
@@ -227,7 +228,7 @@
   .dr-l strong { font-weight: 600; }
   .dr-w { display: block; font-size: 12px; color: var(--faint); }
   .dr-r { text-align: right; display: grid; gap: 2px; min-width: 0; } .dr-v { font-weight: 600; } .dr-v.up { color: var(--up, inherit); } .dr-v.down { color: var(--down, inherit); }
-  .dr-l .cr-y { margin-left: 0; font-variant-numeric: tabular-nums; }
+  .dr-l .cr-y { margin-left: 0; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
   .bd-d { font-size: 12px; color: var(--faint); } .bd-t { margin-top: 6px; } .bd-m { margin-top: 4px; }
   #bd-note { margin: 10px 0 0; } .c-fund { grid-area: fund; } .c-str { grid-area: str; } .c-ck { grid-area: ck; } .c-plan { grid-area: plan; }
   .card { padding: 18px 20px; min-width: 0; }
@@ -282,6 +283,7 @@
 
   /* tables and tiles */
   .pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
   .pt { padding: 10px 12px; }
   .pt small { display: block; font-size: 11px; color: var(--muted); }
   .pt b { display: block; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
@@ -298,6 +300,8 @@
   tr.now td { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
   tr:not(.now):hover td { background: color-mix(in srgb, var(--ink) 11%, transparent); }
   th.r, td.r { text-align: right; }
+  /* the chart library draws with a table of its own: the rules above pushed its date axis out of the box (23 Dec 2026) */
+  .tv-lightweight-charts table { border-spacing: 0; } .tv-lightweight-charts td, .tv-lightweight-charts tr:hover td { background: none; border-radius: 0; }
   .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 120px; margin-top: 8px; }
   .months > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
   .months span { width: 100%; max-width: 26px; border-radius: 6px 6px 3px 3px; min-height: 2px; }
@@ -305,11 +309,11 @@
   .months .cur small { color: var(--accent); font-weight: 700; }
 
   /* fundamentals */
-  .fund-legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+  .fund-legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: start; }
   .fl { padding: 14px; }
   .fund-legs.one > .fl { grid-column: 1 / -1; }   /* one currency: its panel takes the whole row */
   .fl h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
-  .fl h3 .badge { width: 26px; height: 26px; font-size: 10px; }
+  .fl h3 .badge { width: 26px; height: 26px; font-size:  11px; }
   .fl .who { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
   .fstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-bottom: 10px; }
   .fstats > div { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
@@ -360,7 +364,7 @@
   .legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
   .leg { padding: 14px; }
   .leg h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-  .leg h3 .badge { width: 26px; height: 26px; font-size: 10px; }
+  .leg h3 .badge { width: 26px; height: 26px; font-size:  11px; }
   .leg dl { margin: 0; display: grid; gap: 8px; }
   .leg dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
   .leg dd { margin: 2px 0 0; font-size: 13px; }
@@ -370,10 +374,15 @@
   .imp { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--faint); }
   .imp.high { background: var(--down); } .imp.medium { background: var(--warn); }
   .gate { padding: 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .rd-again { min-height: 36px; margin-left: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--ink); font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
   .gate .btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-bg); color: var(--accent-ink); padding: 8px 14px; border-radius: 12px; font-weight: 600; font-size: 13px; text-decoration: none; }
   .side .btn.ghost { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
   .plan-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
   .plan-row > div { padding: 14px; }
+  /* Before you act: boxes of very different lengths stand in columns, so a long one leaves no hole beside it (23 Dec 2026) */
+  #pl { display: block; columns: 2 220px; column-gap: 12px; } #pl > div { break-inside: avoid; margin-bottom: 12px; }
+  #pl details { margin-top: 8px; font-size: 12px; color: var(--faint); } #pl summary { cursor: pointer; min-height: 24px; } #pl details p { font-size: 12px; color: var(--faint); }
+  #kd-note { margin-top: 14px; }
   .plan-row h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
   .plan-row p { font-size: 12.5px; color: var(--muted); }
   .plan-row b { color: var(--text); font-variant-numeric: tabular-nums; }
@@ -605,7 +614,7 @@
         <label>Asset group <select id="mon-group"><option value="">All groups</option><option>Major currencies</option><option>Other currencies</option><option>Metals</option><option>Indices</option><option>Crypto</option><option>Energy</option></select></label>
         <label>Find in monitor <input id="mon-query" type="search" maxlength="80" autocomplete="off" placeholder="Gold, NQ, bitcoin…"></label>
         <button type="button" class="btn ghost" id="mon-reset">Reset filters</button>
-        <button type="button" class="btn ghost" id="mon-retry" disabled>Retry unavailable markets</button>
+        <button type="button" class="btn ghost" id="mon-retry" disabled hidden>Retry unavailable markets</button>
         <button type="button" class="btn ghost" id="mon-csv">Download visible markets CSV</button>
         <button type="button" class="btn ghost" id="mon-json" disabled>JSON</button>
         <button type="button" class="btn ghost" id="mon-copy" disabled>Copy for a spreadsheet</button>

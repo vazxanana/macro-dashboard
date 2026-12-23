@@ -1,20 +1,20 @@
-// Edge lab: the "Forward records" card shows the seven live paper forward records side by side (display only, offline test).
+// Edge lab: the "Forward records" card shows the nine live paper forward records side by side (display only, offline test).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const page = fs.readFileSync(new URL('../edge-lab.html', import.meta.url), 'utf8');
-const RECORDS = ['gold-vol-breakout', 'usdjpy-vol-breakout', 'turnaround-tuesday', 'gold-pre-holiday', 'vb-early', 'gotobi', 'eurjpy-egr'];
+const RECORDS = ['gold-vol-breakout', 'usdjpy-vol-breakout', 'turnaround-tuesday', 'gold-pre-holiday', 'vb-early', 'gotobi', 'eurjpy-egr', 'gold-bos-london', 'gbpjpy-vol-breakout'];
 const card = page.slice(page.indexOf('function forwardCard('), page.indexOf('function summary('));
 
-test('the card lists the seven forward records, each linking to its study row', () => {
+test('the card lists the nine forward records, each linking to its study row', () => {
   const sec = page.slice(page.indexOf('<section class="fwc'), page.indexOf('</section>', page.indexOf('<section class="fwc')));
   assert.match(sec, /<h2 id="fwc-h">Forward records<\/h2>/);
   for (const r of RECORDS) {
     assert.ok(fs.existsSync(new URL(`../research/edge/${r}-forward/`, import.meta.url)), `${r}-forward is a study`);
     assert.ok(sec.includes(`data-fwc="${r}-forward"><a href="#${r}-forward">`), `${r} has a cell and a row link`);
   }
-  assert.equal((sec.match(/data-fwc=/g) || []).length, 7);
+  assert.equal((sec.match(/data-fwc=/g) || []).length, 9);
   assert.ok(page.indexOf('id="fwc"') < page.indexOf('id="flt"'), 'the card sits above the studies');
   assert.doesNotMatch(sec.replace(/not an edge/g, ''), /\bedge\b/i, 'no record is called an edge');
 });
@@ -167,4 +167,9 @@ test('dates the site\'s way and a plain start label (6 Dec 2026)', () => {
   assert.match(card, /'Candles through ' \+ day\(j\.dataEnd\)/);
   // no file name in the page's own words
   assert.doesNotMatch(page, /Waiting for result\.json|result\.json could not be parsed|<span class="num">research\/edge/);
+});
+
+test('the expected range is the study\'s own, a record with other field names reads the same, and the Obsidian record is not on this page (23 Dec 2026)', () => {
+  assert.match(card, /j\.start \|\| j\.from/); assert.match(card, /j\.bands \|\| j\.range/); assert.match(card, /'Expected if it works', rTxt\(bA\.p5\) \+ ' to ' \+ rTxt\(bA\.p95\)/);
+  assert.doesNotMatch(page, /data-fwc="obsidian/, 'its rules are the owner\'s alone');
 });

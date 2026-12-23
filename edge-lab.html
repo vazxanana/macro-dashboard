@@ -232,7 +232,8 @@
   .flt-s select { min-height: var(--tap); padding: 4px 8px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--au-well); color: var(--ink); font: 500 13px var(--sans); }
   .flt-n { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--ink-faint); }
   .flt-none { margin: 24px 0; color: var(--ink-dim); font-size: 14px; }
-  .row[hidden], .group[hidden] { display: none; }
+  .row[hidden], .group[hidden], .row[data-far] { display: none; }
+  .g-more { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 10px 14px; } .g-more[hidden] { display: none; } .g-more span { color: var(--ink-dim); font-size: 12.5px; }
   @media (max-width: 600px) { .flt-q { max-width: none; flex-basis: 100%; } .flt-s { margin-left: 0; } }
   .banner { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--sell-soft); color: var(--ink); font-size: 13px; }
 
@@ -347,10 +348,12 @@
 
   <section class="fwc mx-card" id="fwc" aria-labelledby="fwc-h">
     <div class="fwc-h"><h2 id="fwc-h">Forward records</h2></div>
-    <p class="fwc-n">Seven studies traded on paper from a set date, each judged against its own pre-registered range. A forward record is a measurement, not an edge.</p>
+    <p class="fwc-n">Nine studies traded on paper from a set date, each judged against its own pre-registered range. Expected if it works = where nine in ten totals would fall after that many trades if the rule still did what its study measured. A forward record is a measurement, not an edge.</p>
     <ul class="fwc-g" id="fwc-g">
       <li class="fwc-i" data-fwc="gold-vol-breakout-forward"><a href="#gold-vol-breakout-forward">Gold breakout</a><p class="fwc-m">Loading…</p></li>
+      <li class="fwc-i" data-fwc="gold-bos-london-forward"><a href="#gold-bos-london-forward">Gold break and pullback, London</a><p class="fwc-m">Loading…</p></li>
       <li class="fwc-i" data-fwc="usdjpy-vol-breakout-forward"><a href="#usdjpy-vol-breakout-forward">USD/JPY breakout</a><p class="fwc-m">Loading…</p></li>
+      <li class="fwc-i" data-fwc="gbpjpy-vol-breakout-forward"><a href="#gbpjpy-vol-breakout-forward">GBP/JPY breakout</a><p class="fwc-m">Loading…</p></li>
       <li class="fwc-i" data-fwc="turnaround-tuesday-forward"><a href="#turnaround-tuesday-forward">Turnaround Tuesday on NAS100</a><p class="fwc-m">Loading…</p></li>
       <li class="fwc-i" data-fwc="gold-pre-holiday-forward"><a href="#gold-pre-holiday-forward">Gold before US holidays</a><p class="fwc-m">Loading…</p></li>
       <li class="fwc-i" data-fwc="vb-early-forward"><a href="#vb-early-forward">Breakout, early fills against late</a><p class="fwc-m">Loading…</p></li>
@@ -368,7 +371,7 @@
     <div class="flt-controls">
       <label class="flt-s"><span>Market</span><select id="flt-m"><option value="">Any market</option><option value="gold">Gold</option><option value="silver">Silver</option><option value="nasdaq">Nasdaq</option><option value="sp500">S&amp;P 500</option><option value="dow">Dow</option><option value="fx">Currencies</option><option value="oil">Oil</option><option value="crypto">Crypto</option></select></label>
       <label class="flt-s"><span>Strategy family</span><select id="flt-g"><option value="">All families</option><option value="meridian">Meridian</option><option value="ict">ICT</option></select></label>
-    <label class="flt-s"><span>Order</span><select id="flt-s"><option value="">Main studies first</option><option value="new">Newest first</option><option value="az">A to Z</option></select></label>
+    <label class="flt-s"><span>Order</span><select id="flt-s"><option value="">Passed first</option><option value="list">Main studies first</option><option value="new">Newest first</option><option value="az">A to Z</option></select></label>
     </div>
     <div class="flt-v" id="flt-v" role="group" aria-label="Show studies by verdict">
       <button type="button" class="mx-chip" data-v="" aria-pressed="true">All</button><button type="button" class="mx-chip" data-v="pass" aria-pressed="false" title="Held up out of sample">Pass</button><button type="button" class="mx-chip" data-v="fail" aria-pressed="false" title="Did not hold up on the unseen data">Fail</button><button type="button" class="mx-chip" data-v="inc" aria-pressed="false" title="Too few trades, or a mixed result, to say yet">Inconclusive</button><button type="button" class="mx-chip" data-v="run" aria-pressed="false" hidden>Running</button>
@@ -680,9 +683,12 @@
     }).join('');
     var baseRow = (baseSet.length ? baseSet : [['', {}]]).map(function (e) { var bs = e[1]; return '<tr><td><em>Baseline' + (e[0] ? ' ' + esc(e[0]) : '') + '</em></td><td>–</td><td>' + fmtR(bs.is && bs.is.exp) + '</td><td>' + fmtN(bs.is && bs.is.n) + '</td><td>' + fmtR(bs.oos && bs.oos.exp) + '</td><td>' + fmtN(bs.oos && bs.oos.n) + '</td><td>' + fmtWR(bs.oos && bs.oos.wr) + '</td><td>' + fmtDD(bs.oos && bs.oos.maxDD) + '</td><td>' + fmtT(bs.oos && bs.oos.t) + '</td></tr>'; }).join('');
     var notes = d.notes ? (Array.isArray(d.notes) ? d.notes.join('\n') : typeof d.notes === 'string' ? d.notes : JSON.stringify(d.notes, null, 1)) : '';
-    var more = '<details class="more"' + open + '><summary>' + CHEV + (a.cands.length ? 'All ' + a.cands.length + ' candidate' + (a.cands.length === 1 ? '' : 's') : 'Baseline detail') + (notes ? ' and notes' : '') + '</summary>' +
+    var more = '<details class="more"' + open + '><summary>' + CHEV + (a.cands.length ? 'All ' + a.cands.length + ' candidate' + (a.cands.length === 1 ? '' : 's') : 'Baseline detail') + (notes ? ' and notes' : '') + '</summary>';
+    // the table is drawn when its row is opened (23 Dec 2026): 800 closed tables were most of the page
+    rec.more =
       '<div class="cand-wrap"><table class="cand"><thead><tr><th scope="col">Rule</th><th scope="col">Verdict</th><th scope="col">IS exp</th><th scope="col">IS n</th><th scope="col">OOS exp</th><th scope="col">OOS n</th><th scope="col">OOS WR</th><th scope="col">OOS max DD</th><th scope="col">OOS t</th></tr></thead><tbody>' + baseRow + candRows + '</tbody></table></div>' +
-      (notes ? '<p class="notes">' + esc(notes) + '</p>' : '') + '</details>';
+      (notes ? '<p class="notes">' + esc(notes) + '</p>' : '');
+    more += (open ? rec.more : '') + '</details>';
 
     return '<article class="row" style="--i:' + i + '" data-topic="' + esc(topic) + '">' +
       '<div class="c-study">' + h3 + (meta ? '<p class="meta" title="' + esc(meta.replace(/<[^>]+>/g, '')) + '">' + meta + '</p>' : '') +
@@ -696,7 +702,10 @@
       '<div class="c-rep">' + (rec.report !== false ? '<button class="linkbtn" type="button" data-rep="' + esc(topic) + '">Report' + CHEV.replace('<svg', '<svg width="11" height="11"') + '</button>' : '<button class="linkbtn" type="button" disabled>No report</button>') + '</div>' +
       more + '</article>';
   }
+  function fillMore(d) { if (d.children.length > 1) return; var r = d.closest('.row[data-topic]'), rec = r && state.studies[r.dataset.topic]; if (rec && rec.more) d.insertAdjacentHTML('beforeend', rec.more); }
+  document.addEventListener('toggle', function (e) { if (e.target.matches && e.target.matches('details.more') && e.target.open) fillMore(e.target); }, true);
 
+  var STEP = 30, LIMIT = {}, RANK = { pass: 0, run: 1, inc: 2, fail: 3 };
   function render() {
     var topics = KNOWN.map(function (k) { return k[0]; });
     Object.keys(state.studies).sort().forEach(function (t) { if (topics.indexOf(t) < 0) topics.push(t); });
@@ -729,7 +738,7 @@
       var list = groups[g[0]]; if (!list.length) return '';
       var landed = list.filter(function (t) { var r = state.studies[t]; return r && r.status !== 'missing'; }).length;
       return '<section class="group" aria-labelledby="g-' + g[0] + '"><div class="group-h"><h2 id="g-' + g[0] + '">' + g[1] + '</h2><p>' + g[2] + ' · ' + landed + ' of ' + list.length + ' in<span class="g-shown"></span></p></div>' +
-        '<div class="table">' + cols + list.map(function (t) { return rowHTML(t, state.studies[t], gi++); }).join('') + '</div></section>';
+        '<div class="table">' + cols + list.map(function (t) { return rowHTML(t, state.studies[t], gi++); }).join('') + '</div><div class="g-more" hidden><button class="linkbtn" type="button" data-more="' + STEP + '"></button><button class="linkbtn" type="button" data-more="all"></button><span></span></div></section>';
     }).join('');
     $('groups').innerHTML = html;
     if (state.rendered) document.querySelectorAll('.row').forEach(function (r) { r.style.animation = 'none'; });
@@ -756,7 +765,7 @@
           if (!st || !j || typeof j.verdict !== 'string' || st.querySelector('.fwd-live')) return;
           var p = document.createElement('p');
           p.className = 'rule fwd-live';
-          p.innerHTML = '<em>Latest reading:</em> ' + esc(plainDates(j.verdict)) + (j.dataEnd ? ' · candles through ' + esc(day(j.dataEnd)) : '');
+          p.innerHTML = '<em>Latest reading:</em> ' + esc(plainDates(j.verdict)) + (j.dataEnd ? ' · candles through ' + esc(day(String(j.dataEnd).slice(0, 10))) : '');
           p.title = plainDates(j.verdict) + ' (the latest daily reading of this forward record)';
           st.appendChild(p);
           row.dataset.q += ' ' + j.verdict.toLowerCase();
@@ -782,6 +791,9 @@
       var p = document.createElement('p'); p.className = 'fwc-m'; p.textContent = text; li.appendChild(p);
     }
     function fill(li, j) {
+      // the London record names its start `from`, its range `range`, and writes whole timestamps (23 Dec 2026)
+      var d10 = function (v) { return typeof v === 'string' ? v.slice(0, 10) : v; }, bA = (j.bands || j.range || {}).A;
+      j = Object.assign({}, j, { start: d10(j.start || j.from), dataEnd: d10(j.dataEnd) });
       var num = function (v) { return typeof v === 'number' && isFinite(v); };
       var rTxt = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
       // a split record (vb-early: early fills against late fills) carries its counts per side, not one n / total
@@ -795,6 +807,8 @@
         ['Total', tot !== null ? rTxt(tot) : 'not stated', false]
       ];
       if (sp) rows.push(['Early − late, a trade', num(sp.D) ? rTxt(sp.D) : n === 0 ? 'no trades yet' : 'not stated', false]);
+      // the study's own 5th to 95th percentile of the total at this many trades, had the rule kept working as measured
+      if (bA && num(bA.p5) && num(bA.p95) && n) rows.push(['Expected if it works', rTxt(bA.p5) + ' to ' + rTxt(bA.p95), false]);
       rows.push(['Reading', typeof j.reading === 'string' && j.reading ? j.reading : 'not stated', true]);
       clear(li);
       var dl = document.createElement('dl');
@@ -850,9 +864,10 @@
     if (linked.topic !== t) linked = { topic: t, scrolled: false };
     var row = document.querySelector('.row[data-topic="' + t + '"]'); if (!row) return;
     if (row.hidden) clearFilter();
+    row.removeAttribute('data-far');
     document.querySelectorAll('.row.hit').forEach(function (r) { if (r !== row) r.classList.remove('hit'); });
     row.classList.add('hit');
-    var d = row.querySelector('details.more'); if (d && !d.open) { d.open = true; if (state.studies[t]) state.studies[t].open = true; }
+    var d = row.querySelector('details.more'); if (d && !d.open) { d.open = true; fillMore(d); if (state.studies[t]) state.studies[t].open = true; }
     if (linked.scrolled) return;
     linked.scrolled = true;
     row.setAttribute('tabindex', '-1'); row.style.animation = 'none';
@@ -867,6 +882,22 @@
   // filter, search and order (17 Nov 2026). Display only: rowHTML builds every row from the same data; a filter hides rows and an
   // order moves them, nothing is recomputed. The state lives in this page view only.
   var F = { q: '', v: '', sort: '', market: '', group: '' };
+  // 23 Dec 2026: a group shows its first 30 studies, passes first; a button shows more. The search and the filters read every study.
+  function page() {
+    document.querySelectorAll('#groups .group').forEach(function (g) {
+      var list = [].slice.call(g.querySelectorAll('.table > .row[data-topic]')).filter(function (r) { return !r.hidden; }), key = g.getAttribute('aria-labelledby'), max = LIMIT[key] || STEP;
+      list.forEach(function (r, i) { r.toggleAttribute('data-far', i >= max); });
+      var left = list.length - max, box = g.querySelector('.g-more'); box.hidden = left <= 0; if (left <= 0) return;
+      var b = box.querySelectorAll('button'); b[0].textContent = 'Show ' + Math.min(STEP, left) + ' more'; b[1].textContent = 'Show all ' + list.length; b[1].hidden = left <= STEP;
+      box.querySelector('span').textContent = max + ' of ' + list.length + ' on the page';
+    });
+  }
+  $('groups').addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-more]'); if (!b) return;
+    var g = b.closest('.group'), key = g.getAttribute('aria-labelledby'), was = LIMIT[key] || STEP, next = g.querySelectorAll('.table > .row[data-topic]:not([hidden])')[was];
+    LIMIT[key] = b.dataset.more === 'all' ? 1e6 : was + STEP; page();
+    if (next) { next.setAttribute('tabindex', '-1'); next.focus({ preventScroll: true }); }   // the keyboard goes on from the first new study
+  });
   // Classify mentions, not performance: multi-market studies can match several filters.
   var MARKET_FILTER = {
     gold: /\b(?:gold|xau(?:[ /_-]?usd)?)\b/i,
@@ -908,7 +939,8 @@
       rows.sort(function (a, b) {
         if (F.sort === 'new') { var x = a.dataset.built, y = b.dataset.built; if (x !== y) return !x ? 1 : !y ? -1 : x < y ? 1 : -1; }
         if (F.sort === 'az') return a.dataset.name.localeCompare(b.dataset.name);
-        return +a.dataset.i - +b.dataset.i;
+        if (F.sort === 'list') return +a.dataset.i - +b.dataset.i;
+        return RANK[a.dataset.v] - RANK[b.dataset.v] || (a.dataset.built < b.dataset.built ? 1 : a.dataset.built > b.dataset.built ? -1 : +a.dataset.i - +b.dataset.i);
       });
       rows.forEach(function (r) { tb.appendChild(r); });
     });
@@ -927,6 +959,7 @@
     document.querySelectorAll('#groups .group').forEach(function (g) { var n = g.querySelectorAll('.row[data-topic]:not([hidden])').length; g.hidden = !n; var c = g.querySelector('.g-shown'); if (c) c.textContent = on ? ' · ' + n + ' shown' : ''; });
     $('flt-n').textContent = on ? 'Showing ' + shown + ' of ' + total + ' studies' : total + ' studies';
     $('flt-none').hidden = !(on && !shown && total);
+    page();
   }
   function clearFilter() {
     F.q = ''; F.v = ''; F.market = ''; F.group = '';
@@ -936,7 +969,7 @@
   $('flt-g').addEventListener('change', function () { F.group = this.value; applyFilter(); });
   $('flt-q').addEventListener('input', function () { F.q = this.value; applyFilter(); });
   $('flt-v').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-v]'); if (!b) return; F.v = b.dataset.v; applyFilter(); });
-  $('flt-s').addEventListener('change', function () { F.sort = this.value; applySort(); });
+  $('flt-s').addEventListener('change', function () { F.sort = this.value; applySort(); page(); });
   $('flt-x').addEventListener('click', clearFilter);
 
   function getJSON(url) {

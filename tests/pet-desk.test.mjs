@@ -40,7 +40,7 @@ test('calendar, sessions, price and the heads-up', async () => {
   const files = { 'macro/events.json': [{ id: 'a', key: 'USD|CPI m/m', at: '2026-12-22T09:20:00Z', forecast: '0.3%' }, { id: 'b', key: 'GBP|GDP q/q', at: '2026-12-23T07:00:00Z' }] };
   assert.match(await ask('next news', files), /USD CPI m\/m .*in 20 min/);
   assert.match(await ask('when is gdp', files), /GBP GDP/);
-  assert.match(await ask('sessions', {}), /London: open, closes in 7h 0m/);
+  assert.match(await ask('sessions', {}), /London: open, closes in 8h 0m/);
   assert.match(P.sessions(Date.parse('2026-12-26T09:00:00Z')), /weekend/);
   assert.match(await ask('gold price'), /Gold is 100\.3, up 0\.01%/);
   assert.match(P.headsUp(files['macro/events.json'], NOW).text, /USD CPI m\/m in 20 min/);

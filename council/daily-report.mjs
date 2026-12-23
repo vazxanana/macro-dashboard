@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { writeAtomic } from './jsonio.mjs';
 import { typeOf, nowcastFor, releasesOf } from './week-ahead.mjs';
-import { moves, auctionText } from './hard-data.mjs';
+import { moves, auctionText, oddsAhead } from './hard-data.mjs';
 import { pricedLines, volLines } from './hard-sources.mjs';
 import { nyParts } from '../ict/calendar.mjs';
 const nyDay = (t) => nyParts(t).ymd;
@@ -133,7 +133,7 @@ export function worldReport({ fc, vet, cal, now, hd = null }) {
   // what we expect
   if (S.sentence) lines.expect.push(clean(S.sentence, 900));
   const gs = fc && fc.goldScore; if (gs && gs.ok && Number.isFinite(gs.score)) lines.expect.push(`Gold Macro Score ${gs.score > 0 ? '+' : ''}${gs.score.toFixed(2)}: ${gs.score > 0.25 ? 'leans to gold rising over the next four weeks (the score\'s tested side)' : 'no macro edge for gold (the score only ever points up, above +0.25)'}.`);
-  if (hd && hd.odds && hd.odds.line) lines.expect.push(clean(hd.odds.line, 300));
+  if (oddsAhead(hd && hd.odds, now)) lines.expect.push(clean(hd.odds.line, 300));
   if (hd && hd.gdpnow && Number.isFinite(hd.gdpnow.value)) lines.expect.push(`Atlanta Fed GDPNow for ${clean(hd.gdpnow.quarter, 12)}: ${hd.gdpnow.value}% a year, a model's running estimate of growth.`);
   // 20 Nov 2026 (hard-sources.mjs): what a prediction market prices for the next prints, gold's option-implied day, the last
   // auctions' demand and the liquidity gauge. Each line carries its own caveat; a part that was not read adds nothing.

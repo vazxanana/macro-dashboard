@@ -37,6 +37,16 @@ export function shape({ trader, positions, orders, names, day, at, cfg, deals = 
     positions: pos, orders: ord, noStop: pos.filter((p) => p.stop == null).length, closed };
 }
 
+// The broker is asked for 30 days only. A closing deal of one of the BOT's own positions (`mine`: the position ids of live/obsidian.json) stays in the
+// file after that, from the snapshot before: without it the bot's record on the Live page would lose its first trades after a month, and show them
+// as "Not closed yet" (23 Dec 2026). Trades made by hand are not kept longer. Another account's snapshot is never mixed in.
+export function keepClosed(out, prev, mine) {
+  if (!prev || !Array.isArray(prev.closed) || !prev.account || prev.account !== out.account) return out;
+  const key = (c) => [c.positionId, c.closedAt, c.net].join('|'), have = new Set(out.closed.map(key)), ids = new Set((mine || []).map(String));
+  const old = prev.closed.filter((c) => c && ids.has(String(c.positionId)) && !have.has(key(c)));
+  return old.length ? { ...out, closed: [...out.closed, ...old].sort((a, b) => (a.closedAt < b.closedAt ? 1 : -1)) } : out;
+}
+
 export async function snapshot({ env = process.env, dir = 'data', WS = globalThis.WebSocket, now = Date.now() } = {}) {
   const cfg = readConfig(dir), L = liveConfig(cfg);
   if (L.off) return { off: L.off };
@@ -57,10 +67,12 @@ export async function snapshot({ env = process.env, dir = 'data', WS = globalThi
 if (process.argv[1] && process.argv[1].endsWith('live-account.mjs')) {
   const dir = process.argv[2] || 'data';
   try {
-    const out = await snapshot({ dir });
+    let out = await snapshot({ dir });
     if (out.off) { console.log('live account:', out.off); process.exit(0); }
     const f = path.join(dir, 'live', 'account.json'); fs.mkdirSync(path.dirname(f), { recursive: true });
+    const read = (p) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { return null; } }, bot = read(path.join(dir, 'live', 'obsidian.json')), n30 = out.closed.length;
+    out = keepClosed(out, read(f), ((bot && bot.trades) || []).map((t) => t.positionId).filter(Boolean));
     const tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(out, null, 1)); fs.renameSync(tmp, f);
-    console.log(`live account: read, ${out.positions.length} open, ${out.orders.length} resting, ${out.closed.length} closed in 30 days`);   // no amount: the Actions log is public
+    console.log(`live account: read, ${out.positions.length} open, ${out.orders.length} resting, ${n30} closed in 30 days`);   // no amount: the Actions log is public
   } catch (e) { console.log('live account: could not be read:', String(e && e.message || e).slice(0, 160)); }
 }

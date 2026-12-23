@@ -133,7 +133,7 @@ test('page: the first screen asks only for what it shows, and the council draws 
   assert.deepEqual([all[0], all[3], all[7], all[8]], ['trades.json', 'snapshot.json', 'research/replay-2w.json', 'research.json']);
 });
 
-test('page: under the first-load sign-in card the app sleeps, and the card reads the 2 MB replay record last', () => {
+test('page: under the first-load sign-in card the app sleeps, and the card never asks for the 2 MB replay record', () => {
   assert.match(PAGE, /window\.msBootGate = \(function \(\) \{ var R = document\.documentElement; if \(!R\.dataset\.gate/);
   assert.match(PAGE, /async function boot\(\) \{\n(\s*\/\/[^\n]*\n)*\s*if \(window\.msBootGate\) await window\.msBootGate;/);
   assert.match(PAGE, /if \(!document\.getElementById\('v-council'\) \|\| window\.msBootGate\) return;/);
@@ -143,7 +143,7 @@ test('page: under the first-load sign-in card the app sleeps, and the card reads
   assert.match(PAGE, /html\[data-gate\]\[data-guest\] \.gate-x \{ display: inline-block; \}/);
   assert.match(PAGE, /if \(was\) msGate\(false\); else location\.reload\(\);/);
   const proof = PAGE.slice(PAGE.indexOf('function proof() {'), PAGE.indexOf('sess(); px(); proof();'));
-  assert.ok(!/get\('ict\/replay\.json'\)/.test(proof) && /later\(ictProof\)/.test(proof), 'the replay record is asked for after the page has loaded');
+  assert.ok(!/replay\.json|ictProof/.test(proof), 'no backtest record on the sign-in card (23 Dec 2026)');
   assert.ok(PAGE.indexOf('// Login 2: caps-lock hint') < PAGE.indexOf('id="ms-live"'), 'the card\'s script sits under the card, not at the end of the page');
 });
 
@@ -202,7 +202,27 @@ test('msData revalidates (18 Nov 2026): the last ETag goes as If-None-Match, a 3
   // the visitor variant is its own key: switching mode never sends the member's tag
   s.W.document.documentElement.dataset.mode = 'public'; s.tick(46_000); await s.D.json('trades.json');
   assert.equal(s.calls[2].opt.headers, undefined, 'another variant: no tag of the other');
+  // 23 Dec 2026: the site's MS_CDATA is the full address (location.origin + '/cdata/'); only a path was taken for its own, so nothing was ever revalidated
+  assert.match(PAGE, /window\.MS_CDATA = \([^\n]*location\.origin \+ '\/cdata\/'/);
+  const f = run('https://desk.test/cdata/'); f.W.location = { origin: 'https://desk.test' };
+  await f.D.json('trades.json'); f.tick(46_000); assert.deepEqual(await f.D.json('trades.json'), { n: 1 }); assert.deepEqual(f.calls[1].opt.headers, { 'If-None-Match': '"f-1"' });
   const o = run('https://raw.githubusercontent.com/x/y/council-data/');
-  await o.D.json('trades.json'); o.tick(46_000); await o.D.json('trades.json');
+  await o.D.json('trades.json'); o.W.location = { origin: 'https://desk.test' }; o.tick(46_000); await o.D.json('trades.json');
   assert.equal(o.calls[1].opt.headers, undefined, 'another origin: no conditional header (it would need a preflight)');
+});
+
+test('a read that fails hands back the last copy, and is asked again at once; a file that is gone is gone (23 Dec 2026)', async () => {
+  const a = PAGE.indexOf('/* ms-data:start */'), b = PAGE.indexOf('/* ms-data:end */'); let mode = 200, n = 0;
+  const W = { MS_CDATA: 'https://x/cdata/', MS_API: '/api/', document: { documentElement: { dataset: { mode: 'admin' } } }, setTimeout: () => {},
+    fetch: () => { n++; if (mode === 0) return Promise.reject(new Error('offline')); return Promise.resolve({ status: mode, ok: mode === 200, headers: { get: () => null }, text: async () => '{"n":1}' }); } };
+  const window = {}; new Function('window', PAGE.slice(a, b))(window); let t = 1e12; const D = window.msDataMake(W, () => t);
+  mode = 502; assert.equal(await D.json('a.json'), null, 'nothing read yet: null'); mode = 200; assert.deepEqual(await D.json('a.json'), { n: 1 });
+  for (mode of [502, 0]) { t += 60e3; const k = n; assert.deepEqual(await D.json('a.json'), { n: 1 }); await D.json('a.json'); assert.equal(n, k + 2, 'a failed read is not kept as fresh'); }
+  mode = 404; t += 60e3; assert.equal(await D.json('a.json'), null); mode = 502; assert.equal(await D.json('a.json'), null, 'a removed file does not come back');
+});
+test('the Macro desk keeps its last copy too, and asks only whether a file changed', async () => {
+  const h = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8'), i = h.indexOf('  var GOT = {};'), src = h.slice(i, h.indexOf('\n\n', i)); let st = 200, last;
+  const get = new Function('BASE', 'location', 'fetch', src + '\nreturn get;')('https://desk.test/cdata/', { origin: 'https://desk.test' }, (u, o) => { last = o; return Promise.resolve({ ok: st === 200, status: st, headers: { get: () => '"t1"' }, text: async () => '{"v":1}' }); });
+  const a = await get('f'); assert.deepEqual(a, { v: 1 }); assert.equal(last.headers, undefined); st = 304; const b = await get('f'); assert.deepEqual(b, { v: 1 }); assert.notEqual(a, b, 'its own copy'); assert.deepEqual(last.headers, { 'If-None-Match': '"t1"' });
+  st = 500; assert.deepEqual(await get('f'), { v: 1 }); assert.equal(await get('g'), null); st = 404; assert.equal(await get('f'), null);
 });

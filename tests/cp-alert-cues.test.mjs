@@ -14,3 +14,13 @@ test('the tab title carries the last price; an alert\'s flash wins while it flas
   assert.ok(js.includes('function titleTick()') && js.includes('if (window.msAlertFlash) return;') && js.includes('setInterval(titleTick, 2000)'));
   assert.ok(js.includes("· Charts Pro`"), 'price, market, the page\'s name');
 });
+
+test('an alert sees a wick between two looks and a sleeping tab, not the candle\'s past, and never a replay (23 Dec 2026)', async () => {
+  const { createRequire } = await import('node:module'), { swept } = createRequire(import.meta.url)('../assets/ms-draw.js'), b = (time, low, high, close) => ({ time, low, high, close });
+  const was = { px: 100, t: 60, hi: 104, lo: 98, sec: 60 };
+  assert.deepEqual(swept(was, [b(0, 1, 999, 100), b(60, 98, 104, 101)], 60), [100, 101], 'the range the candle had at the last look, and older candles, do not count');
+  assert.deepEqual(swept(was, [b(60, 98, 105, 100)], 60), [100, 105], 'up and back between two looks'); assert.deepEqual(swept(was, [b(60, 97, 104, 100)], 60), [97, 100]);
+  assert.deepEqual(swept(was, [b(60, 98, 104, 101), b(120, 99, 110, 102), b(180, 96, 103, 100)], 60), [96, 110], 'the candles while the tab slept');
+  assert.deepEqual(swept(was, [b(0, 90, 120, 101)], 3600), [100, 101], 'another timeframe: the prices only');
+  assert.match(draw, /if \(done\.has\(mk\) \|\| \(cx\.replay && cx\.replay\(\)\)\) continue;/); assert.match(js, /replay: \(\) => !!c\.replay,/);
+});

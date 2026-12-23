@@ -18,3 +18,9 @@ test('pages: addresses, no inline handlers, and only the embed page may be frame
   const e = fs.readFileSync('assets/embed.js', 'utf8'); assert.doesNotMatch(e, /localStorage|\/api\/|cookie/); assert.match(e, /credentials: 'omit'/); const w = fs.readFileSync('cloudflare/src/worker.mjs', 'utf8'); assert.equal((w.match(/framed\(res\.headers\)/g) || []).length, 1); assert.match(w, /url\.pathname === FRAMED/);
   assert.match(headersFor(V.headers, new URL('https://x.test/pro'))['Permissions-Policy'], /microphone=\(self\)/); for (const p of ['/', '/markets', '/embed/gold']) assert.match(headersFor(V.headers, new URL('https://x.test' + p))['Permissions-Policy'], /microphone=\(\)/, p);
 });
+
+test('the framed chart carries no app parts; a chart that cannot be read has a Try again button', async () => {
+  const { NO_APP } = await import('../scripts/pwa.mjs'); assert.ok(NO_APP.test('embed.html')); assert.ok(!NO_APP.test('challenge.html'));
+  const o = fs.readFileSync('out/embed.html', 'utf8'); assert.doesNotMatch(o, /companion|desk-chat|pet-|pwa\.js|manifest/); assert.match(o, /assets\/embed\.js/);
+  assert.match(fs.readFileSync('assets/challenge.js', 'utf8'), /again\('The chart could not be read\.'\)/); assert.doesNotMatch(fs.readFileSync('assets/markets.js', 'utf8'), /did not load \(' \+ e\.message/);
+});

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\/(cdata\/|md\/bars$|api\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
@@ -268,11 +269,11 @@
     .sa { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 78dvh; border-radius: 14px 14px 0 0; border-bottom: 0; }
   }
 </style>
-<link rel="stylesheet" href="/assets/charts-pro.css?v=1b0a5c105a">
+<link rel="stylesheet" href="/assets/charts-pro.css?v=9c577ac887">
 <link rel="stylesheet" href="/assets/cp-pine-syntax.css?v=d1d7836322">
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=47185a3e99">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
 <link rel="manifest" href="/pro.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -284,14 +285,14 @@
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=4f34a9b5d0">
-<script src="/assets/companion-neural.js?v=11725c7176" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=d4ca374446">
+<script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=b7acd11949" defer></script>
+<script src="/assets/pet-desk.js?v=94f7524f2c" defer></script>
 <script src="/assets/pet-tasks.js?v=66c43eaffd" defer></script>
-<script src="/assets/global-companion.js?v=b982ac82cc" defer></script>
+<script src="/assets/global-companion.js?v=31f54b65cf" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -383,9 +384,10 @@
 <div class="ms-toasts" id="ms-toasts" aria-live="polite"></div>
 <script src="/assets/cp-hires.js?v=575007f032"></script>
 <script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece"></script>
-<script src="/assets/ms-dialog.js?v=a6bbabd421" defer></script>
-<script src="/assets/backtest-engine.js?v=582cccf4a5" defer></script>
-<script src="/assets/ms-draw.js?v=c455b8fd02" defer></script>
+<script src="/assets/ms-dialog.js?v=7a86810dfa" defer></script>
+<script src="/assets/ms-num.js?v=9147523925" defer></script>
+<script src="/assets/backtest-engine.js?v=32cb4f3288" defer></script>
+<script src="/assets/ms-draw.js?v=624c486383" defer></script>
 <script id="ms-engine">
 // @ms-engine:start (copied into Charts Pro at build: scripts/charts-pro-page.mjs; keep it pure, no DOM, no page globals)
 // ═══ MOSHA STRUCTURE ENGINE (pure functions, no DOM) ═══
@@ -890,8 +892,8 @@ window.MS_IND_DEF = (function () { 'use strict'; const TZ = 0;
     rvol: { name: 'Relative Volume', osc: true, flow: true, p: { len: 20 }, calc: (B, x) => { const vol = B.map((b) => b.volume || 0); if (!vol.some((v) => v > 0)) return []; const m = iSMA(vol, x.len);
       return [{ v: vol.map((v, i) => (m[i] ? v / m[i] - 1 : null)), hist: true }, { v: vol.map((v, i) => (m[i] ? 1 : null)), color: 'rgba(138,148,168,.5)', w: 1, dash: true, title: 'RVOL − 1 (2x = +1)' }]; } },    // ─── more studies (19 Nov 2026, owner: "add the all famous tools and rare indicators used on trading view"): computed from closed
     //     and forming candles like the ones above; display only, no rule or trade reads them ───
-    hma: { name: 'Hull Moving Average (HMA)', p: { len: 21 }, calc: (B, x) => { const c = C_(B), h = Math.max(2, Math.round(x.len / 2)), a = iWMA(c, h), b = iWMA(c, x.len), d = a.map((v, i) => v == null || b[i] == null ? null : 2 * v - b[i]);
-      const s = Math.max(2, Math.round(Math.sqrt(x.len))), o = Array(B.length).fill(null), f = d.findIndex((v) => v != null); if (f >= 0) iWMA(d.slice(f), s).forEach((v, i) => { o[f + i] = v; }); return [{ v: o, title: `HMA ${x.len}`, last: true, w: 2 }]; } },
+    hma: { name: 'Hull Moving Average (HMA)', p: { len: 21 }, calc: (B, x) => { const c = C_(B), h = Math.max(1, Math.floor(x.len / 2)), a = iWMA(c, h), b = iWMA(c, x.len), d = a.map((v, i) => v == null || b[i] == null ? null : 2 * v - b[i]);
+      const s = Math.max(1, Math.floor(Math.sqrt(x.len))), o = Array(B.length).fill(null), f = d.findIndex((v) => v != null); if (f >= 0) iWMA(d.slice(f), s).forEach((v, i) => { o[f + i] = v; }); return [{ v: o, title: `HMA ${x.len}`, last: true, w: 2 }]; } },
     kama: { name: 'Kaufman Adaptive MA (KAMA)', p: { len: 10, fast: 2, slow: 30 }, calc: (B, x) => { const c = C_(B), o = Array(c.length).fill(null), fs = 2 / (x.fast + 1), ss = 2 / (x.slow + 1); let v = null;
       for (let i = x.len; i < c.length; i++) { let vol = 0; for (let j = i - x.len + 1; j <= i; j++) vol += Math.abs(c[j] - c[j - 1]); const er = vol ? Math.abs(c[i] - c[i - x.len]) / vol : 0, sc = (er * (fs - ss) + ss) ** 2; v = v == null ? c[i] : v + sc * (c[i] - v); o[i] = v; }
       return [{ v: o, title: `KAMA ${x.len}`, last: true, w: 2 }]; } },
@@ -983,10 +985,10 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/ms-script.js?v=41b10ed7f7" defer></script>
 <script src="/assets/astraea-htf.js?v=2c7a556439" defer></script>
 <script src="/assets/cp-pine-syntax.js?v=a84fb8c378" defer></script>
-<script src="/assets/cp-pine-draw.js?v=c464fcec7d" defer></script>
+<script src="/assets/cp-pine-draw.js?v=4e15467191" defer></script>
 <script src="/assets/cp-scripts.js?v=97e400e509" defer></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime defer></script>
-<script src="/assets/cp-core.js?v=5c1e75eec4" defer></script>
+<script src="/assets/cp-core.js?v=4c57b9b80c" defer></script>
 <script src="/assets/cp-badge.js?v=5bba7e27e9" defer></script>
 <script src="/assets/cp-guest.js?v=89c47533cf" defer></script>
 <script src="/assets/charts-pro-research.js?v=fc2edea4ed" defer></script>
@@ -995,14 +997,14 @@ window.MS_INST = (function () { 'use strict';
 <script src="/assets/cp-plus.js?v=8e694f9a82" defer></script>
 <script src="/assets/cp-fund.js?v=86c97724af" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
-<script src="/assets/cp-markup.js?v=c21cfa313b" defer></script>
+<script src="/assets/cp-markup.js?v=00f922f03f" defer></script>
 <script src="/assets/cp-strategy.js?v=1cdbe60535" defer></script>
 <script src="/assets/cp-robust.js?v=2fee191f25" defer></script>
 <script src="/assets/cp-disk.js?v=c32caee817" defer></script>
 <script src="/assets/cp-picture.js?v=b33299940a" defer></script>
-<template id="cp-more-src"><script src="/assets/cp-ideas.js?v=804a07564f"></script><script src="/assets/cp-lens.js?v=2a4f2cec78"></script><script src="/assets/cp-story.js?v=788ca07498"></script><script src="/assets/cp-live.js?v=69854639da"></script><script src="/assets/pet-desk.js?v=b7acd11949"></script><script src="/assets/pet-tasks.js?v=66c43eaffd"></script></template>
-<script src="/assets/charts-pro.js?v=8217ed5189" defer></script>
-<script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
+<template id="cp-more-src"><script src="/assets/cp-ideas.js?v=804a07564f"></script><script src="/assets/cp-lens.js?v=f0a91ca448"></script><script src="/assets/cp-story.js?v=788ca07498"></script><script src="/assets/cp-live.js?v=69854639da"></script><script src="/assets/pet-desk.js?v=94f7524f2c"></script><script src="/assets/pet-tasks.js?v=66c43eaffd"></script></template>
+<script src="/assets/charts-pro.js?v=2f2fa8c4e5" defer></script>
+<script src="/assets/ms-paper.js?v=6dbe249b87" defer></script>
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-struct-assistant.js?v=47ff45c30f" defer></script>
 </body>

@@ -48,13 +48,13 @@ html:root body.lab .research-breadcrumb{display:flex;gap:9px;align-items:center;
 html:root body.lab .research-breadcrumb strong{font:650 13px var(--sans);color:var(--au-ink)}
 html:root body.lab #toolOverview{margin-left:auto}
 html:root body.lab .research-welcome{padding:28px 24px;border:1px solid var(--au-line);border-radius:12px;background:linear-gradient(145deg,color-mix(in srgb,var(--au-primary) 6%,var(--au-surface)),var(--au-surface) 65%)}
-html:root body.lab .research-eyebrow{font:650 10px var(--lab-mono);letter-spacing:.13em;color:var(--au-accent)}
+html:root body.lab .research-eyebrow{font:650 11px var(--lab-mono);letter-spacing:.13em;color:var(--au-accent)}
 html:root body.lab .research-welcome h3{font:650 clamp(21px,2.1vw,30px)/1.2 var(--sans);letter-spacing:-.03em;margin:10px 0}
 html:root body.lab .research-welcome p{font:400 13px/1.65 var(--sans);color:var(--au-ink-2);max-width:62ch}
 html:root body.lab .research-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:22px 0}
 html:root body.lab .research-shortcuts button{display:grid;gap:9px;text-align:left;padding:16px;border:1px solid var(--au-line-strong);border-radius:10px;background:var(--au-surface);color:var(--au-ink);cursor:pointer}
 html:root body.lab .research-shortcuts button:hover{border-color:var(--au-primary)}
-html:root body.lab .research-shortcuts button span{font:600 10px var(--lab-mono);color:var(--au-accent)}
+html:root body.lab .research-shortcuts button span{font:600 11px var(--lab-mono);color:var(--au-accent)}
 html:root body.lab .research-shortcuts button b{font:650 14px var(--sans)}
 html:root body.lab .research-shortcuts button small{font:400 12px/1.5 var(--sans);color:var(--au-ink-2)}
 html:root body.lab #toolWorkArea > [data-tool-pane]{margin:0;padding:0;border:0;background:transparent;box-shadow:none;min-width:0}
@@ -81,9 +81,9 @@ html:root body.lab #saved > div{box-shadow:none}
 @media(max-width:480px){html:root body.lab #toolWorkArea .row2{grid-template-columns:minmax(0,1fr)}html:root body.lab #priceDesk .start{padding:18px 10px}html:root body.lab .kpi{padding:12px}}
 
 /* Backtest canvas: a restrained terminal header, dense form and larger chart surface. */
-html:root body.lab .workspace-mode{margin-left:auto;font:600 10px var(--lab-mono);letter-spacing:.08em;color:var(--au-ink-2);padding:6px 9px;border:1px solid var(--au-line-strong);border-radius:5px}
+html:root body.lab .workspace-mode{margin-left:auto;font:600 11px var(--lab-mono);letter-spacing:.08em;color:var(--au-ink-2);padding:6px 9px;border:1px solid var(--au-line-strong);border-radius:5px}
 html:root body.lab .chart-heading{display:grid;gap:4px}
-html:root body.lab .chart-kicker,html:root body.lab .chart-empty-tag{font:600 10px/1.4 var(--lab-mono);letter-spacing:.07em;color:var(--au-ink-2)}
+html:root body.lab .chart-kicker,html:root body.lab .chart-empty-tag{font:600 11px/1.4 var(--lab-mono);letter-spacing:.07em;color:var(--au-ink-2)}
 html:root body.lab #priceDesk .start h3{font:650 23px/1.2 var(--sans);letter-spacing:-.035em;margin:8px 0}
 html:root body.lab #priceDesk .start p{font-size:13px;line-height:1.6}
 html:root body.lab #priceDesk .st-g{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -112,7 +112,7 @@ html:root body.lab .ai-allowance[data-state="low"] .ai-battery{color:var(--au-lo
 html:root body.lab .ai-allowance[data-state="medium"] .ai-battery{color:var(--au-warn)}
 html:root body.lab .ai-allowance-text{display:grid;gap:3px}
 html:root body.lab .ai-allowance-text b{font:650 12px var(--sans);white-space:nowrap}
-html:root body.lab .ai-allowance-text small{font:500 10px var(--lab-mono);color:var(--au-ink-2);white-space:nowrap}
+html:root body.lab .ai-allowance-text small{font:500 11px var(--lab-mono);color:var(--au-ink-2);white-space:nowrap}
 html:root body.lab .ai-allowance-pop{position:absolute;z-index:15;right:0;top:calc(100% + 8px);width:min(320px,calc(100vw - 36px));box-sizing:border-box;padding:16px;border:1px solid var(--au-line-strong);border-radius:12px;background:var(--au-surface);box-shadow:0 12px 32px rgba(0,0,0,.18);font:500 13px var(--sans)}
 html:root body.lab .ai-allowance-pop>strong{font:650 14px var(--sans)}
 html:root body.lab .ai-allowance-pop dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:11px 8px;margin:14px 0}

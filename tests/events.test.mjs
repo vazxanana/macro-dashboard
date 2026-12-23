@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { EVENTS, TYPES, SOURCES, nearEvent, eventDay, eventsBetween, tradingDay, newsFeat, zonedToUtc } from '../council/events.mjs';
+import { calendarLow, EVENTS, TYPES, SOURCES, nearEvent, eventDay, eventsBetween, tradingDay, newsFeat, zonedToUtc } from '../council/events.mjs';
 import { stat, welch, compare, clearlyNegative } from '../research/edge/news-filter/analyze.mjs';
 
 const at = (iso) => Date.parse(iso) / 1000;
@@ -12,7 +12,7 @@ test('every event is sourced, typed, in range and sorted', () => {
   assert.ok(EVENTS.length > 150);
   for (const e of EVENTS) {
     assert.ok(TYPES.includes(e.type), e.type); assert.ok(e.src && e.src.length > 20, `${e.type} has a source`);
-    assert.ok(e.t >= at('2025-08-01T00:00:00Z') && e.t < at('2027-01-01T00:00:00Z'));
+    assert.ok(e.t >= at('2025-08-01T00:00:00Z') && e.t < at('2028-01-01T00:00:00Z'));
     assert.equal(new Date(e.t * 1000).toISOString().replace('.000', ''), e.at);
   }
   for (let i = 1; i < EVENTS.length; i++) assert.ok(EVENTS[i].t >= EVENTS[i - 1].t, 'sorted');
@@ -93,4 +93,14 @@ test('study stats: t, Welch t, halves and the clearly-negative bar', () => {
   assert.equal(c.in.n, 40); assert.ok(c.in.t <= -2); assert.ok(c.h1.exp < 0 && c.h2.exp < 0); assert.ok(clearlyNegative(c));
   assert.equal(c.k, 5, 'one cluster per event');
   const few = compare(rows.slice(0, 40), (x) => x.news, 20); assert.equal(clearlyNegative(few), false, 'n < 30');
+});
+
+test('2027: twelve CPI, jobs and PCE releases, the seven Fed decisions of the November 2026 revision, a warning before it runs out', () => {
+  const n = (k) => EVENTS.filter((e) => e.type === k && e.at.startsWith('2027')).map((e) => e.at);
+  for (const k of ['CPI', 'NFP', 'PCE', 'ISM_M', 'ISM_S']) assert.equal(n(k).length, 12, k);
+  for (const k of ['ECB', 'BOJ']) assert.equal(n(k).length, 8, k);
+  assert.deepEqual(n('FOMC').map((x) => x.slice(5, 10)), ['01-27', '03-17', '04-28', '06-09', '07-28', '09-15', '11-17'], 'no December meeting, no October decision');
+  assert.ok(n('NFP').every((x) => new Date(x).getUTCDay() === 5)); assert.equal(n('NFP')[0], '2027-01-08T13:30:00Z', 'not the first Friday, New Year\'s Day');
+  assert.ok(find('ISM_M', '2027-01-04T15:00:00Z')); assert.ok(find('CPI', '2027-04-13T12:30:00Z'), 'summer time');
+  assert.equal(calendarLow(at('2026-12-23T10:00:00Z')), null); assert.match(calendarLow(at('2027-11-01T00:00:00Z')), /no FOMC, CPI, NFP|no FOMC/);
 });

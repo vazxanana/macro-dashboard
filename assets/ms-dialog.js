@@ -53,6 +53,19 @@
       d.showModal(); setTimeout(() => { if (inp) { inp.focus(); inp.select(); } else d.querySelector('.pri').focus(); }, 20);
     });
   }
+  // msKeepText(dialog) (23 Dec 2026): a form dialog with text typed since it opened asks before Escape, the backdrop or `ask()` closes it, and the browser
+  // asks before the page is left. A press that began inside the dialog (text selected past its edge) never counts as the backdrop.
+  const KEPT = new Set();
+  window.msKeepText = (d, o = {}) => {
+    const st = { d, dirty: false }; let down = null, asking = false; KEPT.add(st);
+    const ask = async () => { if (asking) return; if (st.dirty && d.open) { asking = true; const y = await window.msConfirm('What you typed is not saved.', { title: 'Close without saving?', ok: 'Close without saving', danger: true }); asking = false; if (!y) return; } d.close(); };
+    d.addEventListener('input', () => { st.dirty = true; }); d.addEventListener('close', (e) => { if (e.target === d) st.dirty = false; });
+    d.addEventListener('cancel', (e) => { if (e.target !== d || !st.dirty) return; e.preventDefault(); ask(); });
+    d.addEventListener('pointerdown', (e) => { down = e.target; });
+    if (o.backdrop) d.addEventListener('click', (e) => { if (e.target === d && down === d) ask(); });
+    return { ask, clean: () => { st.dirty = false; } };
+  };
+  window.addEventListener('beforeunload', (e) => { if ([...KEPT].some((x) => x.dirty && x.d.open)) { e.preventDefault(); e.returnValue = ''; } });
   window.msAsk = (label, value, o = {}) => { const long = !o.title && String(label).length > 48; return open('ask', { title: o.title || (long ? 'Your input' : label), label: o.title && !long ? label : '', message: long ? label : '', value: value == null ? '' : value, ...o }); };
   window.msConfirm = (message, o = {}) => open('confirm', { title: o.title || 'Are you sure?', message, ok: o.ok || 'Confirm', ...o });
   window.msAlert = (message, o = {}) => open('alert', { title: o.title || 'Heads up', message, ok: 'OK', ...o });

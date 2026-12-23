@@ -30,6 +30,7 @@ test('upcoming: releases within 72 h, grouped by time and country with Core firs
   assert.deepEqual(G.map((g) => g.title), ['Core CPI m/m', 'GDP m/m']);
   assert.equal(G[0].items.length, 2); assert.equal(G[0].type, 'CPI'); assert.equal(G[1].type, null, 'a non-US release has no history type');
   assert.equal(P.upcoming(L, T_CPI + 3600)[0].released, true);
+  assert.deepEqual(P.upcoming([pb({ country: 'CAD', title: 'GDP m/m' }), pb({ title: 'Core PCE Price Index m/m' })], NOW).map((g) => g.country), ['USD', 'CAD'], 'the same minute: the US release leads');
   assert.equal(P.typeOf('Non-Farm Employment Change'), 'NFP'); assert.equal(P.typeOf('Federal Funds Rate'), 'FOMC'); assert.equal(P.typeOf('CPI y/y', 'EUR'), null);
 });
 

@@ -55,7 +55,7 @@ test("the owner's live account card: desk times, every status in words, closed t
   assert.match(seg, /const closed = trades\.filter\(\(t\) => \/\^closed\/\.test\(String\(t\.status\)\)\)/);
   assert.match(seg, /No balance read yet\. Once live trading is switched on, the council loop reads the account about every 23 minutes/);
   assert.doesNotMatch(seg, /CTRADER_LIVE|toLocaleString\('en-GB', \{ day/);
-  assert.match(seg, /all of it: no trade today yet/);
+  assert.match(seg, /all of it: no balance read today yet/);
   assert.match(seg, /<details class="lv-more"><summary>' \+ \(shown\.length - 8\) \+ ' earlier live trades<\/summary>/);
   assert.match(html, /\.pf-lv \.lv-more > summary \{ min-height: 44px;/);
 });

@@ -1638,6 +1638,103 @@ the private store, `password-rotation.json` = `[{ u, email }]` (**never write th
 It emails the password through the sign-up mail senders, then saves its hash (`users.saveList`). An email that fails changes nothing;
 three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_USER`). No password or address is logged.
 
+## Site tidy, batch 1: one menu, the resting pet, the first-run card, a false data alert, old trades folded (23 Dec 2026, owner: "do look around into whole website and look what we can add remove improve or fix", then "Start the first batch")
+- **One menu on every page but Charts Pro**, from 1180 px: Home, Charts, Obsidian, Journal, Users | Markets, ChronosTrade, Astraea, Live. The Desk builds its own (`#ms-hz-js`);
+  the side pages get the same places from `placesFor` in `assets/mx-nav.js` (it follows `msPerms`: change both together). Live shows from 1280 px on both. The Desk's
+  "Profile" link is gone (the photo opens it) and its menu is centred from 1360 px. Under 1600 px a side page's "updated" words leave the header (the page says it under its title).
+- **The pet rests at the edge** on a computer: half its size, half out of sight. It comes out under the mouse, by keyboard, while it works, with a message and with its panel open (`companion.css`, end).
+- **ChronosTrade's first-run card** stands at the right in step 1 when the left corner would cover Load candles; later steps stay left (Buy and Sell are at the right).
+- **Data health**: a drained demo account that holds no copy and no order gets no more rounds, so its file is finished, not stale (`mirrorFinished`). One that still holds a copy is checked as before.
+- **Council, Active trades**: the shadow trades of the stopped systems are one folded line; the figures still count them and each runs to its exit with its stop.
+- Tests: `tests/site-tidy.test.mjs`, `tests/datahealth-mirror-use.test.mjs`.
+
+## Edge Lab: the first 30 studies of a group, passed first (23 Dec 2026, owner: "do look around into whole website")
+- The page drew all 818 studies at once: 97,600 px tall and 65,000 elements, with failed studies on top. Each group now shows 30, with "Show 30 more" and "Show all". It opens at
+  8,600 px and 34,000 elements. The table of candidates is drawn when a row is opened (`rec.more`, `fillMore`).
+- Default order: passed first, then inconclusive, then failed, the newest first in each. The old order is "Main studies first".
+- Search and filters read every study, shown or not. A link to a study (`#<topic>`) shows its row wherever it stands. No figure or verdict changed.
+- Tests: `tests/edge-lab-pages.test.mjs`.
+
+## Home and Council download less: files and a script loaded at first use (23 Dec 2026)
+- `backtest.json` (113 KB compressed; the Systems tab's edge finder) and `research/shadow-replay.json` (92 KB; the calendar's "+ Shadow") were read on every visit of the Desk. `lateFile` in
+  market-structure.html reads each when its part is opened, at most once in 10 minutes, and draws that part again.
+- `assets/ms-script.js` (93 KB; the engine of members' own indicators) sits in `<template id="ms-script-src">` and is added by `msDeskLoad` when an own indicator is drawn or edited. Charts Pro
+  loads its own copy as before.
+- **Kept on every visit**: `ms-draw.js` and `ms-paper.js`. They check the price alerts of drawings and the paper orders while the Desk is open.
+
+## The framed gold chart is a chart only; Try again on two pages (23 Dec 2026)
+- `/embed/gold` (the page other websites frame) got every app tag at build: install code, chat panel, companion, header script. A signed-in reader saw the companion inside someone else's site.
+  `NO_APP` in `scripts/pwa.mjs` leaves it out: two scripts in place of fourteen.
+- Chart of the Day and Markets have a Try again button when the prices cannot be read; Markets no longer prints the server's code.
+
+## Session clocks agree, and the Markets chart shows its dates (23 Dec 2026)
+- The sign-in card, Home's clock line, Home's dial and the companion each had fixed UTC hours of their own: at 10:46 UTC Home said New York opens in 1 h 14 min, the Toolbox 2 h 14 min. All now take each
+  city's local hours (Tokyo 09-18, London 08-17, New York 08-17; the week ends and starts at 17:00 New York), as the charts, Markets and the Toolbox did: `window.msSess`, copied in `assets/pet-desk.js`.
+  Display only: no trading rule reads these clocks.
+- Markets' own table styles reached the chart library's table and pushed half the date axis out of the box.
+Test: `tests/session-hours.test.mjs`.
+
+## Readable in both themes (23 Dec 2026)
+Fourteen pages measured in the dark and light themes for contrast (4.5:1) and text under 11 px. Only two needed work. **Charts Pro**: its third ink was 3.2 to 3.7:1 in the light theme and the watchlist's market codes
+used it; the ink is darker, the codes are in full ink, day changes and "Add this market" pass on their tints. **Astraea**: labels of 8 to 10.5 px are 11 px. Test: `tests/readable.test.mjs`.
+
+## Edge lab: every public forward record, with its expected range (23 Dec 2026)
+The Forward records card listed seven of the nine public records; the London gold pullback (one of the few passes) and GBP/JPY were missing. Both are in, and each card shows its study's own 5th to 95th percentile of the
+total at that many trades (`bands.A` / `range.A`), so a total can be judged. The Obsidian forward record stays off the page (owner decision 67). Test: `tests/edge-lab-forward-card.test.mjs`.
+
+## The last copy stands in for a failed read (23 Dec 2026)
+- `window.msData` (every reader of council-data on the Desk) and the Macro desk's `get` answered `null` when a refresh failed, and
+  the panes drew that as "nothing": the Macro desk emptied (310 lines to 36), the Council's This week said "No live position
+  open", the ICT desk lost its record line. A failed read (network, or a 5xx answer) now hands back the last copy the page read;
+  the next reader asks again at once. A 4xx answer still means gone or not allowed, and is forgotten.
+- Files of the wrong shape no longer stop a script: ICT trades, the snapshot, the config, the calendar the companion reads.
+- How it was checked: each page loaded, its data then cut, the clock moved 15 minutes on, and the visible lines compared before
+  and after. Obsidian, the edge desks, Markets, Live, the Edge lab and Charts Pro already held.
+Tests: `tests/desk-load.test.mjs`.
+
+## Unchanged files are not downloaded again, for real (23 Dec 2026)
+The 18 Nov revalidation (an ETag with each question, a 304 with no body for an unchanged file) never ran on the site:
+`msDataMake` took only a path ("/cdata/") for its own address, and `window.MS_CDATA` is the full one (`location.origin + '/cdata/'`).
+The test used the path, so it passed. The site's own origin now counts, and the test uses the address the page really sets. The
+Macro desk's `get` does the same. Checked against the live server: 304, 0 bytes, for the plain and the compressed (weak) ETag.
+Measured with files that do not change, over 20 minutes on screen (compressed): Home 2.16 MB to 0.01, ICT desk 3.46 to 0.01, Macro
+desk 0.66 to 0.01. On the site the saving is smaller: a file the council has rewritten is still downloaded in full.
+Tests: `tests/desk-load.test.mjs`.
+
+## Sign in from a closed page and come back to it (23 Dec 2026)
+The Macro desk, ChronosTrade and the Live page told a visitor "Sign in on the desk first, then come back here" and linked to the
+Desk, where a visitor who had once pressed "Continue as guest" saw no sign-in card. They link to `/?signin=macro`, `chronos` or `live` now,
+as Charts Pro and Markets already did: the card opens, and the member lands back on the page. The list is fixed in
+`market-structure.html` (`toPg`); an address in the link is never followed. ChronosTrade's Help button is removed for a visitor (its
+guide sits in the closed part and could not open).
+Every control of the main pages was clicked as a member, a new member and a guest, with the files cut as `/cdata` cuts them: no page errors.
+Tests: `tests/signin-return.test.mjs`.
+
+## The companion's heads-up keeps off the controls (23 Dec 2026)
+Before a dollar release the companion shows a short line above itself for a minute; at 1366 x 800 it lay on Home's "Open the charts".
+`seat` in `assets/global-companion.js` tries above the pet, beside it, the bottom edge, then higher up, and takes the first place
+that covers no link, button or field; it looks again after a scroll or a resize. Where nothing is free (the full-height lists of Markets and the
+Toolbox) it stays above the pet. Tab order was walked on 15 pages: each visible stop is marked.
+Tests: `tests/companion-heads-seat.test.mjs`.
+
+## A data read that never answers fails, and the page recovers (23 Dec 2026)
+A request that hangs (a laptop waking up, a change of Wi-Fi) froze its panes for good: readers share a request in flight
+(`window.msData`, the candle readers), and one that never ended was never asked again. With `/cdata` and `/md` held open for three
+minutes and then let go, all pages but the Macro desk still said "Loading" eight minutes later.
+`NET` in `scripts/pwa.mjs` (inline, `#mx-net`, first script of every app page, added at build) gives a GET of `/cdata/*`, `/md/bars`,
+`/api/me`, `/api/status`, `/api/profile` and `/api/notify` 30 s to start answering and 90 s for the rest, then aborts it; the
+reader sees a failed read and its own timer asks again. Saves, live streams and requests that bring a signal are not touched. In the
+same check every page with a timer now fills by itself (Markets only its live parts: it reads its files once a visit). The Edge lab says its records could not be loaded and needs a reload.
+Tests: `tests/data-timeout.test.mjs`.
+
+## Typed prices: one reader for commas (23 Dec 2026)
+The site prints a price as "4,050.50", and typing "4,050" back made it 4.05 in the Markets alerts, the trade journal and the ICT review (they
+turned the first comma into a point), while the drawings turned a decimal comma "1,0852" into 10852, and the planner, the paper order and "Log
+a call" refused either. `assets/ms-num.js` `msNum(text, near)` now reads both ways of writing everywhere; a lone comma with three digits after
+it is thousands unless a price of the same market says otherwise. NaN for anything else: no field guesses. **A new field that takes a price
+as text uses `msNum`.** `type="number"` fields are the browser's own. A paper order's stop is still required and checked as before.
+Tests: `tests/typed-numbers.test.mjs`.
+
 ## Studio: live sessions and recordings (23 Dec 2026, owner: "introduce a Go Live feature", "start work on it without deploying it")
 `/studio` (`studio.html`, `assets/studio.js`). **Live since 23 Dec 2026.** Share a screen, go live to invited members, record, keep recordings by category.
 - **How it connects**: the picture and the sound go straight between the host's browser and each guest's (WebRTC). The site only introduces them: `api/studio.js`
@@ -1695,5 +1792,22 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 89 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 92 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
+
+## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
+Owner: "I've added Studio, include it aswell on your tasks".
+- **A chat message** sent while the connection was down left the box and went nowhere. It now stays, with a line that says so. The same for an answer to the host's question and for closing a question. (The mini window already did this.)
+- **An invited member who is signed out** got the Desk in a second tab; after an earlier "Continue as guest" that tab showed no sign-in card. "Sign in" now goes to `/?signin=studio&room=<code>`: the card always opens and the member lands back in the same session. Only a six-character code is carried, never an address.
+- Tests: `tests/signin-return.test.mjs`; `scripts/audit/studio.cjs` (three new checks, 70 in all).
+
+## Studio: questions about prices arrive as typed (23 Dec 2026)
+- The room dropped `<` and `>` from the session's title, a question and its answers ("Close > 4,000?" lost its sign). They pass as typed (`plain` in `cloudflare/src/studio-room.mjs`); every place that shows them writes text, never markup. Names still lose them.
+- The answers were split at every comma, so "Above 4,000, Below 4,000" became four. A comma inside a number no longer splits (`answers` in `assets/studio.js`, without a lookbehind: older iPhones cannot read one).
+- The host's count said "3 of 2 answered" once a guest who had voted left; it is now "3 answers so far".
+- Ending a session while the site cannot be reached says that the guests were not told and see a lost connection.
+- Tests: `tests/studio.test.mjs`, `scripts/audit/studio.cjs`.
+
+## Studio: today's drawing and call-the-trade, joined with the earlier fixes (23 Dec 2026)
+- The open batches changed the same lines of Studio as the drawing tools and "call the trade" that went live on 23 Dec. Both are kept: prices such as "Above 4,000" stay one answer, the count reads "3 answers so far" (someone who answered and left made it "3 of 2"), signing in comes straight back to the session, and a vote or a question that did not reach the site says so.
+- "Close the question" in the mini window said nothing when the connection had just dropped, so the host could take it for closed. Both windows use `closeIt` now. Tests: `tests/studio.test.mjs`.

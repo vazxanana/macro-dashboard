@@ -1576,3 +1576,21 @@ A folded section `#s-econ` between Why and Week in review: the Fed's rate and wh
 reading, the curve in words and drawn, and the thirteen main releases with the print before, a year ago and two years as a line. The folded line gives core PCE,
 unemployment, payrolls and the 10-year less 2-year gap. Data and drawing are shared with the Markets page: `docs/notes/desk.md` "Markets: US economy, the yield
 curve, the currency heatmap and exports". Information only: the Gold Macro Score, the veteran and every rule are unchanged and do not read it.
+
+## Macro desk: at the same minute the US release leads (23 Dec 2026)
+On 23 Dec "Next release" and "What to do" led with Canadian GDP while US Core PCE, the week's event, came out at the same minute ("before it, CAD GDP"). The list was sorted by time only. `upcoming`
+in `council/playbook.mjs` and `usFirst` in macro-desk.html put the US release first when the times are equal. Test: `tests/playbook.test.mjs`.
+
+## Fed odds stop at the meeting (23 Dec 2026)
+Home, the Macro desk and the morning report still quoted the prediction-market odds of the 9 Dec Fed decision on 23 Dec. The odds file keeps its last reading, and with no meeting after 9 Dec on the
+calendar (the 2027 dates come with `council/events.mjs`) nothing replaced it. `oddsAhead` in `council/hard-data.mjs` gates both writers on the meeting's own time; the two pages drop the line from a file
+written before it. Test: `tests/hard-data.test.mjs`.
+
+## Late reports say which day they are about (23 Dec 2026)
+- Macro desk, morning report: a report of another day (an older one from the list, or the newest when today's is not written yet)
+  still said "Today, Wed 23 Dec" and "Today: Canada GDP". `drDay` names the day instead, and the line under the title says "the
+  newest one, not today's".
+- Home's week brief: a plan whose week has ended is headed "The last week on file" and its "What to expect" is left out (it said
+  "A short week: US markets closed Friday" the week after). Weekends keep the plan just finished.
+- Profile, Face ID and fingerprint: an answer that is not JSON left "Loading…" for good; it says the list could not be loaded.
+Tests: `tests/late-reports.test.mjs`.

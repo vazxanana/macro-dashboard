@@ -175,5 +175,12 @@ test('edge-decay chips count what the rows show: live only, "too few" apart from
   if (D && Array.isArray(D.systems)) { const c = WK.decayCount(D.systems), live = D.systems.filter((s) => s.live);
     assert.equal(c.healthy + c.watch + c.decaying + c.few, live.length); assert.equal(c.few, live.filter((s) => s.few).length); }
   const js = html.match(/<script id="ms-wk-js">([\s\S]*?)<\/script>/)[1];
-  assert.match(js, /var c = decayCount\(S\);/); assert.match(js, /too few to judge/); assert.match(js, /shadow flagged/);
+  assert.match(js, /c = decayCount\(run\);/, 'the systems that still take trades (23 Dec 2026)'); assert.match(js, /run = S\.filter\(function \(s\) \{ return !stopTxt\(D\.config, s\); \}\)/); assert.match(js, /old\.map\(/, 'the stopped ones are still listed'); assert.match(js, /too few to judge/); assert.match(js, /shadow flagged/);
+});
+
+test('Obsidian leads the week for an account that may see it, forward trades of that week only (23 Dec 2026)', () => {
+  const { obsWeek } = loadWeek(), L = [{ closed: 100, R: 2 }, { closed: 150, R: -1 }, { closed: 199, R: 0 }, { closed: 200, R: 5 }, { closed: 99, R: 5 }];
+  assert.deepEqual({ ...obsWeek(L, 100, 200) }, { n: 3, w: 1, l: 1, R: 1 });
+  assert.equal(obsWeek(null, 0, 1), null, 'no permission: the page keeps the council\'s tiles'); assert.equal(obsWeek([], 0, 1).n, 0);
+  assert.match(html, /addEventListener\('ms:obs'/);
 });

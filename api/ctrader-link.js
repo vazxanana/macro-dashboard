@@ -1157,7 +1157,7 @@ async function handle(req, res, { env = process.env, WS = globalThis.WebSocket, 
       const accounts = await readAccounts(WS, rec.accessToken, env);
       if (!accounts.length) return res.status(200).json({ linked: true, accounts: [], error: 'No cTrader accounts were shared with this link' });
       const acc = accounts.find((a) => a.id === String(b.account || '')) || accounts.find((a) => a.live) || accounts[0];
-      const data = await readAccount(env, WS, rec.accessToken, acc, { days: b.days });
+      const data = await readAccount(env, WS, rec.accessToken, acc, { days: b.days, reportCoverage: true });   // the Journal says when the broker cut the history (23 Dec 2026)
       return res.status(200).json({ linked: true, linkedAt: rec.linkedAt || null, accounts, ...data });
     }
     if (b.action === 'balances') {

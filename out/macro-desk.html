@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\/(cdata\/|md\/bars$|api\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
@@ -918,13 +919,13 @@
     html[data-phone="simple"] #s-deep:not(:has(> details[open])) > details.deep > summary { border: 0; background: none; padding: 0; min-height: 44px; color: var(--ink-dim); font: 400 var(--fs-md) var(--sans); }
   }
 </style>
-<script src="/assets/mx-nav.js?v=2395594552" defer></script>
+<script src="/assets/mx-nav.js?v=72befdf5cd" defer></script>
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <link rel="stylesheet" href="/assets/us-economy.css?v=cebeb3871f">
 <script src="/assets/us-economy.js?v=d6909dd7c4" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=47185a3e99">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -935,14 +936,14 @@
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=4f34a9b5d0">
-<script src="/assets/companion-neural.js?v=11725c7176" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=d4ca374446">
+<script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=b7acd11949" defer></script>
+<script src="/assets/pet-desk.js?v=94f7524f2c" defer></script>
 <script src="/assets/pet-tasks.js?v=66c43eaffd" defer></script>
-<script src="/assets/global-companion.js?v=b982ac82cc" defer></script>
+<script src="/assets/global-companion.js?v=31f54b65cf" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -1234,7 +1235,7 @@
   <div class="ps-sw" id="ps-sw" role="group" aria-label="Phone view"><span>Phone view</span><span class="ps-sw-b"><button type="button" data-v="simple" aria-pressed="true">Simple</button><button type="button" data-v="full" aria-pressed="false">Full</button></span></div>
 </main>
 <div id="vz-tip" class="vz-tip" role="tooltip" hidden></div>
-<section id="md-gate" class="md-gate" hidden><div class="card"><span class="coin" aria-hidden="true"></span><h2>Macro desk</h2><p>Sign in on the desk first, then come back here.</p><p><a class="btn md-go" href="/#home">Open the desk</a></p><p class="note">The <a href="/edge-lab.html">Edge lab</a> is open to everyone.</p></div></section>
+<section id="md-gate" class="md-gate" hidden><div class="card"><span class="coin" aria-hidden="true"></span><h2>Macro desk</h2><p>For members of the desk. Sign in and you come straight back here.</p><p><a class="btn md-go" href="/?signin=macro">Sign in</a></p><p class="note">The <a href="/edge-lab.html">Edge lab</a> is open to everyone.</p></div></section>
 <script>
 (async function () {
   // members only (9 Nov security fix): /api/me reads the HttpOnly session cookie set by the desk's sign-in; the council files
@@ -1347,14 +1348,19 @@
   // 6 Dec 2026: every drawn part of the page gets the same pass as it lands, so a part that redraws itself (the ladder on a resize, a
   // Red folder tab) stays plain. A date inside an id or a file name ("xau-4w-2026-12-05", "brief-2026-11-07.md") is left as written,
   // and so is anything under [data-raw] (the owner's library, his research list)
-  var tidyLive = function (t) { return noFile(noPath(t)).replace(/(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w-]|\.\w)/g, function (m) { return dIso(m); }); };
+  var tidyLive = function (t) { return noFile(noPath(t)).replace(/(^|[^\w-])(\d{4}-\d{2}-\d{2})(?![\w-]|\.\w)/g, function (m, a, d) { return a + dIso(d); }); };
   var tidyNode = function (n) { var p = n.parentElement; if (!p || p.closest('[data-raw], script, style, textarea, input')) return; var t = n.nodeValue, u = tidyLive(t); if (u !== t) n.nodeValue = u; };
   (function () { var M = document.querySelector('main'); if (!M || !window.MutationObserver || !document.createTreeWalker) return;
     new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (a) { if (a.nodeType === 3) tidyNode(a);
       else if (a.nodeType === 1) { var w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) tidyNode(n); } }); }); }).observe(M, { childList: true, subtree: true }); })();
   var dIso = function (t) { var Y = new Date().getUTCFullYear(); return String(t == null ? '' : t).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, function (m, y, mo, d) { return +d + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1] + (+y === Y ? '' : ' ' + y); }); };
   var when = function (iso) { return iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
-  function get(p) { return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  // 23 Dec 2026: a read that fails hands back the last copy (one failed refresh emptied the whole page); the page's own "last update" line shows its age
+  var GOT = {};
+  // and an unchanged file is not downloaded again: its ETag goes with the question, a 304 answers with no body (the text is kept, so each load parses its own copy)
+  function get(p) { var had = GOT[p], own = BASE.indexOf(location.origin + '/') === 0, o = { cache: 'no-store' }; if (own && had && had.tag) o.headers = { 'If-None-Match': had.tag };
+    return fetch(BASE + p + '?v=' + Math.floor(Date.now() / 300000), o).then(function (r) { if (r.status === 304 && had) return had.t; if (r.ok) return r.text().then(function (t) { GOT[p] = { t: t, tag: (own && r.headers.get('ETag')) || '' }; return t; }); if (r.status < 500) { delete GOT[p]; return null; } throw 0; })
+      .catch(function () { return had ? had.t : null; }).then(function (t) { try { return t == null ? null : JSON.parse(t); } catch (e) { return null; } }); }
 
   // the veteran's source registry, condensed: cadence, lag, what it cannot establish (research/macro-veteran/references)
   var SOURCES = [
@@ -2120,22 +2126,24 @@
     var L = (lines || []).map(String), w = L.filter(function (l) { return DR_WIRE.test(l); }), hot = w.filter(function (l) { return MD_MACRO.test(l.replace(DR_WIRE, '')); });
     return hot.length >= 2 ? L.filter(function (l) { return !DR_WIRE.test(l) || MD_MACRO.test(l.replace(DR_WIRE, '')); }) : L;
   };
+  // 23 Dec 2026: a report of another day (an older one picked, or today's not written yet) says that day, not "today"
+  function drDay(t, old) { t = String(t == null ? '' : t); return old ? t.replace(/^Today, /, '').replace(/\bToday: /g, 'That day: ') : t; }
   function renderDaily(D) {
     DR = D; var card = $('c-daily'), reps = (D && D.reports) || [], now = Date.now();
     reps = reps.filter(function (r) { return r && r.world && r.markets && Date.parse(r.publishAt) <= now + 30 * 60e3; });
     if (!reps.length) { card.hidden = true; return; } card.hidden = false; if (DRD >= reps.length) DRD = 0;
-    var r = reps[DRD], rep = r[DRK], d = new Date(Date.parse(r.publishAt));
-    $('dr-sub').textContent = 'published ' + d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }) + ', 06:30 London';
+    var r = reps[DRD], rep = r[DRK], d = new Date(Date.parse(r.publishAt)), old = !!r.day && r.day !== new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+    $('dr-sub').textContent = 'published ' + d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }) + ', 06:30 London' + (old && DRD === 0 ? ' · the newest one, not today\'s' : '');
     $('dr-day').innerHTML = reps.map(function (x, i) { return '<option value="' + i + '"' + (i === DRD ? ' selected' : '') + '>' + esc(new Date(Date.parse(x.publishAt)).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' })) + (i === 0 ? ' (latest)' : '') + '</option>'; }).join('');
     document.querySelectorAll('#dr-tabs [data-dr]').forEach(function (b) { var on = b.dataset.dr === DRK; b.setAttribute('aria-selected', on); if (on) b.removeAttribute('tabindex'); else b.setAttribute('tabindex', '-1'); });
     $('dr-body').setAttribute('aria-labelledby', 'dr-t-' + DRK);
-    $('dr-lead').textContent = deEnt(rep.lead);
+    $('dr-lead').textContent = drDay(deEnt(rep.lead), old);
     var B = DRB && DRB.brief && DRB.day === r.day ? DRB.brief : null, ai = B ? B[DRK] : null, hd = B && typeof B.headline === 'string' ? B.headline : '', pts = B && Array.isArray(B.points) ? B.points.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 5) : [];
     $('dr-ai').hidden = !(ai || hd || pts.length); $('dr-ai-t').textContent = ai || ''; $('dr-ai-h').textContent = hd; $('dr-ai-h').hidden = !hd;
     var ul = $('dr-ai-l'); ul.textContent = ''; pts.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); ul.hidden = !pts.length;
     // 6 Dec 2026: the first three sections (the picture, what happened, today) stay in view; the rest fold under one summary that
     // says what is in it (on a phone the whole report ran to about 2,500 px); the fold keeps its state across tabs and days
-    var SEC = rep.sections || [], secH = function (s) { return '<div class="dr-sec"><h4 role="heading" aria-level="3">' + esc(deEnt(s.h)) + '</h4><ul>' + (/^What happened/.test(s.h || '') ? drMacroOnly(s.lines) : (s.lines || [])).map(function (l) { return '<li>' + esc(mdPlain(dIso(deEnt(l)))) + '</li>'; }).join('') + '</ul></div>'; };
+    var SEC = (rep.sections || []).map(function (s) { return { h: drDay(s.h, old), lines: s.lines }; }), secH = function (s) { return '<div class="dr-sec"><h4 role="heading" aria-level="3">' + esc(deEnt(s.h)) + '</h4><ul>' + (/^What happened/.test(s.h || '') ? drMacroOnly(s.lines) : (s.lines || [])).map(function (l) { return '<li>' + esc(mdPlain(dIso(deEnt(l)))) + '</li>'; }).join('') + '</ul></div>'; };
     var keep = SEC.length > 4 ? 3 : SEC.length, rest = SEC.slice(keep), nL = rest.reduce(function (n, s) { return n + (s.lines || []).length; }, 0);
     $('dr-body').innerHTML = SEC.slice(0, keep).map(secH).join('');
     $('dr-more').hidden = !rest.length; $('dr-more-b').innerHTML = rest.map(secH).join('');
@@ -2292,7 +2300,9 @@
     var sec = $('c-ahead'); if (!A || !Array.isArray(A.days) || !A.days.length) { sec.hidden = true; $('one-s-ahead').innerHTML = ''; return; } sec.hidden = false;
     $('wa-sub').textContent = (A.next ? 'next week' : 'the rest of this week') + ', ' + WA_DAY(A.from) + ' to ' + WA_DAY(A.to) + ' · paper only';
     // the notes: the first three stay in view, the rest fold (6 Dec 2026: eight paragraphs stood before the first day)
-    var WL = (A.lines || []).concat(A.calNote ? [A.calNote] : []), li = function (l) { return '<li>' + esc(mdPlain(waNow(l))) + '</li>'; };
+    // a file written before 23 Dec 2026 can still quote the odds of a Fed meeting that is over
+    var oOld = A.frame && A.frame.odds && Date.parse(A.frame.odds.meeting + 'T19:00:00Z') < Date.now(); if (oOld) A.frame.odds = null;
+    var WL = (A.lines || []).filter(function (l) { return !(oOld && /^Prediction markets on the /.test(l)); }).concat(A.calNote ? [A.calNote] : []), li = function (l) { return '<li>' + esc(mdPlain(waNow(l))) + '</li>'; };
     $('wa-lines').innerHTML = WL.slice(0, 3).map(li).join('');
     $('wa-more').hidden = WL.length <= 3; $('wa-more-b').innerHTML = WL.slice(3).map(li).join(''); $('wa-more-s').textContent = WL.length > 3 ? (WL.length - 3) + ' more' : '';
     // the week at a glance: each day's top release (high impact first), its time in UTC, and what else is on
@@ -2389,6 +2399,8 @@
       + (nHi - (big.r.country === 'USD' ? 1 : 0) > 0 || nAu ? ' · ' + [nHi - (big.r.country === 'USD' ? 1 : 0) > 0 ? (nHi - (big.r.country === 'USD' ? 1 : 0)) + ' more US high-impact' : '', nAu ? nAu + ' auction' + (nAu === 1 ? '' : 's') : ''].filter(Boolean).join(', ') : '')
       : top.length ? ': ' + top.slice(0, 3).map(function (d) { return '<b>' + esc(d.dow) + '</b> ' + esc(d.line); }).join(' · ') : ': no high-impact release on the calendar');
   }
+  // releases at the same minute: the US one first (council/playbook.mjs upcoming does the same; this covers a file written before it)
+  function usFirst(v) { if (v && Array.isArray(v.events)) v.events.sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at) || (b.country === 'USD' ? 1 : 0) - (a.country === 'USD' ? 1 : 0); }); }
   function renderNext(v) {
     var E = (v && v.events) || [], sec = $('c-next'), e = E.filter(function (x) { return !x.released; })[0] || E[0];
     if (!e) { sec.hidden = true; NX = null; return; } sec.hidden = false; NX = e;
@@ -2468,7 +2480,7 @@
   var LAST = null, STALE_MIN = 90, OLD_MIN = 360;
   function renderStamp() {
     var el = $('stamp'), t = $('stamp-t'), fc = LAST && LAST.fc, v = LAST && LAST.v, ts = [fc && fc.at, v && v.at].map(function (x) { return Date.parse(x || ''); }).filter(isFinite);
-    if (!ts.length) { el.className = 'stamp old'; t.textContent = 'No macro data yet: the council has not written its files.'; return; }
+    if (!ts.length) { el.className = 'stamp old'; t.textContent = 'The macro data could not be loaded. The page keeps trying.'; return; }
     var oldest = Math.min.apply(null, ts), newest = Math.max.apply(null, ts), age = (Date.now() - oldest) / 60000, iso = new Date(oldest).toISOString();
     var at = new Date(newest).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     if (age <= STALE_MIN) { el.className = 'stamp ok'; t.innerHTML = '<b>Updated ' + esc(ago(new Date(newest).toISOString())) + '</b> · ' + esc(at) + ' your time · refreshes about every 25 min'; }
@@ -2710,7 +2722,7 @@
       ((v && v.events) || []).forEach(function (e) { (e.scenarios || []).forEach(function (c) { var m = /^>\s*(.+?)\s+and\s+<\s*(.+)$/.exec(String(c.when || '')); if (m && m[1] === m[2]) c.when = 'at ' + m[1] + ' (one reporting step)'; }); });
       $('when').textContent = fc && fc.at ? 'strategist ' + ago(fc.at) + (v && v.at ? ' · veteran ' + ago(v.at) : '') : 'No macro data yet';
       LAST = { fc: fc, v: v }; renderStamp();
-      renderEcon(x[9]); renderAhead(wa); tidyText($('c-ahead')); renderReview(wr); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v, cache); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderPulse(cache); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); ['tab-source', 'tab-cot', 'tab-ledger', 'c-brief'].forEach(function (id) { tidyText($(id)); }); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
+      renderEcon(x[9]); renderAhead(wa); tidyText($('c-ahead')); renderReview(wr); usFirst(v); renderGlance(v); renderNext(v); renderScore(fc); renderLadder(v, cache); renderChanges(v); renderCalib(v); renderStrip(fc, v); renderPulse(cache); renderStrat(fc); renderVet(v); renderDebate(v); renderInsights(fc, v, cache); renderResearch(v); renderSource(fc, cache); renderLedger(v, L); renderCalls(v); renderBrief(v); renderCot(cot); ['tab-source', 'tab-cot', 'tab-ledger', 'c-brief'].forEach(function (id) { tidyText($(id)); }); renderPlan(fc, v, cot); renderRed(rf); renderDaily(dr); loadBrief();
       syncStory(); syncOne();
       // the story is display:none while main[data-loading] is set, so a chart drawn above had no width and stayed blank until a
       // resize or the 5-minute reload (the score path, the level ladder, the expectation scale): show the story, then draw

@@ -133,7 +133,7 @@
   }
   async function days(k) {
     const d = DAYS[k]; if (d && Date.now() - d.at < 300e3) return d.v;
-    try { const v = C.dayRange(await bars(k, '1d', 'n=24')); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
+    try { const v = C.dayRange(await bars(k, '1d', 'n=24'), 14, C.CRYPTO.has(k)); DAYS[k] = { at: Date.now(), v }; return v; } catch (e) { return d ? d.v : null; }
   }
   // candles a Pine script asks for with request.security: pages of 1,000 from the same service as the charts
   if(window.CPS){window.CPS.loadRows=async(k,tf,sec,from,to)=>{
@@ -201,11 +201,11 @@
       el.addEventListener('pointermove', (e) => { if (x0 != null && e.buttons && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { x0 = null; rngOff(i); } }, true); }
     chart.subscribeCrosshairMove((p) => { const t = p && p.time != null ? p.time : null; if (t !== c.lgT) legend(c, t); if (S.syn.cross && lead === i && !syncing) crossSync(c, p); });
     chart.subscribeCrosshairMove((q) => { if (!c.lpOwn) return; const y = q && q.point ? Math.round(q.point.y) : null; if (y !== c.chY) { c.chY = y; tagPaint(c); } });   // the page's scale numbers step aside for the crosshair's price
-    chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); nowBtn(c, r); if (r && r.from < Math.max(150, r.to - r.from)) older(c); if (S.syn.time && lead === i && !syncing) rangeSync(c); });
+    chart.timeScale().subscribeVisibleLogicalRangeChange((r) => { sessSoon(c); nowBtn(c, r); if (r && r.from < Math.max(150, r.to - r.from)) older(c); if (r) scriptFollow(c); if (S.syn.time && lead === i && !syncing) rangeSync(c); });
     chart.subscribeClick((p) => { if (c.pick && !c.xPick && p && p.time != null) pickAt(c, p.time - tzOf(c)); });
     $('.cp-rp', el).addEventListener('click', (e) => { const b = e.target.closest('[data-rp]'); if (b) rp(c, b.dataset.rp); });
     $('.cp-now', el).addEventListener('click', () => { chart.timeScale().scrollToRealTime(); });
-    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl(c)), sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => C.TFS.filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, get TZ() { return tzOf(c); }, dec: () => mk(c).dec,
+    window.msCharts.add({ id: 'cp' + i, el: host, chart, series, bars: () => shown(c).map(tl(c)), replay: () => !!c.replay, sec: () => tfOf(c).sec, interval: () => S.cells[i].tf, intervals: () => C.TFS.filter(t=>C.tfOk(S.cells[i].k,t.id)), market: () => S.cells[i].k, get TZ() { return tzOf(c); }, dec: () => mk(c).dec,
       volumeKind: () => {
         const {k,tf}=S.cells[i], source=FEED.get(k+'|'+(tf==='1Y'?'1M':tf));
         if(source==='Kraken')return 'Kraken trade volume';
@@ -215,9 +215,8 @@
       profileSource: () => c.replay ? {bars:c.replay.bars, count:c.replay.at+1} : {bars:c.bars, count:c.bars.length},
       positionContract: () => {
         const market = mk(c), k = market.k;
-        const quote = market.group === 'fx' || /^xau(eur|gbp|cnh|xag)$/.test(k) ? k.slice(-3).toUpperCase()
-          : ({de40:'EUR',eu50:'EUR',fr40:'EUR',nl25:'EUR',es35:'EUR',de10yb:'EUR',uk100:'GBP',uk10yb:'GBP',ch20:'CHF',jp225:'JPY',au200:'AUD',hk33:'HKD',cn50:'CNH',sg30:'SGD',in50:'INR'})[k] || 'USD';
-        return {quoteCurrency:quote, tick:10 ** -market.dec};
+        const quote = C.quoteOf(k);
+        return {quoteCurrency:quote, tick:10 ** -market.dec, rateTo:(ccy)=>rateOf(quote,ccy)};
       }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
@@ -296,9 +295,9 @@
   // how far a chart scrolls back (23 Dec 2026, owner: "Let's increase that numbers"; it was 12,000). The more is on the chart, the more one
   // read brings, so a long way back is a few reads; the service gives 5,000 candles of time at most. Measured on a
   // computer: a redraw takes about half a second at 100,000. Several charts share the room; a phone, and a chart with a member's own script
-  // (worked out over every candle on each price), keep the old 12,000
+  // gets a stretch of them (scriptBars)
   const MAX_OLD = 100000, TOUCH = matchMedia('(pointer: coarse)');
-  const deepest = (c) => (S.ind.some((x) => C.IND[x.t].mine && !x.off && !tfHide(x, c)) || TOUCH.matches ? 12000 : S.n > 2 ? MAX_OLD / 4 : S.n > 1 ? MAX_OLD / 2 : MAX_OLD);
+  const deepest = (c) => (TOUCH.matches ? 12000 : S.n > 2 ? MAX_OLD / 4 : S.n > 1 ? MAX_OLD / 2 : MAX_OLD);
   async function older(c) {
     if (c.busyOld || c.noOld || c.replay || !c.bars.length || c.bars.length >= deepest(c)) return; c.busyOld = true; const key=c.key,token=c.token,sec=tfOf(c).sec,first=c.bars[0].time;
     try {
@@ -307,8 +306,9 @@
       // nothing there on a short timeframe is a weekend or a holiday, not the end: the hourly candles say when the market last traded
       if (!add.length && sec < 3600) { const H = (await bars(k, '1h', `from=${first - 14 * 86400}&to=${first}`)).filter((b) => b.time < first), l = H[H.length - 1]; if(key!==c.key||token!==c.token||c.replay)return; if (l) add = await read(Math.min(first, l.time + 3600)); if(key!==c.key||token!==c.token||c.replay)return; }
       if (!add.length) { c.noOld = true; return; }
-      const r = c.chart.timeScale().getVisibleLogicalRange(), had = c.bars.length; c.bars = C.merge(add, c.bars); draw(c); const up = c.bars.length - had;
+      const r = c.chart.timeScale().getVisibleLogicalRange(), had = c.bars.length; c.bars = C.merge(add, c.bars); c.adding = true; try { draw(c); } finally { c.adding = false; } const up = c.bars.length - had;
       if (r) c.chart.timeScale().setVisibleLogicalRange({ from: r.from + up, to: r.to + up });
+      scriptFollow(c);
     } catch (e) { /* tried again on the next scroll */ } finally { c.busyOld = false; }
   }
   // ---- drawing a cell: candles in the chosen style, volume, sessions, indicators ----
@@ -396,21 +396,40 @@
       c.pineLayers.set(x,entry);
       series.attachPrimitive(entry.layer);
     }
-    entry.layer.set(outs.drawings,bars);
+    entry.layer.set(outs.drawings,bars,outs.before||0);
   }
   function applyPineMarkers(c,B,custom){
     const up=hexOf(LK.up),down=hexOf(LK.dn),marks=[];
-    for(const [x,outs] of custom) if(outs.strategy&&!x.nod)marks.push(...C.pineTradeMarkers(outs.strategy,B,tzOf(c),up,down));
+    for(const [x,outs] of custom) if(outs.strategy&&!x.nod)marks.push(...C.pineTradeMarkers(outs.strategy,outs.bars||B,tzOf(c),up,down));
     if(!c.pineMarks&&!marks.length)return;
     if(!c.pineMarks)c.pineMarks=LW.createSeriesMarkers(c.series,[]);
     c.pineMarks.setMarkers(marks.sort((a,b)=>a.time-b.time).slice(-450));
   }
+  // the candles a member's own script is worked out on (C.scriptSpan). The stretch is kept by time, because older candles are put in front of it; the
+  // same array is handed over while nothing in it changed, so the script's last answer is used again
+  const ownScript = (c) => S.ind.some((x) => C.IND[x.t].mine && !x.off && !tfHide(x, c));
+  const posOf = (B, t) => { let a = 0, z = B.length; while (a < z) { const m = (a + z) >> 1; if (B[m].time < t) a = m + 1; else z = m; } return a; };
+  const heldSpan = (c, B) => { const w = c.win; if (!w || w.key !== c.key || w.replay !== !!c.replay) return null; const a = posOf(B, w.t0); return [a, w.t1 == null ? B.length : posOf(B, w.t1) + 1]; };
+  function scriptBars(c, B, move) {
+    let s = heldSpan(c, B); if (s && c.adding) { /* older candles are landing one read after another: the script waits until the view rests (scriptFollow) */ } else if (B.length <= C.SCRIPT_N) s = [0, B.length];
+    else if (!s || move || s[1] - s[0] > C.SCRIPT_N + 2000) { const r = c.chart.timeScale().getVisibleLogicalRange(); s = C.scriptSpan(B.length, move && r ? r.from : B.length - 1, move && r ? r.to : B.length, s); }
+    c.win = { key: c.key, replay: !!c.replay, t0: B[s[0]].time, t1: s[1] >= B.length ? null : B[s[1] - 1].time };
+    const l = B[s[1] - 1], id = [s[1] - s[0], l.time, l.open, l.high, l.low, l.close, l.volume].join(), h = c.winB;
+    if (!h || h.id !== id || h.first !== B[s[0]] || h.B.length !== s[1] - s[0]) c.winB = { id, first: B[s[0]], B: s[1] - s[0] === B.length ? B : B.slice(s[0], s[1]) };
+    return { B: c.winB.B, s };
+  }
+  // the view came to rest outside the stretch: the script moves to where it is
+  function scriptFollow(c) {
+    clearTimeout(c.winT); if (!ownScript(c) || c.replay) return;
+    c.winT = setTimeout(() => { const B = shown(c), r = c.chart.timeScale().getVisibleLogicalRange(), was = heldSpan(c, B); if (!r || !was || c.replay || !ownScript(c)) return; if (c.busyOld) { scriptFollow(c); return; }
+      const to = C.scriptSpan(B.length, r.from, r.to, was); if (to[0] === was[0] && to[1] === was[1]) return; scriptBars(c, B, true); inds(c); legend(c, null); }, 220);
+  }
   function inds(c, lastOnly) {
-    const B = shown(c), customOuts = new Map();
+    const B = shown(c), customOuts = new Map(), W = B.length >= 5 && ownScript(c) ? scriptBars(c, B) : null;
     if (B.length >= 5) for (const x of S.ind) {
       const d = C.IND[x.t]; if (!d.mine || x.off || tfHide(x, c)) continue;
       const hs = x.htf && C.HTF[x.htf] > tfOf(c).sec ? C.HTF[x.htf] : 0;
-      customOuts.set(x, hs ? htfOuts(d, B, hs, x) : d.out(srcBars(B,x.src),x.p,x,tfOf(c).sec,chartPineContext(c)));
+      customOuts.set(x, C.spread(hs ? htfOuts(d, W.B, hs, x) : d.out(srcBars(W.B,x.src),x.p,x,tfOf(c).sec,chartPineContext(c)), W.s, B.length, W.B));
     }
     applyPineMarkers(c,B,customOuts);
     // A script may become runnable once more history arrives; rebuild the chart series when its outputs appear or disappear.
@@ -464,7 +483,7 @@
         else { const data=[];for(let j=0;j<=L;j++){const value=point(j);if(value)data.push(value);}m.setData(data); }
         n++; if (!hid) seenM = m; row.vals.push({ t: o.t, color, v: o.v, osc: isOsc, m, hid, dp: x.dp });
       }
-      if(outs.drawings?.length&&!x.nod)pineLayer(c,S.ind.indexOf(x),isOsc?meta[startSeries]:c.series,outs,B,carrier);
+      if(outs.drawings?.length&&!x.nod)pineLayer(c,S.ind.indexOf(x),isOsc?meta[startSeries]:c.series,outs,outs.bars||B,carrier);
       if (isOsc) { if (make && seenM && !x.nlv) for (const lv of C.levelsOf(x)) seenM.createPriceLine({ price: lv, color: LK.faint, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }); band++; }
       c.rows.push(row);
     }
@@ -1167,13 +1186,13 @@
   // the feed of the chart in use, in words: live ticks and how fresh, or a slower read, or a closed market
   function feed() {
     const c = act(), el = $('#cp-st-feed'); if (!c || !el) return; const k = S.cells[c.i].k, q = Q[k], es = ES[k], now = Date.now(), age = q && q.at ? (now - q.at) / 1000 : null;
-    const shut = C.weekend(now / 1000) && !C.CRYPTO.has(k), live = es && now - es.at < 15000;
+    const shut = (C.weekend(now / 1000) || !!C.holiday(now / 1000)) && !C.CRYPTO.has(k), live = es && now - es.at < 15000;
     const st = c.replay ? ['rp', 'Replay'] : shut ? ['off', 'Market closed'] : live && age != null && age < 20 ? ['on', age < 1.5 ? 'Live' : `Live · last price ${Math.round(age)} s ago`] : live ? ['on', 'Live · quiet'] : ['slow', `Reading every ${C.pollSec(tfOf(c).sec)} s`];
     if (el.dataset.s !== st[0] || el.lastChild.textContent !== st[1]) { el.dataset.s = st[0]; el.innerHTML = '<i></i><span></span>'; el.lastChild.textContent = st[1]; el.title = `${c.bars.length.toLocaleString()} candles loaded on this chart`; }
   }
   function clock() {
     feed(); kpi(); const now = Date.now() / 1000; { const o = C.zoneOffset(S.tz, now); if (o !== TZ) { setTz(S.tz); return; } }   // the clocks changed while the page was open
-    $('#cp-st-clock').textContent = C.tickLabel(Math.floor(now) + TZ, 4) + ' ' + C.offLabel(TZ) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : '');
+    $('#cp-st-clock').textContent = C.tickLabel(Math.floor(now) + TZ, 4) + ' ' + C.offLabel(TZ) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : C.holiday(now) ? ' · ' + C.holiday(now) + ', most markets closed' : '');
     if (PHONE.matches) { const a = act(), lb = a && a.bars[a.bars.length - 1], k = a && S.cells[a.i].k, pv = PREV[k], t = lb ? C.fmtPx(lb.close, mk(a).dec) + (pv ? '|' + ((lb.close - pv) / pv * 100).toFixed(2) : '') : ''; if (t !== clock.px) { clock.px = t; const ch = pv && lb ? (lb.close - pv) / pv * 100 : null; $('#cp-px').innerHTML = lb ? `${C.fmtPx(lb.close, mk(a).dec)}${ch == null ? '' : `<i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</i>`}` : ''; } }
     for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(b.time + sec - now); const cdTxt = left > 0 && left <= sec ? (left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; if (el.textContent !== cdTxt) el.textContent = cdTxt; }
   }
@@ -1951,11 +1970,24 @@
   // the structure assistant (assets/ms-struct-assistant.js, the Desk's own): the facts of the active chart's market, read by the
   // markup module from closed D1 to M5 candles (CPM.facts), in the Desk's shape
   window.msStructFacts = () => { const c = act(), m = c && mk(c); return MK && m ? MK.facts(S.cells[S.act].k, m.label, m.dec) : null; };
+  // the paper account sizes a cross (EUR/GBP) through its quote currency's dollar rate, as the Desk does; this page never set it, so the size read
+  // "50,000 units" (23 Dec 2026). The watchlist's price of that pair when it is there, else its latest H1 candle, read again after 10 minutes.
+  const FXR = {};
+  function legRate(leg) {
+    if (!leg) return 1; const [k, dir] = leg, q = Q[k], r = FXR[k] || (FXR[k] = { at: 0, v: null });
+    const v = q && q.live && Date.now() - q.at < 60e3 && q.px > 0 ? q.px : r.v;
+    if (!(q && v === q.px) && Date.now() - r.at > (r.v ? 600e3 : 30e3)) { r.at = Date.now(); bars(k, '1h', 'n=2').then((B) => { if (B.length && B[B.length - 1].close > 0) { r.v = B[B.length - 1].close; document.dispatchEvent(new Event('ms:rate')); } }).catch(() => {}); }
+    return v > 0 ? (dir > 0 ? v : 1 / v) : null;
+  }
+  window.msQuoteUsd = (I) => (I && I.quote ? legRate(I.quote) : null);
+  // one unit of a currency in another, for the position tool (23 Dec 2026): it asked for the rate to be typed. null while a rate loads or is not known
+  const RATE_CCY = /^(USD|EUR|GBP|AUD|NZD|JPY|CHF|CAD|HKD|SGD|CNH|XAG|MXN|ZAR|SEK|NOK|TRY|PLN)$/;
+  const rateOf = (from, to) => { if (from === to) return 1; if (!RATE_CCY.test(from) || !RATE_CCY.test(to)) return null; const a = legRate(C.usdLeg(from)), b = legRate(C.usdLeg(to)); return a > 0 && b > 0 ? a / b : null; };
   function paperHost() {
     if (window.msPaperHost) return;
     const tz = (B) => B.map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close }));
     window.msPaperHost = {
-      get key() { return S.cells[S.act] ? S.cells[S.act].k : 'xau'; }, insts: window.MS_INST || {}, get TZ() { return TZ; },
+      get key() { return S.cells[S.act] ? S.cells[S.act].k : 'xau'; }, insts: Object.fromEntries(C.MARKETS.map((m) => [m.k, (window.MS_INST || {})[m.k] || C.instOf(m.k)])), get TZ() { return TZ; },
       m1: () => (PP.k === window.msPaperHost.key ? tz(PP.m1) : []), atr: () => (PP.k === window.msPaperHost.key ? tz(PP.m15) : []),
       // (k, from, to): one window of the catch-up, marked whole (an empty window is a closed market); a failed read answers null
       since: async (k, from, to) => { try { const b = await bars(k, '1m', `from=${Math.floor(from)}&to=${Math.ceil(to || Date.now() / 1000)}`); b.whole = true; return b; } catch (e) { return null; } } };
@@ -2090,9 +2122,10 @@
         await ready(S.act);steady();const k=S.cells[S.act].k,B=(await bars(k,'1d','n=30')).sort((x,y)=>x.time-y.time),L=[];
         if(k!==S.cells[S.act].k)fail('The market changed while I was reading it.');
         if(B.length<8)fail('I could not read the daily candles of '+C.labelOf(k)+'.');
-        const wk=(b)=>Math.floor((b.time/86400+4)/7),now=wk(B[B.length-1]),hl=(x,n)=>{L.push({name:n+' high',price:Math.max(...x.map((b)=>b.high))},{name:n+' low',price:Math.min(...x.map((b)=>b.low))});};
-        if(a.what!=='week')hl([B[B.length-2]],'previous day');
-        if(a.what!=='day'){const w=B.filter((b)=>wk(b)===now-1);if(!w.length)fail('I could not read last week of '+C.labelOf(k)+'.');hl(w,'last week');}
+        const hl=(x,n)=>{L.push({name:n+' high',price:Math.max(...x.map((b)=>b.high))},{name:n+' low',price:Math.min(...x.map((b)=>b.low))});};
+        const day=C.prevDay(B,Date.now()/1000,C.CRYPTO.has(k));
+        if(a.what!=='week'){if(!day)fail('I could not read the day before of '+C.labelOf(k)+'.');hl([day],'previous day');}
+        if(a.what!=='day'){const w=C.prevWeek(B,Date.now()/1000,C.CRYPTO.has(k));if(!w.length)fail('I could not read last week of '+C.labelOf(k)+'.');hl(w,'last week');}
         return 'Marked on '+C.labelOf(k)+': '+(await draw1(L)).join('; ')+'. Days run on UTC.';
       },
       async unmark(){const n=drawn.length;clearLines([]);return n?'Removed the '+n+(n===1?' line':' lines')+' I drew. Your own drawings are untouched.':'I have drawn no lines on this visit. Your own drawings are untouched.';},

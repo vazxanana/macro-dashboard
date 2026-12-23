@@ -63,7 +63,7 @@
   // ---- formatting
   var fmt = function (v, d) { return num(v) ? (+v).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—'; };
   var sgn = function (v) { return v > 0 ? '+' : v < 0 ? '−' : ''; };
-  var pc = function (v, d) { if (!num(v)) return '—'; var t = Math.abs(v * 100).toFixed(d == null ? 2 : d); return (+t === 0 ? '' : sgn(v)) + t + '%'; };
+  var pc = function (v, d) { if (!num(v)) return '—'; var t = Math.abs(v * 100).toFixed(d == null ? 2 : d); if (+t >= 1000) return sgn(v) + Math.round(+t).toLocaleString('en-GB') + '%'; return (+t === 0 ? '' : sgn(v)) + t + '%'; };
   var cls = function (v) { return !num(v) || Math.abs(v) < 5e-5 ? 'flat' : v > 0 ? 'up' : 'down'; };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -110,11 +110,12 @@
   // ---- data
   // a dollar pair's candles, fetched once a visit per timeframe (the index of every currency reads the same seven pairs)
   var PC = {};
+  // today's candle stays in, marked live, as on every other market: without it a currency's "since the previous close" was measured from the day before (23 Dec 2026)
   function pairBars(k, tf, n) {
     var key = k + '|' + tf, o = PC[key];
     if (!o || o.n < n) {
       var p = fetch('/md/bars?sym=' + k + '&tf=' + tf + '&n=' + n).then(function (r) { if (!r.ok) throw new Error('candles ' + r.status); return r.json(); })
-        .then(function (j) { var b = (j.bars || []).filter(function (x) { return num(x.close) && !x.live; }); return tf === '1d' ? days(b) : b; });
+        .then(function (j) { var b = (j.bars || []).filter(function (x) { return num(x.close); }); return tf === '1d' ? days(b) : b; });
       o = PC[key] = { n: n, p: p }; p.catch(function () { if (PC[key] === o) delete PC[key]; });
     }
     return o.p;
@@ -130,7 +131,9 @@
       var L = function (fc, fo) { var sm = 0; B.forEach(function (o) { sm += Math.log(v(o, fo)); }); return Math.log(v(c, fc)) - sm / B.length; };
       var o = L('open', 'open'), cl = L('close', 'close'), h = c === 'USD' ? L('close', 'low') : L('high', 'close'), lo = c === 'USD' ? L('close', 'high') : L('low', 'close');
       var e = function (x) { return 100 * Math.exp(x - base); };
-      return { time: t, open: e(o), high: e(Math.max(o, cl, h)), low: e(Math.min(o, cl, lo)), close: e(cl) };
+      var bar = { time: t, open: e(o), high: e(Math.max(o, cl, h)), low: e(Math.min(o, cl, lo)), close: e(cl) };
+      if (need.some(function (cc) { return M[cc][t].live; })) bar.live = true;
+      return bar;
     });
   }
   function byTime(L) { var o = {}; L.forEach(function (b) { o[b.time] = b; }); return o; }
@@ -177,12 +180,21 @@
     }
     return fetch('/md/bars?sym=' + encodeURIComponent(k) + '&tf=' + tf + '&n=' + n).then(function (r) { if (!r.ok) throw new Error('candles ' + r.status); return r.json(); }).then(function (j) { return (j.bars || []).filter(function (b) { return num(b.close); }); });
   }
-  function cdata(p) { return fetch('/cdata/' + p, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  // a read that fails hands back the last copy, and an unchanged file is not downloaded again (its ETag goes with the question), as on the Desk (23 Dec 2026)
+  var GOT = {};
+  function cdata(p) {
+    var had = GOT[p];
+    return fetch('/cdata/' + p, { credentials: 'same-origin', cache: 'no-store', headers: had && had.tag ? { 'If-None-Match': had.tag } : {} }).then(function (r) {
+      if (r.status === 304 && had) return had.t;
+      if (r.ok) return r.text().then(function (t) { GOT[p] = { t: t, tag: r.headers.get('ETag') || '' }; return t; });
+      if (r.status < 500) { delete GOT[p]; return null; } throw 0;
+    }).catch(function () { return had ? had.t : null; }).then(function (t) { try { return t == null ? null : JSON.parse(t); } catch (e) { return null; } });
+  }
   function council() {
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
       S.me = me || null; if (!me) return null;
-      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json'), cdata('macro/crucial.json'), cdata('macro/positioning.json'), cdata('macro/inventories.json'), cdata('macro/us-economy.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10], kd: x[11], ps: x[12], inv: x[13], us: x[14] }; });
+      return Promise.all([cdata('macro/forecast.json'), cdata('macro/cot.json'), cdata('macro/week-ahead.json'), cdata('macro/cache.json'), cdata('macro/hard-data.json'), cdata('macro/cbrates.json'), cdata('macro/options.json'), cdata('macro/market-news.json'), cdata('macro/correlations.json'), cdata('macro/backdrop.json'), cdata('macro/world.json'), cdata('macro/crucial.json'), cdata('macro/positioning.json'), cdata('macro/inventories.json'), cdata('macro/us-economy.json')]).then(function (x) { return { f: x[0], cot: x[1], wa: x[2], cache: x[3], hard: x[4], cbr: x[5], opt: x[6], news: x[7], corr: x[8], bd: x[9], wd: x[10], kd: x[11], ps: x[12], inv: x[13], us: x[14] }; }).then(freshRates);
     });
     return S.council;
   }
@@ -228,14 +240,19 @@
     }
     box.innerHTML = '<p class="sub st-lead">Over ' + span + ' the strongest is the <b>' + esc(nm(top.cc)) + '</b>, the weakest the <b>' + esc(nm(bot.cc)) + '</b>' + (best && best !== S.k ? ': <a href="?s=' + best + '" data-k="' + best + '">see the ' + esc(nm(top.cc)) + '</a>' : '') + '. ' + mine + '</p><ol class="zr">' + rows + '</ol>';
   }
-  function loadStrength() {
-    S.str = undefined; drawStrength();
+  function loadStrength(quiet) {
+    if (!quiet) { S.str = undefined; drawStrength(); }
     Promise.all(FX.majors.split(' ').map(function (k) { return bars(k, '1d', 90).then(days).catch(function () { return null; }); })).then(function (x) {
-      var o = {}; FX.majors.split(' ').forEach(function (k, i) { if (x[i]) o[k] = x[i]; }); S.str = o; drawStrength(); if (MONS.on) drawFx();
+      var o = {}; FX.majors.split(' ').forEach(function (k, i) { if (x[i]) o[k] = x[i]; else if (quiet && S.str && S.str[k]) o[k] = S.str[k]; }); S.str = o; drawStrength(); if (MONS.on) drawFx();
     });
   }
 
   // ---- choose a market
+  // a card that needs the candles says so under its heading when they did not load
+  function noPx(id) {
+    var h = $(id + '-t'), head = h && h.closest('.card-head'); if (!head) return;
+    var p = document.createElement('p'); p.className = 'sub no-px'; p.textContent = 'Waits for the prices, which did not load.'; head.after(p);
+  }
   function choose(k, push) {
     var m = BY[k]; if (!m) return; S.k = k; var my = ++S.seq;
     if (push && (MONS.on || PAN.on)) setMode(false);
@@ -248,7 +265,7 @@
     ['lk-pro', 'lk-chart'].forEach(function (id) { $(id).href = '/pro?s=' + encodeURIComponent(pk); });
     $('lk-pro').textContent = m.cur ? (m.ccy === 'USD' ? 'EUR/USD' : DP[m.ccy].name) + ' in Charts Pro →' : 'Open in Charts Pro →';
     S.cross = null; if (m.cur) crossMoves(m.ccy, 21).then(function (X) { if (my === S.seq) { S.cross = X; paintQuote(); } }).catch(function () {});
-    S.D = S.M = null; S.last = S.bid = S.ask = null; S.tick = 0;
+    S.bad = false; S.D = S.M = null; S.last = S.bid = S.ask = null; S.tick = 0;
     ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).textContent = '—'; $(id).classList.add('skel'); });
     $('m-chg').textContent = ''; $('m-range').innerHTML = ''; $('m-glance').innerHTML = ''; $('m-time').textContent = '';
     ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl', 'fd'].forEach(function (id) { $(id).innerHTML = ''; });
@@ -259,6 +276,7 @@
     if ($('drcard')) $('drcard').hidden = true;
     if ($('kdcard')) $('kdcard').hidden = true;
     if ($('pscard')) $('pscard').hidden = true;
+    document.querySelectorAll('.no-px').forEach(function (x) { x.remove(); });
     $('hs-lead').textContent = ''; $('rd-lean').textContent = '—'; $('rd-sum').textContent = 'Reading the candles…';
     drawFund(S.cdat); drawStrength(); $('ck').innerHTML = '<p class="sub skel" style="height:120px"></p>';
     stream(k);
@@ -269,14 +287,41 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll(); drawDrivers();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); drawCrucial(c); drawPos(c); } });
+      council().then(function (c) { if (my === S.seq) drawCouncil(c); });
     }).catch(function (e) {
-      if (my !== S.seq) return;
-      $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
+      if (my !== S.seq) return; S.bad = true;
+      $('rd-sum').textContent = 'The prices did not load. ';
+      var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'rd-again'; rb.textContent = 'Try again'; rb.onclick = function () { choose(k); }; $('rd-sum').appendChild(rb);
       ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).classList.remove('skel'); });
+      // 23 Dec 2026: the news, the fundamentals, the macro read and positioning need no candles: they show even so
+      $('ck').innerHTML = ''; ['ck', 'pl', 'pf', 'tc', 'lv', 'hs'].forEach(noPx);
+      council().then(function (c) { if (my !== S.seq) return; [drawMacro, drawFund, drawOptions, drawNews, drawCorr, drawBackdrop, drawCrucial, drawPos].forEach(function (f) { try { f(c); } catch (x) {} }); });
     });
     document.getElementById('side').classList.remove('open'); $('picker').setAttribute('aria-expanded', 'false');
   }
+
+  function drawCouncil(c) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); drawCrucial(c); drawPos(c); }
+  // ---- a page left open (23 Dec 2026): the candles and the council's files were read once a visit, so the next day "since the previous close" still counted from the day before,
+  // and a read that had failed stayed failed. Now: again every 10 minutes and at the start of a UTC day (the monitor's 44 markets every 30), after a minute when something is missing,
+  // and when the reader comes back to the tab; quietly, with the numbers on screen until the new ones are in. `upDue` is pure.
+  function upDue(now, at, missing) { return Math.floor(now / 864e5) !== Math.floor(at / 864e5) || now - at >= (missing ? 6e4 : 6e5); }
+  var UP = { at: Date.now(), mon: Date.now() };
+  function empty(c) { return !!S.me && (!c || Object.keys(c).every(function (k) { return c[k] == null; })); }
+  function refresh() {
+    var now = Date.now(); if (document.hidden || !S.k || !upDue(now, UP.at, S.bad || (S.cdat !== undefined && empty(S.cdat)))) return;
+    var monDue = upDue(now, UP.mon, false) && (now - UP.mon >= 18e5 || Math.floor(now / 864e5) !== Math.floor(UP.mon / 864e5)); UP.at = now;
+    PC = {}; S.council = null; loadStrength(true);
+    if (monDue && !MONS.busy) { UP.mon = now; MONS.started = false; if (MONS.on) loadMonitor(); if (PAN.on) PAN.keys.forEach(function (k) { panelLoad(k, true); }); else PAN.rows = {}; }
+    if (S.bad) { choose(S.k); return; }
+    if (!S.D) return;
+    var k = S.k, my = S.seq, m = BY[k], old = S.M;
+    Promise.all([bars(k, '1d', 1300), bars(k, '1M', 240).catch(function () { return old; }), m.cur ? crossMoves(m.ccy, 21).catch(function () { return S.cross; }) : null]).then(function (x) {
+      if (my !== S.seq) return; var D = isCry(k) ? x[0] : days(x[0]); if (!D.length) return;
+      S.D = D; S.M = x[1]; S.cross = x[2]; if (!(S.tick && now / 1000 - S.tick < 120)) S.last = D[D.length - 1].close;
+      drawAll(); drawDrivers(); loadChart(true);
+    }).catch(function () {}).then(council).then(function (c) { if (my === S.seq) drawCouncil(c); });
+  }
+  setInterval(refresh, 20000); document.addEventListener('visibilitychange', refresh);
 
   // ---- live quotes
   function stream(k) {
@@ -346,7 +391,7 @@
       var lo = Math.min(cur.low, S.last), hi = Math.max(cur.high, S.last), p = hi > lo ? (S.last - lo) / (hi - lo) : .5;
       $('m-range').innerHTML = '<small class="muted">Today\'s range</small><div class="bar"><div class="fill" style="width:' + (p * 100).toFixed(1) + '%"></div><div class="pin" style="left:' + (p * 100).toFixed(1) + '%"></div></div><div class="ends"><span>Low ' + fmt(lo, m.dec) + '</span><span>High ' + fmt(hi, m.dec) + '</span></div>';
     }
-    $('m-time').textContent = S.tick ? 'Last quote ' + when(S.tick) + ' (your time). Change since the previous daily close (00:00 UTC).' : (D ? 'Last daily close ' + when(D[D.length - 1].time) + '. No live quote yet: the market may be closed.' : '');
+    $('m-time').textContent = S.tick ? 'Last quote ' + when(S.tick) + ' (your time). Change since the previous daily close (00:00 UTC).' : (D && D[D.length - 1].live ? 'From today\'s daily candle. No live quote yet: the market may be closed.' : D ? 'Last daily close ' + when(D[D.length - 1].time) + '. No live quote yet: the market may be closed.' : '');
     paintLive();
   }
 
@@ -357,7 +402,7 @@
       ['Best against, 1 month', X ? mv(X.L[0]) : '—'], ['Worst against, 1 month', X ? mv(X.L[X.L.length - 1]) : '—']];
   }
   // a distance in the market's own unit: pips for a pair, percent for a currency's index, points for the rest
-  function unit(m, d) { return m.cur ? (d / S.last * 100).toFixed(2) + '%' : m.fx ? (d / m.pip).toFixed(0) + ' pips' : fmt(d, Math.min(m.dec, 2)); }
+  function unit(m, d) { return m.cur ? (d / S.last * 100).toFixed(2) + '%' : m.fx ? Math.round(d / m.pip).toLocaleString('en-GB') + ' pips' : fmt(d, Math.min(m.dec, 2)); }
 
   // ---- everything from the daily and monthly candles
   function stats() {
@@ -439,7 +484,7 @@
     $('hs-m').innerHTML = avg.map(function (v, i) { return '<div' + (i === cm ? ' class="cur"' : '') + '><span style="height:' + (v == null ? 2 : Math.max(3, Math.abs(v) / mx * 90)).toFixed(0) + '%;background:' + (v == null ? 'var(--wash-2)' : v >= 0 ? 'var(--up)' : 'var(--down)') + '"></span><small>' + MON[i][0] + '</small></div>'; }).join('');
     var xs = s.mon[cm], up = xs.filter(function (x) { return x > 0; }).length;
     $('hs-sub').textContent = s.mFrom ? 'monthly candles since ' + s.mFrom : 'monthly candles';
-    $('hs-lead').innerHTML = xs.length ? 'In <b>' + MONL[cm] + '</b> it rose in <b>' + up + ' of ' + xs.length + '</b> years, by <b class="' + cls(avg[cm]) + '">' + pc(avg[cm]) + '</b> on average.' : 'Not enough monthly history to compare months.';
+    $('hs-lead').innerHTML = xs.length ? 'In <b>' + MONL[cm] + '</b> it rose in <b>' + up + ' of ' + xs.length + '</b> years; the average change was <b class="' + cls(avg[cm]) + '">' + pc(avg[cm]) + '</b>.' : 'Not enough monthly history to compare months.';
     var best = avg.reduce(function (b, v, i) { return v != null && (b < 0 || v > avg[b]) ? i : b; }, -1), worst = avg.reduce(function (b, v, i) { return v != null && (b < 0 || v < avg[b]) ? i : b; }, -1);
     var K = [];
     if (best >= 0) K.push(['Best month on average', MONL[best] + ' ' + pc(avg[best], 1)]);
@@ -520,7 +565,7 @@
     // this week's releases from the week-ahead file, by country code
     var rel = []; ((c.wa && c.wa.days) || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (num(r.t) && r.t > now - 3600) rel.push(r); }); });
     var evFor = function (cc) { return rel.filter(function (r) { return r.country === cc && r.impact !== 'low'; }).sort(function (a, b) { return a.t - b.t; }).slice(0, 5); };
-    var evHtml = function (cc) { var L = evFor(cc); return L.length ? '<ul class="ev">' + L.map(function (r) { return '<li><time>' + esc(when(r.t)) + '</time><span><span class="imp ' + esc(r.impact || '') + '" aria-hidden="true"></span>' + esc(r.title) + (r.exp ? ' <span class="muted">· expected ' + esc(r.exp) + (r.prev ? ', before ' + esc(r.prev) : '') + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' : '<span class="muted">No high or medium-impact release left this week</span>'; };
+    var evHtml = function (cc) { var L = evFor(cc); return L.length ? '<ul class="ev">' + L.map(function (r) { return '<li><time>' + esc(when(r.t)) + '</time><span><span class="imp ' + esc(r.impact || '') + '" aria-hidden="true"></span>' + esc(r.title) + (r.exp ? ' <span class="muted">· expected ' + esc(mns(r.exp)) + (r.prev ? ', before ' + esc(mns(r.prev)) : '') + '</span>' : '') + '</span></li>'; }).join('') + '</ul>' : '<span class="muted">No high or medium-impact release left this week</span>'; };
     var cot = cotFor(m, c.cot), cotHtml = function (x) {
       var r = x.r, dir = r.net >= 0 ? 'long' : 'short', ch = num(r.chg4) ? (r.chg4 >= 0 ? 'more long' : 'more short') + ' by ' + Math.abs(r.chg4).toLocaleString('en-GB') + ' contracts in 4 weeks' : '';
       return 'Speculators (' + esc(r.who || 'large traders') + ') are net <b>' + dir + '</b> ' + Math.abs(r.net).toLocaleString('en-GB') + ' contracts' + (num(r.pct) ? ', the <b>' + ord(r.pct) + ' percentile</b> of 3 years' : '') + (ch ? '; ' + ch : '') + '.' + (x.inv ? ' <span class="muted">This currency is the pair\'s second half: their ' + dir + ' leans the pair ' + (dir === 'long' ? 'down' : 'up') + '.</span>' : '') + (r.asOf ? ' <span class="muted">Report of ' + esc(/^\d{4}-\d\d-\d\d$/.test(r.asOf) ? dDay(r.asOf) : r.asOf) + '.</span>' : '');
@@ -598,9 +643,10 @@
     ['spmi', 'Services PMI', /^(ISM Services PMI|(Flash |Final )?Services PMI)$/i],
     ['retail', 'Retail sales', /^Retail Sales (m\/m|y\/y)$/i]
   ];
+  var mns = function (v) { return typeof v === 'string' ? v.replace(/^-(?=[\d.])/, '\u2212') : v; };   // the feed's hyphen as a minus sign
   function calFor(cc, c) {
     var L = [], seen = {}, now = Date.now() / 1000;
-    var add = function (t, title, exp, prev, act) { var key = Math.round(t / 3600) + title; if (seen[key] || !num(t)) return; seen[key] = 1; L.push({ t: t, title: title, exp: exp, prev: prev, act: act }); };
+    var add = function (t, title, exp, prev, act) { var key = Math.round(t / 3600) + title; if (seen[key] || !num(t)) return; seen[key] = 1; L.push({ t: t, title: title, exp: mns(exp), prev: mns(prev), act: mns(act) }); };
     ((c && c.cache && c.cache.cal) || []).forEach(function (e) { if (e.country === cc) add(+e.at, e.title, e.forecast, e.previous, e.actual); });
     ((c && c.wa && c.wa.days) || []).forEach(function (d) { (d.releases || []).forEach(function (r) { if (r.country === cc) add(+r.t, r.title, r.exp, r.prev, r.actual); }); });
     var out = {};
@@ -640,27 +686,43 @@
     KIND.forEach(function (k) {
       var x = o[k[0]]; if (!x || (k[0] === 'rate' && cbOf(cc, c))) return;
       if (x.past && x.past.act) K.push([x.label, x.past.act, day(x.past.t) + (x.past.exp ? ', expected ' + x.past.exp : '')]);
-      else if (x.past && (x.past.exp || x.past.prev)) K.push([x.label, x.past.exp || x.past.prev, x.past.exp ? 'expected for the ' + day(x.past.t) + (k[0] === 'rate' ? ' decision' : ' release') + (x.past.prev ? '; before ' + x.past.prev : '') : 'print before ' + day(x.past.t)]);
+      else if (x.past && (x.past.exp || x.past.prev)) K.push([x.label, x.past.prev || x.past.exp, (x.past.prev ? 'the print before ' : 'the forecast for ') + day(x.past.t) + (x.past.prev && x.past.exp ? '; ' + x.past.exp + ' was expected that day' : '') + ', the result is not in the calendar']);   // never the consensus where a result belongs (23 Dec 2026)
       else if (x.next && (x.next.prev || x.next.exp)) K.push([x.label, x.next.prev || '—', 'last print; next ' + day(x.next.t) + (x.next.exp ? ', expected ' + x.next.exp : '')]);
     });
     if (cc === 'EUR') { var e2 = lastOf(ser((c.cache && c.cache.fred) || {}, 'ECB2Y')); if (e2) K.push(['2-year yield', (+e2[1]).toFixed(2) + '%', 'euro area, ' + dDay(e2[0])]); }
     return K;
   }
   // central bank rates (macro/cbrates.json, council/cbrates.mjs: the BIS series, a few days behind a decision)
+  // The BIS file runs days behind a decision: where the futures feed (macro/backdrop.json) already holds a new rate, every card on the page
+  // reads that one, with the BIS figure kept beside it (23 Dec 2026: the euro was 2.75% in one card and 2.5% in three others, the yen likewise)
+  function freshRates(c) {
+    var R = c && c.cbr && c.cbr.rates, B = c && c.bd && c.bd.banks; if (!R || !B) return c;
+    var out = {}; Object.keys(R).forEach(function (cc) {
+      var r = R[cc], b = B[cc], d = r && b && num(b.rate) && num(r.rate) ? b.rate - r.rate : 0, asOf = r && Date.parse(r.asOf + 'T23:59:59Z') / 1000;
+      if (!r || r.range || Math.abs(d) < .05 || Math.abs(d) > 1 || !(Date.parse(c.bd.at) / 1000 > asOf)) { out[cc] = r; return; }
+      var o = calFor(cc, c).rate, dec = o && o.past && o.past.t > asOf ? new Date(o.past.t * 1000).toISOString().slice(0, 10) : null;
+      out[cc] = Object.assign({}, r, { rate: b.rate, prev: r.rate, chg: Math.round(d * 100), changed: dec, bis: r.rate });
+    });
+    c.cbr = Object.assign({}, c.cbr, { rates: out }); return c;
+  }
   function cbOf(cc, c) { var r = c && c.cbr && c.cbr.rates && c.cbr.rates[cc]; return r && num(r.rate) ? r : null; }
   var rp = function (v) { var t = (+v).toFixed(2); return (t.slice(-1) === '0' ? (+v).toFixed(t.slice(-2) === '00' ? 0 : 1) : t) + '%'; };
   var rv = function (r) { return r.range ? rp(r.range[0]).replace('%', '') + '–' + rp(r.range[1]) : rp(r.rate); };
   function rateTile(cc, c) {
     var r = cbOf(cc, c); if (!r) return cc === 'SGD' ? ['Central bank rate', 'None', 'the MAS steers the exchange rate, not a rate'] : null;
     var val = rv(r), bits = [];
-    if (r.changed && num(r.chg)) bits.push((r.chg > 0 ? 'raised ' : 'cut ') + Math.abs(r.chg) + ' bp on ' + dDay(r.changed) + (r.changed.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ' ' + r.changed.slice(0, 4) : ''));
+    if (num(r.bis)) bits.push((r.chg > 0 ? 'raised ' : 'cut ') + Math.abs(r.chg) + ' bp' + (r.changed ? ' on ' + dDay(r.changed) : '') + ', from CondorEdge\u2019s futures feed; the BIS file still says ' + rp(r.bis));
+    else if (r.changed && num(r.chg)) bits.push((r.chg > 0 ? 'raised ' : 'cut ') + Math.abs(r.chg) + ' bp on ' + dDay(r.changed) + (r.changed.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ' ' + r.changed.slice(0, 4) : ''));
     else bits.push('unchanged in two years');
     if (num(r.y1) && Math.abs(r.rate - r.y1) >= 0.005) bits.push(rp(r.y1) + ' a year ago');
     // a decision the calendar holds after the BIS date: its consensus (the BIS adds the result a few days later)
+    // the calendar's ECB figure is the main refinancing rate, the BIS's the deposit rate (0.15 lower): it is named.
+    var mro = cc === 'EUR' ? ' (the main refinancing rate, a little above this one)' : '';
     var o = calFor(cc, c).rate, nxt = null, asOf = Date.parse(r.asOf + 'T23:59:59Z') / 1000;
-    if (o && o.past && o.past.t > asOf) bits.push('decision on ' + day(o.past.t) + ': ' + (o.past.act || (o.past.exp ? 'expected ' + o.past.exp : 'see the release')));
+    if (o && o.past && o.past.t > asOf && num(r.bis)) nxt = o.next || null;
+    else if (o && o.past && o.past.t > asOf) bits.push('decision on ' + day(o.past.t) + ': ' + (o.past.act ? o.past.act + mro : o.past.exp ? 'expected ' + o.past.exp + mro : 'see the release'));
     else if (o && o.next) nxt = o.next;
-    if (nxt) bits.push('next decision ' + day(nxt.t) + (nxt.exp ? ', expected ' + nxt.exp : ''));
+    if (nxt) bits.push('next decision ' + day(nxt.t) + (nxt.exp ? ', expected ' + nxt.exp + mro : ''));
     return ['Central bank rate', val, bits.join('; ')];
   }
   function ratesWorld(m, c) {
@@ -679,7 +741,7 @@
       var gv = function (k) { return rv(R[k]) + (R[k].range ? ' (' + (+R[k].rate).toFixed(2) + '% mid)' : ''); };
       gap = '<p class="gap">Rate gap: <b>' + esc(m.base) + ' ' + gv(m.base) + '</b> against <b>' + esc(m.quote) + ' ' + gv(m.quote) + '</b>, ' + (Math.abs(g) < .005 ? 'no difference.' : Math.abs(g).toFixed(2) + ' points in favour of the ' + esc(g > 0 ? m.base : m.quote) + '. Holding the higher-rate currency earns about that much a year, before the broker\'s financing; a wider gap tends to draw money its way.') + '</p>';
     }
-    return '<div class="world inner"><h3>Central bank rates <span class="muted">· every currency on this page, highest first' + (c.cbr.at ? ', BIS data read ' + esc(dDay(c.cbr.at.slice(0, 10))) : '') + '</span></h3>' + gap + '<ul class="wr">' + rows + '</ul><p class="watch">▲ / ▼ = higher / lower than a year ago. Singapore has no policy rate: the MAS steers its dollar inside a band. A Fed figure is its target range.</p></div>';
+    return '<div class="world inner"><h3>Central bank rates <span class="muted">· every currency on this page, highest first' + (c.cbr.at ? ', BIS data read ' + esc(dDay(c.cbr.at.slice(0, 10))) : '') + '</span></h3>' + gap + '<ul class="wr">' + rows + '</ul><p class="watch">▲ / ▼ = higher / lower than a year ago. ' + (L.some(function (x) { return num(R[x.cc].bis); }) ? esc(L.filter(function (x) { return num(R[x.cc].bis); }).map(function (x) { return x.cc; }).join(' and ')) + ': the new rate from CondorEdge\u2019s futures feed, the BIS file follows. ' : '') + 'Singapore has no policy rate: the MAS steers its dollar inside a band. A Fed figure is its target range.</p></div>';
   }
   // the country's own numbers (11 Dec 2026, owner: "I need data that is actually important"): macro/world.json, council/world-data.mjs,
   // from the BIS and FRED. Added to each currency's tiles: inflation where the calendar gave none, the real policy rate (the rate
@@ -692,7 +754,7 @@
     var W = c && c.wd && c.wd.ccys && c.wd.ccys[key]; if (!W) return [];
     var out = [], has = function (re) { return have.some(function (x) { return re.test(x[0]); }); }, cb = cbOf(key, c), us = c.wd.ccys.USD;
     if (W.cpi && !has(/^Inflation/)) out.push(['Inflation (CPI, year)', pf(W.cpi.v), ymLabel(W.cpi.month) + (W.cpi.prev != null ? '; ' + pf(W.cpi.prev) + ' the month before' : '') + (W.cpi.ago3 != null ? ', ' + pf(W.cpi.ago3) + ' three months before' : '')]);
-    if (W.cpi && cb && !has(/^Real policy/)) { var rr = cb.rate - W.cpi.v; out.push(['Real policy rate', pf(rr), 'policy rate ' + pf(cb.rate, 2) + ' less inflation ' + pf(W.cpi.v) + ' (' + ymLabel(W.cpi.month) + '): ' + (rr < -0.25 ? 'money loses value held in this currency' : rr > 0.25 ? 'money earns above inflation' : 'about level with inflation')]); }
+    if (W.cpi && cb && !has(/^Real policy/)) { var ucpi = key === 'USD' && have.filter(function (x) { return /^Inflation/.test(x[0]) && num(parseFloat(x[1])); })[0], cv = ucpi ? parseFloat(ucpi[1]) : W.cpi.v, cm = ucpi ? ucpi[2] : ymLabel(W.cpi.month), rr = cb.rate - cv; out.push(['Real policy rate', pf(rr), 'policy rate ' + pf(cb.rate, 2) + ' less inflation ' + pf(cv) + ' (' + cm + '): ' + (rr < -0.25 ? 'money loses value held in this currency' : rr > 0.25 ? 'money earns above inflation' : 'about level with inflation')]); }
     if (W.reer) { var v = W.reer.vs, word = Math.abs(v) < 2.5 ? 'near fair value' : (v > 0 ? pf(v, 0) + ' dear' : pf(-v, 0) + ' cheap'); out.push(['Dear or cheap', word, 'real effective rate (against trading partners, after inflation) ' + W.reer.v + ' in ' + ymLabel(W.reer.month) + ' against a ' + W.reer.years + '-year average of ' + W.reer.avg10 + '; a reading over years, not weeks: dear currencies tend to fall back, cheap ones to recover']); }
     if (W.y10 && !has(/10-year yield/)) { var g = us && us.y10 && key !== 'USD' ? W.y10.v - us.y10.v : null; out.push(['10-year yield', pf(W.y10.v, 2), ymLabel(W.y10.month) + ' average' + (key === 'EUR' ? ', Germany' : '') + (g != null ? '; ' + Math.abs(g).toFixed(2) + ' points ' + (g > 0 ? 'above' : 'below') + ' the US 10-year (' + pf(us.y10.v, 2) + ')' : '')]); }
     if (W.unemp && !has(/^Unemployment/)) out.push(['Unemployment', pf(W.unemp.v), ymLabel(W.unemp.month)]);
@@ -799,11 +861,11 @@
     var N = c && c.news && c.news.markets;
     if (!N) { card.hidden = true; return; }
     var rows = N[m.k] || [];
-    $('nw-sub').textContent = 'the latest news that names ' + (m.cur ? 'the ' + nm(m.ccy) : m.name);
+    $('nw-sub').textContent = 'the latest news that names ' + inText(m);
     ul.innerHTML = rows.length ? rows.map(function (x) {
       var safe = /^https?:\/\//.test(x.link || ''), t = esc(x.title);
       return '<li>' + (safe ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>' : '<span>' + t + '</span>') + '<span class="nw-m">' + esc(x.src) + ' \u00b7 ' + esc(agoTxt(x.at)) + '</span></li>';
-    }).join('') : '<li><span class="sub">No headline in the last three days names ' + esc(m.cur ? 'the ' + nm(m.ccy) : m.name) + ' in the feeds the desk reads.</span></li>';
+    }).join('') : '<li><span class="sub">No headline in the last three days names ' + esc(inText(m)) + ' in the feeds the desk reads.</span></li>';
     card.hidden = false;
   }
   // ---- what it moves with (11 Dec 2026): macro/correlations.json, written by council/correlations.mjs from the council's daily candles.
@@ -823,7 +885,7 @@
     if (!K || m.kr) { card.hidden = true; return; }
     var e = K[m.k] || { 'with': [], against: [] };
     box.innerHTML = '<div class="inner"><h3>Moves with it</h3>' + corrRows(e['with'], 1) + '</div><div class="inner"><h3>Moves against it</h3>' + corrRows(e.against, -1) + '</div>';
-    $('cr-t').lastChild.textContent = 'What ' + (m.cur ? 'the ' + nm(m.ccy) : m.name) + ' moves with';
+    $('cr-t').lastChild.textContent = 'What ' + inText(m) + ' moves with';
     card.hidden = false;
   }
 
@@ -864,7 +926,7 @@
     nas100: [['btc', 1, 'both are risk assets'], ['jpy', -1, 'the yen is bought in a scare'], ['usb10y', 1, 'lower yields raise what future profits are worth']],
     spx500: [['xcu', 1, 'copper tracks world growth'], ['jpy', -1, 'the yen is bought in a scare'], ['usb10y', 1, 'lower yields raise what future profits are worth']]
   };
-  DRV.wtico = DRV.bco;
+  DRV.wtico = DRV.bco.map(function (x) { return x[0] === 'wtico' ? ['bco', 1, 'the world price of oil'] : x; });   // never itself: it stood here with a correlation of +1.00 (23 Dec 2026)
   function pearson(a, b) {
     var n = a.length; if (n < 20) return null; var ma = a.reduce(function (s, x) { return s + x; }, 0) / n, mb = b.reduce(function (s, x) { return s + x; }, 0) / n, sab = 0, saa = 0, sbb = 0;
     for (var i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) * (a[i] - ma); sbb += (b[i] - mb) * (b[i] - mb); }
@@ -882,11 +944,13 @@
     if (r == null) return ['not enough days', 'flat'];
     var x = r * sign; return x >= 0.3 ? ['moving as expected', 'up'] : x <= -0.3 ? ['moving the opposite way lately', 'down'] : ['not linked lately', 'flat'];
   }
+  // a market inside a sentence: the euro, gold, WTI crude, Nasdaq 100
+  function inText(m) { return m.cur ? 'the ' + nm(m.ccy) : m.grp === 'Indices' || /^[A-Z]{2,}\b/.test(m.name) ? m.name : m.grp === 'Energy' && /^Brent/.test(m.name) || m.fx ? m.name : m.name.toLowerCase(); }
   function drawDrivers() {
     var card = $('drcard'), box = $('dr'), m = BY[S.k]; if (!card || !box || !m) return;
     var key = m.cur ? m.ccy : m.k, L = DRV[key]; if (!L || !S.D) { card.hidden = true; return; }
     var my = S.seq, k0 = S.k; card.hidden = false; box.innerHTML = '<p class="sub skel" style="height:80px"></p>';
-    $('dr-t').lastChild.textContent = 'What drives ' + (m.cur ? 'the ' + nm(m.ccy) : (m.grp === 'Indices' || /^[A-Z]{2,}\b/.test(m.name) ? m.name : m.name.toLowerCase())) + ' in particular';
+    $('dr-t').lastChild.textContent = 'What drives ' + inText(m) + ' in particular';
     Promise.all(L.map(function (x) { return bars(x[0], '1d', 300).then(function (b) { return isCry(x[0]) ? b : days(b); }).catch(function () { return null; }); })).then(function (R) {
       if (my !== S.seq || k0 !== S.k) return;
       var own = S.D, held = 0, seen = 0, rows = L.map(function (x, i) {
@@ -932,7 +996,7 @@
   KD.wtico = KD.bco; KD.eth = KD.sol = KD.xrp = KD.btc;
   var KDIDX = ['nas100', 'spx500', 'us30', 'us2000', 'de40', 'uk100', 'eu50', 'fr40', 'jp225', 'au200', 'hk33'];
   function kdWord(p) { return p == null ? '' : p >= 85 ? 'near the top of its range over the last year' : p <= 15 ? 'near the bottom of its range over the last year' : 'in the middle of its range over the last year'; }
-  function kdFmt(x) { var d = x.v >= 1000 ? 0 : x.kind === 'diff' ? 2 : (x.v >= 100 ? 1 : 2); return x.v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }) + (x.unit === '%' ? '%' : x.unit ? ' ' + x.unit : ''); }
+  function kdFmt(x) { var d = x.v >= 1000 ? 0 : x.kind === 'diff' ? 2 : (x.v >= 100 ? 1 : 2); return x.v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/^-/, '\u2212') + (x.unit === '%' ? '%' : x.unit ? ' ' + x.unit : ''); }
   // the inventory readings carry the week's change and the five-year average for the same week
   function kdFive(d) { var a = Math.abs(d.vsAvg), fm = function (v) { return d.unit === 'Bcf' ? Math.round(v).toLocaleString('en-GB') : v.toFixed(d.unit === '%' ? 1 : 2); }; return (d.vsAvg === 0 ? 'level with' : fm(a) + (d.unit === '%' ? ' points' : ' ' + d.unit) + (d.vsAvg > 0 ? ' above' : ' below')) + ' the five-year average for the week (' + fm(d.avg5) + ')'; }
   function kdChg(x, v) { if (v == null) return ''; var a = Math.abs(v), t = x.kind === 'diff' ? (a >= 100 ? Math.round(a).toLocaleString('en-GB') : a.toFixed(2)) : a.toFixed(1) + '%'; return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + t; }
@@ -947,22 +1011,28 @@
     }).join('');
     if (!rows) { card.hidden = true; return; }
     box.innerHTML = '<ul class="dr-l">' + rows + '</ul>';
-    $('kd-t').lastChild.textContent = 'The crucial numbers for ' + (m.cur ? 'the ' + nm(m.ccy) : m.grp === 'Indices' ? m.name : m.name.toLowerCase());
+    $('kd-t').lastChild.textContent = 'The crucial numbers for ' + inText(m);
     card.hidden = false;
   }
   // ---- who is positioned (11 Dec 2026, owner: "more more more"): macro/positioning.json, council/positioning.mjs, the CFTC's weekly reports for
   // the markets the COT desk does not cover (crude, gas, copper, platinum, palladium, bitcoin, ether, peso, rand, dollar index, Russell, Dow).
   // Who holds what, as of a Tuesday: no signal and no test.
   var POSK = { bco: 'wtico' };
-  function posWord(p) { return p == null ? 'with too little history to rank' : p >= 90 ? 'among the biggest positions of the last three years' : p <= 10 ? 'among the smallest positions of the last three years' : p >= 70 ? 'towards the top of their three-year range' : p <= 30 ? 'towards the bottom of their three-year range' : 'in the middle of their three-year range'; }
+  function posWord(p) { return p == null ? 'with too little history to rank' : p >= 90 ? 'near the most long, or least short, they have been in three years' : p <= 10 ? 'near the most short, or least long, they have been in three years' : p >= 70 ? 'towards the top of their three-year range' : p <= 30 ? 'towards the bottom of their three-year range' : 'in the middle of their three-year range'; }
+  // what a week's change did to the position: a short that fell further grew, it was not "cut" (23 Dec 2026)
+  function posTurn(net, chg) {
+    if (!chg) return 'no change'; var was = net - chg;
+    if (was > 0 && net < 0) return 'turned from net long to net short'; if (was < 0 && net > 0) return 'turned from net short to net long';
+    return (chg > 0) === (net > 0) ? 'the net ' + (net > 0 ? 'long' : 'short') + ' grew' : 'the net ' + ((net || was) > 0 ? 'long' : 'short') + ' shrank';
+  }
   function drawPos(c) {
     var card = $('pscard'), box = $('ps'), m = BY[S.k]; if (!card || !box || !m) return;
     var K = c && c.ps && c.ps.markets, e = K && K[POSK[m.k] || m.k];
     if (!e || m.kr && !K[m.k]) { card.hidden = true; return; }
     var big = function (v) { return (v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)).toLocaleString('en-GB'); };
-    var net = e.net >= 0 ? 'long' : 'short', ch = function (v) { return v == null ? '' : (v >= 0 ? 'added ' : 'cut ') + big(Math.abs(v)); };
+    var net = e.net >= 0 ? 'long' : 'short';
     var tiles = [['Net position', big(e.net), net + ' ' + big(Math.abs(e.net)) + ' contracts'], ['Share of open interest', e.pctOI == null ? '\u2014' : (e.pctOI < 0 ? '\u2212' : '') + Math.abs(e.pctOI).toFixed(1) + '%', 'net position against all open contracts'],
-      ['Against three years', e.pct == null ? '\u2014' : ord(e.pct) + ' percentile', e.pct == null ? 'not enough history' : 'higher than ' + e.pct + '% of the last three years\u2019 weeks'], ['Last week', e.chg1 == null ? '\u2014' : (e.chg1 >= 0 ? '+' : '\u2212') + big(Math.abs(e.chg1)), e.chg1 == null ? '' : ch(e.chg1) + ' contracts; ' + (e.chg4 == null ? '' : (e.chg4 >= 0 ? 'up ' : 'down ') + big(Math.abs(e.chg4)) + ' over four weeks')]];
+      ['Against three years', e.pct == null ? '\u2014' : ord(e.pct) + ' percentile', e.pct == null ? 'not enough history' : 'higher than ' + e.pct + '% of the last three years\u2019 weeks'], ['Last week', e.chg1 == null ? '\u2014' : (e.chg1 >= 0 ? '+' : '\u2212') + big(Math.abs(e.chg1)), e.chg1 == null ? '' : posTurn(e.net, e.chg1) + (e.chg4 == null ? '' : '; over four weeks ' + (e.chg4 >= 0 ? '+' : '\u2212') + big(Math.abs(e.chg4)))]];
     box.innerHTML = '<p class="ps-sum">' + esc(e.who.charAt(0).toUpperCase() + e.who.slice(1)) + ' are net <b>' + net + '</b>, ' + esc(posWord(e.pct)) + '.' + (POSK[m.k] ? ' (The US crude contract; Brent follows it.)' : '') + (e.late ? ' This week\u2019s report was published late.' : '') + '</p><div class="fstats">' + tiles.map(function (x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>'; }).join('') + '</div>';
     $('ps-sub').textContent = 'as of ' + dDay(e.asOf) + ' (published the Friday after)';
     card.hidden = false;
@@ -998,8 +1068,8 @@
     bdPick(m).forEach(function (k) {
       var it = B.items[k]; if (!it) return;
       H.push('<div class="inner"><h3>' + esc(BD_LABEL[k] || it.name) + '</h3><p><b>' + esc(it.value) + '</b> \u00b7 ' + esc(it.regime) + '</p>'
-        + (it.d1 || it.w1 ? '<p class="bd-d">' + (it.d1 ? 'a day ' + esc(it.d1) : '') + (it.d1 && it.w1 ? ', ' : '') + (it.w1 ? 'a week ' + esc(it.w1) : '') + '</p>' : '')
-        + (it.text ? '<p class="bd-t">' + esc(it.text) + '</p>' : '') + '</div>');
+        + (it.d1 || it.w1 ? '<p class="bd-d">' + (it.d1 ? 'a day ' + esc(String(it.d1).replace(/^-/, '\u2212')) : '') + (it.d1 && it.w1 ? ', ' : '') + (it.w1 ? 'a week ' + esc(String(it.w1).replace(/^-/, '\u2212')) : '') + '</p>' : '')
+        + (it.text ? '<p class="bd-t">' + esc(it.text.replace(/(^|[\s(])-(?=\d)/g, '$1\u2212')) + '</p>' : '') + '</div>');
     });
     if (!H.length) { card.hidden = true; return; }
     box.innerHTML = H.join('');
@@ -1110,8 +1180,8 @@
     if (m.cur) {
       var X = S.cross, pr = X && num(X.px) ? X : null, pip = pr ? (/JPY/.test(pr.pair) ? .01 : .0001) : null, pips = pr ? Math.round(st / p * pr.px / pip) : null;
       var against = X && X.L.length ? (side === 'sell' ? X.L[0] : X.L[X.L.length - 1]) : null;
-      H.push('<div class="inner"><h3>Trading one currency</h3><p>A currency is bought or sold in a pair: to buy the ' + esc(nm(m.ccy)) + ', buy a pair with it first or sell one with it second.' + (side && against ? ' Over a month it ' + (side === 'buy' ? 'gained least' : 'gained most') + ' against the <b>' + esc(against.cc) + '</b>; ' + (side === 'buy' ? 'a buy' : 'a sell') + ' against a currency moving the other way says the most about the ' + esc(nm(m.ccy)) + ' itself.' : '') + '</p></div>');
-      H.push('<div class="inner"><h3>Where the stop would go</h3><p>One and a half normal days of the index: <b>' + (st / p * 100).toFixed(2) + '%</b>.' + (pips ? ' In ' + esc(pr.pair) + ' at ' + fmt(pr.px, pr.pdec) + ' that is about <b>' + pips + ' pips</b>.' : '') + ' Size the trade so this stop costs what you accept to lose.</p></div>');
+      H.push('<div class="inner"><h3>Trading one currency</h3><p>A currency is bought or sold in a pair: to buy the ' + esc(nm(m.ccy)) + ', buy a pair with it first or sell one with it second.' + (side && against ? ' Over a month it ' + (side === 'buy' ? 'gained least' : 'gained most') + ' against the <b>' + esc(nm(against.cc)) + '</b>; ' + (side === 'buy' ? 'a buy' : 'a sell') + ' against a currency moving the other way says the most about the ' + esc(nm(m.ccy)) + ' itself.' : '') + '</p></div>');
+      H.push('<div class="inner"><h3>Where the stop would go</h3><p>One and a half normal days of the index: <b>' + (st / p * 100).toFixed(2) + '%</b>.' + (pips ? ' In ' + esc(pr.pair) + ' at ' + fmt(pr.px, pr.pdec) + ' that is about <b>' + pips.toLocaleString('en-GB') + ' pips</b>.' : '') + ' Size the trade so this stop costs what you accept to lose.</p></div>');
     } else H.push('<div class="inner"><h3>Where the stop would go</h3><p>One and a half normal days: <b>' + u(st) + '</b> (' + (st / p * 100).toFixed(2) + '%). A buy\'s stop near <b>' + fmt(p - st, m.dec) + '</b>, a sell\'s near <b>' + fmt(p + st, m.dec) + '</b>. Size the trade so this stop costs what you accept to lose.</p></div>');
     // today's range, forecast from the market's own recent ranges (13 Dec 2026): how big a day to expect, how much is done, where a stop would sit
     var rf = S.D ? rangeFit(S.D, Date.now() / 1000) : null;
@@ -1119,7 +1189,7 @@
       var pu = function (fr) { return m.cur ? (fr * 100).toFixed(2) + '%' : u(fr * (rf.live && rf.open ? rf.open : p)); }, base = rf.live && rf.open ? rf.open : p;
       var done = rf.live && rf.open ? (Math.max(rf.hiNow, p) - Math.min(rf.loNow, p)) / rf.open / rf.fc : null;
       H.push('<div class="inner"><h3>' + (rf.live ? 'Today\'s expected range' : 'Expected range of the next full day') + '</h3><p>About <b>' + pu(rf.fc) + '</b>' + (m.cur ? '' : ' (' + (rf.fc * 100).toFixed(2) + '% of the price)') + ', usually between ' + pu(rf.lo) + ' and ' + pu(rf.hi) + '.' + (done != null ? ' So far <b>' + Math.round(done * 100) + '%</b> of it is done.' : '') +
-        ' Over this market\'s last ' + rf.n + ' days a stop <b>' + pu(rf.k75 * rf.fc) + '</b> from the open (' + rf.k75.toFixed(2) + ' × the expected range) was hit on 1 day in 4, and <b>' + pu(rf.k90 * rf.fc) + '</b> (' + rf.k90.toFixed(2) + ' ×) on 1 day in 10.' + (function () { var h = rf.hit(st / base); return ' The stop in the first box (' + (st / base * 100).toFixed(1) + '% of the price) would have been hit on ' + (h < 0.01 ? 'fewer than 1 day in 100' : '1 day in ' + Math.round(1 / h)) + '.'; })() + '</p><p class="note">Fitted on this market\'s own daily candles from yesterday\'s and the last 5 and 22 days\' ranges. On the Nasdaq 100 over 2007-2026 the same method explained about 29% of the next range, with a typical error near a third: a planning aid, not a signal. Wild days need a wider stop or a smaller size.</p></div>');
+        ' Over this market\'s last ' + rf.n + ' days a stop <b>' + pu(rf.k75 * rf.fc) + '</b> from the open (' + rf.k75.toFixed(2) + ' × the expected range) was hit on 1 day in 4, and <b>' + pu(rf.k90 * rf.fc) + '</b> (' + rf.k90.toFixed(2) + ' ×) on 1 day in 10.' + (function () { var h = rf.hit(st / base); return ' The stop in "Where the stop would go" (' + (st / base * 100).toFixed(1) + '% of the price) would have been hit on ' + (h < 0.01 ? 'fewer than 1 day in 100' : '1 day in ' + Math.round(1 / h)) + '.'; })() + '</p><details><summary>How this is worked out</summary><p>Fitted on this market\'s own daily candles from yesterday\'s and the last 5 and 22 days\' ranges. On the Nasdaq 100 over 2007-2026 the same method explained about 29% of the next range, with a typical error near a third: a planning aid, not a signal. Wild days need a wider stop or a smaller size.</p></details></div>');
     }
     H.push('<div class="inner"><h3>Room to the next level</h3><p>' + (up ? 'Above: <b>' + esc(up.name) + '</b> at ' + fmt(up.px, m.dec) + ' (' + u(up.px - p) + ').' : 'No level above inside the year: price is at highs.') + ' ' + (dn ? 'Below: <b>' + esc(dn.name) + '</b> at ' + fmt(dn.px, m.dec) + ' (' + u(p - dn.px) + ').' : 'No level below inside the year: price is at lows.') + (side && (side === 'buy' ? up : dn) ? (function (x) { return x < 0.25 ? ' A ' + side + ' starts right at a level: little room before it.' : ' A ' + side + ' meets its first level after ' + x.toFixed(1) + '× the stop' + (x < 1 ? ', less room than it risks.' : '.'); })((side === 'buy' ? up.px - p : p - dn.px) / st) : '') + '</p></div>');
     if (S.bid != null) { var sp = S.ask - S.bid; H.push('<div class="inner"><h3>What the spread costs</h3><p>The spread is <b>' + (sp / s.atr * 100).toFixed(1) + '%</b> of a normal day and <b>' + (sp / st * 100).toFixed(1) + '%</b> of that stop' + (sp / st > .1 ? ': expensive for a short trade.' : '.') + '</p></div>'); }
@@ -1129,7 +1199,7 @@
     // the market's own mood and how busy it is against its year (13 Dec 2026): two more things to weigh before acting
     var ms = S.D && S.D.length >= 60 ? monStats(S.D) : null;
     if (ms && num(ms.vr) && num(ms.v20)) {
-      var vw = ms.vr >= 1.3 ? 'busier than its year: expect wider swings, so a smaller size or a wider stop keeps the loss the same' : ms.vr <= 0.7 ? 'quieter than its year: moves are small now, and quiet spells often end with a bigger one' : 'about as busy as usual for the year';
+      var v1 = Math.round(ms.vr * 10) / 10, vw = v1 >= 1.3 ? 'busier than its year: expect wider swings, so a smaller size or a wider stop keeps the loss the same' : v1 <= 0.7 ? 'quieter than its year: moves are small now, and quiet spells often end with a bigger one' : 'about as busy as usual for the year';
       H.push('<div class="inner"><h3>How busy it is</h3><p>The last 20 days moved <b>\u00b1' + (ms.v20 * 100).toFixed(2) + '%</b> a day, <b>' + ms.vr.toFixed(1) + ' \u00d7</b> its usual: ' + vw + '.</p></div>');
     }
     var rg = c && c.kd && c.kd.series ? regimeRead(c.kd.series) : null;
@@ -1145,7 +1215,7 @@
     return { ink3: v('--au-ink-3', '#8E939B'), line: v('--au-line', 'rgba(128,128,128,.16)'), soft: v('--line-soft', 'rgba(128,128,128,.08)'), strong: v('--au-line-strong', 'rgba(128,128,128,.3)'),
       label: v('--au-surface-2', '#23262A'), up: v('--au-gain', '#4CC38A'), down: v('--au-loss', '#F2726A'), accent: v('--au-accent', '#9DB4D3'), warn: v('--au-warn', '#E8B04B') };
   }
-  function loadChart() {
+  function loadChart(quiet) {
     var k = S.k, tf = S.tf, my = S.seq;
     if (!window.LightweightCharts) { setTimeout(function () { if (my === S.seq) loadChart(); }, 200); return; }
     var box = $('chart'), m = BY[k];
@@ -1157,7 +1227,7 @@
       S.series = S.chart.addCandlestickSeries({ upColor: T.up, downColor: T.down, borderVisible: false, wickUpColor: T.up, wickDownColor: T.down });
       S.lines = [[T.accent, 20], [T.warn, 50], [T.ink3, 200]].map(function (x) { return { n: x[1], s: S.chart.addLineSeries({ color: x[0], lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }) }; });
     }
-    $('ch-empty').hidden = false; $('ch-empty').textContent = 'Loading candles…';
+    if (!quiet) { $('ch-empty').hidden = false; $('ch-empty').textContent = 'Loading candles…'; }
     S.chart.applyOptions({ timeScale: { timeVisible: tf === '1h' || tf === '4h', secondsVisible: false } });
     S.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: Math.pow(10, -m.dec) } });
     bars(k, tf, TFS[tf][1]).then(function (b) {
@@ -1167,10 +1237,10 @@
       S.series.setData(S.cb);
       var cl = S.cb.map(function (x) { return x.close; });
       S.lines.forEach(function (l) { var e = ema(cl, l.n); l.s.setData(S.cb.map(function (x, i) { return e[i] == null ? { time: x.time } : { time: x.time, value: e[i] }; })); });
-      S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, S.cb.length - (tf === '1w' ? 160 : 140)), to: S.cb.length + 4 });
+      if (!quiet) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, S.cb.length - (tf === '1w' ? 160 : 140)), to: S.cb.length + 4 });
       $('ch-empty').hidden = S.cb.length > 0; if (!S.cb.length) $('ch-empty').textContent = 'No candles for this timeframe.';
       box.setAttribute('aria-label', m.name + ' price chart, ' + ({ '1h': 'hourly', '4h': 'four-hour', '1d': 'daily', '1w': 'weekly' })[tf] + ' candles, last ' + fmt(cl[cl.length - 1], m.dec));
-    }).catch(function () { if (my === S.seq) { $('ch-empty').hidden = false; $('ch-empty').textContent = 'The candles did not load. Try again in a moment.'; } });
+    }).catch(function () { if (my === S.seq && !quiet) { $('ch-empty').hidden = false; $('ch-empty').textContent = 'The candles did not load. Try again in a moment.'; } });
   }
   function liveBar() {
     if (!S.cb || !S.cb.length || !S.series) return; var b = S.cb[S.cb.length - 1], sec = TFS[S.tf][0], t = Math.floor(S.tick);
@@ -1209,6 +1279,8 @@
   // terminal's monitor shows a watchlist: last, change over a day, week, month, three months, the year so far and a year, where it sits
   // in its 52-week range, the trend and a small chart. Daily candles only (public data); loaded five at a time and drawn as they arrive.
   var MONS = { ser: {}, wl: false, calHi: true, on: false, rows: {}, started: false, busy: false, sort: null, dir: 1, raf: 0, group:'', query:'' };
+  // a year of trading days and the Sunday stubs that are dropped after (about one candle in six): 300 reached back to January only, so the year's columns were empty (23 Dec 2026)
+  var MON_N = 420;
   var MCOLS = [['d1', '1D', 0.02], ['w1', '1W', 0.04], ['m1', '1M', 0.08], ['m3', '3M', 0.15], ['ytd', 'YTD', 0.25], ['y1', '1Y', 0.30]];
   function monClosed(rows, now) {
     return (Array.isArray(rows) ? rows : []).filter(function (b) {
@@ -1290,7 +1362,7 @@
     var r = MONS.rows[m.k];
     if (!r || r.err) return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + '</span></td><td colspan="11" style="text-align:left;color:var(--faint)">' + (r ? 'no candles' : 'loading…') + '</td></tr>';
     var dec = m.dec != null ? m.dec : 2, cells = MCOLS.map(function (c) { return '<td class="h ' + cls(r[c[0]]) + '"' + monHeat(r[c[0]], c[2]) + '>' + pc(r[c[0]], c[0] === 'd1' ? 2 : 1) + '</td>'; }).join('');
-    var stamp = new Date(r.at * 1000).toISOString().slice(0,10), delayed = Date.now() / 1000 - r.at > 4 * 86400;
+    var stamp = new Date(r.at * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }), delayed = Date.now() / 1000 - r.at > 4 * 86400;
     return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + ' · ' + monSource(m) + '</span></td><td>' + fmt(r.last, dec) + '<br><span class="mon-date" data-delayed="' + delayed + '" title="Daily candle timestamp (UTC)">' + stamp + (delayed ? ' · Older data' : '') + '</span></td>' + cells +
       '<td class="vl" title="' + (r.vr != null ? 'The last 20 days against the year: ' + r.vr.toFixed(2) + ' times the usual daily move' : '') + '">' + (r.v20 != null ? '\u00b1' + (r.v20 * 100).toFixed(2) + '%' + (r.vr != null && r.vr >= 1.3 ? ' <i class="hot">\u25b2</i>' : r.vr != null && r.vr <= 0.7 ? ' <i class="cold">\u25bc</i>' : '') : '\u2014') + '</td>' +
       '<td>' + (r.pos != null ? '<span class="rg" title="' + Math.round(r.pos * 100) + '% of the way from the 52-week low to the high"><i style="left:calc(' + (r.pos * 100).toFixed(0) + '% - 1px)"></i></span>' : '—') + '</td>' +
@@ -1314,7 +1386,7 @@
     if (focusKey) Array.from(body.querySelectorAll('tr[data-k]')).find(function (r) { return r.dataset.k === focusKey; })?.focus({preventScroll:true});
     if (sortFocus) Array.from(head.querySelectorAll('button[data-s]')).find(function (x) { return x.dataset.s === sortFocus; })?.focus({preventScroll:true});
     $('mon-csv').disabled = $('mon-json').disabled = $('mon-copy').disabled = !loaded;
-    $('mon-retry').disabled = MONS.busy || !failed;
+    $('mon-retry').disabled = MONS.busy || !failed; $('mon-retry').hidden = !failed;
     var summary=loaded + ' available' + (pending ? ' · ' + pending + ' loading' : '') + (failed ? ' · ' + failed + ' unavailable' : '');
     if ($('mon-coverage').textContent !== summary) $('mon-coverage').textContent = summary;
     drawCorrMx(); drawFx(); drawStand(); drawIdeas(); drawBrief();
@@ -1430,19 +1502,29 @@
     drawMonitor();
   }
   // ---- price alerts (12 Dec 2026, step 8 of the road to a terminal): "tell me when this market is at or above / at or below a price". Kept in the browser
-  // (`mkAlerts`, up to 20, never sent anywhere) and checked while the page is open: the open market on every tick, the other markets about once a minute from
-  // their latest one-minute candle (a currency's index is only checked while it is open). A fired alert shows in a banner and is removed. `alertParse`, `alertHit`.
+  // (`mkAlerts`, up to 20, never sent anywhere) and checked while the page is open: the open market on every tick, every market about once a minute and when
+  // the tab is opened again, from all candles since its last check (a currency's index is only checked while it is open). A fired alert shows in a banner and is removed. `alertParse`, `alertHit`.
   function alertParse(raw, by) {
     var a; try { a = JSON.parse(raw); } catch (e) { return []; } if (!Array.isArray(a)) return [];
-    return a.filter(function (x) { return x && by[x.k] && (x.d === 'a' || x.d === 'b') && num(x.p) && +x.p > 0; }).map(function (x) { return { k: x.k, d: x.d, p: +x.p, id: String(x.id || x.k + x.d + x.p) }; }).slice(0, 20);
+    return a.filter(function (x) { return x && by[x.k] && (x.d === 'a' || x.d === 'b') && num(x.p) && +x.p > 0; }).map(function (x) { return { k: x.k, d: x.d, p: +x.p, c: num(x.c) && +x.c > 0 ? +x.c : 0, id: String(x.id || x.k + x.d + x.p) }; }).slice(0, 20);
   }
   function alertHit(a, price) { return num(price) && (a.d === 'a' ? price >= a.p : price <= a.p); }
+  // the candles since the alert was last checked (`c`, seconds): the first one that reached it. A price that only touched the level between two looks, or while the
+  // tab was hidden or closed, used to be missed (23 Dec 2026)
+  function alertWas(a, candles) {
+    if (!(a.c > 0)) return null;
+    for (var i = 0; i < (candles || []).length; i++) { var b = candles[i], p = a.d === 'a' ? b.high : b.low; if (b.time >= a.c && alertHit(a, p)) return { t: b.time, p: +p }; }
+    return null;
+  }
+  // how to read them: one-minute candles for eight hours, then wider ones
+  function alertRead(gap) { return gap < 480 * 60 ? ['1m', Math.ceil(gap / 60) + 3] : gap < 900 * 300 ? ['5m', Math.ceil(gap / 300) + 3] : ['1h', Math.min(1000, Math.ceil(gap / 3600) + 3)]; }
   var ALERTS = [], AL = { poll: 0 };
   function alertSave() { try { localStorage.setItem('mkAlerts', JSON.stringify(ALERTS)); } catch (e) {} }
-  function alertFire(a, price) {
+  function alertFire(a, price, was) {
     var m = BY[a.k]; ALERTS = ALERTS.filter(function (x) { return x.id !== a.id; }); alertSave();
     var box = $('al-banner'); if (box) { box.hidden = false; var li = document.createElement('div'); li.className = 'al-hit'; li.setAttribute('role', 'status');
-      li.innerHTML = '<b>' + esc(m.name) + '</b> is ' + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + ' (now ' + fmt(price, m.dec) + ') <button type="button" data-k="' + a.k + '">Open</button> <button type="button" data-x="1" aria-label="Dismiss">\u2715</button>';
+      var b = document.createElement('b'), btn = function (t, k, v, l) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.dataset[k] = v; if (l) x.setAttribute('aria-label', l); return x; }; b.textContent = m.name;   // text, not markup
+      li.append(b, ' ' + (was ? 'was ' : 'is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + (was ? ' on ' + when(was.t) : '') + ' (now ' + fmt(price, m.dec) + ') ', btn('Open', 'k', m.k), ' ', btn('\u2715', 'x', '1', 'Dismiss'));
       box.appendChild(li); }
     alertDraw();
   }
@@ -1453,21 +1535,30 @@
     var n = $('al-n'); if (n) n.textContent = ALERTS.length ? ALERTS.length + ' alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : '';
   }
   function alertPoll() {
-    var ks = {}; ALERTS.forEach(function (a) { if (a.k !== S.k && !(BY[a.k] && BY[a.k].cur)) ks[a.k] = 1; });
-    Object.keys(ks).slice(0, 8).forEach(function (k) { bars(k, '1m', 3).then(function (b) { var c = b && b.length && b[b.length - 1].close; if (num(c)) alertCheck(k, +c); }).catch(function () {}); });
+    var now = Math.floor(Date.now() / 1000), ks = {}; ALERTS.forEach(function (a) { if (BY[a.k] && !BY[a.k].cur) ks[a.k] = Math.min(ks[a.k] || now, a.c || now); });
+    Object.keys(ks).forEach(function (k) {
+      var how = alertRead(now - ks[k]);
+      bars(k, how[0], how[1]).then(function (b) {
+        var z = b && b[b.length - 1]; if (!z || !num(z.close)) return;
+        ALERTS.filter(function (a) { return a.k === k; }).forEach(function (a) { if (alertHit(a, +z.close)) return alertFire(a, +z.close); var w = alertWas(a, b); if (w) alertFire(a, +z.close, w); else a.c = Math.max(a.c, Math.min(now, z.time)); });
+        alertSave();
+      }).catch(function () {});
+    });
   }
   function initAlerts() {
     try { ALERTS = alertParse(localStorage.getItem('mkAlerts'), BY); } catch (e) { ALERTS = []; }
     var add = $('al-add'), px = $('al-px'), dir = $('al-dir'); if (!add) return;
     add.addEventListener('click', function () {
-      var p = parseFloat(String(px.value).replace(',', '.')); if (!(p > 0)) { px.focus(); return; }
+      var p = window.msNum(px.value, S.last); if (!(p > 0)) { $('al-n').textContent = 'Type the price as a number, for example 4,050.5.'; px.focus(); return; }
       if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
-      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw(); if (S.last != null) alertCheck(S.k, S.last);
+      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw(); if (S.last != null) alertCheck(S.k, S.last);
     });
     px.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
     $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertDraw(); } });
     $('al-banner').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b) return; if (b.dataset.k) choose(b.dataset.k, true); var li = b.closest('.al-hit'); if (li) li.remove(); if (!$('al-banner').children.length) $('al-banner').hidden = true; });
     if (!AL.poll) AL.poll = setInterval(function () { if (!document.hidden && ALERTS.length) alertPoll(); }, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && ALERTS.length) alertPoll(); });
+    if (ALERTS.length) alertPoll();
     alertDraw();
   }
   // ---- the market regime (12 Dec 2026, owner: "critical features or info that help decision making"): the few numbers that say whether markets are calm or stressed, from
@@ -1504,19 +1595,21 @@
     out.note = out.nd == null ? '' : out.nd < 0.5 ? 'Tight: the stop is under half a normal day\u2019s move, so ordinary noise is likely to hit it.' : out.nd > 3 ? 'Wide: the stop is over three normal days\u2019 moves away; the size shrinks to keep the loss at the share you chose.' : '';
     return out;
   }
+  // the currency an index is priced in, where it is not the dollar (as `QUOTE` in assets/cp-core.js; the Nikkei there is a dollar contract)
+  var RK_CCY = { de40: 'euros', eu50: 'euros', fr40: 'euros', nl25: 'euros', es35: 'euros', uk100: 'pounds', ch20: 'Swiss francs', au200: 'Australian dollars', hk33: 'Hong Kong dollars', sg30: 'Singapore dollars' };
   var RK = { last: null };
   function riskDraw() {
     var out = $('rk-out'); if (!out) return; var m = BY[S.k]; if (!m) return;
     if (m.cur) { out.innerHTML = '<p class="sub">A currency here is an index of its value against the eight majors, which cannot be bought. Size the pair on Charts Pro, or choose a market such as gold or an index.</p>'; return; }
-    var norm = S.D && S.D.length > 15 ? atr(S.D, 14) : null, entry = $('rk-e').value.trim() === '' ? S.last : $('rk-e').value.replace(',', '.');
-    var r = riskCalc({ acct: String($('rk-a').value).replace(/[ ,]/g, ''), riskPct: String($('rk-r').value).replace(',', '.'), entry: entry, stop: String($('rk-s').value).replace(',', '.'), target: String($('rk-t').value).replace(',', '.'), norm: norm });
+    var norm = S.D && S.D.length > 15 ? atr(S.D, 14) : null, entry = $('rk-e').value.trim() === '' ? S.last : window.msNum($('rk-e').value, S.last), st0 = window.msNum($('rk-s').value, entry), tg1 = $('rk-t').value.trim() === '' ? '' : window.msNum($('rk-t').value, entry);
+    var r = riskCalc({ acct: window.msNum($('rk-a').value), riskPct: window.msNum($('rk-r').value, 1), entry: entry, stop: st0, target: tg1, norm: norm });
     if (r.err) { RK.last = null; out.innerHTML = '<p class="sub">' + esc(r.err) + '</p>'; return; }
-    var tg0 = parseFloat(String($('rk-t').value).replace(',', '.')); RK.last = { k: S.k, long: r.long, e: +entry, st: +String($('rk-s').value).replace(',', '.'), t: tg0 > 0 && !r.tgErr ? tg0 : null, u: r.units };
+    RK.last = { k: S.k, long: r.long, e: +entry, st: st0, t: tg1 > 0 && !r.tgErr ? tg1 : null, u: r.units };
     var f = function (v) { return fmt(v, m.dec); }, d0 = function (v) { return (+v).toLocaleString('en-GB', { maximumFractionDigits: 0 }); };
-    out.innerHTML = '<p class="rk-top"><b>' + (r.long ? 'Buy' : 'Sell') + ' ' + (+r.units).toLocaleString('en-GB', { maximumFractionDigits: r.units >= 100 ? 0 : r.units >= 1 ? 2 : 4 }) + ' units</b> of ' + esc(m.name) + ' at ' + f(+entry) + ', stop ' + f(+$('rk-s').value.replace(',', '.')) + '</p><ul class="rk"><li><span>If the stop is hit you lose</span><b>' + d0(r.risk) + '</b></li><li><span>Stop distance</span><b>' + f(r.dist) + ' (' + (r.distPct * 100).toFixed(2) + '%)</b></li>' +
+    out.innerHTML = '<p class="rk-top"><b>' + (r.long ? 'Buy' : 'Sell') + ' ' + (+r.units).toLocaleString('en-GB', { maximumFractionDigits: r.units >= 100 ? 0 : r.units >= 1 ? 2 : 4 }) + ' units</b> of ' + esc(m.name) + ' at ' + f(+entry) + ', stop ' + f(st0) + '</p><ul class="rk"><li><span>If the stop is hit you lose</span><b>' + d0(r.risk) + '</b></li><li><span>Stop distance</span><b>' + f(r.dist) + ' (' + (r.distPct * 100).toFixed(2) + '%)</b></li>' +
       (r.nd != null ? '<li><span>Against a normal day\u2019s move</span><b>' + r.nd.toFixed(2) + ' \u00d7</b></li>' : '') + '<li><span>Position value</span><b>' + d0(r.value) + ' (' + (r.valuePct * 100).toFixed(0) + '% of the account)</b></li><li><span>1R, 2R, 3R prices</span><b>' + f(r.r1) + ' \u00b7 ' + f(r.r2) + ' \u00b7 ' + f(r.r3) + '</b></li>' +
-      (r.rr != null ? '<li><span>Reward against risk</span><b>' + r.rr.toFixed(2) + ' : 1</b></li>' : '') + '</ul>' + (r.tgErr ? '<p class="sub">' + esc(r.tgErr) + '</p>' : '') + (r.note ? '<p class="sub">' + esc(r.note) + '</p>' : '') +
-      (r.valuePct > 1 ? '<p class="sub">The position is bigger than the account: it needs leverage. Prices are in the market\u2019s own currency, units are ounces, barrels, coins or index points as the market is quoted.</p>' : '<p class="sub">Units are ounces, barrels, coins or index points as the market is quoted. A planning aid, not advice; paper trading and demo accounts only.</p>') + '<p><button type="button" id="rk-save" class="rk-save">Save as an idea</button></p>';
+      (r.rr != null ? '<li><span>Reward against risk</span><b>' + r.rr.toFixed(2) + ' : 1</b></li>' : '') + '</ul><p class="sub">' + esc(m.name) + ' is priced in ' + (RK_CCY[S.k] || 'dollars') + ': enter the account in ' + (RK_CCY[S.k] || 'dollars') + ' too, or the size is wrong.</p>' + (r.tgErr ? '<p class="sub">' + esc(r.tgErr) + '</p>' : '') + (r.note ? '<p class="sub">' + esc(r.note) + '</p>' : '') +
+      (r.valuePct > 1 ? '<p class="sub">The position is bigger than the account: it needs leverage. Units are ounces, barrels, coins or index points as the market is quoted.</p>' : '<p class="sub">Units are ounces, barrels, coins or index points as the market is quoted. A planning aid, not advice; paper trading and demo accounts only.</p>') + '<p><button type="button" id="rk-save" class="rk-save">Save as an idea</button></p>';
   }
   function initRisk() {
     var a = $('rk-a'), r = $('rk-r'); if (!a || !r) return;
@@ -1585,9 +1678,12 @@
   // `sessionNow` and `nextEvent` are pure. Crypto trades around the clock; the strip says so.
   var SESS = [['Sydney', 'Australia/Sydney', 8, 17], ['Tokyo', 'Asia/Tokyo', 9, 18], ['London', 'Europe/London', 8, 17], ['New York', 'America/New_York', 8, 17]];
   function sessionNow(d) {
+    // the two days forex and gold do not trade: the trading day runs from 17:00 to 17:00 New York, so each starts the evening before (tests/session-hours.test.mjs)
+    var shut = function (d) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric' }).format(+d + 252e5); return p === '12/25' ? 'Christmas Day' : p === '1/1' ? 'New Year’s Day' : ''; };
     var wk = d.getUTCDay(), hm = d.getUTCHours() * 60 + d.getUTCMinutes();
     // the forex week: from Sunday 22:00 UTC to Friday 22:00 UTC
     var closed = wk === 6 || (wk === 5 && hm >= 22 * 60) || (wk === 0 && hm < 22 * 60);
+    if (!closed && shut(d)) return { closed: true, open: [], overlap: false, word: shut(d) + ': forex and gold are closed, and most other markets with them.' };
     var open = closed ? [] : SESS.filter(function (x) {
       var parts; try { parts = new Intl.DateTimeFormat('en-GB', { timeZone: x[1], hour: 'numeric', minute: 'numeric', hour12: false, weekday: 'short' }).formatToParts(d); } catch (e) { return false; }
       var g = function (t) { var f = parts.filter(function (p) { return p.type === t; })[0]; return f ? f.value : ''; }, h = +g('hour') % 24 + (+g('minute')) / 60, day = g('weekday');
@@ -1645,8 +1741,9 @@
   function ideaStatus(i, last, closes) {
     var long = i.sd === 'b', d = Math.abs(i.e - i.st), pnl = function (p) { return (long ? p - i.e : i.e - p) / d; };
     var beyondStop = function (p) { return long ? p <= i.st : p >= i.st; }, beyondTgt = function (p) { return i.t != null && (long ? p >= i.t : p <= i.t); };
-    var seq = (closes || []).concat(num(last) ? [last] : []), state = 'open', at = null;
-    for (var n = 0; n < seq.length; n++) { if (beyondStop(seq[n])) { state = 'stop'; at = i.st; break; } if (beyondTgt(seq[n])) { state = 'target'; at = i.t; break; } }
+    // each finished day is [high, low], the latest price a number; a day that reached both counts as the stop, since the order inside it is not known
+    var seq = (closes || []).concat(num(last) ? [last] : []), state = 'open';
+    for (var n = 0; n < seq.length; n++) { var x = seq[n], hi = Array.isArray(x) ? x[0] : x, lo = Array.isArray(x) ? x[1] : x; if (beyondStop(long ? lo : hi)) { state = 'stop'; break; } if (beyondTgt(long ? hi : lo)) { state = 'target'; break; } }
     var r = state === 'stop' ? -1 : state === 'target' ? pnl(i.t) : num(last) ? pnl(last) : null;
     return { state: state, r: r, tR: i.t != null ? Math.abs(i.t - i.e) / d : null, risk: i.u != null ? i.u * d : null };
   }
@@ -1658,9 +1755,9 @@
     box.hidden = false;
     $('mon-id-b').innerHTML = '<div class="mon-wrap"><table class="mon id"><thead><tr><th scope="col">Idea</th><th scope="col">Entry</th><th scope="col">Stop</th><th scope="col">Target</th><th scope="col">Last</th><th scope="col">Now</th><th scope="col"></th></tr></thead><tbody>' + IDEAS.map(function (i) {
       var m = BY[i.k], row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null;
-      var cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return x[1]; }) : [];
+      var cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return [x[2], x[3]]; }) : [];
       var st = ideaStatus(i, last, cl), word = st.state === 'stop' ? 'Stop reached' : st.state === 'target' ? 'Target reached' : 'Open', r = st.r;
-      return '<tr class="m" data-k="' + i.k + '"><td class="nm"><b>' + esc(m.name) + '</b><span>' + (i.sd === 'b' ? 'buy' : 'sell') + (i.u != null ? ', ' + i.u.toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' units' : '') + '</span></td><td>' + fmt(i.e, m.dec) + '</td><td>' + fmt(i.st, m.dec) + '</td><td>' + (i.t != null ? fmt(i.t, m.dec) + (st.tR != null ? ' <small>(' + st.tR.toFixed(1) + ' R)</small>' : '') : '\u2014') + '</td><td>' + (last != null ? fmt(last, m.dec) : '\u2014') + '</td><td class="' + (r == null ? '' : r > 0.005 ? 'up' : r < -0.005 ? 'down' : 'flat') + '"><b>' + (r == null ? '\u2014' : (r > 0 ? '+' : r < 0 ? '\u2212' : '') + Math.abs(r).toFixed(2) + ' R') + '</b> <small>' + word + '</small></td><td><button type="button" class="id-x" data-id="' + esc(i.id) + '" aria-label="Remove this idea">\u2715</button></td></tr>'; }).join('') + '</tbody></table></div><p class="sub">Judged on the latest price and the daily closes since you saved it, not on every tick in between. A planning log on paper and demo accounts, never an order.</p>';
+      return '<tr class="m" data-k="' + i.k + '"><td class="nm"><b>' + esc(m.name) + '</b><span>' + (i.sd === 'b' ? 'buy' : 'sell') + (i.u != null ? ', ' + i.u.toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' units' : '') + '</span></td><td>' + fmt(i.e, m.dec) + '</td><td>' + fmt(i.st, m.dec) + '</td><td>' + (i.t != null ? fmt(i.t, m.dec) + (st.tR != null ? ' <small>(' + st.tR.toFixed(1) + ' R)</small>' : '') : '\u2014') + '</td><td>' + (last != null ? fmt(last, m.dec) : '\u2014') + '</td><td class="' + (r == null ? '' : r > 0.005 ? 'up' : r < -0.005 ? 'down' : 'flat') + '"><b>' + (r == null ? '\u2014' : (r > 0 ? '+' : r < 0 ? '\u2212' : '') + Math.abs(r).toFixed(2) + ' R') + '</b> <small>' + word + '</small></td><td><button type="button" class="id-x" data-id="' + esc(i.id) + '" aria-label="Remove this idea">\u2715</button></td></tr>'; }).join('') + '</tbody></table></div><p class="sub">Judged on the high and low of each finished day after the one you saved it on, and on the latest price. A day that reached both the stop and the target counts as the stop. A planning log on paper and demo accounts, never an order.</p>';
   }
   function initIdeas() {
     try { IDEAS = ideaParse(localStorage.getItem('mkIdeas'), BY); } catch (e) { IDEAS = []; }
@@ -1676,6 +1773,7 @@
   function briefEvents(cal, now, n) {
     var L = (cal || []).filter(function (e) { return e && num(+e.at) && +e.at > now && +e.at <= now + 86400 && String(e.impact).toLowerCase() === 'high'; }).sort(function (a, b) { return +a.at - +b.at; }), out = [], seen = {};
     L.forEach(function (e) { var k = e.at + '|' + e.country, o = seen[k]; if (o) { o.more++; return; } o = seen[k] = { t: +e.at, ccy: e.country === 'ALL' ? '' : e.country, title: String(e.title), more: 0 }; out.push(o); });
+    out.sort(function (a, b) { return a.t - b.t || (b.ccy === 'USD') - (a.ccy === 'USD'); });   // the same minute: the US release first
     return out.slice(0, n || 3);
   }
   function drawBrief() {
@@ -1687,7 +1785,7 @@
     var got = Object.keys(MONS.rows).length, so = got >= MK.length ? standOut(MONS.rows, MK).slice(0, 3) : null;
     if (so) L.push('<li><b>Stands out:</b> ' + (so.length ? so.map(function (x) { return esc(x.text.replace(/\.$/, '')); }).join('; ') + '.' : 'nothing unusual today.') + '</li>');
     else L.push('<li><b>Stands out:</b> scanning ' + got + ' of ' + MK.length + ' markets\u2026</li>');
-    var open = 0, hit = 0; IDEAS.forEach(function (i) { var row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null, cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return x[1]; }) : [], st = ideaStatus(i, last, cl); if (st.state === 'open') open++; else hit++; });
+    var open = 0, hit = 0; IDEAS.forEach(function (i) { var row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null, cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return [x[2], x[3]]; }) : [], st = ideaStatus(i, last, cl); if (st.state === 'open') open++; else hit++; });
     L.push('<li><b>Yours:</b> ' + (IDEAS.length ? open + ' trade idea' + (open === 1 ? '' : 's') + ' open' + (hit ? ', ' + hit + ' at its stop or target' : '') : 'no trade ideas saved') + '; ' + (ALERTS.length ? ALERTS.length + ' price alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : 'no price alerts') + '; ' + (WATCH.length ? WATCH.length + ' market' + (WATCH.length === 1 ? '' : 's') + ' on your watchlist' : 'no watchlist yet') + '.</li>');
     box.hidden = false; box.innerHTML = '<h3 class="br-h">Today in four lines</h3><ul class="br">' + L.join('') + '</ul>';
   }
@@ -1701,12 +1799,12 @@
     function pump() {
       while (active < 5 && idx < keys.length) (function (k) {
         active++;
-        (isCry(k) ? bars(k, '1d', 400) : bars(k, '1d', 300)).then(function (b) { var D=monClosed(b,now); return isCry(k) ? D : days(D); })
+        bars(k, '1d', MON_N).then(function (b) { var D=monClosed(b,now); return isCry(k) ? D : days(D); })
           .then(function (D) {
             var row=monStats(D);
             MONS.rows[k] = row || {err:true};
-            MONS.ser[k] = row ? D.slice(-260).filter(function(b){return Number.isFinite(b.close)&&b.close>0;}).map(function (b) { return [Math.floor(b.time/86400),b.close]; }) : [];
-          }).catch(function () { MONS.rows[k]={err:true}; MONS.ser[k]=[]; })
+            MONS.ser[k] = row ? D.slice(-260).filter(function(b){return Number.isFinite(b.close)&&b.close>0;}).map(function (b) { return [Math.floor(b.time/86400),b.close,Number.isFinite(b.high)?b.high:b.close,Number.isFinite(b.low)?b.low:b.close]; }) : [];
+          }).catch(function () { if (MONS.rows[k] && !MONS.rows[k].err) return; MONS.rows[k]={err:true}; MONS.ser[k]=[]; })
           .then(function () { active--; if (!active && idx===keys.length) MONS.busy=false; monDraw(); pump(); });
       })(keys[idx++]);
     }
@@ -1728,9 +1826,9 @@
     return '<svg class="pl" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="M' + pts.join('L') + '" style="stroke:var(--' + (up ? 'up' : 'down') + ')"/></svg>';
   }
   var PAN = { on: false, keys: [], rows: {} };
-  function panelLoad(k) {
-    if (PAN.rows[k]) return; PAN.rows[k] = { wait: true };
-    (isCry(k) ? bars(k, '1d', 400) : bars(k, '1d', 300)).then(function (b) { var D=monClosed(b,Date.now()/1000); return isCry(k) ? D : days(D); }).then(function (D) { PAN.rows[k] = { st: monStats(D), line: (D || []).map(function (x) { return x.close; }) }; }).catch(function () { PAN.rows[k] = { err: true }; }).then(function () { if (PAN.on) drawPanels(); });
+  function panelLoad(k, again) {
+    if (PAN.rows[k] && !again) return; if (!PAN.rows[k]) PAN.rows[k] = { wait: true };
+    bars(k, '1d', MON_N).then(function (b) { var D=monClosed(b,Date.now()/1000); return isCry(k) ? D : days(D); }).then(function (D) { PAN.rows[k] = { st: monStats(D), line: (D || []).map(function (x) { return x.close; }) }; }).catch(function () { if (!(PAN.rows[k] && PAN.rows[k].st)) PAN.rows[k] = { err: true }; }).then(function () { if (PAN.on) drawPanels(); });
   }
   function drawPanels() {
     var box = $('pan-b'); if (!box) return; var c = S.cdat;
@@ -1743,7 +1841,7 @@
       var body = r.err || (r.st === null && !r.wait) ? '<p class="sub">No candles for this market just now.</p>' : !st ? '<p class="sub skel" style="height:90px"></p>' :
         '<div class="pn-px"><b class="num">' + fmt(st.last, m.dec) + '</b><span class="chg ' + cls(st.d1) + '">' + pc(st.d1, 2) + '</span></div>' + panelLine(r.line, 240, 60) +
         '<div class="pn-st">' + [['1W', st.w1], ['1M', st.m1], ['3M', st.m3], ['YTD', st.ytd]].map(function (x) { return '<span><small>' + x[0] + '</small><b class="' + cls(x[1]) + '">' + pc(x[1], 1) + '</b></span>'; }).join('') + '</div>' +
-        '<p class="pn-r">' + (num(st.pos) ? '52-week range: ' + Math.round(st.pos * 100) + '% of the way up' : '') + (st.trend ? ' \u00b7 trend ' + (st.trend > 0 ? 'up' : 'down') : '') + '</p>' +
+        '<p class="pn-r">' + (num(st.pos) ? '52-week range: ' + Math.round(st.pos * 100) + '% of the way up' : '') + (st.trend ? (num(st.pos) ? ' \u00b7 trend ' : 'Trend ') + (st.trend > 0 ? 'up' : 'down') : '') + '</p>' +
         (news ? '<p class="pn-n">' + (/^https?:\/\//.test(news.link || '') ? '<a href="' + esc(news.link) + '" target="_blank" rel="noopener noreferrer">' + esc(news.title) + '</a>' : esc(news.title)) + '</p>' : '') +
         (ev ? '<p class="pn-e">Next: ' + esc(cc) + ' ' + esc(ev.title) + ', ' + esc(when(+ev.at)) + '</p>' : '');
       return '<section class="pn card glass" aria-label="Panel ' + (i + 1) + '"><div class="pn-h"><select data-i="' + i + '" aria-label="Market for panel ' + (i + 1) + '">' + opts + '</select><button type="button" data-open="' + k + '">Open</button></div>' + body + '</section>';

@@ -51,7 +51,7 @@ async function fetchPack(signal,progress){
 }
 function phrases(text){
  const chunks=[];
- for(const sentence of text.trim().split(/(?<=[.!?])\s+/)){
+ for(const sentence of text.trim().replace(/([.!?])\s+/g,'$1\u0001').split('\u0001')){
   let tail=sentence;
   while(tail.length>185){
    let i=tail.lastIndexOf(' ',185);if(i<70)i=185;

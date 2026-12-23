@@ -361,11 +361,11 @@ test('every drawn part gets the plain-text pass as it lands; ids, file names and
   assert.ok(h.includes('new MutationObserver(function (ms) {'));
   assert.ok(h.includes("p.closest('[data-raw], script, style, textarea, input')"));
   assert.ok(h.includes('id="res-list" data-raw') && h.includes('id="tab-library" role="tabpanel" data-raw'));
-  const re = /(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w-]|\.\w)/g;
-  assert.ok(h.includes(String.raw`.replace(/(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w-]|\.\w)/g, function (m) { return dIso(m); })`));
-  assert.deepEqual('Swing high 2026-10-28'.match(re), ['2026-10-28']);
-  assert.equal('xau-4w-2026-12-05'.match(re), null);
-  assert.equal('gold-market-brief-2026-11-07.md'.match(re), null);
+  const m = /noFile\(noPath\(t\)\)\.replace\((\/.*?\/g), function \(m, a, d\) \{ return a \+ dIso\(d\); \}\)/.exec(h); assert.ok(m, 'no lookbehind: a Safari before 16.4 drops the script');
+  const tidy = (t) => t.replace(new Function('return ' + m[1])(), (x, a, d) => a + '<' + d + '>');
+  assert.equal(tidy('Swing high 2026-10-28'), 'Swing high <2026-10-28>'); assert.equal(tidy('2026-10-28 2026-10-29, 2026-10-30'), '<2026-10-28> <2026-10-29>, <2026-10-30>');
+  assert.equal(tidy('xau-4w-2026-12-05'), 'xau-4w-2026-12-05');
+  assert.equal(tidy('gold-market-brief-2026-11-07.md'), 'gold-market-brief-2026-11-07.md');
 });
 
 test('every Brier score says in words how it stands (6 Dec 2026)', () => {

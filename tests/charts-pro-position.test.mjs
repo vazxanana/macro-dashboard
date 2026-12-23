@@ -50,3 +50,9 @@ test('position display tracks only loaded candles in range and never invents OHL
   assert.deepEqual(B.positionOutcome({...short,t1:100,t2:120},[entry,bar(110,2000,2006,1990,1999)]),{state:'stop',offset:-5,time:110});
   assert.deepEqual(B.positionOutcome(setup,[{...entry,time:3700}],3600),{state:'open',offset:1,time:100});
 });
+test('the account currency is converted at the page\'s latest rate; a typed rate wins (23 Dec 2026)',()=>{
+  const B=globalThis.BT||createRequire(import.meta.url)('../assets/backtest-engine.js'),d={type:'lp',p1:1.95,p2:1.97,sl:1.94,acc:10000,rp:1,posLeverage:1000,posCurrency:'USD'},rate=(c)=>c==='USD'?.6:null;
+  const m=B.positionMetrics(d,{quoteCurrency:'NZD',rateTo:rate}); assert.ok(Math.abs(m.loss-100)<1e-9); assert.ok(Math.abs(m.qty-100/(.01*.6))<1e-6);
+  assert.ok(Math.abs(B.positionMetrics({...d,posFx:.5},{quoteCurrency:'NZD',rateTo:rate}).qty-20000)<1e-6);
+  assert.equal(B.positionMetrics(d,{quoteCurrency:'NZD',rateTo:()=>null}).qty,null);
+});
