@@ -2005,3 +2005,21 @@ browser audit `scripts/audit/charts-pro-ideas.cjs` (`LIVE_BARS=1` reads the site
   account; nothing is stored. It uses the battle room's Durable Object under one fixed name, so no migration. The microphone is allowed on `/pro` only.
 - **Gold chart for other websites** (`/embed/gold`, `embed.html`, `assets/embed.js`): the ONE page other sites may show in a frame (`FRAMED` in
   `cloudflare/src/page-policy.mjs`). No sign-in, no cookie, public candles only. It shows the broker feed's prices on other sites: whether the feed's terms allow that is the owner's to check.
+
+## Charts Pro: indicator settings in tabs (23 Dec 2026, a member's message sent on by the owner: "add this when we open any indicator settings ... in style add options to disable or enable visuals like how we have in tv")
+Every indicator's settings (the window opened from the chart's legend, and the rows of "On the charts") stand in three tabs. Display only.
+- **Inputs**: lengths, source, timeframe, a script's own inputs. **Style**: each line has a tick, a colour, a width and a line style; then the background, the level
+  lines, a script's drawings; "Output values" (precision, labels on the price scale, values in the status line) and "Input values" (inputs in the status line).
+  **Visibility**: seconds, minutes, hours, days, weeks, months.
+- **Changes show at once; Cancel puts back what was there when the window opened**, Ok, × and a press outside keep them. The pin keeps the window open while the chart is used
+  (not on a phone). Reset clears every setting of the indicator, its timeframe and script inputs too.
+- Kept by `cleanInd` (`cp-core.js`): `on`, `lw`, `lt` (a value a line, null = the default), `dp`, `pl`, `nov`, `noi`, `nlv`, `nod`, `hv`. The older `w`, `ls` and `tfs`
+  are still read: a line without its own width or style takes them, and `hv` replaces `tfs` at the first change. A hidden line keeps its (invisible) series, so
+  the background and the tick path keep their places.
+- **VWAP has bands** (`vwapBands`: the volume-weighted standard deviation of the day, times the multiplier), off until ticked.
+- The status line now names the inputs of every indicator ("Bollinger Bands 20 2", "RSI 14").
+- Tests: `tests/charts-pro-indicator-tabs.test.mjs`, browser audit `scripts/audit/charts-pro-indicator-tabs.cjs` (in CI).
+- **Round 2** (same day, owner: "Improve it more"): **Defaults** menu (Reset settings, Save as default, Use / Forget my default; `S.indDef`, `cleanDefs`: a new one added from the list starts
+  from it; it follows the account and is left out of a shared chart); **Steps** and **Points** beside solid, dotted and dashed (`lt`); **own level lines** (`lvs`, the lower under the upper, the background follows);
+  the VWAP **starts again each day, week (from the Sunday evening open) or month**; the window **moves by its head** on a desktop.
+- **Round 3** (owner: "Buttons and labels aligned"): title, tabs, rows and footer share one left and one right edge, the dropdowns one column, the footer's controls one height; the audit measures it.

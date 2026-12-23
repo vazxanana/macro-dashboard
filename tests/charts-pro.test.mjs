@@ -157,7 +157,7 @@ test('colours (1 Dec 2026): the saved candle, background and indicator colours a
   const s = C.normState({ col: { up: '#FFFFFF', dn: 'red', wUp: '#12345', bg: '#000000', grid: true, evil: '#111111' },
     ind: [{ t: 'bb', p: {}, c: ['#112233', 'javascript:1', null, '#445566', '#778899'], fill: { c: '#445566', a: 9 } }, { t: 'sma', p: {}, fill: { c: '#445566', a: 0.2 } }, { t: 'rsi', p: {}, fill: { c: 'blue' } }] });
   assert.deepEqual(s.col, { up: '#ffffff', bg: '#000000', grid: true });
-  assert.deepEqual(s.ind[0].c, ['#112233', null, null, '#445566']); assert.deepEqual(s.ind[0].fill, { c: '#445566', a: 0.12 });
+  assert.deepEqual(s.ind[0].c, ['#112233', null, null, '#445566', '#778899'], 'a colour a line, twelve at most (23 Dec 2026; it was four)'); assert.deepEqual(s.ind[0].fill, { c: '#445566', a: 0.12 });
   assert.equal(s.ind[1].fill, undefined, 'a single line has no background'); assert.equal(s.ind[2].fill, undefined);
   assert.deepEqual(C.normState({}).col, {}); assert.deepEqual(C.cleanCol(null), {});
   for (const P of C.PRESETS) assert.deepEqual(C.cleanCol(P.col), P.col, P.id);
