@@ -1434,3 +1434,6 @@ same date with half its total). The Profile's "All" row shows only when every ac
 - When the calendar file did not come, Markets still said "No high-impact release for EUR in the next 24 hours" (the line at the top, Event risk, the week's list, Next dates), and the Monitor told a member that the calendar is for signed-in members. A reader could trade into a release because of it. `calOf` / `weekOf` in `assets/markets.js` say whether the file was read; without it each place says so, and the page asks again after a minute.
 - The Macro desk said the strategist "has not written a forecast yet" and the veteran "has not spoken yet" when their files could not be read; it now says that. Tests: `tests/calendar-not-read.test.mjs`.
 - Looked at and left: 34 ICT records (31 trades, 3 shadow) with a stop beyond the entry are trades whose stop was trailed into profit; every first stop is on the right side.
+
+## Markets: a crypto year has 365 days (23 Dec 2026)
+- The Volatility card and the options card scaled Bitcoin and the other crypto with 252 trading days. Their daily candles run every day, so realised volatility read a sixth too low and the day's move the options price a fifth too high; the "rougher / calmer" line compared the two. `yearDays` in `assets/markets.js` gives crypto 365; every other market keeps 252.

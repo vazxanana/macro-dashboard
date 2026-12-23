@@ -52,6 +52,7 @@
   });
   OTHER.concat(CRYPTO).forEach(function (r) { var m = { k: r[0], name: r[1], dec: r[2], grp: r[3], fx: false, legs: r[4], tag: r[5], desc: r[6], kr: r[7] || null }; MK.push(m); BY[r[0]] = m; });
   var isCry = function (k) { return !!(BY[k] && BY[k].kr); };
+  var yearDays = function (k) { return isCry(k) ? 365 : 252; };   // crypto trades every day: a year of it is 365 daily candles (23 Dec 2026)
   // council keys (macro/forecast.json assets, macro/cot.json markets)
   var STRAT = { xau: 'gold', eurusd: 'eurusd', usdjpy: 'usdjpy', nas100: 'nq', spx500: 'es' };
   var COTK = { EUR: 'eur', GBP: 'gbp', JPY: 'jpy', AUD: 'aud', NZD: 'nzd', CAD: 'cad', CHF: 'chf', xau: 'gold', xag: 'silver', nas100: 'nq', spx500: 'es' };
@@ -459,7 +460,7 @@
       ['Trend', '<span class="' + tw[1] + '">' + tw[0] + '</span>', 'Price against its 20, 50 and 200-day averages'],
       ['Momentum (RSI 14)', num(s.rsi) ? s.rsi.toFixed(0) : '—', s.rsi >= 70 ? 'Stretched up: buyers have pushed hard' : s.rsi <= 30 ? 'Stretched down: sellers have pushed hard' : 'Neither stretched up nor down'],
       ['A normal day', atrTxt, num(s.atr) ? (m.cur ? 'Average range of the index over the last 14 days (its highs and lows are estimates)' : 'Average range of the last 14 days, ' + (s.atr / S.last * 100).toFixed(2) + '% of the price') : ''],
-      ['Volatility', vr ? (vr > 1.25 ? '<span class="down">High</span>' : vr < .8 ? 'Calm' : 'Normal') : '—', vr ? 'The last 20 days move ' + vr.toFixed(2) + '× the year\'s usual (' + (s.v20 * Math.sqrt(252) * 100).toFixed(1) + '% a year)' : ''],
+      ['Volatility', vr ? (vr > 1.25 ? '<span class="down">High</span>' : vr < .8 ? 'Calm' : 'Normal') : '—', vr ? 'The last 20 days move ' + vr.toFixed(2) + '× the year\'s usual (' + (s.v20 * Math.sqrt(yearDays(S.k)) * 100).toFixed(1) + '% a year)' : ''],
       ['In the year\'s range', pos != null ? Math.round(pos * 100) + '%' : '—', pos != null ? (pos > .9 ? 'Near the 52-week high' : pos < .1 ? 'Near the 52-week low' : '0% = the year\'s low, 100% = its high') : ''],
       ['200-day average', fmt(s.e200, m.dec), num(s.e200) ? 'Price is ' + pc(S.last / s.e200 - 1, 1) + ' from it' : 'Not enough days yet']
     ];
@@ -826,8 +827,8 @@
   // ---- the options market (11 Dec 2026, owner: "use all data available to improve markets"): macro/options.json, written by
   // council/options-vol.mjs from CondorEdge's keyless feeds. Members only (it loads with the council's files). Said as what the options
   // market prices, not advice and not a tested edge; the source is named on the card.
-  function optRead(o, rvAnn, flip) {
-    var sig = o.iv / Math.sqrt(252), ratio = num(rvAnn) && rvAnn > 0 ? o.iv / rvAnn : null;
+  function optRead(o, rvAnn, flip, year) {
+    var sig = o.iv / Math.sqrt(year || 252), ratio = num(rvAnn) && rvAnn > 0 ? o.iv / rvAnn : null;
     var rr = num(o.rr) ? (flip ? -o.rr : o.rr) : null, r = rr == null ? null : rr / o.iv, sk;
     if (r == null) sk = null;
     else if (r <= -0.15) sk = 'Protection against a fall costs clearly more than bets on a rise.';
@@ -842,7 +843,7 @@
     if (!card || !box || !m) return;
     var o = c && c.opt && c.opt.markets && c.opt.markets[m.k];
     if (!o || !s || !num(S.last) || !num(o.iv) || o.iv <= 0) { card.hidden = true; return; }
-    var flip = !!m.cur && /^USD\//.test(o.name || ''), rv = num(s.v20) ? s.v20 * Math.sqrt(252) * 100 : null, R = optRead(o, rv, flip), d = S.last * R.sig / 100;
+    var flip = !!m.cur && /^USD\//.test(o.name || ''), rv = num(s.v20) ? s.v20 * Math.sqrt(yearDays(S.k)) * 100 : null, R = optRead(o, rv, flip, yearDays(S.k)), d = S.last * R.sig / 100;
     var H = [];
     H.push('<div class="inner"><h3>A normal day, as the options see it</h3><p><b>±' + R.sig.toFixed(2) + '%</b>' + (m.cur ? '' : ' (about ' + esc(unit(m, d)) + ')') + ' a day, from an implied volatility of <b>' + o.iv.toFixed(1) + '%</b> a year in ' + esc(o.name) + ' options (' + esc(o.tenor) + ').</p></div>');
     if (R.vs) H.push('<div class="inner"><h3>Options against the last 20 days</h3><p>The options price <b>' + o.iv.toFixed(1) + '%</b> a year; the last 20 days moved <b>' + rv.toFixed(1) + '%</b> a year. ' + (R.vs === 'rougher' ? 'The options market is paying for a rougher stretch than the last month delivered.' : R.vs === 'calmer' ? 'The options market expects a calmer stretch than the last month delivered.' : 'About what the last month delivered.') + '</p></div>');
