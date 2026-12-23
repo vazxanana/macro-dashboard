@@ -477,7 +477,8 @@ test('trade chart dialog (#ms-tv): every R through rTxt, a planned reward:risk a
 test('Home strip says "before costs" and the week pane\'s tiles say "after costs", so the two weeks are never compared unknowingly', () => {
   assert.match(deskHtml, /`\$\{S\.n\} system trade\$\{S\.n === 1 \? '' : 's'\}, before costs\$\{S\.on/, 'Home Today / week / month sublines name their basis');
   assert.match(deskHtml, /'This week': 'Closed since Monday, in R, before costs \(the This week pane counts after costs\)'/);
-  for (const l of ['Live book', 'ICT desk A-setups', 'Shadow book']) assert.match(deskHtml, new RegExp(`tile\\('${l}, after costs',`), l);
+  for (const l of ['ICT desk A-setups', 'Shadow book']) assert.match(deskHtml, new RegExp(`tile\\('${l}, after costs',`), l);
+  assert.match(deskHtml, /tile\(ob \? 'Older council systems, after costs' : 'Live book, after costs',/); assert.match(deskHtml, /tile\('Obsidian, before costs',/);   // 23 Dec 2026
   assert.doesNotMatch(deskHtml, /tile\('[^']*, net',/, 'a week tile said only "net"');
   assert.match(deskHtml, /wl\(t1\) \+ ' · before costs ' \+ fR\(t1\.R\)/, 'the gross figure under the live book is "before costs"');
 });

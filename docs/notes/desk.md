@@ -1293,3 +1293,8 @@ read it as the desk file. The Obsidian page itself still reads the desk file. Te
 - Edge decay lists and counts the systems that still take trades; the stopped ones are folded under "N stopped systems, record kept". The Coach's reading and "Decisions waiting" are unchanged.
 - The Edge finder had a row called "-1": Gold momentum pullback recorded the daily trend as a sign. It is read as with / against the trade like the others, so its trades join those rows.
 - `/live` told the owner to sign in when the settings could not be read and the account answer came later than the settings' one. It waits for the page's scripts now.
+
+## Council, This week: Obsidian's own figure (23 Dec 2026)
+The weekly report's figures left out Obsidian, what the council has traded since 4 Dec. For an account that may see it, "Obsidian, before costs" (forward trades closed in that week) is the first
+figure, and the "Live book" is named "Older council systems". The shadow book's tile goes for those accounts; it stays under "Paper P&L by system". Others see the page as before. `obsWeek` in
+`#ms-wk-js`; test `tests/week-report.test.mjs`.

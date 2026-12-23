@@ -15775,7 +15775,10 @@ function msNextSetup(bars, A) {
       .filter(function (x) { return x && x.t >= from && x.t < to; }).sort(function (a, b) { return b.t - a.t; }).map(function (x) { return x.r; });
   }
   function fR(v, d) { return num(v) ? (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + Math.abs(v).toFixed(d == null ? 2 : d) + 'R' : '—'; }
-  W.MS_WEEK = { DAY: DAY, WEEK: WEEK, ICT_COST_PTS: ICT_COST_PTS, weekOf: weekOf, records: records, tally: tally, build: build, weeks: weeks, rules: rules, robustMap: robustMap, robustChanges: robustChanges, changeLog: changeLog, robustWeek: robustWeek, decayWeek: decayWeek, decayCount: decayCount, openNow: openNow, decisions: decisions, studies: studies, merNet: merNet, ictNet: ictNet };
+  // Obsidian's forward trades closed in the week (window.MS_OBS_CLOSED, #ms-obs-js): count, won, lost, total before costs
+  function obsWeek(L, from, to) { if (!Array.isArray(L)) return null; var o = { n: 0, w: 0, l: 0, R: 0 };
+    L.forEach(function (x) { if (!(x.closed >= from && x.closed < to)) return; o.n++; o.R += x.R; if (x.R > 0.004) o.w++; else if (x.R < -0.004) o.l++; }); return o; }
+  W.MS_WEEK = { obsWeek: obsWeek, DAY: DAY, WEEK: WEEK, ICT_COST_PTS: ICT_COST_PTS, weekOf: weekOf, records: records, tally: tally, build: build, weeks: weeks, rules: rules, robustMap: robustMap, robustChanges: robustChanges, changeLog: changeLog, robustWeek: robustWeek, decayWeek: decayWeek, decayCount: decayCount, openNow: openNow, decisions: decisions, studies: studies, merNet: merNet, ictNet: ictNet };
   if (typeof document === 'undefined' || !document.getElementById) return;
 
   // ─── page ───
@@ -15843,9 +15846,12 @@ function msNextSetup(bars, A) {
       return '<div class="wk-tile"><small>' + lbl + '</small><b>' + d + (isR ? fR(v) : esc(v)) + '</b><span>' + sub + '</span></div>'; };
     var t1 = B.merLive, t2 = B.ictA, t3 = B.books.shadow;
     // 6 Dec 2026 (round 12): "4 won, 3 lost", not "4W 3L"; the council's own desk is named the Council, not by its first name
-    $('ms-wk-tiles').innerHTML = tile('Live book, after costs', t1.n ? t1.net : 0, t1.n ? plural(t1.n, 'trade') + ' · ' + wl(t1) + ' · before costs ' + fR(t1.R) : 'no closed trades', true)
+    // 23 Dec 2026: what the council trades since 4 Dec is Obsidian: its forward record leads for an account that may see it (null otherwise);
+    // the shadow book, stopped on 3 Dec, gives up its tile and stays in "Paper P&L by system"
+    var ob = obsWeek(W.MS_OBS_CLOSED, B.from, B.to);
+    $('ms-wk-tiles').innerHTML = (ob ? tile('Obsidian, before costs', ob.R, ob.n ? plural(ob.n, 'trade') + ' · ' + wl(ob) : 'no closed trades', true) : '') + tile(ob ? 'Older council systems, after costs' : 'Live book, after costs', t1.n ? t1.net : 0, t1.n ? plural(t1.n, 'trade') + ' · ' + wl(t1) + ' · before costs ' + fR(t1.R) : 'no closed trades', true)
       + tile('ICT desk A-setups, after costs', t2.n ? t2.net : 0, t2.n ? plural(t2.n, 'trade') + ' · ' + wl(t2) + (t2.rp ? ' · ' + (t2.rp === t2.n ? 'desk replay' : t2.rp + ' replay') : '') : 'no closed trades', true)
-      + tile('Shadow book, after costs', t3.n ? t3.net : 0, t3.n ? plural(t3.n, 'trade') + ' · ' + wl(t3) : 'no closed trades', true)
+      + (ob ? '' : tile('Shadow book, after costs', t3.n ? t3.net : 0, t3.n ? plural(t3.n, 'trade') + ' · ' + wl(t3) : 'no closed trades', true))
       + tile('Rule changes', String(nR.length), nR.length ? 'you ' + cnt.you + ' · Coach ' + cnt.coach + (cnt.fix ? ' · fixes ' + cnt.fix : '') : 'none this week', false);
     try { var pk = function (t) { return { n: t.n, net: t.n ? t.net : 0, w: t.w, l: t.l, rp: t.rp || 0 }; }; W.MS_WEEK_NOW = { title: $('ms-wk-title').textContent, live: pk(t1), ict: pk(t2), shadow: pk(t3), rules: nR.length }; document.dispatchEvent(new CustomEvent('ms:week')); } catch (e) {}   // the simple phone view's one sentence (#ms-ps-js)
   }
@@ -16090,7 +16096,7 @@ function msNextSetup(bars, A) {
   }
   function show() { if (pane.hidden) return; render(); loadExtra().then(render); }
   new MutationObserver(function () { if (!pane.hidden) show(); else hideTip(); }).observe(pane, { attributes: true, attributeFilter: ['hidden'] });
-  document.addEventListener('ms:council', function () { if (!pane.hidden) show(); });
+  document.addEventListener('ms:council', function () { if (!pane.hidden) show(); }); document.addEventListener('ms:obs', function () { if (!pane.hidden) show(); });
   setTimeout(show, 0);
 })(window);
 </script>
@@ -17140,7 +17146,7 @@ function msNextSetup(bars, A) {
       return { x: { id: r.id, obs: true, market: m, label: LAB[m] || m.toUpperCase(), side: r.side < 0 ? 'sell' : 'buy', entry: +r.entry, stop: +r.stop, t1: r.target != null ? +r.target : null, opened: +r.t, status: 'open' }, fl: r.float != null && isFinite(+r.float) ? +r.float : 0 }; })
     .sort(function (a, b) { return b.x.opened - a.x.opened; }); };
   // Home draws again as soon as the file is in, or without it when it cannot be read
-  function done() { window.MS_OBS_WAIT = false; try { if (window.msRenderToday) window.msRenderToday(); if (window.MS_LIVE) document.dispatchEvent(new CustomEvent('ms:live')); } catch (e) {} }
+  function done() { window.MS_OBS_WAIT = false; try { document.dispatchEvent(new CustomEvent('ms:obs')); } catch (e) {} try { if (window.msRenderToday) window.msRenderToday(); if (window.MS_LIVE) document.dispatchEvent(new CustomEvent('ms:live')); } catch (e) {} }
   function load() { if (!ok()) { window.MS_OBS_CLOSED = null; window.MS_OBS_OPEN = null; window.MS_OBS_CAL = null; done(); return; }
     window.msData.json('obsidian/home.json').catch(function () { return null; }).then(function (d) { if (!d || !Array.isArray(d.records)) { if (window.MS_OBS_WAIT) done(); return; }
       window.MS_OBS_CLOSED = window.msObsClosed(d.records); window.MS_OBS_OPEN = window.msObsOpen(d.records); window.MS_OBS_CAL = window.msObsCal(d.records); done();

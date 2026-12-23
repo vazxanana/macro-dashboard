@@ -20,7 +20,7 @@ test('open Obsidian trades come first on Home, replays and closed ones never', a
   assert.deepEqual(L.items.map((i) => [i.x.id, i.x.market, i.x.side, i.fl]), [['g', 'xau', 'sell', 0], ['usdcad:x', 'usdcad', 'buy', 0.5], ['s', 'xau', 'buy', 1]]);
   assert.deepEqual([L.F.open, L.F.sh, L.F.liveTot, L.F.tot], [2, 1, 0.5, 1.5]);
   assert.equal(W.FLOAT.open, 0, 'the Council\'s own figures are untouched');
-  assert.equal(W.drawn, 1); assert.deepEqual(ev, ['ms:live']); assert.equal(W.MS_OBS_CLOSED.length, 1);
+  assert.equal(W.drawn, 1); assert.deepEqual(ev, ['ms:obs', 'ms:live']); assert.equal(W.MS_OBS_CLOSED.length, 1);
 });
 
 test('a file that cannot be read does not hold Home, and an account without Obsidian never waits', async () => {
