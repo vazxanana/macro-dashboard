@@ -1310,3 +1310,8 @@ cards that do need prices say so (`noPx` in `assets/markets.js`). Test: `tests/m
 ## Markets monitor: a full year behind every market (23 Dec 2026)
 Metals, indices and energy had no YTD, 1Y or 52-week figures in the Monitor and Panels: 300 daily candles hold about 50 Sunday stubs that are dropped, so the history began on 7 January. `MON_N` = 420
 in `assets/markets.js`. Also: dates in words, "Retry unavailable markets" only when one is unavailable, the US release first when two share a minute. Test: `tests/markets-monitor.test.mjs`.
+
+## The guest page tells an old trade from a running one (23 Dec 2026)
+The guest page called a trade of 3 December "current" and pointed at gold charts "above" that left on 5 December. It now says "latest", and after seven days with no newer trade how many days ago it
+opened (from the trade: `config.json` is not served to a guest). The BUY / SELL badge is no longer cut, the header's buttons stand on the right, and the invitation opens "Create an account"
+(it still said seats are by invitation only). Test: `tests/guest-page.test.mjs`.

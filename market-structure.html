@@ -3633,7 +3633,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
 
   <!-- ─── Guest: one H4 gold chart with one trade setup ─── -->
   <section class="view" id="v-guest" aria-label="The desk's gold trade" hidden>
-    <div class="g-head"><div><h1 class="h-head">The desk's gold trade <small class="g-live"><i aria-hidden="true"></i>paper</small></h1><p class="ms-note g-lede">The council's current gold trade, its results and the P&amp;L calendar. Paper trading only: no real money, losses are shown with the wins, and past results do not predict future ones.</p></div><a class="g-charts" href="/pro?s=xau">Open the gold chart</a></div>
+    <div class="g-head"><div><h1 class="h-head">The desk's gold trade <small class="g-live"><i aria-hidden="true"></i>paper</small></h1><p class="ms-note g-lede">The council's latest gold trade, its results and the P&amp;L calendar. <span id="g-stop"></span>Paper trading only: no real money, losses are shown with the wins, and past results do not predict future ones.</p></div><a class="g-charts" href="/pro?s=xau">Open the gold chart</a></div>
     <!-- Markets is for every visitor (15 Dec 2026, owner: "Markets should be available for all users"): a guest reaches it, and the gold chart, from here -->
     <nav class="g-places" aria-label="Open"><a href="/markets"><b>Markets</b><small>Every currency and market: price, chart, levels, news, calendar</small></a><a href="/pro?s=xauusd"><b>Charts</b><small>The gold chart, with your own drawings</small></a><a href="/challenge"><b>Chart of the Day</b><small>One hidden past chart a day: buy, sell or pass?</small></a></nav>
     <!-- the trade in words (8 Nov, owner: "improve this"; the chart itself is the charts grid above) -->
@@ -3650,7 +3650,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         <ul><li><b>Every chart</b>: D1 to M1 with structure, origins, the next setup and your own indicators and drawings.</li>
           <li><b>The AI council</b>: every paper trade it places, manages and reviews, with the loss reviews and the systems behind them.</li>
           <li><b>The desks</b>: ICT on index futures and gold, the Mosha desk, plus the macro desk with the strategist and the veteran.</li></ul></div>
-      <div class="g-join-act"><button type="button" class="gate-go g-join-btn" id="g-join-btn">Sign in</button><p>No password yet? Seats are by invitation: <b>ask the owner for a seat</b>.</p></div>
+      <div class="g-join-act"><button type="button" class="gate-go g-join-btn" id="g-join-btn">Sign in</button><p>No account yet? <button type="button" class="gate-lk" id="g-join-su">Create one</button>: the owner approves every seat.</p></div>
     </section>
   </section>
   <!-- ─── Home: one card per section ─── -->
@@ -9432,18 +9432,20 @@ function msNextSetup(bars, A) {
       const h = to.querySelector('.h-head'); if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {} } }); }
   function guestCard(x, last) {
       const card = document.getElementById('g-setup');
+      // a visitor must not take an old closed trade for a running one (23 Dec 2026): after a week with nothing newer the page says so. The council's settings are not served to a guest, so it reads the trade itself
+      const gs = document.getElementById('g-stop'), gd = x && !['open', 'pending'].includes(x.status) ? Math.floor((Date.now() / 1000 - (x.filled || x.opened || 0)) / 86400) : 0; if (gs) gs.textContent = gd >= 7 && gd < 5000 ? `The latest one opened ${gd} days ago; none has opened since. ` : '';
       if (!card) return;
       // empty states (11 Nov 2026): the card used to vanish, leaving "The desk's gold trade" over nothing
       card.hidden = false;
-      if (!x) { card.innerHTML = `<p class="g-s-note" role="status">${!COUNCIL.at ? "Loading the desk's gold trade…" : !COUNCIL.trades ? "The desk's trades could not be loaded right now. The page tries again every few minutes." : 'No gold trade is open or waiting right now. The next one appears here, and on the gold charts above, when the desk places it.'}</p>`; return; }
+      if (!x) { card.innerHTML = `<p class="g-s-note" role="status">${!COUNCIL.at ? "Loading the desk's gold trade…" : !COUNCIL.trades ? "The desk's trades could not be loaded right now. The page tries again every few minutes." : 'No gold trade is open or waiting right now. The next one appears here when the desk places it.'}</p>`; return; }
       const tgt = x.tp1 != null ? x.tp1 : x.t1, f = (v) => (+v).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), R = risk0(x), rr = tgt != null && R ? Math.abs(tgt - x.entry) / R : null;
       const fl = last != null && x.status === 'open' && R ? ((x.side === 'buy' ? 1 : -1) * (last - x.entry)) / R : null;
       const st = x.status === 'pending' ? 'Waiting for the entry' : x.status === 'open' ? 'Open now' : x.status === 'win' ? 'Closed · won' : x.status === 'loss' ? 'Closed · lost' : x.status === 'be' ? 'Closed · break-even' : 'Closed';
-      const when = new Date(((x.filled || x.opened) || 0) * 1000), ago = when.getTime() ? when.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      const when = new Date(((x.filled || x.opened) || 0) * 1000), ago = when.getTime() ? when.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
       card.hidden = false;
       card.innerHTML = `<div class="g-s-h"><span class="chip ${x.side}">${x.side === 'sell' ? 'SELL' : 'BUY'}</span><b>Gold · the desk's trade</b><span class="g-s-st ${x.status}">${st}</span>${fl != null ? `<span class="g-s-fl ${fl > 0 ? 'pos' : fl < 0 ? 'neg' : ''}">${fl > 0 ? '+' : fl < 0 ? '−' : ''}${Math.abs(fl).toFixed(2)}R floating</span>` : ''}</div>
         <div class="g-s-grid"><div><span>Entry</span><b>${f(x.entry)}</b></div><div><span>Stop</span><b class="neg">${f(x.stop)}</b></div><div><span>Target</span><b class="pos">${tgt != null ? f(tgt) : 'trails'}</b></div><div><span>Reward : risk</span><b>${rr != null ? rr.toFixed(1) + ' : 1' : '—'}</b></div></div>
-        <p class="g-s-note">${ago ? `placed ${esc(ago)} · ` : ''}paper trade, risk one unit (R) from entry to stop · green zone entry to target, red zone entry to stop, on every gold chart above.</p>`;
+        <p class="g-s-note">${ago ? `placed ${esc(ago)} · ` : ''}paper trade, one unit of risk (R) is the distance from the entry to its first stop.</p>`;
   }
   function renderGuest() {
     if (!PUB) return;
@@ -11888,7 +11890,8 @@ function msNextSetup(bars, A) {
 <script>
 // the invitation's Sign in button on the guest page opens the full card (msGate refreshes its strip and proof line); the card's own
 // script sits next to the card at the top of the body since 11 Nov
-(function () { var jb = document.getElementById('g-join-btn'); if (jb) jb.addEventListener('click', function () { msGate(true); }); })();
+(function () { var jb = document.getElementById('g-join-btn'); if (jb) jb.addEventListener('click', function () { msGate(true); });
+  var js = document.getElementById('g-join-su'); if (js) js.addEventListener('click', function () { msGate(true); var b = document.getElementById('ms-gate-su'); if (b) b.click(); }); })();
 </script>
 <style>
 /* bot-stall pill (from /api/status), 7 Nov 2026; the site notice bar was removed on 17 Nov 2026 */
@@ -13569,6 +13572,8 @@ html[data-role="public"] #v-charts::before { content: "Guest view: candles, your
 #v-guest .g-charts:hover { border-color: var(--line-strong); }
 html[data-role="public"] #ms-mk-btn { display: none; }   /* 5 Dec 2026: a guest's page has no chart to switch; Charts Pro has its own picker */
 :is(#v-guest, .g-merged) .g-setup { padding: 14px 16px; margin-bottom: 12px; border-radius: 14px; display: grid; gap: 10px; }
+:is(#v-guest, .g-merged) .g-s-h .chip { width: auto; padding-inline: 10px; }
+html[data-mode="public"] .top > .top-actions { margin-left: auto; }
 :is(#v-guest, .g-merged) .g-s-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } :is(#v-guest, .g-merged) .g-s-h > b { font-size: 16px; }
 :is(#v-guest, .g-merged) .g-s-st { font-size: 12.5px; font-weight: 600; color: var(--ink-dim); padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); }
 :is(#v-guest, .g-merged) .g-s-st.open { color: var(--buy); border-color: color-mix(in srgb, var(--buy) 45%, transparent); } :is(#v-guest, .g-merged) .g-s-st.pending { color: var(--warn-ink); border-color: color-mix(in srgb, #e0a526 45%, transparent); }
