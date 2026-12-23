@@ -1645,12 +1645,15 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
 - **Who**: the owner hosts; a signed-in member joins with the link `/studio?room=<code>`. Six guests at most: the host's upload carries one copy each
   (up to 8 Mbit/s, 24 in all). Anyone may record their own screen. The older live room of Charts Pro (`/pro?live=1`) is unchanged.
+- **Look**: an app, not a page (owner, 23 Dec 2026: "Improve the design to look like an app"). The window is filled once and only the parts scroll: the screen, one bar of icon buttons under it, one side panel
+  for people and chat, and a switch between Live and Recordings (cards with a picture taken at the start). On a phone the picture is on top and the buttons are at the thumb. Icons are masks (`--i-*` in `studio.html`);
+  a button shows a short word and carries its whole name in `aria-label` (`name()`).
 - **Picture**: AV1 first, then VP9. On a full HD chart small text is much sharper just after a change, with half the data and the same work for the host's computer; with six guests
   28 frames a second against 22 (measured with `scripts/audit/studio-picture.cjs`, 4 cores). Recordings stay VP9, which is sharper there.
 - **Weak lines**: voices go out twice (audio/red), so lost data is seldom heard. Tried and left out, as repeated runs showed no gain: layered video (L1T2, L1T3) and a longer wait before playing (200 ms).
 - **Files**: the browser's WebM has no length or index. `assets/studio-file.js` builds one while recording (0.25 ms for each 2 s) and puts it in front when the recording is opened or downloaded; an hour (1.6 GB) opens in
   6 ms instead of 2 s. MP4 recordings are left as they are.
-  Trimming (`cut()`) takes whole stretches between pictures that stand on their own, so the start can fall up to about 3 s early. `trim` on the recording holds the choice; the full recording stays, and Undo brings it back.
+  Trimming (`cut()`) takes whole stretches between pictures that stand on their own, so the start can fall up to about 3 s early. The recorder is asked for such a picture every 3 s: left alone, a screen that hardly changes had one in 20 s. `trim` on the recording holds the choice; the full recording stays, and Undo brings it back.
 - **Sound**: the host's browser mixes, so guests hear each other and nobody hears themselves. Background noise is
   taken out on the speaker's own computer (`assets/studio-voice.js`, RNNoise 0.2 in `assets/vendor/rnnoise`, open source and free; Krisp is paid): 30 ms of delay, loaded
   when a microphone is turned on (2 MB, once), off with a tick in the settings. If it cannot start, the browser's own noise removal is all there is. It needs
