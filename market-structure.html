@@ -1467,6 +1467,8 @@ window.msSess = function (d) {
   var of = function (z, a, b) { var o = off(z); return [(a - o + 24) % 24, (b - o + 24) % 24]; }, ny = of('America/New_York', 8, 17);
   return { Asia: of('Asia/Tokyo', 9, 18), London: of('Europe/London', 8, 17), 'New York': ny, week: ny[1] };
 };
+// 23 Dec 2026: the two days forex and gold do not trade: the trading day runs from 17:00 to 17:00 New York, so each starts the evening before (tests/session-hours.test.mjs)
+window.msShut = function (d) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric' }).format(+d + 252e5); return p === '12/25' ? 'Christmas Day' : p === '1/1' ? 'New Year’s Day' : ''; };
 // First-load sign-in card (html[data-gate] set above): leaving it always reloads the page (a sign-in, "Continue as guest", or
 // /api/me finding a session), so the app under it sleeps: no candles, quotes, streams, scans or council panes until it is gone.
 // msBootGate is a promise while that card is up (null otherwise, and null again if the card ever closes without a reload).
@@ -3140,6 +3142,7 @@ html[data-motion="off"] #v-ict .ict-cal-d:hover { transform: none !important; }
   if (inp) { inp.addEventListener('keydown', capsCheck); inp.addEventListener('keyup', capsCheck); inp.addEventListener('blur', function () { if (caps) caps.hidden = true; }); }
   function sess() { var d = new Date(), h = d.getUTCHours() + d.getUTCMinutes() / 60, w = d.getUTCDay(), on = [], el = document.getElementById('gs-sess'); if (!el) return;
     var Z = window.msSess(d); if (w === 6 || (w === 0 && h < Z.week) || (w === 5 && h >= Z.week)) { el.innerHTML = 'Forex and gold <b>closed</b> for the weekend · crypto trades 24/7'; return; }
+    if (window.msShut(d)) { el.innerHTML = window.msShut(d) + ': forex and gold <b>closed</b> · crypto trades 24/7'; return; }
     ['Asia', 'London', 'New York'].forEach(function (n) { if (h >= Z[n][0] && h < Z[n][1]) on.push(n); });
     el.innerHTML = on.length ? '<b>' + on.join(' + ') + '</b> session open · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + ' your time' : 'Between sessions · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + ' your time'; }
   function px() { if (!R.dataset.gate) return;
@@ -11624,11 +11627,11 @@ function msNextSetup(bars, A) {
   let S = [], W = 22;
   const inS = (h, a, b) => a < b ? h >= a && h < b : h >= a || h < b;
   const dur = (ms) => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };
-  const closedAt = (d) => { const wd = d.getUTCDay(), h = d.getUTCHours(); return wd === 6 || (wd === 0 && h < W) || (wd === 5 && h >= W); };
+  const closedAt = (d) => { const wd = d.getUTCDay(), h = d.getUTCHours(); return wd === 6 || (wd === 0 && h < W) || (wd === 5 && h >= W) || !!window.msShut(d); };
   const tick = () => {
     const now = new Date(), h = now.getUTCHours() + now.getUTCMinutes() / 60, Z = window.msSess(now); W = Z.week; S = ['Asia', 'London', 'New York'].map((n) => [n, ...Z[n]]);
     if (closedAt(now)) { const t = new Date(now); while (closedAt(t)) t.setUTCMinutes(t.getUTCMinutes() + 30); t.setUTCMinutes(0, 0, 0);
-      el.className = 'h-clock closed'; el.innerHTML = `<i></i>Forex and gold closed · open in <b>${dur(t - now)}</b>`; el.hidden = false; return; }
+      el.className = 'h-clock closed'; const hol = window.msShut(now); el.innerHTML = `<i></i>${hol ? hol + ': forex' : 'Forex'} and gold closed · open in <b>${dur(t - now)}</b>`; el.hidden = false; return; }
     const open = S.filter(([, a, b]) => inS(h, a, b)).map(([n]) => n);
     let nxt = null; for (let k = 1; k <= 24 * 60; k++) { const t = new Date(now.getTime() + k * 60000), th = t.getUTCHours() + t.getUTCMinutes() / 60; const st = S.find(([n, a]) => Math.abs(th - a) < 1 / 120 && !open.includes(n)); if (st) { nxt = [st[0], t - now]; break; } }
     const ends = S.filter(([n]) => open.includes(n)).map(([n, , b]) => { let d = b - h; if (d <= 0) d += 24; return [n, d * 3600000]; }).sort((x, y) => x[1] - y[1]), end = ends[0];
@@ -11786,9 +11789,9 @@ function msNextSetup(bars, A) {
   // ── Focus mode ──
   var D = document.getElementById('ms-focus'), LIST = document.getElementById('fx-list'), SH = document.getElementById('fx-sh'), tick = null;
   try { SH.checked = localStorage.getItem('msFocusSh') === '1'; } catch (x) {}
-  function session() { var d = new Date(), h = d.getUTCHours() + d.getUTCMinutes() / 60, wd = d.getUTCDay(), on = [];
-    if (wd === 6 || (wd === 0 && h < 21) || (wd === 5 && h >= 21)) on.push('weekend');
-    else { if (h >= 23 || h < 8) on.push('Asia'); if (h >= 7 && h < 16) on.push('London'); if (h >= 12 && h < 21) on.push('New York'); if (!on.length) on.push('between sessions'); }
+  function session() { var d = new Date(), h = d.getUTCHours() + d.getUTCMinutes() / 60, wd = d.getUTCDay(), on = [], Z = window.msSess(d);
+    if (wd === 6 || (wd === 0 && h < Z.week) || (wd === 5 && h >= Z.week)) on.push('weekend'); else if (window.msShut(d)) on.push(window.msShut(d) + ', markets closed');
+    else { ['Asia', 'London', 'New York'].forEach(function (n) { var a = Z[n][0], b = Z[n][1]; if (a < b ? h >= a && h < b : h >= a || h < b) on.push(n); }); if (!on.length) on.push('between sessions'); }
     return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · ' + on.join(' + '); }
   function age(x) { var a = Math.max(0, Date.now() / 1000 - (x.filled || x.opened || Date.now() / 1000)); return a < 3600 ? Math.round(a / 60) + 'm' : a < 172800 ? (a / 3600).toFixed(1) + 'h' : Math.round(a / 86400) + 'd'; }
   function render() {
@@ -11857,7 +11860,7 @@ function msNextSetup(bars, A) {
   var inS = function (u, s) { return s.a < s.b ? u >= s.a && u < s.b : u >= s.a || u < s.b; };
   var dur = function (h) { var m = Math.round(h * 60); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'; };
   var tz = document.getElementById('h-ring-tz'); try { if (tz) tz.textContent = 'your time, UTC' + (off >= 0 ? '+' : '−') + Math.abs(off); } catch (e) {}
-  function closed(d) { var w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 0 && h < W) || (w === 5 && h >= W); }
+  function closed(d) { var w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 0 && h < W) || (w === 5 && h >= W) || !!window.msShut(d); }
   function draw() {
     var d = new Date(); hours(d); var u = d.getUTCHours() + d.getUTCMinutes() / 60, l = loc(u), wk = closed(d), h = '';
     S.forEach(function (s) { h += '<circle class="trk" cx="100" cy="100" r="' + s.r + '"/>'; });
@@ -11869,16 +11872,16 @@ function msNextSetup(bars, A) {
     N.forEach(function (x) { var dd = new Date(x.t * 1000), p = pt(dd.getHours() + dd.getMinutes() / 60, 91); h += '<rect class="nw" x="' + (p[0] - 3.6).toFixed(1) + '" y="' + (p[1] - 3.6).toFixed(1) + '" width="7.2" height="7.2" transform="rotate(45 ' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')"><title>' + (x.cur || '') + ' ' + String(x.title).replace(/[<&]/g, '') + ' · ' + dd.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '</title></rect>'; });
     var e = pt(l, 90), o = pt(l, 52); h += '<line class="hand" x1="' + o[0].toFixed(1) + '" y1="' + o[1].toFixed(1) + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '"/><circle class="tip" cx="' + e[0].toFixed(1) + '" cy="' + e[1].toFixed(1) + '" r="4.5"/>';
     var tm = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
-    h += '<text class="ct" x="100" y="' + (on.length ? 98 : 104) + '">' + tm + '</text>' + (on.length ? '<text class="cs" x="100" y="115">' + on.join(' + ') + '</text>' : '<text class="cs" x="100" y="121">' + (wk ? 'weekend' : 'quiet hours') + '</text>');
+    h += '<text class="ct" x="100" y="' + (on.length ? 98 : 104) + '">' + tm + '</text>' + (on.length ? '<text class="cs" x="100" y="115">' + on.join(' + ') + '</text>' : '<text class="cs" x="100" y="121">' + (wk ? (window.msShut(d) ? 'holiday' : 'weekend') : 'quiet hours') + '</text>');
     svg.innerHTML = h;
     // next change: the soonest session open or close
     var best = null; S.forEach(function (s) { [['opens', s.a], ['closes', s.b]].forEach(function (z) { var dt = ((z[1] - u) % 24 + 24) % 24 || 24; if (!best || dt < best.dt) best = { dt: dt, t: s.n + ' ' + z[0] }; }); });
     var nx = N[0], txt;
-    if (wk) { var w = d.getUTCDay(), hrs = (w === 5 ? (24 - u) + 24 + W : w === 6 ? (24 - u) + W : W - u); txt = 'Forex and gold are closed for the weekend · they open in <b>' + dur(hrs) + '</b>'; }
+    if (wk) { var hol = window.msShut(d), t2 = Math.floor(d / 36e5) * 36e5; do t2 += 36e5; while (closed(new Date(t2))); var hrs = (t2 - d) / 36e5; txt = 'Forex and gold are closed for ' + (hol || 'the weekend') + ' · they open in <b>' + dur(hrs) + '</b>'; }
     else txt = '<b>' + best.t + '</b> in ' + dur(best.dt) + (on.length ? '' : ' · between sessions');
     if (nx) txt += '<br>Next news: <b>' + (nx.cur ? nx.cur + ' ' : '') + String(nx.short || nx.title).replace(/[<&]/g, '') + '</b> in ' + dur((nx.t - now) / 3600);
     document.getElementById('h-ring-n').innerHTML = txt;
-    svg.setAttribute('aria-label', 'Session clock: ' + tm + (on.length ? ', open now: ' + on.join(' and ') : wk ? ', weekend' : ', between sessions'));
+    svg.setAttribute('aria-label', 'Session clock: ' + tm + (on.length ? ', open now: ' + on.join(' and ') : wk ? ', markets closed' : ', between sessions'));
     document.getElementById('h-ring').classList.toggle('wk', wk);
   }
   draw(); setInterval(function () { if (!document.hidden) draw(); }, 30000); document.addEventListener('ms:news', draw); document.addEventListener('visibilitychange', function () { if (!document.hidden) draw(); });

@@ -1625,9 +1625,12 @@
   // `sessionNow` and `nextEvent` are pure. Crypto trades around the clock; the strip says so.
   var SESS = [['Sydney', 'Australia/Sydney', 8, 17], ['Tokyo', 'Asia/Tokyo', 9, 18], ['London', 'Europe/London', 8, 17], ['New York', 'America/New_York', 8, 17]];
   function sessionNow(d) {
+    // the two days forex and gold do not trade: the trading day runs from 17:00 to 17:00 New York, so each starts the evening before (tests/session-hours.test.mjs)
+    var shut = function (d) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric' }).format(+d + 252e5); return p === '12/25' ? 'Christmas Day' : p === '1/1' ? 'New Year’s Day' : ''; };
     var wk = d.getUTCDay(), hm = d.getUTCHours() * 60 + d.getUTCMinutes();
     // the forex week: from Sunday 22:00 UTC to Friday 22:00 UTC
     var closed = wk === 6 || (wk === 5 && hm >= 22 * 60) || (wk === 0 && hm < 22 * 60);
+    if (!closed && shut(d)) return { closed: true, open: [], overlap: false, word: shut(d) + ': forex and gold are closed, and most other markets with them.' };
     var open = closed ? [] : SESS.filter(function (x) {
       var parts; try { parts = new Intl.DateTimeFormat('en-GB', { timeZone: x[1], hour: 'numeric', minute: 'numeric', hour12: false, weekday: 'short' }).formatToParts(d); } catch (e) { return false; }
       var g = function (t) { var f = parts.filter(function (p) { return p.type === t; })[0]; return f ? f.value : ''; }, h = +g('hour') % 24 + (+g('minute')) / 60, day = g('weekday');

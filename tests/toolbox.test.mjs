@@ -41,6 +41,7 @@ test('sessions follow each city’s own clock and its weekend', () => {
   const open = (d) => T.sessions(new Date(d)).filter((s) => s.open).map((s) => s.name).join();
   assert.equal(open('2026-12-22T14:00:00Z'), 'London,New York'); assert.equal(open('2026-07-01T07:30:00Z'), 'Tokyo,London'); assert.equal(open('2026-12-26T14:00:00Z'), '');
   assert.equal(T.sessions(new Date('2026-12-26T14:00:00Z')).find((s) => s.name === 'London').minutes, 42 * 60);
+  assert.equal(open('2026-12-25T14:00:00Z'), '', 'Christmas Day'); assert.equal(T.sessions(new Date('2026-12-24T18:00:00Z')).find((s) => s.name === 'London').minutes, 86 * 60, 'next London open is Monday');
 });
 test('a wrong entry is named, and the page is reachable with no inline handlers', () => {
   assert.match(T.calc('size', { account: '' }).error, /Account/); assert.match(T.calc('size', { risk: '-1' }).error, /between/); assert.equal(big('size', { account: '10,000' }), '0.1 lots');

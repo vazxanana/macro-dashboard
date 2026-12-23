@@ -1167,13 +1167,13 @@
   // the feed of the chart in use, in words: live ticks and how fresh, or a slower read, or a closed market
   function feed() {
     const c = act(), el = $('#cp-st-feed'); if (!c || !el) return; const k = S.cells[c.i].k, q = Q[k], es = ES[k], now = Date.now(), age = q && q.at ? (now - q.at) / 1000 : null;
-    const shut = C.weekend(now / 1000) && !C.CRYPTO.has(k), live = es && now - es.at < 15000;
+    const shut = (C.weekend(now / 1000) || !!C.holiday(now / 1000)) && !C.CRYPTO.has(k), live = es && now - es.at < 15000;
     const st = c.replay ? ['rp', 'Replay'] : shut ? ['off', 'Market closed'] : live && age != null && age < 20 ? ['on', age < 1.5 ? 'Live' : `Live · last price ${Math.round(age)} s ago`] : live ? ['on', 'Live · quiet'] : ['slow', `Reading every ${C.pollSec(tfOf(c).sec)} s`];
     if (el.dataset.s !== st[0] || el.lastChild.textContent !== st[1]) { el.dataset.s = st[0]; el.innerHTML = '<i></i><span></span>'; el.lastChild.textContent = st[1]; el.title = `${c.bars.length.toLocaleString()} candles loaded on this chart`; }
   }
   function clock() {
     feed(); kpi(); const now = Date.now() / 1000; { const o = C.zoneOffset(S.tz, now); if (o !== TZ) { setTz(S.tz); return; } }   // the clocks changed while the page was open
-    $('#cp-st-clock').textContent = C.tickLabel(Math.floor(now) + TZ, 4) + ' ' + C.offLabel(TZ) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : '');
+    $('#cp-st-clock').textContent = C.tickLabel(Math.floor(now) + TZ, 4) + ' ' + C.offLabel(TZ) + ' · ' + ({ asia: 'Asia session', london: 'London session', ny: 'New York session', late: 'After New York' }[C.sessionOf(now)]) + (C.weekend(now) ? ' · weekend, most markets closed' : C.holiday(now) ? ' · ' + C.holiday(now) + ', most markets closed' : '');
     if (PHONE.matches) { const a = act(), lb = a && a.bars[a.bars.length - 1], k = a && S.cells[a.i].k, pv = PREV[k], t = lb ? C.fmtPx(lb.close, mk(a).dec) + (pv ? '|' + ((lb.close - pv) / pv * 100).toFixed(2) : '') : ''; if (t !== clock.px) { clock.px = t; const ch = pv && lb ? (lb.close - pv) / pv * 100 : null; $('#cp-px').innerHTML = lb ? `${C.fmtPx(lb.close, mk(a).dec)}${ch == null ? '' : `<i class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}${Math.abs(ch).toFixed(2)}%</i>`}` : ''; } }
     for (const c of CELLS) if (c.i < S.n) { const b = c.bars[c.bars.length - 1], sec = tfOf(c).sec, el = $('.cp-cd', c.el); if (!b || c.replay || sec >= 604800) { el.textContent = ''; continue; } const left = Math.round(b.time + sec - now); const cdTxt = left > 0 && left <= sec ? (left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : ''; if (el.textContent !== cdTxt) el.textContent = cdTxt; }
   }

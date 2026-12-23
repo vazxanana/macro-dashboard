@@ -126,14 +126,17 @@
     var of = function (z, a, b) { var o = off(z); return [(a - o + 24) % 24, (b - o + 24) % 24]; }, ny = of('America/New_York', 8, 17);
     return { Asia: of('Asia/Tokyo', 9, 18), London: of('Europe/London', 8, 17), 'New York': ny, week: ny[1] };
   };
+  // the two days forex and gold do not trade: the trading day runs from 17:00 to 17:00 New York, so each starts the evening before (tests/session-hours.test.mjs)
+  var shut = function (d) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric' }).format(+d + 252e5); return p === '12/25' ? 'Christmas Day' : p === '1/1' ? 'New Year’s Day' : ''; };
   function sessions(now) {
     var d = new Date(now), h = d.getUTCHours() + d.getUTCMinutes() / 60, day = d.getUTCDay(), Z = sess(d);
     if (day === 6 || (day === 0 && h < Z.week) || (day === 5 && h >= Z.week)) return 'The forex and gold markets are closed for the weekend. They reopen on Sunday evening (17:00 in New York).';
+    if (shut(d)) return shut(d) + ': the forex and gold markets are closed. They reopen at 17:00 in New York' + (day === 5 || (day === 4 && h >= Z.week) ? ' on Sunday' : '') + '.';
     var left = function (x) { return ((x - h + 24) % 24) * 60; };
     return ['Asia', 'London', 'New York'].map(function (n) { return [n, Z[n][0], Z[n][1]]; }).map(function (s) {
       var on = s[1] > s[2] ? h >= s[1] || h < s[2] : h >= s[1] && h < s[2];
       return s[0] + ': ' + (on ? 'open, closes in ' + hm(left(s[2])) : 'opens in ' + hm(left(s[1])));
-    }).join('\n') + '\nHoliday hours are not counted.';
+    }).join('\n') + '\nOther holidays are not counted.';
   }
   function positionSize(a) {
     var k = a.market;
@@ -220,7 +223,7 @@
       if (got[0] && got[0].records) { lines.push(results(got[0].records, 'today', null, now).replace(' Obsidian forward paper record, before costs.', '')); lines.push(openTrades(got[0].records)); }
       if (Array.isArray(got[1])) { var u = upcoming(got[1], now, {}); if (u.length) lines.push('Next release: ' + eventLine(u[0], now)); }
       if (got[2] && got[2].brief && got[2].brief.status !== 'ok') lines.push('Needs a look: ' + got[2].brief.line);
-      lines.push(sessions(now).split('\nHoliday')[0].replace(/\n/g, ' · '));
+      lines.push(sessions(now).split('\nOther')[0].replace(/\n/g, ' · '));
       return lines.join('\n\n');
     }
     return null;

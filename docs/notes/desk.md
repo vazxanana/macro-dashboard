@@ -1371,3 +1371,13 @@ Tests: `tests/toolbox.test.mjs`.
   45 seconds instead of five minutes, and Obsidian's own file counts for the accounts that read it.
 - **A new line that says "nothing …" on these panes must ask `msLost()` first.** Guests keep their own wording.
 Tests: `tests/no-false-empty.test.mjs`.
+
+## Christmas Day and New Year's Day on the clocks (23 Dec 2026)
+Every session clock knew the weekend but no holiday: on 25 December Home and the Toolbox would have said New York opens at 13:00, and
+Markets "London is the only major session open". Forex and gold do not trade on those two days, from 17:00 New York the evening
+before (the same two days as `sessionOpen('fx')` in `council/datacheck.mjs`). `window.msShut` on the Desk, `shut` in
+`assets/pet-desk.js` and `assets/markets.js`, and `holiday` in `assets/cp-core.js` are one function, held equal by a test; when the
+holiday is a Friday the countdown runs to Sunday. The Toolbox counts both days as closed in every city. Other holidays (Good Friday, a US bank
+holiday) are not on the clocks; This week names them from the calendar.
+Home's focus view kept fixed summer hours of its own (London to 16:00 UTC all year): it reads `window.msSess` now.
+Tests: `tests/session-hours.test.mjs`, `tests/toolbox.test.mjs`.
