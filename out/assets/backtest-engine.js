@@ -688,10 +688,11 @@
       qty:null,loss:null,profit:null,stopBalance:null,targetBalance:null};
     if (!rate) return base;
     const perLot=point*lot*rate;
-    const qty=Math.min(riskBudget/(stop*perLot),account*(p.posLeverage??1)/(d.p1*perLot));
+    // leverage limits the size only when it was typed (23 Dec 2026): an assumed 1:1 cut a 1 % risk to 0.17 % on EUR/USD and nothing said so
+    const wanted=riskBudget/(stop*perLot), most=p.posLeverage?account*p.posLeverage/(d.p1*perLot):Infinity, qty=Math.min(wanted,most);
     const loss=stop*perLot*qty, profit=target*perLot*qty;
     if (![qty,loss,profit,account-loss,account+profit].every(fin))return base;
-    return {...base,qty,loss,profit,stopBalance:account-loss,targetBalance:account+profit};
+    return {...base,qty,loss,profit,capped:most<wanted*(1-1e-9),stopBalance:account-loss,targetBalance:account+profit};
   }
   function positionTickPrice(d,key,count,tick) {
     if (!d || !['lp','sp'].includes(d.type)||!['p2','sl'].includes(key)||!Number.isSafeInteger(count)||count<1||!fin(tick)||tick<=0||!fin(d.p1))return null;

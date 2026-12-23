@@ -2118,3 +2118,10 @@ Tests: `tests/trading-days.test.mjs`.
 - **Line alerts in the background**: the chime, the browser notice and the flashing title are for a tab in the background, where the feed
   had stopped, so they never came. A chart whose market has an alert on is read once a minute there (the browser's own limit).
 - **The compare line** never moved after it was drawn: each update began with an older candle, which the chart library refuses.
+
+## Charts Pro: the position tool risks what you typed (23 Dec 2026)
+23 Dec 2026, batch 82 (`positionMetrics` in `assets/backtest-engine.js`, `positionSummary` in `assets/ms-draw.js`). With no leverage typed the tool
+assumed 1:1 and cut the size to what 1:1 could hold, without a word: 1 % of 10,000 on EUR/USD with a 20-pip stop showed 8,547 units and a loss
+of 17, not 50,000 and 100. Leverage now limits the size only when it is typed (the box is empty, "No limit", and can be emptied again); when it
+does, the label says "leverage limit" and the dialog says what is at risk instead. Tests: `tests/charts-pro-position.test.mjs`,
+`scripts/audit/charts-pro-position.cjs`.

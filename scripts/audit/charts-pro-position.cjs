@@ -73,6 +73,10 @@ const rows=Array.from({length:360},(_,i)=>{
    await fill('posFx',.8);
    assert.match(await dialog.locator('[data-pos-preview]').innerText(),/Qty 6.2500 · Reward\/risk 2.00/);
    assert.match(await dialog.locator('[data-pos-preview]').innerText(),/GBP/);
+   // leverage limits the size only while it is typed, and the preview says when it does (23 Dec 2026)
+   await fill('posLeverage',.01);assert.match(await preview.innerText(),/Leverage 0.01 limits the size/);
+   await fill('posLeverage','');assert.doesNotMatch(await preview.innerText(),/limits the size/);
+   assert.match(await preview.innerText(),/Qty 6.2500/);await fill('posLeverage',5);
    if(process.env.POSITION_SCREENSHOT)await dialog.screenshot({path:process.env.POSITION_SCREENSHOT});
    await dialog.getByRole('button',{name:'OK',exact:true}).click();
    let [d]=await stored();assert.equal(d.p1,proposed);
