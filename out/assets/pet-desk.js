@@ -119,13 +119,18 @@
     if (!a.length) return 'I see no matching release on the desk’s calendar' + (ask.period === 'today' ? ' for the rest of today' : '') + '.';
     return (ask.key || a.length === 1 ? 'Next' : 'Coming up') + ':\n' + a.slice(0, ask.key ? 1 : 4).map(function (e) { return '• ' + eventLine(e, now); }).join('\n');
   }
-  // the desk's own session hours (UTC), as on the Desk
-  var SESSIONS = [['Asia', 23, 8], ['London', 7, 16], ['New York', 12.5, 21]];
+  // each session's UTC hours on date d from the city's own clock; the same function as the Desk's window.msSess (tests/session-hours.test.mjs)
+  var sess = function (d) {
+    var off = function (z) { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: z, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d).forEach(function (x) { p[x.type] = +x.value; });
+      return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(d / 6e4) * 6e4) / 36e5); };
+    var of = function (z, a, b) { var o = off(z); return [(a - o + 24) % 24, (b - o + 24) % 24]; }, ny = of('America/New_York', 8, 17);
+    return { Asia: of('Asia/Tokyo', 9, 18), London: of('Europe/London', 8, 17), 'New York': ny, week: ny[1] };
+  };
   function sessions(now) {
-    var d = new Date(now), h = d.getUTCHours() + d.getUTCMinutes() / 60, day = d.getUTCDay();
-    if (day === 6 || (day === 0 && h < 21) || (day === 5 && h >= 21)) return 'The forex and gold markets are closed for the weekend. They reopen on Sunday evening (about 21:00 to 22:00 UTC).';
+    var d = new Date(now), h = d.getUTCHours() + d.getUTCMinutes() / 60, day = d.getUTCDay(), Z = sess(d);
+    if (day === 6 || (day === 0 && h < Z.week) || (day === 5 && h >= Z.week)) return 'The forex and gold markets are closed for the weekend. They reopen on Sunday evening (17:00 in New York).';
     var left = function (x) { return ((x - h + 24) % 24) * 60; };
-    return SESSIONS.map(function (s) {
+    return ['Asia', 'London', 'New York'].map(function (n) { return [n, Z[n][0], Z[n][1]]; }).map(function (s) {
       var on = s[1] > s[2] ? h >= s[1] || h < s[2] : h >= s[1] && h < s[2];
       return s[0] + ': ' + (on ? 'open, closes in ' + hm(left(s[2])) : 'opens in ' + hm(left(s[1])));
     }).join('\n') + '\nHoliday hours are not counted.';

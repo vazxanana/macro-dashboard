@@ -1469,6 +1469,14 @@ window.msDataMake = function (W, clock) {
 };
 /* ms-data:end */
 window.msData = window.msDataMake(window);
+// 23 Dec 2026: the session hours in UTC on date d, from each city's own clock (Tokyo 09-18, London 08-17, New York 08-17), so summer time moves them; week = the UTC hour the forex week
+// ends on Friday and starts on Sunday (17:00 New York). The sign-in card, Home's clock line and its dial each had fixed hours of their own.
+window.msSess = function (d) {
+  var off = function (z) { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: z, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d).forEach(function (x) { p[x.type] = +x.value; });
+    return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(d / 6e4) * 6e4) / 36e5); };
+  var of = function (z, a, b) { var o = off(z); return [(a - o + 24) % 24, (b - o + 24) % 24]; }, ny = of('America/New_York', 8, 17);
+  return { Asia: of('Asia/Tokyo', 9, 18), London: of('Europe/London', 8, 17), 'New York': ny, week: ny[1] };
+};
 // First-load sign-in card (html[data-gate] set above): leaving it always reloads the page (a sign-in, "Continue as guest", or
 // /api/me finding a session), so the app under it sleeps: no candles, quotes, streams, scans or council panes until it is gone.
 // msBootGate is a promise while that card is up (null otherwise, and null again if the card ever closes without a reload).
@@ -6604,7 +6612,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=b7acd11949" defer></script>
+<script src="/assets/pet-desk.js?v=d66011433d" defer></script>
 <script src="/assets/pet-tasks.js?v=66c43eaffd" defer></script>
 <script src="/assets/global-companion.js?v=b982ac82cc" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
@@ -6950,8 +6958,8 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
   function capsCheck(e) { if (caps && e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); }
   if (inp) { inp.addEventListener('keydown', capsCheck); inp.addEventListener('keyup', capsCheck); inp.addEventListener('blur', function () { if (caps) caps.hidden = true; }); }
   function sess() { var d = new Date(), h = d.getUTCHours() + d.getUTCMinutes() / 60, w = d.getUTCDay(), on = [], el = document.getElementById('gs-sess'); if (!el) return;
-    if (w === 6 || (w === 0 && h < 22) || (w === 5 && h >= 21)) { el.innerHTML = 'Forex and gold <b>closed</b> for the weekend · crypto trades 24/7'; return; }
-    if (h >= 23 || h < 8) on.push('Asia'); if (h >= 7 && h < 16) on.push('London'); if (h >= 12.5 && h < 21) on.push('New York');
+    var Z = window.msSess(d); if (w === 6 || (w === 0 && h < Z.week) || (w === 5 && h >= Z.week)) { el.innerHTML = 'Forex and gold <b>closed</b> for the weekend · crypto trades 24/7'; return; }
+    ['Asia', 'London', 'New York'].forEach(function (n) { if (h >= Z[n][0] && h < Z[n][1]) on.push(n); });
     el.innerHTML = on.length ? '<b>' + on.join(' + ') + '</b> session open · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + ' your time' : 'Between sessions · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + ' your time'; }
   function px() { if (!R.dataset.gate) return;
     window.msData.json('snapshot.json').then(function (j) { var m = j && j.markets && j.markets.xau; var dot = document.querySelector('.gs-dot');
@@ -14849,14 +14857,14 @@ function msNextSetup(bars, A) {
   wire('ms-cal', 'button.cal-d'); wire('ict-cal', 'button.ict-cal-d'); wire('g-cal', 'button.cal-d'); })();
 </script>
 <script>
-/* Session clock: which FX/gold sessions are open now (UTC, approximate, ignores DST shifts) and when the next one starts */
+/* Session clock: which FX/gold sessions are open now (each city's own hours, window.msSess) and when the next one starts */
 (() => { const el = document.getElementById('h-clock'); if (!el) return;
-  const S = [['Asia', 22, 7], ['London', 7, 16], ['New York', 12, 21]];
+  let S = [], W = 22;
   const inS = (h, a, b) => a < b ? h >= a && h < b : h >= a || h < b;
   const dur = (ms) => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };
-  const closedAt = (d) => { const wd = d.getUTCDay(), h = d.getUTCHours(); return wd === 6 || (wd === 0 && h < 22) || (wd === 5 && h >= 21); };
+  const closedAt = (d) => { const wd = d.getUTCDay(), h = d.getUTCHours(); return wd === 6 || (wd === 0 && h < W) || (wd === 5 && h >= W); };
   const tick = () => {
-    const now = new Date(), h = now.getUTCHours() + now.getUTCMinutes() / 60;
+    const now = new Date(), h = now.getUTCHours() + now.getUTCMinutes() / 60, Z = window.msSess(now); W = Z.week; S = ['Asia', 'London', 'New York'].map((n) => [n, ...Z[n]]);
     if (closedAt(now)) { const t = new Date(now); while (closedAt(t)) t.setUTCMinutes(t.getUTCMinutes() + 30); t.setUTCMinutes(0, 0, 0);
       el.className = 'h-clock closed'; el.innerHTML = `<i></i>Forex and gold closed · open in <b>${dur(t - now)}</b>`; el.hidden = false; return; }
     const open = S.filter(([, a, b]) => inS(h, a, b)).map(([n]) => n);
@@ -14864,7 +14872,7 @@ function msNextSetup(bars, A) {
     const ends = S.filter(([n]) => open.includes(n)).map(([n, , b]) => { let d = b - h; if (d <= 0) d += 24; return [n, d * 3600000]; }).sort((x, y) => x[1] - y[1]), end = ends[0];
     const tail = !open.length ? (nxt ? ` · ${nxt[0]} opens in ${dur(nxt[1])}` : '') : nxt && nxt[1] < end[1] ? ` · ${nxt[0]} opens in ${dur(nxt[1])}` : ` · ${open.length > 1 ? end[0] + ' closes' : 'closes'} in ${dur(end[1])}`;
     el.className = 'h-clock' + (open.length ? '' : ' closed'); el.innerHTML = `<i></i><b>${open.join(' + ') || 'Between sessions'}</b>${open.length > 1 ? ' overlap' : ''}${tail}`;
-    el.title = 'Trading sessions in UTC (approximate): Asia 22:00-07:00, London 07:00-16:00, New York 12:00-21:00'; el.hidden = false; };
+    el.title = 'Trading sessions today, UTC: ' + S.map(([n, a, b]) => `${n} ${a}:00-${b}:00`).join(', '); el.hidden = false; };
   tick(); setInterval(tick, 30000); })();
 </script>
 <script>
@@ -15079,16 +15087,17 @@ function msNextSetup(bars, A) {
 // Home session clock: a 24-hour dial in local time with the Asia / London / New York sessions as arcs, a now hand and high-impact news as diamonds
 (function () {
   var svg = document.getElementById('h-ring-svg'); if (!svg) return;
-  var C = 100, S = [{ k: 'as', n: 'Asia', a: 23, b: 8, r: 80 }, { k: 'lo', n: 'London', a: 7, b: 16, r: 70 }, { k: 'ny', n: 'New York', a: 12.5, b: 21, r: 60 }];
+  var C = 100, S = [{ k: 'as', n: 'Asia', r: 80 }, { k: 'lo', n: 'London', r: 70 }, { k: 'ny', n: 'New York', r: 60 }], W = 22;
+  var hours = function (d) { var Z = window.msSess(d); W = Z.week; S.forEach(function (s) { s.a = Z[s.n][0]; s.b = Z[s.n][1]; }); };
   var off = -new Date().getTimezoneOffset() / 60, loc = function (u) { return ((u + off) % 24 + 24) % 24; };
   var pt = function (h, r) { var a = (h / 24) * 2 * Math.PI - Math.PI / 2; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
   var arc = function (h1, h2, r) { var d = ((h2 - h1) % 24 + 24) % 24, p = pt(h1, r), q = pt(h1 + d, r); return 'M' + p[0].toFixed(2) + ' ' + p[1].toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + (d > 12 ? 1 : 0) + ' 1 ' + q[0].toFixed(2) + ' ' + q[1].toFixed(2); };
   var inS = function (u, s) { return s.a < s.b ? u >= s.a && u < s.b : u >= s.a || u < s.b; };
   var dur = function (h) { var m = Math.round(h * 60); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'; };
   var tz = document.getElementById('h-ring-tz'); try { if (tz) tz.textContent = 'your time, UTC' + (off >= 0 ? '+' : '−') + Math.abs(off); } catch (e) {}
-  function closed(d) { var w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 0 && h < 22) || (w === 5 && h >= 21); }
+  function closed(d) { var w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 0 && h < W) || (w === 5 && h >= W); }
   function draw() {
-    var d = new Date(), u = d.getUTCHours() + d.getUTCMinutes() / 60, l = loc(u), wk = closed(d), h = '';
+    var d = new Date(); hours(d); var u = d.getUTCHours() + d.getUTCMinutes() / 60, l = loc(u), wk = closed(d), h = '';
     S.forEach(function (s) { h += '<circle class="trk" cx="100" cy="100" r="' + s.r + '"/>'; });
     for (var k = 0; k < 24; k++) { var mj = k % 6 === 0, a = pt(k, 91), b = pt(k, mj ? 97 : 94.5); h += '<line class="tk' + (mj ? ' mj' : '') + '" x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '"/>';
       if (mj) { var t = pt(k, 106); h += '<text class="hl" x="' + t[0].toFixed(1) + '" y="' + t[1].toFixed(1) + '">' + String(k).padStart(2, '0') + '</text>'; } }
@@ -15103,7 +15112,7 @@ function msNextSetup(bars, A) {
     // next change: the soonest session open or close
     var best = null; S.forEach(function (s) { [['opens', s.a], ['closes', s.b]].forEach(function (z) { var dt = ((z[1] - u) % 24 + 24) % 24 || 24; if (!best || dt < best.dt) best = { dt: dt, t: s.n + ' ' + z[0] }; }); });
     var nx = N[0], txt;
-    if (wk) { var w = d.getUTCDay(), hrs = (w === 5 ? (24 - u) + 46 : w === 6 ? (24 - u) + 22 : 22 - u); txt = 'Forex and gold are closed for the weekend · they open in <b>' + dur(hrs) + '</b>'; }
+    if (wk) { var w = d.getUTCDay(), hrs = (w === 5 ? (24 - u) + 24 + W : w === 6 ? (24 - u) + W : W - u); txt = 'Forex and gold are closed for the weekend · they open in <b>' + dur(hrs) + '</b>'; }
     else txt = '<b>' + best.t + '</b> in ' + dur(best.dt) + (on.length ? '' : ' · between sessions');
     if (nx) txt += '<br>Next news: <b>' + (nx.cur ? nx.cur + ' ' : '') + String(nx.short || nx.title).replace(/[<&]/g, '') + '</b> in ' + dur((nx.t - now) / 3600);
     document.getElementById('h-ring-n').innerHTML = txt;

@@ -1666,3 +1666,10 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - `/embed/gold` (the page other websites frame) got every app tag at build: install code, chat panel, companion, header script. A signed-in reader saw the companion inside someone else's site.
   `NO_APP` in `scripts/pwa.mjs` leaves it out: two scripts in place of fourteen.
 - Chart of the Day and Markets have a Try again button when the prices cannot be read; Markets no longer prints the server's code.
+
+## Session clocks agree, and the Markets chart shows its dates (23 Dec 2026)
+- The sign-in card, Home's clock line, Home's dial and the companion each had fixed UTC hours of their own: at 10:46 UTC Home said New York opens in 1 h 14 min, the Toolbox 2 h 14 min. All now take each
+  city's local hours (Tokyo 09-18, London 08-17, New York 08-17; the week ends and starts at 17:00 New York), as the charts, Markets and the Toolbox did: `window.msSess`, copied in `assets/pet-desk.js`.
+  Display only: no trading rule reads these clocks.
+- Markets' own table styles reached the chart library's table and pushed half the date axis out of the box.
+Test: `tests/session-hours.test.mjs`.

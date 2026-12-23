@@ -298,6 +298,8 @@
   tr.now td { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
   tr:not(.now):hover td { background: color-mix(in srgb, var(--ink) 11%, transparent); }
   th.r, td.r { text-align: right; }
+  /* the chart library draws with a table of its own: the rules above pushed its date axis out of the box (23 Dec 2026) */
+  .tv-lightweight-charts table { border-spacing: 0; } .tv-lightweight-charts td, .tv-lightweight-charts tr:hover td { background: none; border-radius: 0; }
   .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 120px; margin-top: 8px; }
   .months > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
   .months span { width: 100%; max-width: 26px; border-radius: 6px 6px 3px 3px; min-height: 2px; }

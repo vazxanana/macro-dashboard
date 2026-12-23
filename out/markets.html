@@ -308,6 +308,8 @@
   tr.now td { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
   tr:not(.now):hover td { background: color-mix(in srgb, var(--ink) 11%, transparent); }
   th.r, td.r { text-align: right; }
+  /* the chart library draws with a table of its own: the rules above pushed its date axis out of the box (23 Dec 2026) */
+  .tv-lightweight-charts table { border-spacing: 0; } .tv-lightweight-charts td, .tv-lightweight-charts tr:hover td { background: none; border-radius: 0; }
   .months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 120px; margin-top: 8px; }
   .months > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
   .months span { width: 100%; max-width: 26px; border-radius: 6px 6px 3px 3px; min-height: 2px; }
@@ -449,7 +451,7 @@
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=b7acd11949" defer></script>
+<script src="/assets/pet-desk.js?v=d66011433d" defer></script>
 <script src="/assets/pet-tasks.js?v=66c43eaffd" defer></script>
 <script src="/assets/global-companion.js?v=b982ac82cc" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
