@@ -235,3 +235,21 @@ test('a page left open reads again: every 10 minutes, at the start of a UTC day,
   assert.equal(upDue(t + 59e3, t, true), false); assert.equal(upDue(t + 60e3, t, true), true); assert.equal(upDue(t + 9 * 60e3, t, false), false); assert.equal(upDue(t + 600e3, t, false), true);
   const late = Date.UTC(2026, 11, 23, 23, 59, 50); assert.equal(upDue(late + 15e3, late, false), true, 'the previous close changes at midnight UTC');
 });
+
+test('an alert whose price was only touched between two looks still fires, and an old touch does not (23 Dec 2026)', () => {
+  const f = new Function('num', one('alertHit') + one('alertWas') + one('alertRead') + 'return { was: alertWas, read: alertRead };')(num), b = (time, high, low) => ({ time, high, low });
+  const C = [b(60, 105, 99), b(120, 101, 99), b(180, 104, 97)];
+  assert.deepEqual(f.was({ d: 'a', p: 103, c: 100 }, C), { t: 180, p: 104 }, 'the 105 came before the alert was set'); assert.deepEqual(f.was({ d: 'b', p: 98, c: 100 }, C), { t: 180, p: 97 });
+  assert.equal(f.was({ d: 'a', p: 106, c: 1 }, C), null); assert.equal(f.was({ d: 'a', p: 103, c: 0 }, C), null, 'an alert of the older kind has no start: the price now only'); assert.equal(f.was({ d: 'a', p: 1, c: 5 }, null), null);
+  assert.deepEqual(f.read(60), ['1m', 4]); assert.equal(f.read(10 * 3600)[0], '5m'); assert.deepEqual(f.read(90 * 86400), ['1h', 1000]);
+});
+test('a saved idea sees a stop or a target reached inside a day, not only at its close', () => {
+  const f = new Function('num', one('ideaStatus') + 'return ideaStatus;')(num), buy = { sd: 'b', e: 100, st: 90, t: 130, u: 1 }, sell = { sd: 's', e: 100, st: 110, t: 70, u: 1 };
+  assert.equal(f(buy, 105, [[106, 89]]).state, 'stop'); assert.equal(f(buy, 105, [[131, 99]]).state, 'target'); assert.equal(f(buy, 105, [[131, 89]]).state, 'stop', 'both in one day: the stop'); assert.equal(f(buy, 105, [[129, 91]]).state, 'open');
+  assert.equal(f(sell, 95, [[111, 94]]).state, 'stop'); assert.equal(f(sell, 95, [[101, 69]]).state, 'target');
+});
+test('the risk planner names the currency the account must be in, as the paper account reads it', () => {
+  const quote = Function('return ' + /const QUOTE = (\{[^}]*\})/.exec(fs.readFileSync(new URL('../assets/cp-core.js', import.meta.url), 'utf8'))[1])(), mine = Function('return ' + /var RK_CCY = (\{[^}]*\})/.exec(js)[1])();
+  const W = { EUR: 'euros', GBP: 'pounds', CHF: 'Swiss francs', AUD: 'Australian dollars', HKD: 'Hong Kong dollars', SGD: 'Singapore dollars' };
+  for (const [k, c] of Object.entries(quote)) if (!/yb$/.test(k)) assert.equal(mine[k], W[c], k);
+});

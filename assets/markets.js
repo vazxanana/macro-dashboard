@@ -1502,19 +1502,28 @@
     drawMonitor();
   }
   // ---- price alerts (12 Dec 2026, step 8 of the road to a terminal): "tell me when this market is at or above / at or below a price". Kept in the browser
-  // (`mkAlerts`, up to 20, never sent anywhere) and checked while the page is open: the open market on every tick, the other markets about once a minute from
-  // their latest one-minute candle (a currency's index is only checked while it is open). A fired alert shows in a banner and is removed. `alertParse`, `alertHit`.
+  // (`mkAlerts`, up to 20, never sent anywhere) and checked while the page is open: the open market on every tick, every market about once a minute and when
+  // the tab is opened again, from all candles since its last check (a currency's index is only checked while it is open). A fired alert shows in a banner and is removed. `alertParse`, `alertHit`.
   function alertParse(raw, by) {
     var a; try { a = JSON.parse(raw); } catch (e) { return []; } if (!Array.isArray(a)) return [];
-    return a.filter(function (x) { return x && by[x.k] && (x.d === 'a' || x.d === 'b') && num(x.p) && +x.p > 0; }).map(function (x) { return { k: x.k, d: x.d, p: +x.p, id: String(x.id || x.k + x.d + x.p) }; }).slice(0, 20);
+    return a.filter(function (x) { return x && by[x.k] && (x.d === 'a' || x.d === 'b') && num(x.p) && +x.p > 0; }).map(function (x) { return { k: x.k, d: x.d, p: +x.p, c: num(x.c) && +x.c > 0 ? +x.c : 0, id: String(x.id || x.k + x.d + x.p) }; }).slice(0, 20);
   }
   function alertHit(a, price) { return num(price) && (a.d === 'a' ? price >= a.p : price <= a.p); }
+  // the candles since the alert was last checked (`c`, seconds): the first one that reached it. A price that only touched the level between two looks, or while the
+  // tab was hidden or closed, used to be missed (23 Dec 2026)
+  function alertWas(a, candles) {
+    if (!(a.c > 0)) return null;
+    for (var i = 0; i < (candles || []).length; i++) { var b = candles[i], p = a.d === 'a' ? b.high : b.low; if (b.time >= a.c && alertHit(a, p)) return { t: b.time, p: +p }; }
+    return null;
+  }
+  // how to read them: one-minute candles for eight hours, then wider ones
+  function alertRead(gap) { return gap < 480 * 60 ? ['1m', Math.ceil(gap / 60) + 3] : gap < 900 * 300 ? ['5m', Math.ceil(gap / 300) + 3] : ['1h', Math.min(1000, Math.ceil(gap / 3600) + 3)]; }
   var ALERTS = [], AL = { poll: 0 };
   function alertSave() { try { localStorage.setItem('mkAlerts', JSON.stringify(ALERTS)); } catch (e) {} }
-  function alertFire(a, price) {
+  function alertFire(a, price, was) {
     var m = BY[a.k]; ALERTS = ALERTS.filter(function (x) { return x.id !== a.id; }); alertSave();
     var box = $('al-banner'); if (box) { box.hidden = false; var li = document.createElement('div'); li.className = 'al-hit'; li.setAttribute('role', 'status');
-      li.innerHTML = '<b>' + esc(m.name) + '</b> is ' + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + ' (now ' + fmt(price, m.dec) + ') <button type="button" data-k="' + a.k + '">Open</button> <button type="button" data-x="1" aria-label="Dismiss">\u2715</button>';
+      li.innerHTML = '<b>' + esc(m.name) + '</b> ' + (was ? 'was ' : 'is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + (was ? ' on ' + when(was.t) : '') + ' (now ' + fmt(price, m.dec) + ') <button type="button" data-k="' + a.k + '">Open</button> <button type="button" data-x="1" aria-label="Dismiss">\u2715</button>';
       box.appendChild(li); }
     alertDraw();
   }
@@ -1525,8 +1534,15 @@
     var n = $('al-n'); if (n) n.textContent = ALERTS.length ? ALERTS.length + ' alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : '';
   }
   function alertPoll() {
-    var ks = {}; ALERTS.forEach(function (a) { if (a.k !== S.k && !(BY[a.k] && BY[a.k].cur)) ks[a.k] = 1; });
-    Object.keys(ks).slice(0, 8).forEach(function (k) { bars(k, '1m', 3).then(function (b) { var c = b && b.length && b[b.length - 1].close; if (num(c)) alertCheck(k, +c); }).catch(function () {}); });
+    var now = Math.floor(Date.now() / 1000), ks = {}; ALERTS.forEach(function (a) { if (BY[a.k] && !BY[a.k].cur) ks[a.k] = Math.min(ks[a.k] || now, a.c || now); });
+    Object.keys(ks).forEach(function (k) {
+      var how = alertRead(now - ks[k]);
+      bars(k, how[0], how[1]).then(function (b) {
+        var z = b && b[b.length - 1]; if (!z || !num(z.close)) return;
+        ALERTS.filter(function (a) { return a.k === k; }).forEach(function (a) { if (alertHit(a, +z.close)) return alertFire(a, +z.close); var w = alertWas(a, b); if (w) alertFire(a, +z.close, w); else a.c = Math.max(a.c, Math.min(now, z.time)); });
+        alertSave();
+      }).catch(function () {});
+    });
   }
   function initAlerts() {
     try { ALERTS = alertParse(localStorage.getItem('mkAlerts'), BY); } catch (e) { ALERTS = []; }
@@ -1534,12 +1550,14 @@
     add.addEventListener('click', function () {
       var p = window.msNum(px.value, S.last); if (!(p > 0)) { $('al-n').textContent = 'Type the price as a number, for example 4,050.5.'; px.focus(); return; }
       if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
-      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw(); if (S.last != null) alertCheck(S.k, S.last);
+      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw(); if (S.last != null) alertCheck(S.k, S.last);
     });
     px.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
     $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertDraw(); } });
     $('al-banner').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b) return; if (b.dataset.k) choose(b.dataset.k, true); var li = b.closest('.al-hit'); if (li) li.remove(); if (!$('al-banner').children.length) $('al-banner').hidden = true; });
     if (!AL.poll) AL.poll = setInterval(function () { if (!document.hidden && ALERTS.length) alertPoll(); }, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && ALERTS.length) alertPoll(); });
+    if (ALERTS.length) alertPoll();
     alertDraw();
   }
   // ---- the market regime (12 Dec 2026, owner: "critical features or info that help decision making"): the few numbers that say whether markets are calm or stressed, from
@@ -1576,6 +1594,8 @@
     out.note = out.nd == null ? '' : out.nd < 0.5 ? 'Tight: the stop is under half a normal day\u2019s move, so ordinary noise is likely to hit it.' : out.nd > 3 ? 'Wide: the stop is over three normal days\u2019 moves away; the size shrinks to keep the loss at the share you chose.' : '';
     return out;
   }
+  // the currency an index is priced in, where it is not the dollar (as `QUOTE` in assets/cp-core.js; the Nikkei there is a dollar contract)
+  var RK_CCY = { de40: 'euros', eu50: 'euros', fr40: 'euros', nl25: 'euros', es35: 'euros', uk100: 'pounds', ch20: 'Swiss francs', au200: 'Australian dollars', hk33: 'Hong Kong dollars', sg30: 'Singapore dollars' };
   var RK = { last: null };
   function riskDraw() {
     var out = $('rk-out'); if (!out) return; var m = BY[S.k]; if (!m) return;
@@ -1587,8 +1607,8 @@
     var f = function (v) { return fmt(v, m.dec); }, d0 = function (v) { return (+v).toLocaleString('en-GB', { maximumFractionDigits: 0 }); };
     out.innerHTML = '<p class="rk-top"><b>' + (r.long ? 'Buy' : 'Sell') + ' ' + (+r.units).toLocaleString('en-GB', { maximumFractionDigits: r.units >= 100 ? 0 : r.units >= 1 ? 2 : 4 }) + ' units</b> of ' + esc(m.name) + ' at ' + f(+entry) + ', stop ' + f(st0) + '</p><ul class="rk"><li><span>If the stop is hit you lose</span><b>' + d0(r.risk) + '</b></li><li><span>Stop distance</span><b>' + f(r.dist) + ' (' + (r.distPct * 100).toFixed(2) + '%)</b></li>' +
       (r.nd != null ? '<li><span>Against a normal day\u2019s move</span><b>' + r.nd.toFixed(2) + ' \u00d7</b></li>' : '') + '<li><span>Position value</span><b>' + d0(r.value) + ' (' + (r.valuePct * 100).toFixed(0) + '% of the account)</b></li><li><span>1R, 2R, 3R prices</span><b>' + f(r.r1) + ' \u00b7 ' + f(r.r2) + ' \u00b7 ' + f(r.r3) + '</b></li>' +
-      (r.rr != null ? '<li><span>Reward against risk</span><b>' + r.rr.toFixed(2) + ' : 1</b></li>' : '') + '</ul>' + (r.tgErr ? '<p class="sub">' + esc(r.tgErr) + '</p>' : '') + (r.note ? '<p class="sub">' + esc(r.note) + '</p>' : '') +
-      (r.valuePct > 1 ? '<p class="sub">The position is bigger than the account: it needs leverage. Prices are in the market\u2019s own currency, units are ounces, barrels, coins or index points as the market is quoted.</p>' : '<p class="sub">Units are ounces, barrels, coins or index points as the market is quoted. A planning aid, not advice; paper trading and demo accounts only.</p>') + '<p><button type="button" id="rk-save" class="rk-save">Save as an idea</button></p>';
+      (r.rr != null ? '<li><span>Reward against risk</span><b>' + r.rr.toFixed(2) + ' : 1</b></li>' : '') + '</ul><p class="sub">' + esc(m.name) + ' is priced in ' + (RK_CCY[S.k] || 'dollars') + ': enter the account in ' + (RK_CCY[S.k] || 'dollars') + ' too, or the size is wrong.</p>' + (r.tgErr ? '<p class="sub">' + esc(r.tgErr) + '</p>' : '') + (r.note ? '<p class="sub">' + esc(r.note) + '</p>' : '') +
+      (r.valuePct > 1 ? '<p class="sub">The position is bigger than the account: it needs leverage. Units are ounces, barrels, coins or index points as the market is quoted.</p>' : '<p class="sub">Units are ounces, barrels, coins or index points as the market is quoted. A planning aid, not advice; paper trading and demo accounts only.</p>') + '<p><button type="button" id="rk-save" class="rk-save">Save as an idea</button></p>';
   }
   function initRisk() {
     var a = $('rk-a'), r = $('rk-r'); if (!a || !r) return;
@@ -1720,8 +1740,9 @@
   function ideaStatus(i, last, closes) {
     var long = i.sd === 'b', d = Math.abs(i.e - i.st), pnl = function (p) { return (long ? p - i.e : i.e - p) / d; };
     var beyondStop = function (p) { return long ? p <= i.st : p >= i.st; }, beyondTgt = function (p) { return i.t != null && (long ? p >= i.t : p <= i.t); };
-    var seq = (closes || []).concat(num(last) ? [last] : []), state = 'open', at = null;
-    for (var n = 0; n < seq.length; n++) { if (beyondStop(seq[n])) { state = 'stop'; at = i.st; break; } if (beyondTgt(seq[n])) { state = 'target'; at = i.t; break; } }
+    // each finished day is [high, low], the latest price a number; a day that reached both counts as the stop, since the order inside it is not known
+    var seq = (closes || []).concat(num(last) ? [last] : []), state = 'open';
+    for (var n = 0; n < seq.length; n++) { var x = seq[n], hi = Array.isArray(x) ? x[0] : x, lo = Array.isArray(x) ? x[1] : x; if (beyondStop(long ? lo : hi)) { state = 'stop'; break; } if (beyondTgt(long ? hi : lo)) { state = 'target'; break; } }
     var r = state === 'stop' ? -1 : state === 'target' ? pnl(i.t) : num(last) ? pnl(last) : null;
     return { state: state, r: r, tR: i.t != null ? Math.abs(i.t - i.e) / d : null, risk: i.u != null ? i.u * d : null };
   }
@@ -1733,9 +1754,9 @@
     box.hidden = false;
     $('mon-id-b').innerHTML = '<div class="mon-wrap"><table class="mon id"><thead><tr><th scope="col">Idea</th><th scope="col">Entry</th><th scope="col">Stop</th><th scope="col">Target</th><th scope="col">Last</th><th scope="col">Now</th><th scope="col"></th></tr></thead><tbody>' + IDEAS.map(function (i) {
       var m = BY[i.k], row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null;
-      var cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return x[1]; }) : [];
+      var cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return [x[2], x[3]]; }) : [];
       var st = ideaStatus(i, last, cl), word = st.state === 'stop' ? 'Stop reached' : st.state === 'target' ? 'Target reached' : 'Open', r = st.r;
-      return '<tr class="m" data-k="' + i.k + '"><td class="nm"><b>' + esc(m.name) + '</b><span>' + (i.sd === 'b' ? 'buy' : 'sell') + (i.u != null ? ', ' + i.u.toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' units' : '') + '</span></td><td>' + fmt(i.e, m.dec) + '</td><td>' + fmt(i.st, m.dec) + '</td><td>' + (i.t != null ? fmt(i.t, m.dec) + (st.tR != null ? ' <small>(' + st.tR.toFixed(1) + ' R)</small>' : '') : '\u2014') + '</td><td>' + (last != null ? fmt(last, m.dec) : '\u2014') + '</td><td class="' + (r == null ? '' : r > 0.005 ? 'up' : r < -0.005 ? 'down' : 'flat') + '"><b>' + (r == null ? '\u2014' : (r > 0 ? '+' : r < 0 ? '\u2212' : '') + Math.abs(r).toFixed(2) + ' R') + '</b> <small>' + word + '</small></td><td><button type="button" class="id-x" data-id="' + esc(i.id) + '" aria-label="Remove this idea">\u2715</button></td></tr>'; }).join('') + '</tbody></table></div><p class="sub">Judged on the latest price and the daily closes since you saved it, not on every tick in between. A planning log on paper and demo accounts, never an order.</p>';
+      return '<tr class="m" data-k="' + i.k + '"><td class="nm"><b>' + esc(m.name) + '</b><span>' + (i.sd === 'b' ? 'buy' : 'sell') + (i.u != null ? ', ' + i.u.toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' units' : '') + '</span></td><td>' + fmt(i.e, m.dec) + '</td><td>' + fmt(i.st, m.dec) + '</td><td>' + (i.t != null ? fmt(i.t, m.dec) + (st.tR != null ? ' <small>(' + st.tR.toFixed(1) + ' R)</small>' : '') : '\u2014') + '</td><td>' + (last != null ? fmt(last, m.dec) : '\u2014') + '</td><td class="' + (r == null ? '' : r > 0.005 ? 'up' : r < -0.005 ? 'down' : 'flat') + '"><b>' + (r == null ? '\u2014' : (r > 0 ? '+' : r < 0 ? '\u2212' : '') + Math.abs(r).toFixed(2) + ' R') + '</b> <small>' + word + '</small></td><td><button type="button" class="id-x" data-id="' + esc(i.id) + '" aria-label="Remove this idea">\u2715</button></td></tr>'; }).join('') + '</tbody></table></div><p class="sub">Judged on the high and low of each finished day after the one you saved it on, and on the latest price. A day that reached both the stop and the target counts as the stop. A planning log on paper and demo accounts, never an order.</p>';
   }
   function initIdeas() {
     try { IDEAS = ideaParse(localStorage.getItem('mkIdeas'), BY); } catch (e) { IDEAS = []; }
@@ -1763,7 +1784,7 @@
     var got = Object.keys(MONS.rows).length, so = got >= MK.length ? standOut(MONS.rows, MK).slice(0, 3) : null;
     if (so) L.push('<li><b>Stands out:</b> ' + (so.length ? so.map(function (x) { return esc(x.text.replace(/\.$/, '')); }).join('; ') + '.' : 'nothing unusual today.') + '</li>');
     else L.push('<li><b>Stands out:</b> scanning ' + got + ' of ' + MK.length + ' markets\u2026</li>');
-    var open = 0, hit = 0; IDEAS.forEach(function (i) { var row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null, cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return x[1]; }) : [], st = ideaStatus(i, last, cl); if (st.state === 'open') open++; else hit++; });
+    var open = 0, hit = 0; IDEAS.forEach(function (i) { var row = MONS.rows[i.k], last = i.k === S.k && S.last != null ? S.last : row && num(row.last) ? row.last : null, cl = MONS.ser[i.k] ? MONS.ser[i.k].filter(function (x) { return x[0] > Math.floor(i.at / 86400000); }).map(function (x) { return [x[2], x[3]]; }) : [], st = ideaStatus(i, last, cl); if (st.state === 'open') open++; else hit++; });
     L.push('<li><b>Yours:</b> ' + (IDEAS.length ? open + ' trade idea' + (open === 1 ? '' : 's') + ' open' + (hit ? ', ' + hit + ' at its stop or target' : '') : 'no trade ideas saved') + '; ' + (ALERTS.length ? ALERTS.length + ' price alert' + (ALERTS.length === 1 ? '' : 's') + ' set' : 'no price alerts') + '; ' + (WATCH.length ? WATCH.length + ' market' + (WATCH.length === 1 ? '' : 's') + ' on your watchlist' : 'no watchlist yet') + '.</li>');
     box.hidden = false; box.innerHTML = '<h3 class="br-h">Today in four lines</h3><ul class="br">' + L.join('') + '</ul>';
   }
@@ -1781,7 +1802,7 @@
           .then(function (D) {
             var row=monStats(D);
             MONS.rows[k] = row || {err:true};
-            MONS.ser[k] = row ? D.slice(-260).filter(function(b){return Number.isFinite(b.close)&&b.close>0;}).map(function (b) { return [Math.floor(b.time/86400),b.close]; }) : [];
+            MONS.ser[k] = row ? D.slice(-260).filter(function(b){return Number.isFinite(b.close)&&b.close>0;}).map(function (b) { return [Math.floor(b.time/86400),b.close,Number.isFinite(b.high)?b.high:b.close,Number.isFinite(b.low)?b.low:b.close]; }) : [];
           }).catch(function () { if (MONS.rows[k] && !MONS.rows[k].err) return; MONS.rows[k]={err:true}; MONS.ser[k]=[]; })
           .then(function () { active--; if (!active && idx===keys.length) MONS.busy=false; monDraw(); pump(); });
       })(keys[idx++]);

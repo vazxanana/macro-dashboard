@@ -1415,3 +1415,10 @@ another currency, or with none set, were left out of the numbers silently: a lin
 clock, as their headings are written (they were grouped by the UTC day, so a trade after local midnight stood under a second heading of the
 same date with half its total). The Profile's "All" row shows only when every account has the same currency. Tests:
 `tests/journal-totals.test.mjs`.
+
+## Markets: alerts, ideas and the planner miss nothing in between (23 Dec 2026)
+- **Price alerts** looked at one price a minute, and not at all while the tab was hidden or closed: a level touched in between never fired. Each alert now keeps the time of its last check (`c`) and reads every candle since (`alertWas`; one-minute candles for eight hours, then five-minute, then hourly up to 1,000), on the minute, when the tab is opened again and when the page loads. The banner gives the time of the touch and the price now. A currency's index is still checked only while it is open.
+- **Saved ideas** were judged on daily closes, so a stop hit inside a day stayed "Open". They now use each finished day's high and low; a day that reached both counts as the stop. The day an idea was saved on is not judged (the page says so).
+- **Risk planner**: Germany 40, UK 100 and eight other indices are not priced in dollars. The result names the currency the account must be in.
+- **Engulfing, Mosha and MSNR live charts**: when the candles cannot be read, the list no longer says the desk has no trade on the market.
+- Tests: `tests/markets-monitor.test.mjs`.
