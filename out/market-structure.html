@@ -84,7 +84,7 @@
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
-<script src="/assets/ms-tj.js?v=74ffe07bfe" defer></script>
+<script src="/assets/ms-tj.js?v=2600ac6f2d" defer></script>
 <script src="/assets/tester-link.js?v=2162fe6cd7" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -92,9 +92,9 @@
 <script src="/assets/mosha-desk.js?v=6e609d9333"></script>
 <script src="/assets/mosha-record.js?v=0147354315"></script>
 <script src="/assets/mosha-systems.js?v=8c177378f8"></script>
-<script src="/assets/mosha-sop.js?v=6e288bbe51"></script>
+<script src="/assets/mosha-sop.js?v=8d5357d014"></script>
 <script src="/assets/mosha-replay.js?v=dbbc0bc25f"></script>
-<script src="/assets/desk-trades.js?v=458029f00d"></script>
+<script src="/assets/desk-trades.js?v=4817cb2d30"></script>
 <script src="/assets/desk-live.js?v=5ad80df3f3"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
 <script src="/assets/mosha-tutor.js?v=62df4f0315"></script>
@@ -13950,6 +13950,8 @@ function msNextSetup(bars, A) {
     if (!document.getElementById('v-home')) return;
     // perf (8 Nov): renderHome runs after every chart analysis; markup that did not change is not written again (same DOM, no churn)
     const set = (id, html) => { const el = document.getElementById(id); if (el && el._msHtml !== html) { el._msHtml = html; el.innerHTML = html; } };
+    // the date first: it waited for the gold reading, so without candles it stood still on the day the page was opened (23 Dec 2026)
+    set('h-date', new Date().toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
     try {
       const bias = document.getElementById('ms-td-bias'), hb = document.getElementById('h-bias');
       if (bias && hb) { if (hb.textContent !== bias.textContent) hb.textContent = bias.textContent; if (hb.className !== bias.className) hb.className = bias.className; }   // only on change (9 Nov: it was rewritten on every analysis)
@@ -13959,7 +13961,6 @@ function msNextSetup(bars, A) {
         const phase = td.beyond ? 'price broke past the H4 Origin, so stand aside' : td.entry ? 'the entry window is open'
           // 6 Dec 2026 (round 12): Home's headline in plain words first, the step's short name after it
           : ['', 'waiting for the hourly turn (H1 VR)', 'waiting for the pullback into the H4 zone', 'waiting for the hourly confirmation (H1 CF)', 'waiting for the entry'][td.now] || 'watching';
-        set('h-date', new Date().toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
         // weekend (design pass, 7 Nov): forex, metals and indices are shut, so an "open" entry window waits for the reopen
         const shut = INST.group !== 'Crypto' && ((d) => { const wd = d.getUTCDay(), h = d.getUTCHours(); return wd === 6 || (wd === 0 && h < 22) || (wd === 5 && h >= 21); })(new Date());
         set('h-head', `${esc(INST.name)} is in a ${w} setup, ${shut && td.entry && !td.beyond ? 'the entry window reopens with the market' : phase}`);

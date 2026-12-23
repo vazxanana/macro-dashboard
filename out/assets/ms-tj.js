@@ -414,7 +414,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const home = $('hs-home'), hero = home && home.querySelector('.hz-hero'); if (!home || !hero || !root.msData || !signedIn()) return;
     let box = $('hs-wk'); if (!box) { box = D.createElement('section'); box.id = 'hs-wk'; box.className = 'adm'; box.setAttribute('aria-labelledby', 'hs-wk-t'); box.hidden = true; place($('tj-strip'), box); }
     const [wa, fc] = await Promise.all([root.msData.json('macro/week-ahead.json').catch(() => null), root.msData.json('macro/forecast.json').catch(() => null)]);
-    if (!wa || !Array.isArray(wa.days)) { box.hidden = true; return; }
+    if (!wa || !Array.isArray(wa.days)) { if (!box._h) box.hidden = true; return; }
     const today = londonYmd(new Date()), over = !!wa.to && wa.to < today && new Date().getDay() % 6 !== 0, F = (wa.frame && wa.frame.lines) || [];
     const first = (s) => String(s || '').split(/(?<=\.)\s/)[0];
     const regime = F.find((l) => /^Regime:/.test(l)), score = F.find((l) => /Gold Macro Score/.test(l)), gold = F.find((l) => /^Gold near/.test(l));
@@ -436,12 +436,13 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const expect = (wa.lines || []).filter((l) => !(oOld && /^Prediction markets on the /.test(l))).slice(0, 3).map((l) => { const s = words(String(l)); return `<li title="${esc(s)}">${esc(s.length > 240 ? s.slice(0, 237).replace(/\s+\S*$/, '') + '…' : s)}</li>`; }).join('');
     const heads = pickHeadlines(fc && fc.press, 5).map((p) => `<li><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${esc(decode(p.title))}</a><small>${esc(p.src || '')}${p.at ? ' · ' + esc(ago(p.at)) : ''}</small></li>`).join('');
     // over (23 Dec 2026): a plan whose week has ended is named as the last one, and its "what to expect" goes
-    box.innerHTML = `<div class="wk-h"><h2 id="hs-wk-t">${over ? 'The last week on file' : wa.next ? 'The week ahead' : 'This week'}.<i>${esc(shortDay(wa.from))} to ${esc(shortDay(wa.to))}</i></h2><a class="wk-go" href="/macro-desk#s-ahead">Week ahead on the Macro desk</a></div>
+    const html = `<div class="wk-h"><h2 id="hs-wk-t">${over ? 'The last week on file' : wa.next ? 'The week ahead' : 'This week'}.<i>${esc(shortDay(wa.from))} to ${esc(shortDay(wa.to))}</i></h2><a class="wk-go" href="/macro-desk#s-ahead">Week ahead on the Macro desk</a></div>
       ${lead ? `<p class="wk-lead">${lead}</p>` : ''}
       <ul class="wk-days" aria-label="The week day by day, top releases in London time">${days}</ul>
       <div class="wk-cols">${expect && !over ? `<div><h3>What to expect</h3><ul class="wk-x wk-e">${expect}</ul></div>` : ''}${heads ? `<div><h3>Headlines</h3><ul class="wk-x wk-n">${heads}</ul></div>` : ''}</div>
       <p class="wk-foot">From the Macro desk, updated ${esc(ago(wa.at) || '')}. Times are London. A plan and the news, not advice or a forecast.</p>`;
-    box.hidden = false;
+    if (box._h === html || (box._h && box.contains(D.activeElement))) return;   // drawn again only when something changed, never under the reader's keyboard
+    box._h = html; box.innerHTML = html; box.hidden = false;
     { const row = box.querySelector('.wk-days'), n = box.querySelector('.wk-d.now'); if (row && n && row.scrollWidth > row.clientWidth) row.scrollLeft = n.offsetLeft - row.offsetLeft - 16; }   // a phone opens the strip on today
   }
 
@@ -688,6 +689,9 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     drawChips(); tick();
     const go = () => weekBrief().catch(() => {});
     if ('requestIdleCallback' in root) root.requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 800);
+    // again every 5 minutes and on coming back to the tab (23 Dec 2026): it was drawn once a visit, so a tab left open kept yesterday's day, headlines and "min ago"
+    let at = Date.now(); const again = () => { if (D.visibilityState !== 'visible' || Date.now() - at < 5 * 60e3) return; at = Date.now(); go(); };
+    setInterval(again, 60e3); D.addEventListener('visibilitychange', again);
     if ((location.hash || '').split('/')[0] === '#journal') root.msTradeJournal();
   }
   const gate = root.msBootGate;

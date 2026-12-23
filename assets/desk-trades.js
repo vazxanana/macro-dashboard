@@ -65,16 +65,23 @@
       }).catch(()=>{ S.state='failed'; }).then(()=>draw(k));
       return;
     }
+    var had = silent && S.rows ? S.rows : null, logs = {}; if (had) had.forEach(function (r) { if (S.open[r.id] && r.log) logs[r.id] = r; });
     Promise.resolve(D && D.json ? D.json(DESKS[k].file) : null).then(function (j) {
       if (j && (!isPaper(k) || j.v === DESKS[k].version) && Array.isArray(j.records)) { S.trades = j.trades === true; S.rows = fullLabels((S.trades ? j.records.map(tradeOnly) : j.records).filter(function (r) { return !GONE[r.kind] && (k !== 'dom' || r.market === 'xau'); }).sort(function (a, b) { return b.t - a.t; })); S.file = { at: j.at, since: j.since, detail: j.detail || null, updates: j.updates === true }; S.state = 'done'; } else S.state = 'failed';
-    }, function () { S.state = 'failed'; }).then(function () { draw(k); });
+    }, function () { S.state = 'failed'; }).then(function () {
+      if (!had) { draw(k); return; }
+      if (S.state === 'failed') { S.state = 'done'; return; }   // the list on screen stays
+      S.rows.forEach(function (r) { var o = logs[r.id]; if (o && !r.log) { r.log = o.log; r.marks = r.marks && r.marks.length ? r.marks : o.marks; } });
+      SOP.kept($('v-' + k), function () { rememberVisibleHistory(k); draw(k); });
+    });
   }
-  // V3_LIVE (22 Dec 2026): the V3 page reads its file again every two minutes while it is on screen, and redraws only for news
+  // V3_LIVE (22 Dec 2026): the desk on screen reads its file again every two minutes and redraws only for news. V3 alone did until 23 Dec 2026: on
+  // the Obsidian, Engulfing and MSNR desks a trade that opened or closed after the page was opened never showed. An unchanged file is not downloaded.
   function quiet(k) {
-    var S = st(k), D = root.msData, v = $('v-' + k); if (S.state !== 'done' || !v || !v.offsetParent || document.hidden || !D || !D.json) return;
+    var S = st(k), D = root.msData, v = $('v-' + k); if (!DESKS[k].file || k === 'obsidian2' || S.state !== 'done' || !v || !v.offsetParent || document.hidden || !D || !D.json) return;
     Promise.resolve(D.json(DESKS[k].file)).then(function (j) { if (j && S.state === 'done' && S.file && j.at !== S.file.at && Array.isArray(j.records)) load(k, true); }, function () {});
   }
-  if (root.document && typeof setInterval === 'function') setInterval(function () { quiet('obsidian3'); }, 120000);
+  if (root.document && typeof setInterval === 'function') setInterval(function () { Object.keys(DESKS).forEach(quiet); }, 120000);
   // TRADES_ONLY (5 Dec 2026): a desk file the server sent as trades only (Obsidian for a member the owner allows) draws each trade with
   // its entry, stop, target and result, and no rule name, rule filter, log or chart marks
   function tradeOnly(r) { return { id: r.id, kind: 'obsidian', label: 'Obsidian', market: r.market, side: r.side, t: r.t, entry: r.entry, stop: r.stop, r0: r.r0 != null ? r.r0 : Math.abs(r.entry - r.stop), target: r.target,

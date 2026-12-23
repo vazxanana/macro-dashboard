@@ -10662,6 +10662,8 @@ function msNextSetup(bars, A) {
     if (!document.getElementById('v-home')) return;
     // perf (8 Nov): renderHome runs after every chart analysis; markup that did not change is not written again (same DOM, no churn)
     const set = (id, html) => { const el = document.getElementById(id); if (el && el._msHtml !== html) { el._msHtml = html; el.innerHTML = html; } };
+    // the date first: it waited for the gold reading, so without candles it stood still on the day the page was opened (23 Dec 2026)
+    set('h-date', new Date().toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
     try {
       const bias = document.getElementById('ms-td-bias'), hb = document.getElementById('h-bias');
       if (bias && hb) { if (hb.textContent !== bias.textContent) hb.textContent = bias.textContent; if (hb.className !== bias.className) hb.className = bias.className; }   // only on change (9 Nov: it was rewritten on every analysis)
@@ -10671,7 +10673,6 @@ function msNextSetup(bars, A) {
         const phase = td.beyond ? 'price broke past the H4 Origin, so stand aside' : td.entry ? 'the entry window is open'
           // 6 Dec 2026 (round 12): Home's headline in plain words first, the step's short name after it
           : ['', 'waiting for the hourly turn (H1 VR)', 'waiting for the pullback into the H4 zone', 'waiting for the hourly confirmation (H1 CF)', 'waiting for the entry'][td.now] || 'watching';
-        set('h-date', new Date().toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
         // weekend (design pass, 7 Nov): forex, metals and indices are shut, so an "open" entry window waits for the reopen
         const shut = INST.group !== 'Crypto' && ((d) => { const wd = d.getUTCDay(), h = d.getUTCHours(); return wd === 6 || (wd === 0 && h < 22) || (wd === 5 && h >= 21); })(new Date());
         set('h-head', `${esc(INST.name)} is in a ${w} setup, ${shut && td.entry && !td.beyond ? 'the entry window reopens with the market' : phase}`);

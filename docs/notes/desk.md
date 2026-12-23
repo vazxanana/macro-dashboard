@@ -1390,3 +1390,11 @@ at the start of a day), after a minute when something is missing, and when the r
 new ones are in, the chart keeps its place, a market whose new read fails keeps its old row. `cdata` keeps its last copy and asks with
 the file's ETag, as on the Desk. Checked with candles that roll over at midnight: the previous close moves on in all three views.
 Tests: `tests/markets-monitor.test.mjs`.
+
+## The Desk left open overnight (23 Dec 2026)
+Every page was opened at 23:50 and read again nine hours later with files that had changed, next to a fresh load at that moment. Three
+parts stood still. The desk lists (Obsidian, Engulfing, MSNR, Mosha) read their file once a visit; only V3 read it again: now the desk on
+screen asks every two minutes, an unchanged file is not downloaded, and the list is drawn again only for news, with the opened logs, the
+button in focus and "What this is" as they were (`quiet` in `assets/desk-trades.js`, `again` and `kept` in `assets/mosha-sop.js`).
+Home's week brief was drawn once: now every five minutes and on coming back to the tab (`assets/ms-tj.js`). Home's date line waited for
+the gold reading: now it is set first (`renderHome`). The other pages were already right. Tests: `tests/desk-list-refresh.test.mjs`.
