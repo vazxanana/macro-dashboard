@@ -3810,7 +3810,7 @@ async function auditSignals(run,bars,options={}){
   });
   $('#optSaved').addEventListener('click', function (e) {
     var v = e.target.closest('[data-oview]'), d = e.target.closest('[data-odel]');
-    if (v) { var o = OPTS.find(function (x) { return x.id === v.dataset.oview; }); if (!o) return; OPT_ROWS = o.rows || [];
+    if (v) { var o = OPTS.find(function (x) { return x.id === v.dataset.oview; }); if (!o) return; OPT_ROWS = (o.rows || []).map(function (r) { return r.pf === 0 && r.total > 0 ? Object.assign({}, r, { pf: null }) : r; });   // results saved before 23 Dec 2026 hold 0 where no trade lost
       var NAMES = { stopK: 'Stop', targetR: 'Target', trailK: 'Trail', beR: 'Break-even', entryK: 'Entry offset', partialR: 'Part at', partialPct: 'Part %', maxBars: 'Leave after' };
       $('#optOut').innerHTML = optTable(['Saved (older runs may use all candles) “' + o.name + '”, ' + (o.tried || 0) + ' tried on ' + (o.market || 'a market') + '; a result needed t above ' + (o.tCrit != null ? o.tCrit.toFixed(2) : '–') + '.'], function (k) { return NAMES[k] || k.slice(2); }); }
     if (d) api({ action: 'deleteOpt', id: d.dataset.odel }).then(function (j) { OPTS = j.opts || []; listOpts(); });

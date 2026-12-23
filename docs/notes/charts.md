@@ -2095,3 +2095,6 @@ Tests: `tests/trading-days.test.mjs`.
 
 ## The tester's yearly figures count trading days (23 Dec 2026)
 - Sharpe, Sortino and volatility a year took the UTC Sunday (two hours of trade) as a day of its own and scaled by 252, so they came out about a tenth too small on gold, forex and indices; crypto, open every day, was scaled by 252 too. `dayReturns` in `assets/cp-strategy.js` puts Sunday evening into Monday and gives crypto 365 days. No trade, return or R figure changes.
+
+## The tester's saved results keep empty values empty (23 Dec 2026)
+- A saved optimisation went through `num` in `api/tester.js`, where `+null` is 0: a setup with no losing trade (its profit factor is infinite, which JSON sends as null) came back as profit factor 0.00, the worst there is, and a missing t as 0.0. Empty stays empty now and shows as a dash, as on screen before saving. Older saved results: a 0 profit factor beside a positive total shows as a dash.

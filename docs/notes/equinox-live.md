@@ -875,3 +875,7 @@ breakouts, in any combination. Real money is unchanged.
 - "Today" and the room before the daily stop used the last day on file; they need today's (UTC) first balance now, on the Live page and on the Profile's card.
 - After 90 minutes without a read the page says "No answer from cTrader" instead of "Trading", with the time of the last read.
 - Display and the snapshot only: no order, stop, gate or setting changed. Tests: `tests/live-record.test.mjs`.
+
+## Open question: cTrader's conversion fee is not in our results (23 Dec 2026)
+- Read on 23 Dec 2026, nothing changed. A closing deal carries `grossProfit`, `swap`, `commission` and, when the market is quoted in another currency than the account's, an optional `pnlConversionFee`. Every place that adds up a closed trade uses the first three only (`api/ctrader-link.js`, `api/_ct-live.js`, `council/live-account.mjs`, `council/live-obsidian.mjs`, `council/obsidian-v3-order-desk.mjs`), so on such an account results may read slightly better than the balance shows.
+- The fee's sign and whether `grossProfit` already holds it are not in the documentation. Check once the new cTrader app is approved: compare the `balance` of two closing deals in a row on a demo account with the sum of the three fields, then decide.
