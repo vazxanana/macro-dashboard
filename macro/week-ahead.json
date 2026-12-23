@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-23T19:15:11Z",
+ "at": "2026-12-23T20:31:23Z",
  "from": "2026-12-23",
  "to": "2026-12-25",
  "next": false,
@@ -144,14 +144,14 @@
    "line": "Final GDP q/q, Core PCE Price Index m/m · Treasury 1-Year 10-Month FRN, 4-Year 10-Month TIPS auction",
    "range": {
     "normalPct": 1.4,
-    "normalUsd": 50.501009999999994,
+    "normalUsd": 50.66067999999999,
     "eventPct": 0.52,
-    "eventUsd": 18.757518,
+    "eventUsd": 18.816823999999997,
     "type": "PCE",
     "n": 100,
     "text": "A typical day's move is about ±$51 (±1.4%), close to close. On past Core PCE days the median move was ±$19 (±0.5%, n 100), measured over other years and as a median, so it is not comparable one for one: plan on the typical move. A size for planning, not a forecast of direction."
    },
-   "focus": "Watch: after Final GDP q/q, the reaction against his own lines (10Y TIPS real yield above 3.02%, DXY above 107.7); all week, a daily close above $3,676 (20-day average) or below $3,427 (November low)."
+   "focus": "Watch: after Final GDP q/q, the reaction against his own lines (10Y TIPS real yield above 3.02%, DXY above 107.7); all week, a daily close above $3,676 (20-day average) or below $3,600 (Round number)."
   },
   {
    "day": "2026-12-24",
@@ -197,7 +197,7 @@
    "line": "early close",
    "range": {
     "normalPct": 1.4,
-    "normalUsd": 50.501009999999994,
+    "normalUsd": 50.66067999999999,
     "text": "A typical day's move is about ±$51 (±1.4%), close to close. Early close: the typical figure comes from full trading days. A size for planning, not a forecast of direction."
    },
    "focus": "An early close: the day still counts for the dated calls."
@@ -226,7 +226,7 @@
    "line": "US markets closed",
    "range": {
     "normalPct": 1.4,
-    "normalUsd": 50.501009999999994,
+    "normalUsd": 50.66067999999999,
     "text": "A typical day's move is about ±$51 (±1.4%), close to close. US markets closed: the typical figure comes from full trading days. A size for planning, not a forecast of direction."
    },
    "focus": "Due at this close: week calls, H1, H2. A holiday session is thin: its close counts for the dated calls, but one thin day is weak evidence."
@@ -235,8 +235,8 @@
  "frame": {
   "lines": [
    "Gold Macro Score -0.52: AUCTION (no macro edge). The tested score gives no buy lean; a negative score is not a sell (no short edge was found).",
-   "Regime: transitional dollar · dollar liquidity rising · normal volatility; VIX 17.35.",
-   "Gold near $3,607 now ($3,606 at the 2026-12-22 close); above, $3,676 (20-day average); below, $3,427 (November low).",
+   "Regime: Dollar Smile trough (global growth) · dollar liquidity rising · normal volatility; VIX 17.35.",
+   "Gold near $3,619 now ($3,606 at the 2026-12-22 close); above, $3,676 (20-day average); below, $3,600 (a round number).",
    "The veteran's month call: 54% that gold closes above $3,658 on 2027-01-15 (set at the 2026-12-18 close) against a base rate of 56% (neutral, confidence low).",
    "Atlanta Fed GDPNow for 2026 Q4: 0.78% annualized (the quarter before: 3.27%).",
    "Cleveland Fed PCE nowcast for December: +0.15% now, +0.16% a day ago, +0.16% a week ago (a model's estimate, month on month).",
@@ -253,7 +253,7 @@
    "label": "AUCTION (no macro edge)",
    "asOf": "2026-12-25"
   },
-  "regime": "transitional dollar · dollar liquidity rising · normal volatility",
+  "regime": "Dollar Smile trough (global growth) · dollar liquidity rising · normal volatility",
   "levels": {
    "px": 3606.25,
    "asOf": "2026-12-22",
@@ -261,17 +261,17 @@
     "price": 3676.4,
     "label": "20-day average",
     "dist": 1.95,
-    "distNow": 1.92
+    "distNow": 1.6
    },
    "below": {
-    "price": 3426.8,
-    "label": "November low",
-    "dist": -4.98,
-    "distNow": -5
+    "price": 3600,
+    "label": "Round number",
+    "dist": -0.17,
+    "distNow": -0.51
    },
    "mark": {
-    "px": 3607.215,
-    "at": "2026-12-23T19:14:31.000Z"
+    "px": 3618.62,
+    "at": "2026-12-23T20:30:46.000Z"
    }
   },
   "bias": {
@@ -282,7 +282,7 @@
    "confidence": "low",
    "level": 3657.895,
    "from": "2026-12-18",
-   "gapPct": -1.4
+   "gapPct": -1.1
   },
   "rulebook": [
    {
@@ -349,12 +349,12 @@
     {
      "label": "Hike 25bps",
      "p": 0.88,
-     "oi": 1106285.83
+     "oi": 1159702.31
     },
     {
      "label": "Fed maintains rate",
      "p": 0.13,
-     "oi": 672186.22
+     "oi": 682891.31
     },
     {
      "label": "Hike >25bps",
@@ -376,7 +376,7 @@
      "p": 0.01
     }
    ],
-   "at": "2026-12-23T19:14:53Z"
+   "at": "2026-12-23T20:31:07Z"
   },
   "moves": [
    {
@@ -420,7 +420,7 @@
    {
     "kind": "priced",
     "series": "coreCpi",
-    "day": 0.03,
+    "day": 0.02,
     "week": -0.01,
     "text": "Kalshi's chance of a +0.2% print for core CPI (December 2026): 39% now, 37% a day ago, 40% a week ago. What traders pay, not a forecast of ours."
    },
@@ -436,7 +436,7 @@
     "series": "u3",
     "day": 0.02,
     "week": 0.04,
-    "text": "Kalshi's chance of a 4.1% print for the unemployment rate (December 2026): 37% now, 36% a day ago, 33% a week ago. What traders pay, not a forecast of ours."
+    "text": "Kalshi's chance of a 4.1% print for the unemployment rate (December 2026): 37% now, 35% a day ago, 33% a week ago. What traders pay, not a forecast of ours."
    }
   ],
   "positioning": [
@@ -489,7 +489,7 @@
    "k": "priced",
    "title": "What traders price for the next prints",
    "src": "Kalshi prediction market",
-   "at": "2026-12-23 19:14 UTC",
+   "at": "2026-12-23 20:31 UTC",
    "lines": [
     "Core CPI for December 2026: most likely +0.2% (39%), then +0.1% (28%). The Cleveland Fed nowcast is +0.24%, which rounds to the same print.",
     "CPI for December 2026: most likely 0.0% (39%), then −0.1% (36%). The Cleveland Fed nowcast is +0.02%, which rounds to the same print.",
@@ -497,14 +497,14 @@
     "Payrolls for December 2026: the middle of the ladder is about 80,000 jobs, 39% on more than 100,000.",
     "The unemployment rate for December 2026: most likely 4.1% (37%), then 4.0% (30%).",
     "ADP private payrolls for December 2026: the middle of the ladder is about 30,000 jobs.",
-    "Initial jobless claims for the week to 26 Dec 2026: the middle of the ladder is about 180,000.",
+    "Initial jobless claims for the week to 26 Dec 2026: the middle of the ladder is about 181,000.",
     "The ISM manufacturing index for December 2026: the middle of the ladder is about 54.6 (above 50 = growing).",
-    "Real GDP growth for Q4 2026: the middle of the ladder is +1.7%.",
+    "Real GDP growth for Q4 2026: the middle of the ladder is +1.8%.",
     "The Fed's target rate after 27 Jan 2027: most likely 4.50% upper bound (85%), then 4.25% (12%).",
-    "The Fed's target rate after 17 Mar 2027: most likely 4.75% upper bound (59%), then 4.50% (31%).",
-    "The Fed's target rate after 28 Apr 2027: most likely 4.75% upper bound (35%), then 4.50% (31%).",
+    "The Fed's target rate after 17 Mar 2027: most likely 4.75% upper bound (59%), then 4.50% (32%).",
+    "The Fed's target rate after 28 Apr 2027: most likely 4.75% upper bound (37%), then 4.50% (30%).",
     "A US recession in 2027: 29%.",
-    "Gold on 31 Dec 2026: the middle of the ladder is about $3,602, a 60% chance priced between $3,505 and $3,715.",
+    "Gold on 31 Dec 2026: the middle of the ladder is about $3,614, a 60% chance priced between $3,514 and $3,719.",
     "The Bank of Japan's decision on 21 Jan 2027: most likely \"Maintain current rate\" (97%).",
     "What traders pay on a prediction market: not a consensus survey and not a forecast of ours."
    ]
@@ -513,7 +513,7 @@
    "k": "auctions",
    "title": "How the last Treasury auctions went",
    "src": "US Treasury (TreasuryDirect)",
-   "at": "2026-12-23 19:14 UTC",
+   "at": "2026-12-23 20:31 UTC",
    "lines": [
     "23 Dec 1-Year 10-Month FRN (reopening), $28bn: discount margin 0.075%, bid-to-cover 2.84 (the 3 before averaged 2.85), indirect bidders took 63% (64% before), dealers took 36%.",
     "23 Dec 4-Year 10-Month TIPS (reopening), $24bn: high yield 2.712%, bid-to-cover 2.62 (the one before had 2.41), indirect bidders took 72% (62% before), dealers took 5%. Stronger demand than the earlier ones.",
@@ -525,7 +525,7 @@
    "k": "plumbing",
    "title": "The Fed's plumbing",
    "src": "New York Fed, US Treasury daily statement, FRED",
-   "at": "2026-12-23 19:14 UTC",
+   "at": "2026-12-23 20:31 UTC",
    "lines": [
     "Dollar liquidity (the Fed's balance sheet less the Treasury's cash and the reverse-repo balance): $5.82 trillion, down $33 billion over four weeks; the Treasury holds $916 billion at the Fed, reverse repo $1.4 billion. A rough gauge of cash in the system, not a signal.",
     "Overnight funding: SOFR 4.17%, fed funds 4.14%, inside the Fed's 4.00-4.25% range (SOFR 2 bp over the rate on reserves)."
@@ -535,7 +535,7 @@
    "k": "vol",
    "title": "What options price",
    "src": "Cboe index histories, Office of Financial Research",
-   "at": "2026-12-23 19:14 UTC",
+   "at": "2026-12-23 20:31 UTC",
    "lines": [
     "Gold options (Cboe GVZ, 22 Dec): 27.8% implied volatility, higher than 62% of the last year's readings; 29.1% a week before. That prices a typical day of about ±1.8% (about $63): the size traders pay for, not a direction.",
     "Stress gauges: one-day S&P volatility 13.0 against 15.0 for nine days; SKEW 152 (higher than 88% of the last year's readings); the OFR Financial Stress Index -2.24 (below zero = calmer than usual)."
@@ -545,7 +545,7 @@
    "k": "under",
    "title": "Under the headline",
    "src": "Dallas, Atlanta, Cleveland and New York Fed series on FRED",
-   "at": "2026-12-23 19:14 UTC",
+   "at": "2026-12-23 20:31 UTC",
    "lines": [
     "Inflation under the headline: Dallas Fed trimmed-mean PCE 2.4% (2.8% before) annualized in November; Cleveland Fed median CPI 3.5% (3.7% before) annualized in November; Atlanta Fed sticky core CPI 3.2% (3.1% before) over the year; wage growth 3.9% (3.9% before) (Atlanta Fed tracker, November). Published measures that strip out the noisiest prices, not forecasts.",
     "Activity, week by week: jobless claims 181,000 in the week to 12 Dec (195,000 the week before); the Weekly Economic Index 2.60% (2.98% before); the 10-year term premium 0.88% (0.87% before)."
@@ -555,7 +555,7 @@
    "k": "official",
    "title": "The agencies' own release dates",
    "src": "BLS and BEA release calendars",
-   "at": "2026-12-23 19:14 UTC",
+   "at": "2026-12-23 20:31 UTC",
    "lines": [
     "Thu 7 Jan, 13:30 UTC: Trade in goods and services (BEA)",
     "The official dates: a release moved or delayed shows here first."
