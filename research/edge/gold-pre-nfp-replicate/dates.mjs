@@ -40,7 +40,8 @@ export function payrolls(from = '2006-04-01', to = '2021-12-31') {
 }
 
 // payrolls 2022 on, from the repository
-export const councilNfp = () => [...HISTORY, ...EVENTS].filter((e) => e.type === 'NFP').map((e) => e.local.slice(0, 10)).sort();
+// the calendar as it stood when the study ran (to Dec 2026): the years added later do not change its check
+export const councilNfp = () => [...HISTORY, ...EVENTS].filter((e) => e.type === 'NFP' && e.local < '2027').map((e) => e.local.slice(0, 10)).sort();
 
 // FOMC scheduled statement days 2008-2021: copied from research/edge/fomc-even-week/dates.mjs (branch; Federal Reserve calendars)
 const OLD = {

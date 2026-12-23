@@ -774,3 +774,13 @@ feed stale. It now also rewrites them every 30 minutes (`HEARTBEAT_MS`, under th
 The six workflows that use cTrader read the app id, app secret, access and refresh token from repository Secrets, with no fallback to a
 Variable (`tests/workflow-secrets.test.mjs` keeps it so for every workflow). Without them the cTrader jobs say "not configured" and do nothing:
 no new copy, no trailing; stops and targets already at the broker stay.
+
+## The event calendar holds 2027, and says when it runs low (23 Dec 2026)
+- **What was wrong**: `council/events.mjs` ended on 31 Dec 2026. From January the week ahead, the veteran's next release, the strategist's event days, the ICT desk's jobs-report skip and the
+  news pause of the live Obsidian accounts would have had no CPI, jobs, PCE or Fed date from it. The ICT desk would have traded through the 8 January jobs report: past the last listed
+  report it trusts the list for 40 days.
+- **Now**: 2027 is in, from the BLS, BEA, Fed, ECB and BoJ schedules as published. The Fed's revision of 12 Nov 2026: no December meeting (it is 16-17 Nov); 26-27 Oct is a strategy
+  meeting with no decision, so it is not listed. ISM and claims follow their rules. **The list is extended by hand each year**: `calendarLow` puts a warning on the Data chip 45 days
+  before the last Fed, CPI or jobs date.
+- **Fed odds of a past meeting are dropped** (`council/hard-data.mjs`): with no next meeting on the list, the 9 Dec odds were kept as the last good copy for two weeks.
+- No rule changed. `research/edge/gold-pre-nfp-replicate` keeps the calendar it was run on. Tests: `tests/events.test.mjs`, `tests/hard-data.test.mjs`.

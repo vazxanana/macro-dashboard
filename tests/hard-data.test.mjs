@@ -111,3 +111,11 @@ test('the odds of a Fed meeting that is over are never quoted as ahead (23 Dec 2
   assert.equal(oddsAhead(o, T('2026-12-09T18:00:00Z')), o); assert.equal(oddsAhead(o, T('2026-12-09T19:00:00Z')), null); assert.equal(oddsAhead(null, 1), null); assert.equal(oddsAhead({ meeting: '2027-01-27' }, 1), null);
   for (const f of ['council/week-ahead.mjs', 'council/daily-report.mjs']) assert.match(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /if \(oddsAhead\(hd && hd\.odds, now\)\)/);
 });
+test('odds of a meeting that is over are dropped, not kept as the last good copy', async () => {
+  const fail = async () => { throw new Error('HTTP 503'); };
+  const prev = { odds: { meeting: '2026-12-09', kalshi: [{ label: 'Hike 25bps', p: 0.99 }], line: 'Prediction markets on the 9 Dec Fed decision' } };
+  const a = await H.collect({ now: Date.parse('2026-12-23T09:00:00Z') / 1000, fetchFn: fail, prev, pace: 0 });
+  assert.equal(a.odds, null); assert.equal('calendar' in a.sources, false);
+  const b = await H.collect({ now: Date.parse('2026-12-08T09:00:00Z') / 1000, fetchFn: fail, prev, pace: 0 });
+  assert.equal(b.odds.meeting, '2026-12-09', 'before the meeting the last good copy stays');
+});
