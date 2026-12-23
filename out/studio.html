@@ -109,6 +109,10 @@
   @media (max-width: 600px) { .st-tags .stat { display: none; } main.st:not(.st-mini) { padding-inline: 10px; } .st-lib { margin-inline: -10px; padding-inline: 10px; } .st-app { grid-template-columns: minmax(0, 1fr) auto; min-height: 50px; } .st-ctl { padding: 6px; } .st-ctl .st-bar { width: 100%; justify-content: space-around; gap: 0; } .st .d { min-width: 0; flex: 1 1 0; padding: 6px 2px; } .st .d.p, .st .d.stop { min-width: 0; margin-left: 2px; } .st-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr)); gap: 10px; } }
   /* a phone on its side: the picture, its buttons and the chat in one view */
   @media (max-height: 500px) { .st-app { min-height: 38px; } .st-main { grid-template-columns: minmax(0, 1fr) 240px; gap: 10px; } .st-pane { gap: 6px; } .st-ctl { padding: 3px 8px; } .st .d { min-height: 44px; gap: 2px; font-size: 11px; } .st .d::before { width: 19px; height: 19px; } .st-side { padding: 10px; gap: 8px; } #st-chat { min-height: 150px; } .st-empty { font-size: 14px; gap: 8px; padding: 8px; } .st-empty::before { display: none; } dialog.st video { max-height: 60vh; } }
+  /* the bar of buttons fits its own width, not the window's (a zoomed page has a narrow bar beside the panel): first closer together, then the host's full set as icons (each keeps its name in aria-label and title) */
+  .st-ctl { container: dock / inline-size; } .st-who li { flex-wrap: wrap; padding: 4px 0; box-sizing: border-box; } .st-who li > span:not(.st-av) { flex: 1 1 84px; } .st-who .b { white-space: nowrap; }
+  @container dock (max-width: 640px) { .st-ctl .st-bar { width: 100%; justify-content: space-around; gap: 0; } .st .st-ctl .d { flex: 1 1 0; min-width: 0; padding-inline: 2px; } .st .st-ctl :is(.d.p, .d.stop) { min-width: 0; margin-left: 2px; } }
+  @container dock (max-width: 520px) { .st .st-ctl .st-bar:has(#st-mark:not([hidden])) .d { font-size: 0; gap: 0; min-height: 48px; } }
 </style>
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=16feae8688">
