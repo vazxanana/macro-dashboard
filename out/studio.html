@@ -119,6 +119,7 @@
   .st-who li.talk .st-av { outline: 2px solid var(--st-voice); outline-offset: 1px; }
   /* practice on a recording; the trades called so far */
   .st-prac { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--au-line); border-radius: 14px; display: grid; gap: 8px; } .st-prac p { margin: 0; font: 600 15px/1.45 var(--sans); } .st-prac p:empty, .st-prac .st-right:empty { display: none; } .st-pl { margin: 6px 0 0; padding-left: 18px; font: 400 14px/1.6 var(--sans); color: var(--au-ink-2); overflow-wrap: anywhere; } #st-prac-row[hidden], #st-prac-add[hidden], #st-past[hidden] { display: none; } #st-prac-add { justify-self: start; } #st-prac-l { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; } #st-prac-l:empty { display: none; } #st-prac-l > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #st-prac-l .b { width: auto; flex: none; white-space: nowrap; } #st-prac-l span { flex: 1 1 110px; min-width: 0; font: 400 14px/1.4 var(--sans); color: var(--au-ink-2); }
+  #st-score-b { grid-template-columns: minmax(0, 1fr); } .st-score { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--au-line); border-radius: 14px; } .st-score[hidden] { display: none; } .st-score p { margin: 0; font: 400 14px/1.5 var(--sans); } .st-score .b { justify-self: start; display: grid; gap: 2px; justify-items: start; text-align: left; white-space: normal; height: auto; width: 100%; max-width: 520px; padding: 10px 14px; border-radius: 14px; line-height: 1.35; overflow-wrap: anywhere; } .st-by { display: grid; gap: 10px; max-width: 520px; } .st-by > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font: 400 14px/1.4 var(--sans); } .st-by progress { grid-column: 1 / -1; width: 100%; }
   /* a guest looks closer at the chart */
   #st-near { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20 20M10.5 7.8v5.4M7.8 10.5h5.4'/%3E%3C/svg%3E"); } #st-whole { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20 20M7.8 10.5h5.4'/%3E%3C/svg%3E"); } #st-near:disabled { opacity: .4; } #st-v { transform-origin: 0 0; } .st-stage:has(> #st-zoom:not([hidden])) { touch-action: pan-y; user-select: none; -webkit-user-select: none; } .st-stage.near:has(> #st-zoom:not([hidden])) { touch-action: none; cursor: grab; }
   /* how it goes, from a guest to the host; the host's row of a lost guest; the summary at the end */
@@ -144,7 +145,7 @@
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <script src="assets/studio-file.js?v=6f57806bff" defer></script>
-<script src="assets/studio.js?v=7840efccb1" data-wasm defer></script>
+<script src="assets/studio.js?v=68f9cca031" data-wasm defer></script>
 <!-- app tags: scripts/pwa.mjs -->
 <link rel="stylesheet" href="/assets/mx-header-refinement.css?v=47185a3e99">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
@@ -227,6 +228,7 @@
     <h2 id="st-lib-h" class="st-sr" tabindex="-1">Recordings</h2>
     <div class="st-top"><div class="st-chips" id="st-chips" role="group" aria-label="Category"></div><input id="st-q" type="search" placeholder="Search recordings" aria-label="Search recordings"></div>
     <p class="st-say" id="st-lib-say" role="status"></p>
+    <details class="st-set st-score" id="st-score" hidden><summary id="st-score-h"></summary><div id="st-score-b"></div></details>
     <ul class="st-list" id="st-list"></ul>
     <p class="st-note" id="st-note"></p>
   </section>

@@ -117,3 +117,9 @@ test('the trades called so far: each guest their own answer, never the others\''
   const sent = [], r = new StudioRoom({ now: () => 5, send: (id, m) => sent.push([id, m]) }); r.calls = [{ q: 'Here?', a: ['Buy', 'Sell'], right: 1, by: new Map([['u1', 0]]) }];
   assert.deepEqual(r.past('u1'), { t: 'past', list: [{ q: 'Here?', a: 'Sell', mine: 'Buy' }] }); assert.deepEqual(r.past('u2').list, [{ q: 'Here?', a: 'Sell', mine: null }]); assert.ok(!JSON.stringify(r.past('u2')).includes('u1'));
 });
+
+test('the practice score: first tries of Buy, Sell and Wait only, and no trend from a few', () => {
+  const W = ['Buy', 'Sell', 'Wait'], c = (r, m, at, a = W) => ({ s: at, a, r, first: m == null ? undefined : { m, at } }), few = P.score([{ id: 'a', title: 'A', calls: [c(0, 0, 2), c(1, 0, 1), c(2, null, 3), c(0, 0, 4, ['Up', 'Down', 'Flat']), { s: 9, a: W }] }, { id: 'b', title: 'B' }]);
+  assert.deepEqual([few.ok, few.of, few.last, few.habit], [1, 2, null, null]); assert.deepEqual(few.by.map((x) => [x.ok, x.of]), [[1, 1], [0, 1], [0, 0]]); assert.equal(few.missed[0].s, 1); assert.equal(P.score([]).of, 0);
+  const many = P.score([{ id: 'a', title: 'A', calls: Array.from({ length: 20 }, (x, i) => c(1, i < 8 ? 0 : 1, i)) }]); assert.deepEqual(many.last, [10, 2]); assert.deepEqual(many.habit, { w: 'Buy', n: 8, of: 8 }); assert.equal(many.missed.length, 5); assert.equal(many.missed[0].s, 7, 'the newest first');
+});
