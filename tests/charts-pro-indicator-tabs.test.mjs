@@ -19,3 +19,9 @@ test('the VWAP bands are the weighted deviation of the day, off until ticked', (
   for (const n of [0, 5, 11, 12, 13, 39]) { const [m, sd] = at(n); assert.ok(Math.abs(r.mid[n] - m) < 1e-9); assert.ok(Math.abs(r.up[n] - m - 2 * sd) < 1e-6, 'upper ' + n); assert.ok(Math.abs(m - r.dn[n] - 2 * sd) < 1e-6, 'lower ' + n); }
   const o = C.IND.vwap.out(B, { k: 1 }); assert.deepEqual(J(o.map((x) => !!C.lineOn({}, 0, x))), [true, false, false]);
 });
+test('own levels, own defaults and the week and month VWAP', () => {
+  const L = (lvs, t = 'rsi') => J(C.cleanInd([{ t, lvs }]))[0].lvs; assert.deepEqual(L([20, 80]), [20, 80]); for (const bad of [[80, 20], [20], ['x', 5], [30, 70], [0, 1e9]]) assert.equal(L(bad), undefined, String(bad)); assert.equal(L([1, 2], 'ema'), undefined); assert.deepEqual(J(C.levelsOf({ t: 'rsi' })), [30, 70]);
+  const d = J(C.normState({ indDef: { rsi: { t: 'macd', p: { n: 7 }, lvs: [20, 80], off: true, evil: 1 }, custom: { sid: 'abcd1' }, nope: {}, ema: 'x' } }).indDef); assert.deepEqual(d, { rsi: { t: 'rsi', p: { n: 7 }, lvs: [20, 80] } }); assert.deepEqual(J(C.normState({}).indDef), {});
+  const at = (iso) => Date.parse(iso) / 1000, B = ['2026-12-17T10:00Z', '2026-12-18T10:00Z', '2026-12-20T23:00Z', '2026-12-21T10:00Z', '2027-01-01T10:00Z'].map((t, i) => ({ time: at(t), open: i, high: i, low: i, close: i, volume: 1 })), v = (a) => J(C.vwapBands(B, 1, a).mid);
+  assert.deepEqual(v(0), [0, 1, 2, 3, 4]); assert.deepEqual(v(1), [0, 0.5, 2, 2.5, 4], 'the Sunday evening open starts the week'); assert.deepEqual(v(2), [0, 0.5, 1, 1.5, 4]);
+});

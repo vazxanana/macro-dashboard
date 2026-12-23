@@ -2018,4 +2018,7 @@ Every indicator's settings (the window opened from the chart's legend, and the r
   the background and the tick path keep their places.
 - **VWAP has bands** (`vwapBands`: the volume-weighted standard deviation of the day, times the multiplier), off until ticked.
 - The status line now names the inputs of every indicator ("Bollinger Bands 20 2", "RSI 14").
-- Tests: `tests/charts-pro-indicator-tabs.test.mjs`, browser audit `scripts/audit/charts-pro-indicator-tabs.cjs` (in CI). Not done: "Save as default".
+- Tests: `tests/charts-pro-indicator-tabs.test.mjs`, browser audit `scripts/audit/charts-pro-indicator-tabs.cjs` (in CI).
+- **Round 2** (same day, owner: "Improve it more"): **Defaults** menu (Reset settings, Save as default, Use / Forget my default; `S.indDef`, `cleanDefs`: a new one added from the list starts
+  from it; it follows the account and is left out of a shared chart); **Steps** and **Points** beside solid, dotted and dashed (`lt`); **own level lines** (`lvs`, the lower under the upper, the background follows);
+  the VWAP **starts again each day, week (from the Sunday evening open) or month**; the window **moves by its head** on a desktop.
