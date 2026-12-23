@@ -26,7 +26,10 @@ export function scriptPolicy(name, html) {
   // the Python runtime (16 Dec 2026): a page whose script tag marks data-py-runtime loads Pyodide from jsDelivr, a pinned version,
   // and WebAssembly needs 'wasm-unsafe-eval' (not 'unsafe-eval': no JavaScript eval is allowed)
   const py = /\sdata-py-runtime\b/i.test(html) ? " https://cdn.jsdelivr.net 'wasm-unsafe-eval'" : '';
-  return "script-src 'self'" + fallback + py + [...hashes].map(h => ' ' + h).join('') + '; script-src-attr ' + attr;
+  // Cloudflare's own visitor counter (22 Dec 2026, owner: count the visitors). Cloudflare adds the tag to each page; it sets no cookie. Only
+  // that one script's folder is allowed. The bot check it adds as inline code changes with each visit, so it cannot be named here and stays blocked
+  const count = ' https://static.cloudflareinsights.com/beacon.min.js/';
+  return "script-src 'self'" + count + fallback + py + [...hashes].map(h => ' ' + h).join('') + '; script-src-attr ' + attr;
 }
 
 export function build(dir = new URL('../out/', import.meta.url)) {

@@ -65,11 +65,11 @@
   const indName = (x) => { const d = C.IND[x.t]; if (d && d.mine && window.CPS) { const q = window.CPS.get(x.sid); return q ? q.name : 'My indicator (deleted)'; } return d ? d.name : x.t; };
   const isLight = () => (LK.own ? !!LK.light : document.documentElement.dataset.theme === 'light' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: light)').matches));
   function mku(c) {
-    if (!MK || !c || !c.bars) return; const k = S.cells[c.i].k, on = !!S.mk.on && c.i < S.n;
-    let r = null; try { r = MK.paint({ on, k, tf: S.cells[c.i].tf, sec: tfOf(c).sec, dec: mk(c).dec, bars: shown(c), show: S.mk.show, series: c.series, tz: tzOf(c), replay: !!c.replay }); } catch (e) { r = null; }
+    if (!MK || !c || !c.bars) return; const k = S.cells[c.i].k, on = !!S.mk.on && mkFree(k) && c.i < S.n;
+    let r = null; try { r = MK.paint({ on, k, tf: S.cells[c.i].tf, sec: tfOf(c).sec, dec: mk(c).dec, bars: shown(c), show: mkShow(), series: c.series, tz: tzOf(c), replay: !!c.replay }); } catch (e) { r = null; }
     const tag = $('.cp-cy', c.el), s = r && r.stage; if (tag) { tag.hidden = !s; if (s) { tag.textContent = s.w; tag.className = 'cp-cy ' + s.cls; tag.title = s.tip + ' A reading of structure, not a tested rule.'; } }
     if (c.i === S.act) cyStrip(on ? r : null, c);
-    if (on) MK.want(k, S.mk.show);
+    if (on) MK.want(k, mkShow());
   }
   function cyStrip(r, c) {
     const el = $('#cp-cycle'); if (!el) return; const T = r && MK.cycleText(r.cycle, MK.fmtOf(mk(c).dec)); el.hidden = !T; if (!T) { el.innerHTML = ''; return; }
@@ -708,12 +708,26 @@
     const at = (i) => (B.length ? B[Math.max(0, Math.min(B.length - 1, Math.round(i)))].time : null);
     return { state: s, draws: D, view: r && B.length ? { from: at(r.from), to: at(r.to), edge: r.to >= B.length - 1 } : null };
   }
+  // the picture a link shows in a message or a post: candles, the market and the timeframe, drawn here from the prices alone. Never a screenshot:
+  // a trade, a note, a member's script or a markup cannot get into it
+  function linkPic(name) {
+    const c = act(), B = shown(c), r = c.chart.timeScale().getVisibleLogicalRange(); if (B.length < 5) return null;
+    const hi = Math.min(B.length, r ? Math.ceil(r.to) + 1 : B.length), z = hi > 20 ? hi : B.length, A = B.slice(Math.max(0, Math.max(z - 110, r && hi > 20 ? Math.floor(r.from) : 0)), z); if (A.length < 5) return null;
+    const cv = document.createElement('canvas'), W = 1200, H = 630, T = 178, F = 556, x = cv.getContext('2d'); cv.width = W; cv.height = H;
+    const top = Math.max(...A.map((b) => b.high)), low = Math.min(...A.map((b) => b.low)), Y = (p) => T + (F - T) * (1 - (p - low) / (top - low || 1)), w = (W - 120) / A.length, f = (n, s) => { x.font = `${n} ${s}px Inter, system-ui, sans-serif`; };
+    const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0d1730'); bg.addColorStop(1, '#16264d'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 5; i++) { const y = T + (F - T) * i / 4; x.beginPath(); x.moveTo(60, y); x.lineTo(W - 60, y); x.stroke(); }
+    A.forEach((b, i) => { const m = 60 + w * (i + 0.5), q = Math.max(2, w * 0.66); x.fillStyle = b.close >= b.open ? '#3fc79a' : '#f0647a'; x.fillRect(m - 1, Y(b.high), 2, Math.max(1, Y(b.low) - Y(b.high))); x.fillRect(m - q / 2, Math.min(Y(b.open), Y(b.close)), q, Math.max(2, Math.abs(Y(b.open) - Y(b.close)))); });
+    x.fillStyle = '#fff'; f(700, 60); x.fillText(name, 60, 92, 760); x.fillStyle = 'rgba(255,255,255,.72)'; f(500, 28); x.fillText(`${mk(c).name} · ${C.crossLabel(trueT(c, A[A.length - 1].time + tzOf(c)), tfOf(c).sec)}`, 60, 136, 760);
+    x.textAlign = 'right'; x.fillStyle = '#fff'; f(700, 48); x.fillText(C.fmtPx(A[A.length - 1].close, mk(c).dec), W - 60, 92, 320); x.fillStyle = 'rgba(255,255,255,.72)'; f(600, 26); x.fillText('Aureum Charts Pro', W - 60, 604); x.textAlign = 'left'; f(500, 24); x.fillText('Open it live, free, no account needed', 60, 604);
+    try { const d = cv.toDataURL('image/jpeg', 0.86); return d.length < 260e3 ? d : null; } catch (e) { return null; }
+  }
   function openShare(anchor) {
-    let links = null, url = '', err = '', busy = false, dr = true; const Y = window.CPSYNC;
+    let links = null, url = '', err = '', busy = false, dr = true, pic = null; const Y = window.CPSYNC;
     const n = () => (window.MSDraw ? [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].reduce((a, k) => a + window.MSDraw.saved(k).length, 0) : 0), own = S.ind.filter((x) => x.sid).length;
     const paint = () => keepFocus(() => { pop.innerHTML = `<h3>Share these charts</h3><p>Anyone with the link sees ${S.n === 1 ? 'this chart' : 'these charts'} live, with ${S.n === 1 ? 'its' : 'their'} indicators. Your name, account and trades are not in it.${own ? ' Your own scripts are left out.' : ''}</p>
       ${n() ? `<label><input type="checkbox" data-sd${dr ? ' checked' : ''}> With my ${n() === 1 ? 'drawing' : n() + ' drawings'}, notes included</label>` : ''}
-      ${url ? `<div class="su"><input type="text" readonly value="${esc(url)}" aria-label="The link"><button type="button" class="go" data-sc>Copy</button>${navigator.share ? '<button type="button" data-ss>Send…</button>' : ''}</div>` : `<button type="button" class="go" data-sm2${busy ? ' disabled' : ''}>${busy ? 'Making the link…' : 'Make a link'}</button>`}
+      ${url ? `<div class="su"><input type="text" readonly value="${esc(url)}" aria-label="The link"><button type="button" class="go" data-sc>Copy</button>${navigator.share ? '<button type="button" data-ss>Send…</button>' : ''}</div>${pic ? `<figure class="sp"><img src="${pic}" width="1200" height="630" alt="The picture shown with the link: ${esc(name())}"><figcaption>Shown with the link in a message or a post.</figcaption></figure>` : ''}` : `<button type="button" class="go" data-sm2${busy ? ' disabled' : ''}>${busy ? 'Making the link…' : 'Make a link'}</button>`}
       ${err ? `<p class="none" role="alert">${esc(err)}</p>` : ''}
       ${links && links.length ? `<h4>Your links</h4>${links.map((x) => `<div class="lr"><a class="lo" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}<small>${esc(dayW(x.at))}</small></a><button type="button" data-su="${esc(x.t)}">Delete</button></div>`).join('')}<p>A deleted link stops working at once.</p>` : ''}`; });
     const name = () => { const c = act(); return `${mk(c).label} ${tfOf(c).l}` + (S.n > 1 ? ` and ${S.n - 1} more` : ''); };
@@ -722,32 +736,42 @@
     const copy = async () => { try { await navigator.clipboard.writeText(url); note('Link copied.'); } catch (e) { const i = pop.querySelector('.su input'); if (i) i.select(); note('Press and hold the link to copy it.'); } };
     pop.onchange = (e) => { if (e.target.hasAttribute('data-sd')) { dr = e.target.checked; url = ''; paint(); } };
     pop.onclick = async (e) => { const b = e.target.closest('button'); if (!b) return;
-      if (b.hasAttribute('data-sm2')) { busy = true; err = ''; paint(); try { url = await Y.share(name(), viewOf(dr)); } catch (x) { err = x.message; } busy = false; if (here()) { paint(); if (url) { copy(); list(); } } }
+      if (b.hasAttribute('data-sm2')) { busy = true; err = ''; paint(); try { pic = linkPic(name()); url = await Y.share(name(), viewOf(dr), pic); } catch (x) { err = x.message; } busy = false; if (here()) { paint(); if (url) { copy(); list(); } } }
       else if (b.hasAttribute('data-sc')) copy(); else if (b.hasAttribute('data-ss')) navigator.share({ title: name() + ' · Aureum Charts', url }).catch(() => {});
       else if (b.dataset.su) { b.disabled = true; try { await Y.unshare(b.dataset.su); if (url.endsWith(b.dataset.su)) url = ''; } catch (x) { err = x.message; } list(); } };
   }
   // the bar of a shared view: what it is, a copy for a member, the way back to the reader's own charts
   function viewBar() {
     const el = document.createElement('div'); el.className = 'cp-vw'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Shared view');
-    el.innerHTML = `<span><b>${esc(VIEW.name || 'Shared view')}</b> Shared ${esc(dayW(VIEW.at))}. Your own charts are not changed.</span>${GUEST ? '' : '<button type="button" data-vk>Keep a copy</button>'}<a href="/pro">${GUEST ? 'Open the charts' : 'My charts'}</a>`;
+    el.innerHTML = `<span><b>${esc(VIEW.name || 'Shared view')}</b> Shared ${esc(dayW(VIEW.at))}<i>. Your own charts are not changed.</i></span>${GUEST ? '<button type="button" class="go" data-vo>Make it my chart</button>' : '<button type="button" data-vk>Keep a copy</button>'}<a href="/pro">${GUEST ? 'Free charts' : 'My charts'}</a>`;
     $('.cp-bar').after(el);
-    el.onclick = (e) => { if (!e.target.closest('[data-vk]')) return; const Y = window.CPSYNC, o = Y.saveLayout(VIEW.name || 'Shared view', VIEW.v.state); if (!o.id) { note(o); return; }
-      const D = VIEW.v.draws || {}; for (const k of Object.keys(D)) if (C.BY[k]) ls.set('ms-dr-' + k, Y.merge('d:' + k, ls.get('ms-dr-' + k) || '[]', JSON.stringify(D[k])));
+    // a guest takes the view as their own charts in this browser: indicators, drawings, everything can then be changed
+    const drawsHere = () => { const D = VIEW.v.draws || {}; for (const k of Object.keys(D)) if (C.BY[k]) ls.set('ms-dr-' + k, window.CPSYNC.merge('d:' + k, ls.get('ms-dr-' + k) || '[]', JSON.stringify(D[k]))); };
+    el.onclick = async (e) => {
+      if (e.target.closest('[data-vo]')) { const old = ls.get('cp-state'); if (old && window.msConfirm && !await window.msConfirm('Your charts in this browser are replaced by these. Your drawings stay.', { title: 'Make it my chart', ok: 'Replace' })) return;
+        const now = JSON.parse(old || '{}'), st = C.normState({ ...VIEW.v.state, watch: now.watch, theme: now.theme || VIEW.v.state.theme }); if (!old) st.wl = true; ls.set('cp-state', JSON.stringify(st)); drawsHere(); location.href = '/pro'; return; }
+      if (!e.target.closest('[data-vk]')) return; const Y = window.CPSYNC, o = Y.saveLayout(VIEW.name || 'Shared view', VIEW.v.state); if (!o.id) { note(o); return; }
+      drawsHere();
       e.target.closest('[data-vk]').disabled = true; note('Kept: the charts under Saved layouts, the drawings on their markets.'); };
     // the stretch of time that was on the screen, once its candles are there
     const V = VIEW.v.view; if (!V || V.edge || !Number.isFinite(V.from) || !Number.isFinite(V.to)) return; let n = 0;
     const id = setInterval(() => { const c = act(), B = c && c.bars; if (++n > 40) clearInterval(id); if (!B || !B.length) return; clearInterval(id);
       if (V.from < B[0].time) { note('This view is further back than the candles loaded: scroll left to reach it.'); return; } try { c.chart.timeScale().setVisibleRange({ from: V.from + tzOf(c), to: Math.min(V.to, B[B.length - 1].time) + tzOf(c) }); } catch (e) {} }, 250);
   }
+  let BEFORE = null;   // the charts as they were before a ready-made start, for "Put my charts back"
+  const readyList = () => (VT ? '' : `<h4>Ready-made</h4><div class="rd">${C.READY.map((x) => `<button type="button" data-rd="${x.id}">${x.name}<small>${x.what}</small></button>`).join('')}</div>${BEFORE ? '<button type="button" class="ln2" data-rb>Put my charts back</button>' : '<p>Your indicators, colours and drawings stay.</p>'}`);
   function openLay(anchor) {
     const icon = (id) => { const L = C.layOf(id); return `<i class="li" style="grid-template:${L.r} / ${L.c}" aria-hidden="true">${L.a.map((a) => `<b style="grid-area:${a}"></b>`).join('')}</i>`; };
     const name = () => { const L = C.layOf(S.lay); return `${L.name}${S.n > 1 && !L.a ? ` · ${S.n} charts` : ''}`; };
     const paint = () => keepFocus(() => { const g = /^(\d)x(\d)$/.exec(S.lay) || [0, 0, 0];
-      pop.innerHTML = (PHONE.matches ? '<h3>Sync</h3>' : `<h3>Layout and sync</h3><div class="ly"><div class="lg" role="group" aria-label="Grid of charts">${[1, 2, 3, 4].map((y) => [1, 2, 3, 4].map((x) => { const L = C.layOf(x + 'x' + y); return `<button type="button" data-ly="${x}x${y}" data-x="${x}" data-y="${y}"${L ? '' : ' disabled'} class="${x <= +g[1] && y <= +g[2] ? 'in' : ''}" aria-pressed="${S.lay === x + 'x' + y}" aria-label="${L ? L.name : `${x} across, ${y} down: more than ${C.MAX_CHARTS} charts`}"></button>`; }).join('')).join('')}</div>
-        <div class="lm" role="group" aria-label="Mixed layouts">${Object.keys(C.MIXED).map((id) => `<button type="button" data-ly="${id}" aria-pressed="${S.lay === id}" title="${C.MIXED[id].name}" aria-label="${C.MIXED[id].name}">${icon(id)}</button>`).join('')}</div></div><p class="ln" aria-live="polite">${name()}</p>`)
+      pop.innerHTML = (PHONE.matches ? '<h3>Layouts</h3>' + readyList() : `<h3>Layout and sync</h3><div class="ly"><div class="lg" role="group" aria-label="Grid of charts">${[1, 2, 3, 4].map((y) => [1, 2, 3, 4].map((x) => { const L = C.layOf(x + 'x' + y); return `<button type="button" data-ly="${x}x${y}" data-x="${x}" data-y="${y}"${L ? '' : ' disabled'} class="${x <= +g[1] && y <= +g[2] ? 'in' : ''}" aria-pressed="${S.lay === x + 'x' + y}" aria-label="${L ? L.name : `${x} across, ${y} down: more than ${C.MAX_CHARTS} charts`}"></button>`; }).join('')).join('')}</div>
+        <div class="lm" role="group" aria-label="Mixed layouts">${Object.keys(C.MIXED).map((id) => `<button type="button" data-ly="${id}" aria-pressed="${S.lay === id}" title="${C.MIXED[id].name}" aria-label="${C.MIXED[id].name}">${icon(id)}</button>`).join('')}</div></div><p class="ln" aria-live="polite">${name()}</p>${readyList()}`)
         + `<h4>Shared by the charts</h4>${SYN_ROWS.map(([k, l, d]) => `<label class="sy"><input type="checkbox" role="switch" data-syn="${k}"${S.syn[k] ? ' checked' : ''}><span>${l}<small>${d}</small></span></label>`).join('')}${S.n === 1 ? '<p>With one chart these wait for the next layout.</p>' : ''}${layList()}`; });
-    openPop('', anchor, 'layp'); paint(); pop.setAttribute('aria-label', PHONE.matches ? 'Sync' : 'Layout and sync');
-    pop.onclick = async (e) => { const Y = window.CPSYNC, q = e.target.closest('[data-lo],[data-lu],[data-ld],[data-ln]');
+    openPop('', anchor, 'layp'); paint(); pop.setAttribute('aria-label', PHONE.matches ? 'Layouts' : 'Layout and sync');
+    pop.onclick = async (e) => { const rd = e.target.closest('[data-rd]'), rb = e.target.closest('[data-rb]');
+      if (rd) { const was = JSON.parse(JSON.stringify(S)); closePop(); applyState(C.readyState(S, rd.dataset.rd)); BEFORE = BEFORE || was; note(`${C.READY.find((x) => x.id === rd.dataset.rd).name}. Layouts has "Put my charts back".`); return; }
+      if (rb) { const b = BEFORE; BEFORE = null; closePop(); applyState({ ...JSON.parse(JSON.stringify(S)), n: b.n, lay: b.lay, act: b.act, cells: b.cells, syn: b.syn }); note('Your charts are back.'); return; }
+      const Y = window.CPSYNC, q = e.target.closest('[data-lo],[data-lu],[data-ld],[data-ln]');
       if (q && Y) { const D = q.dataset, x = Y.layouts().find((y) => y.id === (D.lo || D.lu || D.ld));
         if (D.lo && x) { closePop(); applyState(x.state); note(`"${x.name}" is on the charts.`); }
         else if (D.lu && x) { const o = Y.saveLayout(x.name, S, x.id); note(o.id ? `"${x.name}" now holds these charts.` : o); paint(); }
@@ -776,7 +800,7 @@
   function bar() {
     const c = act(); if (!c) return; $('#cp-b-sym').textContent = mk(c).label; $('#cp-b-tf').textContent = tfOf(c).l;
     document.querySelectorAll('#cp-lay [data-n]').forEach((b) => b.setAttribute('aria-pressed', String(C.layFor(+b.dataset.n) === S.lay))); rngMark();
-    { const mb = $('#cp-b-mk'); if (mb) mb.setAttribute('aria-pressed', String(!!S.mk.on)); }
+    { const mb = $('#cp-b-mk'); if (mb) { mb.setAttribute('aria-pressed', String(!!S.mk.on && mkFree(S.cells[S.act].k))); mb.classList.toggle('lk', !mkFree(S.cells[S.act].k)); } }
     $('#cp-b-type').textContent = { candles: 'Candles', hollow: 'Hollow', heikin: 'Heikin-Ashi', bars: 'Bars', line: 'Line', step: 'Step line', area: 'Area', baseline: 'Baseline' }[ty(c)];
     $('#cp-b-wl').setAttribute('aria-pressed', String(S.wl)); $('#cp-b-log').setAttribute('aria-pressed', String(S.log)); $('#cp-b-pct').setAttribute('aria-pressed', String(S.pct));
     document.body.dataset.wl = S.wl ? '1' : '0';
@@ -873,22 +897,30 @@
   // the Desk's other chart layers (step 1b): the ICT markup in place of the Meridian one, and the layers both read
   const MK_ROWS2 = [['ict', 'ICT markup instead (FVGs, Asia / London ranges, NY midnight open, EQ)'], ['sess', 'London and New York opens (M15 and lower)'], ['news', 'High-impact news (M15 and lower)'],
     ['kl', 'Previous week high / low'], ['piv', 'Daily pivots'], ['ct', 'Council trades (lines and past entries)']];
-  const mkOn = (k) => (k in S.mk.show ? S.mk.show[k] : !!(MK && MK.SHOW[k]));
+  // a guest has the markup on gold (22 Dec 2026, owner: the new-visitor improvements), read from the candles alone: never the council's trades,
+  // the Mosha layer, the next setup, the ICT markup or the news file. The caps are laid over whatever this browser has kept; the clean look is a guest's start
+  const GUEST_MK = 'xau', GUEST_OFF = { ct: false, mosha: false, next: false, ict: false, news: false };
+  const mkFree = (k) => !GUEST || k === GUEST_MK, mkShow = () => (GUEST ? { clean: true, ...S.mk.show, ...GUEST_OFF } : S.mk.show), mkRows = (L) => (GUEST ? L.filter(([k]) => !(k in GUEST_OFF)) : L);
+  const mkOn = (k) => (k in mkShow() ? mkShow()[k] : !!(MK && MK.SHOW[k]));
   // ---- guests (5 Dec 2026, step 1d, owner: Charts Pro "limited" for guests): candles, indicators and drawings are open to
   // everyone; the markups, paper orders, the market phase and the structure assistant show a lock and a sign-in prompt
   let GUEST = false, ACCT_U = '';   // ACCT_U: the account's key, for the owner / macro tester store
   function signPrompt(anchor, what) {
-    openPop(`<h3>${esc(what)}</h3><p class="none">For members of the desk. Sign in to use the markups, paper orders, the market phase and the structure assistant. Candles, indicators and drawings are open to everyone.</p><a class="cp-in" href="/?signin=pro">Sign in</a>`, anchor, 'menu lock');
+    openPop(`<h3>${esc(what)}</h3><p class="none">For members of the desk. Sign in to use paper orders, the market phase, the structure assistant and the markup on every market. Candles, indicators, drawings and the markup on gold are open to everyone.</p><a class="cp-in" href="/?signin=pro">Sign in</a>`, anchor, 'menu lock');
   }
+  function goldMk() { if (S.cells[S.act].k !== GUEST_MK) setMarket(S.act, GUEST_MK); S.mk.on = true; save(); bar(); mkAll(); note('The breaks and zones are read on closed candles. A reading of structure, not a trade signal.'); }
   function openMk(anchor) {
-    if (GUEST) { signPrompt(anchor, 'Markups'); return; }
+    if (!mkFree(S.cells[S.act].k)) {   // a guest on another market: gold is one press away
+      openPop(`<h3>Markup</h3><p class="none">Without an account the structure markup works on gold. Sign in to have it on every market.</p><button type="button" class="cp-gold" data-gold>Show it on gold</button><a class="cp-in" href="/?signin=pro">Sign in</a>`, anchor, 'menu lock');
+      pop.onclick = (e) => { if (e.target.closest('[data-gold]')) { closePop(); goldMk(); } }; return;
+    }
     // a first visit finds the markup off: the layers stay live (dimmed) and ticking one switches the markup on (6 Dec 2026)
-    const hint = () => (S.mk.on ? 'On: the layers ticked below are drawn on every chart.' : 'Off. Tick it, or any layer below, to draw the markup on the charts.');
+    const hint = () => (S.mk.on ? `On: the layers ticked below are drawn on ${GUEST ? 'gold' : 'every chart'}.` : 'Off. Tick it, or any layer below, to draw the markup on the charts.');
     // a phone (6 Dec 2026): the switch stays pinned on top, the thirteen Meridian layers fold into one group, "Other layers" shows at once
-    const cnt = () => `${MK_ROWS.filter(([k]) => mkOn(k)).length} of ${MK_ROWS.length} ticked`;
+    const cnt = () => `${mkRows(MK_ROWS).filter(([k]) => mkOn(k)).length} of ${mkRows(MK_ROWS).length} ticked`;
     openPop(`<div class="mk-top"><label class="mk-on"><input type="checkbox" data-mk="on" ${S.mk.on ? 'checked' : ''}> <b>Markup</b></label><p class="mk-hint" aria-live="polite">${hint()}</p></div><hr>`
-      + `<div class="mk-cols"><div class="mk-c"><details class="mk-g"${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">${cnt()}</small></summary><div class="mk-l">` + MK_ROWS.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
-      + '</div></details></div><div class="mk-c"><h4>Other layers</h4>' + MK_ROWS2.map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('') + '<p class="mk-note">Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks. ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn. A reading of structure, not a tested rule.</p></div></div>', anchor, 'menu mk' + (S.mk.on ? '' : ' mk-off'));   // two columns on a desktop (6 Dec 2026)
+      + `<div class="mk-cols"><div class="mk-c"><details class="mk-g"${PHONE.matches ? '' : ' open'}><summary>Meridian layers <small class="mk-n">${cnt()}</small></summary><div class="mk-l">` + mkRows(MK_ROWS).map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('')
+      + '</div></details></div><div class="mk-c"><h4>Other layers</h4>' + mkRows(MK_ROWS2).map(([k, l]) => `<label><input type="checkbox" data-mk="${k}" ${mkOn(k) ? 'checked' : ''}> ${l}</label>`).join('') + '' + (GUEST ? '<p class="mk-note">Free on gold. Sign in for every market.</p>' : '') + '<p class="mk-note">Breaks, zones and the cycle read on closed candles: the six timeframes D1, H4, H1, M15, M5 and M1 get the full markup, any other timeframe its own breaks.' + (GUEST ? '' : ' ICT is a separate edge: with it on, the Meridian layers and the council\'s trades are not drawn.') + ' A reading of structure, not a tested rule.</p></div></div>', anchor, 'menu mk' + (S.mk.on ? '' : ' mk-off'));   // two columns on a desktop (6 Dec 2026)
     pop.onchange = (e) => { const k = e.target.dataset.mk; if (!k) return;
       if (k === 'on') S.mk.on = e.target.checked;
       else { if (!S.mk.on) { S.mk.on = true; e.target.checked = true; pop.querySelector('[data-mk="on"]').checked = true; } S.mk.show[k] = e.target.checked; }
@@ -1011,8 +1043,7 @@
   // ---- watchlist ----
   function wl() {
     const cur = act() ? S.cells[S.act].k : '';
-    const hueOf = (k) => { let h = 0; for (const ch of String(k)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };   // a market's badge colour: one hue a market, the same every time
-    $('#cp-wl-list').innerHTML = S.watch.map((k) => { const m = C.BY[k]; return `<li data-k="${k}" draggable="true" class="${k === cur ? 'cur' : ''}"><button type="button" class="go"><i class="bdg" style="--h:${hueOf(k)}" aria-hidden="true">${esc(String(m.label).replace(/[^A-Za-z0-9]/g, '').slice(0, 2))}</i><span class="tx"><b>${esc(m.label)}</b><span>${esc(m.name)}</span></span></button><span class="px" data-px="${k}">—</span><span class="chg" data-chg="${k}"></span><button type="button" class="rm" aria-label="Remove ${esc(m.label)} from the watchlist">×</button></li>`; }).join('');
+    $('#cp-wl-list').innerHTML = S.watch.map((k) => { const m = C.BY[k]; return `<li data-k="${k}" draggable="true" class="${k === cur ? 'cur' : ''}"><button type="button" class="go">${window.CPBadge.badge(k, m)}<span class="tx"><b>${esc(m.label)}</b><span>${esc(m.name)}</span></span></button><span class="px" data-px="${k}">—</span><span class="chg" data-chg="${k}"></span><button type="button" class="rm" aria-label="Remove ${esc(m.label)} from the watchlist">×</button></li>`; }).join('');
     S.watch.forEach(wlPrice); wlDrag();
     try { document.dispatchEvent(new CustomEvent('cp:market', { detail: { k: cur } })); } catch (e) {}   // assets/cp-fund.js follows the chart's market
   }
@@ -1675,7 +1706,7 @@
     { k: 'range', kind: 'row', head: 'Range', phone: 'Range', opts: () => [[1, '1D'], [5, '5D'], [30, '1M'], [90, '3M'], [180, '6M'], [365, '1Y'], [0, 'All']], on: (n) => !!act() && act().rng === n, run: (a, b) => { closePop(); range(+b.dataset.n); } },
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
       on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
-    { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${GUEST ? 'For members' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },
+    { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${!mkFree(S.cells[S.act].k) ? 'Free on gold' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },
     { k: 'type', phone: 'Chart type, volume, sessions, levels', run: (a) => openType(a) },
     { k: 'rp', tb: '#cp-b-rp', tbLabel: () => (act().replay ? 'Exit replay' : 'Replay: the chart as it stood, one candle at a time'), run: tapBar('#cp-b-rp') },
     { k: 'look', phone: 'Colours and background', tb: '#cp-b-look', run: (a) => openLook(a) },
@@ -1754,7 +1785,7 @@
     });
     $('#cp-b-ind').addEventListener('click', (e) => openInd(e.currentTarget));
     const mb = $('#cp-b-mk'); if (mb) { if (!MK) mb.hidden = true; mb.addEventListener('click', (e) => openMk(e.currentTarget)); }
-    setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && MK.want(k, S.mk.show)); }, 10e3);
+    setInterval(() => { if (S.mk.on && !document.hidden) [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].forEach((k) => MK && mkFree(k) && MK.want(k, mkShow())); }, 10e3);
     $('#cp-b-look').addEventListener('click', (e) => openLook(e.currentTarget));
     $('#cp-b-more').addEventListener('click', (e) => openBarMore(e.currentTarget));
     $('#cp-b-focus').addEventListener('click', () => focus(true)); $('#cp-focus-x').addEventListener('click', () => focus(false));
@@ -2111,11 +2142,19 @@
     try { const x = await window.CPSYNC.open(VT); VIEW = x; const wlOn = S.wl, tz = S.tz; adopt({ ...x.v.state, tz }); S.wl = wlOn; applyTheme(); LK = look(); window.MSDraw.view(x.v.draws || {}); }
     catch (e) { note(e.status === 404 ? 'This link does not exist or was removed. These are your own charts.' : 'The shared view could not be read. These are your own charts.'); }
   }
+  // a guest's first visit: three things to try (assets/cp-guest.js). Somebody who already has charts here is not new
+  function newHere(fresh) {
+    if (!fresh && !ls.get('cp-new')) return;
+    window.CPGuest.mount({ host: document.body, run: (k) => { closePop();
+      if (k === 'mk') { goldMk(); return; } if (k === 'ind') { openInd(PHONE.matches ? document.querySelector('#cp-tabs [data-tab="ind"]') : $('#cp-b-ind')); return; }
+      const c = act(); if (c.replay) return; const B = CR.capture(c.bars, tfOf(c), Date.now() / 1000), back = Math.max(8, Math.min(60, Math.round(86400 / tfOf(c).sec))); if (B.length < 40) { note('The candles are still loading. Try again in a moment.'); return; }
+      if (c.pick) setPick(c, false); startReplay(c, B[Math.max(21, B.length - 1 - back)].time); bar(); } });
+  }
   // signed-in members only (the candle service is the site's own; the page asks who is here before it starts)
   ((window.CP_EARLY && window.CP_EARLY.me) || fetch('/api/me', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)).then(async (j) => {
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); window.CPS.setAccount?.(A.u, A.name || A.u); }
     if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); }
-    if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; S.mk.on = false; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; const mb = $('#cp-b-mk'); if (mb) mb.classList.add('lk'); }
-    if (j) { if (VT) await openView(); else if (window.CPSYNC && j.account && ACCT_U) await joinAccount(); plusHost(); start(); if (VIEW) viewBar(); } else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
+    if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; }
+    if (j) { if (VT) await openView(); else if (window.CPSYNC && j.account && ACCT_U) await joinAccount(); const fresh = !ls.get('cp-state'); plusHost(); start(); if (VIEW) viewBar(); else if (GUEST && !POP && window.CPGuest) newHere(fresh); } else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
   });
 })();

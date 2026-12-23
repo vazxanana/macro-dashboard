@@ -349,6 +349,17 @@
     const m = /^([1-4])x([1-4])$/.exec(id); if (!m || m[1] * m[2] > MAX_CHARTS) return null;
     const fr = (n) => Array(+n).fill('minmax(0, 1fr)').join(' '); return { id, n: m[1] * m[2], name: m[1] * m[2] === 1 ? 'One chart' : `${m[1]} across, ${m[2]} down`, c: fr(m[1]), r: fr(m[2]), a: null };
   }
+  // ready-made starts (22 Dec 2026): markets and timeframes only; indicators, colours and drawings stay as they are. 'here' = the market in use
+  const READY = [
+    { id: 'down', name: 'Top down', what: 'This market on the day, 4 hours, 1 hour and 15 minutes', lay: '2x2', cells: [['here', '1d'], ['here', '4h'], ['here', '1h'], ['here', '15m']] },
+    { id: 'gold', name: 'Gold day', what: 'Gold on 5 minutes, with the hour and 4 hours beside it', lay: 'l12', cells: [['xau', '5m'], ['xau', '1h'], ['xau', '4h']] },
+    { id: 'fx', name: 'Major currencies', what: 'Euro, pound, yen and Australian dollar on the hour', lay: '2x2', cells: [['eurusd', '1h'], ['gbpusd', '1h'], ['usdjpy', '1h'], ['audusd', '1h']] },
+    { id: 'ix', name: 'Stock indices', what: 'Nasdaq, S&P 500, Dow and DAX on 15 minutes', lay: '2x2', cells: [['nas100', '15m'], ['spx500', '15m'], ['us30', '15m'], ['de40', '15m']] },
+    { id: 'one', name: 'One clean chart', what: 'This market on the hour, nothing beside it', lay: '1x1', cells: [['here', '1h']] }];
+  function readyState(state, id) {
+    const R = READY.find((x) => x.id === id); if (!R) return null; const s = JSON.parse(JSON.stringify(state)), here = (s.cells[s.act] || s.cells[0]).k;
+    R.cells.forEach(([k, tf], i) => { s.cells[i] = { k: k === 'here' ? here : k, tf }; }); s.lay = R.lay; s.n = layOf(R.lay).n; s.act = 0; s.syn = { ...s.syn, k: false, tf: false }; return s;
+  }
   const layFor = (n) => (typeof n === 'number' && [, '1x1', '2x1', 'l12', '2x2'][n]) || null;
   // what the charts of a layout share: each its own switch. A layout saved before the switches had one "Sync" for the last three
   const SYN_KEYS = ['k', 'tf', 'cross', 'time', 'range', 'type'], SYN_DEF = { k: false, tf: false, cross: true, time: true, range: true, type: true };
@@ -538,7 +549,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

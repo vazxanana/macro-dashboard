@@ -1953,3 +1953,33 @@ quality", then "More 8k quality".
   reports fewer pixels than its screen has gets the screen's own; an indicator's name stands at the top of its panel from the first moment.
 - Checks: `tests/charts-pro-quality.test.mjs`, `scripts/audit/charts-pro-quality.cjs` (needs `out/`; `LIVE=1` for real candles). Measured there
   with a feed made 4 s slow: a second visit shows candles after 0.4 to 0.7 s; 1h to 4h with a 1.5 s feed: under 0.1 s.
+
+## Charts Pro: new visitors (22 Dec 2026)
+Owner: "yes, build the new visitor improvements for charts pro apart alerts".
+- **A guest has the markup on gold** (`GUEST_MK`, `mkFree`, `mkShow`, `goldMk` in `assets/charts-pro.js`), on every timeframe, read from candles
+  alone. `GUEST_OFF` is laid over whatever the browser kept: no council trades (`/cdata/trades.json` is never asked for), Mosha layer, next
+  setup, ICT markup or news file. It starts in the clean look. On another market the button has its lock back and offers "Show it on gold" or a
+  sign-in. Paper orders, market phase and the structure assistant are locked as before. This replaces the guest rule of step 1d for the markup.
+- **Three things to try** (`assets/cp-guest.js`): a guest's first visit shows Mark the structure, Replay a past day, Add an indicator; after one is
+  used a small "Try next" stays until all are done or it is closed (`cp-new` in this browser). Not on a shared view or a pop-out. On a phone it
+  steps aside during a replay.
+- **Marks in the watchlist** (`assets/cp-badge.js`): two flags for a pair, Au / Ag for metals, the number of an index; two letters read "XA" twice
+  and "US" three times.
+- **A phone's indicator lines** are chips in one row without the gear and the eye: they covered the oldest candles. A tap opens the
+  indicator's settings, which have the eye.
+- **Visitor counter**: every page's script policy names Cloudflare's own counter (`static.cloudflareinsights.com/beacon.min.js/`), which
+  Cloudflare adds to the pages and the policy blocked. No cookie. Its inline bot check changes with each visit, so it stays blocked.
+- Checks: `tests/cp-guest.test.mjs`, `scripts/audit/charts-pro-guest.cjs` (needs `out/`; `LIVE=1` real candles, `SHOTS=dir` pictures).
+- Not done: alerts when the page is closed (the owner left them out).
+
+## Charts Pro: ready-made starts and shared charts (23 Dec 2026)
+Owner: "we neeed more improvements".
+- **Ready-made starts** (Layouts; `READY`, `readyState` in `assets/cp-core.js`): Top down, Gold day, Major currencies, Stock indices, One clean chart.
+  They set markets, timeframes and the grid only; indicators, colours and drawings stay. "Put my charts back" undoes it until the page closes.
+- **A link shows its chart** in a message or a post: `linkPic` draws a 1200 x 630 picture from the candles alone (never a screenshot, so no trade,
+  note, script or markup can be in it), kept as `chart-share/<token>.pic.json`, deleted with its link, served by `/api/chart-state?v=<t>&pic=1`
+  as JPEG only. The Worker writes the link's name and picture into the page's head (`cloudflare/src/share-preview.mjs`); a missing link or a
+  slow store leaves the page as it is. `/pro` itself has preview tags too.
+- **robots.txt** lets the link-preview readers of LinkedIn, Facebook, X and Slack see `/pro`, the icons and those pictures. Search engines stay out.
+- **A guest on a shared chart** has "Make it my chart": the view becomes their own charts in this browser (asked first when they have some).
+- Checks: `tests/chart-state.test.mjs`, `tests/cp-guest.test.mjs`, `scripts/audit/charts-pro-share.cjs`.
