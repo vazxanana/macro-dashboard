@@ -1576,10 +1576,12 @@
   // A reading of structure, not a tested rule; nothing stored, nothing traded.
   async function openPhase(anchor) {
     const P = window.MS_PHASE, c = act(), k = S.cells[S.act].k, m = mk(c), fmt = (v) => (v == null ? '—' : C.fmtPx(v, m.dec));
-    const head = `<h3>Market phase · ${esc(m.label)}</h3>`;
+    const head = `<h3>Market phase · ${esc(m.label)}${c.replay ? ' · at the replay candle' : ''}</h3>`;
     openPop(head + '<p class="none">Reading the D1, H4, H1, M15 and M5 candles…</p>', anchor, 'menu phase'); if (!P) { pop.innerHTML = head + '<p class="none">The phase reader is still loading. Try again in a moment.</p>'; return; }
-    const SEC = { '1d': 86400, '4h': 14400, '1h': 3600, '15m': 900, '5m': 300 }, now = Date.now() / 1000, B = {};
-    try { await Promise.all(Object.keys(SEC).map(async (tf) => { B[tf] = P.fromChart(await bars(k, tf, 'n=400'), SEC[tf], 0, now); })); } catch (e) { if (!pop.hidden) pop.innerHTML = head + '<p class="none">The candles could not be read. Try again in a moment.</p>'; return; }
+    const SEC = { '1d': 86400, '4h': 14400, '1h': 3600, '15m': 900, '5m': 300 }, V = c.replay ? shown(c) : null, now = V ? V[V.length - 1].time + tfOf(c).sec : Date.now() / 1000, B = {};
+    // in a replay: the candles up to the replay's, not today's (23 Dec 2026)
+    const q = (tf) => (V && !C.CRYPTO.has(k) ? `from=${Math.floor(now - 640 * SEC[tf])}&to=${Math.floor(now)}` : 'n=400');
+    try { await Promise.all(Object.keys(SEC).map(async (tf) => { B[tf] = P.fromChart(await bars(k, tf, q(tf)), SEC[tf], 0, now); })); } catch (e) { if (!pop.hidden) pop.innerHTML = head + '<p class="none">The candles could not be read. Try again in a moment.</p>'; return; }
     if (pop.hidden || !pop.classList.contains('phase') || S.cells[S.act].k !== k) return;
     let R = null; try { R = P.TFS.every((t) => B[t].length >= 8) ? P.readPhase(B, now) : null; } catch (e) { R = null; }
     if (!R) { pop.innerHTML = head + '<p class="none">Not enough closed candles on this market yet.</p>'; return; }
@@ -1975,7 +1977,7 @@
   async function cmpPoll(c, n = 4) { const k=S.cells[c.i].cmp,series=c.cmpS,key=c.key; if(!k||!series||c.replay)return; try { const B=await bars(k,S.cells[c.i].tf,'n='+n);if(c.cmpS!==series||c.key!==key||S.cells[c.i].cmp!==k||c.replay)return;const D=series.data(),end=D.length?D[D.length-1].time:-Infinity;for(const b of B)if(b.time+tzOf(c)>=end)series.update({time:b.time+tzOf(c),value:b.close}); } catch(e) {} }
   // the structure assistant (assets/ms-struct-assistant.js, the Desk's own): the facts of the active chart's market, read by the
   // markup module from closed D1 to M5 candles (CPM.facts), in the Desk's shape
-  window.msStructFacts = () => { const c = act(), m = c && mk(c); return MK && m ? MK.facts(S.cells[S.act].k, m.label, m.dec) : null; };
+  window.msStructFacts = () => { const c = act(), m = c && mk(c); return MK && m ? MK.facts(S.cells[S.act].k, m.label, m.dec, c.replay ? { bars: shown(c), sec: tfOf(c).sec } : null) : null; };
   // the paper account sizes a cross (EUR/GBP) through its quote currency's dollar rate, as the Desk does; this page never set it, so the size read
   // "50,000 units" (23 Dec 2026). The watchlist's price of that pair when it is there, else its latest H1 candle, read again after 10 minutes.
   const FXR = {};

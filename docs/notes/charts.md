@@ -2125,3 +2125,12 @@ assumed 1:1 and cut the size to what 1:1 could hold, without a word: 1 % of 10,0
 of 17, not 50,000 and 100. Leverage now limits the size only when it is typed (the box is empty, "No limit", and can be emptied again); when it
 does, the label says "leverage limit" and the dialog says what is at risk instead. Tests: `tests/charts-pro-position.test.mjs`,
 `scripts/audit/charts-pro-position.cjs`.
+
+## Charts Pro: a replay's Markup stops at the replay candle (23 Dec 2026)
+23 Dec 2026, batch 83 (`cutAt`, `setPanes`, `daysOf` in `assets/cp-markup.js`, `openPhase` in `assets/charts-pro.js`). The Markup reads six timeframes
+of a market from one shared set, always the live candles, so in a replay the higher timeframes' origins, the fresh zones, the cycle, the Mosha layer,
+last week's high and low, the pivots and "EQ (50% yesterday)" came from candles the replay hides. In a replay the set now stops at the replay's candle (a
+higher candle still forming then is built from the chart's own). A timeframe whose loaded candles do not reach that far back is left out. The structure
+assistant and the Market phase window read the same moment. The indicators, candles and compare line were right already. Every reading a member took
+from the Markup in a replay before this may have used later candles. Test: `tests/charts-pro-replay-markup.test.mjs` (taking every later candle
+away changes nothing).
