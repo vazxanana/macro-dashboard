@@ -15,3 +15,12 @@ test('the workspace bar keeps its room from the first paint, and gives it back w
   assert.match(read('assets/mx-header-refinement.css'), /html\[data-mxctx\] :is\(main#main,main\.wrap\):not\(:has\(>\.mx-context-nav:not\(\[hidden\]\)\)\)::before/);
   const m = read('macro-desk.html'); assert.match(m, /main\[data-loading\] \.toc \{ visibility: hidden; \}/); assert.match(m, /main\[data-loading\] \.pulse\[hidden\] \{ display: block !important; min-height: 191px; \}/);
 });
+test('the desks: the workspace bar and the live chart keep their room, and give it back when they do not come', () => {
+  const s = read('market-structure.html'), js = read('assets/mx-header-refinement.js');
+  assert.match(s, /localStorage\.getItem\('mxCtxDesk'\) === '1'\) document\.documentElement\.dataset\.mxctxd = '1'/);
+  assert.match(js, /if\(canGroup&&deskHost\)try\{localStorage\.setItem\('mxCtxDesk','1'\)/); assert.match(js, /function noDeskBar\(\)\{[^\n]*delete root\.dataset\.mxctxd[^\n]*removeItem\('mxCtxDesk'\)/); assert.match(js, /setTimeout\(noDeskBar,6000\)/);
+  assert.match(read('assets/mx-header-refinement.css'), /html\[data-mxctxd\] :is\(#v-ict,#v-mosha,#v-eg,#v-msnr\):not\(:has\(>\.mx-context-nav:not\(\[hidden\]\)\)\)::before/);
+  assert.match(s, /html\[data-role="owner"\]:not\(\[data-dlfail\]\) :is\(#v-mosha, #v-eg, #v-msnr\) \.mo-grid:not\(:has\(> \.dl-card\)\)::before/);
+  assert.match(s, /if \(id === 'ms-desk-scripts'\) document\.documentElement\.dataset\.dlfail = '1'/);
+  assert.match(read('assets/desk-live.js'), /c\.className = 'dl-card mo-wide'[\s\S]{0,4000}grid\.insertBefore\(c, grid\.firstChild\)/, 'the card is a direct child of the grid, which ends the placeholder');
+});

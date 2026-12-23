@@ -110,11 +110,12 @@
 <script src="/assets/desk-bot-ui.js?v=54608bce9e"></script>
 </template>
 <script>
+try { if (localStorage.getItem('mxCtxDesk') === '1') document.documentElement.dataset.mxctxd = '1'; } catch (e) {}   // room for the workspace bar before it is drawn (assets/mx-header-refinement.js)
 window.msDeskLoad = (function () { var P = {}; return function (id) {
   id = id || 'ms-desk-scripts'; if (P[id]) return P[id];
   var t = document.getElementById(id), L = t ? [].map.call(t.content.querySelectorAll('script[src], link[href]'), function (e) { return e.getAttribute('src') || e.getAttribute('href'); }) : [];
   var p = P[id] = L.reduce(function (q, src) { return q.then(function () { return new Promise(function (ok, no) { var css = /\.css/.test(src), e = document.createElement(css ? 'link' : 'script'); if (css) { e.rel = 'stylesheet'; e.href = src; } else e.src = src; e.onload = ok; e.onerror = function () { no(new Error('could not load ' + src)); }; document.head.appendChild(e); }); }); }, Promise.resolve());
-  p.catch(function () { P[id] = null; });   // a failed load is tried again at the next desk visit
+  p.catch(function () { P[id] = null; if (id === 'ms-desk-scripts') document.documentElement.dataset.dlfail = '1'; });   // a failed load is tried again at the next desk visit
   return p; }; })();
 </script>
 <style>
@@ -2559,6 +2560,7 @@ html[data-motion="off"][data-gate] .gate-bg path[stroke] { animation: none; stro
 #v-ict .ict-clock .kz.on { color: var(--ict-gold-ink); }
 #v-ict .ict-clock .kz.on::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
 /* 1 · now: open signals beside the live forward test */
+@media (min-width: 1100px) { #v-ict .ict-now { min-height: 264px; } }   /* the forward card's height, kept while it loads (23 Dec 2026) */
 #v-ict .ict-now { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: var(--sp-4, 16px); align-items: stretch; }
 #v-ict .ict-open-c:has(li[data-id]) { border-color: var(--gold-line); }
 #v-ict .ict-open { gap: 10px; }
@@ -4421,6 +4423,8 @@ html:not([data-mosha="teach"]) #v-mosha #mo-open, html[data-role="owner"] #v-mos
 /* Open now (22 Nov 2026, owner: "the active trades use dropdown to avoid scroll down long"): the first three at every width, then
    "Show all n open trades"; on a phone each is one line */
 #v-mosha .mo-open-c:not([data-all]) .mo-open li:not(.empty):nth-child(n+4) { display: none; }
+/* the live chart's card comes with the desk's scripts (assets/desk-live.js): its room is kept, so nothing below it jumps (23 Dec 2026) */
+@media (min-width: 1100px) { html[data-role="owner"]:not([data-dlfail]) :is(#v-mosha, #v-eg, #v-msnr) .mo-grid:not(:has(> .dl-card))::before { content: "Loading the live chart…"; grid-column: 1 / -1; order: -12; box-sizing: border-box; height: 633px; padding: 16px 18px; border: 1px solid var(--au-line); border-radius: 12px; color: var(--au-ink-3); font: 500 13px/1.4 var(--au-font, var(--sans)); } }
 #v-mosha .mo-open-more { display: block; width: 100%; min-height: 44px; margin-top: 8px; }
 /* Trade history folds into one dropdown (same day, "and the trades history"); closed by default, the calendar stays in sight */
 #v-mosha .mo-hist { margin-top: 16px; } #v-mosha .mo-hist > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: var(--ink); }
@@ -6613,8 +6617,8 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
   }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=feb398358d">
-<script src="/assets/mx-header-refinement.js?v=f12a01af34" defer></script>
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
+<script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
