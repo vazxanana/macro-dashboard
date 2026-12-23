@@ -23,7 +23,7 @@ export class StudioRoom {
   used(u) { let c = this.use.get(u); if (!c) this.use.set(u, c = { sec: 0, k: 0, at: 0, min: 0, joins: 0 }); return c; }
   get guests() { return [...this.peers].filter(([id]) => id !== this.host); }
   toGuests(m) { for (const [id] of this.guests) this.send(id, m); }
-  hello(id) { this.send(id, { t: 'hello', live: this.host != null, rec: this.rec, title: this.title, n: this.guests.length }); if (this.said.length) this.send(id, { t: 'said', list: this.said }); }
+  hello(id) { this.send(id, { t: 'hello', live: this.host != null, rec: this.rec, title: this.title, n: this.guests.length, ask: !!this.poll }); if (this.said.length) this.send(id, { t: 'said', list: this.said }); }
   card(id, p) { return { id, n: p.n, hand: p.hand, mic: p.mic }; }
   count() { this.toGuests({ t: 'who', n: this.guests.length }); }
   join(id, who) {
@@ -37,7 +37,7 @@ export class StudioRoom {
       if (this.guests.length >= MAX) { this.close(id, 4001, 'full'); return false; }
     }
     const p = { u: who.u, n: text(who.n || who.u, 24), h: !!who.h, hand: false, mic: false, c }; this.peers.set(id, p);
-    if (who.h) { this.send(id, { t: 'on', max: MAX, guests: this.guests.map(([g, q]) => this.card(g, q)) }); if (this.said.length) this.send(id, { t: 'said', list: this.said }); for (const [g] of this.guests) this.hello(g); }
+    if (who.h) { this.send(id, { t: 'on', max: MAX, ask: !!this.poll, guests: this.guests.map(([g, q]) => this.card(g, q)) }); if (this.said.length) this.send(id, { t: 'said', list: this.said }); for (const [g] of this.guests) this.hello(g); }
     else { this.hello(id); if (this.host != null) this.send(this.host, { t: 'guest', ...this.card(id, p) }); }
     if (this.poll) this.send(id, this.pollFor(p));
     this.count(); return true;

@@ -20,6 +20,6 @@
 | V14 Data protection | partly open | sensitive files not served to members (tested for `owner/`); no retention or erasure policy yet; backups not restore-tested |
 | V15 Secure coding and architecture | partly checked | dependency audit blocks on critical (tested in CI); one high exception documented; actions not SHA-pinned (blocked) |
 | V16 Logging and error handling | read | errors answer generic text, secrets scrubbed (read); no security event log or alerting (open) |
-| V17 WebRTC | partly checked | Studio (`/studio`): signed-in members with a room code, host decided on the server, connection messages checked field by field and never guest to guest, one budget a member whatever connection it uses, a removed member stays out across a restart (tested); the host and each guest see each other's IP address (said on the host's page, not yet on the guest's); no TURN relay |
+| V17 WebRTC | partly checked | Studio (`/studio`): signed-in members with a room code, host decided on the server, connection messages checked field by field and never guest to guest, one budget a member whatever connection it uses, a removed member stays out across a restart (tested); the host and each guest see each other's IP address (said on the host's page and the guest's); no TURN relay |
 
 Next checks that would raise confidence: fuzz the remaining member endpoints with a working store, read the `innerHTML` sinks, fetch the live response headers, rehearse a restore.

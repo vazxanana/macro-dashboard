@@ -1645,7 +1645,10 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
 - **Who**: the owner hosts; a signed-in member joins with the link `/studio?room=<code>`. Six guests at most: the host's upload carries one copy each
   (up to 8 Mbit/s, 24 in all). Anyone may record their own screen. The older live room of Charts Pro (`/pro?live=1`) is unchanged.
-- **Sound**: the host's browser mixes, so guests hear each other and nobody hears themselves. Noise removal is the browser's own, not Krisp (paid).
+- **Sound**: the host's browser mixes, so guests hear each other and nobody hears themselves. Background noise is
+  taken out on the speaker's own computer (`assets/studio-voice.js`, RNNoise 0.2 in `assets/vendor/rnnoise`, open source and free; Krisp is paid): 30 ms of delay, loaded
+  when a microphone is turned on (2 MB, once), off with a tick in the settings. If it cannot start, the browser's own noise removal is all there is. It needs
+  `'wasm-unsafe-eval'`, given to this page alone (`data-wasm` in `studio.html`, `cloudflare/build-page-scripts.mjs`).
 - **Recordings** are made and kept by the host's browser (IndexedDB `aureum-studio`, a part every two seconds, so a closed tab loses seconds). They are never uploaded.
   Guests see "This session is being recorded", late ones too. The shared screen cannot be swapped while recording (the recorder ends when its picture changes).
 - **Limits**: no TURN relay, so some office and mobile networks cannot connect (the guest is told); a phone can watch but not share. The microphone and screen
@@ -1655,6 +1658,10 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **Using it**: while live the settings fold away, so the guests and the chat stay near the top. A message nobody can see (chat off the screen, or full screen) shows as
   "1 new message" by the controls and as a count in the tab's name. Full screen keeps the buttons (they fade while nothing moves). Remove, and End session with guests
   in it, ask first. A guest's row is changed in place, never drawn again, and a button that goes away hands the keyboard on (`hand()` in `assets/studio.js`).
-- **On a recording**: a name, a category, notes and named moments; the search reads all of them.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 27 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **A question to the class** ("What would you do here?" Buy, Sell, Wait): a guest answers once and may change it; the host sees the counts, the guests only the result
+  when it is closed, and who chose what is never sent. In the room's memory only (idea: BigBlueButton).
+- **On a recording**: a name, a category, notes, named moments and the session's chat, each line with its time (guests are told); the search reads all of them. A
+  recording can be paused (chat in the pause is not kept) and played faster (ideas: Loom, BigBlueButton).
+- **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 38 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
