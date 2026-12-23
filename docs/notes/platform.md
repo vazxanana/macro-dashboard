@@ -1678,7 +1678,7 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   permissions are given to this page alone (`vercel.json`).
 - **In the room**: chat (the last 40 messages are kept in the room's memory for late guests and dropped when the session ends), a raised hand, and Remove: a member
   the host removes cannot come back with the link until the session ends.
-- **Using it**: while live the settings fold away, so the guests and the chat stay near the top. A message nobody can see (chat off the screen, or full screen) shows as
+- **Using it**: going live puts the link to join first in the side, with small copy and share buttons beside it (owner, 23 Dec 2026); share shows where the browser has it. While live the settings fold away, so the guests and the chat stay near the top. A message nobody can see (chat off the screen, or full screen) shows as
   "1 new message" by the controls and as a count in the tab's name. Full screen keeps the buttons (they fade while nothing moves). Remove, and End session with guests
   in it, ask first. A guest's row is changed in place, never drawn again, and a button that goes away hands the keyboard on (`hand()` in `assets/studio.js`).
 - **A question to the class** ("What would you do here?" Buy, Sell, Wait): a guest answers once and may change it; the host sees the counts, the guests only the result
@@ -1690,5 +1690,5 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 82 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 83 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
