@@ -679,7 +679,7 @@ window.msDeskLoad = (function () { var P = {}; return function (id) {
   .c-tabs button small { font-size: 10.5px; color: var(--ink-faint); } .c-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent, #2962ff); font-weight: 600; }
   .c-tabs button b.cnt { font-weight: 600; margin-left: 4px; color: var(--ink-faint); }
   .c-more { display: block; margin: 8px auto 0; }
-  .c-act li.sh { opacity: .6; }
+  .c-act li.sh { opacity: .6; } .c-act li.old .c-act.sub li.sh { opacity: 1; } .c-act .chip.old { background: var(--ink-faint); }
   .c-t tr.sh td { opacity: .55; }
   .c-mine { display: inline-flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--ink-dim); cursor: pointer; }
   .c-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
@@ -9366,9 +9366,8 @@ function msNextSetup(bars, A) {
           return `<span class="a-m" role="img" aria-label="Price is ${Math.round(pPx * 100)}% of the way from stop to target"><i class="a-m-e" style="left:${(pEn * 100).toFixed(1)}%"></i><i class="a-m-p ${pPx >= pEn ? 'up' : 'dn'}" style="left:${(pPx * 100).toFixed(1)}%"></i></span>`; })()}</li>` };
     }) : [];
     const fmtL = (v) => v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3), fUsd = (v) => `${v >= 0 ? '+' : '−'}$${Math.abs(v).toFixed(0)}`;
-    const OPEN = (window.ACT_OPEN = window.ACT_OPEN || new Set()), groups = new Map();
-    for (const it of items) { const g = `${it.x.market}|${it.x.side}`; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); }
-    el.innerHTML = items.length ? [...groups.entries()].map(([g, L]) => {
+    const OPEN = (window.ACT_OPEN = window.ACT_OPEN || new Set()), byG = (L) => { const M = new Map(); for (const it of L) { const g = `${it.x.market}|${it.x.side}`; if (!M.has(g)) M.set(g, []); M.get(g).push(it); } return M; }, groups = byG(items);
+    const rows = (M) => [...M.entries()].map(([g, L]) => {
       if (L.length === 1) return L[0].html;
       const x0 = L[0].x, flN = L.filter((i) => i.fl != null), fl = flN.reduce((a, i) => a + i.fl, 0), usd = flN.reduce((a, i) => a + i.usd, 0), lots = L.reduce((a, i) => a + i.lots, 0);
       const nSh = L.filter((i) => i.x.shadow).length, nWait = L.filter((i) => i.x.status === 'pending').length;
@@ -9377,7 +9376,12 @@ function msNextSetup(bars, A) {
         + `<span class="a-r ${flN.length ? (fl >= 0 ? 'pos' : 'neg') : ''}">${flN.length ? fR(fl) : '—'}</span>`
         + `<span class="a-d">${['btc', 'eth', 'sol', 'xrp'].includes(x0.market) ? `${lots >= 100 ? Math.round(lots).toLocaleString() : fmtL(lots)} ${x0.market.toUpperCase()}` : `${fmtL(lots)} lots`} total <small>(on $50k at the sizing guide)</small>${flN.length ? ` · floating <b class="${usd >= 0 ? 'pos' : 'neg'}">${fUsd(usd)}</b>` : ''}<span class="a-tap"> · tap to see the ${L.length} trades</span></span></summary>`
         + `<ul class="c-act sub">${L.map((i) => i.html).join('')}</ul></details></li>`;
-    }).join('') : (PUB ? '<li class="empty">No open trades right now.</li>' : '<li class="empty">No open trades right now. The live paper book is Gold trend (a daily close above the 20-day high) and Gold daily engulf (a buy zone that fills); the other systems are followed as shadows, in the Shadow list.</li>');
+    }).join('');
+    // 23 Dec 2026: the shadow records of the stopped systems are one folded line; each still runs to its exit with its stop
+    const old = SI.shOff || SI.cob ? items.filter((i) => i.x.shadow) : [], now = old.length ? items.filter((i) => !i.x.shadow) : items;
+    const fold = old.length ? `<li class="grp old"><details data-g="old"${OPEN.has('old') ? ' open' : ''}><summary><span class="chip old">OLD</span><span class="a-t"><b>${old.length} paper trade${old.length === 1 ? '' : 's'}</b> of stopped systems</span><span class="a-r ${shN ? (shTot >= 0 ? 'pos' : 'neg') : ''}">${shN ? fR(shTot) : '—'}</span><span class="a-d">Opened before ${SI.shOff ? '3 Dec 2026' : esc(SI.cobDay)}; each runs to its exit with its stop<span class="a-tap"> · tap to see them</span></span></summary><ul class="c-act sub">${rows(byG(old))}</ul></details></li>` : '';
+    const none = SI.cob ? `<li class="empty">No trade of the council's own systems is open: it trades the Obsidian desk since ${esc(SI.cobDay)}.<span class="obs-only"> <a href="#obsidian">Open Obsidian</a></span></li>` : null;
+    el.innerHTML = items.length ? (now.length ? rows(byG(now)) : none || '') + fold : none && !PUB ? none : (PUB ? '<li class="empty">No open trades right now.</li>' : '<li class="empty">No open trades right now. The live paper book is Gold trend (a daily close above the 20-day high) and Gold daily engulf (a buy zone that fills); the other systems are followed as shadows, in the Shadow list.</li>');
     el.querySelectorAll('details[data-g]').forEach((dEl) => dEl.addEventListener('toggle', () => { if (dEl.open) OPEN.add(dEl.dataset.g); else OPEN.delete(dEl.dataset.g); }));
     const sum = document.getElementById('ms-active-sum');
     const trk = A0.length - A1.length;

@@ -368,6 +368,7 @@
   /* first-run flow (onboarding pass): four steps in a small card that never blocks the page (non-modal <dialog>, bottom left; full
      width at the bottom on phones), shown once per member, reopened from Help. No looping motion: one 180 ms fade in, none when reduced */
   .gd { position: fixed; inset: auto auto 16px 16px; margin: 0; z-index: 55; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--panel); color: var(--ink); padding: 0; width: min(360px, calc(100vw - 32px)); box-shadow: 0 18px 48px rgba(0,0,0,.32); }
+  .gd.gd-r { inset: auto 16px 16px auto; }
   /* The global floating companion must never cover the nonmodal first-run controls. */
   body.ct-guide-open #aureumCompanion { visibility: hidden; pointer-events: none; }
   html:root body.ct-guide-open header.top :is(.mx-me .me-av, #ms-me-av)::before { animation: none; }
@@ -738,7 +739,7 @@
     @media (prefers-reduced-motion: reduce) { html[data-phone="simple"] .ps-fold > i { transition: none; } }
   }
 </style>
-<script src="/assets/mx-nav.js?v=7f39c34c9d" defer></script>
+<script src="/assets/mx-nav.js?v=b562b8d5a2" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   // the tester is for the owner and the "macro" account only (api/tester.js ALLOWED); mx-nav.js sets window.MX_ME
@@ -1056,7 +1057,7 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
 #review-queue #review-next {min-height:44px}
 </style>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=175eb02db5">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -1068,7 +1069,7 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=4f34a9b5d0">
+<link rel="stylesheet" href="/assets/companion.css?v=d4ca374446">
 <script src="/assets/companion-neural.js?v=11725c7176" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
@@ -1340,7 +1341,7 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
       $('gd-k').textContent = `Step ${gi + 1} of ${STEPS.length}`; $('gd-title').textContent = t; $('gd-body').innerHTML = b(); room();
       $('gd-dots').innerHTML = STEPS.map((_, i) => `<i class="${i === gi ? 'on' : i < gi ? 'ok' : ''}"></i>`).join('');
       $('gd-back').hidden = gi === 0; $('gd-next').textContent = gi === STEPS.length - 1 ? 'Done' : 'Next'; $('gd-next').classList.toggle('pri', gi === STEPS.length - 1);
-      hi(h); if (focus || (inside && !gd.contains(document.activeElement))) $('gd-title').focus({ preventScroll: true }); }
+      side(); hi(h); if (focus || (inside && !gd.contains(document.activeElement))) $('gd-title').focus({ preventScroll: true }); }
     function go(i) { gi = Math.max(0, Math.min(STEPS.length - 1, i)); if (gi === 2 || (gi === 3 && base == null)) base = S.acct.closed.length; show(); }
     // runs after every redraw (panels), play / pause and loads: moves on when the step is done, redraws the card when what it shows changed
     function tick() { if (!gd.open) return; const n = S.acct.closed.length;
@@ -1357,7 +1358,9 @@ html[data-phone="simple"] #app.ct-data #sess.folded .replay-compact {display:inl
     function room() { document.body.classList.toggle('ct-guide-open',gd.open); const h = gd.open ? Math.ceil(gd.getBoundingClientRect().height) + 24 : 0; document.documentElement.style.scrollPaddingBottom = h ? h + 'px' : ''; document.body.style.paddingBottom = h ? h + 'px' : ''; }
     const under = (el) => { const r = gd.getBoundingClientRect(), q = el.getBoundingClientRect(); return q.width > 0 && q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right ? q.bottom - r.top : 0; };
     document.addEventListener('focusin', (e) => { if (!gd.open || gd.contains(e.target) || !(e.target instanceof Element)) return; const d = under(e.target); if (d) window.scrollBy(0, d + 16); });
-    addEventListener('resize', () => { if (gd.open) room(); });
+    // 23 Dec 2026: step 1 stands clear of Load candles: at the right when the left corner would cover it. Later steps keep the left (Buy and Sell are at the right)
+    function side() { gd.classList.remove('gd-r'); if (gd.open && gi === 0 && innerWidth > 760 && under($('load'))) gd.classList.add('gd-r'); }
+    addEventListener('resize', () => { if (gd.open) { room(); side(); } });
     window.ctGuideRoom = { room, under };
     $('gd-next').addEventListener('click', () => { if (gi < STEPS.length - 1) go(gi + 1); else gd.close(); });
     $('gd-back').addEventListener('click', () => { if (gi > 0) go(gi - 1); });

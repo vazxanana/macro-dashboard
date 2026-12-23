@@ -1637,3 +1637,13 @@ Measured on one slow core: before, 3 of 13 updates stuck; after, 12 of 12 full a
 the private store, `password-rotation.json` = `[{ u, email }]` (**never write the address in this public repository**; no list = off).
 It emails the password through the sign-up mail senders, then saves its hash (`users.saveList`). An email that fails changes nothing;
 three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_USER`). No password or address is logged.
+
+## Site tidy, batch 1: one menu, the resting pet, the first-run card, a false data alert, old trades folded (23 Dec 2026, owner: "do look around into whole website and look what we can add remove improve or fix", then "Start the first batch")
+- **One menu on every page but Charts Pro**, from 1180 px: Home, Charts, Obsidian, Journal, Users | Markets, ChronosTrade, Astraea, Live. The Desk builds its own (`#ms-hz-js`);
+  the side pages get the same places from `placesFor` in `assets/mx-nav.js` (it follows `msPerms`: change both together). Live shows from 1280 px on both. The Desk's
+  "Profile" link is gone (the photo opens it) and its menu is centred from 1360 px. Under 1600 px a side page's "updated" words leave the header (the page says it under its title).
+- **The pet rests at the edge** on a computer: half its size, half out of sight. It comes out under the mouse, by keyboard, while it works, with a message and with its panel open (`companion.css`, end).
+- **ChronosTrade's first-run card** stands at the right in step 1 when the left corner would cover Load candles; later steps stay left (Buy and Sell are at the right).
+- **Data health**: a drained demo account that holds no copy and no order gets no more rounds, so its file is finished, not stale (`mirrorFinished`). One that still holds a copy is checked as before.
+- **Council, Active trades**: the shadow trades of the stopped systems are one folded line; the figures still count them and each runs to its exit with its stop.
+- Tests: `tests/site-tidy.test.mjs`, `tests/datahealth-mirror-use.test.mjs`.

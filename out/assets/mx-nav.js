@@ -8,6 +8,36 @@
   window.MX_ME = !api ? Promise.resolve(null) : fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) { return (j && j.account) || null; }, function () { return null; });
+  // One menu on every page (23 Dec 2026): on a computer (1180 px and up) a side page's switch carries the Desk's own places too, in the
+  // Desk's order: Home, Charts, Obsidian, Journal, Users | the other pages. Who sees which follows msPerms in market-structure.html;
+  // a link is only a link, the Desk and the server decide again. Under 1180 px the switch keeps "Desk" (mx-header-refinement.css).
+  function placesFor(me) {
+    if (!me || me.role === 'public') return [];
+    var own = me.role === 'owner', P = me.perms || {}, rev = me.role === 'reviewer';
+    var has = function (k, d) { return own || (P[k] != null ? !!P[k] : d); };
+    var obs = has('obsidian', false), desk = has('desk', true), ict = has('ict', !!me.ict), desks = has('desks', rev);
+    var L = [['/#home', 'Home']];
+    if (obs) L.push(['/#obsidian', 'Obsidian']); else if (desk) L.push(['/#council', 'Council']);
+    L.push(['/#journal', 'Journal']);
+    if (!obs && desk && (ict || desks)) L.push([ict ? '/#ict' : '/#mosha', 'Desks']);
+    if (own) L.push(['/#users', 'Users']);
+    return L;
+  }
+  window.mxPlaces = placesFor;
+  function views(me) {
+    var nav = document.querySelector('header.top nav.hdr-sw'), L = placesFor(me);
+    if (!nav || !L.length || nav.querySelector('.hz-v, .mx-v')) return;   // the Desk builds its own
+    var desk = nav.querySelector('a[href="/#home"]'), charts = nav.querySelector('a.hdr-pro'); if (!desk || !charts) return;
+    var after = charts.nextSibling;
+    L.forEach(function (v, i) {
+      var a = document.createElement('a'), s = document.createElement('span'); a.href = v[0]; a.className = 'mx-v'; s.textContent = v[1]; a.appendChild(s);
+      nav.insertBefore(a, i ? after : desk);
+    });
+    var sep = document.createElement('span'); sep.className = 'mx-v-sep'; sep.setAttribute('aria-hidden', 'true'); nav.insertBefore(sep, after);
+    desk.classList.add('mx-v-desk'); nav.classList.add('mx-views');
+    var wide = matchMedia('(min-width: 1180px)'), show = function () { nav.querySelectorAll('.mx-v').forEach(function (a) { a.hidden = !wide.matches; }); };
+    show(); wide.addEventListener('change', show);
+  }
   window.MX_ME.then(function (me) {
     document.documentElement.dataset.signed = me ? 'in' : 'out';
     var deny = (me && me.perms && me.perms.macro === false) || (me && me.role === 'public');
@@ -20,6 +50,7 @@
     // Astraea (the strategy tester): the owner and the "macro" account only (api/tester.js decides again)
     var tst = !!me && (me.u === 'owner' || me.u === 'macro' || me.u === 'fred');
     document.querySelectorAll('[data-tester]').forEach(function (el) { el.hidden = !tst; });
+    views(me);
     // the member at the right of the shared top bar (assets/mx-hdr.css): greeting, name and photo, as on the Desk
     var box = document.querySelector('.mx-me'); if (!box || !me) return;
     var nm = box.querySelector('.me-hi b'), gr = box.querySelector('.me-hi small'), av = box.querySelector('.me-av > span');
@@ -208,12 +239,12 @@
     }
     function options() {
       if (!ready || nav.hidden) return [];
-      const links = Array.from(nav.querySelectorAll('a[href]'));
+      const links = Array.from(nav.querySelectorAll('a[href]:not(.mx-v)'));   // the Desk's own places are one entry here: Desk
       const profile = tools.querySelector('a.mx-me[href]');
       if (profile) links.push(profile);
       const result = [], seen = new Set();
       links.forEach(a => {
-        if (!available(a)) return;
+        if (!(available(a) || (a.classList.contains('mx-v-desk') && !a.hidden))) return;
         const url = new URL(a.href, location.href);
         if (url.origin !== location.origin || !permitted(url) || seen.has(url.href)) return;
         const label = a === profile ? 'Profile and accounts' : a.textContent.trim();
