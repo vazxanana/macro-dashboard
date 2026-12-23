@@ -1653,5 +1653,5 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **In the room**: chat (the last 40 messages are kept in the room's memory for late guests and dropped when the session ends), a raised hand, and Remove: a member
   the host removes cannot come back with the link until the session ends.
 - **On a recording**: a name, a category, notes and named moments; the search reads all of them.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 21 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 22 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.

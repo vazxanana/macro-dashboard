@@ -32,7 +32,8 @@
 
   // ---- the host's sound desk: everyone hears everyone but themselves; the recording hears all ----
   let A = null; const mix = { rec: null, src: new Map(), out: new Map() };   // src / out: 'mic', 'screen' or a guest's id
-  const audio = () => { if (!A) { A = new AudioContext(); mix.rec = A.createMediaStreamDestination(); } A.resume(); return A; };
+  const audio = () => { if (!A) { A = new AudioContext(); mix.rec = A.createMediaStreamDestination(); const hush = A.createConstantSource(); hush.offset.value = 0; hush.connect(mix.rec); hush.start(); }   // steady silence: with no sound at all the recorder waits for some and writes no picture
+    A.resume(); return A; };
   function plug(key, stream) { unplug(key); if (!stream.getAudioTracks().length) return; const n = audio().createMediaStreamSource(new MediaStream(stream.getAudioTracks())); mix.src.set(key, n); n.connect(mix.rec); for (const [k, d] of mix.out) if (k !== key) n.connect(d); }
   function unplug(key) { const n = mix.src.get(key); if (n) { n.disconnect(); mix.src.delete(key); } }
   function lineTo(key) { const d = audio().createMediaStreamDestination(); mix.out.set(key, d); for (const [k, n] of mix.src) if (k !== key) n.connect(d); return d.stream.getAudioTracks()[0]; }
