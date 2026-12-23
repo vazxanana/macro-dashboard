@@ -1531,8 +1531,18 @@
       var b = document.createElement('b'), btn = function (t, k, v, l) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.dataset[k] = v; if (l) x.setAttribute('aria-label', l); return x; }; b.textContent = m.name;   // text, not markup
       li.append(b, ' ' + (was ? 'was ' : 'is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec) + (was ? ' on ' + when(was.t) : '') + ' (now ' + fmt(price, m.dec) + ') ', btn('Open', 'k', m.k), ' ', btn('\u2715', 'x', '1', 'Dismiss'));
       box.appendChild(li); }
+    alertCue(m.name + (was ? ' was ' : ' is ') + (a.d === 'a' ? 'at or above ' : 'at or below ') + fmt(a.p, m.dec));
     alertDraw();
   }
+  // a tab in the background says it in its title until you come back, and as a browser notice when you allowed one (asked at the first alert)
+  function alertCue(text) {
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Price alert', { body: text, icon: '/icons/icon-192.png' }); } catch (e) {}
+    if (!document.hidden) return;
+    if (AL.was == null) AL.was = document.title;
+    clearInterval(AL.flash); var on = true; document.title = '\ud83d\udd14 ' + text;
+    AL.flash = setInterval(function () { on = !on; document.title = on ? '\ud83d\udd14 ' + text : AL.was; }, 1000);
+  }
+  function alertSeen() { if (document.hidden || AL.was == null) return; clearInterval(AL.flash); document.title = AL.was; AL.was = null; }
   function alertCheck(k, price) { ALERTS.filter(function (a) { return a.k === k && alertHit(a, price); }).forEach(function (a) { alertFire(a, price); }); }
   function alertDraw() {
     var row = $('al-list'); if (!row) return; var mine = ALERTS.filter(function (a) { return a.k === S.k; }), m = BY[S.k];
@@ -1556,13 +1566,15 @@
     add.addEventListener('click', function () {
       var p = window.msNum(px.value, S.last); if (!(p > 0)) { $('al-n').textContent = 'Type the price as a number, for example 4,050.5.'; px.focus(); return; }
       if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
-      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw(); if (S.last != null) alertCheck(S.k, S.last);
+      ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, c: Math.floor(Date.now() / 1000), id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw();
+      try { if ('Notification' in window && Notification.permission === 'default') { var ask = Notification.requestPermission(); if (ask && ask.catch) ask.catch(function () {}); } } catch (e) {}
+      if (S.last != null) alertCheck(S.k, S.last);
     });
     px.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add.click(); } });
     $('al-list').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-id]'); if (b) { ALERTS = ALERTS.filter(function (a) { return a.id !== b.dataset.id; }); alertSave(); alertDraw(); } });
     $('al-banner').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (!b) return; if (b.dataset.k) choose(b.dataset.k, true); var li = b.closest('.al-hit'); if (li) li.remove(); if (!$('al-banner').children.length) $('al-banner').hidden = true; });
-    if (!AL.poll) AL.poll = setInterval(function () { if (!document.hidden && ALERTS.length) alertPoll(); }, 60000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && ALERTS.length) alertPoll(); });
+    if (!AL.poll) AL.poll = setInterval(function () { if (ALERTS.length) alertPoll(); }, 60000);   // in the background too (23 Dec 2026): that is when an alert is needed
+    document.addEventListener('visibilitychange', function () { alertSeen(); if (!document.hidden && ALERTS.length) alertPoll(); });
     if (ALERTS.length) alertPoll();
     alertDraw();
   }

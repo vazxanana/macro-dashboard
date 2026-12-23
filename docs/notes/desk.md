@@ -1457,3 +1457,8 @@ same date with half its total). The Profile's "All" row shows only when every ac
   with a line saying so; with no list yet, "Try again". Live-account digits typed beside another choice select that choice.
 - **Live account card**: says when cTrader has not answered for 90 minutes, no longer says live trading was never switched on when the
   file could not be read, and puts the minus before the dollar sign.
+
+## Markets: price alerts in the background (23 Dec 2026)
+23 Dec 2026, batch 81 (`alertCue`, `alertSeen`, `alertPoll` in `assets/markets.js`, `tests/markets-alert-hidden.test.mjs`). Alerts were only
+checked while the tab was in front, then caught up on return. They are read every minute in the background too; the tab's title flashes
+the alert until the member is back, and a browser notice comes when it was allowed (asked when an alert is set). Nothing is sent anywhere.
