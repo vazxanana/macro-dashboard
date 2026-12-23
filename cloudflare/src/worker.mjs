@@ -167,14 +167,18 @@ export class BattleRoom extends DurableObject {
     this.liveRoom.join(id, who); return new Response(null, { status: 101, webSocket: client });
   }
   // a Studio room (./studio-room.mjs): introduces the host's browser to each guest's; the picture and the sound do not pass here
-  studio(who) {
-    this.studioRoom ||= new StudioRoom({ send: (id, m) => { const ws = this.socks.get(id); if (ws) try { ws.send(JSON.stringify(m)); } catch (e) {} },
+  // After a deploy the room starts again: the accounts the host removed are read back, and the ids go on from the clock, because the host's page still holds the old ones.
+  async studio(who) {
+    const disk = this.ctx.storage, out = this.studioRoom ? null : await disk.get('out');
+    if (!this.studioRoom) this.n = Date.now();
+    this.studioRoom ||= new StudioRoom({ out: out || [], keep: (list) => { if (list.length) { disk.put('out', list); disk.setAlarm(Date.now() + 864e5); } else { disk.deleteAlarm(); disk.deleteAll(); } }, send: (id, m) => { const ws = this.socks.get(id); if (ws) try { ws.send(JSON.stringify(m)); } catch (e) {} },
       close: (id, code, why) => { const ws = this.socks.get(id); this.socks.delete(id); if (ws) try { ws.close(code, why); } catch (e) {} } });
     const [client, server] = Object.values(new WebSocketPair()); server.accept();
     const id = ++this.n; this.socks.set(id, server); server.addEventListener('message', (e) => this.studioRoom.message(id, typeof e.data === 'string' ? e.data : ''));
     const gone = () => { if (this.socks.delete(id)) this.studioRoom.leave(id); }; server.addEventListener('close', gone); server.addEventListener('error', gone);
     this.studioRoom.join(id, who); return new Response(null, { status: 101, webSocket: client });
   }
+  async alarm() { await this.ctx.storage.deleteAll(); }   // a Studio session its host never ended: a day later nothing of it is left
 }
 async function battleWs(request, env, url) {
   if (!env.BATTLE) return new Response('Battles are not open on this site yet.', { status: 503 });
