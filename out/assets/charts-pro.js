@@ -708,12 +708,26 @@
     const at = (i) => (B.length ? B[Math.max(0, Math.min(B.length - 1, Math.round(i)))].time : null);
     return { state: s, draws: D, view: r && B.length ? { from: at(r.from), to: at(r.to), edge: r.to >= B.length - 1 } : null };
   }
+  // the picture a link shows in a message or a post: candles, the market and the timeframe, drawn here from the prices alone. Never a screenshot:
+  // a trade, a note, a member's script or a markup cannot get into it
+  function linkPic(name) {
+    const c = act(), B = shown(c), r = c.chart.timeScale().getVisibleLogicalRange(); if (B.length < 5) return null;
+    const hi = Math.min(B.length, r ? Math.ceil(r.to) + 1 : B.length), z = hi > 20 ? hi : B.length, A = B.slice(Math.max(0, Math.max(z - 110, r && hi > 20 ? Math.floor(r.from) : 0)), z); if (A.length < 5) return null;
+    const cv = document.createElement('canvas'), W = 1200, H = 630, T = 178, F = 556, x = cv.getContext('2d'); cv.width = W; cv.height = H;
+    const top = Math.max(...A.map((b) => b.high)), low = Math.min(...A.map((b) => b.low)), Y = (p) => T + (F - T) * (1 - (p - low) / (top - low || 1)), w = (W - 120) / A.length, f = (n, s) => { x.font = `${n} ${s}px Inter, system-ui, sans-serif`; };
+    const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0d1730'); bg.addColorStop(1, '#16264d'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 5; i++) { const y = T + (F - T) * i / 4; x.beginPath(); x.moveTo(60, y); x.lineTo(W - 60, y); x.stroke(); }
+    A.forEach((b, i) => { const m = 60 + w * (i + 0.5), q = Math.max(2, w * 0.66); x.fillStyle = b.close >= b.open ? '#3fc79a' : '#f0647a'; x.fillRect(m - 1, Y(b.high), 2, Math.max(1, Y(b.low) - Y(b.high))); x.fillRect(m - q / 2, Math.min(Y(b.open), Y(b.close)), q, Math.max(2, Math.abs(Y(b.open) - Y(b.close)))); });
+    x.fillStyle = '#fff'; f(700, 60); x.fillText(name, 60, 92, 760); x.fillStyle = 'rgba(255,255,255,.72)'; f(500, 28); x.fillText(`${mk(c).name} · ${C.crossLabel(trueT(c, A[A.length - 1].time + tzOf(c)), tfOf(c).sec)}`, 60, 136, 760);
+    x.textAlign = 'right'; x.fillStyle = '#fff'; f(700, 48); x.fillText(C.fmtPx(A[A.length - 1].close, mk(c).dec), W - 60, 92, 320); x.fillStyle = 'rgba(255,255,255,.72)'; f(600, 26); x.fillText('Aureum Charts Pro', W - 60, 604); x.textAlign = 'left'; f(500, 24); x.fillText('Open it live, free, no account needed', 60, 604);
+    try { const d = cv.toDataURL('image/jpeg', 0.86); return d.length < 260e3 ? d : null; } catch (e) { return null; }
+  }
   function openShare(anchor) {
-    let links = null, url = '', err = '', busy = false, dr = true; const Y = window.CPSYNC;
+    let links = null, url = '', err = '', busy = false, dr = true, pic = null; const Y = window.CPSYNC;
     const n = () => (window.MSDraw ? [...new Set(S.cells.slice(0, S.n).map((x) => x.k))].reduce((a, k) => a + window.MSDraw.saved(k).length, 0) : 0), own = S.ind.filter((x) => x.sid).length;
     const paint = () => keepFocus(() => { pop.innerHTML = `<h3>Share these charts</h3><p>Anyone with the link sees ${S.n === 1 ? 'this chart' : 'these charts'} live, with ${S.n === 1 ? 'its' : 'their'} indicators. Your name, account and trades are not in it.${own ? ' Your own scripts are left out.' : ''}</p>
       ${n() ? `<label><input type="checkbox" data-sd${dr ? ' checked' : ''}> With my ${n() === 1 ? 'drawing' : n() + ' drawings'}, notes included</label>` : ''}
-      ${url ? `<div class="su"><input type="text" readonly value="${esc(url)}" aria-label="The link"><button type="button" class="go" data-sc>Copy</button>${navigator.share ? '<button type="button" data-ss>Send…</button>' : ''}</div>` : `<button type="button" class="go" data-sm2${busy ? ' disabled' : ''}>${busy ? 'Making the link…' : 'Make a link'}</button>`}
+      ${url ? `<div class="su"><input type="text" readonly value="${esc(url)}" aria-label="The link"><button type="button" class="go" data-sc>Copy</button>${navigator.share ? '<button type="button" data-ss>Send…</button>' : ''}</div>${pic ? `<figure class="sp"><img src="${pic}" width="1200" height="630" alt="The picture shown with the link: ${esc(name())}"><figcaption>Shown with the link in a message or a post.</figcaption></figure>` : ''}` : `<button type="button" class="go" data-sm2${busy ? ' disabled' : ''}>${busy ? 'Making the link…' : 'Make a link'}</button>`}
       ${err ? `<p class="none" role="alert">${esc(err)}</p>` : ''}
       ${links && links.length ? `<h4>Your links</h4>${links.map((x) => `<div class="lr"><a class="lo" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}<small>${esc(dayW(x.at))}</small></a><button type="button" data-su="${esc(x.t)}">Delete</button></div>`).join('')}<p>A deleted link stops working at once.</p>` : ''}`; });
     const name = () => { const c = act(); return `${mk(c).label} ${tfOf(c).l}` + (S.n > 1 ? ` and ${S.n - 1} more` : ''); };
@@ -722,32 +736,42 @@
     const copy = async () => { try { await navigator.clipboard.writeText(url); note('Link copied.'); } catch (e) { const i = pop.querySelector('.su input'); if (i) i.select(); note('Press and hold the link to copy it.'); } };
     pop.onchange = (e) => { if (e.target.hasAttribute('data-sd')) { dr = e.target.checked; url = ''; paint(); } };
     pop.onclick = async (e) => { const b = e.target.closest('button'); if (!b) return;
-      if (b.hasAttribute('data-sm2')) { busy = true; err = ''; paint(); try { url = await Y.share(name(), viewOf(dr)); } catch (x) { err = x.message; } busy = false; if (here()) { paint(); if (url) { copy(); list(); } } }
+      if (b.hasAttribute('data-sm2')) { busy = true; err = ''; paint(); try { pic = linkPic(name()); url = await Y.share(name(), viewOf(dr), pic); } catch (x) { err = x.message; } busy = false; if (here()) { paint(); if (url) { copy(); list(); } } }
       else if (b.hasAttribute('data-sc')) copy(); else if (b.hasAttribute('data-ss')) navigator.share({ title: name() + ' · Aureum Charts', url }).catch(() => {});
       else if (b.dataset.su) { b.disabled = true; try { await Y.unshare(b.dataset.su); if (url.endsWith(b.dataset.su)) url = ''; } catch (x) { err = x.message; } list(); } };
   }
   // the bar of a shared view: what it is, a copy for a member, the way back to the reader's own charts
   function viewBar() {
     const el = document.createElement('div'); el.className = 'cp-vw'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Shared view');
-    el.innerHTML = `<span><b>${esc(VIEW.name || 'Shared view')}</b> Shared ${esc(dayW(VIEW.at))}. Your own charts are not changed.</span>${GUEST ? '' : '<button type="button" data-vk>Keep a copy</button>'}<a href="/pro">${GUEST ? 'Open the charts' : 'My charts'}</a>`;
+    el.innerHTML = `<span><b>${esc(VIEW.name || 'Shared view')}</b> Shared ${esc(dayW(VIEW.at))}<i>. Your own charts are not changed.</i></span>${GUEST ? '<button type="button" class="go" data-vo>Make it my chart</button>' : '<button type="button" data-vk>Keep a copy</button>'}<a href="/pro">${GUEST ? 'Free charts' : 'My charts'}</a>`;
     $('.cp-bar').after(el);
-    el.onclick = (e) => { if (!e.target.closest('[data-vk]')) return; const Y = window.CPSYNC, o = Y.saveLayout(VIEW.name || 'Shared view', VIEW.v.state); if (!o.id) { note(o); return; }
-      const D = VIEW.v.draws || {}; for (const k of Object.keys(D)) if (C.BY[k]) ls.set('ms-dr-' + k, Y.merge('d:' + k, ls.get('ms-dr-' + k) || '[]', JSON.stringify(D[k])));
+    // a guest takes the view as their own charts in this browser: indicators, drawings, everything can then be changed
+    const drawsHere = () => { const D = VIEW.v.draws || {}; for (const k of Object.keys(D)) if (C.BY[k]) ls.set('ms-dr-' + k, window.CPSYNC.merge('d:' + k, ls.get('ms-dr-' + k) || '[]', JSON.stringify(D[k]))); };
+    el.onclick = async (e) => {
+      if (e.target.closest('[data-vo]')) { const old = ls.get('cp-state'); if (old && window.msConfirm && !await window.msConfirm('Your charts in this browser are replaced by these. Your drawings stay.', { title: 'Make it my chart', ok: 'Replace' })) return;
+        const now = JSON.parse(old || '{}'), st = C.normState({ ...VIEW.v.state, watch: now.watch, theme: now.theme || VIEW.v.state.theme }); if (!old) st.wl = true; ls.set('cp-state', JSON.stringify(st)); drawsHere(); location.href = '/pro'; return; }
+      if (!e.target.closest('[data-vk]')) return; const Y = window.CPSYNC, o = Y.saveLayout(VIEW.name || 'Shared view', VIEW.v.state); if (!o.id) { note(o); return; }
+      drawsHere();
       e.target.closest('[data-vk]').disabled = true; note('Kept: the charts under Saved layouts, the drawings on their markets.'); };
     // the stretch of time that was on the screen, once its candles are there
     const V = VIEW.v.view; if (!V || V.edge || !Number.isFinite(V.from) || !Number.isFinite(V.to)) return; let n = 0;
     const id = setInterval(() => { const c = act(), B = c && c.bars; if (++n > 40) clearInterval(id); if (!B || !B.length) return; clearInterval(id);
       if (V.from < B[0].time) { note('This view is further back than the candles loaded: scroll left to reach it.'); return; } try { c.chart.timeScale().setVisibleRange({ from: V.from + tzOf(c), to: Math.min(V.to, B[B.length - 1].time) + tzOf(c) }); } catch (e) {} }, 250);
   }
+  let BEFORE = null;   // the charts as they were before a ready-made start, for "Put my charts back"
+  const readyList = () => (VT ? '' : `<h4>Ready-made</h4><div class="rd">${C.READY.map((x) => `<button type="button" data-rd="${x.id}">${x.name}<small>${x.what}</small></button>`).join('')}</div>${BEFORE ? '<button type="button" class="ln2" data-rb>Put my charts back</button>' : '<p>Your indicators, colours and drawings stay.</p>'}`);
   function openLay(anchor) {
     const icon = (id) => { const L = C.layOf(id); return `<i class="li" style="grid-template:${L.r} / ${L.c}" aria-hidden="true">${L.a.map((a) => `<b style="grid-area:${a}"></b>`).join('')}</i>`; };
     const name = () => { const L = C.layOf(S.lay); return `${L.name}${S.n > 1 && !L.a ? ` · ${S.n} charts` : ''}`; };
     const paint = () => keepFocus(() => { const g = /^(\d)x(\d)$/.exec(S.lay) || [0, 0, 0];
-      pop.innerHTML = (PHONE.matches ? '<h3>Sync</h3>' : `<h3>Layout and sync</h3><div class="ly"><div class="lg" role="group" aria-label="Grid of charts">${[1, 2, 3, 4].map((y) => [1, 2, 3, 4].map((x) => { const L = C.layOf(x + 'x' + y); return `<button type="button" data-ly="${x}x${y}" data-x="${x}" data-y="${y}"${L ? '' : ' disabled'} class="${x <= +g[1] && y <= +g[2] ? 'in' : ''}" aria-pressed="${S.lay === x + 'x' + y}" aria-label="${L ? L.name : `${x} across, ${y} down: more than ${C.MAX_CHARTS} charts`}"></button>`; }).join('')).join('')}</div>
-        <div class="lm" role="group" aria-label="Mixed layouts">${Object.keys(C.MIXED).map((id) => `<button type="button" data-ly="${id}" aria-pressed="${S.lay === id}" title="${C.MIXED[id].name}" aria-label="${C.MIXED[id].name}">${icon(id)}</button>`).join('')}</div></div><p class="ln" aria-live="polite">${name()}</p>`)
+      pop.innerHTML = (PHONE.matches ? '<h3>Layouts</h3>' + readyList() : `<h3>Layout and sync</h3><div class="ly"><div class="lg" role="group" aria-label="Grid of charts">${[1, 2, 3, 4].map((y) => [1, 2, 3, 4].map((x) => { const L = C.layOf(x + 'x' + y); return `<button type="button" data-ly="${x}x${y}" data-x="${x}" data-y="${y}"${L ? '' : ' disabled'} class="${x <= +g[1] && y <= +g[2] ? 'in' : ''}" aria-pressed="${S.lay === x + 'x' + y}" aria-label="${L ? L.name : `${x} across, ${y} down: more than ${C.MAX_CHARTS} charts`}"></button>`; }).join('')).join('')}</div>
+        <div class="lm" role="group" aria-label="Mixed layouts">${Object.keys(C.MIXED).map((id) => `<button type="button" data-ly="${id}" aria-pressed="${S.lay === id}" title="${C.MIXED[id].name}" aria-label="${C.MIXED[id].name}">${icon(id)}</button>`).join('')}</div></div><p class="ln" aria-live="polite">${name()}</p>${readyList()}`)
         + `<h4>Shared by the charts</h4>${SYN_ROWS.map(([k, l, d]) => `<label class="sy"><input type="checkbox" role="switch" data-syn="${k}"${S.syn[k] ? ' checked' : ''}><span>${l}<small>${d}</small></span></label>`).join('')}${S.n === 1 ? '<p>With one chart these wait for the next layout.</p>' : ''}${layList()}`; });
-    openPop('', anchor, 'layp'); paint(); pop.setAttribute('aria-label', PHONE.matches ? 'Sync' : 'Layout and sync');
-    pop.onclick = async (e) => { const Y = window.CPSYNC, q = e.target.closest('[data-lo],[data-lu],[data-ld],[data-ln]');
+    openPop('', anchor, 'layp'); paint(); pop.setAttribute('aria-label', PHONE.matches ? 'Layouts' : 'Layout and sync');
+    pop.onclick = async (e) => { const rd = e.target.closest('[data-rd]'), rb = e.target.closest('[data-rb]');
+      if (rd) { const was = JSON.parse(JSON.stringify(S)); closePop(); applyState(C.readyState(S, rd.dataset.rd)); BEFORE = BEFORE || was; note(`${C.READY.find((x) => x.id === rd.dataset.rd).name}. Layouts has "Put my charts back".`); return; }
+      if (rb) { const b = BEFORE; BEFORE = null; closePop(); applyState({ ...JSON.parse(JSON.stringify(S)), n: b.n, lay: b.lay, act: b.act, cells: b.cells, syn: b.syn }); note('Your charts are back.'); return; }
+      const Y = window.CPSYNC, q = e.target.closest('[data-lo],[data-lu],[data-ld],[data-ln]');
       if (q && Y) { const D = q.dataset, x = Y.layouts().find((y) => y.id === (D.lo || D.lu || D.ld));
         if (D.lo && x) { closePop(); applyState(x.state); note(`"${x.name}" is on the charts.`); }
         else if (D.lu && x) { const o = Y.saveLayout(x.name, S, x.id); note(o.id ? `"${x.name}" now holds these charts.` : o); paint(); }

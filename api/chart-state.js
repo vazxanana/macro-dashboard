@@ -6,13 +6,14 @@
 //   POST /api/chart-state { share: { name, v } }   -> { t }  a new link; anyone holding it may read that one view
 //   POST /api/chart-state { unshare: t }           removes one of the account's own links
 //   GET  /api/chart-state?v=<t>                    public: the shared view { name, at, v }; no account name or id is in it
+//   GET  /api/chart-state?v=<t>&pic=1              public: its small picture (JPEG) for a link preview, drawn by the page from the candles alone
 // A value is the browser's own saved text (JSON). The page cleans it when it reads it (cp-core normState, backtest-engine drawNorm); here
 // it is only checked for shape and size. Stored privately as chart-state/<account>.json and chart-share/<token>.json, read at the
 // origin. No order, account number, balance or trade is kept here, and no council member reads it.
 'use strict';
 const crypto = require('node:crypto');
 const S = require('./_session.js');
-const LIM = { value: 300e3, total: 900e3, share: 200e3, shares: 30, hour: 600, shareHour: 30 };
+const LIM = { value: 300e3, total: 900e3, share: 200e3, pic: 200e3, shares: 30, hour: 600, shareHour: 30 };
 const WHO = /^[a-z0-9][a-z0-9-]{0,39}$/, TOKEN = /^[A-Za-z0-9_-]{24}$/;
 const KEY = /^(state|lays|tpl|sets|sty|fav|d:[a-z0-9_]{1,16})$/;
 const isKey = (k) => KEY.test(k) && k !== 'd:__proto__';
@@ -49,6 +50,11 @@ function valueOk(k, v) {
   return k === 'state' || k === 'sty' ? !!j && typeof j === 'object' && !Array.isArray(j) : Array.isArray(j);
 }
 const clean = (rec) => { const items = {}; for (const [k, x] of Object.entries((rec && rec.items) || {})) if (isKey(k) && x && Number.isInteger(x.n) && typeof x.v === 'string') items[k] = { n: x.n, v: x.v }; return { items, shares: Array.isArray(rec && rec.shares) ? rec.shares : [] }; };
+// the picture of a link: JPEG bytes and nothing else, or null (the link then goes without one)
+function picOf(s) {
+  const m = typeof s === 'string' && s.length <= LIM.pic * 1.4 ? /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(s) : null; if (!m) return null;
+  const b = Buffer.from(m[1], 'base64'), n = b.length; return n > 100 && n <= LIM.pic && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff && b[n - 2] === 0xff && b[n - 1] === 0xd9 ? m[1] : null;
+}
 const nameOf = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
 
 async function handle(req, res, d = {}) {
@@ -60,8 +66,13 @@ async function handle(req, res, d = {}) {
     const t = req.method === 'GET' && req.query && req.query.v;
     if (t) {   // a shared view: the token is the permission
       res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      if (req.query.pic) {
+        const p = typeof t === 'string' && TOKEN.test(t) ? await store.get(`chart-share/${t}.pic.json`) : null, ok = p && picOf('data:image/jpeg;base64,' + p.b64);
+        if (!ok) return res.status(404).json({ error: 'no picture' });
+        res.setHeader('Content-Type', 'image/jpeg'); res.setHeader('X-Content-Type-Options', 'nosniff'); return res.status(200).send(Buffer.from(ok, 'base64'));
+      }
       const x = typeof t === 'string' && TOKEN.test(t) ? await store.get(`chart-share/${t}.json`) : null;
-      return x && x.v ? res.status(200).json({ name: nameOf(x.name), at: x.at, v: x.v }) : res.status(404).json({ error: 'This link does not exist or was removed.' });
+      return x && x.v ? res.status(200).json({ name: nameOf(x.name), at: x.at, v: x.v, ...(x.pic ? { pic: true } : {}) }) : res.status(404).json({ error: 'This link does not exist or was removed.' });
     }
     if (req.method === 'POST' && !(d.sameOrigin || S.sameOrigin)(req)) return res.status(403).json({ error: 'not allowed' });
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env))))(req);
@@ -77,7 +88,7 @@ async function handle(req, res, d = {}) {
       const prior = await store.get(P), cur = clean(prior);
       if (b.unshare != null) {
         const x = cur.shares.find((q) => q.t === String(b.unshare)); if (!x) return res.status(404).json({ error: 'no such link' });
-        await store.del(`chart-share/${x.t}.json`); cur.shares = cur.shares.filter((q) => q !== x); await store.put(P, cur, prior); return res.status(200).json({ ok: true });
+        await store.del(`chart-share/${x.t}.json`); await store.del(`chart-share/${x.t}.pic.json`); cur.shares = cur.shares.filter((q) => q !== x); await store.put(P, cur, prior); return res.status(200).json({ ok: true });
       }
       if (b.share) {
         const v = b.share.v, name = nameOf(b.share.name) || 'Chart';
@@ -86,7 +97,8 @@ async function handle(req, res, d = {}) {
         const tk = crypto.randomBytes(18).toString('base64url'), at = new Date(now).toISOString();
         // the account's list first: a link that exists is always one its owner can see and delete
         cur.shares = [{ t: tk, name, at }, ...cur.shares]; await store.put(P, cur, prior);
-        await store.put(`chart-share/${tk}.json`, { name, at, v: { state: v.state, draws: v.draws && typeof v.draws === 'object' ? v.draws : {}, view: v.view || null } });
+        let pic = picOf(b.share.pic); if (pic) try { await store.put(`chart-share/${tk}.pic.json`, { b64: pic }); } catch (e) { pic = null; }   // a link never fails for its picture
+        await store.put(`chart-share/${tk}.json`, { name, at, ...(pic ? { pic: true } : {}), v: { state: v.state, draws: v.draws && typeof v.draws === 'object' ? v.draws : {}, view: v.view || null } });
         return res.status(200).json({ t: tk });
       }
       if (!b.set || typeof b.set !== 'object' || Array.isArray(b.set)) return res.status(400).json({ error: 'nothing to save' });
@@ -105,4 +117,4 @@ async function handle(req, res, d = {}) {
   } catch (e) { return res.status(e && e.status === 409 ? 409 : e && e.status === 503 ? 503 : 500).json({ error: e && e.status === 409 ? 'changed on another device just now' : 'the saved charts are unavailable' }); }
 }
 module.exports = (req, res) => handle(req, res);
-Object.assign(module.exports, { handle, blobStore, LIM, isKey, valueOk, _reset: () => { TAILS.clear(); HITS.clear(); } });
+Object.assign(module.exports, { handle, blobStore, picOf, LIM, isKey, valueOk, _reset: () => { TAILS.clear(); HITS.clear(); } });

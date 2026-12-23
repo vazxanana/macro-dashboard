@@ -1,3 +1,14 @@
 # Private trading desk: not for search engines
 User-agent: *
 Disallow: /
+
+# The picture and title of a link somebody posts (22 Dec 2026). These readers make link previews, not search results.
+User-agent: LinkedInBot
+User-agent: facebookexternalhit
+User-agent: Twitterbot
+User-agent: Slackbot-LinkExpanding
+Allow: /$
+Allow: /pro
+Allow: /icons/
+Allow: /api/chart-state?v=
+Disallow: /

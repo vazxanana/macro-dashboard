@@ -10,3 +10,8 @@ test('every market has a mark, and the first watchlist has no two alike', () => 
   const W = C.normState(null).watch.map((k) => B.badge(k, C.BY[k])); assert.ok(W.length > 5); assert.equal(new Set(W).size, W.length);
   assert.match(B.badge('zz', { label: '<b>' }), />b</, 'only letters and figures of a label are written');
 });
+test('ready-made starts: known markets and timeframes, a layout of the right size, nothing else changed', () => {
+  const base = C.normState({ cells: [{ k: 'xag', tf: '4h' }], ind: [{ t: 'rsi' }], theme: 'dark', syn: { k: true, tf: true } });
+  for (const R of C.READY) { const s = C.readyState(base, R.id), n = C.normState(s); assert.equal(R.cells.length, C.layOf(R.lay).n, R.id); assert.equal(n.lay, R.lay); assert.deepEqual(n.cells.slice(0, n.n).map((c) => [c.k, c.tf]), R.cells.map(([k, tf]) => [k === 'here' ? 'xag' : k, tf])); assert.deepEqual(n.ind, base.ind); assert.deepEqual(n.watch, base.watch); assert.equal(n.theme, 'dark'); assert.ok(!n.syn.k && !n.syn.tf); }
+  assert.equal(base.cells[0].tf, '4h', 'the state it was given is not touched'); assert.equal(C.readyState(base, 'nope'), null);
+});

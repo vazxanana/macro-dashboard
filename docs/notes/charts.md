@@ -1970,4 +1970,16 @@ Owner: "yes, build the new visitor improvements for charts pro apart alerts".
 - **Visitor counter**: every page's script policy names Cloudflare's own counter (`static.cloudflareinsights.com/beacon.min.js/`), which
   Cloudflare adds to the pages and the policy blocked. No cookie. Its inline bot check changes with each visit, so it stays blocked.
 - Checks: `tests/cp-guest.test.mjs`, `scripts/audit/charts-pro-guest.cjs` (needs `out/`; `LIVE=1` real candles, `SHOTS=dir` pictures).
-- Not done: alerts when the page is closed (the owner left them out), a page of its own for shared charts, ready-made starting layouts.
+- Not done: alerts when the page is closed (the owner left them out).
+
+## Charts Pro: ready-made starts and shared charts (23 Dec 2026)
+Owner: "we neeed more improvements".
+- **Ready-made starts** (Layouts; `READY`, `readyState` in `assets/cp-core.js`): Top down, Gold day, Major currencies, Stock indices, One clean chart.
+  They set markets, timeframes and the grid only; indicators, colours and drawings stay. "Put my charts back" undoes it until the page closes.
+- **A link shows its chart** in a message or a post: `linkPic` draws a 1200 x 630 picture from the candles alone (never a screenshot, so no trade,
+  note, script or markup can be in it), kept as `chart-share/<token>.pic.json`, deleted with its link, served by `/api/chart-state?v=<t>&pic=1`
+  as JPEG only. The Worker writes the link's name and picture into the page's head (`cloudflare/src/share-preview.mjs`); a missing link or a
+  slow store leaves the page as it is. `/pro` itself has preview tags too.
+- **robots.txt** lets the link-preview readers of LinkedIn, Facebook, X and Slack see `/pro`, the icons and those pictures. Search engines stay out.
+- **A guest on a shared chart** has "Make it my chart": the view becomes their own charts in this browser (asked first when they have some).
+- Checks: `tests/chart-state.test.mjs`, `tests/cp-guest.test.mjs`, `scripts/audit/charts-pro-share.cjs`.

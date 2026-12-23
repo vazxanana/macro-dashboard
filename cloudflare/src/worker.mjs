@@ -54,6 +54,7 @@ import deskFacts from '../../api/desk-facts.js';
 import tradeReview from '../../api/trade-review.js';
 import tradeJournal from '../../api/trade-journal.js';
 import chartState from '../../api/chart-state.js';
+import * as sharePreview from './share-preview.mjs';
 import users from '../../api/users.js';
 import { connect } from 'cloudflare:sockets';
 import { withPaper } from '../../council/obsidian-v3-paper.mjs';
@@ -186,13 +187,16 @@ async function dispatch(request, env, ctx) {
     return new Response('Method not allowed', { status: 405 });
   const url = rewrite(vercel.rewrites, orig);
   const m = /^\/api\/([a-z-]+)(?:\.m?js)?$/.exec(url.pathname);
+  const shared = !m && request.method === 'GET' && sharePreview.wants(url);   // a shared chart: its own title and picture in the head
+  if (shared) { const h = new Headers(request.headers); h.delete('if-none-match'); h.delete('if-modified-since'); request = new Request(request, { headers: h }); }
   let res = m ? await api(m[1], request, url, env, ctx) : await asset(request, url, env);
+  if (shared && res.status === 200) res = await sharePreview.preview(res, new URL(url.pathname + url.search, orig.origin), (t) => chartState.blobStore(process.env).get(`chart-share/${t}.json`));
   // Static files take vercel.json's headers on the address asked for; functions keep their own and
   // get the site-wide security headers, as on Vercel.
   const extra = m ? SECURITY : headersFor(vercel.headers, orig);
   if (res.status === 101 || res.webSocket) return res;
   res = new Response(res.body, res);
-  for (const [k, v] of Object.entries(extra)) if (!m || !res.headers.has(k)) res.headers.set(k, v);
+  for (const [k, v] of Object.entries(extra)) if ((!m || !res.headers.has(k)) && !(shared && k.toLowerCase() === 'cache-control')) res.headers.set(k, v);
   if (!m && (res.status === 304 || /^text\/html\b/i.test(res.headers.get('content-type') || ''))) {
     const key = 'Content-Security-Policy';
     res.headers.set(key, pagePolicy(SECURITY[key], pages, url.pathname, res.status));

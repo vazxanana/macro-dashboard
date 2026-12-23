@@ -125,7 +125,7 @@
   // a deleted layout must not come back from the account's older copy: the server's number is current, so the shorter list is simply sent
   const dropLayout = (id) => putLays(layouts().filter((x) => x.id !== id));
   // ---- a link to one view ----
-  const share = (name, v) => api({ share: { name, v } }).then((r) => location.origin + '/pro?v=' + r.t);
+  const share = (name, v, pic) => api({ share: { name, v, pic } }).then((r) => location.origin + '/pro?v=' + r.t);
   const shares = () => api().then((r) => (r.shares || []).map((x) => ({ ...x, url: location.origin + '/pro?v=' + x.t })));
   const unshare = (t) => api({ unshare: t });
   const open = (t) => api(null, '?v=' + encodeURIComponent(t));
