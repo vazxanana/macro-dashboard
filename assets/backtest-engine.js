@@ -682,7 +682,7 @@
     const p=positionInputs(d), account=p.acc??10000, riskBudget=p.posMode==='cash'?(p.posCash??100):account*(p.rp??1)/100;
     const lot=p.posLot??1, point=p.posPointValue??(fin(spec.pointValue)&&spec.pointValue>0?spec.pointValue:1);
     const tick=p.posTick??(fin(spec.tick)&&spec.tick>0?spec.tick:null), quote=positionCurrency(spec.quoteCurrency), currency=p.posCurrency||quote;
-    const rate=!p.posCurrency||p.posCurrency===quote?1:(p.posFx??(fin(spec.fxRate)&&spec.fxRate>0?spec.fxRate:null));
+    const rate=!p.posCurrency||p.posCurrency===quote?1:(p.posFx??(fin(spec.fxRate)&&spec.fxRate>0?spec.fxRate:typeof spec.rateTo==='function'?spec.rateTo(p.posCurrency)||null:null));   // rateTo (23 Dec 2026): the page's own latest rate; a typed one wins
     const base={stop,target,rr:target/stop,stopTicks:tick?Math.round(stop/tick):null,targetTicks:tick?Math.round(target/tick):null,
       stopPct:100*stop/d.p1,targetPct:100*target/d.p1,riskBudget,currency,account,precision:p.posPrecision??2,
       qty:null,loss:null,profit:null,stopBalance:null,targetBalance:null};

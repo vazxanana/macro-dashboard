@@ -216,7 +216,7 @@
       positionContract: () => {
         const market = mk(c), k = market.k;
         const quote = C.quoteOf(k);
-        return {quoteCurrency:quote, tick:10 ** -market.dec};
+        return {quoteCurrency:quote, tick:10 ** -market.dec, rateTo:(ccy)=>rateOf(quote,ccy)};
       }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
   }
@@ -1953,12 +1953,16 @@
   // the paper account sizes a cross (EUR/GBP) through its quote currency's dollar rate, as the Desk does; this page never set it, so the size read
   // "50,000 units" (23 Dec 2026). The watchlist's price of that pair when it is there, else its latest H1 candle, read again after 10 minutes.
   const FXR = {};
-  window.msQuoteUsd = (I) => {
-    if (!I || !I.quote) return null; const [k, dir] = I.quote, q = Q[k], r = FXR[k] || (FXR[k] = { at: 0, v: null });
+  function legRate(leg) {
+    if (!leg) return 1; const [k, dir] = leg, q = Q[k], r = FXR[k] || (FXR[k] = { at: 0, v: null });
     const v = q && q.live && Date.now() - q.at < 60e3 && q.px > 0 ? q.px : r.v;
-    if (!(q && v === q.px) && Date.now() - r.at > (r.v ? 600e3 : 30e3)) { r.at = Date.now(); bars(k, '1h', 'n=2').then((B) => { if (B.length && B[B.length - 1].close > 0) r.v = B[B.length - 1].close; }).catch(() => {}); }
+    if (!(q && v === q.px) && Date.now() - r.at > (r.v ? 600e3 : 30e3)) { r.at = Date.now(); bars(k, '1h', 'n=2').then((B) => { if (B.length && B[B.length - 1].close > 0) { r.v = B[B.length - 1].close; document.dispatchEvent(new Event('ms:rate')); } }).catch(() => {}); }
     return v > 0 ? (dir > 0 ? v : 1 / v) : null;
-  };
+  }
+  window.msQuoteUsd = (I) => (I && I.quote ? legRate(I.quote) : null);
+  // one unit of a currency in another, for the position tool (23 Dec 2026): it asked for the rate to be typed. null while a rate loads or is not known
+  const RATE_CCY = /^(USD|EUR|GBP|AUD|NZD|JPY|CHF|CAD|HKD|SGD|CNH|XAG|MXN|ZAR|SEK|NOK|TRY|PLN)$/;
+  const rateOf = (from, to) => { if (from === to) return 1; if (!RATE_CCY.test(from) || !RATE_CCY.test(to)) return null; const a = legRate(C.usdLeg(from)), b = legRate(C.usdLeg(to)); return a > 0 && b > 0 ? a / b : null; };
   function paperHost() {
     if (window.msPaperHost) return;
     const tz = (B) => B.map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close }));

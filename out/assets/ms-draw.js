@@ -41,6 +41,7 @@
   window.MSDraw = api; api.tool = (t, stay) => setTool(t || null, stay); api.state = () => ({ tool: TOOL, stay: STAY, draft: !!DRAFT, hint: (document.getElementById('ms-dhint') || {}).hidden === false ? document.getElementById('ms-dhint').textContent : '' }); api.undo = () => back(UNDO, REDO); api.parsePrice = (v) => parsePrice(v);
 
   const BT = () => window.BT;
+  document.addEventListener('ms:rate', () => { try { paintAll(); const x = POS_EDIT, v = x && SETD && SETD.querySelector('[data-pos-preview]'); if (v) v.textContent = positionSummary(x.draft, x.cx); } catch (e) {} });   // a currency rate arrived: the position tool's size follows
   const CX = [];   // the registered charts
   const ST = {};   // market -> shapes (UTC times)
   // a shared view (22 Dec 2026, /pro?v=): its drawings live in memory only; the reader's own are neither shown nor written
@@ -1239,8 +1240,8 @@
       </div><details><summary>Contract and currency details</summary><div class="position-fields">
       ${box('posPointValue','Point value',d.posPointValue??1,'min="0.000001"')}
       ${box('posTick','Tick size override',d.posTick,`min="0.000000001" placeholder="${contract.tick??''}"`)}
-      ${box('posFx','Quote → account rate',d.posFx,'min="0.000000001" placeholder="Same currency"')}
-      </div><p class="fine">Check your broker's contract size and enter an explicit conversion rate when the account currency differs. This drawing never sends an order.</p></details>
+      ${box('posFx','Quote → account rate',d.posFx,`min="0.000000001" placeholder="${contract.rateTo&&d.posCurrency&&d.posCurrency!==quote?'Latest rate':'Same currency'}"`)}
+      </div><p class="fine">Check your broker's contract size. When the account currency differs, ${contract.rateTo?'the latest market rate is used unless you type your own':'enter the conversion rate'}. This drawing never sends an order.</p></details>
       <p class="fine" data-pos-preview aria-live="polite">${esc(positionSummary(d,cx))}</p></section>`;
   }
   function positionDialog(d,locked,coords,cx){
@@ -1267,7 +1268,7 @@
   function positionSummary(d,cx){
     const m=BT().positionMetrics(d,positionContract(cx));
     if(!m)return 'Place target and stop on the correct sides of entry.';
-    if(m.qty==null)return 'Enter a quote-to-account conversion rate to show size and balances.';
+    if(m.qty==null)return (positionContract(cx).rateTo?'The conversion rate is loading. ':'')+'Enter a quote-to-account conversion rate to show size and balances.';
     const money=(v)=>v.toLocaleString(undefined,{maximumFractionDigits:2})+(m.currency?' '+m.currency:'');
     return `Qty ${m.qty.toFixed(m.precision)} · Reward/risk ${m.rr.toFixed(2)} · At target ${money(m.targetBalance)} · At stop ${money(m.stopBalance)}`;
   }
@@ -1599,7 +1600,7 @@
       }else if(k==='posCurrency'){
         const c=raw.toUpperCase();
         if(c&&!BT().positionInputs({posCurrency:c}).posCurrency){note('Use a three-letter currency code.');t.value=d.posCurrency||'';return;}
-        if(c!==(d.posCurrency||'')){delete d.posFx;const fx=SETD.querySelector('[data-pos-input="posFx"]');if(fx)fx.value='';}
+        if(c!==(d.posCurrency||'')){delete d.posFx;const fx=SETD.querySelector('[data-pos-input="posFx"]');if(fx){fx.value='';fx.placeholder=c&&c!==positionContract(cx).quoteCurrency&&positionContract(cx).rateTo?'Latest rate':'Same currency';}}
         if(c)d.posCurrency=c;else delete d.posCurrency;
         t.value=c;
       }else{

@@ -2054,3 +2054,10 @@ oz, barrels, MMBtu, bushels, lb, units) and the pair its currency is converted t
 of that pair or its latest H1 candle. Until a rate is known it says "size once the rate loads", never a guess. `quoteOf` is the one place for a
 market's currency: the position tool called the Nikkei, China 50 and India 50 yen, yuan and rupee contracts, the feed quotes them in dollars.
 Orders already placed keep the stop they have. Tests: `tests/paper-markets.test.mjs`.
+
+## The position tool converts currencies by itself (23 Dec 2026)
+With an account in another currency than the market's quote, the Long / Short tool showed no size until the member typed a conversion rate. It now
+takes the page's own latest rate (`rateTo` on a chart's `positionContract`, through the same `legRate` as the paper account); a rate typed in the
+dialog wins, and with no rate there is still no size, never a guess. A position drawn in the past is converted at today's rate. When a rate
+arrives (`ms:rate`) the drawings are painted again. The dialog's Cancel was the browser's raw button and OK had no weight: both follow the
+page. Tests: `tests/charts-pro-position.test.mjs`.
