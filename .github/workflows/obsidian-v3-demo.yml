@@ -58,6 +58,9 @@ jobs:
         run: |
           set -euo pipefail
           C="$RUNNER_TEMP/v3"; mkdir "$C"
+          # the stored daily files are written on Saturdays only and V3 refuses rows older than 5 days (from Wednesday on): add the
+          # days since, in this job's own copy. If that fails the stored rows stay, and the check on their age decides.
+          timeout 120 node scripts/daily-cache.mjs v3-data nas100 spx500 || echo "daily candles not refreshed, using the stored ones"
           cp v3-data/research/daily/nas100.json "$C/daily-nas100.json"
           cp v3-data/research/daily/spx500.json "$C/daily-spx500.json"
           curl -fsSL --retry 3 --max-time 25 https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv -o "$C/vix.csv"
