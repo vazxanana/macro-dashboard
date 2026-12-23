@@ -23,6 +23,11 @@ async function handle(req, res, d = {}) {
     const acct = await (d.who || ((r) => S.fromRequest(r, env, S.defaultDeps(env))))(req);
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner') return res.status(404).json({ error: 'not found' });
+    // Historical simulation only. This endpoint never changes the trading desk.
+    if (req.query?.portfolio === 'v4') {
+      if (req.method !== 'GET') return res.status(405).json({ error: 'GET only' });
+      return res.status(200).json(require('../council/obsidian-v4-replay.json'));
+    }
     if (req.method === 'GET') return res.status(200).json({ settings: view(await OS.newest(d.db, PATH, await read(env, f))), canWrite: !!d.db || !!writeTok(env) });
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
     const next = {}; if (typeof b.on === 'boolean') next.on = b.on; else if (typeof b.back === 'string' && VER.test(b.back) && b.back !== '1.0') next.back = b.back; else return res.status(400).json({ error: 'say on (true or false) or back (the version in force)' });
