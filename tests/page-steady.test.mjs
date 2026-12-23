@@ -1,0 +1,17 @@
+// 23 Dec 2026: the ICT desk draws 40 signals first, and the Markets and Macro desk pages keep the room of what arrives late
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+test('the ICT signals table: 40 rows at first, a button for the rest, the counts over every signal', () => {
+  const s = read('market-structure.html');
+  assert.match(s, /const cap = S\.all \? 300 : 40;/); assert.match(s, /L\.slice\(0, cap\)\.map/); assert.match(s, /data-more>Show \$\{L\.length > 300 \? 'the newest 300' : 'all ' \+ L\.length\}/);
+  assert.match(s, /closest\('\[data-more\]'\)\) \{ const n = \$\('ict-body'\)\.querySelectorAll\('tr\[data-id\]'\)\.length; S\.all = true; render\(\);/);
+  assert.match(s, /`\$\{L\.length\} of \$\{T\.length\} signals`/);
+});
+test('the workspace bar keeps its room from the first paint, and gives it back when the bar never comes', () => {
+  for (const f of ['markets.html', 'macro-desk.html']) assert.match(read(f), /localStorage\.getItem\('mxCtx'\) === '1'\) document\.documentElement\.dataset\.mxctx = '1'/, f);
+  const js = read('assets/mx-header-refinement.js'); assert.match(js, /localStorage\.setItem\('mxCtx','1'\)/); assert.match(js, /function noBar\(\)\{[^\n]*delete document\.documentElement\.dataset\.mxctx[^\n]*removeItem\('mxCtx'\)/); assert.match(js, /setTimeout\(noBar,4000\)/);
+  assert.match(read('assets/mx-header-refinement.css'), /html\[data-mxctx\] :is\(main#main,main\.wrap\):not\(:has\(>\.mx-context-nav:not\(\[hidden\]\)\)\)::before/);
+  const m = read('macro-desk.html'); assert.match(m, /main\[data-loading\] \.toc \{ visibility: hidden; \}/); assert.match(m, /main\[data-loading\] \.pulse\[hidden\] \{ display: block !important; min-height: 191px; \}/);
+});

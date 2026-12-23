@@ -11039,11 +11039,13 @@ function msNextSetup(bars, A) {
     const any = f.m || f.d || f.se || f.g || f.s, sL = ICT.stats(L.filter((x) => x.closed));
     $('ict-f-n').innerHTML = `${L.length === T.length ? `${T.length} signals` : `${L.length} of ${T.length} signals`}${sL.n ? ` · <b class="${cls(sL.tot)}">${fR(sL.tot)}</b> over ${sL.n} closed, ${Math.round(100 * sL.wr)}% won` : ''}`;
     $('ict-f-x').hidden = !any;
-    $('ict-body').innerHTML = L.length ? L.slice(0, 300).map((x) => { const rv = myRev(x), r = x.closed ? x.R : liveRs(x);
+    // 40 rows at first (23 Dec 2026): 283 of them made the page heavy enough to stop answering for seconds while it loaded
+    const cap = S.all ? 300 : 40;
+    $('ict-body').innerHTML = L.length ? L.slice(0, cap).map((x) => { const rv = myRev(x), r = x.closed ? x.R : liveRs(x);
       return `<tr data-id="${esc(x.id)}" tabindex="0"${x.replay ? ' class="rp"' : ''}><td>${tm(x.signalAt)}</td><td><b>${esc(x.short)}</b></td><td>${sideChip(x)}</td><td><span class="ict-g ${gcls(grL(x))}">${esc(grL(x))}</span>${sizePill(x)}${isA(x) ? ' <span class="ict-a" title="A-setup: against the daily bias, grade B+ or better">' + (isAP(x) ? 'A+' : 'A') + '</span>' : ''}${clTag(x)}</td><td>${esc(x.feat.session || '—')}</td><td>${esc(x.feat.bias || '—')}</td><td>${esc(x.feat.zone || '—')}</td>`
         + `<td class="n">${fx(x.entry, x.market)}</td><td class="n">${fx(x.stop, x.market)}</td><td class="n">${x.t1 != null ? fx(x.t1, x.market) : 'trail'}</td><td class="${cls(r)}">${x.closed ? `${ICT.outcome(x) === 'win' ? 'Win' : ICT.outcome(x) === 'loss' ? 'Loss' : 'Flat'} ${fRn(r)}${x.exit === 'time' ? ' <small>time</small>' : x.exit === 'trail' ? ' <small>trail</small>' : x.exit === 'breakeven' ? ' <small>BE</small>' : ''}${x.replay ? ' <span class="ict-pill">replay</span>' : ''}` : x.replay ? `<span title="${esc(rpThrough(x))}">Pending ${fRn(r)}</span> <span class="ict-pill">replay</span>` : `Open ${fRn(r)}`}${execs(x)}</td>`
         + `<td>${rv ? `${rv.act ? `<span class="ict-pill">${esc(rv.act)}</span> ` : ''}${rv.grade ? `<span class="ict-g ${gcls(rv.grade)}">${esc(rv.grade)}</span>` : ''}${rv.text ? ' ✎' : ''}` : '<span class="ms-note">—</span>'}</td></tr>`; }).join('')
-        + (L.length > 300 ? `<tr class="empty"><td colspan="12">Showing the newest 300 of ${L.length}. Narrow the filters to see older signals.</td></tr>` : '')
+        + (L.length > cap && !S.all ? `<tr class="empty"><td colspan="12">Newest ${cap} of ${L.length}. <button type="button" class="ms-tbtn" data-more>Show ${L.length > 300 ? 'the newest 300' : 'all ' + L.length}</button></td></tr>` : L.length > cap ? `<tr class="empty"><td colspan="12">Showing the newest 300 of ${L.length}. Narrow the filters to see older signals.</td></tr>` : '')
       : `<tr class="empty"><td colspan="12">${T.length ? 'No signal matches the filters. <button type="button" class="ms-tbtn" data-clear>Clear filters</button>' : 'No signal yet. The first ones appear after an H1 sweep and inversion on NQ, ES, YM, RTY or gold.'}</td></tr>`;
     // my trading
     $('ict-mine-who').textContent = who;
@@ -11271,7 +11273,7 @@ function msNextSetup(bars, A) {
     throw new Error('GitHub kept reporting a newer file; try again');
   }
   // wiring
-  const openFrom = (ev) => { if (ev.target.closest('[data-clear]')) { clearF(); return; } const el = ev.target.closest('[data-id]'); if (el) { OPENER = el; openSig(el.dataset.id); } };
+  const openFrom = (ev) => { if (ev.target.closest('[data-clear]')) { clearF(); return; } if (ev.target.closest('[data-more]')) { const n = $('ict-body').querySelectorAll('tr[data-id]').length; S.all = true; render(); const r = $('ict-body').querySelectorAll('tr[data-id]')[n]; if (r) r.focus({ preventScroll: true }); return; } const el = ev.target.closest('[data-id]'); if (el) { OPENER = el; openSig(el.dataset.id); } };
   ['ict-open', 'ict-body'].forEach((id) => { const el = $(id); el.addEventListener('click', openFrom); el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openFrom(ev); } }); });
   $('ict-f-m').addEventListener('change', (e) => { S.f.m = e.target.value; render(); });
   $('ict-f-s').addEventListener('change', (e) => { S.f.s = e.target.value; render(); });
