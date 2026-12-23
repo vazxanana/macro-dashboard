@@ -1334,3 +1334,7 @@ shown beside it (it used the BIS file's, two months older). `inText(m)` writes a
 Found by reading all 40 markets' text at once. **After a release has passed the calendar holds no result**, and the tile showed the consensus as its number; it shows the last known print and names the consensus
 as one. **Positioning**: the percentile ranks net positions, so 90+ is "near the most long", also for a net short; a change says what it did ("the net short grew", "turned from net long to net short",
 `posTurn`). **History**: "rose in 8 of 19 years; the average change was −1.46%". Real minus signs in the feed's figures (`mns`). Tests: `tests/positioning.test.mjs`, `tests/markets.test.mjs`.
+
+## Home says it in plain words (23 Dec 2026)
+"Waiting on you" read "check failed: ... the mirror did not place (E5)" and "Data feeds bad"; it says what happened (`EXN`, `feedWords`). The gold chart's caption names the time its change covers for the
+chosen timeframe and no longer pushes the timeframe switch to a second line. Trade cards use London time, like the rest of Home, with "yesterday". The stopped gold book is called that, in one short line.

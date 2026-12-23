@@ -844,7 +844,7 @@ window.msDeskLoad = (function () { var P = {}; return function (id) {
     .top-actions { width: auto; margin-left: auto; }
     .top { gap: 10px; }
     .inst { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .top-actions .ms-tbtn { width: 36px; height: 36px; min-height: 36px; padding: 0; font-size: 0; display: inline-grid; place-items: center; }
+    .top-actions .ms-tbtn { align-content: center; width: 36px; height: 36px; min-height: 36px; padding: 0; font-size: 0; display: inline-grid; place-items: center; }
     .top-actions .ms-tbtn::before { content: ""; width: 17px; height: 17px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
     #ms-alerts { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E"); } .top-actions .menu > summary { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8'/%3E%3Ccircle cx='16' cy='7' r='2'/%3E%3Ccircle cx='10' cy='17' r='2'/%3E%3C/svg%3E"); }
     .btab { border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); }
@@ -899,7 +899,7 @@ window.msDeskLoad = (function () { var P = {}; return function (id) {
 
   /* ═══ Header (6 Nov): icon buttons, account area with oval photo and greeting ═══ */
   .top-actions { align-items: center; }
-  .top-actions .ms-tbtn { width: 38px; height: 38px; min-height: 38px; padding: 0; font-size: 0; display: inline-grid; place-items: center; border-radius: 11px; position: relative; }
+  .top-actions .ms-tbtn { align-content: center; width: 38px; height: 38px; min-height: 38px; padding: 0; font-size: 0; display: inline-grid; place-items: center; border-radius: 11px; position: relative; }
   .top-actions .ms-tbtn::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
     #ms-alerts { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E"); } .top-actions .menu > summary { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8'/%3E%3Ccircle cx='16' cy='7' r='2'/%3E%3Ccircle cx='10' cy='17' r='2'/%3E%3C/svg%3E"); }
   #ms-alerts[aria-pressed="true"]::after { content: ""; position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--buy); box-shadow: 0 0 0 2px var(--bg); }
@@ -6402,6 +6402,7 @@ html[data-deny~="desk"] #hs-more-b > :not(#hs-wk):not(.h-top):not(#tj-strip) { d
 #v-home :is(.hz-ch-h, .hz-sec) h2 i { margin-left: 4px; font: 300 italic 13px var(--au-font); letter-spacing: 0; color: var(--au-ink-2); }
 .hz-px { margin: 4px 0 0; font-size: 14.5px; color: var(--au-ink-2); font-variant-numeric: tabular-nums; } .hz-px b { color: var(--au-ink); font-weight: 500; }
 .hz-px .pos, .hz-r.pos { color: var(--au-gain); } .hz-px .neg, .hz-r.neg { color: var(--au-loss); } .hz-dim { margin-left: 8px; }
+.hz-ch-h > div:first-child { flex: 1 1 260px; min-width: 0; }
 .hz-tf { margin-left: auto; display: inline-flex; border-radius: 999px; padding: 4px; background: color-mix(in srgb, var(--au-ink) 6%, transparent); border: 1px solid var(--hz-edge); }
 .hz-tf button { border: 0; background: none; color: var(--au-ink-2); font: 500 13.5px var(--au-font); padding: 0 14px; min-height: 38px; border-radius: 999px; cursor: pointer; }
 html:root body #hz-tf button[aria-pressed="true"] { background: var(--hz-on) !important; background-color: var(--hz-on) !important; color: var(--hz-on-ink) !important; box-shadow: var(--hz-on-shadow); }
@@ -15594,7 +15595,7 @@ function msNextSetup(bars, A) {
     var r = F.record || {}, n = r.n || 0, since = dTxt(r.from);
     var what = n ? n + ' position' + (n === 1 ? '' : 's') + ' closed since ' + since + ', ' + fR(r.total) + ' after costs' : 'no position closed since ' + since;
     var C = W.MS_COUNCIL, d = stopNote(C && C.config);
-    return 'Live book against its plan' + (d ? ' (no new trade since ' + esc(d) + ': the council trades the Obsidian desk)' : '') + ': <b class="' + (HEAD[F.status] || '') + '">' + esc(F.head) + '</b> · ' + esc(what) + (r.open ? ' · ' + r.open + ' open' : '')
+    return (d ? 'The older gold book, stopped ' + esc(d) : 'Live book against its plan') + ': <b class="' + (HEAD[F.status] || '') + '">' + esc(F.head) + '</b> · ' + esc(what) + (r.open ? ' · ' + r.open + ' open' : '')
       + ' · <a href="#council/systems">See the forward record</a>';
   }
   function home() {
@@ -15757,6 +15758,12 @@ function msNextSetup(bars, A) {
   }
   // what waits on the owner now: Coach proposals, live systems the decay monitor calls decaying, flagged ICT filters, robustness
   // changes on a live system, data-feed trouble, and the pauses the Coach would make (your "No pauses" rule keeps them trading)
+  // the data check's summary in one plain line: how many cTrader files stopped, how many others have a fault (23 Dec 2026: Home said "Data feeds bad")
+  function feedWords(H) {
+    var m = /^Council data files: (.+)$/.exec(String(H.summary || '').trim()), all = m ? m[1].split(', ') : [], ct = all.filter(function (x) { return /^cTrader/.test(x); }).length, o = all.length - ct;
+    if (!ct || /[.;]/.test(m[1].replace(/\.json/g, ''))) return 'Data feeds ' + (H.status === 'bad' ? 'bad' : 'shaky');
+    return 'cTrader data has stopped updating (' + ct + (ct === 1 ? ' file)' : ' files)') + (o ? '; ' + o + ' other data file' + (o === 1 ? ' has' : 's have') + ' a problem' : '');
+  }
   function decisions(D, now, rc) {
     D = D || {}; var out = [], co = D.coach || {};
     arr(co.proposals).filter(function (p) { return p && p.setup && (ASK.test(p.kind) || (p.kind === 'stability' && p.flag)); }).forEach(function (p) {
@@ -15770,15 +15777,15 @@ function msNextSetup(bars, A) {
     // the forward record of the live book (coach.json forward, council/forward.mjs): ONE line, only when a stop line of the proposed
     // protocol (adopted 12 Nov 2026, decision 43) is crossed or an execution check fails
     // 6 Dec 2026 (round 12): each execution check of the protocol (council/forward.mjs, E1-E5) in words, its code after it
-    var EXN = { E1: 'a demo copy without a stop', E2: 'too many missed demo copies', E3: 'demo fills worse than paper', E4: 'financing above the cost model', E5: 'a trade on the demo account the mirror did not place' };
+    var EXN = { E1: 'a demo copy without a stop', E2: 'too many missed demo copies', E3: 'demo fills worse than paper', E4: 'financing above the cost model', E5: 'trades on the demo account that our copier did not place' };
     var FW = co.forward; if (FW && Array.isArray(FW.alerts) && FW.alerts.length) { var fs = arr(FW.stops).filter(function (x) { return x && x.state === 'crossed'; }).map(function (x) { return x.id; }), fe = arr(FW.exec && FW.exec.checks).filter(function (x) { return x && x.state === 'fail'; }).map(function (x) { return x.id; });
-      out.push({ k: 'forward', tone: 'bad', title: 'Forward book: ' + [fs.length ? 'stop line ' + fs.join(', ') + ' crossed' : '', fe.length ? 'check failed: ' + fe.map(function (id) { return (EXN[id] || 'execution check') + ' (' + id + ')'; }).join('; ') : ''].filter(Boolean).join(', '), detail: FW.alerts.join(' '), href: '#council/systems', act: fs.length ? 'By the protocol you adopted (decision 43) the book goes back to a paper shadow; no open trade is closed. Putting it back is your decision.' : 'Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed.' }); }
+      out.push({ k: 'forward', tone: 'bad', title: 'Forward book: ' + [fs.length ? 'stop line ' + fs.join(', ') + ' crossed' : '', fe.length ? 'the last 30 days show ' + fe.map(function (id) { return EXN[id] || 'a failed execution check (' + id + ')'; }).join('; ') : ''].filter(Boolean).join(', '), detail: FW.alerts.join(' '), href: '#council/systems', act: fs.length ? 'By the protocol you adopted (decision 43) the book goes back to a paper shadow; no open trade is closed. Putting it back is your decision.' : 'Reported only (protocol adopted 12 Nov 2026, decision 43): nothing was changed.' }); }
     // the trade review (council/trade-review.mjs, research/trade-review.json, 17 Nov 2026): its STRONG proposals only (30+ trades,
     // |t| >= 2, a split surviving Holm), at most three; each one is a question for a pre-registered study, never a change made
     var TRV = D.tradeReview; arr(TRV && TRV.proposals).filter(function (p) { return p && p.strong && p.evidence; }).slice(0, 3).forEach(function (p) {
       var e = p.evidence; out.push({ k: 'review', tone: 'you', title: 'Trade review: ' + p.change, detail: [e.n + ' trades, ' + fR(e.mean) + ' a trade, t ' + (num(e.t) ? e.t.toFixed(2) : '—') + (e.holm === true ? ', survives Holm' : ''), p.why || '', e.warning || '', 'Test first: ' + (p.test && p.test.question || '') + ' ' + (p.test ? p.test.data + ', ' + p.test.split : '')].filter(Boolean).join(' · '), href: '#council/trades', act: 'A proposal from the trade review: pre-register a test, or leave it. Nothing was changed.' });
     });
-    var H = D.health; if (H && (H.status === 'bad' || H.status === 'warn')) out.push({ k: 'data', tone: H.status === 'bad' ? 'bad' : 'warn', title: 'Data feeds ' + (H.status === 'bad' ? 'bad' : 'shaky'), detail: H.summary || '', act: 'Check the Data chip on the Overview.' });
+    var H = D.health; if (H && (H.status === 'bad' || H.status === 'warn')) out.push({ k: 'data', tone: H.status === 'bad' ? 'bad' : 'warn', title: feedWords(H), detail: H.summary || '', act: 'Check the Data chip on the Overview.' });
     var wp = (D.config && D.config.wouldPause) || {}, P = Object.keys(wp).filter(function (k) { var t = Date.parse(wp[k] && wp[k].at) / 1000; return num(t) && now - t <= WEEK; });
     // 6 Dec 2026: while the council is Obsidian (item 66) its own setups open no new trade, so a pause the Coach would make is no
     // decision for the owner: the item is left out (Home counts this list as "things wait on you"). Display only.
@@ -17295,7 +17302,7 @@ function msNextSetup(bars, A) {
       cv.appendChild(el('text', { x: W - padR + 4 + (padR - 6) / 2, y: yl + 4, fill: bg, 'font-size': 12, 'font-weight': 600, 'text-anchor': 'middle' }, l[0])); });
     var c0 = b[n - 1], ref = b[Math.max(0, n - 25)].close, ch = (c0.close - ref) / ref * 100;
     cv.appendChild(el('circle', { cx: cx(n - 1), cy: y(c0.close), r: 4.5, fill: css('--au-ink') }));
-    $('hz-px').innerHTML = '<b>' + px(c0.close, 2) + '</b> <span class="' + (ch >= 0 ? 'pos' : 'neg') + '">' + (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(2) + '% over the last 24 candles</span>' + (!LIVE() ? '' : x ? (goldTrades().length > 1 ? ' <span class="hz-dim">· ' + goldTrades().length + ' gold trades of ours are open, the newest is drawn</span>' : '') : ' <span class="hz-dim">· no gold trade of ours is open</span>');   // 6 Dec 2026: "+1.39%" like Markets now, and a dot before the note
+    $('hz-px').innerHTML = '<b>' + px(c0.close, 2) + '</b> <span class="' + (ch >= 0 ? 'pos' : 'neg') + '">' + (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(2) + '% ' + ({ '15m': 'over 6 trading hours', '1h': 'over 24 trading hours', '4h': 'over 4 trading days', '1d': 'over 24 trading days' }[TF] || 'over 24 candles') + '</span>' + (!LIVE() ? '' : x ? (goldTrades().length > 1 ? ' <span class="hz-dim">· ' + goldTrades().length + ' gold trades open, the newest drawn</span>' : '') : ' <span class="hz-dim">· no gold trade of ours is open</span>');   // 6 Dec 2026: "+1.39%" like Markets now, and a dot before the note
   }
   var x1s = 0;
   function chart() {
@@ -17315,7 +17322,7 @@ function msNextSetup(bars, A) {
       $('hz-n').textContent = !FL && nAll && nSh === nAll ? nAll.toLocaleString('en-GB') + ', all shadow' : nAll.toLocaleString('en-GB'); }
     if (!top.length) { box.innerHTML = '<p class="hz-none">' + (FL === 's' ? 'No shadow record is open right now.' : 'No trade of ours is open right now.') + '</p>'; return; }
     box.innerHTML = top.map(function (g) { var x = g.x, d = dec(x), tg = +(x.t1 || x.tp1), pills = [], one = g.n === 1, plan = one && isFinite(tg) && tg > 0 && isFinite(+x.stop) && +x.entry !== +x.stop ? Math.abs(tg - x.entry) / Math.abs(x.entry - x.stop) : 0;
-      if (one && isFinite(+x.stop)) pills.push('Stop ' + px(x.stop, d)); if (one && isFinite(tg) && tg > 0) pills.push('Target ' + px(tg, d)); if (plan > 0 && typeof g.fl === 'number' && g.fl > 0) pills.push(Math.round(Math.min(1, g.fl / plan) * 100) + ' % there');
+      if (one && isFinite(+x.stop)) pills.push('Stop ' + px(x.stop, d)); if (one && isFinite(tg) && tg > 0) pills.push('Target ' + px(tg, d)); if (plan > 0 && typeof g.fl === 'number' && g.fl > 0) pills.push(Math.round(Math.min(1, g.fl / plan) * 100) + '% of the way');
       if (!one) pills.push('Each with its own stop');
       return '<a class="hz-t" href="' + (x.obs ? '#obsidian' : '#trade/' + encodeURIComponent(g.id)) + '"><svg class="hz-sp" data-m="' + esc(x.market) + '" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"></svg>'
         + '<span class="hz-top"><span class="hz-side">' + (x.side === 'sell' ? 'Sell' : 'Buy') + '</span><span class="hz-tt"><b>' + esc(x.label) + '</b><small>' + (g.sh ? 'Shadow record' : x.obs ? 'Obsidian' : 'Our trade') + (g.n > 1 ? ', ' + g.n + ' entries' : since(x)) + '</small></span>'
@@ -17335,7 +17342,7 @@ function msNextSetup(bars, A) {
   }
   var FL = ''; try { FL = localStorage.getItem('mxHzF') || ''; } catch (e) {} if (!/^[os]?$/.test(FL)) FL = '';
   function since(x) { var t = +x.opened || 0; if (t > 1e12) t /= 1000; if (!t) return ''; var a = Date.now() / 1000 - t; if (a < 0) return '';
-    return a < 86400 ? ', since ' + new Date(t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' : ', since ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(t * 1000).getUTCDay()] + (a > 6 * 86400 ? ' ' + new Date(t * 1000).getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][new Date(t * 1000).getUTCMonth()] : ''); }
+    return a < 86400 ? ', since ' + new Date(t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) + (new Date(t * 1000).toLocaleDateString('en-GB', { timeZone: 'Europe/London' }) === new Date().toLocaleDateString('en-GB', { timeZone: 'Europe/London' }) ? '' : ' yesterday') : ', since ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(t * 1000).getUTCDay()] + (a > 6 * 86400 ? ' ' + new Date(t * 1000).getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][new Date(t * 1000).getUTCMonth()] : ''); }
   var fl = $('hz-fl'); function flSet() { if (fl) [].forEach.call(fl.querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', String(o.dataset.f === FL)); }); } flSet();
   if (fl) fl.addEventListener('click', function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; FL = FL === b.dataset.f ? '' : b.dataset.f; try { localStorage.setItem('mxHzF', FL); } catch (er) {} flSet(); cards(); });
   // ── one menu: the Desk's own views in the header's pill (shown from 1180 px, where the foot menu is then hidden) ──
