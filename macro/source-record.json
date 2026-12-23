@@ -110,7 +110,21 @@
    "nowcast": 0.25,
    "priced": 0.2,
    "pricedP": 0.535,
-   "consensus": 0.2
+   "consensus": 0.2,
+   "actual": 0.25,
+   "print": 0.3,
+   "err": {
+    "consensus": 0.05,
+    "nowcast": 0,
+    "priced": 0.05
+   },
+   "exact": {
+    "consensus": false,
+    "nowcast": true,
+    "priced": false
+   },
+   "closest": "nowcast",
+   "resolvedAt": "2026-12-23T15:25:59Z"
   }
  ]
 }
