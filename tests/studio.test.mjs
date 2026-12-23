@@ -90,10 +90,15 @@ test('Studio is in the menu of every page that has one, for signed-in members (o
   } assert.match(fs.readFileSync('assets/tester-link.js', 'utf8'), /\[data-studio\]/);
 });
 
+test('a guest says they are lost: the host hears it, the other guests do not', () => {
+  const x = rig(); x.r.join(9, O); x.r.join(1, M(1)); x.r.join(2, M(2)); const before = x.to(2, 'state').length; x.say(1, { t: 'me', feel: 'lost' }); assert.equal(x.to(9, 'state').at(-1).feel, 'lost'); assert.equal(x.to(2, 'state').length, before);
+  x.say(1, { t: 'me', feel: '<b>' }); assert.equal(x.to(9, 'state').at(-1).feel, '', 'two words only'); x.say(1, { t: 'me', feel: 'lost', hand: true }); x.say(9, { t: 'low', id: 1 }); assert.deepEqual([x.r.peers.get(1).feel, x.r.peers.get(1).hand], ['', false], 'cleared by the host');
+});
+
 test('call the trade: the host says what was right, each guest hears only their own score', () => {
   const x = rig(); x.r.join(9, O); x.r.join(1, M(1)); x.r.join(2, M(2)); const ask = () => x.say(9, { t: 'ask', q: 'Now?', a: ['Buy', 'Sell', 'Wait'] }), last = (id) => x.to(id, 'poll').at(-1);
   x.say(9, { t: 'right', i: 0 }); assert.equal(x.r.calls.length, 0, 'no question yet'); ask(); x.say(1, { t: 'vote', i: 0 }); x.say(1, { t: 'right', i: 0 }); assert.equal(x.r.poll.done, false, 'only the host says it'); for (const i of [3, -1, '0', null]) x.say(9, { t: 'right', i }); assert.equal(x.r.poll.right, undefined);
   x.say(9, { t: 'right', i: 0 }); assert.deepEqual([last(1).right, last(1).score, last(1).done], [0, { ok: 1, of: 1 }, true]); assert.deepEqual(last(2).score, { ok: 0, of: 0 }, 'did not answer: not counted'); assert.equal(last(9).score, undefined, 'the host gets no scores by name');
-  x.say(9, { t: 'right', i: 1 }); assert.deepEqual(last(1).score, { ok: 0, of: 1 }, 'corrected, not counted twice'); ask(); assert.equal(last(1).right, undefined); x.say(1, { t: 'vote', i: 2 }); x.say(2, { t: 'vote', i: 1 }); x.say(9, { t: 'asked' }); x.say(9, { t: 'right', i: 2 }); assert.deepEqual([last(1).score, last(2).score], [{ ok: 1, of: 2 }, { ok: 0, of: 1 }]);
+  assert.ok(last(9).k && last(1).k === undefined, 'only the host gets the number of the question'); x.say(9, { t: 'right', i: 1 }); assert.deepEqual(last(1).score, { ok: 0, of: 1 }, 'corrected, not counted twice'); ask(); assert.equal(last(1).right, undefined); x.say(1, { t: 'vote', i: 2 }); x.say(2, { t: 'vote', i: 1 }); x.say(9, { t: 'asked' }); x.say(9, { t: 'right', i: 2 }); assert.deepEqual([last(1).score, last(2).score], [{ ok: 1, of: 2 }, { ok: 0, of: 1 }]);
   x.say(9, { t: 'bye' }); assert.equal(x.r.calls.length, 0, 'gone with the session');
 });

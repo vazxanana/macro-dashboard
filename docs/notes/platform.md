@@ -1685,10 +1685,15 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   when it is closed, and who chose what is never sent. In the room's memory only (idea: BigBlueButton).
 - **Call the trade**: one button asks "What would you do here?" with Buy, Sell and Wait. The host closes it, lets the chart play out, then says which answer was right (`right` in the room). Each guest is told only
   their own score of the session, the host only how many were right; nothing is stored. A question sent while recording marks its moment. The small window has the same steps.
+- **How it goes** (owner, 23 Dec 2026): a guest taps "Got it" or "I'm lost"; the host alone sees it, by name, in the list and the small window. "Lost" stays until the guest takes it back or the host clears it, "Got it" fades
+  after 30 s. While recording, "A student was lost" marks the moment, once a minute at most, without a name.
+- **Save chart**: a guest keeps the picture as it is, drawings and all, as a PNG on their own device (`keep` in `join()`).
+- **The class in short** (`report()`): when the host ends a session someone came to, a summary shows who came and for how long, the questions with their counts, the chat messages with a question mark and how often someone was lost.
+  Kept in this tab's session storage so a reload does not lose it, and dropped when the session ends; Copy is the way to keep it.
 - **On a recording**: a name, a category, notes, named moments and the session's chat, each line with its time (guests are told); the search reads all of them. A
   recording can be paused (chat in the pause is not kept) and played faster (ideas: Loom, BigBlueButton).
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 83 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 89 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
