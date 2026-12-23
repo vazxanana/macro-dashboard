@@ -1621,3 +1621,12 @@ A read of the public answers of the live site, every function under `api/`, the 
 - **Checked, sound**: protected files and functions refuse a visitor; page and API headers; no key, token or email address in the
   tracked files; no workflow runs a stranger's code with secrets; the V3 job's identity check; shared chart links carry no account.
 - Tests: `tests/password.test.mjs`; the flow was also run on the local Cloudflare runtime with a throwaway store.
+
+## The installed app no longer sticks when the site updates (23 Dec 2026)
+The CI check `pages / offline` failed at random at "the new worker takes over the open pages". It was a real fault: the browser hands
+over to a new `sw.js` only while the old worker is idle, and every request of an open page woke the old one, also those it never
+answers (`/cdata`, `/api`, `/md`, an asset without `?v=`). One that came during the hand-over left the old worker in charge, and the next
+page load could wait over a minute. `sw.js` now gives the browser static routes at install (`ROUTES`): pages and `/assets/*?v=` keep
+the fetch handler, everything else goes to the network without waking the worker. **A new kind of request the worker should answer
+needs a rule there as well as in `route()`.** It helps from the second deploy on: the worker in charge must already have the routes.
+Measured on one slow core: before, 3 of 13 updates stuck; after, 12 of 12 full audits (`scripts/audit/pwa.cjs`) passed.
