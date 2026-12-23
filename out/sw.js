@@ -8,7 +8,7 @@
 // - The build (scripts/pwa.mjs) writes VERSION (hash of everything served), so every deploy is a new worker; it takes over at once
 //   (skipWaiting + clients.claim) and deletes the caches of older versions. KILL (build env MX_SW_KILL=1) turns every fetch
 //   rule off and deletes the caches.
-const VERSION = '55b4671f0a73';
+const VERSION = '92a7fa25c8b1';
 const KILL = false;
 const SHELL = 'mx-shell-' + VERSION;
 const ASSETS = 'mx-assets-' + VERSION;
@@ -73,8 +73,8 @@ async function prime() {
 }
 
 // (23 Dec 2026) What route() leaves to the network goes there without a fetch event at all. Each of those requests still woke the
-// worker, and one that came while a new version was taking over (a data request, a late script) kept the old worker in charge:
-// the next page load then waited for it, over a minute as measured. The first rule that matches decides, so pages and versioned
+// worker, and one that came while a new version was taking over (a data request, a late script) kept the old worker in charge
+// until it was idle again, up to minutes. The first rule that matches decides, so pages and versioned
 // assets keep their handler. A browser without static routes keeps the fetch handler's way for all of it.
 const ROUTES = [
   { condition: { requestMode: 'navigate' }, source: 'fetch-event' },

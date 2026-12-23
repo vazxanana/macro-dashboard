@@ -31,3 +31,9 @@ test('V4 daily results reproduce the selected portfolio',async()=>{
   assert.equal(equity.toFixed(3),'152.512');
   assert.equal(data.intradayDD.toFixed(3),'5.576');
 });
+test('the V4 tab has a script of its own, loaded when it is opened; the shared desk file fetches nothing', async () => {
+  const fs = await import('node:fs'), rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const page = rd('market-structure.html'), js = rd('assets/ms-obsidian-v4.js'), dt = rd('assets/desk-trades.js');
+  assert.ok(page.includes('<template id="ms-v4-src"><script src="/assets/ms-obsidian-v4.js"></script></template>'));
+  assert.match(js, /root\.msObsidianV4 = async function/); assert.match(js, /\/api\/evolve\?portfolio=v4/); assert.doesNotMatch(dt, /fetch\(/);
+});
