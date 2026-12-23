@@ -1406,3 +1406,12 @@ the backdrop and the × ask "Close without saving?", leaving the page asks too, 
 Used by the journal's editor, "Log a call" and ChronosTrade's "Teach the Mosha desk"; Cancel still closes at once. A save that fails says so
 in words ("Not saved: no connection. What you typed is still here"). A note on a stamped call, or its withdrawal, said nothing when offline:
 now it says so and the note's text comes back. **A new form dialog should call `msKeepText`.** Tests: `tests/keep-text.test.mjs`.
+
+## The trade journal says what its totals leave out (23 Dec 2026)
+An account that did not answer dropped out of the list and every total without a word, for ten minutes. It now keeps the trades of its last
+reading, the message names it, and it is asked again at the next visit. `summary` (api/ctrader-link.js) reads with `reportCoverage`, so the
+page also says when cTrader cut a busy history short (500 deals a week, 1,000 in all) or when more than six accounts are linked. Trades in
+another currency, or with none set, were left out of the numbers silently: a line under them says how many. Days are grouped on the reader's
+clock, as their headings are written (they were grouped by the UTC day, so a trade after local midnight stood under a second heading of the
+same date with half its total). The Profile's "All" row shows only when every account has the same currency. Tests:
+`tests/journal-totals.test.mjs`.

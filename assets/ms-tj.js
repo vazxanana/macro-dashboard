@@ -85,7 +85,17 @@
     return out;
   }
 
-  const P = { groupDeals, merge, stats, pickHeadlines, noted, MOODS, PLAN };
+  // what the totals leave out, in words: accounts that did not answer, a history the broker cut short, accounts past the limit
+  function coverage(miss, cut, more) {
+    const l = (a) => a.join(' and ');
+    return [miss.length ? `${l(miss)} could not be read just now, so its newest trades may be missing from the numbers below. Try Refresh in a minute.` : '',
+      cut.length ? `${l(cut)} has more trades than cTrader sends at once: the oldest or busiest weeks are not complete.` : '',
+      more > 0 ? `${more} more linked account${more === 1 ? ' is' : 's are'} not read here.` : ''].filter(Boolean).join(' ');
+  }
+  // the day a trade closed, on the reader's own clock: the heading is written in local time, so the grouping is too (it was the UTC day)
+  const dayKey = (iso) => { const d = new Date(iso); return isFinite(d) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; };
+
+  const P = { coverage, dayKey, groupDeals, merge, stats, pickHeadlines, noted, MOODS, PLAN };
   if (typeof module === 'object' && module.exports) module.exports = P;
   root.MS_TJ = P;
   if (typeof document === 'undefined' || !root.document) return;
@@ -201,6 +211,7 @@ html[data-deny~="macro"] #hs-wk .wk-go { display: none; }
 .tj-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; margin: 0 0 18px; border-radius: 20px; overflow: hidden; border: 1px solid var(--hz-edge, var(--line)); background: var(--hz-edge, var(--line)); }
 .tj-stats > div { padding: 14px 16px; display: grid; gap: 4px; background: var(--au-surface, var(--panel)); }
 .tj-stats span { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); } .tj-stats b { font: 500 22px/1.1 var(--au-font, var(--sans)); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--au-ink, var(--ink)); } .tj-stats small { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-stats > .tj-out { grid-column: 1 / -1; margin: 0; padding: 10px 16px; background: var(--au-surface, var(--panel)); font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
 .tj-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 4px 12px; }
 .tj-seg { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--hz-edge, var(--line)); background: color-mix(in srgb, var(--au-ink, #888) 5%, transparent); }
 .tj-seg button { border: 0; background: none; color: var(--au-ink-2, var(--ink-dim)); font: 500 13px var(--au-font, var(--sans)); min-height: 36px; padding: 0 13px; border-radius: 999px; cursor: pointer; }
@@ -462,12 +473,16 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     try {
       const b = BAL.data && BAL.data.accounts ? BAL.data : await loadBalances(true);
       if (!b || b.linked === false) { msg(J.keep ? J.keep.text : ''); return; }
-      const out = [];
-      for (const a of (b.accounts || []).filter((x) => !x.error)) {
-        const s = await ct({ action: 'summary', account: a.id, days: 90 }).catch(() => null);
-        if (s && Array.isArray(s.history)) out.push(...groupDeals(s.history, { ...a, currency: (s.account && s.account.currency) || a.currency }));
+      const out = [], miss = [], cut = [];
+      for (const a of b.accounts || []) {
+        const s = a.error ? null : await ct({ action: 'summary', account: a.id, days: 90 }).catch((e) => { if (e.status === 401) throw e; return null; });
+        if (s && Array.isArray(s.history)) { out.push(...groupDeals(s.history, { ...a, currency: (s.account && s.account.currency) || a.currency })); if (s.historyComplete === false) cut.push(accLabel(a)); }
+        else { miss.push(accLabel(a)); out.push(...(J.trades || []).filter((t) => String(t.key || '').startsWith(a.id + ':'))); }   // it left the totals without a word (23 Dec 2026)
       }
-      J.trades = out; J.tradesAt = Date.now(); ss(tjKey(), JSON.stringify({ at: J.tradesAt, trades: out })); msg(J.keep ? J.keep.text : '', J.keep ? !J.keep.ok : false);
+      out.sort((p, q) => (p.closedAt < q.closedAt ? 1 : -1));
+      J.trades = out; J.tradesAt = miss.length ? 0 : Date.now(); ss(tjKey(), JSON.stringify({ at: J.tradesAt, trades: out }));
+      const gap = coverage(miss, cut, b.more || 0);
+      if (gap) msg((J.keep && J.keep.ok ? J.keep.text + ' ' : '') + gap, true); else msg(J.keep ? J.keep.text : '', J.keep ? !J.keep.ok : false);
     } catch (e) { msg('cTrader could not be read just now (' + e.message + ').', true); }
     finally { J.busy = false; drawJournal(); }
   }
@@ -550,7 +565,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       <div><span>Average loss</span><b class="tj-amt tj-neg">${S.avgLoss == null ? '—' : money(S.avgLoss, c)}</b><small>${S.losses} losing trade${S.losses === 1 ? '' : 's'}</small></div>
       <div><span>Profit factor</span><b>${S.pf == null ? '—' : S.pf.toFixed(2)}</b><small>won ÷ lost</small></div>
       <div><span>Plan followed</span><b class="tj-amt ${planned ? tone(planned.net) : ''}">${planned ? money(planned.net, c, true) : '—'}</b><small>${planned ? planned.n + (planned.n === 1 ? ' trade' : ' trades') : 'mark "plan followed" on a trade'}${off.n ? ' · off plan ' + money(off.net, c, true) : ''}</small></div>
-      <div><span>To review</span><b>${S.toReview}</b><small>${S.reviewed} journaled</small></div>` : '';
+      <div><span>To review</span><b>${S.toReview}</b><small>${S.reviewed} journaled</small></div>${S.other || S.open ? `<p class="tj-out">${leftOut(S)}</p>` : ''}` : '';
     $('tj-stats').hidden = !S.n;
     if (!rows.length) {
       if (onLive && !all.length) {
@@ -558,9 +573,9 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       } else $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : J.err ? '<b>Your entries are not shown.</b><br>Nothing is lost: they are read again the next time you open the Journal.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account above and your closed trades come in by themselves, or add a trade by hand.'}</div>`;
     } else {
       let html = '', day = '', LIM = J.lim || 150; const dayNet = new Map();
-      for (const x of rows) { const k = (x.closedAt || '').slice(0, 10); if ((x.ccy || '') === (c || '') && x.net != null) dayNet.set(k, r2((dayNet.get(k) || 0) + +x.net)); }
+      for (const x of rows) { const k = dayKey(x.closedAt); if ((x.ccy || '') === (c || '') && x.net != null) dayNet.set(k, r2((dayNet.get(k) || 0) + +x.net)); }
       rows.slice(0, LIM).forEach((x) => {
-        const d = new Date(x.closedAt), k = (x.closedAt || '').slice(0, 10);
+        const d = new Date(x.closedAt), k = dayKey(x.closedAt);
         if (k !== day) { day = k; const dn = dayNet.get(k); html += (html ? '</ul>' : '') + `<h2 class="tj-day">${esc(d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }))}${dn != null ? `<b class="tj-amt ${tone(dn)}">${money(dn, c, true)}</b>` : ''}</h2><ul class="tj-list">`; }
         const note = [x.setup && `<span><b>${esc(x.setup)}</b>${x.plan ? ' · plan ' + esc(x.plan === 'yes' ? 'followed' : x.plan === 'partly' ? 'partly followed' : 'not followed') : ''}</span>`, (x.notes || x.lesson) && `<small>${esc(x.lesson || x.notes)}</small>`].filter(Boolean).join('');
         html += `<li><button type="button" class="tj-row${x.pending ? ' pend' : ''}" data-tj-row="${esc(rid(x))}"><time>${esc(d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</time>
@@ -575,6 +590,11 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     }
     const tbl = (title, list, label) => list.length ? `<section><h2>${title}</h2><table><thead><tr><th>${label}</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Net</th></tr></thead><tbody>${list.slice(0, 8).map((g) => `<tr><td title="${esc(g.k)}">${esc(g.k)}</td><td class="n">${g.n}</td><td class="n">${g.winRate == null ? '—' : Math.round(g.winRate * 100) + '%'}</td><td class="n tj-amt ${tone(g.net)}">${money(g.net, c, true)}</td></tr>`).join('')}</tbody></table></section>` : '';
     $('tj-brk').innerHTML = tbl('By setup', S.bySetup, 'Setup') + tbl('By market', S.bySymbol, 'Market') + tbl('By mood', S.byMood, 'Mood');
+  }
+
+  function leftOut(S) {
+    return [S.other ? `${S.other} trade${S.other === 1 ? '' : 's'} not counted above: ${S.other === 1 ? 'its result is' : 'their results are'} in another currency or ${S.other === 1 ? 'has' : 'have'} none set.` : '',
+      S.open ? `${S.open} trade${S.open === 1 ? ' has' : 's have'} no result yet.` : ''].filter(Boolean).join(' ');
   }
 
   // the editor: notes on any trade; a trade added by hand also takes its facts
