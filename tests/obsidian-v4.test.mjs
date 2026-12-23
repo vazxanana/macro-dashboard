@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import api from '../api/evolve.js';
+
+async function request(u, method='GET') {
+  const res = { setHeader(k,v){ this.cache=v; }, status(s){ this.code=s; return this; }, json(data){ this.data=data; } };
+  await api.handle({method,query:{portfolio:'v4'}},res,{who:async()=>u && {u},sameOrigin:()=>true});
+  assert.equal(res.cache,'private, no-store');
+  return res;
+}
+test('V4 is owner-only and read-only',async()=>{
+  assert.equal((await request(null)).code,401);
+  assert.equal((await request('member')).code,404);
+  assert.equal((await request('owner','POST')).code,405);
+});
+test('V4 daily results reproduce the selected portfolio',async()=>{
+  const {data,code}=await request('owner');
+  assert.equal(code,200);
+  const months=Object.values(data.months);
+  assert.equal(months.length,34);
+  let equity=100, trades=0;
+  for (const m of months) {
+    let growth=1, count=0;
+    for (const [n,r] of Object.values(m.days)) { count+=n; growth*=1+r/100; }
+    assert.equal(count,Object.values(m.markets).reduce((a,b)=>a+b,0));
+    assert.ok(Math.abs((growth-1)*100-m.net)<1e-7);
+    equity*=growth;
+    trades+=count;
+  }
+  assert.equal(trades,1456);
+  assert.equal(equity.toFixed(3),'152.512');
+  assert.equal(data.intradayDD.toFixed(3),'5.576');
+});
