@@ -1765,6 +1765,8 @@ Tests: `tests/typed-numbers.test.mjs`.
   taken out on the speaker's own computer (`assets/studio-voice.js`, RNNoise 0.2 in `assets/vendor/rnnoise`, open source and free; Krisp is paid): 30 ms of delay, loaded
   when a microphone is turned on (2 MB, once), off with a tick in the settings. If it cannot start, the browser's own noise removal is all there is. It needs
   `'wasm-unsafe-eval'`, given to this page alone (`data-wasm` in `studio.html`, `cloudflare/build-page-scripts.mjs`).
+- **Sound quality** (measured 23 Dec with a voice-like signal): 64 kbit/s for a voice, where the browser would choose 32, is about 5 dB cleaner from 1 to 8 kHz, for 0.06 Mbit/s more a guest (it goes out twice). A line that is found weak gets 32 again. Every mix goes through a limiter (`bus()`):
+  a voice over a loud video crackled (11% distortion, now 0.5%), one voice alone is untouched. Recordings were measured too, up to 4K: 48 dB or better 0.5 s after a change, so their rate was left alone. Stereo was left out: a class is voices.
 - **Is anyone heard?** (`hear()` in `assets/studio.js`) The microphone's sign fills with the speaker's voice, and a guest who speaks has a ring in the host's list. A microphone that is on and gives nothing at all for
   6 s (its own mute button, a dead input) is told of; the limit lies under the noise of a quiet room. The microphone can be chosen, also while live or recording; the choice is kept in the browser (`studio-mic`), and one
   that is no longer plugged in gives way to the usual one. Not tried with real microphones yet.
@@ -1801,7 +1803,7 @@ Tests: `tests/typed-numbers.test.mjs`.
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 121 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 122 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)

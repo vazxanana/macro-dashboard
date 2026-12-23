@@ -72,13 +72,16 @@
 
   // ---- the host's sound desk: everyone hears everyone but themselves; the recording hears all ----
   let A = null; const mix = { rec: null, src: new Map(), out: new Map(), ear: new Map() };   // src / out / ear: 'mic', 'screen' or a guest's id
-  const audio = () => { if (!A) { A = new AudioContext(); mix.rec = A.createMediaStreamDestination(); const hush = A.createConstantSource(); hush.offset.value = 0; hush.connect(mix.rec); hush.start();   // steady silence: with no sound at all the recorder waits for some and writes no picture
+  // several sounds added up can be louder than a line can carry, and crackle (a voice of .5 over a video of .9: 11% distortion, .5% with this). Only the loudest is held back; one voice at a usual level is untouched
+  const bus = () => { const d = A.createMediaStreamDestination(), c = A.createDynamicsCompressor(), g = A.createGain(); c.threshold.value = -3; c.knee.value = 0; c.ratio.value = 20; c.attack.value = .002; c.release.value = .15; g.gain.value = .821;   // the browser adds 1.7 dB by itself; taken back here
+    c.connect(g).connect(d); c.stream = d.stream; return c; };
+  const audio = () => { if (!A) { A = new AudioContext(); mix.rec = bus(); const hush = A.createConstantSource(); hush.offset.value = 0; hush.connect(mix.rec); hush.start();   // steady silence: with no sound at all the recorder waits for some and writes no picture
     A.onstatechange = () => { if (A.state === 'suspended') A.resume().catch(() => {}); }; }   // stopped by the browser: without this the rest of the class would be silent
     A.resume(); return A; };
   function plug(key, stream) { unplug(key); if (!stream.getAudioTracks().length) return; const n = audio().createMediaStreamSource(new MediaStream(stream.getAudioTracks())); mix.src.set(key, n); mix.ear.set(key, ear(A, n)); n.connect(mix.rec); for (const [k, d] of mix.out) if (k !== key) n.connect(d); }
   function unplug(key) { const n = mix.src.get(key); if (n) { n.disconnect(); mix.src.delete(key); mix.ear.delete(key); } }
-  function lineTo(key) { const d = audio().createMediaStreamDestination(); mix.out.set(key, d); for (const [k, n] of mix.src) if (k !== key) n.connect(d); return d.stream.getAudioTracks()[0]; }
-  function cut(key) { const d = mix.out.get(key); if (d) for (const [k, n] of mix.src) if (k !== key) try { n.disconnect(d); } catch (e) {} mix.out.delete(key); unplug(key); }
+  function lineTo(key) { audio(); const d = bus(); mix.out.set(key, d); for (const [k, n] of mix.src) if (k !== key) n.connect(d); return d.stream.getAudioTracks()[0]; }
+  function cut(key) { const d = mix.out.get(key); if (d) for (const [k, n] of mix.src) if (k !== key) try { n.disconnect(d); } catch (e) {} if (d) d.disconnect(); mix.out.delete(key); unplug(key); }
 
   // ---- one socket that comes back by itself, a fresh ticket for each try ----
   const ENDED = { 4000: 'This session was opened in another tab.', 4001: 'This session is full: six guests are already in it. Try again when someone has left.', 4003: 'The host removed you from this session.' };
@@ -141,7 +144,9 @@
   let screen = null, mic = null, R = null, L = null, liveState = ''; const G = new Map();   // guest id -> { n, hand, mic, pc, take, video, el, tries }
   const raw = () => (screen ? screen.getVideoTracks()[0] : null), vTrack = () => (screen && C ? C.t : raw());   // raw: the screen itself; vTrack: what goes out, with the camera on it when that is on
   const hint = () => { const t = vTrack(); if (t) t.contentHint = $('hint').value; for (const g of G.values()) tune(g); };
-  function tune(g) { if (!g.video) return; const p = g.video.sender.getParameters(); if (!p.encodings || !p.encodings.length) return; p.encodings[0].maxBitrate = rate(G.size); p.degradationPreference = $('hint').value === 'motion' ? 'maintain-framerate' : 'maintain-resolution'; g.video.sender.setParameters(p).catch(() => {}); }
+  // a voice at 64 kbit/s, twice the browser's own choice: 5 dB cleaner (measured); a weak line gets that choice back
+  const crisp = (s, weak) => { const p = s.getParameters(); if (!p.encodings || !p.encodings.length) return; p.encodings[0].maxBitrate = weak ? 32e3 : 64e3; s.setParameters(p).catch(() => {}); };
+  function tune(g) { if (g.voice) crisp(g.voice.sender, g.weak); if (!g.video) return; const p = g.video.sender.getParameters(); if (!p.encodings || !p.encodings.length) return; p.encodings[0].maxBitrate = rate(G.size); p.degradationPreference = $('hint').value === 'motion' ? 'maintain-framerate' : 'maintain-resolution'; g.video.sender.setParameters(p).catch(() => {}); }
   async function share() {
     let s; try { s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30, max: 60 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, surfaceSwitching: 'include', selfBrowserSurface: 'exclude', systemAudio: 'include' }); } catch (e) { say(e && e.name === 'NotAllowedError' ? 'No screen was shared.' : 'This browser could not share the screen.', true); return; }
     if (R) { s.getTracks().forEach((t) => t.stop()); say('Stop the recording first, then share something else.', true); return; }   // started while the picker was open: a swap would freeze its picture
@@ -215,7 +220,7 @@
     if (vTrack()) v.sender.replaceTrack(vTrack());
     // voice goes out twice, each packet carrying the one before it: with 10% of the data lost, about 1% of the speech is guessed instead of 8% (measured). The guest's answer follows the same order
     const t = pc.addTransceiver(lineTo(id), { direction: 'sendrecv' }), ac = RTCRtpReceiver.getCapabilities && RTCRtpReceiver.getCapabilities('audio'), red = (c) => (/\/red$/i.test(c.mimeType) ? 0 : 1);
-    if (ac && t.setCodecPreferences) try { t.setCodecPreferences([...ac.codecs].sort((a, b) => red(a) - red(b))); } catch (e) {}
+    g.voice = t; if (ac && t.setCodecPreferences) try { t.setCodecPreferences([...ac.codecs].sort((a, b) => red(a) - red(b))); } catch (e) {}
     pc.ontrack = (e) => { if (e.track.kind !== 'audio') return; const s = new MediaStream([e.track]); g.el = g.el || new Audio(); g.el.srcObject = s; g.el.play().catch(() => {}); plug(id, s); };
     pc.onconnectionstatechange = () => { if (g.pc !== pc) return; if (pc.connectionState === 'connected') { g.tries = 0; g.at = 0; tune(g); } if (pc.connectionState === 'disconnected' && !g.at) g.at = Date.now(); if (pc.connectionState === 'failed') { g.tries++; if (g.tries === 1) offer(id, true); else if (g.tries < 4) connect(id); } draw(); };
     offer(id, false);
@@ -225,7 +230,7 @@
   // whose line is weak, told to the host, who would otherwise talk on over a picture that stands still. Lost data, a long way round or next to no room, three times running; good three times running before it is taken back
   setInterval(async () => {
     if (!L) return; let news = false; await Promise.all([...G].map(async ([id, g]) => { const pc = g.pc; if (!pc || pc.connectionState !== 'connected') { g.bad = 0; g.weak = false; return; } let bad = false; try { (await pc.getStats()).forEach((x) => { if (x.type === 'remote-inbound-rtp' && (x.fractionLost > .08 || x.roundTripTime > .6)) bad = true; if (x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded' && x.availableOutgoingBitrate < 15e4) bad = true; }); } catch (e) { return; }
-      if (g.pc !== pc) return; g.bad = bad ? Math.min(3, Math.max(0, g.bad || 0) + 1) : Math.max(-3, Math.min(0, g.bad || 0) - 1); const was = !!g.weak; if (g.bad === 3) g.weak = true; else if (g.bad === -3) g.weak = false; if (was !== !!g.weak) { news = true; if (g.weak) g.fresh = true; } }));
+      if (g.pc !== pc) return; g.bad = bad ? Math.min(3, Math.max(0, g.bad || 0) + 1) : Math.max(-3, Math.min(0, g.bad || 0) - 1); const was = !!g.weak; if (g.bad === 3) g.weak = true; else if (g.bad === -3) g.weak = false; if (was !== !!g.weak) { news = true; tune(g); if (g.weak) g.fresh = true; } }));
     if (!news) return; const weak = [...G.values()].filter((g) => g.weak), fresh = weak.filter((g) => g.fresh); weak.forEach((g) => { g.fresh = false; }); if (fresh.length) say(G.size > 1 && weak.length === G.size ? 'Everyone\'s picture is slow, so it may be your own connection.' : fresh.map((g) => g.n).join(' and ') + (fresh.length > 1 ? ' have' : ' has') + ' a weak connection. The picture may lag for them.', true); draw();
   }, 3000);
   function hang(g, id) { if (g.pc) { g.pc.onconnectionstatechange = null; g.pc.close(); g.pc = null; } if (g.el) { g.el.srcObject = null; } cut(id); }
@@ -437,7 +442,7 @@
       if (s.type === 'offer' && (!S.pc || session(s.sdp) !== S.sid)) {   // a new connection, not a repair of this one
         shut(); S.at = S.at || Date.now(); S.sid = session(s.sdp); const pc = S.pc = new RTCPeerConnection(ICE), all = new MediaStream(); $('v').srcObject = all; S.take = talker(pc, (c) => L.send({ t: 'sig', s: c }));
         pc.ontrack = (e) => { all.addTrack(e.track); if (e.track.kind === 'video') { const f = () => { S.pic = !e.track.muted; face(); }; e.track.onmute = e.track.onunmute = f; f(); } loud(); };
-        pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') S.at = 0; else S.at = S.at || Date.now(); face(); };
+        pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { S.at = 0; if (S.line) crisp(S.line); } else S.at = S.at || Date.now(); face(); };
       }
       if (!S.take) return; const pc = S.pc;
       S.take(s, s.type === 'offer' ? async () => { const a = pc.getTransceivers().find((t) => t.receiver.track.kind === 'audio'); if (a) { a.direction = 'sendrecv'; S.line = a.sender; if (S.mic) await a.sender.replaceTrack(out(S.mic).getAudioTracks()[0]); } await pc.setLocalDescription(await pc.createAnswer()); L.send({ t: 'sig', s: { type: 'answer', sdp: pc.localDescription.sdp } }); } : null);
