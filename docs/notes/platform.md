@@ -1637,3 +1637,18 @@ Measured on one slow core: before, 3 of 13 updates stuck; after, 12 of 12 full a
 the private store, `password-rotation.json` = `[{ u, email }]` (**never write the address in this public repository**; no list = off).
 It emails the password through the sign-up mail senders, then saves its hash (`users.saveList`). An email that fails changes nothing;
 three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_USER`). No password or address is logged.
+
+## Studio: live sessions and recordings (23 Dec 2026, owner: "introduce a Go Live feature", "start work on it without deploying it")
+`/studio` (`studio.html`, `assets/studio.js`). **Built, not deployed.** Share a screen, go live to invited members, record, keep recordings by category.
+- **How it connects**: the picture and the sound go straight between the host's browser and each guest's (WebRTC). The site only introduces them: `api/studio.js`
+  signs a two-minute ticket (kind `studio`, `api/_battle.js`), `/api/studio-ws` opens the room `studio:<code>` on the existing `BattleRoom` Durable Object,
+  `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
+- **Who**: the owner hosts; a signed-in member joins with the link `/studio?room=<code>`. Six guests at most: the host's upload carries one copy each
+  (up to 8 Mbit/s, 24 in all). Anyone may record their own screen. The older live room of Charts Pro (`/pro?live=1`) is unchanged.
+- **Sound**: the host's browser mixes, so guests hear each other and nobody hears themselves. Noise removal is the browser's own, not Krisp (paid).
+- **Recordings** are made and kept by the host's browser (IndexedDB `aureum-studio`, a part every two seconds, so a closed tab loses seconds). They are never uploaded.
+  Guests see "This session is being recorded", late ones too. The shared screen cannot be swapped while recording (the recorder ends when its picture changes).
+- **Limits**: no TURN relay, so some office and mobile networks cannot connect (the guest is told); a phone can watch but not share. The microphone and screen
+  permissions are given to this page alone (`vercel.json`).
+- **Checked** with the Worker run locally and three browsers: picture, who hears whom, hand, reloads of guest and host, recording, crash recovery, download. Not
+  checked: two real networks, Safari, Firefox, an hour-long class. Unit tests: `tests/studio.test.mjs`.
