@@ -214,7 +214,8 @@
     const held = navigator.locks ? new Set((await navigator.locks.query()).held.map((l) => l.name)) : null;
     for (const r of LIST) if (!r.done && !(R && R.rec.id === r.id) && held && !held.has('studio-' + r.id)) { if (r.size) { r.done = true; r.cutoff = true; await putRec(r).catch(() => {}); } else await drop(r.id).catch(() => {}); }   // a closed tab or a crash: keep what was saved
     LIST = LIST.filter((r) => r.done); if (cat && !LIST.some((r) => r.cat === cat)) cat = ''; list(); let s = 'Recordings are kept in this browser on this device only. Download the ones that matter: clearing the browser\'s data deletes them.';
-    if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate().catch(() => null); if (e && e.quota) s += ' About ' + size(e.quota - e.usage) + ' free.'; } $('note').textContent = s;
+    if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate().catch(() => null); if (e && e.quota) s += ' About ' + size(e.quota - e.usage) + ' free.'; }
+    if (LIST.length && navigator.storage && navigator.storage.persisted && !(await navigator.storage.persisted().catch(() => true))) s += ' This browser may also delete them if the device runs low on space.'; $('note').textContent = s;
   }
   function list() {
     const at = document.activeElement, row = at && $('list').contains(at) ? at.dataset.id : null;
