@@ -1445,3 +1445,15 @@ same date with half its total). The Profile's "All" row shows only when every ac
 - `api/_ct-live.js` measures how much a position makes per unit of price from the broker's own P&L and our last price. The two arrive a moment apart, so close to the entry the measure could be far off, and it replaced a good one every 10 s. "All accounts" builds the result at the stop on it. Now a measure is replaced only by one taken from about as far from the entry or further (`kd`), and where the units give it exactly (the market is quoted in the account's currency) only a price 0.1 % away corrects it.
 - In a simulated 1 oz gold trade with a time gap on the harsh side, the result at the stop was more than 10 % off in 43 % of the readings before, and in 0 % (units known) or 0.2 % (not known) after.
 - A price subscription that fails once is asked again at the next reading; it was marked as done.
+
+## Demo settings and the Users page say what is so (23 Dec 2026)
+23 Dec 2026, batch 78. No order code changed.
+- **Demo account settings**: every strategy showed as switched on, though most copy nothing. `idle()` in `api/_demo-settings.js` names
+  why (no demo account of its own, stopped by the council's rule, the council's account follows Obsidian); it repeats the mirror's own
+  conditions and `tests/demo-settings-honest.test.mjs` compares the two. The gotobi job shows as off unless `config.gotobi.on` is true.
+- "Another demo account" with nothing typed was saved as the base account; it is refused now. Strategies sized as one move together
+  when one risk is typed (only the first row counted before, without a word).
+- **Users page**: a failed read dropped the members added here and showed built-in ones with their old permissions. The last list stays,
+  with a line saying so; with no list yet, "Try again". Live-account digits typed beside another choice select that choice.
+- **Live account card**: says when cTrader has not answered for 90 minutes, no longer says live trading was never switched on when the
+  file could not be read, and puts the minus before the dollar sign.

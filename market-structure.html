@@ -4979,7 +4979,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         const R = document.documentElement, c = document.getElementById('ms-pf-live'), b = document.getElementById('ms-lv-b'); if (!c || !b) return;
         const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         const ok = () => R.dataset.role === 'owner' && !!window.msData && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
-        const money = (v) => (v == null || !isFinite(v) ? '—' : '$' + (+v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        const money = (v) => (v == null || !isFinite(v) ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         const pc = (v) => (v == null || !isFinite(v) ? '—' : (v * 100).toFixed(1) + ' %');
         const rTx = (v) => (v == null || !isFinite(v) ? '' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R');
         // LIVE_CARD_WORDS (6 Dec 2026): times in the desk's one style ("1 Dec, 13:16 UTC"), every status in words, closed trades counted
@@ -4994,10 +4994,11 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
             .sort((x, y) => (Date.parse(y.time) || +y.time * 1000 || 0) - (Date.parse(x.time) || +x.time * 1000 || 0));
           const closed = trades.filter((t) => /^closed/.test(String(t.status))), withR = closed.filter((t) => t.R != null && isFinite(t.R)), sumR = withR.reduce((s, t) => s + +t.R, 0);
           let h = '';
-          if (!A) h += '<p class="ms-note" style="margin:0 0 10px">No balance read yet. Once live trading is switched on, the council loop reads the account about every 23 minutes and shows it here.</p>';
+          if (!A) h += '<p class="ms-note" style="margin:0 0 10px">No balance to show: the account has not been read yet, or its file could not be read just now. The council loop reads the account about every 23 minutes while live trading is on.</p>';
           else {
             if (A.day && A.day.day && A.day.day !== new Date().toISOString().slice(0, 10)) A = { ...A, day: null };   // an old read: yesterday's result is not today's
             const room = A.dayStop && A.day && A.day.loss != null ? A.dayStop - A.day.loss : null;
+            { const t = Date.parse(A.at); if (isFinite(t) && Date.now() - t > 90 * 60e3) h += '<p class="lv-w">cTrader has not answered since ' + esc(when(A.at)) + '. The balance and positions below are from then.</p>'; }   // as the Live page says it
             h += '<div class="lv-k">'
               + '<div class="lv-t"><small>Balance</small><b>' + money(A.balance) + '</b></div>'
               + '<div class="lv-t"><small>Today</small><b class="' + (A.day && A.day.loss > 0 ? 'dn' : A.day && A.day.loss < 0 ? 'up' : '') + '">' + (A.day && A.day.loss != null ? (A.day.loss > 0 ? '−' : '+') + pc(Math.abs(A.day.loss)) : '—') + '</b></div>'
@@ -5091,7 +5092,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const base = kind === 'book' ? 'The base account' : 'The job\'s own default account';
           const max = kind === 'book' ? D.bookMax : def.max, min = kind === 'book' ? D.bookMin : D.riskMin, uj = def.uj;
           return '<div class="ds-r' + (on ? '' : ' off') + '" data-kind="' + kind + '" data-k="' + esc(k) + '">'
-            + '<div class="ds-n"><b>' + esc(def.label) + '</b>' + (kind === 'book' && def.riskKey !== k ? '<small>Sized with the council\'s trades</small>' : uj ? '<small>' + esc(uj.label) + ': <input type="number" class="ds-uj" step="any" min="' + D.riskMin * 100 + '" max="' + uj.max * 100 + '" value="' + esc(pct(val.ujRisk !== undefined ? val.ujRisk : cur.ujRisk != null ? cur.ujRisk : uj.risk)) + '" aria-label="' + esc(uj.label) + ' risk, % a trade" style="width:70px;min-height:28px"> %</small>' : '') + '</div>'
+            + '<div class="ds-n"><b>' + esc(def.label) + '</b>' + (kind === 'book' && (D.idle || {})[k] && !(D.idle[k].indexOf('account of its own') > 0 && val.account) ? '<small class="ds-idle">' + esc(D.idle[k]) + '</small>' : '') + (kind === 'book' && def.riskKey !== k ? '<small>Sized with the council\'s trades</small>' : uj ? '<small>' + esc(uj.label) + ': <input type="number" class="ds-uj" step="any" min="' + D.riskMin * 100 + '" max="' + uj.max * 100 + '" value="' + esc(pct(val.ujRisk !== undefined ? val.ujRisk : cur.ujRisk != null ? cur.ujRisk : uj.risk)) + '" aria-label="' + esc(uj.label) + ' risk, % a trade" style="width:70px;min-height:28px"> %</small>' : '') + '</div>'
             + '<div><select class="ds-acc" aria-label="' + esc(def.label) + ': demo account">' + accOpts(acct, D.accounts, base) + '</select><input type="text" class="ds-cust" placeholder="Account number, or * and the login\'s last digits" aria-label="Another demo account" hidden></div>'
             + '<label class="ds-rk"><input type="number" class="ds-risk" step="any" min="' + min * 100 + '" max="' + max * 100 + '" value="' + esc(pct(risk != null ? risk : def.risk)) + '" aria-label="' + esc(def.label) + ': risk, % of the balance a trade">%</label>'
             + '<div class="ds-on"><button type="button" class="ds-sw" role="switch" aria-checked="' + on + '" aria-label="' + esc(def.label) + ': opens new trades"></button></div></div>';
@@ -5109,7 +5110,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         function collect() {
           const out = { books: {}, jobs: {} };
           b.querySelectorAll('.ds-r').forEach((r) => {
-            const sel = r.querySelector('.ds-acc'), cu = r.querySelector('.ds-cust'), acct = sel.value === '__other' ? cu.value.trim() : sel.value;
+            const sel = r.querySelector('.ds-acc'), cu = r.querySelector('.ds-cust'), acct = sel.value === '__other' ? cu.value.trim() || '?' : sel.value;   // '?' = asked for another account and none typed: never the base account
             const o = { account: acct, risk: +(+r.querySelector('.ds-risk').value / 100).toFixed(5), on: r.querySelector('.ds-sw').getAttribute('aria-checked') === 'true' };
             const uj = r.querySelector('.ds-uj'); if (uj) o.ujRisk = +(+uj.value / 100).toFixed(5);
             (r.dataset.kind === 'book' ? out.books : out.jobs)[r.dataset.k] = o;
@@ -5135,13 +5136,17 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           first = JSON.stringify(collect());
           const ch = document.getElementById('ms-ds-ch'), changed = () => { ch.textContent = JSON.stringify(collect()) !== first ? 'Unsaved changes' : ''; };
           b.querySelectorAll('.ds-acc').forEach((s) => s.addEventListener('change', () => { const cu = s.parentNode.querySelector('.ds-cust'); cu.hidden = s.value !== '__other'; if (!cu.hidden) cu.focus(); changed(); }));
+          // strategies sized as one show one risk: typing in any of them moves the others (it used to be dropped without a word)
+          b.querySelectorAll('.ds-r[data-kind="book"] .ds-risk').forEach((i) => { const one = (r) => D.books[r.dataset.k].riskKey === 'council', r0 = i.closest('.ds-r'); if (one(r0)) i.addEventListener('input', () => b.querySelectorAll('.ds-r[data-kind="book"]').forEach((r) => { if (r !== r0 && one(r)) r.querySelector('.ds-risk').value = i.value; })); });
           b.querySelectorAll('input').forEach((i) => i.addEventListener('input', changed));
           b.querySelectorAll('.ds-sw').forEach((w) => w.addEventListener('click', () => { const on = w.getAttribute('aria-checked') !== 'true'; w.setAttribute('aria-checked', String(on)); w.closest('.ds-r').classList.toggle('off', !on); changed(); }));
           document.getElementById('ms-ds-undo').addEventListener('click', () => draw());
           document.getElementById('ms-ds-save').addEventListener('click', save);
         }
         async function save() {
-          const btn = document.getElementById('ms-ds-save'), msg = document.getElementById('ms-ds-msg'); msg.className = 'ct-msg'; btn.disabled = true; msg.textContent = 'Saving…';
+          const btn = document.getElementById('ms-ds-save'), msg = document.getElementById('ms-ds-msg'); msg.className = 'ct-msg';
+          { const e = [...b.querySelectorAll('.ds-cust')].find((x) => !x.hidden && !x.value.trim()); if (e) { msg.textContent = 'Type the other demo account, or choose one from the list. Nothing was saved.'; e.focus(); return; } }
+          btn.disabled = true; msg.textContent = 'Saving…';
           const settings = changes(collect(), JSON.parse(first), D.settings || {});
           try {
             const r = await fetch('/api/demo-settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings }), cache: 'no-store' });
@@ -10466,10 +10471,11 @@ function msNextSetup(bars, A) {
         <details class="perm-more"><summary>How it works</summary><p class="ms-note">Since 6 Dec 2026 you decide who may connect a live account: the Live trading card on the Profile shows only to the members you allow here, and the bots then trade the Obsidian desk on it with your live settings and its own stop lines. "They choose" lets them tick their account on cTrader's page; digits fix which account it must be. "Not allowed" hides the card, and a connection already made stops being used. A member's view-only link (their journal and account chips) is not affected.</p></details></fieldset>
       <div class="own-acts"><button type="button" value="reset" id="ms-perm-reset">Back to role defaults</button><button type="button" value="cancel" id="ms-perm-cancel">Cancel</button><button type="submit" value="ok" class="pri">Save</button></div></form>`;
     const f = d.querySelector('form');
+    f.elements.liveTrade.oninput = () => { if (f.elements.liveTrade.value.trim()) f.elements.liveMode.value = 'digits'; };   // digits typed beside another choice were dropped
     f.onchange = () => { d.querySelector('#ms-perm-apply').hidden = f.elements.ict.value !== 'write'; };   // the apply box only makes sense with ICT write
     f.onsubmit = (ev) => { ev.preventDefault(); const perms = {}; Object.keys(PERM_LABEL).forEach((p) => { perms[p] = f.elements[p].checked; }); const ict = f.elements.ict.value; perms.ict = ict || false; perms.ictApply = ict === 'write' && f.elements.ictApply.checked; { const m = f.elements.mosha.value; if (m) perms.mosha = m === 'off' ? false : m; }
       { const mode = f.elements.liveMode.value, lt = String(f.elements.liveTrade.value || '').trim(), was = cur.perms && cur.perms.liveTrade;
-        if (mode === 'digits') { if (!/^\d{3,6}$/.test(lt)) { f.elements.liveTrade.focus(); return; } perms.liveTrade = lt; }
+        if (mode === 'digits') { if (!/^\d{3,6}$/.test(lt)) { const i = f.elements.liveTrade; i.setCustomValidity('Type the last 3 to 6 digits of the account'); i.reportValidity(); i.addEventListener('input', () => i.setCustomValidity(''), { once: true }); return; } perms.liveTrade = lt; }
         else if (mode === 'yes') perms.liveTrade = 'yes';
         else if (k === 'carlos' || was === 'no') perms.liveTrade = 'no'; }   // not allowed: nothing stored (the default), 'no' only where a built-in grant or an earlier refusal must be overruled
       d.close(); saveUsers((dd) => { const base = dd.users[k] || window.MS_USERS[k] || cur; dd.users[k] = { ...base, name: cur.name, role: cur.role, perms, ict: perms.ict, ct: perms.ct, mcp: perms.mcp }; delete dd.users[k].disabled; }, `permissions for ${cur.name}`); };
@@ -10484,9 +10490,9 @@ function msNextSetup(bars, A) {
     const row = [...body.rows].find((r) => r.dataset.u === fk[0]), t = (row && (row.querySelector(`[data-act="${fk[1]}"]`) || row.querySelector('button, select'))) || body.querySelector('button, select') || document.getElementById('ms-u-name'); if (t) t.focus({ preventScroll: true }); }
   async function renderUsers(skipFetch) {
     const body = document.getElementById('ms-u-body'); if (!body || document.documentElement.dataset.role !== 'owner') return;
-    if (!skipFetch) { renderSignups(); US.remote = await window.msFetchUsers(); if (US.remote && 'seen' in US.remote) US.seen = US.remote.seen; }
-    const sync = document.getElementById('ms-u-sync'); if (sync) sync.textContent = window.MS_USERS_API ? 'Saved on the server · your owner session saves changes' : 'Account changes are made on aureumdesk.co.uk';
-    const rem = (US.remote && US.remote.users) || {}, keys = [...new Set(Object.keys(window.MS_USERS).concat(Object.keys(rem)))];
+    if (!skipFetch) { renderSignups(); const got = await window.msFetchUsers(); US.stale = !got && !!window.MS_USERS_API; if (got) { US.remote = got; if ('seen' in got) US.seen = got.seen; } }   // a read that failed keeps the last list (23 Dec 2026): the members added here vanished from it and the built-in ones showed their old permissions
+    const sync = document.getElementById('ms-u-sync'); if (sync) sync.textContent = window.MS_USERS_API ? (US.stale && US.remote ? 'The accounts could not be read just now: this is the last list' : 'Saved on the server · your owner session saves changes') : 'Account changes are made on aureumdesk.co.uk';
+    const rem = (US.remote && US.remote.users) || {}, keys = window.MS_USERS_API && !US.remote ? [] : [...new Set(Object.keys(window.MS_USERS).concat(Object.keys(rem)))];
     // keyboard focus survives the redraw (11 Nov): it fell back to the top of the page after every save
     const ae = document.activeElement; if (ae && body.contains(ae) && ae.closest('tr')) US.fk = [ae.closest('tr').dataset.u, ae.dataset.act || '']; setTimeout(uRefocus, 0);
     body.innerHTML = keys.map((k) => {

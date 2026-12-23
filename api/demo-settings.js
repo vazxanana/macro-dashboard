@@ -54,9 +54,10 @@ async function handle(req, res, d = {}) {
     if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner manages the demo accounts' });
     if (req.method === 'GET') {
       const [settings, config, groups, snaps] = await Promise.all([DS.PATH, 'config.json', 'ctrader/mirror-accounts.json', 'ctrader/accounts.json'].map(async (p) => (p === DS.PATH || p === 'config.json' ? OS.strict(d.db, p, () => readFile(p, env, f)) : json(p, env, f))));
-      const C = config || {}, jobs = {}; for (const k of Object.keys(DS.JOBS)) { const c = C[k] && typeof C[k] === 'object' ? C[k] : {}; jobs[k] = { on: c.on !== false, account: c.account ? String(c.account) : '', risk: Number.isFinite(+c.risk) && c.risk != null ? +c.risk : null, ...(DS.JOBS[k].uj ? { ujRisk: Number.isFinite(+c.ujRisk) && c.ujRisk != null ? +c.ujRisk : null } : {}) }; }
+      const C = config || {}, jobs = {}; for (const k of Object.keys(DS.JOBS)) { const c = C[k] && typeof C[k] === 'object' ? C[k] : {}; jobs[k] = { on: k === 'gotobi' ? c.on === true : c.on !== false,   // gotobi is stopped unless switched on (council/gotobi.mjs, 4 Dec 2026)
+         account: c.account ? String(c.account) : '', risk: Number.isFinite(+c.risk) && c.risk != null ? +c.risk : null, ...(DS.JOBS[k].uj ? { ujRisk: Number.isFinite(+c.ujRisk) && c.ujRisk != null ? +c.ujRisk : null } : {}) }; }
       const map = {}; for (const g of (groups && groups.groups) || []) for (const b of g.books || []) map[b] = String(g.account);
-      return res.status(200).json({ settings: settings || { v: 1, books: {}, jobs: {} }, current: { books: map, jobs }, accounts: accountsOf(groups, snaps),
+      return res.status(200).json({ settings: settings || { v: 1, books: {}, jobs: {} }, current: { books: map, jobs }, idle: DS.idle(C, map), accounts: accountsOf(groups, snaps),
         books: DS.BOOKS, jobs: DS.JOBS, riskMin: DS.RISK_MIN, bookMin: DS.BOOK_MIN, bookMax: DS.BOOK_MAX, canWrite: !!d.db || !!writeTok(env) });
     }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }
