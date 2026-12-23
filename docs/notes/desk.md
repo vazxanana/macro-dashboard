@@ -1315,3 +1315,7 @@ in `assets/markets.js`. Also: dates in words, "Retry unavailable markets" only w
 The guest page called a trade of 3 December "current" and pointed at gold charts "above" that left on 5 December. It now says "latest", and after seven days with no newer trade how many days ago it
 opened (from the trade: `config.json` is not served to a guest). The BUY / SELL badge is no longer cut, the header's buttons stand on the right, and the invitation opens "Create an account"
 (it still said seats are by invitation only). Test: `tests/guest-page.test.mjs`.
+
+## Markets: the one-market page without holes (23 Dec 2026)
+"Before you act" stands in columns (`#pl`), the range box folds its method under "How this is worked out", the details of the crucial numbers are smaller than their headings and clear of the note,
+and "How busy it is" judges the rounded figure it prints (it said "1.3 × its usual: about as busy as usual"). Test: `tests/markets-one.test.mjs`.

@@ -160,7 +160,7 @@ test('the Now strip: which sessions are open on a weekday, the forex week closed
 
 test('Before you act also says how busy the market is against its year and the mood of the markets (members see the mood)', () => {
   const dp = one('drawPlan');
-  assert.match(dp, /How busy it is/); assert.match(dp, /ms\.vr >= 1\.3/); assert.match(dp, /Market mood/); assert.match(dp, /regimeRead\(c\.kd\.series\)/); assert.match(dp, /monStats\(S\.D\)/);
+  assert.match(dp, /How busy it is/); assert.match(dp, /v1 >= 1\.3/); assert.match(dp, /Market mood/); assert.match(dp, /regimeRead\(c\.kd\.series\)/); assert.match(dp, /monStats\(S\.D\)/);
 });
 
 test('what stands out: an outsized move against the market\'s own typical day, 52-week extremes, a busy spell and a fresh trend flip, strongest first', () => {

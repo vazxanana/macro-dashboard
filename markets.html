@@ -227,7 +227,7 @@
   .dr-l strong { font-weight: 600; }
   .dr-w { display: block; font-size: 12px; color: var(--faint); }
   .dr-r { text-align: right; display: grid; gap: 2px; min-width: 0; } .dr-v { font-weight: 600; } .dr-v.up { color: var(--up, inherit); } .dr-v.down { color: var(--down, inherit); }
-  .dr-l .cr-y { margin-left: 0; font-variant-numeric: tabular-nums; }
+  .dr-l .cr-y { margin-left: 0; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
   .bd-d { font-size: 12px; color: var(--faint); } .bd-t { margin-top: 6px; } .bd-m { margin-top: 4px; }
   #bd-note { margin: 10px 0 0; } .c-fund { grid-area: fund; } .c-str { grid-area: str; } .c-ck { grid-area: ck; } .c-plan { grid-area: plan; }
   .card { padding: 18px 20px; min-width: 0; }
@@ -377,6 +377,10 @@
   .side .btn.ghost { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--text); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
   .plan-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
   .plan-row > div { padding: 14px; }
+  /* Before you act: boxes of very different lengths stand in columns, so a long one leaves no hole beside it (23 Dec 2026) */
+  #pl { display: block; columns: 2 220px; column-gap: 12px; } #pl > div { break-inside: avoid; margin-bottom: 12px; }
+  #pl details { margin-top: 8px; font-size: 12px; color: var(--faint); } #pl summary { cursor: pointer; min-height: 24px; } #pl details p { font-size: 12px; color: var(--faint); }
+  #kd-note { margin-top: 14px; }
   .plan-row h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
   .plan-row p { font-size: 12.5px; color: var(--muted); }
   .plan-row b { color: var(--text); font-variant-numeric: tabular-nums; }
