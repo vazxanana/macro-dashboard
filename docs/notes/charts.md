@@ -2134,3 +2134,9 @@ higher candle still forming then is built from the chart's own). A timeframe who
 assistant and the Market phase window read the same moment. The indicators, candles and compare line were right already. Every reading a member took
 from the Markup in a replay before this may have used later candles. Test: `tests/charts-pro-replay-markup.test.mjs` (taking every later candle
 away changes nothing).
+
+## Honest odds and the Chart of the Day: a jumped stop is booked at the open (23 Dec 2026)
+23 Dec 2026, batch 87 (`trade` in `assets/cp-ideas.js`, `settle` in `assets/challenge.js`). Both booked exactly -1R when a candle opened beyond the stop. The
+odds card says it follows the rules of `research/edge/structure-map`, whose own code books that open, so the card read a little better than the study. Now both
+book the open, except on the entry candle. Measured on 3,000 candles of four markets at H1 and H4 (20-candle breaks): at most 0.005 R a trade lower. A Chart of
+the Day already played keeps its saved result. Read and right: the 14 Toolbox sums, My calls (`outcome`), ChronosTrade's `onBar`, "Two futures" (order only).

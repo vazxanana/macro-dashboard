@@ -14,10 +14,10 @@
 
   // ---- honest odds ----
   // one trade in R before costs: from `entry` with `stop` on side `dir`, target `rr` times the risk, `hold` candles from i. The stop is read first when a candle
-  // holds both. null = it has not finished on these candles, so it is not counted
+  // holds both; a candle that opens beyond the stop is out at that open, as in the desk's own study. null = it has not finished on these candles, so it is not counted
   function trade(B, i, entry, stop, dir, rr, hold, touch) {
     const risk = (entry - stop) * dir; if (!(risk > 0)) return null; const goal = entry + dir * rr * risk;
-    for (let j = i; j < B.length && j < i + hold; j++) { const b = B[j]; if (dir > 0 ? b.low <= stop : b.high >= stop) return -1; if (!(touch && j === i) && (dir > 0 ? b.high >= goal : b.low <= goal)) return rr; }
+    for (let j = i; j < B.length && j < i + hold; j++) { const b = B[j]; if (j > i && (b.open - stop) * dir < 0) return (b.open - entry) * dir / risk; if (dir > 0 ? b.low <= stop : b.high >= stop) return -1; if (!(touch && j === i) && (dir > 0 ? b.high >= goal : b.low <= goal)) return rr; }
     return i + hold <= B.length ? (B[i + hold - 1].close - entry) * dir / risk : null;
   }
   // every break followed at the next candle's open: stop 1.5 usual candles away, target twice the risk, 48 candles (the rules of research/edge/structure-map)
