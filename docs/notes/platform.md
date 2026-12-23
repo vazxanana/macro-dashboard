@@ -1631,3 +1631,9 @@ visitor's next page load gets the new deploy either way. `sw.js` now gives the b
 the fetch handler, everything else goes to the network without waking the worker. **A new kind of request the worker should answer
 needs a rule there as well as in `route()`.** It helps from the second deploy on: the worker in charge must already have the routes.
 Measured on one slow core: before, 3 of 13 updates stuck; after, 12 of 12 full audits (`scripts/audit/pwa.cjs`) passed.
+
+## A new password every Sunday for a listed member (23 Dec 2026, owner: "Every Sunday generate a new password for macro and send to his email")
+`api/_weekly-password.js`, called by the Worker's 10-minute timer, acts once a Sunday from 09:00 London. Who and where to is a list in
+the private store, `password-rotation.json` = `[{ u, email }]` (**never write the address in this public repository**; no list = off).
+It emails the password through the sign-up mail senders, then saves its hash (`users.saveList`). An email that fails changes nothing;
+three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_USER`). No password or address is logged.

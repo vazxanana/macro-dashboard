@@ -47,6 +47,7 @@ import password from '../../api/password.js';
 import profile from '../../api/profile.js';
 import tester from '../../api/tester.js';
 import signup from '../../api/signup.js';
+import weeklyPassword from '../../api/_weekly-password.js';
 import sounds from '../../api/sounds.js';
 import status from '../../api/status.js';
 import stream from '../../api/stream.js';
@@ -270,6 +271,9 @@ export default {
     if (kept && (kept.error || kept.open || kept.closed || kept.unfilled || kept.failed)) console.log('v3 demo trades', JSON.stringify(kept));
     const seen = await v3Watch(env).catch(() => 'error');
     if (seen) console.log('v3 job', seen);
+    signup.useMail(env && env.EMAIL);
+    const wp = await weeklyPassword.run(process.env).catch(() => ({ error: true }));   // Sundays from 09:00 London
+    if (wp) console.log('weekly password', JSON.stringify(wp));
     const news = await v3News(env).catch(() => 'error');
     if (news) console.log('v3 news', news);
     const sm = await storeMirror(env, { cron: event.cron }).catch((e) => ({ error: String(e && e.message || e) }));
