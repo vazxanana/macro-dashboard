@@ -15,7 +15,7 @@ const res = () => { const r = { code: 0, body: null, headers: {} }; r.setHeader 
 const member = async () => { const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { id: 'luxus', password: 'lx-pw' } }, r, { env: ENV, deps }); return String(r.headers['set-cookie']).split(';')[0]; };
 const names = fs.readdirSync(R).filter((f) => f.endsWith('.js') && !f.startsWith('_')).map((f) => f.slice(0, -3));
 // handlers whose anonymous answer is public by design: they carry no account or trading data
-const PUBLIC = new Set(['me', 'status', 'battle', 'bridge', 'signup', 'bars', 'stream', 'login', 'logout', 'passkey', 'contact', 'mcp', 'data', 'eqx-bridge', 'ctrader-link', 'journal', 'mosha', 'mosha-lessons', 'notify', 'profile', 'sounds', 'trade-journal', 'trade-review', 'edge-analyst', 'users', 'structure-assistant', 'desk-chat']);
+const PUBLIC = new Set(['me', 'status', 'battle', 'live-room', 'bridge', 'signup', 'bars', 'stream', 'login', 'logout', 'passkey', 'contact', 'mcp', 'data', 'eqx-bridge', 'ctrader-link', 'journal', 'mosha', 'mosha-lessons', 'notify', 'profile', 'sounds', 'trade-journal', 'trade-review', 'edge-analyst', 'users', 'structure-assistant', 'desk-chat']);
 
 test('every handler file is known to this test (a new endpoint must be added to the lists on purpose)', () => {
   const OWNER = ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password'];

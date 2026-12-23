@@ -1983,3 +1983,25 @@ Owner: "we neeed more improvements".
 - **robots.txt** lets the link-preview readers of LinkedIn, Facebook, X and Slack see `/pro`, the icons and those pictures. Search engines stay out.
 - **A guest on a shared chart** has "Make it my chart": the view becomes their own charts in this browser (asked first when they have some).
 - Checks: `tests/chart-state.test.mjs`, `tests/cp-guest.test.mjs`, `scripts/audit/charts-pro-share.cjs`.
+
+## Charts Pro: Explore, Chart of the Day, the live room and the chart for other websites (23 Dec 2026, owner: "Do all")
+Nine ideas the owner agreed to at once. "Explore" stands on top of the Tools menu and in the phone's More list; its scripts are fetched when it is first
+opened (addresses in `<template id="cp-more-src">` so the build versions them). Tests: `tests/cp-ideas.test.mjs`, `challenge.test.mjs`, `live-room.test.mjs`;
+browser audit `scripts/audit/charts-pro-ideas.cjs` (`LIVE_BARS=1` reads the site's own candles).
+- **Chart of the Day** (`/challenge`, `challenge.html`, `assets/challenge.js`, open to everyone): the day number picks one of 8 markets and an hour since March 2020,
+  so everybody has the same chart with no server. Prices are per cent from the last candle and the market and date stay hidden until the answer. Stop 1.5 usual
+  candles, target 1.5 R, 24 hourly candles, the stop read first. Results are kept on the device (`au-cotd`). Changing `DAY0`, `MK` or `pick` changes past days.
+- **Honest odds** (`assets/cp-ideas.js`): a dot on each break (B), change of character (C) and tapped zone (Z). The card counts what the same kind did on the
+  candles loaded, before the spread, and shows the desk's own study (`research/edge/structure-map`) beside it. Under 30 it says too few. It never says edge.
+- **Your ghost** (members): the member's own journal trades whose 30 candles before the entry look like the last 30 now (correlation 0.8 or more).
+- **Mood light**: the edges glow when the last three closed candles are twice or half the usual range of that hour.
+- **Big days**: 11 famous days replayed at 5 minutes with their headlines at the minute they came. The old candles are never cached or mixed with live prices
+  (`goPast` / `backNow`, `c.past`); leaving brings the earlier chart back.
+- **Talk to the chart**: a small word reader (`command`), then the pet's own (`pet-tasks.js`). It moves the chart only and refuses anything about orders. Speech is
+  the browser's own; some browsers send the sound to their maker, which the panel says.
+- **A clip of today** (`assets/cp-story.js`): a 15-second upright film of the market's day, made on the device.
+- **Live room** (`assets/cp-live.js`, `cp-voice-worklet.js`, `api/live-room.js`, `cloudflare/src/live-room.mjs`): only the owner's sign-in can be the host; signed-in
+  members watch at `/pro?live=1`. Market, zoom, indicators, the lines on the chart, the pointer and (when switched on) the voice are sent; never trades, never the
+  account; nothing is stored. It uses the battle room's Durable Object under one fixed name, so no migration. The microphone is allowed on `/pro` only.
+- **Gold chart for other websites** (`/embed/gold`, `embed.html`, `assets/embed.js`): the ONE page other sites may show in a frame (`FRAMED` in
+  `cloudflare/src/page-policy.mjs`). No sign-in, no cookie, public candles only. It shows the broker feed's prices on other sites: whether the feed's terms allow that is the owner's to check.

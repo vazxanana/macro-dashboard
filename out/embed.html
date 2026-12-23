@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<title>Live gold chart · Aureum Desk</title>
+<meta name="description" content="The live gold chart of Aureum Desk.">
+<link rel="icon" type="image/svg+xml" href="/assets/aureum-mark.svg?v=3ca586dd42">
+<style>
+  /* The gold chart for other websites (23 Dec 2026): a page made to sit in a frame. No sign-in, no cookie, no control that changes anything. */
+  :root { --bg: #fff; --ink: #172033; --dim: #5b6578; --line: #e3e7ed; --up: #0f8a68; --dn: #c93643; --ac: #1f5fd0; } @media (prefers-color-scheme: dark) { :root:not([data-t="light"]) { --bg: #11161f; --ink: #eef1f6; --dim: #a3adbd; --line: #263041; --up: #35c09c; --dn: #f0616d; --ac: #8db4ff; } }
+  :root[data-t="dark"] { --bg: #11161f; --ink: #eef1f6; --dim: #a3adbd; --line: #263041; --up: #35c09c; --dn: #f0616d; --ac: #8db4ff; }
+  html, body { height: 100%; margin: 0; } body { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--bg); color: var(--ink); font: 400 14px/1.35 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding: 12px 14px 4px; } h1 { font-size: 15px; font-weight: 600; margin: 0; } #px { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; } #ch { font-weight: 600; font-variant-numeric: tabular-nums; } .up { color: var(--up); } .dn { color: var(--dn); }
+  nav { margin-left: auto; display: flex; gap: 2px; } nav button { min-width: 40px; min-height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--dim); font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; } nav button[aria-pressed="true"] { background: var(--line); color: var(--ink); }
+  #c { min-height: 0; min-width: 0; overflow: hidden; position: relative; } #m { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; color: var(--dim); } #m:empty { display: none; } footer { display: flex; justify-content: space-between; gap: 10px; padding: 6px 14px 10px; font-size: 13px; color: var(--dim); } a { color: var(--ac); font-weight: 600; text-decoration: none; } a:hover { text-decoration: underline; } :focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+</style>
+<script src="/assets/lightweight-charts-5.3.0.js?v=338a625ece" defer></script>
+<script src="/assets/embed.js?v=96d331b8fa" defer></script>
+<!-- app tags: scripts/pwa.mjs -->
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
+<script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#121315">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aureum Desk">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="/assets/pwa.js?v=9cf723945c" defer></script>
+<script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
+<script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=4f34a9b5d0">
+<script src="/assets/companion-neural.js?v=11725c7176" defer></script>
+<script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
+<script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
+<script src="/assets/companion-library.js?v=82ed97049f" defer></script>
+<script src="/assets/pet-desk.js?v=b7acd11949" defer></script>
+<script src="/assets/pet-tasks.js?v=66c43eaffd" defer></script>
+<script src="/assets/global-companion.js?v=b982ac82cc" defer></script>
+<script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
+<script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
+<script src="/assets/mx-look.js?v=150f9c3108"></script>
+</head>
+<body>
+<header><h1>Gold</h1><span id="px"></span><span id="ch"></span><nav aria-label="Timeframe"><button type="button" data-tf="15m">15m</button><button type="button" data-tf="1h">1h</button><button type="button" data-tf="4h">4h</button><button type="button" data-tf="1d">1D</button></nav></header>
+<main id="c" role="img" aria-label="Gold price chart"><p id="m" role="status">Loading the gold chart…</p></main>
+<footer><span>Prices for information, not advice</span><a href="https://aureumdesk.co.uk/pro?s=xau" target="_blank" rel="noopener">Live on Aureum Desk</a></footer>
+</body>
+</html>

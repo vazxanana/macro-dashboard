@@ -25,7 +25,7 @@
   const QS = new URLSearchParams(location.search), POP = !!(QS.get('s') && C.BY[QS.get('s')]);
   if (POP) { S.n = 1; S.act = 0; S.cells[0].k = QS.get('s'); if (C.TF[QS.get('tf')]) S.cells[0].tf = QS.get('tf'); S.wl = false; }
   // /pro?v=<token> (22 Dec 2026): a view someone shared. It is drawn from the link and nothing here is written over the reader's own charts
-  const VT = QS.get('v') || ''; let VIEW = null;
+  const LIVE = QS.has('live'), VT = QS.get('v') || (LIVE ? 'live' : ''); let VIEW = null;   // ?live=1 (23 Dec 2026): the desk's live room, watched like a shared view
   const save = () => { if (!POP && !VT) { ls.set('cp-state', JSON.stringify(S)); if (window.CPSYNC) window.CPSYNC.touch(); } };
   const applyTheme = () => { if (S.theme) document.documentElement.dataset.theme = S.theme; };
   applyTheme(); if (POP) document.documentElement.dataset.pop = '1';
@@ -183,7 +183,7 @@
     const c = { i, el, host, chart, series, vol, sessCv: $('.cp-sess', el), rps: $('.cp-rps', el), pickT: null, lvTEl: $('.cp-lvt', el), lvT: null, over: null, inds: [], lines: [], bars: [], rows: [], replay: null, token: 0, noOld: false, busyOld: false, key: '' };
     CELLS[i] = c; skin(c);
     try { c.wm = LW.createTextWatermark(chart.panes()[0], { horzAlign: 'center', vertAlign: 'center', lines: [] }); } catch (e) { c.wm = null; }
-    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.plus || c.fills || c.lvT || c.lpOwn) sessSoon(c); }, { passive: true });   // a background follows the price scale
+    for (const ev of ['pointermove', 'wheel', 'pointerup']) host.addEventListener(ev, () => { if (c.plus || c.idea || c.fills || c.lvT || c.lpOwn) sessSoon(c); }, { passive: true });   // a background follows the price scale
     for (const ev of ['pointermove', 'pointerdown']) host.addEventListener(ev, (e) => { if (!c.pick) return; const t = chart.timeScale().coordinateToTime(e.clientX - host.getBoundingClientRect().left); if (t != null) { c.pickT = t - tzOf(c); shadePaint(c); } }, { passive: true });
     host.addEventListener('contextmenu', (e) => { let pw = 0; try { pw = chart.priceScale('right').width(); } catch (x) {} const r = host.getBoundingClientRect(); if (pw > 0 && e.clientX >= r.right - pw) { e.preventDefault(); e.stopImmediatePropagation(); scaleMenu(c, e); } }, true);
     $('.cp-sym', el).addEventListener('click', () => openPal('sym', i));
@@ -263,14 +263,14 @@
   }
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
   // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
-  const CACHE = new Map(), keep = (key, B) => { if (!B || !B.length) return; CACHE.delete(key); CACHE.set(key, B); if (CACHE.size > 60) CACHE.delete(CACHE.keys().next().value); };
+  const CACHE = new Map(), keep = (key, B) => { if (!B || !B.length || B.past) return; CACHE.delete(key); CACHE.set(key, B); if (CACHE.size > 60) CACHE.delete(CACHE.keys().next().value); };
   function first(k, tf) {
     const E = window.CP_EARLY, key = k + '|' + tf, p = E && E.bars && E.bars[key]; if (!p) return bars(k, tf, 'n=500');
     delete E.bars[key]; return p.then((j) => (j ? recordFeed(k,tf,j) : bars(k, tf, 'n=500')));
   }
   async function load(c) {
     clearStudy(c);
-    const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ pauseReplay(c); c.replay = null; c.pick=false; c.pickT=null; c.el.removeAttribute('data-pick'); c.rps.hidden = true; $('.cp-rp', c.el).hidden = true;
+    const k = S.cells[c.i].k, tf = S.cells[c.i].tf, token = ++c.token; c.key = k + '|' + tf; c.past = null; c.noOld = tf === '1Y' || C.CRYPTO.has(k);   /* the first yearly read already holds all the monthly history */ pauseReplay(c); c.replay = null; c.pick=false; c.pickT=null; c.el.removeAttribute('data-pick'); c.rps.hidden = true; $('.cp-rp', c.el).hidden = true;
     const hit = CACHE.get(c.key), key = c.key; c.studyKey=hit?c.key:null; head(c); c.stale = !!hit; c.fresh = false; streams();   // the live prices are asked for with the candles, not after them
     if (hit) { c.bars = hit.slice(); say(c, ''); draw(c); fit(c); levels(c); } else say(c, c.bars.length ? '' : `Loading ${mk(c).label} ${tfOf(c).l}…`, 'wait');
     // the candles this device kept from the last visit, until the newest arrive (22 Dec 2026)
@@ -339,7 +339,7 @@
   const SESS = { asia: [120, 144, 255], london: [255, 190, 90], ny: [90, 200, 160] }, SESS_N = { asia: 'Asia', london: 'London', ny: 'New York' };
   function sessSoon(c) { if (c.sessQ) return; c.sessQ = requestAnimationFrame(() => { c.sessQ = 0; sessPaint(c); }); }
   function sessPaint(c) {
-    tagPaint(c); if (window.CPP) window.CPP.paint(c); if (c.replay || c.pick || !c.rps.hidden) shadePaint(c);
+    tagPaint(c); if (window.CPP) window.CPP.paint(c); if (window.CPI) window.CPI.paint(c); if (c.replay || c.pick || !c.rps.hidden) shadePaint(c);
     const cv = c.sessCv, w = c.host.clientWidth, h = c.host.clientHeight, dpr = Math.max(1, window.devicePixelRatio || 1); if (!w || !h) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
@@ -524,13 +524,13 @@
     const B = shown(c), b = B[B.length - 1]; if (!b || c.replay) return;
     const z = tzOf(c); if (ty(c) === 'heikin') { const H = C.heikin(B.length > 400 ? B.slice(-400) : B), h = H[H.length - 1]; c.series.update({ time: h.time + z, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + z, open: b.open, high: b.high, low: b.low, close: b.close });
     if (c.over) c.over.update(overData(c)(b));
-    if (c.plus) sessSoon(c); if (c.lvT || c.lpOwn) tagPaint(c);   // the scale moves with a new high or low, the last price with each tick: the tags follow
+    if (c.plus || c.idea) sessSoon(c); if (c.lvT || c.lpOwn) tagPaint(c);   // the scale moves with a new high or low, the last price with each tick: the tags follow
     const now = performance.now(); if (now - (c.indAt || 0) > 250) { c.indAt = now; inds(c, c.indN === B.length); c.indN = B.length; mku(c); if (S.vol) c.vol.update({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
     legend(c);
   }
   function onTick(k, px, t) {
     Q[k] = { ...(Q[k] || {}), px, at: Date.now() };
-    for (const c of CELLS) if (c.i < S.n && S.cells[c.i].k === k && c.bars.length && !c.stale && C.fold(c.bars, tfOf(c).sec, t, px)) paint(c);
+    for (const c of CELLS) if (c.i < S.n && S.cells[c.i].k === k && c.bars.length && !c.past && !c.stale && C.fold(c.bars, tfOf(c).sec, t, px)) paint(c);
     wlPrice(k);
   }
   function streams() {
@@ -552,7 +552,7 @@
   }
   function renew() { const now = Date.now(); for (const k of Object.keys(NX)) if (!ES[k] || now - NX[k].born > 20e3) { NX[k].close(); delete NX[k]; } if (!document.hidden) for (const k of Object.keys(ES)) if (!NX[k] && now - ES[k].born > 240e3) NX[k] = openStream(k); }
   async function poll(c) {
-    if (c.i >= S.n || document.hidden || !c.bars.length || c.stale) return; const key = c.key;
+    if (c.i >= S.n || document.hidden || !c.bars.length || c.stale || c.past) return; const key = c.key;
     try {
       const B = await bars(S.cells[c.i].k, S.cells[c.i].tf, 'n=4'); if (key !== c.key || !B.length) return;
       const lastT = c.bars[c.bars.length - 1].time, es = ES[S.cells[c.i].k], live = es && Date.now() - es.at < 6000;
@@ -612,6 +612,12 @@
     note(matchMedia('(pointer: coarse)').matches&&!matchMedia('(any-pointer: fine)').matches?'Replay: ▶| one candle forward, ◀ back, ▶ plays, 1× sets the pace, ✕ leaves.':'Replay uses a fixed closed-candle snapshot. Use →/← to step, Space to play, or Restart to return to the start.');
     return true;
   }
+  // a day long ago (23 Dec 2026, Explore: Big days): its candles stand in for the live ones until the replay is left, then the chart that was here comes back
+  function goPast(k, tf, B, time) {
+    const c = act(); if (c.replay) rp(c, 'exit'); if (c.pick) setPick(c, false); const x = S.cells[c.i], was = { k: x.k, tf: x.tf, cmp: x.cmp }; keep(c.key, c.bars); c.token++; B.past = true; x.k = k; x.tf = tf; delete x.cmp;
+    c.key = c.studyKey = k + '|' + tf; c.past = was; c.noOld = c.fresh = true; c.stale = c.kept = false; c.bars = B; c.rng = null; clearStudy(c); head(c); say(c, ''); streams(); if (!startReplay(c, time)) { backNow(c); return null; } cmpLoad(c); bar(); wl(); mku(c); return c;
+  }
+  function backNow(c) { const w = c.past; pauseReplay(c); c.replay = null; c.past = null; const x = S.cells[c.i]; x.k = w.k; x.tf = w.tf; if (w.cmp) x.cmp = w.cmp; save(); c.bars = []; c.rng = null; load(c); bar(); wl(); mku(c); }
   function rpText(c) {
     const R=c.replay,b=R.bars[R.at],end=R.at>=R.bars.length-1,status=$('.cp-rpt',c.el);
     status.textContent=C.crossLabel(trueT(c,b.time+tzOf(c)),tfOf(c).sec)+' · '+(end?'End of loaded history':R.play!=null?'Playing':'Paused');
@@ -626,6 +632,7 @@
     const R = c.replay; if (!R) return;
     if(what==='pick'){pauseReplay(c);setPick(c,!c.pick);if(c.pick)note('Click an earlier candle to go back to it.');}
     else if(c.pick)setPick(c,false);
+    if(what==='exit'&&c.past){backNow(c);return;}
     if(what==='exit'){pauseReplay(c);c.replay=null;$('.cp-rp',c.el).hidden=true;draw(c);fit(c);baLines(c);levels(c);stat();cmpLoad(c);bar();return;}
     if(what==='restart'){pauseReplay(c);R.at=R.start;draw(c);fit(c);}
     if(what==='speed'){const playing=R.play!=null;R.speed=R.speed===1?2:R.speed===2?5:R.speed===5?10:1;if(playing){pauseReplay(c);R.play=setInterval(()=>rp(c,'fwd'),600/R.speed);}}
@@ -1195,14 +1202,14 @@
       return savedOk() && current ? window.AstraeaChartContext?.toAstraea(current.k,current.tf) : null;
     };
     const paint = () => { const paper = !!(window.msPaperOn && window.msPaperOn()), context = chartContext();
-      pop.innerHTML = `<h3>Tools</h3><h4>Chart</h4>${GUEST || VT ? '' : '<button type="button" data-t="link">Share these charts by link…</button>'}<button type="button" data-t="shot">Picture of the chart…<small>Up to 8K, to save, copy or share</small></button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="evidence">Chart data &amp; evidence<small>Coverage, source and elapsed candle export</small></button>
+      pop.innerHTML = `<h3>Tools</h3><button type="button" data-t="ideas">Explore…<small>Honest odds, big days, a clip of today, talk to the chart</small></button><h4>Chart</h4>${GUEST || VT ? '' : '<button type="button" data-t="link">Share these charts by link…</button>'}<button type="button" data-t="shot">Picture of the chart…<small>Up to 8K, to save, copy or share</small></button><button type="button" data-t="csv">Download the candles (CSV file)</button><button type="button" data-t="date">Go to a date…</button><button type="button" data-t="evidence">Chart data &amp; evidence<small>Coverage, source and elapsed candle export</small></button>
         <h4>Alerts and testing</h4><button type="button" data-t="alerts">Alerts…</button><button type="button" data-t="strat">Strategy tester<small>Test a rule, your own indicator's setups or a strategy</small></button>${savedOk()?`<button type="button" data-t="astraea"${context?'':' disabled'}>Open this chart in Astraea<small>${context?'Copy market and timeframe only':'This market or timeframe is not supported in Astraea'}</small></button>`: ''}${GUEST ? '' : `<button type="button" data-t="pp" role="menuitemcheckbox" aria-checked="${paper}">Paper trading account<small>${paper ? 'On: play money, every order with a stop' : 'Off: practise trades with play money'}</small></button>`}
         <h4>Analysis</h4>${GUEST ? '<button type="button" data-t="similar">Has this happened before?<small>Find earlier moves of the same shape</small></button><button type="button" data-t="lock" class="lk">Structure assistant<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Market phase<small>Sign in to use it</small></button><button type="button" data-t="lock" class="lk">Paper trading account<small>Sign in to use it</small></button>' : '<button type="button" data-t="similar">Has this happened before?<small>Find earlier moves of the same shape</small></button><button type="button" data-t="trades">My trades<small>On the chart, with a review</small></button>' + '<button type="button" data-t="sa">Structure assistant<small>An AI reading of direction, structure and the cycle</small></button><button type="button" data-t="phase">Market phase<small>D1 to M15 for this market: side, stage, storyline</small></button>'}
         <h4>Setups</h4>${sets()}<button type="button" data-t="save">Save the charts as a setup…</button>`; };
     openPop('', anchor, 'menu tools'); paint();
     pop.onclick = (e) => { const t = e.target.closest('[data-t]'), u = e.target.closest('[data-use]'), r = e.target.closest('[data-rm]');
       if (u) { const x = S.sets[+u.dataset.use]; closePop(); if (x) useSet(x); } else if (r) { S.sets.splice(+r.dataset.rm, 1); save(); paint(); }
-      else if (t) { const k = t.dataset.t; if (k === 'lock') { signPrompt(anchor, t.firstChild.textContent); return; } if (k === 'phase') { openPhase(anchor); return; } if (k === 'link') { openShare(anchor); return; } if (k === 'similar' || k === 'trades') { window.CPP[k === 'trades' ? 'openTrades' : 'openSimilar'](anchor); return; } if (k === 'strat') { openStrat(anchor); return; } if (k === 'alerts') { openAlerts(anchor); return; } if (k === 'evidence') { openEvidence(anchor); return; } if (k === 'astraea') { const href=chartContext(); if(href){closePop();location.assign(href);} return; } closePop(); if (k === 'sa') { const b = document.getElementById('ms-sa-btn'); if (b) b.click(); return; } if (k === 'shot') shot(); else if (k === 'pp') { if (window.msPaperOn) window.msPaperOn(!window.msPaperOn()); } else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
+      else if (t) { const k = t.dataset.t; if (k === 'lock') { signPrompt(anchor, t.firstChild.textContent); return; } if (k === 'ideas') { explore(anchor); return; } if (k === 'phase') { openPhase(anchor); return; } if (k === 'link') { openShare(anchor); return; } if (k === 'similar' || k === 'trades') { window.CPP[k === 'trades' ? 'openTrades' : 'openSimilar'](anchor); return; } if (k === 'strat') { openStrat(anchor); return; } if (k === 'alerts') { openAlerts(anchor); return; } if (k === 'evidence') { openEvidence(anchor); return; } if (k === 'astraea') { const href=chartContext(); if(href){closePop();location.assign(href);} return; } closePop(); if (k === 'sa') { const b = document.getElementById('ms-sa-btn'); if (b) b.click(); return; } if (k === 'shot') shot(); else if (k === 'pp') { if (window.msPaperOn) window.msPaperOn(!window.msPaperOn()); } else if (k === 'csv') exportCsv(); else if (k === 'date') goDate(); else addSet(); } };
   }
   // ---- the alerts list (15 Dec 2026, from the audit against TradingView): every line alert on every market, in one place
   function openAlerts(anchor) {
@@ -1707,6 +1714,7 @@
     { k: 'lay', kind: 'row', head: 'Charts', phone: 'Charts', tb: '#cp-lay', opts: (tab) => tab ? [[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four']] : [[1, 'One chart'], [2, 'Two charts']],
       on: (n, tab) => (tab || n === 1 ? S.n === n : S.n >= 2), run: (a, b) => { closePop(); layout(+b.dataset.n); } },
     { k: 'mk', cls: 'mkm', phone: () => MK && `Markup: breaks, zones, the market cycle<small>${!mkFree(S.cells[S.act].k) ? 'Free on gold' : S.mk.on ? 'On' : 'Off'}</small>`, run: (a) => openMk(a) },
+    { k: 'ideas', phone: 'Explore<small>Honest odds, big days, a clip of today, talk to the chart</small>', tb: '#cp-b-shot', tbLabel: 'Explore: honest odds, big days, a clip of today', run: (a) => explore(a) },
     { k: 'type', phone: 'Chart type, volume, sessions, levels', run: (a) => openType(a) },
     { k: 'rp', tb: '#cp-b-rp', tbLabel: () => (act().replay ? 'Exit replay' : 'Replay: the chart as it stood, one candle at a time'), run: tapBar('#cp-b-rp') },
     { k: 'look', phone: 'Colours and background', tb: '#cp-b-look', run: (a) => openLook(a) },
@@ -1908,7 +1916,7 @@
     wire(); layout(S.lay); wl(); wlQuotes(); clock(); paperHost(); applyMode();
     new ResizeObserver(() => { sizeCells(); CELLS.forEach((c) => { if (c.i < S.n && c.bars.length) { margins(c, true); legend(c); } sessSoon(c); if (c && c.wm) try { mark(c); } catch (e) {} }); }).observe($('#cp-grid'));   // the watermark follows the cell's width
     setInterval(clock, 1000); setInterval(wlQuotes, 60e3);
-    let n = 0; setInterval(() => { n++; renew(); if (n % 60 === 0 && window.CPDisk) for (const c of CELLS) if (c.i < S.n && !c.stale && !c.replay && c.key && S.cells[c.i].tf !== '1Y') window.CPDisk.put(c.key, c.bars); for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
+    let n = 0; setInterval(() => { n++; renew(); if (n % 60 === 0 && window.CPDisk) for (const c of CELLS) if (c.i < S.n && !c.stale && !c.replay && !c.past && c.key && S.cells[c.i].tf !== '1Y') window.CPDisk.put(c.key, c.bars); for (const c of CELLS) if (n % C.pollSec(tfOf(c).sec) === 0) poll(c); if (n % 20 === 0) for (const k of Object.keys(ES)) if (Date.now() - ES[k].at > 15e3 && !C.weekend(Date.now() / 1000)) { ES[k].close(); delete ES[k]; streams(); } }, 1000);
   }
   // Research readout uses only the active chart's already-loaded data and its completed test metadata.
   // Never send source code, trade rows, account values, or other chart reports to the planner.
@@ -2118,6 +2126,34 @@
   // dashboard"): every signed-in visitor gets the desk, their profile and sign out at the right of the bar, on a phone too. Signing
   // out is the Desk's own (/?signout=1): the server clears the session cookie, the browser forgets the account and its broker keys.
   const plusHost = () => window.CPP && window.CPP.mount({ C, S, act, shown, tfOf, tzOf, paneH, openPop: (h, a, k) => { openPop(h, a, k); return pop; }, closePop, placePop, keepFocus, note, save, loadHistory, guest: GUEST, view: !!VIEW, user: ACCT_U, repaint: () => CELLS.forEach((c) => { if (c.i < S.n) sessSoon(c); }) });
+  // ---- Explore (23 Dec 2026, owner: "Do all"): assets/cp-ideas.js, cp-story.js, cp-live.js and the pet's word reader, each fetched when it is first asked for.
+  //      Their addresses are in <template id="cp-more-src"> so that the build versions them ----
+  const NEED = {};
+  const need = (file, name) => (window[name] ? Promise.resolve(window[name]) : NEED[file] || (NEED[file] = new Promise((ok) => {
+    const t = $('#cp-more-src'), at = t && [...t.content.querySelectorAll('script')].find((x) => x.getAttribute('src').includes('/' + file + '.js')); const e = document.createElement('script'); e.src = at ? at.getAttribute('src') : '/assets/' + file + '.js';
+    e.onload = () => ok(window[name] || null); e.onerror = () => { delete NEED[file]; e.remove(); note('That part did not load. Check your connection and try again.'); ok(null); }; document.head.append(e); })));
+  const ideas = async () => { const I = await need('cp-ideas', 'CPI'); if (I) I.mount(ideaHost()); return I; };
+  const explore = (anchor) => { openPop('<h3>Explore</h3><p>Opening…</p>', anchor, 'menu exp'); ideas().then((I) => { if (I && !pop.hidden) I.open(anchor); }); };
+  let IDEA_H = null;
+  function ideaHost() {
+    if (IDEA_H) return IDEA_H; const inLogical = (c, f) => { const ts = c.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) ts.setVisibleLogicalRange(f(r)); };
+    return (IDEA_H = { C, S, act, shown, tfOf, tzOf, paneH, bars, note, need, loadHistory, guest: GUEST, view: !!VIEW, user: ACCT_U, closePop, placePop, openPop: (h, a, k) => { openPop(h, a, k); return pop; }, shell: (c) => $('.cp-plot', c.el) || c.el,
+      repaint: () => CELLS.forEach((c) => { if (c.i < S.n) sessSoon(c); }), place: (B, t, sec) => window.CPP.place(B, t, sec), trades: () => window.CPP.mine().then((T) => { window.CPI.mine(T); IDEA_H.repaint(); return T; }),
+      past: goPast, leave: (c) => { if (c.replay) rp(c, 'exit'); }, run: (c) => { if (c.replay) { c.replay.speed = 2; rp(c, 'play'); } }, pet: window.AureumPageCompanion.pet, barAfter: (el) => $('.cp-bar').after(el),
+      markup: (on) => { if (on && !mkFree(S.cells[S.act].k)) return 'Without an account the structure markup works on gold.'; S.mk.on = on; save(); bar(); mkAll(); return on ? 'The structure is marked: breaks and zones on closed candles.' : 'The markup is off.'; },
+      theme: (v) => { if ((v === 'light') !== isLight()) theme(); }, zoom: (d) => inLogical(act(), (r) => { const w = (r.to - r.from) * (d > 0 ? 0.6 : 1.6); return { from: r.to - w, to: r.to }; }), fit: () => { const c = act(); c.series.priceScale().applyOptions({ autoScale: true }); fit(c); },
+      // the live room: what the owner's chart shows, and the same put on a watcher's
+      sight() { const c = act(), x = S.cells[c.i], B = shown(c), n = B.length, r = n ? c.chart.timeScale().getVisibleLogicalRange() : null, at = (v) => B[Math.max(0, Math.min(n - 1, Math.round(v)))].time, k = c.past ? c.past.k : x.k;
+        return { k, tf: c.past ? c.past.tf : x.tf, from: r && !c.replay ? at(r.from) : null, to: r && !c.replay ? at(r.to) : null, gap: r ? Math.round((r.to - (n - 1)) * 10) / 10 : 0, type: ty(c), mk: !!S.mk.on, ind: S.ind.filter((q) => !q.sid && !q.off), draws: window.MSDraw ? window.MSDraw.saved(k).slice(-200).map(forLink) : [] }; },
+      follow(v) { const c = act(); if (!c || !C.BY[v.k] || !C.tfOk(v.k, v.tf)) return; if (S.cells[c.i].k !== v.k) market1(c.i, v.k); if (S.cells[c.i].tf !== v.tf) tf1(c.i, v.tf); bar();
+        const sig = JSON.stringify([v.ind, v.type, v.mk]); if (follow.sig !== sig) { follow.sig = sig; const t = C.normState({ ...JSON.parse(JSON.stringify(S)), ind: v.ind, type: v.type }); S.ind = t.ind; S.type = t.type; S.mk.on = v.mk; relook(); CELLS.forEach((q) => { if (q.i < S.n && q.bars.length) { inds(q); legend(q, null); } }); mkAll(); bar(); }
+        const ds = v.k + JSON.stringify(v.draws); if (follow.ds !== ds) { follow.ds = ds; window.MSDraw.view({ [v.k]: v.draws }); window.MSDraw.reload([v.k]); }
+        clearTimeout(follow.t); const put = (n) => { const B = c.bars; if (c.key !== v.k + '|' + v.tf || !B.length || !c.fresh) { if (n < 40) follow.t = setTimeout(() => put(n + 1), 250); return; } if (v.from == null) return; if (v.from < B[0].time && !c.noOld && n < 40) { older(c).then(() => { follow.t = setTimeout(() => put(n + 1), 60); }); return; }
+          const ix = (t) => { let a = 0, z = B.length - 1; while (a < z) { const m = (a + z + 1) >> 1; if (B[m].time <= t) a = m; else z = m - 1; } return a; }; const from = ix(v.from), to = v.gap > 0 ? B.length - 1 + v.gap : ix(v.to); if (to > from) c.chart.timeScale().setVisibleLogicalRange({ from, to }); }; put(0); } });
+  }
+  const follow = {};
+  // the switches kept on this device come back with the page
+  const ideasOn = () => { let x = {}; try { x = JSON.parse(ls.get('cp-ideas') || '{}') || {}; } catch (e) {} if (x.odds || x.ghost || x.mood) ideas(); };
   function acctMenu(A) { const box = $('#cp-acct'), b = $('#cp-b-acct'), m = $('#cp-acct-m'); if (!box || !b || !m) return; const nm = A.name || A.u || 'You';
     document.body.append(m);   // out of the bar: its blur makes it the frame of anything fixed inside it, and it clips
     box.hidden = false; b.querySelector('.cp-acct-n').textContent = nm; b.querySelector('.cp-av').textContent = nm.trim().charAt(0).toUpperCase();
@@ -2139,6 +2175,7 @@
     } catch (e) {}
   }
   async function openView() {
+    if (LIVE) { VIEW = { live: true, name: 'Live room', v: { state: {}, draws: {} } }; const wlOn = S.wl; adopt({ ...JSON.parse(JSON.stringify(S)), n: 1, lay: '1x1', act: 0, ind: [] }); S.wl = wlOn; window.MSDraw.view({}); return; }
     try { const x = await window.CPSYNC.open(VT); VIEW = x; const wlOn = S.wl, tz = S.tz; adopt({ ...x.v.state, tz }); S.wl = wlOn; applyTheme(); LK = look(); window.MSDraw.view(x.v.draws || {}); }
     catch (e) { note(e.status === 404 ? 'This link does not exist or was removed. These are your own charts.' : 'The shared view could not be read. These are your own charts.'); }
   }
@@ -2155,6 +2192,6 @@
     if (j && j.account && window.CPS) { const A = j.account; window.CPS.setWho(A.u === 'owner' && A.role === 'owner' ? 'owner' : A.name || A.u); window.CPS.setAccount?.(A.u, A.name || A.u); }
     if (j && j.account) { acctMenu(j.account); ACCT_U = String(j.account.u || ''); }
     if (j && !j.account) { GUEST = true; document.documentElement.dataset.role = 'public'; try { localStorage.removeItem('ms-acct'); } catch (e) {} const si = $('#cp-b-in'); if (si) si.hidden = false; }
-    if (j) { if (VT) await openView(); else if (window.CPSYNC && j.account && ACCT_U) await joinAccount(); const fresh = !ls.get('cp-state'); plusHost(); start(); if (VIEW) viewBar(); else if (GUEST && !POP && window.CPGuest) newHere(fresh); } else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
+    if (j) { if (VT) await openView(); else if (window.CPSYNC && j.account && ACCT_U) await joinAccount(); const fresh = !ls.get('cp-state'); plusHost(); start(); ideasOn(); if (LIVE) { if (GUEST) { note('Sign in to watch the live room.'); setTimeout(() => signPrompt($('.cp-bar'), 'Live room'), 300); } else need('cp-live', 'CPLive').then((L) => L && L.watch(ideaHost())); } else if (VIEW) viewBar(); else if (GUEST && !POP && window.CPGuest) newHere(fresh); } else { $('#cp-gate-t').textContent = 'The sign-in check could not be reached'; const g = $('#cp-gate'), rt = $('#cp-gate-r'); if (rt) { rt.hidden = false; rt.onclick = () => location.reload(); } g.dataset.ready = '1'; }
   });
 })();
