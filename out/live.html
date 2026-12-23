@@ -25,7 +25,7 @@
   (function () { try { var p = JSON.parse(localStorage.getItem('msPrefs') || 'null'); if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark'; } catch (e) {} })();
 </script>
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
-<script src="assets/mx-nav.js?v=2859ede61f" defer></script>
+<script src="assets/mx-nav.js?v=2395594552" defer></script>
 <script src="assets/ms-dialog.js?v=a6bbabd421" defer></script>
 <script src="assets/ms-tj.js?v=5e28e537a6" defer></script>
 <style>
@@ -127,7 +127,7 @@
   @media (max-width: 400px) { .top a.brand .wm-a { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 </style>
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
-<link rel="stylesheet" href="/assets/mx-hdr.css?v=16feae8688">
+<link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <style id="live-console-skin">
 /* Live uses the site's own colours (22 Dec 2026), so it follows the owner's theme and tint; only the roles are named here. */
 .live-console {
@@ -587,7 +587,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
 <header class="top">
   <div class="wrap">
     <a class="brand mx-logo" href="/#home" title="Back to the desk" aria-label="Aureum Desk: back to the desk"><img src="/assets/aureum-mark.svg?v=3ca586dd42" alt="" width="28" height="28"><span class="wm-a">Aureum</span></a>
-    <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a class="on hdr-lv" href="/live" aria-current="page" title="Live account"><i aria-hidden="true"></i><span>Live</span></a></nav>
+    <nav class="hdr-sw" data-mx-members hidden aria-label="Site sections"><a href="/#home" title="Back to the main desk"><i aria-hidden="true"></i><span>Desk</span></a><a href="/pro" class="hdr-pro hdr-x" title="Charts Pro: the charts-only app"><i aria-hidden="true"></i><span>Charts</span></a><a href="/markets" class="hdr-mk" title="Markets: pick a currency or market and see everything about it"><i aria-hidden="true"></i><span>Markets</span></a><a data-mx-macro href="/macro-desk" title="Macro desk"><i aria-hidden="true"></i><span>Macro</span></a><a href="/backtest" title="ChronosTrade: manual backtesting, journal and prop-firm challenges"><i aria-hidden="true"></i><span>ChronosTrade</span></a><a href="/tester" class="hdr-tst hdr-x" data-tester hidden title="Astraea: build a rule, test it on historical candles (owner and macro accounts)"><i aria-hidden="true"></i><span>Astraea</span></a><a href="/studio" class="hdr-stu" data-mx-members data-studio hidden title="Studio: live classes, screen sharing and recordings"><i aria-hidden="true"></i><span>Studio</span></a><a class="on hdr-lv" href="/live" aria-current="page" title="Live account"><i aria-hidden="true"></i><span>Live</span></a></nav>
     <div class="check"><span class="when" id="when" aria-live="polite">Loading…</span><button class="btn" id="refresh" type="button" aria-label="Refresh the live account"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg><span class="btn-t">Refresh</span></button><a class="mx-me" href="/#profile" title="Your profile and accounts" aria-label="Your profile and accounts" data-mx-members hidden><span class="me-hi"><small></small><b></b></span><span class="me-av"><span aria-hidden="true"></span></span></a></div>
   </div>
 </header>

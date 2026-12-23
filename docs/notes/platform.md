@@ -1668,6 +1668,7 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **Is anyone heard?** (`hear()` in `assets/studio.js`) The microphone's sign fills with the speaker's voice, and a guest who speaks has a ring in the host's list. A microphone that is on and gives nothing at all for
   6 s (its own mute button, a dead input) is told of; the limit lies under the noise of a quiet room. The microphone can be chosen, also while live or recording; the choice is kept in the browser (`studio-mic`), and one
   that is no longer plugged in gives way to the usual one. Not tried with real microphones yet.
+- **In the menu** (owner, 23 Dec 2026: "on the tab with the others"): Studio stands after Astraea on every page with the shared menu and among Home's places, for every signed-in member (`data-mx-members`; on the Desk `data-studio`, `assets/tester-link.js`). A guest does not see it.
 - **Recordings** are made and kept by the host's browser (IndexedDB `aureum-studio`, a part every two seconds, so a closed tab loses seconds). They are never uploaded.
   Guests see "This session is being recorded", late ones too. The shared screen cannot be swapped while recording (the recorder ends when its picture changes).
 - **Limits**: no TURN relay, so some office and mobile networks cannot connect (the guest is told); a phone can watch but not share. The microphone and screen
