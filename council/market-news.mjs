@@ -56,10 +56,12 @@ const MAX_AGE_MIN = 25, WINDOW_H = 72, PER_MARKET = 6, PER_OUTLET = 2, MIN_POOL 
 const UA = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' };
 const norm = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+// a feed's placeholder in place of a headline ("News by CNBC TV18 on TradingView, 2026-12-23 — cnbctv:0fb595f29094b:0", 23 Dec 2026)
+export const JUNK = /\b[a-z]+:[0-9a-f]{8,}:\d+\s*$/i;
 // pool → { key: [row] }: one row per story (same link or same title), the last WINDOW_H hours, newest first
 export function file(items, now) {
   const seen = new Set(), pool = [];
-  for (const it of (items || []).filter((x) => x && x.title && x.at != null && x.at >= now - WINDOW_H * 3600 && x.at <= now + 3600).sort((a, b) => b.at - a.at)) {
+  for (const it of (items || []).filter((x) => x && x.title && !JUNK.test(x.title) && x.at != null && x.at >= now - WINDOW_H * 3600 && x.at <= now + 3600).sort((a, b) => b.at - a.at)) {
     const k = String(it.link || '').split('?')[0], t = norm(it.title);
     if ((k && seen.has(k)) || seen.has(t)) continue;
     if (k) seen.add(k); seen.add(t); pool.push(it);

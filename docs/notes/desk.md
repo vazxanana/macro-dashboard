@@ -1325,3 +1325,7 @@ and "How busy it is" judges the rounded figure it prints (it said "1.3 × its us
 says the newer rate of the futures feed with its source, and names the calendar's ECB figure as the main refinancing rate (the BIS row is the deposit rate). The Journal no longer says "empty" when it could not be read.
 A currency's index had dropped today's candle: its change "since the previous close", today's range, the previous day's and month's levels and the dollar pair's price were a day (or month) old. `pairBars` keeps the live candle
 and `buildIdx` marks it, so the closed-candle readers (Monitor, Panels) skip it as before. Test: `tests/markets-technicals.test.mjs`.
+
+## Markets: a market is never its own driver (23 Dec 2026)
+WTI crude shared Brent's list of drivers, so it stood among its own with a correlation of +1.00 and counted as a link that holds; it reads Brent there now. The dollar's real policy rate uses the inflation figure
+shown beside it (it used the BIS file's, two months older). `inText(m)` writes a market's name inside a sentence. `council/market-news.mjs` drops a feed's placeholder titles. Test: `tests/markets-drivers.test.mjs`.

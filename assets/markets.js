@@ -707,7 +707,7 @@
     var W = c && c.wd && c.wd.ccys && c.wd.ccys[key]; if (!W) return [];
     var out = [], has = function (re) { return have.some(function (x) { return re.test(x[0]); }); }, cb = cbOf(key, c), us = c.wd.ccys.USD;
     if (W.cpi && !has(/^Inflation/)) out.push(['Inflation (CPI, year)', pf(W.cpi.v), ymLabel(W.cpi.month) + (W.cpi.prev != null ? '; ' + pf(W.cpi.prev) + ' the month before' : '') + (W.cpi.ago3 != null ? ', ' + pf(W.cpi.ago3) + ' three months before' : '')]);
-    if (W.cpi && cb && !has(/^Real policy/)) { var rr = cb.rate - W.cpi.v; out.push(['Real policy rate', pf(rr), 'policy rate ' + pf(cb.rate, 2) + ' less inflation ' + pf(W.cpi.v) + ' (' + ymLabel(W.cpi.month) + '): ' + (rr < -0.25 ? 'money loses value held in this currency' : rr > 0.25 ? 'money earns above inflation' : 'about level with inflation')]); }
+    if (W.cpi && cb && !has(/^Real policy/)) { var ucpi = key === 'USD' && have.filter(function (x) { return /^Inflation/.test(x[0]) && num(parseFloat(x[1])); })[0], cv = ucpi ? parseFloat(ucpi[1]) : W.cpi.v, cm = ucpi ? ucpi[2] : ymLabel(W.cpi.month), rr = cb.rate - cv; out.push(['Real policy rate', pf(rr), 'policy rate ' + pf(cb.rate, 2) + ' less inflation ' + pf(cv) + ' (' + cm + '): ' + (rr < -0.25 ? 'money loses value held in this currency' : rr > 0.25 ? 'money earns above inflation' : 'about level with inflation')]); }
     if (W.reer) { var v = W.reer.vs, word = Math.abs(v) < 2.5 ? 'near fair value' : (v > 0 ? pf(v, 0) + ' dear' : pf(-v, 0) + ' cheap'); out.push(['Dear or cheap', word, 'real effective rate (against trading partners, after inflation) ' + W.reer.v + ' in ' + ymLabel(W.reer.month) + ' against a ' + W.reer.years + '-year average of ' + W.reer.avg10 + '; a reading over years, not weeks: dear currencies tend to fall back, cheap ones to recover']); }
     if (W.y10 && !has(/10-year yield/)) { var g = us && us.y10 && key !== 'USD' ? W.y10.v - us.y10.v : null; out.push(['10-year yield', pf(W.y10.v, 2), ymLabel(W.y10.month) + ' average' + (key === 'EUR' ? ', Germany' : '') + (g != null ? '; ' + Math.abs(g).toFixed(2) + ' points ' + (g > 0 ? 'above' : 'below') + ' the US 10-year (' + pf(us.y10.v, 2) + ')' : '')]); }
     if (W.unemp && !has(/^Unemployment/)) out.push(['Unemployment', pf(W.unemp.v), ymLabel(W.unemp.month)]);
@@ -814,11 +814,11 @@
     var N = c && c.news && c.news.markets;
     if (!N) { card.hidden = true; return; }
     var rows = N[m.k] || [];
-    $('nw-sub').textContent = 'the latest news that names ' + (m.cur ? 'the ' + nm(m.ccy) : m.name);
+    $('nw-sub').textContent = 'the latest news that names ' + inText(m);
     ul.innerHTML = rows.length ? rows.map(function (x) {
       var safe = /^https?:\/\//.test(x.link || ''), t = esc(x.title);
       return '<li>' + (safe ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>' : '<span>' + t + '</span>') + '<span class="nw-m">' + esc(x.src) + ' \u00b7 ' + esc(agoTxt(x.at)) + '</span></li>';
-    }).join('') : '<li><span class="sub">No headline in the last three days names ' + esc(m.cur ? 'the ' + nm(m.ccy) : m.name) + ' in the feeds the desk reads.</span></li>';
+    }).join('') : '<li><span class="sub">No headline in the last three days names ' + esc(inText(m)) + ' in the feeds the desk reads.</span></li>';
     card.hidden = false;
   }
   // ---- what it moves with (11 Dec 2026): macro/correlations.json, written by council/correlations.mjs from the council's daily candles.
@@ -838,7 +838,7 @@
     if (!K || m.kr) { card.hidden = true; return; }
     var e = K[m.k] || { 'with': [], against: [] };
     box.innerHTML = '<div class="inner"><h3>Moves with it</h3>' + corrRows(e['with'], 1) + '</div><div class="inner"><h3>Moves against it</h3>' + corrRows(e.against, -1) + '</div>';
-    $('cr-t').lastChild.textContent = 'What ' + (m.cur ? 'the ' + nm(m.ccy) : m.name) + ' moves with';
+    $('cr-t').lastChild.textContent = 'What ' + inText(m) + ' moves with';
     card.hidden = false;
   }
 
@@ -879,7 +879,7 @@
     nas100: [['btc', 1, 'both are risk assets'], ['jpy', -1, 'the yen is bought in a scare'], ['usb10y', 1, 'lower yields raise what future profits are worth']],
     spx500: [['xcu', 1, 'copper tracks world growth'], ['jpy', -1, 'the yen is bought in a scare'], ['usb10y', 1, 'lower yields raise what future profits are worth']]
   };
-  DRV.wtico = DRV.bco;
+  DRV.wtico = DRV.bco.map(function (x) { return x[0] === 'wtico' ? ['bco', 1, 'the world price of oil'] : x; });   // never itself: it stood here with a correlation of +1.00 (23 Dec 2026)
   function pearson(a, b) {
     var n = a.length; if (n < 20) return null; var ma = a.reduce(function (s, x) { return s + x; }, 0) / n, mb = b.reduce(function (s, x) { return s + x; }, 0) / n, sab = 0, saa = 0, sbb = 0;
     for (var i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) * (a[i] - ma); sbb += (b[i] - mb) * (b[i] - mb); }
@@ -897,11 +897,13 @@
     if (r == null) return ['not enough days', 'flat'];
     var x = r * sign; return x >= 0.3 ? ['moving as expected', 'up'] : x <= -0.3 ? ['moving the opposite way lately', 'down'] : ['not linked lately', 'flat'];
   }
+  // a market inside a sentence: the euro, gold, WTI crude, Nasdaq 100
+  function inText(m) { return m.cur ? 'the ' + nm(m.ccy) : m.grp === 'Indices' || /^[A-Z]{2,}\b/.test(m.name) ? m.name : m.grp === 'Energy' && /^Brent/.test(m.name) || m.fx ? m.name : m.name.toLowerCase(); }
   function drawDrivers() {
     var card = $('drcard'), box = $('dr'), m = BY[S.k]; if (!card || !box || !m) return;
     var key = m.cur ? m.ccy : m.k, L = DRV[key]; if (!L || !S.D) { card.hidden = true; return; }
     var my = S.seq, k0 = S.k; card.hidden = false; box.innerHTML = '<p class="sub skel" style="height:80px"></p>';
-    $('dr-t').lastChild.textContent = 'What drives ' + (m.cur ? 'the ' + nm(m.ccy) : (m.grp === 'Indices' || /^[A-Z]{2,}\b/.test(m.name) ? m.name : m.name.toLowerCase())) + ' in particular';
+    $('dr-t').lastChild.textContent = 'What drives ' + inText(m) + ' in particular';
     Promise.all(L.map(function (x) { return bars(x[0], '1d', 300).then(function (b) { return isCry(x[0]) ? b : days(b); }).catch(function () { return null; }); })).then(function (R) {
       if (my !== S.seq || k0 !== S.k) return;
       var own = S.D, held = 0, seen = 0, rows = L.map(function (x, i) {
@@ -947,7 +949,7 @@
   KD.wtico = KD.bco; KD.eth = KD.sol = KD.xrp = KD.btc;
   var KDIDX = ['nas100', 'spx500', 'us30', 'us2000', 'de40', 'uk100', 'eu50', 'fr40', 'jp225', 'au200', 'hk33'];
   function kdWord(p) { return p == null ? '' : p >= 85 ? 'near the top of its range over the last year' : p <= 15 ? 'near the bottom of its range over the last year' : 'in the middle of its range over the last year'; }
-  function kdFmt(x) { var d = x.v >= 1000 ? 0 : x.kind === 'diff' ? 2 : (x.v >= 100 ? 1 : 2); return x.v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }) + (x.unit === '%' ? '%' : x.unit ? ' ' + x.unit : ''); }
+  function kdFmt(x) { var d = x.v >= 1000 ? 0 : x.kind === 'diff' ? 2 : (x.v >= 100 ? 1 : 2); return x.v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/^-/, '\u2212') + (x.unit === '%' ? '%' : x.unit ? ' ' + x.unit : ''); }
   // the inventory readings carry the week's change and the five-year average for the same week
   function kdFive(d) { var a = Math.abs(d.vsAvg), fm = function (v) { return d.unit === 'Bcf' ? Math.round(v).toLocaleString('en-GB') : v.toFixed(d.unit === '%' ? 1 : 2); }; return (d.vsAvg === 0 ? 'level with' : fm(a) + (d.unit === '%' ? ' points' : ' ' + d.unit) + (d.vsAvg > 0 ? ' above' : ' below')) + ' the five-year average for the week (' + fm(d.avg5) + ')'; }
   function kdChg(x, v) { if (v == null) return ''; var a = Math.abs(v), t = x.kind === 'diff' ? (a >= 100 ? Math.round(a).toLocaleString('en-GB') : a.toFixed(2)) : a.toFixed(1) + '%'; return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + t; }
@@ -962,7 +964,7 @@
     }).join('');
     if (!rows) { card.hidden = true; return; }
     box.innerHTML = '<ul class="dr-l">' + rows + '</ul>';
-    $('kd-t').lastChild.textContent = 'The crucial numbers for ' + (m.cur ? 'the ' + nm(m.ccy) : m.grp === 'Indices' ? m.name : m.name.toLowerCase());
+    $('kd-t').lastChild.textContent = 'The crucial numbers for ' + inText(m);
     card.hidden = false;
   }
   // ---- who is positioned (11 Dec 2026, owner: "more more more"): macro/positioning.json, council/positioning.mjs, the CFTC's weekly reports for
