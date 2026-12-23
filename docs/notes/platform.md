@@ -1736,7 +1736,7 @@ as text uses `msNum`.** `type="number"` fields are the browser's own. A paper or
 Tests: `tests/typed-numbers.test.mjs`.
 
 ## Studio: live sessions and recordings (23 Dec 2026, owner: "introduce a Go Live feature", "start work on it without deploying it")
-`/studio` (`studio.html`, `assets/studio.js`). **Built, not deployed.** Share a screen, go live to invited members, record, keep recordings by category.
+`/studio` (`studio.html`, `assets/studio.js`). **Live since 23 Dec 2026.** Share a screen, go live to invited members, record, keep recordings by category.
 - **How it connects**: the picture and the sound go straight between the host's browser and each guest's (WebRTC). The site only introduces them: `api/studio.js`
   signs a two-minute ticket (kind `studio`, `api/_battle.js`), `/api/studio-ws` opens the room `studio:<code>` on the existing `BattleRoom` Durable Object,
   `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
@@ -1752,8 +1752,11 @@ Tests: `tests/typed-numbers.test.mjs`.
   28 frames a second against 22 (measured with `scripts/audit/studio-picture.cjs`, 4 cores). Recordings stay VP9, which is sharper there.
 - **The host's camera** (`camera()` in `assets/studio.js`, `assets/studio-cam.js`): a round picture in a corner of the shared screen, joined to it in a worker, so guests and the recording have it with no second video to
   send. Off by default; the corner and the size are kept in the browser (`studio-cam`). Measured with a moving face: the chart's text as sharp as without, 30 frames a second, about 0.4 Mbit/s more for each guest.
-  A recorder ends when its picture is swapped, so a recording begun without the camera cannot get it halfway; begun with it, the camera can go off and on. Chrome and Edge only; elsewhere the button is not shown. The
+  A recorder ends when its picture is swapped, so every recording is made through the joined picture (`desk()`), and the camera can go on and off in the middle of it. Chrome and Edge only; elsewhere the button is not shown. The
   camera is allowed on this page alone (`vercel.json`). Not tried with a real camera yet.
+- **Pointing and drawing** (owner, 23 Dec 2026: "Do number 2"): Draw on the picture gives a pointer, a pen, an arrow, a zone, three colours, undo, clear and full screen. The host works on the picture in this page, not in
+  the chart's own window; the marks are joined to the picture in the same worker as the camera, so guests and the recording have them with nothing more to send. Places are kept as parts of the picture, so the window's
+  size does not matter. A new screen clears them. Guests cannot draw. With the whole screen shared this page would be in its own picture: the page says so and offers no full screen. Chrome and Edge only, as the camera.
 - **Weak lines**: voices go out twice (audio/red), so lost data is seldom heard. Tried and left out, as repeated runs showed no gain: layered video (L1T2, L1T3) and a longer wait before playing (200 ms).
 - **Files**: the browser's WebM has no length or index. `assets/studio-file.js` builds one while recording (0.25 ms for each 2 s) and puts it in front when the recording is opened or downloaded; an hour (1.6 GB) opens in
   6 ms instead of 2 s. MP4 recordings are left as they are.
@@ -1777,12 +1780,14 @@ Tests: `tests/typed-numbers.test.mjs`.
   in it, ask first. A guest's row is changed in place, never drawn again, and a button that goes away hands the keyboard on (`hand()` in `assets/studio.js`).
 - **A question to the class** ("What would you do here?" Buy, Sell, Wait): a guest answers once and may change it; the host sees the counts, the guests only the result
   when it is closed, and who chose what is never sent. In the room's memory only (idea: BigBlueButton).
+- **Call the trade**: one button asks "What would you do here?" with Buy, Sell and Wait. The host closes it, lets the chart play out, then says which answer was right (`right` in the room). Each guest is told only
+  their own score of the session, the host only how many were right; nothing is stored. A question sent while recording marks its moment. The small window has the same steps.
 - **On a recording**: a name, a category, notes, named moments and the session's chat, each line with its time (guests are told); the search reads all of them. A
   recording can be paused (chat in the pause is not kept) and played faster (ideas: Loom, BigBlueButton).
 - **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
   can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
 - **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 67 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 82 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
 
 ## Studio: nothing typed is lost, and an invitation survives signing in (23 Dec 2026)
@@ -1797,3 +1802,7 @@ Owner: "I've added Studio, include it aswell on your tasks".
 - The host's count said "3 of 2 answered" once a guest who had voted left; it is now "3 answers so far".
 - Ending a session while the site cannot be reached says that the guests were not told and see a lost connection.
 - Tests: `tests/studio.test.mjs`, `scripts/audit/studio.cjs`.
+
+## Studio: today's drawing and call-the-trade, joined with the earlier fixes (23 Dec 2026)
+- The open batches changed the same lines of Studio as the drawing tools and "call the trade" that went live on 23 Dec. Both are kept: prices such as "Above 4,000" stay one answer, the count reads "3 answers so far" (someone who answered and left made it "3 of 2"), signing in comes straight back to the session, and a vote or a question that did not reach the site says so.
+- "Close the question" in the mini window said nothing when the connection had just dropped, so the host could take it for closed. Both windows use `closeIt` now. Tests: `tests/studio.test.mjs`.

@@ -96,3 +96,14 @@ test('a question about a price: its signs and its thousands arrive as typed (23 
   assert.deepEqual(answers('100,200'), ['100', '200'], 'never fewer than two when a plain split gives them'); assert.deepEqual(answers('1.5, 2,500, 1,000,000'), ['1.5', '2,500', '1,000,000']); assert.deepEqual(answers(' , '), []);
   const x = rig(); x.r.join(1, M(1)); x.r.join(9, O); x.say(9, { t: 'ask', q: 'Close > 4,000?', a: ['> 4,000', '< 4,000'] }); const p = x.to(1, 'poll')[0]; assert.equal(p.q, 'Close > 4,000?'); assert.deepEqual(p.a, ['> 4,000', '< 4,000']);
 });
+test('call the trade: the host says what was right, each guest hears only their own score', () => {
+  const x = rig(); x.r.join(9, O); x.r.join(1, M(1)); x.r.join(2, M(2)); const ask = () => x.say(9, { t: 'ask', q: 'Now?', a: ['Buy', 'Sell', 'Wait'] }), last = (id) => x.to(id, 'poll').at(-1);
+  x.say(9, { t: 'right', i: 0 }); assert.equal(x.r.calls.length, 0, 'no question yet'); ask(); x.say(1, { t: 'vote', i: 0 }); x.say(1, { t: 'right', i: 0 }); assert.equal(x.r.poll.done, false, 'only the host says it'); for (const i of [3, -1, '0', null]) x.say(9, { t: 'right', i }); assert.equal(x.r.poll.right, undefined);
+  x.say(9, { t: 'right', i: 0 }); assert.deepEqual([last(1).right, last(1).score, last(1).done], [0, { ok: 1, of: 1 }, true]); assert.deepEqual(last(2).score, { ok: 0, of: 0 }, 'did not answer: not counted'); assert.equal(last(9).score, undefined, 'the host gets no scores by name');
+  x.say(9, { t: 'right', i: 1 }); assert.deepEqual(last(1).score, { ok: 0, of: 1 }, 'corrected, not counted twice'); ask(); assert.equal(last(1).right, undefined); x.say(1, { t: 'vote', i: 2 }); x.say(2, { t: 'vote', i: 1 }); x.say(9, { t: 'asked' }); x.say(9, { t: 'right', i: 2 }); assert.deepEqual([last(1).score, last(2).score], [{ ok: 1, of: 2 }, { ok: 0, of: 1 }]);
+  x.say(9, { t: 'bye' }); assert.equal(x.r.calls.length, 0, 'gone with the session');
+});
+test('both windows close a question the same way, and say so when it did not get through (23 Dec 2026)', () => {
+  const s = fs.readFileSync('assets/studio.js', 'utf8'); assert.equal(s.split("L.send({ t: 'asked' })").length, 2, 'one place sends it'); assert.equal(s.split('closeIt()').length, 3);
+  let said = ''; const run = (ok) => { said = ''; new Function('L', 'say', s.match(/const closeIt = .*/)[0] + ' closeIt();')({ send: () => ok }, (t) => { said = t; }); return said; }; assert.equal(run(true), ''); assert.match(run(false), /still open/);
+});
