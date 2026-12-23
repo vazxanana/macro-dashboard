@@ -60,6 +60,7 @@ test('the list, the remembered sizing and sums', async () => {
   await say('add review the week to my list', w);
   assert.match((await say('my list', w)).text, /1\. review the week/);
   assert.match((await say('done 1', w)).text, /Ticked off/);
+  assert.match((await say('I risk 0,5%', w)).text, /you risk 0\.5%/); assert.match((await say('my account is 10,000', w)).text, /10,000/); assert.match((await say('my account is 10000,50', w)).text, /10,00[01]/);   // a decimal comma (23 Dec 2026)
   await say('my account is 10k', w); await say('I risk 1%', w);
   const ask = T.fill(D.parse('size for 50 pip stop on eurusd'), w.load());
   assert.equal(ask.account, 10000); assert.equal(ask.pct, 1);

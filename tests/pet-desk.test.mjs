@@ -31,6 +31,7 @@ test('results count the forward record only, and follow-ups keep the question', 
 test('position size needs a stop and is rounded down', async () => {
   assert.match(await ask('size for 1% of 10000 with a 50 pip stop on eurusd'), /0\.20 lots/);
   assert.match(await ask('lot size, risk $100, stop $5 on gold'), /0\.20 lots/);
+  assert.match(await ask('size for 0,5% of 10,000 with a 50 pip stop on eurusd'), /0\.10 lots/);   // a decimal comma (23 Dec 2026)
   assert.match(await ask('lot size risk $100 30 pips on usdjpy'), /0\.50 lots/);
   assert.match(await ask('lot size for eurusd risk $100, stop is not set'), /Where is the stop/);
   assert.match(await ask('lot size risk $100 stop 20 on nasdaq'), /differ between brokers/);
