@@ -288,20 +288,20 @@ test('after ?sw-reset with another window open: the worker in charge sets its ca
 });
 
 // assets/pwa.js in a fake page: what the test can turn is the clock, the visibility, the open dialogs, the focus and the text boxes
-function loadPage({ search = '', controller = {}, session = {} } = {}) {
-  const on = { doc: {}, sw: {}, win: {} }, s = { now: 1e12, vis: 'visible', modal: false, anyDialog: false, noModalSelector: false, active: null, areas: [], reloads: 0, replaced: null, registered: 0, updates: 0, posted: [], unregistered: 0, cachesDeleted: [], session };
-  const reg = { active: { postMessage: (m) => s.posted.push(m) }, update: async () => { s.updates++; }, unregister: async () => { s.unregistered++; } };
+function loadPage({ search = '', controller = {}, session = {}, waiting = null, installing = null } = {}) {
+  const on = { doc: {}, sw: {}, win: {}, reg: {} }, s = { now: 1e12, vis: 'visible', modal: false, anyDialog: false, noModalSelector: false, active: null, areas: [], reloads: 0, replaced: null, registered: 0, updates: 0, posted: [], timers: [], frames: [], unregistered: 0, cachesDeleted: [], session };
+  const reg = { waiting, installing, addEventListener: (t, f) => { on.reg[t] = f; }, active: { postMessage: (m) => s.posted.push(m) }, update: async () => { s.updates++; }, unregister: async () => { s.unregistered++; } };
   const sw = { controller, addEventListener: (t, f) => { on.sw[t] = f; }, register: async () => { s.registered++; return reg; }, getRegistrations: async () => [reg], ready: Promise.resolve(reg) };
-  const document = { readyState: 'complete', get visibilityState() { return s.vis; }, get activeElement() { return s.active; }, addEventListener: (t, f) => { on.doc[t] = f; },
+  const document = { readyState: 'complete', createElement: (t) => { assert.equal(t, 'iframe'); return { setAttribute() {}, remove() { this.there = false; } }; }, body: { appendChild: (f) => { f.there = true; s.frames.push(f); } }, get visibilityState() { return s.vis; }, get activeElement() { return s.active; }, addEventListener: (t, f) => { on.doc[t] = f; },
     querySelector: (q) => { if (q === 'dialog:modal') { if (s.noModalSelector) throw new SyntaxError('unknown selector'); return s.modal ? {} : null; } if (q === 'dialog[open]') return s.anyDialog || s.modal ? {} : null; throw new Error('unexpected selector ' + q); },
     querySelectorAll: (q) => { assert.equal(q, 'textarea'); return s.areas; } };
   const caches = { keys: async () => ['mx-shell-x', 'other'], delete: async (k) => { s.cachesDeleted.push(k); } };
   const location = { search, href: ORIGIN + '/edge-lab.html' + search + '#top', reload: () => { s.reloads++; }, replace: (u) => { s.replaced = u; } };
   const sessionStorage = { getItem: (k) => k in s.session ? s.session[k] : null, setItem: (k, v) => { s.session[k] = String(v); }, removeItem: (k) => { delete s.session[k]; } };
   const window = { isSecureContext: true, caches };
-  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets/pwa.js'), 'utf8'), { navigator: { serviceWorker: sw }, window, document, location, caches, sessionStorage, URL, Promise, Date: { now: () => s.now }, setInterval: () => 0, addEventListener: (t, f) => { on.win[t] = f; } });
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'assets/pwa.js'), 'utf8'), { navigator: { serviceWorker: sw }, window, document, location, caches, sessionStorage, URL, Promise, Date: { now: () => s.now }, setInterval: () => 0, setTimeout: (f, ms) => { s.timers.push([f, ms]); return s.timers.length; }, addEventListener: (t, f) => { on.win[t] = f; } });
   const away = (min) => { s.vis = 'hidden'; on.doc.visibilitychange(); s.now += min * 60e3; s.vis = 'visible'; on.doc.visibilitychange(); return s.reloads; };
-  return { s, on, away };
+  return { s, on, away, reg };
 }
 const tick = () => new Promise((r) => setTimeout(r, 5));
 
@@ -342,6 +342,43 @@ test('?sw-reset: unregisters, deletes every cache, drops the flag from the addre
   assert.equal('mx-sw-reset' in next.s.session, false, 'asked once');
   const later = loadPage({ session: next.s.session }); await tick(); await tick();
   assert.deepEqual(later.s.posted, [], 'an ordinary load posts nothing');
+});
+
+// Chromium can restart the old worker for a request that arrives while it is being stopped, and then leaves the new one waiting (30 s on
+// a quiet page, 5 minutes on one that keeps asking for data). Loading a small file of ours in a hidden frame ends that at once.
+test('a new worker left waiting: the page loads a small file in a hidden frame until the hand-over is done', async () => {
+  const p = loadPage(); await tick();
+  const heard = {}, w = { state: 'installing', addEventListener: (t, f) => { heard[t] = f; } };
+  const run = (q) => { const t = q.s.timers.splice(0); t.forEach(([f]) => f()); return t.length; };
+  p.reg.installing = w; p.on.reg.updatefound();
+  assert.equal(p.s.timers.length, 0, 'nothing while it installs');
+  p.reg.installing = null; p.reg.waiting = w; w.state = 'installed'; heard.statechange();
+  assert.equal(p.s.frames.length, 0, 'the ordinary hand-over gets its moment first');
+  assert.ok(p.s.timers[0][1] >= 1000 && p.s.timers[0][1] <= 5000);
+  run(p);
+  assert.equal(p.s.frames.length, 1); assert.equal(p.s.frames[0].src, '/robots.txt'); assert.equal(p.s.frames[0].hidden, true); assert.equal(p.s.frames[0].there, true);
+  run(p);
+  assert.equal(p.s.frames.length, 2, 'again while it still waits'); assert.equal(p.s.frames[0].there, false, 'one frame at a time');
+  p.reg.waiting = null; w.state = 'activating'; heard.statechange(); run(p);
+  assert.equal(p.s.frames.length, 2); assert.equal(p.s.frames[1].there, false, 'no frame left behind'); assert.equal(run(p), 0, 'and no timer');
+  // the ordinary hand-over loads no frame at all
+  const q = loadPage(); await tick();
+  q.reg.installing = w; q.on.reg.updatefound(); w.state = 'installed'; heard.statechange(); run(q); assert.equal(run(q), 0);
+  assert.equal(q.s.frames.length, 0);
+  // a worker already waiting when the page opens counts too, and the trying ends by itself
+  const z = loadPage({ waiting: w }); await tick(); let n = 0;
+  while (z.s.timers.length && n < 1000) { n++; run(z); }
+  assert.ok(z.s.frames.length >= 5 && z.s.frames.length <= 20, 'frames: ' + z.s.frames.length); assert.ok(z.s.frames.every((f) => !f.there));
+  // so does one that is still installing when the page registers (its updatefound is already past)
+  const y = loadPage({ installing: w }); w.state = 'installing'; await tick(); y.reg.waiting = w; w.state = 'installed'; heard.statechange(); run(y);
+  assert.equal(y.s.frames.length, 1);
+  // several open pages must not try in the same moment: one page's request would start the old worker again while another's stops it
+  const waits = []; for (let i = 0; i < 20; i++) { const x = loadPage({ waiting: w }); await tick(); waits.push(x.s.timers[0][1]); }
+  assert.ok(Math.max(...waits) - Math.min(...waits) > 1000 && waits.every((ms) => ms >= 1000 && ms <= 5000), waits.join(' '));
+  // the frame's file is really served, and the site's own headers let the site frame it
+  assert.ok(fs.existsSync(path.join(ROOT, 'out', 'robots.txt')));
+  const h = JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers);
+  assert.match(h, /frame-src 'self'/); assert.match(h, /frame-ancestors 'self'/); assert.match(h, /"X-Frame-Options","value":"SAMEORIGIN"/);
 });
 
 test('built site: every page has each app tag exactly once, and every manifest shortcut and icon is a built file', () => {
