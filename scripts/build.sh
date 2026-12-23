@@ -26,6 +26,7 @@ cp edge-lab.html backtest.html macro-desk.html out/
 cp live.html tester.html out/
 cp markets.html out/
 cp toolbox.html out/
+cp studio.html out/   # live sessions and recordings (23 Dec 2026)
 cp challenge.html embed.html out/   # Chart of the Day and the gold chart for other websites (23 Dec 2026)
 cp security.txt out/   # RFC 9116, also at /.well-known/security.txt (rewrite in vercel.json)
 node scripts/charts-pro-page.mjs out   # charts-pro.html (/pro) + the Desk's drawing-tool styles (1 Dec 2026)

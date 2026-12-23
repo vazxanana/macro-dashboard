@@ -1637,3 +1637,52 @@ Measured on one slow core: before, 3 of 13 updates stuck; after, 12 of 12 full a
 the private store, `password-rotation.json` = `[{ u, email }]` (**never write the address in this public repository**; no list = off).
 It emails the password through the sign-up mail senders, then saves its hash (`users.saveList`). An email that fails changes nothing;
 three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_USER`). No password or address is logged.
+
+## Studio: live sessions and recordings (23 Dec 2026, owner: "introduce a Go Live feature", "start work on it without deploying it")
+`/studio` (`studio.html`, `assets/studio.js`). **Built, not deployed.** Share a screen, go live to invited members, record, keep recordings by category.
+- **How it connects**: the picture and the sound go straight between the host's browser and each guest's (WebRTC). The site only introduces them: `api/studio.js`
+  signs a two-minute ticket (kind `studio`, `api/_battle.js`), `/api/studio-ws` opens the room `studio:<code>` on the existing `BattleRoom` Durable Object,
+  `cloudflare/src/studio-room.mjs` passes the connection messages. No new binding or migration, no video bill (rule 5).
+- **Who**: the owner hosts; a signed-in member joins with the link `/studio?room=<code>`. Six guests at most: the host's upload carries one copy each
+  (up to 8 Mbit/s, 24 in all). Anyone may record their own screen. The older live room of Charts Pro (`/pro?live=1`) is unchanged.
+- **Look**: an app, not a page (owner, 23 Dec 2026: "Improve the design to look like an app"). The window is filled once and only the parts scroll: the screen, one bar of icon buttons under it, one side panel
+  for people and chat, and a switch between Live and Recordings (cards with a picture taken at the start). On a phone the picture is on top and the buttons are at the thumb. Icons are masks (`--i-*` in `studio.html`);
+  a button shows a short word and carries its whole name in `aria-label` (`name()`).
+  The colours are Astraea's (owner, 23 Dec 2026: "The ui use the hydrogen from aestrea", then "Smoked glass hydrogen like aestrea"): Smoked glass, or Hydrogen glass for a reader who chose that in Astraea's
+  Appearance. The page loads `assets/astraea-glass.css` and `astraea-hydrogen.css` themselves, so a change there shows here too; its own parts take their colours from the `--st-*` set of each look. A small script holds
+  the page dark or light to match, whatever theme the Profile has, and leaves the saved choice alone. A shared picture keeps its dark ground.
+- **Picture**: AV1 first, then VP9. On a full HD chart small text is much sharper just after a change, with half the data and the same work for the host's computer; with six guests
+  28 frames a second against 22 (measured with `scripts/audit/studio-picture.cjs`, 4 cores). Recordings stay VP9, which is sharper there.
+- **The host's camera** (`camera()` in `assets/studio.js`, `assets/studio-cam.js`): a round picture in a corner of the shared screen, joined to it in a worker, so guests and the recording have it with no second video to
+  send. Off by default; the corner and the size are kept in the browser (`studio-cam`). Measured with a moving face: the chart's text as sharp as without, 30 frames a second, about 0.4 Mbit/s more for each guest.
+  A recorder ends when its picture is swapped, so a recording begun without the camera cannot get it halfway; begun with it, the camera can go off and on. Chrome and Edge only; elsewhere the button is not shown. The
+  camera is allowed on this page alone (`vercel.json`). Not tried with a real camera yet.
+- **Weak lines**: voices go out twice (audio/red), so lost data is seldom heard. Tried and left out, as repeated runs showed no gain: layered video (L1T2, L1T3) and a longer wait before playing (200 ms).
+- **Files**: the browser's WebM has no length or index. `assets/studio-file.js` builds one while recording (0.25 ms for each 2 s) and puts it in front when the recording is opened or downloaded; an hour (1.6 GB) opens in
+  6 ms instead of 2 s. MP4 recordings are left as they are.
+  Trimming (`cut()`) takes whole stretches between pictures that stand on their own, so the start can fall up to about 3 s early. The recorder is asked for such a picture every 3 s: left alone, a screen that hardly changes had one in 20 s. `trim` on the recording holds the choice; the full recording stays, and Undo brings it back.
+- **Sound**: the host's browser mixes, so guests hear each other and nobody hears themselves. Background noise is
+  taken out on the speaker's own computer (`assets/studio-voice.js`, RNNoise 0.2 in `assets/vendor/rnnoise`, open source and free; Krisp is paid): 30 ms of delay, loaded
+  when a microphone is turned on (2 MB, once), off with a tick in the settings. If it cannot start, the browser's own noise removal is all there is. It needs
+  `'wasm-unsafe-eval'`, given to this page alone (`data-wasm` in `studio.html`, `cloudflare/build-page-scripts.mjs`).
+- **Is anyone heard?** (`hear()` in `assets/studio.js`) The microphone's sign fills with the speaker's voice, and a guest who speaks has a ring in the host's list. A microphone that is on and gives nothing at all for
+  6 s (its own mute button, a dead input) is told of; the limit lies under the noise of a quiet room. The microphone can be chosen, also while live or recording; the choice is kept in the browser (`studio-mic`), and one
+  that is no longer plugged in gives way to the usual one. Not tried with real microphones yet.
+- **Recordings** are made and kept by the host's browser (IndexedDB `aureum-studio`, a part every two seconds, so a closed tab loses seconds). They are never uploaded.
+  Guests see "This session is being recorded", late ones too. The shared screen cannot be swapped while recording (the recorder ends when its picture changes).
+- **Limits**: no TURN relay, so some office and mobile networks cannot connect (the guest is told); a phone can watch but not share. The microphone and screen
+  permissions are given to this page alone (`vercel.json`).
+- **In the room**: chat (the last 40 messages are kept in the room's memory for late guests and dropped when the session ends), a raised hand, and Remove: a member
+  the host removes cannot come back with the link until the session ends.
+- **Using it**: while live the settings fold away, so the guests and the chat stay near the top. A message nobody can see (chat off the screen, or full screen) shows as
+  "1 new message" by the controls and as a count in the tab's name. Full screen keeps the buttons (they fade while nothing moves). Remove, and End session with guests
+  in it, ask first. A guest's row is changed in place, never drawn again, and a button that goes away hands the keyboard on (`hand()` in `assets/studio.js`).
+- **A question to the class** ("What would you do here?" Buy, Sell, Wait): a guest answers once and may change it; the host sees the counts, the guests only the result
+  when it is closed, and who chose what is never sent. In the room's memory only (idea: BigBlueButton).
+- **On a recording**: a name, a category, notes, named moments and the session's chat, each line with its time (guests are told); the search reads all of them. A
+  recording can be paused (chat in the pause is not kept) and played faster (ideas: Loom, BigBlueButton).
+- **The small window** (Chrome and Edge, `popOut()` in `assets/studio.js`): the host watches a chart, not this page, so the state, raised hands, the chat and the main buttons
+  can stay above other windows. Guests see it too when the host shares the whole screen, not when they share a window or a tab; the page says so when it opens.
+- **What the room stores**: only the accounts the host removed, until the session ends or a day at most.
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 67 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+  version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
