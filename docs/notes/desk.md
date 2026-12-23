@@ -1429,3 +1429,8 @@ same date with half its total). The Profile's "All" row shows only when every ac
 - "Add a trade": lots, entry, exit and stop that cannot be read as a number are said, as the result was; they used to be saved as empty.
 - No lookbehind in the scripts of the main pages (Desk, Macro desk, journal, companion voice): a Safari before 16.4 drops the whole script at the first one. `assets/pet-tasks.js` still builds one when a member asks the companion for an indicator.
 - Tests: `tests/journal-not-answering.test.mjs`.
+
+## Markets and Macro desk: "no release" only after the calendar was read (23 Dec 2026)
+- When the calendar file did not come, Markets still said "No high-impact release for EUR in the next 24 hours" (the line at the top, Event risk, the week's list, Next dates), and the Monitor told a member that the calendar is for signed-in members. A reader could trade into a release because of it. `calOf` / `weekOf` in `assets/markets.js` say whether the file was read; without it each place says so, and the page asks again after a minute.
+- The Macro desk said the strategist "has not written a forecast yet" and the veteran "has not spoken yet" when their files could not be read; it now says that. Tests: `tests/calendar-not-read.test.mjs`.
+- Looked at and left: 34 ICT records (31 trades, 3 shadow) with a stop beyond the entry are trades whose stop was trailed into profit; every first stop is on the right side.
