@@ -1,6 +1,6 @@
 {
  "v": 1,
- "at": "2026-12-23T12:46:13.000Z",
+ "at": "2026-12-23T14:02:29.000Z",
  "label": "What was expected, what printed and how gold reacted, release by release. Descriptive: not a forecast, not a tested edge.",
  "types": [
   "CPI",
@@ -13291,6 +13291,33 @@
    ],
    "rows": [
     {
+     "at": "2026-12-23T13:30:00.000Z",
+     "day": "2026-12-23",
+     "fields": [
+      {
+       "k": "core",
+       "name": "Core PCE m/m",
+       "unit": "%",
+       "exp": "0.2%",
+       "expSrc": "captured",
+       "model": null,
+       "actual": null,
+       "actSrc": null,
+       "prev": 0.3,
+       "surprise": null,
+       "dir": null,
+       "revision": null
+      }
+     ],
+     "goldDay": null,
+     "usdDay": null,
+     "react": null,
+     "src": [
+      "schedule",
+      "captured"
+     ]
+    },
+    {
      "at": "2026-11-25T13:30:00.000Z",
      "day": "2026-11-25",
      "fields": [
@@ -15977,18 +16004,7 @@
     "inline": 47,
     "from": "2018-01-29"
    },
-   "next": {
-    "at": "2026-12-23T13:30:00.000Z",
-    "fromSchedule": false,
-    "items": [
-     {
-      "name": "Core PCE m/m",
-      "title": "Core PCE Price Index m/m",
-      "exp": "0.2%",
-      "prev": "0.3%"
-     }
-    ]
-   },
+   "next": null,
    "prep": [
     "On 100 releases since 2018-01-29, gold moved a median ±0.52% on the day and closed up 53% of the time.",
     "When Core PCE m/m came in higher than the release before, gold averaged +0.43% on the day (n 16); lower: +0.01% (n 23).",
@@ -15997,7 +16013,7 @@
    "expBasis": {
     "histSrc": "Forex Factory via a community dataset",
     "hist": 86,
-    "captured": 1,
+    "captured": 2,
     "model": 0
    }
   },
@@ -23546,6 +23562,32 @@
    ],
    "rows": [
     {
+     "at": "2026-12-23T13:30:00.000Z",
+     "day": "2026-12-23",
+     "fields": [
+      {
+       "k": "gdp",
+       "name": "GDP q/q (annualized)",
+       "unit": "%",
+       "exp": "4.3%",
+       "expSrc": "captured",
+       "model": null,
+       "actual": null,
+       "actSrc": null,
+       "prev": 4.3,
+       "surprise": null,
+       "dir": null,
+       "revision": null
+      }
+     ],
+     "goldDay": null,
+     "usdDay": null,
+     "react": null,
+     "src": [
+      "captured"
+     ]
+    },
+    {
      "at": "2026-11-25T13:30:00.000Z",
      "day": "2026-11-25",
      "fields": [
@@ -25831,18 +25873,7 @@
     "inline": 19,
     "from": "2018-01-26"
    },
-   "next": {
-    "at": "2026-12-23T13:30:00.000Z",
-    "fromSchedule": false,
-    "items": [
-     {
-      "name": "GDP q/q (annualized)",
-      "title": "Final GDP q/q",
-      "exp": "4.3%",
-      "prev": "4.3%"
-     }
-    ]
-   },
+   "next": null,
    "prep": [
     "On 87 releases since 2018-01-26, gold moved a median ±0.49% on the day and closed up 57% of the time.",
     "When GDP q/q (annualized) came in higher than the release before, gold averaged -0.04% on the day (n 16); lower: +0.14% (n 31).",
@@ -25851,7 +25882,7 @@
    "expBasis": {
     "histSrc": "Forex Factory via a community dataset",
     "hist": 86,
-    "captured": 1,
+    "captured": 2,
     "model": 0
    }
   }
