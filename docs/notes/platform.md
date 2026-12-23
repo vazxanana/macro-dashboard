@@ -1647,3 +1647,10 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - **Data health**: a drained demo account that holds no copy and no order gets no more rounds, so its file is finished, not stale (`mirrorFinished`). One that still holds a copy is checked as before.
 - **Council, Active trades**: the shadow trades of the stopped systems are one folded line; the figures still count them and each runs to its exit with its stop.
 - Tests: `tests/site-tidy.test.mjs`, `tests/datahealth-mirror-use.test.mjs`.
+
+## Edge Lab: the first 30 studies of a group, passed first (23 Dec 2026, owner: "do look around into whole website")
+- The page drew all 818 studies at once: 97,600 px tall and 65,000 elements, with failed studies on top. Each group now shows 30, with "Show 30 more" and "Show all". It opens at
+  8,600 px and 34,000 elements. The table of candidates is drawn when a row is opened (`rec.more`, `fillMore`).
+- Default order: passed first, then inconclusive, then failed, the newest first in each. The old order is "Main studies first".
+- Search and filters read every study, shown or not. A link to a study (`#<topic>`) shows its row wherever it stands. No figure or verdict changed.
+- Tests: `tests/edge-lab-pages.test.mjs`.
