@@ -1306,3 +1306,7 @@ figure, and the "Live book" is named "Older council systems". The shadow book's 
 ## Markets: when the prices fail, the rest still shows (23 Dec 2026)
 When a market's candles did not load, the page also left its news, fundamentals, crucial numbers, macro read and positioning blank, though none of them needs a price. They are drawn now, and the six
 cards that do need prices say so (`noPx` in `assets/markets.js`). Test: `tests/markets-no-price.test.mjs`.
+
+## Markets monitor: a full year behind every market (23 Dec 2026)
+Metals, indices and energy had no YTD, 1Y or 52-week figures in the Monitor and Panels: 300 daily candles hold about 50 Sunday stubs that are dropped, so the history began on 7 January. `MON_N` = 420
+in `assets/markets.js`. Also: dates in words, "Retry unavailable markets" only when one is unavailable, the US release first when two share a minute. Test: `tests/markets-monitor.test.mjs`.

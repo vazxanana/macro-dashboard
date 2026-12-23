@@ -41,7 +41,7 @@ test('the sparkline is one path inside its box, green up and red down, and the h
 test('the page has the mode switch, the table with sortable headings and a screen-reader caption, and a click on a row opens the market', () => {
   assert.match(html, /id="mode-one" aria-pressed="true"/); assert.match(html, /id="mode-mon" aria-pressed="false"/); assert.match(html, /<section class="card glass" id="mk-mon"[^>]*hidden>/);
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
-  assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
+  assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.equal(js.match(/bars\(k, '1d', MON_N\)/g).length, 2); assert.ok(+/MON_N = (\d+)/.exec(js)[1] * 5 / 6 >= 330, 'a full year of trading days once the Sunday stubs are dropped'); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
   assert.match(js, /if \(push && \(MONS\.on \|\| PAN\.on\)\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
   assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels|mkRisk|mkIdeas|mkFxh)/);
 });

@@ -37,7 +37,7 @@
 <script src="assets/lightweight-charts-4.1.3.js?v=0c146b9bfb" defer></script>
 <link rel="stylesheet" href="assets/us-economy.css?v=cebeb3871f">
 <script src="assets/us-economy.js?v=d6909dd7c4" defer></script>
-<script src="assets/markets.js?v=2b2fd885c4" defer></script>
+<script src="assets/markets.js?v=d4b167f902" defer></script>
 <style>
   /* Markets (10 Dec 2026, owner: "an area where the user chooses the currency, and then it displays everything about it so he can take
      decisions if he wants to invest, buy or sell"). Since 10 Dec 2026 (owner: "use the normal theme of the other pages") it wears the
@@ -642,7 +642,7 @@
         <label>Asset group <select id="mon-group"><option value="">All groups</option><option>Major currencies</option><option>Other currencies</option><option>Metals</option><option>Indices</option><option>Crypto</option><option>Energy</option></select></label>
         <label>Find in monitor <input id="mon-query" type="search" maxlength="80" autocomplete="off" placeholder="Gold, NQ, bitcoin…"></label>
         <button type="button" class="btn ghost" id="mon-reset">Reset filters</button>
-        <button type="button" class="btn ghost" id="mon-retry" disabled>Retry unavailable markets</button>
+        <button type="button" class="btn ghost" id="mon-retry" disabled hidden>Retry unavailable markets</button>
         <button type="button" class="btn ghost" id="mon-csv">Download visible markets CSV</button>
         <button type="button" class="btn ghost" id="mon-json" disabled>JSON</button>
         <button type="button" class="btn ghost" id="mon-copy" disabled>Copy for a spreadsheet</button>

@@ -1219,6 +1219,8 @@
   // terminal's monitor shows a watchlist: last, change over a day, week, month, three months, the year so far and a year, where it sits
   // in its 52-week range, the trend and a small chart. Daily candles only (public data); loaded five at a time and drawn as they arrive.
   var MONS = { ser: {}, wl: false, calHi: true, on: false, rows: {}, started: false, busy: false, sort: null, dir: 1, raf: 0, group:'', query:'' };
+  // a year of trading days and the Sunday stubs that are dropped after (about one candle in six): 300 reached back to January only, so the year's columns were empty (23 Dec 2026)
+  var MON_N = 420;
   var MCOLS = [['d1', '1D', 0.02], ['w1', '1W', 0.04], ['m1', '1M', 0.08], ['m3', '3M', 0.15], ['ytd', 'YTD', 0.25], ['y1', '1Y', 0.30]];
   function monClosed(rows, now) {
     return (Array.isArray(rows) ? rows : []).filter(function (b) {
@@ -1300,7 +1302,7 @@
     var r = MONS.rows[m.k];
     if (!r || r.err) return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + '</span></td><td colspan="11" style="text-align:left;color:var(--faint)">' + (r ? 'no candles' : 'loading…') + '</td></tr>';
     var dec = m.dec != null ? m.dec : 2, cells = MCOLS.map(function (c) { return '<td class="h ' + cls(r[c[0]]) + '"' + monHeat(r[c[0]], c[2]) + '>' + pc(r[c[0]], c[0] === 'd1' ? 2 : 1) + '</td>'; }).join('');
-    var stamp = new Date(r.at * 1000).toISOString().slice(0,10), delayed = Date.now() / 1000 - r.at > 4 * 86400;
+    var stamp = new Date(r.at * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }), delayed = Date.now() / 1000 - r.at > 4 * 86400;
     return '<tr class="m" data-k="' + esc(m.k) + '" tabindex="0"><td class="nm"><b>' + esc(m.name) + '</b><span>' + esc(m.tag) + ' · ' + monSource(m) + '</span></td><td>' + fmt(r.last, dec) + '<br><span class="mon-date" data-delayed="' + delayed + '" title="Daily candle timestamp (UTC)">' + stamp + (delayed ? ' · Older data' : '') + '</span></td>' + cells +
       '<td class="vl" title="' + (r.vr != null ? 'The last 20 days against the year: ' + r.vr.toFixed(2) + ' times the usual daily move' : '') + '">' + (r.v20 != null ? '\u00b1' + (r.v20 * 100).toFixed(2) + '%' + (r.vr != null && r.vr >= 1.3 ? ' <i class="hot">\u25b2</i>' : r.vr != null && r.vr <= 0.7 ? ' <i class="cold">\u25bc</i>' : '') : '\u2014') + '</td>' +
       '<td>' + (r.pos != null ? '<span class="rg" title="' + Math.round(r.pos * 100) + '% of the way from the 52-week low to the high"><i style="left:calc(' + (r.pos * 100).toFixed(0) + '% - 1px)"></i></span>' : '—') + '</td>' +
@@ -1324,7 +1326,7 @@
     if (focusKey) Array.from(body.querySelectorAll('tr[data-k]')).find(function (r) { return r.dataset.k === focusKey; })?.focus({preventScroll:true});
     if (sortFocus) Array.from(head.querySelectorAll('button[data-s]')).find(function (x) { return x.dataset.s === sortFocus; })?.focus({preventScroll:true});
     $('mon-csv').disabled = $('mon-json').disabled = $('mon-copy').disabled = !loaded;
-    $('mon-retry').disabled = MONS.busy || !failed;
+    $('mon-retry').disabled = MONS.busy || !failed; $('mon-retry').hidden = !failed;
     var summary=loaded + ' available' + (pending ? ' · ' + pending + ' loading' : '') + (failed ? ' · ' + failed + ' unavailable' : '');
     if ($('mon-coverage').textContent !== summary) $('mon-coverage').textContent = summary;
     drawCorrMx(); drawFx(); drawStand(); drawIdeas(); drawBrief();
@@ -1686,6 +1688,7 @@
   function briefEvents(cal, now, n) {
     var L = (cal || []).filter(function (e) { return e && num(+e.at) && +e.at > now && +e.at <= now + 86400 && String(e.impact).toLowerCase() === 'high'; }).sort(function (a, b) { return +a.at - +b.at; }), out = [], seen = {};
     L.forEach(function (e) { var k = e.at + '|' + e.country, o = seen[k]; if (o) { o.more++; return; } o = seen[k] = { t: +e.at, ccy: e.country === 'ALL' ? '' : e.country, title: String(e.title), more: 0 }; out.push(o); });
+    out.sort(function (a, b) { return a.t - b.t || (b.ccy === 'USD') - (a.ccy === 'USD'); });   // the same minute: the US release first
     return out.slice(0, n || 3);
   }
   function drawBrief() {
@@ -1711,7 +1714,7 @@
     function pump() {
       while (active < 5 && idx < keys.length) (function (k) {
         active++;
-        (isCry(k) ? bars(k, '1d', 400) : bars(k, '1d', 300)).then(function (b) { var D=monClosed(b,now); return isCry(k) ? D : days(D); })
+        bars(k, '1d', MON_N).then(function (b) { var D=monClosed(b,now); return isCry(k) ? D : days(D); })
           .then(function (D) {
             var row=monStats(D);
             MONS.rows[k] = row || {err:true};
@@ -1740,7 +1743,7 @@
   var PAN = { on: false, keys: [], rows: {} };
   function panelLoad(k) {
     if (PAN.rows[k]) return; PAN.rows[k] = { wait: true };
-    (isCry(k) ? bars(k, '1d', 400) : bars(k, '1d', 300)).then(function (b) { var D=monClosed(b,Date.now()/1000); return isCry(k) ? D : days(D); }).then(function (D) { PAN.rows[k] = { st: monStats(D), line: (D || []).map(function (x) { return x.close; }) }; }).catch(function () { PAN.rows[k] = { err: true }; }).then(function () { if (PAN.on) drawPanels(); });
+    bars(k, '1d', MON_N).then(function (b) { var D=monClosed(b,Date.now()/1000); return isCry(k) ? D : days(D); }).then(function (D) { PAN.rows[k] = { st: monStats(D), line: (D || []).map(function (x) { return x.close; }) }; }).catch(function () { PAN.rows[k] = { err: true }; }).then(function () { if (PAN.on) drawPanels(); });
   }
   function drawPanels() {
     var box = $('pan-b'); if (!box) return; var c = S.cdat;
@@ -1753,7 +1756,7 @@
       var body = r.err || (r.st === null && !r.wait) ? '<p class="sub">No candles for this market just now.</p>' : !st ? '<p class="sub skel" style="height:90px"></p>' :
         '<div class="pn-px"><b class="num">' + fmt(st.last, m.dec) + '</b><span class="chg ' + cls(st.d1) + '">' + pc(st.d1, 2) + '</span></div>' + panelLine(r.line, 240, 60) +
         '<div class="pn-st">' + [['1W', st.w1], ['1M', st.m1], ['3M', st.m3], ['YTD', st.ytd]].map(function (x) { return '<span><small>' + x[0] + '</small><b class="' + cls(x[1]) + '">' + pc(x[1], 1) + '</b></span>'; }).join('') + '</div>' +
-        '<p class="pn-r">' + (num(st.pos) ? '52-week range: ' + Math.round(st.pos * 100) + '% of the way up' : '') + (st.trend ? ' \u00b7 trend ' + (st.trend > 0 ? 'up' : 'down') : '') + '</p>' +
+        '<p class="pn-r">' + (num(st.pos) ? '52-week range: ' + Math.round(st.pos * 100) + '% of the way up' : '') + (st.trend ? (num(st.pos) ? ' \u00b7 trend ' : 'Trend ') + (st.trend > 0 ? 'up' : 'down') : '') + '</p>' +
         (news ? '<p class="pn-n">' + (/^https?:\/\//.test(news.link || '') ? '<a href="' + esc(news.link) + '" target="_blank" rel="noopener noreferrer">' + esc(news.title) + '</a>' : esc(news.title)) + '</p>' : '') +
         (ev ? '<p class="pn-e">Next: ' + esc(cc) + ' ' + esc(ev.title) + ', ' + esc(when(+ev.at)) + '</p>' : '');
       return '<section class="pn card glass" aria-label="Panel ' + (i + 1) + '"><div class="pn-h"><select data-i="' + i + '" aria-label="Market for panel ' + (i + 1) + '">' + opts + '</select><button type="button" data-open="' + k + '">Open</button></div>' + body + '</section>';
