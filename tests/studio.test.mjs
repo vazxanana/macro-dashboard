@@ -89,3 +89,11 @@ test('Studio is in the menu of every page that has one, for signed-in members (o
     const nav = /<nav class="hdr-sw[^>]*>([\s\S]*?)<\/nav>/.exec(fs.readFileSync(f + '.html', 'utf8'))[1], a = /<a href="\/studio"[^>]*>/.exec(nav); assert.ok(a, f); assert.match(a[0], / hidden/, f + ': not for a guest'); assert.match(a[0], / data-studio/, f + ': nor for a public account'); assert.doesNotMatch(a[0], /hdr-x/, f + ': at every width'); assert.ok(nav.indexOf('<span>Studio') < nav.indexOf('<span>Live'), f);
   } assert.match(fs.readFileSync('assets/tester-link.js', 'utf8'), /\[data-studio\]/);
 });
+
+test('call the trade: the host says what was right, each guest hears only their own score', () => {
+  const x = rig(); x.r.join(9, O); x.r.join(1, M(1)); x.r.join(2, M(2)); const ask = () => x.say(9, { t: 'ask', q: 'Now?', a: ['Buy', 'Sell', 'Wait'] }), last = (id) => x.to(id, 'poll').at(-1);
+  x.say(9, { t: 'right', i: 0 }); assert.equal(x.r.calls.length, 0, 'no question yet'); ask(); x.say(1, { t: 'vote', i: 0 }); x.say(1, { t: 'right', i: 0 }); assert.equal(x.r.poll.done, false, 'only the host says it'); for (const i of [3, -1, '0', null]) x.say(9, { t: 'right', i }); assert.equal(x.r.poll.right, undefined);
+  x.say(9, { t: 'right', i: 0 }); assert.deepEqual([last(1).right, last(1).score, last(1).done], [0, { ok: 1, of: 1 }, true]); assert.deepEqual(last(2).score, { ok: 0, of: 0 }, 'did not answer: not counted'); assert.equal(last(9).score, undefined, 'the host gets no scores by name');
+  x.say(9, { t: 'right', i: 1 }); assert.deepEqual(last(1).score, { ok: 0, of: 1 }, 'corrected, not counted twice'); ask(); assert.equal(last(1).right, undefined); x.say(1, { t: 'vote', i: 2 }); x.say(2, { t: 'vote', i: 1 }); x.say(9, { t: 'asked' }); x.say(9, { t: 'right', i: 2 }); assert.deepEqual([last(1).score, last(2).score], [{ ok: 1, of: 2 }, { ok: 0, of: 1 }]);
+  x.say(9, { t: 'bye' }); assert.equal(x.r.calls.length, 0, 'gone with the session');
+});
