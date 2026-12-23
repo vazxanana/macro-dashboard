@@ -28,18 +28,18 @@ html:root body.lab #app .terminal-heading h1{font:650 22px/1.2 var(--sans)!impor
 html:root body.lab #workspaceView{border:0;padding:0;margin:0;color:var(--au-ink-2);font:500 12px/1.4 var(--sans);letter-spacing:0}
 html:root body.lab .terminal-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 html:root body.lab .terminal-actions .ai-allowance{margin:0}
-html:root body.lab .terminal-actions .workspace-mode{border:0;color:var(--au-ink-2);font:500 10px var(--sans);padding:0;display:flex;align-items:center;gap:5px}
+html:root body.lab .terminal-actions .workspace-mode{border:0;color:var(--au-ink-2);font:500 11px var(--sans);padding:0;display:flex;align-items:center;gap:5px}
 html:root body.lab .workspace-mode i,.terminal-dot{width:6px;height:6px;border-radius:50%;background:var(--au-gain);flex:none}
 html:root body.lab .terminal-actions #terminalRun{display:flex;align-items:center;gap:7px;white-space:nowrap;box-shadow:none;background:var(--au-primary);color:white;min-height:34px}
 html:root body.lab .terminal-brand{display:flex;align-items:center;gap:8px;margin:4px 4px 20px}
 html:root body.lab .terminal-brand img{width:24px;height:24px}
 html:root body.lab .terminal-brand b{font:650 11px var(--sans);letter-spacing:.06em;display:block}
-html:root body.lab .terminal-brand small{font:400 10px var(--sans);color:var(--au-ink-3);display:block;margin-top:3px}
-html:root body.lab .terminal-nav-foot{margin:20px 4px 0;padding-top:12px;border-top:1px solid var(--au-line);display:flex;align-items:start;gap:6px;font:500 10px/1.5 var(--sans);color:var(--au-ink-2)}
-html:root body.lab .terminal-nav-foot small{color:var(--au-ink-3);font-size:10px}
+html:root body.lab .terminal-brand small{font:400 11px var(--sans);color:var(--au-ink-3);display:block;margin-top:3px}
+html:root body.lab .terminal-nav-foot{margin:20px 4px 0;padding-top:12px;border-top:1px solid var(--au-line);display:flex;align-items:start;gap:6px;font:500 11px/1.5 var(--sans);color:var(--au-ink-2)}
+html:root body.lab .terminal-nav-foot small{color:var(--au-ink-3);font-size:11px}
 html:root body.lab .terminal-nav-foot .terminal-dot{margin-top:4px}
 html:root body.lab #app>.at{background:transparent!important;border:0!important;border-right:1px solid var(--au-line)!important;border-radius:0!important;padding:16px 10px 16px 0;box-shadow:none!important}
-html:root body.lab .at-label{color:var(--au-ink-3);font:600 10px var(--sans);letter-spacing:.08em;margin:0 6px 6px}
+html:root body.lab .at-label{color:var(--au-ink-3);font:600 11px var(--sans);letter-spacing:.08em;margin:0 6px 6px}
 html:root body.lab #app .at-main button,html:root body.lab #app .at-main a{font:500 12px var(--sans);min-height:36px;gap:8px;padding-inline:7px;border-radius:6px!important;color:var(--au-ink-2);box-shadow:none!important}
 html:root body.lab #app .at-main button[aria-selected=true]{color:var(--au-ink)!important;background:#282828!important;box-shadow:inset 2px 0 var(--au-primary)!important}
 html:root body.lab #app .at-main button[aria-selected=true] .at-ic{color:var(--au-primary)}
@@ -47,7 +47,7 @@ html:root body.lab #app .at-main .at-ic{width:16px;height:16px;flex:none}
 html:root body.lab .workspace-context{margin:0;padding:8px 0;background:transparent!important;border:0!important;border-top:1px solid var(--au-line)!important;border-bottom:1px solid var(--au-line)!important;border-radius:0!important;box-shadow:none!important;gap:8px}
 html:root body.lab .context-info{gap:6px}
 html:root body.lab .context-info>b{font:600 12px var(--sans)}
-html:root body.lab .context-info .context-chip{font:500 10px var(--lab-mono);min-height:20px;padding:2px 7px}
+html:root body.lab .context-info .context-chip{font:500 11px var(--lab-mono);min-height:20px;padding:2px 7px}
 html:root body.lab .context-actions .btn{background:transparent;min-height:30px;font-weight:500;font-size:11px}
 html:root body.lab #sub-test:not([hidden]){display:flex;flex-direction:row;gap:3px;margin:0;padding:0;border:0}
 html:root body.lab #sub-test::before{display:none}
@@ -59,12 +59,12 @@ html:root body.lab #app .kpi:last-child{border-right:0!important}
 html:root body.lab #app .kpi .kt{display:flex;position:static;float:right;align-items:center;gap:4px;min-height:0}
 html:root body.lab .metric-icon{display:grid;place-items:center;width:16px;height:16px;color:var(--au-ink-3)}
 html:root body.lab .metric-icon svg{width:14px;height:14px}
-html:root body.lab .kpi .dl{font-size:10px;white-space:normal;text-align:right}
+html:root body.lab .kpi .dl{font-size:11px;white-space:normal;text-align:right}
 html:root body.lab #app .kpi .lb{margin:0 16px 0 0;font:500 11px var(--sans);color:var(--au-ink-2)}
 html:root body.lab #app .kpi .v{font:600 23px/1.2 var(--lab-mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:5px 0 0}
-html:root body.lab .kpi .pv{font:400 10px/1.4 var(--sans);margin:3px 0 0;min-height:0;color:var(--au-ink-3)}
+html:root body.lab .kpi .pv{font:400 11px/1.4 var(--sans);margin:3px 0 0;min-height:0;color:var(--au-ink-3)}
 html:root body.lab #app .lead{margin:0;font-size:12px}
-html:root body.lab #app .asof{margin:0;font:500 10px var(--lab-mono)}
+html:root body.lab #app .asof{margin:0;font:500 11px var(--lab-mono)}
 html:root body.lab #app .asof:empty{display:none}
 html:root body.lab #app .runs{margin:0;gap:7px}
 html:root body.lab #app .runs:not(.has){display:none}
@@ -87,11 +87,11 @@ html:root body.lab #setup .row2{gap:9px}
 html:root body.lab #setup .fl{min-width:0}
 html:root body.lab #setup #what{font-size:11px;border:0;padding:0}
 html:root body.lab #setup .run-main{position:static;margin:0;padding:12px 0 0;background:transparent;backdrop-filter:none;border-top:1px solid var(--au-line)}
-html:root body.lab #setup .run-main .meta{font-size:10px}
+html:root body.lab #setup .run-main .meta{font-size:11px}
 html:root body.lab #studio .deskTitle{margin:0 0 10px;align-items:start}
 html:root body.lab #studio .chart-heading{gap:4px}
 html:root body.lab #studio .chart-heading strong{font:600 14px var(--sans)}
-html:root body.lab #studio .chart-kicker{font:500 10px var(--lab-mono);letter-spacing:.03em}
+html:root body.lab #studio .chart-kicker{font:500 11px var(--lab-mono);letter-spacing:.03em}
 html:root body.lab #studio .deskMetrics{display:none}
 html:root body.lab #priceDesk{border:0!important;background:#151515;border-radius:4px;min-height:0}
 html:root body.lab #priceDesk .start{max-width:640px;padding:28px 20px;text-align:center}
@@ -103,7 +103,7 @@ html:root body.lab #priceDesk .st-g{grid-template-columns:repeat(2,minmax(0,1fr)
 html:root body.lab #priceDesk .st-b{background:#1d1d1d;border:1px solid var(--au-line-strong);border-radius:5px;text-align:left;padding:9px 12px;min-height:54px}
 html:root body.lab #priceDesk .st-b:hover{border-color:var(--au-primary);background:#2a201b}
 html:root body.lab #priceDesk .st-b b{font:600 12px/1.3 var(--sans)}
-html:root body.lab #priceDesk .st-b small{font:400 10.5px/1.4 var(--sans)}
+html:root body.lab #priceDesk .st-b small{font:400 11px/1.4 var(--sans)}
 html:root body.lab #studio #deskInfo{font:500 11px/1.5 var(--lab-mono)}
 html:root body.lab #app #whatif .wi-g{gap:10px 14px}
 html:root body.lab #app #out .rj{background:var(--au-surface);border:0;border-bottom:1px solid var(--au-line);border-radius:0;box-shadow:none;padding:8px 0}
@@ -203,7 +203,7 @@ html:root body[data-astraea-native] #app #tools[data-focus=yes] .research-conten
 html:root body[data-astraea-native] #app #toolWorkArea>details>summary{font:600 17px/1.35 var(--sans);padding:0 0 10px;margin:0 0 12px}
 html:root body[data-astraea-native] #app #toolWorkArea .meta{max-width:95ch}
 html:root body[data-astraea-native] #app #toolWorkArea .editor-shell .editor-toolbar{padding:9px 12px;gap:8px}
-html:root body[data-astraea-native] #app .editor-lines{font:500 10px var(--lab-mono);color:var(--au-ink-3);margin-left:auto}
+html:root body[data-astraea-native] #app .editor-lines{font:500 11px var(--lab-mono);color:var(--au-ink-3);margin-left:auto}
 html:root body[data-astraea-native] #app .native-code{display:grid;grid-template-columns:48px minmax(0,1fr);min-width:0;background:#151515}
 html:root body[data-astraea-native] #app .native-code .line-gutter{box-sizing:border-box;align-self:stretch;min-height:0;max-height:420px;overflow:hidden;user-select:none;margin:0;padding:12px 10px 12px 0;text-align:right;font:500 13px/1.65 var(--lab-mono);color:#858581;border-right:1px solid var(--au-line);background:#191919}
 html:root body[data-astraea-native] #app #toolWorkArea .native-code textarea{height:420px;min-height:420px!important;max-height:420px!important;resize:none;padding:12px!important;font:500 13px/1.65 var(--lab-mono)!important;white-space:pre;overflow:auto;tab-size:4;scrollbar-width:thin}
@@ -218,7 +218,7 @@ html:root body[data-astraea-native] #app .research-welcome{border-radius:7px;bac
 html:root body[data-astraea-native] #app .ai-allowance-pop dl{gap:8px}
 html:root body[data-astraea-native] #app .ai-allowance-pop{border-radius:7px}
 html:root body[data-astraea-native] #app .ai-battery{width:24px;height:11px}
-html:root body[data-astraea-native] #app .ai-allowance-text small{font-size:10px}
+html:root body[data-astraea-native] #app .ai-allowance-text small{font-size:11px}
 html:root body[data-astraea-native] #app .terminal-actions .workspace-mode i{background:var(--au-warn)}
 html:root body[data-astraea-native] #app #terminalRun{min-height:34px}
 html:root body[data-astraea-native] #app #inspectorToggle{min-height:34px}
@@ -278,7 +278,7 @@ html:root body[data-astraea-native] #app #out .qsvg{max-width:100%;height:auto}
 html:root body[data-astraea-native] #app #chartSettings{display:inline-flex;align-items:center;gap:6px;min-height:28px;font-size:11px}
 html:root body[data-astraea-native] #app .chart-tool-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--au-line);color:var(--au-ink-2);font:500 11px var(--lab-mono)}
 html:root body[data-astraea-native] #app .chart-tool-strip>div{display:flex;gap:5px}
-html:root body[data-astraea-native] #app .chart-tool-strip button{font-size:10.5px;min-height:26px;padding-inline:8px}
+html:root body[data-astraea-native] #app .chart-tool-strip button{font-size:11px;min-height:26px;padding-inline:8px}
 html:root body[data-astraea-native] #app #priceDesk.drawing svg{cursor:crosshair}
 html:root body[data-astraea-native] #app #chartToolStatus{padding:7px 10px;border-left:2px solid var(--au-primary);background:var(--au-surface-2);margin:0 0 8px}
 html:root body[data-astraea-native] #app #chartToolDialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--au-line-strong);border-radius:10px;background:var(--au-surface);color:var(--au-ink);overflow:auto;box-shadow:0 20px 70px #0009}
@@ -316,7 +316,7 @@ html:root body[data-astraea-native] #app:not([hidden]){gap:var(--observatory-gap
 html:root body[data-astraea-native] #app .astraea-pagehead{padding:16px 0 4px;min-height:56px;align-items:center}
 html:root body[data-astraea-native] #app .terminal-heading{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 12px}
 html:root body[data-astraea-native] #app .terminal-heading h1{font-size:26px!important;letter-spacing:-.045em}
-html:root body[data-astraea-native] #app .terminal-heading .workspace-eyebrow{grid-column:1/-1;color:var(--au-accent);font:600 9px/1.2 var(--lab-mono);letter-spacing:.2em}
+html:root body[data-astraea-native] #app .terminal-heading .workspace-eyebrow{grid-column:1/-1;color:var(--au-accent);font:600 11px/1.2 var(--lab-mono);letter-spacing:.2em}
 html:root body[data-astraea-native] #app #workspaceView{border-left:1px solid var(--au-line-strong);padding-left:12px;align-self:center}
 html:root body[data-astraea-native] #app .terminal-actions{gap:8px}
 html:root body[data-astraea-native] #app .terminal-actions .btn,html:root body[data-astraea-native] #app .terminal-actions .ai-allowance summary{min-height:38px;border-radius:7px!important}
@@ -326,7 +326,7 @@ html:root body[data-astraea-native] #app .terminal-brand{margin:8px 0 28px;gap:1
 html:root body[data-astraea-native] #app .terminal-brand img{width:30px;height:30px}
 html:root body[data-astraea-native] #app .terminal-brand b{font:750 12px var(--sans);letter-spacing:.14em}
 html:root body[data-astraea-native] #app .terminal-brand small{font-size:11px}
-html:root body[data-astraea-native] #app .at-label{letter-spacing:.14em;font-size:10px;margin:0 9px 10px}
+html:root body[data-astraea-native] #app .at-label{letter-spacing:.14em;font-size:11px;margin:0 9px 10px}
 html:root body[data-astraea-native] #app .at-main button,html:root body[data-astraea-native] #app .at-main a{min-height:40px;gap:10px;padding-inline:10px;justify-content:flex-start;border-radius:7px!important}
 html:root body[data-astraea-native] #app .at-main button[aria-selected=true]{background:linear-gradient(90deg,#3c251c,#29201d)!important;box-shadow:inset 3px 0 var(--au-primary)!important}
 html:root body[data-astraea-native] #app .at-main button:hover,html:root body[data-astraea-native] #app .at-main a:hover{background:#242424}
@@ -351,7 +351,7 @@ html:root body[data-astraea-native] #app #setup{padding:16px}
 html:root body[data-astraea-native] #app #setup .inspector-section{counter-increment:inspector}
 html:root body[data-astraea-native] #app #setup{counter-reset:inspector}
 html:root body[data-astraea-native] #app #setup .inspector-section>summary{justify-content:flex-start;gap:9px;padding:13px 0}
-html:root body[data-astraea-native] #app #setup .inspector-section>summary:before{content:counter(inspector,decimal-leading-zero);font:500 10px var(--lab-mono);color:var(--au-accent);background:#2b2420;padding:4px;border-radius:4px}
+html:root body[data-astraea-native] #app #setup .inspector-section>summary:before{content:counter(inspector,decimal-leading-zero);font:500 11px var(--lab-mono);color:var(--au-accent);background:#2b2420;padding:4px;border-radius:4px}
 html:root body[data-astraea-native] #app #setup .inspector-section>summary:after{margin-left:auto}
 html:root body[data-astraea-native] #app #setup .row2{gap:11px 10px}
 html:root body[data-astraea-native] #app #setup .fl>span{font-size:11px;line-height:1.4}
@@ -378,7 +378,7 @@ html:root body[data-astraea-native] #app #trades .tl button:hover{background:#30
 html:root body[data-astraea-native] #app #tools .research-content{padding:12px 0 20px 22px}
 html:root body[data-astraea-native] #app #tools .research-workbench{gap:0}
 html:root body[data-astraea-native] #app #tools .research-directory{padding:12px 14px 16px 0}
-html:root body[data-astraea-native] #app #tools .tool-group>h3{letter-spacing:.08em;text-transform:uppercase;margin-top:12px;font-size:10px}
+html:root body[data-astraea-native] #app #tools .tool-group>h3{letter-spacing:.08em;text-transform:uppercase;margin-top:12px;font-size:11px}
 html:root body[data-astraea-native] #app #toolsGrid .tt-tile{min-height:38px;padding:8px 10px}
 html:root body[data-astraea-native] #app #toolsGrid .tt-tile[aria-pressed=true]{border-radius:7px;background:#35251e!important}
 html:root body[data-astraea-native] #app .research-welcome{padding:30px;background:radial-gradient(ellipse at 100% 0%,#34251d 0%,#1a1a1a 54%);border-radius:var(--observatory-radius)}
@@ -440,7 +440,7 @@ html:root body[data-astraea-native] #app .terminal-heading h1{font-size:25px!imp
 html:root body[data-astraea-native] #app .terminal-actions{gap:6px;min-width:0}
 html:root body[data-astraea-native] #app .terminal-actions .btn{min-height:36px;padding-inline:12px}
 html:root body[data-astraea-native] #app .workspace-context{padding:8px 10px!important;border:1px solid var(--au-line)!important;border-radius:var(--precision-radius)!important;background:#171717!important}
-html:root body[data-astraea-native] #app .context-info .context-chip{background:#202020;font-size:10.5px}
+html:root body[data-astraea-native] #app .context-info .context-chip{background:#202020;font-size:11px}
 html:root body[data-astraea-native] #app>.at{background:#171717!important;border:1px solid #2b2b2b!important;border-radius:9px!important;padding:12px 8px 8px!important}
 html:root body[data-astraea-native] #app .terminal-brand{margin:4px 3px 18px}
 html:root body[data-astraea-native] #app .at-main{gap:3px}
@@ -474,7 +474,7 @@ html:root body[data-astraea-native] #app #tools .tool-intro{margin-bottom:10px}
 html:root body[data-astraea-native] #app #tools .tool-intro>.meta{font-size:11px}
 html:root body[data-astraea-native] #app #tools .research-content{padding:0 0 20px;min-width:0}
 html:root body[data-astraea-native] #app .research-breadcrumb{min-height:38px;gap:7px;padding:0 10px;margin-bottom:10px;background:#181818;border:1px solid #303030;border-radius:7px}
-html:root body[data-astraea-native] #app #toolsGrid .tool-group>h3{margin:12px 6px 5px;font-size:10px}
+html:root body[data-astraea-native] #app #toolsGrid .tool-group>h3{margin:12px 6px 5px;font-size:11px}
 html:root body[data-astraea-native] #app #toolsGrid .tt-tile{min-height:36px;gap:8px;padding:7px 8px;line-height:1.3}
 html:root body[data-astraea-native] #app #toolsGrid .tt-tile b{font-size:11.5px}
 html:root body[data-astraea-native] #app #toolWorkArea{min-width:0}
@@ -671,7 +671,7 @@ html:root body[data-astraea-native] #app .terminal-nav-foot{margin-top:20px}
 html:root body[data-astraea-native] #app .kpis{border-radius:var(--atlas-radius)!important}
 html:root body[data-astraea-native] #app .kpi{min-height:90px;padding:15px 16px}
 html:root body[data-astraea-native] #app .kpi .lb{font-size:11.5px;font-weight:600}
-html:root body[data-astraea-native] #app .kpi .pv{font-size:10.5px;line-height:1.45}
+html:root body[data-astraea-native] #app .kpi .pv{font-size:11px;line-height:1.45}
 html:root body[data-astraea-native] #app :is(#studio,#setup,#out,#strategies){border-radius:var(--atlas-radius)!important}
 html:root body[data-astraea-native] #app #studio{padding:var(--atlas-pad)}
 html:root body[data-astraea-native] #app #studio .deskTitle{align-items:flex-start;gap:12px}
@@ -692,7 +692,7 @@ html:root body[data-astraea-native] #app #out .res .tile{min-width:0;overflow-wr
 html:root body[data-astraea-native] #app #tools .research-directory{padding:13px 10px;border-radius:var(--atlas-radius)}
 html:root body[data-astraea-native] #app #tools .tool-intro{gap:8px}
 html:root body[data-astraea-native] #app #tools .tool-intro>.meta{line-height:1.55}
-html:root body[data-astraea-native] #app #toolsGrid .tool-group>h3{font-size:10.5px;letter-spacing:.055em;border-bottom:1px solid var(--au-line);padding:0 0 6px}
+html:root body[data-astraea-native] #app #toolsGrid .tool-group>h3{font-size:11px;letter-spacing:.055em;border-bottom:1px solid var(--au-line);padding:0 0 6px}
 html:root body[data-astraea-native] #app #toolsGrid .tt-tile{min-height:39px;padding:8px}
 html:root body[data-astraea-native] #app #toolsGrid .tt-tile b{font-size:12px;line-height:1.4}
 html:root body[data-astraea-native] #app #toolWorkArea>[data-tool-pane]:not([hidden]){padding:20px!important;border-radius:var(--atlas-radius)!important}

@@ -1673,3 +1673,7 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   Display only: no trading rule reads these clocks.
 - Markets' own table styles reached the chart library's table and pushed half the date axis out of the box.
 Test: `tests/session-hours.test.mjs`.
+
+## Readable in both themes (23 Dec 2026)
+Fourteen pages measured in the dark and light themes for contrast (4.5:1) and text under 11 px. Only two needed work. **Charts Pro**: its third ink was 3.2 to 3.7:1 in the light theme and the watchlist's market codes
+used it; the ink is darker, the codes are in full ink, day changes and "Add this market" pass on their tints. **Astraea**: labels of 8 to 10.5 px are 11 px. Test: `tests/readable.test.mjs`.

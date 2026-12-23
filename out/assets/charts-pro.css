@@ -1098,13 +1098,13 @@ body[data-focus] .cp-kpi { display: none !important; }
    Tokens on the root so the charts (which read them in look()) follow too; the dark theme keeps its colours and takes the flat shape. */
 html:root[data-theme="light"] {
   --au-bg: #F0F0F0 !important; --au-surface: #FFFFFF !important; --au-surface-solid: #FFFFFF !important; --au-line: #DEDEDF !important;
-  --au-ink-1: #161516 !important; --au-ink-2: #616363 !important; --au-ink-3: #858589 !important;
+  --au-ink-1: #161516 !important; --au-ink-2: #616363 !important; --au-ink-3: #66666B !important;
   --buy: #217242 !important; --sell: #C3232A !important; --au-accent: #547C81 !important; --lm-tint: #547C81 !important; --lm-tint-2: #E7EDED !important; --lm-tint-3: #DCE5E6 !important; --au-ink: #161516 !important;
 }
 @media (prefers-color-scheme: light) {
   html:root:not([data-theme]) {
     --au-bg: #F0F0F0 !important; --au-surface: #FFFFFF !important; --au-surface-solid: #FFFFFF !important; --au-line: #DEDEDF !important;
-    --au-ink-1: #161516 !important; --au-ink-2: #616363 !important; --au-ink-3: #858589 !important;
+    --au-ink-1: #161516 !important; --au-ink-2: #616363 !important; --au-ink-3: #66666B !important;
     --buy: #217242 !important; --sell: #C3232A !important; --au-accent: #547C81 !important; --lm-tint: #547C81 !important; --lm-tint-2: #E7EDED !important; --lm-tint-3: #DCE5E6 !important; --au-ink: #161516 !important;
   }
 }
@@ -1123,14 +1123,14 @@ html:root[data-theme="light"] {
 html:root[data-theme="light"] { --cp-ind-1: #547C81; --cp-ind-2: #161516; --cp-ind-3: #315F78; --cp-ind-4: #9A6700; --cp-ind-5: #616363; --cp-ind-6: #2F5257; --cp-ind-7: #8A8A8E; --cp-ind-8: #6E8F93; }
 html:root[data-theme="dark"] {
   --au-bg: #121213 !important; --au-surface: #1B1B1D !important; --au-surface-solid: #1B1B1D !important; --au-line: #2E2E31 !important;
-  --au-ink-1: #EDEDEE !important; --au-ink-2: #BDBDC1 !important; --au-ink-3: #8E8E93 !important; --au-ink: #EDEDEE !important;
+  --au-ink-1: #EDEDEE !important; --au-ink-2: #BDBDC1 !important; --au-ink-3: #9B9BA0 !important; --au-ink: #EDEDEE !important;
   --buy: #3FA36A !important; --sell: #E2575D !important; --au-accent: #86AAAF !important; --lm-tint: #86AAAF !important; --lm-tint-2: #232829 !important; --lm-tint-3: #2B3233 !important;
   --cp-ind-1: #86AAAF; --cp-ind-2: #EDEDEE; --cp-ind-3: #7FA3BD; --cp-ind-4: #D4A548; --cp-ind-5: #AEAEB1; --cp-ind-6: #A9C4C7; --cp-ind-7: #77777C; --cp-ind-8: #5F8C92;
 }
 @media (prefers-color-scheme: dark) {
   html:root:not([data-theme="light"]) {
     --au-bg: #121213 !important; --au-surface: #1B1B1D !important; --au-surface-solid: #1B1B1D !important; --au-line: #2E2E31 !important;
-    --au-ink-1: #EDEDEE !important; --au-ink-2: #BDBDC1 !important; --au-ink-3: #8E8E93 !important; --au-ink: #EDEDEE !important;
+    --au-ink-1: #EDEDEE !important; --au-ink-2: #BDBDC1 !important; --au-ink-3: #9B9BA0 !important; --au-ink: #EDEDEE !important;
     --buy: #3FA36A !important; --sell: #E2575D !important; --au-accent: #86AAAF !important; --lm-tint: #86AAAF !important; --lm-tint-2: #232829 !important; --lm-tint-3: #2B3233 !important;
     --cp-ind-1: #86AAAF; --cp-ind-2: #EDEDEE; --cp-ind-3: #7FA3BD; --cp-ind-4: #D4A548; --cp-ind-5: #AEAEB1; --cp-ind-6: #A9C4C7; --cp-ind-7: #77777C; --cp-ind-8: #5F8C92;
   }
@@ -1676,3 +1676,9 @@ html:root body.cp :is(.cp-il, .cp-ol) > div > span { white-space: nowrap; }
 .cx-fu i.t { background: color-mix(in srgb, var(--buy, #26a269) 38%, transparent); } .cx-fu i.s { background: color-mix(in srgb, var(--sell, #c01c28) 34%, transparent); } .cx-fu i.n { background: color-mix(in srgb, var(--au-ink-1) 12%, transparent); }
 .cx-fu .fk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; } .cx-fu .fk i { width: 10px; height: 10px; border-radius: 3px; } .cx-fu .fk i + i, .cx-fu .fk i:not(:first-child) { margin-left: 8px; }
 @media (max-width: 700px) { .cp-pop.cx-ln { width: auto; } .cx-fu .fi input { min-height: 44px; font-size: 16px; } } @media (pointer: coarse) { .cp-ln .fx { min-height: 44px; } }
+
+/* Watchlist contrast (23 Dec 2026): the market's code leads its row in full ink, and the day change and the add button reach 4.5:1 on their own tint in both themes. */
+html:root body.cp .cp-wl .go .tx b { color: var(--au-ink-1); }
+html:root body.cp .cp-wl .chg.up { color: color-mix(in srgb, var(--buy) 76%, var(--au-ink-1)); } html:root body.cp .cp-wl .chg.dn { color: color-mix(in srgb, var(--sell) 76%, var(--au-ink-1)); }
+html:root body.cp #cp-wl-add { color: color-mix(in srgb, var(--au-accent) 72%, var(--au-ink-1)); }
+html:root body.cp .cp-wl .px { padding-right: 6px; }

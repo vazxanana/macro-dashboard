@@ -72,9 +72,9 @@
   .mk { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border-radius: 14px; text-align: left; transition: background .2s; }
   .mk:hover { background: var(--wash); }
   .mk[aria-current="true"] { background: var(--au-surface-2); box-shadow: inset 2px 0 0 var(--accent); }
-  .mk[aria-current="true"] .badge { background: var(--accent-bg); color: var(--accent-ink); }
+  .mk[aria-current="true"] .badge { background: var(--accent-bg); color: color-mix(in srgb, var(--accent-ink) 70%, var(--ink)); }
   .mk b { display: block; font-size: 13px; font-weight: 600; } .mk small { display: block; font-size: 11px; color: var(--muted); }
-  .badge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 12%, transparent); font-size: 10.5px; font-weight: 700; flex: none; letter-spacing: -.02em; }
+  .badge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 12%, transparent); font-size: 11px; font-weight: 700; flex: none; letter-spacing: -.02em; }
   .side-foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 12px; }
   .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
   .dot-live.on { background: var(--buy); box-shadow: 0 0 0 3px color-mix(in srgb, var(--buy) 22%, transparent); }
@@ -312,7 +312,7 @@
   .fl { padding: 14px; }
   .fund-legs.one > .fl { grid-column: 1 / -1; }   /* one currency: its panel takes the whole row */
   .fl h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
-  .fl h3 .badge { width: 26px; height: 26px; font-size: 10px; }
+  .fl h3 .badge { width: 26px; height: 26px; font-size:  11px; }
   .fl .who { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
   .fstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-bottom: 10px; }
   .fstats > div { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
@@ -363,7 +363,7 @@
   .legs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
   .leg { padding: 14px; }
   .leg h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-  .leg h3 .badge { width: 26px; height: 26px; font-size: 10px; }
+  .leg h3 .badge { width: 26px; height: 26px; font-size:  11px; }
   .leg dl { margin: 0; display: grid; gap: 8px; }
   .leg dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
   .leg dd { margin: 2px 0 0; font-size: 13px; }

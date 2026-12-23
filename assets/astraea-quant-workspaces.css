@@ -39,7 +39,7 @@
   html:root body[data-astraea-native] #app :is(#out,#strategies,#tools) > .ch .chip { display: none; }
   html:root body[data-astraea-native] #app :is(#desktopResultHeadline,#desktopDiagnostics,#desktopTradesEmpty) .desk-kicker {
     color: var(--qw-muted);
-    font: 600 10px/1.5 var(--qw-mono);
+    font: 600 11px/1.5 var(--qw-mono);
     letter-spacing: .13em;
   }
   html:root body[data-astraea-native] #app #desktopReviewContext {
@@ -119,7 +119,7 @@
     padding: 12px;
     border-bottom: 1px solid var(--qw-rule);
   }
-  html:root body[data-astraea-native] #app #out #runEvidence dt { color: var(--qw-muted); font: 500 10px/1.5 var(--qw-mono); text-transform: uppercase; }
+  html:root body[data-astraea-native] #app #out #runEvidence dt { color: var(--qw-muted); font: 500 11px/1.5 var(--qw-mono); text-transform: uppercase; }
   html:root body[data-astraea-native] #app #out #runEvidence dd { color: var(--qw-ink); font: 500 12px/1.55 var(--qw-mono); }
 
   /* Trade ledger, pricing ruler and selected fill. Side is not P/L. */
@@ -136,7 +136,7 @@
     box-shadow: none !important;
   }
   html:root body[data-astraea-native] #app #trades .execution-controls { padding: 12px; background: var(--qw-panel); border: 1px solid var(--qw-rule); border-radius: 6px; }
-  html:root body[data-astraea-native] #app #trades .th { background: var(--qw-panel); border-block: 1px solid var(--qw-rule); color: var(--qw-muted); font: 600 10px/1.5 var(--qw-mono); text-transform: uppercase; }
+  html:root body[data-astraea-native] #app #trades .th { background: var(--qw-panel); border-block: 1px solid var(--qw-rule); color: var(--qw-muted); font: 600 11px/1.5 var(--qw-mono); text-transform: uppercase; }
   html:root body[data-astraea-native] #app #trades #executionRows > button {
     background: var(--qw-canvas) !important;
     color: var(--qw-ink);
@@ -169,7 +169,7 @@
   html:root body[data-astraea-native] #app #strategies .library-intro { align-items: baseline; border-bottom: 1px solid var(--qw-rule); padding-bottom: 12px; }
   html:root body[data-astraea-native] #app #strategies #libraryCount { color: var(--qw-data); font: 500 11px/1.5 var(--qw-mono); white-space: nowrap; }
   html:root body[data-astraea-native] #app #strategies :is(.setup-group,#history) { background: var(--qw-panel) !important; border: 1px solid var(--qw-rule) !important; border-radius: 6px !important; box-shadow: none !important; }
-  html:root body[data-astraea-native] #app #strategies legend { color: var(--qw-muted); font: 600 10px/1.5 var(--qw-mono); letter-spacing: .10em; text-transform: uppercase; }
+  html:root body[data-astraea-native] #app #strategies legend { color: var(--qw-muted); font: 600 11px/1.5 var(--qw-mono); letter-spacing: .10em; text-transform: uppercase; }
   html:root body[data-astraea-native] #app #strategies #saved { margin-top: 14px; gap: 0; border-top: 1px solid var(--qw-rule); }
   html:root body[data-astraea-native] #app #strategies #saved > div {
     display: grid;
