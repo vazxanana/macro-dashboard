@@ -1810,3 +1810,7 @@ Owner: "I've added Studio, include it aswell on your tasks".
 ## A decimal comma is a decimal everywhere a size is worked out (23 Dec 2026)
 - The Toolbox, the Long / Short position tool's account and risk fields, and the companion's sizing dropped every comma, so a risk typed as "0,5" % was worked out as 5 %: a position ten times too big. They read numbers with `assets/ms-num.js` now, as the other pages do ("10,000" stays ten thousand). In the Toolbox only a price, or a field of small decimals, settles a lone "1,085" (`nearOf`); "1,000" leverage is a thousand.
 - The gold chart for other websites (`assets/embed.js`) read three candles after a sleep of hours, which left a hole and a wrong "in a day"; it reads the chart again. Tests: `tests/toolbox.test.mjs`, `tests/pet-desk.test.mjs`, `tests/pet-tasks.test.mjs`.
+
+## The companion's days are trading days (23 Dec 2026)
+- `assets/pet-desk.js` counted the UTC Sunday candle (two hours of trade) as a day: on a Monday its "previous day" high and low, the change on the day and the movers came from it, and the 14-day range was too small. `realDays` leaves it out, as Charts and Markets do. When the market is shut the answer names the day it closed on (`oldDay`) and no longer says "today".
+- A size that is exactly a hundredth of a lot was rounded down one more (15 dollars, 75 pips on EUR/USD: 0.01 in place of 0.02). Test: `tests/pet-desk.test.mjs`.
