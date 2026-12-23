@@ -263,7 +263,7 @@
   }
   // speed: the first candles are asked for by the page head before any script runs (window.CP_EARLY), a market or timeframe seen
   // this visit is drawn at once from memory and then refreshed, and a watchlist row is read ahead while the pointer rests on it
-  const CACHE = new Map(), keep = (key, B) => { if (!B || !B.length || B.past) return; CACHE.delete(key); CACHE.set(key, B); if (CACHE.size > 60) CACHE.delete(CACHE.keys().next().value); };
+  const CACHE = new Map(), keep = (key, B) => { if (!B || !B.length || B.past) return; CACHE.delete(key); CACHE.set(key, B.length > 12000 ? B.slice(-12000) : B); if (CACHE.size > 60) CACHE.delete(CACHE.keys().next().value); };
   function first(k, tf) {
     const E = window.CP_EARLY, key = k + '|' + tf, p = E && E.bars && E.bars[key]; if (!p) return bars(k, tf, 'n=500');
     delete E.bars[key]; return p.then((j) => (j ? recordFeed(k,tf,j) : bars(k, tf, 'n=500')));
@@ -293,13 +293,22 @@
   async function readAhead(k, t) { const key = k + '|' + t; if (!t || t === '1Y' || CACHE.has(key) || !C.tfOk(k, t)) return; try { const B = await bars(k, t, 'n=500'); keep(key, B); if (window.CPDisk) window.CPDisk.put(key, B); } catch (e) { /* read when it is opened */ } }
   document.addEventListener('pointerover', (e) => { const b = e.target.closest && e.target.closest('[data-tf], [data-ftf]'); if (b && !b.disabled && CELLS.length) { const cell = b.closest('.cp-cell'), t = b.dataset.tf || b.dataset.ftf; if (C.TF[t]) readAhead(S.cells[cell ? +cell.dataset.i : S.act].k, t); } }, { passive: true });
   function fit(c) { const n = shown(c).length, w = c.host.clientWidth || 800, see = Math.max(50, Math.min(260, Math.round(w / 8))); c.chart.timeScale().setVisibleLogicalRange({ from: n - see, to: n + Math.max(4, Math.round(see / 12)) }); }
+  // how far a chart scrolls back (23 Dec 2026, owner: "Let's increase that numbers"; it was 12,000). The more is on the chart, the more one
+  // read brings, so a long way back is a few reads; the service gives 5,000 candles of time at most. Measured on a
+  // computer: a redraw takes about half a second at 100,000. Several charts share the room; a phone, and a chart with a member's own script
+  // (worked out over every candle on each price), keep the old 12,000
+  const MAX_OLD = 100000, TOUCH = matchMedia('(pointer: coarse)');
+  const deepest = (c) => (S.ind.some((x) => C.IND[x.t].mine && !x.off && !tfHide(x, c)) || TOUCH.matches ? 12000 : S.n > 2 ? MAX_OLD / 4 : S.n > 1 ? MAX_OLD / 2 : MAX_OLD);
   async function older(c) {
-    if (c.busyOld || c.noOld || c.replay || !c.bars.length || c.bars.length >= 12000) return; c.busyOld = true; const key=c.key,token=c.token,sec=tfOf(c).sec,first=c.bars[0].time;
+    if (c.busyOld || c.noOld || c.replay || !c.bars.length || c.bars.length >= deepest(c)) return; c.busyOld = true; const key=c.key,token=c.token,sec=tfOf(c).sec,first=c.bars[0].time;
     try {
-      const B = await bars(S.cells[c.i].k, S.cells[c.i].tf, `from=${first - 1000 * sec * (sec >= 86400 ? 1.5 : 1)}&to=${first}`); if(key!==c.key||token!==c.token||c.replay)return;
-      const add = B.filter((b) => b.time < first); if (!add.length) { c.noOld = true; return; }
-      const r = c.chart.timeScale().getVisibleLogicalRange(); c.bars = C.merge(add, c.bars); draw(c);
-      if (r) c.chart.timeScale().setVisibleLogicalRange({ from: r.from + add.length, to: r.to + add.length });
+      const k = S.cells[c.i].k, tf = S.cells[c.i].tf, n = Math.min(4900, Math.max(1000, c.bars.length)), read = async (to) => (await bars(k, tf, `from=${Math.max(1, Math.floor(to - n * sec * (sec >= 86400 ? 1.5 : 1)))}&to=${to}`)).filter((b) => b.time < first);
+      let add = await read(first); if(key!==c.key||token!==c.token||c.replay)return;
+      // nothing there on a short timeframe is a weekend or a holiday, not the end: the hourly candles say when the market last traded
+      if (!add.length && sec < 3600) { const H = (await bars(k, '1h', `from=${first - 14 * 86400}&to=${first}`)).filter((b) => b.time < first), l = H[H.length - 1]; if(key!==c.key||token!==c.token||c.replay)return; if (l) add = await read(Math.min(first, l.time + 3600)); if(key!==c.key||token!==c.token||c.replay)return; }
+      if (!add.length) { c.noOld = true; return; }
+      const r = c.chart.timeScale().getVisibleLogicalRange(), had = c.bars.length; c.bars = C.merge(add, c.bars); draw(c); const up = c.bars.length - had;
+      if (r) c.chart.timeScale().setVisibleLogicalRange({ from: r.from + up, to: r.to + up });
     } catch (e) { /* tried again on the next scroll */ } finally { c.busyOld = false; }
   }
   // ---- drawing a cell: candles in the chosen style, volume, sessions, indicators ----
@@ -533,7 +542,7 @@
     const z = tzOf(c); if (ty(c) === 'heikin') { const H = C.heikin(B.length > 400 ? B.slice(-400) : B), h = H[H.length - 1]; c.series.update({ time: h.time + z, open: h.open, high: h.high, low: h.low, close: h.close }); } else c.series.update({ time: b.time + z, open: b.open, high: b.high, low: b.low, close: b.close });
     if (c.over) c.over.update(overData(c)(b));
     if (c.plus || c.idea) sessSoon(c); if (c.lvT || c.lpOwn) tagPaint(c);   // the scale moves with a new high or low, the last price with each tick: the tags follow
-    const now = performance.now(); if (now - (c.indAt || 0) > 250) { c.indAt = now; inds(c, c.indN === B.length); c.indN = B.length; mku(c); if (S.vol) c.vol.update({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
+    const now = performance.now(); if (now - (c.indAt || 0) > Math.max(250, 8 * (c.indMs || 0))) { inds(c, c.indN === B.length); c.indN = B.length; mku(c); c.indAt = performance.now(); c.indMs = c.indAt - now;   /* heavy indicators on a long chart wait longer, so the page stays quick */ if (S.vol) c.vol.update({ time: b.time + z, value: b.volume, color: alpha(hexOf(b.close >= b.open ? LK.up : LK.dn), 0.35) }); }
     legend(c);
   }
   function onTick(k, px, t) {

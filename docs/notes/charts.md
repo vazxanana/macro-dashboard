@@ -2023,3 +2023,13 @@ Every indicator's settings (the window opened from the chart's legend, and the r
   from it; it follows the account and is left out of a shared chart); **Steps** and **Points** beside solid, dotted and dashed (`lt`); **own level lines** (`lvs`, the lower under the upper, the background follows);
   the VWAP **starts again each day, week (from the Sunday evening open) or month**; the window **moves by its head** on a desktop.
 - **Round 3** (owner: "Buttons and labels aligned"): title, tabs, rows and footer share one left and one right edge, the dropdowns one column, the footer's controls one height; the audit measures it.
+
+## Charts Pro: a chart scrolls back 100,000 candles (23 Dec 2026, owner: "Let's increase that numbers", "Focus only laptop")
+- **The limit** was 12,000 candles on every chart. On a computer (`deepest` in `charts-pro.js`): 100,000 with one chart open, 50,000 with two, 25,000 with more. About 16 months on 5m,
+  4 years on 15m, 17 years on 1h. A phone keeps 12,000, and so does a chart with a member's own script on it (worked out over every candle on each price).
+- **1m and 2m no longer stop at the start of the week.** A read found the closed weekend empty and took it for the end of the history. Now the hourly candles
+  say when the market last traded, and the read goes on from there; only when they are empty too is it the end.
+- One read brings as many candles as the chart holds (1,000 to 4,900), so 100,000 is about 45 reads. Heavy indicators are worked out less often while prices
+  come in (8 times what they cost, at least 250 ms). Only the newest 12,000 candles of a chart are kept when it changes market.
+- The data itself starts in 2002 (euro, yen), 2003 (Nasdaq) and 2006 (gold, silver), on every timeframe; Tools, Go to a date reaches any of it. Crypto has the newest 720 only.
+- Browser audit: `scripts/audit/charts-pro-history.cjs` (in CI).
