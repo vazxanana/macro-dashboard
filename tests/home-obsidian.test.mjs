@@ -32,3 +32,10 @@ test('the open rows of Obsidian lead to its page, not to the council\'s trade vi
   assert.match(H, /g\.x\.obs \? '#obsidian' : '#trade\//); assert.match(H, /x\.obs \? '#obsidian' : '#trade\//);
   assert.match(H, /if \(!PUB && window\.MS_OBS_WAIT\) return;/);
 });
+
+test('the Council calendar gets Obsidian\'s closed forward trades, without the rule', async () => {
+  const { W } = await boot(async () => ({ records: [...recs, { id: 'n', kind: 'obsidian-zz', market: 'nas100', src: 'live', status: 'target', side: 1, t: 1, endT: 12, entry: 5, stop: 4, target: 7, R: 2 }] }));
+  assert.deepEqual(W.MS_OBS_CAL.map((x) => [x.market, x.label, x.side, x.R]), [['xau', 'XAU/USD', 'buy', -1], ['nq', 'NAS100', 'buy', 2]]);
+  assert.doesNotMatch(JSON.stringify(W.MS_OBS_CAL), /obsidian-zz/, 'the rule id is never on the page');
+  assert.match(H, /obs = canObs && \(CAL\.src === 'obs' \|\| !CAL\.picked\)/);
+});

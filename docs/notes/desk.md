@@ -1264,3 +1264,9 @@ Written here from that project's published ideas; its licence is copyleft and th
 - **A member without the charts** has This week beside the answer from 1100 px, where the gold chart is for the others.
 - **Sign-in card**: no backtest figure and no "crypto scalping"; the two boxes hide when nothing is open and the last trade is over a week old (`msGateProof().quiet`).
 - Tests: `tests/home-obsidian.test.mjs`.
+
+## The Council calendar shows Obsidian's closed trades (23 Dec 2026)
+- The calendar counted the council's own systems only, so it was empty from 4 Dec, when the council became Obsidian. An account that may see Obsidian now has a third choice, "Obsidian", and
+  opens on it: the closed forward trades (`window.msObsCal`, `MS_OBS_CAL`) by day, before costs. "Main systems" and "+ Shadow" are unchanged, and the other accounts see what they saw.
+- The rows carry market, side and prices, never the rule. They do not open the trade viewer, which holds the council's own trades. NAS100 counts under "NQ".
+- Nothing is drawn before the file is read, so an old figure never shows first. Tests: `tests/home-obsidian.test.mjs`.

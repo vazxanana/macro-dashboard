@@ -4159,7 +4159,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
       <div class="card c-cal">
         <div class="ms-k"><span role="heading" aria-level="2">Calendar · result by day (R, trades closed that day)</span><span class="c-tog"><span class="cal-nav"><button type="button" id="ms-cal-prev" aria-label="Previous month">‹</button><b id="ms-cal-m"></b><button type="button" id="ms-cal-next" aria-label="Next month">›</button></span><input type="checkbox" id="ms-cal-sh" checked hidden style="display:none"><input type="checkbox" id="ms-cal-rp" checked hidden style="display:none"></span></div>
         <div class="cal-seg" role="group" aria-label="Markets in the calendar"><button type="button" data-mk="all" class="on" aria-pressed="true">All</button><button type="button" data-mk="xau" aria-pressed="false">Gold</button><button type="button" data-mk="nq" aria-pressed="false">NQ</button><button type="button" data-mk="pairs" aria-pressed="false">Pairs</button></div>
-        <div class="cal-seg cal-src adm" role="group" aria-label="Trades in the calendar"><button type="button" data-src="sys" class="on" aria-pressed="true">Main systems</button><button type="button" data-src="all" aria-pressed="false">+ Shadow</button></div>
+        <div class="cal-seg cal-src adm" role="group" aria-label="Trades in the calendar"><button type="button" data-src="obs" aria-pressed="false" hidden>Obsidian</button><button type="button" data-src="sys" class="on" aria-pressed="true">Main systems</button><button type="button" data-src="all" aria-pressed="false">+ Shadow</button></div>
         <div class="cal" id="ms-cal"></div>
         <div class="cal-dayw" id="ms-cal-dayw" hidden><div class="cal-dayh" id="ms-cal-dayh"></div><ul class="cal-day" id="ms-cal-day"></ul></div>
         <p class="ms-note" id="ms-cal-sum"></p>
@@ -9141,7 +9141,7 @@ function msNextSetup(bars, A) {
     try { localStorage.setItem('msCouncilSeen', JSON.stringify(seen)); } catch (e) {}
   }
   // P&L calendar: the trades closed each local day, their total R and count; tap a day for its trades
-  const CAL = { y: null, m: null, sel: null, mk: 'all', src: (() => { try { return localStorage.getItem('msCalSrc') === 'all' ? 'all' : 'sys'; } catch (e) { return 'sys'; } })() };
+  const CAL = { y: null, m: null, sel: null, mk: 'all', src: (() => { try { const v = localStorage.getItem('msCalSrc'); return v === 'all' || v === 'obs' ? v : 'sys'; } catch (e) { return 'sys'; } })(), picked: false };
   // NQ setups that are part of our system: the New York open run only (4 Nov: it held on 3 years of NQ futures; the open sweeps did not). The others were
   // retired on the same 1-minute test and their records are not counted here.
   const NQ_SYS = ['nyflip'], nqSys = (x) => x.market !== 'nq' || NQ_SYS.includes(x.session);
@@ -9266,10 +9266,14 @@ function msNextSetup(bars, A) {
   ['g-cal-prev', 'g-cal-next'].forEach((id, i) => { const b = document.getElementById(id); if (b) b.addEventListener('click', () => { GCAL.m += i ? 1 : -1; if (GCAL.m < 0) { GCAL.m = 11; GCAL.y--; } if (GCAL.m > 11) { GCAL.m = 0; GCAL.y++; } renderGuestCal(); }); });   // live paper systems: the gold replica, Mosha BO (gold), crypto trend (BTC, ETH, SOL, XRP)
   function renderCalendar() {
     const el = document.getElementById('ms-cal'); if (!el) return;
+    if (!PUB && window.MS_OBS_WAIT) { document.getElementById('ms-cal-sum').textContent = 'Reading the closed trades…'; return; }   // msRenderToday draws it once they are read
     // 7 Nov (owner: "our main edge looks horrible"): the calendar defaults to the main systems; "+ Shadow" adds the shadow
     // book and its back-filled replay (research/shadow-replay.json, about -1,200R Jun-Oct), which the live rules block
-    const withSh = CAL.src === 'all';
-    const withRp = true;   // replays always on the calendar (owner, 6 Nov: fill the months before live)
+    // 23 Dec 2026: the council trades Obsidian since 4 Dec, so an account that may see it opens on its closed forward trades (the calendar was empty)
+    const canObs = !PUB && Array.isArray(window.MS_OBS_CAL) && window.MS_OBS_CAL.length > 0, obs = canObs && (CAL.src === 'obs' || !CAL.picked);
+    { const sg = document.querySelector('.cal-src'); if (sg) { sg.classList.toggle('has-obs', canObs); sg.querySelectorAll('[data-src]').forEach((x) => { const on = x.dataset.src === (obs ? 'obs' : CAL.src === 'obs' ? 'sys' : CAL.src); if (x.dataset.src === 'obs') x.hidden = !canObs; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); } }
+    const withSh = !obs && CAL.src === 'all';
+    const withRp = !obs;   // replays always on the calendar (owner, 6 Nov: fill the months before live)
     // backtest replay of the shadow setups (research/shadow-replay.json, compact rows), labelled shadow + replay
     if (withSh && !COUNCIL.shRpRows) { const S = COUNCIL.shadowRp; COUNCIL.shRpRows = S && S.rows ? S.rows.map(([market, k, side, opened, closed, R, rr], i) => { const ki = (S.kinfo || {})[k] || [k, '', ''], mi = (S.mk || {})[market] || [market.toUpperCase(), 2]; return { id: `bt-${market}-${k}-${opened}-${i}`, market, label: mi[0], dec: mi[1], k, name: ki[0], pair: ki[1], h: ki[2], side, opened, filled: opened, closed, R, rr, status: R > 0 ? 'win' : R < 0 ? 'loss' : 'be', shadow: true, replay: true, bt: true }; }) : []; }
     // 6 Dec 2026: the backtest replay of a system that is switched off (config.systemsOff: NQ open run, Gold trend fast, Gold
@@ -9279,7 +9283,7 @@ function msNextSetup(bars, A) {
     const mkSel = CAL.mk || 'all';
     // forward NQ trades the Trader records on paper each New York session (research.json, k 'nq-open')
     const nqF = withRp ? (COUNCIL.research || []).filter((x) => x.k === 'nq-open' && nqSys(x) && ['win', 'loss', 'be'].includes(x.status) && x.closed && x.R != null).map((x) => ({ ...x, pair: 'M1', paper: true, forward: true })) : [];
-    const done = (COUNCIL.trades || []).filter((x) => ['win', 'loss', 'be'].includes(x.status) && x.closed && x.R != null && (withSh || !x.shadow) && (x.shadow || SYS_K.includes(x.k))).concat(rp, nqF, withSh ? COUNCIL.shRpRows || [] : [])
+    const done = (obs ? window.MS_OBS_CAL : (COUNCIL.trades || []).filter((x) => ['win', 'loss', 'be'].includes(x.status) && x.closed && x.R != null && (withSh || !x.shadow) && (x.shadow || SYS_K.includes(x.k))).concat(rp, nqF, withSh ? COUNCIL.shRpRows || [] : []))
       .filter((x) => mkSel === 'all' || (mkSel === 'pairs' ? x.market !== 'xau' && x.market !== 'nq' : x.market === mkSel));
     const key = (t) => { const d = new Date(t * 1000); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
     const byDay = new Map(); for (const x of done) { const k = key(x.closed); (byDay.get(k) || byDay.set(k, []).get(k)).push(x); }
@@ -9302,7 +9306,7 @@ function msNextSetup(bars, A) {
     document.getElementById('ms-cal-m').innerHTML = `${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}${mN ? ` <small class="cal-mt ${mR > 0 ? 'pos' : mR < 0 ? 'neg' : ''}" title="Month total over ${mN} trades">${fR(mR)}</small>` : ''}`;
     const inM = (x) => { const d = new Date(x.closed * 1000); return d.getFullYear() === CAL.y && d.getMonth() === CAL.m; }, rpM = rp.concat(nqF).filter((x) => mkSel === 'all' || x.market === mkSel).filter(inM);
     const rpTxt = [['xau', 'gold replica (research, replay)'], ['nq', nqOff ? 'NQ New York open run (its paper record, stopped 3 Dec 2026)' : 'NQ New York open run (paper, replay + forward)']].map(([mk, nm]) => { const a = rpM.filter((x) => x.market === mk); return a.length ? `${nm} ${fR(a.reduce((q, x) => q + x.R, 0))} over ${a.length}` : ''; }).filter(Boolean).join(', ');
-    document.getElementById('ms-cal-sum').innerHTML = mN ? `Month: <b class="${mR >= 0 ? 'pos' : 'neg'}">${fR(mR)}</b> over ${mN} trades · ${up} green day${up === 1 ? '' : 's'}, ${dn} red · best day ${best.d} ${first.toLocaleDateString('en-GB', { month: 'short' })} (${fR(best.R)}), worst day ${worst.d} ${first.toLocaleDateString('en-GB', { month: 'short' })} (${fR(worst.R)}). ${withSh ? 'Live and shadow trades' : 'Main systems only (switch to + Shadow for the shadow book)'}${(() => { const a = (withSh ? (COUNCIL.shRpRows || []) : []).filter((x) => mkSel === 'all' || (mkSel === 'pairs' ? x.market !== 'xau' && x.market !== 'nq' : x.market === mkSel)).filter(inM); return a.length ? `, the shadow setups' backtest replay (${a.length} trades, ${fR(a.reduce((q, x) => q + x.R, 0))}; live shadow trades start 1 Nov)` : ''; })()}${rpM.length ? `, plus ${rpM.some((x) => !x.forward) ? `the replay of our systems (${plainDay(COUNCIL.replay && COUNCIL.replay.from)} – ${plainDay(COUNCIL.replay && COUNCIL.replay.to)}, backtest)` : 'paper records'}: ${rpTxt}` : ''}. 1R = the risk of one trade.` : `No closed ${withSh ? '' : 'live '}trades this month.`;
+    document.getElementById('ms-cal-sum').innerHTML = mN ? `Month: <b class="${mR >= 0 ? 'pos' : 'neg'}">${fR(mR)}</b> over ${mN} trades · ${up} green day${up === 1 ? '' : 's'}, ${dn} red · best day ${best.d} ${first.toLocaleDateString('en-GB', { month: 'short' })} (${fR(best.R)}), worst day ${worst.d} ${first.toLocaleDateString('en-GB', { month: 'short' })} (${fR(worst.R)}). ${obs ? 'Obsidian\'s forward paper trades, before costs' : withSh ? 'Live and shadow trades' : 'Main systems only (switch to + Shadow for the shadow book)'}${(() => { const a = (withSh ? (COUNCIL.shRpRows || []) : []).filter((x) => mkSel === 'all' || (mkSel === 'pairs' ? x.market !== 'xau' && x.market !== 'nq' : x.market === mkSel)).filter(inM); return a.length ? `, the shadow setups' backtest replay (${a.length} trades, ${fR(a.reduce((q, x) => q + x.R, 0))}; live shadow trades start 1 Nov)` : ''; })()}${rpM.length ? `, plus ${rpM.some((x) => !x.forward) ? `the replay of our systems (${plainDay(COUNCIL.replay && COUNCIL.replay.from)} – ${plainDay(COUNCIL.replay && COUNCIL.replay.to)}, backtest)` : 'paper records'}: ${rpTxt}` : ''}. 1R = the risk of one trade.` : `No closed ${withSh ? '' : 'live '}trades this month.`;
     const sel = CAL.sel && byDay.get(CAL.sel);
     const dw = document.getElementById('ms-cal-dayw');
     if (dw) dw.hidden = !sel;
@@ -9310,7 +9314,7 @@ function msNextSetup(bars, A) {
       const [yy, mm, dd] = CAL.sel.split('-').map(Number), tot = sel.reduce((a, x) => a + x.R, 0), w = sel.filter((x) => x.R > 0).length;
       document.getElementById('ms-cal-dayh').innerHTML = `<b>${new Date(yy, mm, dd).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} · <span class="${tot > 0 ? 'pos' : tot < 0 ? 'neg' : ''}">${fR(tot)}</span> · ${sel.length} trade${sel.length > 1 ? 's' : ''}, ${w} won</b><button type="button" id="ms-cal-dayx" aria-label="Close the day">Close</button>`;
     }
-    document.getElementById('ms-cal-day').innerHTML = sel ? sel.slice().sort((a, b) => a.opened - b.opened).map((x) => `<li${x.bt ? '' : ` data-tid="${esc(x.id)}" tabindex="0" title="Show this trade on a chart"`}${x.shadow ? ' class="sh"' : ''}>${x.shadow ? '<span class="tag">shadow</span>' : ''}<span>${ftime(x.opened + TZ)}</span><b>${esc(x.label)}</b><span class="chip ${x.side}">${x.side.toUpperCase()}</span><span>${(PUB ? '' : esc(x.name))}</span><b class="${x.R > 0 ? 'pos' : x.R < 0 ? 'neg' : ''}">${x.status === 'be' ? 'break-even' : fR(x.R)}</b><small>${x.bt ? (x.rr != null ? `Target ${x.rr}R · backtest` : 'Trend · backtest') : `Entry ${fmtI(x.entry, { dec: x.dec ?? 2 })} · stop ${fmtI(x.stop, { dec: x.dec ?? 2 })} · target ${x.t1 == null ? 'none (trend exit)' : fmtI(x.t1, { dec: x.dec ?? 2 })}`} · closed ${ftime(x.closed + TZ)}${x.exit ? ` (${esc(x.exit)})` : ''}${x.shadow ? ' · shadow' : ''}${x.replay ? ` · replay${x.paper ? ', paper setup' : ''}` : x.forward ? ' · paper, live forward' : ''}</small></li>`).join('') : '';
+    document.getElementById('ms-cal-day').innerHTML = sel ? sel.slice().sort((a, b) => a.opened - b.opened).map((x) => `<li${x.bt || x.obs ? '' : ` data-tid="${esc(x.id)}" tabindex="0" title="Show this trade on a chart"`}${x.shadow ? ' class="sh"' : ''}>${x.shadow ? '<span class="tag">shadow</span>' : ''}<span>${ftime(x.opened + TZ)}</span><b>${esc(x.label)}</b><span class="chip ${x.side}">${x.side.toUpperCase()}</span><span>${(PUB ? '' : esc(x.name))}</span><b class="${x.R > 0 ? 'pos' : x.R < 0 ? 'neg' : ''}">${x.status === 'be' ? 'break-even' : fR(x.R)}</b><small>${x.bt ? (x.rr != null ? `Target ${x.rr}R · backtest` : 'Trend · backtest') : `Entry ${fmtI(x.entry, { dec: x.dec ?? 2 })} · stop ${fmtI(x.stop, { dec: x.dec ?? 2 })} · target ${x.t1 == null ? 'none (trend exit)' : fmtI(x.t1, { dec: x.dec ?? 2 })}`} · closed ${ftime(x.closed + TZ)}${x.exit ? ` (${esc(x.exit)})` : ''}${x.shadow ? ' · shadow' : ''}${x.replay ? ` · replay${x.paper ? ', paper setup' : ''}` : x.forward ? ' · paper, live forward' : ''}</small></li>`).join('') : '';
   }
   ['ms-cal-prev', 'ms-cal-next'].forEach((id, i) => { const b = document.getElementById(id); if (b) b.addEventListener('click', () => { CAL.m += i ? 1 : -1; if (CAL.m < 0) { CAL.m = 11; CAL.y--; } if (CAL.m > 11) { CAL.m = 0; CAL.y++; } CAL.sel = null; renderCalendar(); }); });
   ['ms-cal-sh', 'ms-cal-rp'].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener('change', renderCalendar); });
@@ -9319,7 +9323,7 @@ function msNextSetup(bars, A) {
   { const sg = document.querySelector('.cal-seg'); if (sg) sg.addEventListener('click', (ev) => { const b = ev.target.closest('[data-mk]'); if (!b) return; CAL.mk = b.dataset.mk; CAL.sel = null;
       sg.querySelectorAll('[data-mk]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); renderCalendar(); }); }
   { const sg = document.querySelector('.cal-src'); if (sg) { const set = (v) => sg.querySelectorAll('[data-src]').forEach((x) => { const on = x.dataset.src === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); set(CAL.src);
-      sg.addEventListener('click', (ev) => { const b = ev.target.closest('[data-src]'); if (!b) return; CAL.src = b.dataset.src; CAL.sel = null; try { localStorage.setItem('msCalSrc', CAL.src); } catch (e) {} set(CAL.src); renderCalendar(); }); } }
+      sg.addEventListener('click', (ev) => { const b = ev.target.closest('[data-src]'); if (!b) return; CAL.src = b.dataset.src; CAL.picked = true; CAL.sel = null; try { localStorage.setItem('msCalSrc', CAL.src); } catch (e) {} set(CAL.src); renderCalendar(); }); } }
   { const dw = document.getElementById('ms-cal-dayw'); if (dw) dw.addEventListener('click', (ev) => { if (ev.target.id === 'ms-cal-dayx') { CAL.sel = null; renderCalendar(); } }); }
   // Active trades: every open trade the system has placed (live gold trades, NQ paper trades), with floating R
   function activeTrades() {
@@ -9373,7 +9377,7 @@ function msNextSetup(bars, A) {
     // 23 Dec 2026: the shadow records of the stopped systems are one folded line; each still runs to its exit with its stop
     const old = SI.shOff || SI.cob ? items.filter((i) => i.x.shadow) : [], now = old.length ? items.filter((i) => !i.x.shadow) : items;
     const fold = old.length ? `<li class="grp old"><details data-g="old"${OPEN.has('old') ? ' open' : ''}><summary><span class="chip old">OLD</span><span class="a-t"><b>${old.length} paper trade${old.length === 1 ? '' : 's'}</b> of stopped systems</span><span class="a-r ${shN ? (shTot >= 0 ? 'pos' : 'neg') : ''}">${shN ? fR(shTot) : '—'}</span><span class="a-d">Opened before ${SI.shOff ? '3 Dec 2026' : esc(SI.cobDay)}; each runs to its exit with its stop<span class="a-tap"> · tap to see them</span></span></summary><ul class="c-act sub">${rows(byG(old))}</ul></details></li>` : '';
-    const none = SI.cob ? `<li class="empty">No trade of the council's own systems is open: it trades the Obsidian desk since ${esc(SI.cobDay)}.<span class="obs-only"> <a href="#obsidian">Open Obsidian</a></span></li>` : null;
+    const none = SI.cob ? `<li class="empty">No trade of the council's own systems is open: it trades the Obsidian desk since ${esc(SI.cobDay)}.<span class="obs-only"> <a href="#obsidian" style="white-space:nowrap">Open Obsidian</a></span></li>` : null;
     el.innerHTML = items.length ? (now.length ? rows(byG(now)) : none || '') + fold : none && !PUB ? none : (PUB ? '<li class="empty">No open trades right now.</li>' : '<li class="empty">No open trades right now. The live paper book is Gold trend (a daily close above the 20-day high) and Gold daily engulf (a buy zone that fills); the other systems are followed as shadows, in the Shadow list.</li>');
     el.querySelectorAll('details[data-g]').forEach((dEl) => dEl.addEventListener('toggle', () => { if (dEl.open) OPEN.add(dEl.dataset.g); else OPEN.delete(dEl.dataset.g); }));
     const sum = document.getElementById('ms-active-sum');
@@ -9441,7 +9445,7 @@ function msNextSetup(bars, A) {
     guestCard(x, GV.bars && GV.bars.length ? GV.bars[GV.bars.length - 1].close + GV.off : (window.MDQ && MDQ.q && MDQ.q.xau && MDQ.q.xau.price) || null);
   }
   setInterval(() => { try { renderGuest(); } catch (e) {} }, 60e3);
-  window.msRenderToday = () => { if (COUNCIL.trades) renderToday(); };
+  window.msRenderToday = () => { if (COUNCIL.trades) { renderToday(); renderCalendar(); } };
   // Home "Today" strip (6 Nov renovation): floating now, and closed R today / this week / this month, live + shadow
   function renderToday() {
     const el = document.getElementById(PUB ? 'g-today' : 'h-today'); if (!el) return;
@@ -16854,19 +16858,23 @@ html[data-role="public"] .ms-cn { display: none; }
   var F = { stopped: 'loss', target: 'win', time: null };
   window.msObsClosed = function (recs) { return (recs || []).filter(function (r) { return r && r.src === 'live' && r.status && r.status !== 'open' && r.endT > 0 && r.R != null && isFinite(+r.R); })
     .map(function (r) { var R = +r.R; return { id: r.id, k: r.kind, market: null, R: R, closed: +r.endT, status: F[r.status] || (R > 0 ? 'win' : R < 0 ? 'loss' : 'be') }; }); };
+  // the same closed trades as calendar rows: market, side and prices, never the rule
+  window.msObsCal = function (recs) { return window.msObsClosed(recs).map(function (c) { var r = recs.find(function (x) { return x && x.id === c.id; }), m = mk(r);
+    return { id: c.id, obs: true, market: m === 'nas100' ? 'nq' : m, label: LAB[m] || m.toUpperCase(), name: 'Obsidian', side: r.side < 0 ? 'sell' : 'buy', entry: r.entry, stop: r.stop, t1: r.target, dec: m === 'usdcad' ? 5 : 2, opened: +r.t, closed: c.closed, status: c.status, R: c.R }; }); };
   // its open trades, in the shape of MS_LIVE's items; the floating result is the desk's own, refreshed with the file every few minutes
   var LAB = { xau: 'XAU/USD', nas100: 'NAS100', usdcad: 'USD/CAD' };
+  function mk(r) { var id = String(r.id || ''), k = id.indexOf(':'); return r.market || (k > 0 ? id.slice(0, k) : 'xau'); }
   window.msObsOpen = function (recs) { return (recs || []).filter(function (r) { return r && r.src === 'live' && r.status === 'open' && isFinite(+r.entry) && isFinite(+r.stop); })
-    .map(function (r) { var m = r.market || 'xau', id = String(r.id || ''), k = id.indexOf(':'); if (!r.market && k > 0) m = id.slice(0, k);
+    .map(function (r) { var m = mk(r);
       return { x: { id: r.id, obs: true, market: m, label: LAB[m] || m.toUpperCase(), side: r.side < 0 ? 'sell' : 'buy', entry: +r.entry, stop: +r.stop, t1: r.target != null ? +r.target : null, opened: +r.t, status: 'open' }, fl: r.float != null && isFinite(+r.float) ? +r.float : 0 }; })
     .sort(function (a, b) { return b.x.opened - a.x.opened; }); };
   // Home draws again as soon as the file is in, or without it when it cannot be read
   function done() { window.MS_OBS_WAIT = false; try { if (window.msRenderToday) window.msRenderToday(); if (window.MS_LIVE) document.dispatchEvent(new CustomEvent('ms:live')); } catch (e) {} }
-  function load() { if (!ok()) { window.MS_OBS_CLOSED = null; window.MS_OBS_OPEN = null; done(); return; }
+  function load() { if (!ok()) { window.MS_OBS_CLOSED = null; window.MS_OBS_OPEN = null; window.MS_OBS_CAL = null; done(); return; }
     window.msData.json('obsidian/desk.json').catch(function () { return null; }).then(function (d) { if (!d || !Array.isArray(d.records)) { if (window.MS_OBS_WAIT) done(); return; }
-      window.MS_OBS_CLOSED = window.msObsClosed(d.records); window.MS_OBS_OPEN = window.msObsOpen(d.records); done();
+      window.MS_OBS_CLOSED = window.msObsClosed(d.records); window.MS_OBS_OPEN = window.msObsOpen(d.records); window.MS_OBS_CAL = window.msObsCal(d.records); done();
       var f = document.querySelector('#hs-s .hs-f'); if (f) f.textContent = 'Obsidian\'s forward paper record, before costs. Backtest replays are not counted here.'; }); }
-  setTimeout(load, /^#?(home)?$/.test(location.hash) ? 0 : 1500); setTimeout(function () { if (window.MS_OBS_WAIT) done(); }, 15e3);   // a file that never comes does not hold Home
+  setTimeout(load, /^#?(home|council.*)?$/.test(location.hash) ? 0 : 1500); setTimeout(function () { if (window.MS_OBS_WAIT) done(); }, 15e3);   // a file that never comes does not hold Home
   setInterval(function () { if (!document.hidden) load(); }, 4 * 60e3);
 })();
 </script>
