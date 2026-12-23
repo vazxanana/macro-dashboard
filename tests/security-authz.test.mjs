@@ -15,7 +15,7 @@ const res = () => { const r = { code: 0, body: null, headers: {} }; r.setHeader 
 const member = async () => { const r = res(); await login.handle({ method: 'POST', headers: { host: 'x.test' }, body: { id: 'luxus', password: 'lx-pw' } }, r, { env: ENV, deps }); return String(r.headers['set-cookie']).split(';')[0]; };
 const names = fs.readdirSync(R).filter((f) => f.endsWith('.js') && !f.startsWith('_')).map((f) => f.slice(0, -3));
 // handlers whose anonymous answer is public by design: they carry no account or trading data
-const PUBLIC = new Set(['me', 'status', 'battle', 'live-room', 'bridge', 'signup', 'bars', 'stream', 'login', 'logout', 'passkey', 'contact', 'mcp', 'data', 'eqx-bridge', 'ctrader-link', 'journal', 'mosha', 'mosha-lessons', 'notify', 'profile', 'sounds', 'trade-journal', 'trade-review', 'edge-analyst', 'users', 'structure-assistant', 'desk-chat']);
+const PUBLIC = new Set(['me', 'status', 'battle', 'live-room', 'studio', 'bridge', 'signup', 'bars', 'stream', 'login', 'logout', 'passkey', 'contact', 'mcp', 'data', 'eqx-bridge', 'ctrader-link', 'journal', 'mosha', 'mosha-lessons', 'notify', 'profile', 'sounds', 'trade-journal', 'trade-review', 'edge-analyst', 'users', 'structure-assistant', 'desk-chat']);
 
 test('every handler file is known to this test (a new endpoint must be added to the lists on purpose)', () => {
   const OWNER = ['daily', 'demo-settings', 'live-settings', 'evolve', 'member-settings', 'desk-facts', 'lse', 'tester', 'chart-state', 'password'];
@@ -28,6 +28,11 @@ test('owner/member endpoints refuse an anonymous caller', async () => {
     const r = res(); await h({ method: 'GET', headers: { host: 'x.test' }, query: {}, url: '/api/' + n }, r);
     assert.ok(([401, 403].concat(n === 'tester' || n === 'chart-state' || n === 'password' ? [503] : [])).includes(r.code), `${n} answered ${r.code} to an anonymous GET`);   // tester: 503 when no store is set up here (it fails closed, no data); 401 once configured
   }
+});
+test('Studio gives no room ticket to an anonymous caller or a forged cookie; a member with a code is never the host', async () => {
+  const door = require(R + 'studio.js'), code = 'ABC234', ask = async (cookie) => { const r = res(); await door.handle({ method: 'POST', headers: { host: 'x.test', ...(cookie ? { cookie } : {}) }, body: { code, host: true, u: 'owner' } }, r, { env: ENV, rooms: true, who: (q) => S.fromRequest(q, ENV, deps) }); return r; };
+  const c = await member(); for (const bad of [null, c.slice(0, -4) + 'AAAA']) { const r = await ask(bad); assert.equal(r.code, 401); assert.equal(r.body.ticket, undefined); }
+  const r = await ask(c); assert.equal(r.code, 200); assert.equal(r.body.host, false); assert.equal(require(R + '_battle.js').readTicket(ENV, r.body.ticket).h, false);
 });
 test('owner-only endpoints refuse a signed-in member', async () => {
   const cookie = await member();

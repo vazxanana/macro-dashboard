@@ -22,6 +22,8 @@ import battleTickets from '../../api/_battle.js';
 import { Room, Inbox } from './battle-room.mjs';
 import liveDoor from '../../api/live-room.js';
 import { LiveRoom } from './live-room.mjs';
+import studioDoor from '../../api/studio.js';
+import { StudioRoom } from './studio-room.mjs';
 import bridge from '../../api/bridge.js';
 import ctraderLink from '../../api/ctrader-link.js';
 import data from '../../api/data.js';
@@ -66,7 +68,7 @@ import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
-  bars, battle, 'live-room': liveDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
+  bars, battle, 'live-room': liveDoor, studio: studioDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password,
   profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
@@ -145,6 +147,7 @@ export class BattleRoom extends DurableObject {
       const out = this.inbox.handle(who, body); return Response.json(out, { status: out.error ? 400 : 200, headers: { 'cache-control': 'private, no-store' } });
     }
     if (who && who.u && who.kind === 'live' && new URL(request.url).pathname === '/live') return this.live(who);   // the one live room (idFromName('__live__'))
+    if (who && who.u && who.room && who.kind === 'studio' && new URL(request.url).pathname === '/studio') return this.studio(who);   // a Studio room (idFromName('studio:' + code))
     if (!who || !who.u || !who.room || who.kind) return new Response('bad request', { status: 400 });
     const [client, server] = Object.values(new WebSocketPair()); server.accept();
     const id = ++this.n; this.socks.set(id, server);
@@ -163,6 +166,19 @@ export class BattleRoom extends DurableObject {
     const gone = () => { if (this.socks.delete(id)) this.liveRoom.leave(id); }; server.addEventListener('close', gone); server.addEventListener('error', gone);
     this.liveRoom.join(id, who); return new Response(null, { status: 101, webSocket: client });
   }
+  // a Studio room (./studio-room.mjs): introduces the host's browser to each guest's; the picture and the sound do not pass here
+  // After a deploy the room starts again: the accounts the host removed are read back, and the ids go on from the clock, because the host's page still holds the old ones.
+  async studio(who) {
+    const disk = this.ctx.storage, out = this.studioRoom ? null : await disk.get('out');
+    if (!this.studioRoom) this.n = Date.now();
+    this.studioRoom ||= new StudioRoom({ out: out || [], keep: (list) => { if (list.length) { disk.put('out', list); disk.setAlarm(Date.now() + 864e5); } else { disk.deleteAlarm(); disk.deleteAll(); } }, send: (id, m) => { const ws = this.socks.get(id); if (ws) try { ws.send(JSON.stringify(m)); } catch (e) {} },
+      close: (id, code, why) => { const ws = this.socks.get(id); this.socks.delete(id); if (ws) try { ws.close(code, why); } catch (e) {} } });
+    const [client, server] = Object.values(new WebSocketPair()); server.accept();
+    const id = ++this.n; this.socks.set(id, server); server.addEventListener('message', (e) => this.studioRoom.message(id, typeof e.data === 'string' ? e.data : ''));
+    const gone = () => { if (this.socks.delete(id)) this.studioRoom.leave(id); }; server.addEventListener('close', gone); server.addEventListener('error', gone);
+    this.studioRoom.join(id, who); return new Response(null, { status: 101, webSocket: client });
+  }
+  async alarm() { await this.ctx.storage.deleteAll(); }   // a Studio session its host never ended: a day later nothing of it is left
 }
 async function battleWs(request, env, url) {
   if (!env.BATTLE) return new Response('Battles are not open on this site yet.', { status: 503 });
@@ -183,6 +199,15 @@ async function liveWs(request, env, url) {
   if (!who || who.kind !== 'live') return new Response('ticket expired: ask for a new one', { status: 401 });
   return env.BATTLE.get(env.BATTLE.idFromName('__live__')).fetch(new Request('https://battle.internal/live', { headers: { upgrade: 'websocket', 'x-battle-who': JSON.stringify(who) } }));
 }
+// /api/studio-ws?t=<ticket>: a studio ticket only (api/studio.js), checked here; the room is the code inside the ticket
+async function studioWs(request, env, url) {
+  if (!env.BATTLE) return new Response('Live sessions are not open on this site yet.', { status: 503 });
+  if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('WebSocket only', { status: 426 });
+  const o = request.headers.get('origin'); if (o) { let h = ''; try { h = new URL(o).host; } catch (e) {} if (h !== url.host) return new Response('not allowed', { status: 403 }); }
+  const who = battleTickets.readTicket(process.env, url.searchParams.get('t'));
+  if (!who || who.kind !== 'studio') return new Response('ticket expired: ask for a new one', { status: 401 });
+  return env.BATTLE.get(env.BATTLE.idFromName('studio:' + who.room)).fetch(new Request('https://battle.internal/studio', { headers: { upgrade: 'websocket', 'x-battle-who': JSON.stringify(who) } }));
+}
 // /api/battle-inbox (POST { t: <box ticket>, op: 'list' | 'invite' | 'answer', … }): same origin, a box ticket checked here
 async function battleInbox(request, env, url) {
   if (!env.BATTLE) return Response.json({ error: 'Battles are not open on this site yet.' }, { status: 503 });
@@ -200,10 +225,11 @@ async function battleInbox(request, env, url) {
 
 async function dispatch(request, env, ctx) {
   signup.useMail(env && env.EMAIL);
-  battle.useRooms(!!(env && env.BATTLE)); liveDoor.useRooms(!!(env && env.BATTLE));
+  battle.useRooms(!!(env && env.BATTLE)); liveDoor.useRooms(!!(env && env.BATTLE)); studioDoor.useRooms(!!(env && env.BATTLE));
   const orig = new URL(request.url);
   if (orig.pathname === '/api/battle-ws') return battleWs(request, env, orig);
   if (orig.pathname === '/api/live-ws') return liveWs(request, env, orig);
+  if (orig.pathname === '/api/studio-ws') return studioWs(request, env, orig);
   if (orig.pathname === '/api/obsidian-v3-feed') return v3Feed(request, env);
   if (orig.pathname === '/api/battle-inbox') return battleInbox(request, env, orig);
   if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS' && !orig.pathname.startsWith('/api/'))

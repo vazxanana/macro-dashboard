@@ -1,0 +1,76 @@
+// Studio rooms (23 Dec 2026, owner: a "Go Live" with screen sharing, invited friends or students, and recorded classes). One room a code. The room
+// only introduces the browsers to each other: the picture and the sound go straight between the host and each guest (WebRTC), never through here.
+// What passes: connection messages (`sig`), between the host and ONE guest, never guest to guest; whether the host is recording (`rec`); a guest's
+// raised hand and microphone state; short chat messages, the last 40 kept in memory for people who arrive late. Only the accounts
+// the host removed are stored (`keep`), until the session ends or a day has passed, so a deploy does not let them back in. Display only: nothing here touches an order, a broker or the desk's own files.
+// Pure: `send(id, msg)`, `close(id, code, why)` and `keep(accounts)` are handed in; the Durable Object in worker.mjs wires them. Tests: tests/studio.test.mjs.
+export const MAX = 6, SAY_MAX = 500, SAY_GAP = 400, SAY_KEEP = 40, TEXT_MAX = 48000, PER_SEC = 60, JOINS = 20;   // six guests: the host's own connection sends the picture once for each
+const text = (v, n) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
+// a connection message, field by field: an offer or an answer, or one candidate address
+export function cleanSig(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (s.type === 'offer' || s.type === 'answer') return typeof s.sdp === 'string' && s.sdp.length < 40000 ? { type: s.type, sdp: s.sdp } : null;
+  if (typeof s.candidate !== 'string' || s.candidate.length > 1000) return null;
+  return { candidate: s.candidate, sdpMid: s.sdpMid == null ? null : text(s.sdpMid, 32), sdpMLineIndex: Number.isInteger(s.sdpMLineIndex) ? s.sdpMLineIndex : null };
+}
+export class StudioRoom {
+  constructor({ send, close, keep = () => {}, out = [], now = () => Date.now() }) { this.send = send; this.close = close; this.keep = keep; this.now = now; this.peers = new Map(); this.host = null; this.rec = false; this.title = ''; this.out = new Set(out); this.said = []; this.use = new Map(); this.poll = null; }
+  // a question to the class (`poll`): each guest answers once and may change it. The counts go to the host as they come, to the guests only when it is closed, so nobody follows the others; who chose what is never sent.
+  tally() { const p = this.poll, n = p.a.map(() => 0); for (const i of p.by.values()) n[i]++; return n; }
+  pollFor(p) { const q = this.poll, all = p.h || q.done; return { t: 'poll', q: q.q, a: q.a, done: q.done, mine: q.by.has(p.u) ? q.by.get(p.u) : null, n: all ? this.tally() : null }; }
+  polled() { for (const [id, p] of this.peers) this.send(id, this.pollFor(p)); }
+  // what one member has used, whatever connection it came through: a new connection does not start again from nothing
+  used(u) { let c = this.use.get(u); if (!c) this.use.set(u, c = { sec: 0, k: 0, at: 0, min: 0, joins: 0 }); return c; }
+  get guests() { return [...this.peers].filter(([id]) => id !== this.host); }
+  toGuests(m) { for (const [id] of this.guests) this.send(id, m); }
+  hello(id) { this.send(id, { t: 'hello', live: this.host != null, rec: this.rec, title: this.title, n: this.guests.length, ask: !!this.poll }); if (this.said.length) this.send(id, { t: 'said', list: this.said }); }
+  card(id, p) { return { id, n: p.n, hand: p.hand, mic: p.mic }; }
+  count() { this.toGuests({ t: 'who', n: this.guests.length }); }
+  join(id, who) {
+    const c = this.used(who.u), min = Math.floor(this.now() / 60000);
+    if (who.h) { if (this.host != null) { const old = this.host; this.peers.delete(old); this.close(old, 4000, 'opened in another tab'); } this.host = id; this.rec = false; }
+    else {
+      if (this.out.has(who.u)) { this.close(id, 4003, 'removed'); return false; }   // removed by the host: the link does not let them back in
+      if (c.min !== min) { c.min = min; c.joins = 0; } if (++c.joins > JOINS) { this.close(id, 4008, 'too many tries'); return false; }   // a ticket opens any number of connections while it lives, and the host's browser answers each
+      // the same member again (a reload, a second tab): the newer one stays, so a lost connection never holds a seat
+      for (const [old, p] of this.guests) if (p.u === who.u) { this.peers.delete(old); this.close(old, 4000, 'opened in another tab'); if (this.host != null) this.send(this.host, { t: 'gone', id: old }); }
+      if (this.guests.length >= MAX) { this.close(id, 4001, 'full'); return false; }
+    }
+    const p = { u: who.u, n: text(who.n || who.u, 24), h: !!who.h, hand: false, mic: false, c }; this.peers.set(id, p);
+    if (who.h) { this.send(id, { t: 'on', max: MAX, ask: !!this.poll, guests: this.guests.map(([g, q]) => this.card(g, q)) }); if (this.said.length) this.send(id, { t: 'said', list: this.said }); for (const [g] of this.guests) this.hello(g); }
+    else { this.hello(id); if (this.host != null) this.send(this.host, { t: 'guest', ...this.card(id, p) }); }
+    if (this.poll) this.send(id, this.pollFor(p));
+    this.count(); return true;
+  }
+  leave(id) {
+    if (!this.peers.delete(id)) return;
+    if (id === this.host) { this.host = null; this.rec = false; this.toGuests({ t: 'over' }); } else if (this.host != null) this.send(this.host, { t: 'gone', id });
+    this.count();
+  }
+  message(id, raw) {
+    const p = this.peers.get(id); if (!p || typeof raw !== 'string') return;
+    const c = p.c, s = Math.floor(this.now() / 1000); if (c.sec !== s) { c.sec = s; c.k = 0; } c.k += 1 + Math.floor(raw.length / 1000); if (c.k > PER_SEC * (id === this.host ? MAX : 1) || raw.length > TEXT_MAX) return;   // each 1,000 characters count as one more
+    let m; try { m = JSON.parse(raw); } catch (e) { return; } if (!m || typeof m !== 'object') return;
+    if (m.t === 'sig') {
+      const v = cleanSig(m.s); if (!v) return;
+      if (id === this.host) { if (m.to !== id && this.peers.has(m.to)) this.send(m.to, { t: 'sig', s: v }); } else if (this.host != null) this.send(this.host, { t: 'sig', from: id, s: v });
+      return;
+    }
+    if (m.t === 'say') {
+      const v = (typeof m.v === 'string' ? m.v : '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, SAY_MAX), t = this.now(); if (!v || t - c.at < SAY_GAP) return; c.at = t;
+      const line = { n: p.n, v, h: id === this.host }; this.said.push(line); if (this.said.length > SAY_KEEP) this.said.shift(); for (const [q] of this.peers) this.send(q, { t: 'say', ...line }); return;
+    }
+    if (id === this.host) {
+      if (m.t === 'rec') { this.rec = !!m.on; this.toGuests({ t: 'rec', on: this.rec }); }
+      else if (m.t === 'bye') { this.rec = false; this.title = ''; this.said = []; this.poll = null; if (this.out.size) { this.out.clear(); this.keep([]); } this.toGuests({ t: 'over', end: true }); }   // ended on purpose, not a lost connection
+      else if (m.t === 'title') { this.title = text(m.v, 80); this.toGuests({ t: 'title', v: this.title }); }
+      else if (m.t === 'out' && m.id !== id && this.peers.has(m.id)) { this.out.add(this.peers.get(m.id).u); this.keep([...this.out]); this.peers.delete(m.id); this.close(m.id, 4003, 'removed'); this.send(id, { t: 'gone', id: m.id }); this.count(); }
+      else if (m.t === 'ask') { const a = (Array.isArray(m.a) ? m.a : []).slice(0, 4).map((v) => text(v, 40).trim()).filter(Boolean), q = text(m.q, 120).trim(); if (q && a.length > 1) { this.poll = { q, a, by: new Map(), done: false }; this.polled(); } }
+      else if (m.t === 'asked' && this.poll && !this.poll.done) { this.poll.done = true; this.polled(); }
+      else if (m.t === 'low' && m.id !== id && this.peers.has(m.id)) { this.peers.get(m.id).hand = false; this.send(m.id, { t: 'low' }); }
+      return;
+    }
+    if (m.t === 'vote') { const q = this.poll; if (q && !q.done && Number.isInteger(m.i) && m.i >= 0 && m.i < q.a.length) { q.by.set(p.u, m.i); this.send(id, this.pollFor(p)); if (this.host != null) this.send(this.host, this.pollFor(this.peers.get(this.host))); } return; }
+    if (m.t === 'me') { p.hand = !!m.hand; p.mic = !!m.mic; if (this.host != null) this.send(this.host, { t: 'state', ...this.card(id, p) }); }
+  }
+}
