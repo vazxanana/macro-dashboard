@@ -1,0 +1,42 @@
+// A recording as the browser makes it (WebM) has no length and no index: other players show no time and cannot jump. index() reads each part as it is
+// recorded and notes where a picture that stands on its own begins; whole() puts the length and that list in front of the untouched parts. Nothing is encoded again.
+(() => {
+  'use strict';
+  const vint = (b, i, keep) => { if (i >= b.length || !b[i]) return null; let l = 1, m = 128; while (!(b[i] & m)) { m >>= 1; l++; } if (i + l > b.length) return null; let v = keep ? b[i] : b[i] & (m - 1), open = (b[i] & (m - 1)) === m - 1; for (let j = 1; j < l; j++) { v = v * 256 + b[i + j]; open = open && b[i + j] === 255; } return { v, l, open }; };
+  const uint = (b, i, n) => { let v = 0; for (let j = 0; j < n; j++) v = v * 256 + b[i + j]; return v; };
+  const each = (b, i, end, f) => { while (i < end) { const d = vint(b, i, true), z = d && vint(b, i + d.l); if (!z) return; const at = i + d.l + z.l; f(d.v, at, z.v, i); i = at + z.v; } };
+  const SEGMENT = 0x18538067, CLUSTER = 0x1F43B675, INFO = 0x1549A966, TRACKS = 0x1654AE6B;
+  // x is kept with the recording: at = [place, time (ms), place, time, ...], head = bytes before the first picture, ms = the last moment seen
+  const index = () => {
+    const x = { at: [], head: 0, ms: 0 }; let rest = new Uint8Array(0), base = 0, video = 1, place = 0, start = 0, first = false;
+    const block = (b, i, key) => { const n = vint(b, i), t = start + ((uint(b, i + n.l, 2) << 16) >> 16); if (t > x.ms) x.ms = t; if (n.v !== video || !first) return; first = false; if (key(b[i + n.l + 2])) x.at.push(place, t); };
+    return { x, add(part) {
+      const b = new Uint8Array(rest.length + part.length); b.set(rest); b.set(part, rest.length); let i = 0;
+      while (i < b.length) {
+        const d = vint(b, i, true), z = d && vint(b, i + d.l); if (!z) { if (b.length - i > 12) throw Error('not a recording'); break; } const at = i + d.l + z.l;
+        if (d.v === SEGMENT) { i = at; continue; }
+        if (d.v === CLUSTER) { place = base + i; first = true; if (!x.head) x.head = place; i = at; continue; }
+        if (z.open) throw Error('not a recording'); if (at + z.v > b.length) break;
+        if (d.v === TRACKS) each(b, at, at + z.v, (id, p, n) => { if (id !== 0xAE) return; let no = 0, kind = 0; each(b, p, p + n, (k, q, m) => { if (k === 0xD7) no = uint(b, q, m); if (k === 0x83) kind = uint(b, q, m); }); if (kind === 1) video = no; });
+        else if (d.v === 0xE7) start = uint(b, at, z.v);
+        else if (d.v === 0xA3) block(b, at, (flags) => flags & 128);
+        else if (d.v === 0xA0) { let p = 0, ref = false; each(b, at, at + z.v, (id, q) => { if (id === 0xA1) p = q; if (id === 0xFB) ref = true; }); if (p) block(b, p, () => !ref); }
+        i = at + z.v;
+      }
+      rest = b.slice(i); base += i;
+    } };
+  };
+  const size8 = (n) => { const o = new Uint8Array(8); for (let j = 7; j > 0; j--) { o[j] = n % 256; n = Math.floor(n / 256); } o[0] = 1; return o; }, num = (n, l) => { const o = new Uint8Array(l); for (let j = l - 1; j >= 0; j--) { o[j] = n % 256; n = Math.floor(n / 256); } return o; };
+  const join = (a) => { const o = new Uint8Array(a.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of a) { o.set(p, i); i += p.length; } return o; }, el = (id, ...body) => { const c = join(body); return join([num(id, id > 0xFFFFFF ? 4 : id > 0xFFFF ? 3 : id > 0xFF ? 2 : 1), size8(c.length), c]); };
+  // the start of the finished file, to stand in front of everything after x.head
+  const front = (old, x) => {
+    let ebml = null, info = null, tracks = null; const seg = (i, end) => each(old, i, end, (id, p, n, from) => { if (id === INFO) info = old.slice(p, p + n); if (id === TRACKS) tracks = old.slice(from, p + n); });
+    const d = vint(old, 0, true), z = vint(old, d.l), s = d.l + z.l + z.v; ebml = old.slice(0, s); const sd = vint(old, s, true), sz = vint(old, s + sd.l); if (sd.v !== SEGMENT) throw Error('not a recording'); seg(s + sd.l + sz.l, old.length); if (!info || !tracks || !x.at.length) throw Error('not a recording');
+    const keep = []; each(info, 0, info.length, (id, p, n, from) => { if (id !== 0x4489) keep.push(info.slice(from, p + n)); }); const f = new Uint8Array(8); new DataView(f.buffer).setFloat64(0, x.ms + 33);
+    let video = 1; each(tracks, 4 + vint(tracks, 4).l, tracks.length, (id, p, n) => { let no = 0, kind = 0; each(tracks, p, p + n, (k, q, m) => { if (k === 0xD7) no = uint(tracks, q, m); if (k === 0x83) kind = uint(tracks, q, m); }); if (kind === 1) video = no; });
+    const a = el(INFO, ...keep, el(0x4489, f)), cues = (shift) => { const c = []; for (let i = 0; i < x.at.length; i += 2) c.push(el(0xBB, el(0xB3, num(x.at[i + 1], 6)), el(0xB7, el(0xF7, num(video, 1)), el(0xF1, num(x.at[i] - x.head + shift, 7))))); return el(0x1C53BB6B, ...c); };
+    const shift = a.length + tracks.length + cues(0).length; return join([ebml, num(SEGMENT, 4), Uint8Array.of(1, 255, 255, 255, 255, 255, 255, 255), a, tracks, cues(shift)]);
+  };
+  const whole = async (blob, x) => { if (!x || !x.at.length) return blob; try { return new Blob([front(new Uint8Array(await blob.slice(0, x.head).arrayBuffer()), x), blob.slice(x.head)], { type: blob.type }); } catch (e) { return blob; } };
+  const API = { index, whole }; if (typeof module === 'object' && module.exports) module.exports = API; else window.StudioFile = API;
+})();
