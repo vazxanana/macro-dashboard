@@ -114,15 +114,17 @@
   function open(anchor) {
     const sw = (k, t, s) => `<button type="button" role="switch" aria-checked="${!!SET[k]}" data-sw="${k}"><b>${t}</b><small>${s}</small><i aria-hidden="true"></i></button>`, go = (k, t, s) => `<button type="button" data-go="${k}"><b>${t}</b><small>${s}</small></button>`;
     const P = H.openPop(`<h3>Explore</h3>${go('cotd', 'Chart of the Day', 'One hidden past chart a day. Buy, sell or pass?')}${go('days', 'Big days', 'Live a famous day again, candle by candle, with its headlines')}
-      <h4>On this chart</h4>${sw('odds', 'Honest odds', 'Tap a break or a zone: how often did it work?')}${H.guest ? '' : sw('ghost', 'Your ghost', 'Your own past trades, when the chart looks like one of them')}${sw('mood', 'Mood light', 'The edges glow when the market is fast or quiet')}
+      <h4>On this chart</h4>${go('futures', 'Two futures', 'Your stop or your target: which came first?')}${go('twin', 'Chart twin', 'Draw a shape and find when price really did it')}${sw('traps', 'Trap spotter', 'Where stops probably rest, and how often price came back')}${sw('odds', 'Honest odds', 'Tap a break or a zone: how often did it work?')}${H.guest ? '' : sw('ghost', 'Your ghost', 'Your own past trades, when the chart looks like one of them')}${sw('mood', 'Mood light', 'The edges glow when the market is fast or quiet')}
       <h4>Do it for me</h4>${go('talk', 'Talk to the chart', '“Gold, 15 minutes, mark the structure”')}${go('story', 'Make a clip of today', '15 seconds, upright, ready to post')}
       ${H.guest ? '' : `<h4>Together</h4>${go('live', 'Live room', H.user === 'owner' ? 'Members watch your chart move and hear you' : 'Watch the desk\'s chart move, with sound')}`}${H.user === 'owner' ? go('embed', 'Gold chart for a website', 'A line of code that shows your chart elsewhere') : ''}`, anchor, 'menu exp');
     P.setAttribute('aria-label', 'Explore');
     P.onclick = (e) => { const s = e.target.closest('[data-sw]'), g = e.target.closest('[data-go]'); if (s) { const k = s.dataset.sw; toggle(k, !SET[k]); s.setAttribute('aria-checked', !!SET[k]); return; } if (!g) return; const k = g.dataset.go;
-      if (k === 'cotd') { location.href = '/challenge'; return; } if (k === 'days') days(anchor); else if (k === 'talk') talk(anchor); else if (k === 'embed') embed(anchor); else if (k === 'story') H.need('cp-story', 'CPStory').then((M) => M && M.open(H, anchor)); else if (k === 'live') H.need('cp-live', 'CPLive').then((M) => M && M.open(H, anchor)); };
+      if (k === 'cotd') { location.href = '/challenge'; return; } if (k === 'days') days(anchor); else if (k === 'talk') talk(anchor); else if (k === 'embed') embed(anchor); else if (k === 'twin') lens((M) => M.openTwin(anchor)); else if (k === 'futures') lens((M) => M.openFutures(anchor)); else if (k === 'story') H.need('cp-story', 'CPStory').then((M) => M && M.open(H, anchor)); else if (k === 'live') H.need('cp-live', 'CPLive').then((M) => M && M.open(H, anchor)); };
   }
+  // the trap spotter, the twin and two futures (assets/cp-lens.js)
+  const lens = (f) => H.need('cp-lens', 'CPLens').then((M) => { if (M) { M.mount(H); f(M); } });
   function toggle(k, on) {
-    SET[k] = on; keep(); if (k === 'mood') light(); if (k === 'ghost' && on) H.trades(); H.repaint();
+    SET[k] = on; keep(); if (k === 'traps') { lens((M) => M.traps(!!SET.traps)); if (on) H.note('Tap a name at the right of the chart to see how often it was a trap.'); } if (k === 'mood') light(); if (k === 'ghost' && on) H.trades(); H.repaint();
     if (on && k === 'odds') H.note(H.guest && cell(H.act()).k !== 'xau' ? 'Without an account the odds work on gold.' : 'Tap a dot on the chart to see its odds.');
     if (on && k === 'ghost') H.trades().then((T) => { const n = (T || []).filter((t) => t.open != null).length; if (!n) H.note('No trades with an opening time yet. Add your trades to the Journal on the desk first.'); });
     if (on && k === 'mood') { const m = moodNow(); H.note(!m ? 'This market is closed or has too few candles, so the light is off for now.' : `Right now: ${m.r.toFixed(1)} times a usual candle${m.k === 'usual' ? ', so no light' : ''}.`); }
@@ -227,5 +229,5 @@
   }
 
   root.CPI = { open, paint, mine: (T) => { MINE = T; for (const x of READ.values()) delete x.gh; }, set: (k, on) => toggle(k, on), on: (k) => !!SET[k], play, obey, _pure: pure,
-    mount(h) { if (H) return; H = h; setInterval(() => { if (DAY) step(); }, 200); setInterval(light, 2000); light(); H.repaint(); } };
+    mount(h) { if (H) return; H = h; setInterval(() => { if (DAY) step(); }, 200); setInterval(light, 2000); light(); if (SET.traps) lens((M) => M.traps(true)); H.repaint(); } };
 })(typeof window !== 'undefined' ? window : globalThis);

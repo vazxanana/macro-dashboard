@@ -2024,6 +2024,17 @@ Every indicator's settings (the window opened from the chart's legend, and the r
   the VWAP **starts again each day, week (from the Sunday evening open) or month**; the window **moves by its head** on a desktop.
 - **Round 3** (owner: "Buttons and labels aligned"): title, tabs, rows and footer share one left and one right edge, the dropdowns one column, the footer's controls one height; the audit measures it.
 
+## Charts Pro: trap spotter, chart twin and two futures (23 Dec 2026, owner: "Do 2 3 5")
+Three tools in Explore, `assets/cp-lens.js`, fetched when first asked for. Open to guests on every market (candles only). Display only: no order, nothing sent, never called an edge.
+- **Trap spotter** (`traps`, a switch kept in `cp-ideas`): the levels where stops probably rest, dotted with a name: equal highs / lows (two swings of 3 candles a side within 0.15
+  usual candles), the day before's high and low (UTC days, the weekend's candles are no day, as the chart's own tags), round numbers (`stepOf`: gold 50, EUR/USD 0.01). A full dot = price
+  ran through and closed back within 3 candles, an open dot = it kept going. The card sets the share beside the same count for ANY new 20-candle extreme; under 30, or |z| under 2, it says
+  so. Every level is known before the candle that runs through it (a test cuts the candles and compares).
+- **Chart twin** (`twin`): a drawn line, or one of five known shapes, is put after the last candle as made-up closes and searched with `CPP.similar`; no made-up candle is ever a result.
+- **Two futures** (`futures`): the member's stop and target in usual candles, applied to the moments shaped like the last 40 candles and to every candle; the stop is read first. On the chart: the
+  middle path, the middle half and the middle four fifths. The drawing goes when the market, the timeframe or the replay changes.
+- Checks: `tests/cp-lens.test.mjs`, `scripts/audit/charts-pro-lens.cjs` (`LIVE_BARS=1` real candles, `SHOTS=dir`).
+
 ## Charts Pro: a chart scrolls back 100,000 candles (23 Dec 2026, owner: "Let's increase that numbers", "Focus only laptop")
 - **The limit** was 12,000 candles on every chart. On a computer (`deepest` in `charts-pro.js`): 100,000 with one chart open, 50,000 with two, 25,000 with more. About 16 months on 5m,
   4 years on 15m, 17 years on 1h. A phone keeps 12,000, and so does a chart with a member's own script on it (worked out over every candle on each price).
