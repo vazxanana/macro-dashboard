@@ -23,8 +23,8 @@ test('the live page: a result under half a cent has no sign, and a level day sta
   const s = read('live.html'), i = s.indexOf('function signedIn(c)'), f = new Function('cls', 'accountAmount', s.slice(i, s.indexOf('\n', i)) + '\nreturn signedIn("USD");')((n) => (n > 0 ? 'up' : 'dn'), (n, c) => c + ' ' + n.toFixed(2));
   assert.equal(f(-0.004), 'USD 0.00'); assert.equal(f(8.4 + 12.1 - 20.5), 'USD 0.00'); assert.equal(f(-8.4).text, '\u2212USD 8.40'); assert.match(s, /by\[d\]\.net = Math\.round\(by\[d\]\.net \* 100\) \/ 100/);
 });
-test('the journal: eight tiles fill their rows, and the five stars stay on one line', () => {
-  const s = read('assets/ms-tj.js'); for (const n of [2, 4, 8]) assert.match(s, new RegExp(`\\.tj-stats \\{[^}]*repeat\\(${n}, minmax\\(0, 1fr\\)\\)`)); assert.match(s, /\.tj-note \.tj-stars span \{ display: inline; \}/);
+test('the journal: four tiles fill their rows, and the five stars stay on one line', () => {
+  const s = read('assets/ms-tj.js'); for (const n of [2, 4]) assert.match(s, new RegExp(`\\.tj-stats \\{[^}]*repeat\\(${n}, minmax\\(0, 1fr\\)\\)`)); assert.match(s, /\.tj-note \.tj-stars span \{ display: inline; \}/);
 });
 test('the live page: percentages and closed results without a currency follow the same rule', () => {
   const m = /function twoSigned\(n\) \{.*?return .*?; \}/.exec(read('live.html')), f = new Function(m[0] + '; return twoSigned;')();
