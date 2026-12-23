@@ -1462,3 +1462,11 @@ same date with half its total). The Profile's "All" row shows only when every ac
 23 Dec 2026, batch 81 (`alertCue`, `alertSeen`, `alertPoll` in `assets/markets.js`, `tests/markets-alert-hidden.test.mjs`). Alerts were only
 checked while the tab was in front, then caught up on return. They are read every minute in the background too; the tab's title flashes
 the alert until the member is back, and a browser notice comes when it was allowed (asked when an alert is set). Nothing is sent anywhere.
+
+## Markets: a trade idea starts at its entry (23 Dec 2026)
+23 Dec 2026, batch 84 (`ideaWalk`, `ideaRead`, `ideaPoll`, `ideaStatus` in `assets/markets.js`, `tests/markets-ideas-entry.test.mjs`). A saved idea was
+scored from the moment it was saved, entry or not: a buy at 4,300 with gold at 4,400 showed "Target reached, +4.5 R" at once. It now waits until price
+reaches the entry. It was also judged on whole days after the day it was saved, so a stop touched that same day was missed: the candles since then are
+read (one minute for eight hours, then wider). In the candle that reaches the entry the stop counts and the target does not. Ideas saved before this
+are read again from the moment they were saved. Checked in the same batch and found right: ChronosTrade's split charts and levels, and all 22 built-in
+indicators on their own and on a higher timeframe (no value changes when later candles come).
