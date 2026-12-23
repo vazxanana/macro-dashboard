@@ -24,13 +24,24 @@ test('a pair gives both currencies, with its own headlines', async () => {
 });
 test('rates, positioning and yields come from the desk files', async () => {
   const r = await run({ u: 'owner' }, { market: 'EURUSD' }), eur = r.body.currencies[0], usd = r.body.currencies[1];
-  assert.equal(eur.rate, null); assert.equal(eur.positioning.net, -62701); assert.deepEqual(eur.yields, []);
+  assert.deepEqual(eur.rate, { name: 'Main Refinancing Rate', next: null, lastPrint: null }); assert.equal(eur.positioning.net, -62701); assert.deepEqual(eur.yields, []);
   assert.equal(usd.rate.next.at, '2026-12-09T19:00:00.000Z'); assert.equal(usd.rate.next.expected, '4.25%'); assert.equal(usd.rate.lastPrint.actual, '4.00%');
   assert.deepEqual(usd.yields.map((y) => y.value), [3.57, 4.16]);   // the newest row of each series; a missing series is left out
 });
 test('bitcoin carries its halving reading; an unknown market is not known', async () => {
   const b = await run({ u: 'owner' }, { market: 'btcusd' }); assert.ok(b.body.currencies.find((c) => c.code === 'BTC').halving.last);
   assert.equal((await run({ u: 'owner' }, { market: 'zzz' })).body.known, false);
+});
+test('a decision that has passed without a result is named, never "none on the calendar" (23 Dec 2026)', async () => {
+  const f = { 'macro/events.json': [{ key: 'GBP|Official Bank Rate', at: '2026-11-05T12:00:00.000Z', forecast: '4.00%', previous: '3.75%', actual: '4.00%' }, { key: 'GBP|Official Bank Rate', at: '2026-12-08T12:00:00.000Z', forecast: '4.25%', previous: '4.00%', actual: null }, { key: 'JPY|BOJ Policy Rate', at: '2026-12-18T03:30:00.000Z', forecast: '<1.50%', previous: '<1.25%', actual: null }],
+    'macro/cbrates.json': { rates: { GBP: { rate: 4, asOf: '2026-12-07', changed: '2026-11-05', prev: 3.75 }, JPY: { rate: 'x' } } } };
+  const r = res(); await H.handle({ method: 'GET', query: { market: 'gbpjpy' }, headers: {} }, r, { env: {}, who: async () => ({ u: 'owner' }), read: async (p) => f[p] || null, now: () => Date.parse('2026-12-09T12:00:00Z') });
+  const [gbp, jpy] = r.body.currencies; assert.equal(gbp.rate.lastPrint.at.slice(0, 10), '2026-12-08'); assert.equal(gbp.rate.lastPrint.actual, ''); assert.equal(gbp.rate.lastPrint.expected, '4.25%');
+  assert.equal(gbp.policy.rate, 4); assert.equal(jpy.policy, null); assert.equal(jpy.rate.next.at.slice(0, 10), '2026-12-18');
+});
+test('the panel: a failed read is said and tried again; a late answer never lands on another market', () => {
+  const p = fs.readFileSync(new URL('../assets/cp-fund.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(p, /draw\(null\)/); assert.match(p, /if \(k === cur && shown\) draw\(j\)/); assert.match(p, /k === cur && shown && !had\) lost\(\)/); assert.match(p, /'Try again'/);
 });
 test('registered in the worker and linked on the charts page', () => {
   const w = fs.readFileSync(new URL('../cloudflare/src/worker.mjs', import.meta.url), 'utf8'); assert.match(w, /'desk-facts': deskFacts/);

@@ -16,10 +16,11 @@
   function num(n) { return typeof n === 'number' ? n.toLocaleString('en-GB') : String(n); }
   function nth(n) { var v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')); }
   function nowLines(c) {
-    var out = [];
+    var out = [], po = c.policy;
+    if (po) out.push((c.code === 'EUR' ? 'Deposit rate: ' : 'Policy rate: ') + (po.range ? po.range[0] + ' to ' + po.range[1] : po.rate) + '%, as of ' + day(po.asOf) + (po.changed ? '; last changed on ' + day(po.changed) + (po.prev != null ? (po.prev < po.rate ? ', up' : ', down') + ' by ' + Math.abs(Math.round((po.rate - po.prev) * 100)) / 100 + ' points' : '') : '') + '.');
     if (c.rate) {
-      if (c.rate.next) out.push('Next ' + c.rate.name.toLowerCase() + ' decision: ' + day(c.rate.next.at) + (c.rate.next.expected ? ', expected ' + c.rate.next.expected : '') + (c.rate.next.before ? ' (before: ' + c.rate.next.before + ')' : '') + '.');
-      else if (c.rate.lastPrint) out.push('Last ' + c.rate.name.toLowerCase() + ': ' + c.rate.lastPrint.actual + ' on ' + day(c.rate.lastPrint.at) + '.');
+      if (c.rate.next) out.push('Next ' + c.rate.name + ' decision: ' + day(c.rate.next.at) + (c.rate.next.expected ? ', expected ' + c.rate.next.expected : '') + (c.rate.next.before ? ' (before: ' + c.rate.next.before + ')' : '') + '.');
+      else if (c.rate.lastPrint) { var lp = c.rate.lastPrint; out.push('Last ' + c.rate.name + ' decision: ' + (lp.actual ? lp.actual + ' on ' + day(lp.at) + '.' : day(lp.at) + (lp.expected ? ', ' + lp.expected + ' was expected' : '') + (lp.before ? ' (before: ' + lp.before + ')' : '') + '. ' + (po && po.asOf > lp.at.slice(0, 10) ? 'The rate above includes it.' : 'The desk\'s calendar does not hold the result.'))); }
       else out.push('No decision for this bank is on the calendar the desk holds.');
     }
     var p = c.positioning;
@@ -52,10 +53,15 @@
     box.appendChild(el('p', 'fx-n', 'Background and news to read alongside the chart. Not advice, not a forecast: the desk does not say what a market will do.'));
   }
   function load() {
-    if (!shown || !cur) return; if (cache[cur]) return draw(cache[cur]);
-    box.textContent = ''; box.appendChild(el('p', 'fx-n', 'Reading the desk…'));
-    fetch('/api/desk-facts?market=' + encodeURIComponent(cur), { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j) cache[cur] = j; draw(j); }).catch(function () { draw(null); });
+    if (!shown || !cur) return; var k = cur, had = cache[k]; if (had) draw(had.j); if (had && Date.now() - had.at < 6e5) return;
+    if (!had) { box.textContent = ''; box.appendChild(el('p', 'fx-n', 'Reading the desk…')); }
+    // the answer is drawn only while its market is still the one on the chart; one that did not come is said to have failed, and asked for again
+    fetch('/api/desk-facts?market=' + encodeURIComponent(k), { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { cache[k] = { j: j, at: Date.now() }; if (k === cur && shown) draw(j); }).catch(function () { if (k === cur && shown && !had) lost(); });
+  }
+  function lost() {
+    box.textContent = ''; box.appendChild(el('p', 'fx-n', 'The facts could not be read just now.'));
+    var b = el('button', 'fx-try', 'Try again'); b.type = 'button'; b.addEventListener('click', load); box.appendChild(b);
   }
   function toggle(on) {
     shown = on; wl.classList.toggle('fx-on', on); tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String((b.dataset.t === 'fx') === on)); });
@@ -66,7 +72,7 @@
     var css = el('style'); css.textContent =
       '.fx-tabs{display:flex;gap:4px;padding:8px 10px 0}.fx-tabs button{flex:1;min-height:32px;border:1px solid var(--au-line);border-radius:8px;background:transparent;color:var(--au-ink-2);font:500 12px/1 var(--cp-font);cursor:pointer}' +
       '.fx-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--au-accent) 14%,transparent);color:var(--au-ink-1);border-color:var(--au-accent)}' +
-      '.fx-box{flex:1 1 auto;overflow-y:auto;padding:8px 12px 72px;font-size:13px;line-height:1.45;color:var(--au-ink-1)}.cp-wl.fx-on>.cp-wl-h,.cp-wl.fx-on>.cp-wl-c,.cp-wl.fx-on>ul,.cp-wl.fx-on>.cp-wl-n{display:none}' +
+      '.fx-try{min-height:32px;padding:0 12px;border:1px solid var(--au-line);border-radius:8px;background:transparent;color:var(--au-ink-1);font:500 12px/1 var(--cp-font);cursor:pointer}.fx-box{flex:1 1 auto;overflow-y:auto;padding:8px 12px 72px;font-size:13px;line-height:1.45;color:var(--au-ink-1)}.cp-wl.fx-on>.cp-wl-h,.cp-wl.fx-on>.cp-wl-c,.cp-wl.fx-on>ul,.cp-wl.fx-on>.cp-wl-n{display:none}' +
       '.fx-c{margin-bottom:10px}.fx-c summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:4px}.fx-s h4{margin:10px 0 3px;font-size:12px;font-weight:600;color:var(--au-ink-2)}.fx-s ul{margin:0;padding:0;list-style:none}.fx-s li{margin:0 0 4px;padding-left:12px;position:relative}.fx-s li::before{content:\'\';position:absolute;left:2px;top:.6em;width:4px;height:4px;border-radius:50%;background:var(--au-ink-3)}.fx-s p,.fx-b{margin:0 0 4px}.fx-n{margin:6px 0;font-size:12px;color:var(--au-ink-3)}';
     document.head.appendChild(css);
     tabs = el('div', 'fx-tabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Side panel');
@@ -76,6 +82,7 @@
     var li = wl.querySelector('li.cur[data-k]'); if (li && !cur) cur = li.dataset.k;   // the first market may have been drawn before this script ran
   }
   document.addEventListener('cp:market', function (e) { var k = e.detail && e.detail.k; if (k && k !== cur) { cur = k; load(); } });
+  window.addEventListener('online', function () { load(); });
   function start() {
     if (!/^https?:$/.test(location.protocol) || /github\.io$/.test(location.hostname)) return;
     var me = window.MX_ME || fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.account) || null; }, function () { return null; });
