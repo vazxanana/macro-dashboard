@@ -1652,6 +1652,9 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   permissions are given to this page alone (`vercel.json`).
 - **In the room**: chat (the last 40 messages are kept in the room's memory for late guests and dropped when the session ends), a raised hand, and Remove: a member
   the host removes cannot come back with the link until the session ends.
+- **Using it**: while live the settings fold away, so the guests and the chat stay near the top. A message nobody can see (chat off the screen, or full screen) shows as
+  "1 new message" by the controls and as a count in the tab's name. Full screen keeps the buttons (they fade while nothing moves). Remove, and End session with guests
+  in it, ask first. A guest's row is changed in place, never drawn again, and a button that goes away hands the keyboard on (`hand()` in `assets/studio.js`).
 - **On a recording**: a name, a category, notes and named moments; the search reads all of them.
-- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 22 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 27 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
   version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.
