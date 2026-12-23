@@ -1790,3 +1790,10 @@ Owner: "I've added Studio, include it aswell on your tasks".
 - **A chat message** sent while the connection was down left the box and went nowhere. It now stays, with a line that says so. The same for an answer to the host's question and for closing a question. (The mini window already did this.)
 - **An invited member who is signed out** got the Desk in a second tab; after an earlier "Continue as guest" that tab showed no sign-in card. "Sign in" now goes to `/?signin=studio&room=<code>`: the card always opens and the member lands back in the same session. Only a six-character code is carried, never an address.
 - Tests: `tests/signin-return.test.mjs`; `scripts/audit/studio.cjs` (three new checks, 70 in all).
+
+## Studio: questions about prices arrive as typed (23 Dec 2026)
+- The room dropped `<` and `>` from the session's title, a question and its answers ("Close > 4,000?" lost its sign). They pass as typed (`plain` in `cloudflare/src/studio-room.mjs`); every place that shows them writes text, never markup. Names still lose them.
+- The answers were split at every comma, so "Above 4,000, Below 4,000" became four. A comma inside a number no longer splits (`answers` in `assets/studio.js`, without a lookbehind: older iPhones cannot read one).
+- The host's count said "3 of 2 answered" once a guest who had voted left; it is now "3 answers so far".
+- Ending a session while the site cannot be reached says that the guests were not told and see a lost connection.
+- Tests: `tests/studio.test.mjs`, `scripts/audit/studio.cjs`.
