@@ -1381,3 +1381,12 @@ holiday is a Friday the countdown runs to Sunday. The Toolbox counts both days a
 holiday) are not on the clocks; This week names them from the calendar.
 Home's focus view kept fixed summer hours of its own (London to 16:00 UTC all year): it reads `window.msSess` now.
 Tests: `tests/session-hours.test.mjs`, `tests/toolbox.test.mjs`.
+
+## Markets: a page left open stays right (23 Dec 2026)
+The candles and the council's files were read once a visit. A tab left open past midnight UTC still counted "since the previous close" from
+the day before, showed the morning's calls and news all day, and a read that had failed stayed failed.
+`refresh` in `assets/markets.js` reads again every 10 minutes and at the start of a UTC day (Monitor and Panels every 30 minutes and
+at the start of a day), after a minute when something is missing, and when the reader comes back to the tab. It is quiet: the numbers stay until the
+new ones are in, the chart keeps its place, a market whose new read fails keeps its old row. `cdata` keeps its last copy and asks with
+the file's ETag, as on the Desk. Checked with candles that roll over at midnight: the previous close moves on in all three views.
+Tests: `tests/markets-monitor.test.mjs`.

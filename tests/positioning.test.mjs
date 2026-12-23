@@ -46,7 +46,7 @@ test('run keeps a fresh file, writes the new one atomically, keeps an old entry 
 const js = fs.readFileSync(new URL('../assets/markets.js', import.meta.url), 'utf8'), html = fs.readFileSync(new URL('../markets.html', import.meta.url), 'utf8');
 test('the card is on the page after the drivers, loaded from the file, hidden until a market has an entry, and in the loop', () => {
   assert.ok(html.indexOf('id="pscard"') > html.indexOf('id="drcard"')); assert.match(html, /id="pscard"[^>]*hidden/); assert.match(js, /cdata\('macro\/positioning\.json'\)/);
-  assert.match(js, /drawPos\(c\); \} \}\);/); assert.match(js, /if \(\$\('pscard'\)\) \$\('pscard'\)\.hidden = true;/);
+  assert.match(js, /function drawCouncil\(c\) \{[^\n]*drawPos\(c\); \}/); assert.match(js, /council\(\)\.then\(function \(c\) \{ if \(my === S\.seq\) drawCouncil\(c\); \}\);/); assert.match(js, /if \(\$\('pscard'\)\) \$\('pscard'\)\.hidden = true;/);
   assert.ok(/c-ps"[^>]*data-t="fu"/.test(html) && html.includes('"ps ps ps ps"') && html.includes('"ps ps"') && html.includes('"ps"'));
   const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../council/markets-jobs.sh', import.meta.url), 'utf8')); assert.match(y, /node council\/positioning\.mjs data/);
 });

@@ -180,7 +180,16 @@
     }
     return fetch('/md/bars?sym=' + encodeURIComponent(k) + '&tf=' + tf + '&n=' + n).then(function (r) { if (!r.ok) throw new Error('candles ' + r.status); return r.json(); }).then(function (j) { return (j.bars || []).filter(function (b) { return num(b.close); }); });
   }
-  function cdata(p) { return fetch('/cdata/' + p, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  // a read that fails hands back the last copy, and an unchanged file is not downloaded again (its ETag goes with the question), as on the Desk (23 Dec 2026)
+  var GOT = {};
+  function cdata(p) {
+    var had = GOT[p];
+    return fetch('/cdata/' + p, { credentials: 'same-origin', cache: 'no-store', headers: had && had.tag ? { 'If-None-Match': had.tag } : {} }).then(function (r) {
+      if (r.status === 304 && had) return had.t;
+      if (r.ok) return r.text().then(function (t) { GOT[p] = { t: t, tag: r.headers.get('ETag') || '' }; return t; });
+      if (r.status < 500) { delete GOT[p]; return null; } throw 0;
+    }).catch(function () { return had ? had.t : null; }).then(function (t) { try { return t == null ? null : JSON.parse(t); } catch (e) { return null; } });
+  }
   function council() {
     if (S.council) return S.council;
     S.council = (window.MX_ME || Promise.resolve(null)).then(function (me) {
@@ -231,10 +240,10 @@
     }
     box.innerHTML = '<p class="sub st-lead">Over ' + span + ' the strongest is the <b>' + esc(nm(top.cc)) + '</b>, the weakest the <b>' + esc(nm(bot.cc)) + '</b>' + (best && best !== S.k ? ': <a href="?s=' + best + '" data-k="' + best + '">see the ' + esc(nm(top.cc)) + '</a>' : '') + '. ' + mine + '</p><ol class="zr">' + rows + '</ol>';
   }
-  function loadStrength() {
-    S.str = undefined; drawStrength();
+  function loadStrength(quiet) {
+    if (!quiet) { S.str = undefined; drawStrength(); }
     Promise.all(FX.majors.split(' ').map(function (k) { return bars(k, '1d', 90).then(days).catch(function () { return null; }); })).then(function (x) {
-      var o = {}; FX.majors.split(' ').forEach(function (k, i) { if (x[i]) o[k] = x[i]; }); S.str = o; drawStrength(); if (MONS.on) drawFx();
+      var o = {}; FX.majors.split(' ').forEach(function (k, i) { if (x[i]) o[k] = x[i]; else if (quiet && S.str && S.str[k]) o[k] = S.str[k]; }); S.str = o; drawStrength(); if (MONS.on) drawFx();
     });
   }
 
@@ -256,7 +265,7 @@
     ['lk-pro', 'lk-chart'].forEach(function (id) { $(id).href = '/pro?s=' + encodeURIComponent(pk); });
     $('lk-pro').textContent = m.cur ? (m.ccy === 'USD' ? 'EUR/USD' : DP[m.ccy].name) + ' in Charts Pro →' : 'Open in Charts Pro →';
     S.cross = null; if (m.cur) crossMoves(m.ccy, 21).then(function (X) { if (my === S.seq) { S.cross = X; paintQuote(); } }).catch(function () {});
-    S.D = S.M = null; S.last = S.bid = S.ask = null; S.tick = 0;
+    S.bad = false; S.D = S.M = null; S.last = S.bid = S.ask = null; S.tick = 0;
     ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).textContent = '—'; $(id).classList.add('skel'); });
     $('m-chg').textContent = ''; $('m-range').innerHTML = ''; $('m-glance').innerHTML = ''; $('m-time').textContent = '';
     ['pf', 'tc', 'lv', 'hs-m', 'hs-kv', 'rd-f', 'pl', 'fd'].forEach(function (id) { $(id).innerHTML = ''; });
@@ -278,9 +287,9 @@
       if (!S.D.length) throw new Error('no candles');
       if (S.last == null) S.last = S.D[S.D.length - 1].close;
       drawAll(); drawDrivers();
-      council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); drawCrucial(c); drawPos(c); } });
+      council().then(function (c) { if (my === S.seq) drawCouncil(c); });
     }).catch(function (e) {
-      if (my !== S.seq) return;
+      if (my !== S.seq) return; S.bad = true;
       $('rd-sum').textContent = 'The prices did not load. ';
       var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'rd-again'; rb.textContent = 'Try again'; rb.onclick = function () { choose(k); }; $('rd-sum').appendChild(rb);
       ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).classList.remove('skel'); });
@@ -290,6 +299,29 @@
     });
     document.getElementById('side').classList.remove('open'); $('picker').setAttribute('aria-expanded', 'false');
   }
+
+  function drawCouncil(c) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); drawCrucial(c); drawPos(c); }
+  // ---- a page left open (23 Dec 2026): the candles and the council's files were read once a visit, so the next day "since the previous close" still counted from the day before,
+  // and a read that had failed stayed failed. Now: again every 10 minutes and at the start of a UTC day (the monitor's 44 markets every 30), after a minute when something is missing,
+  // and when the reader comes back to the tab; quietly, with the numbers on screen until the new ones are in. `upDue` is pure.
+  function upDue(now, at, missing) { return Math.floor(now / 864e5) !== Math.floor(at / 864e5) || now - at >= (missing ? 6e4 : 6e5); }
+  var UP = { at: Date.now(), mon: Date.now() };
+  function empty(c) { return !!S.me && (!c || Object.keys(c).every(function (k) { return c[k] == null; })); }
+  function refresh() {
+    var now = Date.now(); if (document.hidden || !S.k || !upDue(now, UP.at, S.bad || (S.cdat !== undefined && empty(S.cdat)))) return;
+    var monDue = upDue(now, UP.mon, false) && (now - UP.mon >= 18e5 || Math.floor(now / 864e5) !== Math.floor(UP.mon / 864e5)); UP.at = now;
+    PC = {}; S.council = null; loadStrength(true);
+    if (monDue && !MONS.busy) { UP.mon = now; MONS.started = false; if (MONS.on) loadMonitor(); if (PAN.on) PAN.keys.forEach(function (k) { panelLoad(k, true); }); else PAN.rows = {}; }
+    if (S.bad) { choose(S.k); return; }
+    if (!S.D) return;
+    var k = S.k, my = S.seq, m = BY[k], old = S.M;
+    Promise.all([bars(k, '1d', 1300), bars(k, '1M', 240).catch(function () { return old; }), m.cur ? crossMoves(m.ccy, 21).catch(function () { return S.cross; }) : null]).then(function (x) {
+      if (my !== S.seq) return; var D = isCry(k) ? x[0] : days(x[0]); if (!D.length) return;
+      S.D = D; S.M = x[1]; S.cross = x[2]; if (!(S.tick && now / 1000 - S.tick < 120)) S.last = D[D.length - 1].close;
+      drawAll(); drawDrivers(); loadChart(true);
+    }).catch(function () {}).then(council).then(function (c) { if (my === S.seq) drawCouncil(c); });
+  }
+  setInterval(refresh, 20000); document.addEventListener('visibilitychange', refresh);
 
   // ---- live quotes
   function stream(k) {
@@ -1183,7 +1215,7 @@
     return { ink3: v('--au-ink-3', '#8E939B'), line: v('--au-line', 'rgba(128,128,128,.16)'), soft: v('--line-soft', 'rgba(128,128,128,.08)'), strong: v('--au-line-strong', 'rgba(128,128,128,.3)'),
       label: v('--au-surface-2', '#23262A'), up: v('--au-gain', '#4CC38A'), down: v('--au-loss', '#F2726A'), accent: v('--au-accent', '#9DB4D3'), warn: v('--au-warn', '#E8B04B') };
   }
-  function loadChart() {
+  function loadChart(quiet) {
     var k = S.k, tf = S.tf, my = S.seq;
     if (!window.LightweightCharts) { setTimeout(function () { if (my === S.seq) loadChart(); }, 200); return; }
     var box = $('chart'), m = BY[k];
@@ -1195,7 +1227,7 @@
       S.series = S.chart.addCandlestickSeries({ upColor: T.up, downColor: T.down, borderVisible: false, wickUpColor: T.up, wickDownColor: T.down });
       S.lines = [[T.accent, 20], [T.warn, 50], [T.ink3, 200]].map(function (x) { return { n: x[1], s: S.chart.addLineSeries({ color: x[0], lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }) }; });
     }
-    $('ch-empty').hidden = false; $('ch-empty').textContent = 'Loading candles…';
+    if (!quiet) { $('ch-empty').hidden = false; $('ch-empty').textContent = 'Loading candles…'; }
     S.chart.applyOptions({ timeScale: { timeVisible: tf === '1h' || tf === '4h', secondsVisible: false } });
     S.series.applyOptions({ priceFormat: { type: 'price', precision: m.dec, minMove: Math.pow(10, -m.dec) } });
     bars(k, tf, TFS[tf][1]).then(function (b) {
@@ -1205,10 +1237,10 @@
       S.series.setData(S.cb);
       var cl = S.cb.map(function (x) { return x.close; });
       S.lines.forEach(function (l) { var e = ema(cl, l.n); l.s.setData(S.cb.map(function (x, i) { return e[i] == null ? { time: x.time } : { time: x.time, value: e[i] }; })); });
-      S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, S.cb.length - (tf === '1w' ? 160 : 140)), to: S.cb.length + 4 });
+      if (!quiet) S.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, S.cb.length - (tf === '1w' ? 160 : 140)), to: S.cb.length + 4 });
       $('ch-empty').hidden = S.cb.length > 0; if (!S.cb.length) $('ch-empty').textContent = 'No candles for this timeframe.';
       box.setAttribute('aria-label', m.name + ' price chart, ' + ({ '1h': 'hourly', '4h': 'four-hour', '1d': 'daily', '1w': 'weekly' })[tf] + ' candles, last ' + fmt(cl[cl.length - 1], m.dec));
-    }).catch(function () { if (my === S.seq) { $('ch-empty').hidden = false; $('ch-empty').textContent = 'The candles did not load. Try again in a moment.'; } });
+    }).catch(function () { if (my === S.seq && !quiet) { $('ch-empty').hidden = false; $('ch-empty').textContent = 'The candles did not load. Try again in a moment.'; } });
   }
   function liveBar() {
     if (!S.cb || !S.cb.length || !S.series) return; var b = S.cb[S.cb.length - 1], sec = TFS[S.tf][0], t = Math.floor(S.tick);
@@ -1750,7 +1782,7 @@
             var row=monStats(D);
             MONS.rows[k] = row || {err:true};
             MONS.ser[k] = row ? D.slice(-260).filter(function(b){return Number.isFinite(b.close)&&b.close>0;}).map(function (b) { return [Math.floor(b.time/86400),b.close]; }) : [];
-          }).catch(function () { MONS.rows[k]={err:true}; MONS.ser[k]=[]; })
+          }).catch(function () { if (MONS.rows[k] && !MONS.rows[k].err) return; MONS.rows[k]={err:true}; MONS.ser[k]=[]; })
           .then(function () { active--; if (!active && idx===keys.length) MONS.busy=false; monDraw(); pump(); });
       })(keys[idx++]);
     }
@@ -1772,9 +1804,9 @@
     return '<svg class="pl" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="M' + pts.join('L') + '" style="stroke:var(--' + (up ? 'up' : 'down') + ')"/></svg>';
   }
   var PAN = { on: false, keys: [], rows: {} };
-  function panelLoad(k) {
-    if (PAN.rows[k]) return; PAN.rows[k] = { wait: true };
-    bars(k, '1d', MON_N).then(function (b) { var D=monClosed(b,Date.now()/1000); return isCry(k) ? D : days(D); }).then(function (D) { PAN.rows[k] = { st: monStats(D), line: (D || []).map(function (x) { return x.close; }) }; }).catch(function () { PAN.rows[k] = { err: true }; }).then(function () { if (PAN.on) drawPanels(); });
+  function panelLoad(k, again) {
+    if (PAN.rows[k] && !again) return; if (!PAN.rows[k]) PAN.rows[k] = { wait: true };
+    bars(k, '1d', MON_N).then(function (b) { var D=monClosed(b,Date.now()/1000); return isCry(k) ? D : days(D); }).then(function (D) { PAN.rows[k] = { st: monStats(D), line: (D || []).map(function (x) { return x.close; }) }; }).catch(function () { if (!(PAN.rows[k] && PAN.rows[k].st)) PAN.rows[k] = { err: true }; }).then(function () { if (PAN.on) drawPanels(); });
   }
   function drawPanels() {
     var box = $('pan-b'); if (!box) return; var c = S.cdat;

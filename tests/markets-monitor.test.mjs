@@ -230,3 +230,8 @@ test('monitor excludes an active or explicitly unfinished daily candle',()=>{
   assert.deepEqual(f(D,4*day+1),[D[0]]);
   assert.deepEqual(f(D,5*day),[D[0],D[4]]);
 });
+test('a page left open reads again: every 10 minutes, at the start of a UTC day, after a minute when something is missing (23 Dec 2026)', () => {
+  const upDue = new Function(one('upDue') + '\nreturn upDue;')(), t = Date.UTC(2026, 11, 23, 12, 0);
+  assert.equal(upDue(t + 59e3, t, true), false); assert.equal(upDue(t + 60e3, t, true), true); assert.equal(upDue(t + 9 * 60e3, t, false), false); assert.equal(upDue(t + 600e3, t, false), true);
+  const late = Date.UTC(2026, 11, 23, 23, 59, 50); assert.equal(upDue(late + 15e3, late, false), true, 'the previous close changes at midnight UTC');
+});
