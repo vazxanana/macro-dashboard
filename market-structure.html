@@ -4993,11 +4993,12 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           let h = '';
           if (!A) h += '<p class="ms-note" style="margin:0 0 10px">No balance read yet. Once live trading is switched on, the council loop reads the account about every 23 minutes and shows it here.</p>';
           else {
+            if (A.day && A.day.day && A.day.day !== new Date().toISOString().slice(0, 10)) A = { ...A, day: null };   // an old read: yesterday's result is not today's
             const room = A.dayStop && A.day && A.day.loss != null ? A.dayStop - A.day.loss : null;
             h += '<div class="lv-k">'
               + '<div class="lv-t"><small>Balance</small><b>' + money(A.balance) + '</b></div>'
               + '<div class="lv-t"><small>Today</small><b class="' + (A.day && A.day.loss > 0 ? 'dn' : A.day && A.day.loss < 0 ? 'up' : '') + '">' + (A.day && A.day.loss != null ? (A.day.loss > 0 ? '−' : '+') + pc(Math.abs(A.day.loss)) : '—') + '</b></div>'
-              + '<div class="lv-t"><small>Room before the daily stop' + (A.dayStop ? ' of ' + pc(A.dayStop) : '') + '</small><b>' + (room == null ? (A.dayStop ? pc(A.dayStop) : '—') : pc(Math.max(0, room))) + '</b>' + (room == null && A.dayStop ? '<small>all of it: no trade today yet</small>' : '') + '</div>'
+              + '<div class="lv-t"><small>Room before the daily stop' + (A.dayStop ? ' of ' + pc(A.dayStop) : '') + '</small><b>' + (room == null ? (A.dayStop ? pc(A.dayStop) : '—') : pc(Math.max(0, room))) + '</b>' + (room == null && A.dayStop ? '<small>all of it: no balance read today yet</small>' : '') + '</div>'
               + '<div class="lv-t"><small>Open now</small><b>' + (A.positions || []).length + (A.orders && A.orders.length ? ' · ' + A.orders.length + ' resting' : '') + '</b></div>'
               + '<div class="lv-t"><small>Closed live trades</small><b class="' + (sumR > 0 ? 'up' : sumR < 0 ? 'dn' : '') + '">' + closed.length + (withR.length ? ' · ' + rTx(sumR) : '') + '</b>' + (closed.length && withR.length < closed.length ? '<small>' + (withR.length ? 'R of ' + withR.length + ' with a result on file' : 'no R on file yet') + '</small>' : '') + '</div>'
               + '</div>';

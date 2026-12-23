@@ -868,3 +868,10 @@ breakouts, in any combination. Real money is unchanged.
   23 Dec 2026: n 382, −13.0R before costs, −0.03R a trade, t −0.41: not clear of zero.
 - The page opens on Live. With replay rows in the list, "Can it be judged?" says No and how many are replay. Both and Replay are one tap away, unchanged.
 - An open trade's bar ends at its own target (a 2R target was drawn on a bar labelled "target +3R"). All desks.
+
+## The Live page keeps the bot's record after 30 days, and says when cTrader stopped answering (23 Dec 2026)
+- `council/live-account.mjs` asks the broker for 30 days of closing deals. A bot trade older than that would have left the bot's results and read "Not closed yet" in the order list (the first ones close 30 days ago on 30 Dec 2026). The writer now keeps the closing deals of the bot's own positions (`keepClosed`, the ids of `live/obsidian.json`) from the snapshot before, for the same account only. Hand trades keep their 30 days.
+- A position closed in parts counted its last part only; its result is now the sum, and it is one trade in the count of hand trades.
+- "Today" and the room before the daily stop used the last day on file; they need today's (UTC) first balance now, on the Live page and on the Profile's card.
+- After 90 minutes without a read the page says "No answer from cTrader" instead of "Trading", with the time of the last read.
+- Display and the snapshot only: no order, stop, gate or setting changed. Tests: `tests/live-record.test.mjs`.

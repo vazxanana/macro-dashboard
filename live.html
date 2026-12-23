@@ -858,14 +858,19 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     ((S.live && S.live.trades) || []).forEach(function (t) { if (t.positionId) best = Math.max(best, tsOf(t.openedAt || t.seenAt)); });
     [].concat((S.nq && S.nq.trades) || [], (S.vb && S.vb.trades) || []).forEach(function (t) { if (t.fill != null) best = Math.max(best, tsOf(t.openedAt || t.barT)); });
     return best; }
-  function botState(L, bal, line, dayLine) {
+  // the account is read about every 23 minutes; after 90 without an answer the figures are old, and an order may not get through either
+  function oldRead(A) { var t = A ? Date.parse(A.at) : NaN; return isFinite(t) && Date.now() - t > 90 * 60000 ? stamp(A.at) : ''; }
+  // the day's first balance, only while that day is still today (UTC): yesterday's result is not today's
+  function dayStartOf(A) { return A && A.day && A.day.start > 0 && (!A.day.day || A.day.day === new Date().toISOString().slice(0, 10)) ? A.day.start : null; }
+  function botState(L, bal, line, dayLine, old) {
     if (!L.on) return ['Off', 'off', 'The live switch is off in the settings'];
     if (L.paused) return ['Paused', 'off', 'Paused on this page: no new trades'];
+    if (old) return ['No answer from cTrader', 'off', 'The account was last read ' + old + '. New trades may not be sent until cTrader answers again'];
     if (line && bal != null && bal <= line) return ['Stopped', 'off', 'The balance is under the ' + money(line) + ' stop for good: no new trades until you restart'];
     if (dayLine && bal != null && bal <= dayLine) return ['Stopped for today', 'off', 'The daily stop was reached'];
     return ['Trading', 'on', 'On: new trades are sent when a rule fires']; }
   function renderGlance(A, L, bal, line, dayLine, dayStart) {
-    var b = botState(L, bal, line, dayLine), lf = lastFill(), P = (A && A.positions) || [], ns = (A && A.noStop) || 0;
+    var b = botState(L, bal, line, dayLine, oldRead(A)), lf = lastFill(), P = (A && A.positions) || [], ns = (A && A.noStop) || 0;
     var it = [['Live runner', b[0], b[1], b[2]],
       ['Today', A && dayStart ? money(bal - dayStart) : 'Not yet', A && dayStart ? cls(bal - dayStart) : '', A && dayStart ? 'Since the UTC day\'s first balance' : 'Waits for the UTC day\'s first balance'],
       ['Open', P.length ? P.length + ' position' + (P.length === 1 ? '' : 's') + (ns ? ', ' + ns + ' without a stop' : '') : 'None', ns ? 'off' : '', ''],
@@ -873,12 +878,12 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     $('glance').innerHTML = it.map(function (x) { return '<div title="' + esc(x[3]) + '"><dt>' + esc(x[0]) + '</dt><dd class="' + ({ on: 'up', off: 'dn' }[x[2]] || x[2]) + '">' + esc(x[1]) + '</dd></div>'; }).join(''); }
   function renderState() {
     var A = S.acct, L = effective();
-    { var b0 = A && A.balance, ln0 = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds0 = L.dayStop || (A && A.dayStop), st0 = A && A.day && A.day.start;
+    { var b0 = A && A.balance, ln0 = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds0 = L.dayStop || (A && A.dayStop), st0 = dayStartOf(A);
       renderGlance(A, L, b0, ln0, st0 && ds0 ? st0 * (1 - ds0) : null, st0); }
     if (!A) { $('st-sub').textContent = 'No broker snapshot yet.'; $('st-tiles').innerHTML = ''; $('st-pos').innerHTML = '<tr><td>Position data is unavailable.</td></tr>'; return; }
-    var bal = A.balance, line = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds = L.dayStop || A.dayStop, dayStart = A.day && A.day.start;
+    var bal = A.balance, line = L.stopLine || (L.start ? L.start * (1 - (L.stopAt || 0.5)) : null), ds = L.dayStop || A.dayStop, dayStart = dayStartOf(A);
     var dayLine = dayStart && ds ? dayStart * (1 - ds) : null;
-    $('st-sub').textContent = 'Account ' + (A.account || '') + ' · read ' + stamp(A.at) + (L.paused ? ' · PAUSED: no new trades' : '');
+    $('st-sub').textContent = 'Account ' + (A.account || '') + (oldRead(A) ? ' · last read ' + stamp(A.at) + ', cTrader has not answered since' : ' · read ' + stamp(A.at)) + (L.paused ? ' · PAUSED: no new trades' : '');
     var t = [
       ['Balance', money(bal), ''],
       dayLine ? ['Room before the daily stop', money(bal - dayLine), ''] : dayStart ? ['Room before the daily stop: no daily stop set', 'Not set', 'mute'] : ['Room before the daily stop: set from the day\'s first balance', 'Not yet', 'mute'],
@@ -925,11 +930,12 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
 
   function renderStats() {
     var T = (S.live && S.live.trades) || [], closed = (S.acct && S.acct.closed) || [], byPos = {};
-    closed.forEach(function (c) { byPos[c.positionId] = c; });
+    // a position closed in parts has one deal a part: its result is their sum, its time the last one's
+    closed.forEach(function (c) { var q = byPos[c.positionId]; byPos[c.positionId] = q ? { positionId: c.positionId, net: (+q.net || 0) + (+c.net || 0), closedAt: q.closedAt > c.closedAt ? q.closedAt : c.closedAt } : c; });
     // the bot's own trades apart from trades made by hand on the same account (3 Dec 2026): a closed deal with no live record of
     // the bot behind it, or a bot position whose volume was added to by hand, is the owner's own trade and is never in the bot's figures
     var botPos = {}; T.forEach(function (t) { if (t.positionId && !t.byHand) botPos[t.positionId] = 1; });
-    var hand = closed.filter(function (c) { return !botPos[c.positionId]; }), handNet = hand.reduce(function (a, c) { return a + (+c.net || 0); }, 0);
+    var hand = closed.filter(function (c) { return !botPos[c.positionId]; }), handNet = hand.reduce(function (a, c) { return a + (+c.net || 0); }, 0), handN = Object.keys(hand.reduce(function (o, c) { o[c.positionId] = 1; return o; }, {})).length;
     var done = T.filter(function (t) { return t.positionId && !t.byHand && byPos[t.positionId]; }).map(function (t) { var c = byPos[t.positionId]; return { t: t, net: c.net, at: c.closedAt, R: t.riskUsd > 0 ? c.net / t.riskUsd : null }; })
       .sort(function (a, b) { return a.at < b.at ? -1 : 1; });
     var sum = done.reduce(function (a, x) { return a + x.net; }, 0), wins = done.filter(function (x) { return x.net > 0; }).length;
@@ -937,7 +943,7 @@ html:root:root .live-console #linked-days button.day { background:color-mix(in s
     var eq = 0, pk = 0, dd = 0; done.forEach(function (x) { eq += x.net; pk = Math.max(pk, eq); dd = Math.min(dd, eq - pk); });
     $('sx-tiles').innerHTML = [['The bot\'s closed trades', String(done.length), ''], ['Won', done.length ? wins + ' (' + Math.round(100 * wins / done.length) + ' %)' : 'None yet', ''], ['Profit after costs', money(sum), cls(sum)],
       ['Average a trade', avgR == null ? 'None yet' : (avgR >= 0 ? '+' : '−') + Math.abs(avgR).toFixed(2) + 'R', cls(avgR)], ['Deepest drop', money(dd), dd < 0 ? 'dn' : ''],
-      ['Your own trades by hand (30 days): ' + hand.length, hand.length ? money(handNet) : 'None', cls(handNet)]]
+      ['Your own trades by hand (30 days): ' + handN, handN ? money(handNet) : 'None', cls(handNet)]]
       .map(function (x) { return '<div class="tile"><b class="' + x[2] + '">' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('');
     $('sx-sub').textContent = (done.length < 20 ? 'The bot\'s closed live trades, after costs (the broker\'s own figures). Too few to judge yet: ' + done.length + ' closed.' : 'The bot\'s closed live trades, after costs (the broker\'s own figures). A record of real trades, not proof of an edge.') + ' Trades you made by hand on this account are counted apart, in the last tile. Desk = the same trades on the paper desk, before costs; fill gap = how much worse (+) the live fill was than the desk\'s entry.';
     var svg = $('sx-eq'); svg.style.display = done.length > 1 ? '' : 'none';   // 4 Dec 2026: no empty 160 px box before the second closed trade
