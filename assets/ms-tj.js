@@ -419,8 +419,9 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const first = (s) => String(s || '').split(/(?<=\.)\s/)[0];
     const regime = F.find((l) => /^Regime:/.test(l)), score = F.find((l) => /Gold Macro Score/.test(l)), gold = F.find((l) => /^Gold near/.test(l));
     const rg = (wa.days.find((d) => d.range && +d.range.normalPct > 0) || {}).range;
+    const scoreWords = (s) => s.replace(/AUCTION \(no macro edge\)|AUCTION/, 'no lean either way').replace(/([\s(:])-(?=\.?\d)/g, '$1\u2212');   // the page's words for the score's label (23 Dec 2026)
     const words = (h) => h.replace(/\b(20\d\d-\d\d-\d\d)\b/g, (d) => shortDay(d));   // "2026-12-22 close" reads "22 Dec close"
-    const lead = words([regime && `<b>${esc(first(regime).replace(/^Regime:\s*/, '').replace(/\.$/, ''))}.</b>`, score && esc(first(score)), gold && esc(first(gold)),
+    const lead = words([regime && `<b>${esc(first(regime).replace(/^Regime:\s*/, '').replace(/\.$/, ''))}.</b>`, score && esc(scoreWords(first(score))), gold && esc(first(gold)),
       rg && `A typical gold day moves about ±${esc((+rg.normalPct).toFixed(1))}%${+rg.normalUsd > 0 ? ' (±\u2060$' + Math.round(+rg.normalUsd) + ')' : ''}, close to close: a size for planning, not a direction.`].filter(Boolean).join(' '));
     const days = wa.days.map((d) => {
       const rel = (d.releases || []).filter((r) => r.impact === 'high').sort((a, b) => (a.country === 'USD' ? 0 : 1) - (b.country === 'USD' ? 0 : 1) || a.t - b.t);

@@ -1346,3 +1346,8 @@ Pairs cards are moved into one folded "Stopped systems" block (`stoppedHeads`), 
 ## Markets: one central bank rate on every card (23 Dec 2026)
 The BIS file runs days behind a decision. `freshRates(c)` runs once when the council's files load: where the futures feed is newer and its rate differs (0.05 to 1 point), `cbr.rates` takes it and keeps the BIS
 figure as `bis`, so the tile, the ranking, the rate gap, the real policy rate and the Monitor's rates table agree and say where it came from. Test: `tests/markets-technicals.test.mjs`.
+
+## Council trades: the stop a trade was opened with (23 Dec 2026)
+The Trades table's Stop column printed the last stop, so a sell whose stop had been trailed into profit read as a sell with its stop below the entry. `stopCell` prints the first stop (entry and `r0`, or `stop0`) with
+"moved to ..." under it. Display only: no stored stop changes. Also: Home's week line says "no lean either way" for the score's AUCTION, and This week's "stopped systems" line has its style on a laptop too (it sat in a
+narrow-screen block). Test: `tests/council-stop-column.test.mjs`.
