@@ -70,7 +70,12 @@ test('guard: every trade the replay simulates has a stop on the right side of it
       assert.ok(fin(x.r0) && x.r0 > 0, `${at}: the stop distance r0 is positive (${x.r0})`);
       assert.ok(sd * (x.entry - first) > 0, `${at}: the first stop ${first} is on the losing side of the entry ${x.entry}`);
       assert.ok(sd * (x.stop - first) >= 0, `${at}: the stop was moved away from the trade (${first} to ${x.stop}); a stop may only tighten`);
-      if (x.exit === 'stop' && fin(x.exitPx)) assert.ok(sd * (x.exitPx - first) >= -1e-9, `${at}: stopped out beyond its first stop`);
+      // beyond the first stop only one price is right (23 Dec 2026): the open of the very candle that stopped it, when that candle opened past
+      // the stop after the entry (a weekend, a daily break). Any other price beyond the stop fails, as before
+      if (x.exit === 'stop' && fin(x.exitPx) && sd * (x.exitPx - first) < -1e-9) {
+        const step = x.res === '5m' ? 300 : 3600, b = (x.res === '5m' ? s.m5 : s.H).find((y) => y.time === x.closed - step);
+        assert.ok(b && b.time > x.signalAt && sd * (b.open - first) < 0 && Math.abs(b.open - x.exitPx) <= 10 ** -s.M.dec, `${at}: stopped out beyond its first stop at ${x.exitPx}, which is not the open of a candle that jumped it`);
+      }
     }
   }
   assert.ok(n >= 1, 'the guard found no simulated trade to check on its candles: a change that leaves nothing to check is the owner\'s to review');

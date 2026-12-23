@@ -117,3 +117,12 @@ test('the page reads the summary, the endpoint is wired, no model name or addres
   assert.ok(!/dr-ai-[hl]'\)\.innerHTML/.test(md));
   for (const p of ['api/daily.js', 'api/_daily.js']) assert.ok(!/@gmail|claude-|opus|sonnet|haiku/i.test(rd(p)), p);
 });
+
+test('a morning when no email gets out is tried again, three times in all; one that got through ends the day', async () => {
+  const env = { CRON_SECRET: 's'.repeat(24), OWNER_EMAIL: 'owner@x.io' }, headers = { authorization: 'Bearer ' + env.CRON_SECRET }, readFile = async () => ({ ok: true, buf: Buffer.from(JSON.stringify({ reports: [rep] })) });
+  const run = async (store, send, min) => { const r = mk(); await API.handle({ method: 'GET', query: { job: 'daily' }, headers }, r, { env, store, readFile, users: { a: { email: 'a@x.io' } }, notices: { get: async () => [], put: async () => {} }, send, now: () => Date.parse('2026-11-20T06:30:05Z') + min * 60e3 }); return r.body.email; };
+  const down = async () => { throw new Error('down'); }; let n = 0; const up = async () => { n++; };
+  let store = memStore(); assert.deepEqual(await run(store, down, 0), { sent: 0, failed: 2 }); assert.deepEqual(await run(store, up, 10), { sent: 2, failed: 0 }); assert.equal(await run(store, up, 20), undefined); assert.equal(n, 2);
+  store = memStore(); for (const m of [0, 10, 20]) assert.equal((await run(store, down, m)).failed, 2); assert.equal(await run(store, up, 30), undefined);
+  store = memStore(); const half = async (to) => { if (to[0] === 'a') throw new Error('x'); }; assert.deepEqual(await run(store, half, 0), { sent: 1, failed: 1 }); assert.equal(await run(store, up, 10), undefined);
+});

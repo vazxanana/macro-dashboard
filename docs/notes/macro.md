@@ -1594,3 +1594,6 @@ written before it. Test: `tests/hard-data.test.mjs`.
   "A short week: US markets closed Friday" the week after). Weekends keep the plan just finished.
 - Profile, Face ID and fingerprint: an answer that is not JSON left "Loading…" for good; it says the list could not be loaded.
 Tests: `tests/late-reports.test.mjs`.
+
+## The US table names a month that has no figure (23 Dec 2026)
+- US prices were not collected in October 2025, so CPI and core CPI have no yearly change for October 2026. The US economy table (`assets/us-economy.js`, Markets and the Macro desk) put September under "Before" beside a November figure without saying so. It names the month now (`gapped`), with a line below the table.

@@ -1434,3 +1434,46 @@ same date with half its total). The Profile's "All" row shows only when every ac
 - When the calendar file did not come, Markets still said "No high-impact release for EUR in the next 24 hours" (the line at the top, Event risk, the week's list, Next dates), and the Monitor told a member that the calendar is for signed-in members. A reader could trade into a release because of it. `calOf` / `weekOf` in `assets/markets.js` say whether the file was read; without it each place says so, and the page asks again after a minute.
 - The Macro desk said the strategist "has not written a forecast yet" and the veteran "has not spoken yet" when their files could not be read; it now says that. Tests: `tests/calendar-not-read.test.mjs`.
 - Looked at and left: 34 ICT records (31 trades, 3 shadow) with a stop beyond the entry are trades whose stop was trailed into profit; every first stop is on the right side.
+
+## Markets: a crypto year has 365 days (23 Dec 2026)
+- The Volatility card and the options card scaled Bitcoin and the other crypto with 252 trading days. Their daily candles run every day, so realised volatility read a sixth too low and the day's move the options price a fifth too high; the "rougher / calmer" line compared the two. `yearDays` in `assets/markets.js` gives crypto 365; every other market keeps 252.
+
+## The Live page and the Journal on made-up accounts (23 Dec 2026)
+- The Live page needs the owner's sign-in and a broker, so the page sweep saw little of it. It was opened with invented answers (one demo and one live account, 26 closes, two saved entries, one without a result), every tab, at 1366 px. Mended: a net result under half a cent read "−USD 0.00" in red, and a day that ended level by a rounding hair was coloured as a win or loss ("−0"): a day's total is rounded to the cent first. The Journal's eight result tiles left an empty ninth place on a laptop: 8, 4 or 2 a row now, numbers on one line, a six-figure sum fits; a rating's five stars stay on one line. Not seen: "All accounts" (a live stream) and the order status. Tests: `tests/plain-figures.test.mjs`.
+
+## Live figures: the money per point is measured away from the entry (23 Dec 2026)
+- `api/_ct-live.js` measures how much a position makes per unit of price from the broker's own P&L and our last price. The two arrive a moment apart, so close to the entry the measure could be far off, and it replaced a good one every 10 s. "All accounts" builds the result at the stop on it. Now a measure is replaced only by one taken from about as far from the entry or further (`kd`), and where the units give it exactly (the market is quoted in the account's currency) only a price 0.1 % away corrects it.
+- In a simulated 1 oz gold trade with a time gap on the harsh side, the result at the stop was more than 10 % off in 43 % of the readings before, and in 0 % (units known) or 0.2 % (not known) after.
+- A price subscription that fails once is asked again at the next reading; it was marked as done.
+
+## Demo settings and the Users page say what is so (23 Dec 2026)
+23 Dec 2026, batch 78. No order code changed.
+- **Demo account settings**: every strategy showed as switched on, though most copy nothing. `idle()` in `api/_demo-settings.js` names
+  why (no demo account of its own, stopped by the council's rule, the council's account follows Obsidian); it repeats the mirror's own
+  conditions and `tests/demo-settings-honest.test.mjs` compares the two. The gotobi job shows as off unless `config.gotobi.on` is true.
+- "Another demo account" with nothing typed was saved as the base account; it is refused now. Strategies sized as one move together
+  when one risk is typed (only the first row counted before, without a word).
+- **Users page**: a failed read dropped the members added here and showed built-in ones with their old permissions. The last list stays,
+  with a line saying so; with no list yet, "Try again". Live-account digits typed beside another choice select that choice.
+- **Live account card**: says when cTrader has not answered for 90 minutes, no longer says live trading was never switched on when the
+  file could not be read, and puts the minus before the dollar sign.
+
+## Markets: price alerts in the background (23 Dec 2026)
+23 Dec 2026, batch 81 (`alertCue`, `alertSeen`, `alertPoll` in `assets/markets.js`, `tests/markets-alert-hidden.test.mjs`). Alerts were only
+checked while the tab was in front, then caught up on return. They are read every minute in the background too; the tab's title flashes
+the alert until the member is back, and a browser notice comes when it was allowed (asked when an alert is set). Nothing is sent anywhere.
+
+## Markets: a trade idea starts at its entry (23 Dec 2026)
+23 Dec 2026, batch 84 (`ideaWalk`, `ideaRead`, `ideaPoll`, `ideaStatus` in `assets/markets.js`, `tests/markets-ideas-entry.test.mjs`). A saved idea was
+scored from the moment it was saved, entry or not: a buy at 4,300 with gold at 4,400 showed "Target reached, +4.5 R" at once. It now waits until price
+reaches the entry. It was also judged on whole days after the day it was saved, so a stop touched that same day was missed: the candles since then are
+read (one minute for eight hours, then wider). In the candle that reaches the entry the stop counts and the target does not. Ideas saved before this
+are read again from the moment they were saved. Checked in the same batch and found right: ChronosTrade's split charts and levels, and all 22 built-in
+indicators on their own and on a higher timeframe (no value changes when later candles come).
+
+## Journal: the result in R, and trades closed in parts (23 Dec 2026)
+23 Dec 2026, batch 85 (`rOf`, `merge`, `stats` in `assets/ms-tj.js`, `tests/trade-journal-r.test.mjs`). The stop a member writes on a trade was saved and used
+nowhere: with an entry, an exit and a stop on the losing side, the row now shows the result in R (the move over the distance to the stop, before costs), and the
+Net tile the average with how many trades it covers. A saved trade closed in parts lost its older parts once they passed the broker's 90 days (its result and
+size shrank on the page, and the next save kept the smaller one): when the broker shows fewer lots than were saved, the saved facts stay. Read in the same batch
+and found right: My calls (`outcome` waits for the entry, stop first), the Live page's counts (it says fills).

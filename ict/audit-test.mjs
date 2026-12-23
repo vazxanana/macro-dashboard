@@ -197,11 +197,13 @@ globalThis.fetch = async (u) => { const p = String(u).split('/'), i = p.indexOf(
   // 1h exits recomputed from each trade's own H1 path (where the path covers the 36 candles)
   let n = 0, bad = 0;
   for (const x of T.filter((t) => t.res === '1h' && t.closed)) {
-    let stop = -1, mfe = 0, mv = false, bm = false, R = null, ex = null; const hold = x.path.slice(0, 36);
-    for (const [hi, lo] of hold) { if (lo <= stop) { R = stop; ex = mv ? 'trail' : bm ? 'breakeven' : 'stop'; break; } mfe = Math.max(mfe, hi);
+    let stop = -1, mfe = 0, mv = false, bm = false, R = null, ex = null, low = null; const hold = x.path.slice(0, 36);
+    for (const [hi, lo] of hold) { if (lo <= stop) { R = stop; low = lo; ex = mv ? 'trail' : bm ? 'breakeven' : 'stop'; break; } mfe = Math.max(mfe, hi);
       if (x.be && !bm && mfe >= x.be && stop < 0) { stop = 0; bm = true; } if (mfe >= 2 && mfe - 1.5 > stop) { stop = mfe - 1.5; mv = true; } }
     if (R == null) { if (hold.length < 36) continue; R = hold[35][2]; ex = 'time'; }
-    n++; if (Math.abs(R - (x.Rraw ?? x.R)) > 0.02 || ex !== x.exit) bad++;
+    // a candle that opened beyond the stop is booked at its open (23 Dec 2026): worse than the stop, never past that candle's worst price
+    const got = x.Rraw ?? x.R, gap = low != null && got < R && got >= low - 0.02;
+    n++; if ((Math.abs(R - got) > 0.02 && !gap) || ex !== x.exit) bad++;
   }
   ok(n > 100 && bad === 0, `1h replay exits match their candles (${n} recomputed, ${bad} off)`);
   ok(T.filter((x) => x.closed).every((x) => Math.abs((x.side === 'buy' ? 1 : -1) * (x.exitPx - x.entry) / x.r0 * (x.size || 1) - x.R) < 0.03 * (x.size || 1) + 0.02), 'R = (exit - entry) / risk x size on every closed replay trade');

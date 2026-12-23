@@ -110,4 +110,16 @@ function apply(cfg, settings, accFile) {
   return c;
 }
 
-module.exports = { BOOKS, JOBS, RISK_MIN, BOOK_MIN, BOOK_MAX, ACCOUNT_RE, clean, apply, PATH: 'owner/demo-settings.json' };
+// why a book copies nothing now although its switch is on (23 Dec 2026: the form showed stopped books as running on the base account).
+// map = the accounts in use now (ctrader/mirror-accounts.json). The same conditions as council/ctrader-mirror.mjs; display only.
+const OWN = ['replica', 'ictnq', 'mosha6', 'eqx', 'bfade', 'boxfade', 'fvgm', 'egd1', 'litr'];   // copied only with an account of their own
+function idle(cfg, map) {
+  const c = cfg || {}, m = map || {}, out = {};
+  for (const k of OWN) if (!m[k] || m[k] === m.council) out[k] = 'Not copying: it needs a demo account of its own';
+  if (c.mirrorIct === false) out.ict = 'Not copying: stopped by the council\'s own rule';
+  if (c.mirrorShadow === false) for (const k of ['shadow', 'lit']) out[k] = 'Not copying: stopped by the council\'s own rule';
+  if (c.councilObsidian && c.councilObsidian.on) out.council = 'No new trades: this account follows the Obsidian desk now';
+  return out;
+}
+
+module.exports = { idle, OWN, BOOKS, JOBS, RISK_MIN, BOOK_MIN, BOOK_MAX, ACCOUNT_RE, clean, apply, PATH: 'owner/demo-settings.json' };

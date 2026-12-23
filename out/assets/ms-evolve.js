@@ -42,7 +42,7 @@
     var L = S.versions.slice().reverse(), can = S.champion.skips.length > 0, waiting = C && C.back === S.champion.v && can;
     return '<ol class="ev-vers">' + L.map(function (v) { var on = v.state === 'in force', t = v.test; return '<li' + (on ? ' class="on"' : '') + '><b>' + esc(v.v) + '</b><div><p>' + esc(cap(v.change)) + '</p><small>' + day(v.at) + (on ? ', in force on demo' : ', kept for rollback') +
       (t ? '. Saved ' + num(t.saved) + 'R a trade over ' + t.n + ' new trades, t ' + num(t.t, 1).replace('+', '') : '') + '</small></div></li>'; }).join('') + '</ol>' +
-      (waiting ? '<p class="ev-none" role="status">Going back: the demo account already trades the desk as it was. The history updates at the next check.</p>' : can ? '<button type="button" class="ms-tbtn" data-ev="back">Go back one version</button>' : '<p class="ev-none">Nothing to go back to yet. The first version that passes will show here with a button to undo it.</p>');
+      (waiting ? '<p class="ev-none" role="status">Going back: the demo account already trades the desk as it was. The history updates at the ' + (S.on === false ? 'first check after you resume' : 'next check') + '.</p>' : can ? '<button type="button" class="ms-tbtn" data-ev="back">Go back one version</button>' : '<p class="ev-none">Nothing to go back to yet. The first version that passes will show here with a button to undo it.</p>');
   }
   // ── where the money goes: mean result a trade by group, on one shared scale ──
   function money(S, mk) {
@@ -51,7 +51,8 @@
     return '<div class="ev-money">' + G.map(function (g) { return '<section><h3>' + BY[g[0]] + (g[1][0].readOnly ? ' <small>read only</small>' : '') + '</h3><ul>' + g[1].map(function (s) { var w = 50 * Math.abs(s.mean) / M;
       return '<li><span class="ev-l">' + esc(say(s)) + '</span><span class="ev-d" aria-hidden="true"><i class="' + (s.mean < 0 ? 'dn' : 'up') + '" style="' + (s.mean < 0 ? 'right' : 'left') + ':50%;width:' + w.toFixed(1) + '%"></i></span><b class="' + (s.mean < 0 ? 'dn' : 'up') + '">' + num(s.mean) + 'R</b><small>' + many(s.n, 'trade') + '</small></li>'; }).join('') + '</ul></section>'; }).join('') + '</div>';
   }
-  function log(T, all) {
+  function log(T, all, failed) {
+    if (!T.length && failed) return '<p class="ev-none">The trade log could not be read. It tries again in two minutes.</p>';
     if (!T.length) return '<p class="ev-none">No trade logged this month or last.</p>';
     var R = T.slice(0, all ? 200 : 12);
     return '<div class="ev-scroll" tabindex="0" role="region" aria-label="Trades with the market around them"><table><thead><tr><th>Entry (UTC)</th><th>Trade</th><th class="r">Result</th><th class="r">VIX</th><th>Trend</th><th>Volatility</th><th>Session</th><th>US news</th></tr></thead><tbody>' + R.map(function (e) {
@@ -61,7 +62,7 @@
   }
   function graves(S) {
     var own = S.graveyard.filter(function (g) { return g.from !== 'study'; }).reverse(), st = S.graveyard.filter(function (g) { return g.from === 'study'; });
-    return (own.length ? '<ul class="ev-graves">' + own.map(function (g) { return '<li><p>' + esc(cap(g.idea)) + '</p><small>' + day(g.at) + ', ' + esc(g.why) + (g.n ? ' (' + many(g.n, 'trade') + ', ' + num(g.saved) + 'R each)' : '') + '</small></li>'; }).join('') + '</ul>' : '<p class="ev-none">No idea has failed a test here yet.</p>') +
+    return (own.length ? '<ul class="ev-graves">' + own.map(function (g) { return '<li><p>' + esc(cap(g.idea)) + '</p><small>' + day(g.at) + ', ' + esc(g.why) + (g.n ? ' (' + many(g.n, 'trade') + (Number.isFinite(g.saved) ? g.saved < 0 ? ', they made ' + num(-g.saved) + 'R each' : ', leaving them out saved ' + num(g.saved) + 'R each' : '') + ')' : '') + '</small></li>'; }).join('') + '</ul>' : '<p class="ev-none">No idea has failed a test here yet.</p>') +
       '<details><summary>' + many(st.length, 'filter') + ' that failed in earlier studies, never tried again</summary><ul class="ev-graves">' + st.map(function (g) { return '<li><p>' + esc(g.idea) + '</p></li>'; }).join('') + '</ul></details>';
   }
   var card = function (cls, title, note, id, body) { return '<section class="card ' + cls + '" aria-labelledby="' + id + '-h"><div class="ms-k"><h2 id="' + id + '-h">' + title + '</h2>' + (note ? '<small>' + note + '</small>' : '') + '</div><div id="' + id + '">' + body + '</div></section>'; };
@@ -71,7 +72,7 @@
       '<section class="card ev-hero" aria-label="The loop">' + loop(S, D.logged) + '</section>' +
       '<div class="ev-two">' + card('ev-t', 'Being tested', 'Each idea leaves some trades out. It is judged once, on trades made after it was suggested.', 'ev-tests', tests(S, now)) + '<div class="ev-side">' + card('ev-v', 'Versions', '', 'ev-vers', versions(S, C)) + card('ev-x', 'Graveyard', 'A buried idea cannot come back under another name.', 'ev-graves', graves(S)) + '</div></div>' +
       card('ev-m', 'Where the money goes', 'Average result a trade after costs, from ' + many(all.n || 0, 'forward trade') + '. For reading: small groups swing a lot.', 'ev-money', (mks.length ? '<div class="ev-seg" role="group" aria-label="Market">' + mks.map(function (m) { return '<button type="button" data-ev-mk="' + m + '" aria-pressed="' + (m === mk) + '">' + MK[m] + '</button>'; }).join('') + '</div>' : '') + money(S, mk)) +
-      card('ev-g', 'Trade log', 'The market as it was known at each entry.', 'ev-log', log(D.T, ui.all));
+      card('ev-g', 'Trade log', 'The market as it was known at each entry.', 'ev-log', log(D.T, ui.all, D.noLog));
   }
 
   // ── reading and the two controls ──
@@ -79,23 +80,30 @@
   var get = function (f) { return fetch((root.MS_CDATA || '/cdata/') + 'obsidian/evolve/' + f, { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error('read ' + r.status); return r.json(); }); };
   function months(now) { var d = new Date(now), k = function (x) { return x.toISOString().slice(0, 7); }; return [k(d), k(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)))]; }
   function load() {
-    var now = Date.now(), M = months(now);
-    return Promise.all([get('state.json'), get('log-' + M[0] + '.json').catch(function () { return null; }), get('log-' + M[1] + '.json').catch(function () { return null; }),
+    var now = Date.now(), M = months(now), bad = 0, miss = function () { bad++; return null; };
+    return Promise.all([get('state.json'), get('log-' + M[0] + '.json').catch(miss), get('log-' + M[1] + '.json').catch(miss),
       fetch('/api/evolve', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (x) {
       if (!x[0]) return { none: true };
-      var T = [].concat(x[1] ? x[1].trades : [], x[2] ? x[2].trades : []).sort(function (a, b) { return b.t - a.t; }), c = x[3];
-      return { S: x[0], T: T, logged: x[0].logged != null ? x[0].logged : T.length, C: c ? Object.assign({ canWrite: c.canWrite }, c.settings) : null }; });
+      var T = [].concat(x[1] ? x[1].trades : [], x[2] ? x[2].trades : []).sort(function (a, b) { return b.t - a.t; }), c = x[3], old = D && !D.none ? D : null;
+      if (bad && old) T = old.T;   // a month that did not answer keeps the last list, never a half one
+      if (!c && old && old.C) c = { canWrite: old.C.canWrite, settings: { on: old.C.on, back: old.C.back, at: old.C.at } };
+      // the switch as saved, not as the loop last wrote it: that file follows up to about 35 minutes later (23 Dec 2026)
+      if (c && c.settings && typeof c.settings.on === 'boolean') x[0].on = c.settings.on;
+      return { S: x[0], T: T, noLog: bad > 0, logged: x[0].logged != null ? x[0].logged : T.length, C: c ? Object.assign({ canWrite: c.canWrite }, c.settings) : null }; });
   }
   function draw() {
     if (!host || !D) return; var box = host.querySelector('.ev-body');
     if (D.none) { box.innerHTML = '<section class="card ev-none-c"><h2>It has not started yet</h2><p>The first check of the council’s loop writes the log and suggests the first idea. It checks about every 35 minutes.</p></section>'; return; }
-    var a = document.activeElement, key = a && box.contains(a) && (a.dataset.ev || a.dataset.evMk), html = page(D, ui, Date.now()); if (box._h === html) return; box._h = html; box.innerHTML = html;
+    var a = document.activeElement, key = a && box.contains(a) && (a.dataset.ev || a.dataset.evMk), html = page(D, ui, Date.now()); if (box._h === html) return; var fold = box.querySelector('details'), open = fold && fold.open, sc = box.querySelector('.ev-scroll'), at = sc ? [sc.scrollLeft, sc.scrollTop] : null;
+    box._h = html; box.innerHTML = html;   // redrawn every two minutes: what was opened and scrolled stays so
+    if (open && (fold = box.querySelector('details'))) fold.open = true; if (at && (sc = box.querySelector('.ev-scroll'))) { sc.scrollLeft = at[0]; sc.scrollTop = at[1]; }
     if (key) { var b = box.querySelector('[data-ev="' + key + '"],[data-ev-mk="' + key + '"]') || (/^(pause|resume)$/.test(key) && box.querySelector('[data-ev="pause"],[data-ev="resume"]')); if (b) b.focus(); }
   }
-  function refresh() { return load().then(function (x) { D = x; ui.msg = ''; draw(); }, function () {
+  var saves = 0;
+  function refresh() { var n = saves; return load().then(function (x) { if (n !== saves || busy) return; /* read before a save: the save is newer */ D = x; ui.msg = ''; draw(); }, function () {
     if (D) { ui.msg = 'The newest figures could not be read. These are the last ones.'; draw(); } else { host.querySelector('.ev-body').innerHTML = '<section class="card ev-none-c"><h2>The figures could not be read</h2><p>Check the connection, then try again.</p><button type="button" class="ms-tbtn" data-ev="retry">Try again</button></section>'; } }); }
   var ask = function (o) { return root.msConfirm ? root.msConfirm(o.text, { title: o.title, ok: o.ok }) : Promise.resolve(root.confirm(o.title + '\n\n' + o.text)); };
-  function save(body, b) { if (busy) return; busy = true; b.setAttribute('aria-disabled', 'true');
+  function save(body, b) { if (busy) return; busy = true; saves++; b.setAttribute('aria-disabled', 'true');
     fetch('/api/evolve', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'not saved'); return j; }); })
       .then(function (j) { D.C = Object.assign({ canWrite: true }, j.settings); D.S.on = j.settings.on; ui.msg = ''; }, function (e) { ui.msg = 'Not saved: ' + e.message + '.'; }).then(function () { busy = false; b.removeAttribute('aria-disabled'); draw(); }); }
   function click(e) { var b = e.target.closest('[data-ev],[data-ev-mk]'); if (!b) return;

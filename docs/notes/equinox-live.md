@@ -875,3 +875,29 @@ breakouts, in any combination. Real money is unchanged.
 - "Today" and the room before the daily stop used the last day on file; they need today's (UTC) first balance now, on the Live page and on the Profile's card.
 - After 90 minutes without a read the page says "No answer from cTrader" instead of "Trading", with the time of the last read.
 - Display and the snapshot only: no order, stop, gate or setting changed. Tests: `tests/live-record.test.mjs`.
+
+## Open question: cTrader's conversion fee is not in our results (23 Dec 2026)
+- Read on 23 Dec 2026, nothing changed. A closing deal carries `grossProfit`, `swap`, `commission` and, when the market is quoted in another currency than the account's, an optional `pnlConversionFee`. Every place that adds up a closed trade uses the first three only (`api/ctrader-link.js`, `api/_ct-live.js`, `council/live-account.mjs`, `council/live-obsidian.mjs`, `council/obsidian-v3-order-desk.mjs`), so on such an account results may read slightly better than the balance shows.
+- The fee's sign and whether `grossProfit` already holds it are not in the documentation. Check once the new cTrader app is approved: compare the `balance` of two closing deals in a row on a demo account with the sum of the three fields, then decide.
+
+## The Live page: closed trades whole, the demo check's last sentence (23 Dec 2026)
+- The account view and the Live journal sent at most 1,000 closed trades to the page while the total counted all of them; the calendar and the breakdown could then disagree with it. The read is bounded already (`readAccount`), so nothing is cut a second time.
+- `council/live-account.mjs`: a week of deals the broker did not answer for made the older trades vanish from the snapshot. `closedFrom` now marks how far back was read, and `keepClosed` fills the gap from the snapshot before (same account, 30 days).
+- The check of a demo account always ended with "V3 automatic routing is still off". It now says whether V3 is on or off for that account.
+
+## The Live page: Pause works whatever is typed (23 Dec 2026)
+- Pause sent the whole risk form. With a field empty or out of range the server refused it, so the bot kept trading; with a valid unsaved field, that change was saved with the pause. `savePause` now sends the last saved settings with only `paused` changed, keeps what is typed, and a failure reads "the bot is NOT paused". Save takes the pause from the saved settings, never from an old form.
+- One refresh that failed took the whole page away (it refreshes every minute). It stays now and says so under the title; a lost sign-in still closes it. A file missed once keeps its last reading; the account's own "last read" line still says how old it is.
+- The limits in the server's messages are in per cent, as on the page.
+
+## Evolution tab: the switch as saved (23 Dec 2026)
+- After Pause, the two-minute refresh read `on` from the loop's own file, which follows up to about 35 minutes later: the text said the desk was trading beside a Resume button. The saved switch wins now, and a refresh that began before a save is dropped.
+- A rolled-back idea's result was the saving, so trades that MADE money read as a minus. It says "they made +0.20R each" or "leaving them out saved +0.10R each".
+- A month's log that could not be read showed "No trade logged". It keeps the last list, or says it could not be read.
+- The redraw no longer closes the opened list of failed filters or scrolls the trade log back. Judging, limits and the demo account's behaviour are unchanged.
+
+## Saved settings are never lost to a failed read or a switched-off strategy (23 Dec 2026)
+- A member's own "off" for a strategy that was also off for everyone was dropped at the member's next save (the box is disabled, so it was not sent). When the owner switched the strategy on again, that member's live account would have traded it. `api/member-settings.js` keeps the stored choice of any strategy not sent; the card says "off for everyone, and by you".
+- A settings file that could not be read was answered as "nothing saved yet": the owner's live and demo forms and a member's card showed defaults, and a save (Pause included) wrote those over the real values. `strict` in `api/_owner-store.js`: only a 404 means none; otherwise the site's own copy counts, else the read fails with a sentence.
+- The member's card says when settings or the account could not be read, with Try again; it showed nothing before.
+- The bot's own reading of these files is unchanged.

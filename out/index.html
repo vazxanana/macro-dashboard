@@ -76,25 +76,25 @@
 </script>
 <script src="/assets/ms-dialog.js?v=7a86810dfa"></script>
 <script src="/assets/ms-num.js?v=9147523925" defer></script>
-<script src="/assets/backtest-engine.js?v=32cb4f3288" defer></script>
-<script src="/assets/ms-draw.js?v=32f1263bec" defer></script>
+<script src="/assets/backtest-engine.js?v=1314f30cc7" defer></script>
+<script src="/assets/ms-draw.js?v=370983f2b6" defer></script>
 <script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
-<script src="/assets/ms-paper.js?v=dfb2b1aa7c" defer></script>
+<script src="/assets/ms-paper.js?v=08c131f4b5" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
 <template id="ms-script-src"><script src="/assets/ms-script.js?v=41b10ed7f7"></script></template><!-- the engine of the members' own indicators: loaded when one is drawn or edited (23 Dec 2026) -->
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
-<script src="/assets/ms-tj.js?v=9023296323" defer></script>
+<script src="/assets/ms-tj.js?v=2aa887d52b" defer></script>
 <script src="/assets/tester-link.js?v=8f17a89a2c" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
 <template id="ms-desk-scripts">
-<script src="/assets/mosha-desk.js?v=6e609d9333"></script>
-<script src="/assets/mosha-record.js?v=0147354315"></script>
-<script src="/assets/mosha-systems.js?v=8c177378f8"></script>
-<script src="/assets/mosha-sop.js?v=8d5357d014"></script>
-<script src="/assets/mosha-replay.js?v=dbbc0bc25f"></script>
+<script src="/assets/mosha-desk.js?v=b7825a18ca"></script>
+<script src="/assets/mosha-record.js?v=64296b8daa"></script>
+<script src="/assets/mosha-systems.js?v=be18b8922d"></script>
+<script src="/assets/mosha-sop.js?v=61077b6950"></script>
+<script src="/assets/mosha-replay.js?v=30dc95c48b"></script>
 <script src="/assets/desk-trades.js?v=4817cb2d30"></script>
 <script src="/assets/desk-live.js?v=c2486b1d15"></script>
 <script src="/assets/mosha-i18n.js?v=22ed49dcd7"></script>
@@ -103,18 +103,19 @@
 </template>
 <!-- The Evolution tab of the Obsidian desk (22 Dec 2026): the owner’s alone, loaded when it is first opened -->
 <template id="ms-v4-src"><script src="/assets/ms-obsidian-v4.js?v=4d3d361ca8"></script></template>
-<template id="ms-evolve-src"><link rel="stylesheet" href="/assets/ms-evolve.css?v=946db9fea3"><script src="/assets/ms-evolve.js?v=9cbceb943f"></script></template>
+<template id="ms-evolve-src"><link rel="stylesheet" href="/assets/ms-evolve.css?v=946db9fea3"><script src="/assets/ms-evolve.js?v=3affc6fc48"></script></template>
 <template id="ms-bot-scripts">
 <link rel="stylesheet" href="/assets/desk-bot.css?v=2a4ff6b5b1">
 <script src="/assets/desk-bot.js?v=6fd2fe95c1"></script>
 <script src="/assets/desk-bot-ui.js?v=54608bce9e"></script>
 </template>
 <script>
+try { if (localStorage.getItem('mxCtxDesk') === '1') document.documentElement.dataset.mxctxd = '1'; } catch (e) {}   // room for the workspace bar before it is drawn (assets/mx-header-refinement.js)
 window.msDeskLoad = (function () { var P = {}; return function (id) {
   id = id || 'ms-desk-scripts'; if (P[id]) return P[id];
   var t = document.getElementById(id), L = t ? [].map.call(t.content.querySelectorAll('script[src], link[href]'), function (e) { return e.getAttribute('src') || e.getAttribute('href'); }) : [];
   var p = P[id] = L.reduce(function (q, src) { return q.then(function () { return new Promise(function (ok, no) { var css = /\.css/.test(src), e = document.createElement(css ? 'link' : 'script'); if (css) { e.rel = 'stylesheet'; e.href = src; } else e.src = src; e.onload = ok; e.onerror = function () { no(new Error('could not load ' + src)); }; document.head.appendChild(e); }); }); }, Promise.resolve());
-  p.catch(function () { P[id] = null; });   // a failed load is tried again at the next desk visit
+  p.catch(function () { P[id] = null; if (id === 'ms-desk-scripts') document.documentElement.dataset.dlfail = '1'; });   // a failed load is tried again at the next desk visit
   return p; }; })();
 </script>
 <style>
@@ -2559,6 +2560,7 @@ html[data-motion="off"][data-gate] .gate-bg path[stroke] { animation: none; stro
 #v-ict .ict-clock .kz.on { color: var(--ict-gold-ink); }
 #v-ict .ict-clock .kz.on::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
 /* 1 · now: open signals beside the live forward test */
+@media (min-width: 1100px) { #v-ict .ict-now { min-height: 264px; } }   /* the forward card's height, kept while it loads (23 Dec 2026) */
 #v-ict .ict-now { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: var(--sp-4, 16px); align-items: stretch; }
 #v-ict .ict-open-c:has(li[data-id]) { border-color: var(--gold-line); }
 #v-ict .ict-open { gap: 10px; }
@@ -4421,6 +4423,8 @@ html:not([data-mosha="teach"]) #v-mosha #mo-open, html[data-role="owner"] #v-mos
 /* Open now (22 Nov 2026, owner: "the active trades use dropdown to avoid scroll down long"): the first three at every width, then
    "Show all n open trades"; on a phone each is one line */
 #v-mosha .mo-open-c:not([data-all]) .mo-open li:not(.empty):nth-child(n+4) { display: none; }
+/* the live chart's card comes with the desk's scripts (assets/desk-live.js): its room is kept, so nothing below it jumps (23 Dec 2026) */
+@media (min-width: 1100px) { html[data-role="owner"]:not([data-dlfail]) :is(#v-mosha, #v-eg, #v-msnr) .mo-grid:not(:has(> .dl-card))::before { content: "Loading the live chart…"; grid-column: 1 / -1; order: -12; box-sizing: border-box; height: 633px; padding: 16px 18px; border: 1px solid var(--au-line); border-radius: 12px; color: var(--au-ink-3); font: 500 13px/1.4 var(--au-font, var(--sans)); } }
 #v-mosha .mo-open-more { display: block; width: 100%; min-height: 44px; margin-top: 8px; }
 /* Trade history folds into one dropdown (same day, "and the trades history"); closed by default, the calendar stays in sight */
 #v-mosha .mo-hist { margin-top: 16px; } #v-mosha .mo-hist > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: var(--ink); }
@@ -6613,8 +6617,8 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
   }
 </style>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=47185a3e99">
-<script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=675fc71e8d">
+<script src="/assets/mx-header-refinement.js?v=3da35887db" defer></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
@@ -6625,7 +6629,7 @@ html:root body .hz-fl button[aria-pressed="true"]:hover { background: var(--hz-o
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=908636b6da" defer></script>
+<script src="/assets/pet-desk.js?v=15fdd03b93" defer></script>
 <script src="/assets/pet-tasks.js?v=a86b0c51d1" defer></script>
 <script src="/assets/global-companion.js?v=31f54b65cf" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
@@ -8192,7 +8196,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
             for (const a of ACC.accounts) { const c = E('div', 'tl-a'), h = E('div', 'tl-h'); h.appendChild(E('span', null, 'Account ending ' + a.tail)); h.appendChild(E('span', 'tl-kind', a.live ? 'Live' : 'Demo')); if (a.broker) h.appendChild(E('span', 'tl-kind', a.broker)); c.appendChild(h);
               if (a.error) c.appendChild(E('p', 'tl-note', 'Could not be shown: ' + a.error + '.'));
               else if (a.balance !== undefined) { const k = E('div', 'tl-k'), tile = (l, v, cls) => { const d = E('div'); d.appendChild(E('small', null, l)); d.appendChild(E('b', cls, v)); k.appendChild(d); }, cur = a.currency ? ' ' + a.currency : '';
-                tile('Balance', num(a.balance) + cur); tile('Equity', num(a.equity) + cur); tile('Open profit', sgn(a.floating), a.floating > 0 ? 'up' : a.floating < 0 ? 'dn' : ''); tile('Closed, ' + (a.days || 30) + ' days', sgn(a.closedNet) + ' on ' + (a.closedN || 0), a.closedNet > 0 ? 'up' : a.closedNet < 0 ? 'dn' : ''); c.appendChild(k);
+                tile('Balance', num(a.balance) + cur); tile('Equity', num(a.equity) + cur); tile('Open profit', sgn(a.floating), a.floating > 0 ? 'up' : a.floating < 0 ? 'dn' : ''); tile('Closed, ' + (a.days || 30) + ' days', sgn(a.closedNet) + ' on ' + (a.closedN || 0) + (a.cut ? ' (not all)' : ''), a.closedNet > 0 ? 'up' : a.closedNet < 0 ? 'dn' : ''); c.appendChild(k);
                 c.appendChild(E('div', 'tl-sub', 'Open trades (' + (a.open || []).length + ')'));
                 if ((a.open || []).length) c.appendChild(table(['Market', 'Side', 'Lots', 'Entry', 'Stop', 'Target', 'Profit', 'Opened'], a.open.map((p) => [p.symbol, p.side, p.lots == null ? '—' : p.lots, p.entry, p.sl == null ? 'none' : p.sl, p.tp == null ? '—' : p.tp, { t: sgn(p.pnl), cls: p.pnl > 0 ? 'up' : p.pnl < 0 ? 'dn' : '' }, when(p.openedAt)])));
                 else c.appendChild(E('p', 'tl-note', 'No trade is open.'));
@@ -8207,7 +8211,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const load = async (light) => { const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u; if (!u || !box || $('ms-pf-tl').hidden || !ls(k)) return;
             try { const j = await call({ action: 'trade-account', session: ls(k), ...(light ? { light: true } : {}) });
               if (light && ACC && ACC.accounts) { for (const n of j.accounts || []) { const o = ACC.accounts.find((x) => x.key === n.key); if (o) { o.test = n.test; o.asked = n.asked; o.check = n.check; } } } else ACC = j; draw(); }
-            catch (e) { if (e.status === 401) { ls(k, null); show(); } } };
+            catch (e) { if (e.status === 401) { ls(k, null); show(); } else if (!light && !ACC) { const msg = $('ms-tl-msg'); msg.classList.remove('ok'); msg.textContent = 'Your account could not be read just now. Open this page again in a minute.'; } } };
           const waiting = () => !!(ACC && (ACC.accounts || []).some((a) => a.asked && (!a.test || Date.parse(a.test.want || 0) < Date.parse(a.asked))));
           const poll = (n) => { clearTimeout(pollT); if (n <= 0) return; pollT = setTimeout(async () => { await load(true); if (waiting()) poll(n - 1); else load(false); }, 20000); };
           if (box) box.addEventListener('click', async (ev) => { const b = ev.target.closest('[data-tl-test]'); if (!b) return; const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u, key = b.dataset.tlTest, a = ACC && ACC.accounts.find((x) => x.key === key); if (!a) return;
@@ -8247,7 +8251,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const cur = s.risk > 0 ? Math.min(s.risk, D.maxRisk) : D.maxRisk; if (!risks.includes(cur)) risks.push(cur); risks.sort((a, b) => a - b);
           const byMk = {}; for (const r of D.rules) (byMk[r.market] = byMk[r.market] || []).push(r);
           const rules = Object.keys(byMk).map((mk) => `<div class="ms-mk">${esc(D.markets[mk] || mk)}</div>` + byMk[mk].map((r) => { const on = !r.deskOff && !(s.rules && s.rules[r.id] === false);
-            return `<label class="ms-c${r.deskOff ? ' off' : ''}"><input type="checkbox" data-ms-rule="${esc(r.id)}"${on ? ' checked' : ''}${r.deskOff ? ' disabled' : ''}>${esc(NAME[r.id] || r.id.toUpperCase())}${r.deskOff ? ' (off for everyone)' : ''}</label>`; }).join('')).join('');
+            return `<label class="ms-c${r.deskOff ? ' off' : ''}"><input type="checkbox" data-ms-rule="${esc(r.id)}"${on ? ' checked' : ''}${r.deskOff ? ' disabled' : ''}>${esc(NAME[r.id] || r.id.toUpperCase())}${r.deskOff ? (s.rules && s.rules[r.id] === false ? ' (off for everyone, and by you)' : ' (off for everyone)') : ''}</label>`; }).join('')).join('');
           box.innerHTML = `<h3>Your settings for this account</h3>`
             + (D.paused ? `<p class="ms-h">The desk has paused all new trades for now; your settings apply once it resumes.</p>` : '')
             + `<div class="ms-g"><label class="ms-l" for="ms-ms-risk">Risk per trade</label><select id="ms-ms-risk">${risks.map((r) => `<option value="${r}"${Math.abs(r - cur) < 1e-12 ? ' selected' : ''}>${pct(r)} of the balance</option>`).join('')}</select><p class="ms-h">The most this account may risk is ${pct(D.maxRisk)} a trade. When a trade needs less than the broker's smallest size, the smallest size is used.</p></div>`
@@ -8267,12 +8271,13 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           } catch (e) { b.disabled = false; msg.textContent = e && e.message && !/fetch/i.test(e.message) ? e.message : 'No connection: nothing was saved. Try again.'; }
           busy = false;
         }
-        box.addEventListener('click', (e) => { if (e.target && e.target.id === 'ms-ms-save') save(); });
+        box.addEventListener('click', (e) => { if (e.target && e.target.id === 'ms-ms-save') save(); else if (e.target && e.target.id === 'ms-ms-again') load(); });
         let asked = false;
         async function load() {
           const A = window.MS_ACCT; if (asked || !A || !A.u || A.u === 'owner') return; const card = $('ms-pf-tl'); if (!card || card.hidden) return;
           asked = true;
-          try { const r = await fetch('/api/member-settings', { credentials: 'same-origin' }); if (!r.ok) return; D = await r.json(); if (!D || !Array.isArray(D.rules)) return; draw(); box.hidden = false; } catch (e) { asked = false; }
+          try { const r = await fetch('/api/member-settings', { credentials: 'same-origin' }); if (r.status === 401 || r.status === 403) return; if (!r.ok) throw 0; D = await r.json(); if (!D || !Array.isArray(D.rules)) throw 0; draw(); box.hidden = false; }
+          catch (e) { asked = false; D = null; box.innerHTML = '<h3>Your settings for this account</h3><p class="ms-h">Your settings could not be read just now. What you saved is still in force.</p><div><button type="button" class="ct-btn ghost" id="ms-ms-again">Try again</button></div>'; box.hidden = false; }
         }
         window.addEventListener('hashchange', () => setTimeout(load, 300)); window.addEventListener('load', () => setTimeout(load, 1500));
         try { new MutationObserver(load).observe($('ms-pf-tl'), { attributes: true, attributeFilter: ['hidden'] }); } catch (e) {}
@@ -8288,7 +8293,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         const R = document.documentElement, c = document.getElementById('ms-pf-live'), b = document.getElementById('ms-lv-b'); if (!c || !b) return;
         const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         const ok = () => R.dataset.role === 'owner' && !!window.msData && /^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname);
-        const money = (v) => (v == null || !isFinite(v) ? '—' : '$' + (+v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        const money = (v) => (v == null || !isFinite(v) ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
         const pc = (v) => (v == null || !isFinite(v) ? '—' : (v * 100).toFixed(1) + ' %');
         const rTx = (v) => (v == null || !isFinite(v) ? '' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R');
         // LIVE_CARD_WORDS (6 Dec 2026): times in the desk's one style ("1 Dec, 13:16 UTC"), every status in words, closed trades counted
@@ -8303,10 +8308,11 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
             .sort((x, y) => (Date.parse(y.time) || +y.time * 1000 || 0) - (Date.parse(x.time) || +x.time * 1000 || 0));
           const closed = trades.filter((t) => /^closed/.test(String(t.status))), withR = closed.filter((t) => t.R != null && isFinite(t.R)), sumR = withR.reduce((s, t) => s + +t.R, 0);
           let h = '';
-          if (!A) h += '<p class="ms-note" style="margin:0 0 10px">No balance read yet. Once live trading is switched on, the council loop reads the account about every 23 minutes and shows it here.</p>';
+          if (!A) h += '<p class="ms-note" style="margin:0 0 10px">No balance to show: the account has not been read yet, or its file could not be read just now. The council loop reads the account about every 23 minutes while live trading is on.</p>';
           else {
             if (A.day && A.day.day && A.day.day !== new Date().toISOString().slice(0, 10)) A = { ...A, day: null };   // an old read: yesterday's result is not today's
             const room = A.dayStop && A.day && A.day.loss != null ? A.dayStop - A.day.loss : null;
+            { const t = Date.parse(A.at); if (isFinite(t) && Date.now() - t > 90 * 60e3) h += '<p class="lv-w">cTrader has not answered since ' + esc(when(A.at)) + '. The balance and positions below are from then.</p>'; }   // as the Live page says it
             h += '<div class="lv-k">'
               + '<div class="lv-t"><small>Balance</small><b>' + money(A.balance) + '</b></div>'
               + '<div class="lv-t"><small>Today</small><b class="' + (A.day && A.day.loss > 0 ? 'dn' : A.day && A.day.loss < 0 ? 'up' : '') + '">' + (A.day && A.day.loss != null ? (A.day.loss > 0 ? '−' : '+') + pc(Math.abs(A.day.loss)) : '—') + '</b></div>'
@@ -8376,7 +8382,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const base = kind === 'book' ? 'The base account' : 'The job\'s own default account';
           const max = kind === 'book' ? D.bookMax : def.max, min = kind === 'book' ? D.bookMin : D.riskMin, uj = def.uj;
           return '<div class="ds-r' + (on ? '' : ' off') + '" data-kind="' + kind + '" data-k="' + esc(k) + '">'
-            + '<div class="ds-n"><b>' + esc(def.label) + '</b>' + (kind === 'book' && def.riskKey !== k ? '<small>Sized with the council\'s trades</small>' : uj ? '<small>' + esc(uj.label) + ': <input type="number" class="ds-uj" step="any" min="' + D.riskMin * 100 + '" max="' + uj.max * 100 + '" value="' + esc(pct(val.ujRisk !== undefined ? val.ujRisk : cur.ujRisk != null ? cur.ujRisk : uj.risk)) + '" aria-label="' + esc(uj.label) + ' risk, % a trade" style="width:70px;min-height:28px"> %</small>' : '') + '</div>'
+            + '<div class="ds-n"><b>' + esc(def.label) + '</b>' + (kind === 'book' && (D.idle || {})[k] && !(D.idle[k].indexOf('account of its own') > 0 && val.account) ? '<small class="ds-idle">' + esc(D.idle[k]) + '</small>' : '') + (kind === 'book' && def.riskKey !== k ? '<small>Sized with the council\'s trades</small>' : uj ? '<small>' + esc(uj.label) + ': <input type="number" class="ds-uj" step="any" min="' + D.riskMin * 100 + '" max="' + uj.max * 100 + '" value="' + esc(pct(val.ujRisk !== undefined ? val.ujRisk : cur.ujRisk != null ? cur.ujRisk : uj.risk)) + '" aria-label="' + esc(uj.label) + ' risk, % a trade" style="width:70px;min-height:28px"> %</small>' : '') + '</div>'
             + '<div><select class="ds-acc" aria-label="' + esc(def.label) + ': demo account">' + accOpts(acct, D.accounts, base) + '</select><input type="text" class="ds-cust" placeholder="Account number, or * and the login\'s last digits" aria-label="Another demo account" hidden></div>'
             + '<label class="ds-rk"><input type="number" class="ds-risk" step="any" min="' + min * 100 + '" max="' + max * 100 + '" value="' + esc(pct(risk != null ? risk : def.risk)) + '" aria-label="' + esc(def.label) + ': risk, % of the balance a trade">%</label>'
             + '<div class="ds-on"><button type="button" class="ds-sw" role="switch" aria-checked="' + on + '" aria-label="' + esc(def.label) + ': opens new trades"></button></div></div>';
@@ -8394,7 +8400,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
         function collect() {
           const out = { books: {}, jobs: {} };
           b.querySelectorAll('.ds-r').forEach((r) => {
-            const sel = r.querySelector('.ds-acc'), cu = r.querySelector('.ds-cust'), acct = sel.value === '__other' ? cu.value.trim() : sel.value;
+            const sel = r.querySelector('.ds-acc'), cu = r.querySelector('.ds-cust'), acct = sel.value === '__other' ? cu.value.trim() || '?' : sel.value;   // '?' = asked for another account and none typed: never the base account
             const o = { account: acct, risk: +(+r.querySelector('.ds-risk').value / 100).toFixed(5), on: r.querySelector('.ds-sw').getAttribute('aria-checked') === 'true' };
             const uj = r.querySelector('.ds-uj'); if (uj) o.ujRisk = +(+uj.value / 100).toFixed(5);
             (r.dataset.kind === 'book' ? out.books : out.jobs)[r.dataset.k] = o;
@@ -8420,13 +8426,17 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           first = JSON.stringify(collect());
           const ch = document.getElementById('ms-ds-ch'), changed = () => { ch.textContent = JSON.stringify(collect()) !== first ? 'Unsaved changes' : ''; };
           b.querySelectorAll('.ds-acc').forEach((s) => s.addEventListener('change', () => { const cu = s.parentNode.querySelector('.ds-cust'); cu.hidden = s.value !== '__other'; if (!cu.hidden) cu.focus(); changed(); }));
+          // strategies sized as one show one risk: typing in any of them moves the others (it used to be dropped without a word)
+          b.querySelectorAll('.ds-r[data-kind="book"] .ds-risk').forEach((i) => { const one = (r) => D.books[r.dataset.k].riskKey === 'council', r0 = i.closest('.ds-r'); if (one(r0)) i.addEventListener('input', () => b.querySelectorAll('.ds-r[data-kind="book"]').forEach((r) => { if (r !== r0 && one(r)) r.querySelector('.ds-risk').value = i.value; })); });
           b.querySelectorAll('input').forEach((i) => i.addEventListener('input', changed));
           b.querySelectorAll('.ds-sw').forEach((w) => w.addEventListener('click', () => { const on = w.getAttribute('aria-checked') !== 'true'; w.setAttribute('aria-checked', String(on)); w.closest('.ds-r').classList.toggle('off', !on); changed(); }));
           document.getElementById('ms-ds-undo').addEventListener('click', () => draw());
           document.getElementById('ms-ds-save').addEventListener('click', save);
         }
         async function save() {
-          const btn = document.getElementById('ms-ds-save'), msg = document.getElementById('ms-ds-msg'); msg.className = 'ct-msg'; btn.disabled = true; msg.textContent = 'Saving…';
+          const btn = document.getElementById('ms-ds-save'), msg = document.getElementById('ms-ds-msg'); msg.className = 'ct-msg';
+          { const e = [...b.querySelectorAll('.ds-cust')].find((x) => !x.hidden && !x.value.trim()); if (e) { msg.textContent = 'Type the other demo account, or choose one from the list. Nothing was saved.'; e.focus(); return; } }
+          btn.disabled = true; msg.textContent = 'Saving…';
           const settings = changes(collect(), JSON.parse(first), D.settings || {});
           try {
             const r = await fetch('/api/demo-settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings }), cache: 'no-store' });
@@ -12515,7 +12525,7 @@ function msNextSetup(bars, A) {
     for (const x of L) { const k = key(x.closed); byDay.set(k, (byDay.get(k) || 0) + x.R); }
     const now = new Date(); if (GCAL.y === null) { GCAL.y = now.getFullYear(); GCAL.m = now.getMonth(); }
     const first = new Date(GCAL.y, GCAL.m, 1), days = new Date(GCAL.y, GCAL.m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
-    const fR = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
+    const fR = (v) => { const a = Math.abs(v).toFixed(2); return `${+a ? (v > 0 ? '+' : '−') : ''}${a}R`; };
     let html = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="cal-h">${d}</div>`).join('') + '<div class="cal-d out"></div>'.repeat(lead), mR = 0, up = 0, dn = 0;
     const gMax = Math.max(1, ...Array.from({ length: days }, (_, i) => Math.abs(byDay.get(`${GCAL.y}-${GCAL.m}-${i + 1}`) || 0)));
     for (let d = 1; d <= days; d++) {
@@ -12542,7 +12552,7 @@ function msNextSetup(bars, A) {
     // redrawn when the plot gets or changes its size, not only on a window resize (11 Nov 2026): results that arrived before the guest
     // section had a width left "Loading results…" on screen until the next data load, five minutes later
     if (!GCV.on) { GCV.on = true; let raf = 0; const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderGuestCurve); }; addEventListener('resize', again, { passive: true }); if (window.ResizeObserver) new ResizeObserver(again).observe(plot); }
-    const now = Date.now() / 1000, t0 = now - 90 * 86400, fR = (v, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}R`;
+    const now = Date.now() / 1000, t0 = now - 90 * 86400, fR = (v, d = 1) => { const a = Math.abs(v).toFixed(d); return `${+a ? (v > 0 ? '+' : '−') : ''}${a}R`; };
     const L = COUNCIL.trades ? sysClosed().filter((x) => x.closed >= t0 && x.closed <= now + 60).sort((a, b) => a.closed - b.closed) : null;
     const W = Math.round(plot.clientWidth), H = Math.round(plot.clientHeight); if (!W || !H) return;
     const sig = `${W}x${H}|${L ? L.length : COUNCIL.at ? 'x' : '-'}|${L && L.length ? L[L.length - 1].id + L.reduce((q, x) => q + x.R, 0).toFixed(3) : ''}|${Math.floor(now / 3600)}`;
@@ -12608,7 +12618,7 @@ function msNextSetup(bars, A) {
     const byDay = new Map(); for (const x of done) { const k = key(x.closed); (byDay.get(k) || byDay.set(k, []).get(k)).push(x); }
     const now = new Date(); if (CAL.y === null) { CAL.y = now.getFullYear(); CAL.m = now.getMonth(); }
     const first = new Date(CAL.y, CAL.m, 1), days = new Date(CAL.y, CAL.m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
-    const fR = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
+    const fR = (v) => { const a = Math.abs(v).toFixed(2); return `${+a ? (v > 0 ? '+' : '−') : ''}${a}R`; };
     let html = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="cal-h">${d}</div>`).join('') + '<div class="cal-h cal-wkh">Week</div>' + '<div class="cal-d out"></div>'.repeat(lead);
     let mR = 0, mN = 0, up = 0, dn = 0, best = null, worst = null, wkR = 0, wkN = 0, wkI = 0;
     window.CAL_MAX = Math.max(1, ...Array.from({ length: days }, (_, i) => Math.abs((byDay.get(`${CAL.y}-${CAL.m}-${i + 1}`) || []).reduce((a, x) => a + x.R, 0))));
@@ -12658,7 +12668,7 @@ function msNextSetup(bars, A) {
   }
   function renderActive() {
     const el = document.getElementById('ms-active'); if (!el) return;
-    const A0 = activeTrades(), fR = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
+    const A0 = activeTrades(), fR = (v) => { const a = Math.abs(v).toFixed(2); return `${+a ? (v > 0 ? '+' : '−') : ''}${a}R`; };
     const shOn = true;   // shadow trades always listed and counted in the float, labelled shadow (owner, 6 Nov)
     const SI = stopInfo();   // 6 Dec 2026: a trade of a stopped system says so, the blocking rules' codes stay in its tooltip
     const SHO = shOn ? (COUNCIL.trades || []).filter((x) => x.shadow && (x.status === 'open' || x.status === 'pending')).sort((a, b) => b.opened - a.opened) : [];
@@ -12773,7 +12783,7 @@ function msNextSetup(bars, A) {
     const el = document.getElementById(PUB ? 'g-today' : 'h-today'); if (!el) return;
     if (!PUB && window.MS_OBS_WAIT) return;   // 23 Dec 2026: Home said "Nothing closed today" for 15 s, then the real result
     if (window.msLost && window.msLost()) { el.innerHTML = ''; document.dispatchEvent(new CustomEvent('ms:today')); return; }
-    const fR = PUB ? (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R` : (v) => rTxt(v), cls = (v) => (v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : '');
+    const fR = PUB ? (v) => { const a = Math.abs(v).toFixed(1); return `${+a ? (v > 0 ? '+' : '−') : ''}${a}R`; } : (v) => rTxt(v), cls = (v) => (v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : '');
     const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()) / 1000, w0 = d0 - ((now.getDay() + 6) % 7) * 86400, m0 = new Date(now.getFullYear(), now.getMonth(), 1) / 1000;
     // 7 Nov (owner: "our main edge looks horrible"): the headline is the main systems only (sysClosed: live system trades +
     // their replays), as for guests; shadow and retired-engine trades move to the second line so they no longer drown it
@@ -12832,7 +12842,7 @@ function msNextSetup(bars, A) {
     const mid = `M${X(0)},${Y(0)}L${X(N)},${Y(mu * N)}`, kl = `M${K.filter((k) => k >= 30).map((k) => `${X(k).toFixed(1)},${Y(ks(k)).toFixed(1)}`).join('L')}`;
     const path = cum.length > 1 ? `M${cum.map((v, k) => `${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join('L')}` : '';
     const step = (yMax - yMin) > 24 ? 10 : 5, ticks = []; for (let v = Math.ceil(yMin / step) * step; v <= yMax; v += step) ticks.push(v);
-    const fR = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
+    const fR = (v) => { const a = Math.abs(v).toFixed(1); return `${+a ? (v > 0 ? '+' : '−') : ''}${a}R`; };
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative live R by trade number">`
       + ticks.map((v) => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line-soft)" stroke-width="1"/><text x="${pl - 6}" y="${Y(v) + 3.5}" text-anchor="end">${v}</text>`).join('')
       + `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-width="1"/>`
@@ -12856,7 +12866,7 @@ function msNextSetup(bars, A) {
     const C = COUNCIL, set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     const L = (C.trades || []).filter((x) => x.k === 'replica' && x.market === 'xau').sort((a, b) => b.opened - a.opened);
     const done = L.filter((x) => ['win', 'loss', 'be'].includes(x.status)), R = done.reduce((a, x) => a + x.R, 0), w = done.filter((x) => x.R > 0).length;
-    const fR = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
+    const fR = (v) => { const a = Math.abs(v).toFixed(2); return `${+a ? (v > 0 ? '+' : '−') : ''}${a}R`; };
     { const sn = COUNCIL.snap || {}, v = sn.goldVol;
       // 6 Dec 2026: stopped systems are not described as running (config.systemsOff since 3 Dec; the council is Obsidian since 4 Dec)
       const OFF = (COUNCIL.config && Array.isArray(COUNCIL.config.systemsOff)) ? COUNCIL.config.systemsOff : [], COB = !!(COUNCIL.config && COUNCIL.config.councilObsidian && COUNCIL.config.councilObsidian.on);
@@ -12891,7 +12901,7 @@ function msNextSetup(bars, A) {
   // Pairs card (5 Nov): each pair's volatility against its own gate (snapshot.pairs), its forward paper result and its replay
   function renderPairs() {
     const el = document.getElementById('ms-pairs'); if (!el) return;
-    const P = (COUNCIL.snap && COUNCIL.snap.trend) || {}, fR = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}R`;
+    const P = (COUNCIL.snap && COUNCIL.snap.trend) || {}, fR = (v) => { const a = Math.abs(v).toFixed(1); return `${+a ? (v > 0 ? '+' : '−') : ''}${a}R`; };
     const rp = ((COUNCIL.replay && COUNCIL.replay.trades) || []).filter((x) => x.k === 'trend' && x.R != null);
     const keys = Object.keys(P).length ? Object.keys(P) : ['btc', 'eth', 'sol', 'xrp'];
     let inT = 0, fN = 0, fT = 0;
@@ -12914,7 +12924,7 @@ function msNextSetup(bars, A) {
       (COUNCIL.trades || []).filter((x) => !x.shadow && SYS_K.includes(x.k)));
   function renderNQ() {
     const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-    const fR = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}R`;
+    const fR = (v) => { const a = Math.abs(v).toFixed(2); return `${+a ? (v > 0 ? '+' : '−') : ''}${a}R`; };
     const fw = (COUNCIL.research || []).filter((x) => x.k === 'nq-open' && x.session === 'nyflip').sort((a, b) => b.opened - a.opened);
     const fd = fw.filter((x) => ['win', 'loss', 'be'].includes(x.status)), fRs = fd.reduce((a, x) => a + x.R, 0);
     const rp = ((COUNCIL.replay && COUNCIL.replay.trades) || []).filter((x) => x.market === 'nq' && x.session === 'nyflip' && x.R != null).sort((a, b) => a.closed - b.closed);
@@ -13751,10 +13761,11 @@ function msNextSetup(bars, A) {
         <details class="perm-more"><summary>How it works</summary><p class="ms-note">Since 6 Dec 2026 you decide who may connect a live account: the Live trading card on the Profile shows only to the members you allow here, and the bots then trade the Obsidian desk on it with your live settings and its own stop lines. "They choose" lets them tick their account on cTrader's page; digits fix which account it must be. "Not allowed" hides the card, and a connection already made stops being used. A member's view-only link (their journal and account chips) is not affected.</p></details></fieldset>
       <div class="own-acts"><button type="button" value="reset" id="ms-perm-reset">Back to role defaults</button><button type="button" value="cancel" id="ms-perm-cancel">Cancel</button><button type="submit" value="ok" class="pri">Save</button></div></form>`;
     const f = d.querySelector('form');
+    f.elements.liveTrade.oninput = () => { if (f.elements.liveTrade.value.trim()) f.elements.liveMode.value = 'digits'; };   // digits typed beside another choice were dropped
     f.onchange = () => { d.querySelector('#ms-perm-apply').hidden = f.elements.ict.value !== 'write'; };   // the apply box only makes sense with ICT write
     f.onsubmit = (ev) => { ev.preventDefault(); const perms = {}; Object.keys(PERM_LABEL).forEach((p) => { perms[p] = f.elements[p].checked; }); const ict = f.elements.ict.value; perms.ict = ict || false; perms.ictApply = ict === 'write' && f.elements.ictApply.checked; { const m = f.elements.mosha.value; if (m) perms.mosha = m === 'off' ? false : m; }
       { const mode = f.elements.liveMode.value, lt = String(f.elements.liveTrade.value || '').trim(), was = cur.perms && cur.perms.liveTrade;
-        if (mode === 'digits') { if (!/^\d{3,6}$/.test(lt)) { f.elements.liveTrade.focus(); return; } perms.liveTrade = lt; }
+        if (mode === 'digits') { if (!/^\d{3,6}$/.test(lt)) { const i = f.elements.liveTrade; i.setCustomValidity('Type the last 3 to 6 digits of the account'); i.reportValidity(); i.addEventListener('input', () => i.setCustomValidity(''), { once: true }); return; } perms.liveTrade = lt; }
         else if (mode === 'yes') perms.liveTrade = 'yes';
         else if (k === 'carlos' || was === 'no') perms.liveTrade = 'no'; }   // not allowed: nothing stored (the default), 'no' only where a built-in grant or an earlier refusal must be overruled
       d.close(); saveUsers((dd) => { const base = dd.users[k] || window.MS_USERS[k] || cur; dd.users[k] = { ...base, name: cur.name, role: cur.role, perms, ict: perms.ict, ct: perms.ct, mcp: perms.mcp }; delete dd.users[k].disabled; }, `permissions for ${cur.name}`); };
@@ -13769,9 +13780,9 @@ function msNextSetup(bars, A) {
     const row = [...body.rows].find((r) => r.dataset.u === fk[0]), t = (row && (row.querySelector(`[data-act="${fk[1]}"]`) || row.querySelector('button, select'))) || body.querySelector('button, select') || document.getElementById('ms-u-name'); if (t) t.focus({ preventScroll: true }); }
   async function renderUsers(skipFetch) {
     const body = document.getElementById('ms-u-body'); if (!body || document.documentElement.dataset.role !== 'owner') return;
-    if (!skipFetch) { renderSignups(); US.remote = await window.msFetchUsers(); if (US.remote && 'seen' in US.remote) US.seen = US.remote.seen; }
-    const sync = document.getElementById('ms-u-sync'); if (sync) sync.textContent = window.MS_USERS_API ? 'Saved on the server · your owner session saves changes' : 'Account changes are made on aureumdesk.co.uk';
-    const rem = (US.remote && US.remote.users) || {}, keys = [...new Set(Object.keys(window.MS_USERS).concat(Object.keys(rem)))];
+    if (!skipFetch) { renderSignups(); const got = await window.msFetchUsers(); US.stale = !got && !!window.MS_USERS_API; if (got) { US.remote = got; if ('seen' in got) US.seen = got.seen; } }   // a read that failed keeps the last list (23 Dec 2026): the members added here vanished from it and the built-in ones showed their old permissions
+    const sync = document.getElementById('ms-u-sync'); if (sync) sync.textContent = window.MS_USERS_API ? (US.stale && US.remote ? 'The accounts could not be read just now: this is the last list' : 'Saved on the server · your owner session saves changes') : 'Account changes are made on aureumdesk.co.uk';
+    const rem = (US.remote && US.remote.users) || {}, keys = window.MS_USERS_API && !US.remote ? [] : [...new Set(Object.keys(window.MS_USERS).concat(Object.keys(rem)))];
     // keyboard focus survives the redraw (11 Nov): it fell back to the top of the page after every save
     const ae = document.activeElement; if (ae && body.contains(ae) && ae.closest('tr')) US.fk = [ae.closest('tr').dataset.u, ae.dataset.act || '']; setTimeout(uRefocus, 0);
     body.innerHTML = keys.map((k) => {
@@ -14162,7 +14173,7 @@ function msNextSetup(bars, A) {
   // owner (7 Nov): EUR/USD and GBP/USD left the desk, and grade F signals are not shown (older records are filtered here too)
   const KEEP = (x) => x && DEC[x.market] != null && !(x.grade && x.grade.letter === 'F');
   const fx = (v, k) => (v == null || !isFinite(v) ? '—' : (+v).toLocaleString('en-US', { minimumFractionDigits: DEC[k] ?? 2, maximumFractionDigits: DEC[k] ?? 2 }));
-  const fR = (r) => (r == null ? '—' : `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(2)}R`);
+  const fR = (r) => (r == null ? '—' : `${+Math.abs(r).toFixed(2) ? (r > 0 ? '+' : '−') : ''}${Math.abs(r).toFixed(2)}R`);
   const cls = (r) => (r > 0 ? 'pos' : r < 0 ? 'neg' : '');
   const ICT = window.MS_ICT;   // script#ms-ict-lib: New York times, floating R, time left, edge statistics (tests/ict-desk.test.mjs)
   const tm = (t) => ICT.nyTime(t);   // New York time (9 Nov): before, the browser's own zone, while the clock, the sessions and the kill zones are New York
@@ -14327,11 +14338,13 @@ function msNextSetup(bars, A) {
     const any = f.m || f.d || f.se || f.g || f.s, sL = ICT.stats(L.filter((x) => x.closed));
     $('ict-f-n').innerHTML = `${L.length === T.length ? `${T.length} signals` : `${L.length} of ${T.length} signals`}${sL.n ? ` · <b class="${cls(sL.tot)}">${fR(sL.tot)}</b> over ${sL.n} closed, ${Math.round(100 * sL.wr)}% won` : ''}`;
     $('ict-f-x').hidden = !any;
-    $('ict-body').innerHTML = L.length ? L.slice(0, 300).map((x) => { const rv = myRev(x), r = x.closed ? x.R : liveRs(x);
+    // 40 rows at first (23 Dec 2026): 283 of them made the page heavy enough to stop answering for seconds while it loaded
+    const cap = S.all ? 300 : 40;
+    $('ict-body').innerHTML = L.length ? L.slice(0, cap).map((x) => { const rv = myRev(x), r = x.closed ? x.R : liveRs(x);
       return `<tr data-id="${esc(x.id)}" tabindex="0"${x.replay ? ' class="rp"' : ''}><td>${tm(x.signalAt)}</td><td><b>${esc(x.short)}</b></td><td>${sideChip(x)}</td><td><span class="ict-g ${gcls(grL(x))}">${esc(grL(x))}</span>${sizePill(x)}${isA(x) ? ' <span class="ict-a" title="A-setup: against the daily bias, grade B+ or better">' + (isAP(x) ? 'A+' : 'A') + '</span>' : ''}${clTag(x)}</td><td>${esc(x.feat.session || '—')}</td><td>${esc(x.feat.bias || '—')}</td><td>${esc(x.feat.zone || '—')}</td>`
         + `<td class="n">${fx(x.entry, x.market)}</td><td class="n">${fx(x.stop, x.market)}</td><td class="n">${x.t1 != null ? fx(x.t1, x.market) : 'trail'}</td><td class="${cls(r)}">${x.closed ? `${ICT.outcome(x) === 'win' ? 'Win' : ICT.outcome(x) === 'loss' ? 'Loss' : 'Flat'} ${fRn(r)}${x.exit === 'time' ? ' <small>time</small>' : x.exit === 'trail' ? ' <small>trail</small>' : x.exit === 'breakeven' ? ' <small>BE</small>' : ''}${x.replay ? ' <span class="ict-pill">replay</span>' : ''}` : x.replay ? `<span title="${esc(rpThrough(x))}">Pending ${fRn(r)}</span> <span class="ict-pill">replay</span>` : `Open ${fRn(r)}`}${execs(x)}</td>`
         + `<td>${rv ? `${rv.act ? `<span class="ict-pill">${esc(rv.act)}</span> ` : ''}${rv.grade ? `<span class="ict-g ${gcls(rv.grade)}">${esc(rv.grade)}</span>` : ''}${rv.text ? ' ✎' : ''}` : '<span class="ms-note">—</span>'}</td></tr>`; }).join('')
-        + (L.length > 300 ? `<tr class="empty"><td colspan="12">Showing the newest 300 of ${L.length}. Narrow the filters to see older signals.</td></tr>` : '')
+        + (L.length > cap && !S.all ? `<tr class="empty"><td colspan="12">Newest ${cap} of ${L.length}. <button type="button" class="ms-tbtn" data-more>Show ${L.length > 300 ? 'the newest 300' : 'all ' + L.length}</button></td></tr>` : L.length > cap ? `<tr class="empty"><td colspan="12">Showing the newest 300 of ${L.length}. Narrow the filters to see older signals.</td></tr>` : '')
       : `<tr class="empty"><td colspan="12">${T.length ? 'No signal matches the filters. <button type="button" class="ms-tbtn" data-clear>Clear filters</button>' : 'No signal yet. The first ones appear after an H1 sweep and inversion on NQ, ES, YM, RTY or gold.'}</td></tr>`;
     // my trading
     $('ict-mine-who').textContent = who;
@@ -14559,7 +14572,7 @@ function msNextSetup(bars, A) {
     throw new Error('GitHub kept reporting a newer file; try again');
   }
   // wiring
-  const openFrom = (ev) => { if (ev.target.closest('[data-clear]')) { clearF(); return; } const el = ev.target.closest('[data-id]'); if (el) { OPENER = el; openSig(el.dataset.id); } };
+  const openFrom = (ev) => { if (ev.target.closest('[data-clear]')) { clearF(); return; } if (ev.target.closest('[data-more]')) { const n = $('ict-body').querySelectorAll('tr[data-id]').length; S.all = true; render(); const r = $('ict-body').querySelectorAll('tr[data-id]')[n]; if (r) r.focus({ preventScroll: true }); return; } const el = ev.target.closest('[data-id]'); if (el) { OPENER = el; openSig(el.dataset.id); } };
   ['ict-open', 'ict-body'].forEach((id) => { const el = $(id); el.addEventListener('click', openFrom); el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openFrom(ev); } }); });
   $('ict-f-m').addEventListener('change', (e) => { S.f.m = e.target.value; render(); });
   $('ict-f-s').addEventListener('change', (e) => { S.f.s = e.target.value; render(); });
@@ -15000,7 +15013,7 @@ function msNextSetup(bars, A) {
 (function () {
   var R = document.documentElement, E = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var still = function () { return R.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches; };
-  var fR = function (v, d) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d == null ? 2 : d) + 'R'; };
+  var fR = function (v, d) { return (+Math.abs(v).toFixed(d == null ? 2 : d) ? (v > 0 ? '+' : '−') : '') + Math.abs(v).toFixed(d == null ? 2 : d) + 'R'; };
   var fUsd = function (v) { return (v >= 0 ? '+' : '−') + '$' + Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 }); };
   var fPx = function (v, d) { return v == null ? '—' : (+v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }); };
 

@@ -26,12 +26,15 @@ function unitsK(symbol, ccy, units) {
 // a reading of the broker: pnl = { gross, net } in deposit money, spot = the symbol's last prices
 function calibrate(pos, pnl, spot) {
   const c = closeOf(pos.dir, spot);
-  let k = pos.k != null ? pos.k : pos.kUnits != null ? pos.kUnits : null;
+  // The broker's P&L and our last price are a moment apart, so a k measured close to the entry can be off by far (23 Dec 2026). `kd` is
+  // how far from the entry the k in use was measured: a new one replaces it only from at least as far (nine tenths, so a slow change
+  // of the conversion rate is still followed). k from the units is exact: only a price 0.1 % away may correct it.
+  let k = pos.k != null ? pos.k : pos.kUnits != null ? pos.kUnits : null, kd = pos.k != null ? pos.kd || 0 : k != null ? pos.entry * 1e-3 : 0;
   if (c != null && pnl && Number.isFinite(pnl.gross) && Number.isFinite(pos.entry) && pos.entry > 0) {
     const d = pos.dir * (c - pos.entry);
-    if (Math.abs(d) > pos.entry * 2e-5 && pnl.gross / d > 0) k = pnl.gross / d;
+    if (Math.abs(d) > pos.entry * 2e-5 && Math.abs(d) >= kd * 0.9 && pnl.gross / d > 0) { k = pnl.gross / d; kd = Math.max(kd, Math.abs(d)); }
   }
-  return { ...pos, netRef: pnl && Number.isFinite(pnl.net) ? pnl.net : pos.netRef ?? null, closeRef: c, k };
+  return { ...pos, netRef: pnl && Number.isFinite(pnl.net) ? pnl.net : pos.netRef ?? null, closeRef: c, k, ...(kd ? { kd } : {}) };
 }
 
 function positionPnl(p, spot) {

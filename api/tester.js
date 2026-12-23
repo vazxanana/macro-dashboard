@@ -70,14 +70,15 @@ function cleanSpec(s) {
     if (![60,300,900,3600].includes(s.baseSec) || ![900,3600,14400].includes(s.trendSec) || s.baseSec >= s.trendSec) return null;
     o.trendSec = s.trendSec; o.baseSec = s.baseSec;
   }
-  for (const k of NUM) { const v = Number(s[k]); if (Number.isFinite(v) && Math.abs(v) < 1e9) o[k] = v; }
+  for (const k of NUM) { if (s[k] == null || s[k] === '') continue; const v = Number(s[k]); if (Number.isFinite(v) && Math.abs(v) < 1e9) o[k] = v; }
   // a Python strategy keeps its code (16 Dec 2026): text, at most 20 KB; it is only ever shown in a text box, never run here
   if (o.rule === 'py') { if (typeof s.py !== 'string' || !s.py.trim() || s.py.length > 20000) return null; o.py = s.py; }
-  if (s.p && typeof s.p === 'object') for (const [k, v] of Object.entries(s.p)) { const n = Number(v); if (/^[a-zA-Z]{1,12}$/.test(k) && Number.isFinite(n) && Math.abs(n) < 1e9) o.p[k] = n; }
+  if (s.p && typeof s.p === 'object') for (const [k, v] of Object.entries(s.p)) { if (v == null || v === '') continue; const n = Number(v); if (/^[a-zA-Z]{1,12}$/.test(k) && Number.isFinite(n) && Math.abs(n) < 1e9) o.p[k] = n; }
   return o;
 }
 // a saved optimisation (21 Dec 2026): its axes, the rank, the corrected t, and the best rows, numbers and setting names only
-const num = (v) => (Number.isFinite(+v) && Math.abs(+v) < 1e12 ? +v : null), okKey = (k) => typeof k === 'string' && /^(p\.)?[a-zA-Z]{1,12}$/.test(k);
+// an empty value stays empty (23 Dec 2026): +null is 0, so a profit factor with no losing trade came back from the account as 0.00
+const num = (v) => (v != null && v !== '' && Number.isFinite(+v) && Math.abs(+v) < 1e12 ? +v : null), okKey = (k) => typeof k === 'string' && /^(p\.)?[a-zA-Z]{1,12}$/.test(k);
 function cleanOpt(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const axes = (Array.isArray(o.axes) ? o.axes : []).slice(0, 3).filter((a) => a && okKey(a.key) && Array.isArray(a.values)).map((a) => ({ key: a.key, values: a.values.slice(0, 200).map(num).filter((v) => v != null) }));

@@ -18,6 +18,7 @@
   (function () {
     try {
       var p = JSON.parse(localStorage.getItem('msPrefs') || 'null');
+      if (localStorage.getItem('mxCtx') === '1') document.documentElement.dataset.mxctx = '1';   // room for the workspace bar before it is drawn (assets/mx-header-refinement.js)
       if (p && p.theme) document.documentElement.dataset.theme = p.theme === 'light' ? 'light' : p.theme === 'midnight' ? 'midnight' : 'dark';
     } catch (e) {}
   })();

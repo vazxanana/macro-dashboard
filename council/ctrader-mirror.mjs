@@ -273,7 +273,8 @@ export function lostMatch(positions, owned, o) {
 // order id -> position id from the account's deals since a time (ms): how a filled limit becomes a known position without a mark
 export async function dealLinks(s, ctid, fromMs, toMs = Date.now() + 60e3) {
   const out = new Map(); if (!(fromMs > 0)) return out;
-  const deals = (await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: Math.floor(fromMs) - 60e3, toTimestamp: Math.floor(toMs), maxRows: 1000 }, PT.DEAL_LIST_RES)).deal || [];
+  const deals = [];   // in 7-day pieces, as dealCloses below: a limit order can rest longer than a week (23 Dec 2026)
+  for (let a = Math.floor(fromMs) - 60e3; a < toMs; a += 7 * 86400e3) deals.push(...((await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: a, toTimestamp: Math.floor(Math.min(a + 7 * 86400e3, toMs)), maxRows: 1000 }, PT.DEAL_LIST_RES)).deal || []));
   for (const d of deals) if (d && d.orderId != null && d.positionId != null) out.set(String(d.orderId), String(d.positionId));
   return out;
 }

@@ -94,3 +94,9 @@ test('the page loads the file with the council\'s files (members only), draws th
   for (const t of ['"news news news news" "opt opt corr corr"', '"news news" "opt corr"', '"news" "opt" "corr"']) assert.ok(html.includes(t), t); assert.match(html, /c-opt" id="opcard" data-t="nw"|c-opt" data-t="nw" id="opcard"|c-opt" data-t="nw"/);
   assert.ok(html.includes('Options market (members)'), 'named in the sources panel');
 });
+
+test('crypto trades every day, so its yearly volatility is spread over 365 days (23 Dec 2026)', () => {
+  assert.equal(optRead({ iv: 59.05, rr: 0 }, 50, false, 365).sig.toFixed(2), '3.09');
+  assert.match(js, /yearDays = function \(k\) \{ return isCry\(k\) \? 365 : 252; \}/); assert.match(js, /optRead\(o, rv, flip, yearDays\(S\.k\)\)/);
+  assert.doesNotMatch(js, /v20 \* Math\.sqrt\(252\)/);
+});

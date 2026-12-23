@@ -15,7 +15,6 @@ const OS = require('./_owner-store.js');   // the site's own copy (22 Dec 2026):
 const REPO = 'vazxanana/macro-dashboard', BRANCH = 'council-data';
 const writeTok = (env) => env.GH_MCP_TOKEN || env.GH_TOKEN || '';
 
-async function json(p, env, f) { try { const r = await readFile(p, env, f); return r.ok ? JSON.parse(r.buf.toString('utf8')) : null; } catch (e) { return null; } }
 async function writeSettings(env, body, f, file = LS.PATH, message = 'Owner: live account settings (Live account page)') {
   const tok = writeTok(env); if (!tok) { const e = new Error('the site has no GitHub token that can write the council\'s data (GH_MCP_TOKEN or GH_TOKEN, Contents: write)'); e.status = 503; throw e; }
   const u = `https://api.github.com/repos/${REPO}/contents/${file.split('/').map(encodeURIComponent).join('/')}`;
@@ -48,7 +47,7 @@ async function handle(req, res, d = {}) {
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner manages the live account' });
     if (req.method === 'GET') {
-      const [settings, config] = await Promise.all([LS.PATH, 'config.json'].map(async (p) => OS.newest(d.db, p, await json(p, env, f))));
+      const [settings, config] = await Promise.all([LS.PATH, 'config.json'].map(async (p) => OS.strict(d.db, p, () => readFile(p, env, f))));
       return res.status(200).json({ settings: settings || { v: 1 }, live: liveView(config), rules: LS.RULES, markets: LS.MARKETS, limits: LS.LIM, canWrite: !!d.db || !!writeTok(env) });
     }
     let b; try { b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; } catch (e) { return res.status(400).json({ error: 'bad JSON' }); }

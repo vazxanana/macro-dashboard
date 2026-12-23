@@ -784,3 +784,7 @@ no new copy, no trailing; stops and targets already at the broker stay.
   before the last Fed, CPI or jobs date.
 - **Fed odds of a past meeting are dropped** (`council/hard-data.mjs`): with no next meeting on the list, the 9 Dec odds were kept as the last good copy for two weeks.
 - No rule changed. `research/edge/gold-pre-nfp-replicate` keeps the calendar it was run on. Tests: `tests/events.test.mjs`, `tests/hard-data.test.mjs`.
+
+## Deal lists read whole: busy weeks, long trades (23 Dec 2026)
+- `readAccount` in `api/ctrader-link.js` (Journal, Live page, a member's trading card) asked for 500 deals a week and left out the rest. A week that is cut is now read again in halves (`DEAL_SPLITS` = 16 more requests at most, 210 ms apart), up to 3,000 deals in all. What is still cut sets `historyComplete: false`; the member's card now says "(not all)" beside its closed total.
+- The live bot's reader of its own results (`bookNets`) asked for seven days and a minute once a trade had been open over a week, and `dealLinks` asked for its whole span at once. Everything else here keeps to one week a request (cTrader's documentation gives no figure for deals). Both now do. A result that cannot be read counts as a full loss in the bot's loss budget, so a refused read would have stopped it early, never late. No order, stop or rule changed.

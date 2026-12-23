@@ -1810,3 +1810,24 @@ Owner: "I've added Studio, include it aswell on your tasks".
 ## A decimal comma is a decimal everywhere a size is worked out (23 Dec 2026)
 - The Toolbox, the Long / Short position tool's account and risk fields, and the companion's sizing dropped every comma, so a risk typed as "0,5" % was worked out as 5 %: a position ten times too big. They read numbers with `assets/ms-num.js` now, as the other pages do ("10,000" stays ten thousand). In the Toolbox only a price, or a field of small decimals, settles a lone "1,085" (`nearOf`); "1,000" leverage is a thousand.
 - The gold chart for other websites (`assets/embed.js`) read three candles after a sleep of hours, which left a hole and a wrong "in a day"; it reads the chart again. Tests: `tests/toolbox.test.mjs`, `tests/pet-desk.test.mjs`, `tests/pet-tasks.test.mjs`.
+
+## The companion's days are trading days (23 Dec 2026)
+- `assets/pet-desk.js` counted the UTC Sunday candle (two hours of trade) as a day: on a Monday its "previous day" high and low, the change on the day and the movers came from it, and the 14-day range was too small. `realDays` leaves it out, as Charts and Markets do. When the market is shut the answer names the day it closed on (`oldDay`) and no longer says "today".
+- A size that is exactly a hundredth of a lot was rounded down one more (15 dollars, 75 pips on EUR/USD: 0.01 in place of 0.02). Test: `tests/pet-desk.test.mjs`.
+
+## Figures that round to nothing, and a sweep of every page (23 Dec 2026)
+- Every page but Studio opened at 1366 px on the real council files, its visible text searched for NaN, undefined, raw timestamps, "−0" and long decimals, and its width checked: no page error, no broken value, no sideways scroll. Mended: "−0.00R" (the R writers of the Mosha scripts, the Desk and the Edge lab give a sign only when the rounded figure is not zero), a raw build time in the Edge lab, and the live settings form, which showed 14.000000000000002 for a 14 % daily stop (what is saved is unchanged). Tests: `tests/plain-figures.test.mjs`.
+
+## Morning emails that failed are tried again (23 Dec 2026)
+- Review of the sign-up, password, notice and morning-report endpoints. One gap: `api/daily.js` marks the day as mailed before it sends (so a crash never sends twice) and left the mark when every email failed, so a mail outage at 06:30 lost the day. When not one got out, the next 10-minute run tries again, three times in all; one success ends the day. The rest read clean (a removed member cannot come back through a password reset; an unreadable member list sends nothing).
+- The Live page's "All accounts" view and order status, seen with made-up answers: "−0.00" gone from the day's percentage and V3's closed results (`twoSigned`).
+
+## Pages that stay still while they load, and a lighter ICT desk (23 Dec 2026)
+- Measured at 1366 px on the real council files. The ICT desk drew all 283 signals at once: with that many cells every size question elsewhere on the page cost about 0.2 s, and the page did not answer for 3.6 s while loading. It draws the newest 40 and a "Show all" button (1.2 to 1.5 s; ready at 2.1 s, was 3.7 s). Filters, totals, the calendar and "What works" read every signal as before.
+- Layout shift (Google's limit for good is 0.1): Macro desk 0.42 → 0.10, Markets 0.25 → 0.13. Kept from the first paint: the "Markets / Macro desk" bar's 60 px, only in a browser that had the bar last time (`mxCtx`; given back after 4 s when the bar does not come), and the Macro desk's market pulse and section bar.
+- Looked at and left: Home (0.30) and the Mosha, Engulfing and MSNR desks (0.3 to 0.5) still move while their cards fill; what they show depends on the account. No unreadable text in dark, midnight or light on any page; the filters of the ICT desk and the Edge lab and the sorting of the Markets monitor checked by their results.
+
+## The desks stay still while they load (23 Dec 2026)
+- The ICT, Mosha, Engulfing and MSNR desks moved down twice while loading: the "Obsidian / Desks" bar was added above them (60 px), then the live chart's card (633 px) came with the desk scripts. Both keep their room from the first paint: the bar only in a browser that had it last time (`mxCtxDesk`; given back after 6 s on a desk without it), the chart card for the owner from 1100 px, with "Loading the live chart…" in it and gone if the scripts fail (`data-dlfail`).
+- Layout shift at 1366 px, Google's limit for good is 0.1: Mosha 0.54 → 0.01, Engulfing 0.39 → 0.02, MSNR 0.33 → 0.02, ICT 0.17 → 0.03 (its two top cards also keep 264 px).
+- Home (0.3) is left: its open trades and week card arrive one after the other above what is already drawn, so no fixed room fits it.

@@ -285,3 +285,12 @@ Two new mirror books on the Shadows + LIT demo account 10152146 (`council/ctrade
 - **`fvgm`** (`fvgmCandidates`, `FVGM.markets` xau, xag): the FVG return desk's records of gold and silver only, the Equinox copy rules (fresh within 1 h, under 0.75R from the entry), ids `fvgm:<record id>`. The Equinox account (…144) copies the same desk independently. The rule is about zero after costs on its studies.
 - **Desk slices `egd1` and `litr`** (same day, owner: "D1 engulf zone nasdaq eurusd silver add to nq live", "add LIT the rule (audusd,usdcad) to nq live account"; `SLICES`, `sliceCandidates(book, file, nowS)`): one kind of one desk file on named markets, by the Equinox copy rules: `egd1` = `eg/desk.json` kind `eg-1d` on nas100, eurusd, xag; `litr` = `lit/desk.json` kind `lit-rule` on audusd, usdcad. Ids `<book>:<record id>`, 1 % a trade. `SYMBOLS` gained `nas100`. Their trackers run every 3rd round (a copy can be about 35 minutes late; the 1 h / 0.75R guards hold). Paper readings before costs, never tested as edges on these markets.
 All are demo records of rules that are not proven: never an edge. Tests: `tests/ctrader-mirror.test.mjs` ("ICT Nasdaq book", "FVG return (gold and silver) book", "desk slices").
+
+## ICT desk: a stop jumped by a gap is booked at the open (23 Dec 2026)
+23 Dec 2026, batch 87 (`stopFill` in `ict/tracker.mjs`, used by its `manageTrade` and by `simulate` in `ict/replay.mjs`; `tests/ict-gap-stop.test.mjs`).
+When a market opened beyond a trade's stop (a weekend, the daily break), the live records and the replay booked the stop itself; every other desk books
+the open of that candle. Read on the replay file of 23 Dec: of 455 plain stops at least 12 lay wholly beyond the stop, at least 4.8 R worse than booked, of a
+138.5 R total (trailed and break-even stops were not counted, so the difference may be larger). Now the open is booked, except in the entry's own candle.
+Scoring only: no signal, entry, stop, trail or size changed. The replay's code changed, so its next run recomputes the whole history (`freezePlan`, "code").
+Live records already closed keep their result. The audit accepts a result worse than the stop only down to that candle's worst price.
+The owner's stop guard (`tests/desk-ict-guard.test.mjs`) allows one price beyond the first stop: the open of the candle that jumped it, after the entry; any other fails.

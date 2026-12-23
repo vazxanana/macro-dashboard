@@ -90,7 +90,7 @@
       return r && r.src === 'live' && r.status !== 'open' && r.R != null && isFinite(+r.R) && r.endT * 1000 >= w[0] && r.endT * 1000 < w[1] && (!market || marketOf(r) === market);
     });
     var label = w[2] + (market ? ' on ' + name(market) : '') + ' (UTC)';
-    if (!a.length) return label + ': no paper trade has closed yet.';
+    if (!a.length) return label + (period === 'yesterday' ? ': no paper trade closed.' : ': no paper trade has closed yet.');
     var R = 0, won = 0, best = -Infinity, worst = Infinity;
     a.forEach(function (r) { var v = +r.R; R += v; if (v > 0) won++; best = Math.max(best, v); worst = Math.min(worst, v); });
     return label + ': ' + rr(R) + ' on ' + pl(a.length, 'closed trade') + ', ' + won + ' won. Best ' + rr(best) + ', worst ' + rr(worst) + '. Obsidian forward paper record, before costs.';
@@ -152,22 +152,29 @@
   }
   // rate: how many dollars one unit of the quote currency is worth
   function sizeText(s, rate) {
-    var lots = Math.floor(s.cash / (s.perLot * rate) * 100) / 100, pips = s.move / M[s.market][3];
+    var lots = Math.floor(s.cash / (s.perLot * rate) * 100 + 1e-9) / 100, pips = s.move / M[s.market][3];
     var head = 'Risking $' + s.cash.toLocaleString('en-US', { maximumFractionDigits: 2 }) + (s.pct ? ' (' + s.pct + '%)' : '') + ' on ' + name(s.market) + ' with a stop ' + (s.market === 'xau' || s.market === 'xag' ? '$' + +s.move.toFixed(3) + ' away' : +pips.toFixed(1) + ' pips away') + ': ';
     if (lots < 0.01) return head + 'even 0.01 lot risks more than that. Use a larger risk or skip the trade.';
     return head + lots.toFixed(2) + ' lots (actual risk about $' + (lots * s.perLot * rate).toFixed(2) + ' before spread and slippage).\nAssumes ' + M[s.market][5].toLocaleString('en-US') + ' units in one lot and a dollar account: check your broker’s contract size.' + (s.pct > 2 ? '\nThat is more than 2% on one trade, which is a lot.' : '');
   }
-  function priceText(k, daily) {
+  // the days a market really traded: the UTC Sunday candle of these markets holds two hours, so it is no "previous day" and no normal day
+  // (23 Dec 2026, as on the charts and Markets). The newest candle stays: on a Sunday evening it is today.
+  function realDays(j) { var b = j && j.bars || []; return b.filter(function (x, i) { return i === b.length - 1 || new Date(x.time * 1000).getUTCDay() !== 0; }); }
+  // the market is shut and the newest candle is an older day: its name, else ''
+  function oldDay(b, now) { return Number.isFinite(b.time) && Math.floor(b.time / 86400) < Math.floor(now / 864e5) ? new Date(b.time * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''; }
+  function priceText(k, daily, now) {
     var b = daily[daily.length - 1], p = daily[daily.length - 2], ch = (b.close - p.close) / p.close * 100;
-    return name(k) + ' is ' + px(k, b.close) + ', ' + (ch >= 0 ? 'up ' : 'down ') + Math.abs(ch).toFixed(2) + '% on the previous day’s close. Today’s range so far ' + px(k, b.low) + ' – ' + px(k, b.high) + '. OANDA mid price; days run on UTC.';
+    var was = oldDay(b, now);
+    return name(k) + (was ? ' closed at ' : ' is ') + px(k, b.close) + (was ? ' on ' + was : '') + ', ' + (ch >= 0 ? 'up ' : 'down ') + Math.abs(ch).toFixed(2) + '% on the previous day’s close. ' + (was ? 'That day’s range ' : 'Today’s range so far ') + px(k, b.low) + ' – ' + px(k, b.high) + '. OANDA mid price; days run on UTC.';
   }
-  function levelsText(k, d) {
+  function levelsText(k, d, now) {
+    var was = oldDay(d[d.length - 1], now);
     var b = d[d.length - 1], p = d[d.length - 2], wk = d.slice(-6, -1), n = d.slice(-15, -1);
     var atr = n.reduce(function (s, x, i) { var c = i ? n[i - 1].close : x.open; return s + Math.max(x.high - x.low, Math.abs(x.high - c), Math.abs(x.low - c)); }, 0) / n.length;
-    return name(k) + ' levels (price ' + px(k, b.close) + '):\n• Previous day: high ' + px(k, p.high) + ', low ' + px(k, p.low) + ', close ' + px(k, p.close)
-      + '\n• Last 5 days: high ' + px(k, Math.max.apply(null, wk.map(function (x) { return x.high; }))) + ', low ' + px(k, Math.min.apply(null, wk.map(function (x) { return x.low; })))
-      + '\n• Today so far: high ' + px(k, b.high) + ', low ' + px(k, b.low)
-      + '\n• A normal day moves about ' + px(k, atr) + ' (14-day ATR); today has used ' + Math.round((b.high - b.low) / atr * 100) + '% of it.';
+    return name(k) + ' levels (price ' + px(k, b.close) + '):\n• ' + (was ? 'The day before ' + was : 'Previous day') + ': high ' + px(k, p.high) + ', low ' + px(k, p.low) + ', close ' + px(k, p.close)
+      + '\n• ' + (was ? 'The 5 days before ' + was : 'Last 5 days') + ': high ' + px(k, Math.max.apply(null, wk.map(function (x) { return x.high; }))) + ', low ' + px(k, Math.min.apply(null, wk.map(function (x) { return x.low; })))
+      + '\n• ' + (was || 'Today so far') + ': high ' + px(k, b.high) + ', low ' + px(k, b.low)
+      + '\n• A normal day moves about ' + px(k, atr) + ' (14-day ATR); ' + (was || 'today has') + ' used ' + Math.round((b.high - b.low) / atr * 100) + '% of it.';
   }
 
   var HELP = 'I can do:\n• “get me ready for gold”: the chart, the key levels, the trend and today’s news\n• “open gold 15m, add rsi and ema 200, mark yesterday’s high and low”, from any page\n• “gold, silver and nasdaq side by side” or “gold on 5m, 15m and 1h”\n• “draw a line at 3,600”, “remove your lines”, “start a replay from 3 days ago”\n• “save this layout as London”, “open layout London”\n• “save routine london: open gold 15m, add vwap, mark last week”, then “run london routine”; “again”\n• “alert me when gold drops below 3,550”\n• “remind me in 30 minutes to check gold”, “10 minutes before CPI”\n• “add … to my list”, “my list”, “undo that”\n• “dark mode”, “deep water”, “colour blue”\n• “my account is 10000”, “I risk 1%”, then “size for 50 pip stop on EUR/USD”\nI can answer:\n• “what moved today”\n• “brief me”\n• “how did we do today / this week”\n• “open trades”\n• “gold price”, “levels for gold”, “trend on EUR/USD”\n• “next news”, “when is CPI”\n• “sessions”\n• “size for 1% of 10000, 50 pip stop on EUR/USD”\n• “positioning on gold”, “is the system running”\nThen follow up: “and silver?”';
@@ -175,15 +182,15 @@
   async function run(a, deps) {
     var now = deps.now(), safe = function (p) { return p.then(function (v) { return v; }, function () { return null; }); };
     var json = function (path) { return safe(deps.json(path)); };
-    var daily = async function (k) { var j = await safe(deps.bars(k, '1d', 30)); return j && j.bars && j.bars.length > 15 ? j.bars : null; };
+    var daily = async function (k) { var j = await safe(deps.bars(k, '1d', 30)); var d = realDays(j); return d.length > 15 ? d : null; };
     var none = function (what) { return 'I can’t read ' + what + ' just now (it may not be shared with this account). Nothing is guessed.'; };
     if (a.intent === 'help') return HELP;
     if (a.intent === 'session') return sessions(now);
     if (a.intent === 'movers') {
       var keys = ['xau', 'xag', 'eurusd', 'gbpusd', 'usdjpy', 'audusd', 'nas100', 'spx500', 'wtico'];
-      var all = await Promise.all(keys.map(async function (k) { var j = await safe(deps.bars(k, '1d', 2)), b = j && j.bars; return b && b.length === 2 ? [k, (b[1].close - b[0].close) / b[0].close * 100] : null; }));
-      var got2 = all.filter(Boolean).sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); });
-      return got2.length ? 'Biggest movers today:\n' + got2.slice(0, 5).map(function (x) { return '• ' + name(x[0]) + ' ' + (x[1] >= 0 ? '+' : '−') + Math.abs(x[1]).toFixed(2) + '%'; }).join('\n') : none('the candles');
+      var all = await Promise.all(keys.map(async function (k) { var j = await safe(deps.bars(k, '1d', 4)), b = realDays(j).slice(-2); return b.length === 2 ? [k, (b[1].close - b[0].close) / b[0].close * 100, oldDay(b[1], now)] : null; }));
+      var open2 = all.filter(function (x) { return x && !x[2]; }), got2 = (open2.length ? open2 : all.filter(Boolean)).sort(function (x, y) { return Math.abs(y[1]) - Math.abs(x[1]); });
+      return got2.length ? (open2.length ? 'Biggest movers today' : 'The markets are closed. Biggest movers on ' + got2[0][2]) + ':\n' + got2.slice(0, 5).map(function (x) { return '• ' + name(x[0]) + ' ' + (x[1] >= 0 ? '+' : '−') + Math.abs(x[1]).toFixed(2) + '%'; }).join('\n') : none('the candles');
     }
     if (a.intent === 'results' || a.intent === 'open') {
       var d = await json('obsidian/desk.json');
@@ -191,7 +198,7 @@
       return a.intent === 'open' ? openTrades(d.records, a.market) : results(d.records, a.period || 'today', a.market, now);
     }
     if (a.intent === 'news') { var ev = await json('macro/events.json'); return Array.isArray(ev) ? newsText(ev, now, a) : none('the calendar'); }
-    if (a.intent === 'price' || a.intent === 'levels') { var b = await daily(a.market); return b ? (a.intent === 'price' ? priceText : levelsText)(a.market, b) : none('the ' + name(a.market) + ' candles'); }
+    if (a.intent === 'price' || a.intent === 'levels') { var b = await daily(a.market); return b ? (a.intent === 'price' ? priceText : levelsText)(a.market, b, now) : none('the ' + name(a.market) + ' candles'); }
     if (a.intent === 'trend') {
       var sn = await json('snapshot.json'), t = sn && sn.markets && sn.markets[a.market] && sn.markets[a.market].trend;
       if (!t) return 'The desk doesn’t read a trend for ' + name(a.market) + '. Open it in Charts Pro to mark the structure.';
@@ -220,7 +227,7 @@
     if (a.intent === 'brief') {
       var got = await Promise.all([json('obsidian/desk.json'), json('macro/events.json'), json('health.json'), daily('xau')]);
       var lines = [];
-      if (got[3]) lines.push(priceText('xau', got[3]).split(' Today’s')[0]);
+      if (got[3]) lines.push(priceText('xau', got[3], now).split(/ (?:Today’s|That day’s)/)[0]);
       if (got[0] && got[0].records) { lines.push(results(got[0].records, 'today', null, now).replace(' Obsidian forward paper record, before costs.', '')); lines.push(openTrades(got[0].records)); }
       if (Array.isArray(got[1])) { var u = upcoming(got[1], now, {}); if (u.length) lines.push('Next release: ' + eventLine(u[0], now)); }
       if (got[2] && got[2].brief && got[2].brief.status !== 'ok') lines.push('Needs a look: ' + got[2].brief.line);

@@ -133,8 +133,9 @@ export const needsNet = (t, now) => !!(t.positionId && isClosed(t) && t.net == n
 export async function bookNets(s, ctid, trades, now, md = 2) {
   const need = trades.filter((t) => needsNet(t, now)); if (!need.length) return 0;
   for (const t of need) t.netTries = (t.netTries || 0) + 1;
-  const from = Math.max(now * 1000 - NET.days * 86400e3, Math.min(...need.map((t) => Date.parse(t.openedAt || t.seenAt || 0) || now * 1000)) - 60e3);
-  const deals = (await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: from, toTimestamp: now * 1000 + 60e3, maxRows: 1000 }, PT.DEAL_LIST_RES)).deal || [];
+  const to = now * 1000 + 60e3, from = Math.max(to - NET.days * 86400e3,   // never more than a week in one request, the end's extra minute included (23 Dec 2026)
+    Math.min(...need.map((t) => Date.parse(t.openedAt || t.seenAt || 0) || now * 1000)) - 60e3);
+  const deals = (await s.send(PT.DEAL_LIST_REQ, { ctidTraderAccountId: ctid, fromTimestamp: from, toTimestamp: to, maxRows: 1000 }, PT.DEAL_LIST_RES)).deal || [];
   let n = 0;
   for (const t of need) {
     const mine = deals.filter((d) => d && d.closePositionDetail && String(d.positionId) === String(t.positionId)); if (!mine.length) continue;

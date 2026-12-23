@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { MARKETS, P, MIN_GRADE, cnbcBars, cnbcDaily, closedBar, agg, signals, letter, isASetup, isAPlus, sizeOf, SHADOW, isDip, VARIANTS, variantRule, variantTags, loadMeridian, SHADOW_MARKETS, mdBars, dailyNY, strailLevel } from './tracker.mjs';
+import { MARKETS, P, MIN_GRADE, cnbcBars, cnbcDaily, closedBar, agg, signals, letter, isASetup, isAPlus, sizeOf, SHADOW, isDip, VARIANTS, variantRule, variantTags, loadMeridian, SHADOW_MARKETS, mdBars, dailyNY, strailLevel, stopFill } from './tracker.mjs';
 
 const DATA0 = process.argv[2] || 'data/ict';
 const FROM = Date.parse(process.argv[3] || '2025-08-01T00:00:00Z') / 1000;   // owner, 7 Nov: 5 more months (was 1 Jan 2026)
@@ -201,7 +201,7 @@ export function simulate(g, M, key, src, at = now, opt = {}) {
     if (opt.strail) while (sk < hb.length && hb[sk].time + 3600 <= b.time) { sk++;
       if (mfe >= opt.strail[0]) { const ns = strailLevel(hb, sk, s, opt.strail[1]); if (ns != null && (ns - stop) * s > 0) { stop = ns; moved = true; } } }
     if (!mark2 && (s > 0 ? b.high >= t2 : b.low <= t2)) mark2 = b.time + step;
-    if (s > 0 ? b.low <= stop : b.high >= stop) { R = +((s * (stop - entry)) / r0).toFixed(2); status = R > 0.001 ? 'win' : R < -0.001 ? 'loss' : 'be'; closed = b.time + step; exit = moved ? 'trail' : beMoved ? 'breakeven' : 'stop'; exitPx = stop; break; }
+    if (s > 0 ? b.low <= stop : b.high >= stop) { const px = stopFill(b, stop, s, b.time <= g.close); R = +((s * (px - entry)) / r0).toFixed(2); status = R > 0.001 ? 'win' : R < -0.001 ? 'loss' : 'be'; closed = b.time + step; exit = moved ? 'trail' : beMoved ? 'breakeven' : 'stop'; exitPx = px; break; }
     mfe = Math.max(mfe, ((s > 0 ? b.high : -b.low) - s * entry) / r0);
     if (beAt && !beMoved && mfe >= beAt && (entry - stop) * s > 0) { stop = entry; beMoved = true; }
     if (trail && mfe >= trail[0]) { const ns = entry + s * (mfe - trail[1]) * r0; if ((ns - stop) * s > 0) { stop = ns; moved = true; } }

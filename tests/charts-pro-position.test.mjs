@@ -56,3 +56,10 @@ test('the account currency is converted at the page\'s latest rate; a typed rate
   assert.ok(Math.abs(B.positionMetrics({...d,posFx:.5},{quoteCurrency:'NZD',rateTo:rate}).qty-20000)<1e-6);
   assert.equal(B.positionMetrics(d,{quoteCurrency:'NZD',rateTo:()=>null}).qty,null);
 });
+
+test('the size risks what was asked: leverage limits it only when typed, and says so (23 Dec 2026)',()=>{
+  const B=globalThis.BT||createRequire(import.meta.url)('../assets/backtest-engine.js'),d={type:'lp',p1:1.17,sl:1.168,p2:1.174,acc:10000,rp:1},usd={quoteCurrency:'USD'};
+  const a=B.positionMetrics(d,usd);assert.ok(Math.abs(a.loss-100)<1e-6);assert.ok(Math.abs(a.qty-50000)<1e-3);assert.equal(a.capped,false);
+  const c=B.positionMetrics({...d,posLeverage:1},usd);assert.equal(c.capped,true);assert.ok(Math.abs(c.loss-17.094)<.001);
+  const f=B.positionMetrics({...d,posLeverage:30},usd);assert.equal(f.capped,false);assert.ok(Math.abs(f.loss-100)<1e-6);
+});

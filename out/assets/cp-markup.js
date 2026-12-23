@@ -109,13 +109,13 @@
       if (lon) items.lines.push({ l1: lon.i, l2: n + 3, p: lon.hi, color: 'rgba(0,150,136,0.85)', w: 1, dash: true, text: 'London high' }, { l1: lon.i, l2: n + 3, p: lon.lo, color: 'rgba(0,150,136,0.85)', w: 1, dash: true, text: 'London low', below: true });
       if (mid) PL(mid.p, 'NY midnight open', 'rgba(255,152,0,0.85)', true);
     }
-    if (d && d.length > 2) { const pd = CORE.prevDay(d, Date.now() / 1000, CORE.CRYPTO.has(CUR.k)); if (pd) PL((pd.high + pd.low) / 2, 'EQ (50% yesterday)', 'rgba(138,148,168,0.9)', true); }
+    if (d && d.length > 2) { const pd = CORE.prevDay(d, nowT(), CORE.CRYPTO.has(CUR.k)); if (pd) PL((pd.high + pd.low) / 2, 'EQ (50% yesterday)', 'rgba(138,148,168,0.9)', true); }
   }
   // key levels from the daily candles: previous day / week high and low, today's open, and (switch) the floor pivots
   function klList(d, show) { const L = [];
-    if (show.kl !== false && d && d.length > 8) { const pw = CORE.prevWeek(d, Date.now() / 1000, CORE.CRYPTO.has(CUR.k));
+    if (show.kl !== false && d && d.length > 8) { const pw = CORE.prevWeek(d, nowT(), CORE.CRYPTO.has(CUR.k));
       if (pw.length) L.push(['PWH', Math.max(...pw.map((b) => b.high))], ['PWL', Math.min(...pw.map((b) => b.low))]); }   // the day's own levels (PDH, PDL, DO) are Pro's own lines
-    if (show.piv === true && d && d.length > 2) { const pd = CORE.prevDay(d, Date.now() / 1000, CORE.CRYPTO.has(CUR.k));
+    if (show.piv === true && d && d.length > 2) { const pd = CORE.prevDay(d, nowT(), CORE.CRYPTO.has(CUR.k));
       if (pd) { const P0 = (pd.high + pd.low + pd.close) / 3, rg = pd.high - pd.low; L.push(['P', P0, 1], ['R1', 2 * P0 - pd.low, 1], ['S1', 2 * P0 - pd.high, 1], ['R2', P0 + rg, 1], ['S2', P0 - rg, 1]); } }
     return L; }
   const klLine = ([t, v, pv]) => (pv ? { price: +v, color: t === 'P' ? 'rgba(156,39,176,.8)' : 'rgba(156,39,176,.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: t === 'P', title: t }
@@ -307,7 +307,7 @@
     const up = { '4h': '1d', '1h': '4h', '15m': '1h', '5m': '15m' }[id], hp = up && panes[up], P = panes[id];
     if (!hp || !hp.A || !hp.bars || !hp.bars.length || !P || !P.A) return null;
     const A = hp.A, H = hp.bars, mv = A.last && A.last.dir === A.trend ? A.last : A.events.slice().reverse().find((e) => e.dir === A.trend);
-    if (!mv || !A.trend) return null; const tf0 = TFS.find((t) => t.id === id), Bc = tf0 ? bars.slice(0, msClosedN(bars, tf0.sec, Date.now() / 1000, TZ)) : bars;   // an EG needs a closed candle
+    if (!mv || !A.trend) return null; const tf0 = TFS.find((t) => t.id === id), Bc = tf0 ? bars.slice(0, msClosedN(bars, tf0.sec, nowT(), TZ)) : bars;   // an EG needs a closed candle
     const M = msMosha({ dir: A.trend, level: mv.level, t: H[mv.breakIdx].time, ext: A.ext ? A.ext.p : NaN, far: A.trend > 0 ? mv.bot : mv.top },
       { events: P.A.events.map((e) => ({ dir: e.dir, level: e.level, t: Bc[e.breakIdx] ? Bc[e.breakIdx].time : Infinity, fromT: Bc[e.fromIdx] ? Bc[e.fromIdx].time : 0, top: e.top, bot: e.bot })), bars: Bc },
       CUR && CUR.k === 'xau' ? 0.3 : 0);
@@ -483,9 +483,21 @@
 
   // ---- one market's six timeframes (the analysis set the cycle, the Mosha layer and the higher-timeframe origins read) ----
   const SETS = new Map();   // market -> { tfId: { bars, A, at, busy } }
-  const closed = (B, sec) => { const k = msClosedN(B, sec, Date.now() / 1000, 0); return k < B.length ? B.slice(0, k) : B; };
+  const closed = (B, sec) => { const k = msClosedN(B, sec, nowT(), 0); return k < B.length ? B.slice(0, k) : B; };
   function analyse(B, sec) { const C = closed(B, sec); return C.length >= 40 ? msAnalyze(C, PIVOT) : null; }
-  function setPanes(k) { const S = SETS.get(k) || {}, out = {}; for (const t of TFS) if (S[t.id] && S[t.id].A) out[t.id] = { A: S[t.id].A, bars: S[t.id].bars }; return out; }
+  // in a replay every timeframe stops at the replay's candle (23 Dec 2026): these are the live candles, so the higher timeframes' origins, the
+  // cycle, the Mosha layer, the fresh zones and last week's levels were read from candles the replay hides. AT = that moment, null when live
+  let AT = null; const nowT = () => (AT == null ? Date.now() / 1000 : AT);
+  function cutAt(x, sec, own) {
+    const L = x.bars, n = msClosedN(L.filter((b) => b.time < AT), sec, AT, 0), key = n + '|' + (n ? L[0].time + '|' + L[n - 1].time : '');
+    if (!x.cut || x.cut.key !== key) x.cut = { key, bars: L.slice(0, n), A: n >= 40 ? msAnalyze(L.slice(0, n), PIVOT) : null };
+    const f = L[n]; if (!x.cut.A || !f || f.time >= AT) return x.cut;
+    const P = (own || []).filter((b) => b.time >= f.time && b.time < AT); if (!P.length) return x.cut;   // the candle still forming then, from the chart's own candles
+    return { A: x.cut.A, bars: x.cut.bars.concat({ time: f.time, open: P[0].open, high: Math.max(...P.map((b) => b.high)), low: Math.min(...P.map((b) => b.low)), close: P[P.length - 1].close }) };
+  }
+  function setPanes(k, own) { const S = SETS.get(k) || {}, out = {}; for (const t of TFS) { const x = S[t.id]; if (!x || !x.A) continue; const c = AT == null ? x : cutAt(x, t.sec, own); if (c.A) out[t.id] = { A: c.A, bars: c.bars }; } return out; }
+  const daysOf = (k) => { const d = (SETS.get(k) || {})['1d']; return d && (AT == null ? d.bars : d.bars.filter((b) => b.time < AT)); };
+  const endOf = (B, sec) => (B.length ? B[B.length - 1].time + sec : null);
   async function refresh(k) {
     if (!HOST) return false; let S = SETS.get(k); if (!S) { S = {}; SETS.set(k, S); if (SETS.size > 6) SETS.delete(SETS.keys().next().value); }
     const now = Date.now() / 1000; let changed = false;
@@ -503,21 +515,22 @@
   function fmtOf(dec) { const nf = new Intl.NumberFormat('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); return (v) => (v == null || !isFinite(v) ? '—' : nf.format(v)); }
   // what a chart shows: the Meridian items of its own candles; on one of the six timeframes also the cycle, the Mosha layer, the
   // higher-timeframe origins, the next setup and the fresh zones (the Desk's "own" panes); another timeframe gets its own breaks only
-  function items(o) {
+  function items(o) { AT = o.replay ? endOf(o.bars, o.sec) : null; try { return itemsAt(o); } finally { AT = null; } }
+  function itemsAt(o) {
     const B = o.bars, n = B.length, tf = TFS.find((t) => t.id === o.tf) || { id: o.tf, label: o.tf, sec: o.sec }, own = TFS.some((t) => t.id === o.tf);
     const A = analyse(B, tf.sec); if (!A) return null;
     const S = A.last ? msNextSetup(B, A) : null, fmt = fmtOf(o.dec);
-    panes = Object.assign(setPanes(o.k), own ? { [tf.id]: { A, bars: B } } : {}); ACTIVE = TFS.filter((t) => panes[t.id]);
+    panes = Object.assign(setPanes(o.k, B), own ? { [tf.id]: { A, bars: B } } : {}); ACTIVE = TFS.filter((t) => panes[t.id]);
     CUR = { k: o.k, dec: o.dec }; G = { show: Object.assign({}, SHOW, o.show || {}), cycle: [], plan: null };
     const it = { boxes: [], lines: [], labels: [], path: [], vlines: [], segs: [] }, pl = [];
     if (G.show.ict) {   // ICT: its own markup only (never mixed with the Meridian layers or the council's trades)
-      fvgItems(B, it); const d = (SETS.get(o.k) || {})['1d'];
-      ictSess(B, tf, it, (price, title, color, dash) => pl.push({ price, color, lineWidth: 1, lineStyle: dash ? 2 : 0, axisLabelVisible: true, title }), d && d.bars);
+      fvgItems(B, it); const d = daysOf(o.k);
+      ictSess(B, tf, it, (price, title, color, dash) => pl.push({ price, color, lineWidth: 1, lineStyle: dash ? 2 : 0, axisLabelVisible: true, title }), d);
       if (tf.sec <= 900) it.vlines = markerLines(B, tf, G.show.detail);
       return { items: it, S: null, own, fmt, cycle: [], lines: pl, marks: [] };
     }
     merItems(B, A, S, tf, it, fmt, own);
-    if (tf.sec < 86400) { const d = (SETS.get(o.k) || {})['1d']; klList(d && d.bars, G.show).forEach((x) => pl.push(klLine(x))); }
+    if (tf.sec < 86400) { klList(daysOf(o.k), G.show).forEach((x) => pl.push(klLine(x))); }
     let marks = [];
     if (G.show.ct && !o.replay) { if (tf.sec <= 14400) ctLines(o.k).forEach((x) => pl.push(x)); if (['4h', '1h', '15m'].includes(tf.id)) marks = ctMarks(o.k, B, tf.sec, tf.id); }
     return { items: it, S, own, fmt, cycle: own ? cycleNow() : [], lines: pl, marks };
@@ -567,10 +580,10 @@
   // the structure assistant's facts on Pro (4 Dec 2026, step 1c): the Desk's window.msStructFacts, read from this market's own
   // analysis set (D1 to M5, closed candles, UTC) instead of the Desk's panes. Same shape, so the same assistant and the same
   // server check read it. Reads only; nothing stored.
-  async function facts(k, label, dec) {
-    await refresh(k); const P0 = panes, nowS = Date.now() / 1000, rd = (v) => (isFinite(v) ? +(+v).toFixed(dec) : null), tfs = [], ivOf = {}, fmt = fmtOf(dec);
+  async function facts(k, label, dec, rp) {   // rp { bars, sec }: a chart in replay, read at its candle
+    await refresh(k); AT = rp ? endOf(rp.bars, rp.sec) : null; const P0 = panes, nowS = Date.now() / 1000, rd = (v) => (isFinite(v) ? +(+v).toFixed(dec) : null), tfs = [], ivOf = {}, fmt = fmtOf(dec);
     let price = null, priceT = null, cycle = [];
-    panes = setPanes(k);
+    panes = setPanes(k, rp && rp.bars);
     try {
       for (const id of ['1d', '4h', '1h', '15m', '5m']) {
         const P = panes[id], tf = TFS.find((t) => t.id === id), A = P && P.A; if (!A || !P.bars || !tf) continue;
@@ -588,7 +601,7 @@
         return { parent: r.parent, child: r.child, dir: r.dir, phase: r.phase, p50: r.target ? rd(r.target.p50) : null, origin: r.target ? rd(r.target.origin) : null, ext: r.target ? rd(r.target.ext) : null,
           choch: r.choch ? { level: rd(r.choch.level), t: r.choch.t } : null, resume: r.resume ? { level: rd(r.resume.level), t: r.resume.t } : null,
           stage: st ? st.text : '', path: (path || []).map((g) => ({ to: rd(g.to), kind: g.kind })) }; });
-    } finally { panes = P0; }
+    } finally { panes = P0; AT = null; }
     const up = tfs.filter((x) => x.last && x.last.dir > 0).length, down = tfs.filter((x) => x.last && x.last.dir < 0).length;
     return { market: k, label, facts: { at: Math.floor(nowS), dec, price, priceT, tfs, cycle, alignment: { up, down, n: tfs.length } } };
   }
