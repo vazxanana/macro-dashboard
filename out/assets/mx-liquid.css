@@ -1,0 +1,77 @@
+/* "Liquid", an optional theme (23 Dec 2026, from the owner's video of a trading journal): black, white and grey only. Pale grey ground,
+   white floating cards with a soft shadow, near-black ink, black filled buttons, the chosen place as a white tile; rising candles black,
+   falling ones grey. Dark is the same on pure black. A gain is the strong ink and a loss the grey one, always with its sign.
+   Opt-in from the Profile (assets/mx-look.js). EVERY rule here is under html[data-look="liquid"]: the other looks must not change. */
+
+html:root:root:root[data-look="liquid"] {
+  --au-bg: #ebedee !important; --au-surface: #fbfbfb !important; --au-surface-2: #eceeef !important; --au-surface-solid: #fbfbfb !important; --au-solid: #fbfbfb !important;
+  --au-well: #eff1f2 !important; --au-line: rgba(5, 5, 5, .075) !important; --au-line-strong: rgba(5, 5, 5, .15) !important; --au-line-soft: rgba(5, 5, 5, .045) !important;
+  --au-ink: #050505 !important; --au-ink-1: #050505 !important; --au-ink-2: #4a4c4f !important; --au-ink-3: #5f6265 !important;
+  --au-accent: #050505 !important; --au-primary: #050505 !important; --au-on-primary: #ffffff !important; --au-info: #1f63d0 !important;
+  --au-gain: #050505 !important; --au-loss: #6c6f73 !important; --au-warn: #7a5a12 !important; --buy: #050505 !important; --sell: #6c6f73 !important;
+  --au-shadow: 0 1px 1px rgba(5, 5, 5, .05), 0 10px 22px -12px rgba(5, 5, 5, .22) !important;
+  --au-shadow-pop: 0 1px 2px rgba(5, 5, 5, .06), 0 34px 70px -26px rgba(5, 5, 5, .40) !important;
+  --soft-glass: rgba(251, 251, 251, .94) !important; --soft-wash: linear-gradient(180deg, #f3f5f6 0%, #ebedee 46%, #e4e6e7 100%) !important;
+  --lm-tint: rgba(5, 5, 5, .06) !important; --lm-tint-2: rgba(5, 5, 5, .10) !important; --lm-tint-3: rgba(5, 5, 5, .035) !important;
+  --hz-edge: rgba(5, 5, 5, .055) !important; --hz-on: #ffffff !important; --hz-on-ink: #050505 !important; --hz-on-shadow: 0 1px 1px rgba(5, 5, 5, .08), 0 6px 12px -7px rgba(5, 5, 5, .35) !important;
+  --accent: #050505 !important; --accent-ink: #050505 !important; --accent-bg: rgba(5, 5, 5, .08) !important; --gold-ink: #050505 !important; --neutral-ring: rgba(5, 5, 5, .15); --hz-accent: #050505 !important; --hzL-accent: #050505; --hzD-accent: #f5f5f5;
+  --buy-ink: #050505 !important; --sell-ink: #6c6f73 !important; --buy-soft: rgba(5, 5, 5, .075) !important; --sell-soft: rgba(5, 5, 5, .05) !important;
+  --au-mark: linear-gradient(135deg, #4a4c4f 0%, #050505 70%) !important; --lq-fill: #050505; --lq-fill-ink: #ffffff;
+  --cp-ind-1: #1f63d0; --cp-ind-2: #050505; --cp-ind-3: #8a8d91; --cp-ind-4: #5b8fdc; --cp-ind-5: #4a4c4f; --cp-ind-6: #a7aaae; --cp-ind-7: #2b3a55; --cp-ind-8: #7d96bd;
+  --au-font: "DM Sans", "Inter", system-ui, sans-serif !important; --au-font-ui: "DM Sans", "Inter", system-ui, sans-serif !important;
+  --au-font-display: "DM Sans", "Inter", system-ui, sans-serif !important; --sans: "DM Sans", "Inter", system-ui, sans-serif !important;
+}
+html:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="midnight"]) {
+  --au-bg: #000000 !important; --au-surface: #101112 !important; --au-surface-2: #1c1d1f !important; --au-surface-solid: #101112 !important; --au-solid: #141516 !important;
+  --au-well: #18191b !important; --au-line: rgba(255, 255, 255, .085) !important; --au-line-strong: rgba(255, 255, 255, .17) !important; --au-line-soft: rgba(255, 255, 255, .05) !important;
+  --au-ink: #f5f5f5 !important; --au-ink-1: #f5f5f5 !important; --au-ink-2: #b9bbbe !important; --au-ink-3: #9c9fa3 !important;
+  --au-accent: #f5f5f5 !important; --au-primary: #f5f5f5 !important; --au-on-primary: #050505 !important; --au-info: #7fb0ff !important;
+  --au-gain: #f5f5f5 !important; --au-loss: #8b8e92 !important; --au-warn: #e0bd72 !important; --buy: #f5f5f5 !important; --sell: #8b8e92 !important;
+  --au-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 16px 34px -22px #000 !important; --au-shadow-pop: 0 1px 0 rgba(255, 255, 255, .07) inset, 0 34px 80px -28px #000 !important;
+  --soft-glass: rgba(16, 17, 18, .94) !important; --soft-wash: linear-gradient(180deg, #0a0a0b 0%, #000000 40%) !important;
+  --lm-tint: rgba(255, 255, 255, .08) !important; --lm-tint-2: rgba(255, 255, 255, .14) !important; --lm-tint-3: rgba(255, 255, 255, .045) !important;
+  --hz-edge: rgba(255, 255, 255, .075) !important; --hz-on: #f5f5f5 !important; --hz-on-ink: #050505 !important; --hz-on-shadow: none !important;
+  --accent: #f5f5f5 !important; --accent-ink: #f5f5f5 !important; --accent-bg: rgba(255, 255, 255, .11) !important; --gold-ink: #f5f5f5 !important; --neutral-ring: rgba(255, 255, 255, .17); --k-fill: #4b4e52 !important; --hz-accent: #f5f5f5 !important;
+  --buy-ink: #f5f5f5 !important; --sell-ink: #8b8e92 !important; --buy-soft: rgba(255, 255, 255, .13) !important; --sell-soft: rgba(255, 255, 255, .06) !important;
+  --au-mark: linear-gradient(135deg, #ffffff 0%, #b9bbbe 100%) !important; --lq-fill: #f5f5f5; --lq-fill-ink: #050505;
+  --cp-ind-1: #5b9bff; --cp-ind-2: #f5f5f5; --cp-ind-3: #8b8e92; --cp-ind-4: #9cc2ff; --cp-ind-5: #c9cbce; --cp-ind-6: #6f7276; --cp-ind-7: #b7c6e2; --cp-ind-8: #6d8fc6;
+}
+html:root:root:root[data-look="liquid"] body { font-family: var(--au-font); letter-spacing: -.005em; }
+
+/* white cards, softly rounded, held up by their shadow */
+html:root:root[data-look="liquid"] body :is(.card, .mx-card, .ict-m, .pos-card, .pf-box, .hs-card, .hz-chart, .tile, .tile-s, .vc, .cp-kpi) { border-radius: 16px !important; }
+html:root:root:root:root:root[data-look="liquid"] body :is(.card, .mx-card, .tile, .ict-m, .pos-card, .pf-box, .tile-s, .vc, .hs-card, .hz-chart)::after { background: none !important; }
+
+/* the mark and the photo's ring lose their colour; the switch and the segments are tiles, not pills */
+html:root:root[data-look="liquid"] body :is(.ms-coin, .coin, .mx-logo > img) { filter: grayscale(1) contrast(1.35); }
+html:root:root:root[data-look="liquid"] body header.top :is(.mx-me .me-av, #ms-me-av) { background: var(--au-line-strong) !important; box-shadow: 0 0 0 1px var(--au-line) !important; }
+html:root:root:root[data-look="liquid"] body header.top :is(.mx-me .me-av, #ms-me-av)::before { background: conic-gradient(var(--au-ink), var(--au-surface-2), var(--au-ink-3), var(--au-surface), var(--au-ink)); }
+html:root:root:root:root:root[data-look="liquid"] body nav.hdr-sw { border-radius: 13px !important; } html:root:root:root:root:root[data-look="liquid"] body nav.hdr-sw::before { background: none !important; }
+html:root:root:root:root:root[data-look="liquid"] body nav.hdr-sw a { border-radius: 10px !important; }
+html:root:root:root:root:root[data-look="liquid"] body .tj-seg { border-radius: 12px !important; } html:root:root:root:root:root[data-look="liquid"] body .tj-seg button { border-radius: 9px !important; }
+html:root:root[data-look="liquid"] body .ms-live-dot.poll { background: var(--au-ink-3); }
+
+/* headings and numbers: dark, close-set, a little heavier than the standard look */
+html:root:root[data-look="liquid"] body h1 { font-weight: 600 !important; letter-spacing: -.03em; }
+html:root:root[data-look="liquid"] body :is(h2, h3) { font-weight: 600 !important; letter-spacing: -.012em; }
+html:root:root[data-look="liquid"] body :is(.cp-kpi b, .cp-kpi strong, .tile b.v, .tile .v, .kpi .v, .stat .v, .big) { font-weight: 600 !important; letter-spacing: -.02em; }
+
+/* the filled button is black (white on the dark side); the others are quiet tiles */
+html:root:root:root[data-look="liquid"] body :is(.pri, .primary, .btn.pri, .btn.gold, .gate-go, .u-btn, .md-go):not([class*="buy"]):not([class*="sell"]):not(.danger):not(:disabled) {
+  background: var(--lq-fill) !important; color: var(--lq-fill-ink) !important; border-color: transparent !important; border-radius: 10px !important; box-shadow: 0 8px 16px -10px rgba(5, 5, 5, .6) !important;
+}
+html:root:root[data-look="liquid"] body :is(.ct-btn, .btn, .ms-tbtn, .tj-btn):not([class*="buy"]):not([class*="sell"]) { border-radius: 10px !important; }
+html:root:root[data-look="liquid"] body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-radius: 10px; }
+
+/* ChronosTrade's keys: Play and Load like every filled button, Buy the strong ink, Sell the grey one (each says its word) */
+html:root:root:root:root[data-look="liquid"] body #app :is(.btn.pri, .tb .ib.pri, #q-buy, .qtr .qb.buy) { background: var(--lq-fill) !important; color: var(--lq-fill-ink) !important; border-color: transparent !important; box-shadow: 0 8px 16px -10px rgba(5, 5, 5, .6) !important; }
+html:root:root:root:root[data-look="liquid"] body #app :is(#q-sell, .qtr .qb.sell) { background: #66696d !important; color: #ffffff !important; border-color: transparent !important; box-shadow: 0 8px 16px -10px rgba(5, 5, 5, .6) !important; }
+html:root:root:root:root[data-look="liquid"] body #app :is(#q-buy, .qtr .qb.buy) kbd { background: color-mix(in srgb, var(--lq-fill-ink) 17%, transparent) !important; color: var(--lq-fill-ink) !important; }
+html:root:root:root:root[data-look="liquid"]:is([data-theme="dark"], [data-theme="midnight"]) body #app .fr li.now::before { color: #050505; }
+html:root:root:root:root[data-look="liquid"] body #app .replay-gold::before { background: var(--lq-fill-ink) !important; }
+
+/* the phone's bottom bar: the place you are is the filled tile */
+@media (max-width: 900px) {
+  html:root:root:root:root:root:root:root:root:root:root:root[data-look="liquid"] body .btab a[aria-current="page"] { background: var(--lq-fill) !important; color: var(--lq-fill-ink) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root[data-look="liquid"] body .btab a[aria-current="page"] svg { color: var(--lq-fill-ink) !important; stroke: var(--lq-fill-ink) !important; background: none !important; opacity: 1; }
+}

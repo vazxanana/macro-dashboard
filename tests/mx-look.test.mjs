@@ -45,6 +45,6 @@ test('the build adds the theme to a page once, and the Profile offers it', () =>
 
 test('the typeface files of the theme exist, and the stylesheet names no file of its own', () => {
   const files = [...read('assets/mx-look.js').matchAll(/url\((\/assets\/fonts\/[\w.-]+)\)/g)].map((m) => m[1]);
-  assert.equal(files.length, 2);
+  assert.equal(files.length, 4);
   for (const f of files) assert.ok(fs.statSync(new URL('..' + f, import.meta.url)).size > 1000, f);
 });
