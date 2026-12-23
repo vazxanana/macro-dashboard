@@ -308,10 +308,10 @@
     const t = e.target; if (!S) return;
     if (t.id === 'pp-risk') { S.risk = +t.value; save(); draw(true); return; } if (t.id === 'pp-tgt') { S.tgtR = +t.value; if (D) { D.follow = true; D.touched = false; setDraftDefaults(true); } save(); draw(true); return; }
     if (t.id === 'pp-satr') { S.stopAtr = +t.value; if (D) { D.follow = true; D.touched = false; setDraftDefaults(true); } save(); draw(true); return; }
-    if (D && ['pp-at', 'pp-sl', 'pp-tp'].includes(t.id)) { const v = t.value.trim() === '' ? null : +t.value; if (v != null && !Number.isFinite(v)) { msg('Write a price as a number.', true); return; }
+    if (D && ['pp-at', 'pp-sl', 'pp-tp'].includes(t.id)) { const v = t.value.trim() === '' ? null : window.msNum(t.value, D.stop); if (v != null && !Number.isFinite(v)) { msg('Write a price as a number.', true); return; }
       if (t.id === 'pp-sl') { if (v == null || !(v > 0)) { msg('Every trade needs a stop: a price above zero.', true); t.value = D.stop; return; } D.stop = v; D.follow = false; D.touched = true; } else if (t.id === 'pp-tp') { D.target = v; D.follow = false; D.touched = true; } else { D.at = v; if (!D.touched) setDraftDefaults(true); }
       draw(true); return; }
-    if (t.classList.contains('pp-ed')) { const p = S.acct.positions.find((x) => x.id === +t.dataset.id); if (!p) return; const v = t.value.trim() === '' ? null : +t.value, dir = p.side === 'buy' ? 1 : -1, cur = pxOf(p.mk);
+    if (t.classList.contains('pp-ed')) { const p = S.acct.positions.find((x) => x.id === +t.dataset.id); if (!p) return; const v = t.value.trim() === '' ? null : window.msNum(t.value, p.entry), dir = p.side === 'buy' ? 1 : -1, cur = pxOf(p.mk);
       if (t.dataset.ed === 'stop') { const why = stopEdit(p, v, cur); if (why) { msg(why, true); t.value = p.stop; return; } p.stop = v; if ((v - p.entry) * dir >= 0) p.beMoved = true; }
       else { if (v != null && (!Number.isFinite(v) || (cur > 0 && (v - cur) * dir <= 0))) { msg(`The target must be ${dir === 1 ? 'above' : 'below'} the price now.`, true); t.value = p.target ?? ''; return; } p.target = v; }
       save(); draw(true); }

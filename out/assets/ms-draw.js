@@ -979,7 +979,7 @@
   const PRICEF = (d) => (d.type === 'h' || d.type === 'b' ? [['price', 'Price']] : d.type === 'hr' || d.type === 'pl' ? [['p1', 'Price']] : d.type === 'lp' || d.type === 'sp' ? [['p1', 'Entry'], ['sl', 'Stop'], ['p2', 'Target']] : []);
   const decOf = () => { const cx = SELC || CX.find((c) => c.visible()); try { const n = cx && cx.dec ? cx.dec() : 2; return n >= 0 && n <= 8 ? n : 2; } catch (e) { return 2; } };
   const priceStr = (d, k) => (k && fin(d[k]) ? (+d[k]).toFixed(decOf()) : '');
-  const parsePrice = (v) => { const n = Number(String(v || '').replace(/[,\s]/g, '')); return Number.isFinite(n) && n > 0 ? n : null; };
+  const parsePrice = (v, near) => { const n = window.msNum(v, near); return Number.isFinite(n) && n > 0 ? n : null; };
   let BOPEN = null, BOPENFOR = '';   // which colour palette the style bar has open (line or fill)
   function bar() { let el = document.getElementById('ms-dsel'); if (!SEL) { if (el) el.hidden = true; return; } const L = load(SEL.mk), d = L[SEL.i]; if (!d) { SEL = null; if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('div'); el.id = 'ms-dsel'; el.className = 'ms-dsel'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Selected drawing'); fsHost().appendChild(el); el.addEventListener('click', selAct); el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('input', selIn); el.addEventListener('change', selIn); el.addEventListener('keydown', (e) => { if (e.target.matches && e.target.matches('input[data-px]')) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } else if (e.key === 'Escape') { e.target.value = priceStr(load(SEL.mk)[SEL.i] || {}, e.target.dataset.px); e.target.blur(); } } }); }
@@ -1033,7 +1033,7 @@
   function selIn(e) { const t = e.target; if (!SEL || !t.matches) return; const mk = SEL.mk, d = load(mk)[SEL.i]; if (!d || d.lock) return;
     if (t.matches('input[data-cc]')) { if (!HEX.test(t.value)) return; d.cc = t.value.toLowerCase(); delete d.col; if(BT().strokeTool(d.type))delete d.shapeStyle?.lineColor; d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
     if (t.matches('input[data-fc]')) { if (!HEX.test(t.value)) return; d.fc = t.value.toLowerCase(); d.editedAt = Math.floor(Date.now() / 1000); paintAll(); if (e.type === 'change') { remember(d); save(mk); BOPEN = null; bar(); } return; }
-    if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
+    if (t.matches('input[data-px]') && e.type === 'change') { const k = t.dataset.px, v = parsePrice(t.value, window.msNum(priceStr(d, k))); if (!PRICEF(d).some((f) => f[0] === k)) return; if (v == null) { note('Type a price above zero, for example ' + priceStr(d, k) + '.'); t.value = priceStr(d, k); return; }
       if (v !== d[k]) { d[k] = v; delete d.fired; d.editedAt = Math.floor(Date.now() / 1000); save(mk); } bar(); paintAll(); } }
   function selAct(e) { const b = e.target.closest('button'); if (!b || !SEL) return; const mk = SEL.mk, L = load(mk), d = L[SEL.i]; if (!d) return;
     if (b.dataset.slot) { BOPEN = BOPEN === b.dataset.slot ? null : b.dataset.slot; bar(); return; }
@@ -1590,7 +1590,7 @@
         const f=F.findIndex(row=>row.p===key), field=SETD.querySelector(`[data-sf="p"][data-k="${f}"]`);
         if(field)field.value=String(price);
       }else if(['p1','p2','sl'].includes(k)){
-        const price=parsePrice(raw);
+        const price=parsePrice(raw,d.p1);
         if(price==null){note('Type a price above zero.');t.value=d[k];return;}
         d[k]=price;delete d.fired;
         const f=F.findIndex(row=>row.p===k),field=SETD.querySelector(`[data-sf="p"][data-k="${f}"]`);if(field)field.value=String(price);
@@ -1675,8 +1675,8 @@
         if(utc)utc.value=fmtUTC(v);
         if(bar&&SETBARS)bar.value=barNumber(SETBARS.times,v)??'';
       }else{
-        const v=parsePrice(t.value);
-        if(v==null){note('Type a price above zero.');t.value=(+coord(d,f.p)).toFixed(2);return;}
+        const v=parsePrice(t.value,+coord(d,f.p));
+        if(v==null){note('Type a price above zero.');t.value=String(+coord(d,f.p));return;}
         coord(d,f.p,v);delete d.fired;
       }
     }

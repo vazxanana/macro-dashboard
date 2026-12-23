@@ -1726,3 +1726,11 @@ minutes and then let go, all pages but the Macro desk still said "Loading" eight
 reader sees a failed read and its own timer asks again. Saves, live streams and requests that bring a signal are not touched. In the
 same check every page with a timer now fills by itself (Markets only its live parts: it reads its files once a visit). The Edge lab says its records could not be loaded and needs a reload.
 Tests: `tests/data-timeout.test.mjs`.
+
+## Typed prices: one reader for commas (23 Dec 2026)
+The site prints a price as "4,050.50", and typing "4,050" back made it 4.05 in the Markets alerts, the trade journal and the ICT review (they
+turned the first comma into a point), while the drawings turned a decimal comma "1,0852" into 10852, and the planner, the paper order and "Log
+a call" refused either. `assets/ms-num.js` `msNum(text, near)` now reads both ways of writing everywhere; a lone comma with three digits after
+it is thousands unless a price of the same market says otherwise. NaN for anything else: no field guesses. **A new field that takes a price
+as text uses `msNum`.** `type="number"` fields are the browser's own. A paper order's stop is still required and checked as before.
+Tests: `tests/typed-numbers.test.mjs`.

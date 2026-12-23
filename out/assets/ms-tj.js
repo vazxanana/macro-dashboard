@@ -624,7 +624,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       try { await api('POST', { remove: e.id }); J.entries = (J.entries || []).filter((y) => y.id !== e.id); close(); drawJournal(); } catch (er) { $('tj-ferr').textContent = er.status ? er.message : 'Not deleted: no connection. Try again.'; } });
     $('tj-form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const f = new FormData(ev.target), g = (k) => { const v = f.get(k); return v == null ? '' : String(v).trim(); };
-      const num = (k) => { const v = g(k).replace(',', '.'); return v === '' ? null : Number(v); };
+      const num = (k) => { const v = g(k); return v === '' ? null : root.msNum(v, k === 'exit' || k === 'stop' ? root.msNum(g('entry')) || e.entry : null); };
       const body = man ? { src: 'manual', ...(e.id ? { id: e.id } : {}), symbol: g('symbol'), side: g('side'), closedAt: g('closedAt') ? new Date(g('closedAt')).toISOString() : '', lots: num('lots'), entry: num('entry'), exit: num('exit'), net: num('net'), ccy: g('ccy').toUpperCase() || null }
         : { src: 'ct', ...(e.id ? { id: e.id } : {}), key: e.key, symbol: e.symbol, side: e.side, closedAt: e.closedAt, lots: e.lots, entry: e.entry, exit: e.exit, net: e.net, ccy: e.ccy, account: e.account, live: !!e.live };
       Object.assign(body, { stop: num('stop'), setup: g('setup'), plan: g('plan') || null, mood: g('mood') || null, rating: g('rating') ? +g('rating') : null, notes: g('notes'), lesson: g('lesson'), tags: g('tags') });

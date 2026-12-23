@@ -75,16 +75,17 @@
 })();
 </script>
 <script src="/assets/ms-dialog.js?v=7a86810dfa"></script>
+<script src="/assets/ms-num.js?v=9147523925" defer></script>
 <script src="/assets/backtest-engine.js?v=582cccf4a5" defer></script>
-<script src="/assets/ms-draw.js?v=c455b8fd02" defer></script>
+<script src="/assets/ms-draw.js?v=4e7acf3eea" defer></script>
 <script src="/assets/ms-quick.js?v=9172a2d608" defer></script>
-<script src="/assets/ms-paper.js?v=b052c8753d" defer></script>
+<script src="/assets/ms-paper.js?v=5cb9de4d60" defer></script>
 <script src="/assets/ms-vprof.js?v=e68584b92e" defer></script>
 <template id="ms-script-src"><script src="/assets/ms-script.js?v=41b10ed7f7"></script></template><!-- the engine of the members' own indicators: loaded when one is drawn or edited (23 Dec 2026) -->
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
-<script src="/assets/ms-tj.js?v=3678288062" defer></script>
+<script src="/assets/ms-tj.js?v=6fc9a926a2" defer></script>
 <script src="/assets/tester-link.js?v=2162fe6cd7" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -14575,8 +14576,8 @@ function msNextSetup(bars, A) {
   $('ict-rv-tags').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const k = b.dataset.t; S.rv.tags.has(k) ? S.rv.tags.delete(k) : S.rv.tags.add(k); paintRv(); });
   $('ict-rv').addEventListener('submit', async (ev) => {
     ev.preventDefault(); const x = S.cur; if (!x) return;
-    const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
-    S.desk.reviews[x.id] = { act: S.rv.act, grade: S.rv.grade, tags: [...S.rv.tags], fill: num($('ict-rv-fill').value), r: num($('ict-rv-r').value), text: $('ict-rv-text').value.trim().slice(0, 3000), by: who, at: Math.floor(Date.now() / 1000), market: x.market, side: x.side, exec: x.replay ? 'replay' : 'live' };
+    const num = (v, near) => { const n = window.msNum(v, near || x.entry); return isFinite(n) ? n : null; };
+    S.desk.reviews[x.id] = { act: S.rv.act, grade: S.rv.grade, tags: [...S.rv.tags], fill: num($('ict-rv-fill').value), r: num($('ict-rv-r').value, 1), text: $('ict-rv-text').value.trim().slice(0, 3000), by: who, at: Math.floor(Date.now() / 1000), market: x.market, side: x.side, exec: x.replay ? 'replay' : 'live' };
     saveLocal(); render(); $('ict-tv-ex').innerHTML = execs(x, x.id) + (x.replay && !x.closed ? `<p class="ict-thru">${esc(rpThrough(x))}.</p>` : ''); const msg = $('ict-rv-msg'); msg.textContent = 'Saving…';
     try { const r = await push(); msg.textContent = r === 'synced' ? 'Saved and synced to GitHub.' : 'Saved in this browser. Connect GitHub on the desk to share it.'; }
     catch (e) { msg.textContent = `Saved in this browser; GitHub: ${e.message || e}`; }
@@ -17513,6 +17514,7 @@ function msNextSetup(bars, A) {
   }
   placeBtn(); setTimeout(placeBtn, 1500);
   var num = function (v, d) { return Number.isFinite(+v) ? (+v).toFixed(d) : ''; };
+  var jn = function (k) { var v = $('ms-jr-' + k).value; if (!v.trim()) return ''; var H = window.msPaperHost, m1 = H && H.key === $('ms-jr-mk').value && H.m1(), n = window.msNum(v, m1 && m1.length ? m1[m1.length - 1].close : null); return Number.isFinite(n) ? n : v; };   // typed "4,050.5" or "4050,5" (assets/ms-num.js)
   function atrOf(bars) { if (!bars || bars.length < 15) return null; var s = 0, n = 0; for (var i = bars.length - 14; i < bars.length; i++) { var b = bars[i], p = bars[i - 1].close; s += Math.max(b.high - b.low, Math.abs(b.high - p), Math.abs(b.low - p)); n++; } return n ? s / n : null; }
   function prefill() {
     var H = window.msPaperHost, k = H && NAMES[H.key] ? H.key : $('ms-jr-mk').value, d = DEC[k];
@@ -17524,7 +17526,7 @@ function msNextSetup(bars, A) {
   function seg(attr, v) { dlg.querySelectorAll('[' + attr + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute(attr) === v)); }); }
   dlg.addEventListener('click', function (e) {
     var b = e.target.closest('[data-jr-side]'); if (b) { var was = ST.side; ST.side = b.getAttribute('data-jr-side'); seg('data-jr-side', ST.side);
-      if (was !== ST.side) { var en = +$('ms-jr-en').value, st = +$('ms-jr-st').value, tg = +$('ms-jr-tg').value, d = DEC[$('ms-jr-mk').value];   // mirror the levels around the entry
+      if (was !== ST.side) { var en = jn('en'), st = jn('st'), tg = jn('tg'), d = DEC[$('ms-jr-mk').value];   // mirror the levels around the entry
         if (en && st) $('ms-jr-st').value = num(2 * en - st, d); if (en && tg) $('ms-jr-tg').value = num(2 * en - tg, d); } }
     var a = e.target.closest('[data-jr-act]'); if (a) { ST.action = a.getAttribute('data-jr-act'); seg('data-jr-act', ST.action); }
   });
@@ -17550,7 +17552,7 @@ function msNextSetup(bars, A) {
     if (P && !$('ms-jr-rs').value.trim()) { er.textContent = 'Write one line: why take it, or why skip it.'; $('ms-jr-rs').focus(); return; }
     var body = P ? { call: { market: P.market, side: P.side, action: ST.action, entry: P.entry, stop: P.stop, target: P.target, tf: P.tf, method: P.method,
         reason: $('ms-jr-rs').value, confidence: +$('ms-jr-cf').value, source: P.source } }
-      : { call: { market: $('ms-jr-mk').value, side: ST.side, action: ST.action, entry: $('ms-jr-en').value, stop: $('ms-jr-st').value, target: $('ms-jr-tg').value,
+      : { call: { market: $('ms-jr-mk').value, side: ST.side, action: ST.action, entry: jn('en'), stop: jn('st'), target: jn('tg'),
       tf: $('ms-jr-tf').value, method: $('ms-jr-me').value, reason: $('ms-jr-rs').value, confidence: +$('ms-jr-cf').value, source: { desk: 'charts' } } };
     ST.busy = true; er.textContent = 'Stamping…';
     fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })

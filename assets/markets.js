@@ -1532,7 +1532,7 @@
     try { ALERTS = alertParse(localStorage.getItem('mkAlerts'), BY); } catch (e) { ALERTS = []; }
     var add = $('al-add'), px = $('al-px'), dir = $('al-dir'); if (!add) return;
     add.addEventListener('click', function () {
-      var p = parseFloat(String(px.value).replace(',', '.')); if (!(p > 0)) { px.focus(); return; }
+      var p = window.msNum(px.value, S.last); if (!(p > 0)) { $('al-n').textContent = 'Type the price as a number, for example 4,050.5.'; px.focus(); return; }
       if (ALERTS.length >= 20) { $('al-n').textContent = 'You can keep up to 20 alerts.'; return; }
       ALERTS.push({ k: S.k, d: dir.value === 'b' ? 'b' : 'a', p: p, id: S.k + Date.now() }); alertSave(); px.value = ''; alertDraw(); if (S.last != null) alertCheck(S.k, S.last);
     });
@@ -1580,12 +1580,12 @@
   function riskDraw() {
     var out = $('rk-out'); if (!out) return; var m = BY[S.k]; if (!m) return;
     if (m.cur) { out.innerHTML = '<p class="sub">A currency here is an index of its value against the eight majors, which cannot be bought. Size the pair on Charts Pro, or choose a market such as gold or an index.</p>'; return; }
-    var norm = S.D && S.D.length > 15 ? atr(S.D, 14) : null, entry = $('rk-e').value.trim() === '' ? S.last : $('rk-e').value.replace(',', '.');
-    var r = riskCalc({ acct: String($('rk-a').value).replace(/[ ,]/g, ''), riskPct: String($('rk-r').value).replace(',', '.'), entry: entry, stop: String($('rk-s').value).replace(',', '.'), target: String($('rk-t').value).replace(',', '.'), norm: norm });
+    var norm = S.D && S.D.length > 15 ? atr(S.D, 14) : null, entry = $('rk-e').value.trim() === '' ? S.last : window.msNum($('rk-e').value, S.last), st0 = window.msNum($('rk-s').value, entry), tg1 = $('rk-t').value.trim() === '' ? '' : window.msNum($('rk-t').value, entry);
+    var r = riskCalc({ acct: window.msNum($('rk-a').value), riskPct: window.msNum($('rk-r').value, 1), entry: entry, stop: st0, target: tg1, norm: norm });
     if (r.err) { RK.last = null; out.innerHTML = '<p class="sub">' + esc(r.err) + '</p>'; return; }
-    var tg0 = parseFloat(String($('rk-t').value).replace(',', '.')); RK.last = { k: S.k, long: r.long, e: +entry, st: +String($('rk-s').value).replace(',', '.'), t: tg0 > 0 && !r.tgErr ? tg0 : null, u: r.units };
+    RK.last = { k: S.k, long: r.long, e: +entry, st: st0, t: tg1 > 0 && !r.tgErr ? tg1 : null, u: r.units };
     var f = function (v) { return fmt(v, m.dec); }, d0 = function (v) { return (+v).toLocaleString('en-GB', { maximumFractionDigits: 0 }); };
-    out.innerHTML = '<p class="rk-top"><b>' + (r.long ? 'Buy' : 'Sell') + ' ' + (+r.units).toLocaleString('en-GB', { maximumFractionDigits: r.units >= 100 ? 0 : r.units >= 1 ? 2 : 4 }) + ' units</b> of ' + esc(m.name) + ' at ' + f(+entry) + ', stop ' + f(+$('rk-s').value.replace(',', '.')) + '</p><ul class="rk"><li><span>If the stop is hit you lose</span><b>' + d0(r.risk) + '</b></li><li><span>Stop distance</span><b>' + f(r.dist) + ' (' + (r.distPct * 100).toFixed(2) + '%)</b></li>' +
+    out.innerHTML = '<p class="rk-top"><b>' + (r.long ? 'Buy' : 'Sell') + ' ' + (+r.units).toLocaleString('en-GB', { maximumFractionDigits: r.units >= 100 ? 0 : r.units >= 1 ? 2 : 4 }) + ' units</b> of ' + esc(m.name) + ' at ' + f(+entry) + ', stop ' + f(st0) + '</p><ul class="rk"><li><span>If the stop is hit you lose</span><b>' + d0(r.risk) + '</b></li><li><span>Stop distance</span><b>' + f(r.dist) + ' (' + (r.distPct * 100).toFixed(2) + '%)</b></li>' +
       (r.nd != null ? '<li><span>Against a normal day\u2019s move</span><b>' + r.nd.toFixed(2) + ' \u00d7</b></li>' : '') + '<li><span>Position value</span><b>' + d0(r.value) + ' (' + (r.valuePct * 100).toFixed(0) + '% of the account)</b></li><li><span>1R, 2R, 3R prices</span><b>' + f(r.r1) + ' \u00b7 ' + f(r.r2) + ' \u00b7 ' + f(r.r3) + '</b></li>' +
       (r.rr != null ? '<li><span>Reward against risk</span><b>' + r.rr.toFixed(2) + ' : 1</b></li>' : '') + '</ul>' + (r.tgErr ? '<p class="sub">' + esc(r.tgErr) + '</p>' : '') + (r.note ? '<p class="sub">' + esc(r.note) + '</p>' : '') +
       (r.valuePct > 1 ? '<p class="sub">The position is bigger than the account: it needs leverage. Prices are in the market\u2019s own currency, units are ounces, barrels, coins or index points as the market is quoted.</p>' : '<p class="sub">Units are ounces, barrels, coins or index points as the market is quoted. A planning aid, not advice; paper trading and demo accounts only.</p>') + '<p><button type="button" id="rk-save" class="rk-save">Save as an idea</button></p>';
