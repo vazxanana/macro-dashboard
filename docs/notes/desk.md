@@ -1298,3 +1298,7 @@ read it as the desk file. The Obsidian page itself still reads the desk file. Te
 The weekly report's figures left out Obsidian, what the council has traded since 4 Dec. For an account that may see it, "Obsidian, before costs" (forward trades closed in that week) is the first
 figure, and the "Live book" is named "Older council systems". The shadow book's tile goes for those accounts; it stays under "Paper P&L by system". Others see the page as before. `obsWeek` in
 `#ms-wk-js`; test `tests/week-report.test.mjs`.
+
+## Council, Systems: old systems folded, the broker connection in words (23 Dec 2026)
+"Which systems trade live" keeps its "Now" line in view and folds how it stood before 4 December and the financing note. The cTrader mirror's "not configured: CTRADER_CLIENT_ID, …" reads
+"Not connected: …" (`mirrorWords`; a message it does not know stays as written). Test: `tests/council-plain.test.mjs`.
