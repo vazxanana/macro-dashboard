@@ -1422,3 +1422,10 @@ same date with half its total). The Profile's "All" row shows only when every ac
 - **Risk planner**: Germany 40, UK 100 and eight other indices are not priced in dollars. The result names the currency the account must be in.
 - **Engulfing, Mosha and MSNR live charts**: when the candles cannot be read, the list no longer says the desk has no trade on the market.
 - Tests: `tests/markets-monitor.test.mjs`.
+
+## The account chips and the Journal while cTrader does not answer (23 Dec 2026)
+- A first read that failed left "Accounts…" on Home for good; it now says "cTrader not answering" (a link to the Journal; asked again every minute). Figures older than two and a half minutes after a failed read carry their time ("at 14:05") on the chips and the account cards (`oldAt` in `assets/ms-tj.js`).
+- The Journal said "No closed trade yet" when the trades could not be read; it now says that they are not shown and why.
+- "Add a trade": lots, entry, exit and stop that cannot be read as a number are said, as the result was; they used to be saved as empty.
+- No lookbehind in the scripts of the main pages (Desk, Macro desk, journal, companion voice): a Safari before 16.4 drops the whole script at the first one. `assets/pet-tasks.js` still builds one when a member asks the companion for an indicator.
+- Tests: `tests/journal-not-answering.test.mjs`.

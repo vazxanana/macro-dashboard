@@ -278,6 +278,8 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.status = r.status; throw e; } return j;
   }
   const BAL = { data: null, at: 0, busy: false, timer: 0, err: null, sig: '' };
+  // the figures shown are old: the last reads failed. '' while they are fresh, else the time they are from (23 Dec 2026)
+  const oldAt = () => (BAL.err && BAL.at && !LIVE.on && Date.now() - BAL.at > 150e3 ? new Date(BAL.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
   const accLabel = (a) => (a.live ? 'Live' : 'Demo') + (a.login ? ' ·' + String(a.login).slice(-4) : '');
 
   // Live amounts (6 Dec 2026, owner: "the pnl i dont want static i want actual pnl moving smoothly"): every balance, floating and
@@ -349,10 +351,11 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     box.hidden = false;
     const d = BAL.data;
     if (!ls(sessKey()) || (d && d.linked === false)) { box.innerHTML = `<a class="tj-chip tj-conn" href="#journal" title="Link your own cTrader account (view only) in your Journal to see its balance and floating result here and to journal its trades">Connect cTrader</a>`; return; }
-    if (!d) { box.innerHTML = `<span class="tj-chip" aria-busy="true">Accounts…</span>`; return; }
+    if (!d) { box.innerHTML = BAL.err ? `<a class="tj-chip" href="#journal" title="cTrader does not answer just now. It is asked again every minute.">cTrader not answering</a>` : `<span class="tj-chip" aria-busy="true">Accounts…</span>`; return; }
+    const old = oldAt();
     const list = (d.accounts || []).filter((a) => !a.error), more = (d.accounts || []).length - Math.min(2, list.length) + (d.more || 0);
     if (!list.length) { box.innerHTML = `<button type="button" class="tj-chip" data-tj-pop>${d.accounts && d.accounts.length ? 'Accounts unavailable' : 'No account shared'}</button>`; return; }
-    box.innerHTML = list.slice(0, 2).map((a) => `<button type="button" class="tj-chip tj-a" data-tj-pop title="${esc(accLabel(a))}: balance and floating result, ${a.open || 0} open trade${a.open === 1 ? '' : 's'}. View only."><span class="tj-k${a.live ? ' live' : ''}">${esc(accLabel(a))}</span><b>${amt(a, 'b', false, true)}</b>${a.open ? amt(a, 'f', true, true, 'tj-f') : '<span class="tj-f">flat</span>'}</button>`).join('')
+    box.innerHTML = list.slice(0, 2).map((a) => `<button type="button" class="tj-chip tj-a" data-tj-pop title="${esc(accLabel(a))}: balance and floating result, ${a.open || 0} open trade${a.open === 1 ? '' : 's'}. View only.${old ? ' cTrader does not answer: these are the figures of ' + old + '.' : ''}"><span class="tj-k${a.live ? ' live' : ''}">${esc(accLabel(a))}</span><b>${amt(a, 'b', false, true)}</b>${old ? `<span class="tj-f">at ${old}</span>` : a.open ? amt(a, 'f', true, true, 'tj-f') : '<span class="tj-f">flat</span>'}</button>`).join('')
       + (more > 0 ? `<button type="button" class="tj-chip" data-tj-pop aria-label="${more} more account${more === 1 ? '' : 's'}">+${more}</button>` : '');
   }
   async function loadBalances(force) {
@@ -361,7 +364,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     BAL.busy = true;
     let d = null;
     try { d = await ct({ action: 'balances' }); }
-    catch (e) { BAL.err = e; if (e.status === 401) { BAL.data = null; BAL.sig = ''; drawChips(); } }
+    catch (e) { BAL.err = e; if (e.status === 401) BAL.data = null; BAL.sig = ''; drawChips(); if (J.shown) drawAccs(); }   // the next good answer draws them again
     finally { BAL.busy = false; }
     if (d) applyBal(d);
     return BAL.data;
@@ -427,7 +430,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const [wa, fc] = await Promise.all([root.msData.json('macro/week-ahead.json').catch(() => null), root.msData.json('macro/forecast.json').catch(() => null)]);
     if (!wa || !Array.isArray(wa.days)) { if (!box._h) box.hidden = true; return; }
     const today = londonYmd(new Date()), over = !!wa.to && wa.to < today && new Date().getDay() % 6 !== 0, F = (wa.frame && wa.frame.lines) || [];
-    const first = (s) => String(s || '').split(/(?<=\.)\s/)[0];
+    const first = (s) => { const t = String(s || ''), i = t.search(/\.\s/); return i < 0 ? t : t.slice(0, i + 1); };
     const regime = F.find((l) => /^Regime:/.test(l)), score = F.find((l) => /Gold Macro Score/.test(l)), gold = F.find((l) => /^Gold near/.test(l));
     const rg = (wa.days.find((d) => d.range && +d.range.normalPct > 0) || {}).range;
     const scoreWords = (s) => s.replace(/AUCTION \(no macro edge\)|AUCTION/, 'no lean either way').replace(/([\s(:])-(?=\.?\d)/g, '$1\u2212');   // the page's words for the score's label (23 Dec 2026)
@@ -472,6 +475,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     J.busy = true; msg('Reading your closed trades from cTrader…'); drawJournal();
     try {
       const b = BAL.data && BAL.data.accounts ? BAL.data : await loadBalances(true);
+      J.off = !b; if (!b && BAL.err && BAL.err.status !== 401) throw BAL.err;
       if (!b || b.linked === false) { msg(J.keep ? J.keep.text : ''); return; }
       const out = [], miss = [], cut = [];
       for (const a of b.accounts || []) {
@@ -539,8 +543,8 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   const px = (v) => (v == null ? '—' : String(+v));
   function drawAccs() {
     const box = $('tj-accs'); if (!box) return;
-    const accs = BAL.data && BAL.data.accounts ? BAL.data.accounts.filter((a) => !a.error) : [];
-    box.innerHTML = accs.map((a) => `<div class="tj-acc"><span>${esc(accLabel(a))}${a.broker ? ' · ' + esc(a.broker) : ''}</span><b>${amt(a, 'b')}</b><i>${a.open ? 'Floating ' + amt(a, 'f', true) + ' · ' + a.open + ' open' : 'No open trade'}</i></div>`).join('');
+    const old = oldAt(), accs = BAL.data && BAL.data.accounts ? BAL.data.accounts.filter((a) => !a.error) : [];
+    box.innerHTML = accs.map((a) => `<div class="tj-acc"><span>${esc(accLabel(a))}${a.broker ? ' · ' + esc(a.broker) : ''}</span><b>${amt(a, 'b')}</b><i>${a.open ? 'Floating ' + amt(a, 'f', true) + ' · ' + a.open + ' open' : 'No open trade'}${old ? ', at ' + old : ''}</i></div>`).join('');
     box.hidden = !accs.length;
   }
   function drawJournal() {
@@ -570,7 +574,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     if (!rows.length) {
       if (onLive && !all.length) {
         $('tj-body').innerHTML = '<div class="tj-empty">' + (J.busy ? 'Reading closed trades…' : LJ.key ? 'No trades to show for this account.' : 'No saved entries yet. Choose a connected account, or add a trade by hand.') + '</div>';
-      } else $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : J.err ? '<b>Your entries are not shown.</b><br>Nothing is lost: they are read again the next time you open the Journal.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account above and your closed trades come in by themselves, or add a trade by hand.'}</div>`;
+      } else $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : J.err ? '<b>Your entries are not shown.</b><br>Nothing is lost: they are read again the next time you open the Journal.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : J.off ? '<b>Your cTrader trades are not shown.</b><br>cTrader does not answer just now. Nothing is lost: press Refresh in a while. You can also add a trade by hand.' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account above and your closed trades come in by themselves, or add a trade by hand.'}</div>`;
     } else {
       let html = '', day = '', LIM = J.lim || 150; const dayNet = new Map();
       for (const x of rows) { const k = dayKey(x.closedAt); if ((x.ccy || '') === (c || '') && x.net != null) dayNet.set(k, r2((dayNet.get(k) || 0) + +x.net)); }
@@ -649,7 +653,9 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
         : { src: 'ct', ...(e.id ? { id: e.id } : {}), key: e.key, symbol: e.symbol, side: e.side, closedAt: e.closedAt, lots: e.lots, entry: e.entry, exit: e.exit, net: e.net, ccy: e.ccy, account: e.account, live: !!e.live };
       Object.assign(body, { stop: num('stop'), setup: g('setup'), plan: g('plan') || null, mood: g('mood') || null, rating: g('rating') ? +g('rating') : null, notes: g('notes'), lesson: g('lesson'), tags: g('tags') });
       if (man && (!body.symbol || !body.closedAt)) { $('tj-ferr').textContent = !body.symbol ? 'Enter the market, for example XAUUSD.' : 'Enter when the trade closed.'; return; }
-      if (man && body.net != null && !isFinite(body.net)) { $('tj-ferr').textContent = 'The result is a number, for example -25.40.'; return; }
+      // a number that cannot be read is said, never dropped: an entry typed as "4050 area" used to be saved as empty
+      const bad = [['lots', 'Lots', '0.10'], ['entry', 'Entry', '4050.5'], ['exit', 'Exit', '4062.5'], ['net', 'The result', '-25.40'], ['stop', 'Stop', '4041']].find((q) => typeof body[q[0]] === 'number' && !isFinite(body[q[0]]));
+      if (bad) { $('tj-ferr').textContent = bad[1] + ' must be a number, for example ' + bad[2] + '.'; const i = ev.target.querySelector('[name="' + bad[0] + '"]'); if (i) i.focus(); return; }
       const sv = $('tj-save'); sv.disabled = true; $('tj-ferr').textContent = '';
       try { const r = await api('POST', { save: body }); const list = (J.entries || []).filter((y) => y.id !== r.entry.id); list.push(r.entry); J.entries = list; close(); if (onLive && man && LJ.key) { const picker = $('live-journal-account'); picker.value = ''; picker.dispatchEvent(new Event('change')); } else drawJournal(); }
       catch (er) { $('tj-ferr').textContent = er.status ? 'Not saved: ' + er.message : 'Not saved: no connection. What you typed is still here; try again.'; sv.disabled = false; }

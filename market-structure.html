@@ -16765,7 +16765,7 @@ html[data-role="public"] .ms-cn { display: none; }
   function rowText(head, small, live) {
     var t = String(head || '').replace(/\s+/g, ' ').trim(), s = String(small || '').replace(/\s+/g, ' ').trim(), k = t.indexOf(' · ');
     if (k > 0) { if (!s) s = t.slice(k + 3); t = t.slice(0, k); }
-    var l = String(live || '').replace(/\s+/g, ' ').trim(); if (l && !/^(Loading|Waiting)\b/.test(l)) s = l.split(/(?<=[.!?])\s/)[0];
+    var l = String(live || '').replace(/\s+/g, ' ').trim(); if (l && !/^(Loading|Waiting)\b/.test(l)) s = (/^.*?[.!?](?=\s)/.exec(l) || [l])[0];
     return { t: t.replace(/[·:\s]+$/, '').slice(0, 64), s: s.replace(/^[·\s]+/, '').slice(0, 150) };
   }
   // the files behind "nothing waits on you" (health for everyone, the Coach for the owner) were not read: nothing can be said
