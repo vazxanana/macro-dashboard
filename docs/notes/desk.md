@@ -1319,3 +1319,9 @@ opened (from the trade: `config.json` is not served to a guest). The BUY / SELL 
 ## Markets: the one-market page without holes (23 Dec 2026)
 "Before you act" stands in columns (`#pl`), the range box folds its method under "How this is worked out", the details of the crucial numbers are smaller than their headings and clear of the note,
 and "How busy it is" judges the rounded figure it prints (it said "1.3 × its usual: about as busy as usual"). Test: `tests/markets-one.test.mjs`.
+
+## Markets: the Technicals tab, and a rate the BIS has not filed yet (23 Dec 2026)
+"Price now" in Key levels had come apart (the Now strip's `.now` rule also hit the table row: it is `p.now` now) and the Performance tiles had no grid. The BIS file is days behind a decision: the central bank tile
+says the newer rate of the futures feed with its source, and names the calendar's ECB figure as the main refinancing rate (the BIS row is the deposit rate). The Journal no longer says "empty" when it could not be read.
+A currency's index had dropped today's candle: its change "since the previous close", today's range, the previous day's and month's levels and the dollar pair's price were a day (or month) old. `pairBars` keeps the live candle
+and `buildIdx` marks it, so the closed-candle readers (Monitor, Panels) skip it as before. Test: `tests/markets-technicals.test.mjs`.

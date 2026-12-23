@@ -110,11 +110,12 @@
   // ---- data
   // a dollar pair's candles, fetched once a visit per timeframe (the index of every currency reads the same seven pairs)
   var PC = {};
+  // today's candle stays in, marked live, as on every other market: without it a currency's "since the previous close" was measured from the day before (23 Dec 2026)
   function pairBars(k, tf, n) {
     var key = k + '|' + tf, o = PC[key];
     if (!o || o.n < n) {
       var p = fetch('/md/bars?sym=' + k + '&tf=' + tf + '&n=' + n).then(function (r) { if (!r.ok) throw new Error('candles ' + r.status); return r.json(); })
-        .then(function (j) { var b = (j.bars || []).filter(function (x) { return num(x.close) && !x.live; }); return tf === '1d' ? days(b) : b; });
+        .then(function (j) { var b = (j.bars || []).filter(function (x) { return num(x.close); }); return tf === '1d' ? days(b) : b; });
       o = PC[key] = { n: n, p: p }; p.catch(function () { if (PC[key] === o) delete PC[key]; });
     }
     return o.p;
@@ -130,7 +131,9 @@
       var L = function (fc, fo) { var sm = 0; B.forEach(function (o) { sm += Math.log(v(o, fo)); }); return Math.log(v(c, fc)) - sm / B.length; };
       var o = L('open', 'open'), cl = L('close', 'close'), h = c === 'USD' ? L('close', 'low') : L('high', 'close'), lo = c === 'USD' ? L('close', 'high') : L('low', 'close');
       var e = function (x) { return 100 * Math.exp(x - base); };
-      return { time: t, open: e(o), high: e(Math.max(o, cl, h)), low: e(Math.min(o, cl, lo)), close: e(cl) };
+      var bar = { time: t, open: e(o), high: e(Math.max(o, cl, h)), low: e(Math.min(o, cl, lo)), close: e(cl) };
+      if (need.some(function (cc) { return M[cc][t].live; })) bar.live = true;
+      return bar;
     });
   }
   function byTime(L) { var o = {}; L.forEach(function (b) { o[b.time] = b; }); return o; }
@@ -667,10 +670,12 @@
     else bits.push('unchanged in two years');
     if (num(r.y1) && Math.abs(r.rate - r.y1) >= 0.005) bits.push(rp(r.y1) + ' a year ago');
     // a decision the calendar holds after the BIS date: its consensus (the BIS adds the result a few days later)
+    // the calendar's ECB figure is the main refinancing rate, the BIS's the deposit rate (0.15 lower): it is named. The futures feed has the new rate days before the BIS (23 Dec 2026)
+    var mro = cc === 'EUR' ? ' (the main refinancing rate, a little above this one)' : '', bk = c.bd && c.bd.banks && c.bd.banks[cc], newer = !r.range && bk && num(bk.rate) && Math.abs(bk.rate - r.rate) >= 0.05;
     var o = calFor(cc, c).rate, nxt = null, asOf = Date.parse(r.asOf + 'T23:59:59Z') / 1000;
-    if (o && o.past && o.past.t > asOf) bits.push('decision on ' + day(o.past.t) + ': ' + (o.past.act || (o.past.exp ? 'expected ' + o.past.exp : 'see the release')));
+    if (o && o.past && o.past.t > asOf) bits.push('decision on ' + day(o.past.t) + ': ' + (o.past.act ? o.past.act + mro : newer ? 'now ' + rp(bk.rate) + ' (CondorEdge; the BIS file follows in a few days)' : o.past.exp ? 'expected ' + o.past.exp + mro : 'see the release'));
     else if (o && o.next) nxt = o.next;
-    if (nxt) bits.push('next decision ' + day(nxt.t) + (nxt.exp ? ', expected ' + nxt.exp : ''));
+    if (nxt) bits.push('next decision ' + day(nxt.t) + (nxt.exp ? ', expected ' + nxt.exp + mro : ''));
     return ['Central bank rate', val, bits.join('; ')];
   }
   function ratesWorld(m, c) {
@@ -1008,7 +1013,7 @@
     bdPick(m).forEach(function (k) {
       var it = B.items[k]; if (!it) return;
       H.push('<div class="inner"><h3>' + esc(BD_LABEL[k] || it.name) + '</h3><p><b>' + esc(it.value) + '</b> \u00b7 ' + esc(it.regime) + '</p>'
-        + (it.d1 || it.w1 ? '<p class="bd-d">' + (it.d1 ? 'a day ' + esc(it.d1) : '') + (it.d1 && it.w1 ? ', ' : '') + (it.w1 ? 'a week ' + esc(it.w1) : '') + '</p>' : '')
+        + (it.d1 || it.w1 ? '<p class="bd-d">' + (it.d1 ? 'a day ' + esc(String(it.d1).replace(/^-/, '\u2212')) : '') + (it.d1 && it.w1 ? ', ' : '') + (it.w1 ? 'a week ' + esc(String(it.w1).replace(/^-/, '\u2212')) : '') + '</p>' : '')
         + (it.text ? '<p class="bd-t">' + esc(it.text) + '</p>' : '') + '</div>');
     });
     if (!H.length) { card.hidden = true; return; }
