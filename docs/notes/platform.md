@@ -1650,5 +1650,8 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
   Guests see "This session is being recorded", late ones too. The shared screen cannot be swapped while recording (the recorder ends when its picture changes).
 - **Limits**: no TURN relay, so some office and mobile networks cannot connect (the guest is told); a phone can watch but not share. The microphone and screen
   permissions are given to this page alone (`vercel.json`).
-- **Checked** with the Worker run locally and three browsers: picture, who hears whom, hand, reloads of guest and host, recording, crash recovery, download. Not
-  checked: two real networks, Safari, Firefox, an hour-long class. Unit tests: `tests/studio.test.mjs`.
+- **In the room**: chat (the last 40 messages are kept in the room's memory for late guests and dropped when the session ends), a raised hand, and Remove: a member
+  the host removes cannot come back with the link until the session ends.
+- **On a recording**: a name, a category, notes and named moments; the search reads all of them.
+- **Checked**: `scripts/audit/studio.cjs` (a host and two guests in real browsers, 19 checks, by hand like the Charts Pro audits) and `tests/studio.test.mjs`; the first
+  version also ran through the Worker on this computer. Not checked: two real networks, Safari, Firefox, an hour-long class.

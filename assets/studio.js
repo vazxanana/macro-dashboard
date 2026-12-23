@@ -8,7 +8,7 @@
   const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), p = (n) => String(n).padStart(2, '0'); return (h ? h + ':' + p(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + p(s % 60); };
   const size = (b) => (b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
   const catOf = (v) => { const s = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!s) return 'Lectures'; return CATS.find((c) => c.toLowerCase() === s.toLowerCase()) || s; };
-  const pick = (list, cat, q) => { const w = String(q || '').trim().toLowerCase(); return list.filter((r) => (!cat || r.cat === cat) && (!w || (r.title + ' ' + r.cat + ' ' + (r.marks || []).map((m) => m.t).join(' ')).toLowerCase().includes(w))).sort((a, b) => b.at - a.at); };
+  const pick = (list, cat, q) => { const w = String(q || '').trim().toLowerCase(); return list.filter((r) => (!cat || r.cat === cat) && (!w || (r.title + ' ' + r.cat + ' ' + (r.note || '') + ' ' + (r.marks || []).map((m) => m.t).join(' ')).toLowerCase().includes(w))).sort((a, b) => b.at - a.at); };
   const fileName = (r) => (r.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '-') || 'recording') + '-' + new Date(r.at).toISOString().slice(0, 10) + (/mp4/.test(r.type) ? '.mp4' : '.webm');
   const session = (sdp) => { const m = /^o=\S+ (\d+)/m.exec(sdp || ''); return m ? m[1] : ''; };   // the id a connection keeps for its whole life
   const rate = (n) => Math.round(Math.min(8e6, 24e6 / Math.max(1, n)));   // each guest's share of the host's upload
@@ -57,6 +57,11 @@
     return (s, after) => { q = q.then(async () => { if (s.type) { await pc.setRemoteDescription(s); for (const c of wait.splice(0)) await pc.addIceCandidate(c).catch(() => {}); if (after) await after(); } else if (pc.remoteDescription) await pc.addIceCandidate(s).catch(() => {}); else wait.push(s); }).catch(() => {}); };
   }
 
+  const line = (m) => `<div><b>${esc(m.n)}${m.h ? ' (host)' : ''}</b> ${esc(m.v)}</div>`;
+  function chat(m) { const el = $('said'), low = el.scrollHeight - el.scrollTop - el.clientHeight < 40; if (m.t === 'said') el.innerHTML = m.list.map(line).join(''); else { el.insertAdjacentHTML('beforeend', line(m)); while (el.children.length > 300) el.firstChild.remove(); } if (low || m.t === 'said') el.scrollTop = el.scrollHeight; }
+  // a long class does not send the screen to sleep; the browser drops the hold when the tab is hidden, so it is taken again
+  let wake = null; async function awake() { const want = !!(R || L); if (want && !wake && navigator.wakeLock && !document.hidden) { try { const w = wake = await navigator.wakeLock.request('screen'); w.onrelease = () => { if (wake === w) wake = null; }; } catch (e) {} } else if (!want && wake) { wake.release().catch(() => {}); wake = null; } }
+
   // ---- the host ----
   let screen = null, mic = null, R = null, L = null, liveState = ''; const G = new Map();   // guest id -> { n, hand, mic, pc, take, video, el, tries }
   const vTrack = () => (screen ? screen.getVideoTracks()[0] : null);
@@ -70,7 +75,7 @@
   function unshare() { if (R) stopRec(); if (screen) screen.getTracks().forEach((t) => t.stop()); screen = null; unplug('screen'); $('v').srcObject = null; for (const g of G.values()) if (g.video) g.video.sender.replaceTrack(null).catch(() => {}); say('Screen sharing has stopped.'); draw(); }
   async function hostMic() {
     if (mic) { mic.getTracks().forEach((t) => t.stop()); mic = null; unplug('mic'); draw(); return; }
-    try { mic = await navigator.mediaDevices.getUserMedia(MIC); plug('mic', mic); say(''); } catch (e) { mic = null; say(micWhy(e), true); } draw();
+    try { mic = await navigator.mediaDevices.getUserMedia(MIC); const me = mic; me.getAudioTracks()[0].onended = () => { if (mic === me) { mic = null; unplug('mic'); say('The microphone was disconnected.', true); draw(); } }; plug('mic', mic); say(''); } catch (e) { mic = null; say(micWhy(e), true); } draw();
   }
   function connect(id) {
     const g = G.get(id); if (!g) return; hang(g, id); const pc = g.pc = new RTCPeerConnection(ICE); g.take = talker(pc, (s) => L && L.send({ t: 'sig', to: id, s }));
@@ -87,14 +92,14 @@
   function meet(c) { G.set(c.id, { n: c.n, hand: c.hand, mic: c.mic, tries: 0 }); connect(c.id); G.forEach(tune); }
   function goLive() {
     let code = null; try { code = sessionStorage.getItem('studio-code'); } catch (e) {} audio(); liveState = 'Opening…';
-    L = link(code, { open: (j) => { liveState = 'Live'; try { sessionStorage.setItem('studio-code', j.code); } catch (e) {} $('url').value = location.origin + '/studio?room=' + j.code; }, down: () => { liveState = 'Reconnecting…'; draw(); }, fail: (t) => { endLive(); say(t, true); },
+    L = link(code, { open: (j) => { liveState = 'Live'; say('You are live. Send the link to your guests.'); try { sessionStorage.setItem('studio-code', j.code); } catch (e) {} $('url').value = location.origin + '/studio?room=' + j.code; }, down: () => { liveState = 'Reconnecting…'; say('The session cannot be reached. Trying again…', true); draw(); }, fail: (t) => { endLive(); say(t, true); },
       msg: (m) => {
         if (m.t === 'on') { const now = new Set(m.guests.map((c) => c.id)); for (const id of [...G.keys()]) if (!now.has(id)) gone(id); for (const c of m.guests) { const g = G.get(c.id); if (g && g.pc && g.pc.connectionState === 'connected') Object.assign(g, { hand: c.hand, mic: c.mic }); else meet(c); } L.send({ t: 'title', v: $('title').value }); L.send({ t: 'rec', on: !!R }); }
         else if (m.t === 'guest') { meet(m); say(m.n + ' joined.'); } else if (m.t === 'gone') { const g = G.get(m.id); if (g) say(g.n + ' left.'); gone(m.id); } else if (m.t === 'state') { const g = G.get(m.id); if (g) { if (m.hand && !g.hand) say(m.n + ' raised a hand.'); g.hand = m.hand; g.mic = m.mic; } }
-        else if (m.t === 'sig') { const g = G.get(m.from); if (g && g.take && m.s.type !== 'offer') g.take(m.s); } draw();
+        else if (m.t === 'say' || m.t === 'said') { chat(m); return; } else if (m.t === 'sig') { const g = G.get(m.from); if (g && g.take && m.s.type !== 'offer') g.take(m.s); } draw();
       } }); draw();
   }
-  function endLive() { if (L) { L.send({ t: 'bye' }); L.stop(); } L = null; liveState = ''; for (const id of [...G.keys()]) gone(id); try { sessionStorage.removeItem('studio-code'); } catch (e) {} draw(); }
+  function endLive() { if (L) { L.send({ t: 'bye' }); L.stop(); } L = null; liveState = ''; for (const id of [...G.keys()]) gone(id); try { sessionStorage.removeItem('studio-code'); } catch (e) {} $('said').innerHTML = ''; draw(); }
 
   // ---- recording ----
   async function startRec() {
@@ -115,7 +120,7 @@
   let owner = false;
   function draw() {
     if (guest) return; const on = !!screen; show('v', on); show('empty', !on); show('change', on); $('change').disabled = !!R; $('change').title = R ? 'Stop the recording first' : ''; $('rec').disabled = !on; $('rec').textContent = R ? 'Stop recording' : 'Start recording'; $('rec').classList.toggle('stop', !!R); show('mark', !!R);
-    $('mic').textContent = mic ? 'Turn microphone off' : 'Turn microphone on'; $('mic').setAttribute('aria-pressed', !!mic); show('live', owner); $('go').textContent = L ? 'End session' : 'Go live'; $('go').classList.toggle('stop', !!L); $('go').classList.toggle('p', !L); show('on', !!L && !!$('url').value); $('on').style.display = L && $('url').value ? 'grid' : 'none';
+    $('mic').textContent = mic ? 'Turn microphone off' : 'Turn microphone on'; $('mic').setAttribute('aria-pressed', !!mic); show('live', owner); show('chat', !!L); awake(); $('go').textContent = L ? 'End session' : 'Go live'; $('go').classList.toggle('stop', !!L); $('go').classList.toggle('p', !L); show('on', !!L && !!$('url').value); $('on').style.display = L && $('url').value ? 'grid' : 'none';
     $('n').textContent = liveState !== 'Live' ? liveState : G.size ? G.size + ' of 6 guests here' : 'Nobody has joined yet. Send the link to a member.';
     $('who').innerHTML = [...G].map(([id, g]) => `<li><span>${esc(g.n)}<small>${esc([g.pc && g.pc.connectionState === 'connected' ? 'Watching' : g.tries >= 4 ? 'Cannot connect from their network' : 'Connecting…', g.mic ? 'microphone on' : '', g.hand ? 'hand raised' : ''].filter(Boolean).join(', '))}</small></span>${g.hand ? `<button type="button" class="b" data-low="${id}">Lower hand</button>` : ''}<button type="button" class="b" data-out="${id}" aria-label="Remove ${esc(g.n)}">Remove</button></li>`).join('');
     $('info').textContent = owner ? 'Up to 6 signed-in members. Guests see when you record. Video goes straight between browsers, so you and your guests can see each other\'s internet address.' : 'Only the desk\'s owner can go live. You can record your own screen here.'; tags();
@@ -140,7 +145,7 @@
     const r = open = LIST.find((x) => x.id === id); if (!r) return; const v = $('play'); let b; try { b = await blobOf(r); } catch (e) { say('This recording could not be opened.', true); return; } if (open !== r) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b);
     // a browser's own recording carries no length; reading to its end once gives the player its seek bar
     v.onloadedmetadata = () => { v.onloadedmetadata = null; if (v.duration === Infinity) { v.ontimeupdate = () => { v.ontimeupdate = null; v.currentTime = 0; }; v.currentTime = 1e10; } }; v.src = url;
-    $('dlg-h').textContent = r.title; $('e-title').value = r.title; $('e-cat').value = r.cat; $('del').textContent = 'Delete'; delete $('del').dataset.sure; $('marks').innerHTML = (r.marks || []).map((m) => `<button type="button" class="b" data-s="${+m.s}">${clock(m.s * 1000)} ${esc(m.t)}</button>`).join('') + (r.cutoff ? '<p class="st-note">This recording ended early because the page was closed.</p>' : ''); $('dlg').showModal();
+    $('dlg-h').textContent = r.title; $('e-title').value = r.title; $('e-cat').value = r.cat; $('e-note').value = r.note || ''; $('del').textContent = 'Delete'; delete $('del').dataset.sure; $('marks').innerHTML = (r.marks || []).map((m, i) => `<div><button type="button" class="b" data-s="${+m.s}" aria-label="Go to ${clock(m.s * 1000)}">${clock(m.s * 1000)}</button><input data-i="${i}" maxlength="60" value="${esc(m.t)}" aria-label="Name of the moment at ${clock(m.s * 1000)}"></div>`).join('') + (r.cutoff ? '<p class="st-note">This recording ended early because the page was closed.</p>' : ''); $('dlg').showModal();
   }
 
   // ---- a guest ----
@@ -149,25 +154,25 @@
     guest = { code, live: false, rec: false, n: 0, hand: false, mic: null, pc: null, stat: '' }; document.querySelector('main.st').classList.add('guest'); $('h').textContent = 'Live session'; $('lead').textContent = 'You see the host\'s screen and hear everyone. Your microphone is off until you turn it on.'; show('side', false); show('lib', false); show('bar-h', false); show('share', false); show('join', true); $('empty-t').textContent = 'You are invited to a live session.'; tags();
   }
   function join() {
-    const S = guest, state = () => L && L.send({ t: 'me', hand: S.hand, mic: !!S.mic }); show('join', false); show('bar-g', true); $('v').muted = false;
+    const S = guest, state = () => L && L.send({ t: 'me', hand: S.hand, mic: !!S.mic }); show('join', false); show('bar-g', true); show('chat', true); $('v').muted = false; const loud = () => $('v').play().then(() => show('loud', false), (e) => { if (e && e.name === 'NotAllowedError') show('loud', true); }); $('loud').onclick = loud;
     const face = () => { const st = S.pc && S.pc.connectionState, pic = st === 'connected' && S.pic; show('v', !!pic); show('empty', !pic); if (!pic) $('empty-t').textContent = !S.live ? S.ended ? 'The session has ended.' : 'The host is not here yet. This starts by itself.' : st === 'connected' ? 'Waiting for the host to share a screen.' : S.fail > 2 ? 'Your network blocks a direct connection to the host. Try another network, such as a phone hotspot.' : 'Connecting…';
       $('h').textContent = S.title || 'Live session'; $('gmic').textContent = S.mic ? 'Turn microphone off' : 'Turn microphone on'; $('gmic').setAttribute('aria-pressed', !!S.mic); $('hand').textContent = S.hand ? 'Lower hand' : 'Raise hand'; $('hand').setAttribute('aria-pressed', S.hand); tags(); };
     const shut = () => { if (S.pc) { S.pc.onconnectionstatechange = null; S.pc.close(); S.pc = null; } S.pic = false; S.stat = ''; $('v').srcObject = null; };
     function take(s) {
       if (s.type === 'offer' && (!S.pc || session(s.sdp) !== S.sid)) {   // a new connection, not a repair of this one
         shut(); S.sid = session(s.sdp); const pc = S.pc = new RTCPeerConnection(ICE), all = new MediaStream(); $('v').srcObject = all; S.take = talker(pc, (c) => L.send({ t: 'sig', s: c }));
-        pc.ontrack = (e) => { all.addTrack(e.track); if (e.track.kind === 'video') { const f = () => { S.pic = !e.track.muted; face(); }; e.track.onmute = e.track.onunmute = f; f(); } $('v').play().catch(() => {}); };
+        pc.ontrack = (e) => { all.addTrack(e.track); if (e.track.kind === 'video') { const f = () => { S.pic = !e.track.muted; face(); }; e.track.onmute = e.track.onunmute = f; f(); } loud(); };
         pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') S.fail = (S.fail || 0) + 1; if (pc.connectionState === 'connected') S.fail = 0; face(); };
       }
       if (!S.take) return; const pc = S.pc;
       S.take(s, s.type === 'offer' ? async () => { const a = pc.getTransceivers().find((t) => t.receiver.track.kind === 'audio'); if (a) { a.direction = 'sendrecv'; S.line = a.sender; if (S.mic) await a.sender.replaceTrack(S.mic.getAudioTracks()[0]); } await pc.setLocalDescription(await pc.createAnswer()); L.send({ t: 'sig', s: { type: 'answer', sdp: pc.localDescription.sdp } }); } : null);
     }
-    L = link(S.code, { open: (j) => { if (j.host) { L.stop(); try { sessionStorage.setItem('studio-code', j.code); } catch (e) {} location.replace('/studio'); return; } say(''); state(); }, down: () => say('Reconnecting…'), fail: (t) => { shut(); quiet(); show('bar-g', false); show('v', false); show('empty', true); $('empty-t').textContent = t; say(''); S.live = false; tags(); },
-      msg: (m) => { if (m.t === 'hello') { S.live = m.live; S.rec = m.rec; S.title = m.title; S.ended = false; } else if (m.t === 'over') { if (m.end) { S.live = false; S.ended = true; S.rec = false; shut(); } } else if (m.t === 'rec') { if (m.on && !S.rec) say(S.mic ? 'The host is recording. Your microphone is on and will be heard in the recording.' : 'The host is recording this session.'); S.rec = m.on; } else if (m.t === 'title') S.title = m.v; else if (m.t === 'low') { S.hand = false; state(); } else if (m.t === 'sig') take(m.s); face(); } });
+    L = link(S.code, { open: (j) => { if (j.host) { L.stop(); try { sessionStorage.setItem('studio-code', j.code); } catch (e) {} location.replace('/studio'); return; } say(''); state(); }, down: () => say('Reconnecting…'), fail: (t) => { shut(); quiet(); L = null; awake(); show('chat', false); show('bar-g', false); show('v', false); show('empty', true); $('empty-t').textContent = t; say(''); S.live = false; tags(); },
+      msg: (m) => { if (m.t === 'hello') { S.live = m.live; S.rec = m.rec; S.title = m.title; S.ended = false; } else if (m.t === 'over') { if (m.end) { S.live = false; S.ended = true; S.rec = false; shut(); } } else if (m.t === 'rec') { if (m.on && !S.rec) say(S.mic ? 'The host is recording. Your microphone is on and will be heard in the recording.' : 'The host is recording this session.'); S.rec = m.on; } else if (m.t === 'title') S.title = m.v; else if (m.t === 'low') { S.hand = false; state(); } else if (m.t === 'say' || m.t === 'said') { chat(m); return; } else if (m.t === 'sig') take(m.s); face(); } });
     const quiet = () => { if (S.mic) S.mic.getTracks().forEach((t) => t.stop()); S.mic = null; if (S.line) S.line.replaceTrack(null).catch(() => {}); };
-    $('gmic').onclick = async () => { if (S.mic) quiet(); else { try { S.mic = await navigator.mediaDevices.getUserMedia(MIC); if (S.line) await S.line.replaceTrack(S.mic.getAudioTracks()[0]); say(S.rec ? 'Your microphone is on. This session is being recorded.' : ''); } catch (e) { S.mic = null; say(micWhy(e), true); } } state(); face(); };
+    $('gmic').onclick = async () => { if (S.mic) quiet(); else { try { S.mic = await navigator.mediaDevices.getUserMedia(MIC); const me = S.mic; me.getAudioTracks()[0].onended = () => { if (S.mic === me) { quiet(); say('Your microphone was disconnected.', true); state(); face(); } }; if (S.line) await S.line.replaceTrack(S.mic.getAudioTracks()[0]); say(S.rec ? 'Your microphone is on. This session is being recorded.' : ''); } catch (e) { S.mic = null; say(micWhy(e), true); } } state(); face(); };
     $('hand').onclick = () => { S.hand = !S.hand; state(); face(); }; $('full').onclick = () => { const s = $('stage'), v = $('v'); if (document.fullscreenElement) document.exitFullscreen(); else if (s.requestFullscreen) s.requestFullscreen(); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); };
-    $('leave').onclick = () => { L.stop(); shut(); quiet(); location.href = '/studio'; };
+    awake(); $('leave').onclick = () => { if (L) L.stop(); shut(); quiet(); location.href = '/studio'; };
     setInterval(async () => { if (!S.pc || S.pc.connectionState !== 'connected') return; let v = null, c = null; (await S.pc.getStats()).forEach((x) => { if (x.type === 'inbound-rtp' && x.kind === 'video') v = x; if (x.type === 'candidate-pair' && x.nominated && x.currentRoundTripTime != null) c = x; }); S.stat = v && v.frameWidth ? `${v.frameWidth} × ${v.frameHeight}${c ? `, ${Math.round(c.currentRoundTripTime * 1000)} ms round trip` : ''}` : ''; tags(); }, 2000); face();
   }
 
@@ -177,8 +182,9 @@
   $('who').onclick = (e) => { const o = e.target.closest('[data-out]'), l = e.target.closest('[data-low]'); if (o) L.send({ t: 'out', id: +o.dataset.out }); if (l) { const g = G.get(+l.dataset.low); if (g) g.hand = false; L.send({ t: 'low', id: +l.dataset.low }); draw(); } };
   $('q').oninput = list; $('chips').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; list(); const n = [...$('chips').children].find((x) => x.dataset.c === cat); if (n) n.focus(); } }; $('list').onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) play(b.dataset.id); };
   $('marks').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { $('play').currentTime = +b.dataset.s; $('play').play().catch(() => {}); } }; $('x').onclick = () => $('dlg').close(); $('dlg').onclose = () => { $('play').pause(); $('play').removeAttribute('src'); $('play').load(); if (url) URL.revokeObjectURL(url); url = null; open = null; };
-  $('save').onclick = async () => { if (!open) return; open.title = $('e-title').value.trim() || open.title; open.cat = catOf($('e-cat').value); try { await putRec(open); $('dlg').close(); library(); } catch (e) { say('The change was not saved.', true); } }; $('dl').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = fileName(open); a.click(); };
+  $('save').onclick = async () => { if (!open) return; open.title = $('e-title').value.trim() || open.title; open.cat = catOf($('e-cat').value); open.note = $('e-note').value.trim(); $('marks').querySelectorAll('input').forEach((x) => { const m = open.marks[+x.dataset.i]; if (m) m.t = x.value.trim() || m.t; }); try { await putRec(open); $('dlg').close(); library(); } catch (e) { say('The change was not saved.', true); } }; $('dl').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = fileName(open); a.click(); };
   $('del').onclick = async () => { const b = $('del'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Delete for good'; return; } const id = open.id; $('dlg').close(); await drop(id).catch(() => say('The recording was not deleted.', true)); library(); };
+  $('form').onsubmit = (e) => { e.preventDefault(); const v = $('msg').value.trim(); if (v && L) { L.send({ t: 'say', v }); $('msg').value = ''; } }; document.addEventListener('visibilitychange', awake);
   addEventListener('beforeunload', (e) => { if (R || (L && !guest)) { e.preventDefault(); e.returnValue = ''; } }); setInterval(tags, 500);
   const code = new URLSearchParams(location.search).get('room'); if (code) watch(code); else { draw(); library(); if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) { $('share').disabled = true; $('empty-t').textContent = 'This device cannot share its screen. Use a computer to go live or record.'; } }
   (root.MX_ME || Promise.resolve(null)).then((me) => { owner = !!me && me.u === 'owner'; if (code && !me) { show('join', false); show('in', true); $('empty-t').textContent = 'You are invited to a live session. Sign in, then open the invite link again.'; } else draw(); });
