@@ -1716,3 +1716,13 @@ Before a dollar release the companion shows a short line above itself for a minu
 that covers no link, button or field; it looks again after a scroll or a resize. Where nothing is free (the full-height lists of Markets and the
 Toolbox) it stays above the pet. Tab order was walked on 15 pages: each visible stop is marked.
 Tests: `tests/companion-heads-seat.test.mjs`.
+
+## A data read that never answers fails, and the page recovers (23 Dec 2026)
+A request that hangs (a laptop waking up, a change of Wi-Fi) froze its panes for good: readers share a request in flight
+(`window.msData`, the candle readers), and one that never ended was never asked again. With `/cdata` and `/md` held open for three
+minutes and then let go, all pages but the Macro desk still said "Loading" eight minutes later.
+`NET` in `scripts/pwa.mjs` (inline, `#mx-net`, first script of every app page, added at build) gives a GET of `/cdata/*`, `/md/bars`,
+`/api/me`, `/api/status`, `/api/profile` and `/api/notify` 30 s to start answering and 90 s for the rest, then aborts it; the
+reader sees a failed read and its own timer asks again. Saves, live streams and requests that bring a signal are not touched. In the
+same check every page with a timer now fills by itself (Markets only its live parts: it reads its files once a visit). The Edge lab says its records could not be loaded and needs a reload.
+Tests: `tests/data-timeout.test.mjs`.

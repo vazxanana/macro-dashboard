@@ -47,11 +47,17 @@ const TAGS = [
 // else: no install, no chat panel, no companion, 23 Dec 2026)
 export const NO_APP = /^(offline|404|embed)\.html$/;
 
+// 23 Dec 2026: a data read that never answers gets a time limit (30 s to start answering, then 90 s for the rest) and fails, so its reader can ask again. One hung
+// request froze every pane that shares it, also after the connection was back. First in the head: before any script that reads. Only GETs of the site's own data;
+// saves, live streams (EventSource) and a request that brings its own signal are left alone.
+export const NET = '<script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\\/(cdata\\/|md\\/bars$|api\\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script>';
+
 // Returns the page with the app tags in its head; unchanged when there is no </head> or nothing is missing. Idempotent.
 export function injectHead(html) {
   const end = html.search(/<\/head>/i);
   if (end < 0) return html;
   let head = html.slice(0, end);
+  if (!/<script\b[^>]*\bid=["']mx-net["']/i.test(head)) { const m = /<meta\b[^>]*\bcharset=[^>]*>/i.exec(head) || /<head\b[^>]*>/i.exec(head); if (m) { const at = m.index + m[0].length; head = head.slice(0, at) + '\n' + NET + head.slice(at); } }
   const add = [];
   for (const [re, tag, replace] of TAGS) {
     if (re.test(head)) { if (replace) head = head.replace(re, tag); } else add.push(tag);
