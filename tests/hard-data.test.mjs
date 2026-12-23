@@ -105,3 +105,12 @@ test('the loop runs it before the veteran, and the desk draws the nowcast, the F
   const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.ok(md.includes('esc(r.nowcast.text)') && md.includes("'<li><b>Fed: ' + esc(e.title)") && md.includes('Prediction markets on the'));
 });
+
+test('odds of a meeting that is over are dropped, not kept as the last good copy', async () => {
+  const fail = async () => { throw new Error('HTTP 503'); };
+  const prev = { odds: { meeting: '2026-12-09', kalshi: [{ label: 'Hike 25bps', p: 0.99 }], line: 'Prediction markets on the 9 Dec Fed decision' } };
+  const a = await H.collect({ now: Date.parse('2026-12-23T09:00:00Z') / 1000, fetchFn: fail, prev, pace: 0 });
+  assert.equal(a.odds, null); assert.equal('calendar' in a.sources, false);
+  const b = await H.collect({ now: Date.parse('2026-12-08T09:00:00Z') / 1000, fetchFn: fail, prev, pace: 0 });
+  assert.equal(b.odds.meeting, '2026-12-09', 'before the meeting the last good copy stays');
+});

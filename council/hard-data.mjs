@@ -14,7 +14,7 @@
 // A source that fails keeps its last good copy (with its own `at`); nothing here is a rule, a call or a trade.
 import fs from 'node:fs';
 import path from 'node:path';
-import { EVENTS } from './events.mjs';
+import { EVENTS, calendarLow } from './events.mjs';
 import { collectMore, collectOfficial, LADDERS } from './hard-sources.mjs';
 
 const UA = { 'user-agent': 'Mozilla/5.0 (macro desk; public data)', accept: '*/*' };
@@ -332,6 +332,9 @@ export async function collect({ now = Math.floor(Date.now() / 1000), fetchFn = f
     if (!o.kalshi && !o.polymarket) return null;
     o.line = oddsLine(o); return o;
   });
+  // a meeting that is over has no odds: the last good copy was kept for two weeks after 9 Dec 2026 and Home still quoted it
+  if (out.odds && !(M && out.odds.meeting === M.day)) out.odds = null;
+  { const low = calendarLow(now); if (low) out.sources.calendar = low; }   // the Data chip shows it
   await collectMore({ now, fetchFn, part, at: out.at, pace });
   await collectOfficial({ now, fetchFn, part, at: out.at });
   out.hist = addHist(P.hist, histEntry(out), now);

@@ -50,10 +50,11 @@ test('event days come from council/events.mjs, not the first-Friday rule', () =>
   const dk = M.dayKind(day('2026-11-06'), []);
   assert.equal(dk.type, 'NFP'); assert.match(dk.title, /Non-Farm Payrolls.*13:30 UTC/);
   // past the end of the calendar the faireconomy feed names the type
-  const feed = M.parseCalendar([{ title: 'Non-Farm Employment Change', country: 'USD', date: '2027-01-08T08:30:00-05:00', impact: 'High' },
-    { title: 'Unemployment Rate', country: 'USD', date: '2027-01-08T08:30:00-05:00', impact: 'High' }]);
-  assert.equal(M.dayKind(day('2027-01-08'), feed).type, 'NFP');
-  assert.equal(M.dayKind(day('2027-01-08'), []).type, null);
+  const feed = M.parseCalendar([{ title: 'Non-Farm Employment Change', country: 'USD', date: '2028-01-07T08:30:00-05:00', impact: 'High' },
+    { title: 'Unemployment Rate', country: 'USD', date: '2028-01-07T08:30:00-05:00', impact: 'High' }]);
+  assert.equal(M.dayKind(day('2028-01-07'), feed).type, 'NFP');
+  assert.equal(M.dayKind(day('2027-01-08'), []).type, 'NFP', 'the 2027 schedule is in the calendar');
+  assert.equal(M.dayKind(day('2028-01-07'), []).type, null);
   // a high-impact release that is not modelled only labels the day
   const ecb = M.parseCalendar([{ title: 'Main Refinancing Rate', country: 'EUR', date: '2026-12-17T14:15:00+01:00', impact: 'High' }]);
   assert.deepEqual(M.dayKind(day('2026-12-17'), ecb), { type: null, title: 'EUR Main Refinancing Rate' });
