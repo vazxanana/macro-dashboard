@@ -3,7 +3,7 @@
 // - /api/<name> runs the unchanged handler api/<name>.js through ./adapter.mjs.
 // - Scheduled jobs call the same handlers as Vercel's crons did, with the cron secret.
 import pages from './page-scripts.json';
-import { pagePolicy } from './page-policy.mjs';
+import { pagePolicy, FRAMED, framed } from './page-policy.mjs';
 import { isPythonWorker, PYTHON_WORKER_CSP } from './python-worker-policy.mjs';
 import { SATURN_PDF_SANDBOX, SATURN_PDF_CSP } from './saturn-pdf-policy.mjs';
 import vercel from '../../vercel.json';
@@ -20,6 +20,8 @@ import bars from '../../api/bars.js';
 import battle from '../../api/battle.js';
 import battleTickets from '../../api/_battle.js';
 import { Room, Inbox } from './battle-room.mjs';
+import liveDoor from '../../api/live-room.js';
+import { LiveRoom } from './live-room.mjs';
 import bridge from '../../api/bridge.js';
 import ctraderLink from '../../api/ctrader-link.js';
 import data from '../../api/data.js';
@@ -63,7 +65,7 @@ import { testerCreditFence } from './tester-credit-fence.mjs';
 import './bundled.mjs';   // the files the bridge downloads read from disk on Node, bundled
 
 export const HANDLERS = {
-  bars, battle, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
+  bars, battle, 'live-room': liveDoor, bridge, contact, 'ctrader-link': ctraderLink, daily, data,
   'demo-settings': demoSettings, 'live-settings': liveSettings, evolve, 'member-settings': memberSettings, 'edge-analyst': edgeAnalyst, 'eqx-bridge': eqxBridge, journal, login, logout, lse, mcp, me, 'mosha-lessons': moshaLessons, mosha, notify, passkey, password,
   profile, tester, signup, sounds, status, stream, 'structure-assistant': structureAssistant, 'desk-chat': deskChat, 'desk-facts': deskFacts, 'trade-review': tradeReview, 'trade-journal': tradeJournal, 'chart-state': chartState, users,
 };
@@ -141,6 +143,7 @@ export class BattleRoom extends DurableObject {
       this.inbox ||= new Inbox(); let body = null; try { body = await request.json(); } catch (e) {}
       const out = this.inbox.handle(who, body); return Response.json(out, { status: out.error ? 400 : 200, headers: { 'cache-control': 'private, no-store' } });
     }
+    if (who && who.u && who.kind === 'live' && new URL(request.url).pathname === '/live') return this.live(who);   // the one live room (idFromName('__live__'))
     if (!who || !who.u || !who.room || who.kind) return new Response('bad request', { status: 400 });
     const [client, server] = Object.values(new WebSocketPair()); server.accept();
     const id = ++this.n; this.socks.set(id, server);
@@ -149,6 +152,15 @@ export class BattleRoom extends DurableObject {
     server.addEventListener('close', gone); server.addEventListener('error', gone);
     this.room.join(id, who);
     return new Response(null, { status: 101, webSocket: client });
+  }
+  // the Charts Pro live room (./live-room.mjs): the owner sends, members watch and listen
+  live(who) {
+    this.liveRoom ||= new LiveRoom({ send: (id, m) => { const ws = this.socks.get(id); if (ws) try { ws.send(m instanceof ArrayBuffer ? m : JSON.stringify(m)); } catch (e) {} },
+      close: (id, code, why) => { const ws = this.socks.get(id); this.socks.delete(id); if (ws) try { ws.close(code, why); } catch (e) {} } });
+    const [client, server] = Object.values(new WebSocketPair()); server.accept(); try { server.binaryType = 'arraybuffer'; } catch (e) {}
+    const id = ++this.n; this.socks.set(id, server); server.addEventListener('message', (e) => this.liveRoom.message(id, e.data));
+    const gone = () => { if (this.socks.delete(id)) this.liveRoom.leave(id); }; server.addEventListener('close', gone); server.addEventListener('error', gone);
+    this.liveRoom.join(id, who); return new Response(null, { status: 101, webSocket: client });
   }
 }
 async function battleWs(request, env, url) {
@@ -161,6 +173,15 @@ async function battleWs(request, env, url) {
   return stub.fetch(new Request('https://battle.internal/ws', { headers: { upgrade: 'websocket', 'x-battle-who': JSON.stringify(who) } }));
 }
 
+// /api/live-ws?t=<ticket>: a live ticket only (api/live-room.js), checked here; a battle ticket does not open it
+async function liveWs(request, env, url) {
+  if (!env.BATTLE) return new Response('The live room is not open on this site yet.', { status: 503 });
+  if ((request.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('WebSocket only', { status: 426 });
+  const o = request.headers.get('origin'); if (o) { let h = ''; try { h = new URL(o).host; } catch (e) {} if (h !== url.host) return new Response('not allowed', { status: 403 }); }
+  const who = battleTickets.readTicket(process.env, url.searchParams.get('t'));
+  if (!who || who.kind !== 'live') return new Response('ticket expired: ask for a new one', { status: 401 });
+  return env.BATTLE.get(env.BATTLE.idFromName('__live__')).fetch(new Request('https://battle.internal/live', { headers: { upgrade: 'websocket', 'x-battle-who': JSON.stringify(who) } }));
+}
 // /api/battle-inbox (POST { t: <box ticket>, op: 'list' | 'invite' | 'answer', … }): same origin, a box ticket checked here
 async function battleInbox(request, env, url) {
   if (!env.BATTLE) return Response.json({ error: 'Battles are not open on this site yet.' }, { status: 503 });
@@ -178,9 +199,10 @@ async function battleInbox(request, env, url) {
 
 async function dispatch(request, env, ctx) {
   signup.useMail(env && env.EMAIL);
-  battle.useRooms(!!(env && env.BATTLE));
+  battle.useRooms(!!(env && env.BATTLE)); liveDoor.useRooms(!!(env && env.BATTLE));
   const orig = new URL(request.url);
   if (orig.pathname === '/api/battle-ws') return battleWs(request, env, orig);
+  if (orig.pathname === '/api/live-ws') return liveWs(request, env, orig);
   if (orig.pathname === '/api/obsidian-v3-feed') return v3Feed(request, env);
   if (orig.pathname === '/api/battle-inbox') return battleInbox(request, env, orig);
   if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS' && !orig.pathname.startsWith('/api/'))
@@ -201,6 +223,7 @@ async function dispatch(request, env, ctx) {
     const key = 'Content-Security-Policy';
     res.headers.set(key, pagePolicy(SECURITY[key], pages, url.pathname, res.status));
   }
+  if (!m && url.pathname === FRAMED && (res.status === 200 || res.status === 304)) framed(res.headers);
   if (!m && url.pathname === SATURN_PDF_SANDBOX) res.headers.set('Content-Security-Policy', SATURN_PDF_CSP);
   if (!m && url.pathname === '/assets/astraea-pine-run-worker.js') res.headers.set('Content-Security-Policy', "default-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'");
   if (!m && url.pathname === '/assets/companion-neural-worker.js') res.headers.set('Content-Security-Policy', "default-src 'none'; script-src blob: 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'");
@@ -222,6 +245,7 @@ export async function handle(request, env, ctx) {
   if (res.status === 101 || res.webSocket) return res;
   res = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY)) {
+    if (k === 'X-Frame-Options' && /frame-ancestors \*/.test(res.headers.get('Content-Security-Policy') || '')) continue;   // the page made for other websites (page-policy.mjs)
     // Cache policy belongs to the route; SECURITY also includes the root page's cache rule.
     if (k.toLowerCase() !== 'cache-control' && !res.headers.has(k)) res.headers.set(k, v);
   }
