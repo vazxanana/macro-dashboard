@@ -10,11 +10,11 @@ const owner = { u: 'owner', name: 'Owner', role: 'owner' };
     for (const [path, account, currentPage, links] of [
       ['markets.html', null, 'Markets', ['Desk', 'Charts', 'Markets']],
       ['backtest.html', null, 'ChronosTrade', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade']],
-      ['edge-lab.html', owner, null, ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Live']],
-      ['macro-desk.html', owner, 'Macro', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Live']],
-      ['tester.html', owner, 'Astraea', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Live']],
+      ['edge-lab.html', owner, null, ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Live']],
+      ['macro-desk.html', owner, 'Macro', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Live']],
+      ['tester.html', owner, 'Astraea', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Live']],
       ['live.html', null, null, []],
-      ['live.html', owner, 'Live', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Live']],
+      ['live.html', owner, 'Live', ['Desk', 'Charts', 'Markets', 'Macro', 'ChronosTrade', 'Astraea', 'Studio', 'Live']],
       ['edge-lab.html', { u: 'public', role: 'public', perms: { macro: false } }, null, ['Desk', 'Charts', 'Markets', 'ChronosTrade']],
     ]) {
       const p = await browser.newPage({ viewport: { width: 390, height: 900 }, serviceWorkers: 'block' });

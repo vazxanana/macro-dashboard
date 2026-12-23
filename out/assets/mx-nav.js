@@ -14,6 +14,7 @@
     document.querySelectorAll('[data-mx-members]').forEach(function (el) { el.hidden = !me; });
     document.querySelectorAll('[data-mx-owner]').forEach(function (el) { el.hidden = !(me && me.role === 'owner'); });
     if (deny) document.querySelectorAll('[data-mx-macro]').forEach(function (el) { el.hidden = true; });
+    if (me && me.role === 'public') document.querySelectorAll('[data-studio]').forEach(function (el) { el.hidden = true; });   // Studio is for members (api/studio.js decides again)
     // Equinox (23 Nov 2026): the owner, and a member with the desks permission (an explicit perms.desks, else the reviewer default)
     var desks = !!me && (me.role === 'owner' || (me.perms && me.perms.desks != null ? !!me.perms.desks : me.role === 'reviewer'));
     document.querySelectorAll('[data-mx-desks]').forEach(function (el) { el.hidden = !desks; });
@@ -203,6 +204,7 @@
       if (url.pathname === '/pro') return !!account;
       if (url.pathname === '/macro-desk') return !!account && account.role !== 'public' && account.perms?.macro !== false;
       if (url.pathname === '/tester') return ['owner','macro','fred'].includes(account?.u);
+      if (url.pathname === '/studio') return !!account && account.role !== 'public';
       if (url.pathname === '/live') return !!account && account.role === 'owner';
       return true;
     }
@@ -223,7 +225,7 @@
       });
       // the Toolbox is open to everyone and has no place in the header (22 Dec 2026)
       result.push({ label: 'Toolbox', detail: path === '/toolbox' ? 'Current page' : 'Page', terms: 'calculator position size lots pip margin risk reward drawdown kelly prop challenge sessions clock', href: new URL('/toolbox', location.href).href, id: 'toolbox' });
-      if (!seen.has(new URL('/studio', location.href).href)) result.push({ label: 'Studio', detail: path === '/studio' ? 'Current page' : 'Page', terms: 'go live session class lecture screen share record recording library students', href: new URL('/studio', location.href).href, id: 'studio' });
+      if (!seen.has(new URL('/studio', location.href).href) && !(account && account.role === 'public')) result.push({ label: 'Studio', detail: path === '/studio' ? 'Current page' : 'Page', terms: 'go live session class lecture screen share record recording library students', href: new URL('/studio', location.href).href, id: 'studio' });
       const action = pageActions[path], target = action && document.querySelector(action[0]);
       if (available(target, true)) result.push({ label: action[1], detail:'On this page', terms: action[2], target });
       return result;

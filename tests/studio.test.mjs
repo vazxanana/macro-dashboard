@@ -86,6 +86,6 @@ test('a recording gets its length and an index, however its parts are cut; anyth
 
 test('Studio is in the menu of every page that has one, for signed-in members (owner, 23 Dec 2026)', () => {
   for (const f of ['backtest', 'challenge', 'edge-lab', 'live', 'macro-desk', 'market-structure', 'markets', 'studio', 'tester', 'toolbox']) {
-    const nav = /<nav class="hdr-sw[^>]*>([\s\S]*?)<\/nav>/.exec(fs.readFileSync(f + '.html', 'utf8'))[1], a = /<a href="\/studio"[^>]*>/.exec(nav); assert.ok(a, f); assert.match(a[0], / hidden/, f + ': not for a guest'); assert.match(a[0], /data-mx-members|data-studio/, f); assert.doesNotMatch(a[0], /hdr-x/, f + ': at every width'); assert.ok(nav.indexOf('<span>Studio') < nav.indexOf('<span>Live'), f);
+    const nav = /<nav class="hdr-sw[^>]*>([\s\S]*?)<\/nav>/.exec(fs.readFileSync(f + '.html', 'utf8'))[1], a = /<a href="\/studio"[^>]*>/.exec(nav); assert.ok(a, f); assert.match(a[0], / hidden/, f + ': not for a guest'); assert.match(a[0], / data-studio/, f + ': nor for a public account'); assert.doesNotMatch(a[0], /hdr-x/, f + ': at every width'); assert.ok(nav.indexOf('<span>Studio') < nav.indexOf('<span>Live'), f);
   } assert.match(fs.readFileSync('assets/tester-link.js', 'utf8'), /\[data-studio\]/);
 });
