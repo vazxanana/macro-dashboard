@@ -83,7 +83,7 @@
 <script src="/assets/ms-phase.js?v=05b91e8028" defer></script>
 <script src="/assets/ms-charts-guide.js?v=6b9635c518" defer></script>
 <script src="/assets/ms-journal.js?v=99cc3607f5" defer></script>
-<script src="/assets/ms-tj.js?v=5e28e537a6" defer></script>
+<script src="/assets/ms-tj.js?v=2202321554" defer></script>
 <script src="/assets/tester-link.js?v=2162fe6cd7" defer></script>
 <!-- The desks' scripts (Mosha, Engulfing, MSNR: about 500 KB) load only when a desk is opened (3 Dec 2026, cleanup): they wait in a
      template, so the build still stamps their addresses, and window.msDeskLoad() adds them in this order, once. -->
@@ -13718,7 +13718,7 @@ function msNextSetup(bars, A) {
       const u = rem[k] || window.MS_USERS[k], off = !!(rem[k] && rem[k].disabled), src = window.MS_USERS[k] ? (rem[k] ? 'built-in, changed here' : 'built-in') : 'added here';
       return `<tr class="${off ? 'u-off' : ''}" data-u="${esc(k)}"><td><span class="u-who"><span class="u-av" aria-hidden="true">${esc(String(u.name || k).trim().charAt(0).toUpperCase())}</span><span class="u-nm"><b>${esc(u.name || k)}</b><small class="u-seen">${esc(window.msSeenText(US.seen, k))}</small></span></span>${off ? ' <small>removed</small>' : ''}</td><td>${off ? '—' : `<select data-act="role" aria-label="Access for ${esc(u.name || k)}">${Object.entries(ROLE_NAME).map(([r, l]) => `<option value="${r}"${u.role === r ? ' selected' : ''}>${l}</option>`).join('')}</select><div class="u-perm-row"><span class="u-chips">${permChips(u, k)}</span><button type="button" data-act="perms" class="u-perm-btn">Permissions…</button></div>`}</td><td><small>${esc(src)}</small></td>`
         + `<td class="n u-acts">${off ? '<button type="button" data-act="restore">Restore</button>' : '<button type="button" data-act="pw">New password</button><button type="button" data-act="del" class="u-del">Remove</button>'}</td></tr>`;
-    }).join('') || (!US.remote && window.MS_USERS_API ? '<tr><td colspan="4" class="empty">The accounts could not be loaded. <button type="button" data-act="u-retry">Try again</button></td></tr>' : '<tr><td colspan="4" class="empty">No users yet.</td></tr>');
+    }).join('') || (!US.remote && window.MS_USERS_API ? '<tr><td colspan="4" class="empty">The accounts could not be loaded. <button type="button" class="ct-btn ghost" data-act="u-retry">Try again</button></td></tr>' : '<tr><td colspan="4" class="empty">No users yet.</td></tr>');
     const ur = body.querySelector('[data-act="u-retry"]'); if (ur) ur.onclick = () => renderUsers();
   }
   {

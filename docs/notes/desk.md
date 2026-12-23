@@ -1270,3 +1270,10 @@ Written here from that project's published ideas; its licence is copyleft and th
   opens on it: the closed forward trades (`window.msObsCal`, `MS_OBS_CAL`) by day, before costs. "Main systems" and "+ Shadow" are unchanged, and the other accounts see what they saw.
 - The rows carry market, side and prices, never the rule. They do not open the trade viewer, which holds the council's own trades. NAS100 counts under "NQ".
 - Nothing is drawn before the file is read, so an old figure never shows first. Tests: `tests/home-obsidian.test.mjs`.
+
+## Rough edges: the closed Live page, the week card, one button (23 Dec 2026)
+- `/live` for anyone but the owner was one line that told a signed-in member to sign in. It is a short page now: a member is sent to their Profile, a guest to the desk, and the owner is told when
+  the settings could not be read.
+- Home's week card: the days left of the week fill the row (it kept five columns), day names stay on one line, dates in words, no money-advice letters among the headlines, and no Macro desk link
+  for an account without that desk.
+- Users: "Try again" has the site's button style.

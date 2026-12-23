@@ -76,8 +76,9 @@
   // Headlines for the week brief: markets and the economy first (the wire also carries general business stories), newest first,
   // at most two an outlet, http(s) links only.
   const MACRO_RE = /\b(fed|fomc|powell|ecb|lagarde|boj|boe|central bank|rate(s)?|inflation|cpi|pce|ppi|jobs|payroll|unemployment|gdp|recession|econom\w*|treasur\w*|yield(s)?|bond(s)?|dollar|usd|euro|yen|sterling|gold|silver|oil|crude|opec|stock(s)?|equit\w*|nasdaq|s&p|dow|wall street|market(s)?|tariff(s)?|trade war|debt|deficit|china|stimulus)\b/i;
+  const ADVICE_RE = /\b(I|I'm|I've|my|me)\b/;   // money-advice letters ("I retired at 45 ...") are not news (23 Dec 2026)
   function pickHeadlines(press, n = 5) {
-    const ok = (press || []).filter((p) => p && p.title && /^https?:\/\//i.test(String(p.link || '')));
+    const ok = (press || []).filter((p) => p && p.title && !ADVICE_RE.test(p.title) && !/^is it (fair|ok)\b/i.test(p.title) && /^https?:\/\//i.test(String(p.link || '')));
     const rank = ok.map((p, i) => ({ p, i, m: MACRO_RE.test(p.title) ? 0 : 1 })).sort((a, b) => a.m - b.m || (String(b.p.at) > String(a.p.at) ? 1 : String(b.p.at) < String(a.p.at) ? -1 : a.i - b.i));
     const per = new Map(), out = [];
     for (const { p } of rank) { const c = per.get(p.src) || 0; if (c >= 2) continue; per.set(p.src, c + 1); out.push(p); if (out.length >= n) break; }
@@ -147,11 +148,13 @@ html.tj-hide .tj-amt { filter: blur(5px); }
 #hs-wk .wk-go:hover { background: var(--au-surface-2, var(--panel-raised)); }
 #hs-wk .wk-lead { margin: 10px 0 0; max-width: 78ch; color: var(--au-ink-2, var(--ink-dim)); font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
 #hs-wk .wk-lead b { color: var(--au-ink, var(--ink)); font-weight: 500; }
-#hs-wk .wk-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 18px 0 4px; list-style: none; padding: 0; }
+#hs-wk .wk-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 18px 0 4px; list-style: none; padding: 0; }
 #hs-wk .wk-d { min-width: 0; padding: 12px 12px 10px; border-radius: 18px; background: color-mix(in srgb, var(--au-ink, #888) 4%, transparent); border: 1px solid transparent; }
 #hs-wk .wk-d.now { border-color: var(--au-accent, var(--accent)); background: color-mix(in srgb, var(--au-accent, #5b8cff) 8%, transparent); }
 #hs-wk .wk-d.past { opacity: .55; }
-#hs-wk .wk-dh { display: flex; align-items: baseline; gap: 6px; font: 600 13.5px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); }
+html[data-deny~="macro"] #hs-wk .wk-go { display: none; }
+#hs-wk .wk-dh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font: 600 13.5px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); }
+#hs-wk .wk-dh small, #hs-wk .wk-dh em { white-space: nowrap; }
 #hs-wk .wk-dh small { font-weight: 400; color: var(--au-ink-2, var(--ink-dim)); }
 #hs-wk .wk-dh em { margin-left: auto; font: 600 10.5px var(--au-font, var(--sans)); font-style: normal; padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, var(--au-loss, #e5484d) 14%, transparent); color: var(--au-loss, #e5484d); }
 #hs-wk .wk-r { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.35; color: var(--au-ink, var(--ink)); }
@@ -167,7 +170,7 @@ html.tj-hide .tj-amt { filter: blur(5px); }
 #hs-wk .wk-x a { color: inherit; text-decoration: none; } #hs-wk .wk-x a:hover { text-decoration: underline; }
 #hs-wk .wk-x small { display: block; color: var(--au-ink-2, var(--ink-dim)); font-size: 12px; margin-top: 1px; }
 #hs-wk .wk-foot { margin: 14px 0 0; font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
-@media (max-width: 1000px) { #hs-wk .wk-days { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } #hs-wk .wk-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { #hs-wk .wk-days { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } #hs-wk .wk-cols { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { #hs-wk { padding: 18px 16px 14px; border-radius: 22px; margin: 0 0 20px; } #hs-wk .wk-go { margin-left: 0; }
   #hs-wk .wk-days { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -16px; padding: 0 16px 4px; scroll-padding-inline: 16px; }
   #hs-wk .wk-d { flex: 0 0 76%; scroll-snap-align: start; } #hs-wk .wk-x.wk-e li:nth-child(n+3), #hs-wk .wk-x.wk-n li:nth-child(n+5) { display: none; } }
@@ -416,8 +419,9 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const first = (s) => String(s || '').split(/(?<=\.)\s/)[0];
     const regime = F.find((l) => /^Regime:/.test(l)), score = F.find((l) => /Gold Macro Score/.test(l)), gold = F.find((l) => /^Gold near/.test(l));
     const rg = (wa.days.find((d) => d.range && +d.range.normalPct > 0) || {}).range;
-    const lead = [regime && `<b>${esc(first(regime).replace(/^Regime:\s*/, '').replace(/\.$/, ''))}.</b>`, score && esc(first(score)), gold && esc(first(gold)),
-      rg && `A typical gold day moves about ±${esc((+rg.normalPct).toFixed(1))}%${+rg.normalUsd > 0 ? ' (±$' + Math.round(+rg.normalUsd) + ')' : ''}, close to close: a size for planning, not a direction.`].filter(Boolean).join(' ');
+    const words = (h) => h.replace(/\b(20\d\d-\d\d-\d\d)\b/g, (d) => shortDay(d));   // "2026-12-22 close" reads "22 Dec close"
+    const lead = words([regime && `<b>${esc(first(regime).replace(/^Regime:\s*/, '').replace(/\.$/, ''))}.</b>`, score && esc(first(score)), gold && esc(first(gold)),
+      rg && `A typical gold day moves about ±${esc((+rg.normalPct).toFixed(1))}%${+rg.normalUsd > 0 ? ' (±\u2060$' + Math.round(+rg.normalUsd) + ')' : ''}, close to close: a size for planning, not a direction.`].filter(Boolean).join(' '));
     const days = wa.days.map((d) => {
       const rel = (d.releases || []).filter((r) => r.impact === 'high').sort((a, b) => (a.country === 'USD' ? 0 : 1) - (b.country === 'USD' ? 0 : 1) || a.t - b.t);
       const shown = rel.slice(0, 3).sort((a, b) => a.t - b.t), extra = rel.length - shown.length;
@@ -427,7 +431,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
         <ul class="wk-r">${shown.length ? shown.map((r) => `<li><time>${esc(londonHm(r.t))}</time><span class="${r.country === 'USD' ? 'us' : ''}">${esc(r.country || '')} ${esc(decode(r.title))}</span></li>`).join('') : '<li class="none">No top release</li>'}${extra > 0 ? `<li class="wk-more"><time></time><span>+${extra} more</span></li>` : ''}</ul>
 </li>`;
     }).join('');
-    const expect = (wa.lines || []).slice(0, 3).map((l) => { const s = String(l); return `<li title="${esc(s)}">${esc(s.length > 240 ? s.slice(0, 237).replace(/\s+\S*$/, '') + '…' : s)}</li>`; }).join('');
+    const expect = (wa.lines || []).slice(0, 3).map((l) => { const s = words(String(l)); return `<li title="${esc(s)}">${esc(s.length > 240 ? s.slice(0, 237).replace(/\s+\S*$/, '') + '…' : s)}</li>`; }).join('');
     const heads = pickHeadlines(fc && fc.press, 5).map((p) => `<li><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${esc(decode(p.title))}</a><small>${esc(p.src || '')}${p.at ? ' · ' + esc(ago(p.at)) : ''}</small></li>`).join('');
     box.innerHTML = `<div class="wk-h"><h2 id="hs-wk-t">${wa.next ? 'The week ahead' : 'This week'}.<i>${esc(shortDay(wa.from))} to ${esc(shortDay(wa.to))}</i></h2><a class="wk-go" href="/macro-desk#s-ahead">Week ahead on the Macro desk</a></div>
       ${lead ? `<p class="wk-lead">${lead}</p>` : ''}
