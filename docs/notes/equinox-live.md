@@ -895,3 +895,9 @@ breakouts, in any combination. Real money is unchanged.
 - A rolled-back idea's result was the saving, so trades that MADE money read as a minus. It says "they made +0.20R each" or "leaving them out saved +0.10R each".
 - A month's log that could not be read showed "No trade logged". It keeps the last list, or says it could not be read.
 - The redraw no longer closes the opened list of failed filters or scrolls the trade log back. Judging, limits and the demo account's behaviour are unchanged.
+
+## Saved settings are never lost to a failed read or a switched-off strategy (23 Dec 2026)
+- A member's own "off" for a strategy that was also off for everyone was dropped at the member's next save (the box is disabled, so it was not sent). When the owner switched the strategy on again, that member's live account would have traded it. `api/member-settings.js` keeps the stored choice of any strategy not sent; the card says "off for everyone, and by you".
+- A settings file that could not be read was answered as "nothing saved yet": the owner's live and demo forms and a member's card showed defaults, and a save (Pause included) wrote those over the real values. `strict` in `api/_owner-store.js`: only a 404 means none; otherwise the site's own copy counts, else the read fails with a sentence.
+- The member's card says when settings or the account could not be read, with Try again; it showed nothing before.
+- The bot's own reading of these files is unchanged.

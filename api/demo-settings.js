@@ -53,7 +53,7 @@ async function handle(req, res, d = {}) {
     if (!acct) return res.status(401).json({ error: 'sign in first' });
     if (acct.u !== 'owner') return res.status(403).json({ error: 'only the owner manages the demo accounts' });
     if (req.method === 'GET') {
-      const [settings, config, groups, snaps] = await Promise.all([DS.PATH, 'config.json', 'ctrader/mirror-accounts.json', 'ctrader/accounts.json'].map(async (p) => OS.newest(d.db, p, await json(p, env, f))));
+      const [settings, config, groups, snaps] = await Promise.all([DS.PATH, 'config.json', 'ctrader/mirror-accounts.json', 'ctrader/accounts.json'].map(async (p) => (p === DS.PATH || p === 'config.json' ? OS.strict(d.db, p, () => readFile(p, env, f)) : json(p, env, f))));
       const C = config || {}, jobs = {}; for (const k of Object.keys(DS.JOBS)) { const c = C[k] && typeof C[k] === 'object' ? C[k] : {}; jobs[k] = { on: c.on !== false, account: c.account ? String(c.account) : '', risk: Number.isFinite(+c.risk) && c.risk != null ? +c.risk : null, ...(DS.JOBS[k].uj ? { ujRisk: Number.isFinite(+c.ujRisk) && c.ujRisk != null ? +c.ujRisk : null } : {}) }; }
       const map = {}; for (const g of (groups && groups.groups) || []) for (const b of g.books || []) map[b] = String(g.account);
       return res.status(200).json({ settings: settings || { v: 1, books: {}, jobs: {} }, current: { books: map, jobs }, accounts: accountsOf(groups, snaps),

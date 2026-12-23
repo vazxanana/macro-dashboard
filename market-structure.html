@@ -4860,7 +4860,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const load = async (light) => { const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u; if (!u || !box || $('ms-pf-tl').hidden || !ls(k)) return;
             try { const j = await call({ action: 'trade-account', session: ls(k), ...(light ? { light: true } : {}) });
               if (light && ACC && ACC.accounts) { for (const n of j.accounts || []) { const o = ACC.accounts.find((x) => x.key === n.key); if (o) { o.test = n.test; o.asked = n.asked; o.check = n.check; } } } else ACC = j; draw(); }
-            catch (e) { if (e.status === 401) { ls(k, null); show(); } } };
+            catch (e) { if (e.status === 401) { ls(k, null); show(); } else if (!light && !ACC) { const msg = $('ms-tl-msg'); msg.classList.remove('ok'); msg.textContent = 'Your account could not be read just now. Open this page again in a minute.'; } } };
           const waiting = () => !!(ACC && (ACC.accounts || []).some((a) => a.asked && (!a.test || Date.parse(a.test.want || 0) < Date.parse(a.asked))));
           const poll = (n) => { clearTimeout(pollT); if (n <= 0) return; pollT = setTimeout(async () => { await load(true); if (waiting()) poll(n - 1); else load(false); }, 20000); };
           if (box) box.addEventListener('click', async (ev) => { const b = ev.target.closest('[data-tl-test]'); if (!b) return; const u = window.MS_ACCT && window.MS_ACCT.u, k = 'ms-ct-sess-' + u, key = b.dataset.tlTest, a = ACC && ACC.accounts.find((x) => x.key === key); if (!a) return;
@@ -4913,7 +4913,7 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           const cur = s.risk > 0 ? Math.min(s.risk, D.maxRisk) : D.maxRisk; if (!risks.includes(cur)) risks.push(cur); risks.sort((a, b) => a - b);
           const byMk = {}; for (const r of D.rules) (byMk[r.market] = byMk[r.market] || []).push(r);
           const rules = Object.keys(byMk).map((mk) => `<div class="ms-mk">${esc(D.markets[mk] || mk)}</div>` + byMk[mk].map((r) => { const on = !r.deskOff && !(s.rules && s.rules[r.id] === false);
-            return `<label class="ms-c${r.deskOff ? ' off' : ''}"><input type="checkbox" data-ms-rule="${esc(r.id)}"${on ? ' checked' : ''}${r.deskOff ? ' disabled' : ''}>${esc(NAME[r.id] || r.id.toUpperCase())}${r.deskOff ? ' (off for everyone)' : ''}</label>`; }).join('')).join('');
+            return `<label class="ms-c${r.deskOff ? ' off' : ''}"><input type="checkbox" data-ms-rule="${esc(r.id)}"${on ? ' checked' : ''}${r.deskOff ? ' disabled' : ''}>${esc(NAME[r.id] || r.id.toUpperCase())}${r.deskOff ? (s.rules && s.rules[r.id] === false ? ' (off for everyone, and by you)' : ' (off for everyone)') : ''}</label>`; }).join('')).join('');
           box.innerHTML = `<h3>Your settings for this account</h3>`
             + (D.paused ? `<p class="ms-h">The desk has paused all new trades for now; your settings apply once it resumes.</p>` : '')
             + `<div class="ms-g"><label class="ms-l" for="ms-ms-risk">Risk per trade</label><select id="ms-ms-risk">${risks.map((r) => `<option value="${r}"${Math.abs(r - cur) < 1e-12 ? ' selected' : ''}>${pct(r)} of the balance</option>`).join('')}</select><p class="ms-h">The most this account may risk is ${pct(D.maxRisk)} a trade. When a trade needs less than the broker's smallest size, the smallest size is used.</p></div>`
@@ -4933,12 +4933,13 @@ window.msData.warm(window.msBootGate ? ['trades.json', 'snapshot.json'] : ['trad
           } catch (e) { b.disabled = false; msg.textContent = e && e.message && !/fetch/i.test(e.message) ? e.message : 'No connection: nothing was saved. Try again.'; }
           busy = false;
         }
-        box.addEventListener('click', (e) => { if (e.target && e.target.id === 'ms-ms-save') save(); });
+        box.addEventListener('click', (e) => { if (e.target && e.target.id === 'ms-ms-save') save(); else if (e.target && e.target.id === 'ms-ms-again') load(); });
         let asked = false;
         async function load() {
           const A = window.MS_ACCT; if (asked || !A || !A.u || A.u === 'owner') return; const card = $('ms-pf-tl'); if (!card || card.hidden) return;
           asked = true;
-          try { const r = await fetch('/api/member-settings', { credentials: 'same-origin' }); if (!r.ok) return; D = await r.json(); if (!D || !Array.isArray(D.rules)) return; draw(); box.hidden = false; } catch (e) { asked = false; }
+          try { const r = await fetch('/api/member-settings', { credentials: 'same-origin' }); if (r.status === 401 || r.status === 403) return; if (!r.ok) throw 0; D = await r.json(); if (!D || !Array.isArray(D.rules)) throw 0; draw(); box.hidden = false; }
+          catch (e) { asked = false; D = null; box.innerHTML = '<h3>Your settings for this account</h3><p class="ms-h">Your settings could not be read just now. What you saved is still in force.</p><div><button type="button" class="ct-btn ghost" id="ms-ms-again">Try again</button></div>'; box.hidden = false; }
         }
         window.addEventListener('hashchange', () => setTimeout(load, 300)); window.addEventListener('load', () => setTimeout(load, 1500));
         try { new MutationObserver(load).observe($('ms-pf-tl'), { attributes: true, attributeFilter: ['hidden'] }); } catch (e) {}
