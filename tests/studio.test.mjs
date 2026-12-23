@@ -1,6 +1,6 @@
 // node --test tests/studio.test.mjs: Studio (23 Dec 2026): who may host, what a room passes and to whom, its limits, and the library's helpers.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { createRequire } from 'node:module';
-import { StudioRoom, cleanSig, MAX } from '../cloudflare/src/studio-room.mjs'; import { headersFor } from '../cloudflare/src/routes.mjs';
+import { StudioRoom, cleanSig, MAX } from '../cloudflare/src/studio-room.mjs'; import { headersFor } from '../cloudflare/src/routes.mjs'; import { scriptPolicy } from '../cloudflare/build-page-scripts.mjs'; import { pagePolicy } from '../cloudflare/src/page-policy.mjs';
 const req = createRequire(import.meta.url), B = req('../api/_battle.js'), door = req('../api/studio.js'), P = req('../assets/studio.js'), ENV = { SESSION_SECRET: 'probe-secret-0123456789abcdef' };
 const rig = () => { let t = 1e6; const out = [], shut = [], r = new StudioRoom({ send: (id, m) => out.push([id, m]), close: (id, c) => shut.push([id, c]), now: () => t }); return { r, out, shut, tick: (n) => { t += n; }, to: (id, k) => out.filter((x) => x[0] === id && x[1].t === k).map((x) => x[1]), say: (id, m) => r.message(id, JSON.stringify(m)) }; };
 const O = { u: 'owner', n: 'Owner', h: true }, M = (n) => ({ u: 'm' + n, n: 'M' + n, h: false }), SIG = { candidate: 'candidate:1 1 udp 1 1.2.3.4 5 typ host', sdpMid: '0', sdpMLineIndex: 0 };
@@ -34,6 +34,13 @@ test('text of the wrong type is dropped, not an error', () => {
   const x = rig(), odd = { toString: 1, valueOf: 1 }; x.r.join(1, M(1)); x.r.join(2, O);
   for (const id of [1, 2]) for (const m of [{ t: 'say', v: odd }, { t: 'title', v: odd }, { t: 'sig', to: 1, s: { candidate: 'c', sdpMid: odd } }, { t: 'sig', to: odd, s: SIG }, { t: 'out', id: odd }, { t: odd }, [], 5]) assert.doesNotThrow(() => x.say(id, m)); assert.equal(x.to(2, 'say').length, 0); assert.deepEqual(x.shut, []);
 });
+test('a question to the class: one answer a member, counts to the host at once, to the guests when it closes', () => {
+  const x = rig(); x.r.join(1, M(1)); x.r.join(9, O); x.say(1, { t: 'ask', q: 'Mine?', a: ['a', 'b'] }); assert.equal(x.r.poll, null, 'only the host asks'); x.say(9, { t: 'ask', q: 'One?', a: ['a'] }); x.say(9, { t: 'ask', q: 'Odd?', a: 5 }); assert.equal(x.r.poll, null);
+  x.say(9, { t: 'ask', q: 'What next?', a: ['Buy', 'Sell', 'Wait'] }); assert.deepEqual(x.to(1, 'poll')[0], { t: 'poll', q: 'What next?', a: ['Buy', 'Sell', 'Wait'], done: false, mine: null, n: null });
+  for (const i of [0, 7, -1, '1', 1.5, null]) x.say(1, { t: 'vote', i }); x.say(1, { t: 'vote', i: 2 }); assert.deepEqual(x.to(9, 'poll').at(-1).n, [0, 0, 1], 'changed, not counted twice'); assert.equal(x.to(1, 'poll').at(-1).n, null); assert.equal(x.to(1, 'poll').at(-1).mine, 2);
+  x.r.join(3, M(3)); assert.equal(x.to(3, 'poll')[0].q, 'What next?', 'late guests get it'); x.r.leave(1); x.r.join(4, M(1)); assert.equal(x.to(4, 'poll')[0].mine, 2, 'a reload keeps the answer');
+  x.say(9, { t: 'asked' }); assert.deepEqual(x.to(3, 'poll').at(-1).n, [0, 0, 1]); x.say(3, { t: 'vote', i: 0 }); assert.deepEqual(x.r.tally(), [0, 0, 1], 'closed'); x.say(9, { t: 'bye' }); assert.equal(x.r.poll, null);
+});
 test('the end clears the name of the session too', () => { const x = rig(); x.r.join(2, O); x.say(2, { t: 'title', v: 'Private class' }); x.say(2, { t: 'bye' }); x.r.leave(2); x.r.join(3, M(3)); assert.equal(x.to(3, 'hello')[0].title, ''); });
 test('a restart of the room (a deploy): the removed stay out until the end, and an id is never used twice', async () => {
   const src = fs.readFileSync('cloudflare/src/worker.mjs', 'utf8'), all = [], cls = src.slice(src.indexOf('export class BattleRoom'), src.indexOf('async function battleWs')).replace('export ', 'return ');
@@ -59,5 +66,6 @@ test('the library: categories, search, names, times', () => {
 });
 test('the page: no inline handlers, its route, its permissions, and only there', () => {
   assert.doesNotMatch(fs.readFileSync('studio.html', 'utf8'), / on\w+="/); const V = JSON.parse(fs.readFileSync('vercel.json', 'utf8')), pol = (p) => headersFor(V.headers, new URL('https://x.test' + p))['Permissions-Policy']; assert.ok(V.rewrites.some((r) => r.source === '/studio'));
+  assert.match(scriptPolicy('studio.html', fs.readFileSync('studio.html', 'utf8')), /'wasm-unsafe-eval'/); assert.doesNotMatch(scriptPolicy('studio.html', fs.readFileSync('studio.html', 'utf8')), /jsdelivr/); assert.match(pagePolicy("script-src 'self'; frame-src 'self'", { '/studio.html': "script-src 'self' 'wasm-unsafe-eval'" }, '/studio.html', 200), /frame-src 'self'$/, 'the noise removal does not open the Python frame');
   assert.match(pol('/studio'), /microphone=\(self\), display-capture=\(self\)/); assert.doesNotMatch(pol('/toolbox'), /microphone=\(self\)/);
 });
