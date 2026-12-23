@@ -234,7 +234,9 @@ export const SETTLE = 3 * 86400;
 // Earlier fingerprints of the ICT code whose signal, sizing and exit rules are the SAME as today's: a change that is data plumbing
 // only (this list's reason) adds the fingerprint it replaces, so its merge does not recompute the history from the day's candles.
 // A rule change never adds one. 58cc4417...: the first frozen version (PR #723), replaced by "gold starts where its candles start".
-export const SAME_RULES = ['58cc441779077b22'];
+// d8fc8924...: the version before a jumped stop was booked at the open (23 Dec 2026). Same signals, sizes and exits; only the price of such a stop
+// differs. Without it that change rebuilt the whole record from one day's candles (138.45 R on 886 trades became 39.11 R on 831). 4bc3e688...: that version.
+export const SAME_RULES = ['58cc441779077b22', 'd8fc8924fdd461e1', '4bc3e6887891a06e'];
 export function rulesHash() { const h = crypto.createHash('sha256'); for (const f of ['tracker.mjs', 'calendar.mjs', 'replay.mjs']) h.update(fs.readFileSync(new URL('./' + f, import.meta.url))); return h.digest('hex').slice(0, 16); }
 export function freezePlan(prev, o) {
   if (!prev || !Array.isArray(prev.trades)) return { on: false, why: 'no previous file: everything computed from this run\'s candles' };

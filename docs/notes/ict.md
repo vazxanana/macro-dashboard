@@ -294,3 +294,11 @@ the open of that candle. Read on the replay file of 23 Dec: of 455 plain stops a
 Scoring only: no signal, entry, stop, trail or size changed. The replay's code changed, so its next run recomputes the whole history (`freezePlan`, "code").
 Live records already closed keep their result. The audit accepts a result worse than the stop only down to that candle's worst price.
 The owner's stop guard (`tests/desk-ict-guard.test.mjs`) allows one price beyond the first stop: the open of the candle that jumped it, after the entry; any other fails.
+
+## ICT replay: the record is kept when only the booking price changes (23 Dec 2026)
+23 Dec 2026. The jumped-stop change (`stopFill`) altered the ICT code, so the next replay rebuilt every trade from that day's candles instead of carrying
+the booked ones: 138.45 R on 886 trades became 39.11 R on 831 (council-data aa6aeb35). Of 890 records only 31 have the same entry and stop in the rebuild:
+the feed now starts later for the Russell (15 Sep, first recorded from 10 Jun) and the older hours come from scaled CFD candles. `SAME_RULES` now names both
+versions, so the record is carried; the file of 6f5a723e has to be put back on council-data once. Carried records keep their stop price, so the old total stays
+at least 4.8 R too high; a trade computed from now on books the open. **The gap between the two totals is itself a finding**: the same rules on another
+source of the same candles gave a third of the result, so the 138 R is not a firm number. Test: `tests/desk-ict-restore.test.mjs`.
