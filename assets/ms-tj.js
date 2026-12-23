@@ -431,7 +431,8 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
         <ul class="wk-r">${shown.length ? shown.map((r) => `<li><time>${esc(londonHm(r.t))}</time><span class="${r.country === 'USD' ? 'us' : ''}">${esc(r.country || '')} ${esc(decode(r.title))}</span></li>`).join('') : '<li class="none">No top release</li>'}${extra > 0 ? `<li class="wk-more"><time></time><span>+${extra} more</span></li>` : ''}</ul>
 </li>`;
     }).join('');
-    const expect = (wa.lines || []).slice(0, 3).map((l) => { const s = words(String(l)); return `<li title="${esc(s)}">${esc(s.length > 240 ? s.slice(0, 237).replace(/\s+\S*$/, '') + '…' : s)}</li>`; }).join('');
+    const oOld = wa.frame && wa.frame.odds && Date.parse(wa.frame.odds.meeting + 'T19:00:00Z') < Date.now();   // the odds of a Fed meeting that is over (23 Dec 2026)
+    const expect = (wa.lines || []).filter((l) => !(oOld && /^Prediction markets on the /.test(l))).slice(0, 3).map((l) => { const s = words(String(l)); return `<li title="${esc(s)}">${esc(s.length > 240 ? s.slice(0, 237).replace(/\s+\S*$/, '') + '…' : s)}</li>`; }).join('');
     const heads = pickHeadlines(fc && fc.press, 5).map((p) => `<li><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${esc(decode(p.title))}</a><small>${esc(p.src || '')}${p.at ? ' · ' + esc(ago(p.at)) : ''}</small></li>`).join('');
     box.innerHTML = `<div class="wk-h"><h2 id="hs-wk-t">${wa.next ? 'The week ahead' : 'This week'}.<i>${esc(shortDay(wa.from))} to ${esc(shortDay(wa.to))}</i></h2><a class="wk-go" href="/macro-desk#s-ahead">Week ahead on the Macro desk</a></div>
       ${lead ? `<p class="wk-lead">${lead}</p>` : ''}

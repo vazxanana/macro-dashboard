@@ -152,6 +152,8 @@ export function parsePoly(J, meetingT) {
   return out.length ? { title: String(e.title || '').slice(0, 80), markets: out.sort((a, b) => b.p - a.p) } : null;
 }
 
+// Odds are kept when a run reads none, so a meeting that is over must not be quoted as ahead: null once its statement is out (19:00 UTC).
+export function oddsAhead(o, now) { return o && o.line && Date.parse(`${o.meeting}T19:00:00Z`) / 1000 > now ? o : null; }
 // One plain sentence on the Fed odds: the leading outcome on each market.
 export function oddsLine(o) {
   if (!o) return null;

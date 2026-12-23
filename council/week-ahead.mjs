@@ -15,7 +15,7 @@ import { EVENTS } from './events.mjs';
 import { cmeYear, nyParts } from '../ict/calendar.mjs';
 import { isGotobi } from './gotobi-calendar.mjs';
 import { readStudy, studyRow, EDGE_DIR } from './research-ledger.mjs';
-import { moves, bigOddsMove, auctionText } from './hard-data.mjs';
+import { moves, bigOddsMove, auctionText, oddsAhead } from './hard-data.mjs';
 import { board, pricedFor, onOfficial } from './hard-sources.mjs';
 
 const DAY = 86400;
@@ -372,7 +372,7 @@ export function build({ now, cal, rf, fc, v, hd = null, cot = null, dataDir = nu
   const frame = frameOf(fc, v), calls = callsOf(v, W.from, W.to);
   days.forEach((d, i) => { const c = focusOf(d, frame, v, i === 0); if (c) d.focus = c; });
   frame.normalDays = normalDays(fc);
-  if (hd && hd.odds && hd.odds.line) { frame.odds = { meeting: hd.odds.meeting, kalshi: (hd.odds.kalshi || []).slice(0, 3), polymarket: hd.odds.polymarket ? hd.odds.polymarket.markets.slice(0, 3) : [], at: hd.odds.at }; }
+  if (oddsAhead(hd && hd.odds, now)) { frame.odds = { meeting: hd.odds.meeting, kalshi: (hd.odds.kalshi || []).slice(0, 3), polymarket: hd.odds.polymarket ? hd.odds.polymarket.markets.slice(0, 3) : [], at: hd.odds.at }; }
   if (hd && hd.gdpnow && Number.isFinite(hd.gdpnow.value)) frame.lines.push(`Atlanta Fed GDPNow for ${hd.gdpnow.quarter}: ${hd.gdpnow.value}% annualized${Number.isFinite(hd.gdpnow.prev) ? ` (the quarter before: ${hd.gdpnow.prev}%)` : ''}.`);
   // How the expectations moved (macro/hard-data.json `hist`): a day and a week back, only where both readings exist.
   const mv = hd ? moves(hd, now) : [];

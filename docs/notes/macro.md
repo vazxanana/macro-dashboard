@@ -1580,3 +1580,8 @@ curve, the currency heatmap and exports". Information only: the Gold Macro Score
 ## Macro desk: at the same minute the US release leads (23 Dec 2026)
 On 23 Dec "Next release" and "What to do" led with Canadian GDP while US Core PCE, the week's event, came out at the same minute ("before it, CAD GDP"). The list was sorted by time only. `upcoming`
 in `council/playbook.mjs` and `usFirst` in macro-desk.html put the US release first when the times are equal. Test: `tests/playbook.test.mjs`.
+
+## Fed odds stop at the meeting (23 Dec 2026)
+Home, the Macro desk and the morning report still quoted the prediction-market odds of the 9 Dec Fed decision on 23 Dec. The odds file keeps its last reading, and with no meeting after 9 Dec on the
+calendar (the 2027 dates come with `council/events.mjs`) nothing replaced it. `oddsAhead` in `council/hard-data.mjs` gates both writers on the meeting's own time; the two pages drop the line from a file
+written before it. Test: `tests/hard-data.test.mjs`.

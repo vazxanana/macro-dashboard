@@ -105,3 +105,9 @@ test('the loop runs it before the veteran, and the desk draws the nowcast, the F
   const md = fs.readFileSync(new URL('../macro-desk.html', import.meta.url), 'utf8');
   assert.ok(md.includes('esc(r.nowcast.text)') && md.includes("'<li><b>Fed: ' + esc(e.title)") && md.includes('Prediction markets on the'));
 });
+
+test('the odds of a Fed meeting that is over are never quoted as ahead (23 Dec 2026)', async () => {
+  const fs = await import('node:fs'), { oddsAhead } = await import('../council/hard-data.mjs'), o = { meeting: '2026-12-09', line: 'x' }, T = (x) => Date.parse(x) / 1000;
+  assert.equal(oddsAhead(o, T('2026-12-09T18:00:00Z')), o); assert.equal(oddsAhead(o, T('2026-12-09T19:00:00Z')), null); assert.equal(oddsAhead(null, 1), null); assert.equal(oddsAhead({ meeting: '2027-01-27' }, 1), null);
+  for (const f of ['council/week-ahead.mjs', 'council/daily-report.mjs']) assert.match(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), /if \(oddsAhead\(hd && hd\.odds, now\)\)/);
+});
