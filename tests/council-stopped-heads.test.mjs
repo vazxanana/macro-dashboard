@@ -41,3 +41,8 @@ test("This week: a stopped system's row says when it stopped; the Coach's pause 
   assert.match(html, /stopTxt\(D\.config, s\)/);
   assert.match(html, /var COB = !!\(D\.config && D\.config\.councilObsidian && D\.config\.councilObsidian\.on === true\);\n\s*if \(P\.length && D\.config && D\.config\.noPause && !COB\) out\.push\(\{ k: 'pause'/);
 });
+
+test('stopped systems stand folded under one line, and a day\'s NQ figure keeps the colour of its own sign', () => {
+  assert.match(html, /\['\.c-nq', '\.c-rep', '\.c-pairs'\]\.forEach\(\(q\) => \{ const c = document\.querySelector\('#ms-cp-systems > ' \+ q\); if \(c\) box\.append\(c\); \}\);/);
+  const day = html.indexOf('#v-council .cal-d.win :is(b, strong, .cal-r)'), own = html.indexOf('#v-council .cal-d .cq b.pos'); assert.ok(day > 0 && own > day, 'the figure\'s own colour comes after the day\'s');
+});

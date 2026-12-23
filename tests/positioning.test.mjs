@@ -46,7 +46,7 @@ test('run keeps a fresh file, writes the new one atomically, keeps an old entry 
 const js = fs.readFileSync(new URL('../assets/markets.js', import.meta.url), 'utf8'), html = fs.readFileSync(new URL('../markets.html', import.meta.url), 'utf8');
 test('the card is on the page after the drivers, loaded from the file, hidden until a market has an entry, and in the loop', () => {
   assert.ok(html.indexOf('id="pscard"') > html.indexOf('id="drcard"')); assert.match(html, /id="pscard"[^>]*hidden/); assert.match(js, /cdata\('macro\/positioning\.json'\)/);
-  assert.match(js, /drawPos\(c\); \} \}\);/); assert.match(js, /if \(\$\('pscard'\)\) \$\('pscard'\)\.hidden = true;/);
+  assert.match(js, /function drawCouncil\(c\) \{[^\n]*drawPos\(c\); \}/); assert.match(js, /council\(\)\.then\(function \(c\) \{ if \(my === S\.seq\) drawCouncil\(c\); \}\);/); assert.match(js, /if \(\$\('pscard'\)\) \$\('pscard'\)\.hidden = true;/);
   assert.ok(/c-ps"[^>]*data-t="fu"/.test(html) && html.includes('"ps ps ps ps"') && html.includes('"ps ps"') && html.includes('"ps"'));
   const y = (fs.readFileSync(new URL('../.github/workflows/council.yml', import.meta.url), 'utf8') + fs.readFileSync(new URL('../council/markets-jobs.sh', import.meta.url), 'utf8')); assert.match(y, /node council\/positioning\.mjs data/);
 });
@@ -55,5 +55,12 @@ test('the words: the sentence names the side once and the percentile has an ordi
   assert.ok(!/net <b>long<\/b>, (long|short)/.test(js)); assert.match(js, /ord\(e\.pct\) \+ ' percentile'/);
   const g = (name) => { const i = js.indexOf('  function ' + name + '('); return js.slice(i, js.indexOf('\n', i)); };
   const w = new Function(g('posWord') + '\nreturn posWord;')();
-  assert.match(w(95), /biggest/); assert.match(w(5), /smallest/); assert.match(w(50), /middle/); assert.match(w(null), /too little/);
+  assert.match(w(95), /most long/); assert.match(w(5), /most short/); assert.match(w(50), /middle/); assert.match(w(null), /too little/);
+});
+
+test('a week\'s change says what it did to the position, long or short', () => {
+  const i = js.indexOf('  function posTurn('), f = new Function(js.slice(i, js.indexOf('\n  }\n', i) + 4) + 'return posTurn;')();
+  assert.equal(f(-2942, -253), 'the net short grew'); assert.equal(f(-645, 7030), 'the net short shrank');
+  assert.equal(f(500, 100), 'the net long grew'); assert.equal(f(500, -100), 'the net long shrank');
+  assert.equal(f(-1775, -17559), 'turned from net long to net short'); assert.equal(f(10, 40), 'turned from net short to net long'); assert.equal(f(5, 0), 'no change');
 });

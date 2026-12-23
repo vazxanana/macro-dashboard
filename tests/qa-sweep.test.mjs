@@ -254,20 +254,18 @@ const ROWS = [
 test('sign-in card: the proof counts and names main-system paper trades only, never a shadow or an older strategy', () => {
   const html = desk(), W = {};
   new Function('window', cut(html, 'window.msGateProof = function', '  // live proof for guests'))(W);
-  const G = W.msGateProof(ROWS, { from: '2025-08-01', totals: { n: 815, wins: 308, R: 124.57 } }, 3600 * 3);
+  const G = W.msGateProof(ROWS, 3600 * 3);
   assert.equal(G.open.v, '0', 'the open shadow and the older-strategy trade are not counted');
   assert.match(G.open.s, /^1 waiting for its entry$/);
   assert.equal(G.last.v, '▼ XAU/USD', 'the latest main-system trade, not the newer shadow signal');
   assert.doesNotMatch(JSON.stringify(G), /ETH|BTC|Scalp|replica|engulf|Intraday/i, 'no shadow market and no system name');
-  // the ICT replay is called a backtest, with its n, its period and "before costs"
-  assert.equal(G.ict.v, '+125R'); assert.match(G.ict.s, /^815 trades since Aug 2025 · before costs$/); assert.match(G.ict.tip, /backtest/i);
-  assert.match(html, /<span>ICT replay · a backtest<\/span>/);
-  assert.doesNotMatch(html, /since 2020<\/small>/, 'the replay starts in August 2025; the card said "since 2020" until the file loaded');
+  // no backtest figure on the sign-in card (23 Dec 2026)
+  assert.equal('ict' in G, false); assert.doesNotMatch(html, /ICT replay · a backtest|crypto scalping/);
+  assert.equal(G.quiet, false); assert.equal(W.msGateProof(ROWS, 3600 * 24 * 30).quiet, true, 'an idle month: the row is hidden');
   // a file that did not load keeps its dash (it showed "Open now 0"); the boxes are in the page from the first paint (desk load)
-  const none = W.msGateProof(null, null, 0); assert.deepEqual(none, { open: null, ict: null, last: null });
+  const none = W.msGateProof(null, 0); assert.deepEqual(none, { open: null, last: null, quiet: false });
   assert.match(html, /set\('gs-p-open', G\.open \? G\.open\.v : '—'\)/);
   assert.match(html, /<div class="gs-proof" id="gs-proof">\n      <div class="gs-pk" id="gs-pk-open">/);
-  assert.match(html, /window\.msGateProof\(null, I, 0\)\.ict/, 'the ICT line, read last, goes through the same function');
   // the same list of main systems as the page's SYS_K
   const sysK = /const SYS_K = (\[[^\]]+\]);\n  \/\/ guests: our main system only/.exec(html)[1], main = /var MAIN = (\[[^\]]+\])/.exec(html)[1];
   assert.equal(main, sysK);
@@ -479,7 +477,8 @@ test('trade chart dialog (#ms-tv): every R through rTxt, a planned reward:risk a
 test('Home strip says "before costs" and the week pane\'s tiles say "after costs", so the two weeks are never compared unknowingly', () => {
   assert.match(deskHtml, /`\$\{S\.n\} system trade\$\{S\.n === 1 \? '' : 's'\}, before costs\$\{S\.on/, 'Home Today / week / month sublines name their basis');
   assert.match(deskHtml, /'This week': 'Closed since Monday, in R, before costs \(the This week pane counts after costs\)'/);
-  for (const l of ['Live book', 'ICT desk A-setups', 'Shadow book']) assert.match(deskHtml, new RegExp(`tile\\('${l}, after costs',`), l);
+  for (const l of ['ICT desk A-setups', 'Shadow book']) assert.match(deskHtml, new RegExp(`tile\\('${l}, after costs',`), l);
+  assert.match(deskHtml, /tile\(ob \? 'Older council systems, after costs' : 'Live book, after costs',/); assert.match(deskHtml, /tile\('Obsidian, before costs',/);   // 23 Dec 2026
   assert.doesNotMatch(deskHtml, /tile\('[^']*, net',/, 'a week tile said only "net"');
   assert.match(deskHtml, /wl\(t1\) \+ ' · before costs ' \+ fR\(t1\.R\)/, 'the gross figure under the live book is "before costs"');
 });

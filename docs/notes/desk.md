@@ -1254,3 +1254,178 @@ Written here from that project's published ideas; its licence is copyleft and th
 - **The page**: `#bot` in the desks' switch (permission `desks`), `assets/desk-bot-ui.js` + `.css`, loaded at the first visit (`msDeskLoad('ms-bot-scripts')`).
 - **What its settings did since 2020**: lost 20 % (`research/edge/desk-bot`, rules written first, run once). The page says so above everything it claims; keep it there.
 - Tests: `tests/desk-bot.test.mjs`; browser: `scripts/audit/desk-bot.cjs` (also the tester's stress test).
+
+## Home counts Obsidian's open trades, and never answers before they are read (23 Dec 2026, owner: "Start second batch")
+- **What was wrong**: for an account that may see Obsidian, Home said "Nothing closed today" for about 15 s (the file arrived, nothing redrew), and "No trade of ours is open" at all
+  times: only the closed trades were read from Obsidian.
+- **Now**: `window.msHomeLive()` (`#ms-ps-js`) gives Home its open list: Obsidian's open forward trades (`MS_OBS_OPEN`), then the council's own and the shadow records. It is null while
+  `MS_OBS_WAIT` is set, and Home says it is still reading. `#ms-obs-js` reads the file at once on Home, redraws, and reads again every 4 minutes. After 15 s, or when the file cannot be read,
+  Home goes on without it. The floating result is the desk file's own. Obsidian rows open `#obsidian`. The Council's panes keep `MS_LIVE` / `FLOAT`: they are about the council's own systems.
+- **A member without the charts** has This week beside the answer from 1100 px, where the gold chart is for the others.
+- **Sign-in card**: no backtest figure and no "crypto scalping"; the two boxes hide when nothing is open and the last trade is over a week old (`msGateProof().quiet`).
+- Tests: `tests/home-obsidian.test.mjs`.
+
+## The Council calendar shows Obsidian's closed trades (23 Dec 2026)
+- The calendar counted the council's own systems only, so it was empty from 4 Dec, when the council became Obsidian. An account that may see Obsidian now has a third choice, "Obsidian", and
+  opens on it: the closed forward trades (`window.msObsCal`, `MS_OBS_CAL`) by day, before costs. "Main systems" and "+ Shadow" are unchanged, and the other accounts see what they saw.
+- The rows carry market, side and prices, never the rule. They do not open the trade viewer, which holds the council's own trades. NAS100 counts under "NQ".
+- Nothing is drawn before the file is read, so an old figure never shows first. Tests: `tests/home-obsidian.test.mjs`.
+
+## Rough edges: the closed Live page, the week card, one button (23 Dec 2026)
+- `/live` for anyone but the owner was one line that told a signed-in member to sign in. It is a short page now: a member is sent to their Profile, a guest to the desk, and the owner is told when
+  the settings could not be read.
+- Home's week card: the days left of the week fill the row (it kept five columns), day names stay on one line, dates in words, no money-advice letters among the headlines, and no Macro desk link
+  for an account without that desk.
+- Users: "Try again" has the site's button style.
+
+## Obsidian's small file for Home (23 Dec 2026)
+Home, the header's open trades and the Council calendar read `obsidian/home.json` in place of `obsidian/desk.json` (about 12 KB compressed against 300 KB, on every visit and every four minutes).
+The file does not exist on council-data: `/cdata` makes it from the desk file on each read (`home` in `api/_obscut.js`): forward trades only, each with its stop, no rule. The same people may
+read it as the desk file. The Obsidian page itself still reads the desk file. Test: `tests/obsidian-trades-only.test.mjs`.
+
+## Desk details: the menu's mark, the Council calendar's room, dates in words (23 Dec 2026)
+- On ICT, Mosha, Engulfing and MSNR the menu's "Obsidian" was marked by a white box around the word: the Desk's rule for a place that is not the current one was as strong as the mark's rule
+  (`assets/mx-header-refinement.css`). It is the same pill as elsewhere now.
+- Council overview: the calendar has the wider column, and "Open Obsidian" stays inside its card.
+- ICT's replay start and the Mosha records' times are written in words ("20 Nov, 01:22 UTC").
+
+## Council, This week: running systems first; the Edge finder's one wording (23 Dec 2026)
+- Edge decay lists and counts the systems that still take trades; the stopped ones are folded under "N stopped systems, record kept". The Coach's reading and "Decisions waiting" are unchanged.
+- The Edge finder had a row called "-1": Gold momentum pullback recorded the daily trend as a sign. It is read as with / against the trade like the others, so its trades join those rows.
+- `/live` told the owner to sign in when the settings could not be read and the account answer came later than the settings' one. It waits for the page's scripts now.
+
+## Council, This week: Obsidian's own figure (23 Dec 2026)
+The weekly report's figures left out Obsidian, what the council has traded since 4 Dec. For an account that may see it, "Obsidian, before costs" (forward trades closed in that week) is the first
+figure, and the "Live book" is named "Older council systems". The shadow book's tile goes for those accounts; it stays under "Paper P&L by system". Others see the page as before. `obsWeek` in
+`#ms-wk-js`; test `tests/week-report.test.mjs`.
+
+## Council, Systems: old systems folded, the broker connection in words (23 Dec 2026)
+"Which systems trade live" keeps its "Now" line in view and folds how it stood before 4 December and the financing note. The cTrader mirror's "not configured: CTRADER_CLIENT_ID, …" reads
+"Not connected: …" (`mirrorWords`; a message it does not know stays as written). Test: `tests/council-plain.test.mjs`.
+
+## Markets: when the prices fail, the rest still shows (23 Dec 2026)
+When a market's candles did not load, the page also left its news, fundamentals, crucial numbers, macro read and positioning blank, though none of them needs a price. They are drawn now, and the six
+cards that do need prices say so (`noPx` in `assets/markets.js`). Test: `tests/markets-no-price.test.mjs`.
+
+## Markets monitor: a full year behind every market (23 Dec 2026)
+Metals, indices and energy had no YTD, 1Y or 52-week figures in the Monitor and Panels: 300 daily candles hold about 50 Sunday stubs that are dropped, so the history began on 7 January. `MON_N` = 420
+in `assets/markets.js`. Also: dates in words, "Retry unavailable markets" only when one is unavailable, the US release first when two share a minute. Test: `tests/markets-monitor.test.mjs`.
+
+## The guest page tells an old trade from a running one (23 Dec 2026)
+The guest page called a trade of 3 December "current" and pointed at gold charts "above" that left on 5 December. It now says "latest", and after seven days with no newer trade how many days ago it
+opened (from the trade: `config.json` is not served to a guest). The BUY / SELL badge is no longer cut, the header's buttons stand on the right, and the invitation opens "Create an account"
+(it still said seats are by invitation only). Test: `tests/guest-page.test.mjs`.
+
+## Markets: the one-market page without holes (23 Dec 2026)
+"Before you act" stands in columns (`#pl`), the range box folds its method under "How this is worked out", the details of the crucial numbers are smaller than their headings and clear of the note,
+and "How busy it is" judges the rounded figure it prints (it said "1.3 × its usual: about as busy as usual"). Test: `tests/markets-one.test.mjs`.
+
+## Markets: the Technicals tab, and a rate the BIS has not filed yet (23 Dec 2026)
+"Price now" in Key levels had come apart (the Now strip's `.now` rule also hit the table row: it is `p.now` now) and the Performance tiles had no grid. The BIS file is days behind a decision: the central bank tile
+says the newer rate of the futures feed with its source, and names the calendar's ECB figure as the main refinancing rate (the BIS row is the deposit rate). The Journal no longer says "empty" when it could not be read.
+A currency's index had dropped today's candle: its change "since the previous close", today's range, the previous day's and month's levels and the dollar pair's price were a day (or month) old. `pairBars` keeps the live candle
+and `buildIdx` marks it, so the closed-candle readers (Monitor, Panels) skip it as before. Test: `tests/markets-technicals.test.mjs`.
+
+## Markets: a market is never its own driver (23 Dec 2026)
+WTI crude shared Brent's list of drivers, so it stood among its own with a correlation of +1.00 and counted as a link that holds; it reads Brent there now. The dollar's real policy rate uses the inflation figure
+shown beside it (it used the BIS file's, two months older). `inText(m)` writes a market's name inside a sentence. `council/market-news.mjs` drops a feed's placeholder titles. Test: `tests/markets-drivers.test.mjs`.
+
+## Markets: facts said the right way round (23 Dec 2026)
+Found by reading all 40 markets' text at once. **After a release has passed the calendar holds no result**, and the tile showed the consensus as its number; it shows the last known print and names the consensus
+as one. **Positioning**: the percentile ranks net positions, so 90+ is "near the most long", also for a net short; a change says what it did ("the net short grew", "turned from net long to net short",
+`posTurn`). **History**: "rose in 8 of 19 years; the average change was −1.46%". Real minus signs in the feed's figures (`mns`). Tests: `tests/positioning.test.mjs`, `tests/markets.test.mjs`.
+
+## Home says it in plain words (23 Dec 2026)
+"Waiting on you" read "check failed: ... the mirror did not place (E5)" and "Data feeds bad"; it says what happened (`EXN`, `feedWords`). The gold chart's caption names the time its change covers for the
+chosen timeframe and no longer pushes the timeframe switch to a second line. Trade cards use London time, like the rest of Home, with "yesterday". The stopped gold book is called that, in one short line.
+
+## Council: a figure in its own colour, stopped systems folded (23 Dec 2026)
+In the calendar the small NQ (and shadow) figure took the day's colour, so −1.42R read green on a winning day; it keeps its own sign's colour and stays on one line. On Systems the NQ open run, Gold replica and
+Pairs cards are moved into one folded "Stopped systems" block (`stoppedHeads`), only while `config.councilObsidian` is on; opening it draws them again. Test: `tests/council-stopped-heads.test.mjs`.
+
+## Markets: one central bank rate on every card (23 Dec 2026)
+The BIS file runs days behind a decision. `freshRates(c)` runs once when the council's files load: where the futures feed is newer and its rate differs (0.05 to 1 point), `cbr.rates` takes it and keeps the BIS
+figure as `bis`, so the tile, the ranking, the rate gap, the real policy rate and the Monitor's rates table agree and say where it came from. Test: `tests/markets-technicals.test.mjs`.
+
+## Council trades: the stop a trade was opened with (23 Dec 2026)
+The Trades table's Stop column printed the last stop, so a sell whose stop had been trailed into profit read as a sell with its stop below the entry. `stopCell` prints the first stop (entry and `r0`, or `stop0`) with
+"moved to ..." under it. Display only: no stored stop changes. Also: Home's week line says "no lean either way" for the score's AUCTION, and This week's "stopped systems" line has its style on a laptop too (it sat in a
+narrow-screen block). Test: `tests/council-stop-column.test.mjs`.
+
+## Toolbox: sizes at the stop, no minus zero (23 Dec 2026)
+Four faults in the calculators, found by checking each sum by hand:
+- **Position size** turned a loss in yen, francs or Canadian dollars into dollars at the entry price. The loss is taken at the
+  stop, so a buy could risk slightly more than the page promised ("rounded down so you never risk more"): USD/JPY 150 to 149.5 at
+  $100 gave 0.3 lots, which loses $100.33. It now uses the stop's price (0.29 lots).
+- When the right size is under 0.01 lots, the price ladder read "−$0 / +$0". It shows the 0.01 lot and says it is more than asked.
+- A figure that rounds to nothing printed "−0"; it prints "0". A percentage under 0.1 keeps three decimals instead of "0%".
+Tests: `tests/toolbox.test.mjs`.
+
+## A failed download is not "nothing open" (23 Dec 2026)
+- `loadCouncil` ran every five minutes and put `null` in place of every file that failed to download, so one failed refresh made
+  Home say "No trade of ours is open right now", "Nothing closed today" and "Nothing waits on you: no … data problem". It now keeps
+  the last good copy of each file; a file of the wrong shape (an object where a list belongs) counts as failed too, where it used
+  to stop the whole Council script.
+- When the trades were never read, `window.msLost()` is true and every such line says "could not be loaded": Home (wide and
+  phone), its "Waiting on you", the Council's status, open list and calendar, the Mosha systems card. The page tries again every
+  45 seconds instead of five minutes, and Obsidian's own file counts for the accounts that read it.
+- **A new line that says "nothing …" on these panes must ask `msLost()` first.** Guests keep their own wording.
+Tests: `tests/no-false-empty.test.mjs`.
+
+## Christmas Day and New Year's Day on the clocks (23 Dec 2026)
+Every session clock knew the weekend but no holiday: on 25 December Home and the Toolbox would have said New York opens at 13:00, and
+Markets "London is the only major session open". Forex and gold do not trade on those two days, from 17:00 New York the evening
+before (the same two days as `sessionOpen('fx')` in `council/datacheck.mjs`). `window.msShut` on the Desk, `shut` in
+`assets/pet-desk.js` and `assets/markets.js`, and `holiday` in `assets/cp-core.js` are one function, held equal by a test; when the
+holiday is a Friday the countdown runs to Sunday. The Toolbox counts both days as closed in every city. Other holidays (Good Friday, a US bank
+holiday) are not on the clocks; This week names them from the calendar.
+Home's focus view kept fixed summer hours of its own (London to 16:00 UTC all year): it reads `window.msSess` now.
+Tests: `tests/session-hours.test.mjs`, `tests/toolbox.test.mjs`.
+
+## Markets: a page left open stays right (23 Dec 2026)
+The candles and the council's files were read once a visit. A tab left open past midnight UTC still counted "since the previous close" from
+the day before, showed the morning's calls and news all day, and a read that had failed stayed failed.
+`refresh` in `assets/markets.js` reads again every 10 minutes and at the start of a UTC day (Monitor and Panels every 30 minutes and
+at the start of a day), after a minute when something is missing, and when the reader comes back to the tab. It is quiet: the numbers stay until the
+new ones are in, the chart keeps its place, a market whose new read fails keeps its old row. `cdata` keeps its last copy and asks with
+the file's ETag, as on the Desk. Checked with candles that roll over at midnight: the previous close moves on in all three views.
+Tests: `tests/markets-monitor.test.mjs`.
+
+## The Desk left open overnight (23 Dec 2026)
+Every page was opened at 23:50 and read again nine hours later with files that had changed, next to a fresh load at that moment. Three
+parts stood still. The desk lists (Obsidian, Engulfing, MSNR, Mosha) read their file once a visit; only V3 read it again: now the desk on
+screen asks every two minutes, an unchanged file is not downloaded, and the list is drawn again only for news, with the opened logs, the
+button in focus and "What this is" as they were (`quiet` in `assets/desk-trades.js`, `again` and `kept` in `assets/mosha-sop.js`).
+Home's week brief was drawn once: now every five minutes and on coming back to the tab (`assets/ms-tj.js`). Home's date line waited for
+the gold reading: now it is set first (`renderHome`). The other pages were already right. Tests: `tests/desk-list-refresh.test.mjs`.
+
+## What you typed is not thrown away (23 Dec 2026)
+The trade journal's editor closed without a word on Escape, on a click beside it, and when text was selected in Notes and the mouse let go
+outside the box: a long note was gone. `msKeepText` in `assets/ms-dialog.js` guards a form dialog: with text typed since it opened, Escape,
+the backdrop and the × ask "Close without saving?", leaving the page asks too, and a press that began inside never counts as the backdrop.
+Used by the journal's editor, "Log a call" and ChronosTrade's "Teach the Mosha desk"; Cancel still closes at once. A save that fails says so
+in words ("Not saved: no connection. What you typed is still here"). A note on a stamped call, or its withdrawal, said nothing when offline:
+now it says so and the note's text comes back. **A new form dialog should call `msKeepText`.** Tests: `tests/keep-text.test.mjs`.
+
+## The trade journal says what its totals leave out (23 Dec 2026)
+An account that did not answer dropped out of the list and every total without a word, for ten minutes. It now keeps the trades of its last
+reading, the message names it, and it is asked again at the next visit. `summary` (api/ctrader-link.js) reads with `reportCoverage`, so the
+page also says when cTrader cut a busy history short (500 deals a week, 1,000 in all) or when more than six accounts are linked. Trades in
+another currency, or with none set, were left out of the numbers silently: a line under them says how many. Days are grouped on the reader's
+clock, as their headings are written (they were grouped by the UTC day, so a trade after local midnight stood under a second heading of the
+same date with half its total). The Profile's "All" row shows only when every account has the same currency. Tests:
+`tests/journal-totals.test.mjs`.
+
+## Markets: alerts, ideas and the planner miss nothing in between (23 Dec 2026)
+- **Price alerts** looked at one price a minute, and not at all while the tab was hidden or closed: a level touched in between never fired. Each alert now keeps the time of its last check (`c`) and reads every candle since (`alertWas`; one-minute candles for eight hours, then five-minute, then hourly up to 1,000), on the minute, when the tab is opened again and when the page loads. The banner gives the time of the touch and the price now. A currency's index is still checked only while it is open.
+- **Saved ideas** were judged on daily closes, so a stop hit inside a day stayed "Open". They now use each finished day's high and low; a day that reached both counts as the stop. The day an idea was saved on is not judged (the page says so).
+- **Risk planner**: Germany 40, UK 100 and eight other indices are not priced in dollars. The result names the currency the account must be in.
+- **Engulfing, Mosha and MSNR live charts**: when the candles cannot be read, the list no longer says the desk has no trade on the market.
+- Tests: `tests/markets-monitor.test.mjs`.
+
+## The account chips and the Journal while cTrader does not answer (23 Dec 2026)
+- A first read that failed left "Accounts…" on Home for good; it now says "cTrader not answering" (a link to the Journal; asked again every minute). Figures older than two and a half minutes after a failed read carry their time ("at 14:05") on the chips and the account cards (`oldAt` in `assets/ms-tj.js`).
+- The Journal said "No closed trade yet" when the trades could not be read; it now says that they are not shown and why.
+- "Add a trade": lots, entry, exit and stop that cannot be read as a number are said, as the result was; they used to be saved as empty.
+- No lookbehind in the scripts of the main pages (Desk, Macro desk, journal, companion voice): a Safari before 16.4 drops the whole script at the first one. `assets/pet-tasks.js` still builds one when a member asks the companion for an indicator.
+- Tests: `tests/journal-not-answering.test.mjs`.

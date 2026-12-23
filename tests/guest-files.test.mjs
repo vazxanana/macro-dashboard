@@ -108,8 +108,8 @@ test('ids are opaque, stable and the same in every file; a row object never pass
 
 test('the sign-in card says the same from the cut files as from the whole ones', () => {
   const W = {}; new Function('window', between('window.msGateProof = function', '  // live proof for guests'))(W);
-  const now = 1794430000, full = W.msGateProof(JSON.parse(TRADES_X), JSON.parse(ICT), now), cutG = W.msGateProof(J('trades.json'), J('ict/replay.json'), now);
-  assert.deepEqual(cutG, full); assert.equal(cutG.ict.v, '+117R'); assert.match(cutG.ict.s, /^804 trades since Aug 2025 · before costs$/); assert.match(cutG.ict.tip, /38% won/);
+  const now = 1794430000, full = W.msGateProof(JSON.parse(TRADES_X), now), cutG = W.msGateProof(J('trades.json'), now);
+  assert.deepEqual(cutG, full);
   assert.equal(cutG.open.v, '3', 'the three open main-system trades of the extra rows');
 });
 
@@ -172,6 +172,12 @@ test('/cdata fails closed: a file that does not parse, or that the cut cannot re
   try { const r = await ask('trades.json'); assert.equal(r.code, 503); assert.deepEqual(r.body, { error: 'data not available right now' }); } finally { G.CUTS['trades.json'] = keep; }
   // a member still gets the file as it is, parse or not (as before)
   S._cache.users = null; const cookie = await signIn(), m = await ask('trades.json', { cookie, files: bad }); assert.equal(m.code, 200); assert.ok(Buffer.compare(m.body, bad['trades.json']) === 0);
-  // and the page reads a 503 as "could not be loaded" (msData answers null for a failed read)
-  assert.match(PAGE, /if \(r\.status === 304\) return v \? v\.t : null;\s*if \(!r\.ok\) return null;/);   // a 503 is null; only a 304 reuses the text this page already got
+  // and the page reads a 503 as "could not be loaded": null when it has no copy of its own, and a copy a member read is never handed to a visitor
+  const a = PAGE.indexOf('/* ms-data:start */'), b = PAGE.indexOf('/* ms-data:end */'), root = { dataset: { mode: 'public' } }; let st = 503, t = 1e12;
+  const W = { MS_CDATA: 'https://x/cdata/', MS_API: '/api/', document: { documentElement: root }, setTimeout: () => {},
+    fetch: async () => ({ status: st, ok: st === 200, headers: { get: () => null }, text: async () => '{"who":"member"}' }) };
+  const w = {}; new Function('window', PAGE.slice(a, b))(w); const D = w.msDataMake(W, () => t);
+  assert.equal(await D.json('trades.json'), null);
+  root.dataset.mode = 'admin'; st = 200; t += 60e3; assert.deepEqual(await D.json('trades.json'), { who: 'member' });
+  root.dataset.mode = 'public'; st = 503; t += 60e3; assert.equal(await D.json('trades.json'), null, 'the member copy stays the member copy');
 });

@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { openSecs, usHolidays } from './datacheck.mjs';
+import { stillHolds } from './ctrader-mirror.mjs';
 
 const DAY = 86400, H = 60;   // minutes per hour
 // plausible price bands (scale errors, a PAXG / feed mix-up, a zero); wide on purpose: they catch broken data, not big moves
@@ -91,6 +92,15 @@ export function mirrorInUse(name, cfg) {
   const used = new Set([...Object.values(cfg.mirrorAccounts || {}), ...(cfg.drain || [])].map((x) => String(x).replace(/\D/g, '')).filter(Boolean));
   return !Object.keys(cfg).length || used.has(m[1]);
 }
+// a drained account gets no round once it holds nothing (the mirror's stillHolds), so its file stands still from then on: that is the
+// end of its work, not a fault (23 Dec 2026). While it holds an open copy or a resting order it is checked like any other.
+export function mirrorFinished(name, j, cfg) {
+  const m = /^mirror-(\d+)\.json$/.exec(name), st = j && j.state; if (!m || !st || typeof st.map !== 'object' || !st.map) return false;
+  if (!cfg) { mirrorInUse(name); cfg = ACC || {}; }
+  const id = (x) => String(x).replace(/\D/g, '');
+  if (!(cfg.drain || []).some((x) => id(x) === m[1]) || Object.values(cfg.mirrorAccounts || {}).some((x) => id(x) === m[1])) return false;
+  return !stillHolds(st);
+}
 export const FILES = [
   // the council loop (council.yml every ~11 min round + a Trader quick pass every minute; or the VPS live runner)
   { file: 'snapshot.json', label: 'Trader snapshot', every: '1-11 min (council loop)', need: true, at: (j) => j.at, warn: 20, bad: 30, quiet: true, check: snapshotCheck },
@@ -103,7 +113,7 @@ export const FILES = [
   // saved only on a change, so it stands still while the market is shut: aged in open-market minutes (6 Dec 2026: a weekend paged)
   { file: 'ctrader/account.json', label: 'cTrader demo account', every: '1 min (between rounds)', at: (j) => j.at, clock: 'cme', warn: 20, bad: 45 },
   { file: 'ctrader/accounts.json', label: 'cTrader demo accounts', every: '1 min', at: (j) => j.at, clock: 'cme', warn: 20, bad: 45 },
-  { dir: 'ctrader', match: /^mirror(-\d+)?\.json$/, inUse: mirrorInUse, label: 'cTrader mirror', every: 'each Trader pass', at: (j) => j.state && j.state.lastRun, warn: 20, bad: 45, check: mirrorCheck },
+  { dir: 'ctrader', match: /^mirror(-\d+)?\.json$/, inUse: mirrorInUse, finished: mirrorFinished, label: 'cTrader mirror', every: 'each Trader pass', at: (j) => j.state && j.state.lastRun, warn: 20, bad: 45, check: mirrorCheck },
   { file: 'ctrader/symbols.json', label: 'cTrader symbol specs', every: 'each round', at: (j) => j.at, warn: 45, bad: 180, check: symbolsCheck },
   { file: 'ict/snapshot.json', label: 'ICT desk snapshot', every: 'every 3rd round (~35 min)', need: true, at: (j) => j.at, clock: 'cme', warn: 45, bad: 90, quiet: true, check: ictCheck },
   { file: 'ict/shadow.json', label: 'ICT shadow book', every: 'every 3rd round', at: (j) => j.at, clock: 'cme', warn: 45, bad: 90, quiet: true },
@@ -376,6 +386,7 @@ export function checkFiles(reader, now, { skip = [] } = {}) {
     else {
       let j = raw;
       if (s.type !== 'text') { try { j = JSON.parse(raw); } catch (e) { add('parse', 'bad', `does not parse: ${String(e.message).slice(0, 80)}`); j = undefined; } }
+      if (j !== undefined && s.finished && s.finished(s.file.split('/').pop(), j)) continue;
       if (j !== undefined) {
         const f = freshness(s, s.at ? ts(s.at(j, raw)) : null, now);
         if (f) { rec.ageMin = f.ageMin; if (f.sev) issues.push({ kind: 'stale', sev: f.sev, detail: f.detail, ...(s.quiet ? { quiet: true } : {}) }); }

@@ -91,7 +91,8 @@ test('the language is guessed from the code', () => {
 
 test('page wiring: the editor, the list, the indicator types, and nothing that trades', () => {
   for (const id of ['ms-ind-my', 'ms-sc', 'ms-sc-code', 'ms-sc-run', 'ms-sc-save', 'ms-sc-msg']) assert.ok(PAGE.includes(`id="${id}"`), id);
-  assert.ok(PAGE.includes('<script src="/assets/ms-script.js" defer></script>'));
+  assert.ok(PAGE.includes('<template id="ms-script-src"><script src="/assets/ms-script.js"></script></template>'), 'not on every visit: when an own indicator is drawn or edited');
+  assert.equal((PAGE.match(/msDeskLoad\('ms-script-src'\)/g) || []).length, 2);
   assert.ok(/custom: \{ name: 'My indicator'/.test(PAGE) && /customosc: \{ name: 'My indicator', p: \{\}, osc: true/.test(PAGE));
   const a = PAGE.indexOf("// Members' own indicators (24 Nov 2026"), b = PAGE.indexOf('window.msInd = {', a);
   assert.ok(a > 0 && b > a);

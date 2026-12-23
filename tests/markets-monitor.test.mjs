@@ -41,7 +41,7 @@ test('the sparkline is one path inside its box, green up and red down, and the h
 test('the page has the mode switch, the table with sortable headings and a screen-reader caption, and a click on a row opens the market', () => {
   assert.match(html, /id="mode-one" aria-pressed="true"/); assert.match(html, /id="mode-mon" aria-pressed="false"/); assert.match(html, /<section class="card glass" id="mk-mon"[^>]*hidden>/);
   assert.match(html, /<caption class="sr">/); assert.match(html, /id="mon-h"/); assert.match(html, /id="mon-b"/);
-  assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.match(js, /bars\(k, '1d', 300\)/); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
+  assert.match(js, /th\('pos', '52-week range'\)/); assert.match(js, /aria-sort=/); assert.equal(js.match(/bars\(k, '1d', MON_N\)/g).length, 2); assert.ok(+/MON_N = (\d+)/.exec(js)[1] * 5 / 6 >= 330, 'a full year of trading days once the Sunday stubs are dropped'); assert.match(js, /while \(active < 5 && idx < keys\.length\)/);
   assert.match(js, /if \(push && \(MONS\.on \|\| PAN\.on\)\) setMode\(false\);/); assert.match(js, /searchParams\.set\('view', 'monitor'\)/); assert.match(js, /initTabs\(\);\n\s+initMonitor\(\);/);
   assert.doesNotMatch(js, /localStorage\.setItem\('(?!mkLast|mkHz|mkSp|mkTab|mkWatch|mkAlerts|mkPanels|mkRisk|mkIdeas|mkFxh)/);
 });
@@ -160,7 +160,7 @@ test('the Now strip: which sessions are open on a weekday, the forex week closed
 
 test('Before you act also says how busy the market is against its year and the mood of the markets (members see the mood)', () => {
   const dp = one('drawPlan');
-  assert.match(dp, /How busy it is/); assert.match(dp, /ms\.vr >= 1\.3/); assert.match(dp, /Market mood/); assert.match(dp, /regimeRead\(c\.kd\.series\)/); assert.match(dp, /monStats\(S\.D\)/);
+  assert.match(dp, /How busy it is/); assert.match(dp, /v1 >= 1\.3/); assert.match(dp, /Market mood/); assert.match(dp, /regimeRead\(c\.kd\.series\)/); assert.match(dp, /monStats\(S\.D\)/);
 });
 
 test('what stands out: an outsized move against the market\'s own typical day, 52-week extremes, a busy spell and a fresh trend flip, strongest first', () => {
@@ -229,4 +229,27 @@ test('monitor excludes an active or explicitly unfinished daily candle',()=>{
   const D=[{time:0},{time:day,live:true},{time:2*day,confirmed:false},{time:3*day,complete:false},{time:4*day}];
   assert.deepEqual(f(D,4*day+1),[D[0]]);
   assert.deepEqual(f(D,5*day),[D[0],D[4]]);
+});
+test('a page left open reads again: every 10 minutes, at the start of a UTC day, after a minute when something is missing (23 Dec 2026)', () => {
+  const upDue = new Function(one('upDue') + '\nreturn upDue;')(), t = Date.UTC(2026, 11, 23, 12, 0);
+  assert.equal(upDue(t + 59e3, t, true), false); assert.equal(upDue(t + 60e3, t, true), true); assert.equal(upDue(t + 9 * 60e3, t, false), false); assert.equal(upDue(t + 600e3, t, false), true);
+  const late = Date.UTC(2026, 11, 23, 23, 59, 50); assert.equal(upDue(late + 15e3, late, false), true, 'the previous close changes at midnight UTC');
+});
+
+test('an alert whose price was only touched between two looks still fires, and an old touch does not (23 Dec 2026)', () => {
+  const f = new Function('num', one('alertHit') + one('alertWas') + one('alertRead') + 'return { was: alertWas, read: alertRead };')(num), b = (time, high, low) => ({ time, high, low });
+  const C = [b(60, 105, 99), b(120, 101, 99), b(180, 104, 97)];
+  assert.deepEqual(f.was({ d: 'a', p: 103, c: 100 }, C), { t: 180, p: 104 }, 'the 105 came before the alert was set'); assert.deepEqual(f.was({ d: 'b', p: 98, c: 100 }, C), { t: 180, p: 97 });
+  assert.equal(f.was({ d: 'a', p: 106, c: 1 }, C), null); assert.equal(f.was({ d: 'a', p: 103, c: 0 }, C), null, 'an alert of the older kind has no start: the price now only'); assert.equal(f.was({ d: 'a', p: 1, c: 5 }, null), null);
+  assert.deepEqual(f.read(60), ['1m', 4]); assert.equal(f.read(10 * 3600)[0], '5m'); assert.deepEqual(f.read(90 * 86400), ['1h', 1000]);
+});
+test('a saved idea sees a stop or a target reached inside a day, not only at its close', () => {
+  const f = new Function('num', one('ideaStatus') + 'return ideaStatus;')(num), buy = { sd: 'b', e: 100, st: 90, t: 130, u: 1 }, sell = { sd: 's', e: 100, st: 110, t: 70, u: 1 };
+  assert.equal(f(buy, 105, [[106, 89]]).state, 'stop'); assert.equal(f(buy, 105, [[131, 99]]).state, 'target'); assert.equal(f(buy, 105, [[131, 89]]).state, 'stop', 'both in one day: the stop'); assert.equal(f(buy, 105, [[129, 91]]).state, 'open');
+  assert.equal(f(sell, 95, [[111, 94]]).state, 'stop'); assert.equal(f(sell, 95, [[101, 69]]).state, 'target');
+});
+test('the risk planner names the currency the account must be in, as the paper account reads it', () => {
+  const quote = Function('return ' + /const QUOTE = (\{[^}]*\})/.exec(fs.readFileSync(new URL('../assets/cp-core.js', import.meta.url), 'utf8'))[1])(), mine = Function('return ' + /var RK_CCY = (\{[^}]*\})/.exec(js)[1])();
+  const W = { EUR: 'euros', GBP: 'pounds', CHF: 'Swiss francs', AUD: 'Australian dollars', HKD: 'Hong Kong dollars', SGD: 'Singapore dollars' };
+  for (const [k, c] of Object.entries(quote)) if (!/yb$/.test(k)) assert.equal(mine[k], W[c], k);
 });

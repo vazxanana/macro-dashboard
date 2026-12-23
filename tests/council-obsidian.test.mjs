@@ -113,7 +113,7 @@ test('Home\'s headline reads Obsidian\'s forward record only (never a replay) fo
   assert.match(ms, /const closed = \(!PUB && window\.MS_OBS_CLOSED\) \|\| sysClosed\(\)/);
   const js = /<script id="ms-obs-js">([\s\S]*?)<\/script>/.exec(ms)[1];
   const W = { document: { documentElement: { dataset: { mode: 'admin', deny: '' } }, querySelector: () => null }, msData: { json: () => new Promise(() => {}) }, setTimeout: () => {}, setInterval: () => {} };
-  new Function('window', 'document', 'setTimeout', 'setInterval', js)(W, W.document, () => {}, () => {});
+  new Function('window', 'document', 'location', 'setTimeout', 'setInterval', js)(W, W.document, { hash: '#council' }, () => {}, () => {});
   const out = W.msObsClosed([{ id: 'a', kind: 'obsidian-g1', src: 'replay', status: 'target', endT: 5, R: 6 }, { id: 'b', kind: 'obsidian-f1', src: 'live', status: 'stopped', endT: 9, R: -1 },
     { id: 'c', kind: 'obsidian-f1', src: 'live', status: 'open', R: 0.3 }, { id: 'd', kind: 'obsidian-q1', src: 'live', status: 'time', endT: 11, R: 0.4 }]);
   assert.deepEqual(out.map((x) => [x.id, x.status, x.R, x.closed]), [['b', 'loss', -1, 9], ['d', 'win', 0.4, 11]]);

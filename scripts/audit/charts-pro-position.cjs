@@ -26,7 +26,10 @@ const rows=Array.from({length:360},(_,i)=>{
      if(n==='/pro')return r.fulfill({body:html,contentType:'text/html',headers:{'Content-Security-Policy':scriptPolicy('charts-pro.html',html)}});
      if(n==='/api/me')return r.fulfill({json:{account:{u:'owner',name:'Owner',role:'owner'}}});
      if(n==='/api/tester')return r.fulfill({json:{strategies:[],pine:[]}});
-     if(n==='/md/bars')return r.fulfill({json:{bars:rows}});
+     if(n==='/md/bars'){   // the pound at 1.25 dollars, so a dollar is 0.80 pounds; every other market keeps the test's candles
+       const fx=/gbpusd/i.test(r.request().url());
+       return r.fulfill({json:{bars:fx?rows.map(b=>({...b,open:1.25,high:1.25,low:1.25,close:1.25})):rows}});
+     }
      if(n.startsWith('/md/')||n.startsWith('/api/'))return r.fulfill({json:{}});
      if(/^\/(assets|fonts)\/[\w./-]+$/.test(n)&&fs.existsSync('out'+n))return r.fulfill({path:'out'+n});
      return r.fulfill({status:204});
@@ -62,7 +65,11 @@ const rows=Array.from({length:360},(_,i)=>{
    assert.ok(Math.abs(proposed-+(await dialog.locator('[data-pos-input=sl]').inputValue())-.5)<1e-10);
    await dialog.locator('[data-pos-input="posCurrency"]').selectOption('GBP');
    if(!(await dialog.locator('[data-pos-input=posFx]').isVisible()))await dialog.getByText('Contract and currency details',{exact:true}).click();
-   assert.match(await dialog.locator('[data-pos-preview]').innerText(),/conversion rate/);
+   // no rate typed: the page's latest rate is used (23 Dec 2026); a typed one wins
+   const preview=dialog.locator('[data-pos-preview]');
+   await preview.filter({hasText:'Qty 6.2500'}).waitFor();
+   assert.equal(await dialog.locator('[data-pos-input=posFx]').getAttribute('placeholder'),'Latest rate');
+   await fill('posFx',.4);assert.match(await preview.innerText(),/Qty 12.5000/);
    await fill('posFx',.8);
    assert.match(await dialog.locator('[data-pos-preview]').innerText(),/Qty 6.2500 · Reward\/risk 2.00/);
    assert.match(await dialog.locator('[data-pos-preview]').innerText(),/GBP/);

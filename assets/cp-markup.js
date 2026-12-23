@@ -9,6 +9,7 @@
 (function () {
   'use strict';
   if (typeof window === 'undefined' || typeof msAnalyze !== 'function' || typeof msCycle !== 'function') return;
+  const CORE = window.CPC;   // the market's days (tradeDays)
   const PIVOT = 6, TZ = 0, CAP = 3000;   // TZ 0: Charts Pro keeps candle times in UTC and shifts only what it hands the chart
   const TFS = [
     { id: '1d', label: 'D1', sec: 86400, poll: 300 }, { id: '4h', label: 'H4', sec: 14400, poll: 120 }, { id: '1h', label: 'H1', sec: 3600, poll: 60 },
@@ -108,14 +109,13 @@
       if (lon) items.lines.push({ l1: lon.i, l2: n + 3, p: lon.hi, color: 'rgba(0,150,136,0.85)', w: 1, dash: true, text: 'London high' }, { l1: lon.i, l2: n + 3, p: lon.lo, color: 'rgba(0,150,136,0.85)', w: 1, dash: true, text: 'London low', below: true });
       if (mid) PL(mid.p, 'NY midnight open', 'rgba(255,152,0,0.85)', true);
     }
-    if (d && d.length > 2) { const day = Math.floor(Date.now() / 1000 / 86400) * 86400, pd = d.filter((b) => b.time < day).pop(); if (pd) PL((pd.high + pd.low) / 2, 'EQ (50% yesterday)', 'rgba(138,148,168,0.9)', true); }
+    if (d && d.length > 2) { const pd = CORE.prevDay(d, Date.now() / 1000, CORE.CRYPTO.has(CUR.k)); if (pd) PL((pd.high + pd.low) / 2, 'EQ (50% yesterday)', 'rgba(138,148,168,0.9)', true); }
   }
   // key levels from the daily candles: previous day / week high and low, today's open, and (switch) the floor pivots
   function klList(d, show) { const L = [];
-    if (show.kl !== false && d && d.length > 8) { const now = Date.now() / 1000, day = Math.floor(now / 86400) * 86400, prev = d.filter((b) => b.time < day);
-      const wk = (t) => Math.floor((t / 86400 + 3) / 7), thisW = wk(day), pw = prev.filter((b) => wk(b.time) === thisW - 1);
+    if (show.kl !== false && d && d.length > 8) { const pw = CORE.prevWeek(d, Date.now() / 1000, CORE.CRYPTO.has(CUR.k));
       if (pw.length) L.push(['PWH', Math.max(...pw.map((b) => b.high))], ['PWL', Math.min(...pw.map((b) => b.low))]); }   // the day's own levels (PDH, PDL, DO) are Pro's own lines
-    if (show.piv === true && d && d.length > 2) { const day = Math.floor(Date.now() / 1000 / 86400) * 86400, pd = d.filter((b) => b.time < day).pop();
+    if (show.piv === true && d && d.length > 2) { const pd = CORE.prevDay(d, Date.now() / 1000, CORE.CRYPTO.has(CUR.k));
       if (pd) { const P0 = (pd.high + pd.low + pd.close) / 3, rg = pd.high - pd.low; L.push(['P', P0, 1], ['R1', 2 * P0 - pd.low, 1], ['S1', 2 * P0 - pd.high, 1], ['R2', P0 + rg, 1], ['S2', P0 - rg, 1]); } }
     return L; }
   const klLine = ([t, v, pv]) => (pv ? { price: +v, color: t === 'P' ? 'rgba(156,39,176,.8)' : 'rgba(156,39,176,.45)', lineWidth: 1, lineStyle: 2, axisLabelVisible: t === 'P', title: t }

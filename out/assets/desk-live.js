@@ -253,7 +253,7 @@
   }
   function list(k) {
     var S = st(k), c = host(k); if (!c) return; var ul = c.querySelector('.dl-list'), f = fmtD(S.mk);
-    if (!S.shown.length) { ul.innerHTML = '<li class="dl-empty" style="cursor:default"><small>' + (S.recs ? 'No trade of this desk on ' + esc(nameOf(S.mk)) + ' in the candles shown. A higher timeframe reaches further back.' : 'Reading the desk\'s trades…') + '</small></li>'; return; }
+    if (!S.shown.length) { ul.innerHTML = '<li class="dl-empty" style="cursor:default"><small>' + (S.recs && !S.bars.length && S.err ? 'The trades show once the candles can be read.' : S.recs ? 'No trade of this desk on ' + esc(nameOf(S.mk)) + ' in the candles shown. A higher timeframe reaches further back.' : 'Reading the desk\'s trades…') + '</small></li>'; return; }
     var rows = S.all ? S.shown : S.shown.slice(0, LIST_N); if (!S.all && S.focus && !rows.some(function (r) { return r.id === S.focus; })) rows = rows.concat(S.shown.filter(function (r) { return r.id === S.focus; }));
     ul.innerHTML = rows.map(function (r) { var res = r.R == null ? '<b>Open</b>' + (r['float'] != null ? ' · ' + fR(r['float']) + ' at the last reading' : '') : '<b class="' + (r.R > 0 ? 'pos' : r.R < 0 ? 'neg' : '') + '">' + fR(r.R) + '</b>';
       // the row is clicked anywhere; for the keyboard and a screen reader its name is a button of its own, next to Chart (not around it)

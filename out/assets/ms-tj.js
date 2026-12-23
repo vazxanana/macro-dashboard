@@ -76,15 +76,26 @@
   // Headlines for the week brief: markets and the economy first (the wire also carries general business stories), newest first,
   // at most two an outlet, http(s) links only.
   const MACRO_RE = /\b(fed|fomc|powell|ecb|lagarde|boj|boe|central bank|rate(s)?|inflation|cpi|pce|ppi|jobs|payroll|unemployment|gdp|recession|econom\w*|treasur\w*|yield(s)?|bond(s)?|dollar|usd|euro|yen|sterling|gold|silver|oil|crude|opec|stock(s)?|equit\w*|nasdaq|s&p|dow|wall street|market(s)?|tariff(s)?|trade war|debt|deficit|china|stimulus)\b/i;
+  const ADVICE_RE = /\b(I|I'm|I've|my|me)\b/;   // money-advice letters ("I retired at 45 ...") are not news (23 Dec 2026)
   function pickHeadlines(press, n = 5) {
-    const ok = (press || []).filter((p) => p && p.title && /^https?:\/\//i.test(String(p.link || '')));
+    const ok = (press || []).filter((p) => p && p.title && !ADVICE_RE.test(p.title) && !/^is it (fair|ok)\b/i.test(p.title) && /^https?:\/\//i.test(String(p.link || '')));
     const rank = ok.map((p, i) => ({ p, i, m: MACRO_RE.test(p.title) ? 0 : 1 })).sort((a, b) => a.m - b.m || (String(b.p.at) > String(a.p.at) ? 1 : String(b.p.at) < String(a.p.at) ? -1 : a.i - b.i));
     const per = new Map(), out = [];
     for (const { p } of rank) { const c = per.get(p.src) || 0; if (c >= 2) continue; per.set(p.src, c + 1); out.push(p); if (out.length >= n) break; }
     return out;
   }
 
-  const P = { groupDeals, merge, stats, pickHeadlines, noted, MOODS, PLAN };
+  // what the totals leave out, in words: accounts that did not answer, a history the broker cut short, accounts past the limit
+  function coverage(miss, cut, more) {
+    const l = (a) => a.join(' and ');
+    return [miss.length ? `${l(miss)} could not be read just now, so its newest trades may be missing from the numbers below. Try Refresh in a minute.` : '',
+      cut.length ? `${l(cut)} has more trades than cTrader sends at once: the oldest or busiest weeks are not complete.` : '',
+      more > 0 ? `${more} more linked account${more === 1 ? ' is' : 's are'} not read here.` : ''].filter(Boolean).join(' ');
+  }
+  // the day a trade closed, on the reader's own clock: the heading is written in local time, so the grouping is too (it was the UTC day)
+  const dayKey = (iso) => { const d = new Date(iso); return isFinite(d) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; };
+
+  const P = { coverage, dayKey, groupDeals, merge, stats, pickHeadlines, noted, MOODS, PLAN };
   if (typeof module === 'object' && module.exports) module.exports = P;
   root.MS_TJ = P;
   if (typeof document === 'undefined' || !root.document) return;
@@ -147,11 +158,13 @@ html.tj-hide .tj-amt { filter: blur(5px); }
 #hs-wk .wk-go:hover { background: var(--au-surface-2, var(--panel-raised)); }
 #hs-wk .wk-lead { margin: 10px 0 0; max-width: 78ch; color: var(--au-ink-2, var(--ink-dim)); font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
 #hs-wk .wk-lead b { color: var(--au-ink, var(--ink)); font-weight: 500; }
-#hs-wk .wk-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 18px 0 4px; list-style: none; padding: 0; }
+#hs-wk .wk-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 18px 0 4px; list-style: none; padding: 0; }
 #hs-wk .wk-d { min-width: 0; padding: 12px 12px 10px; border-radius: 18px; background: color-mix(in srgb, var(--au-ink, #888) 4%, transparent); border: 1px solid transparent; }
 #hs-wk .wk-d.now { border-color: var(--au-accent, var(--accent)); background: color-mix(in srgb, var(--au-accent, #5b8cff) 8%, transparent); }
 #hs-wk .wk-d.past { opacity: .55; }
-#hs-wk .wk-dh { display: flex; align-items: baseline; gap: 6px; font: 600 13.5px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); }
+html[data-deny~="macro"] #hs-wk .wk-go { display: none; }
+#hs-wk .wk-dh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font: 600 13.5px var(--au-font, var(--sans)); color: var(--au-ink, var(--ink)); }
+#hs-wk .wk-dh small, #hs-wk .wk-dh em { white-space: nowrap; }
 #hs-wk .wk-dh small { font-weight: 400; color: var(--au-ink-2, var(--ink-dim)); }
 #hs-wk .wk-dh em { margin-left: auto; font: 600 10.5px var(--au-font, var(--sans)); font-style: normal; padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, var(--au-loss, #e5484d) 14%, transparent); color: var(--au-loss, #e5484d); }
 #hs-wk .wk-r { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.35; color: var(--au-ink, var(--ink)); }
@@ -167,7 +180,7 @@ html.tj-hide .tj-amt { filter: blur(5px); }
 #hs-wk .wk-x a { color: inherit; text-decoration: none; } #hs-wk .wk-x a:hover { text-decoration: underline; }
 #hs-wk .wk-x small { display: block; color: var(--au-ink-2, var(--ink-dim)); font-size: 12px; margin-top: 1px; }
 #hs-wk .wk-foot { margin: 14px 0 0; font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
-@media (max-width: 1000px) { #hs-wk .wk-days { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } #hs-wk .wk-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { #hs-wk .wk-days { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } #hs-wk .wk-cols { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { #hs-wk { padding: 18px 16px 14px; border-radius: 22px; margin: 0 0 20px; } #hs-wk .wk-go { margin-left: 0; }
   #hs-wk .wk-days { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -16px; padding: 0 16px 4px; scroll-padding-inline: 16px; }
   #hs-wk .wk-d { flex: 0 0 76%; scroll-snap-align: start; } #hs-wk .wk-x.wk-e li:nth-child(n+3), #hs-wk .wk-x.wk-n li:nth-child(n+5) { display: none; } }
@@ -198,6 +211,7 @@ html.tj-hide .tj-amt { filter: blur(5px); }
 .tj-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; margin: 0 0 18px; border-radius: 20px; overflow: hidden; border: 1px solid var(--hz-edge, var(--line)); background: var(--hz-edge, var(--line)); }
 .tj-stats > div { padding: 14px 16px; display: grid; gap: 4px; background: var(--au-surface, var(--panel)); }
 .tj-stats span { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); } .tj-stats b { font: 500 22px/1.1 var(--au-font, var(--sans)); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--au-ink, var(--ink)); } .tj-stats small { font-size: 12px; color: var(--au-ink-2, var(--ink-dim)); }
+.tj-stats > .tj-out { grid-column: 1 / -1; margin: 0; padding: 10px 16px; background: var(--au-surface, var(--panel)); font-size: 12.5px; color: var(--au-ink-2, var(--ink-dim)); }
 .tj-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 4px 12px; }
 .tj-seg { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--hz-edge, var(--line)); background: color-mix(in srgb, var(--au-ink, #888) 5%, transparent); }
 .tj-seg button { border: 0; background: none; color: var(--au-ink-2, var(--ink-dim)); font: 500 13px var(--au-font, var(--sans)); min-height: 36px; padding: 0 13px; border-radius: 999px; cursor: pointer; }
@@ -264,6 +278,8 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.status = r.status; throw e; } return j;
   }
   const BAL = { data: null, at: 0, busy: false, timer: 0, err: null, sig: '' };
+  // the figures shown are old: the last reads failed. '' while they are fresh, else the time they are from (23 Dec 2026)
+  const oldAt = () => (BAL.err && BAL.at && !LIVE.on && Date.now() - BAL.at > 150e3 ? new Date(BAL.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
   const accLabel = (a) => (a.live ? 'Live' : 'Demo') + (a.login ? ' ·' + String(a.login).slice(-4) : '');
 
   // Live amounts (6 Dec 2026, owner: "the pnl i dont want static i want actual pnl moving smoothly"): every balance, floating and
@@ -335,10 +351,11 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     box.hidden = false;
     const d = BAL.data;
     if (!ls(sessKey()) || (d && d.linked === false)) { box.innerHTML = `<a class="tj-chip tj-conn" href="#journal" title="Link your own cTrader account (view only) in your Journal to see its balance and floating result here and to journal its trades">Connect cTrader</a>`; return; }
-    if (!d) { box.innerHTML = `<span class="tj-chip" aria-busy="true">Accounts…</span>`; return; }
+    if (!d) { box.innerHTML = BAL.err ? `<a class="tj-chip" href="#journal" title="cTrader does not answer just now. It is asked again every minute.">cTrader not answering</a>` : `<span class="tj-chip" aria-busy="true">Accounts…</span>`; return; }
+    const old = oldAt();
     const list = (d.accounts || []).filter((a) => !a.error), more = (d.accounts || []).length - Math.min(2, list.length) + (d.more || 0);
     if (!list.length) { box.innerHTML = `<button type="button" class="tj-chip" data-tj-pop>${d.accounts && d.accounts.length ? 'Accounts unavailable' : 'No account shared'}</button>`; return; }
-    box.innerHTML = list.slice(0, 2).map((a) => `<button type="button" class="tj-chip tj-a" data-tj-pop title="${esc(accLabel(a))}: balance and floating result, ${a.open || 0} open trade${a.open === 1 ? '' : 's'}. View only."><span class="tj-k${a.live ? ' live' : ''}">${esc(accLabel(a))}</span><b>${amt(a, 'b', false, true)}</b>${a.open ? amt(a, 'f', true, true, 'tj-f') : '<span class="tj-f">flat</span>'}</button>`).join('')
+    box.innerHTML = list.slice(0, 2).map((a) => `<button type="button" class="tj-chip tj-a" data-tj-pop title="${esc(accLabel(a))}: balance and floating result, ${a.open || 0} open trade${a.open === 1 ? '' : 's'}. View only.${old ? ' cTrader does not answer: these are the figures of ' + old + '.' : ''}"><span class="tj-k${a.live ? ' live' : ''}">${esc(accLabel(a))}</span><b>${amt(a, 'b', false, true)}</b>${old ? `<span class="tj-f">at ${old}</span>` : a.open ? amt(a, 'f', true, true, 'tj-f') : '<span class="tj-f">flat</span>'}</button>`).join('')
       + (more > 0 ? `<button type="button" class="tj-chip" data-tj-pop aria-label="${more} more account${more === 1 ? '' : 's'}">+${more}</button>` : '');
   }
   async function loadBalances(force) {
@@ -347,7 +364,7 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     BAL.busy = true;
     let d = null;
     try { d = await ct({ action: 'balances' }); }
-    catch (e) { BAL.err = e; if (e.status === 401) { BAL.data = null; BAL.sig = ''; drawChips(); } }
+    catch (e) { BAL.err = e; if (e.status === 401) BAL.data = null; BAL.sig = ''; drawChips(); if (J.shown) drawAccs(); }   // the next good answer draws them again
     finally { BAL.busy = false; }
     if (d) applyBal(d);
     return BAL.data;
@@ -411,13 +428,15 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     const home = $('hs-home'), hero = home && home.querySelector('.hz-hero'); if (!home || !hero || !root.msData || !signedIn()) return;
     let box = $('hs-wk'); if (!box) { box = D.createElement('section'); box.id = 'hs-wk'; box.className = 'adm'; box.setAttribute('aria-labelledby', 'hs-wk-t'); box.hidden = true; place($('tj-strip'), box); }
     const [wa, fc] = await Promise.all([root.msData.json('macro/week-ahead.json').catch(() => null), root.msData.json('macro/forecast.json').catch(() => null)]);
-    if (!wa || !Array.isArray(wa.days)) { box.hidden = true; return; }
-    const today = londonYmd(new Date()), F = (wa.frame && wa.frame.lines) || [];
-    const first = (s) => String(s || '').split(/(?<=\.)\s/)[0];
+    if (!wa || !Array.isArray(wa.days)) { if (!box._h) box.hidden = true; return; }
+    const today = londonYmd(new Date()), over = !!wa.to && wa.to < today && new Date().getDay() % 6 !== 0, F = (wa.frame && wa.frame.lines) || [];
+    const first = (s) => { const t = String(s || ''), i = t.search(/\.\s/); return i < 0 ? t : t.slice(0, i + 1); };
     const regime = F.find((l) => /^Regime:/.test(l)), score = F.find((l) => /Gold Macro Score/.test(l)), gold = F.find((l) => /^Gold near/.test(l));
     const rg = (wa.days.find((d) => d.range && +d.range.normalPct > 0) || {}).range;
-    const lead = [regime && `<b>${esc(first(regime).replace(/^Regime:\s*/, '').replace(/\.$/, ''))}.</b>`, score && esc(first(score)), gold && esc(first(gold)),
-      rg && `A typical gold day moves about ±${esc((+rg.normalPct).toFixed(1))}%${+rg.normalUsd > 0 ? ' (±$' + Math.round(+rg.normalUsd) + ')' : ''}, close to close: a size for planning, not a direction.`].filter(Boolean).join(' ');
+    const scoreWords = (s) => s.replace(/AUCTION \(no macro edge\)|AUCTION/, 'no lean either way').replace(/([\s(:])-(?=\.?\d)/g, '$1\u2212');   // the page's words for the score's label (23 Dec 2026)
+    const words = (h) => h.replace(/\b(20\d\d-\d\d-\d\d)\b/g, (d) => shortDay(d));   // "2026-12-22 close" reads "22 Dec close"
+    const lead = words([regime && `<b>${esc(first(regime).replace(/^Regime:\s*/, '').replace(/\.$/, ''))}.</b>`, score && esc(scoreWords(first(score))), gold && esc(first(gold)),
+      rg && `A typical gold day moves about ±${esc((+rg.normalPct).toFixed(1))}%${+rg.normalUsd > 0 ? ' (±\u2060$' + Math.round(+rg.normalUsd) + ')' : ''}, close to close: a size for planning, not a direction.`].filter(Boolean).join(' '));
     const days = wa.days.map((d) => {
       const rel = (d.releases || []).filter((r) => r.impact === 'high').sort((a, b) => (a.country === 'USD' ? 0 : 1) - (b.country === 'USD' ? 0 : 1) || a.t - b.t);
       const shown = rel.slice(0, 3).sort((a, b) => a.t - b.t), extra = rel.length - shown.length;
@@ -427,14 +446,17 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
         <ul class="wk-r">${shown.length ? shown.map((r) => `<li><time>${esc(londonHm(r.t))}</time><span class="${r.country === 'USD' ? 'us' : ''}">${esc(r.country || '')} ${esc(decode(r.title))}</span></li>`).join('') : '<li class="none">No top release</li>'}${extra > 0 ? `<li class="wk-more"><time></time><span>+${extra} more</span></li>` : ''}</ul>
 </li>`;
     }).join('');
-    const expect = (wa.lines || []).slice(0, 3).map((l) => { const s = String(l); return `<li title="${esc(s)}">${esc(s.length > 240 ? s.slice(0, 237).replace(/\s+\S*$/, '') + '…' : s)}</li>`; }).join('');
+    const oOld = wa.frame && wa.frame.odds && Date.parse(wa.frame.odds.meeting + 'T19:00:00Z') < Date.now();   // the odds of a Fed meeting that is over (23 Dec 2026)
+    const expect = (wa.lines || []).filter((l) => !(oOld && /^Prediction markets on the /.test(l))).slice(0, 3).map((l) => { const s = words(String(l)); return `<li title="${esc(s)}">${esc(s.length > 240 ? s.slice(0, 237).replace(/\s+\S*$/, '') + '…' : s)}</li>`; }).join('');
     const heads = pickHeadlines(fc && fc.press, 5).map((p) => `<li><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">${esc(decode(p.title))}</a><small>${esc(p.src || '')}${p.at ? ' · ' + esc(ago(p.at)) : ''}</small></li>`).join('');
-    box.innerHTML = `<div class="wk-h"><h2 id="hs-wk-t">${wa.next ? 'The week ahead' : 'This week'}.<i>${esc(shortDay(wa.from))} to ${esc(shortDay(wa.to))}</i></h2><a class="wk-go" href="/macro-desk#s-ahead">Week ahead on the Macro desk</a></div>
+    // over (23 Dec 2026): a plan whose week has ended is named as the last one, and its "what to expect" goes
+    const html = `<div class="wk-h"><h2 id="hs-wk-t">${over ? 'The last week on file' : wa.next ? 'The week ahead' : 'This week'}.<i>${esc(shortDay(wa.from))} to ${esc(shortDay(wa.to))}</i></h2><a class="wk-go" href="/macro-desk#s-ahead">Week ahead on the Macro desk</a></div>
       ${lead ? `<p class="wk-lead">${lead}</p>` : ''}
       <ul class="wk-days" aria-label="The week day by day, top releases in London time">${days}</ul>
-      <div class="wk-cols">${expect ? `<div><h3>What to expect</h3><ul class="wk-x wk-e">${expect}</ul></div>` : ''}${heads ? `<div><h3>Headlines</h3><ul class="wk-x wk-n">${heads}</ul></div>` : ''}</div>
+      <div class="wk-cols">${expect && !over ? `<div><h3>What to expect</h3><ul class="wk-x wk-e">${expect}</ul></div>` : ''}${heads ? `<div><h3>Headlines</h3><ul class="wk-x wk-n">${heads}</ul></div>` : ''}</div>
       <p class="wk-foot">From the Macro desk, updated ${esc(ago(wa.at) || '')}. Times are London. A plan and the news, not advice or a forecast.</p>`;
-    box.hidden = false;
+    if (box._h === html || (box._h && box.contains(D.activeElement))) return;   // drawn again only when something changed, never under the reader's keyboard
+    box._h = html; box.innerHTML = html; box.hidden = false;
     { const row = box.querySelector('.wk-days'), n = box.querySelector('.wk-d.now'); if (row && n && row.scrollWidth > row.clientWidth) row.scrollLeft = n.offsetLeft - row.offsetLeft - 16; }   // a phone opens the strip on today
   }
 
@@ -453,13 +475,18 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     J.busy = true; msg('Reading your closed trades from cTrader…'); drawJournal();
     try {
       const b = BAL.data && BAL.data.accounts ? BAL.data : await loadBalances(true);
+      J.off = !b; if (!b && BAL.err && BAL.err.status !== 401) throw BAL.err;
       if (!b || b.linked === false) { msg(J.keep ? J.keep.text : ''); return; }
-      const out = [];
-      for (const a of (b.accounts || []).filter((x) => !x.error)) {
-        const s = await ct({ action: 'summary', account: a.id, days: 90 }).catch(() => null);
-        if (s && Array.isArray(s.history)) out.push(...groupDeals(s.history, { ...a, currency: (s.account && s.account.currency) || a.currency }));
+      const out = [], miss = [], cut = [];
+      for (const a of b.accounts || []) {
+        const s = a.error ? null : await ct({ action: 'summary', account: a.id, days: 90 }).catch((e) => { if (e.status === 401) throw e; return null; });
+        if (s && Array.isArray(s.history)) { out.push(...groupDeals(s.history, { ...a, currency: (s.account && s.account.currency) || a.currency })); if (s.historyComplete === false) cut.push(accLabel(a)); }
+        else { miss.push(accLabel(a)); out.push(...(J.trades || []).filter((t) => String(t.key || '').startsWith(a.id + ':'))); }   // it left the totals without a word (23 Dec 2026)
       }
-      J.trades = out; J.tradesAt = Date.now(); ss(tjKey(), JSON.stringify({ at: J.tradesAt, trades: out })); msg(J.keep ? J.keep.text : '', J.keep ? !J.keep.ok : false);
+      out.sort((p, q) => (p.closedAt < q.closedAt ? 1 : -1));
+      J.trades = out; J.tradesAt = miss.length ? 0 : Date.now(); ss(tjKey(), JSON.stringify({ at: J.tradesAt, trades: out }));
+      const gap = coverage(miss, cut, b.more || 0);
+      if (gap) msg((J.keep && J.keep.ok ? J.keep.text + ' ' : '') + gap, true); else msg(J.keep ? J.keep.text : '', J.keep ? !J.keep.ok : false);
     } catch (e) { msg('cTrader could not be read just now (' + e.message + ').', true); }
     finally { J.busy = false; drawJournal(); }
   }
@@ -516,8 +543,8 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
   const px = (v) => (v == null ? '—' : String(+v));
   function drawAccs() {
     const box = $('tj-accs'); if (!box) return;
-    const accs = BAL.data && BAL.data.accounts ? BAL.data.accounts.filter((a) => !a.error) : [];
-    box.innerHTML = accs.map((a) => `<div class="tj-acc"><span>${esc(accLabel(a))}${a.broker ? ' · ' + esc(a.broker) : ''}</span><b>${amt(a, 'b')}</b><i>${a.open ? 'Floating ' + amt(a, 'f', true) + ' · ' + a.open + ' open' : 'No open trade'}</i></div>`).join('');
+    const old = oldAt(), accs = BAL.data && BAL.data.accounts ? BAL.data.accounts.filter((a) => !a.error) : [];
+    box.innerHTML = accs.map((a) => `<div class="tj-acc"><span>${esc(accLabel(a))}${a.broker ? ' · ' + esc(a.broker) : ''}</span><b>${amt(a, 'b')}</b><i>${a.open ? 'Floating ' + amt(a, 'f', true) + ' · ' + a.open + ' open' : 'No open trade'}${old ? ', at ' + old : ''}</i></div>`).join('');
     box.hidden = !accs.length;
   }
   function drawJournal() {
@@ -542,17 +569,17 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       <div><span>Average loss</span><b class="tj-amt tj-neg">${S.avgLoss == null ? '—' : money(S.avgLoss, c)}</b><small>${S.losses} losing trade${S.losses === 1 ? '' : 's'}</small></div>
       <div><span>Profit factor</span><b>${S.pf == null ? '—' : S.pf.toFixed(2)}</b><small>won ÷ lost</small></div>
       <div><span>Plan followed</span><b class="tj-amt ${planned ? tone(planned.net) : ''}">${planned ? money(planned.net, c, true) : '—'}</b><small>${planned ? planned.n + (planned.n === 1 ? ' trade' : ' trades') : 'mark "plan followed" on a trade'}${off.n ? ' · off plan ' + money(off.net, c, true) : ''}</small></div>
-      <div><span>To review</span><b>${S.toReview}</b><small>${S.reviewed} journaled</small></div>` : '';
+      <div><span>To review</span><b>${S.toReview}</b><small>${S.reviewed} journaled</small></div>${S.other || S.open ? `<p class="tj-out">${leftOut(S)}</p>` : ''}` : '';
     $('tj-stats').hidden = !S.n;
     if (!rows.length) {
       if (onLive && !all.length) {
         $('tj-body').innerHTML = '<div class="tj-empty">' + (J.busy ? 'Reading closed trades…' : LJ.key ? 'No trades to show for this account.' : 'No saved entries yet. Choose a connected account, or add a trade by hand.') + '</div>';
-      } else $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account above and your closed trades come in by themselves, or add a trade by hand.'}</div>`;
+      } else $('tj-body').innerHTML = `<div class="tj-empty">${all.length ? 'No trade matches this filter.' : J.err ? '<b>Your entries are not shown.</b><br>Nothing is lost: they are read again the next time you open the Journal.' : ls(sessKey()) ? (J.busy ? 'Reading your closed trades…' : J.off ? '<b>Your cTrader trades are not shown.</b><br>cTrader does not answer just now. Nothing is lost: press Refresh in a while. You can also add a trade by hand.' : '<b>No closed trade yet.</b><br>Your cTrader trades of the last 90 days appear here once they close. You can also add a trade by hand.') : '<b>Your journal is empty.</b><br>Connect your cTrader account above and your closed trades come in by themselves, or add a trade by hand.'}</div>`;
     } else {
       let html = '', day = '', LIM = J.lim || 150; const dayNet = new Map();
-      for (const x of rows) { const k = (x.closedAt || '').slice(0, 10); if ((x.ccy || '') === (c || '') && x.net != null) dayNet.set(k, r2((dayNet.get(k) || 0) + +x.net)); }
+      for (const x of rows) { const k = dayKey(x.closedAt); if ((x.ccy || '') === (c || '') && x.net != null) dayNet.set(k, r2((dayNet.get(k) || 0) + +x.net)); }
       rows.slice(0, LIM).forEach((x) => {
-        const d = new Date(x.closedAt), k = (x.closedAt || '').slice(0, 10);
+        const d = new Date(x.closedAt), k = dayKey(x.closedAt);
         if (k !== day) { day = k; const dn = dayNet.get(k); html += (html ? '</ul>' : '') + `<h2 class="tj-day">${esc(d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }))}${dn != null ? `<b class="tj-amt ${tone(dn)}">${money(dn, c, true)}</b>` : ''}</h2><ul class="tj-list">`; }
         const note = [x.setup && `<span><b>${esc(x.setup)}</b>${x.plan ? ' · plan ' + esc(x.plan === 'yes' ? 'followed' : x.plan === 'partly' ? 'partly followed' : 'not followed') : ''}</span>`, (x.notes || x.lesson) && `<small>${esc(x.lesson || x.notes)}</small>`].filter(Boolean).join('');
         html += `<li><button type="button" class="tj-row${x.pending ? ' pend' : ''}" data-tj-row="${esc(rid(x))}"><time>${esc(d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}</time>
@@ -569,11 +596,16 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     $('tj-brk').innerHTML = tbl('By setup', S.bySetup, 'Setup') + tbl('By market', S.bySymbol, 'Market') + tbl('By mood', S.byMood, 'Mood');
   }
 
+  function leftOut(S) {
+    return [S.other ? `${S.other} trade${S.other === 1 ? '' : 's'} not counted above: ${S.other === 1 ? 'its result is' : 'their results are'} in another currency or ${S.other === 1 ? 'has' : 'have'} none set.` : '',
+      S.open ? `${S.open} trade${S.open === 1 ? ' has' : 's have'} no result yet.` : ''].filter(Boolean).join(' ');
+  }
+
   // the editor: notes on any trade; a trade added by hand also takes its facts
   function dlg() {
     let d = $('tj-dlg'); if (d) return d;
     d = D.createElement('dialog'); d.id = 'tj-dlg'; d.className = 'tj-dlg'; d.setAttribute('aria-labelledby', 'tj-dt'); D.body.appendChild(d);
-    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    if (root.msKeepText) d._keep = root.msKeepText(d, { backdrop: true }); else d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     return d;
   }
   function edit(x) {
@@ -610,21 +642,23 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
       <div class="tj-foot">${!isNew ? '<button type="button" class="tj-btn danger" id="tj-del">Delete</button>' : ''}<span class="sp"></span><button type="button" class="tj-btn" id="tj-cancel">Cancel</button><button type="submit" class="tj-btn pri" id="tj-save">${isNew ? 'Save to journal' : 'Save changes'}</button></div>
     </form>`;
     const close = () => d.close();
-    $('tj-x').addEventListener('click', close); $('tj-cancel').addEventListener('click', close);
+    $('tj-x').addEventListener('click', () => { if (d._keep) d._keep.ask(); else close(); }); $('tj-cancel').addEventListener('click', close);
     const del = $('tj-del'); if (del) del.addEventListener('click', async () => {
       if (root.msConfirm && !(await root.msConfirm(e.src === 'ct' ? 'Delete your notes on this trade? The trade stays in the list while cTrader still shows it.' : 'Delete this trade from your journal?', { title: 'Delete', ok: 'Delete', danger: true }))) return;
-      try { await api('POST', { remove: e.id }); J.entries = (J.entries || []).filter((y) => y.id !== e.id); close(); drawJournal(); } catch (er) { $('tj-ferr').textContent = er.message; } });
+      try { await api('POST', { remove: e.id }); J.entries = (J.entries || []).filter((y) => y.id !== e.id); close(); drawJournal(); } catch (er) { $('tj-ferr').textContent = er.status ? er.message : 'Not deleted: no connection. Try again.'; } });
     $('tj-form').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const f = new FormData(ev.target), g = (k) => { const v = f.get(k); return v == null ? '' : String(v).trim(); };
-      const num = (k) => { const v = g(k).replace(',', '.'); return v === '' ? null : Number(v); };
+      const num = (k) => { const v = g(k); return v === '' ? null : root.msNum(v, k === 'exit' || k === 'stop' ? root.msNum(g('entry')) || e.entry : null); };
       const body = man ? { src: 'manual', ...(e.id ? { id: e.id } : {}), symbol: g('symbol'), side: g('side'), closedAt: g('closedAt') ? new Date(g('closedAt')).toISOString() : '', lots: num('lots'), entry: num('entry'), exit: num('exit'), net: num('net'), ccy: g('ccy').toUpperCase() || null }
         : { src: 'ct', ...(e.id ? { id: e.id } : {}), key: e.key, symbol: e.symbol, side: e.side, closedAt: e.closedAt, lots: e.lots, entry: e.entry, exit: e.exit, net: e.net, ccy: e.ccy, account: e.account, live: !!e.live };
       Object.assign(body, { stop: num('stop'), setup: g('setup'), plan: g('plan') || null, mood: g('mood') || null, rating: g('rating') ? +g('rating') : null, notes: g('notes'), lesson: g('lesson'), tags: g('tags') });
       if (man && (!body.symbol || !body.closedAt)) { $('tj-ferr').textContent = !body.symbol ? 'Enter the market, for example XAUUSD.' : 'Enter when the trade closed.'; return; }
-      if (man && body.net != null && !isFinite(body.net)) { $('tj-ferr').textContent = 'The result is a number, for example -25.40.'; return; }
+      // a number that cannot be read is said, never dropped: an entry typed as "4050 area" used to be saved as empty
+      const bad = [['lots', 'Lots', '0.10'], ['entry', 'Entry', '4050.5'], ['exit', 'Exit', '4062.5'], ['net', 'The result', '-25.40'], ['stop', 'Stop', '4041']].find((q) => typeof body[q[0]] === 'number' && !isFinite(body[q[0]]));
+      if (bad) { $('tj-ferr').textContent = bad[1] + ' must be a number, for example ' + bad[2] + '.'; const i = ev.target.querySelector('[name="' + bad[0] + '"]'); if (i) i.focus(); return; }
       const sv = $('tj-save'); sv.disabled = true; $('tj-ferr').textContent = '';
       try { const r = await api('POST', { save: body }); const list = (J.entries || []).filter((y) => y.id !== r.entry.id); list.push(r.entry); J.entries = list; close(); if (onLive && man && LJ.key) { const picker = $('live-journal-account'); picker.value = ''; picker.dispatchEvent(new Event('change')); } else drawJournal(); }
-      catch (er) { $('tj-ferr').textContent = er.message; sv.disabled = false; }
+      catch (er) { $('tj-ferr').textContent = er.status ? 'Not saved: ' + er.message : 'Not saved: no connection. What you typed is still here; try again.'; sv.disabled = false; }
     });
     d.showModal();
     const firstIn = d.querySelector(man && !x ? 'input[name="symbol"]' : 'input[name="setup"]'); if (firstIn) firstIn.focus();
@@ -681,6 +715,9 @@ fieldset.tj-f { border: 0; margin: 0; padding: 0; } fieldset.tj-f legend { paddi
     drawChips(); tick();
     const go = () => weekBrief().catch(() => {});
     if ('requestIdleCallback' in root) root.requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 800);
+    // again every 5 minutes and on coming back to the tab (23 Dec 2026): it was drawn once a visit, so a tab left open kept yesterday's day, headlines and "min ago"
+    let at = Date.now(); const again = () => { if (D.visibilityState !== 'visible' || Date.now() - at < 5 * 60e3) return; at = Date.now(); go(); };
+    setInterval(again, 60e3); D.addEventListener('visibilitychange', again);
     if ((location.hash || '').split('/')[0] === '#journal') root.msTradeJournal();
   }
   const gate = root.msBootGate;

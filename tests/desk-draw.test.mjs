@@ -80,7 +80,7 @@ test('line alerts: a horizontal line, ray or trend line keeps its alert; crossin
   const BT = require('../assets/backtest-engine.js');
   const n = BT.drawNorm([{ type: 'h', price: 4000, alert: true }, { type: 'r', t1: 1, p1: 1, t2: 2, p2: 2, alert: true }, { type: 't', t1: 1, p1: 1, t2: 2, p2: 2, alert: 'yes', fired: 5 }]);
   assert.equal(n[0].alert, true, 'kept on a line'); assert.equal(n[1].alert, undefined, 'never on a box'); assert.equal(n[2].alert, undefined, 'only true'); assert.equal(n[2].fired, 5);
-  assert.match(SRC, /if \(!fin\(lv\) \|\| \(prev - lv\) \* \(px - lv\) > 0\) continue;\s*delete d\.alert; d\.fired = t;/, 'fires on a cross, then switches itself off');
+  assert.match(SRC, /if \(!fin\(lv\) \|\| lv < lo \|\| lv > hi\) continue;\s*delete d\.alert; d\.fired = t;/, 'fires on a cross, then switches itself off');
   assert.match(SRC, /data-alert title="Tell me when price crosses this line \(while this page is open\)"/);
   const blk = SRC.slice(SRC.indexOf('// ---- line alerts'), SRC.indexOf('// read-only view for the audit'));
   assert.doesNotMatch(blk, /fetch\(|XMLHttpRequest|sendBeacon|\.stop\s*=/);

@@ -75,3 +75,8 @@ test('the Journal links cTrader (view only) itself, and cTrader sends the member
   // the Profile's trading card waits for the owner's word on the Users page
   assert.match(html, /const allowed = \(A\) => !!\(A && A\.u && A\.u !== 'owner' && \(tailOf\(A\) \|\| \(A\.perms && A\.perms\.liveTrade === 'yes'\)\)\)/);
 });
+
+test('the week card leaves out money-advice letters', () => {
+  const T = ['I retired at 45 with $5 million. Why can I only justify splurging?', 'My friend of 35 years is obsessed with my mortgage', 'Is it fair to ask for a loan?', 'Fed holds rates', 'IMF raises its forecast'].map((title, i) => ({ title, link: 'https://x/' + i, src: 's' + i, at: '2026-12-23' }));
+  assert.deepEqual(pickHeadlines(T, 5).map((p) => p.title), ['Fed holds rates', 'IMF raises its forecast']);
+});

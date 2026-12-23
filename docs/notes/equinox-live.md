@@ -862,3 +862,16 @@ breakouts, in any combination. Real money is unchanged.
 - A deal list that does not answer no longer lets the breakout job book a trade as over (all modes): a filled one would have lost its exit.
 - Not verified at the broker: that cTrader's order list returns the type as sent. If it does not say, nothing is adopted wrongly by V3's
   exact position ids; only a lost answer is affected. Tests: `tests/vb-linked.test.mjs`, the V3 order desk and live Obsidian tests.
+
+## The Obsidian page opens on its forward record (23 Dec 2026)
+- `#obsidian` opened on "Both": +1,646R over 6,083 closed trades, t 9.45, "clearly positive". 5,701 of them are replay (worked out afterwards; +1,660R). The forward trades alone, 30 Nov to
+  23 Dec 2026: n 382, −13.0R before costs, −0.03R a trade, t −0.41: not clear of zero.
+- The page opens on Live. With replay rows in the list, "Can it be judged?" says No and how many are replay. Both and Replay are one tap away, unchanged.
+- An open trade's bar ends at its own target (a 2R target was drawn on a bar labelled "target +3R"). All desks.
+
+## The Live page keeps the bot's record after 30 days, and says when cTrader stopped answering (23 Dec 2026)
+- `council/live-account.mjs` asks the broker for 30 days of closing deals. A bot trade older than that would have left the bot's results and read "Not closed yet" in the order list (the first ones close 30 days ago on 30 Dec 2026). The writer now keeps the closing deals of the bot's own positions (`keepClosed`, the ids of `live/obsidian.json`) from the snapshot before, for the same account only. Hand trades keep their 30 days.
+- A position closed in parts counted its last part only; its result is now the sum, and it is one trade in the count of hand trades.
+- "Today" and the room before the daily stop used the last day on file; they need today's (UTC) first balance now, on the Live page and on the Profile's card.
+- After 90 minutes without a read the page says "No answer from cTrader" instead of "Trading", with the time of the last read.
+- Display and the snapshot only: no order, stop, gate or setting changed. Tests: `tests/live-record.test.mjs`.

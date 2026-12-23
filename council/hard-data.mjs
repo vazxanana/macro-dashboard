@@ -14,7 +14,7 @@
 // A source that fails keeps its last good copy (with its own `at`); nothing here is a rule, a call or a trade.
 import fs from 'node:fs';
 import path from 'node:path';
-import { EVENTS } from './events.mjs';
+import { EVENTS, calendarLow } from './events.mjs';
 import { collectMore, collectOfficial, LADDERS } from './hard-sources.mjs';
 
 const UA = { 'user-agent': 'Mozilla/5.0 (macro desk; public data)', accept: '*/*' };
@@ -152,6 +152,8 @@ export function parsePoly(J, meetingT) {
   return out.length ? { title: String(e.title || '').slice(0, 80), markets: out.sort((a, b) => b.p - a.p) } : null;
 }
 
+// Odds are kept when a run reads none, so a meeting that is over must not be quoted as ahead: null once its statement is out (19:00 UTC).
+export function oddsAhead(o, now) { return o && o.line && Date.parse(`${o.meeting}T19:00:00Z`) / 1000 > now ? o : null; }
 // One plain sentence on the Fed odds: the leading outcome on each market.
 export function oddsLine(o) {
   if (!o) return null;
@@ -332,6 +334,9 @@ export async function collect({ now = Math.floor(Date.now() / 1000), fetchFn = f
     if (!o.kalshi && !o.polymarket) return null;
     o.line = oddsLine(o); return o;
   });
+  // a meeting that is over has no odds: the last good copy was kept for two weeks after 9 Dec 2026 and Home still quoted it
+  if (out.odds && !(M && out.odds.meeting === M.day)) out.odds = null;
+  { const low = calendarLow(now); if (low) out.sources.calendar = low; }   // the Data chip shows it
   await collectMore({ now, fetchFn, part, at: out.at, pace });
   await collectOfficial({ now, fetchFn, part, at: out.at });
   out.hist = addHist(P.hist, histEntry(out), now);

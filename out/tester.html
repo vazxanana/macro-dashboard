@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\/(cdata\/|md\/bars$|api\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
@@ -425,7 +426,7 @@
   .lab .sbar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 18px -20px 0; padding: 0 20px; min-height: 34px; border-top: 1px solid var(--lab-line); background: var(--lab-card); color: var(--lab-dim); font: 500 11.5px var(--lab-mono); }
   .lab .sbar .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lab-up); } .lab .sbar.busy .dot { background: var(--lab-acc); }
   .lab .sbar .sep { color: var(--lab-line); } .lab .sbar .sp { flex: 1; }
-  .lab .sbar kbd { font: 600 10.5px var(--lab-mono); padding: 1px 5px; border: 1px solid var(--lab-line); border-radius: 4px; background: var(--lab-tile); color: var(--lab-ink); }
+  .lab .sbar kbd { font: 600 11px var(--lab-mono); padding: 1px 5px; border: 1px solid var(--lab-line); border-radius: 4px; background: var(--lab-tile); color: var(--lab-ink); }
   @media (max-width: 700px) { .lab .frame { padding: 0 14px; } .lab .lab-top, .lab .sbar { margin-inline: -14px; padding-inline: 14px; } .lab .sbar kbd, .lab .sbar .sep:last-of-type { display: none; } .lab h1 b { font-size: 26px; } }
 
   .lab .qgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
@@ -739,7 +740,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 .pet-face{transform-origin:50% 50%;animation:petBlink 6s infinite}
 .pet-ring{transform-origin:50% 50%;animation:petPrecess 6s ease-in-out infinite}
 .pet-signal{position:absolute;right:0;bottom:1px;width:10px;height:10px;border:2px solid #1a1d23;border-radius:50%;background:#6ed7a2;box-shadow:0 0 7px #6ed7a266}
-.pet-copy{display:grid;gap:2px;text-align:left}.hyperion-name{font-size:14px;font-weight:740;letter-spacing:.025em;color:#f6f7fb!important}.pet-caption{font-size:10px;color:#a5aab9;letter-spacing:.03em}.pet-open{font-size:17px;color:var(--pet-accent);margin-left:3px}
+.pet-copy{display:grid;gap:2px;text-align:left}.hyperion-name{font-size:14px;font-weight:740;letter-spacing:.025em;color:#f6f7fb!important}.pet-caption{font-size:11px;color:#a5aab9;letter-spacing:.03em}.pet-open{font-size:17px;color:var(--pet-accent);margin-left:3px}
 #hyperionPanel[data-working=true] #hyperionPet{border-color:var(--pet-accent)!important}#hyperionPanel[data-working=true] .pet-orbit{animation-duration:2s}#hyperionPanel[data-working=true] .hyperion-hole{animation-duration:1.8s}#hyperionPanel[data-working=true] .pet-signal{background:#eccb83;animation:petPulse 1s ease-in-out infinite}
 @keyframes petFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes petPulse{0%,100%{opacity:.45}50%{opacity:1}}@keyframes petOrbit{to{transform:rotate(360deg)}}@keyframes petBlink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}@keyframes petPrecess{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(-29deg)}}
 #hyperionConsole{box-sizing:border-box;width:min(420px,calc(100vw - 48px));max-height:min(76vh,calc(100dvh - 172px));overflow:auto;background:#17191f;border:1px solid #414652;border-radius:20px;box-shadow:0 18px 60px #000a;scrollbar-width:thin;scrollbar-color:#454a58 transparent}
@@ -749,12 +750,12 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 @media(max-width:600px){#petJumpLatest{min-height:44px}}
 #hyperionConsole header .pet-header-copy{flex:1;display:grid;gap:3px}#hyperionConsole header strong{font-size:13px;letter-spacing:.12em;color:var(--pet-accent)}#hyperionConsole small{font-size:11px;color:#a6adbd}
 #hyperionConsole .pet-body{padding:14px 16px}#hyperionConsole .pet-intro{margin:0 0 12px;color:#c5cad5;font-size:12px}#hyperionConsole .pet-context{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:11px}
-.pet-context span{border:1px solid #343946;background:#22262e;border-radius:6px;padding:4px 7px;font:500 10px/1.4 var(--sans);color:#c1c9d8}
+.pet-context span{border:1px solid #343946;background:#22262e;border-radius:6px;padding:4px 7px;font:500 11px/1.4 var(--sans);color:#c1c9d8}
 #hyperionConsole .pet-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}#hyperionConsole .pet-actions button{border:1px solid #3a404c;background:#242832;color:#dce2ec;border-radius:9px;padding:8px;text-align:left;font:500 11px/1.45 var(--sans);cursor:pointer}#hyperionConsole .pet-actions button:hover{border-color:var(--pet-accent)}
 #hyperionStatus{display:flex;align-items:center;gap:8px;font-size:11px;color:#b6c2d7;margin:9px 0;overflow-wrap:anywhere}#hyperionStatus:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--pet-accent);flex:none}
 #hyperionPanel[data-working=true] #hyperionStatus:before{animation:petPulse 1s ease-in-out infinite}
 #hyperionTranscript{display:grid;gap:8px;max-height:28vh;overflow:auto;scrollbar-width:thin}
-#hyperionTranscript:empty{display:none}.pet-message{max-width:92%;padding:9px 11px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;border-radius:11px;background:#272b34;color:#e9ecf4;border:1px solid #383e4b}.pet-message[data-role=user]{justify-self:end;background:#32384a;border-color:#505a73}.pet-message[data-role=error]{border-color:#8d555a;color:#f4b6ba}.pet-message small{display:block;margin-bottom:3px;color:#a8b4cb;font-size:10px}
+#hyperionTranscript:empty{display:none}.pet-message{max-width:92%;padding:9px 11px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;border-radius:11px;background:#272b34;color:#e9ecf4;border:1px solid #383e4b}.pet-message[data-role=user]{justify-self:end;background:#32384a;border-color:#505a73}.pet-message[data-role=error]{border-color:#8d555a;color:#f4b6ba}.pet-message small{display:block;margin-bottom:3px;color:#a8b4cb;font-size:11px}
 #hyperionNotes article{border:1px solid #343a48;background:#22262e;border-radius:10px;padding:9px;margin:7px 0;overflow-wrap:anywhere}
 #hyperionForm{display:grid;gap:7px;margin:12px 0 0}#hyperionForm label{font-size:11px;color:#b0b6c4}
 #hyperionPrompt{background:#111318;color:#f7f7fa;border:1px solid #414855;border-radius:10px;padding:10px;width:100%;box-sizing:border-box;resize:vertical;font:500 12px/1.5 var(--sans);min-height:64px;max-height:120px}
@@ -766,7 +767,7 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 
 #replay{background:#191b20;border:1px solid #393e48;border-radius:12px;padding:14px;margin:12px 0;color:#e5e7ed}
 .trade-replay-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.trade-replay-head h2{font-size:17px;margin:5px 0}.trade-replay-head>strong{font-size:21px}
-.trade-field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:10px 0}.trade-field{display:grid;gap:4px;padding:9px;background:#23262d;border:1px solid #353943;border-radius:7px;min-width:0}.trade-field span{font-size:10px;color:#a6afbd}.trade-field strong{font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.trade-field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;margin:10px 0}.trade-field{display:grid;gap:4px;padding:9px;background:#23262d;border:1px solid #353943;border-radius:7px;min-width:0}.trade-field span{font-size:11px;color:#a6afbd}.trade-field strong{font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .trade-replay-controls{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}#candles svg{display:block;width:100%;height:auto}
 
 /* The companion itself floats without a card, label or button chrome. */
@@ -797,9 +798,9 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #hyperionConsole .pet-body{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:12px 14px;gap:8px;scrollbar-width:thin}
 #hyperionConsole .pet-intro{font-size:11px;margin:0;color:#aeb4c1}
 #hyperionConsole .pet-context{margin:0;gap:4px}
-#hyperionConsole .pet-context span{font-size:10px;border:0;background:#252830;border-radius:5px;padding:5px 7px}
+#hyperionConsole .pet-context span{font-size:11px;border:0;background:#252830;border-radius:5px;padding:5px 7px}
 #hyperionConsole .pet-actions{display:flex;flex-wrap:wrap;gap:5px;margin:0}
-#hyperionConsole .pet-actions button{padding:6px 9px;background:transparent;border-radius:999px;font-size:10px}
+#hyperionConsole .pet-actions button{padding:6px 9px;background:transparent;border-radius:999px;font-size:11px}
 #hyperionStatus{margin:3px 0;font:500 11px/1.5 var(--sans)}
 #hyperionTranscript{max-height:none;overflow:visible;gap:10px}
 #hyperionConsole .pet-group{flex:1 0 100%;margin-top:4px;color:var(--au-muted,#9ca8bc);font:600 11px/1.3 var(--sans)}
@@ -821,20 +822,20 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 #multiChartGrid[data-count="2"],#multiChartGrid[data-count="3"],#multiChartGrid[data-count="4"]{align-items:start}
 #multiChartGrid #priceDesk,#multiChartGrid .comparison-pane{border:1px solid #333!important;border-radius:8px!important;background:#141415!important;padding:0!important;overflow:hidden;min-width:0}
 #multiChartGrid .replay-pane-head{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 10px;background:#1c1c1d;border-bottom:1px solid #303030;color:#ddd;font:600 12px var(--sans)}
-#multiChartGrid .replay-pane-number{font:500 10px var(--lab-mono);color:#b2b1ae;background:#303030;padding:3px 5px;border-radius:4px}
-#multiChartGrid .replay-pane-tag{margin-left:auto;font:500 9px var(--lab-mono);letter-spacing:.08em;color:#aaa}
+#multiChartGrid .replay-pane-number{font:500 11px var(--lab-mono);color:#b2b1ae;background:#303030;padding:3px 5px;border-radius:4px}
+#multiChartGrid .replay-pane-tag{margin-left:auto;font:500 11px var(--lab-mono);letter-spacing:.08em;color:#aaa}
 #multiChartGrid .comparison-controls{padding:8px 10px 4px;margin:0;gap:6px}
-#multiChartGrid .comparison-status{padding:0 10px 7px;margin:0;font:500 10px var(--lab-mono)}
+#multiChartGrid .comparison-status{padding:0 10px 7px;margin:0;font:500 11px var(--lab-mono)}
 #multiChartGrid .comparison-plot,#multiChartGrid #priceDesk .replay-canvas{min-width:0}
 #multiChartGrid .replay-canvas{display:block;width:100%;height:auto;aspect-ratio:auto;cursor:crosshair}
 #multiChartGrid .replay-canvas text{font-family:var(--lab-mono)}
 
 #multiChartGrid .replay-main-controls{display:flex;align-items:center;gap:5px;padding:8px 10px 4px;min-height:34px;color:#d3d3d3;font:500 11px var(--sans);box-sizing:border-box}
-#multiChartGrid .replay-main-status{padding:0 10px 7px;font:500 10px var(--lab-mono);color:#a9a9ad}
+#multiChartGrid .replay-main-status{padding:0 10px 7px;font:500 11px var(--lab-mono);color:#a9a9ad}
 #multiChartGrid .comparison-controls{min-height:34px;box-sizing:border-box}
 #multiChartGrid[data-count="1"] .replay-main-controls,#multiChartGrid[data-count="1"] .replay-main-status{display:none}
 
-#hyperionTranscript .pet-knowledge{display:block;color:#9ca8bc;font:500 10px/1.5 var(--sans);padding:0 8px;overflow-wrap:anywhere}
+#hyperionTranscript .pet-knowledge{display:block;color:#9ca8bc;font:500 11px/1.5 var(--sans);padding:0 8px;overflow-wrap:anywhere}
 
 #hyperionConsole .pet-repair{border:1px solid #454a56;border-radius:10px;background:#20232a;padding:10px;display:grid;gap:8px}
 #hyperionConsole .pet-repair[hidden],#hyperionConsole #petRepairOutput[hidden]{display:none!important}
@@ -869,9 +870,9 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 @media(prefers-reduced-motion:reduce){#aiAllowance .energy-heart{animation:none}#aiAllowance .energy-charge{transition:none}}
 </style>
 <script src="/assets/saturn-pdf.js?v=20332503c0" defer></script>
-<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=b536b72817"><link rel="stylesheet" href="/assets/companion.css?v=4f34a9b5d0"><script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
+<link rel="stylesheet" href="/assets/astraea-baseline.css?v=f7e4c25aa9"><link rel="stylesheet" href="/assets/astraea-run-studio.css?v=610fe313a1"><link rel="stylesheet" href="/assets/companion.css?v=d4ca374446"><script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=47185a3e99">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -883,12 +884,12 @@ html:root body.lab .validation-stat small { color:var(--au-ink-2); font:500 12px
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
-<script src="/assets/companion-neural.js?v=11725c7176" defer></script>
+<script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=b7acd11949" defer></script>
+<script src="/assets/pet-desk.js?v=94f7524f2c" defer></script>
 <script src="/assets/pet-tasks.js?v=66c43eaffd" defer></script>
-<script src="/assets/global-companion.js?v=b982ac82cc" defer></script>
+<script src="/assets/global-companion.js?v=31f54b65cf" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -1384,20 +1385,20 @@ plot(ta.sma(close, 21))</textarea>
 </dialog>
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
-<link rel="stylesheet" href="/assets/astraea-workbench.css?v=7a6718dd6d">
-<link rel="stylesheet" href="/assets/astraea-terminal.css?v=eb223eaefd">
-<link rel="stylesheet" href="/assets/astraea-mission-control.css?v=50665aa6f7">
+<link rel="stylesheet" href="/assets/astraea-workbench.css?v=ad8e56b4f1">
+<link rel="stylesheet" href="/assets/astraea-terminal.css?v=b8d5d0cc27">
+<link rel="stylesheet" href="/assets/astraea-mission-control.css?v=7a94e8ac28">
 <script src="/assets/astraea-mission-control.js?v=e17d2c32e7" defer></script>
 <link rel="stylesheet" href="/assets/astraea-appearance.css?v=5f3dfbc666">
-<link rel="stylesheet" href="/assets/astraea-desktop-workspace.css?v=beaf3204af">
-<link rel="stylesheet" href="/assets/astraea-quant-shell.css?v=613fc0ae0f">
-<link rel="stylesheet" href="/assets/astraea-quant-workspaces.css?v=7604a770ee">
-<link rel="stylesheet" href="/assets/astraea-quant-challenge.css?v=c2d378549a">
+<link rel="stylesheet" href="/assets/astraea-desktop-workspace.css?v=dad656a8fb">
+<link rel="stylesheet" href="/assets/astraea-quant-shell.css?v=623836cc1a">
+<link rel="stylesheet" href="/assets/astraea-quant-workspaces.css?v=321a7c5c76">
+<link rel="stylesheet" href="/assets/astraea-quant-challenge.css?v=76d08b905c">
 <script src="/assets/astraea-appearance.js?v=b2accc23bd" defer></script>
 <script src="/assets/ms-script.js?v=41b10ed7f7"></script>
 <script src="/assets/astraea-htf.js?v=2c7a556439"></script>
 <script src="/assets/astraea-pine-run-client.js?v=b107e7720e"></script>
-<script src="/assets/cp-pine-draw.js?v=c464fcec7d"></script>
+<script src="/assets/cp-pine-draw.js?v=4e15467191"></script>
 <template id="pineRunWorkerAsset" data-worker-src="/assets/astraea-pine-run-worker.js?v=56cc323f7f"></template>
 <script src="/assets/cp-strategy.js?v=1cdbe60535"></script>
 <script src="/assets/astraea-chart-tools.js?v=d6a617f022"></script>
@@ -1417,7 +1418,7 @@ plot(ta.sma(close, 21))</textarea>
 <script src="/assets/astraea-pine-review.js?v=f85e8c459c"></script>
 <script src="/assets/cp-quant-schema.js?v=a7104bd518"></script>
 <script src="/assets/py-run.js?v=04afa316e4" data-py-runtime></script>
-<script src="/assets/mx-nav.js?v=2395594552" defer></script>
+<script src="/assets/mx-nav.js?v=72befdf5cd" defer></script>
 <script>
 (function () {
   'use strict';

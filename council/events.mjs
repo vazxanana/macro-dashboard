@@ -1,4 +1,4 @@
-// High-impact economic calendar, 1 Aug 2025 - Dec 2026 (UTC), hardcoded from the official schedules. Free sources only, no
+// High-impact economic calendar, 1 Aug 2025 - Dec 2027 (UTC), hardcoded from the official schedules. Free sources only, no
 // network at run time: the faireconomy JSON the trader reads covers only the current week, so history lives here.
 //
 //   import { nearEvent, EVENTS } from './events.mjs';
@@ -9,6 +9,9 @@
 // Each event: { t (unix s, UTC), at (ISO), type, title, country, tier, src, approx? }. tier 1 = CPI, NFP, FOMC, PCE;
 // tier 2 = ISM manufacturing / services, weekly jobless claims; cb = ECB and BoJ decisions.
 // `scheduled: true` marks dates after 7 Nov 2026 (announced, not yet happened).
+// 2027 (added 23 Dec 2026): BLS, BEA, Fed, ECB and BoJ schedules as published by then. The Fed's revision of 12 Nov 2026 is used: no
+// December meeting (it is 16-17 Nov) and no entry for 26-27 Oct, a strategy meeting with no rate decision or statement.
+// The calendar must be extended by hand each year: `calendarLow` says so 45 days before it runs out (council/hard-data.mjs).
 // Regenerate research/data/events.json with: node council/events.mjs > research/data/events.json
 //
 // Release times are each agency's fixed local time, converted to UTC with the zone rules of that date (DST handled):
@@ -31,28 +34,34 @@ const US = 'America/New_York', FRA = 'Europe/Berlin', TYO = 'Asia/Tokyo';
 const RAW = {
   CPI: { tz: US, title: 'CPI', country: 'USD', tier: 1, d: [
     '2025-08-12', '2025-09-11', '2025-10-24', '2025-12-18', '2026-01-13', '2026-02-13', '2026-03-11', '2026-04-10', '2026-05-12',
-    '2026-06-10', '2026-07-14', '2026-08-12', '2026-09-11', '2026-10-14', '2026-11-10', '2026-12-10'], at: '08:30' },
+    '2026-06-10', '2026-07-14', '2026-08-12', '2026-09-11', '2026-10-14', '2026-11-10', '2026-12-10',
+    '2027-01-13', '2027-02-11', '2027-03-10', '2027-04-13', '2027-05-12', '2027-06-10', '2027-07-14', '2027-08-11', '2027-09-14', '2027-10-14', '2027-11-10', '2027-12-10'], at: '08:30' },
   NFP: { tz: US, title: 'Non-Farm Payrolls (Employment Situation)', country: 'USD', tier: 1, d: [
     '2025-08-01', '2025-09-05', '2025-11-20', '2025-12-16', '2026-01-09', '2026-02-11', '2026-03-06', '2026-04-03', '2026-05-08',
-    '2026-06-05', '2026-07-02', '2026-08-07', '2026-09-04', '2026-10-02', '2026-11-06', '2026-12-04'], at: '08:30' },
+    '2026-06-05', '2026-07-02', '2026-08-07', '2026-09-04', '2026-10-02', '2026-11-06', '2026-12-04',
+    '2027-01-08', '2027-02-05', '2027-03-05', '2027-04-02', '2027-05-07', '2027-06-04', '2027-07-02', '2027-08-06', '2027-09-03', '2027-10-08', '2027-11-05', '2027-12-03'], at: '08:30' },
   FOMC: { tz: US, title: 'FOMC statement', country: 'USD', tier: 1, d: [
     '2025-09-17', '2025-10-29', '2025-12-10', '2026-01-28', '2026-03-18', '2026-04-29', '2026-06-17', '2026-07-29', '2026-09-16',
-    '2026-10-28', '2026-12-09'], at: '14:00' },
+    '2026-10-28', '2026-12-09',
+    '2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17'], at: '14:00' },
   PCE: { tz: US, title: 'PCE (Personal Income and Outlays)', country: 'USD', tier: 1, d: [
     '2025-08-29', '2025-09-26', ['2025-12-05', '10:00'], ['2026-01-22', '10:00'], '2026-02-20', '2026-03-13', '2026-04-09', '2026-04-30',
-    '2026-05-28', '2026-06-25', '2026-07-30', '2026-08-26', '2026-09-30', '2026-10-29', '2026-11-25', '2026-12-23'], at: '08:30' },
+    '2026-05-28', '2026-06-25', '2026-07-30', '2026-08-26', '2026-09-30', '2026-10-29', '2026-11-25', '2026-12-23',
+    '2027-01-28', '2027-02-25', '2027-03-31', '2027-04-29', '2027-05-27', '2027-06-25', '2027-07-29', '2027-08-25', '2027-09-30', '2027-10-28', '2027-11-24', '2027-12-22'], at: '08:30' },
   ECB: { tz: FRA, title: 'ECB rate decision', country: 'EUR', tier: 'cb', d: [
     '2025-09-11', '2025-10-30', '2025-12-18', '2026-02-05', '2026-03-19', '2026-04-30', '2026-06-11', '2026-07-23', '2026-09-10',
-    '2026-10-29'], at: '14:15' },
+    '2026-10-29', '2027-02-04', '2027-03-18', '2027-04-29', '2027-06-10', '2027-07-22', '2027-09-09', '2027-10-28', '2027-12-16'], at: '14:15' },
   BOJ: { tz: TYO, title: 'BoJ policy statement', country: 'JPY', tier: 'cb', approx: true, d: [
     '2025-07-31', '2025-09-19', '2025-10-30', '2025-12-19', '2026-01-23', '2026-03-19', '2026-04-28', '2026-06-16', '2026-07-31',
-    '2026-09-18', '2026-10-30'], at: '12:00' },
+    '2026-09-18', '2026-10-30',
+    '2027-01-22', '2027-03-18', '2027-04-28', '2027-06-11', '2027-07-22', '2027-09-22', '2027-10-29', '2027-12-17'], at: '12:00' },
 };
-const FROM = '2025-08-01', TO = '2026-12-31', LAST_SEEN = Date.UTC(2026, 10, 7, 23, 59) / 1000;   // dates after 7 Nov 2026 are scheduled
+const FROM = '2025-08-01', TO = '2027-12-31', LAST_SEEN = Date.UTC(2026, 10, 7, 23, 59) / 1000;   // dates after 7 Nov 2026 are scheduled
 
 // US federal holidays in range (ISM business days, claims shifts)
 const HOLIDAYS = new Set(['2025-09-01', '2025-10-13', '2025-11-11', '2025-11-27', '2025-12-25', '2026-01-01', '2026-01-19', '2026-02-16',
-  '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-10-12', '2026-11-11', '2026-11-26', '2026-12-25']);
+  '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-10-12', '2026-11-11', '2026-11-26', '2026-12-25',
+  '2027-01-01', '2027-01-18', '2027-02-15', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-10-11', '2027-11-11', '2027-11-25', '2027-12-24', '2027-12-31']);
 const ISM_FIXED = { '2026-01': ['2026-01-05', '2026-01-07'] };   // ISM's own calendar (January breaks the business-day rule)
 const SHUTDOWN = ['2025-10-01', '2025-11-12'];                    // federal funding lapse: no DOL claims releases
 
@@ -75,7 +84,7 @@ function build() {
   for (const [type, R] of Object.entries(RAW)) for (const x of R.d) { const [date, hhmm] = Array.isArray(x) ? x : [x, R.at];
     if (date >= FROM) push(type, date, hhmm, R.tz, { title: R.title, country: R.country, tier: R.tier, src: SOURCES[type], ...(R.approx ? { approx: true } : {}) }); }
   // ISM manufacturing (1st business day) and services (3rd business day), 10:00 ET
-  for (let y = 2025, m = 7; y < 2027; m === 11 ? (y++, m = 0) : m++) {
+  for (let y = 2025, m = 7; y < 2028; m === 11 ? (y++, m = 0) : m++) {
     const key = `${y}-${pad(m + 1)}`, biz = [];
     for (let d = new Date(Date.UTC(y, m, 1)); biz.length < 3; d = new Date(d.getTime() + 864e5)) if (isBiz(d)) biz.push(ymd(d));
     const [mfg, svc] = ISM_FIXED[key] || [biz[0], biz[2]];
@@ -92,6 +101,11 @@ function build() {
 }
 
 export const EVENTS = Object.freeze(build().map((e) => Object.freeze(e)));
+// null while the calendar still holds a Fed decision, a CPI and a jobs report past the next 45 days, else what to say about it
+export function calendarLow(now, list = EVENTS, days = 45) {
+  const t = sec(now) + days * 86400, out = ['FOMC', 'CPI', 'NFP'].filter((k) => !list.some((e) => e.type === k && e.t > t));
+  return out.length ? `council/events.mjs has no ${out.join(', ')} date past the next ${days} days: add the new year's schedule` : null;
+}
 export const TYPES = ['CPI', 'NFP', 'FOMC', 'PCE', 'ISM_M', 'ISM_S', 'CLAIMS', 'ECB', 'BOJ'];
 
 // HISTORY: CPI, NFP and FOMC from Jan 2022 to Jul 2025, before EVENTS starts. It is kept out of EVENTS, so nearEvent /

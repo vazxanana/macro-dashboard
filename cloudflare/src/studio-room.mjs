@@ -6,6 +6,8 @@
 // Pure: `send(id, msg)`, `close(id, code, why)` and `keep(accounts)` are handed in; the Durable Object in worker.mjs wires them. Tests: tests/studio.test.mjs.
 export const MAX = 6, SAY_MAX = 500, SAY_GAP = 400, SAY_KEEP = 40, TEXT_MAX = 48000, PER_SEC = 60, JOINS = 20;   // six guests: the host's own connection sends the picture once for each
 const text = (v, n) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
+// words the host typed for the class (title, question, answers): as typed, "gold > 4,000" included; the page writes them as text, never as markup
+const plain = (v, n) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
 // a connection message, field by field: an offer or an answer, or one candidate address
 export function cleanSig(s) {
   if (!s || typeof s !== 'object') return null;
@@ -65,9 +67,9 @@ export class StudioRoom {
     if (id === this.host) {
       if (m.t === 'rec') { this.rec = !!m.on; this.toGuests({ t: 'rec', on: this.rec }); }
       else if (m.t === 'bye') { this.rec = false; this.title = ''; this.said = []; this.poll = null; this.calls = []; if (this.out.size) { this.out.clear(); this.keep([]); } this.toGuests({ t: 'over', end: true }); }   // ended on purpose, not a lost connection
-      else if (m.t === 'title') { this.title = text(m.v, 80); this.toGuests({ t: 'title', v: this.title }); }
+      else if (m.t === 'title') { this.title = plain(m.v, 80); this.toGuests({ t: 'title', v: this.title }); }
       else if (m.t === 'out' && m.id !== id && this.peers.has(m.id)) { this.out.add(this.peers.get(m.id).u); this.keep([...this.out]); this.peers.delete(m.id); this.close(m.id, 4003, 'removed'); this.send(id, { t: 'gone', id: m.id }); this.count(); }
-      else if (m.t === 'ask') { const a = (Array.isArray(m.a) ? m.a : []).slice(0, 4).map((v) => text(v, 40).trim()).filter(Boolean), q = text(m.q, 120).trim(); if (q && a.length > 1) { this.poll = { q, a, by: new Map(), done: false }; this.polled(); } }
+      else if (m.t === 'ask') { const a = (Array.isArray(m.a) ? m.a : []).slice(0, 4).map((v) => plain(v, 40).trim()).filter(Boolean), q = plain(m.q, 120).trim(); if (q && a.length > 1) { this.poll = { q, a, by: new Map(), done: false }; this.polled(); } }
       else if (m.t === 'asked' && this.poll && !this.poll.done) { this.poll.done = true; this.polled(); }
       else if (m.t === 'right' && this.poll && Number.isInteger(m.i) && m.i >= 0 && m.i < this.poll.a.length) { const q = this.poll; q.done = true; q.right = m.i; if (!this.calls.includes(q)) { this.calls.push(q); if (this.calls.length > 200) this.calls.shift(); } this.polled(); }
       else if (m.t === 'low' && m.id !== id && this.peers.has(m.id)) { this.peers.get(m.id).hand = false; this.send(m.id, { t: 'low' }); }

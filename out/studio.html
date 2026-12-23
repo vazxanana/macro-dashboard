@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script id="mx-net">(function(){var F=window.fetch;if(!F||!window.AbortController)return;window.fetch=function(u,o){var own=false;try{if(typeof u==="string"&&!(o&&(o.signal||o.body||(o.method&&o.method!=="GET")))){var a=new URL(u,location.href);own=a.origin===location.origin&&/^\/(cdata\/|md\/bars$|api\/(me|status|profile|notify)$)/.test(a.pathname)}}catch(e){}if(!own)return F.apply(this,arguments);var c=new AbortController(),stop=function(){c.abort()},t=setTimeout(stop,3e4);return F.call(window,u,Object.assign({},o,{signal:c.signal})).then(function(r){clearTimeout(t);setTimeout(stop,9e4);return r},function(e){clearTimeout(t);throw e})}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark light">
@@ -27,7 +28,7 @@
 <link rel="stylesheet" href="assets/mx-page.css?v=ffbf3f5e1c">
 <link rel="stylesheet" href="assets/astraea-glass.css?v=47f41fb8f1">
 <link rel="stylesheet" href="assets/astraea-hydrogen.css?v=09001cc2be">
-<script src="assets/mx-nav.js?v=2395594552" defer></script>
+<script src="assets/mx-nav.js?v=72befdf5cd" defer></script>
 <style>
   /* Studio (23 Dec 2026): share the screen, invite members, record, and keep the recordings by category. Page logic: assets/studio.js */
   body .ac-pet, body #mx-chat-fab { display: none !important; }   /* the floating companion and the desk's chat button sat on the microphone, Go live and Send; a live class keeps its controls clear */
@@ -136,9 +137,9 @@
 <link rel="stylesheet" href="/assets/soft.css?v=52ddb969cf">
 <link rel="stylesheet" href="/assets/mx-hdr.css?v=2bd8c4c5ac">
 <script src="assets/studio-file.js?v=6f57806bff" defer></script>
-<script src="assets/studio.js?v=e3738fceeb" data-wasm defer></script>
+<script src="assets/studio.js?v=4e2b52ee90" data-wasm defer></script>
 <!-- app tags: scripts/pwa.mjs -->
-<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=05ee2fa9ab">
+<link rel="stylesheet" href="/assets/mx-header-refinement.css?v=47185a3e99">
 <script src="/assets/mx-header-refinement.js?v=ed523b6f82" defer></script>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#121315">
@@ -150,14 +151,14 @@
 <script src="/assets/pwa.js?v=9cf723945c" defer></script>
 <script src="/assets/mx-ease.js?v=16cbb15c9a" defer></script>
 <script src="/assets/desk-chat.js?v=3bf23a7d6a" defer></script>
-<link rel="stylesheet" href="/assets/companion.css?v=4f34a9b5d0">
-<script src="/assets/companion-neural.js?v=11725c7176" defer></script>
+<link rel="stylesheet" href="/assets/companion.css?v=d4ca374446">
+<script src="/assets/companion-neural.js?v=05ffff5ec0" defer></script>
 <script src="/assets/companion-research.js?v=d35aa5659a" defer></script>
 <script src="/assets/companion-avatar.js?v=50a2e4fb59" defer></script>
 <script src="/assets/companion-library.js?v=82ed97049f" defer></script>
-<script src="/assets/pet-desk.js?v=b7acd11949" defer></script>
+<script src="/assets/pet-desk.js?v=94f7524f2c" defer></script>
 <script src="/assets/pet-tasks.js?v=66c43eaffd" defer></script>
-<script src="/assets/global-companion.js?v=b982ac82cc" defer></script>
+<script src="/assets/global-companion.js?v=31f54b65cf" defer></script>
 <script id="mx-tint">try{var t=localStorage.getItem("mxTint")||"blue";if(/^(gold|blue|lilac|rose|red|black|pure|teal|copper|olive|plum|indigo|slate)$/.test(t))document.documentElement.dataset.tint=t}catch(e){}</script>
 <script id="mx-light">try{var p=JSON.parse(localStorage.getItem("msPrefs")||"{}")||{};if(!/^(dark|light|midnight|pro)$/.test(p.theme)){var R=document.documentElement;R.dataset.theme="light";delete R.dataset.themeAuto}}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/assets/mx-deep.css?v=3a452c96bc">
@@ -189,7 +190,7 @@
     <section class="st-pane" id="st-pane" aria-label="Screen">
       <div class="st-stage" id="st-stage"><video id="st-v" playsinline autoplay muted hidden></video><div class="st-tags" id="st-tags"></div><div class="st-ink" id="st-ink" hidden></div>
         <div class="st-pens" id="st-pens" role="group" aria-label="Point and draw" hidden><button type="button" data-tool="dot" aria-label="Pointer" title="Pointer" hidden></button><button type="button" data-tool="pen" aria-label="Pen" title="Pen" hidden></button><button type="button" data-tool="arrow" aria-label="Arrow" title="Arrow" hidden></button><button type="button" data-tool="box" aria-label="Zone" title="Zone" hidden></button><button type="button" data-tint="0" style="--c:#ffd23f" aria-label="Yellow" title="Yellow" hidden></button><button type="button" data-tint="1" style="--c:#ff5a5f" aria-label="Red" title="Red" hidden></button><button type="button" data-tint="2" style="--c:#27d08f" aria-label="Green" title="Green" hidden></button><button type="button" id="st-wide" aria-label="Full screen" title="Full screen" hidden></button><button type="button" id="st-undo" aria-label="Undo the last drawing" title="Undo" hidden></button><button type="button" id="st-clear" aria-label="Clear the drawings" title="Clear" hidden></button><button type="button" id="st-draw">Draw</button></div>
-        <div class="st-empty" id="st-empty"><p id="st-empty-t">Pick a screen, a window or a browser tab to begin.</p><p class="st-lead" id="st-lead">Then record on your own, or go live with members. Recordings stay on this device.</p><button type="button" class="b p i" id="st-share">Share your screen</button><button type="button" class="b p" id="st-join" hidden>Join the session</button><a class="b p" id="st-in" href="/#home" target="_blank" rel="noopener" hidden>Sign in</a><div id="st-over" hidden><button type="button" class="b p" id="st-again">Try again</button><a class="b" id="st-home" href="/#home">Back to the desk</a></div></div></div>
+        <div class="st-empty" id="st-empty"><p id="st-empty-t">Pick a screen, a window or a browser tab to begin.</p><p class="st-lead" id="st-lead">Then record on your own, or go live with members. Recordings stay on this device.</p><button type="button" class="b p i" id="st-share">Share your screen</button><button type="button" class="b p" id="st-join" hidden>Join the session</button><a class="b p" id="st-in" href="/?signin=studio" hidden>Sign in</a><div id="st-over" hidden><button type="button" class="b p" id="st-again">Try again</button><a class="b" id="st-home" href="/#home">Back to the desk</a></div></div></div>
       <div class="st-ctl">
       <div class="st-bar" id="st-bar-h"><button type="button" class="b d" id="st-mic">Unmute</button><button type="button" class="b d" id="st-cam" hidden>Camera</button><button type="button" class="b d" id="st-change" title="Share another screen" aria-label="Switch to another screen" hidden>Switch</button><button type="button" class="b d" id="st-rec" disabled>Record</button><button type="button" class="b d" id="st-pause" hidden>Pause</button><button type="button" class="b d" id="st-mark" title="Mark this moment" aria-label="Mark this moment" hidden>Mark</button><button type="button" class="b d" id="st-pop" hidden>Mini window</button><span id="st-live" hidden><button type="button" class="b p d" id="st-go">Go live</button></span></div>
       <div class="st-bar" id="st-bar-g" hidden><button type="button" class="b d" id="st-gmic">Unmute</button><button type="button" class="b d" id="st-hand">Raise hand</button><button type="button" class="b d" id="st-full">Full screen</button><button type="button" class="b p d" id="st-loud" hidden>Turn sound on</button><button type="button" class="b d stop" id="st-leave">Leave</button></div>

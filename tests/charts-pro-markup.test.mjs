@@ -34,7 +34,7 @@ test('the markup module draws from candles alone: items for each timeframe, a cy
   const src = rd('assets/cp-markup.js');
   assert.doesNotMatch(src, /XMLHttpRequest|localStorage|\/api\/|\/md\//, 'candles come through the host (its two reads: test below)');
   const ctx = { console, Math, Date, JSON, Number, String, Array, Object, Set, Map, WeakMap, isFinite, parseFloat, Infinity, NaN, setTimeout, clearTimeout };
-  ctx.window = ctx; ctx.document = { documentElement: { dataset: {} } };
+  ctx.window = ctx; ctx.CPC = C; ctx.document = { documentElement: { dataset: {} } };
   vm.createContext(ctx); vm.runInContext(engineSrc(), ctx); vm.runInContext(src, ctx);
   const M = ctx.CPM; assert.ok(M && typeof M.init === 'function', 'CPM exported');
   const now = Math.floor(Date.now() / 1000);
@@ -62,7 +62,7 @@ test('step 1b: ICT replaces the Meridian layers, key levels and council trades a
   assert.match(src, /NEWS_URL = 'https:\/\/nfs\.faireconomy\.media\//);
   for (const k of ['ict', 'sess', 'news', 'kl', 'piv', 'ct']) assert.ok(C.MK_KEYS.includes(k), k);
   const ctx = { console, Math, Date, JSON, Number, String, Array, Object, Set, Map, WeakMap, Intl, isFinite, parseFloat, Infinity, NaN, setTimeout, clearTimeout };
-  ctx.window = ctx; ctx.document = { documentElement: { dataset: {} } };
+  ctx.window = ctx; ctx.CPC = C; ctx.document = { documentElement: { dataset: {} } };
   const now = Math.floor(Date.now() / 1000);
   ctx.fetch = async (u) => ({ ok: true, json: async () => (String(u).startsWith('/cdata/') ? [{ id: 'a', market: 'xau', side: 'buy', status: 'open', entry: 2000, stop: 1990, t1: 2030, name: 'T', opened: now - 3600, filled: now - 3600 }] : []) });
   vm.createContext(ctx); vm.runInContext(engineSrc(), ctx); vm.runInContext(src, ctx);

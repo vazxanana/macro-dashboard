@@ -36,6 +36,17 @@
   const MARKETS = RAW.map(([k, dec, group]) => ({ k, dec, group, label: labelOf(k), name: NAMES[k] || ((CCY[k.slice(0, 3)] || k.slice(0, 3).toUpperCase()) + ' / ' + (CCY[k.slice(3)] || k.slice(3).toUpperCase())) }));
   const BY = Object.create(null); for (const m of MARKETS) BY[m.k] = m;
   // a crypto market has Kraken's own timeframes only (720 candles a read, no older window, no live stream)
+  // the currency a market's price is in, as the feed quotes it (api/_oanda.js: the Nikkei, China 50 and India 50 there are dollar contracts)
+  const QUOTE = { de40: 'EUR', eu50: 'EUR', fr40: 'EUR', nl25: 'EUR', es35: 'EUR', de10yb: 'EUR', uk100: 'GBP', uk10yb: 'GBP', ch20: 'CHF', au200: 'AUD', hk33: 'HKD', sg30: 'SGD' };
+  const quoteOf = (k) => { const m = BY[k]; return m && m.group === 'fx' || /^xau(eur|gbp|cnh|xag)$/.test(k) ? k.slice(-3).toUpperCase() : QUOTE[k] || 'USD'; };
+  // [market, +1 multiply | -1 divide]: one unit of a currency in dollars. null = dollars already
+  const usdLeg = (c) => (c === 'USD' ? null : c === 'XAG' ? ['xag', 1] : /^(EUR|GBP|AUD|NZD)$/.test(c) ? [c.toLowerCase() + 'usd', 1] : ['usd' + c.toLowerCase(), -1]);
+  // a market as the paper account wants it (label, decimals, how a size is said); it knew the Desk's 21 markets only, so the other 59 had their
+  // stop rounded to two decimals (23 Dec 2026)
+  const UNIT = { xcu: 'lb', bco: 'barrels', wtico: 'barrels', natgas: 'MMBtu', corn: 'bushels', wheat: 'bushels', soybn: 'bushels', sugar: 'lb' };
+  const instOf = (k) => { const m = BY[k]; if (!m) return null; const leg = usdLeg(quoteOf(k)), o = { label: m.label, name: m.name, dec: m.dec };
+    if (m.group === 'fx') return { ...o, size: !leg ? 'fx' : k.startsWith('usd') ? 'fxquote' : 'cross', ...(leg ? { quote: leg } : {}) };
+    return { ...o, size: 'units', unit: UNIT[k] || (m.group === 'metal' ? 'oz' : 'units'), ...(leg ? { quote: leg } : {}) }; };
   const NOSTREAM_X = new Set(['xaucnh']);   // worked out from two markets: no tick stream, read every few seconds like crypto (16 Dec 2026)
   const CRYPTO = new Set(['btc', 'eth', 'sol', 'xrp']), CRYPTO_TF = ['1m', '5m', '15m', '1h', '4h', '1d'];
   const tfOk = (k, tf) => !CRYPTO.has(k) || CRYPTO_TF.includes(tf);
@@ -182,7 +193,8 @@
   const from = (v) => v.findIndex((x) => x != null);
   // a study of a study: run f on the part of v that has values, put the result back in place
   function over(v, f) { const st = from(v), o = new Array(v.length).fill(null); if (st >= 0) f(v.slice(st)).forEach((x, i) => { o[st + i] = x; }); return o; }
-  function hma(v, n) { const a = wma(v, Math.max(1, Math.round(n / 2))), b = wma(v, n), d = v.map((_, i) => (a[i] == null || b[i] == null ? null : 2 * a[i] - b[i])); return over(d, (x) => wma(x, Math.max(1, Math.round(Math.sqrt(n))))); }
+  // half the length and its root rounded down, as TradingView does (rounded up before 23 Dec 2026: another line at 9, 21 or 55)
+  function hma(v, n) { const a = wma(v, Math.max(1, Math.floor(n / 2))), b = wma(v, n), d = v.map((_, i) => (a[i] == null || b[i] == null ? null : 2 * a[i] - b[i])); return over(d, (x) => wma(x, Math.max(1, Math.floor(Math.sqrt(n))))); }
   function keltner(B, n = 20, k = 2) { const m = ema(closes(B), n), a = atr(B, n); return { mid: m, up: m.map((x, i) => (x == null || a[i] == null ? null : x + k * a[i])), dn: m.map((x, i) => (x == null || a[i] == null ? null : x - k * a[i])) }; }
   // Ichimoku with the spans drawn at the current candle (not moved 26 candles ahead: the chart has no candles there to hold them)
   function ichimoku(B, a = 9, b = 26, c = 52) { const t = donch(B, a).mid, k = donch(B, b).mid, sb = donch(B, c).mid; return { tenkan: t, kijun: k, spanA: t.map((x, i) => (x == null || k[i] == null ? null : (x + k[i]) / 2)), spanB: sb }; }
@@ -348,12 +360,21 @@
   const TICK_CHARS = 10;   // "Thu 14 Dec": the axis spaces its labels for this many characters, so they never run into each other
   const sessionOf = (t) => { const h = new Date(t * 1000).getUTCHours(); return h >= 22 || h < 7 ? 'asia' : h < 12 ? 'london' : h < 21 ? 'ny' : 'late'; };
   // today's range against the average range of the n complete days before it (weekend stubs left out)
-  function dayRange(days, n = 14) {
-    const D = (days || []).filter((b) => { const w = new Date(b.time * 1000).getUTCDay(); return w !== 0 && w !== 6; });
+  // The days a market really trades (23 Dec 2026). Forex, metals and indices reopen on Sunday evening, so their UTC Sunday candle holds two hours and is
+  // no day of its own; crypto trades all weekend: all = CRYPTO.has(market).
+  const dowOf = (b) => new Date(b.time * 1000).getUTCDay();
+  const tradeDays = (days, all) => { const D = days || []; return all ? D.slice() : D.filter((b) => { const w = dowOf(b); return w !== 0 && w !== 6; }); };
+  // the last complete trading day, and last week's trading days: a five-day market's week opens on Sunday evening, crypto's on Monday
+  const prevDay = (days, now, all) => tradeDays(days, all).filter((b) => b.time < Math.floor(now / 86400) * 86400).pop() || null;
+  const prevWeek = (days, now, all) => { const o = all ? 3 : 4, wk = (t) => Math.floor((Math.floor(t / 86400) + o) / 7), w = wk(now) - 1; return tradeDays(days, all).filter((b) => wk(b.time) === w); };
+  function dayRange(days, n = 14, all = false) {
+    const D = tradeDays(days, all);
     if (D.length < 3) return null; const last = D[D.length - 1], prev = D.slice(-1 - n, -1); if (!prev.length) return null;
     const avg = prev.reduce((s, b) => s + (b.high - b.low), 0) / prev.length, now = last.high - last.low;
     return { avg, now, share: avg > 0 ? now / avg : null, n: prev.length, prevHigh: prev[prev.length - 1].high, prevLow: prev[prev.length - 1].low, prevClose: prev[prev.length - 1].close, open: last.open, day: last.time };
   }
+  // the two days forex and gold do not trade: the trading day runs from 17:00 to 17:00 New York, so each starts the evening before (tests/session-hours.test.mjs)
+  const holiday = function (t) { var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric', day: 'numeric' }).format(t * 1000 + 252e5); return p === '12/25' ? 'Christmas Day' : p === '1/1' ? 'New Year’s Day' : ''; };
   const weekend = (t) => { const d = new Date(t * 1000), w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
   const fmtPx = (v, dec) => (fin(v) ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '—');
   // the saved layout, checked field by field (a stored value is never trusted)
@@ -475,6 +496,26 @@
     }
     return result;
   }
+  // A member's own script is worked out again over every candle it is given, so on a long chart it gets a stretch of them: the newest SCRIPT_N, or, when
+  // the view is further back, a stretch around the view (23 Dec 2026, owner: with an indicator on, the chart stopped in October). n = candles on the
+  // chart, a..b = the view, cur = the stretch in use as [from, to) or null. A stretch still good for the view is kept, so scrolling inside it runs nothing.
+  const SCRIPT_N = 17000, SCRIPT_WARM = 1500;
+  function scriptSpan(n, a, b, cur) {
+    if (n <= SCRIPT_N) return [0, n];
+    a = Math.max(0, Math.min(n - 1, Math.floor(a))); b = Math.max(a, Math.min(n, Math.ceil(b)));
+    // a view wider than a stretch shows the script on its newer part
+    if (b - a > SCRIPT_N - SCRIPT_WARM) a = b - (SCRIPT_N - SCRIPT_WARM);
+    const good = (w) => (w[0] === 0 || a - w[0] >= SCRIPT_WARM) && b <= w[1];
+    if (cur && cur[1] - cur[0] <= SCRIPT_N + 2000 && good(cur)) return cur;
+    const last = [n - SCRIPT_N, n]; if (good(last)) return last;
+    const from = Math.max(0, Math.min(n - SCRIPT_N, Math.round(a - Math.max(SCRIPT_WARM, (SCRIPT_N - (b - a)) * 0.7)))); return [from, from + SCRIPT_N];
+  }
+  // the script's lines on the whole chart again: empty outside its stretch. Its drawings keep the stretch's own candles (outs.bars)
+  function spread(outs, w, n, bars) {
+    if (w[0] === 0 && w[1] === n) return outs;
+    const pad = (v) => { if (!v) return v; const o = new Array(n).fill(null); for (let i = 0; i < v.length; i++) o[w[0] + i] = v[i]; return o; }, r = outs.map((o) => ({ ...o, v: pad(o.v), cols: pad(o.cols) }));
+    r.drawings = outs.drawings; r.strategy = outs.strategy; r.bars = bars; r.before = w[0]; return r;
+  }
   // Pure simulated marker adapter for the Add-to-chart path. Keep
   // stopless and open trades; drop legacy end-of-history force closes.
   function pineTradeMarkers(result,bars,offset,up,down){
@@ -577,7 +618,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, SCRIPT_N, scriptSpan, spread, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf, tradeDays, prevDay, prevWeek };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

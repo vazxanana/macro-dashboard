@@ -126,7 +126,7 @@
     var c = M.checks[id]; if (!c) return ''; if (c === 'busy') return '<div class="mo-check">' + L('Reading our candles…') + '</div>';
     if (!c.ok) return '<div class="mo-check">' + L('Could not check:') + ' ' + esc(L(c.why)) + '.</div>';
     if (!c.filled) return '<div class="mo-check">' + L('On our candles:') + ' ' + esc(L(c.why)) + '.</div>';
-    var t = function (s) { return new Date(s * 1000).toISOString().slice(5, 16).replace('T', ' ') + ' UTC'; };
+    var t = function (s) { return new Date(s * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC'; };
     var head = c.outcome === 'stop' ? L('the stop was touched first, at {t}', { t: t(c.when) }) : c.outcome === 'target' ? L('the target was reached at {t} ({r})', { t: t(c.when), r: fR(c.R) }) : L('neither the stop nor the target was touched in the time checked');
     return '<div class="mo-check">' + L('On our candles (5-minute, stop first when one candle holds both):') + ' ' + head + '. ' + L('Worst point {w}R against, best {b}R in favour.', { w: c.worst.toFixed(2), b: c.best.toFixed(2) }) + '</div>';
   }

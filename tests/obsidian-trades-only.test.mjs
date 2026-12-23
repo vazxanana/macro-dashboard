@@ -103,3 +103,19 @@ test('V3 newer trades: joined for an allowed member too, and the history alone w
   const src = fs.readFileSync(new URL('../api/data.js', import.meta.url), 'utf8');
   assert.match(src, /if \(d\.paperMore\) try \{ bytes = await d\.paperMore\(bytes\); \} catch/);
 });
+
+test('Home reads a small copy: the forward trades only, for the same people', async () => {
+  const live = DESK.records[1].src; DESK.records.push({ ...DESK.records[0], id: 'xau:obsidian-g1-replay', src: 'replay' });
+  FILES['obsidian/desk.json'] = Buffer.from(JSON.stringify(DESK));
+  const own = await ask('obsidian/home.json', 'owner'), mem = await ask('obsidian/home.json', 'allowed');
+  assert.equal(own.code, 200); assert.equal(mem.code, 200); assert.equal(live, 'live');
+  const a = JSON.parse(own.body.toString('utf8')), b = JSON.parse(mem.body.toString('utf8'));
+  assert.equal(a.records.length, 2, 'no replay row'); assert.equal(b.records.length, 2);
+  assert.equal(a.records[0].id, DESK.records[0].id); assert.match(b.records[0].id, /^o[A-Za-z0-9_-]{14}$/);
+  assert.doesNotMatch(mem.body.toString('utf8'), RULE, 'no rule for a member');
+  assert.ok(!/label|"log"|marks/.test(own.body.toString('utf8')));
+  assert.equal(b.records[0].stop, 1.423951, 'every trade with its stop');
+  assert.match(own.headers.etag, /^"h-/); assert.equal(mem.headers['cache-control'], 'private, no-store');
+  for (const who of ['plain', 'none']) assert.equal((await ask('obsidian/home.json', who)).code, 404, who);
+  assert.equal((await ask('obsidian/home.json')).code, 401);
+});

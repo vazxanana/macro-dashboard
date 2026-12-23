@@ -961,6 +961,23 @@
       S.file = null; S.state = 'idle'; replay();
     });
   }
+  // a redraw nobody asked for: the button in focus and an opened "What this is" are found again afterwards
+  function kept(box, draw) {
+    var a = document.activeElement, at = box && a && box.contains(a) ? [].filter.call(a.attributes, function (x) { return /^data-(dk|sop|ov)/.test(x.name); }).map(function (x) { return '[' + x.name + '="' + x.value.replace(/["\\]/g, '\\$&') + '"]'; }).join('') : '';
+    var what = box && box.querySelector('details.mo-sop-more'), op = !!(what && what.open); draw();
+    if (op) { what = box.querySelector('details.mo-sop-more'); if (what) what.open = true; } if (at) { a = box.querySelector(at); if (a) a.focus({ preventScroll: true }); }
+  }
+  // the tracker's record again every two minutes while the desk is on screen (23 Dec 2026): it was read once a visit
+  function again() {
+    var v = $('v-mosha'); if (S.state !== 'done' || !S.file || !v || !v.offsetParent || document.hidden) return;
+    stored().then(function (j) {
+      if (!j || S.state !== 'done' || !S.file || j.at === S.file.at) return;
+      var logs = {}; S.rows.forEach(function (r) { if (S.open[r.id] && r.log) logs[r.id] = r; });
+      S.rows = j.records.filter(function (r) { return MOSHA.indexOf(mkR(r)) >= 0; }).sort(function (a, b) { return b.t - a.t; }); S.rows.forEach(function (r) { var o = logs[r.id]; if (o && !r.log) { r.log = o.log; if (!(r.marks && r.marks.length)) r.marks = o.marks; } });
+      S.file = { at: j.at, through: j.through, since: j.since, detail: j.detail || null }; S.at = Date.now(); kept(v, draw);
+    });
+  }
+  if (typeof document !== 'undefined' && typeof setInterval === 'function') setInterval(again, 120000);
   function replay() {
     var F = fns(); if (S.state === 'busy') return; if (!F) { S.state = 'failed'; S.err = 'no page functions'; draw(); return; } S.state = 'busy'; S.err = ''; draw();
     var now = Math.floor(Date.now() / 1000), B = {}, p = Promise.resolve();
@@ -1060,7 +1077,7 @@
     var o = { id: r.id, market: r.market || 'xau', side: r.side, entry: r.entry, stop: r.stop, target: r.target == null ? null : r.target, l: r.l || null, label: method || r.label || r.kind || '' };
     return '<span class="dc" data-dc="' + esc(desk) + '" data-dc-r="' + esc(JSON.stringify(o)) + '"></span>';
   }
-  API.dcSlot = dcSlot;
+  API.dcSlot = dcSlot; API.kept = kept;
   API.openCard = openCard; API.openMore = openMore; API.OPEN_PHONE = OPEN_PHONE; API.histOpen = histOpen;
   function draw() {
     var box = $('mo-sopr'); if (!box) return; var ok = API.visible(document.documentElement.dataset); box.hidden = !ok; if (!ok) return;
