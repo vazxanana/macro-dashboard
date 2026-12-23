@@ -1661,3 +1661,8 @@ three tries a Sunday, then the owner gets an email (`OWNER_EMAIL`, else `GMAIL_U
 - `assets/ms-script.js` (93 KB; the engine of members' own indicators) sits in `<template id="ms-script-src">` and is added by `msDeskLoad` when an own indicator is drawn or edited. Charts Pro
   loads its own copy as before.
 - **Kept on every visit**: `ms-draw.js` and `ms-paper.js`. They check the price alerts of drawings and the paper orders while the Desk is open.
+
+## The framed gold chart is a chart only; Try again on two pages (23 Dec 2026)
+- `/embed/gold` (the page other websites frame) got every app tag at build: install code, chat panel, companion, header script. A signed-in reader saw the companion inside someone else's site.
+  `NO_APP` in `scripts/pwa.mjs` leaves it out: two scripts in place of fourteen.
+- Chart of the Day and Markets have a Try again button when the prices cannot be read; Markets no longer prints the server's code.

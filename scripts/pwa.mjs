@@ -43,6 +43,10 @@ const TAGS = [
   [/<script\b[^>]*\bsrc=["'][^"']*\/assets\/mx-look\.js[^"']*["'][^>]*>/i, '<script src="/assets/mx-look.js"></script>', false],
 ];
 
+// pages without the app tags: the two fallback pages, and the chart other websites put in a frame (its page is a chart and nothing
+// else: no install, no chat panel, no companion, 23 Dec 2026)
+export const NO_APP = /^(offline|404|embed)\.html$/;
+
 // Returns the page with the app tags in its head; unchanged when there is no </head> or nothing is missing. Idempotent.
 export function injectHead(html) {
   const end = html.search(/<\/head>/i);
@@ -81,7 +85,7 @@ export function run(out, env = process.env) {
   out = path.resolve(out);
   let pages = 0;
   for (const f of walk(out)) {
-    if (!/\.html$/.test(f) || /^(offline|404)\.html$/.test(path.relative(out, f))) continue;
+    if (!/\.html$/.test(f) || NO_APP.test(path.relative(out, f))) continue;
     const s = fs.readFileSync(f, 'utf8'), t = injectHead(s);
     if (t !== s) { fs.writeFileSync(f, t); pages++; }
   }

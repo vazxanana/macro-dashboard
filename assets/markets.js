@@ -272,7 +272,8 @@
       council().then(function (c) { if (my === S.seq) { drawMacro(c); drawFund(c); drawReading(); drawPlan(); drawCheck(); drawOptions(c); drawNews(c); drawCorr(c); drawBackdrop(c); drawCrucial(c); drawPos(c); } });
     }).catch(function (e) {
       if (my !== S.seq) return;
-      $('rd-sum').textContent = 'The candles did not load (' + e.message + '). Try again in a moment.';
+      $('rd-sum').textContent = 'The prices did not load. ';
+      var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'rd-again'; rb.textContent = 'Try again'; rb.onclick = function () { choose(k); }; $('rd-sum').appendChild(rb);
       ['m-px', 'm-bid', 'm-ask', 'm-spr'].forEach(function (id) { $(id).classList.remove('skel'); });
     });
     document.getElementById('side').classList.remove('open'); $('picker').setAttribute('aria-expanded', 'false');
