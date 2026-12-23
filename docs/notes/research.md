@@ -1441,3 +1441,7 @@ before says nothing about the outcome in 2015-20 or 2021-26: FAIL. Signals V3's 
 200 runs of random entries. 0 of 16 tests hold. Nearest: EMA 20 / 50 on daily candles, +0.46R since 2024 (n 66, t 1.4). The grid is the clearest loser (t -3.8). The triangle "lead" the
 program printed was four days of a faulty feed. Of the equations' claims: 99 % value at risk is broken twice as often as the bell curve says; volatility does cluster.
 Five of the rules can be tried on the Desk's bot page, whose own three textbook strategies also lost (`research/edge/desk-bot`: 1,098 trades, -0.04R, t -0.9).
+
+## Edge lab: a dropped connection is not a running study (23 Dec 2026)
+- When `lab.json` could not be read for any reason, the page fell back to reading every study's own file (815 downloads today). With the connection down all of those failed too, each study was marked "Running" and the message with "Try again" never showed, because the fallback never fails.
+- Now the fallback is for a copy without `lab.json` (404) only. Any other failure keeps what the page last read, says so, and tries again after 3, 10, 30 and then every 60 seconds, and at once when the connection is back. Tests: `tests/edge-lab-pages.test.mjs`.

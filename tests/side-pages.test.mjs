@@ -69,7 +69,7 @@ test('the build writes lab.json for every published study, far smaller than the 
 
 test('Edge lab: reads lab.json first, revalidates instead of re-downloading, report-only studies are not "Running"', () => {
   const h = src('edge-lab.html');
-  assert.match(h, /getJSON\(BASE \+ 'lab\.json'\)\.then\(fromLab\)\.catch\(loadEach\)/);
+  assert.match(h, /getJSON\(BASE \+ 'lab\.json'\)\.then\(fromLab\)\.catch\(function \(e\) \{ if \(absent\(e\)\) return loadEach\(\); throw e; \}\)/);   // one file at a time only where lab.json does not exist
   assert.ok(!/cache: 'no-store'/.test(h)); assert.match(h, /cache: 'no-cache'/);
   assert.match(h, /status: e\.report \? 'report' : 'missing'/); assert.match(h, /Written report only/);
   assert.match(h, /href="assets\/mx-page\.css"/); assert.match(h, /src="assets\/mx-nav\.js" defer/);
