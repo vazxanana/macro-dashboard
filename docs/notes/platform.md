@@ -1700,3 +1700,12 @@ Macro desk's `get` does the same. Checked against the live server: 304, 0 bytes,
 Measured with files that do not change, over 20 minutes on screen (compressed): Home 2.16 MB to 0.01, ICT desk 3.46 to 0.01, Macro
 desk 0.66 to 0.01. On the site the saving is smaller: a file the council has rewritten is still downloaded in full.
 Tests: `tests/desk-load.test.mjs`.
+
+## Sign in from a closed page and come back to it (23 Dec 2026)
+The Macro desk, ChronosTrade and the Live page told a visitor "Sign in on the desk first, then come back here" and linked to the
+Desk, where a visitor who had once pressed "Continue as guest" saw no sign-in card. They link to `/?signin=macro`, `chronos` or `live` now,
+as Charts Pro and Markets already did: the card opens, and the member lands back on the page. The list is fixed in
+`market-structure.html` (`toPg`); an address in the link is never followed. ChronosTrade's Help button is removed for a visitor (its
+guide sits in the closed part and could not open).
+Every control of the main pages was clicked as a member, a new member and a guest, with the files cut as `/cdata` cuts them: no page errors.
+Tests: `tests/signin-return.test.mjs`.

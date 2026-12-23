@@ -1416,6 +1416,8 @@ window.msFetchUsers = function () {
   var toPro = /[?&]signin=pro\b/.test(location.search); if (toPro && (owner || R)) { location.replace('/pro'); return; } if (toPro) guest = null;
   // the Markets page's "Sign in" (10 Dec 2026): the same, back to /markets
   var toMk = /[?&]signin=markets\b/.test(location.search); if (toMk && (owner || R)) { location.replace('/markets'); return; } if (toMk) guest = null;
+  // the closed pages' "Sign in" (23 Dec 2026): the same, back to the page that asked; a fixed list, never an address from the link
+  var toPg = { macro: '/macro-desk', chronos: '/backtest', live: '/live' }[(/[?&]signin=(macro|chronos|live)\b/.exec(location.search) || [])[1]]; if (toPg && (owner || R)) { location.replace(toPg); return; } if (toPg) guest = null;
   if (!owner && !R && !guest) document.documentElement.dataset.gate = '1'; if (guest && !owner && !R) document.documentElement.dataset.guest = '1'; })();
 /* ms-data:start */
 // Council data, one request per file (11 Nov 2026, desk load pass). Every reader of council-data on this page asks through
