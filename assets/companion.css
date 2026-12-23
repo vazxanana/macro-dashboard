@@ -584,10 +584,19 @@ html body #aureumCompanion #ac-console{
 #aureumCompanion #ac-console .ac-rich :is(b.ac-buy,b.ac-sell){display:inline-block;margin-right:6px;padding:0 8px;border-radius:999px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;background:rgba(111,224,172,.16);color:#8ff0c2}
 #aureumCompanion #ac-console .ac-rich b.ac-sell{background:rgba(255,154,154,.16);color:#ffb4b4}
 #aureumCompanion #ac-console .ac-rich b.ac-big{font-size:17px;color:#fff}
+/* three dots while it thinks */
+#aureumCompanion[data-working=true] #ac-console .ac-log::after{content:'';display:block;flex:none;width:34px;height:8px;margin:6px 4px 10px;background:radial-gradient(circle 3.5px at 4px 4px,#aebcf0 98%,transparent) 0 0/13px 8px repeat-x;animation:ac-think 1.1s ease-in-out infinite alternate}
+@keyframes ac-think{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#aureumCompanion[data-working=true] #ac-console .ac-log::after{animation:none}}
+/* what to tap next, under the newest reply (23 Dec 2026) */
+#aureumCompanion #ac-console .ac-next{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#aureumCompanion #ac-console .ac-next button{min-height:32px;padding:6px 12px;border-radius:999px;border:1px solid rgba(190,208,255,.28);background:transparent;color:#dfe7ff;font-size:12px;font-weight:500;text-align:left}
+#aureumCompanion #ac-console .ac-next button:hover{background:rgba(190,208,255,.16)}
+@media(pointer:coarse){#aureumCompanion #ac-console .ac-next button{min-height:44px}}
 #aureumCompanion #ac-console .ac-chat-view>form{border-top-color:transparent}
 #aureumCompanion #ac-console .ac-chat-view>form textarea{border-radius:18px;padding:11px 14px;background:rgba(8,11,20,.6);border-color:rgba(190,208,255,.18)}
 #aureumCompanion #ac-console .ac-chat-view>form button[type=submit]{border-radius:18px;background:#eef3ff;color:#131a30;padding-inline:16px}
-#aureumCompanion #ac-console .ac-log:empty::before{content:'Ask me about the desk: “brief me”, “open trades”, “levels for gold”, “size for 1% of 10000, 50 pip stop on EUR/USD”.';line-height:1.6}
+#aureumCompanion #ac-console .ac-log:empty::before{content:'Talk to me about anything: how your day went, or “why is gold moving”, “brief me”, “should I buy gold”, “turn on the trap spotter”.';line-height:1.6}
 #aureumCompanion .ac-heads{border-radius:999px!important;background:#171c2c!important;border-color:var(--pet-glow)!important;box-shadow:0 10px 26px rgba(8,12,28,.4)}
 @media(max-width:640px){#aureumCompanion .ac-pet{width:54px;height:54px}html body #aureumCompanion #ac-console{border-radius:22px}}
 @media(prefers-reduced-motion:reduce){#aureumCompanion .ac-pet{transition:none}}

@@ -1831,3 +1831,22 @@ Owner: "I've added Studio, include it aswell on your tasks".
 - The ICT, Mosha, Engulfing and MSNR desks moved down twice while loading: the "Obsidian / Desks" bar was added above them (60 px), then the live chart's card (633 px) came with the desk scripts. Both keep their room from the first paint: the bar only in a browser that had it last time (`mxCtxDesk`; given back after 6 s on a desk without it), the chart card for the owner from 1100 px, with "Loading the live chart…" in it and gone if the scripts fail (`data-dlfail`).
 - Layout shift at 1366 px, Google's limit for good is 0.1: Mosha 0.54 → 0.01, Engulfing 0.39 → 0.02, MSNR 0.33 → 0.02, ICT 0.17 → 0.03 (its two top cards also keep 264 px).
 - Home (0.3) is left: its open trades and week card arrive one after the other above what is already drawn, so no fixed room fits it.
+
+## The companion talks like a person, and understands everyday questions (23 Dec 2026, owner: "Improve the PET", then "Should be able to have human conversation with him")
+A hundred everyday sentences were tried: about 6 in 10 found no answer of its own ("why is gold falling", "thanks", "last 5 trades").
+- **Conversation** (`api/_hyperion.js` `talkSystem`, `talkPrompt`, `decodeTalk`; the page sends `talk: true`). Free text that is no command and no desk
+  question goes to the same no-charge chat route as before with a person's tone. `WORK` keeps sentences about tests, scripts, indicators and commands
+  with the planner that can act. **Memory**: the last 10 turns of this talk (what was typed in conversation and what it answered), the owner's account
+  only, kept in the tab for an hour (`aureum.pet.talk.v1:`), cleared with the chat. Never sent: saved chats, desk answers, results, trades, files. The
+  other accounts send the current message only, after their consent box, as its label says. The backup route may keep what it receives, so it gets
+  the current message alone. `now` = one line of public facts (time, gold, sessions, next release: `mood()` in `assets/pet-desk.js`).
+  It never gives a buy or sell call and says it is software. When the chat cannot be reached, small talk and a bad day have ready answers
+  (`CHAT`, `FEEL`), and anything else gets a line and three things it can answer.
+- **Desk questions** (`assets/pet-desk.js`, no model, no cost): why a market moves (the move first, headlines and releases as what came with it, a wrong
+  premise put right), headlines, "should I buy" (facts, never a call), safe to trade, tomorrow's news, last / best / worst trades, averages, distance to
+  a price, the day's range, two markets compared, currency strength, central bank rates, US figures, 26 trading words, a size given in pieces, slips
+  of the finger (`mend`, only when the sentence was not understood).
+- **Tasks** (`assets/pet-tasks.js`): Explore's tools (trap spotter, chart twin, two futures, big days, clip, honest odds), structure, zoom, picture,
+  "tell me when London opens", "hide". "Undo that" switches the Explore tools back too.
+- **Tap next**: three whole commands under the newest reply (`next()`); `tests/pet-tasks.test.mjs` proves that each one is understood.
+- Not changed: Astraea's own panel (`/tester`) keeps its planner. No order code anywhere.

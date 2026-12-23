@@ -140,3 +140,15 @@ test('routines keep several steps under a name, and "again" repeats', async () =
 test('a long repeated phrase is answered at once (the pattern cannot run away)', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../assets/pet-tasks.js', import.meta.url), 'utf8'); assert.ok(src.includes('/^(?:(?:all|the|my) )*indicators$/')); const t = Date.now(); assert.equal(/^(?:(?:all|the|my) )*indicators$/.test('all my '.repeat(20000) + 'x'), false); assert.ok(Date.now() - t < 500);
 });
+
+// 23 Dec 2026: the Explore tools, the view and the sessions, by plain words; every "tap next" line is understood by one of the two readers
+test('the newer chart tools and session reminders, and no suggestion is a dead end', async () => {
+  const k = (q) => { const s = T.plan(q)?.[0]; return s && [s.do, s.k ?? s.to ?? s.city, s.on].filter((x) => x !== undefined).join(' '); };
+  assert.equal(k('turn on trap spotter'), 'tool traps true'); assert.equal(k('turn off the trap spotter'), 'tool traps false'); assert.equal(k('find a chart twin'), 'tool twin true'); assert.equal(k('play big days'), 'tool days true');
+  assert.equal(k('screenshot'), 'tool picture true'); assert.equal(k('mark the structure'), 'sight markup true'); assert.equal(k('zoom out'), 'sight zoom false'); assert.equal(k('chart of the day'), 'go challenge'); assert.equal(k('hide'), 'hide');
+  for (const q of ['write a pine script that finds traps', 'what is a trap', 'why did my strategy fall in a trap']) assert.equal(T.plan(q), null, q);
+  const now = Date.parse('2026-12-24T09:00:00Z'); assert.equal(new Date(D.opens('London', now)).toISOString(), '2026-12-28T08:00:00.000Z', 'Christmas Day and the weekend are skipped');
+  assert.equal(k('tell me when london opens'), 'remind London');
+  for (const i of [null, 'price', 'why', 'levels', 'trend', 'advice', 'news', 'safe', 'results', 'open', 'closed', 'pick', 'movers', 'strength', 'econ', 'calm', 'brief', 'say', 'help'])
+    for (const m of ['xau', 'eurusd', 'nas100']) for (const q of D.next(i ? { intent: i, market: m } : { market: m })) assert.ok(T.plan(q) || D.parse(q), `${i} ${m}: ${q}`);
+});

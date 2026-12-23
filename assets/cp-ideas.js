@@ -119,7 +119,10 @@
       ${H.guest ? '' : `<h4>Together</h4>${go('live', 'Live room', H.user === 'owner' ? 'Members watch your chart move and hear you' : 'Watch the desk\'s chart move, with sound')}`}${H.user === 'owner' ? go('embed', 'Gold chart for a website', 'A line of code that shows your chart elsewhere') : ''}`, anchor, 'menu exp');
     P.setAttribute('aria-label', 'Explore');
     P.onclick = (e) => { const s = e.target.closest('[data-sw]'), g = e.target.closest('[data-go]'); if (s) { const k = s.dataset.sw; toggle(k, !SET[k]); s.setAttribute('aria-checked', !!SET[k]); return; } if (!g) return; const k = g.dataset.go;
-      if (k === 'cotd') { location.href = '/challenge'; return; } if (k === 'days') days(anchor); else if (k === 'talk') talk(anchor); else if (k === 'embed') embed(anchor); else if (k === 'twin') lens((M) => M.openTwin(anchor)); else if (k === 'futures') lens((M) => M.openFutures(anchor)); else if (k === 'story') H.need('cp-story', 'CPStory').then((M) => M && M.open(H, anchor)); else if (k === 'live') H.need('cp-live', 'CPLive').then((M) => M && M.open(H, anchor)); };
+      panel(k, anchor); };
+  }
+  function panel(k, anchor) {
+      if (k === 'cotd') { location.href = '/challenge'; return; } if (k === 'days') days(anchor); else if (k === 'talk') talk(anchor); else if (k === 'embed') embed(anchor); else if (k === 'twin') lens((M) => M.openTwin(anchor)); else if (k === 'futures') lens((M) => M.openFutures(anchor)); else if (k === 'story') H.need('cp-story', 'CPStory').then((M) => M && M.open(H, anchor)); else if (k === 'live') H.need('cp-live', 'CPLive').then((M) => M && M.open(H, anchor));
   }
   // the trap spotter, the twin and two futures (assets/cp-lens.js)
   const lens = (f) => H.need('cp-lens', 'CPLens').then((M) => { if (M) { M.mount(H); f(M); } });
@@ -228,6 +231,6 @@
     P.onclick = (e) => { if (e.target.closest('[data-see]')) root.open('/embed/gold', '_blank', 'noopener'); if (e.target.closest('[data-cp]')) navigator.clipboard.writeText(code).then(() => H.note('The code is copied.'), () => { P.querySelector('textarea').select(); H.note('Press copy on your keyboard.'); }); };
   }
 
-  root.CPI = { open, paint, mine: (T) => { MINE = T; for (const x of READ.values()) delete x.gh; }, set: (k, on) => toggle(k, on), on: (k) => !!SET[k], play, obey, _pure: pure,
+  root.CPI = { open, panel, paint, mine: (T) => { MINE = T; for (const x of READ.values()) delete x.gh; }, set: (k, on) => toggle(k, on), on: (k) => !!SET[k], play, obey, _pure: pure,
     mount(h) { if (H) return; H = h; setInterval(() => { if (DAY) step(); }, 200); setInterval(light, 2000); light(); if (SET.traps) lens((M) => M.traps(true)); H.repaint(); } };
 })(typeof window !== 'undefined' ? window : globalThis);
