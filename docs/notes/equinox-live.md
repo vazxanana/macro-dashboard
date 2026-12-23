@@ -889,3 +889,9 @@ breakouts, in any combination. Real money is unchanged.
 - Pause sent the whole risk form. With a field empty or out of range the server refused it, so the bot kept trading; with a valid unsaved field, that change was saved with the pause. `savePause` now sends the last saved settings with only `paused` changed, keeps what is typed, and a failure reads "the bot is NOT paused". Save takes the pause from the saved settings, never from an old form.
 - One refresh that failed took the whole page away (it refreshes every minute). It stays now and says so under the title; a lost sign-in still closes it. A file missed once keeps its last reading; the account's own "last read" line still says how old it is.
 - The limits in the server's messages are in per cent, as on the page.
+
+## Evolution tab: the switch as saved (23 Dec 2026)
+- After Pause, the two-minute refresh read `on` from the loop's own file, which follows up to about 35 minutes later: the text said the desk was trading beside a Resume button. The saved switch wins now, and a refresh that began before a save is dropped.
+- A rolled-back idea's result was the saving, so trades that MADE money read as a minus. It says "they made +0.20R each" or "leaving them out saved +0.10R each".
+- A month's log that could not be read showed "No trade logged". It keeps the last list, or says it could not be read.
+- The redraw no longer closes the opened list of failed filters or scrolls the trade log back. Judging, limits and the demo account's behaviour are unchanged.
