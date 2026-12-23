@@ -55,7 +55,8 @@ export function upcoming(playbook, now, { hours = WINDOW_H, keep = KEEP_H } = {}
   for (const e of playbook || []) { const t = Date.parse(e.at) / 1000; if (!Number.isFinite(t) || !e.title || t > now + hours * 3600 || t <= now - keep * 3600) continue;
     const key = `${String(e.at).slice(0, 16)}|${e.country || ''}`; const g = G.get(key) || { key, at: new Date(t * 1000).toISOString(), t, country: e.country || null, items: [] }; g.items.push(e); G.set(key, g); }
   return [...G.values()].map((g) => { g.items.sort((a, b) => (/core/i.test(b.title) ? 1 : 0) - (/core/i.test(a.title) ? 1 : 0));
-    const p = g.items[0]; return { ...g, title: p.title, type: g.items.map((x) => typeOf(x.title, g.country)).find(Boolean) || null, released: g.t <= now }; }).sort((a, b) => a.t - b.t);
+    const p = g.items[0]; return { ...g, title: p.title, type: g.items.map((x) => typeOf(x.title, g.country)).find(Boolean) || null, released: g.t <= now }; })
+    .sort((a, b) => a.t - b.t || (b.country === 'USD' ? 1 : 0) - (a.country === 'USD' ? 1 : 0));   // two countries at the same minute: the US one leads, gold trades on it (23 Dec 2026)
 }
 
 // Gold's release-day move: the UTC daily close of `date` vs the close before it (the same series the call resolves on)

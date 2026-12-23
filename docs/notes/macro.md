@@ -1576,3 +1576,7 @@ A folded section `#s-econ` between Why and Week in review: the Fed's rate and wh
 reading, the curve in words and drawn, and the thirteen main releases with the print before, a year ago and two years as a line. The folded line gives core PCE,
 unemployment, payrolls and the 10-year less 2-year gap. Data and drawing are shared with the Markets page: `docs/notes/desk.md` "Markets: US economy, the yield
 curve, the currency heatmap and exports". Information only: the Gold Macro Score, the veteran and every rule are unchanged and do not read it.
+
+## Macro desk: at the same minute the US release leads (23 Dec 2026)
+On 23 Dec "Next release" and "What to do" led with Canadian GDP while US Core PCE, the week's event, came out at the same minute ("before it, CAD GDP"). The list was sorted by time only. `upcoming`
+in `council/playbook.mjs` and `usFirst` in macro-desk.html put the US release first when the times are equal. Test: `tests/playbook.test.mjs`.
