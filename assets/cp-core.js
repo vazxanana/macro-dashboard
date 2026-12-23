@@ -36,6 +36,17 @@
   const MARKETS = RAW.map(([k, dec, group]) => ({ k, dec, group, label: labelOf(k), name: NAMES[k] || ((CCY[k.slice(0, 3)] || k.slice(0, 3).toUpperCase()) + ' / ' + (CCY[k.slice(3)] || k.slice(3).toUpperCase())) }));
   const BY = Object.create(null); for (const m of MARKETS) BY[m.k] = m;
   // a crypto market has Kraken's own timeframes only (720 candles a read, no older window, no live stream)
+  // the currency a market's price is in, as the feed quotes it (api/_oanda.js: the Nikkei, China 50 and India 50 there are dollar contracts)
+  const QUOTE = { de40: 'EUR', eu50: 'EUR', fr40: 'EUR', nl25: 'EUR', es35: 'EUR', de10yb: 'EUR', uk100: 'GBP', uk10yb: 'GBP', ch20: 'CHF', au200: 'AUD', hk33: 'HKD', sg30: 'SGD' };
+  const quoteOf = (k) => { const m = BY[k]; return m && m.group === 'fx' || /^xau(eur|gbp|cnh|xag)$/.test(k) ? k.slice(-3).toUpperCase() : QUOTE[k] || 'USD'; };
+  // [market, +1 multiply | -1 divide]: one unit of a currency in dollars. null = dollars already
+  const usdLeg = (c) => (c === 'USD' ? null : c === 'XAG' ? ['xag', 1] : /^(EUR|GBP|AUD|NZD)$/.test(c) ? [c.toLowerCase() + 'usd', 1] : ['usd' + c.toLowerCase(), -1]);
+  // a market as the paper account wants it (label, decimals, how a size is said); it knew the Desk's 21 markets only, so the other 59 had their
+  // stop rounded to two decimals (23 Dec 2026)
+  const UNIT = { xcu: 'lb', bco: 'barrels', wtico: 'barrels', natgas: 'MMBtu', corn: 'bushels', wheat: 'bushels', soybn: 'bushels', sugar: 'lb' };
+  const instOf = (k) => { const m = BY[k]; if (!m) return null; const leg = usdLeg(quoteOf(k)), o = { label: m.label, name: m.name, dec: m.dec };
+    if (m.group === 'fx') return { ...o, size: !leg ? 'fx' : k.startsWith('usd') ? 'fxquote' : 'cross', ...(leg ? { quote: leg } : {}) };
+    return { ...o, size: 'units', unit: UNIT[k] || (m.group === 'metal' ? 'oz' : 'units'), ...(leg ? { quote: leg } : {}) }; };
   const NOSTREAM_X = new Set(['xaucnh']);   // worked out from two markets: no tick stream, read every few seconds like crypto (16 Dec 2026)
   const CRYPTO = new Set(['btc', 'eth', 'sol', 'xrp']), CRYPTO_TF = ['1m', '5m', '15m', '1h', '4h', '1d'];
   const tfOk = (k, tf) => !CRYPTO.has(k) || CRYPTO_TF.includes(tf);
@@ -579,7 +590,7 @@
       metric('Account return',a.account?.returnFraction,b.account?.returnFraction,'pct',sameAccount)
     ] };
   }
-  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs };
+  const api = { noStream, tickLabel, crossLabel, scaleTicks, TICK_CHARS, ZONES, zoneOk, zoneOffset, offLabel, MAX_CHARTS, MIXED, layOf, layFor, READY, readyState, SYN_KEYS, cleanSyn, IND_CATS, IND_INFO, SRC_LIST, SRC_OK, phoneOne, PHONE_MAX, STACK_MIN_H, soloCells, smallCell, CRYPTO, CRYPTO_TF, tfOk, yearOf, DESK_ADD, addDesk, MK_KEYS, cleanMk, MARKETS, BY, GROUPS, TFS, TF, TYPES, HTF, resample, htfValues, IND, DEF, labelOf, matchMarkets, parseTf, pollSec, clean, merge, fold, heikin, sma, ema, wma, stdev, bb, tr, rma, atr, rsi, macd, stoch, donch, vwap, supertrend, hma, keltner, ichimoku, adx, cci, willr, obv, mfi, cleanInd, cleanSets, tailOf, csv, cleanCol, COL_KEYS, PRESETS, lum, hexOk, sessionOf, dayRange, weekend, holiday, fmtPx, normState , spark, runChartStrategy, pineTradeMarkers, runReceipt, runCanPin, compareRunReceipts, VIS, visOf, hiddenOn, lineOn, vwapBands, levelsOf, cleanDefs, quoteOf, usdLeg, instOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.CPC = api;
 })();

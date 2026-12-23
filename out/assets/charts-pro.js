@@ -215,8 +215,7 @@
       profileSource: () => c.replay ? {bars:c.replay.bars, count:c.replay.at+1} : {bars:c.bars, count:c.bars.length},
       positionContract: () => {
         const market = mk(c), k = market.k;
-        const quote = market.group === 'fx' || /^xau(eur|gbp|cnh|xag)$/.test(k) ? k.slice(-3).toUpperCase()
-          : ({de40:'EUR',eu50:'EUR',fr40:'EUR',nl25:'EUR',es35:'EUR',de10yb:'EUR',uk100:'GBP',uk10yb:'GBP',ch20:'CHF',jp225:'JPY',au200:'AUD',hk33:'HKD',cn50:'CNH',sg30:'SGD',in50:'INR'})[k] || 'USD';
+        const quote = C.quoteOf(k);
         return {quoteCurrency:quote, tick:10 ** -market.dec};
       }, fmt: (v) => C.fmtPx(v, mk(c).dec), paneH: () => paneH(c), visible: () => i < S.n && !!host.offsetParent });
     return c;
@@ -1951,11 +1950,20 @@
   // the structure assistant (assets/ms-struct-assistant.js, the Desk's own): the facts of the active chart's market, read by the
   // markup module from closed D1 to M5 candles (CPM.facts), in the Desk's shape
   window.msStructFacts = () => { const c = act(), m = c && mk(c); return MK && m ? MK.facts(S.cells[S.act].k, m.label, m.dec) : null; };
+  // the paper account sizes a cross (EUR/GBP) through its quote currency's dollar rate, as the Desk does; this page never set it, so the size read
+  // "50,000 units" (23 Dec 2026). The watchlist's price of that pair when it is there, else its latest H1 candle, read again after 10 minutes.
+  const FXR = {};
+  window.msQuoteUsd = (I) => {
+    if (!I || !I.quote) return null; const [k, dir] = I.quote, q = Q[k], r = FXR[k] || (FXR[k] = { at: 0, v: null });
+    const v = q && q.live && Date.now() - q.at < 60e3 && q.px > 0 ? q.px : r.v;
+    if (!(q && v === q.px) && Date.now() - r.at > (r.v ? 600e3 : 30e3)) { r.at = Date.now(); bars(k, '1h', 'n=2').then((B) => { if (B.length && B[B.length - 1].close > 0) r.v = B[B.length - 1].close; }).catch(() => {}); }
+    return v > 0 ? (dir > 0 ? v : 1 / v) : null;
+  };
   function paperHost() {
     if (window.msPaperHost) return;
     const tz = (B) => B.map((b) => ({ time: b.time + TZ, open: b.open, high: b.high, low: b.low, close: b.close }));
     window.msPaperHost = {
-      get key() { return S.cells[S.act] ? S.cells[S.act].k : 'xau'; }, insts: window.MS_INST || {}, get TZ() { return TZ; },
+      get key() { return S.cells[S.act] ? S.cells[S.act].k : 'xau'; }, insts: Object.fromEntries(C.MARKETS.map((m) => [m.k, (window.MS_INST || {})[m.k] || C.instOf(m.k)])), get TZ() { return TZ; },
       m1: () => (PP.k === window.msPaperHost.key ? tz(PP.m1) : []), atr: () => (PP.k === window.msPaperHost.key ? tz(PP.m15) : []),
       // (k, from, to): one window of the catch-up, marked whole (an empty window is a closed market); a failed read answers null
       since: async (k, from, to) => { try { const b = await bars(k, '1m', `from=${Math.floor(from)}&to=${Math.ceil(to || Date.now() / 1000)}`); b.whole = true; return b; } catch (e) { return null; } } };

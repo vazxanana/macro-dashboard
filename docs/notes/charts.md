@@ -2045,3 +2045,12 @@ Three tools in Explore, `assets/cp-lens.js`, fetched when first asked for. Open 
   come in (8 times what they cost, at least 250 ms). Only the newest 12,000 candles of a chart are kept when it changes market.
 - The data itself starts in 2002 (euro, yen), 2003 (Nasdaq) and 2006 (gold, silver), on every timeframe; Tools, Go to a date reaches any of it. Crypto has the newest 720 only.
 - Browser audit: `scripts/audit/charts-pro-history.cjs` (in CI).
+
+## The paper account on Charts Pro knows all 80 markets (23 Dec 2026)
+Its table was the Desk's 21 markets. For the other 59 it fell back to two decimals, so a stop on EUR/NZD at 1.94788 became 1.95 (the entry
+itself) and the order was refused or risked another amount, and no size was said. For crosses the size read "115795 units": this page never
+set `msQuoteUsd`, the dollar rate of the quote currency. Now `CPCore.instOf(k)` gives every market its decimals, the way its size is said (lots,
+oz, barrels, MMBtu, bushels, lb, units) and the pair its currency is converted through; the page's `msQuoteUsd` takes the watchlist's live price
+of that pair or its latest H1 candle. Until a rate is known it says "size once the rate loads", never a guess. `quoteOf` is the one place for a
+market's currency: the position tool called the Nikkei, China 50 and India 50 yen, yuan and rupee contracts, the feed quotes them in dollars.
+Orders already placed keep the stop they have. Tests: `tests/paper-markets.test.mjs`.
