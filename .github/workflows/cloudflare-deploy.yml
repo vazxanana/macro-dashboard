@@ -119,6 +119,11 @@ jobs:
           echo "== live deployment of aureum (version  percentage)"
           api /workers/scripts/aureum/deployments | jq -r 'if .success then ((.result.deployments // [])[0] | (.versions // [])[] | "\(.version_id)  \(.percentage)%") else "could not read: \(.errors)" end' || true
 
+      - name: Prepare owner-only V4 replay
+        env:
+          V4_REPLAY_KEY: ${{ secrets.V4_REPLAY_KEY }}
+        run: node scripts/prepare-v4.mjs
+
       - name: Deploy
         working-directory: cloudflare
         env:
